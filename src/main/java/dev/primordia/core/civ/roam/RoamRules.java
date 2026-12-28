@@ -195,6 +195,26 @@ public final class RoamRules {
         return 6 * near(far) * Math.min(1, own / Math.max(0.01, theirs) / 1.5) * (0.5 + 0.5 * Math.pow(Math.max(0, Math.min(1, speed)), 4));
     }
 
+    /** How much of an enemy's strength it takes to help a place against them. */
+    public static final double NEEDED = 1.1;
+    /** The longest a lord rides after an army they can't see yet, before they leave it. */
+    public static final int RIDES = 5 * 60 * 20;
+
+    /**
+     * How a lord's help for a place stands against whoever threatens it: with everyone who comes too, for a few who are too weak alone are
+     * enough together. Under what it takes it is worth a little less, and so it is for one who is weaker than the enemy by themselves. As in
+     * Bannerlord. Once enough are nearer than they are, they stay away: 0. Theirs makes it a quarter then.
+     *
+     * @param own    the lord's strength with those beside them
+     * @param others everybody else who is on the way there
+     * @param sooner those of them who are nearer to it
+     */
+    public static double helps(double own, double others, double sooner, double foes) {
+        double foe = Math.max(0.01, foes), all = own + others;
+        if (sooner >= NEEDED * foe) return 0;
+        return all / foe * (all < NEEDED * foe ? 0.9 : 1) * (own < foe ? Math.pow(Math.max(0, own / foe), 0.25) : 1);
+    }
+
     /** Raiding an enemy city: only with {@link #RAIDS} of what stands there, and more the stronger the lord is, up to twice. */
     public static double raid(double own, double opposition, double far) {
         if (own < RAIDS * opposition) return 0;

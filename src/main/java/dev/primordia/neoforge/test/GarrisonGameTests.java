@@ -659,6 +659,24 @@ public final class GarrisonGameTests {
         rivals.put(rivals.get(city.id()).orElseThrow().at((int) at.p.getX() + 140, hall.y(), (int) at.p.getZ()));
         helper.assertTrue(!calls.getAsBoolean(), "By their Hall he leaves them be, near his land too");
         towns.put(town.withHall(new dev.primordia.core.civ.Town.Hall(hall.dim(), hall.x() - 1000, hall.y(), hall.z())));
+        // Out of sight, 110 blocks off, he still sets out against an army in his side's land, and against one that besieges its city.
+        var weighs = (java.util.function.Function<dev.primordia.core.civ.roam.Roamer.Goal, dev.primordia.core.civ.roam.Roamer.Purpose>) goal -> {
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, strong.at(at.p.getX() + 110, at.p.getZ()).with(new dev.primordia.core.civ.roam.Roamer.Purpose(goal, city.id(), strong.x(), strong.z(), 0)));
+            dev.primordia.neoforge.civ.war.Roamers.forTestsLook(server);
+            return dev.primordia.neoforge.civ.war.Roamers.get(server, strong.id()).orElseThrow().purpose();
+        };
+        UUID army = Armies.of(at.p).orElseThrow().id();
+        var sets110 = weighs.apply(dev.primordia.core.civ.roam.Roamer.Goal.PATROL);
+        helper.assertTrue(sets110.same(dev.primordia.core.civ.roam.Roamer.Goal.HUNT, army), "He sets out against an army in his land: " + sets110);
+        rivals.put(rivals.get(city.id()).orElseThrow().at((int) at.p.getX() + 90, hall.y(), (int) at.p.getZ()));
+        dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, city.id(), at.town.id(), hall.dim(), at.p.blockPosition());
+        towns.put(town); // by their Hall he hunts nobody, so this is for the city
+        var relief = weighs.apply(dev.primordia.core.civ.roam.Roamer.Goal.PATROL);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, city.id());
+        towns.put(town.withHall(new dev.primordia.core.civ.Town.Hall(hall.dim(), hall.x() - 1000, hall.y(), hall.z())));
+        helper.assertTrue(relief.same(dev.primordia.core.civ.roam.Roamer.Goal.DEFEND, city.id()), "and comes to the help of a city they besiege: " + relief);
+        rivals.put(rivals.get(city.id()).orElseThrow().at((int) at.p.getX() + 140, hall.y(), (int) at.p.getZ()));
+        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, strong);
         boolean called = calls.getAsBoolean();
         towns.put(town);
         rivals.put(rivals.get(city.id()).orElseThrow().at(city.x(), city.y(), city.z()));

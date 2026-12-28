@@ -64,8 +64,10 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
 
 | Purpose | When | Worth |
 | --- | --- | --- |
-| Hunt a lord | An enemy lord within 128 blocks whom they would dare to fight, friends beside each counted: 6, less the nearer to even, down to half if slower. Given up after 90 seconds | |
+| Hunt a lord | An enemy lord within 128 blocks whom they would dare to fight, friends beside each counted: 6, less the nearer to even, down to half if slower. Given up after 90 seconds in sight, or 5 minutes of riding without a sight of them | |
 | Defend | An enemy lord is on the way to raid a city of their ruler's and they can be there first: as for raiders | |
+| Relieve | Players besiege a city of their ruler's and stand before it with their army: as a siege by a lord | |
+| Stop an army | A player's army at war with their side stands within one usual gap of a city of theirs and of the lord: weighed as an enemy lord | |
 | Help a tribe | An enemy lord raids a tribe of a city of their ruler's, or is within 64 blocks of it (nobody knows before where he is going; in Bannerlord a village calls for help when the raid begins), and they can be there before it is over: 1.28 / 1.75 of what a city counts for. One who is as strong as the raider walks no quiet road meanwhile | |
 | Raid a tribe | A tribe (`docs/villages.md`) of an enemy city, not mending, within five usual gaps between cities, with a day's food left and three quarters of the strength of its people and the lords near it: up to 5, and half as much again for one who is at it | |
 | Raid a city | Only one that has no tribes, within 1,500 blocks, not beaten today, with three quarters of the strength of its garrison and the lords beside it: up to 5 | |
@@ -73,6 +75,10 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
 
 - A lord goes for an enemy lord they can beat and catch, and **runs** from one who would beat them, to the nearest place of their side or a stronger friend
   (`docs/roaming-parties.md`, "Whom a lord goes for, and whom they run from"). The same holds for a player's army when their side is at war with that town.
+- **Help is counted together** (`RoamRules.helps`). A lord counts everyone of their side who is on the way to the place as well: two who are too weak alone come
+  together, worth a tenth less while they are still too weak. Once those who are nearer have 1.1 times the enemy's strength, the others stay away. At the place,
+  whoever threatens it is what they came for. In 30 days of a conquest what stands at a besieged city is 0.94 of what it takes on average, and over 1.5 in 8 of 100 looks.
+- Nobody breaks into an assault on a city: a lord nearby speaks to no player who is in one.
 - Two enemy lords within 12 blocks of each other fight if the stronger dares, by `UnseenFight`, friends counted. The fallen are counted
   for the war. The loser runs for home; with fewer than 6 left they are off the roads and their city sends nobody for a day. The
   towns that know either city hear who beat whom.
