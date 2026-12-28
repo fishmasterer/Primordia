@@ -33,8 +33,9 @@ public final class Skills {
         return of(server, player).value(skill);
     }
 
-    /** The one way a player's skill changes. They are told, if they are here. */
+    /** The one way a player's skill changes. They are told, if they are here. A sum that went wrong changes nothing. */
     public static void set(MinecraftServer server, UUID player, Skill skill, double value) {
+        if (!Double.isFinite(value)) return;
         Sheet was = of(server, player);
         SkillsData.get(server).update(b -> b.with(player, s -> s.with(skill, value)));
         ServerPlayer p = server.getPlayerList().getPlayer(player);
@@ -51,10 +52,13 @@ public final class Skills {
      */
     static void adopt(MinecraftServer server) {
         SkillsData skills = SkillsData.get(server);
-        if (skills.get().adopted()) {
+        SkillBook read = skills.get();
+        SkillBook now = read.adopt(Skill.TRADING, Markets.oldSkill(server)).adopt(Skill.CARVING, Weapons.oldSkill(server));
+        // Only what was read back in full is let go of: an old file put back from a backup may have more in it.
+        if (read.adopted() && now.equals(read)) {
             Markets.forgetOldSkill(server);
             Weapons.forgetOldSkill(server);
-        } else skills.update(b -> b.adopt(Skill.TRADING, Markets.oldSkill(server)).adopt(Skill.CARVING, Weapons.oldSkill(server)).asAdopted());
+        } else skills.update(b -> now.asAdopted());
     }
 
     /** The start of a server whose sheets were saved with the old skills in them, or weren't yet. */

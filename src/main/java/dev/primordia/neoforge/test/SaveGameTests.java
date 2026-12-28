@@ -456,6 +456,13 @@ public final class SaveGameTests {
         dev.primordia.neoforge.skill.Skills.set(server, who, Skill.CARVING, 70);
         dev.primordia.neoforge.skill.Skills.forTestsStart(server, true);
         helper.assertTrue(dev.primordia.neoforge.skill.Skills.value(server, who, Skill.CARVING) == 70 && dev.primordia.neoforge.weapon.Weapons.oldSkill(server).isEmpty(), "The next start only clears it");
+        dev.primordia.neoforge.weapon.WeaponsData.forTestsOldSkill(server, java.util.Map.of(who, 90.0));
+        dev.primordia.neoforge.skill.Skills.forTestsStart(server, true);
+        helper.assertTrue(dev.primordia.neoforge.skill.Skills.value(server, who, Skill.CARVING) == 90 && !dev.primordia.neoforge.weapon.Weapons.oldSkill(server).isEmpty(), "An old file put back from a backup is read too");
+        dev.primordia.neoforge.skill.Skills.forTestsStart(server, true);
+        helper.assertTrue(dev.primordia.neoforge.weapon.Weapons.oldSkill(server).isEmpty(), "and cleared at the start after");
+        dev.primordia.neoforge.skill.Skills.set(server, who, Skill.CARVING, Double.NaN);
+        helper.assertTrue(dev.primordia.neoforge.skill.Skills.value(server, who, Skill.CARVING) == 90, "A number that is none changes nothing");
         helper.succeed();
     }
 

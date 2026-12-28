@@ -31,4 +31,5 @@ Everybody keeps what they had, on the new scale.
 
 The last two cross from one file to another, which an upgrade step can't do. It parks them in their own file (`Trading`, `Carving`), and
 `Skills.adopt` brings them in when the server has started. They are cleared only at a later start, when `primordia_skills` was read back with them in it
-(`Adopted`), so a crash between two files being saved loses nothing.
+(`Adopted`), so a crash between two files being saved loses nothing. An old file put back from a backup is brought in the same way:
+whoever knows more by then keeps that.
