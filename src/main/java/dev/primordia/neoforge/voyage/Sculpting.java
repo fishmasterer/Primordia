@@ -155,7 +155,7 @@ public final class Sculpting {
     }
 
     /** The y of the sea's top block at a column, or {@link Sculpt#NONE} on a world without a sea. */
-    static int seaTop(ServerLevel level, int x, int z) {
+    public static int seaTop(ServerLevel level, int x, int z) {
         return seaOf(level).isAir() ? Sculpt.NONE : dev.primordia.neoforge.worldgen.Seas.level(level.getChunkSource().getGenerator(), x, z) - 1; // Level.getSeaLevel is 63 on every world
     }
 

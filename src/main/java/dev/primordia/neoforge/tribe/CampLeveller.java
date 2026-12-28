@@ -65,6 +65,10 @@ public final class CampLeveller {
     /** A camp with fewer uneven columns than this isn't worth asking about. */
     private static final int WORTH_ASKING = 12;
     private static final int LOOK = 20;
+    /** How often columns somebody stood on are tried again at the end. */
+    private static final int AGAIN = 3;
+    /** This many columns of somebody's building round a new Totem, and the chief is asked first. */
+    private static final int LIVED_IN = 8;
 
     /** Memory of a camp's work. */
     private static final class Work {
@@ -72,7 +76,11 @@ public final class CampLeveller {
         final Map<Long, Integer> waits = new HashMap<>();
         final Set<Long> never = new HashSet<>();
         final Map<UUID, Hand> hands = new HashMap<>();
+        /** The feet of each hut to fill under, by the name of its part, told apart once from what was dug under it. */
+        final Map<Long, Set<BlockPos>> feet = new HashMap<>();
         boolean looked, dug;
+        /** Times the columns somebody stood on were taken up again. */
+        int again;
         long lastHand = -1, askAt;
     }
 
@@ -100,13 +108,36 @@ public final class CampLeveller {
     private static boolean on(MinecraftServer server, ServerLevel level, Tribe t) {
         BlockPos totem = Tribes.totemPos(t);
         return (SharedTestWorld.is(server) ? TESTED.get().contains(t.id()) : PrimordiaConfig.get(PrimordiaConfig.CAMP_LOOK))
-                && !TribeUpgradeData.hasTown(server, t.id()) && !CampGround.covered(level, totem) && !CampGround.wet(level, totem);
+                && ground(level.getBlockState(new BlockPos(totem.getX(), base(level, totem), totem.getZ()))) && !TribeUpgradeData.hasTown(server, t.id()) && !CampGround.covered(level, totem) && !CampGround.wet(level, totem);
     }
 
-    /** From now on the kin level this camp. A tribe is founded so. */
+    /** The y of the ground under a Totem, or under the Nest it stands on. */
+    private static int base(ServerLevel level, BlockPos pole) {
+        return pole.getY() - (level.getBlockEntity(pole.below()) instanceof NestBlockEntity ? 2 : 1);
+    }
+
+    private static boolean ground(BlockState s) {
+        return s.getBlock() instanceof CampBlocks.Trodden || Sculpting.ground(s) && !s.is(BlockTags.LOGS);
+    }
+
+    /** A tribe is founded: its kin level the camp by themselves, or ask first where somebody has built already. */
+    static void founded(ServerLevel level, TotemBlockEntity totem) {
+        int built = 0, r = CampLevel.LEVEL + CampLevel.EASE;
+        BlockPos pole = totem.getBlockPos();
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+            int x = pole.getX() + dx, z = pole.getZ() + dz, y = Sculpting.ground(level, x, z);
+            if (y == Sculpt.NONE || Math.abs(dx) <= 1 && Math.abs(dz) <= 1) continue; // the Totem and its Nest
+            BlockState s = level.getBlockState(new BlockPos(x, y, z));
+            if (!ground(s) && !s.is(BlockTags.LOGS)) built++;
+        }
+        if (built < LIVED_IN) begin(totem);
+    }
+
+    /** From now on the kin level this camp. */
     static void begin(TotemBlockEntity totem) {
         totem.camp.level = YES;
         totem.camp.levelled.clear();
+        totem.tribe().ifPresent(WORK.get()::remove); // what was worked out may be about another place
         totem.setChanged();
     }
 
@@ -152,7 +183,7 @@ public final class CampLeveller {
             this.tribe = t;
             this.totem = totem;
             pole = Tribes.totemPos(t);
-            base = pole.getY() - (level.getBlockEntity(pole.below()) instanceof NestBlockEntity ? 2 : 1);
+            base = base(level, pole);
             BlockPos fire = TribeLife.hearth(level, t);
             int fx = fire.getX() - pole.getX(), fz = fire.getZ() - pole.getZ();
             CampLevel.Pad hearth = fx == 0 && fz == 0 ? null : new CampLevel.Pad(fx, fz, fx, fz, fire.getY() - 1 - base, fx, fz);
@@ -195,7 +226,7 @@ public final class CampLeveller {
             BlockPos at = new BlockPos(x, y, z);
             while (CampBlocks.isThing(level.getBlockState(at))) at = at.below();
             BlockState s = level.getBlockState(at);
-            return s.getBlock() instanceof CampBlocks.Trodden || Sculpting.ground(s) && !s.is(BlockTags.LOGS) ? at.getY() : Sculpt.NONE;
+            return ground(s) ? at.getY() : Sculpt.NONE;
         }
 
         boolean wants(int dx, int dz) {
@@ -210,6 +241,8 @@ public final class CampLeveller {
         private boolean wet(int dx, int dz, int now, int to) {
             BlockPos at = new BlockPos(pole.getX() + dx, now, pole.getZ() + dz);
             if (!level.getFluidState(at.above()).isEmpty()) return true;
+            int sea = Sculpting.seaTop(level, at.getX(), at.getZ());
+            if (to < now && sea != Sculpt.NONE && to < sea) return true; // the sea would come in
             for (int y = to + 1; y <= now; y++) for (Direction d : Direction.Plane.HORIZONTAL) if (!level.getFluidState(at.atY(y).relative(d)).isEmpty()) return true;
             return false;
         }
@@ -273,14 +306,30 @@ public final class CampLeveller {
             return Optional.empty();
         }
 
+        /** The feet of a hut the land falls away under. A cellar has no way out sideways, and one with a stair is wider than any gap a hut is set over. */
+        private Set<BlockPos> hanging(Hut h) {
+            Set<BlockPos> open = new HashSet<>(), out = new HashSet<>();
+            for (BlockPos f : h.foot()) if (gap(f).isPresent()) open.add(f);
+            if (open.size() * 2 > h.foot().size()) return out;
+            ArrayDeque<BlockPos> next = new ArrayDeque<>();
+            for (BlockPos f : open) if (Direction.Plane.HORIZONTAL.stream().map(f::relative)
+                    .anyMatch(n -> !h.pad().covers(n.getX() - pole.getX(), n.getZ() - pole.getZ()) && !level.getBlockState(n.below()).blocksMotion())) next.add(f);
+            while (!next.isEmpty()) {
+                BlockPos f = next.remove();
+                if (out.add(f)) for (Direction d : Direction.Plane.HORIZONTAL) if (open.contains(f.relative(d))) next.add(f.relative(d));
+            }
+            return out;
+        }
+
         /** The gaps under huts not seen to yet: from the Totem, the column and, at the end, the hut's place in the list. */
-        List<int[]> gaps() {
+        List<int[]> gaps(Work w) {
             List<int[]> out = new ArrayList<>();
             List<Long> keys = plan.keys();
             for (int i = 0; i < huts.size(); i++) {
                 Hut h = huts.get(i);
-                if (isDone(keys.get(1 + plan.huts().indexOf(h.pad())))) continue;
-                for (BlockPos f : h.foot()) if (gap(f).isPresent()) out.add(new int[] {f.getX() - pole.getX(), f.getZ() - pole.getZ(), i});
+                long key = keys.get(1 + plan.huts().indexOf(h.pad()));
+                if (isDone(key)) continue;
+                for (BlockPos f : w.feet.computeIfAbsent(key, k -> hanging(h))) if (gap(f).isPresent()) out.add(new int[] {f.getX() - pole.getX(), f.getZ() - pole.getZ(), i});
             }
             return out;
         }
@@ -365,10 +414,16 @@ public final class CampLeveller {
         }
         w.never.addAll(s.waysDown(cells));
         List<int[]> left = new ArrayList<>();
-        for (int[] c : s.gaps()) if (goesOn(w, c)) left.add(c);
+        for (int[] c : s.gaps(w)) if (goesOn(w, c)) left.add(c);
         if (left.isEmpty()) for (int[] c : cells) if (goesOn(w, c) && s.wants(c[0], c[1])) left.add(c); // a gap is filled before the ground round it closes it
         w.left = left;
         if (!left.isEmpty()) return true;
+        if (!w.waits.isEmpty() && w.again++ < AGAIN) {
+            w.waits.clear(); // whoever stood there may have gone
+            return look(server, s, w);
+        }
+        w.again = 0;
+        w.feet.clear();
         List<Long> keys = s.plan.keys();
         s.totem.camp.levelled.removeIf(k -> !keys.contains(k));
         for (long k : keys) if (!s.later.contains(k)) s.totem.camp.levelled.add(k);
@@ -520,9 +575,9 @@ public final class CampLeveller {
     public static int roughen(MinecraftServer server, Tribe t) {
         ServerLevel level = Tribes.levelOf(server, t);
         if (level == null || !(level.getBlockEntity(Tribes.totemPos(t)) instanceof TotemBlockEntity totem)) return 0;
+        TESTED.get().add(t.id()); // no matter outside the game tests
         begin(totem);
         totem.camp.level = UNASKED;
-        WORK.get().remove(t.id());
         Optional<Site> s = site(server, t);
         if (s.isEmpty()) return 0;
         Sculpting.Crew crew = s.get().crew(0, 0, LOOK);

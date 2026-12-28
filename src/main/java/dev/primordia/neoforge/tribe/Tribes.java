@@ -315,7 +315,7 @@ public final class Tribes {
         tribe = joinCompanions(p, level, pos, tribe, nest);
         TribeSavedData.get(p.server).put(tribe);
         totem.setTribe(id);
-        CampLeveller.begin(totem);
+        CampLeveller.founded(level, totem);
         TotemBlock.carve(level, pos);
         Firepit.first(level, tribe, p.getZ() < pos.getZ() + 0.5 ? Direction.NORTH : Direction.SOUTH);
         TribeView.sync(p); // the Totem bears its name at once

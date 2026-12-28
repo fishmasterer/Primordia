@@ -22,6 +22,8 @@ public final class CampLevel {
     /** Ground further than this from where it should be is a cliff or a ravine: it stays. */
     public static final int DEEPEST = 6;
     private static final double TRAIL = 1.3;
+    /** Names the circle round the Totem and the fire, wherever the fire is: one that moves later doesn't have it dug again. */
+    private static final long CIRCLE = 1;
 
     /**
      * Something that stands level: the ground under a hut, or under the fire.
@@ -58,14 +60,9 @@ public final class CampLevel {
 
         private int fireZ() { return fire == null ? 0 : fire.z0; }
 
-        /** Names the circle round the Totem and the fire. */
-        private long circle() {
-            return fire == null ? 1 : 31 * fire.key() + 1;
-        }
-
         /** All that is level here, by name. */
         public List<Long> keys() {
-            List<Long> out = new ArrayList<>(List.of(circle()));
+            List<Long> out = new ArrayList<>(List.of(CIRCLE));
             for (Pad p : huts) out.add(p.key());
             return out;
         }
@@ -96,7 +93,7 @@ public final class CampLevel {
 
         /** The columns there may be something to do at, the middle first: those near what isn't among {@code done} yet. */
         public List<int[]> cells(java.util.function.LongPredicate done) {
-            boolean all = !done.test(circle());
+            boolean all = !done.test(CIRCLE);
             List<Pad> open = huts.stream().filter(p -> !done.test(p.key())).toList();
             if (!all && open.isEmpty()) return List.of();
             int reach = (int) Math.ceil(Math.hypot(fireX(), fireZ())) + LEVEL + EASE + 1;
@@ -104,7 +101,7 @@ public final class CampLevel {
             List<int[]> out = new ArrayList<>();
             for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++) {
                 int cx = x, cz = z;
-                if (all && out(x, z) <= EASE || open.stream().anyMatch(p -> p.out(cx, cz) <= EASE || line(fireX(), fireZ(), p.doorX, p.doorZ, cx, cz)[0] <= TRAIL)) out.add(new int[] {x, z});
+                if (all && out(x, z) <= EASE || open.stream().anyMatch(p -> p.out(cx, cz) <= EASE || out(cx, cz) > 0 && line(fireX(), fireZ(), p.doorX, p.doorZ, cx, cz)[0] <= TRAIL)) out.add(new int[] {x, z});
             }
             out.sort(Comparator.comparingInt(c -> c[0] * c[0] + c[1] * c[1]));
             return out;

@@ -27,11 +27,11 @@ here changes food, DNA, work or fights.
 - **The ground** (Sky, 28 Dec 2026) is levelled by the kin: `core/tribe/CampLevel` (pure) says how high each column should be and
   `neoforge/tribe/CampLeveller` has it dug. The circle within 5 blocks of the Totem and the fire is level, and so is the
   ground under each finished hut and a block round it, at the height the hut stands. From there it goes a block up or down for
-  each block out, for 6 blocks, and climbs evenly from the fire to each door. Gaps under a hut are filled first. Ground more
+  each block out, for 6 blocks, and climbs evenly from the fire to each door. Gaps under a hut are filled first, but not a cellar. Ground more
   than 6 blocks off stays, and so do trees, water, the way down into a mine or a cave, and what a player built (`Sculpting.Crew`, `PlacedGround`, as in a town).
   - Kin with nothing to do dig (`TownCrewGoal`). With none to spare for a minute of daylight it goes on without them.
   - Each part is levelled once, so a hole dug there later is left alone; a new hut has only the ground round it levelled.
-  - New camps do this by themselves. The chief of one that stood before is told once, if its ground is uneven, and says yes on
+  - New camps do this by themselves, unless somebody has built round the Totem already. Then, and in a camp that stood before, the chief is told once, if its ground is uneven, and says yes on
     the Totem's Camp page. The answer and what is level are kept with the Totem (`CampLevel`, `CampLevelled`).
   - When the tribe becomes a town, the town's own levelling takes over (`docs/city-look.md`). `campLook` turns this off too.
 - **The front** faces the nearest rival's camp from the day there is one, and then stays. The gate stands there with the

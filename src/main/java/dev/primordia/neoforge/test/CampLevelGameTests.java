@@ -135,10 +135,20 @@ public final class CampLevelGameTests {
 
         // A hole dug later is the player's, and a hut set on the slope has the ground under it filled.
         for (int y = 0; y > -2; y--) c.level.setBlock(c.pole.offset(-2, y - 1, 3), Blocks.AIR.defaultBlockState(), 2);
-        int y = hill(12, 0) + 2;
-        WorkOrder den = den(c, 11, y, -2);
+        WorkOrder den = den(c, 14, hill(14, 0), -2), cellar = den(c, -14, -3, 8);
+        List<BlockPos> dug = dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(cellar).stream().filter(p -> p.getY() == cellar.y()).toList();
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) for (int d = 1; d <= 3; d++) { // solid ground round it, with a cellar in the middle
+            BlockPos p = new BlockPos(cellar.x() - 2 + x, cellar.y() - d, cellar.z() - 2 + z);
+            c.level.setBlock(p, Blocks.DIRT.defaultBlockState(), 2);
+        }
+        BlockPos hole = dug.stream().filter(p -> dug.contains(p.north()) && dug.contains(p.south()) && dug.contains(p.east()) && dug.contains(p.west())).findFirst().orElseThrow().below();
+        c.level.setBlock(hole, Blocks.AIR.defaultBlockState(), 2);
+        c.level.setBlock(hole.below(), Blocks.AIR.defaultBlockState(), 2);
+        c.level.setBlock(c.pole.south(4), Blocks.AIR.defaultBlockState(), 2); // and the fire moves
+        c.level.setBlock(c.pole.south(3), Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false), 2);
         helper.assertTrue(c.finish(), "The ground of the hut gets done");
         helper.assertTrue(c.land(-2, 3) == -2, "A hole dug later is left alone: " + c.land(-2, 3));
+        helper.assertTrue(c.level.getBlockState(hole).isAir() && c.level.getBlockState(hole.below()).isAir(), "So is a cellar under a hut");
         int open = 0, foot = 0;
         for (BlockPos p : dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(den)) if (p.getY() == den.y()) {
             foot++;
