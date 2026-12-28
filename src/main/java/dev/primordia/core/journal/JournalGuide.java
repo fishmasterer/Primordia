@@ -734,7 +734,7 @@ public final class JournalGuide {
                     "Hold one and right-click in your own zone. A ghost shows where it would stand. Left-click takes one up again. Your side may lay 4 on a small field and up to 8 on a large one.",
                     "An enemy charge that runs onto stakes stops dead, and hurts itself. On foot they only slow. A row breaks after 3 chargers, and your own riders know the gaps.",
                     "Nobody walks through a barricade. Shots do half to whoever stands right behind it.",
-                    "Win, and those still standing are back in your pack. Lose or leave, and they are gone. The enemy lays its own.",
+                    "Win, and those still standing are back in your pack. Lose or leave, and they are gone. The enemy lays its own, and a city of level 4 or 5 lays the most.",
                     "Try this: stakes at the sides for their Runners, and a barricade before the ones of yours who shoot.")),
             new Page("battle_orders", "Orders in a battle", List.of(
                     "You needn't order anyone: captains lead their groups until you do. Tap [key:orders] and everyone comes to you.",
