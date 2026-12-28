@@ -81,7 +81,10 @@ public final class Transitions {
 
     /** Called by {@link Stages#enter} when a player moves into a stage by founding it (today only the Tribe). */
     static void entered(ServerPlayer p, String stage) {
-        if (Stage.TRIBE.equals(stage)) tribeFounded(p);
+        if (Stage.TRIBE.equals(stage)) {
+            tribeFounded(p);
+            dev.primordia.neoforge.progress.Crowns.send(p); // closed from here on
+        }
         else if (Stage.VOYAGE.equals(stage)) dev.primordia.neoforge.voyage.Voyage.entered(p);
     }
 

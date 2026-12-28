@@ -410,6 +410,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
                 Notify.bar(p, Notify.Tone.NOTE, "tribe.totem_block.only_creature_who_raised");
                 return InteractionResult.SUCCESS;
             }
+            dev.primordia.neoforge.progress.Crowns.send(p); // the screen warns whoever would give up the crown
             Tribes.openScreen(p, t);
             return InteractionResult.SUCCESS;
         }

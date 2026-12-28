@@ -233,7 +233,7 @@ public final class JournalGuide {
             new Page("tribe", "Founding a tribe", List.of(
                     "When the Creature stage is done, craft a Totem from 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (paper and an ink sac).",
                     "Place the Totem on your Nest and use it to found your tribe: the Nest becomes your camp and the creatures living there become your first members. Founding costs 300 DNA, so save some first.",
-                    "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. A teammate who finishes the Creature stage joins your tribe without a Totem, or founds their own.",
+                    "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. A teammate who finishes the Creature stage can join on their Journal's King of creatures page, or found their own.",
                     "You can live below as well. Any body can found a tribe in a cave. On the sea floor you need Gill slits: your kin swim, a warm vent is your fire and huts are of coral and shell. A town can't stand there yet, so move up first.",
                     "A tribe below has rivals below, where there is room for them. In the sea raiders swim in from every side. In a cave they come by other caves, and dig through the rock if there is no way in. The tunnel closes when the raid is over.")),
             new Page("kin", "Kin and food", List.of(

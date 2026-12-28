@@ -54,6 +54,8 @@ public final class FoundScreen extends Screen implements CampView.Shown {
     private long asked, founded;
     /** Until the first key, typing replaces the name that was proposed. */
     private boolean fresh = true;
+    /** They read that founding closes King of creatures, and pressed all the same: the next press founds. */
+    private boolean sure;
     private double w, h;
 
     private FoundScreen(OpenTotemPayload totem) {
@@ -212,6 +214,11 @@ public final class FoundScreen extends Screen implements CampView.Shown {
 
     private void ask() {
         if (founded != 0 || asked != 0 || !totem.refusal().isEmpty()) return;
+        if (!sure && ClientJournal.crown().atStake()) {
+            sure = true;
+            rebuildWidgets();
+            return;
+        }
         asked = Util.getMillis();
         PacketDistributor.sendToServer(new TotemActionPayload(totem.pos(), TotemActionPayload.FOUND, name.getValue()));
     }
@@ -255,7 +262,8 @@ public final class FoundScreen extends Screen implements CampView.Shown {
         name.setValue(typed);
         if (fresh) name.setHighlightPos(0);
         setInitialFocus(name);
-        FinePress found = FinePress.gold(Tidepool.tr("tribe.found"), this::ask), later = FinePress.word(Tidepool.tr("tribe.not_yet"), this::onClose);
+        boolean stake = ClientJournal.crown().atStake();
+        FinePress found = FinePress.gold(stake && sure ? tr("sure") : Tidepool.tr("tribe.found"), this::ask), later = FinePress.word(stake ? tr("stay") : Tidepool.tr("tribe.not_yet"), this::onClose);
         found.active = totem.refusal().isEmpty();
         addRenderableWidget(later).at(w - EDGE - found.wide() - 14 - later.wide(), h - EDGE - Fine.PLAQUE_H + 3);
         addRenderableWidget(found).at(w - EDGE - found.wide(), h - EDGE - Fine.PLAQUE_H);
@@ -350,7 +358,11 @@ public final class FoundScreen extends Screen implements CampView.Shown {
     private void drawChoice(Fine f) {
         f.g.fillGradient(0, 0, (int) Math.ceil(w), 60, 0x8A120B08, 0x00120B08);
         // What it costs, or why it can't be now, over the buttons; and what changes, beside them or over them in a narrow window.
-        List<String> cost = totem.refusal().isEmpty() ? List.of(tr("cost", totem.cost(), totem.dna())) : split(totem.refusal(), Math.min(220, w - 2 * EDGE));
+        List<String> cost = new ArrayList<>();
+        var crown = ClientJournal.crown();
+        if (totem.refusal().isEmpty() && crown.atStake()) cost.addAll(split(tr("crown", crown.done(), crown.rows().size()), Math.min(220, w - 2 * EDGE)));
+        int warned = cost.size();
+        cost.addAll(totem.refusal().isEmpty() ? List.of(tr("cost", totem.cost(), totem.dna())) : split(totem.refusal(), Math.min(220, w - 2 * EDGE)));
         double right = cost.stream().mapToInt(font::width).max().orElse(0);
         boolean beside = w >= 420;
         double costY = h - EDGE - Fine.PLAQUE_H - 5 - 12 * cost.size();
@@ -361,8 +373,8 @@ public final class FoundScreen extends Screen implements CampView.Shown {
         f.say(Component.literal(tr("from_now")), EDGE, y, WHITE, 0);
         for (String s : changes) f.say(Component.literal(s), EDGE, y += 12, SOFT, 0);
         y = costY;
-        for (String s : cost) {
-            f.say(Component.literal(s), w - EDGE, y, totem.refusal().isEmpty() ? WHITE : BAD, 1);
+        for (int i = 0; i < cost.size(); i++) {
+            f.say(Component.literal(cost.get(i)), w - EDGE, y, totem.refusal().isEmpty() && i >= warned ? WHITE : BAD, 1);
             y += 12;
         }
         f.say(Tidepool.title(Tidepool.tr("tribe.found_title")), EDGE, 9, WHITE, 0);

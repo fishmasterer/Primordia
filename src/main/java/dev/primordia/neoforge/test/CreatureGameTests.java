@@ -2788,6 +2788,7 @@ public final class CreatureGameTests {
             helper.assertTrue(dev.primordia.neoforge.progress.Crowns.page(who).isEmpty(), "No crown page before the first apex");
         }
         chief.setData(Primordia.FORM, dev.primordia.neoforge.form.Forms.get(chief).withStage(dev.primordia.core.stage.Stage.TRIBE));
+        int kings = dev.primordia.neoforge.progress.KingsData.get(p.server).roll().size(); // the test world keeps those of earlier runs
         for (int i = 0; i < lands.length; i++) {
             helper.assertTrue(Evolution.get(p).goals().hunts().crown().isEmpty(), "Not king after " + i);
             CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
@@ -2805,6 +2806,9 @@ public final class CreatureGameTests {
         var page = dev.primordia.neoforge.progress.Crowns.page(p);
         helper.assertTrue(page.done() == 12 && page.route().equals("KINDRED"), "The page: " + page);
         helper.assertTrue(!dev.primordia.neoforge.progress.Crowns.page(chief).open(), "A chief's page is closed");
+        helper.assertTrue(page.roll().size() == kings + 1 && page.roll().get(kings).name().equals(p.getGameProfile().getName()) && page.roll().get(kings).route().equals("KINDRED"), "On the world's roll once: " + page.roll());
+        helper.assertTrue(p.getDisplayName().getString().equals(p.getGameProfile().getName() + " the King") && !dev.primordia.neoforge.progress.Crowns.isKing(chief), "Named a king: " + p.getDisplayName().getString());
+        helper.assertTrue(!page.atStake() && !dev.primordia.neoforge.progress.Crowns.atStake(p), "A king has no crown to lose");
         var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         var sent = new dev.primordia.neoforge.network.SyncCrownPayload(page);
         dev.primordia.neoforge.network.SyncCrownPayload.STREAM_CODEC.encode(buf, sent);

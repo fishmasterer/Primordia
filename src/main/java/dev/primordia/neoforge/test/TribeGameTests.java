@@ -503,6 +503,34 @@ public final class TribeGameTests {
         });
     }
 
+    /** A Creature on the way to the crown isn't moved on with their team's tribe: it waits until they say so. A king goes at once. */
+    @GameTest(template = "floor", batch = "team_tribe")
+    public static void aTeamsTribeWaitsForTheCrown(GameTestHelper helper) {
+        ServerPlayer chief = player(helper, true), mate = player(helper, true), king = player(helper, true);
+        dev.primordia.neoforge.team.Teams.roster(chief.server).restore(UUID.randomUUID(), java.util.List.of(chief.getUUID(), mate.getUUID(), king.getUUID()));
+        for (ServerPlayer p : java.util.List.of(mate, king)) {
+            var d = Evolution.get(p);
+            var g = d.goals().withApexDealt();
+            g = g.withHunts(g.hunts().withDealt("PLAINS", true));
+            Evolution.set(p, d.withGoals(p == king ? g.withHunts(g.hunts().withCrown("KINDRED")) : g));
+        }
+        TotemBlockEntity totem = totem(helper, chief);
+        ownNestsAround(helper, chief);
+        freeLand(helper);
+        dev.primordia.neoforge.progress.Crowns.join(mate);
+        helper.assertTrue(Stages.current(mate).equals(Stage.CREATURE), "No tribe to join yet");
+        Tribe tribe = Tribes.found(chief, totem, "Waiting Tribe").orElseThrow();
+        for (ServerPlayer p : java.util.List.of(mate, king)) dev.primordia.neoforge.stage.TeamStages.follow(p);
+        helper.assertTrue(Stages.current(king).equals(Stage.TRIBE), "A king moves on with the team");
+        var page = dev.primordia.neoforge.progress.Crowns.page(mate);
+        helper.assertTrue(Stages.current(mate).equals(Stage.CREATURE) && page.atStake() && page.tribe().equals("Waiting Tribe"), "The tribe waits: " + page);
+        dev.primordia.neoforge.progress.Crowns.join(mate);
+        page = dev.primordia.neoforge.progress.Crowns.page(mate);
+        helper.assertTrue(Stages.current(mate).equals(Stage.TRIBE) && !page.open() && page.tribe().isEmpty() && page.done() == 1, "Joined when they said so, and the crown is closed: " + page);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** A team has one tribe and one town; teammates move through the stages with it, and may found again once alone. */
     @GameTest(template = "floor", batch = "team_tribe")
     public static void aTeamSharesOneTribeAndTown(GameTestHelper helper) {
@@ -521,7 +549,7 @@ public final class TribeGameTests {
 
         helper.assertTrue(Tribes.foundingRefusal(mate, totem).equals(Optional.of(dev.primordia.core.tribe.Founding.Refusal.CLAIM_TAKEN)),
                 "A teammate may found their own, but not on the team tribe's land: " + Tribes.foundingRefusal(mate, totem));
-        dev.primordia.neoforge.stage.TeamStages.follow(mate);
+        dev.primordia.neoforge.progress.Crowns.join(mate); // they give up the crown for it
         helper.assertTrue(Stages.current(mate).equals(Stage.TRIBE) && !Tribes.leadsTribe(mate), "The teammate is in the Tribe stage, leading nothing");
         helper.assertTrue(Tribes.teamTribe(mate).filter(t -> t.id().equals(tribe.id())).isPresent()
                 && !dev.primordia.neoforge.progress.LoopGoals.goals(mate).isEmpty(), "Their goals are the team's tribe's");

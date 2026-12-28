@@ -44,20 +44,31 @@ public final class Crown {
      */
     public record Row(Land land, State state, boolean fits, boolean map) {}
 
+    /** One of the world's kings: the kind of crown, by {@link StageGoals.Style} name, and the world's day they won it. */
+    public record King(String name, String route, long day) {}
+
     /**
      * The Journal's crown page.
      *
      * @param open  whether the crown can still be won in this life
      * @param route the crown they wear, by {@link StageGoals.Style} name, or ""
      * @param nest  whether they stand at a Nest of theirs, which gives the maps
+     * @param tribe the team's tribe that waits for them, which they may join instead, or ""
+     * @param roll  the world's kings of creatures, the first of them first
      * @param offer the part the Nest offers to a player who has none that lets them stay under water, or ""
      */
-    public record Page(List<Row> rows, boolean open, String route, boolean nest, String offer, int offerDna) {
-        public static final Page NONE = new Page(List.of(), false, "", false, "", 0);
+    public record Page(List<Row> rows, boolean open, String route, boolean nest, String offer, int offerDna, String tribe, List<King> roll) {
+        public static final Page NONE = new Page(List.of(), false, "", false, "", 0, "", List.of());
 
-        public Page { rows = List.copyOf(rows); }
+        public Page {
+            rows = List.copyOf(rows);
+            roll = List.copyOf(roll);
+        }
 
         public boolean isEmpty() { return rows.isEmpty(); }
+
+        /** Whether going on to the Tribe stage would close a crown they could still win. */
+        public boolean atStake() { return open && route.isEmpty() && !isEmpty(); }
 
         public int done() { return (int) rows.stream().filter(r -> r.state().done()).count(); }
     }
