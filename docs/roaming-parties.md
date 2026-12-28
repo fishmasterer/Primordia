@@ -15,8 +15,10 @@ what they can't catch; robbers come by night, prey on the weak, keep clear of lo
 ## A party is a note
 
 A party is a record with a roster of stacks (`docs/squads.md`), a place and a purpose. It walks its way every 2 seconds whether or not
-anyone is there. Bodies, a banner bearer and a short column, stand only within 56 blocks of a player and are put away beyond 80, as a
-rival city's army is (`docs/garrisons.md`). They are never saved, and nobody can hurt them yet. With nobody on the server nothing moves.
+anyone is there. Bodies, a banner bearer and a short column, stand only within 112 blocks of a player and are put away beyond 136, and
+are drawn from as far (other creatures only to 64), so that a party is seen coming. They never come into the world before a player's
+eyes: nearer than 96 blocks they walk up from behind a hill or a wall up to 64 blocks off, never from inside a city or a town, or wait
+until the player looks away (`Roamers.unseen`). They are never saved, and nobody can hurt them yet. With nobody on the server nothing moves.
 
 - At most **10** parties in a world besides caravans: **2 lords** for each civilization (one for each city, the one home longest first) and **2 bands**
   of robbers. At most one sets out every 10 seconds.
@@ -193,7 +195,8 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
 - `primordia_roamers` (version 1) holds the parties, when each city's lord last came home, the trouble reports and when each road was
   last walked. It touches no other file. Rival cities, garrisons and armies are read, never written.
 - One pass over at most 10 parties every 2 seconds, each looking at the others, the parties on the roads and its city's few roads.
-  Bodies: at most 5 for each party near a player.
+  Bodies: at most 5 for each party near a player. Eight parties at once, 40 bodies on the move 66 to 110 blocks off, cost the server
+  2.2 ms a tick of its 50 and a frame 5.4 ms with no graphics card at all (`-Pshots=lords`, build machine).
 - `primordia_hideouts` (version 1) holds the hideouts, the roads that are quiet after one fell, and the last day looked at.
 - A party, a stack or a report that can't be read is left out alone, and the file is backed up first. A body is never saved; one
   that was, by a crash, is dropped when it loads (`Armies`).

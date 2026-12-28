@@ -45,6 +45,8 @@ final class ArmyWalk {
     private WayPlan plan;
     /** Looks before it plans again, after it found no way. */
     private int unplanned;
+    /** Whether even a short way is planned round what stands in it: Minecraft's own path finding gives up at a wide wall. */
+    boolean round;
     private static final int AGAIN = 20;
 
     /** Those who walk behind it, for a bearer. */
@@ -120,7 +122,7 @@ final class ArmyWalk {
         // A long way is walked a stretch at a time, the next one planned before this one ends, and never down into a hole on the way.
         double stretch = Math.min(1, STRETCH / far);
         double x = creature.getX() + (to.x - creature.getX()) * stretch, z = creature.getZ() + (to.z - creature.getZ()) * stretch;
-        plan(l, to, stretch < 1);
+        plan(l, to, stretch < 1 || round);
         if (plan != null) {
             Footing.Spot next = plan.next(Grounds.of(l), creature.getX(), creature.getZ());
             x = next.x() + 0.5;

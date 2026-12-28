@@ -3742,6 +3742,18 @@ public class CreatureEntity extends TamableAnimal {
         return new net.minecraft.world.phys.Vec3(getX() - Math.sin(yaw) * at.z() * k, getY() + at.y() * k, getZ() + Math.cos(yaw) * at.z() * k);
     }
 
+    /** What {@link #armyFlag} is for one who walks behind a flag on the roads. */
+    public static final int TRAVELS = -1;
+    /** How far off a party on the roads is drawn: other creatures of a person's size only to 64. */
+    private static final double TRAVELS_SEEN = 128;
+
+    /** A party on the roads is drawn from as far as it has bodies, so that it is seen coming ({@code Roamers.SHOW}). */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distSq) {
+        double far = TRAVELS_SEEN * getViewScale();
+        return super.shouldRenderAtSqrDistance(distSq) || armyFlag() != 0 && distSq < far * far;
+    }
+
     /** A long neck reaches far out of the hitbox, so the head still draws when the body is just off the screen's edge. */
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {

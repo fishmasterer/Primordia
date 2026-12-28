@@ -775,7 +775,8 @@ public final class Roamers {
             }
             // Or a tribe of theirs, for which they can still come while the raid goes on.
             var camp = o.purpose().goal() == Goal.RAID && aim == null ? LordRaids.tribe(server, o.purpose().target()).orElse(null) : null;
-            if (camp != null && dev.primordia.neoforge.tribe.Villages.city(server, camp.id()).filter(c -> realm.contains(c.id()) && stands(server, c)).isPresent()) {
+            // They hear of it once the raider is near, or at it: until then nobody but the raider knows where he is going.
+            if (camp != null && o.from(camp.camp().x() + 0.5, camp.camp().z() + 0.5) <= RoamRules.ALARM && dev.primordia.neoforge.tribe.Villages.city(server, camp.id()).filter(c -> realm.contains(c.id()) && stands(server, c)).isPresent()) {
                 double x = camp.camp().x() + 0.5, z = camp.camp().z() + 0.5, blocks = r.from(x, z);
                 out.add(new Want(Goal.DEFEND, camp.id(), x, z, RoamRules.defendTribe(blocks, RoamRules.far(blocks, w.gap), pace, LordRaids.left(o, pace(o), camp, w.day), own / Math.max(0.01, strength(server, o)))));
                 called |= own >= strength(server, o) && out.get(out.size() - 1).worth() > 0;
@@ -1264,7 +1265,7 @@ public final class Roamers {
         boolean stays = Math.hypot(to[0] - r.x(), to[1] - r.z()) <= near;
         HEADS.get().put(r.id(), stays ? null : new Vec3(to[0], 0, to[1]));
         if (stays) HEADS.get().remove(r.id());
-        if (ENTERING.get().containsKey(r.id()) || seen && s.gateway != null) return r; // it goes on once they are all in, or out
+        if (ENTERING.get().containsKey(r.id()) || seen && (s.gateway != null || s.joins != null)) return r; // it goes on once they are all in, or out, or there
         if (seen) return r.at(s.bearer.getX(), s.bearer.getZ());
         if (stays) return r;
         ServerLevel level = RivalCities.level(server, r.dim()).orElse(null);
@@ -1282,6 +1283,11 @@ public final class Roamers {
 
     // ---- what is seen of them ---------------------------------------------------------------------------------------
 
+    /** Bodies stand in the world while a player is this near, and until the second: from further off than they can be told apart, so that a party is seen coming. */
+    static final int SHOW = 112, HIDE = 136;
+    /** How far from its place a party's bodies may come into the world so that nobody sees it, how far from any player then, and which ways off its way back are tried. */
+    private static final int ASIDE = 64, APART = 24;
+    private static final int[] TURNS = {0, 45, -45, 90, -90};
     /** The most who walk behind a bearer. */
     private static final int COLUMN = 4;
     private static final double BEHIND_EACH = 1.8;
@@ -1301,6 +1307,9 @@ public final class Roamers {
         Gateway gateway;
         boolean before;
         int looks;
+        /** Where the party is, while its bodies still walk there from where nobody saw them come into the world. */
+        @Nullable
+        Vec3 joins;
         /** Those who are still behind the door they come out of. */
         final ArrayDeque<java.util.function.Supplier<CreatureEntity>> behind = new ArrayDeque<>();
 
@@ -1309,6 +1318,8 @@ public final class Roamers {
             this.walk = new ArmyWalk(bearer, false, () -> column);
         }
 
+        /** Looks after which it goes on from wherever its bodies have come. */
+        private static final int JOINS = 80;
         /** Looks after which a party that can't get in or out is let through once nobody sees it, and anyway. */
         private static final int UNSEEN = 240, ANYWAY = 600;
 
@@ -1363,7 +1374,12 @@ public final class Roamers {
         void walk(@Nullable Vec3 to) {
             if (bearer.isRemoved()) return;
             if (gateway != null) out();
-            else onward(to);
+            else if (joins != null && Math.hypot(joins.x - bearer.getX(), joins.z - bearer.getZ()) > 4 && ++looks < JOINS) onward(joins);
+            else {
+                joins = null;
+                walk.round = false;
+                onward(to);
+            }
         }
 
         private void onward(@Nullable Vec3 to) {
@@ -1423,7 +1439,7 @@ public final class Roamers {
         ServerLevel level = RivalCities.level(server, r.dim()).orElse(null);
         Shown s = SHOWN.get().get(r.id());
         double near = level == null ? Double.MAX_VALUE : level.players().stream().filter(p -> !p.isSpectator()).mapToDouble(p -> r.from(p.getX(), p.getZ())).min().orElse(Double.MAX_VALUE);
-        if (s != null && (s.bearer.isRemoved() || near > Armies.HIDE || r.inside(now))) {
+        if (s != null && (s.bearer.isRemoved() || near > HIDE || r.inside(now))) {
             if (r.inside(now)) enter(server, r.id(), RivalCityData.get(server).get(r.purpose().target()).orElse(null));
             else putAway(r.id());
             s = null;
@@ -1438,13 +1454,15 @@ public final class Roamers {
             return;
         }
         BlockPos at = BlockPos.containing(r.x(), 0, r.z());
-        if (level == null || r.inside(now) || near > Armies.SHOW || number == 0 || !level.isPositionEntityTicking(at) || ENTERING.get().containsKey(r.id())) return;
+        if (level == null || r.inside(now) || near > SHOW || number == 0 || !level.isPositionEntityTicking(at) || ENTERING.get().containsKey(r.id())) return;
         List<Squad> stacks = r.roster().stacks().stream().sorted(Comparator.comparing(Squad::rank).reversed()).toList();
         Genome body = stacks.isEmpty() ? null : SpeciesRegistry.get(server).find(stacks.get(0).species()).map(x -> x.body()).orElse(null);
         if (body == null) return;
         int colour = r.lord() ? RivalCityData.get(server).get(r.city()).map(c -> Civilizations.colour(server, c)).orElse(0x808080) : 0x3A3A3A;
         Gateway gateway = Optional.ofNullable(FROM.get().remove(r.id())).flatMap(RivalCityData.get(server)::get).map(c -> Gateway.of(level, c, r.x(), r.z())).orElse(null);
-        BlockPos ground = (gateway != null ? gateway.door() : Grounds.stand(level, r.x(), r.z(), r.purpose().x(), r.purpose().z())).below();
+        Vec3 from = gateway != null ? new Vec3(r.x(), 0, r.z()) : unseen(level, r, near);
+        if (from == null) return; // a player looks at the spot, and there is nowhere to come from: it waits until they look away
+        BlockPos ground = (gateway != null ? gateway.door() : Grounds.stand(level, from.x, from.z, r.purpose().x(), r.purpose().z())).below();
         CreatureEntity bearer = make(level, r, stacks.get(0), body, colour, ground);
         if (bearer == null) return;
         bearer.setArmyFlag(number);
@@ -1453,6 +1471,10 @@ public final class Roamers {
         made.last = r;
         made.gateway = gateway;
         if (gateway != null) gateway.sound(true);
+        else if (r.from(from.x, from.z) > 1) {
+            made.joins = new Vec3(r.x(), 0, r.z());
+            made.walk.round = true;
+        }
         for (int i = 0; i < Math.min(COLUMN, Math.min(number - 1, Math.max(stacks.size(), 2))); i++) {
             Squad stack = stacks.get(i % stacks.size());
             if (gateway != null) {
@@ -1466,6 +1488,38 @@ public final class Roamers {
         }
         SHOWN.get().put(r.id(), made);
         name(server, r, made);
+    }
+
+    /**
+     * Where a party's bodies come into the world: at its place, or where no player sees them if one looks at that. Then they walk up from
+     * behind a hill or a wall, the way they came if they can. Far enough off they may be seen to come. Null if there is no such place now.
+     */
+    @Nullable
+    private static Vec3 unseen(ServerLevel level, Roamer r, double near) {
+        Vec3 here = new Vec3(r.x(), 0, r.z());
+        if (near >= edge(level) || !sighted(level, here)) return here;
+        List<RivalCity> cities = RivalCityData.get(level.getServer()).places().stream().filter(c -> c.dim().equals(r.dim()) && r.from(c.x(), c.z()) <= out(c) + ASIDE + RoamRules.THERE).toList();
+        double back = Math.atan2(r.z() - r.purpose().z(), r.x() - r.purpose().x());
+        for (int far = 8; far <= ASIDE; far += 8)
+            for (int turn : TURNS) {
+                double a = back + Math.toRadians(turn);
+                Vec3 at = here.add(Math.cos(a) * far, 0, Math.sin(a) * far);
+                if (!level.isPositionEntityTicking(BlockPos.containing(at)) || town(level.getServer(), level, at.x, at.z) || cities.stream().anyMatch(c -> at(r.at(at.x, at.z), c))) continue; // never inside anybody's walls
+                double player = level.players().stream().filter(p -> !p.isSpectator()).mapToDouble(p -> Math.hypot(p.getX() - at.x, p.getZ() - at.z)).min().orElse(Double.MAX_VALUE);
+                if (player >= APART && (player >= edge(level) || !sighted(level, at))) return at;
+            }
+        return null;
+    }
+
+    /** From this far off a party may come into the world before a player's eyes: where they see hardly anything of it, or nothing. */
+    private static double edge(ServerLevel level) {
+        var players = level.getServer().getPlayerList();
+        int chunks = Math.min(players.getViewDistance(), players.getSimulationDistance());
+        return chunks <= 0 ? SHOW - 16 : Math.max(48, Math.min(SHOW - 16, 16 * (chunks - 1))); // the test server has none set
+    }
+
+    private static boolean sighted(ServerLevel level, Vec3 at) {
+        return dev.primordia.neoforge.civ.vehicle.RoadDriver.inSight(level, Vec3.atBottomCenterOf(level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(at))));
     }
 
     /** Makes a body the lord or ruler who leads a party: in their cloak, and as strong as they are, not as the troop the body was made for. */
@@ -1493,6 +1547,7 @@ public final class Roamers {
                     next = new Shown(c);
                     next.last = s.last;
                     next.gateway = s.gateway; // they may still be on their way out of a city
+                    next.joins = s.joins;
                     next.looks = s.looks;
                     next.behind.addAll(s.behind);
                     c.setArmyFlag(number);
@@ -1522,6 +1577,7 @@ public final class Roamers {
             Armies.unmake(e);
             return null;
         }
+        e.setArmyFlag(CreatureEntity.TRAVELS);
         e.addTag(Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
         return e;
     }

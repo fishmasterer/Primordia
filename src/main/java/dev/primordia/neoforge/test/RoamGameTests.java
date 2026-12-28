@@ -459,6 +459,49 @@ public final class RoamGameTests {
         }).thenSucceed();
     }
 
+    /**
+     * The 0.43.0 playtest: a lord "appeared out of nowhere" beside a tribe. A party is there from far off, and never comes into the world
+     * before a player's eyes: it walks up from behind something, or waits until they look away.
+     */
+    @GameTest(template = "floor", batch = "roam_unseen", timeoutTicks = 400)
+    public static void aPartyNeverAppearsBeforeAPlayersEyes(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, 400, 0);
+        var level = helper.getLevel();
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2)).offset(0, 0, -200); // clear of every test's box
+        List<net.minecraft.world.level.ChunkPos> held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(by.offset(56, 0, 0)), 6).toList();
+        held.forEach(c -> level.setChunkForced(c.x, c.z, true));
+        p.setNoGravity(true);
+        p.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, -90, 0);
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        java.util.function.IntConsumer stands = x -> Roamers.forTestsPut(at.server, lord.with(new dev.primordia.core.civ.roam.Roamer.Purpose(Goal.HOME, at.a.id(), by.getX() - 300, by.getZ() + 0.5, 0)).at(by.getX() + x + 0.5, by.getZ() + 0.5));
+        List<BlockPos> wall = new java.util.ArrayList<>();
+        for (int z = -8; z <= 8; z++) for (int y = 0; y < 7; y++) wall.add(by.offset(35, y, z));
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            stands.accept(100);
+            Roamers.forTestsShow(at.server, lord.id());
+            helper.assertTrue(Roamers.bearer(lord.id()).isPresent(), "It can be seen coming from a hundred blocks off");
+            Roamers.forTestsForget(at.server, Set.of(at.a.id()));
+            stands.accept(25);
+            Roamers.forTestsShow(at.server, lord.id());
+            helper.assertTrue(Roamers.bearer(lord.id()).isEmpty(), "It doesn't appear in the open where a player looks: " + Roamers.bearer(lord.id()).map(c -> c.position().subtract(by.getX(), by.getY(), by.getZ()).toString()).orElse("") + ", they look " + p.getLookAngle());
+            p.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, 90, 0);
+            Roamers.forTestsShow(at.server, lord.id());
+            helper.assertTrue(Roamers.bearer(lord.id()).filter(c -> Math.abs(c.getX() - by.getX() - 25.5) < 3).isPresent(), "It is there once they look away");
+            Roamers.forTestsForget(at.server, Set.of(at.a.id()));
+            p.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, -90, 0);
+            wall.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+            stands.accept(25);
+            Roamers.forTestsShow(at.server, lord.id());
+            CreatureEntity bearer = Roamers.bearer(lord.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("It comes from behind a wall"));
+            helper.assertTrue(bearer.getX() > by.getX() + 36 && at.get(lord).from(by.getX() + 25.5, by.getZ() + 0.5) < 1, "From behind it, while the party is where it was: " + bearer.position().subtract(by.getX(), by.getY(), by.getZ()));
+        }).thenWaitUntil(() -> helper.assertTrue(Roamers.bearer(lord.id()).filter(c -> c.getX() < by.getX() + 30).isPresent(), "And walks up on its own feet: " + Roamers.bearer(lord.id()).map(c -> c.position().subtract(by.getX(), by.getY(), by.getZ()).toString()).orElse("gone") + ", " + Roamers.get(at.server, lord.id()).map(r -> r.purpose() + " at " + (r.x() - by.getX()) + " inside " + r.inside()).orElse("off the roads"))).thenExecute(() -> {
+            wall.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+            held.forEach(c -> level.setChunkForced(c.x, c.z, false));
+            at.leave();
+        }).thenSucceed();
+    }
+
     /** Walls on three sides of its way, wider than Minecraft's own path finding sees round: a party walks round them all and is never put anywhere. */
     @GameTest(template = "floor", batch = "roam_plan", timeoutTicks = 1200)
     public static void aPartyPlansItsWayRound(GameTestHelper helper) {
@@ -801,7 +844,9 @@ public final class RoamGameTests {
             Roamers.forTestsPut(at.server, at.get(lord).with(new dev.primordia.core.civ.roam.Roamer.Purpose(Goal.MUSTER, c.id(), 0, 0, 0)).at(face.apply(16).getX() + 0.5, face.apply(16).getZ() + 0.5));
             most[0] = 0;
         }).thenExecute(() -> {
+            p.setXRot(-90); // nobody comes into the world where a player looks
             Roamers.forTestsShow(at.server, lord.id());
+            p.setXRot(90);
             on[0] = true;
             helper.assertTrue(all.get().size() > 1 && all.get().stream().allMatch(e -> out.applyAsDouble(e.position()) > 3), "They are before the gate: " + how.get());
             Roamers.forTestsHome(at.server, lord.id());
@@ -947,7 +992,12 @@ public final class RoamGameTests {
             Roamer helps = Roamers.forTestsLord(at.server, at.b.id(), at.b.x() + 60, at.b.z());
             Roamers.forTestsPut(at.server, helps.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 40, at.b.species(), helps.roster().stacks().get(0).home())))));
             Roamers.forTestsLook(at.server);
+            Roamer near = at.get(lord);
             helper.assertTrue(at.get(helps).purpose().same(Goal.DEFEND, tribe.id()), "Its own side's lord comes to help it: " + at.get(helps).purpose());
+            // Nobody knows where a raider goes who is still far off.
+            Roamers.forTestsPut(at.server, near.at(camp.getX() - RoamRules.ALARM - 20, camp.getZ()));
+            helper.assertTrue(Roamers.forTestsWants(at.server, at.b.id()).stream().noneMatch(x -> x.same(Goal.DEFEND, tribe.id())), "They hear of it only once the raider is near");
+            Roamers.forTestsPut(at.server, near);
             // One who leads an army is not called away, and an army defends nothing smaller than a city.
             LordArmies.forTestsPut(at.server, new dev.primordia.core.civ.war.LordArmy(at.b.id(), List.of(), List.of(), at.a.id(), at.b.id(), 0, 1, true, 100, 0));
             var weighs = Roamers.forTestsWants(at.server, at.b.id());

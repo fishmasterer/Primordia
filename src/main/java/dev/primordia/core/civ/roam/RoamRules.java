@@ -100,6 +100,8 @@ public final class RoamRules {
     public static final int HALL = 128;
     /** A lord sees robbers, and robbers a lord, this near; they fight this near, by {@link dev.primordia.core.civ.war.UnseenFight}. */
     public static final int SEES = 64, CATCH = 12;
+    /** A lord raiding a tribe is known to its side once he is this near to it. In Bannerlord a village calls for help when the raid begins, and who sees the raider before that may stop him. */
+    public static final int ALARM = 64;
     /** A lord this near a city when raiders arrive meets them; raiders come this many strong, as a full squad of Guards. */
     public static final int DEFENDS = 80, RAIDERS = 5;
 
