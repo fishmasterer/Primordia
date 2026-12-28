@@ -166,6 +166,20 @@ no captives or loot.
 - A stronger lord within 64 blocks: they **run**, a tenth faster than they walk.
 - A band that has taken nothing is gone after a day, and so is one driven more than 220 blocks from its hideout.
 
+## Town patrols
+
+Troops of a large city who keep the land round it (`Kind.GUARDS`, `core/civ/roam/PatrolRules`, `neoforge/civ/war/TownPatrols`).
+
+- Cities of **level 4 and 5** send one, by day, the least safe first (`docs/city-safety.md`): at most **2** in a world, 8 to 12 strong; **15** in a conquest, 15 to 25
+  strong. The less safe the city, the more go. They don't count towards the parties there may be.
+- They are the least trained of the city's **garrison**, which keeps at least three quarters of what it is by itself, and they go back into it. Meanwhile nobody takes their places, and they count for the city's safety as if they stood on its walls. Whoever falls is lost to it.
+- A patrol stays within half the usual gap between cities, 120 to 400 blocks, of its city. It goes from one of the city's villages, or a spot on a road, to another, whichever comes.
+- Whoever is near comes first, by the rules lords go by (`PartyWits`), a little bolder: robbers it can beat it goes for, and from an enemy lord who would beat it it runs to a
+  city of its side's. Then a village of the city's that a lord is raiding, if patrol, villagers and the lords on the way would dare to face them. Then robbers somebody saw in its land.
+- Robbers it meets it fights as a lord does. It counts as a friend to lords of its side beside it, and caravans feel safe near one.
+- After 2 days, or with half of its least number left or a third hurt, it goes **home**. The next sets out after a day.
+- Robbers run from one and keep off traders beside it, as with a lord. It carries nothing and goes 1.3 times as fast as others of its size, so it catches some of them. Lords don't go out of their way for one. A player can't fight one or speak to it. A town of players has none.
+
 ## Hideouts
 
 A hideout is where bands come from. Rules: `core/civ/roam/Hideout` and `HideoutRules`. The record and the camp: `neoforge/civ/war/Hideouts`, saved in
@@ -271,15 +285,16 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
   through the nearest house door, one after the other; it comes out the same way. The record is where the party is, so it counts as home
   meanwhile, and one that sets out waits before the gate until all are there. A city under siege, or one that isn't built or loaded, has no such way: there the bodies
   come and go at once. So do those that can't get through in 2 minutes, once nobody sees them, and after 5 anyway. Robbers and carts don't use it.
-- On the game test server nobody sets out by themselves; a test sends its own (`Roamers.forTestsLord`, `forTestsBand`, `forTestsCaravan`).
+- On the game test server nobody sets out by themselves; a test sends its own (`Roamers.forTestsLord`, `forTestsBand`, `forTestsCaravan`, `forTestsPatrol`).
 
-Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|robbers|caravan>`.
+Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|robbers|patrol|caravan>`.
 
 ## Against Bannerlord
 
 Compared with the original's rules on 27 December 2026 (`bannerlord-rules/checks/pr-909-roaming-parties.md` in the project files).
 On purpose: a plan every 10 seconds, not every 5 minutes; lords look for robbers and escort traders, to have something to do before
-there is war; tours of 4 days with 7 days of food (Bannerlord's 30, for sieges a quarter as long), so that ten parties take turns; robbers wait by one road; no town patrols yet.
+there is war; tours of 4 days with 7 days of food (Bannerlord's 30, for sieges a quarter as long), so that ten parties take turns; robbers wait by one road.
+Town patrols are fewer and smaller than Bannerlord's on the Civilization stage (2 of 8 to 12, not one for each town of 15 to 25), come out of the garrison, and only cities of level 4 and 5 send them.
 Whom lords go for and run from is Bannerlord's since 28 December 2026. Ours are the 90 seconds, the 128 blocks round a Hall, one hunter for an army, and hunting only near
 their own land. Still to follow: captains' parties that march without their player, which lords don't size up yet; and recruits taken from the
 city's own offers and garrison, which is the gate for letting players fight, capture or loot a lord.

@@ -324,6 +324,7 @@ public final class TestGuides {
                             step("Press Robbers here, a little ahead of the lord.", "Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone."),
                             step("Fly 100 blocks away and come back.", "The party is gone while nobody is near and stands on its road again when you return, further along.")),
                     List.of(new Shortcut("Lord here", "test roam lord", "The nearest city's lord sets out before you"), new Shortcut("Robbers here", "test roam robbers", "Robbers hide before you, by the nearest city's road"),
+                            new Shortcut("Patrol here", "test roam patrol", "The nearest city with troops to spare sends a patrol, which comes out before you"),
                             new Shortcut("Why that?", "test roam scores", "Lists everything the nearest lord could do and what each is worth"),
                             CITY, new Shortcut("Send them home", "test clear", "Takes every lord and robber off the roads"))),
             new Guide("city_security", "A city whose roads aren't safe", WAR, "0.43.0", "Robberies near a rival city make it less safe, and its people feel it.",

@@ -6,13 +6,13 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * A party on the roads that is no player's (docs/roaming-parties.md): a rival city's lord with their troops, a band of robbers, a city's caravan and its guards, or the cart of one of its tribes.
+ * A party on the roads that is no player's (docs/roaming-parties.md): a rival city's lord with their troops, a band of robbers, a city's caravan and its guards, the cart of one of its tribes, or a city's patrol.
  * It is a place and a list of numbers; bodies walk for it only while somebody is near. It is never out without a
  * {@link Purpose}. Immutable; its rules are {@link RoamRules}.
  *
  * @param city   the city its lord serves; for a band, the city whose traders it is after
- * @param name   its lord's own name; for a band or a cart its tribe's; empty for a caravan
- * @param roster its troops, who are not of the city's garrison
+ * @param name   its lord's own name; for a band or a cart its tribe's; empty for a caravan or a patrol
+ * @param roster its troops, who are not of the city's garrison; a patrol's are, and go back to it
  * @param hx     where a band hides, with {@code hz}; a lord's is their city
  * @param food   dawns it can still feed its troops
  * @param setOut the server day it set out
@@ -23,7 +23,7 @@ import java.util.UUID;
 public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, Purpose purpose, String dim, double x, double z, double hx, double hz,
                      int food, long setOut, long inside, long until, Optional<Loot> loot) {
     /** Saved by name: add at the end, never rename. */
-    public enum Kind { LORD, BAND, CARAVAN, /** Two of a city's tribe with their goods for it. */ CART }
+    public enum Kind { LORD, BAND, CARAVAN, /** Two of a city's tribe with their goods for it. */ CART, /** Troops of a large city's garrison who keep the land round it. */ GUARDS }
 
     /** Why a party is on the road. Saved by name: add at the end, never rename. */
     public enum Goal {
@@ -136,6 +136,10 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
 
     public boolean cart() {
         return kind == Kind.CART;
+    }
+
+    public boolean guards() {
+        return kind == Kind.GUARDS;
     }
 
     public boolean inside(long now) {

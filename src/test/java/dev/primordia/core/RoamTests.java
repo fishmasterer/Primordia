@@ -5,6 +5,7 @@ import dev.primordia.core.civ.road.Headway;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.road.Trails;
 import dev.primordia.core.civ.road.WayPlan;
+import dev.primordia.core.civ.roam.PatrolRules;
 import dev.primordia.core.civ.roam.Hideout;
 import dev.primordia.core.civ.roam.HideoutRules;
 import dev.primordia.core.civ.roam.LeaderRules;
@@ -42,6 +43,16 @@ final class RoamTests {
         footing();
         headway();
         plans();
+        townPatrols();
+    }
+
+    private static void townPatrols() {
+        var stage = PatrolRules.STAGE;
+        check("an unsafe city sends a larger patrol", PatrolRules.troops(stage, 0) == stage.full() && PatrolRules.troops(stage, 100) == stage.least() && PatrolRules.troops(stage, 30) > PatrolRules.troops(stage, 80));
+        check("a garrison keeps three quarters of what it is by itself", PatrolRules.spares(70, 70) == 17 && PatrolRules.spares(100, 100) == 25 && PatrolRules.spares(50, 70) == 0);
+        check("a patrol stays near its city", PatrolRules.range(100) == PatrolRules.NEAR && PatrolRules.range(500) == 250 && PatrolRules.range(3000) == PatrolRules.FAR);
+        check("a patrol goes home after its days, or worn down", !PatrolRules.home(1, 10, 10, stage) && PatrolRules.home(PatrolRules.DAYS, 10, 10, stage) && PatrolRules.home(0, 3, 3, stage) && PatrolRules.home(0, 9, 6, stage));
+        check("a patrol goes somewhere else next, if it can", PatrolRules.next(List.of(HOME, SISTER), HOME, 0) == 1 && PatrolRules.next(List.of(HOME, SISTER, BAND), SISTER, 0.99) == 2 && PatrolRules.next(List.of(HOME), HOME, 0.5) == 0);
     }
 
     /** Land by its heights, dry unless it is below zero. */

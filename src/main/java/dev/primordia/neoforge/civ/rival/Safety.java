@@ -61,7 +61,7 @@ public final class Safety {
     /** What makes it, as it will be {@code later} days from now if nothing else happens. */
     public static CitySafety.Parts parts(MinecraftServer server, RivalCity c, int later) {
         long day = WorldClock.day(server) + later;
-        return CitySafety.parts(c.guards(day), c.resting(), c.guardsAtMost(), c.citizens(), Data.get(server).get().of(c.id(), day), Villages.unsafe(server, c.id(), later), Sieges.shut(server, c.id()));
+        return CitySafety.parts(c.guards(day) + dev.primordia.neoforge.civ.war.Roamers.patrolling(server, c.id()), c.resting(), c.guardsAtMost(), c.citizens(), Data.get(server).get().of(c.id(), day), Villages.unsafe(server, c.id(), later), Sieges.shut(server, c.id()));
     }
 
     /** For the bench: everything that keeps a city from being quiet. */

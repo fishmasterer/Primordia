@@ -11,6 +11,8 @@ import dev.primordia.core.civ.roam.HideoutRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.roam.PatrolRules;
+import dev.primordia.core.civ.war.PartyWits;
 import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.roam.Roamer.Goal;
 import dev.primordia.core.sim.Resource;
@@ -1178,6 +1180,55 @@ public final class RoamGameTests {
             Roamer other = Roamers.forTestsLord(at.server, at.b.id(), at.get(strong).x() + 6, at.get(strong).z());
             Roamers.forTestsLook(at.server);
             helper.assertTrue(at.out(other) && at.get(other).roster().size() == other.roster().size() && at.get(other).purpose().goal() != Goal.FLEE, "At peace lords leave each other be");
+        } finally {
+            RealmWars.forTestsForget(at.server, both);
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** A patrol comes out of its city's garrison, drives off robbers in its land and scatters those it catches, leaves those further off, runs from a lord who would beat it, and goes back into the garrison. */
+    @GameTest(template = "floor", batch = "roam_patrol")
+    public static void aPatrolKeepsTheLandOfItsCity(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 14);
+        Set<UUID> both = Set.of(at.a.id(), at.b.id());
+        try {
+            var data = RivalCityData.get(at.server);
+            var home = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 100, at.a.z());
+            var claimant = home.roster().stacks().get(0).home();
+            data.put(at.a.withGarrison(List.of(Squad.trained(UUID.randomUUID(), Squad.Rank.GUARD, java.util.Optional.empty(), 40, at.a.species(), claimant))));
+            java.util.function.IntSupplier garrison = () -> data.get(at.a.id()).orElseThrow().roster().size();
+            Roamer band = home;
+            Roamer patrol = Roamers.forTestsPatrol(at.server, at.a.id());
+            int went = patrol.roster().size();
+            helper.assertTrue(went >= PatrolRules.STAGE.least() && went <= PatrolRules.STAGE.full() && garrison.getAsInt() == 40 - went, "They come out of its garrison: " + went + ", " + garrison.getAsInt() + " left");
+            helper.assertTrue(patrol.purpose().goal() == Goal.PATROL, "It has somewhere to go: " + patrol.purpose());
+            boolean came = false, ran = false;
+            for (int i = 0; i < 60 && !(came && ran); i++) {
+                ticks(at, 1);
+                came |= at.get(patrol).purpose().same(Goal.HUNT, band.id());
+                ran |= at.get(band).purpose().same(Goal.FLEE, patrol.id());
+            }
+            helper.assertTrue(came && ran, "It goes for robbers in its land, and they run: " + at.get(patrol).purpose() + ", " + at.get(band).purpose());
+            Roamers.forTestsPut(at.server, at.get(band).at(at.get(patrol).x() + 4, at.get(patrol).z()));
+            ticks(at, 1);
+            helper.assertTrue(!at.out(band) && at.out(patrol), "Robbers in its land are scattered: " + (at.out(patrol) ? at.get(patrol) : "no patrol"));
+            Roamer far = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 1200, at.a.z());
+            ticks(at, 20);
+            helper.assertTrue(at.out(far) && at.a.distanceTo((int) at.get(patrol).x(), (int) at.get(patrol).z()) <= PatrolRules.FAR + PartyWits.SEES, "It stays in the land of its city: " + at.get(patrol));
+            // A lord it is at war with, whom it had better not meet.
+            RealmWars.forTestsWar(at.server, at.a.id(), at.b.id());
+            Roamer now = at.get(patrol), lord = Roamers.forTestsLord(at.server, at.b.id(), now.x() + 40, now.z());
+            ticks(at, 1);
+            helper.assertTrue(at.get(patrol).purpose().same(Goal.FLEE, lord.id()), "It runs from a lord: " + at.get(patrol).purpose());
+            Roamers.forTestsHome(at.server, lord.id());
+            RealmWars.forTestsForget(at.server, both);
+            // Out for long enough, it goes home and is garrison again.
+            Roamers.forTestsPut(at.server, at.get(patrol).withSetOut(at.get(patrol).setOut() - PatrolRules.DAYS));
+            int left = at.get(patrol).roster().size(), stayed = garrison.getAsInt();
+            for (int i = 0; i < 200 && at.out(patrol); i++) ticks(at, 1);
+            helper.assertTrue(!at.out(patrol) && garrison.getAsInt() == stayed + left, "Its troops are in the garrison again: " + garrison.getAsInt() + " of " + stayed + " and " + left);
         } finally {
             RealmWars.forTestsForget(at.server, both);
             at.leave();
