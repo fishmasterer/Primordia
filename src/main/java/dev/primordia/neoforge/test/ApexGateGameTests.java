@@ -1,0 +1,232 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.arena.Gathering;
+import dev.primordia.core.arena.Gathering.Act;
+import dev.primordia.core.companion.Order;
+import dev.primordia.core.crown.ArenaRules;
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.social.Display;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.arena.Arena;
+import dev.primordia.neoforge.arena.ArenaLevel;
+import dev.primordia.neoforge.arena.Arenas;
+import dev.primordia.neoforge.arena.Gates;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.network.GatheringPayload;
+import dev.primordia.neoforge.progress.ApexDesigns;
+import dev.primordia.neoforge.progress.Crowns;
+import dev.primordia.neoforge.progress.Goals;
+import dev.primordia.neoforge.team.Teams;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/** The apex at its lair, those who gather there, and who has dealt with it when the challenge is over (docs/crowns.md). */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class ApexGateGameTests {
+    private ApexGateGameTests() {}
+
+    /** The ground is made on other threads while test ticks race on. No test waits it out unless it fails. */
+    private static final int PATIENCE = 60000;
+    private static final String JUNGLE = "JUNGLE";
+
+    private static ServerPlayer player(GameTestHelper helper, int x) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        BlockPos b = helper.absolutePos(new BlockPos(x, 2, 1));
+        p.moveTo(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, 30, 0);
+        p.setOnGround(true);
+        Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        return p;
+    }
+
+    private static CreatureEntity companion(GameTestHelper helper, ServerPlayer p) {
+        CreatureEntity c = Primordia.CREATURE.get().create(helper.getLevel());
+        c.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        c.moveTo(p.getX(), p.getY(), p.getZ());
+        c.tame(p);
+        c.setOrder(Order.FOLLOW);
+        helper.getLevel().addFreshEntity(c);
+        return c;
+    }
+
+    /** The jungle's apex, at home here. */
+    private static CreatureEntity apex(GameTestHelper helper) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 2, 5));
+        c.setGenome(ApexDesigns.load(helper.getLevel(), ApexDesigns.JUNGLE));
+        c.setRank(StageGoals.Rank.APEX);
+        c.bossUnstick().setLair(helper.absolutePos(new BlockPos(3, 2, 5)));
+        return c;
+    }
+
+    private static void ask(ServerPlayer p, Act act, UUID who) { Gates.answer(p, new Gathering.Answer(act, who)); }
+
+    private static void ally(GameTestHelper helper, ServerPlayer p, CreatureEntity apex) {
+        Relations.changeStanding(p, Goals.kin(helper.getLevel(), apex).getFirst().id().toString(), 1000);
+    }
+
+    /** Nothing in the world can touch the apex at a lair, and it touches nobody. */
+    @GameTest(template = "floor", batch = "apexPresence", timeoutTicks = 200)
+    public static void theApexAtItsLairIsAPresence(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 1);
+        CreatureEntity apex = apex(helper), pet = companion(helper, p);
+        helper.assertTrue(apex.presence() && apex.land() == ApexDesigns.Lair.JUNGLE, "It is at home");
+        apex.hurt(apex.damageSources().playerAttack(p), 500);
+        apex.hurt(apex.damageSources().mobAttack(pet), 500);
+        apex.hurt(apex.damageSources().lava(), 500);
+        helper.assertTrue(apex.getHealth() == apex.getMaxHealth(), "Nothing harms it");
+        helper.assertTrue(!apex.attacksOnSight(p) && !apex.canAttack(p) && !pet.canAttack(apex) && !apex.canBeLeashed() && !apex.isPushable(), "nor does it harm anyone, or is moved");
+        ally(helper, p, apex);
+        helper.assertTrue(apex.impress().greet(apex, p) != dev.primordia.neoforge.social.ImpressEncounter.Opening.JOINED && !apex.guards(p), "A song doesn't win it here");
+        apex.impress().end(apex);
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(apex.getTarget() == null && p.getHealth() == p.getMaxHealth(), "It leaves them be");
+            pet.discard();
+            apex.discard();
+            helper.succeed();
+        });
+    }
+
+    /** The screen at the gate: who may choose, who may come, and what they are told. */
+    @GameTest(template = "floor", batch = "apexGate", timeoutTicks = 200)
+    public static void whoGathersAtAnApexGate(GameTestHelper helper) {
+        ServerPlayer a = player(helper, 1), b = player(helper, 4), chief = player(helper, 5);
+        chief.setData(Primordia.FORM, Forms.get(chief).withStage(Stage.TRIBE));
+        for (ServerPlayer o : java.util.List.of(b, chief)) {
+            Teams.offer(a, o);
+            Teams.offer(o, a);
+        }
+        CreatureEntity apex = apex(helper);
+        CreatureEntity[] pets = {companion(helper, a), companion(helper, a), companion(helper, a), companion(helper, a)};
+        a.interactOn(apex, InteractionHand.MAIN_HAND);
+        Gathering g = Gates.forTests(a);
+        helper.assertTrue(g != null && g.strength().each() == 3 && g.coming() == 3 && g.yours().size() == 4 && g.strength().step() == 3 && g.strength().health() == 100, "Alone with three of four: " + g);
+        var buf = Unpooled.buffer();
+        var sent = new GatheringPayload(Optional.of(g), true, a.blockPosition(), 0, 1);
+        GatheringPayload.STREAM_CODEC.encode(buf, sent);
+        helper.assertTrue(GatheringPayload.STREAM_CODEC.decode(buf).equals(sent), "It survives the wire");
+        helper.assertTrue(g.stops().befriend().equals("stranger") && g.stops().fight().isEmpty() && g.stops().ready().isEmpty(), "A stranger may only fight: " + g.stops());
+        ask(a, Act.BEFRIEND, null);
+        helper.assertTrue(!Gates.forTests(a).befriend(), "even if they ask");
+        ally(helper, a, apex);
+        ask(a, Act.BEFRIEND, null);
+        helper.assertTrue(Gates.forTests(a).befriend(), "An ally may befriend it");
+        var pals = g.friends();
+        helper.assertTrue(pals.size() == 2 && pals.stream().allMatch(f -> f.stop().equals(f.id().equals(chief.getUUID()) ? "moved_on" : "")), "Only creatures come along: " + pals);
+        ask(a, Act.ASK, chief.getUUID());
+        ask(a, Act.ASK, b.getUUID());
+        b.interactOn(apex, InteractionHand.MAIN_HAND);
+        Gathering his = Gates.forTests(b), hers = Gates.forTests(a);
+        helper.assertTrue(his.guests().size() == 2 && his.stops().fight().equals("host") && hers.strength().health() == 155 && hers.coming() == 2, "Two of them, with two each: " + hers);
+        ask(b, Act.FIGHT, null);
+        helper.assertTrue(Gates.forTests(a).befriend(), "The first of them chooses");
+        ask(a, Act.READY, null);
+        helper.assertTrue(Gates.forTests(a).ready() && Arenas.phase(a).isEmpty(), "One ready is not enough");
+        ask(a, Act.FIGHT, null);
+        helper.assertTrue(!Gates.forTests(a).ready(), "A new choice asks everyone again");
+        ask(a, Act.LEAVE, null);
+        helper.assertTrue(Gates.forTests(a) == null && Gates.forTests(b).stops().fight().isEmpty() && Gates.forTests(b).guests().size() == 1, "The next one chooses when the first leaves");
+        chief.interactOn(apex, InteractionHand.MAIN_HAND);
+        helper.assertTrue(Gates.forTests(chief).guests().size() == 1 && Gates.forTests(chief).friends().stream().allMatch(f -> f.stop().equals("alone")) && Gates.forTests(chief).stops().ready().isEmpty(),
+                "A chief goes alone");
+        b.moveTo(b.getX() + 100, b.getY(), b.getZ());
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(Gates.forTests(b) == null, "Whoever walks off has left");
+            ask(chief, Act.LEAVE, null);
+            for (CreatureEntity c : pets) c.discard();
+            apex.discard();
+            Teams.leave(b);
+            Teams.leave(chief);
+            helper.succeed();
+        });
+    }
+
+    /** Two fight the apex and one of them does nothing: only the other has beaten it. */
+    @GameTest(template = "floor", batch = "apexFight", timeoutTicks = PATIENCE)
+    public static void onlyThoseWithAPartBeatAnApex(GameTestHelper helper) {
+        ServerPlayer a = player(helper, 1), b = player(helper, 4);
+        Teams.offer(a, b);
+        Teams.offer(b, a);
+        CreatureEntity apex = apex(helper);
+        a.interactOn(apex, InteractionHand.MAIN_HAND);
+        ask(a, Act.ASK, b.getUUID());
+        b.interactOn(apex, InteractionHand.MAIN_HAND);
+        ask(a, Act.READY, null);
+        ask(b, Act.READY, null);
+        helper.assertTrue(Arenas.phase(a).isPresent() && Gates.forTests(a) == null, "All ready, so in they go");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(a.level()) && ArenaLevel.is(b.level()) && Arenas.phase(a).orElse(null) == Arena.Phase.FIGHT, "The fight is on")).thenExecute(() -> {
+            Arena arena = Arenas.forTestsArena(a);
+            CreatureEntity it = arena.apex();
+            helper.assertTrue(it != null && it != apex && it.isApex() && !it.presence() && it.getHealth() == it.getMaxHealth(), "Another like it waits there, whole");
+            helper.assertTrue(Math.abs(it.getMaxHealth() / apex.getMaxHealth() - 1.55) < 0.02, "with more health for two: " + it.getMaxHealth() + " of " + apex.getMaxHealth());
+            a.hasChangedDimension();
+            b.hasChangedDimension();
+            it.hurt(it.damageSources().playerAttack(a), 30);
+            helper.assertTrue(it.getHealth() < it.getMaxHealth() && apex.getHealth() == apex.getMaxHealth(), "It can be hurt, and the one outside doesn't feel it");
+            it.invulnerableTime = 0;
+            it.setHealth(1);
+            it.hurt(it.damageSources().playerAttack(a), 1000);
+            helper.assertTrue(Crowns.hunts(a).defeated().contains(JUNGLE), "It is beaten: " + Crowns.hunts(a));
+            helper.assertTrue(Crowns.hunts(b).dealt().isEmpty(), "but not by the one who only watched");
+            helper.assertTrue(Arenas.phase(a).orElse(null) == Arena.Phase.OVER && ArenaLevel.is(a.level()), "They may look round for a while");
+            Arenas.leaves(a);
+            Arenas.leaves(b);
+            helper.assertTrue(a.level() == helper.getLevel() && Arenas.rest(a) == 0 && apex.isAlive() && apex.presence(), "or go home, where the apex still stands");
+            a.interactOn(apex, InteractionHand.MAIN_HAND);
+            ally(helper, a, apex);
+            helper.assertTrue(Gates.forTests(a).stops().befriend().equals("beaten"), "One that is beaten is never befriended");
+            ask(a, Act.LEAVE, null);
+            apex.discard();
+            Teams.leave(a);
+        }).thenSucceed();
+    }
+
+    /** One befriends the apex: it is a friend at its lair from then on. A blow would have made it a fight. */
+    @GameTest(template = "floor", batch = "apexFriend", timeoutTicks = PATIENCE)
+    public static void anApexIsBefriendedInItsArena(GameTestHelper helper) {
+        ServerPlayer a = player(helper, 1), b = player(helper, 4);
+        CreatureEntity apex = apex(helper);
+        for (ServerPlayer p : java.util.List.of(a, b)) {
+            ally(helper, p, apex);
+            p.interactOn(apex, InteractionHand.MAIN_HAND);
+            ask(p, Act.BEFRIEND, null);
+            ask(p, Act.READY, null);
+        }
+        helper.startSequence().thenWaitUntil(() -> {
+            for (ServerPlayer p : java.util.List.of(a, b)) helper.assertTrue(Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "Each has an arena of their own");
+        }).thenExecute(() -> {
+            Arena mine = Arenas.forTestsArena(a), other = Arenas.forTestsArena(b);
+            helper.assertTrue(mine != other && mine.befriending() && !mine.apex().attacksOnSight(a), "It watches them, and does nothing");
+            CreatureEntity it = mine.apex(), foe = other.apex();
+            foe.hurt(foe.damageSources().playerAttack(b), 30);
+            helper.assertTrue(!other.befriending() && foe.attacksOnSight(b), "Struck, it fights");
+            Arenas.leaves(b);
+            helper.assertTrue(Crowns.hunts(b).dealt().isEmpty() && Arenas.rest(b) > 0, "Leaving it is losing it");
+            a.moveTo(it.getX() + 4, it.getY(), it.getZ());
+            helper.assertTrue(dev.primordia.neoforge.social.Social.greet(a, it) && it.impress().active(), "It lets them try");
+            for (int i = 0; i < 100 && it.impress().active(); i++) {
+                it.impress().forTestsMood(it, dev.primordia.core.anim.BodyTalk.mood(Display.CALL));
+                it.impress().answer(it, a, Display.CALL, 3);
+            }
+            helper.assertTrue(Crowns.hunts(a).befriended().contains(JUNGLE), "It trusts them: " + Crowns.hunts(a) + ", rapport " + it.impress().rapport());
+            Arenas.leaves(a);
+            a.interactOn(apex, InteractionHand.MAIN_HAND);
+            helper.assertTrue(Gates.forTests(a) == null && a.level() == helper.getLevel(), "At its lair it greets its friend, and there is nothing to fight about");
+            apex.discard();
+        }).thenSucceed();
+    }
+}

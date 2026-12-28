@@ -177,6 +177,9 @@ public final class ApexKit {
     /** Where it left its shell, or null while it has it on. */
     public @org.jetbrains.annotations.Nullable Vec3 shell() { return wreck.shell(); }
 
+    /** Whether it is under the ground now. */
+    public boolean buried() { return dunesting.buried(); }
+
     /** Whether a Burrowing Giant stays above ground for now. */
     public boolean keptAbove() { return dunesting.kept(); }
 

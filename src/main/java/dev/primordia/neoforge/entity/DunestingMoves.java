@@ -43,6 +43,8 @@ final class DunestingMoves {
     DunestingMoves(CreatureEntity boss) { this.boss = boss; }
 
     /** Whether it can dig where it stands. */
+    boolean buried() { return hidden; }
+
     boolean digs() { return dug(boss.level(), boss.position()); }
 
     boolean strikes(Kind k) {
@@ -123,6 +125,7 @@ final class DunestingMoves {
 
     /** Whether it can go under here, or come up. */
     private boolean dug(Level level, Vec3 at) {
+        if (boss.arena() != null && boss.arena().floored(at)) return false;
         if (!boss.burrows()) return loose(level, at);
         BlockState s = level.getBlockState(BlockPos.containing(at.x, at.y - 0.2, at.z));
         return !s.isAir() && s.getFluidState().isEmpty() && dev.primordia.neoforge.dwell.Burrowing.natural(s);
@@ -184,6 +187,7 @@ final class DunestingMoves {
 
     private void hide(boolean on) {
         hidden = on;
+        if (boss.arena() != null) boss.arena().dug(on);
         boss.setInvisible(on);
         ApexShow.once(boss, ApexFx.SPLASH, ApexShow.ground(boss), boss.position(), boss.getBbWidth() / 2, boss.getBbWidth() / 2 + 2);
     }

@@ -157,18 +157,21 @@ public final class Goals {
         for (var g : kin(level, apex)) species.add(g.id().toString());
         species.add(dev.primordia.neoforge.social.Social.species(apex));
         for (String s : species) dev.primordia.neoforge.faction.Relations.changeStanding(player, s, StageGoals.APEX_CALM_STANDING);
-        Notify.event(player, "creature", "progress.goals.word_spreads_every_creature");
+        Notify.event(player, "creature", apex.arena() != null ? "progress.goals.word_spreads_lair" : "progress.goals.word_spreads_every_creature");
     }
 
     /** Calming the apex needs Allied standing with a species of its biome. */
     public static boolean mayCalm(ServerPlayer player, CreatureEntity apex) {
         if (!(apex.level() instanceof ServerLevel level)) return false;
+        if (apex.arena() != null) return apex.arena().trusts(player); // told at the lair: the arena is another biome
         // A planet's apex watches anyone who has surveyed every species it rules (SurveyRules.mayCalm).
         if (dev.primordia.neoforge.voyage.PlanetLife.isApex(apex)) return dev.primordia.neoforge.voyage.PlanetLife.mayCalm(player, apex);
         return !ApexKin.allied(player, kin(level, apex)).isEmpty();
     }
 
-    private static List<dev.primordia.core.genome.Genome> kin(ServerLevel level, CreatureEntity apex) {
+    /** The species an apex answers for. */
+    public static List<dev.primordia.core.genome.Genome> kin(ServerLevel level, CreatureEntity apex) {
+        if (apex.arena() != null) return apex.arena().kin();
         return ApexKin.of(level, level.getBiome(apex.blockPosition()), apex.genome().map(ApexDesigns.Lair::home).orElse(null));
     }
 

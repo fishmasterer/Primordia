@@ -173,6 +173,7 @@ final class PartMoves {
     }
 
     private void strike(Kind k) {
+        if (c.arena() != null && (k == Kind.STOMP || k == Kind.QUAKE || k == Kind.TAIL_SLAM)) c.arena().slammed(c.position(), c.getBbWidth() / 2 + shape(k).reach());
         if (k == Kind.QUAKE) {
             quake();
             return;

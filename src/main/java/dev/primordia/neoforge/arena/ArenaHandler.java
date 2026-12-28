@@ -36,6 +36,14 @@ public interface ArenaHandler {
     /** The apex roars, and is heard as far as {@code reach} blocks. */
     default void roared(Arena arena, Vec3 at, double reach) {}
 
+    /** The apex goes under the ground, or comes up. */
+    default void dug(Arena arena, boolean under) {}
+
+    /** Whether nothing that digs comes through the ground here, a place in the world. */
+    default boolean floored(Arena arena, Vec3 at) {
+        return false;
+    }
+
     /** Fire or an ember of anybody's comes down somewhere. */
     default void burned(Arena arena, Vec3 at) {}
 }

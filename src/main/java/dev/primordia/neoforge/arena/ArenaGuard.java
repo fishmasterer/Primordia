@@ -55,7 +55,12 @@ public final class ArenaGuard {
 
     public static void register() {
         IEventBus game = NeoForge.EVENT_BUS;
-        game.addListener((ServerTickEvent.Post e) -> Arenas.tick(e.getServer()));
+        game.addListener((ServerTickEvent.Post e) -> {
+            Arenas.tick(e.getServer());
+            Gates.tick(e.getServer());
+        });
+        Challenges.register();
+        Gates.register();
         // Everyone is home before the world is saved.
         game.addListener(EventPriority.HIGHEST, (ServerStoppingEvent e) -> Arenas.stop(e.getServer()));
         game.addListener(ArenaGuard::commands);
@@ -118,6 +123,7 @@ public final class ArenaGuard {
             if (e.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && e.getEntity() instanceof ServerPlayer p) Arenas.struck(p.level(), p, e.getPos());
         });
         game.addListener((ProjectileImpactEvent e) -> {
+            if (e.getProjectile().isOnFire()) Arenas.burned(e.getProjectile().level(), e.getRayTraceResult().getLocation());
             if (e.getRayTraceResult() instanceof BlockHitResult hit) Arenas.struck(e.getProjectile().level(), e.getProjectile().getOwner(), hit.getBlockPos());
         });
         game.addListener((PlayerInteractEvent.RightClickBlock e) -> {
