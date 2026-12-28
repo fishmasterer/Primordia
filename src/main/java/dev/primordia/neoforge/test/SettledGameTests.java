@@ -70,10 +70,12 @@ public final class SettledGameTests {
         return new WildMark(5150, "test_grazers", where, helper.getLevel().getGameTime());
     }
 
-    /** The country round here is empty: cities and claims that earlier tests left standing are gone. */
+    /** The country round here is empty: cities, camps and claims that earlier tests left standing are gone. */
     private static void alone(net.minecraft.server.level.ServerLevel level, BlockPos at) {
         for (RivalCity c : List.copyOf(RivalCityData.get(level.getServer()).places()))
             if (c.beyond(at.getX(), at.getZ()) < 200) dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(level.getServer(), c.id());
+        var tribes = dev.primordia.neoforge.tribe.RivalSavedData.get(level.getServer());
+        for (var r : List.copyOf(tribes.all())) if (r.camp() != null && Math.hypot(r.camp().x() - at.getX(), r.camp().z() - at.getZ()) < 300) tribes.remove(r.id());
         for (int x = -200; x <= 200; x += 16) for (int z = -200; z <= 200; z += 16)
             dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), at.offset(x, 0, z)).ifPresent(o -> dev.primordia.neoforge.claim.Claims.releaseAll(level.getServer(), o));
     }
