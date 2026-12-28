@@ -277,7 +277,7 @@ public final class RivalActs {
         // A route runs every day. One of a city that has turned from trade ends.
         if (c.trait() == RivalTrait.MERCHANT || leaning.equals(Optional.of(RivalAims.Leaning.DOVE))) trade(server, c);
         else if (data.partner.remove(c.id()) != null) data.setDirty();
-        if (RivalCityData.get(server).conquest(c.id())) return false; // an empire's cities fight by its lords and its wars alone
+        if (RivalCityData.get(server).conquest(c.id()) || RivalCityData.get(server).outer(c.id())) return false; // an empire's cities and the far ones fight by their lords and their wars alone
         if (!RivalActRules.due(data.lastAct(c.id()), today)) return false;
         // A city at war through a pact fights that war first; otherwise it acts by its leaning.
         boolean acted = Dealings.war(server, c, byRoad) || (leaning.isPresent() ? switch (leaning.get()) {
@@ -349,7 +349,7 @@ public final class RivalActs {
         boolean hostile = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
                 && dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server);
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !RivalCityData.get(server).onMap(o) || RivalCityData.get(server).conquest(o.id()) || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id()) || Civilizations.together(server, c.id(), o.id()) || EarlyCities.asleep(server, o.id()) || LowCities.is(o)) continue;
+            if (o.id().equals(c.id()) || !RivalCityData.get(server).onMap(o) || RivalCityData.get(server).conquest(o.id()) || RivalCityData.get(server).outer(o.id()) || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id()) || Civilizations.together(server, c.id(), o.id()) || EarlyCities.asleep(server, o.id()) || LowCities.is(o)) continue;
             if (!hostile && holder(server, o.id()).isPresent()) continue; // a player's cities are spared on Peaceful
             // Cities: a held city is disliked as its holder is; a free one only if it isn't Martial too.
             Optional<Town> h = holder(server, o.id());
@@ -454,7 +454,7 @@ public final class RivalActs {
         Data data = Data.get(server);
         List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !RivalCityData.get(server).onMap(o) || RivalCityData.get(server).conquest(o.id()) || !o.dim().equals(c.dim()) || data.targeted(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
+            if (o.id().equals(c.id()) || !RivalCityData.get(server).onMap(o) || RivalCityData.get(server).conquest(o.id()) || RivalCityData.get(server).outer(o.id()) || !o.dim().equals(c.dim()) || data.targeted(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
             boolean takeable = free(server, o.id()) && !FreeCities.is(server, o.id()) && data.absorbedInto(o.id()).isEmpty() && Sieges.on(server, o.id()).isEmpty() && dev.primordia.neoforge.civ.war.LordSieges.on(server, o.id()).isEmpty()
                     && RivalActRules.canAbsorb(c.strength(), o.strength(), between(server, c, o));
             near.add(new RivalActRules.Partner<>(o, false, !takeable, between(server, c, o)));

@@ -30,8 +30,8 @@ final class PieceLook {
             return !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) || hit.getDirection() != state.getValue(Interiors.PanelBlock.FACING) ? Optional.empty()
                     : PieceHints.use(Interiors.WallBlock.fixed(mc.level, at, state)).map(k -> Component.translatable(k, mc.options.keyUse.getTranslatedKeyMessage()));
         if (state.getBlock() instanceof dev.primordia.neoforge.voyage.AddOns.AddOnBlock a) return Optional.of(Component.translatable("primordia.ui.voyage.look.addon." + a.what.id));
-        if (state.getBlock() instanceof Interiors.LampBlock)
-            return mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && Interiors.LampBlock.used(mc.player, hit) ? Optional.of(Component.translatable("primordia.ui.voyage.look.lamps." + state.getValue(Interiors.LampBlock.LAMPS).next().name().toLowerCase(java.util.Locale.ROOT), mc.options.keyUse.getTranslatedKeyMessage())) : Optional.empty();
+        if (state.getBlock() instanceof Interiors.DeckBlock)
+            return Interiors.LampBlock.at(mc.level, at) instanceof BlockPos lamp && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && Interiors.LampBlock.used(mc.player, hit) ? Optional.of(Component.translatable("primordia.ui.voyage.look.lamps." + mc.level.getBlockState(lamp).getValue(Interiors.LampBlock.LAMPS).next().name().toLowerCase(java.util.Locale.ROOT), mc.options.keyUse.getTranslatedKeyMessage())) : Optional.empty();
         return looked(mc, at, state).map(p -> Component.translatable(PieceHints.use(p), mc.options.keyUse.getTranslatedKeyMessage()));
     }
 

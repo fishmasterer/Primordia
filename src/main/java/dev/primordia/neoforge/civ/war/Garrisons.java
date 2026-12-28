@@ -222,10 +222,12 @@ public final class Garrisons {
         return Muster.stack(town, who).flatMap(s -> of(server, town).roster().stack(s));
     }
 
-    /** The body troops of a species have. */
+    /** The body troops of a species have, under the species' id. A city's own troops never joined anybody's roster, so only the world's species know theirs. */
     public static Optional<Genome> look(MinecraftServer server, Squad s) {
         return Optional.ofNullable(Data.get(server).looks.get(s.species()))
-                .or(() -> s.home().kind().equals(Claimant.SETTLEMENT) ? TribeSavedData.get(server).get(s.home().id()).map(t -> t.copy().body()) : Optional.empty());
+                .or(() -> s.home().kind().equals(Claimant.SETTLEMENT) ? TribeSavedData.get(server).get(s.home().id()).map(t -> t.copy().body()) : Optional.empty())
+                .or(() -> dev.primordia.neoforge.species.SpeciesRegistry.get(server).find(s.species()).map(x -> x.body()))
+                .map(b -> b.withId(s.species()));
     }
 
     /** Troops of this body are about to join somebody's roster. */

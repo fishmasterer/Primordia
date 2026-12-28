@@ -8,6 +8,7 @@ import dev.primordia.core.look.EyeLights;
 import dev.primordia.core.look.Img;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.CampView;
 import dev.primordia.neoforge.client.look.CreatureLooks;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.client.Camera;
@@ -180,7 +181,7 @@ public final class LairPresence {
     @SubscribeEvent
     public static void draw(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || apex == null || aura == null || mc.level == null || apex.level() != mc.level || !Grounding.on()) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || CampView.picture() || apex == null || aura == null || mc.level == null || apex.level() != mc.level || !Grounding.on()) return;
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         Camera camera = e.getCamera();
         Vec3 cam = camera.getPosition(), at = apex.getPosition(partial);

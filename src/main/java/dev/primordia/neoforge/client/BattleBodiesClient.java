@@ -115,7 +115,7 @@ public final class BattleBodiesClient {
 
     @SubscribeEvent
     public static void draw(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || nearest.isEmpty()) return; // see HutStakePreview: survives Sodium
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || CampView.on() || nearest.isEmpty()) return; // see HutStakePreview: survives Sodium
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != level) return;
         var entities = mc.getEntityRenderDispatcher();

@@ -84,11 +84,16 @@ public final class RigAnimator {
     static final double IDLE_PADDLE = 0.8;
     /** Ticks off the ground before the legs tuck up, so walking off a stair edge doesn't twitch. */
     static final int AIR_DELAY = 3;
+    /** How fast a leap goes up or down, in blocks a tick, when its legs are stretched as far as they go. */
+    private static final double LEAP_SPEED = 0.42;
+    /** Faster up than any jump: the legs are flung out behind at once. */
+    private static final double GREAT_LEAP = 0.45;
 
     private double cyclePhase, prevCyclePhase;
     private final SpineSpring spring = new SpineSpring();
     private double bend, prevBend, moving, prevMoving;
     private double stride = 1, prevStride = 1;
+    private double rise = 1, prevRise = 1;
     private double airborne, prevAirborne, swim, prevSwim, crouch, prevCrouch, land, prevLand, glide, prevGlide;
     private double pitch, prevPitch;
     /** Falling fast enough to reach for the ground (0..1), and the countdown of the flare after touchdown (1..0). */
@@ -265,7 +270,10 @@ public final class RigAnimator {
 
         prevAirborne = airborne;
         // Legs tuck over a few ticks but reach for the ground at once on landing.
-        airborne += ((air ? 1 : 0) - airborne) * (m.onGround() ? 0.7 : 0.3);
+        airborne += ((air ? 1 : 0) - airborne) * (m.onGround() ? 0.7 : m.dy() > GREAT_LEAP ? 0.6 : 0.3);
+        // Which way a leap goes: it begins with the push, however slowly the body gets away.
+        prevRise = rise;
+        rise = !air ? 1 : rise + (clamp(m.dy() / LEAP_SPEED, -1, 1) - rise) * 0.55;
         prevSwim = swim;
         swim += ((water ? 1 : 0) - swim) * 0.2;
         prevCrouch = crouch;
@@ -477,7 +485,7 @@ public final class RigAnimator {
         return new CreatureRig.Motion(cyclePhase(pt), (ticks + pt) / 20.0, lerp(pt, prevBend, bend), lerp(pt, prevMoving, moving),
                 lerp(pt, prevStride, stride), lerp(pt, prevAirborne, airborne), lerp(pt, prevSwim, swim),
                 lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide), life(pt),
-                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), soar.at(pt));
+                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), soar.at(pt), lerp(pt, prevRise, rise));
     }
 
     public double cyclePhase(float partialTick) {

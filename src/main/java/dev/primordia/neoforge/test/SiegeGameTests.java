@@ -1656,6 +1656,12 @@ public final class SiegeGameTests {
         });
     }
 
+    /** The troops that the Party screen counts and has no body for, so that nobody would stand there. */
+    private static List<dev.primordia.core.civ.war.Squad> unseen(dev.primordia.neoforge.network.PartyPayload view) {
+        return java.util.stream.Stream.of(view.party(), view.garrison(), view.held().all(), view.jail().all()).flatMap(r -> r.stacks().stream())
+                .filter(s -> view.bodies().stream().noneMatch(b -> b.id().equals(s.species()))).toList();
+    }
+
     @GameTest(template = "floor", batch = "siege_won", timeoutTicks = 200)
     public static void aCityThatWasTakenKeepsTheGarrisonYouLeaveIt(GameTestHelper helper) {
         Field f = Field.of(helper, 34600);
@@ -1678,6 +1684,7 @@ public final class SiegeGameTests {
 
             var view = PartyOrders.view(f.p, f.town, false);
             helper.assertTrue(view.apart().isEmpty() && view.post().beaten() && view.garrison().size() == all && view.post().needs() == 4, "The Party screen shows them beside the party: " + view.post());
+            helper.assertTrue(unseen(view).isEmpty(), "Everybody has a body to stand there with: " + unseen(view));
             var mine = Armies.of(f.p).orElseThrow().roster().stacks().getFirst();
             java.util.UUID species = theirs.species();
             String kind = dev.primordia.core.civ.war.PartyDraft.kind(view.garrison().stacks().stream().filter(s -> s.id().equals(theirs.id())).findFirst().orElseThrow());
@@ -1687,6 +1694,8 @@ public final class SiegeGameTests {
             helper.assertTrue(!PartyOrders.settle(f.p, f.town, List.of(step.apply(dev.primordia.core.civ.war.PartyDraft.What.CAPTURE, theirs.size() + 1))), "Nor are there more of them than there are");
             helper.assertTrue(PartyOrders.settle(f.p, f.town, List.of(step.apply(dev.primordia.core.civ.war.PartyDraft.What.CAPTURE, 3), step.apply(dev.primordia.core.civ.war.PartyDraft.What.DISMISS, 1),
                     new dev.primordia.core.civ.war.PartyDraft.Step(W, true, mine.species(), dev.primordia.core.civ.war.PartyDraft.kind(mine), "", 4))), "Three are captives, one is let go, and four of the party stay");
+            var after = PartyOrders.view(f.p, f.town, false);
+            helper.assertTrue(after.held().size() == 3 && unseen(after).isEmpty(), "The captives too: " + unseen(after));
             helper.assertTrue(home(f).size() == all && Armies.of(f.p).orElseThrow().roster().size() == 12 && Armies.of(f.p).orElseThrow().captives().size() == 3, "Each is where they were sent: " + home(f));
             RivalCity c = data.get(f.city).orElseThrow();
             helper.assertTrue(c.roster().garrison().stream().allMatch(s -> s.size() <= 8) && c.roster().garrison().stream().map(dev.primordia.core.civ.war.Squad::id).distinct().count() == c.roster().garrison().size(), "In squads of eight again");

@@ -146,6 +146,7 @@ public final class RivalCities {
         FreeCities.ensure(server);
         LowCities.ensure(server);
         Civilizations.ensure(server);
+        FarCities.ensure(server);
         for (Town t : TownSavedData.get(server).all()) Castles.ensure(server, t);
     }
 
@@ -222,7 +223,7 @@ public final class RivalCities {
         for (int n = 0; n < 8; n++) {
             int[] xz = n == 0 ? first : RivalCityRules.resite(first, n);
             double d = Math.hypot(xz[0] - town.hall().x(), xz[1] - town.hall().z());
-            if (RivalCityData.get(server).rings().at(d).filter(band::equals).isEmpty() || !BigCities.roomy(server, level, town.hall().dim(), xz[0], xz[1], null, List.of())) continue;
+            if (!band.has(d) || !BigCities.roomy(server, level, town.hall().dim(), xz[0], xz[1], null, List.of())) continue;
             return BigCities.plan(server, level, town.hall().dim(), xz[0], xz[1], seed, null, List.of()).map(g -> new Site(xz, g));
         }
         return Optional.empty();
@@ -235,7 +236,7 @@ public final class RivalCities {
             int[] xz = n == 0 ? first : RivalCityRules.resite(first, n);
             // A re-pick stays in its band, so distance keeps meaning difficulty.
             double d = Math.hypot(xz[0] - town.hall().x(), xz[1] - town.hall().z());
-            if (RivalCityData.get(server).rings().at(d).filter(band::equals).isEmpty()) continue;
+            if (!band.has(d)) continue;
             if (fits(server, level, town.hall().dim(), xz[0], xz[1])) return Optional.of(CoastRules.prefers(seed) ? byTheSea(server, level, town, band, xz) : xz);
         }
         return Optional.empty();
@@ -245,7 +246,7 @@ public final class RivalCities {
     private static int[] byTheSea(MinecraftServer server, ServerLevel level, Town town, RivalCityRules.Band band, int[] first) {
         var from = level.getChunkSource();
         return CoastRules.site(first, land(from.getGenerator(), from.randomState(), level), (x, z) ->
-                RivalCityData.get(server).rings().at(Math.hypot(x - town.hall().x(), z - town.hall().z())).filter(band::equals).isPresent()
+                band.has(Math.hypot(x - town.hall().x(), z - town.hall().z()))
                         && fits(server, level, town.hall().dim(), x, z)).orElse(first);
     }
 

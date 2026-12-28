@@ -404,7 +404,7 @@ public final class BattleOrdersClient {
 
     @SubscribeEvent
     public static void world(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || marks.isEmpty()) return; // see HutStakePreview: survives Sodium
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || CampView.picture() || marks.isEmpty()) return; // see HutStakePreview: survives Sodium
         Minecraft mc = Minecraft.getInstance();
         Vec3 cam = e.getCamera().getPosition();
         PoseStack pose = e.getPoseStack();

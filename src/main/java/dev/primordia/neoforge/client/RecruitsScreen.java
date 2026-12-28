@@ -230,7 +230,7 @@ public final class RecruitsScreen extends TroopYardScreen {
         List<SquareRanks.Group> groups = new ArrayList<>();
         List<One> along = new ArrayList<>();
         for (Joined j : joined) {
-            One o = one(bodies, j.id(), body(j.species()).orElse(null), j.troop(), view.numbers().colour());
+            One o = one(bodies, j.id(), body(j.species()).orElseGet(() -> standIn(view.bodies())), j.troop(), view.numbers().colour());
             if (o != null) along.add(o);
         }
         for (int i = 0; i < view.voices().size(); i++) {
@@ -238,7 +238,7 @@ public final class RecruitsScreen extends TroopYardScreen {
             if (who == null) continue;
             List<One> recruits = new ArrayList<>();
             for (Pick p : seen()) if (p.voice() == i) {
-                One o = one(bodies, p.id(), body(slot(p).species()).orElse(null), slot(p).troop(), cart.contains(p) ? view.numbers().colour() : WAITS);
+                One o = one(bodies, p.id(), body(slot(p).species()).orElseGet(() -> standIn(view.bodies())), slot(p).troop(), cart.contains(p) ? view.numbers().colour() : WAITS);
                 if (o == null) continue;
                 recruits.add(o);
                 if (cart.contains(p)) along.add(o);

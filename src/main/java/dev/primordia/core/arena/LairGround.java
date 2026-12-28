@@ -42,8 +42,8 @@ public final class LairGround {
 
     /** The view over the fire to the gate, from further off in a narrow window. */
     public static CampShots.Shot shot(double[] fire, double[] dir, int of, double aspect) {
-        double fov = 50, tall = Math.tan(Math.toRadians(fov / 2)), far = Math.max(8.5, half(of) / (tall * aspect) - 1), high = 2.2 + 0.38 * far;
+        double fov = 50, tall = Math.tan(Math.toRadians(fov / 2)), far = Math.max(8.5, half(of) / (tall * aspect) - 1), high = 1.7 + 0.31 * far;
         double[] eye = CampShots.spot(fire, dir, far, 0), at = CampShots.spot(fire, dir, -3, 0);
-        return new CampShots.Shot(new double[]{eye[0], eye[1] + high, eye[2]}, new double[]{at[0], at[1] + 1.1, at[2]}, fov);
+        return new CampShots.Shot(new double[]{eye[0], eye[1] + high, eye[2]}, new double[]{at[0], at[1] + 1.5, at[2]}, fov);
     }
 }

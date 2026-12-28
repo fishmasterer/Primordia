@@ -42,6 +42,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 
 /**
  * A view that moves through the real camp while a screen of the tribe is open (docs/tribe-screens.md): from one {@link CampShots.Shot} to
@@ -78,6 +79,8 @@ public final class CampView {
 
     /** How long the view takes from one place to the next, in milliseconds. */
     private static final long GLIDE = 750;
+    /** A picture further off than this is cut to, and not flown to. */
+    private static final double FAR = 128;
 
     @Nullable private static Vec3 eye, at, fromEye, fromAt;
     private static double fov, fromFov;
@@ -92,6 +95,11 @@ public final class CampView {
     /** Whether the view is in the camp. */
     public static boolean on() {
         return eye != null && Minecraft.getInstance().screen instanceof Shown;
+    }
+
+    /** Whether the view is a picture of a place: marks that lead a player through the world have no business in it, and its zoom makes them huge. */
+    public static boolean picture() {
+        return on() || WonField.on();
     }
 
     /** Where the view was when its screen closed, and when: one that opens in its place at once goes on from there. */
@@ -113,6 +121,7 @@ public final class CampView {
         ghost = List.of();
         ghostTint = 0xFFFFFF;
         more = null;
+        light = null;
         noBeam = noSmoke = false;
         pointed = null;
         HELD.clear();
@@ -144,6 +153,10 @@ public final class CampView {
             fromEye = c.getPosition();
             fromAt = fromEye.add(new Vec3(c.getLookVector()).scale(e.distanceTo(a)));
             fromFov = mc.options.fov().get();
+        }
+        if (fromEye.distanceTo(e) > FAR) {
+            jump(s);
+            return;
         }
         eye = e;
         at = a;
@@ -190,6 +203,13 @@ public final class CampView {
     }
 
     public static void more(@Nullable More what) { more = what; }
+
+    /** The light in a picture that has ground of its own, or null for that of the world. */
+    @Nullable private static ToIntFunction<Vec3> light;
+
+    static void light(@Nullable ToIntFunction<Vec3> of) { light = of; }
+
+    private static int lit(Minecraft mc, Vec3 at) { return light != null ? light.applyAsInt(at) : LevelRenderer.getLightColor(mc.level, BlockPos.containing(at)); }
 
     /** Whether a real creature is left out of the picture. */
     static boolean without(Entity e) { return on() && (left.contains(e.getId()) || inTheWay(e) || e instanceof CreatureEntity c && HELD.containsKey(c)); }
@@ -541,10 +561,14 @@ public final class CampView {
         PoseStack pose = e.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         drawHeld(mc, cam, pose, buffers);
-        for (Stands s : cast) {
-            if (s.walk() == null || s.walk().gone() >= 1) stand(mc, s, null, cam, pose, buffers);
-            else walk(mc, s, cam, pose, buffers);
-        }
+        Runnable all = () -> {
+            for (Stands s : cast) {
+                if (s.walk() == null || s.walk().gone() >= 1) stand(mc, s, null, cam, pose, buffers);
+                else walk(mc, s, cam, pose, buffers);
+            }
+        };
+        if (light != null) CreatureRenderer.onFlat(all); // ground of its own: feet that felt for the world's would sink through it
+        else all.run();
         if (more != null) more.draw(pose, cam, buffers);
         buffers.endBatch();
         if (!ghost.isEmpty()) GhostBlocks.render(pose, cam, ghost, 0.6f, ghostTint);
@@ -576,7 +600,7 @@ public final class CampView {
             double time = Util.getMillis() / 1000.0 + ((c.getUUID().hashCode() ^ s.at().hashCode()) & 1023) / 100.0; // not all in one breath
             float lit = LIT.getOrDefault(c, 0.0).floatValue(); // paler and a little larger under the mouse
             CreatureRenderer.renderBody(c, look.genome(), look.rig(), moves != null ? moves : new CreatureRig.Motion(0, time, 0, 0), 0, 0, s.yaw(), false, s.scale() * (1 + 0.04f * lit), s.at().x, s.at().y, s.at().z,
-                    cam, false, pose, buffers, LevelRenderer.getLightColor(mc.level, BlockPos.containing(s.at().add(0, 0.5, 0))), OverlayTexture.pack(OverlayTexture.u(0.2f * lit), OverlayTexture.v(false)));
+                    cam, false, pose, buffers, lit(mc, s.at().add(0, 0.5, 0)), OverlayTexture.pack(OverlayTexture.u(0.2f * lit), OverlayTexture.v(false)));
         } finally {
             pose.popPose();
             c.yHeadRot = head;

@@ -296,7 +296,7 @@ public final class WonField {
     }
 
     private static CreatureEntity put(Squad s, int colour, double x, double z, float yaw) {
-        Genome body = body(s.species()).orElse(null);
+        Genome body = body(s.species()).orElseGet(() -> PlaceScreen.standIn(told.bodies()));
         return body == null ? null : put(body, s.troop().orElse(null), x, z, yaw, colour);
     }
 
@@ -337,7 +337,7 @@ public final class WonField {
 
     /** Which captive stands in front. */
     static void look(Squad s) {
-        Genome body = body(s.species()).orElse(null);
+        Genome body = body(s.species()).orElseGet(() -> PlaceScreen.standIn(told.bodies()));
         if (focus == null || body == null) return;
         focus.setGenome(body);
         s.troop().ifPresent(t -> focus.setSquadMarks(SquadMarks.of(GREY, false, t)));

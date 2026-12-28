@@ -858,6 +858,9 @@ public final class SaveFormats {
             // v11 (cities below): the first cities of the sea floor and the caves ({@code Dwelling}). No older world has one, so the step
             // changes nothing: it warns an older release, which would never build them and lead their people out onto land.
             .step(10, tag -> tag)
+            // v12 (far cities): {@code Far}, the cities past each town's ring, with {@code FarCastles} and {@code FarOn}. An older world has none and
+            // gets none, so the step changes nothing: it warns an older release, which would ask a town to win them for its stage.
+            .step(11, tag -> tag)
             .build();
 
     /**

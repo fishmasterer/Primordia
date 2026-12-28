@@ -128,6 +128,12 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         return c;
     }
 
+    /** The body somebody is shown with whose own isn't known: the words count them, so somebody has to stand there. */
+    @Nullable
+    static Genome standIn(List<Genome> known) {
+        return known.isEmpty() ? ClientForms.self().map(f -> f.genome).orElse(null) : known.getFirst();
+    }
+
     static void stand(List<CampView.Stands> cast, List<Standing> now, String id, CreatureEntity c, Vec3 feet, double[] to, float scale) {
         cast.add(new CampView.Stands(c, feet, (float) CampShots.facing(new double[]{feet.x, feet.y, feet.z}, to), scale));
         double by = scale / Math.max(0.1f, c.getScale() * c.getAgeScale());
