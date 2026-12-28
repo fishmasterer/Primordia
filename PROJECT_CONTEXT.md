@@ -85,7 +85,7 @@ Rival cities stand in civilizations of two or three under one ruler (`docs/civil
 
 Big rival cities (`docs/big-cities.md`, `core/civ/CityShape` and `BigCityBuilder`) come in six plans, none of them square. No city is built on one yet, but each saves the ground it has (`CityGround`). Ask `RivalCity.beyond` and `reach` how far a city goes, never `RivalCityLayout.footprint`.
 
-The ending of the Creature stage is the King of creatures: the apex of each of the twelve lands beaten or befriended (`docs/crowns.md`, `core/crown/Crown`, `neoforge/progress/Crowns`).
+The ending of the Creature stage is the King of creatures: the apex of each of the twelve lands beaten or befriended (`docs/crowns.md`, `core/crown/Crown`, `neoforge/progress/Crowns`). An Overworld apex can't be fought at its lair: right-clicking it opens the gate to its arena (`neoforge/arena/Gates`, `Challenges`).
 
 Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`); what a won fight brings and its screen are `docs/loot.md`.
 Heroes are kin and companions with six skills, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).

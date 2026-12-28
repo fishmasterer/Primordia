@@ -620,6 +620,12 @@ public final class Primordia {
                 dev.primordia.neoforge.network.JournalMarkPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.TrackSpeciesPayload.TYPE, dev.primordia.neoforge.network.TrackSpeciesPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TrackSpeciesPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.GatheringPayload.TYPE, dev.primordia.neoforge.network.GatheringPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.GateClient.receive(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.GatheringAnswerPayload.TYPE, dev.primordia.neoforge.network.GatheringAnswerPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.GatheringAnswerPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.LeaveArenaPayload.TYPE, dev.primordia.neoforge.network.LeaveArenaPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.LeaveArenaPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncCrownPayload.TYPE, dev.primordia.neoforge.network.SyncCrownPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receiveCrown(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.CrownAskPayload.TYPE, dev.primordia.neoforge.network.CrownAskPayload.STREAM_CODEC,

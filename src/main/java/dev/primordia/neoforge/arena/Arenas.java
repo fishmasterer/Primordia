@@ -13,6 +13,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -25,6 +26,7 @@ import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -50,6 +52,8 @@ public final class Arenas {
     private static final int HELD = 9, NEEDED = 6;
     /** How long those who were beaten stay before they are taken home. */
     private static final int BEATEN = 40;
+    /** The key held to leave ({@code GateClient}). */
+    public static final String LEAVE_KEY = "key.primordia.leave_arena";
     private static final TicketType<UUID> TICKET = TicketType.create("primordia_arena", UUID::compareTo);
 
     /** How asking for an arena went. */
@@ -86,7 +90,7 @@ public final class Arenas {
     /** Brings a player to look at an arena, with as many of the companions near them as one player may bring. */
     public static Answer visit(ServerPlayer p, ArenaLand land) {
         List<UUID> pack = ArenaPacks.near(p).stream().limit(ArenaRules.pack(1)).map(Entity::getUUID).toList();
-        return begin(land, Map.of(p, pack), handlers.apply(land));
+        return begin(land, Map.of(p, pack), handlers.apply(land), null);
     }
 
     /**
@@ -95,6 +99,16 @@ public final class Arenas {
      * @param coming everyone who comes, and the companions each brings; more of them than {@link ArenaRules#pack} stay behind
      */
     public static Answer begin(ArenaLand land, Map<ServerPlayer, List<UUID>> coming, ArenaHandler handler) {
+        return begin(land, coming, handler, null);
+    }
+
+    /** Starts a challenge of the apex at a lair. */
+    static Answer begin(Map<ServerPlayer, List<UUID>> coming, Challenges.Challenge challenge) {
+        ArenaLand land = Challenges.arena(challenge.land());
+        return begin(land, coming, handlers.apply(land), challenge);
+    }
+
+    private static Answer begin(ArenaLand land, Map<ServerPlayer, List<UUID>> coming, ArenaHandler handler, @Nullable Challenges.Challenge challenge) {
         if (coming.isEmpty() || coming.size() > ArenaPlan.PLAYERS) throw new IllegalArgumentException("One to four players, not " + coming.size());
         for (ServerPlayer p : coming.keySet()) {
             if (of(p) != null || Fields.phase(p).isPresent()) return Answer.ALREADY;
@@ -107,6 +121,8 @@ public final class Arenas {
         // Laying the ground takes a tenth of a second, so it isn't done on the server thread.
         Arena a = new Arena(land, CompletableFuture.supplyAsync(() -> new ArenaChunks.Ground(ArenaPlan.of(land, seed), access), Util.backgroundExecutor()), handler);
         a.group = coming.size();
+        a.challenge = challenge;
+        a.befriending = challenge != null && challenge.befriend();
         coming.forEach((p, pack) -> {
             a.places.put(p.getUUID(), a.places.size());
             a.players.put(p.getUUID(), pack.stream().distinct().limit(ArenaRules.pack(coming.size())).toList());
@@ -123,6 +139,8 @@ public final class Arenas {
     public static int rest(ServerPlayer p) {
         return Math.max(0, state.get().rest.getOrDefault(p.getUUID(), 0) - p.server.getTickCount());
     }
+
+    static List<Arena> all() { return Collections.unmodifiableList(state.get().arenas); }
 
     /** The challenge somebody is in, or waits for the ground of. */
     @Nullable
@@ -165,6 +183,12 @@ public final class Arenas {
         if (a != null && a.phase == Arena.Phase.FIGHT) a.handler.struck(a, by, pos);
     }
 
+    /** Something burning comes down. */
+    static void burned(Level level, Vec3 at) {
+        Arena a = level.isClientSide || !ArenaLevel.is(level) ? null : at(level, BlockPos.containing(at));
+        if (a != null) a.burned(at);
+    }
+
     /** Somebody would die there. Nobody does: they are downed as anywhere if someone can get them up, or else they are out of it. Always true. */
     static boolean dying(ServerPlayer p, DamageSource source) {
         if (Forms.goesDown(p, source)) return true;
@@ -181,6 +205,11 @@ public final class Arenas {
         if (a == null && !ArenaLevel.is(p.level())) return false;
         home(a, p);
         return true;
+    }
+
+    /** By their own wish, from the key. It counts as lost while the fight goes on. */
+    public static void leaves(ServerPlayer p) {
+        if (ArenaLevel.is(p.level()) && !Forms.isDowned(p) && leave(p)) Notify.bar(p, Notify.Tone.NOTE, "progress.arena.left");
     }
 
     /** They are out of the challenge, and where they came from. */
@@ -270,16 +299,17 @@ public final class Arenas {
                 }
                 if (a.arrived.isEmpty()) return false;
                 a.to(Arena.Phase.READY);
+                if (a.challenge != null) Challenges.wake(a);
                 a.started = true;
                 a.handler.start(a);
-                tell(a, Notify.Tone.HINT, "progress.arena.ready");
+                for (ServerPlayer p : a.players()) Notify.bar(p, Notify.Tone.HINT, "progress.arena.ready", Component.keybind(LEAVE_KEY));
             }
             case READY -> {
                 fallen(server, a);
                 bounds(server, a);
                 if (a.ticks < ArenaRules.READY) return true;
                 a.to(Arena.Phase.FIGHT);
-                tell(a, Notify.Tone.NEWS, "progress.arena.begins");
+                tell(a, Notify.Tone.NEWS, a.befriending ? "progress.arena.meets" : "progress.arena.begins");
             }
             case FIGHT -> {
                 fallen(server, a);
@@ -292,7 +322,10 @@ public final class Arenas {
                 } else if (a.ticks >= ArenaRules.LIMIT) {
                     tell(a, Notify.Tone.NOTE, "progress.arena.time_up");
                     over(a, false);
-                } else a.handler.tick(a);
+                } else {
+                    if (a.challenge != null) Challenges.tick(a);
+                    a.handler.tick(a);
+                }
             }
             case OVER -> {
                 bounds(server, a);
@@ -307,10 +340,13 @@ public final class Arenas {
         if (a.phase == Arena.Phase.OVER) return;
         if (!won) a.players().forEach(Arenas::lost);
         a.to(Arena.Phase.OVER);
-        a.ticks = won ? -ArenaRules.AFTER : -BEATEN;
+        a.ticks = won ? -ArenaRules.WON : -BEATEN;
+        if (a.challenge != null) Challenges.over(server(a), a, won);
         a.started = false;
         a.handler.end(a);
     }
+
+    private static MinecraftServer server(Arena a) { return a.level().getServer(); }
 
     private static boolean mayWait(Arena a) {
         return Util.getMillis() - a.asked < ArenaRules.PATIENCE;

@@ -126,6 +126,7 @@ public final class ArenaPacks {
 
     /** What it was given in the arena is its owner's. */
     private static void takeThings(ServerPlayer p, CreatureEntity copy) {
+        if (p.containerMenu != p.inventoryMenu) p.closeContainer(); // or a last click would put something in it
         for (SimpleContainer from : List.of(copy.pouch, copy.bags)) for (var stack : from.removeAllItems()) FieldGuard.giveBack(p, stack);
     }
 

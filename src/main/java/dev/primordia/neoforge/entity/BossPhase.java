@@ -130,6 +130,7 @@ public final class BossPhase {
             shove(e, boss.position(), BossPhases.ROAR_PUSH);
             if (e instanceof ServerPlayer p) Net.send(p, CombatFeedbackPayload.shake(0.6));
         }
+        if (boss.arena() != null) boss.arena().roared(boss.position(), reach);
         boss.combat().strikeDone();
     }
 

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.arena;
 import dev.primordia.core.arena.ArenaLand;
 import dev.primordia.core.arena.ArenaPlan;
 import dev.primordia.core.crown.ArenaRules;
+import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -48,9 +49,15 @@ public final class Arena {
     /** How many came. It stays when somebody leaves. */
     int group;
     boolean started;
+    /** What they came to do, or null when they only look round. */
+    @Nullable Challenges.Challenge challenge;
+    /** Those who had a part in befriending it, and the harm each player and their pack did it. */
+    final Set<UUID> performed = new HashSet<>();
+    final Map<UUID, Double> harm = new HashMap<>();
     @Nullable CreatureEntity apex;
     /** They came to befriend it. A blow of theirs turns it into a fight. */
     boolean befriending;
+    private int blindUntil;
     /** How much of the apex's health the arena's things have taken. */
     private double byThings;
 
@@ -137,6 +144,45 @@ public final class Arena {
     @Nullable
     public CreatureEntity apex() { return apex != null && apex.isAlive() ? apex : null; }
 
+    /** Whether a creature of the challenge is charging, and would run into what stands in its way. */
+    public boolean charging(CreatureEntity c) { return c.isCharging(); }
+
+    /** The apex loses sight of everyone, and goes for nobody for so many ticks, unless somebody hits it. */
+    public void apexLoses(int ticks) {
+        blindUntil = Math.max(blindUntil, time() + ticks);
+        if (apex() != null) apex.setTarget(null);
+    }
+
+    /** Whether the apex would see anybody now. */
+    public boolean apexSees() { return time() >= blindUntil; }
+
+    /** The apex goes under the ground, or comes up. */
+    public void dug(boolean under) { handler.dug(this, under); }
+
+    /** Whether nothing that digs comes through the ground at a place in the world. */
+    public boolean floored(Vec3 at) { return handler.floored(this, at); }
+
+    /** Whether the apex is under the ground now. */
+    public boolean apexBuried() { return apex() != null && apex.brain().kit().buried(); }
+
+    /** The apex slams the ground, which is felt as far as {@code reach}. */
+    public void slammed(Vec3 at, double reach) { if (phase == Phase.FIGHT) handler.slammed(this, at, reach); }
+
+    /** The apex roars, which is heard as far as {@code reach}. */
+    public void roared(Vec3 at, double reach) { if (phase == Phase.FIGHT) handler.roared(this, at, reach); }
+
+    /** Fire comes down somewhere. */
+    void burned(Vec3 at) { if (phase == Phase.FIGHT) handler.burned(this, at); }
+
+    /** Whether a player may befriend the apex: Allied with a species of its land when they came. */
+    public boolean trusts(ServerPlayer p) { return challenge != null && challenge.allied().contains(p.getUUID()); }
+
+    /** The species of the land its lair is in. */
+    public List<Genome> kin() { return challenge == null ? List.of() : challenge.kin(); }
+
+    /** A player answered the apex as it wished. */
+    public void performed(ServerPlayer p) { performed.add(p.getUUID()); }
+
     /**
      * One of the arena's things hurts the apex. It does nothing while the apex is being befriended.
      *
@@ -170,6 +216,6 @@ public final class Arena {
         if (a != null && phase == Phase.FIGHT) a.heal((float) (share * soloHealth()));
     }
 
-    /** The health the apex would have against one player. Group sizes come with the difficulty of each land. */
-    private double soloHealth() { return apex.getMaxHealth(); }
+    /** The health the apex would have against one player. */
+    private double soloHealth() { return apex.getMaxHealth() / ArenaRules.health(group); }
 }
