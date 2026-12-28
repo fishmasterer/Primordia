@@ -344,8 +344,11 @@ public final class Deeds {
             int kept = Sanctuaries.of(p.server, town).map(dev.primordia.core.voyage.Sanctuary::counted).orElse(0);
             for (int n = 1; n <= kept; n++) any |= add(p, DeedEvent.SANCTUARY_SPECIES, String.valueOf(n), 1);
             boolean allied = false;
-            for (String empire : EmpireRealms.everyone(p.server).keySet())
-                if (Relations.ledger(p.server).stance(Side.town(town), Empire.side(empire)) == Stance.ALLIED) allied |= add(p, DeedEvent.ALLIANCE, empire, 1);
+            // There are thousands of empires, and a town has dealt with a few: only when it has an ally is it asked which of them that is.
+            Set<Side> allies = new java.util.HashSet<>();
+            Relations.ledger(p.server).relationsOf(Side.town(town)).forEach((s, r) -> { if (r.stance() == Stance.ALLIED && s.is(Empire.SIDE)) allies.add(s); });
+            if (!allies.isEmpty()) for (String empire : EmpireRealms.everyone(p.server).keySet())
+                if (allies.contains(Empire.side(empire))) allied |= add(p, DeedEvent.ALLIANCE, empire, 1);
             if (allied) Voyage.town(p).ifPresent(t -> shareDrives(p, t));
             any |= allied;
             Standing.settleFit(p.server, town);

@@ -41,8 +41,14 @@ public record Side(String kind, String id) implements Comparable<Side> {
         return Optional.of(new Side(key.substring(0, c), key.substring(c + 1)));
     }
 
+    /** The order of their {@link #key()}s, without putting those together: a ledger looks a side up thousands of times. */
     @Override
-    public int compareTo(Side o) { return key().compareTo(o.key()); }
+    public int compareTo(Side o) {
+        if (kind.equals(o.kind)) return id.compareTo(o.id);
+        int n = Math.min(kind.length(), o.kind.length());
+        for (int i = 0; i < n; i++) if (kind.charAt(i) != o.kind.charAt(i)) return kind.charAt(i) - o.kind.charAt(i);
+        return kind.length() < o.kind.length() ? ':' - o.kind.charAt(n) : kind.charAt(n) - ':'; // one kind begins with the other
+    }
 
     @Override
     public String toString() { return key(); }
