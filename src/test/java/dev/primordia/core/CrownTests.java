@@ -140,6 +140,7 @@ public final class CrownTests {
         }
         check(TrialRules.quality(1, 6) == TrialRules.WORST && TrialRules.quality(6, 1) == TrialRules.BEST && TrialRules.quality(3, 3) == 1, "Better displays win it sooner, within bounds");
         check(TrialRules.row(3, 3, 4, 4) == 1 && TrialRules.row(3, 3, 0, 4) == TrialRules.UNTESTED && TrialRules.row(3, 3, 9, 4) == 1, "Hiding through a bout wins little");
+        check(!TrialRules.over(99999, 0, 4) && !TrialRules.over(100, 3, 4) && TrialRules.over(TrialRules.BOUT_MOST, 1, 4) && TrialRules.over(1, 4, 4), "A bout waits for whoever hides from all of it");
         var rng = new java.util.SplittableRandom(3);
         var can = java.util.Map.of(Display.CALL, 1, Display.GLOW, 2, Display.DANCE, 0);
         Display last = null;

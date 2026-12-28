@@ -277,6 +277,8 @@ public final class ApexGateGameTests {
             Arena mine = Arenas.forTestsArena(a);
             CreatureEntity it = mine.apex();
             Trial trial = mine.trial();
+            trial.forTestsBout(5000);
+            helper.assertTrue(trial.fights() && trial.asks() == null, "With no attack made yet it doesn't come to the moods, however long somebody hides");
             // Trust rises by rows, falls by blows, and never below nothing.
             for (int i = 0; i < 3; i++) row(helper, trial, a);
             double won = trial.trust();

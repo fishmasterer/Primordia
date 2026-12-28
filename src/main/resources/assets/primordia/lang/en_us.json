@@ -8981,6 +8981,7 @@
   "primordia.msg.progress.arena.meets": "The apex will test you. Dodge its attacks, then answer its moods.",
   "primordia.msg.progress.arena.trial.tests": "The apex tests %s now.",
   "primordia.msg.progress.arena.trial.hit": "Its blow landed. It trusts you less.",
+  "primordia.msg.progress.arena.trial.hidden": "The apex can't get at you. Come out into the open, or its trial can't go on.",
   "primordia.msg.progress.arena.trial.unseen": "The apex can't see you. Come closer, where it has you in sight.",
   "primordia.msg.progress.arena.trial.other": "The apex looks at %s. Only they can answer it.",
   "primordia.msg.progress.arena.turned": "%s struck the apex. It is a fight now!",
