@@ -826,7 +826,7 @@ public final class TownGameTests {
         for (var w : dev.primordia.core.civ.CityGrid.WARDS) {
             var plot = dev.primordia.core.civ.CityPlan.plotAt(w.x0() + 10, w.z0() + 3, 4).orElseThrow();
             var site = dev.primordia.neoforge.civ.TownBuildings.site(hall, plot, dev.primordia.core.civ.TownBuilding.WORKSHOP, "spruce", 4, q -> false, hall.getY());
-            helper.assertTrue(site.ward() && site.blueprint().equals(dev.primordia.core.civ.TownForms.id(dev.primordia.core.civ.TownBuilding.WORKSHOP, "spruce", true)),
+            helper.assertTrue(site.ward() && site.blueprint().equals(dev.primordia.core.civ.TownForms.form(dev.primordia.core.civ.TownBuilding.WORKSHOP, "spruce", true, plot).id()),
                     "A Workshop fills ward " + w.id());
             var bp = dev.primordia.neoforge.work.Blueprints.get(site.blueprint()).orElseThrow();
             int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
@@ -4070,7 +4070,10 @@ public final class TownGameTests {
         int x = h.getX() + 400, z = h.getZ();
         for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
             for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
-        BlockPos ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).below();
+        // Bare earth there, whatever an earlier test left standing.
+        BlockPos ground = new BlockPos(x, h.getY() - 1, z);
+        for (BlockPos b : BlockPos.betweenClosed(ground.offset(-8, -3, -8), ground.offset(8, 40, 8)))
+            level.setBlock(b, (b.getY() <= ground.getY() ? net.minecraft.world.level.block.Blocks.DIRT : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
 
         BlockPos core = dev.primordia.neoforge.civ.Skyfall.forTestsLand(level, town.id(), ground);
         helper.assertTrue(level.getBlockState(core).is(dev.primordia.neoforge.civ.Skyfall.STAR_CORE.get()), "The core lies in the crater");

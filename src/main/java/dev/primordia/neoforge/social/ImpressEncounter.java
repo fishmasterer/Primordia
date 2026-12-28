@@ -217,7 +217,7 @@ public final class ImpressEncounter {
         return !Belongs.toSomebody(c) && c.genome().isPresent() && c.isAlive() && !c.impress().active() && !c.isBattling()
                 && !(c.isKnockedOut() && c.outForOthers(p)) && !dev.primordia.neoforge.home.HomeFindWork.refusesImpress(p, c)
                 && (c.isKnockedOut() || c.impress().snubbedUntil.getOrDefault(p.getUUID(), 0L) <= now)
-                && (c.isKnockedOut() || c.arena() != null || Social.band(p, c) != dev.primordia.core.social.Reputation.Band.HOSTILE)
+                && (c.isKnockedOut() || Social.band(p, c) != dev.primordia.core.social.Reputation.Band.HOSTILE)
                 && !c.wasImpressedBy(p.getUUID()) && !(c.isApex() && (c.guards(p) || !dev.primordia.neoforge.progress.Goals.mayCalm(p, c)));
     }
 
@@ -273,7 +273,7 @@ public final class ImpressEncounter {
             if (tell) say(p, c.getName().getString() + " already likes you. Make room in your pack or a Nest to take it in.");
             return Opening.REFUSED;
         }
-        if (!out && c.arena() == null && Social.band(p, c) == dev.primordia.core.social.Reputation.Band.HOSTILE) {
+        if (!out && Social.band(p, c) == dev.primordia.core.social.Reputation.Band.HOSTILE) {
             if (greeting) say(p, c.getName().getString() + "'s kind hates you. It won't be greeted.");
             return Opening.REFUSED;
         }
@@ -301,7 +301,7 @@ public final class ImpressEncounter {
      */
     public Opening greet(CreatureEntity c, ServerPlayer p) {
         if (!(c.level() instanceof ServerLevel level) || c.isTame() || c.genome().isEmpty()
-                || spokenTo(c)) return Opening.REFUSED;
+                || spokenTo(c) || c.arena() != null) return Opening.REFUSED; // an arena's apex has a trial of its own
         if (isWith(p)) return Opening.STARTED;
         if (active() && includes(p)) {
             say(p, "You join in with " + c.getName().getString() + ". Answer its wishes too: your displays add up.");
@@ -324,7 +324,7 @@ public final class ImpressEncounter {
         rapport = Social.band(p, c).startingRapport();
         dev.primordia.neoforge.data.Journals.met(p, Social.species(c), c.speciesName());
         dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.GREET);
-        goal = c.arena() == null ? SocialRules.RAPPORT_GOAL : c.arena().trustTaken();
+        goal = SocialRules.RAPPORT_GOAL;
         if (c.isKnockedOut()) {
             goal = dev.primordia.core.companion.WeaponRules.goal(Social.band(p, c), c.isAlpha());
             rapport = 0;
@@ -397,10 +397,7 @@ public final class ImpressEncounter {
         misses = Math.max(0, misses - 1);
         answered = true;
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.CURIOUS);
-        for (ServerPlayer o : side) {
-            Net.send(o, new BefriendPayload(c.getId(), BefriendPayload.SETTLED));
-            if (c.arena() != null) c.arena().performed(o);
-        }
+        for (ServerPlayer o : side) Net.send(o, new BefriendPayload(c.getId(), BefriendPayload.SETTLED));
         if (rapport >= goal) { succeed(c, side.stream().filter(this::isWith).findFirst().orElse(side.get(0))); return; }
         wishEnds = Math.min(wishEnds, now + SocialRules.TEAM_PAUSE_TICKS);
         sync(c, taste(c));
@@ -449,7 +446,6 @@ public final class ImpressEncounter {
             rapport += (int) Math.round(SocialRules.match(SocialRules.quality(power, taste.power()), taste.likes(d), c.rank().impressGain) * (inTime ? 1 : SocialRules.OUT_OF_TIME));
             Net.send(p, new BefriendPayload(c.getId(), inTime ? BefriendPayload.RIGHT : BefriendPayload.EARLY));
             misses = 0;
-            if (c.arena() != null) c.arena().performed(p);
             boolean first = !answered;
             answered = true;
             level.playSound(null, c.blockPosition(), PrimordiaSounds.IMPRESSED.get(), c.getSoundSource(), 0.6f, 1.0f + rapport / 200f);
@@ -478,6 +474,7 @@ public final class ImpressEncounter {
 
     /** Its favourite food, given at any point in the encounter (twice at most). Returns true if the food was taken. */
     public boolean giveFood(CreatureEntity c, ServerPlayer p, ItemStack stack) {
+        if (c.arena() != null) return c.arena().trial() != null && c.arena().trial().fed(p, stack);
         if (!includes(p) || wish == null || foodGifts >= SocialRules.MAX_FOOD_GIFTS) return false;
         Taste taste = taste(c);
         if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(taste.food())) return false;
@@ -492,7 +489,6 @@ public final class ImpressEncounter {
             c.talk(BodyTalk.NONE, 0);
         }
         Net.send(p, new BefriendPayload(c.getId(), BefriendPayload.RIGHT));
-        if (c.arena() != null) c.arena().performed(p);
         misses = 0;
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.EAT);
         if (rapport >= goal) { succeed(c, starter(p)); return true; }
@@ -510,7 +506,6 @@ public final class ImpressEncounter {
         p.displayClientMessage(Notify.text("social.impress_encounter.wasn_t_impressed_walks", c.getName().getString()), true);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.SMOKE, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 6, 0.2, 0.2, 0.2, 0.01);
         end(c);
-        if (c.arena() != null) dev.primordia.neoforge.arena.Challenges.bored(c.arena());
         if (c.isKnockedOut()) c.wakeShy();
         return true;
     }
@@ -521,7 +516,6 @@ public final class ImpressEncounter {
         Social.rest(p.getUUID(), c.level().getGameTime() + SocialRules.NEXT_AFTER_WON);
         Social.impressed(p, c);
         c.befriendBy(p);
-        if (c.arena() != null) c.talk(BodyTalk.TOUCH, BodyTalk.TOUCH_TICKS);
         if (c.isKnockedOut()) c.comeRound(dev.primordia.core.companion.WeaponRules.JOINS_AT);
         if (c.isRemoved() || !c.isAlive()) return; // it went straight to your Nest
         c.talk(BodyTalk.TOUCH, BodyTalk.TOUCH_TICKS);

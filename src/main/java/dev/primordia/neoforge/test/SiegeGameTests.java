@@ -867,6 +867,8 @@ public final class SiegeGameTests {
             helper.assertTrue(made.size() == 1 && made.get(0).stats().ram() && f.town.id().equals(made.get(0).town()) && SiegeCamp.forTestsFrame(f.city, 1) == -1, "The ram stands on its plot, the frame gone: " + made.size());
             helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).refusal().isEmpty(), "The town may attack");
             ladders.forEach(net.minecraft.world.entity.Entity::discard);
+            camp(f, 1);
+            helper.assertTrue(SiegeCamp.forTestsFrame(f.city, 0) == 8, "The rack is bare once the ladders are taken");
             made.forEach(net.minecraft.world.entity.Entity::discard);
             f.done();
             helper.assertTrue(SiegeCamp.forTestsFrame(f.city, 0) == -1, "Nothing is left of the camp");
@@ -991,16 +993,32 @@ public final class SiegeGameTests {
 
     /** A bare stretch of the north wall, 5 high, and the block of it a ladder is held to. */
     private static BlockPos wall(Field f, boolean up) {
-        BlockPos foot = f.level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, f.centre.offset(12, 0, -RING - 2));
-        for (int x = -2; x <= 2; x++) for (int in = 1; in <= 2; in++) for (int y = 0; y < 5; y++)
-            f.level.setBlockAndUpdate(foot.offset(x, y, in), (up ? net.minecraft.world.level.block.Blocks.STONE_BRICKS : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState());
-        return foot.south();
+        return wall(f, up, 2);
+    }
+
+    /** A piece of wall on the north side, so many blocks to either side of its middle. */
+    private static BlockPos wall(Field f, boolean up, int half) {
+        BlockPos at = f.level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, f.centre.offset(12, 0, -RING - 2)).south();
+        wall(f, at, up, half);
+        return at;
+    }
+
+    private static void wall(Field f, BlockPos at, boolean up, int half) {
+        for (int x = -half; x <= half; x++) for (int in = 0; in < 2; in++) for (int y = 0; y < 5; y++)
+            f.level.setBlockAndUpdate(at.offset(x, y, in), (up ? net.minecraft.world.level.block.Blocks.STONE_BRICKS : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState());
     }
 
     private static int rungs(Field f, BlockPos wall) {
-        int n = 0;
-        for (int y = -2; y <= 12; y++) if (f.level.getBlockState(wall.north().above(y)).is(SiegeLadders.BLOCK.get())) n++;
-        return n;
+        return (int) BlockPos.betweenClosedStream(wall.offset(-2, -2, -7), wall.offset(2, 12, -1)).map(f.level::getBlockState)
+                .filter(b -> b.is(SiegeLadders.BLOCK.get()) && !b.getValue(dev.primordia.neoforge.civ.war.SiegeLadderBlock.BEFORE)).count();
+    }
+
+    private static List<dev.primordia.neoforge.civ.war.SiegeLadderEntity> seen(Field f, BlockPos wall) {
+        return seen(f, wall, 10);
+    }
+
+    private static List<dev.primordia.neoforge.civ.war.SiegeLadderEntity> seen(Field f, BlockPos wall, int near) {
+        return f.level.getEntitiesOfClass(dev.primordia.neoforge.civ.war.SiegeLadderEntity.class, new net.minecraft.world.phys.AABB(wall).inflate(near));
     }
 
     private static List<net.minecraft.world.entity.item.ItemEntity> dropped(Field f, BlockPos wall) {
@@ -1023,7 +1041,7 @@ public final class SiegeGameTests {
             helper.assertTrue(!SiegeLadders.forTestsRaise(f.p, wall, north) && f.level.getBlockState(foot.above(2)).is(net.minecraft.world.level.block.Blocks.WHITE_WOOL) && rungs(f, wall) == 0, "Never over another block");
             f.level.setBlockAndUpdate(foot.above(2), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
             helper.assertTrue(SiegeLadders.forTestsRaise(f.p, wall, north), "Against the bare wall it goes up");
-            helper.assertTrue(rungs(f, wall) == 6 && f.level.getBlockState(foot).is(net.minecraft.tags.BlockTags.CLIMBABLE), "To the top and one rung over: " + rungs(f, wall));
+            helper.assertTrue(rungs(f, wall) == 5 && f.level.getBlockState(foot.above(4)).is(net.minecraft.tags.BlockTags.CLIMBABLE) && f.level.getBlockState(foot).isAir(), "To the top, with its foot away from the wall: " + rungs(f, wall));
             helper.assertTrue(SiegeLadders.forTestsCount(f.server, f.city) == 1, "Its siege knows it");
 
             // A guard at its top needs 8 seconds, unless somebody is up there.
@@ -1031,16 +1049,19 @@ public final class SiegeGameTests {
             guard.setNoAi(true);
             SiegeLadders.forTestsAtTop(f.level, f.city, guard);
             for (int i = 0; i < 7; i++) f.night();
-            helper.assertTrue(rungs(f, wall) == 6, "Seven seconds are not enough");
+            helper.assertTrue(rungs(f, wall) == 5, "Seven seconds are not enough");
             f.p.moveTo(guard.position().add(1, 0, 0));
             f.night();
             f.p.moveTo(Vec3.atBottomCenterOf(foot.north(6)));
             for (int i = 0; i < 7; i++) f.night();
-            helper.assertTrue(rungs(f, wall) == 6, "Somebody at the top stopped it, and it began again");
+            helper.assertTrue(rungs(f, wall) == 5, "Somebody at the top stopped it, and it began again");
             f.night();
             helper.assertTrue(rungs(f, wall) == 0 && SiegeLadders.forTestsCount(f.server, f.city) == 0, "Then it is off");
-            helper.assertTrue(dropped(f, wall).size() == 1, "And lies at the foot: " + dropped(f, wall).size());
-            dropped(f, wall).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.assertTrue(SiegeLadders.forTestsFallen(f.city) == 1 && dropped(f, wall).isEmpty(), "And tips over, to lie there");
+            f.p.getInventory().clearContent();
+            SiegeLadders.forTestsUp(f.server);
+            seen(f, wall).getFirst().interact(f.p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(SiegeLadders.forTestsFallen(f.city) == 0 && f.p.getInventory().countItem(SiegeLadders.ITEM.get()) == 1, "It can be picked up again");
             guard.moveTo(Vec3.atBottomCenterOf(f.centre.above()));
 
             // It comes through the save, and goes when the assault ends.
@@ -1048,11 +1069,11 @@ public final class SiegeGameTests {
             Sieges.forTestsReload(f.server, f.city);
             helper.assertTrue(SiegeLadders.forTestsCount(f.server, f.city) == 1, "Saved with the siege");
             f.timeUp();
-            helper.assertTrue(rungs(f, wall) == 0 && dropped(f, wall).size() == 1, "The assault over, no rung is left");
+            helper.assertTrue(rungs(f, wall) == 5 && dropped(f, wall).isEmpty(), "The assault over, it still stands");
             // When the world closes.
             f.night();
             f.night();
-            helper.assertTrue(SiegeLadders.forTestsRaise(f.p, wall, north), "In the next assault");
+            helper.assertTrue(rungs(f, wall) == 5 && SiegeLadders.forTestsCount(f.server, f.city) == 1, "And in the next assault");
             Sieges.stopping(f.server);
             helper.assertTrue(rungs(f, wall) == 0 && SiegeLadders.forTestsCount(f.server, f.city) == 0, "None goes into the world's save");
             Sieges.restore(f.server);
@@ -1063,7 +1084,7 @@ public final class SiegeGameTests {
             f.done();
             helper.assertTrue(rungs(f, wall) == 0, "The siege over, no rung is left");
             dropped(f, wall).forEach(net.minecraft.world.entity.Entity::discard);
-            wall(f, false);
+            wall(f, wall, false, 2);
             // One that no siege knows, as a crash could leave it, takes itself away.
             f.level.setBlockAndUpdate(stray, SiegeLadders.BLOCK.get().defaultBlockState());
             helper.runAfterDelay(80, () -> {
@@ -1213,6 +1234,196 @@ public final class SiegeGameTests {
         });
     }
 
+    /** The 0.43.0 playtest: "i cant seem to put on the ladder because it says the town doesnt belong to me". With a right click, on land that is the city's. */
+    @GameTest(template = "floor", batch = "siege_ladder_land", timeoutTicks = 200)
+    public static void aLadderGoesUpOnTheCitysOwnLand(GameTestHelper helper) {
+        Field f = Field.of(helper, 48600);
+        helper.runAfterDelay(5, () -> {
+            BlockPos wall = wall(f, true), foot = wall.north();
+            var chunk = dev.primordia.neoforge.claim.Claims.chunk(f.level.dimension(), wall);
+            var city = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, f.city);
+            for (BlockPos b : List.of(wall, foot, wall.west(16), wall.east(16))) dev.primordia.neoforge.claim.Claims.claim(f.server, dev.primordia.neoforge.claim.Claims.chunk(f.level.dimension(), b), city, 0, null);
+            helper.assertTrue(dev.primordia.neoforge.claim.Claims.ownerAt(f.server, f.level.dimension(), foot).filter(city::equals).isPresent(), "It is the city's: " + chunk);
+            f.p.moveTo(Vec3.atBottomCenterOf(foot.north(2)));
+            f.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(SiegeLadders.ITEM.get(), 4));
+            click(f, wall);
+            helper.assertTrue(rungs(f, wall) == 0 && f.p.getMainHandItem().getCount() == 4, "Not before the assault");
+            f.night();
+            f.night();
+            // Nothing else of theirs goes up there.
+            f.p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            f.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.LADDER, 4));
+            click(f, wall);
+            helper.assertTrue(f.level.getBlockState(foot).isAir(), "A plain ladder is a block, and the land is locked");
+            f.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(SiegeLadders.ITEM.get(), 4));
+            click(f, wall);
+            SiegeLadders.forTestsUp(f.server);
+            helper.assertTrue(rungs(f, wall) == 5 && f.p.getMainHandItem().getCount() == 3, "In the assault it goes up: " + rungs(f, wall));
+            helper.assertTrue(SiegeLadders.forTestsNearest(f.p).isPresent(), "And whoever is refused is shown where another can");
+            // Sneaking with an empty hand takes it down again.
+            f.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            f.p.setShiftKeyDown(true);
+            click(f, foot.above(4));
+            f.p.setShiftKeyDown(false);
+            helper.assertTrue(rungs(f, wall) == 0, "Taken down again: " + rungs(f, wall));
+            dev.primordia.neoforge.claim.Claims.releaseAll(f.server, city);
+            f.timeUp();
+            f.done();
+            wall(f, wall, false, 2);
+            helper.succeed();
+        });
+    }
+
+    private static void click(Field f, BlockPos at) {
+        f.p.gameMode.useItemOn(f.p, f.level, f.p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false));
+    }
+
+    /** The 0.43.0 playtest: "why isnt it like bannerlord where the ladder is not attached to the wall and can be pushed off?" It is swung up, can be climbed as it leans, and tips over with whoever is on it. */
+    @GameTest(template = "floor", batch = "siege_ladder_leans", timeoutTicks = 900)
+    public static void aLadderLeansAndFallsWithItsClimbers(GameTestHelper helper) {
+        Field f = Field.of(helper, 50600);
+        BlockPos[] at = {null};
+        net.minecraft.world.entity.monster.Zombie[] one = {null};
+        CreatureEntity[] troop = {null};
+        float[] had = {0};
+        helper.onEachTick(() -> {
+            if (one[0] == null || one[0].isRemoved() || one[0].getY() >= at[0].getY() + 5) return;
+            one[0].setYRot(0); // to the south, where the wall is
+            one[0].setSpeed(0.1f);
+            one[0].travel(new Vec3(0, 0, 1));
+        });
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            at[0] = wall(f, true);
+            f.p.moveTo(Vec3.atBottomCenterOf(at[0].north(9)));
+            f.night();
+            f.night();
+            Sieges.forTestsDefenders(f.level, f.city).forEach(e -> e.setNoAi(true));
+            f.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(SiegeLadders.ITEM.get()));
+            click(f, at[0]);
+            helper.assertTrue(rungs(f, at[0]) == 0 && seen(f, at[0]).size() == 1, "It is seen going up first");
+        }).thenIdle(60).thenExecute(() -> {
+            helper.assertTrue(rungs(f, at[0]) == 5, "Then it stands: " + rungs(f, at[0]));
+            one[0] = net.minecraft.world.entity.EntityType.ZOMBIE.create(f.level);
+            one[0].goalSelector.removeAllGoals(g -> true);
+            one[0].targetSelector.removeAllGoals(g -> true);
+            one[0].setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
+            one[0].moveTo(Vec3.atBottomCenterOf(at[0].north(5)));
+            f.level.addFreshEntity(one[0]);
+        }).thenIdle(200).thenExecute(() -> {
+            helper.assertTrue(one[0].getY() >= at[0].getY() + 5 && one[0].getZ() > at[0].getZ() - 0.5, "Walking into it gets one up and onto the wall: " + one[0].position().subtract(Vec3.atBottomCenterOf(at[0])));
+            one[0].discard();
+            party(f, 8);
+            f.night();
+            f.night();
+            troop[0] = Sieges.forTestsStormers(f.city).getFirst();
+            troop[0].setTarget(null);
+            troop[0].moveTo(seen(f, at[0]).getFirst().position());
+            f.night();
+        }).thenIdle(22).thenExecute(() -> {
+            helper.assertTrue(troop[0].getY() > at[0].getY() + 2 && troop[0].getZ() < at[0].getZ() - 0.8, "One of the troops is on it, before the wall: " + troop[0].position().subtract(Vec3.atBottomCenterOf(at[0])));
+            had[0] = troop[0].getHealth();
+            helper.assertTrue(SiegeLadders.forTestsPush(f.level, f.city, List.of(f.p)), "Pushed off");
+            helper.assertTrue(rungs(f, at[0]) == 0, "Nothing is left to climb");
+        }).thenIdle(12).thenExecute(() -> {
+            var l = seen(f, at[0]).getFirst();
+            helper.assertTrue(!l.lies() && troop[0].getZ() < at[0].getZ() - 0.8, "It is on its way down, and they with it");
+        }).thenIdle(70).thenExecute(() -> {
+            helper.assertTrue(seen(f, at[0]).size() == 1 && seen(f, at[0]).getFirst().lies() && SiegeLadders.forTestsFallen(f.city) == 1, "It lies on the ground");
+            helper.assertTrue(troop[0].getY() < at[0].getY() + 1.5, "So is whoever was on it: " + troop[0].position().subtract(Vec3.atBottomCenterOf(at[0])) + ", " + troop[0].getHealth() + " of " + had[0]);
+            f.timeUp();
+            f.done();
+            helper.assertTrue(seen(f, at[0]).isEmpty(), "Nothing of it stays behind");
+            dropped(f, at[0]).forEach(net.minecraft.world.entity.Entity::discard);
+            wall(f, at[0], false, 2);
+        }).thenSucceed();
+    }
+
+    /** Half the length of a wall that nobody just walks round, or in at the gate that the test field lacks. */
+    private static final int LONG = 50;
+
+    /** The 0.43.0 playtest: "but in bannerlord, dont the troops put on the ladder?" They fetch one from the camp, carry it over, raise it and climb, and raise it again when it was pushed off. */
+    @GameTest(template = "floor", batch = "siege_ladder_crew", timeoutTicks = 2400)
+    public static void troopsCarryALadderToTheWallAndClimb(GameTestHelper helper) {
+        Field f = Field.of(helper, 52600);
+        BlockPos[] at = {null};
+        boolean[] on = {false}, carried = {false};
+        java.util.Set<CreatureEntity> over = new java.util.HashSet<>();
+        helper.onEachTick(() -> {
+            if (!on[0]) return;
+            if (helper.getTick() % 20 == 0) {
+                Sieges.forTestsShut(f.server, f.city);
+                f.night();
+            }
+            carried[0] |= seen(f, at[0], LONG).stream().anyMatch(e -> !e.lies() && e.getZ() < at[0].getZ() - 6);
+            // On the ladder: high up, before the wall.
+            Sieges.forTestsStormers(f.city).stream().filter(c -> c.getY() > at[0].getY() + 3 && c.getZ() < at[0].getZ() && seen(f, at[0], LONG).stream().anyMatch(l -> Math.abs(l.getX() - c.getX()) < 0.1)).forEach(over::add);
+        });
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            at[0] = wall(f, true, LONG);
+            f.p.moveTo(Vec3.atBottomCenterOf(at[0].north(20)));
+            f.night();
+            f.night();
+            Sieges.forTestsDefenders(f.level, f.city).forEach(e -> { // out of reach, so that the troops only have the wall to think of, and not in one block, where they would crush each other
+                e.setNoAi(true);
+                e.setNoGravity(true);
+                e.moveTo(Vec3.atBottomCenterOf(f.centre.offset(e.getId() % 8 * 2 - 8, 40, e.getId() / 8 % 8 * 2 - 8)));
+            });
+            SiegeLadders.forTestsLay(f.level, at[0].north(24), 1);
+            party(f, 12);
+            on[0] = true;
+        }).thenWaitUntil(() -> helper.assertTrue(SiegeLadders.forTestsCount(f.server, f.city) == 1, "They raise it: " + where(f, at[0]))).thenExecute(() -> {
+            helper.assertTrue(carried[0], "It is seen on its way");
+            helper.assertTrue(dropped(f, at[0].north(24)).isEmpty(), "It is the one from the camp");
+        }).thenWaitUntil(() -> helper.assertTrue(over.size() >= 2, "They climb it: " + over.size() + where(f, at[0]))).thenExecute(() ->
+                helper.assertTrue(SiegeLadders.forTestsPush(f.level, f.city, List.of()), "Pushed off")).thenIdle(5).thenWaitUntil(() ->
+                helper.assertTrue(SiegeLadders.forTestsCount(f.server, f.city) == 1, "They raise it again: " + where(f, at[0]))).thenExecute(() -> {
+            on[0] = false;
+            f.timeUp();
+            f.done();
+            dropped(f, at[0]).forEach(net.minecraft.world.entity.Entity::discard);
+            wall(f, at[0], false, LONG);
+        }).thenSucceed();
+    }
+
+    private static String where(Field f, BlockPos wall) {
+        return Sieges.forTestsStormers(f.city).stream().map(c -> { Vec3 v = c.position().subtract(Vec3.atBottomCenterOf(wall)); return (int) v.x + " " + (int) v.y + " " + (int) v.z; }).toList() + ", " + seen(f, wall, LONG).stream().map(e -> e.position().subtract(Vec3.atBottomCenterOf(wall))).toList();
+    }
+
+    /** A companion comes up a ladder after its owner. */
+    @GameTest(template = "floor", batch = "siege_ladder_pet", timeoutTicks = 600)
+    public static void aCompanionClimbsAfterItsOwner(GameTestHelper helper) {
+        Field f = Field.of(helper, 54600);
+        BlockPos[] at = {null};
+        CreatureEntity[] pet = {null};
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            at[0] = wall(f, true);
+            f.p.moveTo(Vec3.atBottomCenterOf(at[0].north(4)));
+            f.night();
+            f.night();
+            Sieges.forTestsDefenders(f.level, f.city).forEach(e -> e.setNoAi(true));
+            helper.assertTrue(SiegeLadders.forTestsRaise(f.p, at[0], net.minecraft.core.Direction.NORTH), "A ladder stands");
+            pet[0] = Primordia.CREATURE.get().create(f.level);
+            pet[0].setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+            pet[0].tame(f.p);
+            pet[0].setNoAi(true); // so that it can only come by the ladder
+            pet[0].moveTo(seen(f, at[0]).getFirst().position());
+            f.level.addFreshEntity(pet[0]);
+            f.night();
+        }).thenIdle(30).thenExecute(() -> {
+            helper.assertTrue(pet[0].getY() < at[0].getY() + 1, "Not while they are down here");
+            f.p.moveTo(Vec3.atBottomCenterOf(at[0].above(5)));
+            f.night();
+        }).thenIdle(15).thenExecute(() -> helper.assertTrue(pet[0].getY() > at[0].getY() + 1, "Then it is on its way up")).thenIdle(40).thenExecute(() -> {
+            helper.assertTrue(pet[0].getY() >= at[0].getY() + 5, "And beside them on the wall: " + pet[0].position().subtract(Vec3.atBottomCenterOf(at[0])));
+            pet[0].discard();
+            f.timeUp();
+            f.done();
+            dropped(f, at[0]).forEach(net.minecraft.world.entity.Entity::discard);
+            wall(f, at[0], false, 2);
+        }).thenSucceed();
+    }
+
     /** The besiegers' troops wait for a ram that somebody drives, and go in all at once when it is at the gate; the defenders come to that gate. */
     @GameTest(template = "floor", batch = "siege_wait", timeoutTicks = 200)
     public static void troopsWaitForTheRam(GameTestHelper helper) {
@@ -1230,6 +1441,18 @@ public final class SiegeGameTests {
             helper.assertTrue(Sieges.forTestsSentIn(f.city), "It has come up, so they go in");
             var holds = Sieges.forTestsDefenders(f.level, f.city).stream().map(e -> Sieges.forTestsHolds(f.city, e)).filter(x -> !x.isEmpty()).toList();
             helper.assertTrue(!holds.isEmpty() && holds.stream().allMatch("gate/NORTH"::equals), "The gates' guards all hold that one: " + holds);
+            var line = Sieges.forTestsDefenders(f.level, f.city).stream().filter(e -> !Sieges.forTestsHolds(f.city, e).isEmpty()).toList();
+            var posts = line.stream().map(Sieges::forTestsPost).toList();
+            for (int i = 0; i < posts.size(); i++) for (int j = 0; j < i; j++)
+                helper.assertTrue(Math.max(Math.abs(posts.get(i).getX() - posts.get(j).getX()), Math.abs(posts.get(i).getZ() - posts.get(j).getZ())) >= 2, "Each has room in the lines: " + posts);
+            // One of the front falls: whoever stands behind steps up, and nobody else is sent about for it.
+            BlockPos front = posts.stream().min(java.util.Comparator.comparingInt((BlockPos b) -> b.getZ()).thenComparingInt(b -> Math.abs(b.getX() - f.centre.getX()))).orElseThrow();
+            CreatureEntity falls = line.get(posts.indexOf(front));
+            falls.invulnerableTime = 0;
+            falls.hurt(f.level.damageSources().playerAttack(f.p), 100000);
+            helper.assertTrue(falls.isDowned(), "Knocked out");
+            f.night();
+            helper.assertTrue(line.stream().filter(e -> e != falls).map(Sieges::forTestsPost).filter(front::equals).count() == 1, "Another has its place: " + line.stream().map(Sieges::forTestsPost).toList());
             ram.discard();
             f.done();
             helper.succeed();
@@ -1292,7 +1515,7 @@ public final class SiegeGameTests {
                 f.timeUp();
                 dropped(f, wall).forEach(net.minecraft.world.entity.Entity::discard);
                 f.done();
-                wall(f, false);
+                wall(f, wall, false, 2);
                 helper.succeed();
             });
         });
@@ -1840,7 +2063,7 @@ public final class SiegeGameTests {
             helper.assertTrue(Math.abs(f.siege().gate(SiegeRules.Gate.NORTH) - 6 * 20.0 / SiegeRules.gateOnFoot(false)) < 1e-9, "Two minutes on foot at its gate: " + f.siege().gate(SiegeRules.Gate.NORTH));
             BlockPos wall = wall(f, true);
             helper.assertTrue(!SiegeLadders.forTestsRaise(f.p, wall, net.minecraft.core.Direction.NORTH), "No ladders");
-            wall(f, false);
+            wall(f, wall, false, 2);
             at(f, f.centre.above());
             f.down();
             Sieges.forTestsStep(f.server, f.city, true);
@@ -2064,75 +2287,97 @@ public final class SiegeGameTests {
         Sieges.forTestsStormers(f.city).forEach(e -> e.setInvulnerable(true));
     }
 
-    /** By now a city in loaded chunks has been built, with its ground laid. */
-    private static final int BUILT = 120;
+    /** The most ticks a city takes to be built to the end when every tick lays some of it. */
+    private static final int BUILT = 600;
+
+    /**
+     * Builds the city to the end, the bank round it last, and then runs {@code each} every tick from 0. By itself it takes some 600 ticks, row by row,
+     * and an engine that stands where the bank is laid is stuck in it.
+     */
+    private static void onceBuilt(GameTestHelper helper, Field f, java.util.function.IntConsumer each) {
+        int[] at = {-1};
+        helper.onEachTick(() -> {
+            if (at[0] >= 0) {
+                each.accept(at[0]++);
+                return;
+            }
+            var data = RivalCityData.get(f.server);
+            RivalCityWorld.grow(f.level, data.get(f.city).orElseThrow());
+            if (data.shown(f.city)[2] >= RivalCityLayout.version(false)) at[0] = 0;
+            else helper.assertTrue(helper.getTick() < BUILT, "The city is built: " + java.util.Arrays.toString(data.shown(f.city)));
+        });
+    }
 
     /** Troops bring a ram to the gate with one of them at the front, and get off for a player who wants to drive. */
-    @GameTest(template = "floor", batch = "siege_crews", timeoutTicks = 1000)
+    @GameTest(template = "floor", batch = "siege_crews", timeoutTicks = 1500)
     public static void troopsWorkTheRam(GameTestHelper helper) {
         Field f = Field.of(helper, 48600);
         VehicleEntity[] rams = new VehicleEntity[1];
-        helper.runAfterDelay(BUILT, () -> {
-            wall(f, true);
-            at(f, f.before(24));
-            party(f, 12);
-            VehicleEntity ram = f.vehicle(f.before(22).offset(5, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
-            helper.assertTrue(Sieges.inParty(f.level, ram), "It belongs to the siege");
-            f.night();
-            unhurt(f);
-            rams[0] = ram;
-        });
-        for (int i = 1; i <= 34; i++) helper.runAfterDelay(BUILT + 20 * i, () -> {
-            if (f.siege().fighting()) f.night();
-            unhurt(f);
-        });
-        helper.runAfterDelay(BUILT + 130, () -> helper.assertTrue(Sieges.forTestsStormers(f.city).contains(rams[0].getFirstPassenger()), "One of the troops drives it: " + rams[0].getFirstPassenger() + rams[0].blockPosition().subtract(f.before(0)) + Sieges.forTestsStormers(f.city).stream().map(e -> e.blockPosition().subtract(rams[0].blockPosition()).toShortString()).toList()));
         net.minecraft.world.entity.Entity[] first = new net.minecraft.world.entity.Entity[1];
-        helper.runAfterDelay(BUILT + 170, () -> {
-            first[0] = rams[0].getFirstPassenger();
-            first[0].discard();
-        });
-        helper.runAfterDelay(BUILT + 260, () -> helper.assertTrue(rams[0].getFirstPassenger() instanceof CreatureEntity next && next != first[0], "Another took over from the driver who fell: " + rams[0].getFirstPassenger()));
-        helper.runAfterDelay(BUILT + 700, () -> {
-            VehicleEntity ram = rams[0];
-            helper.assertTrue(ram.position().distanceTo(Vec3.atBottomCenterOf(f.before(0))) < 8, "It is at the gate: " + ram.blockPosition().subtract(f.before(0)));
-            helper.assertTrue(Sieges.forTestsGate(f.server, f.city, SiegeRules.Gate.NORTH) > 0, "and works on it");
-            Sieges.makeRoom(ram);
-            helper.assertTrue(ram.getPassengers().isEmpty(), "They get off for a player");
-            ram.discard();
-            f.done();
-            helper.succeed();
+        onceBuilt(helper, f, t -> {
+            if (t == 0) {
+                wall(f, true);
+                at(f, f.before(24));
+                party(f, 12);
+                VehicleEntity ram = f.vehicle(f.before(22).offset(5, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
+                helper.assertTrue(Sieges.inParty(f.level, ram), "It belongs to the siege");
+                f.night();
+                unhurt(f);
+                rams[0] = ram;
+            }
+            if (t > 0 && t % 20 == 0 && t <= 680) {
+                if (f.siege().fighting()) f.night();
+                unhurt(f);
+            }
+            if (t == 130) helper.assertTrue(Sieges.forTestsStormers(f.city).contains(rams[0].getFirstPassenger()), "One of the troops drives it: " + rams[0].getFirstPassenger() + rams[0].blockPosition().subtract(f.before(0)) + Sieges.forTestsStormers(f.city).stream().map(e -> e.blockPosition().subtract(rams[0].blockPosition()).toShortString()).toList());
+            if (t == 170) {
+                first[0] = rams[0].getFirstPassenger();
+                first[0].discard();
+            }
+            if (t == 260) helper.assertTrue(rams[0].getFirstPassenger() instanceof CreatureEntity next && next != first[0], "Another took over from the driver who fell: " + rams[0].getFirstPassenger());
+            if (t == 700) {
+                VehicleEntity ram = rams[0];
+                helper.assertTrue(ram.position().distanceTo(Vec3.atBottomCenterOf(f.before(0))) < 8, "It is at the gate: " + ram.blockPosition().subtract(f.before(0)));
+                helper.assertTrue(Sieges.forTestsGate(f.server, f.city, SiegeRules.Gate.NORTH) > 0, "and works on it");
+                Sieges.makeRoom(ram);
+                helper.assertTrue(ram.getPassengers().isEmpty(), "They get off for a player");
+                ram.discard();
+                f.done();
+                helper.succeed();
+            }
         });
     }
 
     /** Troops bring a siege tower to the wall beside a gate and go over it, and a leader who points at a way in sends them there. */
-    @GameTest(template = "floor", batch = "siege_tower_crew", timeoutTicks = 1000)
+    @GameTest(template = "floor", batch = "siege_tower_crew", timeoutTicks = 1500)
     public static void troopsWorkTheTower(GameTestHelper helper) {
         Field f = Field.of(helper, 49400);
         VehicleEntity[] towers = new VehicleEntity[1];
-        helper.runAfterDelay(BUILT, () -> {
-            at(f, f.before(24));
-            party(f, 12);
-            towers[0] = f.vehicle(f.before(22).offset(9, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.SIEGE_TOWER);
-            helper.assertTrue(Sieges.inParty(f.level, towers[0]), "It belongs to the siege");
-            f.night();
-        });
-        for (int i = 1; i <= 34; i++) helper.runAfterDelay(BUILT + 20 * i, () -> {
-            if (f.siege().fighting()) f.night();
-            unhurt(f);
-        });
-        helper.runAfterDelay(BUILT + 500, () -> {
-            VehicleEntity tower = towers[0];
-            helper.assertTrue(Sieges.forTestsLine(f.server, f.city).towerDocks(tower.getX() - f.centre.getX() - 0.5, tower.getZ() - f.centre.getZ() - 0.5).isPresent(), "It stands at the wall: " + tower.blockPosition().subtract(f.before(0)));
-            order(f, dev.primordia.core.field.FieldCommand.Say.GO, tower.blockPosition());
-        });
-        helper.runAfterDelay(BUILT + 700, () -> {
-            int ring = f.centre.getZ() - RING;
-            var with = Sieges.forTestsStormers(f.city);
-            helper.assertTrue(with.stream().filter(e -> e.getZ() > ring).count() >= 3, "They go in over it: " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
-            towers[0].discard();
-            f.done();
-            helper.succeed();
+        onceBuilt(helper, f, t -> {
+            if (t == 0) {
+                at(f, f.before(24));
+                party(f, 12);
+                towers[0] = f.vehicle(f.before(22).offset(9, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.SIEGE_TOWER);
+                helper.assertTrue(Sieges.inParty(f.level, towers[0]), "It belongs to the siege");
+                f.night();
+            }
+            if (t > 0 && t % 20 == 0 && t <= 680) {
+                if (f.siege().fighting()) f.night();
+                unhurt(f);
+            }
+            if (t == 500) {
+                VehicleEntity tower = towers[0];
+                helper.assertTrue(Sieges.forTestsLine(f.server, f.city).towerDocks(tower.getX() - f.centre.getX() - 0.5, tower.getZ() - f.centre.getZ() - 0.5).isPresent(), "It stands at the wall: " + tower.blockPosition().subtract(f.before(0)));
+                order(f, dev.primordia.core.field.FieldCommand.Say.GO, tower.blockPosition());
+            }
+            if (t == 700) {
+                int ring = f.centre.getZ() - RING;
+                var with = Sieges.forTestsStormers(f.city);
+                helper.assertTrue(with.stream().filter(e -> e.getZ() > ring).count() >= 3, "They go in over it: " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
+                towers[0].discard();
+                f.done();
+                helper.succeed();
+            }
         });
     }
 }

@@ -8,6 +8,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.Garrisons;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.roam.Deserters;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.roam.Roamer.Goal;
@@ -202,9 +203,16 @@ public final class LordSieges {
         };
     }
 
+    /** Whether a lord has come to a city they are to besiege: outside its wall, or where they stand before its gate. */
+    static boolean before(MinecraftServer server, Roamer r, RivalCity c) {
+        if (Roamers.at(r, c)) return true;
+        double[] post = LordCamps.post(server, c, r.x(), r.z());
+        return r.from(post[0], post[1]) <= RoamRules.THERE;
+    }
+
     /** The lords who stand before a city and besiege it, for the side of {@code by}. */
     private static List<Roamer> besiegers(Roamers.Work w, RivalCity c, UUID by) {
-        return w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.purpose().same(Goal.BESIEGE, c.id()) && o.dim().equals(c.dim()) && Roamers.at(o, c)
+        return w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.purpose().same(Goal.BESIEGE, c.id()) && o.dim().equals(c.dim()) && before(w.server, o, c)
                 && RealmWars.side(w.server, o.city()).equals(RealmWars.side(w.server, by))).toList();
     }
 
@@ -217,7 +225,7 @@ public final class LordSieges {
         for (Roamer r : w.out.values()) {
             if (!r.lord() || r.inside(w.now) || r.purpose().goal() != Goal.BESIEGE || camps.stream().anyMatch(c -> c.city().equals(r.purpose().target()))) continue;
             RivalCity c = w.city(r.purpose().target()).orElse(null), home = w.city(r.city()).orElse(null);
-            if (c == null || home == null || !Roamers.at(r, c) || !may(server, home, c)) continue;
+            if (c == null || home == null || !before(server, r, c) || !may(server, home, c)) continue;
             camps.add(new Camp(c.id(), home.id(), LordSiegeRules.plan(server.overworld().getRandom().nextDouble()), 0, 0, 0, 0));
             tell(server, List.of(c.id(), home.id()), "civ.lord_siege.begun", ChatFormatting.RED, Roamers.who(server, r), c.name());
             RivalActs.holder(server, c.id()).ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.lord_siege.yours", c.name()).withStyle(ChatFormatting.RED)));
@@ -236,16 +244,24 @@ public final class LordSieges {
     private static Camp step(Roamers.Work w, Camp was, boolean look) {
         MinecraftServer server = w.server;
         RivalCity c = w.city(was.city()).orElse(null), by = w.city(was.by()).orElse(null);
-        if (c == null || by == null || !may(server, by, c)) return null;
+        if (c == null || by == null || !may(server, by, c)) {
+            STORMS.get().remove(was.city());
+            return null;
+        }
         List<Roamer> lords = besiegers(w, c, by.id());
         if (lords.isEmpty()) {
+            STORMS.get().remove(c.id());
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.lifted", ChatFormatting.GRAY, c.name());
             RealmBench.note("siege given up, after days", was.stood() / 24000.0);
             LIFTED.get().put(new Lifted(c.id(), RealmWars.side(server, by.id())), WorldClock.now(server));
             return null;
         }
+        Storm on = STORMS.get().get(c.id());
+        if (on != null) return storm(w, was, on, c, by, lords);
         Camp camp = was.later(PartyRules.STEP);
-        for (int i = camp.count(CampWork.CATAPULT) * BlockadeRules.stones(was.stood(), camp.stood()); i > 0; i--)
+        int stones = camp.count(CampWork.CATAPULT) * BlockadeRules.stones(was.stood(), camp.stood());
+        if (stones > 0) LordCamps.fires(c.id(), stones);
+        for (int i = stones; i > 0; i--)
             camp = camp.withWalls(BlockadeRules.struckWalls(camp.walls(), wall(server, c) == 2));
         if (!look) return camp;
         RandomSource luck = server.overworld().getRandom();
@@ -256,7 +272,9 @@ public final class LordSieges {
             UnseenFight fight = UnseenFight.of(inside, own, home.size(), many, luck.nextDouble());
             RealmBench.note("sally " + (fight.won() ? "won" : "lost"), inside / Math.max(0.01, own));
             fell(w, c, by, home, fight.own());
-            lose(w, c, lords, fight.foes(), fight.won(), fight.won());
+            Map<UUID, List<Squad>> gone = new java.util.HashMap<>();
+            lose(w, c, lords, fight.foes(), fight.won(), gone);
+            if (fight.won()) Roamers.deserted(w, lords, gone, fight.foes(), false);
             if (!fight.won()) return camp;
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.sally", ChatFormatting.GREEN, c.name());
             return null;
@@ -265,18 +283,75 @@ public final class LordSieges {
         double advantage = LordSiegeRules.advantage(wall, camp.walls() >= 1 || wall == 0, rams, towers, camp.count(CampWork.CATAPULT));
         double odds = LordSiegeRules.odds(own, inside, advantage, camp.stood() / 24000.0, rams > 0, towers > 0);
         if (luck.nextDouble() >= LordSiegeRules.storms(odds, camp.engines().size(), camp.takes() == 0 ? 0 : (double) camp.work() / camp.takes(), !home.isEmpty())) return camp;
-        int defend = home.size() + GuardRules.militia(home.size());
-        LordSiegeRules.Assault a = LordSiegeRules.assault(many, own / Math.max(1, many), defend, inside / Math.max(1, defend), advantage, new java.util.Random(luck.nextLong()));
-        // The militia go home when it is over: only the city's troops are lost, by their share of those who fell.
-        fell(w, c, by, home, a.taken() ? home.size() : (int) Math.round((double) a.defenders() * home.size() / Math.max(1, defend)));
-        lose(w, c, lords, a.attackers(), false, !a.taken());
-        RealmBench.note("storm " + (a.taken() ? "won" : "beaten off") + (c.castle() ? " (castle)" : " (city)"), (double) many / Math.max(1, home.size()));
-        if (a.taken()) {
-            take(w, c, by, lords.stream().map(o -> w.out.get(o.id())).filter(java.util.Objects::nonNull).toList());
-            return null;
+        int militia = GuardRules.militia(home.size());
+        Storm begins = new Storm(LordSiegeRules.ratio(many, own / Math.max(1, many), home.size() + militia, inside / Math.max(1, home.size() + militia)), many, home.size(), militia, advantage, new java.util.HashMap<>());
+        STORMS.get().put(c.id(), begins);
+        tell(server, List.of(c.id(), by.id()), "civ.lord_siege.storms", ChatFormatting.RED, Roamers.who(server, lords.get(0)), c.name());
+        return storm(w, camp, begins, c, by, lords);
+    }
+
+    // ---- the assault ------------------------------------------------------------------------------------------------
+
+    /**
+     * An assault that goes on, a round at every step.
+     *
+     * @param first   the besiegers' strength over the defenders' as it began
+     * @param many    how many they were, and {@code troops} the city's
+     * @param militia how many of the militia still fight
+     * @param gone    whom each lord has lost for good in it
+     */
+    record Storm(double first, int many, int troops, int militia, double advantage, Map<UUID, List<Squad>> gone) {}
+
+    private static final ServerScoped<Map<UUID, Storm>> STORMS = ServerScoped.of(java.util.HashMap::new); // memory-only: who fell is written down as they fall; after a restart they form up again
+
+    /** The assault on a city, while it is fought. */
+    static Optional<Storm> storm(UUID city) {
+        return Optional.ofNullable(STORMS.get().get(city));
+    }
+
+    /** Whether a lord is in the thick of an assault: they think of nothing else until it is over. */
+    static boolean storms(Roamer r) {
+        return r.purpose().goal() == Goal.BESIEGE && STORMS.get().containsKey(r.purpose().target());
+    }
+
+    /** One round of it; null once the city is taken. */
+    @javax.annotation.Nullable
+    private static Camp storm(Roamers.Work w, Camp camp, Storm s, RivalCity c, RivalCity by, List<Roamer> lords) {
+        MinecraftServer server = w.server;
+        RandomSource luck = server.overworld().getRandom();
+        List<Squad> home = CityTroops.defenders(server, c, Integer.MAX_VALUE);
+        int many = lords.stream().mapToInt(o -> Roamers.number(server, o)).sum(), defend = home.size() + s.militia();
+        double own = lords.stream().mapToDouble(o -> Roamers.strength(server, o)).sum() / Math.max(1, many);
+        double theirs = (home.stream().mapToDouble(x -> x.rank().strength()).sum() + 0.5 * s.militia()) / Math.max(1, defend);
+        if (defend > 0 && (many == 0 || LordSiegeRules.givesUp(s.first(), many, own, defend, theirs))) {
+            STORMS.get().remove(c.id());
+            RealmBench.note("storm beaten off" + (c.castle() ? " (castle)" : " (city)"), (double) s.many() / Math.max(1, s.troops()));
+            tell(server, List.of(c.id(), by.id()), "civ.lord_siege.held", ChatFormatting.GRAY, c.name(), s.many() - many);
+            Roamers.deserted(w, lords, s.gone(), s.many() - many, false);
+            return camp;
         }
-        tell(server, List.of(c.id(), by.id()), "civ.lord_siege.held", ChatFormatting.GRAY, c.name(), a.attackers());
-        return camp;
+        if (defend > 0) {
+            LordSiegeRules.Round r = LordSiegeRules.round(many, own, defend, theirs, s.advantage(), new java.util.Random(luck.nextLong()));
+            // Whoever falls inside is one of the militia as often as they are many. They go home when it is over: only the city's troops are lost.
+            int militia = 0;
+            for (int i = 0; i < r.defenders(); i++) if (luck.nextInt(defend - i) < s.militia() - militia) militia++;
+            fell(w, c, by, home, r.defenders() - militia);
+            lose(w, c, lords, r.attackers(), false, s.gone());
+            if (lords.stream().noneMatch(o -> w.out.containsKey(o.id()))) Roamers.deserted(w, lords, s.gone(), s.many() - many + r.attackers(), false); // too few are left to go on
+            s = new Storm(s.first(), s.many(), s.troops(), s.militia() - militia, s.advantage(), s.gone());
+            STORMS.get().put(c.id(), s);
+            LordCamps.fell(c.id(), r, many, defend);
+            if (r.defenders() < defend || many <= r.attackers()) return camp;
+        }
+        STORMS.get().remove(c.id());
+        RealmBench.note("storm won" + (c.castle() ? " (castle)" : " (city)"), (double) s.many() / Math.max(1, s.troops()));
+        LordCamps.taken(c.id());
+        List<Roamer> won = lords.stream().map(o -> w.out.get(o.id())).filter(java.util.Objects::nonNull).toList();
+        int stand = won.stream().mapToInt(o -> o.roster().size()).sum(), able = won.stream().mapToInt(o -> Roamers.number(server, o)).sum();
+        take(w, c, by, won);
+        int go = won.stream().map(o -> w.out.get(o.id())).filter(java.util.Objects::nonNull).mapToInt(o -> o.roster().size()).sum();
+        tell(server, List.of(c.id(), by.id()), "civ.lord_siege.cost", ChatFormatting.GRAY, Math.max(0, s.many() - able), s.many(), c.name(), Math.max(0, stand - go));
+        return null;
     }
 
     /** So many of a city's troops fall, chosen by chance: some of them dead, the others hurt. */
@@ -288,25 +363,25 @@ public final class LordSieges {
         RealmWars.count(w.server, c.id(), by.id(), Math.min(n, left.size()), 0, 0);
     }
 
-    /** So many of the besiegers fall, from each lord's troops by their number. {@code run} if they are beaten off: they make for home, and one with a handful left is off the roads. {@code beaten} if they lost the fight, and some of theirs may run for good. */
-    private static void lose(Roamers.Work w, RivalCity c, List<Roamer> lords, int n, boolean run, boolean beaten) {
-        Map<UUID, List<Squad>> ran = new java.util.HashMap<>();
-        int all = lords.stream().mapToInt(o -> o.roster().size()).sum(), left = n;
+    /**
+     * So many of the besiegers fall, from each lord's troops by their number. {@code run} if they are beaten off: they make for home, and one
+     * with a handful left is off the roads. Who is in no roster any more goes to {@code gone}: if the fight is lost, some of them have run for good.
+     */
+    private static void lose(Roamers.Work w, RivalCity c, List<Roamer> lords, int n, boolean run, Map<UUID, List<Squad>> gone) {
+        int all = lords.stream().mapToInt(o -> o.roster().fit(w.day)).sum(), left = n;
         for (Roamer o : lords) {
-            int gone = Math.min(left, (int) Math.ceil((double) n * o.roster().size() / Math.max(1, all)));
-            left -= gone;
-            Roster now = Roamers.fewer(o.roster(), gone);
-            RealmWars.count(w.server, o.city(), c.id(), o.roster().size() - now.size(), 0, 0);
-            ran.put(o.id(), dev.primordia.core.civ.roam.Deserters.gone(o.roster(), now));
-            if (now.size() < RoamRules.BROKEN) {
-                w.out.remove(o.id());
-                w.rested.put(o.city(), w.day);
+            int falls = Math.min(left, (int) Math.ceil((double) n * o.roster().fit(w.day) / Math.max(1, all)));
+            left -= falls;
+            Roster now = Roamers.fall(w.server, o.roster(), falls, w.day);
+            gone.computeIfAbsent(o.id(), k -> new ArrayList<>()).addAll(Deserters.gone(o.roster(), now));
+            RealmWars.count(w.server, o.city(), c.id(), o.roster().fit(w.day) - now.fit(w.day), 0, 0);
+            if (now.fit(w.day) < RoamRules.BROKEN) {
+                w.home(o.with(now));
             } else {
                 RivalCity home = w.city(o.city()).orElse(null);
                 w.out.put(o.id(), run && home != null ? o.with(now).with(new Purpose(Goal.HOME, home.id(), home.x() + 0.5, home.z() + 0.5, w.now)) : o.with(now));
             }
         }
-        if (beaten) Roamers.deserted(w, lords, ran, false);
     }
 
     // ---- the city is theirs -----------------------------------------------------------------------------------------
@@ -325,6 +400,7 @@ public final class LordSieges {
         w.out.values().removeIf(o -> o.lord() && o.city().equals(c.id()));
         w.rested.put(c.id(), w.day);
         Optional<UUID> held = RivalActs.holder(server, c.id()).map(dev.primordia.core.civ.Town::id);
+        w.home.remove(c.id());
         // A city players held is theirs no more.
         RivalActs.holder(server, c.id()).ifPresent(t -> {
             // Those of its garrison who are left are the lord's city's to keep, until they are bought back or let go.
@@ -342,7 +418,7 @@ public final class LordSieges {
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.castle", ChatFormatting.RED, RealmWars.name(server, RealmWars.side(server, by.id())), c.name(), lord.name());
             return;
         }
-        Set<UUID> heard = new HashSet<>(List.of(c.id(), by.id()));
+        List<UUID> heard = List.of(c.id(), by.id());
         UUID was = RealmWars.side(server, by.id());
         RivalActs.takenByLords(server, by, now, held);
         RealmWars.renamed(server, was, RealmWars.side(server, by.id()));
@@ -367,11 +443,23 @@ public final class LordSieges {
         return r.with(left);
     }
 
-    /** News for the towns that have met any of these cities, once each. */
+    /** How far from the edge of a city everybody hears what goes on before its gate. */
+    private static final int HEARD = 96;
+
+    /** News for the towns that have met any of these cities, once each, and a warning for whoever is there to see it. The first of them is the city it is about. */
     private static void tell(MinecraftServer server, java.util.Collection<UUID> cities, String key, ChatFormatting colour, Object... args) {
-        Set<UUID> heard = new HashSet<>();
+        Set<UUID> told = new HashSet<>();
+        net.minecraft.network.chat.Component line = Notify.text(key, args).withStyle(colour);
+        RivalCityData.get(server).get(cities.iterator().next()).ifPresent(c -> {
+            for (var p : server.getPlayerList().getPlayers())
+                if (p.level().dimension().location().toString().equals(c.dim()) && c.distanceTo(p.getBlockX(), p.getBlockZ()) <= c.reach() + HEARD && told.add(p.getUUID())) Notify.alert(p, line);
+        });
         for (UUID city : cities)
-            for (var t : RivalActs.townsKnowing(server, city)) if (heard.add(t.id())) RivalActs.tell(server, t, Notify.text(key, args).withStyle(colour));
+            for (var t : RivalActs.townsKnowing(server, city))
+                for (UUID m : RivalCities.members(server, t)) {
+                    var p = server.getPlayerList().getPlayer(m);
+                    if (p != null && told.add(m)) Notify.event(p, "town", line);
+                }
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------------
@@ -406,17 +494,30 @@ public final class LordSieges {
         return Data.get(server).get().size();
     }
 
+    /** What is seen of a siege: pieces of tents, pieces of engines, those about the fire, attackers, defenders, players who read of it, and those who fight somebody. */
+    public static int[] forTestsSeen(UUID city) {
+        LordCamps.Seen s = LordCamps.forTestsSeen(city);
+        return new int[]{s.tents(), s.engines(), s.about(), s.attackers(), s.defenders(), s.readers(), s.fighting()};
+    }
+
+    /** How many ladders of an assault are to be seen, and how many people on them or on the wall. */
+    public static int[] forTestsLadders(UUID city) {
+        return LordCamps.forTestsLadders(city);
+    }
+
     /** Whoever gave up a siege of these may come back at once. */
     static void forTestsAgain(Set<UUID> cities) {
         LIFTED.get().keySet().removeIf(l -> cities.contains(l.city()));
     }
 
     public static void forTestsCamp(MinecraftServer server, Camp camp) {
+        STORMS.get().remove(camp.city());
         LIFTED.get().keySet().removeIf(l -> l.city().equals(camp.city()));
         Data.get(server).update(l -> java.util.stream.Stream.concat(l.stream().filter(c -> !c.city().equals(camp.city())), java.util.stream.Stream.of(camp)).toList());
     }
 
     public static void forTestsForget(MinecraftServer server, Set<UUID> cities) {
+        STORMS.get().keySet().removeAll(cities);
         LIFTED.get().keySet().removeIf(l -> cities.contains(l.city()));
         Data.get(server).update(l -> l.stream().filter(c -> !cities.contains(c.city()) && !cities.contains(c.by())).toList());
     }

@@ -836,7 +836,7 @@ public final class TownLookGameTests {
         var b = data.buildings(id).get(0);
         helper.assertTrue(b.refitting() && !b.order().equals(o.id()) && o.status() == WorkOrder.Status.CANCELLED, "under a new order; the old one is closed as it was");
         finish(at, b.order());
-        helper.assertTrue(WorkData.get(at.server()).board().get(data.buildings(id).get(0).order()).orElseThrow().blueprint().endsWith("/s3"), "Three storeys");
+        helper.assertTrue(WorkData.get(at.server()).board().get(data.buildings(id).get(0).order()).orElseThrow().blueprint().contains("/s3"), "Three storeys");
         for (var x : data.buildings(id)) if (x.kind() != TownBuilding.HOUSE) data.removeBuilding(id, x.order());
         done(helper, at);
     }
@@ -1386,7 +1386,7 @@ public final class TownLookGameTests {
         UUID town = at.town.id();
         RivalCityData cities = RivalCityData.get(server);
         BlockPos c = at.hall.offset(400, 0, 0);
-        int max = RivalCityLayout.maxFootprint() + 8;
+        int max = RivalCityLayout.maxFootprint() + RivalCityLayout.WIDE_BANK + 1; // its bank is laid too before it stands
         for (int x = (c.getX() - max) >> 4; x <= (c.getX() + max) >> 4; x++)
             for (int z = (c.getZ() - max) >> 4; z <= (c.getZ() + max) >> 4; z++) {
                 level.getChunk(x, z);
