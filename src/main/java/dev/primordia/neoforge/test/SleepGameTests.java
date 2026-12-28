@@ -14,8 +14,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -72,11 +74,15 @@ public final class SleepGameTests {
         long prompt = ticks(Sleep.SHORT.clock(42)) + 3;
         helper.runAfterDelay(prompt, () -> {
             helper.assertTrue(Forms.isEvolved(p) && Openings.taken(p), "Changed, and still inside");
+            p.setOnGround(true);
+            helper.assertFalse(FirstNeighbours.ready(p), "Nobody comes to say hello before the shell is open");
             Sleeps.push(p);
         });
         // One push, and it is over sooner than if left alone.
         helper.runAfterDelay(prompt + ticks(Sleep.FREE - Sleep.BREAKS) + 5, () -> {
             helper.assertTrue(onLand(p) && !Openings.taken(p), "Out");
+            p.setOnGround(true);
+            helper.assertTrue(FirstNeighbours.ready(p), "And now they may");
             helper.succeed();
         });
     }
@@ -145,13 +151,31 @@ public final class SleepGameTests {
         helper.runAfterDelay(ticks(Sleep.SHORT.clock(42)) + 4, () -> {
             var young = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, near, CreatureEntity::isBaby);
             helper.assertTrue(young.size() == 1 && young.getFirst().isNoAi(), "One young one, still: " + young);
+            young.getFirst().getAttribute(Attributes.JUMP_STRENGTH).setBaseValue(1.1);
             Openings.skip(p);
             helper.runAfterDelay(5, () -> {
+                helper.assertTrue(young.getFirst().getAttributeValue(Attributes.JUMP_STRENGTH) < 0.43, "A jumper keeps low while the logo shows");
                 helper.assertTrue(young.getFirst().isAlive() && !young.getFirst().isNoAi(), "Then it is its own again");
                 young.getFirst().discard();
                 grown.discard();
                 helper.succeed();
             });
         });
+    }
+
+    /** Startled, it jumps to dry ground: from the water it would leap high in front of the player and the logo. */
+    @GameTest(template = "floor", batch = "sleep_way_off")
+    public static void theYoungOneJumpsToDryGround(GameTestHelper helper) {
+        Vec3 from = helper.absoluteVec(new Vec3(3.5, 2, 0.5)), back = helper.absoluteVec(new Vec3(3.5, 2, 1.5)).subtract(from);
+        helper.assertTrue(back.distanceTo(Sleeps.wayOff(helper.getLevel(), from, back)) < 0.01, "Straight back over open ground");
+        for (int x = 0; x < 7; x++) for (int z = 4; z < 7; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.WATER);
+        Vec3 way = Sleeps.wayOff(helper.getLevel(), from, back);
+        helper.assertTrue(way != null && way.distanceTo(back) > 0.5, "Aside when there is water behind it: " + way);
+        BlockPos under = BlockPos.containing(from.add(way.scale(4.5))).below();
+        helper.assertTrue(helper.getLevel().getFluidState(under).isEmpty(), "To dry ground");
+        for (int x = 0; x < 7; x++) for (int z = 1; z < 7; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.WATER);
+        way = Sleeps.wayOff(helper.getLevel(), from, back);
+        helper.assertTrue(way == null || helper.getLevel().getFluidState(BlockPos.containing(from.add(way.scale(3))).below()).isEmpty(), "Never into the water: " + way);
+        helper.succeed();
     }
 }

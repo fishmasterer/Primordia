@@ -50,6 +50,7 @@ public final class TidePoolHud {
 
     /** What to do next, in the middle over the hotbar: with DNA enough the key that calls a mate, and at full size the way out. */
     private static void hints(Fine f, Minecraft mc, boolean full) {
+        if (mc.gui.overlayMessageTime > 0) return; // the action bar's line is there now
         double y = f.h - 86 / f.unit;
         if (ClientState.dna() >= TidePoolRules.MATE_CALL_DNA) {
             String key = PadKeys.cap(PlayerFormClient.STANCE);
