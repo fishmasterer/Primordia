@@ -2077,6 +2077,11 @@ public final class VehicleGameTests {
 
     @GameTest(template = "floor", batch = "vehicle_farm")
     public static void aReaperCutsRipeCropsAndADrillSows(GameTestHelper helper) {
+        ground(helper, net.minecraft.world.level.block.Blocks.FARMLAND);
+        helper.runAfterDelay(10, () -> farms(helper)); // where something stood before, it is dark until the light has caught up, and nothing grows in the dark
+    }
+
+    private static void farms(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = TestPlayers.mock(helper);
         ground(helper, net.minecraft.world.level.block.Blocks.FARMLAND);
