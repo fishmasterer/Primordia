@@ -45,6 +45,11 @@ public final class Fighter {
 
     /** The kind of blow it winds up, or made last; null for the plain one at the end of a run. */
     public BlowKind blow;
+    /** The side that blow comes from, as it has it itself; null for one that comes straight in. Between two who aren't players it is only looks. */
+    public Side side;
+    /** The side it holds its guard to, as it has it itself, or null; and until when it holds one up to the wrong side, which stops nothing. */
+    public Side guardSide;
+    int fooledFrom, fooledUntil;
     /** Blocks a shove throws it this tick. Whoever moves the bodies does that, and sets it back to 0. */
     public double thrownX, thrownZ;
 
@@ -59,6 +64,10 @@ public final class Fighter {
     /** Kept by {@link Melee}: when its blow lands (-1 for none), when it may begin another, until when it is open, guards, or may hit back at once. */
     int landsAt = -1, windFrom, readyAt, openUntil, guardFrom, guardUntil, answerUntil, waits;
     Fighter guardFor;
+    /** What it fights with. Its {@link #reach} has that in it already. */
+    public Arms arms = Arms.NONE;
+    /** How much of its shield has been beaten down: at 1 it is of no more use in this fight. */
+    double shieldWorn;
     /** The kinds of blow its body can make. */
     java.util.Set<BlowKind> knows = java.util.EnumSet.of(BlowKind.QUICK);
     /** Kept by {@link Melee}: out of whose way it steps, where to, from when until when; against whom it is braced until when; and who holds it, or whom it holds, until when. */
@@ -67,6 +76,14 @@ public final class Fighter {
     int stepAt, stepUntil, bracedUntil, holdUntil;
     /** When a hard blow last broke off its own. */
     int brokenAt = -1;
+    /** Kept by {@link Drill}: the middle and the front of its group as it has them in mind, and when it next takes in how they are now. */
+    double mindX, mindZ, mindFaceX, mindFaceZ;
+    int heedsAt;
+    /** Kept by {@link Footwork}: whether it leaves its foe to others for now, since when it may strike and how many blows it has made since; for how long it has given ground; and how long it hasn't come any nearer. */
+    boolean waiting;
+    int turnFrom, turnBlows, gaveGround, noNearer, shunUntil, circleUntil;
+    double nearest;
+    Fighter shuns;
     /** Kept by {@link Fear}: its courage, what it had of it at the start, and whether it has lost it and runs. */
     double nerve = 100, heart = 100;
     boolean breaking, runs;
@@ -134,6 +151,11 @@ public final class Fighter {
     /** Whether its guard is up. */
     public boolean guards(int now) {
         return now >= guardFrom && now < guardUntil;
+    }
+
+    /** Whether it holds its guard up to the wrong side. Only looks: the blow lands as if there were none. */
+    public boolean fooled(int now) {
+        return now >= fooledFrom && now < fooledUntil;
     }
 
     /** Whether it is off its balance after a blow that came to nothing. */
@@ -204,6 +226,11 @@ public final class Fighter {
     /** Whether it can strike someone from where it stands. */
     public boolean reaches(Fighter to) {
         return off(to) <= SoldierMind.gap(this, to) + 0.15;
+    }
+
+    /** Whether it has a shield that still holds. */
+    boolean shielded() {
+        return arms.shield() && shieldWorn < 1;
     }
 
     /** From its middle to its edge on the way to a point: a long body reaches further ahead than to its sides. */

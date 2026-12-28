@@ -42,7 +42,7 @@ public final class Battle {
     public Battle(Ground ground, FieldSize size, long seed) {
         this.ground = ground;
         this.size = size;
-        melee = new Melee(this, new SplittableRandom(seed ^ 0x3e1ee));
+        melee = new Melee(Melee.Pace.FIELD, new SplittableRandom(seed ^ 0x3e1ee));
         fear = new Fear(this, new SplittableRandom(seed ^ 0xfea4));
     }
 
@@ -162,10 +162,13 @@ public final class Battle {
     }
 
     private Fighter one(Group g, Troop troop, int tier, Body body, boolean led) {
+        dev.primordia.core.anim.FightStyle.Kit kit = dev.primordia.core.anim.FightStyle.of(troop);
+        Arms arms = g.army.timed ? Arms.NONE : Arms.of(kit);
         Fighter f = new Fighter(nextFighter++, g.army, troop.role(), tier, SquadTuning.now().fieldHealth() * body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
-                body.speed * troop.role().speed(), body.reach, body.wide, body.deep);
+                body.speed * troop.role().speed(), body.reach + arms.reach(), body.wide, body.deep);
         f.group = g;
-        f.knows = dev.primordia.core.anim.FightStyle.of(troop).kinds();
+        f.arms = arms;
+        f.knows = kit.kinds();
         f.captain = led;
         f.nerve = f.heart = fear.start(f);
         g.all.add(f);
@@ -338,6 +341,10 @@ public final class Battle {
             f.pushX = f.pushZ = 0;
             if (f.up()) up.add(f);
         }
+        apart(up);
+    }
+
+    static void apart(List<Fighter> up) {
         for (int i = 0; i < up.size(); i++) {
             Fighter a = up.get(i);
             for (int j = i + 1; j < up.size(); j++) {

@@ -9,6 +9,18 @@ import java.util.List;
 final class Drill {
     /** How fast each kind of moving is, beside a walk. */
     private static final double RUN = 1.6, BACK = 0.75;
+    /** Degrees off the way it should face at which a group faces about anew: standing, and on the march, where a bend in the way is no reason to. */
+    private static final double TURNS = 10, TURNS_MARCHING = 30;
+    /** Ticks it has to be so, and the degrees from which everyone takes the nearest new place and not the one they had. */
+    private static final int MEANT = 8;
+    /** The cosine from which a side that fights the old way turns about at once. */
+    private static final double ABOUT = -0.35;
+    private static final double DEALS = 45;
+    /** The most ticks anyone takes to see that the others have turned or set off, what each rank further back takes more, and the share of both in a tight shape. */
+    private static final int SEES = 11, RANK = 4;
+    private static final double DRILLED = 0.35;
+    /** How far from the middle of their place one stands, of the room between two, and how far they drift about it on the march. */
+    private static final double OFF = 0.3, DRIFTS = 0.35;
 
     private final Battle battle;
     private final Group g;
@@ -38,6 +50,23 @@ final class Drill {
             f.faceX = fx;
             f.faceZ = fz;
         }
+    }
+
+    /** Everyone sees in their own time that the group has turned or set off: the ranks in front first. One who hasn't seen the last yet isn't put off by the next. */
+    private void heed(int now) {
+        if (g.army.timed) return;
+        for (int i = 0; i < g.count(); i++) {
+            Fighter f = g.standing.get(i);
+            double rank = g.places == null || i >= g.places.length || g.shape == Shape.RING ? 0 : Math.min(3, -g.places[i][1] / Math.max(1, g.deep));
+            if (f.heedsAt <= now) f.heedsAt = now + (int) ((own(f, 1) * SEES + rank * RANK) * (g.shape == Shape.TIGHT ? DRILLED : 1));
+        }
+    }
+
+    /** A number that is always the same for the same fighter and thing, 0 to 1. */
+    static double own(Fighter f, int salt) {
+        long h = (f.id * 31L + salt) * 0x9E3779B97F4A7C15L;
+        h = (h ^ h >>> 30) * 0xBF58476D1CE4E5B9L;
+        return ((h ^ h >>> 27) >>> 11) / (double) (1L << 53);
     }
 
     void tick(int now) {
@@ -285,7 +314,13 @@ final class Drill {
     private void march(int now, double pace, double fx, double fz) {
         double left = Math.hypot(toX - g.markX, toZ - g.markZ);
         boolean backward = g.order.kind() == Order.Kind.FALL_BACK || g.order.kind() == Order.Kind.GO_TO && left < 30 && (toX - g.markX) * fx + (toZ - g.markZ) * fz < -0.3 * left;
+        boolean stood = !g.moving;
         g.moving = left > 0.6;
+        g.stepX = g.stepZ = 0;
+        if (stood && left > 3) {
+            g.setOff = now;
+            heed(now);
+        }
         double wx = 0, wz = 0;
         if (g.moving) {
             if (left < 5) { // the last steps need no way found
@@ -302,8 +337,8 @@ final class Drill {
             double dx = wx - g.markX, dz = wz - g.markZ, d = Math.max(1e-6, Math.hypot(dx, dz));
             double step = g.speed() * pace * g.shape.pace * battle.ground.pace(g.markX, g.markZ) * (g.ragged > 4.5 ? 0.15 : g.ragged > 2.5 ? 0.55 : 1);
             step = Math.min(step, d);
-            g.markX += dx / d * step;
-            g.markZ += dz / d * step;
+            g.markX += g.stepX = dx / d * step;
+            g.markZ += g.stepZ = dz / d * step;
             if (left > 14 && !backward) { // on the march they look where they go
                 fx = dx / d;
                 fz = dz / d;
@@ -314,12 +349,29 @@ final class Drill {
         fx /= want;
         fz /= want;
         double dot = fx * g.faceX + fz * g.faceZ, cross = g.faceX * fz - g.faceZ * fx;
-        if (dot < -0.35 && !g.engaged(now)) { // about turn: each turns on the spot, and the places are dealt again
+        double off = Math.toDegrees(Math.abs(Math.atan2(cross, dot)));
+        if (g.army.timed && dot < ABOUT && !g.engaged(now)) {
             g.faceX = fx;
             g.faceZ = fz;
             g.placed = -10_000;
             return;
         }
+        if (!g.army.timed && !g.engaged(now)) { // the shape is there anew at once, and each walks to their place in it: nothing swings round like a gate
+            if (off < (g.moving && left > 14 ? TURNS_MARCHING : TURNS)) g.turnSince = -1;
+            else if (g.turnSince < 0) g.turnSince = now;
+            else if (now - g.turnSince >= MEANT) {
+                g.turnSince = -1;
+                g.faceX = fx;
+                g.faceZ = fz;
+                if (off >= DEALS) {
+                    g.placed = -10_000;
+                    place(now, false);
+                }
+                heed(now);
+            }
+            return;
+        }
+        g.turnSince = -1;
         double turn = Math.toRadians(g.has(Troop.Trait.HEAVY) ? 1.6 : 2 + 0.4 * g.tier()), by = Math.max(-turn, Math.min(turn, Math.atan2(cross, dot)));
         double c = Math.cos(by), s = Math.sin(by), nx = g.faceX * c - g.faceZ * s;
         g.faceZ = g.faceX * s + g.faceZ * c;
@@ -359,6 +411,32 @@ final class Drill {
             left.remove(best);
             g.standing.add(best);
         }
+        if (!g.army.timed) shorten();
+    }
+
+    /** Two whose ways would be shorter the other way round change places, so that nobody has to walk right through the rest. */
+    private void shorten() {
+        int n = g.count();
+        double[][] at = new double[n][];
+        for (int i = 0; i < n; i++) {
+            double[] p = g.places[i];
+            at[i] = new double[] {g.markX + g.faceZ * p[0] + g.faceX * p[1], g.markZ - g.faceX * p[0] + g.faceZ * p[1]};
+        }
+        boolean better = true;
+        for (int pass = 0; pass < 3 && better; pass++) {
+            better = false;
+            for (int i = 0; i < n; i++) for (int j = i + 1; j < n; j++) {
+                Fighter a = g.standing.get(i), b = g.standing.get(j);
+                if (far(a, at[j]) + far(b, at[i]) >= far(a, at[i]) + far(b, at[j]) - 0.5) continue;
+                g.standing.set(i, b);
+                g.standing.set(j, a);
+                better = true;
+            }
+        }
+    }
+
+    private static double far(Fighter f, double[] to) {
+        return (f.x - to[0]) * (f.x - to[0]) + (f.z - to[1]) * (f.z - to[1]);
     }
 
     /** Where each one's place is now, out of trees and off the river's bed. */
@@ -370,7 +448,22 @@ final class Drill {
         for (int i = 0; i < g.count(); i++) {
             Fighter f = g.standing.get(i);
             double[] p = g.places[i];
-            double x = g.markX + g.faceZ * p[0] + g.faceX * p[1], z = g.markZ - g.faceX * p[0] + g.faceZ * p[1];
+            if (now >= f.heedsAt) {
+                f.mindX = g.markX;
+                f.mindZ = g.markZ;
+                f.mindFaceX = g.faceX;
+                f.mindFaceZ = g.faceZ;
+            } else if (now - g.setOff > SEES + 3 * RANK) { // it hasn't seen the turn yet, and walks on as it did
+                f.mindX += g.stepX;
+                f.mindZ += g.stepZ;
+            }
+            double left = p[0], front = p[1];
+            if (!g.army.timed && now > 0) { // nobody stands on a line drawn with a ruler
+                double room = g.shape == Shape.TIGHT || g.shape == Shape.RING ? 0.15 : Math.min(1.5, g.shape.apart - 0.7), drift = g.moving ? DRIFTS * room : 0;
+                left += room * OFF * (2 * own(f, 2) - 1) + drift * Math.sin(now * (0.02 + 0.02 * own(f, 4)) + 6 * own(f, 5));
+                front += room * OFF * (2 * own(f, 3) - 1) + drift * Math.sin(now * (0.02 + 0.02 * own(f, 6)) + 6 * own(f, 7));
+            }
+            double x = f.mindX + f.mindFaceZ * left + f.mindFaceX * front, z = f.mindZ - f.mindFaceX * left + f.mindFaceZ * front;
             for (int k = 0; k < 4 && (ground.solid(x, z) || dry && ground.wet(x, z)); k++) {
                 x += (g.markX - x) * 0.3;
                 z += (g.markZ - z) * 0.3;

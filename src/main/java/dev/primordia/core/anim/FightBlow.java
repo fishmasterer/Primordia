@@ -1,6 +1,7 @@
 package dev.primordia.core.anim;
 
 import dev.primordia.core.battle.BlowKind;
+import dev.primordia.core.battle.Side;
 
 import javax.annotation.Nullable;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -31,6 +32,30 @@ record FightBlow(int index, String id, @Nullable BlowKind kind, FightPose coil, 
 
     FightBlow coiled(double by) {
         return new FightBlow(index, id, kind, coil, hit, follow, up, by, suits, grand);
+    }
+
+    /** How far to a side it must be drawn back for that to be its own side, and how far up on its hind feet, or down, to come from there. */
+    private static final double ASIDE = 0.3, UP = 0.17, DOWN = 0.18;
+
+    /** Which side it is drawn back to by itself, as it is written: below 0 its left, above 0 its right, 0 for neither. */
+    private double aside() {
+        double to = coil.get(FightPose.Ch.YAW) + coil.get(FightPose.Ch.SPIN) / 60 + coil.get(FightPose.Ch.CURL) * 0.5;
+        return Math.abs(to) < ASIDE ? 0 : to;
+    }
+
+    /** Whether it comes from that side by itself, one way round or the other. */
+    boolean from(Side side) {
+        return switch (side) {
+            case LEFT, RIGHT -> aside() != 0;
+            case HIGH -> aside() == 0 && (suits == Suits.REARS || coil.get(FightPose.Ch.LEAN) >= UP);
+            case LOW -> aside() == 0 && suits != Suits.REARS && (suits == Suits.LOW || coil.get(FightPose.Ch.LEAN) <= -0.08 || coil.get(FightPose.Ch.SINK) >= DOWN && coil.get(FightPose.Ch.HEAD) >= 0);
+        };
+    }
+
+    /** Whether it is made as it is written, and not mirrored, to come from its left or its right; {@code else} where it doesn't matter. */
+    boolean asWritten(Side side, boolean otherwise) {
+        if (side != Side.LEFT && side != Side.RIGHT) return otherwise;
+        return aside() == 0 || aside() < 0 == (side == Side.LEFT);
     }
 
     /** From below: for the short-legged. */

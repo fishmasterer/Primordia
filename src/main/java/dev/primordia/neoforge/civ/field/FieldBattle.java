@@ -13,6 +13,7 @@ import dev.primordia.core.battle.Group;
 import dev.primordia.core.battle.Impact;
 import dev.primordia.core.battle.Order;
 import dev.primordia.core.battle.Shape;
+import dev.primordia.core.battle.Side;
 import dev.primordia.core.battle.Skill;
 import dev.primordia.core.battle.Works;
 import dev.primordia.core.civ.war.SquadRules;
@@ -139,6 +140,8 @@ final class FieldBattle {
     private final Map<Fighter, Integer> ready = new HashMap<>();
     /** What each is seen doing, and until when its bite is. */
     private final Map<Fighter, Phase> shown = new HashMap<>();
+    /** The side each was last shown to guard. */
+    private final Map<Fighter, Side> guards = new HashMap<>();
     /** When the shot each is drawing back for flies, and until when each is seen to take a blow on its guard. */
     private final Map<Fighter, Integer> drawn = new HashMap<>(), jolted = new HashMap<>();
     private final Map<Fighter, Integer> bites = new HashMap<>();
@@ -570,11 +573,14 @@ final class FieldBattle {
             Net.send(p, new FieldBlowPayload(c.getId(), in, !guarded));
         }
         Phase was = shown.getOrDefault(f, Phase.NONE), is = in >= 0 ? Phase.TELL : f.held(now) ? Phase.RECOVERY : f.lands || f.holding(now) || now < bites.getOrDefault(f, 0) ? Phase.STRIKE
-                : f.guards(now) || f.braces(now) || now < jolted.getOrDefault(f, 0) ? Phase.GUARD : f.open(now) ? Phase.RECOVERY : Phase.NONE;
+                : f.guards(now) || f.fooled(now) || f.braces(now) || now < jolted.getOrDefault(f, 0) ? Phase.GUARD : f.open(now) ? Phase.RECOVERY : Phase.NONE;
         if (f.lands) bites.put(f, now + BITE);
-        if (is == was) return;
+        Side side = is == Phase.TELL || is == Phase.STRIKE ? f.side : is == Phase.GUARD ? f.guardSide : null;
+        if (is == was && (is != Phase.GUARD || guards.get(f) == side)) return;
         shown.put(f, is);
-        c.showMove(Kind.SNAP, is, is == Phase.TELL ? in : is == Phase.NONE ? 0 : BITE, is == Phase.TELL || is == Phase.STRIKE ? f.blow : null);
+        guards.put(f, side);
+        c.showMove(Kind.SNAP, is, is == Phase.TELL ? in : is == Phase.NONE ? 0 : BITE, is == Phase.TELL || is == Phase.STRIKE ? f.blow : null,
+                side);
     }
 
     private void strike(Fighter f, CreatureEntity by, Fighter foe, LivingEntity to, int now) {
@@ -959,7 +965,8 @@ final class FieldBattle {
         if (c != null && to.landsIn(now) < 0) {
             jolted.put(to, now + BITE);
             shown.put(to, Phase.GUARD);
-            c.showMove(Kind.SNAP, Phase.GUARD, (now & 1) == 0 ? FightMoves.JOLT : FightMoves.JOLT_AGAIN);
+            guards.put(to, to.guardSide);
+            c.showMove(Kind.SNAP, Phase.GUARD, (now & 1) == 0 ? FightMoves.JOLT : FightMoves.JOLT_AGAIN, null, to.guardSide);
         }
         felt(by, to, Impact.Kind.GUARDED, by.damage);
     }

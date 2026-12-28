@@ -82,6 +82,7 @@ public final class TroopMoveTests {
             used.addAll(k.strikes());
             used.addAll(k.shots());
         }
+        used.add(FightStyle.BLADE); // for made weapons, and for arms a species has of its own
         check("every troop has a way to stand and to strike, and those that shoot a way to shoot", all);
         check("every way of fighting is somebody's: " + used.size(), used.size() == FightStyle.values().length);
     }
