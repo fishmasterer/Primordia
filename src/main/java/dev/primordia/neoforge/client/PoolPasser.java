@@ -1,14 +1,17 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.core.tidepool.PoolLife;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.tidepool.MicroSwimmer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
@@ -36,7 +39,10 @@ final class PoolPasser {
     private static final double GREAT = 2.2;
 
     private static final List<MicroSwimmer> SHAPES = new ArrayList<>();
-    private static Vec3 at = Vec3.ZERO, way = Vec3.ZERO;
+    /** How much of its colour a shape keeps. No light at all is not enough: a Spawnling's eyes ({@link PoolView#sight}) lift that to most of full by day. */
+    private static final float SHOWS = 0.12f;
+    /** Where the middle of them is, the way it goes, and the way it came in, along which a shoal is drawn out. */
+    private static Vec3 at = Vec3.ZERO, way = Vec3.ZERO, line = Vec3.ZERO;
     private static int left, wait = 200;
 
     /** Whether this is a passing shape, which is always dark. */
@@ -80,6 +86,7 @@ final class PoolPasser {
         for (double s = 0; s <= half && water(p.level(), mid.subtract(along.scale(s))); s += 1) first = mid.subtract(along.scale(s));
         if (first == null || !water(p.level(), mid.add(along.scale(3)))) return false;
         at = first;
+        line = along;
         way = along.scale(PoolLife.PASS_SPEED);
         left = (int) (half * 2 / PoolLife.PASS_SPEED);
         SHAPES.clear();
@@ -97,14 +104,17 @@ final class PoolPasser {
         return level.getFluidState(BlockPos.containing(at)).is(FluidTags.WATER);
     }
 
-    /** Puts every shape where it is this tick, facing the way it goes. */
+    /** Puts every shape where it is this tick, facing the way it goes itself, and has it swim. */
     private static void place(Level level, boolean first) {
-        Vec3 on = way.normalize(), across = new Vec3(-on.z, 0, on.x);
-        float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+        // Where each has its place does not turn with the way they go, or the shoal would wheel round like one body.
+        Vec3 on = line, across = new Vec3(-on.z, 0, on.x);
+        double now = level.getGameTime() / 20.0;
         for (int i = 0; i < SHAPES.size(); i++) {
             MicroSwimmer m = SHAPES.get(i);
-            double[] by = SHAPES.size() == 1 ? new double[3] : PoolLife.place(i, level.getGameTime() / 20.0);
-            Vec3 to = at.add(on.scale(by[0] * GREAT)).add(0, by[1] * GREAT, 0).add(across.scale(by[2] * GREAT));
+            Vec3 by = beside(i, now, on, across), to = at.add(by);
+            // Its own way: the shoal's, and how it moves about in it.
+            Vec3 goes = way.add(by.subtract(beside(i, now - 0.05, on, across)));
+            float heads = (float) Math.toDegrees(Math.atan2(-goes.x, goes.z)), yaw = first ? heads : Mth.rotLerp(PoolLife.turns(i), m.yBodyRot, heads);
             m.setOldPosAndRot();
             m.yBodyRotO = first ? yaw : m.yBodyRot;
             m.yHeadRotO = first ? yaw : m.yHeadRot;
@@ -113,9 +123,17 @@ final class PoolPasser {
             m.yBodyRot = m.yHeadRot = yaw;
             if (first) m.setOldPosAndRot();
             m.setDeltaMovement(way);
-            m.walkAnimation.update(0.6f, 0.4f);
+            // The game never ticks these, so their bodies are told to swim here.
+            for (int n = first ? PoolLife.swum(i) : 1; n > 0; n--) m.swimsAlong(goes, first ? 0 : Mth.wrapDegrees(yaw - m.yBodyRotO));
             m.tickCount++;
         }
+    }
+
+    /** Where one of them is, from the middle of them all. */
+    private static Vec3 beside(int i, double seconds, Vec3 on, Vec3 across) {
+        if (SHAPES.size() == 1) return Vec3.ZERO;
+        double[] by = PoolLife.place(i, seconds);
+        return on.scale(by[0] * GREAT).add(0, by[1] * GREAT, 0).add(across.scale(by[2] * GREAT));
     }
 
     @SubscribeEvent
@@ -126,13 +144,24 @@ final class PoolPasser {
         Vec3 cam = e.getCamera().getPosition();
         PoseStack ps = e.getPoseStack();
         var buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource dark = type -> new Dark(buffers.getBuffer(type));
         for (MicroSwimmer m : SHAPES) {
             Vec3 to = m.getPosition(partial).subtract(cam);
             ps.pushPose();
             ps.translate(to.x, to.y, to.z);
-            mc.getEntityRenderDispatcher().getRenderer(m).render(m, m.getYRot(), partial, ps, buffers, 0);
+            mc.getEntityRenderDispatcher().getRenderer(m).render(m, m.getYRot(), partial, ps, dark, 0);
             ps.popPose();
         }
         buffers.endBatch();
+    }
+
+    /** Takes the colour out of all that is drawn through it, eyes and glowing parts too. */
+    private record Dark(VertexConsumer to) implements VertexConsumer {
+        @Override public VertexConsumer addVertex(float x, float y, float z) { to.addVertex(x, y, z); return this; }
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) { to.setColor((int) (r * SHOWS), (int) (g * SHOWS), (int) (b * SHOWS), a); return this; }
+        @Override public VertexConsumer setUv(float u, float v) { to.setUv(u, v); return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { to.setUv1(u, v); return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { to.setUv2(u, v); return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { to.setNormal(x, y, z); return this; }
     }
 }
