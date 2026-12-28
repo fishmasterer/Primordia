@@ -1222,6 +1222,23 @@ A hero leads a second party with a duty from the war map, or governs.
 - [ ] Raise your kin under People, then Give a duty, Govern.
   - **Should happen:** Their page says that they govern your town.
 
+### What your party carries
+
+Troops and animals carry goods for you, counted by kind, as in Bannerlord.
+
+**Set it up:** A town with a dozen troops in its garrison and some goods on you. You stand at its Hall.
+
+- [ ] Press the Party key (O), move all troops to your party and press Done. Open your inventory and click Party.
+  - **Should happen:** Your own things are on the left and the party's on the right. The bar shows its load.
+- [ ] Shift-click a stack of yours, then press Store all I carry.
+  - **Should happen:** They show on the right as one row for each kind, with a number. Your hotbar stays as it was.
+- [ ] Click a row and press Take 1, Take a stack, then Keep.
+  - **Should happen:** Each comes back to you, and the row is marked as kept.
+- [ ] Point at the bar.
+  - **Should happen:** A list says who carries how many stacks.
+- [ ] Close it, press O and send the party home. Open Party again.
+  - **Should happen:** Everything lies at your Hall. You can take things out and put nothing in.
+
 ### Recruiting
 
 Cities, villages and tribes offer their own troops, as Bannerlord's notables do.

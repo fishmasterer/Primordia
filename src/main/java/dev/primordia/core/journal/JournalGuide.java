@@ -708,6 +708,13 @@ public final class JournalGuide {
                     "They pack food for 3 days from the town's store as they leave, and every 20 of them eat one a day. Wages still come from the town's fund.",
                     "Morale goes from 0 to 100. A win raises it a little. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Under 10, some leave each day. Point at it to see why.",
                     "Away from home the Party screen, or [key:orders], tells them to follow you, camp or go home. Strike a tribe's camp with them near and they join in. If you leave the game they wait 5 minutes, then go home by themselves.")),
+            new Page("party_goods", "What your party carries", List.of(
+                    "Troops carry things for you. In your inventory, click Party at the top to see what they have. Personal is your own inventory, and works as it always did.",
+                    "Shift-click a thing of yours to hand it over, or press Store all I carry to give everything but your hotbar. Your party has no slots: it counts what it has, and you can search it.",
+                    "Each healthy troop carries one stack, a Hauler five. Horses and camels carry one and donkeys, mules and llamas with a chest five: lead them near and press Bring animals along. Point at the bar to see who carries what.",
+                    "A party that carries too much is slower on the road, and at twice its limit nothing more goes in. You are never slowed yourself.",
+                    "Markets, bargains and people in cities take what they need from your party too. When the food they packed runs out, your troops eat from it. Press Keep on what nobody may use.",
+                    "Your party keeps everything when you die or it loses. Sent home, it leaves it all at your Hall for you or your next party.")),
             new Page("meeting", "Meeting an army", List.of(
                     "Rival armies walk the world. A city that means to raid you sends one on the day of the raid. While your own army is with you, you are told of a hostile one within 96 blocks. Look for its banner bearer.",
                     "Come within 40 blocks and its bearer speaks. Choose Fight, Tell them to go home, or Turn away. If you say nothing for 30 seconds, an army as strong as yours attacks.",
@@ -1199,7 +1206,7 @@ public final class JournalGuide {
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "low_cities", "charters"),
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "road_help", "deserters", "demands", "favours"),
-                    new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
+                    new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "party_goods", "orders"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
                     new Group("sieges", "siege", "siege_orders", "siege_ends", "city_taken", "unrest", "siege_vehicles", "last_stand"),
                     new Group("towns", "allies", "town_wars", "conquest"),
