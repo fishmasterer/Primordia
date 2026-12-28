@@ -300,7 +300,7 @@ public final class JournalGuide {
                     "They fill dips of up to 8 blocks there and cut rises of up to 5. If the ground is steeper, level it by hand. The building has one floor in a village, two in a town, three in a city and four in a Great City.")),
             new Page("town_sheet", "The town sheet", List.of(
                     "Use the Hall for the town sheet: People, Food, Loyalty, Security and Militia. Beside each is what the next dawn does to it. Click one to see why.",
-                    "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns: you see as much as you have learned.",
+                    "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns. Robberies nearby lower its Security. Below 50 it earns less.",
                     "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
                     "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
@@ -424,9 +424,9 @@ public final class JournalGuide {
                     "While no championship is open you can practise against thirty of the garrison. You are paid once a day for how many you beat.")),
             new Page("war_map", "The war map", List.of(
                     "Use the Hall, press Your town, then War map. It is your Atlas with War chosen: each side's borders, the cities you have met, the lords and armies your town can see, and red banners where a siege or raid is due.",
-                    "The list beside it says what is due, what your town has planned and how each civilization stands to you. Click a row to see its place on the map.",
-                    "To pin a plan, press ! and click the map, then write a few words, like Siege here at dusk. Any member may, 12 to a town. Everyone in town hears of it, or reads it when they are next on.",
-                    "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. Click a captain of yours in the list to give them a duty. Guards and vehicles take no orders from the map.",
+                    "What is due is told at the top right. Click a city to read, at the bottom left, who rules its civilization and how it stands to you. Point at that line to read all of it.",
+                    "To pin a plan, press Pin a plan and click the map, then write a few words, like Siege here at dusk. Any member may, 12 to a town. Everyone in town hears of it, or reads it when they are next on.",
+                    "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. Click a captain of yours on the map to give them a duty. Guards and vehicles take no orders from the map.",
                     "Raid at dawn, beside a city on the Atlas, sends your garrison there at the next dawn. If it is as strong as the guards, it brings captives to your Jail and a tenth of the city's goods. The city and its friends think less of you.",
                     "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
             new Page("city_prices", "City prices", List.of(
@@ -677,7 +677,7 @@ public final class JournalGuide {
                     "A hero who is knocked out and gets no help is hurt for a day, then comes back to your Nest, your town or Storage. A hired one wants pay each dawn and leaves after 3 without.")),
             new Page("captains", "Captains and governors", List.of(
                     "One of your heroes can lead a party of their own. Press [key:party], click them, press Give a duty and choose Lead a party. Then move some of your troops over to them. How many they can lead grows with their Leading.",
-                    "Open the war map to see their banner. Click it in the list of parties to give a duty: follow you, guard a place, patrol a road, or go with a townsmate or a city's trader. They go there by themselves, but wait while you are off.",
+                    "Open the war map to see their tent. Click it, then Give a duty: follow you, guard a place, patrol a road, or go with a townsmate or a city's trader. They go there by themselves, but wait while you are off.",
                     "They fight weaker armies that come near, bring home captives and send you what they find. They run from stronger ones. On a road they patrol they drive off robbers. When they are with you they join your battles.",
                     "With many hurt, little food or all the captives they can hold they go home by themselves, and come back once all are well. One who loses is hurt for a day and their troops go home. To end the duty, choose Go home.",
                     "A hero can govern too: one who lives in your town can govern it, and one who is with you can govern a city your town holds. The better their Providing, the more loyal the city or the happier your town. Some talents raise its income.",
@@ -698,7 +698,7 @@ public final class JournalGuide {
             new Page("march", "Your party", List.of(
                     "Press [key:party] near your Hall. Your garrison is on the left and your party on the right. The arrow on a row moves one troop across, Shift moves 5 and Ctrl moves all. Press Done to set out.",
                     "A party holds 30 troops, 25 more for each level of your town above the first, and 20 more with a Marshal. You may take more, but morale falls and a quarter of those too many leave each day. Your companions come along and don't count.",
-                    "A banner bearer and up to 7 more walk behind you for all of them. The number on the flag is how many march. They are as fast as the slowest troop, and don't follow you through a portal or to space.",
+                    "A banner bearer walks behind you for all of them, with up to 8 more outside cities and towns. The number on the flag is how many march. They are as fast as the slowest troop, and don't follow you through a portal or to space.",
                     "They pack food for 3 days from the town's store as they leave, and every 20 of them eat one a day. Wages still come from the town's fund.",
                     "Morale goes from 0 to 100. A win raises it a little. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Under 10, some leave each day. Point at it to see why.",
                     "Away from home the Party screen, or [key:orders], tells them to follow you, camp or go home. If you leave the game they wait 5 minutes, then go home by themselves.")),
@@ -714,7 +714,7 @@ public final class JournalGuide {
                     "Take troops along, walk up to their fire and right-click one of them. You see how many they are and what they hold. Attack leads your troops in. Send your troops lets them fight without you, which costs more of them.",
                     "Only 10 of your troops go in with you, the best first: more would be heard. Your companions fight too. Go 80 blocks from the fight and you have lost.",
                     "The chief comes out last with up to 3 others and offers to fight you alone, and is much tougher then: compare your health. Win and the others give up. Lose and you live, but the fight is lost. Say no and everybody fights.",
-                    "When the hideout falls, the stolen crates lie at the fire, the chest goes to your town's fund and you may take captives. Both cities on that road like you 5 more, and no robbers come there for 5 days.",
+                    "When the hideout falls, the stolen crates lie at the fire, the chest goes to your town's fund and you may take captives. Both cities on that road are safer and like you 5 more, and no robbers come there for 5 days.",
                     "Lose, and your party goes home. Those you beat are missing there until others join, 2 each dawn. A hideout nobody clears is left after 8 days.")),
             new Page("captives", "Captives", List.of(
                     "Win a fight with your party, and the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin, governors and chiefs always get away.",

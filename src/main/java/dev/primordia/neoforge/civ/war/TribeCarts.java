@@ -77,13 +77,14 @@ public final class TribeCarts {
 
     /** Somebody took it: that tribe's food and goods don't reach the city until another cart does, and a town that holds the city hears of it. */
     static void taken(MinecraftServer server, Roamer r, String key, Object by) {
+        dev.primordia.neoforge.civ.rival.Safety.robbed(server, r.dim(), r.x(), r.z());
         r.loot().ifPresent(l -> {
             Villages.cart(server, l.from(), true);
             RivalCities.tellHolderOf(server, r.city(), key, by, r.name(), l.crates(), dev.primordia.neoforge.civ.rival.RivalCityWorld.itemName(l.item()));
         });
     }
 
-    /** A player stopped it: its crates lie on the road. */
+    /** A player stopped it: its crates lie on the road. {@code RivalRoads} tells the city it was robbed, as for every cart. */
     static void stopped(ServerLevel level, BlockPos at, Roamer r) {
         r.loot().ifPresent(l -> {
             Villages.cart(level.getServer(), l.from(), true);

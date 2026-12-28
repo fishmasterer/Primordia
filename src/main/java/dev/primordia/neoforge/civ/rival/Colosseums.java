@@ -192,7 +192,7 @@ public final class Colosseums {
         List<List<Placed>> rows = WORK.get().computeIfAbsent(c.id(), k -> plan(level, c, s));
         boolean watched = level.players().stream().anyMatch(p -> !p.isSpectator() && p.distanceToSqr(s.midX(), a.y(), s.midZ()) <= (double) RivalCityLayout.WATCHED * RivalCityLayout.WATCHED);
         int stop = all ? s.width() : Math.min(s.width(), a.rows() + RivalCityLayout.rowsPerPass(watched));
-        RivalCityWorld.Ground land = RivalCityWorld.ground(level, c);
+        RivalCityWorld.Ground land = RivalCityWorld.untouched(level, c);
         for (int row = a.rows(); row < stop; row++)
             for (Placed b : rows.get(row)) {
                 BlockState st = Building.stateOf(b.block()).orElse(null);

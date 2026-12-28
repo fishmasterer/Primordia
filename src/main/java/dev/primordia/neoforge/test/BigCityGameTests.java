@@ -297,7 +297,7 @@ public final class BigCityGameTests {
         data.put(founded.grown(2, 24, RivalCityRules.start(2).buildings(), founded.stock()));
         level.getChunk(at.getX() >> 4, at.getZ() >> 4);
         int[] stage = {0};
-        BlockPos[] gap = new BlockPos[1];
+        BlockPos[] gap = new BlockPos[2]; // one where somebody built, and one its holder took away
         helper.onEachTick(() -> {
             RivalCity c = data.get(id).orElse(null);
             if (c == null || stage[0] > 1) return;
@@ -321,6 +321,7 @@ public final class BigCityGameTests {
                     level.getChunk(p);
                     level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16 | 32);
                     if (n[0]++ == 0) level.setBlock(gap[0] = p, Blocks.BRICKS.defaultBlockState(), 2 | 16 | 32);
+                    else if (n[0] == 2) dev.primordia.neoforge.civ.rival.CityHands.forTestsTouch(server, id, gap[1] = p);
                 });
                 was.forEach((x, y, z, b) -> {
                     if (y < 1 || b.equals("air") || now.get(x, y, z) != null) return;
@@ -340,7 +341,7 @@ public final class BigCityGameTests {
             int[] left = new int[2];
             plan.forEach((x, y, z, b) -> {
                 BlockPos p = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
-                if (y >= 1 && !b.equals("air") && was.get(x, y, z) == null && !p.equals(gap[0]) && level.getChunk(p).getBlockState(p).isAir()) left[0]++;
+                if (y >= 1 && !b.equals("air") && was.get(x, y, z) == null && !p.equals(gap[0]) && !p.equals(gap[1]) && level.getChunk(p).getBlockState(p).isAir()) left[0]++;
             });
             was.forEach((x, y, z, b) -> {
                 BlockPos p = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
@@ -352,6 +353,7 @@ public final class BigCityGameTests {
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(stage[0] == 2, "It has been mended: " + java.util.Arrays.toString(data.shown(id)) + ", " + data.work(id));
+            helper.assertTrue(level.getChunk(gap[1]).getBlockState(gap[1]).isAir(), "What its holder took away stays away");
             RivalCityWorld.forget(server, id);
         });
     }

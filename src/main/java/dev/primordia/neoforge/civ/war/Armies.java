@@ -452,6 +452,7 @@ public final class Armies {
             Town t = p == null ? null : TownSavedData.get(server).get(p.town()).orElse(null);
             if (t == null || creature.isRemoved()) return;
             Vec3 to = heads(server, p, t, player(server, p));
+            if (to != null && walk.led() && p.state() == State.MARCH) to = below(to);
             double hurry = 1 + PartySkills.gift(server, p, Boon.PACE), walk = hurry * CompanionRules.catchUp(creature.getAttributeValue(Attributes.MOVEMENT_SPEED));
             boolean behind = to != null && Math.hypot(to.x - creature.getX(), to.z - creature.getZ()) > PartyRules.BEHIND;
             if (this.walk.to(to, p.state() == State.MARCH, behind ? walk : Math.max(1, walk * 0.8))) trail.clear(); // everybody came along
@@ -468,11 +469,22 @@ public final class Armies {
             }
         }
 
-        /** One of each stack walks behind it, those who are better first. */
+        private Vec3 over = Vec3.ZERO, street = Vec3.ZERO;
+
+        /** The street by a roof that its leader is on or flies over, or where they are. */
+        private Vec3 below(Vec3 leader) {
+            if (leader.distanceToSqr(over) > 1) {
+                over = leader;
+                street = grounded((ServerLevel) creature.level(), leader, creature.blockPosition().getY());
+            }
+            return street;
+        }
+
+        /** One of each stack walks behind it, those who are better first. In a city or a town nobody does: it is crowded enough. */
         void fall(MinecraftServer server, ServerLevel level, Party p) {
             long day = Garrisons.day(server, p.town());
             int colour = TownSavedData.get(server).get(p.town()).map(t -> Garrisons.colour(server, t)).orElse(0);
-            List<Squad> want = new ArrayList<>(p.roster().stacks().stream().filter(s -> s.fit(day) > 0).sorted(java.util.Comparator.comparing(Squad::rank).reversed()).limit(COLUMN).toList());
+            List<Squad> want = new ArrayList<>(p.roster().stacks().stream().filter(s -> s.fit(day) > 0).sorted(java.util.Comparator.comparing(Squad::rank).reversed()).limit(built(server, p, column.isEmpty() ? 0 : -LEAVE) ? 0 : COLUMN).toList());
             for (Walker w : List.copyOf(column)) {
                 if (!w.creature().isRemoved() && want.removeIf(s -> Roster.alike(s, w.as()))) continue;
                 column.remove(w);
@@ -488,6 +500,24 @@ public final class Armies {
                 column.add(new Walker(s, c, new ArmyWalk(c, walk.led(), creature)));
             }
         }
+    }
+
+    /** How far inside a city's edge a column is put away: one that walks along the edge doesn't come and go. */
+    private static final int LEAVE = 4;
+
+    /** Whether a party is in a city or a town, or no farther out than {@code out} blocks. */
+    private static boolean built(MinecraftServer server, Party p, int out) {
+        if (dev.primordia.neoforge.civ.rival.RivalCityData.get(server).all().stream().anyMatch(c -> c.placed() && c.dim().equals(p.dim()) && c.beyond(p.x(), p.z()) <= out)) return true;
+        return TownSavedData.get(server).all().stream().anyMatch(t -> t.hall().dim().equals(p.dim())
+                && Math.max(Math.abs(p.x() - t.hall().x()), Math.abs(p.z() - t.hall().z())) <= dev.primordia.core.civ.TownWall.farthest(dev.primordia.neoforge.civ.Towns.size(server, t)) + out);
+    }
+
+    /** How far from a roof the street below it may be. */
+    private static final int STREET = 32;
+
+    /** Where a party waits for one who is on a roof or over it: in the street by it. Anywhere else, where they are. */
+    private static Vec3 grounded(ServerLevel level, Vec3 at, int height) {
+        return dev.primordia.neoforge.civ.road.Grounds.roof(level, at) ? dev.primordia.neoforge.civ.road.Grounds.street(level, at.x, at.z, STREET, height).map(Vec3::atBottomCenterOf).orElse(at) : at;
     }
 
     /** The bearer of a party, if it stands in the world now. */
@@ -525,6 +555,7 @@ public final class Armies {
         at = dev.primordia.neoforge.civ.road.Grounds.stand(level, p.x(), p.z(), p.x(), p.z());
         // Under a roof or in a cave it comes to where its leader stands, not on top of it.
         if (leader != null && leader.level() == level && p.from(leader.getX(), leader.getZ()) <= PartyRules.BEHIND) at = leader.blockPosition();
+        if (p.leader().kind() == Party.Leader.Kind.PLAYER) at = BlockPos.containing(grounded(level, Vec3.atBottomCenterOf(at), at.getY()));
         Unit first = units(server, p).stream().filter(u -> u.fit() > 0).findFirst().orElse(null);
         CreatureEntity c = first == null ? null : Captains.bearer(level, p).or(() -> fighter(level, p, first.squad().id())).orElse(null);
         if (c == null) return;

@@ -112,20 +112,20 @@ public final class RivalCityWorld {
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
-        // The town that holds a city by force may work its land (guard posts, repairs); nobody else may.
+        // The town that holds a city works its land as its own, however it won it (playtest 28 Dec); nobody else may.
         Claims.addKind(Claimant.CITY, (player, owner) -> {
             MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             if (server == null) return null;
             return RivalCities.townOf(server, player)
                     .flatMap(t -> RivalCityData.get(server).existing(owner.id(), t.id()))
                     .flatMap(CityStanding::held)
-                    .filter(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED || h.kind() == dev.primordia.core.civ.rival.HeldKind.CHARTERED)
                     .map(h -> dev.primordia.core.claim.Relation.MEMBER).orElse(null);
         },
                 (server, id) -> RivalCityData.get(server).get(id).map(RivalCity::name).orElse("a rival city"));
         WorldClock.every(RivalCityLayout.PASS_TICKS, RivalCityWorld::tick);
         WorldClock.every(WIDE_TICKS, RivalCityWorld::buildWide);
         CityLooks.register();
+        CityHands.register();
         Doors.register();
         Colosseums.register();
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
@@ -453,6 +453,12 @@ public final class RivalCityWorld {
         return new Ground(c.x(), c.y(), c.z(), (x, z) -> ours(level, c, x, z), Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.DIRT.defaultBlockState());
     }
 
+    /** The same without the columns its holders have changed ({@link CityHands}): for whatever levels ground or builds on it afresh. */
+    static Ground untouched(ServerLevel level, RivalCity c) {
+        Ground g = ground(level, c);
+        return new Ground(g.x(), g.y(), g.z(), (x, z) -> g.mine().test(x, z) && !CityHands.column(level.getServer(), c.id(), x, z), g.top(), g.under());
+    }
+
     // ---- building a city whole (city-design spec) ----------------------------------------------------------------
 
     /**
@@ -548,7 +554,7 @@ public final class RivalCityWorld {
         if (stands && s[0] == 0 && s[2] >= RivalCityLayout.MENDABLE) {
             if (CityLooks.mend(level, c, false)) {
                 int out = RivalCityLayout.footprint(size) + RivalCityLayout.TAPER;
-                Ground g = ground(level, c);
+                Ground g = untouched(level, c);
                 for (int dx = -out; dx <= out; dx++) for (int dz = -out; dz <= out; dz++) strays(level, g, c.x() + dx, c.z() + dz);
                 data.setShown(c.id(), 0, s[1], RivalCityLayout.PLAN_VERSION);
                 plans.get().remove(c.id());
@@ -567,7 +573,7 @@ public final class RivalCityWorld {
             if (RivalCityLayout.wide(plan.half) && done % 16 == 0 && part == 0) ask(level, west + stop, west + stop + 2 * 16, c.z() - deep, c.z() + deep); // what comes next, ahead of time
             if (!ask(level, west + done, west + stop - 1, c.z() + north, c.z() + south)) return;
             if (done == 0) claimRest(level, c); // a city laid on the old, smaller plan takes the rest of its ground now
-            stampRows(level, ground(level, c), plan, done, stop, part == 0 ? -plan.half : north, part == of - 1 ? plan.half : south);
+            stampRows(level, untouched(level, c), plan, done, stop, part == 0 ? -plan.half : north, part == of - 1 ? plan.half : south);
             if (!rowDone(c.id(), part, of)) return;
             if (done <= plan.half && plan.half < stop) placeHall(level, c.x(), c.y(), c.z());
             data.setShown(c.id(), stop, s[1]);
@@ -577,7 +583,7 @@ public final class RivalCityWorld {
         // The ground round the city slopes into the land instead of a sheer cliff (0.24.10 playtest), once that ring of ground is loaded.
         if (CityLooks.onDeck(level.getServer(), c.id())) {
             if (!loaded(level, c.x(), c.z(), plan.half + RivalCityLayout.TAPER)) return;
-            Marsh.lay(level, ground(level, c), plan.half);
+            Marsh.lay(level, untouched(level, c), plan.half);
         } else {
             int from = done - rows, stop = Math.min(all - rows, from + 2 * per);
             int west = c.x() - plan.half - bank, reach = Math.min(plan.half, data.extent(c).z()) + bank;
@@ -587,7 +593,7 @@ public final class RivalCityWorld {
             // A colosseum stands nearer than the bank reaches, with a bank of its own.
             var arena = Colosseums.of(level.getServer(), c.id());
             Out out = (dx, dz) -> arena.isPresent() && arena.get().spot().outside(c.x() + dx, c.z() + dz) <= dev.primordia.core.civ.rival.ColosseumSite.TAPER ? 0 : o.far(dx, dz);
-            taper(level, ground(level, c), out, bank, from - plan.half - bank, stop - plan.half - bank, north, south);
+            taper(level, untouched(level, c), out, bank, from - plan.half - bank, stop - plan.half - bank, north, south);
             if (!rowDone(c.id(), part, of)) return;
             if (rows + stop < all) { data.setShown(c.id(), rows + stop, s[1]); return; }
         }
@@ -740,7 +746,7 @@ public final class RivalCityWorld {
 
     /** Grades the ring round a city now (tests). */
     public static void forTestsTaper(ServerLevel level, RivalCity c, int half) {
-        taper(level, ground(level, c), half);
+        taper(level, untouched(level, c), half);
     }
 
     /** Clears plants, trunks and leaves standing over a graded column, so nothing is left buried or floating. */
@@ -1129,7 +1135,7 @@ public final class RivalCityWorld {
      */
     static void chief(ServerLevel level, RivalCity c, List<UUID> list, boolean standing) {
         CreatureEntity e = shownAs(level.getServer(), list, CHIEF);
-        if (e != null && dev.primordia.neoforge.civ.war.Sieges.onDuty(e)) return;
+        if (e != null && (dev.primordia.neoforge.civ.war.Sieges.onDuty(e) || Listeners.listens(e))) return;
         BlockPos bell = new BlockPos(c.x() + 2, c.y() + 1, c.z());
         BlockPos hall = new BlockPos(c.x() + RivalCityLayout.CHIEF_HALL[0], c.y() + 1, c.z() + RivalCityLayout.CHIEF_HALL[1]);
         long time = level.getDayTime();
@@ -1672,11 +1678,13 @@ public final class RivalCityWorld {
         RivalActs.Data.get(server).forget(city);
         Civilizations.forget(server, city);
         CityLooks.Data.get(server).remove(city);
+        CityHands.Data.get(server).remove(city);
         Colosseums.forget(server, city);
         BigCityWorld.forget(server, city);
         FreeCities.forget(server, city);
         CityPlanning.Data.get(server).remove(city);
         dev.primordia.neoforge.tribe.Villages.forget(server, city);
+        Safety.forget(server, city);
     }
 
     static ChunkPos chunkOf(RivalCity c) {

@@ -152,7 +152,16 @@ something in them stay where they are.
 - A city nobody holds goes back to its own look, one building a day.
 - It keeps its own land's style, whatever the holder's town builds in.
 
+## Building in a city you hold
+
+Whoever holds a city works its land by the rules of their own town, however they won it: its people and their team build, break and open what is
+there, a guest and an allied town's people use doors, and everybody else is kept out (`Claims.holder`). Where they placed or broke a block is kept
+(`CityHands`), and the city's own work leaves it alone: mending and new looks go round that block, and growing or grading the land round that column.
+What besiegers break isn't kept, so it is put right.
+
 ## What is kept
+
+- `primordia_city_hands`: for each city, the places its holders changed.
 
 - `primordia_towns`: `Dress` (a town's colour, whether its buildings are being changed, and the `Land` whose style it builds in), and `From` on a building
   while it changes. Both are left out when there is nothing to say.
