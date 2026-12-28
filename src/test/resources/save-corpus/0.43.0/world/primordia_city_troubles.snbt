@@ -3,6 +3,7 @@
         a7abadf7-e95a-8da7-8337-ed1ba60562cc: {
             Open: [
                 {
+                    About: "00000000-0000-0000-0000-000000000000",
                     Count: 32,
                     Days: 3,
                     Item: "minecraft:wheat",
