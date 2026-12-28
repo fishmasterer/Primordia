@@ -380,6 +380,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
 | Threat | How much a wild alpha, giant, apex or champion wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
+| King of creatures | A player who dealt with the apexes of all twelve Overworld lands while still a Creature (`docs/crowns.md`). The crown is Kindred, Adaptive or Hunter, by the ways taken | champion, apex king |
+| Dealt with (an apex) | Defeated or befriended, either one. The Journal says which | cleared, completed |
 | Wild event | Something the world does near players now and then: a Night Lurker, a Tidemaw, a Starfall, the Visitors, a rain storm, hungry hunters, summoned help, or a tribe's raid, prowlers or food thief. Code and docs only; on screen each has its own name | random event, encounter |
 | Night Lurker | A hunter grown strong for the night that circles players out in the dark; light or a fire keeps it off | stalker (a Tide Pool mark), shadow |
 | Tidemaw | A great swimmer that rises off a shore and lunges at whoever stands at the water's edge; it never leaves the water | sea monster, kraken |

@@ -50,7 +50,7 @@ public final class ApexDesigns {
         return UUID.nameUUIDFromBytes(file.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    /** The biomes with an apex lair, nearest first when a fossil hands out a map. The open sea's is for whoever can stay under water, and the caves' for whoever sees in the dark. */
+    /** The biomes with an apex lair, nearest first when a fossil hands out a map. The open sea's is for whoever can stay under water, every other for whoever breathes air. */
     public enum Lair {
         BADLANDS("the badlands", ApexDesigns.BADLANDS),
         JUNGLE("the jungle", ApexDesigns.JUNGLE),
@@ -75,11 +75,14 @@ public final class ApexDesigns {
 
         /** Whether somebody with this body could fight there. */
         public boolean open(dev.primordia.core.dwell.Elements.Body body) {
-            return this == CAVES ? body.atHome(layer()) : body.canStay(layer());
+            return body.canStay(layer());
         }
 
         /** Whether nothing about the way there is hard on this body: such a land comes before any other. */
         public boolean suits(dev.primordia.core.dwell.Elements.Body body) { return body.atHome(layer()); }
+
+        /** One of the easy lands, where a player's first map leads. */
+        public boolean home() { return dev.primordia.core.crown.Crown.Land.valueOf(name()).step == dev.primordia.core.crown.Crown.Step.HOME; }
 
         private dev.primordia.core.dwell.Dwelling layer() {
             return switch (this) {

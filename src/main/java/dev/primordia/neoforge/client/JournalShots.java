@@ -42,7 +42,7 @@ final class JournalShots {
             new View("guide-creature", Tab.GUIDE, JournalScreen.devLesson("social"), null), new View("guide-tribe", Tab.GUIDE, JournalScreen.devLesson("rivals"), null),
             new View("story", Tab.LINEAGE, 0, null), new View("body", Tab.LINEAGE, 1, null), new View("news", Tab.NEWS, 0, null), new View("catalogue", Tab.CATALOGUE, 0, null),
             new View("town", Tab.HOME, 0, null), new View("rival", Tab.HOME, 1, null),
-            new View("planet", Tab.PLANETS, 0, null), new View("relics", Tab.RELICS, 0, null), new View("rank", Tab.DEEDS, 0, null), new View("badge", Tab.DEEDS, 1, null));
+            new View("planet", Tab.PLANETS, 0, null), new View("relics", Tab.RELICS, 0, null), new View("rank", Tab.DEEDS, 0, null), new View("badge", Tab.DEEDS, 1, null), new View("crown", Tab.CROWN, 0, null));
 
     static boolean run(Minecraft mc, int t) {
         if (t == 20) {
@@ -69,6 +69,11 @@ final class JournalShots {
             var counts = new java.util.ArrayList<>(java.util.Collections.nCopies(dev.primordia.core.voyage.Badges.ALL.size(), 2));
             var path = dev.primordia.core.lineage.Path.PEACEFUL;
             ShipClient.deedPage(new dev.primordia.core.journal.DeedPage("scholar", List.of(path, path, path, path), true, 24, counts));
+            var lands = dev.primordia.core.crown.Crown.Land.values();
+            var states = dev.primordia.core.crown.Crown.State.values();
+            ClientJournal.devCrown(new dev.primordia.core.crown.Crown.Page(java.util.Arrays.stream(lands).map(l -> new dev.primordia.core.crown.Crown.Row(l,
+                    l.ordinal() < 5 ? states[1 + l.ordinal() % 3] : states[0], l != dev.primordia.core.crown.Crown.Land.REEF, l == dev.primordia.core.crown.Crown.Land.DESERT)).toList(),
+                    true, "", true, dev.primordia.neoforge.progress.Crowns.GILLS, 100));
             mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
             mc.setScreen(new JournalScreen(told));
         }

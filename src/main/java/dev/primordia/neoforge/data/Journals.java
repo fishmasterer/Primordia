@@ -533,6 +533,7 @@ public final class Journals {
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.voyage.VoyagePayloads.PlanetPages(
                 dev.primordia.neoforge.voyage.PlanetLife.writeWithRelics(p)));
         dev.primordia.neoforge.voyage.Deeds.send(p);
+        dev.primordia.neoforge.progress.Crowns.send(p);
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncJournalPayload(snapshot(p)));
     }
 

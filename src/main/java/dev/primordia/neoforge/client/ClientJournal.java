@@ -34,6 +34,18 @@ public final class ClientJournal {
         return home;
     }
 
+    private static dev.primordia.core.crown.Crown.Page crown = dev.primordia.core.crown.Crown.Page.NONE;
+
+    /** The crown page, sent just before the pages and whenever something on it changed. */
+    public static dev.primordia.core.crown.Crown.Page crown() { return crown; }
+
+    /** For {@link JournalShots}. */
+    static void devCrown(dev.primordia.core.crown.Crown.Page page) { crown = page; }
+
+    public static void receiveCrown(dev.primordia.neoforge.network.SyncCrownPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> crown = msg.page());
+    }
+
     /** For {@link JournalShots}: a tribe or a town with no server behind it. */
     static void devHome(dev.primordia.core.journal.HomePage page) { home = page; }
 

@@ -1,0 +1,81 @@
+package dev.primordia.core.crown;
+
+import dev.primordia.core.progress.StageGoals;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * King of creatures (docs/crowns.md): the apex of every Overworld land dealt with while still in the Creature stage.
+ * Pure rules, so the core tests can check them without Minecraft.
+ */
+public final class Crown {
+    private Crown() {}
+
+    /** How hard a land's apex is, fixed by the land. */
+    public enum Step { HOME, HARD, FAR, DEEP;
+        /** One to four, as it is shown. */
+        public int skulls() { return ordinal() + 1; }
+    }
+
+    /** The lands that count, easiest first. The names are those the saves keep ({@code ApexDesigns.Lair}). */
+    public enum Land {
+        PLAINS(Step.HOME), FOREST(Step.HOME), SAVANNA(Step.HOME), HILLS(Step.HOME),
+        COAST(Step.HARD), DESERT(Step.HARD), SWAMP(Step.HARD), SNOWY(Step.HARD),
+        JUNGLE(Step.FAR), BADLANDS(Step.FAR),
+        CAVES(Step.DEEP), REEF(Step.DEEP);
+
+        public final Step step;
+
+        Land(Step step) { this.step = step; }
+    }
+
+    /** What became of a land's apex for one player. A save from before befriending was kept by land only knows it was dealt with. */
+    public enum State { WAITING, DEALT, DEFEATED, BEFRIENDED;
+        public boolean done() { return this != WAITING; }
+    }
+
+    /**
+     * One land as the Journal shows it.
+     *
+     * @param fits whether the player's body can stay there
+     * @param map  whether their lair map leads there
+     */
+    public record Row(Land land, State state, boolean fits, boolean map) {}
+
+    /**
+     * The Journal's crown page.
+     *
+     * @param open  whether the crown can still be won in this life
+     * @param route the crown they wear, by {@link StageGoals.Style} name, or ""
+     * @param nest  whether they stand at a Nest of theirs, which gives the maps
+     * @param offer the part the Nest offers to a player who has none that lets them stay under water, or ""
+     */
+    public record Page(List<Row> rows, boolean open, String route, boolean nest, String offer, int offerDna) {
+        public static final Page NONE = new Page(List.of(), false, "", false, "", 0);
+
+        public Page { rows = List.copyOf(rows); }
+
+        public boolean isEmpty() { return rows.isEmpty(); }
+
+        public int done() { return (int) rows.stream().filter(r -> r.state().done()).count(); }
+    }
+
+    /** What the Nest asks to teach the one part that lets a body stay under water. */
+    public static final int OFFER_DNA = 100;
+
+    public static int done(Set<String> dealt) {
+        return (int) Arrays.stream(Land.values()).filter(l -> dealt.contains(l.name())).count();
+    }
+
+    public static boolean complete(Set<String> dealt) { return done(dealt) == Land.values().length; }
+
+    public static State state(Land land, Set<String> befriended, Set<String> defeated, Set<String> dealt) {
+        String n = land.name();
+        return befriended.contains(n) ? State.BEFRIENDED : defeated.contains(n) ? State.DEFEATED : dealt.contains(n) ? State.DEALT : State.WAITING;
+    }
+
+    /** The crown's kind, by how the apexes were dealt with. Those from before that was kept lean neither way. */
+    public static StageGoals.Style route(int befriended, int defeated) { return StageGoals.style(befriended, defeated); }
+}

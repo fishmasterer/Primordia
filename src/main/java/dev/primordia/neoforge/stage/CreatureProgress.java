@@ -60,27 +60,49 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
          *
          * @param dealt the lands ({@code ApexDesigns.Lair} names) whose apex this player has defeated or calmed
          * @param land  the land of the lair their latest map points to, or "" for a map from before this was kept
+         * @param befriended those of {@code dealt} whose apex they calmed, and {@code defeated} those whose apex they beat: a land dealt
+         *                   with before this was kept is in neither
+         * @param crown the kind of King of creatures they became ({@link StageGoals.Style} name), or ""
          */
-        public record Hunts(Set<String> dealt, String land) {
+        public record Hunts(Set<String> dealt, String land, Set<String> befriended, Set<String> defeated, String crown) {
             public static final Hunts NONE = new Hunts(Set.of(), "");
+            private static final Codec<Set<String>> NAMES = Codec.STRING.listOf().xmap(Set::copyOf, List::copyOf);
             public static final Codec<Hunts> CODEC = RecordCodecBuilder.create(i -> i.group(
-                    Codec.STRING.listOf().<Set<String>>xmap(Set::copyOf, List::copyOf).optionalFieldOf("dealt", Set.of()).forGetter(Hunts::dealt),
-                    Codec.STRING.optionalFieldOf("land", "").forGetter(Hunts::land)
+                    NAMES.optionalFieldOf("dealt", Set.of()).forGetter(Hunts::dealt),
+                    Codec.STRING.optionalFieldOf("land", "").forGetter(Hunts::land),
+                    NAMES.optionalFieldOf("befriended", Set.of()).forGetter(Hunts::befriended),
+                    NAMES.optionalFieldOf("defeated", Set.of()).forGetter(Hunts::defeated),
+                    Codec.STRING.optionalFieldOf("crown", "").forGetter(Hunts::crown)
             ).apply(i, Hunts::new));
+
+            public Hunts(Set<String> dealt, String land) { this(dealt, land, Set.of(), Set.of(), ""); }
 
             public Hunts {
                 dealt = Set.copyOf(dealt);
+                befriended = Set.copyOf(befriended);
+                defeated = Set.copyOf(defeated);
             }
 
             /** Whether the lair on their map still has an apex they haven't dealt with. */
             public boolean on() { return !land.isEmpty() && !dealt.contains(land); }
 
-            public Hunts to(String next) { return new Hunts(dealt, next); }
+            public Hunts to(String next) { return new Hunts(dealt, next, befriended, defeated, crown); }
 
-            public Hunts withDealt(String done) {
-                Set<String> all = new HashSet<>(dealt);
-                all.add(done);
-                return new Hunts(all, land);
+            /** Dealt with, nobody knows how: an old save's. */
+            public Hunts withDealt(String done) { return new Hunts(with(dealt, done), land, befriended, defeated, crown); }
+
+            /** Dealt with one way or the other. The first way stands: a land is never both. */
+            public Hunts withDealt(String done, boolean calmed) {
+                if (dealt.contains(done)) return this;
+                return new Hunts(with(dealt, done), land, calmed ? with(befriended, done) : befriended, calmed ? defeated : with(defeated, done), crown);
+            }
+
+            public Hunts withCrown(String kind) { return new Hunts(dealt, land, befriended, defeated, kind); }
+
+            private static Set<String> with(Set<String> all, String one) {
+                Set<String> out = new HashSet<>(all);
+                out.add(one);
+                return out;
             }
         }
 
