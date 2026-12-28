@@ -877,8 +877,13 @@ public final class TribeTests {
             var pose = rig.pose(walk, dev.primordia.core.anim.CreatureRig.FLAT);
             var near = cloak.cloth(pose, walk, 1.2, false);
             var far = cloak.cloth(pose, walk, 1.2, true);
-            boolean fine = near.size() == 84 && far.size() == 16 && far.stream().map(b -> b.center()).toList().equals(cloak.cloth(pose, new dev.primordia.core.anim.CreatureRig.Motion(0.3, 9, 0, 1), 1.2, true).stream().map(b -> b.center()).toList());
-            for (var all : List.of(near, far)) for (var b : all) for (int k = 0; k < 8; k++) fine &= b.corner(k).y() > -0.05 && b.corner(k).y() < top + 0.3; // NaN is neither
+            boolean fine = near.size() == 108 && far.size() == 22 && far.stream().map(b -> List.of(b.corners())).toList().equals(cloak.cloth(pose, new dev.primordia.core.anim.CreatureRig.Motion(0.3, 9, 0, 1), 1.2, true).stream().map(b -> List.of(b.corners())).toList());
+            for (var all : List.of(near, far)) for (var b : all) for (var at : b.corners()) fine &= at.y() > -0.05 && at.y() < top + 0.3; // NaN is neither
+            // Closed: only the neck and the hem, the ends of the cloth, are edges that no two pieces share.
+            var edges = new java.util.HashMap<java.util.Set<dev.primordia.core.anim.Vec3>, Integer>();
+            for (var b : near) for (int k = 0; k < 4; k++) edges.merge(java.util.Set.of(b.corners()[k], b.corners()[(k + 1) % 4]), 1, Integer::sum);
+            // 8 along the neck, the two front edges of the hanging strips, and the hem: 20 ends and the sides of the lowest pieces, which end unevenly.
+            fine &= edges.values().stream().filter(n -> n == 1).count() == 8 + 2 * 3 + 20 + 2 * 19 && edges.values().stream().allMatch(n -> n <= 2);
             if (!fine) off += row + ":" + i + " ";
         }
         check("a cloak fits every body" + (off.isEmpty() ? "" : ": not " + off), off.isEmpty());

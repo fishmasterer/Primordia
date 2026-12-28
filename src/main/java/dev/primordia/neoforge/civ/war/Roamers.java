@@ -9,6 +9,8 @@ import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.road.Footing;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.roam.CaravanRules;
+import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.roam.LeaderRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.RoamRules.Want;
 import dev.primordia.core.civ.roam.Roamer;
@@ -1199,7 +1201,7 @@ public final class Roamers {
             s.bearer.setArmyFlag(number);
             name(server, r, s);
             // An heir who takes over a party in view is seen at once, not the lord who fell.
-            if (r.lord()) RivalLife.cloak(s.bearer, RivalCityData.get(server).get(r.city()).map(c -> Civilizations.colour(server, c)).orElse(0x808080), ruler(server, r), Civilizations.look(server, r.city()));
+            if (r.lord()) lead(server, r, s.bearer, RivalCityData.get(server).get(r.city()).map(c -> Civilizations.colour(server, c)).orElse(0x808080));
             return;
         }
         BlockPos at = BlockPos.containing(r.x(), 0, r.z());
@@ -1212,7 +1214,7 @@ public final class Roamers {
         CreatureEntity bearer = make(level, r, stacks.get(0), body, colour, ground);
         if (bearer == null) return;
         bearer.setArmyFlag(number);
-        if (r.lord()) RivalLife.cloak(bearer, colour, ruler(server, r), Civilizations.look(server, r.city()));
+        if (r.lord()) lead(server, r, bearer, colour);
         Shown made = new Shown(bearer);
         for (int i = 0; i < Math.min(COLUMN, Math.min(number - 1, Math.max(stacks.size(), 2))); i++) {
             CreatureEntity c = make(level, r, stacks.get(i % stacks.size()), body, colour, ground);
@@ -1222,6 +1224,19 @@ public final class Roamers {
         }
         SHOWN.get().put(r.id(), made);
         name(server, r, made);
+    }
+
+    /** Makes a body the lord or ruler who leads a party: in their cloak, and as strong as they are, not as the troop the body was made for. */
+    private static void lead(MinecraftServer server, Roamer r, CreatureEntity body, int colour) {
+        boolean ruler = ruler(server, r);
+        RivalLife.cloak(body, colour, ruler, Civilizations.look(server, r.city()));
+        GuardPosts.kit(body, (GuardRules.Kit) null, LeaderRules.rank(ruler).body());
+        body.setHealth(body.getMaxHealth());
+    }
+
+    /** Whether a creature walks with a party of robbers. */
+    public static boolean robs(MinecraftServer server, CreatureEntity c) {
+        return walksFor(c).flatMap(id -> get(server, id)).filter(r -> !r.lord() && !r.caravan()).isPresent();
     }
 
     /** One body of a party. Nobody can hurt it yet: what a player may do about a party is the next step (docs/roaming-parties.md). */

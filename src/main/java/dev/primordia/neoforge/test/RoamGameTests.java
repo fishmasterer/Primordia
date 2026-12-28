@@ -359,6 +359,12 @@ public final class RoamGameTests {
             CreatureEntity bearer = Roamers.bearer(lord.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A party near a player stands in the world"));
             helper.assertTrue(bearer.hasCustomName() && bearer.getCustomName().getString().contains(lord.name()), "Its leader is named: " + bearer.getCustomName());
             helper.assertTrue(Roamers.walksFor(bearer).filter(lord.id()::equals).isPresent() && bearer.isInvulnerable(), "And is that party's");
+            var look = dev.primordia.neoforge.network.LookQueryPayload.answer(p, bearer.getId()).orElseThrow();
+            CreatureEntity troop = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, bearer.getBoundingBox().inflate(16), c -> c != bearer && Roamers.walksFor(c).filter(lord.id()::equals).isPresent()).get(0);
+            var theirs = dev.primordia.neoforge.network.LookQueryPayload.answer(p, troop.getId()).orElseThrow();
+            helper.assertTrue(look.rival().equals("lord") && theirs.rival().equals("troops"), "Who leads reads as a lord, and who follows as a soldier: " + look.rival() + ", " + theirs.rival());
+            helper.assertTrue(look.might() > theirs.might() && bearer.getHealth() == bearer.getMaxHealth() && bearer.getMaxHealth() > troop.getMaxHealth(),
+                    "And is stronger than one: might " + look.might() + " and " + theirs.might() + ", health " + bearer.getMaxHealth() + " and " + troop.getMaxHealth());
         }).thenIdle(40).thenExecute(() -> {
             CreatureEntity bearer = Roamers.bearer(lord.id()).orElseThrow();
             // A body that was saved after all, by a crash, never comes back into the world.

@@ -16,6 +16,13 @@ they are in hiding. A city's first leader is made when first asked for, with the
 (`LeaderRules.firstSeed`), so worlds from before have the same leaders and need no migration. The look itself is drawn from the two
 seeds by `core/look`; nothing else of it is saved.
 
+## In the world
+
+A party's leader is seen as one body in front of its column: their own look, cloak and, for a ruler, crown. The body is made on their
+species, but its strength is theirs and not that of any troop: a lord's is a Champion's, a ruler's a Paragon's (`LeaderRules.rank`).
+Looked at, it reads "Lord" or "Ruler" with what they are about, under their name. The leader isn't one of the party's troops, so fights
+nobody sees go by the troops alone.
+
 ## Going down, and dying
 
 After a fight nobody sees between two lords (`docs/wars.md`), each leader may have **gone down**: for certain if their party lost and
