@@ -265,10 +265,10 @@ public final class RoamRules {
 
     /**
      * Walking a road to be seen on it: what a lord does when nothing else asks for them. Roads not walked for days, and troubled ones,
-     * first; and a road other lords walk already counts for less with each of them, so that lords spread out.
+     * first, and those with enemies near their end ({@link TargetRules#seen}); and a road other lords walk already counts for less with each of them, so that lords spread out.
      */
-    public static double patrol(double far, long daysSinceWalked, long troubleAgo, int others) {
-        return (1 + 0.5 * Math.min(4, Math.max(0, daysSinceWalked)) + (troubleAgo <= TROUBLED ? 1 : 0)) * near(far) / (1 + Math.max(0, others));
+    public static double patrol(double far, long daysSinceWalked, long troubleAgo, double seen, int others) {
+        return (1 + seen + 0.5 * Math.min(4, Math.max(0, daysSinceWalked)) + (troubleAgo <= TROUBLED ? 1 : 0)) * near(far) / (1 + Math.max(0, others));
     }
 
     /** The best of what a party could do. What it is about already counts for more; of two as good, always the same one. */

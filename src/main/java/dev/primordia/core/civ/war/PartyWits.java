@@ -28,11 +28,37 @@ public final class PartyWits {
     /** How far it looks for somewhere safe. */
     public static final int REFUGE = 400;
 
-    /** Another party: how strong it is, how fast, and whether it is coming to the place this one keeps, so that nobody has to catch it. */
-    public record Other(UUID id, double x, double z, double strength, double pace, boolean comes) {
+    /**
+     * Another party: how strong it is, how fast, and whether it is coming to the place this one keeps, so that nobody has to catch it.
+     *
+     * @param looms from how many times as far off as others it is noticed and run from: 1, and more for an army ({@link #looms})
+     */
+    public record Other(UUID id, double x, double z, double strength, double pace, boolean comes, double looms) {
+        public Other(UUID id, double x, double z, double strength, double pace, boolean comes) {
+            this(id, x, z, strength, pace, comes, 1);
+        }
+
+        /** As an army sees it, which turns aside for nobody sooner than it has to. */
+        public Other plain() {
+            return looms == 1 ? this : new Other(id, x, z, strength, pace, comes);
+        }
+
         double from(double ox, double oz) {
             return Math.hypot(x - ox, z - oz);
         }
+    }
+
+    /** The furthest off an army is noticed, as many times as far as one party. */
+    public static final double LOOMS = 2;
+
+    /** From how much further off a party is noticed that so many others have joined: a quarter for each. */
+    public static double looms(int joined) {
+        return Math.min(LOOMS, 1 + 0.25 * Math.max(0, joined));
+    }
+
+    /** Whether an army marches past a party without stopping to fight: one of less than half its strength. */
+    public static boolean passesBy(double army, double party) {
+        return 2 * party < army;
     }
 
     public enum What { CARRY_ON, ATTACK, FLEE }
@@ -99,7 +125,7 @@ public final class PartyWits {
         for (Other f : foes) {
             double far = f.from(own.x, own.z);
             double a = nerve <= 0 || f.from(x, z) > reach || !may.test(f) ? 0 : nerve * attack(odds(own, with, f, foes), far, own.pace, f);
-            double b = !runs || far > SEES ? 0 : flee(odds(own, shields, f, foes), far);
+            double b = !runs || far > SEES * f.looms ? 0 : flee(odds(own, shields, f, foes), far / f.looms);
             if (a > most) {
                 most = a;
                 prey = f;
@@ -118,7 +144,7 @@ public final class PartyWits {
      * takes it furthest from all of them, the strongest counting most.
      */
     public static double[] away(Other own, List<Other> foes, List<double[]> safe) {
-        List<Other> near = foes.stream().filter(f -> f.from(own.x, own.z) <= SEES).toList();
+        List<Other> near = foes.stream().filter(f -> f.from(own.x, own.z) <= SEES * f.looms).toList();
         Optional<double[]> to = safe.stream().filter(s -> Math.hypot(s[0] - own.x, s[1] - own.z) <= REFUGE).filter(s -> near.stream().noneMatch(f -> beyond(own, f, s)))
                 .min(Comparator.comparingDouble(s -> Math.hypot(s[0] - own.x, s[1] - own.z)));
         if (to.isPresent()) return to.get();

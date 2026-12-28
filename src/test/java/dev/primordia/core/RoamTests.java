@@ -5,12 +5,14 @@ import dev.primordia.core.civ.road.Headway;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.road.Trails;
 import dev.primordia.core.civ.road.WayPlan;
+import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.roam.PatrolRules;
 import dev.primordia.core.civ.roam.Deserters;
 import dev.primordia.core.civ.roam.Hideout;
 import dev.primordia.core.civ.roam.HideoutRules;
 import dev.primordia.core.civ.roam.LeaderRules;
 import dev.primordia.core.civ.roam.RoamRules;
+import dev.primordia.core.civ.roam.TargetRules;
 import dev.primordia.core.civ.roam.RoamRules.Want;
 import dev.primordia.core.civ.roam.Pack;
 import dev.primordia.core.civ.roam.Roamer;
@@ -50,6 +52,18 @@ final class RoamTests {
         plans();
         townPatrols();
         stops();
+        targets();
+    }
+
+    private static void targets() {
+        check("a place among a lord's own is worth more to besiege than one deep in the enemy's land", TargetRules.border(0, 5) == 0.75 && TargetRules.border(1, 5) > 0.75 && TargetRules.border(3, 5) == 1.25 && TargetRules.border(0, 0) == 1);
+        check("a rich place is worth more, within reason", TargetRules.rich(3, 3) == 1 && TargetRules.rich(6, 3) > 1.2 && TargetRules.rich(900, 3) == 1.5 && TargetRules.rich(0, 3) == 0.6 && TargetRules.richTribe(12, 8) > TargetRules.rich(12, 8));
+        check("a poor city's lord raids more", TargetRules.poor(0, 10) == 1.5 && TargetRules.poor(20, 10) == 1.25 && TargetRules.poor(400, 10) == 1);
+        check("liking the owner puts a lord off, a raid more than a siege", TargetRules.raidLiking(100) < 0.21 && TargetRules.siegeLiking(100) == 0.6 && TargetRules.raidLiking(0) == 1 && TargetRules.raidLiking(-100) == 1.1);
+        check("a martial lord is the bolder", TargetRules.temper(RivalTrait.MARTIAL) > TargetRules.temper(RivalTrait.BUILDER) && TargetRules.temper(RivalTrait.BUILDER) > TargetRules.temper(RivalTrait.MERCHANT));
+        check("a martial lord never spares a city, a devout one never razes it", dev.primordia.core.civ.war.LordSiegeRules.spoils(false, TargetRules.mercy(RivalTrait.MARTIAL), 0) != dev.primordia.core.civ.war.HeldRules.Spoils.MERCY
+                && dev.primordia.core.civ.war.LordSiegeRules.spoils(false, TargetRules.mercy(RivalTrait.DEVOUT), 0.999) != dev.primordia.core.civ.war.HeldRules.Spoils.DEVASTATE);
+        check("a road enemies were seen by comes first, but not before defending a city", TargetRules.seen(0, 10) == 0 && TargetRules.seen(5, 10) > 1 && TargetRules.seen(99, 10) == TargetRules.SEEN);
     }
 
     private static void townPatrols() {
@@ -257,7 +271,7 @@ final class RoamTests {
         wants.add(new Want(Goal.SUPPLY, HOME, 0, 0, RoamRules.supply(food, 200)));
         wants.add(new Want(Goal.RECRUIT, HOME, 0, 0, RoamRules.recruit(troops, 24, 200)));
         wants.add(new Want(Goal.HOME, HOME, 0, 0, RoamRules.home(daysOut)));
-        wants.add(new Want(Goal.PATROL, SISTER, 400, 0, RoamRules.patrol(200, 1, Long.MAX_VALUE, 0)));
+        wants.add(new Want(Goal.PATROL, SISTER, 400, 0, RoamRules.patrol(200, 1, Long.MAX_VALUE, 0, 0)));
         return wants;
     }
 
@@ -289,13 +303,13 @@ final class RoamTests {
     }
 
     private static void patrols() {
-        check("a road nobody walked for days comes before one walked today", RoamRules.patrol(300, 4, Long.MAX_VALUE, 0) > RoamRules.patrol(0, 0, Long.MAX_VALUE, 0));
-        check("and a troubled road before a quiet one", RoamRules.patrol(100, 1, 500, 0) > RoamRules.patrol(100, 1, Long.MAX_VALUE, 0));
-        check("a road another lord walks already counts for half, so lords spread out", RoamRules.patrol(100, 1, Long.MAX_VALUE, 1) == RoamRules.patrol(100, 1, Long.MAX_VALUE, 0) / 2);
+        check("a road nobody walked for days comes before one walked today", RoamRules.patrol(300, 4, Long.MAX_VALUE, 0, 0) > RoamRules.patrol(0, 0, Long.MAX_VALUE, 0, 0));
+        check("and a troubled road before a quiet one", RoamRules.patrol(100, 1, 500, 0, 0) > RoamRules.patrol(100, 1, Long.MAX_VALUE, 0, 0));
+        check("a road another lord walks already counts for half, so lords spread out", RoamRules.patrol(100, 1, Long.MAX_VALUE, 0, 1) == RoamRules.patrol(100, 1, Long.MAX_VALUE, 0, 0) / 2);
         check("a lord slower than robbers run goes after them less, never under half, and one as fast or faster goes as ever",
                 RoamRules.hunt(24, 6, 100, 0, 0, 0.8) < RoamRules.hunt(24, 6, 100, 0, 0, 1) && RoamRules.hunt(24, 6, 100, 0, 0, 0.1) >= RoamRules.hunt(24, 6, 100, 0, 0, 1) / 2 && RoamRules.hunt(24, 6, 100, 0, 0, 1.4) == RoamRules.hunt(24, 6, 100, 0, 0, 1));
         check("no lord walks past robbers in sight: at 64 blocks they come before a patrol under way on a troubled road unwalked for days",
-                RoamRules.hunt(24, 6, 64, 0, 0, 0.9) > RoamRules.patrol(0, 4, 0, 0) * RoamRules.KEEPS && RoamRules.hunt(24, 6, 64, 0, 0, 1) < RoamRules.supply(0, 150) * RoamRules.KEEPS);
+                RoamRules.hunt(24, 6, 64, 0, 0, 0.9) > RoamRules.patrol(0, 4, 0, 0, 0) * RoamRules.KEEPS && RoamRules.hunt(24, 6, 64, 0, 0, 1) < RoamRules.supply(0, 150) * RoamRules.KEEPS);
         check("a thin party thinks twice about defending: half as strong as the raiders, it counts a quarter of what a lord twice as strong does",
                 RoamRules.defend(100, 100, 4.3, 3000, false, 0.5) == RoamRules.defend(100, 100, 4.3, 3000, false, 2) / 4 && RoamRules.defend(100, 100, 4.3, 3000, false, 5) == RoamRules.defend(100, 100, 4.3, 3000, false, 2));
         check("two too weak to help alone are enough together, and a third stays away once two are nearer",
@@ -305,7 +319,7 @@ final class RoamTests {
                         && RoamRules.gap(List.of(new double[]{0, 0})) == RoamRules.HALVES && RoamRules.gap(List.of(new double[]{0, 0}, new double[]{9000, 0})) == RoamRules.GAP_MOST);
         check("a friend close by counts whole in a fight, one further off for less, and none beyond three times the reach",
                 RoamRules.beside(RoamRules.CATCH) == 1 && RoamRules.beside(2 * RoamRules.CATCH) == 0.5 && RoamRules.beside(3 * RoamRules.CATCH) == 0);
-        check("a patrol is always worth something, so no lord is ever without a reason", RoamRules.patrol(RoamRules.REACH, 0, Long.MAX_VALUE, 0) > 0);
+        check("a patrol is always worth something, so no lord is ever without a reason", RoamRules.patrol(RoamRules.REACH, 0, Long.MAX_VALUE, 0, 0) > 0);
         // What a party is about counts for more, so it doesn't turn round at every look.
         Want a = new Want(Goal.PATROL, HOME, 0, 0, 1.0), b = new Want(Goal.PATROL, SISTER, 0, 0, 1.2);
         check("a lord keeps to what they are about unless something is clearly better", RoamRules.best(List.of(a, b), Optional.of(new Roamer.Purpose(Goal.PATROL, HOME, 0, 0, 0))).orElseThrow() == a
