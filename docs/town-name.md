@@ -41,6 +41,10 @@ Small good deeds count once a day for the whole town, so that nobody buys a name
 **Ours:** the name is the town's, not one player's, since a town's deeds are shared; a ruler goes by one side only; a voice may admire the bad end; and the numbers.
 **Left out:** the calculating side, which has nothing to stand for here.
 
-Rival cities make no name for themselves, so a 30-day run without a player is the same with and without this.
+**Balance check, December 2026:** the size is right, as a ruler's 10 is what one gift of 1,000 credits gives. Because nothing fades, a patient town gets to 60 by small daily deeds in a few weeks
+(faith, giving and mercy have such deeds, courage has none) and stays there. That is fine at this size. **If anything larger ever reads the name, such as prices, war sums or lords who change sides, slow the
+daily deeds first.**
+
+Rival cities make no name for themselves, so a 30-day run without a player is the same with and without this, and no run covers it: it is tested by its rules only.
 
 What heroes think of it is not built yet.
