@@ -74,6 +74,17 @@ buttons: `neoforge/civ/rival/CityJailDesk`.
 
 **Not as in Bannerlord:** nobody breaks out or bribes a guard. Lords aren't held yet.
 
+## Lords in the Hall
+
+A lord who isn't on the road is in a Hall (`neoforge/civ/rival/HallLords`), at the back of the room, day and night: their own city's while they rest at home, and
+any of their ruler's while they are inside for food, for troops or to be safe. At most three in one Hall. A ruler at home stands by the bell of the capital instead, a leader in
+hiding is nowhere, and nobody is there in a siege. They look as they do at the head of their troops.
+
+- They say what keeps them, bargain and buy captives, as on the road (`docs/roaming-parties.md`). A city on its own has a lord who speaks of war and peace.
+- **Where are the other lords?** They tell where each lord of the same ruler is and what they are about. Not to a town at war with them, nor to one they can't stand (-50 or less).
+- Anybody at work who is asked the way names the lords who are in.
+- Where they stand is found on the Hall's own floor (`core/civ/HallSeats`), so any Hall will do.
+
 ## The rest
 
 - **News** comes from `CrowdTalk`. Three different people in a day and the town knows the city's numbers for 10 online days; people at work count.

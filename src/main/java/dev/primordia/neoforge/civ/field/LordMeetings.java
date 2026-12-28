@@ -659,7 +659,7 @@ public final class LordMeetings {
             Party own = Meetings.ready(p).orElse(null);
             Town t = own == null ? null : RivalCities.townOf(server, p.getUUID()).orElse(null);
             if (t == null) continue;
-            boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above());
+            boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above()) && !dev.primordia.neoforge.civ.war.Sieges.assaults(p); // nobody breaks into an assault
             out.add(new Army(p.getUUID(), own.id(), t, p.level().dimension().location().toString(), p.getX(), p.getZ(), Meetings.ours(p, own),
                     dev.primordia.core.civ.war.PartyRules.WALK * Armies.pace(server, own), open));
         }

@@ -9,7 +9,34 @@ https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r.
 - An oval of sand, 41 by 29, with ten rows of seats inside two storeys of arches, on ground of 72 by 60. The front gate is open, the others are barred.
 - Only cities have one, not villages or towns. A big city (`docs/big-cities.md`) has it inside its walls, built with the rest of it. A square city builds it outside a gate, beside the road, once it stands as a city: on the evenest of eight spots that is dry,
   unclaimed and has nothing built on it. If none will do it has no colosseum, and looks again after a restart. It is on the city's land and saved.
-- Its keeper stands by the front gate while a player is within 72 blocks. While a championship is open or a fight goes on, up to 36 of the city's people watch.
+- Its keeper stands by the front gate while a player is within 72 blocks. While a championship is open or a fight goes on, up to 12 of the city's people sit about in it.
+- No fight is held in that building: it is the door to one.
+
+## Where the fights are
+
+Each fight has a colosseum of its own in another world, as an apex's challenge has. It is made while the player waits by the keeper, who then takes them there, and it is gone when all are home.
+
+- Its sand is 85 by 69, with slopes, rocks, dead trees and what else lies about in that land. It is as wide as 208 blocks with what stands round it.
+- There is one for each kind of land, and the city's colosseum decides which by the biome it stands in, or the city by where its people live:
+
+| Land | What it is |
+| --- | --- |
+| Desert | Sandstone under sails |
+| Snow | A hall of ribs |
+| Jungle | A ring of roots |
+| Plains | A tilt yard of wood and banners. Any land not named here has it too |
+| Savanna | A ring of tusks |
+| Swamp | A ring on stilts |
+| Taiga | A ring of standing stones |
+| Sea | A drowned court of shell. Nobody who fights there runs out of air |
+| Caves | A hall in a geode |
+
+- Only the player goes. Their companions, mounts and heroes stay in the city; heroes who fight beside them do so as copies.
+- 80 of the city's people watch, and up to 8 players. The keeper takes a player to a seat while a fight is on. Whoever watches can't strike, be struck, use anything or leave the seats.
+- Holding the key that leaves an apex's arena leaves here too. When it is over everybody may look round for eight seconds. All go back to the very spot they came from.
+- Nobody dies there. Whoever would, by any way but a blow, has lost and is taken home with some health. Whoever logs out has lost too, and logs in where they came from. What they threw is back in their pack.
+- Two fights go on at once on a server (`colosseumFights` in the server config). Anyone else is told to try again, and pays nothing. A bet is given back if the place can't be made or they can't be brought there.
+- Nothing there can be changed or dropped, nothing lives there and nobody gets in another way.
 
 ## How a championship goes
 
@@ -24,8 +51,8 @@ https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r.
 - Before each round the player may bet up to 150 on themselves. A bet pays 4, 3, 2.2 and 1.6 times in the four rounds, less 0.3 for each championship won before, and never less than 1.1.
   It is paid only to the champion.
 - The champion gets the prize, their bets, and 12 Influence with the city.
-- There is one try. Being beaten, leaving the colosseum, giving up and logging out all lose it, and so does resting for more than five minutes between two rounds. After a crash it is still open, and the bets are given back.
-- During a round nobody else can hurt a fighter, and a fighter hurts nobody else. Whoever climbs into the seats is put back on the sand. Nobody enters in creative mode or without room for the prize. One player fights in a colosseum at a time.
+- There is one try. Being beaten, leaving, giving up and logging out all lose it, and so does resting for more than five minutes between two rounds. After a crash, or when the server stops, it is still open and the bets are given back.
+- During a round nobody else can hurt a fighter, and a fighter hurts nobody else. Whoever climbs into the seats, or stands on something out of reach for five seconds, is put back on the sand. Nobody enters in creative mode or without room for the prize. One player at a time fights in a city's championship, but several can practise.
 
 ## Practice
 
@@ -47,6 +74,8 @@ Until 0.42 a tribe held them at its Totem, with eight fighters and three bouts. 
 | `core/contest/Championship` | One championship: who enters, how each round is drawn, who wins what nobody watches |
 | `core/contest/ColosseumRules` | When one opens, the fighters, the prize, bets and practice |
 | `neoforge/contest/ColosseumFights` | The keeper, the crowd and the fights. A fight is only in memory |
+| `core/arena/ColosseumPlan`, `ColosseumLand`, `ColosseumBowl` | The ground a fight is brought to, block by block, for each land |
+| `neoforge/arena/Scenes`, `Scene` | Making it, and bringing players there and home |
 | `neoforge/contest/ChampionshipsData` | What is open, who has won how many, who was paid for practice. Saved as `primordia_championships` |
 | `client/ColosseumScreen` | The prize, the sides, everybody who entered and the bet |
 | `core/contest/Contest`, `neoforge/contest/Championships` | The Totem's |

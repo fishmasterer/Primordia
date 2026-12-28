@@ -256,6 +256,8 @@ final class RoamTests {
                 RoamRules.hunt(24, 6, 64, 0, 0, 0.9) > RoamRules.patrol(0, 4, 0, 0) * RoamRules.KEEPS && RoamRules.hunt(24, 6, 64, 0, 0, 1) < RoamRules.supply(0, 150) * RoamRules.KEEPS);
         check("a thin party thinks twice about defending: half as strong as the raiders, it counts a quarter of what a lord twice as strong does",
                 RoamRules.defend(100, 100, 4.3, 3000, false, 0.5) == RoamRules.defend(100, 100, 4.3, 3000, false, 2) / 4 && RoamRules.defend(100, 100, 4.3, 3000, false, 5) == RoamRules.defend(100, 100, 4.3, 3000, false, 2));
+        check("two too weak to help alone are enough together, and a third stays away once two are nearer",
+                RoamRules.helps(6, 6, 0, 10) > RoamRules.helps(6, 0, 0, 10) && RoamRules.helps(6, 12, 6, 10) > 1 && RoamRules.helps(6, 12, 12, 10) == 0 && RoamRules.helps(30, 0, 0, 10) == 3);
         check("distance is weighed against the usual gap between cities: next door is as near on a wide map as on a small one",
                 RoamRules.gap(List.of(new double[]{0, 0}, new double[]{600, 0}, new double[]{600, 900})) == 700 && RoamRules.far(700, 700) == RoamRules.HALVES && RoamRules.near(RoamRules.far(1000, 1000)) == 0.5
                         && RoamRules.gap(List.of(new double[]{0, 0})) == RoamRules.HALVES && RoamRules.gap(List.of(new double[]{0, 0}, new double[]{9000, 0})) == RoamRules.GAP_MOST);

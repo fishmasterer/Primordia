@@ -112,7 +112,7 @@ public final class CivTests {
                 case "crews" -> crews(p);
                 case "town_sheet" -> townSheet(p);
                 case "city_sheet" -> citySheet(p);
-                case "crowds" -> crowds(p);
+                case "crowds", "hall_lords" -> crowds(p);
                 case "tavern" -> {
                     String at = crowds(p);
                     Money.earnFund(p.server, town(p, CitySize.TOWN).id(), MONEY, MoneyRules.DEBUG);

@@ -3410,7 +3410,7 @@ public class CreatureEntity extends TamableAnimal {
     /** No creature follows its owner onto a battlefield or into an arena: only what the fight brings there itself is on it. */
     @Override
     public boolean teleportTo(ServerLevel level, double x, double y, double z, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative, float turn, float tilt) {
-        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.is(level))) return false;
+        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.borrowed(level))) return false;
         return super.teleportTo(level, x, y, z, relative, turn, tilt);
     }
 
@@ -3745,6 +3745,18 @@ public class CreatureEntity extends TamableAnimal {
         var at = rig().headPoint(level);
         double k = getScale() * getAgeScale(), yaw = Math.toRadians(yawDeg);
         return new net.minecraft.world.phys.Vec3(getX() - Math.sin(yaw) * at.z() * k, getY() + at.y() * k, getZ() + Math.cos(yaw) * at.z() * k);
+    }
+
+    /** What {@link #armyFlag} is for one who walks behind a flag on the roads. */
+    public static final int TRAVELS = -1;
+    /** How far off a party on the roads is drawn: other creatures of a person's size only to 64. */
+    private static final double TRAVELS_SEEN = 128;
+
+    /** A party on the roads is drawn from as far as it has bodies, so that it is seen coming ({@code Roamers.SHOW}). */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distSq) {
+        double far = TRAVELS_SEEN * getViewScale();
+        return super.shouldRenderAtSqrDistance(distSq) || armyFlag() != 0 && distSq < far * far;
     }
 
     /** A long neck reaches far out of the hitbox, so the head still draws when the body is just off the screen's edge. */

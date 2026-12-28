@@ -65,20 +65,20 @@ Weapons for your arms, made of four pieces and put on in the creature editor.
 
 ### A championship in the colosseum
 
-Cities have a colosseum outside a gate. Fight four rounds there for a weapon that is on show, or practise for money.
+A colosseum's keeper takes you to a far larger one, made for the city's land. Fight four rounds there for a weapon that is on show, or practise for money.
 
 **Set it up:** You by the keeper of a friendly city's colosseum, with a championship open, a hero beside you, claws and money. The ground is made first, which takes a moment.
 
 - [ ] Use the keeper, bet on yourself with + and press Enter.
-  - **Should happen:** The prize, the sides and your hero in gold are shown first. Then you stand on the sand, before a crowd.
+  - **Should happen:** The prize, the sides and your hero in gold are shown first. A moment later you are there, on the sand before a crowd.
 - [ ] Win the round, with God mode if you like.
   - **Should happen:** Beaten fighters yield and are gone. The sides of the next round are shown.
 - [ ] Win the other three.
-  - **Should happen:** The prize is under Yours in the Shape view, and your bet is paid.
+  - **Should happen:** The prize is under Yours in the Shape view, and your bet is paid. Soon after you are back by the keeper.
 - [ ] Use the keeper again and press Practise.
   - **Should happen:** Six come at a time and fight one another too.
-- [ ] Walk out of the gate.
-  - **Should happen:** The practice ends. A message says how many you beat.
+- [ ] Hold Backspace to leave.
+  - **Should happen:** The practice ends, and you are back where you stood. A message says how many you beat.
 
 ### A city whose roads aren't safe
 
@@ -1386,6 +1386,19 @@ Every town and city has a jail, where its jailer buys your captives and sells yo
   - **Should happen:** The money leaves your town's fund, and 6 troops are in your town's garrison.
 - [ ] Look round the cells.
   - **Should happen:** Nothing floats or blocks the way.
+
+### Lords in the Hall
+
+A city's lord is in its Hall while they rest at home, and can be talked to.
+
+**Set it up:** You at the bell of a big city. The city takes a while to build the first time.
+
+- [ ] Ask anybody at work the way.
+  - **Should happen:** The lord is in the list, unless they are out on the road.
+- [ ] Go into the Hall and talk to the lord.
+  - **Should happen:** They stand at the back in a cloak, clear of the furniture.
+- [ ] Press Where are the other lords?
+  - **Should happen:** Each lord of the same ruler, and where they are. A city on its own has no such button.
 
 ### Cities below
 

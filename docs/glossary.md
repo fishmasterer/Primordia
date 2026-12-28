@@ -137,7 +137,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Take apart | To break up a weapon for part of its materials and to learn its pieces | salvage, scrap, smelt |
 | Carving skill | How well you make weapons, 0 to 300: better odds of Fine, Masterwork and Legendary work | smithing level, XP |
 | Championship | A contest in a city's colosseum: sixteen fighters, four rounds, and one weapon that is on show from the start. Whoever is beaten yields | tournament, Games |
-| Colosseum | The oval of sand and seats that every city has, outside a gate or inside the walls. Its keeper stands by the front gate | arena, stadium |
+| Colosseum | The oval of sand and seats that every city has, outside a gate or inside the walls. Its keeper stands by the front gate, and takes players to the far larger one where the fights are | arena, stadium |
 | Standing (with a rival tribe) | How much a rival tribe likes yours. At 90 it offers to join, and you accept at its Totem with an empty hand | warmth, friendship points, reputation, progress |
 | Best fighter (of a rival tribe) | The one a proud rival sends out to meet your best kin. Nobody dies | champion (that is a struck chief) |
 | Trail | The path that shows between your camp and a rival's once you have been there twice. Your tribe goes faster on it | road (that is a town's), track |

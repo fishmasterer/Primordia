@@ -54,6 +54,7 @@ Bannerlord's land and villages come to about the same shares: 15 a day from the 
 A tribe's goods go to its city by cart, as Bannerlord's villagers walk to town. World side: `neoforge/civ/war/TribeCarts`, moved with the lords by `Roamers`, tested by `RoamGameTests`.
 
 - It sets out by day, each tribe's at an hour of its own (`VillageRules.leaves`), goes by the road or straight where there is none, and is in the city in about a minute.
+- It turns for the nearest city that isn't beyond them when robbers come for it or an enemy lord is near, as its crew would lose, and goes on once they are gone.
 - Near a player it is a trade cart with two people aboard, whose names say which tribe's it is and where it goes. Far from everybody it is only a note.
 - **A player** who stops it finds its crates on the road. The city thinks 10 less of their town, and twice as much for each further one within 3 days of the last, up to 40.
 - **Robbers** who hide near its way take it if no lord is within 48 blocks, and **a lord at war** with its city who comes within 12 blocks takes it for their own. Only parties that are really there: none is lost by a throw of the dice.
