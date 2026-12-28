@@ -100,6 +100,8 @@ public final class DwellTests {
         check("a glow near lifts it", land.sense(0, true, false) == Elements.Sense.CLEAR);
         check("eyes for the dark see", body(Dwelling.LAND, Abilities.NIGHT_EYES).sense(0, false, false) == Elements.Sense.CLEAR && cave.sense(0, false, false) == Elements.Sense.CLEAR
                 && body(Dwelling.LAND, Abilities.GLOW).sense(0, false, false) == Elements.Sense.CLEAR);
+        check("whatever swims sees in dark water, but not in a dark cave", body(Dwelling.LAND, Abilities.SWIM).seesUnderWater() && body(Dwelling.LAND, Abilities.GILLS).seesUnderWater()
+                && body(Dwelling.WATER).seesUnderWater() && !land.seesUnderWater() && !cave.seesUnderWater() && body(Dwelling.LAND, Abilities.GILLS).sense(0, false, false) == Elements.Sense.DARK);
         check("the sun dazzles only eyes born underground", cave.sense(15, false, true) == Elements.Sense.GLARE && land.sense(15, false, true) == Elements.Sense.CLEAR
                 && body(Dwelling.UNDERGROUND, Abilities.LIDDED_EYES).sense(15, false, true) == Elements.Sense.CLEAR);
         check("what each hides", Elements.Sense.DARK.hides(7) && !Elements.Sense.DARK.hides(5) && !Elements.Sense.GLARE.hides(11) && Elements.Sense.GLARE.hides(13) && !Elements.Sense.CLEAR.hides(99));
