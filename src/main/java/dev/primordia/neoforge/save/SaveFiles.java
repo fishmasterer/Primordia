@@ -66,6 +66,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.home.HomeFindsData.NAME, SaveFormats.HOME_FINDS, dev.primordia.neoforge.home.HomeFindsData.FACTORY);
         world(dev.primordia.neoforge.tribe.EarlyPeoples.Data.NAME, SaveFormats.EARLY_PEOPLES, dev.primordia.neoforge.tribe.EarlyPeoples.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.Safety.Data.NAME, SaveFormats.CITY_SAFETY, dev.primordia.neoforge.civ.rival.Safety.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.Troubles.Data.NAME, SaveFormats.CITY_TROUBLES, dev.primordia.neoforge.civ.rival.Troubles.Data.FACTORY);
         world(dev.primordia.neoforge.tribe.Villages.Data.NAME, SaveFormats.VILLAGES, dev.primordia.neoforge.tribe.Villages.Data.FACTORY);
         world(dev.primordia.neoforge.start.StartWorld.Data.NAME, SaveFormats.START, dev.primordia.neoforge.start.StartWorld.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
@@ -106,6 +107,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.Hideouts.Data.NAME, SaveFormats.HIDEOUTS, dev.primordia.neoforge.civ.war.Hideouts.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.Leaders.Data.NAME, SaveFormats.LEADERS, dev.primordia.neoforge.civ.war.Leaders.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.RealmWars.Data.NAME, SaveFormats.REALM_WARS, dev.primordia.neoforge.civ.war.RealmWars.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.LordCaptives.Data.NAME, SaveFormats.LORD_CAPTIVES, dev.primordia.neoforge.civ.war.LordCaptives.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.CityCaptives.Data.NAME, SaveFormats.CITY_CAPTIVES, dev.primordia.neoforge.civ.war.CityCaptives.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.WarPayments.Data.NAME, SaveFormats.WAR_PAYMENTS, dev.primordia.neoforge.civ.war.WarPayments.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.HeldTowns.Data.NAME, SaveFormats.HELD_TOWNS, dev.primordia.neoforge.civ.war.HeldTowns.Data.FACTORY);

@@ -765,9 +765,9 @@ Two or three tribes round each rival city feed it, send it goods and go with it.
 - [ ] Come closer to the city on the Atlas and point at the line under its name.
   - **Should happen:** One line is for what its tribes bring.
 - [ ] Go back to the chief and press Raid them. Beat everyone in the camp.
-  - **Should happen:** They fight back. A red bar at the top says to beat them first.
+  - **Should happen:** They fight back, and your party helps if it is near. A red bar says to beat them first.
 - [ ] Stay by the Totem for 8 minutes, then look at the city's food again.
-  - **Should happen:** Two kinds of crates lie there, the camp smokes, and its tribes bring less.
+  - **Should happen:** The bar counts down and your troops loot. Two kinds of crates lie there, the camp smokes, and its tribes bring less.
 
 ### Raids at dawn
 
@@ -1448,6 +1448,23 @@ Rival cities stand in groups of two or three under one ruler.
   - **Should happen:** Their land has the same colour, and the line under each name, pointed at, names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
   - **Should happen:** It warns you that the city is under treaty. Placing it again breaks the treaty with the ruler.
+
+### People who need help
+
+A city's captain, priest and market keeper ask for help with what is really wrong there.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Cause trouble, then use the Hall and press Its numbers in Towns.
+  - **Should happen:** Security is 8 lower: its guards count for 4 less, and a line for too little food at its market takes 4.
+- [ ] Go to the market keeper.
+  - **Should happen:** They say the shelves are empty and ask for 32 Wheat. Below it says what it costs the city.
+- [ ] Give yourself 32 Wheat and press Hand over.
+  - **Should happen:** The town's fund is paid, a line in chat says they are grateful, and the wheat is on the market's shelves.
+- [ ] Find the captain, press Send a hero and pick one.
+  - **Should happen:** Each hero shows the days they need and how sure they are. The one you send is gone and their page says they help the city.
+- [ ] Talk to people in the street.
+  - **Should happen:** One of them says who filled the market.
 
 ### The war map
 

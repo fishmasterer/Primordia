@@ -82,6 +82,8 @@ several places has those in a second row, and what can't be done says why. A her
 Meanwhile their creature is in its player's Storage, so that it is in one place only. Taking it out ends the duty: a captain's
 party then walks home by itself and joins the garrison, more than it has room for if need be. Nobody is lost by it.
 
+A hero can also be sent to a rival city whose people ask for help, from the page of whoever asks: `docs/city-troubles.md`.
+
 ## Captains
 
 `neoforge/civ/hero/Captains`, rules in `CaptainRules`.

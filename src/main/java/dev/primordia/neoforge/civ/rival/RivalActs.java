@@ -258,6 +258,7 @@ public final class RivalActs {
         jobs.add(() -> TradeAgreements.newDay(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.RealmWars.newDay(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.Leaders.newDay(server));
+        jobs.add(() -> dev.primordia.neoforge.civ.war.LordCaptives.newDay(server));
         for (RivalCity c : RivalCityData.get(server).all()) jobs.add(() -> RivalCityData.get(server).get(c.id()).ifPresent(now -> act(server, now, today, true)));
     }
 

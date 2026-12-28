@@ -80,6 +80,12 @@ public final class Garrisons {
         return Math.max(0, c.guardsAtMost() - c.roster().size());
     }
 
+    /** With so many recruits who were given arms, as far as it fills its garrison by itself. */
+    public static RivalCity armed(RivalCity c, int recruits) {
+        int size = c.roster().size(), to = Math.max(size, Math.min(c.resting(), size + recruits));
+        return c.withGarrison(raised(c.roster().garrison(), c.id(), c.species(), c.trait(), c.level(), c.castle(), to));
+    }
+
     /**
      * The garrison {@code days} dawns later. Of a city that has shrunk one leaves each dawn, the least trained first. Otherwise
      * the recruits join, as far as there is room. Those at home drill, until they are as good as their city trains them.

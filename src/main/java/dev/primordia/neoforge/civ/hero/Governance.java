@@ -81,6 +81,7 @@ final class Governance {
         if (!Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD)) return "steward";
         if (h.duty().kind().leads()) return "leads";
         if (h.duty().kind() == Duty.Kind.CARAVAN) return "caravan";
+        if (h.duty().kind() == Duty.Kind.HELP) return "helps";
         Optional<Tribe> lives = TribeSavedData.get(server).withMember(h.id());
         if (place.equals(t.id())) return lives.filter(x -> x.id().equals(t.id())).isPresent() ? "" : "must_live";
         if (!holds(server, t, place)) return "not_held";
@@ -90,9 +91,21 @@ final class Governance {
 
     /** The creature of a hero who could set out now: it goes with the player, or lives in the town and is about. */
     @Nullable
-    private static CreatureEntity body(ServerPlayer p, Hero h) {
+    static CreatureEntity body(ServerPlayer p, Hero h) {
         CreatureEntity c = HeroDesk.find(p.server, h.id());
         return c != null && !c.isDowned() && (Heroes.near(p, c) || TribeSavedData.get(p.server).withMember(h.id()).isPresent()) ? c : null;
+    }
+
+    /** A hero goes off to a place where nobody sees them, if they aren't away already. False if they can't. */
+    static boolean leaves(ServerPlayer p, Hero h) {
+        if (Captains.away(p.server, h)) return true;
+        CreatureEntity c = body(p, h);
+        if (c == null) return false;
+        if (TribeSavedData.get(p.server).withMember(h.id()).isPresent()) {
+            Tribes.lost(p.server, h.id());
+            Ownership.assign(c, Owner.player(p.getUUID()));
+        }
+        return CreatureStorage.store(p, c, true);
     }
 
     /** Makes a hero the governor of a place in place of whoever is. */
@@ -102,15 +115,7 @@ final class Governance {
         Hero h = Heroes.get(server, hero).filter(x -> x.owner().equals(p.getUUID())).orElse(null);
         if (t == null || h == null || !stop(p, t, h, place).isEmpty()) return false;
         for (Hero x : List.copyOf(Heroes.book(server).heroes().values())) if (governs(x, place) && !x.id().equals(hero)) relieve(server, x);
-        if (!place.equals(t.id()) && !Captains.away(server, h)) {
-            CreatureEntity c = body(p, h);
-            Tribe lives = TribeSavedData.get(server).withMember(hero).orElse(null);
-            if (lives != null) {
-                Tribes.lost(server, hero);
-                Ownership.assign(c, Owner.player(p.getUUID()));
-            }
-            if (!CreatureStorage.store(p, c, true)) return false;
-        }
+        if (!place.equals(t.id()) && !leaves(p, h)) return false;
         Heroes.duty(server, hero, Duty.of(Duty.Kind.GOVERN, place));
         KinStories.tell(server, hero, KinStory.Kind.GOVERNED, name(server, t, place));
         Notify.event(p, "town", "civ.heroes.governor.set", h.name(), name(server, t, place));

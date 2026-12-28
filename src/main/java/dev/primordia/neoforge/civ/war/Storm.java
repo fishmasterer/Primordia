@@ -337,7 +337,7 @@ public final class Storm {
     static Bar bar(ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
         if (s.phase == SiegeRules.Phase.DECLARED) return new Bar("in camp (sound the assault at the War Banner)", 1);
         int left = AssaultRules.left(s.assault, g.way());
-        String time = ", " + (left >= SiegeRules.MINUTE ? left / SiegeRules.MINUTE + " min" : left / SiegeRules.SECOND + " s") + " left";
+        String time = ", " + (left >= SiegeRules.MINUTE ? left / SiegeRules.MINUTE + " min" : left / SiegeRules.SECOND + " s") + " left" + (n.stormers.waits() ? ". Your troops ran: fetch them at your War Banner" : "");
         if (g.walled() && !s.wayIn()) return gate("gate", s.gates, g.wall() == RivalCityLayout.Wall.STONE, time);
         if (g.innerWall(c) && !Sieges.anyOpen(n.innerOpen) && !(g.oneGate() && s.breach != null)) return gate("inner gate", n.inner, true, time);
         if (n.wave == null) return new Bar("go to the square" + time, s.meter);
