@@ -161,7 +161,7 @@ final class ArmyWalk {
             }
         }
         double y = stretch == 1 && level ? to.y : !Grounds.there(l, (int) Math.floor(x), (int) Math.floor(z)) ? creature.getY() : l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
-        creature.getNavigation().moveTo(x, y, z, speed);
+        go(l, x, y, z, speed, to, level);
         int stuck = headway.look(creature.getX(), creature.getZ(), to.x, to.z);
         if (stuck == 0) return false;
         if (bearer != null) return join(l, stuck);
@@ -171,6 +171,99 @@ final class ArmyWalk {
         if (on == null || !Grounds.allThere(l, on, ROOM) || !led && stuck < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, Vec3.atBottomCenterOf(on)) || along.stream().anyMatch(c -> RoadDriver.inSight(l, c.position())))) return false;
         move(l, on);
         return true;
+    }
+
+    // ---- above ground -------------------------------------------------------------------------------------------------
+
+    /** Blocks under the open ground at which one is under it, how high up rock is looked for, how far a way out, and how many ways are tried at a look. */
+    private static final int UNDER = 3, OVERHEAD = 48, OUT_WITHIN = 16, TRIED = 10;
+    /** Whether it is walking up out of the ground, and looks until it tries for a way out again after it found none. */
+    private boolean climbing;
+    private int outWait;
+    private static final int OUT_AGAIN = 10;
+    /** How far to a side a way round a cave's mouth is looked for. */
+    private static final double ASIDE = 14;
+
+    /**
+     * Whether a spot is under ground: lower than the open ground there, with rock or earth overhead. A tree's branch, a gate's arch or a
+     * roof somebody built are not that.
+     */
+    public static boolean under(ServerLevel l, BlockPos feet) {
+        if (!Grounds.there(l, feet.getX(), feet.getZ())) return false;
+        int top = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ());
+        if (feet.getY() + UNDER > top) return false;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int y = feet.getY() + 2; y < top && y < feet.getY() + OVERHEAD; y++)
+            if (l.getBlockState(at.set(feet.getX(), y, feet.getZ())).is(net.minecraft.tags.BlockTags.OVERWORLD_CARVER_REPLACEABLES)) return true;
+        return false;
+    }
+
+    private static boolean under(ServerLevel l, @Nullable net.minecraft.world.level.pathfinder.Path path) {
+        if (path == null) return false;
+        for (int i = path.getNextNodeIndex(); i < path.getNodeCount(); i++) if (under(l, path.getNodePos(i))) return true;
+        return false;
+    }
+
+    /**
+     * Walks towards a spot, and never down under the ground on the way. The stretch was planned over the open ground, but the steps are
+     * Minecraft's own path finding, which takes a cave when that is the shorter way or the only one it sees: a lord on his way to raid a tribe
+     * went down a cleft like that and stood there. So a way that leads under ground is not taken; one a little to a side that keeps up is, if
+     * there is one, and otherwise it stands, which is being stuck, and is helped on as anybody stuck is. One who is down there already goes
+     * up the nearest way out. A player's own follow them wherever they go, and a place that is itself under ground is gone down to.
+     */
+    private void go(ServerLevel l, double x, double y, double z, double speed, Vec3 to, boolean level) {
+        var nav = creature.getNavigation();
+        if (led || level && under(l, BlockPos.containing(to))) {
+            nav.moveTo(x, y, z, speed);
+            return;
+        }
+        if (under(l, creature.blockPosition())) {
+            if (climbing && nav.isInProgress()) return; // on its way up
+            if (outWait-- > 0) return;
+            net.minecraft.world.level.pathfinder.Path up = out(l);
+            climbing = up != null;
+            outWait = climbing ? 0 : OUT_AGAIN;
+            nav.moveTo(up, speed); // no way out: it stands, and is put on from there
+            return;
+        }
+        climbing = false;
+        outWait = 0;
+        net.minecraft.world.level.pathfinder.Path straight = nav.createPath(x, y, z, 1);
+        if (!under(l, straight)) {
+            nav.moveTo(straight, speed);
+            return;
+        }
+        double dx = x - creature.getX(), dz = z - creature.getZ(), far = Math.max(1, Math.hypot(dx, dz)), reach = Math.min(far, ASIDE);
+        for (double turn : new double[] {45, -45, 90, -90}) {
+            double a = Math.toRadians(turn), sx = creature.getX() + (dx * Math.cos(a) - dz * Math.sin(a)) / far * reach, sz = creature.getZ() + (dx * Math.sin(a) + dz * Math.cos(a)) / far * reach;
+            int bx = (int) Math.floor(sx), bz = (int) Math.floor(sz);
+            if (!Grounds.there(l, bx, bz)) continue;
+            net.minecraft.world.level.pathfinder.Path round = nav.createPath(sx, l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz), sz, 1);
+            if (round != null && round.getNodeCount() > 1 && !under(l, round)) {
+                nav.moveTo(round, speed);
+                return;
+            }
+        }
+        nav.stop();
+    }
+
+    /** The nearest way up into the open for one who is under ground, or null. */
+    @Nullable
+    private net.minecraft.world.level.pathfinder.Path out(ServerLevel l) {
+        BlockPos here = creature.blockPosition();
+        List<BlockPos> open = new java.util.ArrayList<>();
+        for (int dx = -OUT_WITHIN; dx <= OUT_WITHIN; dx += 4) for (int dz = -OUT_WITHIN; dz <= OUT_WITHIN; dz += 4) {
+            int x = here.getX() + dx, z = here.getZ() + dz;
+            if (dx == 0 && dz == 0 || !Grounds.there(l, x, z) || Grounds.hole(l, x, z)) continue;
+            BlockPos top = new BlockPos(x, l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+            if (l.getFluidState(top.below()).isEmpty()) open.add(top);
+        }
+        open.sort(java.util.Comparator.comparingDouble(b -> b.distSqr(here)));
+        for (BlockPos b : open.subList(0, Math.min(TRIED, open.size()))) {
+            net.minecraft.world.level.pathfinder.Path up = creature.getNavigation().createPath(b, 1);
+            if (up != null && up.canReach()) return up;
+        }
+        return null;
     }
 
     /** Puts it there, and everybody behind it. */

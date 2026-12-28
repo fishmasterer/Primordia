@@ -2495,6 +2495,11 @@ public final class Roamers {
         return new Pack(had.money(), crates, had.captives(), Map.of());
     }
 
+    /** Whether a spot is under ground, as a travelling party sees it ({@link ArmyWalk#under}). */
+    public static boolean underGround(ServerLevel level, BlockPos feet) {
+        return ArmyWalk.under(level, feet);
+    }
+
     /** A lord's party turns for home and stays on that road: it has been out long enough, as far as it knows. */
     public static void sentHome(MinecraftServer server, UUID id) {
         MET.get().remove(id);

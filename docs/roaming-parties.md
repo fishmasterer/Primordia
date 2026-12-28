@@ -304,6 +304,12 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
   player sees it go or come; after 5 minutes in plain sight it goes anyway, as carts do. A player's own army doesn't wait.
   A party keeps together: the leader waits for a soldier more than 16 blocks behind, one who can't follow is put beside them, and a stuck leader takes all of them along. None of it
   happens while a player sees any of those it moves. Bodies aren't saved, so parties stuck in old worlds come right by themselves.
+- **Above ground** (`ArmyWalk.go`, `ArmyWalk.under`). The way is planned over the open ground, but each stretch of it is walked with
+  Minecraft's own path finding, which takes a cave or a tunnel when that is the flatter way: in the 0.44.0 playtest a ruler on his way to a raid
+  stood in a cleft. A spot is under ground when it lies 3 or more below the open ground there with rock or earth overhead (a branch, a gate's
+  arch or a built roof don't count). A path that leads through such a spot is not taken: one 45 or 90 degrees to a side that keeps up is, and
+  with none the party stands, which is being stuck, and is helped on as above. One that is under ground walks to the nearest open ground it
+  can reach within 16 blocks. A player's own troops follow them down wherever they go.
 - **The way** (`Trails`, `WayPlan`). The long way counts a block of road as 0.6 of one of open country, so a party goes a little aside for a road
   and from one road to the next. In view it plans 64 blocks of ground at a time, round walls, drops and water, a road counting half, and plans the next
   stretch before this one ends. One party plans in any tick. Cities' armies and players' parties on their way home or under a captain walk the same way.
