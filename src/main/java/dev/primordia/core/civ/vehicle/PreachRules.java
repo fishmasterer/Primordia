@@ -3,6 +3,7 @@ package dev.primordia.core.civ.vehicle;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.civ.rival.LoyaltySource;
+import dev.primordia.core.civ.rival.CitySafety;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
@@ -33,15 +34,20 @@ public final class PreachRules {
         return mood < t.angryBelow() ? Crowd.ANGRY : mood >= t.dancingFrom() ? Crowd.DANCING : Crowd.INDIFFERENT;
     }
 
-    /** A rival city's mood, 0 to 100, from what it has: food, homes, what entertains it, and whether it was beaten lately. */
+    /** The mood of a rival city with quiet roads. */
     public static double mood(RivalCity c, long today) {
-        return TownMood.target(rows(c, today));
+        return mood(c, today, CitySafety.QUIET);
+    }
+
+    /** A rival city's mood, 0 to 100, from what it has: food, homes, what entertains it, whether it was beaten lately, and how safe it is ({@link CitySafety}). */
+    public static double mood(RivalCity c, long today, double safety) {
+        return TownMood.target(rows(c, today, safety));
     }
 
     /** What makes that mood, line by line. */
-    public static List<TownMood.Row> rows(RivalCity c, long today) {
+    public static List<TownMood.Row> rows(RivalCity c, long today, double safety) {
         boolean beaten = c.lastDefeatDay() >= 0 && today - c.lastDefeatDay() < RivalCityRules.RECENT_DEFEAT;
-        return TownMood.forCity((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), c.citizens(), c.housing(), beaten, entertainment(c));
+        return TownMood.forCity((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), c.citizens(), c.housing(), beaten, entertainment(c), CitySafety.mood(safety));
     }
 
     /** Its buildings that entertain. */

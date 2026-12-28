@@ -1,5 +1,6 @@
 package dev.primordia.core.civ.war;
 
+import dev.primordia.core.util.Ids;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -60,7 +61,7 @@ public record Roster(List<Squad> stacks) {
             return new Roster(out);
         }
         // Two stacks never go by the same name, even where one came back to what is left of itself as something else.
-        out.add(stack(s.id()).isEmpty() ? s : new Squad(UUID.randomUUID(), s.rank(), s.troop(), s.size(), s.hurt(), s.species(), s.home(), s.xp(), s.unpaid()));
+        out.add(stack(s.id()).isEmpty() ? s : new Squad(Ids.next(), s.rank(), s.troop(), s.size(), s.hurt(), s.species(), s.home(), s.xp(), s.unpaid()));
         return new Roster(out);
     }
 
@@ -91,7 +92,7 @@ public record Roster(List<Squad> stacks) {
         List<Long> hurt = new ArrayList<>(s.stillHurt(day));
         Collections.sort(hurt);
         int ill = Math.max(0, go - (s.size() - hurt.size())), xp = (int) ((long) s.xp() * go / s.size());
-        Squad went = new Squad(UUID.randomUUID(), s.rank(), s.troop(), go, hurt.subList(0, ill), s.species(), s.home(), xp, s.unpaid());
+        Squad went = new Squad(Ids.next(), s.rank(), s.troop(), go, hurt.subList(0, ill), s.species(), s.home(), xp, s.unpaid());
         Squad stay = new Squad(s.id(), s.rank(), s.troop(), s.size() - go, hurt.subList(ill, hurt.size()), s.species(), s.home(), s.xp() - xp, s.unpaid());
         return new Split(change(stack, x -> stay), Optional.of(went));
     }
