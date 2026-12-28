@@ -45,6 +45,9 @@ cobblestone to 200 for iron (`CityGoods.WORTH`), and 50 for anything a market do
 - Trouble raises what a city needs: food by 1.6 times after a lost fight, with under 2 days of food or at a festival, and by 2.5 with no food at
   all; timber, stone, metal, sand, clay, glass and coal by 1.6 at war; everything by 2.5 under a siege by lords or by another town. The town that lays a siege never gets
   its prices.
+- **An empty food market makes the city hungry.** Its people buy 0.35 of what they eat there. While the shelves hold half of the food they settle at with nobody trading,
+  they find all of it; below that it falls in a straight line to nothing on empty shelves (`Markets.fed`, `CityGoods.shelved`). A town of 24 kept bought out has 13 days until its people
+  leave. The city sheet shows it as "Too little food at its market". Only a siege costs a hungry city troops, never this. Lords' parties buy no food below that half (`Markets.forArmies`).
 - A crate of something to eat adds 48 food to the city's store, so a hungry city can be fed.
 
 ## The Market screen

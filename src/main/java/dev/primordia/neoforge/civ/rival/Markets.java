@@ -395,6 +395,33 @@ public final class Markets {
         return CityGoods.after(stock(server, c, item), supply(server, c, item), CityGoods.need(c.citizens()), makes, 1);
     }
 
+    // ---- food ----------------------------------------------------------------------------------------------------------
+
+    private static final class Foods { // worked out once items are known
+        static final List<String> ALL = RivalCityRules.GOODS.stream().filter(i -> kind(i) == CityPrices.Kind.FOOD).toList();
+    }
+
+    private static double food(MinecraftServer server, RivalCity c) {
+        double sum = 0;
+        for (String item : Foods.ALL) sum += stock(server, c, item);
+        return sum;
+    }
+
+    private static double enough(MinecraftServer server, RivalCity c) {
+        return CityGoods.enoughFood(c, Foods.ALL, shelves(server, c).land);
+    }
+
+    /** How much of the food its people buy a city's market has, 0 to 1. With less than 1 it takes in less than it eats ({@link dev.primordia.core.civ.rival.VillageRules#fed}). */
+    public static double fed(MinecraftServer server, RivalCity c) {
+        return c.castle() ? 1 : CityGoods.shelved(food(server, c), enough(server, c));
+    }
+
+    /** Whole crates of a food that a lord's party may buy there now: never so many that the city's own people go short, and none under siege. */
+    public static int forArmies(MinecraftServer server, RivalCity c, String item) {
+        if (kind(item) != CityPrices.Kind.FOOD || Sieges.shut(server, c.id())) return 0;
+        return (int) Math.max(0, Math.floor(Math.min(stock(server, c, item), food(server, c) - enough(server, c)) + 1e-6));
+    }
+
     // ---- trade rank -----------------------------------------------------------------------------------------------------
 
     /** What a world from before the sheets kept of their skill, by player. */

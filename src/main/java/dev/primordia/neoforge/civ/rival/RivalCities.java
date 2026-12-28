@@ -518,7 +518,7 @@ public final class RivalCities {
     private static void cityDawn(MinecraftServer server, RivalCity c, long today) {
         RivalCityData data = RivalCityData.get(server);
         boolean shutIn = dev.primordia.neoforge.civ.war.Sieges.shutIn(server, c.id());
-        RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id())), today - c.lastDay());
+        RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id()), Markets.fed(server, c)), today - c.lastDay());
         if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
             List<String> local = landGoods(server, c);
             long seed = c.id().getMostSignificantBits();

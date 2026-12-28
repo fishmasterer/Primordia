@@ -78,12 +78,18 @@ public final class CitySheets {
                 Shown.rough(Kind.LOYALTY, "band." + TownMood.band(sheet.order()).id()), Shown.rough(Kind.SECURITY, guards), Shown.rough(Kind.MILITIA, "unknown"));
     }
 
+    /** What the sheet says a city's food does in a day, and why. */
+    public static List<Cause> forTestsFood(MinecraftServer server, Town t, RivalCity c) {
+        return rows(server, t, c, CityStanding.fresh(c.id(), t.id(), 0), 0, dev.primordia.neoforge.clock.WorldClock.day(server)).stream().filter(r -> r.row().kind() == Kind.FOOD).findFirst().orElseThrow().row().causes();
+    }
+
     static List<Shown> rows(MinecraftServer server, Town t, RivalCity c, CityStanding s, long online, long today) {
         // A sleeping city's day does nothing, and the calm of a grand act holds it still.
         boolean still = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id());
         boolean besieged = dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id()); // then nothing comes in
         double tribes = dev.primordia.neoforge.tribe.Villages.share(server, c.id());
-        RivalCityRules.Step step = still ? new RivalCityRules.Step(c, RivalCityRules.Action.IDLE) : RivalCityRules.day(c, today + 1, besieged, tribes);
+        double market = Markets.fed(server, c);
+        RivalCityRules.Step step = still ? new RivalCityRules.Step(c, RivalCityRules.Action.IDLE) : RivalCityRules.day(c, today + 1, besieged, tribes, market);
         RivalCity next = step.city();
         List<Shown> out = new ArrayList<>();
 
@@ -105,6 +111,9 @@ public final class CitySheets {
             } else {
                 stores.add(Cause.of("city.food.fields", fields));
                 if (villages > 0) stores.add(Cause.of("city.food.tribes", in - fields));
+                long left = RivalCityRules.income(c, tribes, market).getOrDefault(Resource.FOOD, 0L);
+                if (left < in) stores.add(Cause.of("city.food.market", left - in));
+                in = left;
             }
             stores.add(Cause.of("food.people", -eat, c.citizens()));
             long rest = then - food - in + eat;

@@ -198,6 +198,14 @@ public final class VillageRules {
         return share >= 1 ? 1.1 : LAND + TRIBES * Math.max(0, share);
     }
 
+    /** What of a city's food its people buy at its market, as a share of what they eat. Bannerlord adds what townsfolk buy there to a town's food. */
+    public static final double MARKET = 0.35;
+
+    /** The same, with so much of the food its people buy on its market's shelves, 0 to 1 ({@link CityGoods#shelved}): an empty market takes {@link #MARKET} off. */
+    public static double fed(double share, double market) {
+        return Math.max(0, fed(share) - MARKET * (1 - Math.max(0, Math.min(1, market))));
+    }
+
     /** Whether a cart is due. */
     public static boolean cartDue(long carted, long day) {
         return day - carted >= CART_DAYS || day < carted;
