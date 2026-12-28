@@ -807,6 +807,40 @@ public final class GarrisonGameTests {
             dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
             return dev.primordia.neoforge.civ.war.Roamers.get(server, few.id()).orElseThrow();
         };
+        // Whoever beats a lord has what he carried: his money with the loot, every kind of his goods on the field, and those he held offer to serve.
+        {
+            var rich = sets.apply(2);
+            Squad held = rich.roster().stacks().getFirst().withSize(3);
+            held = new Squad(UUID.randomUUID(), held.rank(), held.troop(), 3, List.of(), held.species(), held.home(), 0, 0);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, rich.with(new dev.primordia.core.civ.roam.Pack(300, java.util.Map.of("minecraft:clay_ball", 2, "minecraft:brick", 1), new Roster(List.of(held)), java.util.Map.of())));
+            FieldForce ours = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow(),
+                    theirs = dev.primordia.neoforge.civ.field.LordMeetings.forTestsFoes(server, rich.id()).orElseThrow();
+            List<Captured.Down> down = new ArrayList<>();
+            for (FieldForce.Unit u : theirs.units()) down.add(new Captured.Down(theirs, u, u.count()));
+            int fund = Money.fund(server, at.town.id()), crate = dev.primordia.core.civ.rival.TradeRoute.CRATE, willing = Armies.of(at.p).orElseThrow().captives().willing().size();
+            AfterBattle.forTestsWon(server, ours, down);
+            var field = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow();
+            var left = dev.primordia.neoforge.civ.war.Roamers.get(server, rich.id()).orElseThrow().pack();
+            var spoils = field.spoils();
+            java.util.Map<String, Integer> lies = new java.util.HashMap<>();
+            for (int i = 0; i < spoils.piles(); i++) if (spoils.goods(i) > 0) lies.merge(spoils.good(i), spoils.goods(i), Integer::sum);
+            helper.assertTrue(field.numbers().money() >= 300 && Money.fund(server, at.town.id()) - fund == field.numbers().money(), "His 300 is in the loot: " + field.numbers().money());
+            helper.assertTrue(lies.getOrDefault("minecraft:clay_ball", 0) >= 2 * crate && lies.getOrDefault("minecraft:brick", 0) >= crate, "Both kinds of his goods lie there: " + lies);
+            helper.assertTrue(left.money() == 0 && left.crates().isEmpty() && left.captives().size() == 0, "He has none of it any more: " + left);
+            helper.assertTrue(field.freed() == 1 && field.freed(field.caught().size() - 1) && field.caught().getLast().size() == 3 && field.held().size() == field.caught().size(), "The three he held are shown last, as freed: " + field.freed() + " of " + field.caught().size());
+            // The leader takes two of the freed, no foes, and some of each kind of goods.
+            List<Integer> who = new ArrayList<>(java.util.Collections.nCopies(field.caught().size(), 0));
+            who.set(who.size() - 1, 2);
+            int brick = spoils.piles() > 1 && spoils.good(1).equals("minecraft:brick") ? 1 : 0, clay0 = at.p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL), brick0 = at.p.getInventory().countItem(net.minecraft.world.item.Items.BRICK);
+            AfterBattle.forTestsShow(at.p);
+            AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(who, java.util.Set.of(), brick == 1 ? 3 : 2, 0, List.of(brick == 1 ? 2 : 3)));
+            var now = Armies.of(at.p).orElseThrow().captives();
+            helper.assertTrue(now.willing().size() == willing + 2, "Two of the freed come along, offering to serve: " + now);
+            helper.assertTrue(at.p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) == clay0 + 3 && at.p.getInventory().countItem(net.minecraft.world.item.Items.BRICK) == brick0 + 2,
+                    "Three clay and two bricks are taken: " + (at.p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) - clay0) + ", " + (at.p.getInventory().countItem(net.minecraft.world.item.Items.BRICK) - brick0));
+            helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isEmpty(), "And that settles it");
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+        }
         var lord = sets.apply(2);
         var bearer = dev.primordia.neoforge.civ.war.Roamers.bearer(lord.id()).orElseThrow();
         helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, lord, bearer), "He speaks");

@@ -20,9 +20,14 @@ import java.util.Set;
  * @param captives how many of each caught stack
  * @param weapons  the weapons, by their place in the list
  * @param goods    loads of goods, and {@code food} loads of food
+ * @param more     loads of each of the other piles of goods
  */
-public record AfterBattleTakePayload(List<Integer> captives, Set<Integer> weapons, int goods, int food) implements CustomPacketPayload {
+public record AfterBattleTakePayload(List<Integer> captives, Set<Integer> weapons, int goods, int food, List<Integer> more) implements CustomPacketPayload {
     private static final int MOST = 256;
+
+    public AfterBattleTakePayload(List<Integer> captives, Set<Integer> weapons, int goods, int food) {
+        this(captives, weapons, goods, food, List.of());
+    }
 
     public static final Type<AfterBattleTakePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "after_battle_take"));
     public static final StreamCodec<FriendlyByteBuf, AfterBattleTakePayload> STREAM_CODEC = StreamCodec.of((b, m) -> {
@@ -30,8 +35,10 @@ public record AfterBattleTakePayload(List<Integer> captives, Set<Integer> weapon
         b.writeCollection(m.weapons, FriendlyByteBuf::writeVarInt);
         b.writeVarInt(m.goods);
         b.writeVarInt(m.food);
+        b.writeCollection(m.more, FriendlyByteBuf::writeVarInt);
     }, b -> new AfterBattleTakePayload(b.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, MOST), FriendlyByteBuf::readVarInt),
-            b.readCollection(FriendlyByteBuf.limitValue(HashSet::new, MOST), FriendlyByteBuf::readVarInt), b.readVarInt(), b.readVarInt()));
+            b.readCollection(FriendlyByteBuf.limitValue(HashSet::new, MOST), FriendlyByteBuf::readVarInt), b.readVarInt(), b.readVarInt(),
+            b.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, MOST), FriendlyByteBuf::readVarInt)));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

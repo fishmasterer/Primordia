@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -40,6 +41,20 @@ public interface FieldLedger {
     /** The good its city is known for, which its troops have along; "" for none. */
     default String goods(MinecraftServer server) {
         return "";
+    }
+
+    /** What a beaten side had along besides its troops' own: money, so many of each item, and those it held, who are free now. */
+    record Carried(int money, Map<String, Integer> goods, List<Squad> freed) {
+        public static final Carried NONE = new Carried(0, Map.of(), List.of());
+    }
+
+    /**
+     * The winner takes what this side carried, and it has it no more. Asked once, when the fight is won and before {@link #fought}.
+     *
+     * @param goods whether the winner can take its goods as well: only a player chooses from them
+     */
+    default Carried carried(MinecraftServer server, boolean goods) {
+        return Carried.NONE;
     }
 
     /** Its city, for whoever takes something of theirs; "" for none. */
