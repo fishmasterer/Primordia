@@ -131,18 +131,18 @@ public final class PlayerFormClient {
                     cam, Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes(),
                     e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), LivingEntityRenderer.getOverlayCoords(player, 0));
             e.getPoseStack().popPose();
-            nameTag(e, pt);
+            BodyQueue.after(e.getPoseStack(), e.getMultiBufferSource(), stack -> nameTag(e, stack, pt));
         }
 
         /** Cancelling the player model also skips its name tag, so draw it here with vanilla's own rules. */
-        static void nameTag(RenderPlayerEvent.Pre e, float pt) {
+        static void nameTag(RenderPlayerEvent.Pre e, com.mojang.blaze3d.vertex.PoseStack stack, float pt) {
             var player = e.getEntity();
             var renderer = e.getRenderer();
-            var event = new RenderNameTagEvent(player, player.getDisplayName(), renderer, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), pt);
+            var event = new RenderNameTagEvent(player, player.getDisplayName(), renderer, stack, e.getMultiBufferSource(), e.getPackedLight(), pt);
             NeoForge.EVENT_BUS.post(event);
             if (event.canRender().isTrue() || event.canRender().isDefault() && shouldShowName(player)) {
                 renderer.renderNameTag((net.minecraft.client.player.AbstractClientPlayer) player, event.getContent(),
-                        e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), pt);
+                        stack, e.getMultiBufferSource(), e.getPackedLight(), pt);
             }
         }
 

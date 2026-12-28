@@ -134,6 +134,8 @@ public final class DevShots {
     static final boolean HUD = "hud".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=siege}: the siege screen ({@link SiegeShots}). */
     static final boolean SIEGE = "siege".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=gate}: the screen before an apex's arena ({@link GateShots}). */
+    static final boolean GATE = "gate".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
     static final boolean CREATURES = "creatures".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=dress}: the rooms of a plain ship, as each is dressed by what it is for ({@link DressShots}). */
@@ -335,6 +337,10 @@ public final class DevShots {
         }
         if (CREATURES) {
             if (CreaturesShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (GATE) {
+            if (GateShots.run(mc, tick)) mc.stop();
             return;
         }
         if (PARTY || SIEGE) {

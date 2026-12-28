@@ -80,9 +80,14 @@ final class ReleaseShots {
             }
             case 112 -> mc.setScreen(new SiegeCampScreen(SiegeShots.siege()));
             case 130 -> DevShots.shot(mc, "siege-camp");
+            case 132 -> GateShots.bodies(mc);
+            case 150 -> GateShots.open(mc, 4, "pack");
+            case 175 -> DevShots.shot(mc, "apex-gate-four");
+            case 177 -> GateShots.open(mc, 1, "know");
+            case 200 -> DevShots.shot(mc, "apex-gate-alone");
             default -> { }
         }
-        return tick >= 135;
+        return tick >= 205;
     }
 
     /** Each boss in turn: a picture every 12 ticks as it fights a player nothing hurts, through its phases. */

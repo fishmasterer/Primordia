@@ -138,6 +138,20 @@ tasks.register('apexFlush', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.ApexFlush'
 }
+tasks.register('poseThreadsTests', JavaExec) {
+    group = 'verification'
+    description = 'Builds bodies\' poses on several threads at once and checks they come out as they do one after another.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.PoseThreadsTests'
+}
+tasks.named('check') { dependsOn 'poseThreadsTests' }
+tasks.register('wallSightTests', JavaExec) {
+    group = 'verification'
+    description = 'Checks that a body is called hidden behind walls only when no line from the camera reaches it.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.WallSightTests'
+}
+tasks.named('check') { dependsOn 'wallSightTests' }
 tasks.register('groundTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of shadows, footprints, bending plants and what bodies carry on them.'
@@ -333,6 +347,13 @@ tasks.register('fieldTests', JavaExec) {
     mainClass = 'dev.primordia.core.FieldTests'
 }
 tasks.named('check') { dependsOn 'fieldTests' }
+tasks.register('arenaTests', JavaExec) {
+    group = 'verification'
+    description = "Runs the dependency-free tests of the apexes' arenas: their ground, where everyone starts and what is in them."
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ArenaTests'
+}
+tasks.named('check') { dependsOn 'arenaTests' }
 tasks.register('weaponTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of weapons made of pieces.'
