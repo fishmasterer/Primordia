@@ -60,11 +60,15 @@ public final class ArrivalMoment implements Moment {
         while (stop > LEAST - go && !loaded(level, stop)) stop -= 8;
         if (go + stop < LEAST) return null;
         double[] ground = new double[(int) Math.ceil((go + stop) / STEP) + 1];
-        for (int i = 0; i < ground.length; i++) {
-            double at = -go + (go + stop) * i / (ground.length - 1);
-            ground[i] = level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(middle + wx * at), Mth.floor(wz * at));
-        }
-        return new FieldSweep(new double[]{middle - wx * go, -wz * go}, new double[]{middle + wx * stop, wz * stop}, ground);
+        for (int i = 0; i < ground.length; i++) for (int side = 0; side < 3; side++) // on the straight line, and out to where it swings
+            ground[i] = Math.max(side == 0 ? Double.NEGATIVE_INFINITY : ground[i], top(level, -go + (go + stop) * i / (ground.length - 1), side * FieldSweep.SWING / 2));
+        double there = stop + SHORT, high = top(level, loaded(level, there) ? there : stop, 0) + 1;
+        return new FieldSweep(new double[]{middle - wx * go, -wz * go}, new double[]{middle + wx * stop, wz * stop}, new double[]{middle + wx * there, high, wz * there}, ground);
+    }
+
+    /** How high the ground, or what stands on it, is so far past the field's middle, and so far to the side the view swings to. */
+    private int top(ClientLevel level, double at, double side) {
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(middle + wx * at - wz * side), Mth.floor(wz * at + wx * side));
     }
 
     /** Whether the ground so far past the field's middle has come. */

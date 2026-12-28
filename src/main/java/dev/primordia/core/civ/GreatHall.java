@@ -20,6 +20,7 @@ public final class GreatHall {
     public static final int HALF = 11, DEEP = 27;
     /** How high its walls stand, and the floor of its gallery. */
     static final int HIGH = 14, GALLERY = 5;
+    private static final int HIGH_IN = HIGH - 1;
     /** Where the step of the dais is, counted from the front wall. */
     public static final int STEP = 22;
 
@@ -30,6 +31,8 @@ public final class GreatHall {
     public static final Spot CLEAR_FROM = new Spot(-7, 1, -21), CLEAR_TO = new Spot(7, 1, -1);
     /** Just inside the way in, before the door outside, and in front of the high seat. */
     public static final Spot DOOR = new Spot(0, 1, -2), DOORSTEP = new Spot(0, 1, 3), SEAT = new Spot(0, 2, -23);
+    /** All the room inside its walls, under the ceiling, dais and gallery too. */
+    public static final Spot IN_FROM = new Spot(-HALF + 1, 1, -DEEP + 2), IN_TO = new Spot(HALF - 1, HIGH_IN, -1);
     /** The middle of the floor, under the bell: where a siege's last stand is made, with 5 clear blocks every way. */
     public static final Spot STAND = new Spot(0, 1, -14);
     /** The middles of two lines that face each other: those who come in, and those who hold it. */

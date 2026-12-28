@@ -107,7 +107,7 @@ public final class Interiors {
     public static final DeferredBlock<Block> LADDER = Voyage.BLOCKS.register("ship_ladder", () -> new Rungs(shell().noCollission().noOcclusion()));
     public static final DeferredBlock<Block> CORE = Voyage.BLOCKS.register("ship_core", () -> new Block(shell().lightLevel(s -> 12)));
     public static final DeferredBlock<PieceBlock> DOOR = Voyage.BLOCKS.register("ship_door", () -> new DoorBlock(shell().noOcclusion().isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
-    public static final DeferredBlock<PieceBlock> DISPLAY = Voyage.BLOCKS.register("ship_display", () -> new PieceBlock(Rooms.Piece.DISPLAY, shell().lightLevel(s -> 5)));
+    public static final DeferredBlock<PieceBlock> DISPLAY = Voyage.BLOCKS.register("ship_display", () -> new DisplayBlock(shell().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> HELM = Voyage.BLOCKS.register("ship_helm", () -> new PanelBlock(Rooms.Piece.HELM, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> DASH = Voyage.BLOCKS.register("ship_dash", () -> new PanelBlock(Rooms.Piece.DASH, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> SEAT = Voyage.BLOCKS.register("ship_seat", () -> new SeatBlock(shell().sound(SoundType.WOOL).noOcclusion()));
@@ -213,7 +213,7 @@ public final class Interiors {
     }
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<PanelBlockEntity>> PANEL =
-            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get(), GUN_DESK.get(), LARDER.get(), MEDIC.get(), ENGINE_BOARD.get(), STUDY_BENCH.get(), CHART_TABLE.get(), WALL.get()).build(null));
+            Voyage.BLOCK_ENTITIES.register("ship_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(PanelBlockEntity::new, HELM.get(), DASH.get(), CONSOLE.get(), GUN_DESK.get(), LARDER.get(), MEDIC.get(), ENGINE_BOARD.get(), STUDY_BENCH.get(), CHART_TABLE.get(), WALL.get(), DISPLAY.get()).build(null));
 
     private static final java.util.function.Supplier<Map<Rooms.Piece, Block>> PIECES = com.google.common.base.Suppliers.memoize(() -> new EnumMap<>(Map.ofEntries(
             Map.entry(Rooms.Piece.WALL, WALL.get()), Map.entry(Rooms.Piece.LIGHT, LAMP.get()), Map.entry(Rooms.Piece.WINDOW, WINDOW.get()),
@@ -1280,11 +1280,12 @@ public final class Interiors {
         }
         switch (piece) {
             case DISPLAY -> {
-                // Where the ship is, and of a shut door, why: the door itself says nothing.
-                dev.primordia.core.voyage.ShipDoor.State door = doorState(ship);
-                net.minecraft.network.chat.MutableComponent line = Notify.text(Notify.Tone.NOTE, where(ship).key(), where(ship).place());
-                if (door != dev.primordia.core.voyage.ShipDoor.State.NONE) line.append("  ·  ").append(Notify.text(Notify.Tone.NOTE, door.key()));
-                Notify.bar(p, line);
+                // Its full view: where the ship is and where it is going, and of a shut door, why, for the door itself says nothing.
+                CompoundTag t = new CompoundTag();
+                t.putString("Design", ship.design().encode());
+                t.putString("Door", doorState(ship).name());
+                Boards.now(p, ship, plot);
+                dev.primordia.neoforge.network.Net.send(p, new VoyagePayloads.ShipStatus(t));
             }
             case NEST -> Berths.open(p);
             case BUNK -> Rested.tell(p);
@@ -1712,7 +1713,8 @@ public final class Interiors {
 
     /**
      * The door in the wall. While its ship's doorway stands open ({@link Doorways}) it is no wall to the players who see
-     * through it, and is not drawn for them: nothing of that is a state of the block, so nothing of it is saved.
+     * through it, and only its lintel is drawn for them ({@code client.DoorLintel}): nothing of that is a state of the block, so
+     * nothing of it is saved.
      */
     public static class DoorBlock extends PieceBlock {
         DoorBlock(Properties props) {
@@ -1723,11 +1725,6 @@ public final class Interiors {
         protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos pos, CollisionContext c) {
             return c instanceof net.minecraft.world.phys.shapes.EntityCollisionContext e && e.getEntity() instanceof Player p && Doorways.passable(p, pos)
                     ? net.minecraft.world.phys.shapes.Shapes.empty() : super.getCollisionShape(s, l, pos, c);
-        }
-
-        @Override
-        protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState s) {
-            return Doorways.clientOpen || Thread.currentThread() == Doorways.meshing ? net.minecraft.world.level.block.RenderShape.INVISIBLE : net.minecraft.world.level.block.RenderShape.MODEL;
         }
     }
 
@@ -1742,6 +1739,18 @@ public final class Interiors {
         @Override
         protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
             return TOP;
+        }
+    }
+
+    /** The Ship Display: a wall by the bay door with a screen on the side of the room. */
+    public static class DisplayBlock extends PanelBlock {
+        DisplayBlock(Properties props) {
+            super(Rooms.Piece.DISPLAY, props);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return net.minecraft.world.phys.shapes.Shapes.block();
         }
     }
 

@@ -3,6 +3,7 @@ package dev.primordia.core.civ.rival;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.look.EyeSight;
 import dev.primordia.core.tribe.CampShots;
 
 import java.util.ArrayList;
@@ -32,6 +33,8 @@ public final class TalkShots {
     private static final int[] TURNS = {0, 1, -1, 2, -2, 3, -3, 4};
     /** A head smaller than this in the picture, as a share of half its height, is hard to make out. */
     private static final double CLEAR = 0.1;
+    /** How much worse a view is in which the eyes of whoever speaks can't be seen. */
+    private static final double EYES = 0.7;
 
     /**
      * A body at rest, in blocks as it is drawn.
@@ -40,9 +43,14 @@ public final class TalkShots {
      * @param face   how high the middle of its head is, and {@code head} how far that reaches each way
      * @param ahead  how far before its feet the head is, and {@code behind} how far back the tail reaches
      * @param wide   half its width
+     * @param scale  how large it is drawn against its design, and {@code eyes} how well its eyes are seen past the rest of it, or null where that isn't known
      */
-    public record Body(double top, double face, double ahead, double behind, double head, double wide) {
-        public Body times(double by) { return new Body(top * by, face * by, ahead * by, behind * by, head * by, wide * by); }
+    public record Body(double top, double face, double ahead, double behind, double head, double wide, double scale, EyeSight eyes) {
+        public Body(double top, double face, double ahead, double behind, double head, double wide) { this(top, face, ahead, behind, head, wide, 1, null); }
+
+        public Body times(double by) { return new Body(top * by, face * by, ahead * by, behind * by, head * by, wide * by, scale * by, eyes); }
+
+        public Body with(EyeSight eyes) { return new Body(top, face, ahead, behind, head, wide, scale, eyes); }
 
         /** A design at rest, a long neck and all, drawn at this scale. */
         public static Body of(Genome g, CreatureRig rig, double scale) {
@@ -70,6 +78,14 @@ public final class TalkShots {
     /** Somebody as they stand: their feet, the way they look (flat, one block long), and their body. */
     public record Stood(double[] feet, double[] way, Body body) {
         public double[] face() { return new double[]{feet[0] + way[0] * body.ahead, feet[1] + body.face, feet[2] + way[1] * body.ahead}; }
+
+        /** How well their eyes are seen from a spot, 0 to 1, with nothing but their own body in the way. */
+        public double eyes(double[] from) {
+            if (body.eyes == null) return 1;
+            double x = from[0] - feet[0], z = from[2] - feet[2];
+            // The rig's +z is the way they look and its +x their right.
+            return body.eyes.seen(new Vec3(z * way[0] - x * way[1], from[1] - feet[1], x * way[0] + z * way[1]).scale(1 / body.scale));
+        }
 
         /** A spot they look at. */
         public double[] to() { return new double[]{feet[0] + way[0] * 8, feet[1], feet[2] + way[1] * 8}; }
@@ -177,7 +193,8 @@ public final class TalkShots {
             if (covers(q == speaker ? you : speaker, eye, f)) bad += 0.8;
             if (within(q, eye, 0.6)) bad += 1.5;
         }
-        return bad;
+        // Their own snout, collar or staff may be before their eyes as well.
+        return bad + EYES * (1 - speaker.eyes(eye)) + 0.25 * EYES * (1 - you.eyes(eye));
     }
 
     /** Whether a body is in the way from the viewer to a face. */

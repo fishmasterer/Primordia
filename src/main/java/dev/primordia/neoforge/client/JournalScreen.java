@@ -1889,9 +1889,10 @@ public class JournalScreen extends Screen {
                 String land = Tidepool.tr("journal.crown.land." + r.land().name().toLowerCase(java.util.Locale.ROOT));
                 boolean asks = more && page.nest() && !r.state().done();
                 String now = r.state().done() ? r.state().name().toLowerCase(java.util.Locale.ROOT) : r.map() ? "map" : !r.fits() ? "unfit" : asks ? "ask" : "waiting";
-                var l = q.line(land).pic(done(r.state().done())).colour(r.state().done() ? FAINT : CREAM)
+                var l = q.line(r.clawed() ? Tidepool.tr("journal.crown.clawed.land", land) : land).pic(done(r.state().done())).colour(r.state().done() ? FAINT : CREAM)
                         .value(Tidepool.tr("journal.crown.state." + now), r.state().done() ? GOOD : r.map() ? GOLD : !r.fits() ? BAD : asks ? BRIGHT : DIM);
                 List<String> tip = new ArrayList<>(List.of(land, Tidepool.tr("journal.crown.skulls", step.skulls())));
+                if (r.clawed()) tip.add(Tidepool.tr("journal.crown.clawed"));
                 if (!r.state().done() && !r.fits()) tip.add(lacks(r.land()));
                 if (asks) {
                     tip.add(Tidepool.tr("journal.crown.ask"));
@@ -1910,6 +1911,7 @@ public class JournalScreen extends Screen {
         }
         if (!page.route().isEmpty()) {
             var crest = h.right("crest", Tidepool.tr("journal.crown.crest"));
+            crest.words(Tidepool.tr("journal.crown.right")).colour(CREAM);
             crest.line(Tidepool.tr("journal.crown.kind." + page.route().toLowerCase(java.util.Locale.ROOT))).colour(BRIGHT).value(Tidepool.tr(page.crest() ? "journal.crown.crest.on" : "journal.crown.crest.off"), page.crest() ? GOLD : DIM)
                     .tip(Tidepool.tr(page.crest() ? "journal.crown.crest.take_off" : "journal.crown.crest.put_on"))
                     .go(() -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.CrownAskPayload(dev.primordia.neoforge.network.CrownAskPayload.CREST)));

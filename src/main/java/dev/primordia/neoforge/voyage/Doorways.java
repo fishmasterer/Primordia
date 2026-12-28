@@ -85,6 +85,11 @@ public final class Doorways {
     /** Set by this game's own client: the thread that builds what is seen through a doorway, to which no door is in the way. */
     public static volatile Thread meshing;
 
+    /** Whether the door of a ship's rooms is drawn open where this is asked: on this game's own client, also by the threads that draw chunks. */
+    public static boolean drawnOpen() {
+        return clientOpen || Thread.currentThread() == meshing;
+    }
+
     /** A player at a doorway. */
     private static final class Watch {
         int view, plot, shipId, unread;
@@ -439,13 +444,19 @@ public final class Doorways {
         return out;
     }
 
+    /** Whom to send of the far side: the doorway's own ship first, whoever else crowds round it, then the nearest. The boxes a body is hit by are no bodies. */
+    private static List<Entity> seen(ServerLevel far, Vec3 at, int ship, ServerPlayer p) {
+        List<Entity> all = far.getEntities((Entity) null, new AABB(at, at).inflate(BODIES_WITHIN),
+                e -> e.isAlive() && !e.isSpectator() && e != p && !(e instanceof net.neoforged.neoforge.entity.PartEntity<?>));
+        all.sort(Comparator.comparingDouble(e -> e.getId() == ship ? -1 : e.distanceToSqr(at)));
+        return all.size() > BODIES ? all.subList(0, BODIES) : all;
+    }
+
     /** Who is over there: the nearest to the doorway, as they stand this tick, with their looks and what they wear when that has changed. */
     private static void bodies(MinecraftServer server, ServerPlayer p, Watch w) {
         ServerLevel far = server.getLevel(w.far);
         Vec3 at = new Vec3(w.there.x(), w.there.y(), w.there.z());
-        List<Entity> seen = far.getEntities((Entity) null, new AABB(at, at).inflate(BODIES_WITHIN), e -> e.isAlive() && !e.isSpectator() && e != p);
-        seen.sort(Comparator.comparingDouble(e -> e.distanceToSqr(at)));
-        if (seen.size() > BODIES) seen = seen.subList(0, BODIES);
+        List<Entity> seen = seen(far, at, w.shipId, p);
         List<DoorPayloads.Body> out = new ArrayList<>(seen.size());
         java.util.Set<Integer> ids = new java.util.HashSet<>();
         for (Entity e : seen) {
@@ -579,6 +590,12 @@ public final class Doorways {
     /** The doorway on a ship's hull, where it stands. */
     public static ShipDoor.Frame forTestsHull(ShipEntity ship) {
         return ShipDoor.placed(ShipDoor.onHull(ship.model().ramps().get(0)), ship.getX(), ship.getY(), ship.getZ(), ship.getYRot());
+    }
+
+    /** Whom a watcher is sent of the far side. */
+    public static List<Entity> forTestsBodies(ServerPlayer p) {
+        Watch w = watches.get().get(p.getUUID());
+        return w == null ? List.of() : seen(p.server.getLevel(w.far), new Vec3(w.there.x(), w.there.y(), w.there.z()), w.shipId, p);
     }
 
     /** The doorway a player watches, on its other side. */

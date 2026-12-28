@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
  * Who besides you may fly your ship, rebuild it, furnish its rooms, berth crew in it and open its hold: only you, your team, or the players
- * you name; and a switch that locks furnishing for everyone but you. Opened from the Shipyard.
+ * you name; and a switch that locks furnishing for everyone but you. Opened from the dock ({@link DockScreen}).
  */
 public class ShipCrewScreen extends Screen {
     private static final Theme T = Theme.VOYAGE;
@@ -28,21 +28,24 @@ public class ShipCrewScreen extends Screen {
     private static final int PITCH = 17, TALL = 16;
     /** How far down the name box is: below the rights and the lock. */
     private static final int NAMES = 24 + RIGHTS.length * PITCH + 22;
-    private final ShipEditorScreen shipyard;
+    private final Screen back;
+    private final java.util.function.Consumer<VoyagePayloads.ShipEditor> told;
     private VoyagePayloads.ShipEditor msg;
     private int page;
     private String typed = "";
 
-    public ShipCrewScreen(ShipEditorScreen shipyard, VoyagePayloads.ShipEditor msg) {
+    /** {@code back} is the screen it goes back to, and {@code told} hears of every change. */
+    ShipCrewScreen(Screen back, java.util.function.Consumer<VoyagePayloads.ShipEditor> told, VoyagePayloads.ShipEditor msg) {
         super(Component.literal(Tidepool.tr("voyage.crew.title")));
-        this.shipyard = shipyard;
+        this.back = back;
+        this.told = told;
         this.msg = msg;
     }
 
     /** The server took a change. */
     void refresh(VoyagePayloads.ShipEditor next) {
         msg = next;
-        shipyard.crewChanged(next);
+        told.accept(next);
         rebuildWidgets();
     }
 
@@ -109,7 +112,7 @@ public class ShipCrewScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(shipyard);
+        minecraft.setScreen(back);
     }
 
     @Override

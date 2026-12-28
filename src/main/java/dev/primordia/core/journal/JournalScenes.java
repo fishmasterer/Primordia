@@ -273,6 +273,10 @@ public final class JournalScenes {
                     step("Hear what a governor asks.", "Hear its ask, on the governor's screen.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Bring it, or see to it.", "A crate, a festival, a war or an escort.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), wild(Spot.RIGHT)),
                     step("See a trader home.", "It follows you to your Hall.", item("primordia:town_hall", Spot.LEFT), you(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("road_help", List.of(
+                    step("Robbers near a cart.", "It is in danger.", item("minecraft:barrel", Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Beat them.", "Alone, or with your troops.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("They remember you.", "The city likes your town more.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("goods", List.of(
                     step("Craft a Town Chest.", "Place it on your town's land.", you(Spot.LEFT), item("primordia:town_chest", Spot.RIGHT)),
                     step("Logs, stone and iron.", "They turn into materials.", item("minecraft:oak_log", Spot.LEFT), item("minecraft:stone", Spot.MID), item("minecraft:iron_ingot", Spot.RIGHT)),
@@ -303,7 +307,7 @@ public final class JournalScenes {
                     step("They come at dawn.", "By the south avenue, for nothing.", wild(Spot.LEFT), item("minecraft:white_bed", Spot.RIGHT)),
                     step("Make their Houses comfortable.", "A Garden in the ward will do.", wild(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), item("minecraft:white_bed", Spot.RIGHT)))),
             new Scene("building", List.of(
-                    step("Streets grow from the Hall.", "Path, then gravel, then stone.", item("primordia:town_hall", Spot.LEFT), item("minecraft:dirt_path", Spot.MID), item("minecraft:gravel", Spot.RIGHT)),
+                    step("Streets grow from the Hall.", "Path at first, then stone.", item("primordia:town_hall", Spot.LEFT), item("minecraft:dirt_path", Spot.MID), item("minecraft:gravel", Spot.RIGHT)),
                     step("Take a Blueprint.", "Right-click a plot between streets.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Ring the bell to level up.", "Bring the tier material yourself.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:copper_ingot", Spot.RIGHT)))),
             new Scene("land_styles", List.of(

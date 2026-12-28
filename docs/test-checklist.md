@@ -18,6 +18,38 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Your town made grand
+
+The Hall, wall, square and raised buildings grow with the town's level.
+
+**Set it up:** A City of level 5 with every building raised to level 3. It takes up to a minute to set up.
+
+- [ ] Look at the Hall from the square.
+  - **Should happen:** Two end towers and a clock tower with a lit face stand over its roof. Fountains and three stalls stand on the square.
+- [ ] Walk down an avenue.
+  - **Should happen:** Houses are three storeys or more, in different colours, with bay windows and awnings over the street. You can walk under them.
+- [ ] Look at the Market, Workshop and Temples.
+  - **Should happen:** Each has a turret or a lit tip on its roof.
+- [ ] Go out of a gate and look back.
+  - **Should happen:** The stone wall is about 9 blocks high, with towers.
+- [ ] Load a world with an older town of level 3 or more, and wait by the Hall.
+  - **Should happen:** The citizens rebuild its raised buildings two at a time, then the wall and Hall grow. Blocks you placed stay.
+
+### Citizens fill empty wards
+
+From town level 3, empty wards become gardens, orchards, yards and homes.
+
+**Set it up:** The same City of level 5 as Your town made grand. It takes up to a minute to set up.
+
+- [ ] Walk past the wards with no buildings.
+  - **Should happen:** Some are flower gardens with a pond, orchards inside a fence or market yards. Others are crop fields.
+- [ ] Press Fill the stores, then wait a few seconds.
+  - **Should happen:** A message says the citizens start homes in an empty ward. A House goes up on a field, paid from the stockpile.
+- [ ] Use the Hall, open Plan, press the four squares, then press I choose.
+  - **Should happen:** The text at the top left says that you choose. They start no homes in other empty wards.
+- [ ] Place a building in a garden.
+  - **Should happen:** It goes up as on open ground, and the trees in its way are felled.
+
 ### A robbers' hideout
 
 Go into a robbers' hideout with ten troops, face their chief and take back what they stole.
@@ -1391,7 +1423,7 @@ Every town and city has a jail, where its jailer buys your captives and sells yo
 
 A big city's keep and every castle has a great hall, where its lord sits with family, guests and guards who can be talked to.
 
-**Set it up:** You at the bell of a big city. The city takes a while to build the first time.
+**Set it up:** You at the bell of a big city that likes your town. The city takes a while to build the first time.
 
 - [ ] Ask anybody at work the way, then go up to the keep.
   - **Should happen:** The lord is in the list, unless they are out on the road. The keep has four towers, and two guards stand at the hall's open door.
@@ -1403,6 +1435,19 @@ A big city's keep and every castle has a great hall, where its lord sits with fa
   - **Should happen:** Each answers, and says whether the lord is in.
 - [ ] Go up a stair to the gallery.
   - **Should happen:** The stairs are behind the front wall. You can walk along both sides.
+
+### Getting into a lord's hall
+
+The guards of a great hall let in those they know, take a bribe from others, and keep enemies out.
+
+**Set it up:** You before the great hall of a big city that thinks little of your town, with money in your purse. The city takes a while to build the first time.
+
+- [ ] Walk in through the open door.
+  - **Should happen:** You are back on the doorstep, and told to talk to a guard.
+- [ ] Talk to a guard and pay.
+  - **Should happen:** The money leaves your purse.
+- [ ] Walk in again.
+  - **Should happen:** Nobody stops you.
 
 ### Cities below
 
@@ -1487,6 +1532,21 @@ The Hall's map of who holds what, where fights are due and what your town plans.
 - [ ] Close it, use the Hall, press Your town, then War map.
   - **Should happen:** The same map.
 
+### Thanks for help on the road
+
+Whoever you save from robbers or a raiding lord thinks better of your town, though nobody asked you.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Caravan here, then Robbers here, and right-click the robbers' bearer.
+  - **Should happen:** They talk to you, with the caravan's cart on the road near by.
+- [ ] Choose Fight and beat them.
+  - **Should happen:** Two lines in chat say you beat the robbers who were after a caravan, and that the city's market keeper thanks you.
+- [ ] Go into that city and talk to people in the street.
+  - **Should happen:** One of them speaks of the cart and names your town.
+- [ ] Press Robbers here again with no caravan near, and beat them.
+  - **Should happen:** They are gone, and nobody thanks you.
+
 ### Lords raid tribes
 
 In a war a lord raids the tribes of the enemy's cities, and another comes to help if one is near.
@@ -1526,12 +1586,12 @@ Take a city by force: camp, assault, square, governor.
 - [ ] Use the War Banner. Click Build on a plot, choose Ladders and press Build.
   - **Should happen:** You see your camp before the real gate. A frame grows on the plot you clicked, or press Camp ready.
 - [ ] Sound the assault at the banner.
-  - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
+  - **Should happen:** The bell rings, the gates close and a bar says how many of each side still fight.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
   - **Should happen:** It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off.
-- [ ] Fight your way to the square, and beat the governor there.
-  - **Should happen:** Three waves come, and the bar at the top fills as you beat them. The governor comes last.
-- [ ] Hold the bell rope for 5 seconds, then go through Mercy, Pillage and Devastate.
+- [ ] Fight your way in and beat the defenders.
+  - **Should happen:** Some of both sides lose heart and run. If enough of theirs ran, a last fight at the Hall follows, with the governor.
+- [ ] Win, then go through Mercy, Pillage and Devastate.
   - **Should happen:** The governor stands before you, and crates show what each would take.
 
 ### A lord's castle
@@ -1546,9 +1606,9 @@ A walled place with a garrison, a lord and tribes, and no townspeople.
   - **Should happen:** The guards man the wall before you first. Two gates are shut, one behind the other.
 - [ ] Raise a ladder on a plain stretch of wall, or break the gate.
   - **Should happen:** From the wall you can walk down into the yard, past the second gate.
-- [ ] Fight to the court before the keep and beat the three waves.
-  - **Should happen:** The castellan steps out by the bell with five guards.
-- [ ] Beat the castellan, then hold the bell rope for 5 seconds.
+- [ ] Get in and beat the garrison.
+  - **Should happen:** If enough of it ran, you go after them to the keep, where the castellan fights with them.
+- [ ] Beat them all.
   - **Should happen:** The castle is your town's. It doesn't count as one of your cities.
 
 ### Town raids

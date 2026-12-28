@@ -39,6 +39,20 @@ import java.util.UUID;
 public final class HallCourt {
     private HallCourt() {}
 
+    public static void register() {
+        HallGuards.register();
+    }
+
+    /** The guards look once who is inside (tests). */
+    public static void forTestsWatch(ServerLevel level, RivalCity c) {
+        HallGuards.watch(level, c);
+    }
+
+    /** A player slips in with this luck, 0 the best: whether they could try (tests). */
+    public static boolean forTestsSneak(ServerPlayer p, RivalCity c, double luck) {
+        return HallGuards.act(p, c, HallGuards.SNEAK, luck).isPresent();
+    }
+
     /** The role of one of them, before what they are. */
     static final String COURT = "court:";
     private static final String LORD = "court:lord";
@@ -97,6 +111,11 @@ public final class HallCourt {
     private static List<Who> in(MinecraftServer server, RivalCity c) {
         if (place(server, c).isEmpty() || RivalCities.holder(server, c.id()).isPresent() || Sieges.shut(server, c.id()) || Sieges.on(server, c.id()).isPresent()) return List.of();
         return c.castle() ? List.of(Who.CASTELLAN, Who.GUEST, Who.GUARD, Who.OTHER_GUARD) : List.of(Who.KIN, Who.OTHER_KIN, Who.GUEST, Who.OTHER_GUEST, Who.GUARD, Who.OTHER_GUARD);
+    }
+
+    /** Whether guards are at its door. */
+    static boolean guarded(MinecraftServer server, RivalCity c) {
+        return in(server, c).contains(Who.GUARD);
     }
 
     /** Shows them at their places, and sends away who has no business there any more. */
@@ -192,11 +211,12 @@ public final class HallCourt {
         if (e instanceof CreatureEntity body) body.getLookControl().setLookAt(p);
         RivalCity lord = lord(p.server, c).orElse(null);
         boolean cold = lord != null && HallLords.closed(p, lord).isPresent();
-        page(p, e, c, w, lord, Notify.text("civ.court.said." + w.key() + (cold ? ".cold" : ""), c.name()));
+        page(p, e, c, w, lord, w.key().equals("guard") ? HallGuards.said(p, c) : Notify.text("civ.court.said." + w.key() + (cold ? ".cold" : ""), c.name()));
     }
 
     private static void page(ServerPlayer p, Entity e, RivalCity c, Who w, RivalCity lord, Component said) {
         List<CityTalkPayload.Action> acts = new ArrayList<>();
+        if (w.key().equals("guard")) HallGuards.offers(p, c, acts);
         if (lord != null) acts.add(CityFolk.action(LORD, Notify.text("civ.court.lord", Leaders.name(p.server, lord.id())), Notify.text("civ.court.lord.does"), HallLords.closed(p, lord)));
         CityTalk.folk(p, c, e, name(p.server, c, w), said, List.of(), acts, Optional.empty());
     }
@@ -207,6 +227,13 @@ public final class HallCourt {
         if (w == null) return false;
         RivalCity c = speaks(p, e).orElse(null);
         RivalCity lord = c == null ? null : lord(p.server, c).orElse(null);
+        if (c != null && w.key().equals("guard") && (action.equals(HallGuards.BRIBE) || action.equals(HallGuards.SNEAK))) {
+            HallGuards.act(p, c, action, p.getRandom().nextDouble()).ifPresent(said -> {
+                if (e.distanceTo(p) <= CityTalk.REACH) page(p, e, c, w, lord, said);
+                Notify.bar(p, said);
+            });
+            return true;
+        }
         if (lord != null && action.equals(LORD) && HallLords.closed(p, lord).isEmpty())
             page(p, e, c, w, lord, HallLords.in(p.server, c).contains(lord.id()) ? Notify.text("civ.court.lord.here", Roamers.leader(p.server, lord.id())) : HallLords.where(p, lord));
         return true;

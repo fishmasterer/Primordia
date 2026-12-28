@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.core.social.Reputation;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.crown.Crown;
 import dev.primordia.core.dwell.Dwelling;
@@ -11,6 +12,7 @@ import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.EvolutionData;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.dwell.PlayerElements;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.nest.NestLedger;
 import dev.primordia.neoforge.network.CrestPayload;
 import dev.primordia.neoforge.network.Net;
@@ -24,6 +26,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
@@ -119,6 +122,12 @@ public final class Crowns {
     }
 
     /** Whether they won the crown, in whatever stage they are now. */
+    /** A king's right: no wild creature of the home world attacks them first, unless its species is Hostile to them. An apex still does. */
+    public static boolean spares(CreatureEntity c, ServerPlayer p) {
+        var dim = c.level().dimension();
+        return isKing(p) && !c.isApex() && (dim == Level.OVERWORLD || dim == Level.NETHER || dim == Level.END) && c.bandFor(p) != Reputation.Band.HOSTILE;
+    }
+
     public static boolean isKing(ServerPlayer p) { return !Evolution.get(p).goals().hunts().crown().isEmpty(); }
 
     private static void named(ServerPlayer p) {
@@ -137,6 +146,16 @@ public final class Crowns {
         if (!isKing(p)) return;
         Net.send(p, crestOf(p));
         Net.watching(p, crestOf(p));
+    }
+
+    /** They beat this land's apex with neither armour nor weapon, now or an earlier time. */
+    public static void clawed(ServerPlayer p, String land) {
+        EvolutionData d = Evolution.get(p);
+        Hunts h = d.goals().hunts();
+        if (h.clawed().contains(land)) return;
+        Evolution.set(p, d.withGoals(d.goals().withHunts(h.withClawed(land))));
+        Notify.event(p, "creature", "progress.crown.clawed");
+        send(p);
     }
 
     /** Asked for on the page: the crest goes on, or comes off. */
@@ -158,7 +177,7 @@ public final class Crowns {
         Elements.Body body = PlayerElements.body(p);
         List<Crown.Row> rows = new ArrayList<>();
         for (Crown.Land l : Crown.Land.values())
-            rows.add(new Crown.Row(l, Crown.state(l, h.befriended(), h.defeated(), h.dealt()), ApexDesigns.Lair.valueOf(l.name()).open(body), h.on() && h.land().equals(l.name())));
+            rows.add(new Crown.Row(l, Crown.state(l, h.befriended(), h.defeated(), h.dealt()), ApexDesigns.Lair.valueOf(l.name()).open(body), h.on() && h.land().equals(l.name()), h.clawed().contains(l.name())));
         boolean offered = open(p) && !knowsWater(p) && !h.dealt().contains(Crown.Land.REEF.name());
         return new Crown.Page(rows, open(p), h.crown(), atNest(p), offered ? GILLS : "", Crown.OFFER_DNA,
                 waiting(p).map(Tribe::name).orElse(""), KingsData.get(p.server).roll(), !h.bare());

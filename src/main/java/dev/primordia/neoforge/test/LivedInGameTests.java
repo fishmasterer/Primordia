@@ -550,6 +550,7 @@ public class LivedInGameTests {
             ShipBoards b = Boards.of(p, h.ship, h.plot);
             helper.assertTrue(b.cargo().used() == 2 && b.cargo().rows().size() == 1 && b.cargo().rows().get(0).count() == 11, "The hold's screen adds up what is in it: " + b.cargo());
             helper.assertTrue(!b.space() && b.dangers().isEmpty() && b.world().isEmpty(), "At home nothing outside hurts");
+            helper.assertTrue(!b.bound(), "And it is bound for nowhere");
             helper.assertTrue(b.crew().stream().anyMatch(c -> c.name().equals(p.getName().getString()) && c.share() == 50), "Who is hurt: " + b.crew());
             helper.assertTrue(b.out().isEmpty() && !b.plan().isEmpty(), "All systems have power");
             h.ship.forTestsMendASecond();

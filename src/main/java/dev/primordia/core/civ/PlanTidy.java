@@ -65,6 +65,15 @@ public final class PlanTidy {
         } while (!fill.isEmpty());
     }
 
+    /** Only the lamps, for a town's raised House: one that hangs from nothing falls. */
+    static void lamps(CityBuilder.Plan p, CityKit k) {
+        List<Spot> hung = new ArrayList<>();
+        p.forEach((x, y, z, b) -> {
+            if (y >= 1 && b.contains("lantern") && b.contains("hanging=true")) hung.add(new Spot(x, y, z, b));
+        });
+        for (Spot s : hung) hang(p, s, k.post());
+    }
+
     /** A lamp or a bell with nothing over it gets a beam across from wall to wall. */
     private static void hang(CityBuilder.Plan p, Spot s, String post) {
         int y = s.y + 1;

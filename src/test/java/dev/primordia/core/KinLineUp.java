@@ -11,6 +11,7 @@ import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.Img;
 import dev.primordia.core.look.KinWear;
 import dev.primordia.core.look.LivingSkin;
+import dev.primordia.core.look.ToolHold;
 import dev.primordia.core.look.TroopParts;
 import dev.primordia.core.part.PartLookup;
 
@@ -58,17 +59,23 @@ public final class KinLineUp {
                     r.quad(c, new Vec3[]{new Vec3(x, 0, z), new Vec3(x + 1, 0, z), new Vec3(x + 1, 0, z + 1), new Vec3(x, 0, z + 1)}, null, null, (x + z & 1) == 0 ? 0x9DB06A : 0x95A862, 1, false);
                 for (OrientedBox b : boxes) r.box(c, b, skin, 0x888888, false);
                 String tool = d.on() ? KinWear.tool(d.job()) : "";
-                if (!tool.isEmpty()) hold(r, c, tool, BodyMesher.holdPoint(of.genome(), PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0), KinWear.toolSize(g.maxRadius()), still);
+                if (!tool.isEmpty()) hold(r, c, tool, ToolHold.of(of.genome(), PARTS, rig, look, tool).now(BodyMesher.holdPoint(of.genome(), PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0), rig.pose(still, CreatureRig.FLAT), still), KinWear.toolSize(g.maxRadius()));
             }
         }
         r.save(a[0]);
     }
 
     /** Draws an item's model where CreatureRenderer holds it. */
-    static void hold(LookPreview r, LookPreview.Cam c, String tool, BodyMesher.Hold at, double size, CreatureRig.Motion motion) throws java.io.IOException {
-        var json = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/models/item/" + tool + ".json"))).getAsJsonObject().getAsJsonObject("base");
+    static void hold(LookPreview r, LookPreview.Cam c, String tool, ToolHold.Held at, double size) throws java.io.IOException {
         Img sheet = LookPreview.png("/assets/primordia/textures/item/tribe_tools.png");
-        Vec3[] lie = KinWear.grip(at, motion);
+        for (OrientedBox b : boxes(tool, at, size)) r.box(c, b, sheet, 0x888888, false);
+    }
+
+    /** An item's model as it is held, in the rig's space. */
+    static List<OrientedBox> boxes(String tool, ToolHold.Held at, double size) throws java.io.IOException {
+        var json = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/models/item/" + tool + ".json"))).getAsJsonObject().getAsJsonObject("base");
+        List<OrientedBox> out = new ArrayList<>();
+        Vec3[] lie = at.lie();
         for (var e : json.getAsJsonArray("elements")) {
             var o = e.getAsJsonObject();
             double[] lo = three(o, "from"), hi = three(o, "to");
@@ -88,8 +95,9 @@ public final class KinLineUp {
             float[] uv = new float[24];
             String[] sides = {"west", "east", "down", "up", "north", "south"};
             for (int f = 0; f < 6; f++) for (int i = 0; i < 4; i++) uv[f * 4 + i] = o.getAsJsonObject("faces").getAsJsonObject(sides[f]).getAsJsonArray("uv").get(i).getAsFloat() * 4;
-            r.box(c, new OrientedBox(at.at().add(put), ax[0], ax[1], ax[2], (hi[0] - lo[0]) * k, (hi[1] - lo[1]) * k, (hi[2] - lo[2]) * k, OrientedBox.Paint.BASE, new dev.primordia.core.look.Skin(uv, false)), sheet, 0x888888, false);
+            out.add(new OrientedBox(at.at().add(put), ax[0], ax[1], ax[2], (hi[0] - lo[0]) * k, (hi[1] - lo[1]) * k, (hi[2] - lo[2]) * k, OrientedBox.Paint.BASE, new dev.primordia.core.look.Skin(uv, false)));
         }
+        return out;
     }
 
     private static Vec3 turned(Vec3[] axes, Vec3 v) { return axes[0].scale(v.x()).add(axes[1].scale(v.y())).add(axes[2].scale(v.z())); }

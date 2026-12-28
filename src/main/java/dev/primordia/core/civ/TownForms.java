@@ -259,6 +259,11 @@ public final class TownForms {
      * cleared where the form leaves the ground open.
      */
     static Blueprint blueprint(Form form) {
+        return blueprint(form, 1, 0);
+    }
+
+    /** The same raised to a level, a House in one of its coats ({@link GrandForms}). What hangs over the street is a row before the first. */
+    static Blueprint blueprint(Form form, int level, int coat) {
         TownBuilding kind = form.kind();
         String palette = form.palette();
         boolean ward = form.ward();
@@ -266,16 +271,19 @@ public final class TownForms {
         CityBuilder.Plan p = new CityBuilder.Plan(64);
         int n = ward ? WARD : LOT;
         // Turned twice, the spec's forms (written front to the south) face north.
-        if (ward) CityWards.build(p, k, wardKind(kind), 0, 0, 2, STOREYS, SEED);
+        if (ward) CityWards.build(p, k, wardKind(kind), 0, 0, 2, level > 1 ? TALL : STOREYS, SEED);
+        else if (level > 1) GrandForms.house(p, new CityBuilder.Frame(0, 0, LOT, 2), k, form, level, coat);
         else CityBuilder.house(p, new CityBuilder.Frame(0, 0, LOT, 2), k, form.storeys(), form.variant() % 2 == 1, form.variant() >= 2, SEED);
+        if (ward && level > 1) GrandForms.crown(p, k, kind, level);
         LandShapes.settle(p, k);
         LandShapes.cover(p, k);
         if (form.tidy()) PlanTidy.tidy(p, k, (x, z) -> true);
+        else if (!ward && level > 1) PlanTidy.lamps(p, k); // the plain forms keep the blueprint their ids always named
         if (k.land() != null && k.land().marsh()) p = LandShapes.lifted(p, k, n);
-        int top = 0;
+        int top = 0, front = !ward && level > 1 ? GrandForms.OVERHANG : 0;
         Map<Long, String> at = new HashMap<>();
         p.forEach((x, y, z, b) -> {
-            if (x < 0 || z < 0 || x >= n || z >= n || y < 0) return;
+            if (x < 0 || z < -front || x >= n || z >= n || y < 0 || z < 0 && (y < GrandForms.HEADROOM || TownWall.isAir(b))) return;
             at.put(key(x, y, z), b);
         });
         for (long key : at.keySet()) top = Math.max(top, (int) (key >> 32));
@@ -284,11 +292,11 @@ public final class TownForms {
         List<List<String>> layers = new ArrayList<>();
         for (int y = 0; y <= top; y++) {
             List<String> rows = new ArrayList<>();
-            for (int z = 0; z < n; z++) {
+            for (int z = -front; z < n; z++) {
                 StringBuilder row = new StringBuilder();
                 for (int x = 0; x < n; x++) {
                     String b = at.get(key(x, y, z));
-                    if (b == null && (y == 1 || y == 2)) b = "air";
+                    if (b == null && z >= 0 && (y == 1 || y == 2)) b = "air";
                     if (b == null) { row.append(' '); continue; }
                     Character c = chars.get(b);
                     if (c == null) {
@@ -306,7 +314,8 @@ public final class TownForms {
         String land = landOf(palette);
         String name = (ward ? kind.displayName + " (ward)" : kind.displayName) + ", " + woodOf(palette).replace('_', ' ')
                 + (look == CityKit.Look.HEARTH ? "" : ", " + look.displayName) + (land.isEmpty() ? "" : ", " + land);
-        return Blueprint.of(name, keys, layers, new int[] {n / 2, 0, n / 2});
+        Blueprint made = Blueprint.of(level > 1 && !ward ? name + ", level " + level : name, keys, layers, new int[] {n / 2, 0, n / 2 + front});
+        return ward ? BuildingLevels.dress(form.id(), made, level) : made;
     }
 
     /** The plain form of a kind as a blueprint. */

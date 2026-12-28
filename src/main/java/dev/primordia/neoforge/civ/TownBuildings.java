@@ -445,7 +445,7 @@ public final class TownBuildings {
         }
         if (no.isPresent()) return refuse(p, no.get(), kind);
 
-        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), dev.primordia.core.civ.BuildingLevels.id(site.get().blueprint(), stands), town.hall().dim(),
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), dev.primordia.core.civ.BuildingLevels.id(site.get().blueprint(), stands, site.get().plot()), town.hall().dim(),
                 origin.getX(), origin.getY(), origin.getZ(), turns, true);
         if (WorkData.get(p.server).board().add(o, 3).isPresent()) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_buildings.builders_already_have_too");
@@ -725,15 +725,27 @@ public final class TownBuildings {
         }
     }
 
-    /** How many of a building's blocks are missing or burning; -1 if any of it is not loaded (not checked now). */
-    static int gone(ServerLevel level, WorkOrder o) {
+    /**
+     * How many of a building's blocks are missing or burning; -1 if any of it is not loaded (not checked now). None where
+     * all that is missing has nothing to hold on to, as the lamp under a House's hollow roof: it would fall again, and the
+     * town's builders would mend that House for ever.
+     */
+    public static int gone(ServerLevel level, WorkOrder o) {
+        Optional<Blueprint> bp = Blueprints.get(o.blueprint());
+        if (bp.isEmpty()) return 0;
         int gone = 0;
-        for (BlockPos p : TribeHuts.hutBlocks(o)) {
+        boolean holds = false;
+        for (Blueprint.Placement step : Building.steps(bp.get(), o.turns())) {
+            var want = step.isAir() ? Optional.<net.minecraft.world.level.block.state.BlockState>empty() : Building.stateOf(step.block());
+            if (want.isEmpty()) continue; // as TribeHuts.hutBlocks
+            BlockPos p = Building.posOf(o, step);
             if (!level.isLoaded(p)) return -1;
             net.minecraft.world.level.block.state.BlockState s = level.getBlockState(p);
-            if (s.isAir() || s.is(net.minecraft.tags.BlockTags.FIRE)) gone++;
+            if (!s.isAir() && !s.is(net.minecraft.tags.BlockTags.FIRE)) continue;
+            gone++;
+            holds |= want.get().canSurvive(level, p);
         }
-        return gone;
+        return holds ? gone : 0;
     }
 
     /** Blocks still to place, for a status line. */

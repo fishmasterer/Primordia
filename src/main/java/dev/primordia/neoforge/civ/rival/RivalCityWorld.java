@@ -150,6 +150,12 @@ public final class RivalCityWorld {
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 return;
             }
+            if (e.getEntity() instanceof ServerPlayer p && e.getTarget().getPersistentData().getString(TAG_ROLE).startsWith(LordCells.CELL)) {
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) LordCells.use(p, e.getTarget());
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                return;
+            }
             if (e.getEntity() instanceof ServerPlayer p && HallCourt.who(e.getTarget()).isPresent()) {
                 if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) HallCourt.use(p, e.getTarget());
                 e.setCanceled(true);
@@ -192,7 +198,7 @@ public final class RivalCityWorld {
         Optional<RivalCity> c = cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         if (c.isEmpty()) return Optional.empty();
         String role = e.getPersistentData().getString(TAG_ROLE);
-        role = role.startsWith(WORKER) ? "worker" : role.startsWith(HallLords.LORD) ? "lord" : role.startsWith(HallCourt.COURT) ? HallCourt.looks(role) : role.equals("militia") || role.equals("honour") || role.equals(Doors.GUARD) ? "guard" : role.equals(Doors.KEEPER) ? KEEPER : role;
+        role = role.startsWith(WORKER) ? "worker" : role.startsWith(HallLords.LORD) || role.startsWith(LordCells.CELL) ? "lord" : role.startsWith(HallCourt.COURT) ? HallCourt.looks(role) : role.equals("militia") || role.equals("honour") || role.equals(Doors.GUARD) ? "guard" : role.equals(Doors.KEEPER) ? KEEPER : role;
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         String mood = "wary";
         if (town.isPresent()) {
@@ -1131,10 +1137,11 @@ public final class RivalCityWorld {
                 .ifPresent(size -> workers(level, c, size));
     }
 
-    /** The lords in a place and, in a great hall, their court. */
+    /** The lords in a place, their court in a great hall, and those in its jail. */
     private static void hall(ServerLevel level, RivalCity c, List<UUID> list) {
         HallLords.show(level, c, list);
         HallCourt.show(level, c, list);
+        LordCells.show(level, c, list);
     }
 
     /** The first shown city folk in this role, or null. */

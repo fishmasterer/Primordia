@@ -149,9 +149,9 @@ on its plan. Before it is a city a planned one has a square fence or palisade wi
   the breach opens in one of its two weak stretches. The side gates are left alone, and are no way for the besiegers to win.
 - **The quay and the drop are barred** while a siege is on: whoever crosses that edge is set back where they stood
   (`SiegeGround.bar`). No defender stands within 32 blocks of open water, and a blow from far outside the locked ground does nothing.
-- **The garrison** mans the attacked side alone. The square's share waits and comes up the streets as the first wave begins,
-  and whoever is called back from the wall for a later wave is there at once. Nothing is spawned where no land is loaded.
-- **The last stand** is in the keep's great hall (`docs/castles.md`), under its bell, with five honour guards. They step out once a besieger is within 48 blocks.
+- **The garrison** mans the attacked side alone. The square's share waits and comes up the streets for whoever gets in,
+  and one who has nobody left to fight goes to look for them. Nothing is spawned where no land is loaded.
+- **The last fight**, if enough of the garrison ran, is in the keep's great hall (`docs/castles.md`): the governor at the high seat, up to 4 who shoot on the gallery, and you just inside the door.
 - **Time.** An assault has a minute more for each 60 blocks over 72 between the gate and the keep.
 - A city that is being built or added to can't be besieged, by players or by lords.
 

@@ -83,6 +83,15 @@ public final class Warps {
         return new int[2];
     }
 
+    /** The name of the star this ship spools up for or is on its way to, "" for one its pilot hasn't charted; empty when it doesn't warp. */
+    public static Optional<String> bound(ShipEntity ship) {
+        for (var e : warps.get().entrySet()) if (e.getValue().ship().equals(ship.getUUID())) {
+            ServerPlayer pilot = ship.getServer().getPlayerList().getPlayer(e.getKey());
+            return Optional.of(pilot == null ? "" : Galaxies.galaxy(ship.getServer()).star(e.getValue().star()).map(s -> known(pilot, s)).orElse(""));
+        }
+        return Optional.empty();
+    }
+
     /** Whether this ship is between stars: spooled, paid for, and on its way. Nothing touches it then. */
     public static boolean inTrip(UUID ship) {
         for (Warp w : warps.get().values()) if (w.ship().equals(ship) && !w.spooling()) return true;

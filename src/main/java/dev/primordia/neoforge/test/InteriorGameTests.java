@@ -272,6 +272,10 @@ public class InteriorGameTests {
             helper.assertTrue(off(p, wall.at(-0.2, 0.3, 0.1)) < 0.01, "To the same place in the doorway there: " + off(p, wall.at(-0.2, 0.3, 0.1)));
             helper.assertTrue(Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYRot() - hull.yaw(wall, yaw))) < 0.01, "Looking the same way into the ship");
             helper.assertTrue(Doorways.forTestsWatches(p).equals(Optional.of(true)), "The way back is watched from the same tick");
+            // The ship is what they look at: it is sent before any crowd round its door, and its hit boxes take nobody's place.
+            var bodies = Doorways.forTestsBodies(p);
+            helper.assertTrue(!bodies.isEmpty() && bodies.get(0) == s, "The ship itself is seen from its door");
+            helper.assertTrue(bodies.stream().noneMatch(e -> e instanceof net.neoforged.neoforge.entity.PartEntity<?>), "Without the boxes it is hit by");
             helper.assertTrue(pets.apply(rooms(p)) == 1 && y.level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, s.getBoundingBox().inflate(24), c -> c.isAlive() && p.getUUID().equals(c.getOwnerUUID())).isEmpty(),
                     "Their companion came through in the same tick");
             helper.assertTrue(rooms(p).noCollision(p), "The door is no wall to them");

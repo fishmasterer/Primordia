@@ -351,12 +351,12 @@ public final class JournalGuide {
                     "Citizens of the cities you hold come too, and 4 from the same city please it every day. On the People page click a House to see who lives there, or to move them.",
                     "Try this: build a Garden between your Houses and look at the People page again. It says how many come at the next dawn, or why nobody does.")),
             new Page("building", "Growing your town", List.of(
-                    "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
+                    "Citizens lay streets out from the Hall: dirt paths at first, stone from town level 2. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
                     "The Planner shows every plot: pick a building, see what it would earn there, click (see The town planner). Or take a Town Blueprint and right-click the plot itself.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
                     "Levels, citizens, districts and landmarks turn a village into a town, then a city, then a Great City. The Hall lists what the next size needs. Empty Houses fill by themselves (see Newcomers).",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each job.",
-                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. It takes the style of its land too: see Cities and their land.")),
+                    "Citizens raise a Hall, a square and a wall, and make them grander with each town level. They never touch what you built. The leader picks the look and colour at the Hall (see Cities and their land).")),
             new Page("land_styles", "Cities and their land", List.of(
                     "Your town, the cities you hold and new rival cities are built in the style of their land: desert, snow, swamp, taiga, savanna or jungle. On other land they keep the ordinary style.",
                     "The look you choose for your town keeps its colour, lamps and special buildings in any land.",
@@ -373,7 +373,7 @@ public final class JournalGuide {
             new Page("wards", "Wards", List.of(
                     "Four plots together are a ward. In the planner, press the four squares at the bottom right, pick a purpose and click wards to paint them: Homes, Trade, Craft, Leisure, Arms or Green. Right-click clears one.",
                     "I choose leaves a ward to you. Citizens fill it has them put up what suits it, at the usual prices. They never touch the reserve: 100 materials and 1,000 [money], unless you change it.",
-                    "They fill the ward nearest the Hall first, and only on natural ground. What you place yourself stays. Take something down, and that ward is left to you.",
+                    "They fill the ward nearest the Hall first. Take something down, and that ward is left to you. From town level 3 they also start homes in empty wards once 530 materials are in store, unless you pick no purpose and press I choose.",
                     "A painted ward counts as a district once a building that suits it stands, and districts make your town grow in size. Decorations don't count, so a Green ward never does.",
                     "Craft and Arms are loud: each House there costs 1 mood. Try this: paint one ward Homes and set it to Citizens fill it, then see what they build.",
                     "A ward is complete once all four plots hold what suits it, or decorations. It then has a name, a sign and a help of its own, like a show at dusk or a market every 3 days. Only the two of each kind nearest the Hall help.")),
@@ -388,7 +388,7 @@ public final class JournalGuide {
                     "Your Builders do the rest from the town's stockpile. A wild tree on the plot is felled for you. Anything you built there blocks the plot until you take it away.",
                     "Or build one by hand on a free plot, with a door and a roof, and set its work block down inside. It counts at once, and mends and moves like the others. It takes no materials, only the money that kind costs.",
                     "Work blocks: a bed for a House, composter for a Granary, fletching table for a Watchtower, cartography table for a Market, smithing table for a Barracks, anvil for a Workshop, jukebox for a Playhouse, blast furnace for a Works.",
-                    "Use the Blueprint, set to the same kind, on a finished building to raise it. The first use says the price, the second pays. Level 2 needs town level 3 and 8 iron ingots, level 3 needs town level 5 and 4 diamonds.",
+                    "Use the Blueprint, set to the same kind, on a finished building to raise it: it gets taller and finer. The first use says the price, the second pays. Level 2 needs town level 3 and 8 iron, level 3 needs town level 5 and 4 diamonds.",
                     "Neighbours matter. Put a Works beside a House, and a Playhouse beside a House or the Hall. Keep a Works away from Playhouses and Temples. The Planner shows what each plot would earn and how its neighbours take it.")),
             new Page("scenes", "Scenes in a town", List.of(
                     "Walk through a town and look at its people. Those with nothing to do act out small scenes, and what they act tells you how the place is doing: a ring game, an argument, a queue at an empty stall.",
@@ -416,7 +416,7 @@ public final class JournalGuide {
                     "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
                     "Try this: open your Journal at Rulers. It has a page for every ruler and lord whose city you have met: what they hold, whom they fight and what they think of you. Win a ruler over first if you want peace with all their cities.")),
             new Page("colosseum", "The colosseum", List.of(
-                    "Every city has a colosseum: outside a gate, or inside the walls of the largest. Villages and towns have none. Its keeper stands by the front gate, and takes you to a far larger one of that land for each fight.",
+                    "Every city has a colosseum, inside the walls of the largest and by a gatehouse outside the others. Villages and towns have none. Its keeper stands by the front gate, and takes you to a far larger one of that land for each fight.",
                     "Now and then a city opens a championship for a weapon that is on show from the start. The more lords are in the city, the more often, and with three or more the prize is better. It stays open for 15 days.",
                     "Sixteen enter and fight in four rounds. Sides of up to four are drawn anew each round, half of them go on, and the last round is one against one. Up to three of your heroes who are beside you enter too.",
                     "You fight in your own body with your own weapons. Nobody dies: whoever is nearly beaten yields, and their side can still win the round for them. You have one try.",
@@ -486,6 +486,10 @@ public final class JournalGuide {
                     "A Builder governor sends stone and timber to your stockpile. A Hermit governor tells you where a city is that you haven't found, and puts it on your Atlas. A close governor, from 75, gives twice as much.",
                     "Ask any governor that isn't hostile for news: who has your town in its sights, raiders on their way, which cities have their eye on each other, and the weakest city near you.",
                     "A city you hold gives its large favour for nothing, whatever it once thought of you. Ask its governor there. The same screen shows the city's focus, and moves it to the next one.")),
+            new Page("road_help", "Help on the road", List.of(
+                    "People remember help they did not ask for. Beat robbers who are near a caravan or a tribe's cart, and the city it belongs to likes your town more. So does the tribe.",
+                    "Drive off a lord who has come to raid a tribe or to besiege a city, and they thank you too. If several lords came, all of them have to go first. They thank you once a day.",
+                    "Whoever remembers you offers you better troops, and people in the street speak of it for two weeks. A city you hold grows more loyal instead. A city that is hostile to you thanks nobody.")),
             new Page("asks", "What cities ask of you", List.of(
                     "A city that likes your town may ask something of it. Talk to its governor and choose Hear its ask. The same city asks at most once in three days, and your town can have three asks open at a time.",
                     "It may want 16 of a good, a festival with it as guest of honour, a third city taken by force, or its trader seen safely to your Hall. Any member can take an ask on and do it. It is listed with your goals, with the days left.",
@@ -752,14 +756,14 @@ public final class JournalGuide {
                     "[key:map] opens the battle map, where you can see every group you know of. A small map shows while you hold [key:orders].",
                     "Try this: hold your shields in front with R, send one group round the side, and press E for all when the foe turns to face it.")),
             new Page("siege", "Laying siege", List.of(
-                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build ladders and engines, then to sound the assault: 15 minutes to get in and beat three waves in the square.",
+                    "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build ladders and engines, then to sound the assault. It has no time limit: the city is yours once every defender is down or has run.",
                     "Its defenders wind up each blow, so step aside. Only two at a time strike at one of you while the others try to get behind you. One can dodge or brace against a companion's signature move, at most once in 8 seconds.",
-                    "Your troops wait out of range until a ram or tower is at the wall, then go in by every way there is, ladders too. Defenders move to where you come in. If too many of your troops fall, the rest run. Fetch them at your War Banner.",
+                    "Your troops wait out of range until a ram or tower is at the wall, then go in by every way there is, ladders too. Defenders move to where you come in. Anyone on either side who loses heart runs.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
-                    "The defenders are its real garrison. 40 of your party and about 60 of them fight at a time, and others step in as they fall. If an assault fails, those you beat are missing next time, and walls and gates stay worn.",
+                    "The defenders are its real garrison. Up to 100 fight at a time, and others step in as they fall. Use your War Banner twice to call an assault off. If one fails, those you beat are missing next time.",
                     "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
                     "All of the garrison comes out for your banner when it is more than twice as strong as your camp, or half as strong again while friends of the city fight you. Send some troops away to draw it out, then meet it in the field.",
                     "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. When the walls are down to nothing they break open beside that gate, and everyone can walk in there.",
@@ -799,13 +803,13 @@ public final class JournalGuide {
                     "A ram breaks a gate, and a catapult hits engines, then gates. Carry a ladder to a plain stretch of wall and raise it; stand at its top, or a guard pushes it off. A siege tower takes you over to the winch: 10 seconds there open the gate.",
                     "An engine warns you first: a line for a bolt, a ring on the ground for a stone or fire. Bring a crewed catapult: one hit silences an engine for 8 seconds, and three knock it out. Its crew mends it in a minute, but not during the assault.",
                     "Engines pick vehicles before people, even an empty one: park a spare in range as a decoy. Before the assault the crews shoot only at vehicles and at what your camp builds, which sets the work back. Knock out what you can with catapults.",
-                    "A ram or tower at the wall brings out the city's war wagon, once, from a side gate. Knock it out or bring down its crew. Leave the square for 30 seconds and half of a wave's beaten guards get up, unless your crewed war vehicle stands there.",
+                    "A ram or tower at the wall brings out the city's war wagon, once, from a side gate. Knock it out or bring down its crew. Whoever you beat in an assault stays down.",
                     "A vehicle beaten in a siege or raid is only knocked out. It is towed home after the fight. Use it by a Vehicle Workshop to mend it on the pad for a quarter of its cost. One only damaged mends free at home in 5 minutes.")),
             new Page("last_stand", "A city's last stand", List.of(
-                    "With three waves beaten, the city's governor makes its last stand by the bell: a champion with two honour guards. Below 60% health it links its moves. Bring it down to a quarter and it yields. Then hold the bell rope.",
-                    "No vehicle hurts a city's governor, but they shake it. A stone fills a tenth of its stagger bar and makes honour guards duck. A moving ram fills a quarter, once in 6 seconds. If it charges into a ram's front, it is stunned.",
-                    "Throw two stones at the governor and it comes for your catapult. You can't Evade while you ride.",
-                    "Once the last stand begins, you have 5 minutes more after the assault's time is up, as long as one of your party stays in the city.")),
+                    "Defenders who lose heart run to the Hall. If a tenth of the garrison got there, their governor leads them in a last fight there. You go in with up to 11 of yours, against 16 at the most. Beat them all and the city is yours.",
+                    "Their governor fights among them, and yields when beaten. The fight goes on until the others are beaten too. If a minute passes without a blow, the city has held out.",
+                    "In a war between towns, a held city's governor fights by the bell instead, as a champion. Vehicles only shake it there. Throw two stones at it and it comes for your catapult.",
+                    "If enough of them ran, the last fight decides the assault. Lose it and the siege goes back to your camp. Those you beat at the walls are still gone. If too few ran, the city falls at the walls.")),
             new Page("spire", "The Unity Spire", List.of(
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 3,000 [money], in the Temple district. Use the Spire Stone at its foot to count the banners.",
@@ -882,15 +886,15 @@ public final class JournalGuide {
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use it by water on any world to hatch your next generation there. It is never used up. The galaxy stays open to play in.",
                     "The Forgeheart, the forge's voice, gives your town the Kindling and fits it to your ship if there is room. Use it over a planet to make it Living at once. Your town has 42 uses, for good. Use the hearth again to hear the Forgeheart.")),
             new Page("shipyard", "The Shipyard", List.of(
-                    "Use the Launch Pad, or a Dock Panel by it, with your ship there to open the Shipyard. The First ship guide lights what to do next. Press a module, then click a gold face to join it. R turns it, F flips it, Mirror builds both sides.",
+                    "Use the Launch Pad, or a Dock Panel by it, with your ship there, then Change it for the Shipyard. The First ship guide lights what to do. Press a module, then click a gold face to join it. R turns it, F flips it, Mirror builds both sides.",
                     "The flight check says what is wrong. A red line stops the build. Fix, Add or Go beside a line helps. You need a cockpit, bay door, docking collar, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
                     "Mass takes away speed, turning and reach; engines push back. Point at a number to see why. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
                     "Start from a Dart, a Hauler or an Ark, or from an empty space. Press What do you want? to list what helps. Locked modules say how to get them. Copy makes a share code for a friend.")),
             new Page("dry_dock", "The dry dock and your hangar", List.of(
                     "Press Build and the dry dock puts the ship together, one module every 2 seconds. It takes what it needs from chests within 9 blocks of the pad, then from you. Short of something, it waits, and the pad says what is missing.",
                     "Use the pad to see how far it has got, or to stop. A stopped ship goes back to how it was, and everything taken comes back. Nobody can board a ship while it is being built.",
-                    "Write plan in the Shipyard puts a ship on a sheet of paper. Craft a plan with more paper to copy it. Use one on your pad, or pick it in the Ships list, to work on that ship. A plan builds nothing until you press Build.",
-                    "You can own 3 ships, 4 from rank 5 and 5 from rank 8. One is out at a time, and the rest wait in the hangar with their cargo. In the Ships list, take one out, scrap an empty one or start a new one. Crew sets who else may fly your ship.")),
+                    "Write a plan at the pad puts a ship on a sheet of paper. Craft a plan with more paper to copy it. Use one on your pad, or pick it in the Ships list, to work on that ship. A plan builds nothing until you press Build.",
+                    "You can own 3 ships, 4 from rank 5 and 5 from rank 8. One is out at a time, and the rest wait in the hangar with their cargo. Use the pad to take one out, scrap an empty one or start a new one. Crew sets who else may fly your ship.")),
             new Page("ship_makers", "Makers, licences and hulks", List.of(
                     "At a star an empire holds, hail it from the galaxy map and open Shipyard. Each empire's makers have their own modules: better at one thing, but heavier and dearer.",
                     "A licence lets you build one of their modules. It costs [money] and needs a good enough standing, or an alliance with the makers called Tessellate. You can also buy a whole ship, which waits in your hangar and brings its licences.",
@@ -1176,7 +1180,7 @@ public final class JournalGuide {
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "low_cities", "charters"),
-                    new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "demands", "favours"),
+                    new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "road_help", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
                     new Group("sieges", "siege", "siege_ends", "city_taken", "siege_vehicles", "last_stand"),

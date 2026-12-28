@@ -646,6 +646,48 @@ public final class GarrisonGameTests {
                 }).thenSucceed();
     }
 
+    /** Robbers beaten beside a tribe's cart: the city it was for, and the tribe, think better of the town, and people there speak of it. */
+    @GameTest(template = "floor", batch = "meeting_thanks")
+    public static void whoeverIsSavedOnTheRoadIsGrateful(GameTestHelper helper) {
+        Place at = place(helper, "Thankwall", 0, 0);
+        var city = foeholm(helper, at, 8, 4);
+        var server = at.p.server;
+        java.util.Set<UUID> all = java.util.Set.of(city.id(), at.town.id());
+        UUID[] camp = new UUID[1];
+        try {
+            var tribe = dev.primordia.neoforge.tribe.Villages.forTests(helper.getLevel(), city, new BlockPos(city.x() - 150, city.y(), city.z()));
+            camp[0] = tribe.id();
+            java.util.function.Consumer<Boolean> beat = withCart -> {
+                if (withCart) dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, dev.primordia.neoforge.civ.war.TribeCarts.send(server, tribe, city, "minecraft:leather").with(Roster.NONE).at(at.p.getX() + 30, at.p.getZ()));
+                var some = dev.primordia.neoforge.civ.war.Roamers.forTestsBand(server, city.id(), city.id(), at.p.getX() + 4, at.p.getZ());
+                dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, some.with(new Roster(List.of(some.roster().stacks().getFirst().withSize(2)))));
+                dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+                var band = dev.primordia.neoforge.civ.war.Roamers.get(server, some.id()).orElseThrow();
+                var bearer = dev.primordia.neoforge.civ.war.Roamers.bearer(band.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("They stand before the player"));
+                helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, band, bearer), "Robbers speak");
+                dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, bearer.getId(), "lord:send!");
+                helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, band.id()).isEmpty(), "Eight sent at two beat them");
+            };
+            java.util.function.IntSupplier city1 = () -> dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, at.town),
+                    tribe1 = () -> dev.primordia.neoforge.faction.Relations.get(server, dev.primordia.core.faction.Side.tribe(at.town.id()), dev.primordia.core.faction.Side.tribe(tribe.id())).meter();
+            int c0 = city1.getAsInt(), t0 = tribe1.getAsInt();
+            beat.accept(false);
+            helper.assertTrue(city1.getAsInt() == c0 && tribe1.getAsInt() == t0, "Nobody was in danger, and nobody says thanks");
+            beat.accept(true);
+            helper.assertTrue(city1.getAsInt() >= c0 + dev.primordia.core.civ.rival.Thanks.Kind.CART.city && tribe1.getAsInt() == t0 + dev.primordia.core.civ.rival.Thanks.Kind.CART.tribe,
+                    "City and tribe think better of the town: " + c0 + " to " + city1.getAsInt() + ", " + t0 + " to " + tribe1.getAsInt());
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.CityCrowd.forTestsLines(at.p, city).stream().anyMatch(l -> l.key().equals("saved.cart") && l.arg().equals(at.town.name())), "and people there speak of it");
+            int c1 = city1.getAsInt(), t1 = tribe1.getAsInt();
+            beat.accept(true);
+            helper.assertTrue(city1.getAsInt() == c1 && tribe1.getAsInt() == t1, "They thank once a day: " + c1 + " to " + city1.getAsInt() + ", " + t1 + " to " + tribe1.getAsInt());
+        } finally {
+            if (camp[0] != null) dev.primordia.neoforge.tribe.RivalSavedData.get(server).remove(camp[0]); // the next test's land is nobody's
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+            unmeet(helper, at);
+        }
+        helper.succeed();
+    }
+
     /** A city's leader whom a town holds: their city sends no lord, their side pays ransom for them or the town lets them go, and without a war they go home. */
     @GameTest(template = "floor", batch = "lord_captive")
     public static void aCaptiveLeaderIsRansomedOrLetGo(GameTestHelper helper) {
@@ -1462,7 +1504,7 @@ public final class GarrisonGameTests {
         Place at = place(helper, "Roofwall", 0, 12);
         var server = at.p.server;
         var level = helper.getLevel();
-        int x = at.town.hall().x() + OUT, z = at.town.hall().z();
+        int x = at.town.hall().x() + OUT, z = at.town.hall().z() - 9000; // far from the cities of other tests: in one only the flag bearer walks along
         load(level, x, z, true);
         int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         // A house 13 wide and 7 high with a parapet, on open ground.

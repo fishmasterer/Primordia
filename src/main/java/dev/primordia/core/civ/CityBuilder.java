@@ -718,7 +718,7 @@ public final class CityBuilder {
 
     /** The same for a kit: a land without timber has a stone wall round its towns too. */
     public static boolean stoneWall(CityKit k, CitySize size) {
-        return stoneWall(k.look(), size) || size == CitySize.TOWN && k.land() != null && k.land().stoneTown();
+        return stoneWall(k.look(), size) || size == CitySize.TOWN && (k.townStone() || k.land() != null && k.land().stoneTown());
     }
 
     /** Where a watcher stands on a post of this kit's wall ({@link #perch(CityKit.Look, int, CitySize, boolean)}). */

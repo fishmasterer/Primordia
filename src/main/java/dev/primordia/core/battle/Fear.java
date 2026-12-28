@@ -11,9 +11,9 @@ import java.util.SplittableRandom;
  */
 final class Fear {
     /** Courage is never less than this at the start, nor more than the other at any time. */
-    private static final double LEAST = 15, MOST = 100;
+    static final double LEAST = 15, MOST = 100;
     /** How much the balance of the two sides changes the start, either way. */
-    private static final double BALANCE = 5;
+    static final double BALANCE = 5;
     /** How much more a mounted one matters, and one who leads a side: as this tier, and by so much. */
     private static final double MOUNTED = 1.2, HERO = 1.5;
     /** Near a player who leads their side, friends lose this much of what they would. */
@@ -45,20 +45,32 @@ final class Fear {
 
     /** What one comes with, once that is added to it. */
     static void begin(Fighter f, double more) {
-        f.nerve = f.heart = Math.max(LEAST, Math.min(MOST, f.nerve + more));
+        f.nerve = f.heart = held(f.nerve + more);
+    }
+
+    static double held(double nerve) {
+        return Math.max(LEAST, Math.min(MOST, nerve));
     }
 
     /** How much it matters when one falls or runs. */
     static double matters(Fighter f) {
-        double power = 0.54 * BattleTuning.now().holds(f.tier) * (f.group != null && f.group.riders() ? MOUNTED : 1) * (f.leader() ? HERO : 1);
+        return matters(f.tier, f.group != null && f.group.riders(), f.leader(), f.captain);
+    }
+
+    static double matters(int tier, boolean mounted, boolean leader, boolean captain) {
+        double power = 0.54 * BattleTuning.now().holds(tier) * (mounted ? MOUNTED : 1) * (leader ? HERO : 1);
         double n = 1 + (power - 0.32) / 2;
         CourageTuning t = CourageTuning.now();
-        return f.leader() ? n * t.leader() : f.captain ? n * t.captain() : n;
+        return leader ? n * t.leader() : captain ? n * t.captain() : n;
     }
 
     /** What everything one feels is divided by. */
     static double resists(Fighter f) {
-        return 1 + f.tier / 2.0;
+        return resists(f.tier);
+    }
+
+    static double resists(int tier) {
+        return 1 + tier / 2.0;
     }
 
     /** Someone fell, to somebody's blow or shot. */

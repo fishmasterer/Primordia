@@ -38,7 +38,7 @@ go from round someone has a line in the table below and a check in `InteriorGame
 | Piece | Where | Use it to |
 | --- | --- | --- |
 | Bay Door | bay door, two blocks wide and three high in its wall | go out |
-| Ship Display | beside the door | read where the ship is, and whether the door stands open or why it is shut (`Interiors.doorState`). It also says so by itself when the ship lands, lifts off or gets somewhere new |
+| Ship Display | beside the door | read where the ship is, where it is bound, its hull and its energy from across the room. Using it opens the same with the ship itself in view (`client/ShipStatusScreen`), and whether the door stands open or why it is shut (`Interiors.doorState`). It also says so by itself when the ship lands, lifts off or gets somewhere new |
 | Helm | cockpit | sit down at the helm, if it is free and you may fly the ship, or in the next free seat to look out. Its screen shows speed, height, heading, hull and energy |
 | Dashboard | beside the helm, where the cockpit has a windscreen | sit down beside the pilot. Its screen is a map of the land and the ships round this one, with its nose up |
 | Engine Console | engine station | sit down as the engineer. Its screen shows thrust, the warp's charge, hull and energy |
@@ -420,10 +420,12 @@ turn a slow, dim red until all power is back.
     the player is told it on walking up. It is worked out from the ship each time and never saved.
   - **What is sent.** Only to players within 12 blocks of an open doorway who may board (dropped past 16): the chunks round the
     other doorway (5 by 5 outside, the ship's own rooms inside) as the game's own chunk packets, two a tick and never more than
-    eight unread, then every block and light change in them, and up to 24 living things within 32 blocks as plain bodies. The
+    eight unread, then every block and light change in them, and up to 24 bodies within 32 blocks, the ship itself always first. The
     server keeps the far chunks loaded while anyone watches. Nothing is sent for a shut door.
   - **What is drawn.** The client keeps the other side in a small world of its own, builds it on one worker thread and draws it
-    only inside the doorway. Beyond the sent land the far land of `FarLand` is drawn when it is at hand.
+    only inside the doorway. That world's clock follows this one's (a boost is timed by it), and the ship seen in it gets its
+    ramp and moving parts from `ShipEntity.seen`. The door's blocks are three high and the doorway 2.6: while it is open
+    `DoorLintel` draws a beam over it in place of the highest ones. Beyond the sent land the far land of `FarLand` is drawn when it is at hand.
   - **Stepping through.** The server decides: when a watcher crosses the frame it moves them to the same spot of the other
     doorway, keeping speed and look, and their companions follow. The client already holds the chunks, so nothing is waited for.
     Riders and passengers of something are not taken through; they are told to get off first. A step straight back
@@ -450,7 +452,8 @@ turn a slow, dim red until all power is back.
 
 - **Wall screens** (`ShipBoards`, drawn by `PanelRenderer`): each live screen is on a ship once, in the room it is about. By the bay
   door: the world outside, its dangers, and which of them your body or suit keeps off. In the hold: what there is most of and how
-  full it is. In the Quarters: the days aboard and the last worlds the ship was at. The server sends them once a second, only when
+  full it is. In the Quarters: the days aboard and the last worlds the ship was at. The Ship Display is one of them too: the ship
+  on the ground, in the air or in space, the place, the course (`Deep.bound`, `Warps.bound`), hull and energy. The server sends them once a second, only when
   something has changed, to those inside. The other walls have gauges, shelves and pictures, which show nothing to read.
 
 ![A galley table with things on it](ship-room-table.png)

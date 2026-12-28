@@ -47,7 +47,7 @@ final class GateShots {
         yours.add(beast(7, false, "downed"));
         return new Gathering(ArenaLand.GROVE, new Gathering.Apex(null, "Vinefang Stalker", apex, 2.2), you, false, new Gathering.Strength(3, new int[]{100, 155, 170, 220}[players - 1], each), guests, yours,
                 List.of(new Gathering.Friend(id(50), "Wren", false, ""), new Gathering.Friend(id(51), "Oak", true, "")), 4, 12,
-                List.of(new Gathering.Kin("Fernback", true), new Gathering.Kin("Longtoe", false), new Gathering.Kin("Mudsnout", true)), 3, new Gathering.Stops("", "", ""));
+                List.of(new Gathering.Kin("Fernback", true), new Gathering.Kin("Longtoe", false), new Gathering.Kin("Mudsnout", true)), 3, new Gathering.Worth(8.8, 6, 0.5, 9), new Gathering.Stops("", "", ""));
     }
 
     /** Opens it on one of its words, looking north from where the player stands. */

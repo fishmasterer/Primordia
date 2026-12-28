@@ -18,11 +18,11 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 | The screen (the Vehicle Workshop's editor has its snapping, undo and paint from it, and its own looks: `docs/vehicles.md`) | `client/ShipEditorScreen`, `ShipModuleList`, `ShipPreview`; on a controller `ShipEditorScreenProcessor` |
 | Why a number is what it is, what to do about a line of the check | `ShipReasons`, `ShipFixes` |
 | Asking for a ship on the server | `Voyage.build` |
-| The dry dock | `ShipJob` (pure), `voyage/DryDock`, `client/DryDockScreen`, `DryDockArm` |
+| The dry dock | `ShipJob` (pure), `voyage/DryDock`, `client/DockScreen`, `DryDockArm` |
 | Ship Plans | `voyage/ShipPlans` |
 | Makers, licences, the ships on offer | `Maker`, `Makers`, `Yards` (pure); files in `data/<ns>/ship_makers/`; `voyage/EmpireYards`, `HailScreen` |
 | Hulks | `voyage/Hulks`, `client/HulkScreen` |
-| The hangar, crew rights | `HangarRules`, `CrewRights` (pure), `voyage/Hangars`, `client/ShipCrewScreen` |
+| The hangar, crew rights | `HangarRules`, `CrewRights` (pure), `voyage/Hangars`, `client/DockScreen`, `client/ShipCrewScreen` |
 
 ## The grid
 
@@ -205,6 +205,21 @@ Ships are built and refitted over a deck: a square of deck plates with the Launc
   outpost's Workshop: a class B or C ship is built there with no deck at all. A plate broken under a ship changes nothing until the next build.
 - **Dock Panel** (`DockPanel`): a post that does what using the Launch Pad does, for a pad that has a ship standing on it.
   It works for the nearest Launch Pad or Outpost within 12 blocks. The recipe is learned with the first use of a pad.
+  Its look, a desk with a tilted screen and keys, comes from `tools/art/make_dock_panel.py`.
+
+## The dock
+
+Using the pad or a Dock Panel opens the dock (`client/DockScreen`), not the editor. The camera stands beside the pad
+(`YardView`) and the ship is seen where it really stands, with little written over it.
+
+- Along the bottom is a card for each ship the player owns, and one for a new ship. Picking a ship in the hangar shows it on the
+  pad in place of the one that is out. Nothing changes until its button is pressed.
+- The one button does what that ship is for: Change it opens the Shipyard with the ship that is out, Take it out swaps, Draw it
+  up starts a new one. The words under it are Get in, Crew, Write a plan and Scrap it, which has to be pressed twice.
+- While the dry dock works, the same page shows the ship growing, the step it is at, pictures of the items it waits for, and Stop.
+- With no ship at all, and from the ship walk's overview, the Shipyard opens at once.
+
+![The dock](shipyard-dock.png)
 
 ## The dry dock
 
@@ -217,7 +232,7 @@ Build starts a job at the pad (`ShipJob`: the ship as it was, the ship wanted, s
   item with a name, an enchantment or other data of its own.
 - Short of something, the job waits, tells the builder once, and looks again every second.
 - Until it is done the record keeps the old design; the body only shows how far it is. Nobody can board, fly, recall or
-  harm it. The pad opens a screen with the progress and Stop.
+  harm it. The dock shows the progress and Stop.
 - Stop, or a broken pad, puts the ship back as it was and gives back everything taken: chests, then the builder, then on
   the pad. A new ship that is stopped is gone, and the one it replaced comes out again.
 - What comes off a ship is counted against what goes on, and the rest is given back when the job ends, not on the way.
@@ -230,7 +245,7 @@ the balance against `ShipCost` each time. The arm is drawn with the ship (`DryDo
 
 ## Ship Plans
 
-A `ship_plan` holds a share code and its author (component `primordia:ship_plan`). Write plan in the Shipyard takes one paper;
+A `ship_plan` holds a share code and its author (component `primordia:ship_plan`). Write plan in the Shipyard, or on the dock, takes one paper;
 crafting a plan with paper copies it. Used on a pad, or picked in the Ships list, it becomes the design being worked on.
 The code in an item is never trusted: `ShipPlans.read` decodes it like a pasted one, and Build checks it like any other.
 
@@ -244,8 +259,6 @@ A player owns up to 3 ships, 4 from rank 5 and 5 from rank 8, crippled ones incl
   is out goes to the hangar when it starts.
 - Scrapping gives back what the ship is worth less what it owes, so nothing for a claimed hulk, and is refused while anything is aboard.
 - The screen names a ship by its place and its code, and the server refuses when they no longer agree.
-
-![The Ships list](shipyard-hangar.png)
 
 ## Who may fly and rebuild it
 

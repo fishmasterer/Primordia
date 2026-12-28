@@ -30,6 +30,8 @@ import java.util.List;
 final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEntity> {
     /** The size of a screen, 128 of these to a block. */
     private static final int WIDE = 120, HIGH = 72;
+    /** The Ship Display's is a square this wide, so that its words are large. */
+    private static final int SQUARE = 64;
     private static final int TEXT = 0xFFE8F4F0, FAINT = 0xFF7F97A0, TEAL = 0xFF6AE8D8, ORANGE = 0xFFE8A23C, RED = 0xFFE0503C, GREEN = 0xFF5FD38A, LINE = 0xFF2C4650, DARK = 0xFF11161C;
     /** Squares of the map to a side, their size on the screen, and the blocks each one stands for. */
     private static final int MAP = 21, DOT = 3, BLOCKS = 12;
@@ -57,6 +59,12 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         else p.places(s, r, at);
     }
 
+    /** The Ship Display, its top left corner at the pose, a pixel to one. */
+    static void display(Font font, @org.jetbrains.annotations.Nullable VoyagePayloads.Ride r, @org.jetbrains.annotations.Nullable RideRules.Place at, ShipBoards b, PoseStack pose, MultiBufferSource buffers) {
+        PanelRenderer p = new PanelRenderer(font);
+        p.display(p.new Screen(pose, buffers), r, at, b);
+    }
+
     @Override
     public int getViewDistance() {
         return 16;
@@ -73,6 +81,17 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
         RideRules.Place at = r == null ? null : RideClient.place(partial);
         if (be.getBlockState().getBlock() instanceof Interiors.WallBlock) {
             wall(be, r, pose, buffers);
+            return;
+        }
+        if (be.getBlockState().is(Interiors.DISPLAY.get())) {
+            pose.pushPose();
+            pose.translate(0.5, 0.5, 0.5);
+            pose.mulPose(Axis.YP.rotationDegrees(-be.getBlockState().getValue(Interiors.PanelBlock.FACING).toYRot()));
+            pose.translate(0, 0, 0.5 + 1.1 / 16);
+            pose.scale(14 / 16f / SQUARE, -14 / 16f / SQUARE, 14 / 16f / SQUARE);
+            pose.translate(-SQUARE / 2f, -SQUARE / 2f, 0);
+            display(new Screen(pose, buffers), r, at, RideClient.boards());
+            pose.popPose();
             return;
         }
         boolean medic = be.getBlockState().is(Interiors.MEDIC.get()), lab = be.getBlockState().is(Interiors.STUDY_BENCH.get()),
@@ -135,6 +154,68 @@ final class PanelRenderer implements BlockEntityRenderer<Interiors.PanelBlockEnt
             default -> {}
         }
         pose.popPose();
+    }
+
+    /**
+     * By the bay door, to be read from across the room: the ship over the ground, on it or among the stars; the name of the place;
+     * where it is bound; and its hull and energy.
+     */
+    private void display(Screen s, VoyagePayloads.Ride r, RideRules.Place at, ShipBoards b) {
+        int w = SQUARE;
+        s.box(0, 0, w, w, DARK);
+        s.pose.translate(0, 0, 0.4f);
+        if (r == null || at == null) {
+            s.text(ui("lost.0"), w / 2f, 22, ORANGE, 0.5f, 1);
+            s.fit(ui("lost.1"), w / 2f, 34, FAINT, 0.5f, w - 6);
+            return;
+        }
+        boolean deep = r.is(VoyagePayloads.Ride.SPACE), down = r.is(VoyagePayloads.Ride.GROUND) || r.is(VoyagePayloads.Ride.DOCKED);
+        int foot = 25; // of the picture
+        long now = net.minecraft.Util.getMillis();
+        if (deep) for (int i = 0; i < 22; i++) {
+            float x = Math.floorMod(i * 37 - now / 90 * (1 + i % 3), w * 10L) / 10f;
+            s.box(x, 2 + i * 53 % 22, x + 1, 3 + i * 53 % 22, i % 4 == 0 ? TEXT : FAINT);
+        } else {
+            for (int y = 1; y < foot; y += 3) s.box(1, y, w - 1, Math.min(foot, y + 3), shade(r.sky(), 0.45 + 0.4 * y / foot));
+            s.box(1, foot - 4, w - 1, foot, shade(r.fog(), 0.3));
+        }
+        float bob = down ? 0 : (float) Math.sin(now / 700.0);
+        ship(s, w / 2f, (down ? foot - 5 : 11) + bob, !down);
+        s.box(1, foot, w - 1, foot + 1, LINE);
+        s.fit(place(r), w / 2f, 29, TEXT, 0.5f, w - 6);
+        s.fit(bound(r, at, b), w / 2f, 39, r.warping() > 0 || b.bound() ? ORANGE : TEAL, 0.5f, w - 6);
+        gauge(s, "hull", r.hull(), 50, r.hull() < 0.3 ? RED : TEAL);
+        gauge(s, "energy", r.tank(), 57, r.tank() < 0.15 ? RED : ORANGE);
+    }
+
+    /** Where a ship is bound, or else how it goes. */
+    static Component bound(VoyagePayloads.Ride r, RideRules.Place at, ShipBoards b) {
+        if (r.warping() > 0) return Component.translatable("primordia.ui.voyage.panel.warps", (int) Math.round(r.warping() * 100));
+        if (b.bound()) return Component.translatable("primordia.ui.voyage.panel.bound", b.course().isEmpty() ? ui("uncharted") : Component.literal(b.course()));
+        if (r.is(VoyagePayloads.Ride.DOCKED)) return ui("docked");
+        if (r.is(VoyagePayloads.Ride.GROUND)) return ui("landed");
+        return r.is(VoyagePayloads.Ride.SPACE) ? ui("drifts") : Component.translatable("primordia.ui.voyage.panel.flies", ui("heading." + Math.floorMod(Math.round(at.yaw() / 45) + 4, 8)));
+    }
+
+    private void gauge(Screen s, String name, double share, int y, int colour) {
+        s.text(ui(name), 3, y, TEXT, 0, 0.7f);
+        s.box(29, y, SQUARE - 3, y + 5, LINE);
+        s.over(29, y, 29 + (float) Mth.clamp(share, 0, 1) * (SQUARE - 32), y + 5, colour);
+    }
+
+    /** A ship from its side with its nose to the right, its foot at y, or its middle where it flies. */
+    private static void ship(Screen s, float x, float y, boolean flies) {
+        if (flies) y += 4;
+        s.over(x - 9, y - 6, x + 8, y - 2, TEXT);
+        s.over(x + 8, y - 5, x + 11, y - 2, TEXT);
+        s.over(x + 2, y - 8, x + 7, y - 6, TEAL);
+        s.over(x - 10, y - 10, x - 6, y - 6, ORANGE);
+        if (flies) s.over(x - 13, y - 5, x - 9, y - 3, ORANGE);
+        else for (float leg : new float[]{-6, 5}) s.over(x + leg, y - 2, x + leg + 1.5f, y + 1, FAINT);
+    }
+
+    private static int shade(int rgb, double by) {
+        return 0xFF000000 | (int) ((rgb >> 16 & 255) * by) << 16 | (int) ((rgb >> 8 & 255) * by) << 8 | (int) ((rgb & 255) * by);
     }
 
     private void head(Screen s, Component title, int colour, Component right) {
