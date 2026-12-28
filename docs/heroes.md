@@ -21,6 +21,10 @@ they chose. None of the numbers is playtested.
   after that, both times `army_cost` in `civ_tuning.json` (1) and from the town's fund. The record keeps the 20. Without pay for 3 dawns they leave, which is no death: they are a hero no more at
   once, so their place and their pay are free. One who is parked in land that isn't loaded is an ordinary companion there from then on,
   with no skills and no talents.
+- **Whose people wait there** (`ForHire`). Those of any city where the city's own people could live: a land city never offers somebody of
+  the sea, nor a land body without legs. Whoever is hired in the sea has a lung sac as well, so they go ashore with their player. One of the
+  sea or the caves hired before 0.45.0 was taken for land folk, and is put right when they are next about.
+- With a full pack whoever is hired goes to Storage, as a befriended creature does. Only with no room there, or no Nest, can't they be hired.
 - One who is given away or set free is a hero no more.
 - For now a hero can live only in the town its own player leads. One who is a member of any other, a teammate's too, leaves it at the
   next look (every 5 seconds) and goes with their player again. Visiting is no membership, so it moves nobody.
@@ -60,7 +64,9 @@ At 50, 100, 150, 200 and 250 a skill offers two talents, and at 300 a last one (
 
 `client/HeroScreen`, one panel over the screen it was opened from: click them on the Party screen and press Meet, Hero on a citizen's page, or
 Playhouse on the Recruits screen. It has their skills, what they do and what they wear, and no tabs. A gold skill opens a pop-up of the
-two talents to choose from, and Story one of the deeds told of them (`KinStories`, the same as on the page of a kin). The same page makes a companion a hero, raises kin and hires. The server's side is `HeroDesk`. Pictures:
+two talents to choose from, and Story one of the deeds told of them (`KinStories`, the same as on the page of a kin). The same page makes a companion a hero and raises kin.
+Somebody for hire has `client/HireScreen` instead: the player faces them, their two skills are the first words of the row, each with what it does for the player and the talents
+to pick at once, and the price, the wage and the town's fund stand at the top right. The server's side is `HeroDesk`. Pictures:
 `./gradlew runClient -Pshots=party`.
 
 ## Trading

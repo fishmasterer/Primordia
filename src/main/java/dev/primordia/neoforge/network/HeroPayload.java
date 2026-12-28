@@ -25,7 +25,7 @@ import java.util.UUID;
  * @param id     the creature, or the city for somebody who waits at its Playhouse
  * @param kin    whether they are the player's own kin
  * @param about  what can be decided about them
- * @param why    what stops it, a key under {@code hero.stop}, or ""
+ * @param why    what stops it, a key under {@code hero.stop}, or for somebody for hire under {@code hero.hire.stop}, or ""
  * @param body   what they look like, if that is known where they are
  * @param colour the town's colour
  * @param task   what they do or where they are, a key under {@code hero.task}, and {@code place} where, and {@code hours} until they are well again
@@ -33,11 +33,19 @@ import java.util.UUID;
  * @param knows  what they have learnt and chosen, and {@code fights} which of the three ways of fighting is theirs
  * @param outfit what they wear, from head to feet
  * @param story  the deeds told of them
+ * @param offer  for somebody for hire, what hiring them comes with; {@code place} is then the city
  */
 public record HeroPayload(UUID id, String name, boolean kin, About about, String why, Optional<Genome> body, int colour, String task, String place, int hours, int pay, int price,
-                          Sheet knows, Skill fights, List<ItemStack> outfit, List<KinStory.Deed> story) implements CustomPacketPayload {
+                          Sheet knows, Skill fights, List<ItemStack> outfit, List<KinStory.Deed> story, Optional<Offer> offer) implements CustomPacketPayload {
     /** A hero of the player's; a companion they can make one, kin they can raise, or somebody for hire. */
     public enum About { HERO, NAME, RAISE, HIRE }
+
+    /**
+     * @param days   how many days they still wait there
+     * @param fund   what the player's town has to pay them with
+     * @param stored whether the player's pack is full, so that they go to Storage
+     */
+    public record Offer(int days, int fund, boolean stored) {}
 
     public static final Type<HeroPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "hero"));
     private static final StreamCodec<ByteBuf, Genome> BODY = ByteBufCodecs.fromCodec(GenomeCodecs.GENOME);
@@ -59,8 +67,13 @@ public record HeroPayload(UUID id, String name, boolean kin, About about, String
         b.writeEnum(m.fights);
         ItemStack.OPTIONAL_LIST_STREAM_CODEC.encode(b, m.outfit);
         b.writeCollection(m.story, (o, d) -> KinPagePayload.write(o, d));
+        b.writeOptional(m.offer, (o, x) -> {
+            o.writeVarInt(x.days);
+            o.writeVarInt(x.fund);
+            o.writeBoolean(x.stored);
+        });
     }, b -> new HeroPayload(b.readUUID(), b.readUtf(), b.readBoolean(), b.readEnum(About.class), b.readUtf(), b.readOptional(BODY), b.readInt(), b.readUtf(), b.readUtf(), b.readVarInt(),
-            b.readVarInt(), b.readVarInt(), SHEET.decode(b), b.readEnum(Skill.class), ItemStack.OPTIONAL_LIST_STREAM_CODEC.decode(b), b.readList(o -> KinPagePayload.deed(o))));
+            b.readVarInt(), b.readVarInt(), SHEET.decode(b), b.readEnum(Skill.class), ItemStack.OPTIONAL_LIST_STREAM_CODEC.decode(b), b.readList(o -> KinPagePayload.deed(o)), b.readOptional(o -> new Offer(o.readVarInt(), o.readVarInt(), o.readBoolean()))));
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

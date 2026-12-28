@@ -170,6 +170,9 @@ final class LocomotionLook {
             new Joint("wing_quill_1", 58, 2, 0.2, 0), new Joint("wing_quill_2", 47, 2, 0.4, 0), new Joint("wing_quill_3", 35, 2, 0.6, 0),
             new Joint("wing_quill_4", 22, 2, 0.8, 0), new Joint("wing_quill_5", 8, 2, 1, 0)};
 
+    /** How far past their rest the elbow and the wrist open in a glide, of their whole fold. */
+    private static final double REACH = 0.2;
+
     /**
      * A wing's bone angles. Folded on the ground (in three along the side, the skin or feathers closed), beating in the air with every joint a
      * little behind the one before it, and held level with a slow rock in a glide, where it does as {@code soar} says. Coming down the strokes
@@ -189,10 +192,10 @@ final class LocomotionLook {
         Vec3 beating = new Vec3(6 * Math.cos(ph), -4 + 6 * Math.cos(ph) + 18 * descend, (stub ? 5 : 8) + (stub ? 32 : 36) * Math.sin(ph));
         double[] bend = {(stub ? 8 : 16) * Math.sin(ph - 0.8), (stub ? 8 : 20) * Math.sin(ph - 1.3), 13 * Math.sin(ph - 1.8)};
 
-        // Spread: a shallow V, the tips a little up and back, bent further up by what they bear. In a dive the wings half fold and only the tips tremble.
+        // Spread: level with the ground, straight out to the sides, the tips a little up and bent further up by what they bear. In a dive the wings half fold and only the tips tremble.
         double sway = 2 * Math.PI * 0.45 * t, shiver = 1.6 * tuck * Math.sin(2 * Math.PI * 6 * t + side);
-        Vec3 held = new Vec3(5 - 0.35 * soar.hand() + 16 * descend, 0.12 * soar.arm() + 8 * descend, 7 + 1.5 * Math.sin(sway) + 5 * soar.load() - 7 * tuck + soar.arm() + 12 * descend);
-        double[] rest = {2 + 1.2 * Math.sin(sway - 0.5) + 6 * soar.load() + soar.fore(), 3 + 1.5 * Math.sin(sway - 0.9) + 8 * soar.load() - 3 * tuck + soar.hand(),
+        Vec3 held = new Vec3(1 - 0.35 * soar.hand() + 16 * descend, 0.12 * soar.arm() + 8 * descend, 2 + 1.5 * Math.sin(sway) + 5 * soar.load() - 2 * tuck + soar.arm() + 12 * descend);
+        double[] rest = {0.5 + 1.2 * Math.sin(sway - 0.5) + 6 * soar.load() + soar.fore(), 1 + 1.5 * Math.sin(sway - 0.9) + 8 * soar.load() - tuck + soar.hand(),
                 2 + 1.5 * Math.sin(sway - 1.3) + 8 * soar.load() + shiver + soar.tip()};
 
         double flare = CreatureRig.touchdownFlare(touchdown) * (1 - spread);
@@ -200,6 +203,11 @@ final class LocomotionLook {
         double flying = beat * (stub ? 0.15 : 0.3) * rise + hold * (0.42 * tuck + 0.34 * soar.flex());
         double[] closed = new double[3];
         for (int j = 0; j < 3; j++) closed[j] = Math.min(1, (1 - smooth(open * 1.4 - 0.2 * j)) * (1 - 0.8 * flare) + flying);
+
+        // Spread in a glide the elbow and the wrist open further than they rest, so that the arm reaches out nearly straight.
+        double reach = REACH * hold * (1 - tuck) * (1 - soar.flex()) * (1 - descend);
+        closed[0] -= reach;
+        closed[1] -= reach;
 
         Map<String, Vec3> pose = new HashMap<>();
         // Touchdown: the wings open up and back over the body, then settle into the fold.
