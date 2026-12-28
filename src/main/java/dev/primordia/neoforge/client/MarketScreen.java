@@ -357,8 +357,7 @@ public class MarketScreen extends TroopYardScreen {
             stand(cast, now, YOU, you, floor(at(at)), at(new double[]{0, at[1] - 0.6}), whole(you) * (float) Math.min(1, StallShots.PLAYER / tall(you)));
         }
         // Whoever walks about there would stand in the counter, and the keeper would be there twice.
-        Vec3 middle = new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]);
-        out.addAll(others(middle, half + 2));
+        out.addAll(others());
         if (keeper != null) out.add(keeper.getId());
         cast(cast, now, out, shot.eye());
         CampView.ghost(List.of());

@@ -142,8 +142,7 @@ public final class CityTakenScreen extends WordsScreen {
             out.add(troops.get(i).getId());
         }
         // Whoever walks about there would stand in the middle of them.
-        Vec3 middle = new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]);
-        out.addAll(others(middle, TakenSquare.HALF + 2));
+        out.addAll(others());
         cast(cast, now, out, shot.eye());
         CampView.ghost(List.of());
         CampView.more(this::things);

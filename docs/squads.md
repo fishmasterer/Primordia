@@ -138,7 +138,7 @@ cost half of the difference between two tiers.
 **On the screen** (`RecruitsScreen`, a `TroopYardScreen` like the Party screen). They stand on open ground round the player (`MusterYard`, below): up to three who offer
 troops at the back with their recruits beside them, a city's governor in front on the left, the player in front on the right (`core/civ/war/SquareRanks`, `./gradlew yardTests`).
 One body stands for three troops. A click chooses, a second click or the button takes them along, and they walk over. After Hire they stay there with the player until the
-screen closes. Those whose place is locked or empty aren't there: the name over who offers them says when there is more. Creatures who really are on that ground are left out of the picture, and so are, wherever they stand, everybody with a name, chiefs, armies and your own followers, name tags and all: whoever offers troops would be there twice (`PlaceScreen.others`). Whoever offers troops can never be hired: they stand a little apart from theirs, with what they are and "Offers these troops" over them.
+screen closes. Those whose place is locked or empty aren't there: the name over who offers them says when there is more. Everybody who really is there is left out of the picture, name tags and all, as on every page with a line-up: townspeople and guards look like the troops, and whoever offers troops would be there twice (`PlaceScreen.others`). So is the smoke of fires. Whoever offers troops can never be hired: they stand a little apart from theirs, with what they are and "Offers these troops" over them.
 
 ## A troop's page
 
@@ -153,11 +153,11 @@ tree of a land (`core/civ/war/TroopTree`), and of the picked troop its numbers, 
 - It is a place, a `PlaceScreen` as the Totem's and the Nest's pages are (`docs/tribe-screens.md`): the town's yard, with the garrison on the left and
   the party on the right. `PartyPayload.Yard` says what they stand before, the first Barracks or else the Hall. In a held city, beside a captain and
   on the road it is where the player is.
-- **Where a line-up stands** (`client/MusterYard`, `core/civ/war/YardSearch`, `YardTests`): flat, dry ground for the whole width of the line, up to 30 blocks
-  off, and one of 13 views (`YardRanks.views`) from which everybody is seen. What is hidden at one end counts as much as the line as a whole, and leaves and
+- **Where a line-up stands** (`client/MusterYard`, `core/civ/war/YardSearch`, `YardTests`): flat, dry ground for the whole width of the line, up to 54 blocks
+  off, with nothing among them or before them, such as a bell, and open ground behind them, and one of 13 views (`YardRanks.views`) from which everybody is seen. What is hidden at one end counts as much as the line as a whole, and leaves and
   roofs that fill the picture count too. In a crowded city that can be outside the wall. Party, Recruits, Other towns, the hero line, a taken city and the market use it. Empty air is never floor: for whoever flies, falls or stands on a roof or a cliff the ground below is tried as well, whoever swims gets the shore, or else the water's surface, and whoever dives the sea floor (`CampView.under`).
-- **Who stands there** (`core/civ/war/YardRanks`, `YardTests`): three kinds of a side at once, the best in front, and up to four with a name by the way
-  between the sides. More have further pages. A kind has 8 bodies at most, and the number over it is how many there are. Large bodies are drawn two blocks large.
+- **Who stands there** (`core/civ/war/YardRanks`, `YardTests`): three kinds of a side at once and up to four with a name by the way
+  between the sides, in two straight lines, the best in front. The sides are turned a little to each other. More have further pages. A kind has 8 bodies at most, and the number over it is how many there are. Large bodies are drawn two blocks large.
 - A click on a troop, its name, or the wheel chooses a kind. The buttons at the bottom are for it, and do it to 1, 5 or all. Those who change sides
   walk across (`CampView.Walk`). With all of a kind gone the next on that side is chosen, never the same kind on the other side.
 - Recruit a citizen says why it isn't possible: no Barracks, no room, nobody left today, or changes that aren't settled.

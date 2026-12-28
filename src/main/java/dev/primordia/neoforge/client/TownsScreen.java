@@ -216,7 +216,7 @@ public class TownsScreen extends WordsScreen {
             put(cast, now, e.id(), e.body() < 0 ? null : made("envoy:" + e.id(), towns.bodies().get(e.body())), spots.get(i), shot.eye());
         }
         put(cast, now, "", made("towns:you", ClientForms.self().map(f -> f.genome).orElse(null)), EnvoySquare.YOU, yard.middle());
-        cast(cast, now, others(new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]), half + 2), shot.eye());
+        cast(cast, now, others(), shot.eye());
         CampView.ghost(List.of());
         CampView.more(this::banners);
     }

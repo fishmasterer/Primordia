@@ -267,7 +267,7 @@ public final class RecruitsScreen extends TroopYardScreen {
             if (walk != null && walk.gone() < 1) cast.set(cast.size() - 1, cast.getLast().going(walk));
         });
         walks.values().removeIf(q -> q.gone() >= 1);
-        cast(cast, now, others(new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]), half + 3), shot.eye());
+        cast(cast, now, others(), shot.eye());
         CampView.ghost(List.of());
     }
 

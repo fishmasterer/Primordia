@@ -512,15 +512,13 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
     }
 
     /**
-     * The real creatures that a line-up leaves out, with their names: whoever walks about where it stands, and wherever they are everybody
-     * with a name, a chief or a governor, and the player's own companions and troops with their flag. They may be in the line-up, and would be there twice.
+     * Everybody who really is there, whom a line-up leaves out wherever they are: townspeople, guards and animals look like those in the line,
+     * and whoever is in it would be there twice. Asked for at every look, and the smoke of fires is left out with them.
      */
-    static Set<Integer> others(Vec3 middle, double within) {
-        var mc = net.minecraft.client.Minecraft.getInstance();
+    static Set<Integer> others() {
+        CampView.withoutSmoke(true);
         Set<Integer> out = new HashSet<>();
-        for (Entity e : mc.level.entitiesForRendering())
-            if (e instanceof CreatureEntity c && (c.position().closerThan(middle, within) || c.hasCustomName() || c.isChief() || c.squadMarks() != 0 || c.armyFlag() > 0
-                    || mc.player.getUUID().equals(c.getOwnerUUID()))) out.add(c.getId());
+        for (Entity e : net.minecraft.client.Minecraft.getInstance().level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.LivingEntity || e instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity) out.add(e.getId());
         return out;
     }
 }
