@@ -70,6 +70,7 @@ public final class RivalGameTests {
         var saved = RivalSavedData.get(server).save(new net.minecraft.nbt.CompoundTag(), reg);
         for (var r : saved.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND))
             if (((net.minecraft.nbt.CompoundTag) r).getUUID("Tribe").equals(t.id())) ((net.minecraft.nbt.CompoundTag) r).putString("Name", "Belnok Tribe");
+        saved.putInt(dev.primordia.neoforge.save.Versioned.TAG, 5);
         RivalSavedData old = RivalSavedData.load(saved, reg);
         List<String> names = old.of(t.id()).stream().map(RivalTribe::name).toList();
         helper.assertTrue(names.get(0).equals("Belnok Tribe") && names.stream().distinct().count() == 5, "Each has its own: " + names);

@@ -147,6 +147,14 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
                 totemStanding, chiefDownUntil, goodwill, raid, trade, trials, wonBy, where, meeting);
     }
 
+    /** A name for a tribe whose own is {@code taken}: from its seed, so it comes out the same each time. */
+    public static String otherName(long seed, java.util.function.Predicate<String> taken) {
+        for (long n = 0; ; n++) {
+            String name = dev.primordia.core.civ.rival.RivalCityRules.name(seed + n) + " Tribe";
+            if (!taken.test(name)) return name;
+        }
+    }
+
     /** The same tribe under another name. */
     public RivalTribe called(String other) {
         return new RivalTribe(id, tribe, index, other, seed, species, diet, colour, camp, members, size, food,

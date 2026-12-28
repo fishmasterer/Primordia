@@ -80,11 +80,7 @@ public final class RivalSavedData extends SavedData {
 
     /** Rivals are called after their species, and two of them can be of one. The one that came first keeps the name. */
     private RivalTribe named(RivalTribe r) {
-        if (r.isFree() || !taken(r, r.name())) return r;
-        for (long n = 0; ; n++) {
-            String name = dev.primordia.core.civ.rival.RivalCityRules.name(r.seed() + n) + " Tribe";
-            if (!taken(r, name)) return r.called(name);
-        }
+        return r.isFree() || !taken(r, r.name()) ? r : r.called(RivalTribe.otherName(r.seed(), name -> taken(r, name)));
     }
 
     private boolean taken(RivalTribe r, String name) {
@@ -176,7 +172,7 @@ public final class RivalSavedData extends SavedData {
         RivalSavedData d = new RivalSavedData();
         for (Tag t : tag.getList("Rivals", Tag.TAG_COMPOUND)) {
             RivalTribe r = read((CompoundTag) t);
-            if (r != null) d.rivals.put(r.id(), d.named(r));
+            if (r != null) d.rivals.put(r.id(), r);
         }
         for (Tag t : tag.getList("Owed", Tag.TAG_COMPOUND)) {
             CompoundTag o = (CompoundTag) t;

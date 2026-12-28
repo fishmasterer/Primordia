@@ -78,7 +78,7 @@ The Rivals page works the other way round: `CampShots.whole` gives the nearest v
 `CampScreen.ring` tries it from eight ways, four slopes and two widths. It is never moved nearer, as that cut off those at the ends. The same is done for
 one chief. Smoke of campfires isn't drawn on the Kin and Rivals pages (`CampSmokeMixin`). On a slope people stand on the ground up to six blocks higher or lower.
 
-No two rivals of a tribe have the same name: they are called after their species, and `RivalSavedData.put` gives the later of two a name of its own.
+No two rivals of a tribe have the same name: they are called after their species, and `RivalSavedData.put` gives the later of two a name of its own (in older worlds `SaveFormats.rivalNames` did).
 Two players' tribes still can, so the page tells rivals apart by `rivalIds()`, not by name.
 
 ## Looking at it
