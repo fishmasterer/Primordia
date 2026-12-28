@@ -539,6 +539,9 @@ public final class CivilizationGameTests {
             bell.refreshBelonging(); // as every creature does each second: they belong to no tribe
             helper.assertTrue(dev.primordia.core.look.Dress.unpack(bell.dress(), 0).job() == dev.primordia.core.look.Dress.Job.RULER && other.dress() == 0, "The ruler has a cloak and crown, a governor hasn't: " + bell.dress() + " " + other.dress());
             helper.assertTrue(dev.primordia.core.look.Dress.unpack(bell.dress(), 0).face() == Civilizations.look(server, a.id()) && Civilizations.look(server, a.id()) != Civilizations.look(server, b.id()), "The ruler has a look of their own");
+            p.teleportTo(helper.getLevel(), bell.getX(), bell.getY() + 1, bell.getZ(), 0, 0);
+            String[] read = java.util.stream.Stream.of(bell, other).map(c -> dev.primordia.neoforge.network.LookQueryPayload.answer(p, c.getId()).orElseThrow().role()).toArray(String[]::new);
+            helper.assertTrue(read[0].equals("ruler") && read[1].equals("chief"), "And reads as one: " + String.join(", ", read));
             bell.discard();
             other.discard();
             var lord = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, a.id(), a.x() + 60, a.z());

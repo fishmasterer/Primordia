@@ -1,7 +1,7 @@
 # Scouting: sight, tracks and hideouts
 
 Bannerlord's rules, with one unit of its map as 8 blocks and one hour as 1,000 ticks. `core/skill/ScoutRules` has the numbers,
-`neoforge/skill/Tracks` does it and `client/TracksClient` draws it. The best of the player and the heroes with them counts. Not playtested.
+`neoforge/skill/Tracks` does it and `client/TracksClient` draws it. The best of the player and the heroes with them counts. The skill opens in Civilization, with the parties there are to see. Not playtested.
 
 ## Sight
 

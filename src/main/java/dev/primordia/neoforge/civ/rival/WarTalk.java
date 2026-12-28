@@ -1,0 +1,126 @@
+package dev.primordia.neoforge.civ.rival;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.TownWarRules;
+import dev.primordia.core.civ.rival.WarPayRules;
+import dev.primordia.core.civ.rival.WarRules;
+import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.civ.war.HeldTowns;
+import dev.primordia.neoforge.civ.war.RealmWars;
+import dev.primordia.neoforge.civ.war.TownSides;
+import dev.primordia.neoforge.civ.war.WarPayments;
+import dev.primordia.neoforge.network.CityTalkPayload;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * What a town says about war and peace to whoever speaks for a rival side (docs/town-wars.md): its chief at the bell ({@link CityTalk}), or its ruler met
+ * on the road ({@link dev.primordia.neoforge.civ.field.LordMeetings}). Both show the same words and do the same things; only the page around them differs.
+ */
+public final class WarTalk {
+    private WarTalk() {}
+
+    private static final String WAR = "war", WAR_YES = "war:yes", PEACE = "peace", PEACE_YES = "peace:yes", PEACE_NO = "peace:no", PEACE_PAY = "peace:pay", PEACE_PAY_YES = "peace:pay:yes:",
+            PAY_OFF = "peace:payoff", TOWN_BACK = "town:back";
+
+    /** What is said back. With {@code more} it is a page of its own that asks once again, under {@code note}; without, the first page again. */
+    public record Answer(String said, String note, List<CityTalkPayload.Action> more) {
+        Answer(String said) { this(said, "", List.of()); }
+    }
+
+    public static boolean is(String action) {
+        return action.equals(WAR) || action.equals(WAR_YES) || action.equals(PEACE) || action.equals(PEACE_YES) || action.equals(PEACE_NO) || action.equals(PEACE_PAY) || action.startsWith(PEACE_PAY_YES)
+                || action.equals(PAY_OFF) || action.equals(TOWN_BACK);
+    }
+
+    private static CityTalkPayload.Action action(String id, String label, String hint, Optional<Component> no) {
+        return new CityTalkPayload.Action(id, label, no.map(Component::getString).orElse(hint), no.isEmpty());
+    }
+
+    private static String sum(int n) {
+        return Money.number(n) + " [money]";
+    }
+
+    /** What can be said about a war that is on, or a peace that is paid for, the most pressing first. */
+    public static List<CityTalkPayload.Action> peace(ServerPlayer p, RivalCity c, Town t) {
+        MinecraftServer server = p.server;
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        if (TownSides.enabled() && TownSides.war(server, c, t).isPresent()) {
+            Optional<Component> leader = t.leader().equals(p.getUUID()) ? Optional.empty() : Optional.of(Notify.text("civ.town_war.leader", t.name()));
+            if (TownSides.offered(server, c, t)) acts.addAll(List.of(action(PEACE_YES, "Accept the peace", "The war with " + Civilizations.label(server, c) + " is over, and neither begins another for " + WarRules.REST + " days." + theyPay(server, c, t), leader),
+                    action(PEACE_NO, "Refuse the peace", "The war goes on.", leader)));
+            else acts.add(action(PEACE, "Ask for peace", "It says yes if the war goes badly enough for it. If it says no, you can't ask again for " + TownWarRules.ASK_AGAIN + " days.", TownSides.askRefusal(p, c, t)));
+            int pay = TownSides.price(server, c, t);
+            if (pay > 0) acts.add(1, action(PEACE_PAY, "Buy peace (" + sum(pay) + " a day)", "It would not give you peace for nothing, the war goes its way. For " + sum(pay) + " a day from your town's fund, for "
+                    + WarPayRules.DAYS + " days played, it will.", leader));
+        }
+        if (HeldTowns.sells(server, c, t)) acts.add(action(TOWN_BACK, "Buy your town back (" + sum(HeldTowns.price(server, t)) + ")",
+                Civilizations.label(server, c) + " holds " + t.name() + ". For this its troops march home and the town is yours as it was. Any peace does the same.", HeldTowns.buyRefusal(p, t)));
+        WarPayments.between(server, t.id(), RealmWars.side(server, c.id())).filter(x -> x.from().equals(t.id())).ifPresent(x ->
+                acts.add(action(PAY_OFF, "Pay off the peace (" + sum(x.rest()) + ")", "Your town pays " + sum(x.daily()) + " a day for " + x.left() + " more days. This pays all of it now.", WarPayments.payOffRefusal(p, t, x))));
+        return acts;
+    }
+
+    /** The war a town could declare on this side. */
+    public static Optional<CityTalkPayload.Action> war(ServerPlayer p, RivalCity c, Town t) {
+        if (!TownSides.mayDeclare(p.server, c, t)) return Optional.empty();
+        return Optional.of(action(WAR, "Declare war", "On " + Civilizations.label(p.server, c) + ". Only your town's leader can.", TownSides.declareRefusal(p, c, t)));
+    }
+
+    private static String theyPay(MinecraftServer server, RivalCity c, Town t) {
+        int pay = WarPayments.owes(server, RealmWars.side(server, c.id()), TownSides.id(server, t.id()));
+        return pay <= 0 ? "" : " It pays your town " + sum(pay) + " a day for " + WarPayRules.DAYS + " days played, as far as its markets hold that much.";
+    }
+
+    /** One of these said. Empty when it could not be done: it is refused, or no longer so. */
+    public static Optional<Answer> act(ServerPlayer p, RivalCity c, Town t, String action) {
+        if (action.startsWith(PEACE_PAY_YES)) {
+            int pay;
+            try {
+                pay = Integer.parseInt(action.substring(PEACE_PAY_YES.length()));
+            } catch (NumberFormatException x) {
+                return Optional.empty();
+            }
+            return Optional.of(new Answer(TownSides.buy(p, c, t, pay) ? "Then it is peace, as long as " + t.name() + " pays what it said." : "That is no longer the price. Ask me again."));
+        }
+        switch (action) {
+            case WAR -> {
+                if (TownSides.mayDeclare(p.server, c, t) && TownSides.declareRefusal(p, c, t).isEmpty())
+                    return Optional.of(new Answer("War, " + t.name() + "? Say it once more and it is done.", "It begins at once, and goes on for a day whether you stay or not. The lords of " + Civilizations.label(p.server, c)
+                            + " may besiege the cities you hold and come to your town. Only peace ends it.", List.of(new CityTalkPayload.Action(WAR_YES, "Declare war", "There is no taking this back.", true))));
+            }
+            case WAR_YES -> {
+                if (TownSides.declare(p, c, t)) return Optional.of(new Answer("Then it is war between us. You will not find " + c.name() + " asleep."));
+            }
+            case PEACE -> {
+                Optional<Boolean> yes = TownSides.ask(p, c, t);
+                if (yes.isPresent()) return Optional.of(new Answer(yes.get() ? "Enough blood. Let there be peace between " + c.name() + " and " + t.name() + "." : "Peace? Not while we are winning. Ask again when you have less to lose."));
+            }
+            case PEACE_PAY -> {
+                int pay = TownSides.price(p.server, c, t);
+                if (pay > 0 && t.leader().equals(p.getUUID()))
+                    return Optional.of(new Answer("Peace has a price, " + t.name() + ". " + sum(pay) + " a day, and we lay down our arms.", "Your town's fund pays " + sum(pay) + " at every dawn one of you is here, for "
+                            + WarPayRules.DAYS + " such days: " + sum(pay * WarPayRules.DAYS) + " in all. The sum never changes, and you can pay the rest off at once at any time. Miss "
+                            + WarPayRules.MISSES + " payments and the truce is over.", List.of(new CityTalkPayload.Action(PEACE_PAY_YES + pay, "Agree to pay", sum(pay) + " a day for " + WarPayRules.DAYS + " days.", true))));
+            }
+            case TOWN_BACK -> {
+                if (HeldTowns.buyBack(p, c, t)) return Optional.of(new Answer("A town for a purse. Our troops will be gone by morning, and " + t.name() + " is yours again."));
+            }
+            case PAY_OFF -> {
+                if (WarPayments.payOff(p, t, RealmWars.side(p.server, c.id()))) return Optional.of(new Answer("Paid in full. We are even, " + t.name() + "."));
+            }
+            case PEACE_YES, PEACE_NO -> {
+                if (TownSides.answer(p, c, t, action.equals(PEACE_YES))) return Optional.of(new Answer(action.equals(PEACE_YES) ? "Then it is over. Go in peace, " + t.name() + "." : "As you wish. Then we go on."));
+            }
+            default -> {}
+        }
+        return Optional.empty();
+    }
+}

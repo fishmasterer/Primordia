@@ -135,6 +135,13 @@ public final class RivalCityLayout {
      */
     public static final int PLAN_VERSION = 2;
 
+    /**
+     * The same for a city on a plan ({@code BigCityBuilder}), which isn't stamped again but goes from the plan it was built on to
+     * the one there is now, block by block, so what players built there stays (docs/big-cities.md, "Mending"). 3: houses keep
+     * their walls and awnings in a village and a town.
+     */
+    public static final int BIG_PLAN_VERSION = 3;
+
     /** How wide the graded ring round a city is: the land meets the city's level over this many blocks. */
     public static final int TAPER = 12;
 

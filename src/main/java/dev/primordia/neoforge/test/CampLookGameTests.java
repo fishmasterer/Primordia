@@ -258,6 +258,24 @@ public final class CampLookGameTests {
         helper.succeed();
     }
 
+    /** The wood pile is one log, and grows and shrinks with the logs in the tribe's stores. */
+    @GameTest(template = "floor", batch = "camp_look_wood")
+    public static void theWoodPileShowsTheLogs(GameTestHelper helper) {
+        camp(helper, c -> {
+            c.sweep(60);
+            BlockPos pile = c.things().stream().filter(p -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(c.level.getBlockState(p).getBlock()).getPath().equals("wood_pile")).findFirst().orElseThrow();
+            var store = (TotemBlockEntity) c.level.getBlockEntity(c.totem);
+            for (int[] want : new int[][]{{0, 0}, {5, 1}, {30, 2}, {64, 3}, {2, 1}}) {
+                store.setItem(0, new net.minecraft.world.item.ItemStack(want[0] == 30 ? Items.BIRCH_LOG : Items.OAK_LOG, want[0]));
+                c.sweep(1);
+                int now = c.level.getBlockState(pile).getValue(CampBlocks.Basket.FILL);
+                helper.assertTrue(now == want[1], want[0] + " logs pile up to " + want[1] + ", not " + now);
+            }
+            store.clearContent();
+        });
+        helper.succeed();
+    }
+
     /** The Larder's baskets fill with the tribe's food and empty again, and stay part of the hut as builders see it. */
     @GameTest(template = "floor", batch = "camp_look")
     public static void theLarderShowsTheFood(GameTestHelper helper) {

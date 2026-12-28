@@ -4,6 +4,7 @@ import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.wild.Reefs;
 import dev.primordia.core.tidepool.FeedingSpots;
 import dev.primordia.core.tidepool.MicroSwimmers;
 import dev.primordia.core.tidepool.PoolLife;
@@ -46,6 +47,8 @@ public final class SeaLifeTests {
         crawlingOutShakesAndRuns();
         smallLifeStaysInItsPlace();
         theOpenSeaDeepensAndStaysClear();
+        everySeaHasReefs();
+        aReefIsSolidAndOpen();
         System.out.println("Sea life tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -60,6 +63,67 @@ public final class SeaLifeTests {
         check("less far by night, less still with no light at all", OpenSea.murk(1, 1, true) > OpenSea.murk(0, 1, true) && OpenSea.murk(0, 1, true) > OpenSea.murk(0, 0, true) && OpenSea.murk(0, 0, true) >= 40);
         check("a body that swims sees further and brighter than one that doesn't", OpenSea.murk(0, 0, true) > OpenSea.murk(0, 0, false) && OpenSea.sight(0, 0, true) > OpenSea.sight(0, 0, false));
         check("its sight in dark water never fails", OpenSea.sight(0, 0, true) > 0.2 && OpenSea.sight(1, 1, true) <= 1);
+    }
+
+    static void everySeaHasReefs() {
+        boolean all = true;
+        for (String sea : List.of("ocean", "warm_ocean", "lukewarm_ocean", "cold_ocean", "frozen_ocean", "deep_ocean", "deep_lukewarm_ocean", "deep_cold_ocean", "deep_frozen_ocean")) all &= Reefs.of(sea) != null;
+        check("every sea has a reef of its own, and no other place", all && Reefs.of("beach") == null && Reefs.of("river") == null);
+        Set<Reefs.Spot> spots = new java.util.HashSet<>();
+        boolean named = true;
+        for (int x = -640; x < 640; x += 16) for (int z = -640; z < 640; z += 16) spots.addAll(Reefs.near(7, x, z));
+        double nearest = Double.MAX_VALUE;
+        for (Reefs.Spot a : spots) {
+            for (int dx = -1; dx <= 1; dx += 2) for (int dz = -1; dz <= 1; dz += 2)
+                named &= Reefs.near(7, Math.floorDiv(a.x() + dx * 18, 16) * 16, Math.floorDiv(a.z() + dz * 18, 16) * 16).contains(a);
+            for (Reefs.Spot b : spots) if (a != b) nearest = Math.min(nearest, Math.max(Math.abs(a.x() - b.x()), Math.abs(a.z() - b.z())));
+        }
+        check("three squares in four have one: " + spots.size(), spots.size() > 160 && spots.size() < 230);
+        check("every chunk under a reef knows of it", named);
+        check("two reefs never touch: " + nearest, nearest >= 2 * Reefs.REACH);
+    }
+
+    static void aReefIsSolidAndOpen() {
+        int n = Reefs.REACH, most = 0, least = Integer.MAX_VALUE, loose = 0, rock = 0, glow = 0, high = 0;
+        boolean kept = true, same = true;
+        for (Reefs.Kind kind : Reefs.Kind.values()) for (int room : new int[]{Reefs.LEAST, 16, 30}) for (long seed = 1; seed <= 8; seed++) {
+            var reef = new Reefs.Reef(seed * 977, kind, room);
+            var again = new Reefs.Reef(seed * 977, kind, room);
+            boolean[][][] there = new boolean[2 * n + 3][room + 2][2 * n + 3], held = new boolean[2 * n + 3][room + 2][2 * n + 3];
+            var walk = new java.util.ArrayDeque<int[]>();
+            int count = 0;
+            for (int x = -n - 1; x <= n + 1; x++) for (int z = -n - 1; z <= n + 1; z++) for (int y = 0; y <= room; y++) {
+                boolean r = there[x + n + 1][y][z + n + 1] = reef.rock(x, y, z);
+                same &= r == again.rock(x, y, z);
+                if (r) {
+                    count++;
+                    high = Math.max(high, y);
+                    kept &= y < room - Reefs.OVER && Math.abs(x) <= n && Math.abs(z) <= n;
+                    if (y == 0) walk.add(new int[]{x + n + 1, 0, z + n + 1});
+                } else if (y > 0 && there[x + n + 1][y - 1][z + n + 1]) {
+                    String on = reef.growth(x, y, z, true);
+                    if (on != null && on.endsWith("anemone")) glow++;
+                }
+            }
+            int reached = 0;
+            while (!walk.isEmpty()) {
+                int[] p = walk.poll();
+                if (p[0] < 0 || p[1] < 0 || p[2] < 0 || p[0] >= there.length || p[1] > room || p[2] >= there.length || !there[p[0]][p[1]][p[2]] || held[p[0]][p[1]][p[2]]) continue;
+                held[p[0]][p[1]][p[2]] = true;
+                reached++;
+                for (int i = 0; i < 6; i++) walk.add(new int[]{p[0] + (i == 0 ? 1 : i == 1 ? -1 : 0), p[1] + (i == 2 ? 1 : i == 3 ? -1 : 0), p[2] + (i == 4 ? 1 : i == 5 ? -1 : 0)});
+            }
+            loose += count - reached;
+            rock += count;
+            most = Math.max(most, count);
+            least = Math.min(least, count);
+        }
+        check("the same reef twice", same);
+        check("it stays in its place and under the surface", kept);
+        check("it stands up in deep water: " + high, high >= 12);
+        check("hardly a block of it floats: " + loose + " of " + rock, loose < rock * 0.01);
+        check("there is room to swim in it, and rock to hide in: " + least + " to " + most, least > 250 && most < 9000);
+        check("anemones grow on it", glow > 100);
     }
 
     static void crawlingOutShakesAndRuns() {

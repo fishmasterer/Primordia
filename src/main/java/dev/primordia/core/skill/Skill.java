@@ -15,7 +15,7 @@ public enum Skill {
     RUNNING(Attribute.TOUGHNESS, Stage.CREATURE),
     EVADING(Attribute.TOUGHNESS, Stage.CREATURE),
     CARVING(Attribute.TOUGHNESS, Stage.TRIBE),
-    SCOUTING(Attribute.CUNNING, Stage.CREATURE),
+    SCOUTING(Attribute.CUNNING, Stage.CIVILIZATION),
     TACTICS(Attribute.CUNNING, Stage.CIVILIZATION),
     LOOTING(Attribute.CUNNING, Stage.CIVILIZATION),
     BEFRIENDING(Attribute.CHARM, Stage.CREATURE),

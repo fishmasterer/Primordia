@@ -8,16 +8,13 @@ import dev.primordia.core.civ.rival.CrowdTalk;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
-import dev.primordia.core.voice.Voice;
 import dev.primordia.neoforge.civ.Arrivals;
 import dev.primordia.neoforge.civ.Townsfolk;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.TownScenes;
 import dev.primordia.neoforge.clock.WorldClock;
-import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
-import dev.primordia.neoforge.voice.Voices;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +26,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -65,26 +63,32 @@ public final class CityCrowd {
 
     /** A player uses a citizen. Whether it had something to say. Public for tests. */
     public static boolean use(ServerPlayer p, Entity e) {
-        int who = RivalCityWorld.number(e);
-        Optional<RivalCity> found = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
-        if (who < 0 || found.isEmpty() || RivalCityWorld.shut(p, found.get().id())) return false;
-        RivalCity c = found.get();
+        return RivalCityWorld.number(e) >= 0 && CityFolk.use(p, e);
+    }
+
+    private static Asked today(ServerPlayer p, RivalCity c, Town t) {
         long day = WorldClock.day(p.server);
-        Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
-        Asked today = town.map(t -> ASKED.get().compute(t.id() + "/" + c.id(), (k, a) -> a == null || a.day != day ? new Asked(day) : a)).orElse(null);
-        if (e instanceof CreatureEntity body) {
-            body.getLookControl().setLookAt(p);
-            Voices.say(body, Voice.Utterance.HAPPY);
-        }
-        if (today != null && today.asker.filter(a -> a.citizen().equals(e.getUUID())).isPresent()) {
-            asker(p, c, town.get(), today);
-            return true;
-        }
-        CitySheet sheet = CitySheet.of(c, day);
-        CrowdTalk.Line line = CrowdTalk.pick(CrowdTalk.lines(c, sheet, town.map(t -> RivalCities.relation(p.server, c, t)).orElse(0)), who, day);
-        Notify.news(p, Notify.Tone.HINT, "civ.crowd." + line.key(), c.name(), line.key().equals("wants") || line.key().equals("sells") ? RivalCityWorld.itemName(line.arg()) : line.arg());
-        if (today != null && today.people.add(who) && today.people.size() == CrowdTalk.PEOPLE) heard(p, c, town.get(), today, sheet, e);
-        return true;
+        return ASKED.get().compute(t.id() + "/" + c.id(), (k, a) -> a == null || a.day != day ? new Asked(day) : a);
+    }
+
+    /** Everything its people could say to this player now. */
+    static List<CrowdTalk.Line> lines(ServerPlayer p, RivalCity c) {
+        return CrowdTalk.lines(c, CitySheet.of(c, WorldClock.day(p.server)), RivalCities.townOf(p.server, p.getUUID()).map(t -> RivalCities.relation(p.server, c, t)).orElse(0));
+    }
+
+    static Component words(RivalCity c, CrowdTalk.Line line) {
+        return Notify.text("civ.crowd." + line.key(), c.name(), line.key().equals("wants") || line.key().equals("sells") ? RivalCityWorld.itemName(line.arg()) : line.arg());
+    }
+
+    /** What person number {@code who} says about their city today. Three of them, and the town knows it. */
+    static Component hear(ServerPlayer p, RivalCity c, int who, Entity e) {
+        long day = WorldClock.day(p.server);
+        Component said = words(c, CrowdTalk.pick(lines(p, c), who, day));
+        RivalCities.townOf(p.server, p.getUUID()).ifPresent(t -> {
+            Asked today = today(p, c, t);
+            if (today.people.add(who) && today.people.size() == CrowdTalk.PEOPLE) heard(p, c, t, today, CitySheet.of(c, day), e);
+        });
+        return said;
     }
 
     /** The third person of the day: the town knows the city now, and somebody may want to leave it. */
@@ -95,25 +99,25 @@ public final class CityCrowd {
         if (!CrowdTalk.needy(sheet) || online < RivalCities.progress(p.server, c.id(), t.id(), CrowdTalk.ROUTE, CrowdTalk.NEXT) || refusal(p.server, c, t).isPresent()) return;
         RivalCities.putProgress(p.server, c.id(), t.id(), CrowdTalk.ROUTE, CrowdTalk.NEXT, online + CrowdTalk.ASKS_EVERY);
         today.asker = Optional.of(new Asker(last.getUUID(), Newcomers.ASKER_LEAST + p.getRandom().nextInt(Newcomers.ASKER_MOST - Newcomers.ASKER_LEAST + 1)));
-        asker(p, c, t, today);
     }
 
-    /** The one who wants to leave asks again, or, when the player sneaks, comes along. */
-    private static void asker(ServerPlayer p, RivalCity c, Town t, Asked today) {
+    /** Somebody who wants to come home with the player: what they ask, and why they can't, if they can't. */
+    record Asking(Component words, Optional<Component> no) {}
+
+    /** What this one asks, if they are the one who wants to leave. */
+    static Optional<Asking> asking(ServerPlayer p, RivalCity c, Town t, Entity e) {
+        return today(p, c, t).asker.filter(a -> a.citizen().equals(e.getUUID()))
+                .map(a -> new Asking(Notify.text(kindred(p.server, c, t) ? "civ.crowd.asks_kindred" : "civ.crowd.asks", a.count(), c.name(), CrowdTalk.LEFT), refusal(p.server, c, t)));
+    }
+
+    /** They come along, with whoever they bring. */
+    static void join(ServerPlayer p, RivalCity c, Town t, Entity e) {
+        if (asking(p, c, t, e).filter(a -> a.no().isEmpty()).isEmpty()) return;
+        Asked today = today(p, c, t);
         int count = today.asker.orElseThrow().count();
-        Optional<Component> no = refusal(p.server, c, t);
-        if (no.isPresent()) {
-            Notify.bar(p, no.get().copy());
-            return;
-        }
-        boolean kindred = kindred(p.server, c, t);
-        if (!p.isShiftKeyDown()) {
-            Notify.news(p, Notify.Tone.NEWS, kindred ? "civ.crowd.asks_kindred" : "civ.crowd.asks", count, c.name(), CrowdTalk.LEFT);
-            return;
-        }
         Arrivals.expect(p.server, t, Optional.of(c.id()), Math.min(count, Arrivals.places(p.server, t)));
         today.asker = Optional.empty();
-        if (!kindred) RivalCities.addRelation(p.server, c.id(), t.id(), -CrowdTalk.LEFT, "Some of its people left with you");
+        if (!kindred(p.server, c, t)) RivalCities.addRelation(p.server, c.id(), t.id(), -CrowdTalk.LEFT, "Some of its people left with you");
         Notify.newsAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "civ.crowd.left", count, c.name(), t.name());
     }
 

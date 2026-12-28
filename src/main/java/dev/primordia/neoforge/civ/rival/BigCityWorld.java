@@ -88,9 +88,10 @@ public final class BigCityWorld {
             CityGround ground = c.ground();
             int seed = (int) c.id().getLeastSignificantBits();
             int top = LowCityWorld.top(level, c);
+            boolean old = old(RivalCityData.get(level.getServer()).shown(c.id()));
             f = CompletableFuture.supplyAsync(() -> {
                 CityBuilder.Plan now = BigCityBuilder.build(ground, kit, seed, size);
-                Optional<CityBuilder.Plan> then = before.map(s -> BigCityBuilder.build(ground, was, seed, s));
+                Optional<CityBuilder.Plan> then = before.map(s -> old ? BigCityBuilder.before3(ground, was, seed, s) : BigCityBuilder.build(ground, was, seed, s));
                 LowGround.Cavern cavern = c.dwelling() == dev.primordia.core.dwell.Dwelling.UNDERGROUND ? LowGround.cavern(now, ground, size) : null;
                 if (LowCityWorld.low(c)) {
                     LowCityWorld.ways(c, top, now);
@@ -233,6 +234,10 @@ public final class BigCityWorld {
             if (stands.isPresent() && !fought(server, c)) restyle(level, c, stands.get(), w);
             return;
         }
+        if (w.to().isEmpty() && stands.isPresent() && old(s)) {
+            mend(level, c, stands.get());
+            return;
+        }
         if (stands.filter(b -> b.atLeast(size)).isPresent()) return;
         if (w.to().isEmpty()) {
             if (stands.isPresent() && !mayStart(server, c, size)) return;
@@ -275,9 +280,25 @@ public final class BigCityWorld {
             data.setShown(c.id(), s[0] + 1, s[1]);
             return;
         }
-        data.setShown(c.id(), 0, next.ordinal() + 1, RivalCityLayout.PLAN_VERSION);
+        data.setShown(c.id(), 0, next.ordinal() + 1, RivalCityLayout.BIG_PLAN_VERSION);
         data.setWork(c.id(), Work.NONE);
         DRAWN.get().remove(c.id());
+    }
+
+    /** Whether what stands was built on a plan with a fault since put right. */
+    static boolean old(int[] shown) {
+        return shown[2] < RivalCityLayout.BIG_PLAN_VERSION;
+    }
+
+    /** A village or a town built on an older plan is gone over once, as if it took the look it has. Growing into a city has put a city right. */
+    private static void mend(ServerLevel level, RivalCity c, CitySize stands) {
+        RivalCityData data = RivalCityData.get(level.getServer());
+        if (stands.atLeast(CitySize.CITY)) data.setShown(c.id(), 0, stands.ordinal() + 1, RivalCityLayout.BIG_PLAN_VERSION);
+        else restyle(level.getServer(), c.id(), palette(level, c));
+    }
+
+    private static String palette(ServerLevel level, RivalCity c) {
+        return CityLooks.pieces(level, c).get(CityDress.WALL);
     }
 
     /** Whether a city on a plan is busy with its size or its look: neither changes until that is done. */
@@ -303,6 +324,7 @@ public final class BigCityWorld {
         if (!RivalCityWorld.ask(level, c.x() + dx, c.x() + dx, c.z() + z0, c.z() + z1)) return;
         CityBuilder.Plan was = drawn.get().before().orElseThrow(), now = drawn.get().now();
         RivalCityWorld.Ground ground = RivalCityWorld.ground(level, c);
+        if (inTheWay(level, c, was, now, dx, z0, z1)) return;
         for (int z = z0; z <= z1; z++) {
             if (Math.max(Math.abs(dx), Math.abs(z)) <= CityShape.OLD_TOWN || !mine(ground, w.kept(), dx, z)) continue;
             rebuild(level, c, was, now, dx, z);
@@ -313,9 +335,27 @@ public final class BigCityWorld {
             return;
         }
         boolean done = s[0] + 1 >= rows;
-        data.setShown(c.id(), done ? 0 : s[0] + 1, s[1]);
+        // One that took a new look was perhaps half done when the plan was put right: only a pass that changes no look counts.
+        boolean mended = done && old(s) && w.from().get().equals(palette(level, c));
+        data.setShown(c.id(), done ? 0 : s[0] + 1, s[1], mended ? RivalCityLayout.BIG_PLAN_VERSION : s[2]);
         data.setWork(c.id(), done ? Work.NONE.due(w.due()) : w.part(0));
         if (done) DRAWN.get().remove(c.id());
+    }
+
+    /** Whether a player stands where a strip gets a wall that wasn't there. */
+    private static boolean inTheWay(ServerLevel level, RivalCity c, CityBuilder.Plan was, CityBuilder.Plan now, int dx, int z0, int z1) {
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator()) continue;
+            AABB box = p.getBoundingBox();
+            int x = c.x() + dx;
+            if (box.maxX <= x || box.minX >= x + 1) continue;
+            for (int z = Math.max(z0, (int) Math.floor(box.minZ) - c.z()); z <= Math.min(z1, (int) Math.floor(box.maxZ) - c.z()); z++)
+                for (int y = (int) Math.floor(box.minY) - c.y(); y <= (int) Math.floor(box.maxY) - c.y(); y++) {
+                    String to = now.get(dx, y, z);
+                    if (to != null && !to.equals("air") && was.get(dx, y, z) == null) return true;
+                }
+        }
+        return false;
     }
 
     /**

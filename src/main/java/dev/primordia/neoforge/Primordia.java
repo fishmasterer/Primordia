@@ -439,6 +439,7 @@ public final class Primordia {
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
         dev.primordia.neoforge.wild.SeaMeals.register(modBus);
         dev.primordia.neoforge.wild.CaveMeals.register(modBus);
+        dev.primordia.neoforge.wild.ReefLife.register(modBus);
         dev.primordia.neoforge.dwell.LowGear.register(modBus);
         dev.primordia.neoforge.tribe.MeetingStones.register();
         dev.primordia.neoforge.dwell.Burrowing.register(modBus);
