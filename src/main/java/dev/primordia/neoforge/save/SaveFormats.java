@@ -394,6 +394,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_colosseum_gates} (Colosseums): the same of the gatehouses that cities build instead since their fights moved. */
+    public static final Migrations<CompoundTag> COLOSSEUM_GATES = Versioned.nbt("colosseum_gates")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_championships} (ChampionshipsData): the championship each city holds, how many each player has won, and when they were last paid for practice. */
     public static final Migrations<CompoundTag> CHAMPIONSHIPS = Versioned.nbt("championships")
             .step(0, Versioned.introduced())
@@ -1512,7 +1517,7 @@ public final class SaveFormats {
 
     /**
      * World data {@code primordia_sieges} (Sieges). Since v2 also, with no step of their own because a siege without
-     * them loads as it is: {@code Assault}, {@code Camp}, {@code Wave} and {@code Ladders}. A gate was always saved as the
+     * them loads as it is: {@code Camp} and {@code Ladders}. A gate was always saved as the
      * share of it that is broken, so its old meter is the same share of its health.
      */
     public static final Migrations<CompoundTag> SIEGES = Versioned.nbt("sieges")
@@ -1523,7 +1528,14 @@ public final class SaveFormats {
             .step(2, tag -> tag)
             // v4 (sieges by Bannerlord's rules): a breach with what stood there, and the walls that mend after a siege. An older siege has neither.
             .step(3, SaveFormats::siegesHaveNoSallyDay)
+            // v5: an assault has no time limit and its defenders no waves. One that was being fought begins again.
+            .step(4, SaveFormats::siegesHaveNoWaves)
             .build();
+
+    static CompoundTag siegesHaveNoWaves(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Sieges", net.minecraft.nbt.Tag.TAG_COMPOUND)) for (String k : java.util.List.of("Assault", "Wave")) ((CompoundTag) t).remove(k);
+        return in;
+    }
 
     /** v4: a garrison comes out whenever it is strong enough, so the day it last did is no longer kept. */
     static CompoundTag siegesHaveNoSallyDay(CompoundTag in) {

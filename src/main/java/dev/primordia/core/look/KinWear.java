@@ -62,7 +62,7 @@ public final class KinWear {
         };
     }
 
-    /** The tools that are sculpted, and held by {@link #grip}; others are drawn as the item they are. */
+    /** The tools that are sculpted, and held by {@link ToolHold}; others are drawn as the item they are. */
     public static final java.util.Set<String> SCULPTED = java.util.Set.of("tribe_mallet", "tribe_spear", "tribe_war_spear", "tribe_club", "tribe_axe",
             "tribe_healer_staff", "tribe_fishing_spear", "tribe_chief_staff");
 
@@ -77,36 +77,21 @@ public final class KinWear {
         };
     }
 
-    /**
-     * How a tool is held: its three axes in the rig's space, x the way its edge faces, y up its shaft. It stands across the limb or
-     * the jaw that holds it, leaning ahead and a little out, and swings as that does.
-     *
-     * @param along the way the forearm or the snout points
-     */
-    public static Vec3[] grip(Vec3 along) {
+    /** The way a tool leans in a hand that is free to: to the side, up and ahead. It stands across the limb that holds it. */
+    static final Vec3 LEANS = new Vec3(0.3, 0.85, 0.4);
+
+    /** To the side, up and ahead for something that points this way. */
+    static Vec3[] frame(Vec3 along) {
         Vec3 d = along.normalize(), right = Vec3.UP.cross(d);
         right = right.length() < 1e-3 ? new Vec3(1, 0, 0) : right.normalize();
-        Vec3 up = d.cross(right).normalize(), y = up.scale(0.85).add(d.scale(0.4)).add(right.scale(0.3)).normalize();
-        Vec3 x = d.sub(y.scale(d.dot(y))).normalize().scale(-1); // a tool's edge is on its -x
-        return new Vec3[]{x, y, x.cross(y).normalize()};
+        return new Vec3[]{right, d.cross(right).normalize(), d};
     }
 
-    /**
-     * The same for a body on the move: work tips the tool over ahead ({@code FightPose.Ch.TOOL}). A forearm points every way as it
-     * swings, so a tool in a hand is then aimed the way the body faces ({@code AIM}).
-     */
-    public static Vec3[] grip(BodyMesher.Hold hold, CreatureRig.Motion motion) {
-        double tipped = motion == null ? 0 : motion.life().fight(FightPose.Ch.TOOL), aim = motion == null || hold.inMouth() ? 0 : motion.life().fight(FightPose.Ch.AIM);
-        Vec3 along = hold.forward();
-        if (aim > 0) {
-            Vec3 mixed = along.normalize().scale(1 - aim).add(new Vec3(0, 0, aim));
-            along = mixed.length() < 1e-3 ? new Vec3(0, 0, 1) : mixed;
-        }
-        Vec3[] lie = grip(along);
-        if (tipped == 0) return lie;
-        Vec3 flat = new Vec3(along.x(), 0, along.z()), right = flat.length() < 1e-3 ? new Vec3(1, 0, 0) : Vec3.UP.cross(flat).normalize();
-        for (int i = 0; i < 3; i++) lie[i] = BodyMesher.rotate(lie[i], right, tipped);
-        return lie;
+    /** The three axes of a tool in the rig's space whose shaft goes up {@code y}: x the way its edge faces, away from {@code ahead}. */
+    static Vec3[] stood(Vec3 y, Vec3 ahead) {
+        Vec3 flat = ahead.sub(y.scale(ahead.dot(y)));
+        Vec3 x = (flat.length() < 1e-3 ? Vec3.UP.sub(y.scale(y.y())) : flat).normalize().scale(-1); // a tool's edge is on its -x
+        return new Vec3[]{x, y, x.cross(y).normalize()};
     }
 
     /** A little past the far end of a tool, held so and made this big: where a fish on the spear is seen. */

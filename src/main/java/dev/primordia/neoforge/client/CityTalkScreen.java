@@ -125,7 +125,7 @@ public class CityTalkScreen extends WordsScreen {
     }
 
     /** A letter is read where the player stands. */
-    private TalkLook alone(@Nullable CreatureEntity you) { return TalkLook.alone(minecraft.player.position(), dir -> CampShots.close(TalkLook.at(minecraft.player.position()), dir, you == null ? 1.6 : TroopYardScreen.tall(you))); }
+    private TalkLook alone(@Nullable CreatureEntity you) { return TalkLook.alone(CampView.under(), dir -> CampShots.close(TalkLook.at(CampView.under()), dir, you == null ? 1.6 : TroopYardScreen.tall(you))); }
 
     // ---- the words ---------------------------------------------------------------------------------------------------
 

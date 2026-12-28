@@ -307,7 +307,7 @@ public final class JournalScenes {
                     step("They come at dawn.", "By the south avenue, for nothing.", wild(Spot.LEFT), item("minecraft:white_bed", Spot.RIGHT)),
                     step("Make their Houses comfortable.", "A Garden in the ward will do.", wild(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), item("minecraft:white_bed", Spot.RIGHT)))),
             new Scene("building", List.of(
-                    step("Streets grow from the Hall.", "Path, then gravel, then stone.", item("primordia:town_hall", Spot.LEFT), item("minecraft:dirt_path", Spot.MID), item("minecraft:gravel", Spot.RIGHT)),
+                    step("Streets grow from the Hall.", "Path at first, then stone.", item("primordia:town_hall", Spot.LEFT), item("minecraft:dirt_path", Spot.MID), item("minecraft:gravel", Spot.RIGHT)),
                     step("Take a Blueprint.", "Right-click a plot between streets.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Ring the bell to level up.", "Bring the tier material yourself.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:copper_ingot", Spot.RIGHT)))),
             new Scene("land_styles", List.of(

@@ -76,7 +76,7 @@ public final class DockPanel {
 
     public static class PanelBlock extends HorizontalDirectionalBlock {
         public static final MapCodec<PanelBlock> CODEC = simpleCodec(PanelBlock::new);
-        private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 14, 15);
+        private static final VoxelShape SHAPE = Block.box(1, 0, 1, 15, 16, 14);
 
         public PanelBlock(Properties props) {
             super(props);

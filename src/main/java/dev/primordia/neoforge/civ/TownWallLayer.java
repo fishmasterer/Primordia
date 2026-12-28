@@ -134,7 +134,7 @@ public final class TownWallLayer {
         }
     }
 
-    private record WorkKey(UUID town, Survey survey, String palette, List<String> others, CitySize size) {}
+    private record WorkKey(UUID town, Survey survey, String palette, List<String> others, CitySize size, int townLevel) {}
 
     /** The town last asked about longest ago goes first. */
     private static final ServerScoped<Map<WorkKey, Work>> WORK = ServerScoped.of(() -> new LinkedHashMap<>(16, 0.75f, true) { // memory-only: worked out from the survey
@@ -151,16 +151,17 @@ public final class TownWallLayer {
         if (survey.of(size).isEmpty()) return Optional.empty();
         String palette = TownBuildings.palette(server, town, level, hall);
         List<String> others = TownDressLayer.looks(level, town, hall);
-        return Optional.of(WORK.get().computeIfAbsent(new WorkKey(town.id(), survey, palette, others, size), k -> {
+        return Optional.of(WORK.get().computeIfAbsent(new WorkKey(town.id(), survey, palette, others, size, town.level()), k -> {
             Map<CitySize, TownWall.Ground> lands = lands(survey);
-            CityKit kit = TownWall.kit(palette);
+            CityKit kit = TownWall.kit(palette, town.level());
+            List<CityKit> kits = TownWall.kits(palette, others, town.level());
             CityBuilder.Plan plan = TownWall.plan(kit, size, lands.get(size));
-            List<CityBuilder.Plan> before = TownWall.before(kit, size, others.stream().map(TownWall::kit).toList(), lands);
+            List<CityBuilder.Plan> before = TownWall.before(kit, size, kits, lands);
             List<CityBuilder.Plan> down = before;
             if (size == CitySize.GREAT_CITY) { // the old wall stays till this one is up (openUp)
                 Map<CitySize, TownWall.Ground> here = new EnumMap<>(CitySize.class);
                 here.put(size, lands.get(size));
-                down = TownWall.before(kit, size, others.stream().map(TownWall::kit).toList(), here);
+                down = TownWall.before(kit, size, kits, here);
             }
             Map<Long, String> now = new HashMap<>();
             plan.forEach((x, y, z, b) -> { if (!TownWall.isAir(b)) now.put(CityBuilder.Plan.keyOf(x, y, z), TownWall.id(b)); });
@@ -250,7 +251,7 @@ public final class TownWallLayer {
         Map<CitySize, TownWall.Ground> lands = lands(survey);
         lands.remove(CitySize.GREAT_CITY);
         int[] done = {0};
-        List<CityKit> kits = TownDressLayer.looks(level, town, hall).stream().map(TownWall::kit).toList();
+        List<CityKit> kits = TownWall.kits(TownBuildings.palette(server, town, level, hall), TownDressLayer.looks(level, town, hall), town.level());
         CityKit own = TownWall.kit(TownBuildings.palette(server, town, level, hall));
         for (Map.Entry<CitySize, TownWall.Ground> e : lands.entrySet()) if (e.getKey() != CitySize.VILLAGE) for (CityKit kit : kits)
             TownWall.plan(kit, e.getKey(), e.getValue()).forEach((x, y, z, b) -> {
@@ -290,9 +291,8 @@ public final class TownWallLayer {
         // What walls of the town's may stand here now, by spot: the old level ones, and those on land measured before.
         List<CityBuilder.Plan> level0 = new ArrayList<>(), standing = new ArrayList<>();
         Map<CitySize, TownWall.Ground> lands = lands(survey);
-        for (String look : TownDressLayer.looks(level, town, hall)) for (CitySize s : CitySize.TOWNS) {
+        for (CityKit kit : TownWall.kits(TownBuildings.palette(server, town, level, hall), TownDressLayer.looks(level, town, hall), town.level())) for (CitySize s : CitySize.TOWNS) {
             if (s.ordinal() > size.ordinal()) continue;
-            CityKit kit = TownWall.kit(look);
             if (lands.isEmpty()) level0.add(TownWall.level(kit, s));
             else if (lands.containsKey(s)) standing.add(TownWall.plan(kit, s, lands.get(s)));
         }
@@ -368,7 +368,7 @@ public final class TownWallLayer {
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         // Which columns the old wall stood in, read before anything of it comes down.
         Set<Long> stood = new HashSet<>();
-        CityBuilder.Plan old = TownWall.plan(TownWall.kit(was), size, w.land());
+        CityBuilder.Plan old = TownWall.plan(TownWall.kit(was, town.level()), size, w.land());
         old.forEach((x, y, z, b) -> {
             BlockPos at = hall.offset(x, y - 1, z);
             if (!TownWall.isAir(b) && level.hasChunkAt(at) && TownWall.sameButColour(id(level.getBlockState(at)), TownWall.id(b))) stood.add(TownWall.key(x, z));

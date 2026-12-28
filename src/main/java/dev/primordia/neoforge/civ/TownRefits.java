@@ -59,12 +59,20 @@ public final class TownRefits {
     static void tick(MinecraftServer server) {
         if (!on()) return;
         TownSavedData data = TownSavedData.get(server);
-        for (Town t : data.all()) if (data.dress(t.id()).redress()) redress(server, t);
+        for (Town t : data.all()) {
+            if (data.dress(t.id()).redress()) redress(server, t);
+            else regrow(server, t);
+        }
     }
 
     /** One pass now (tests). */
     public static void forTestsTick(MinecraftServer server) {
         tick(server);
+    }
+
+    /** {@link #start} (tests). */
+    public static boolean forTestsStart(MinecraftServer server, Town t, TownBuilding.Placed b, String to) {
+        return start(server, t, b, to);
     }
 
     static void redress(MinecraftServer server, Town t) {
@@ -81,9 +89,26 @@ public final class TownRefits {
             if (stands.isEmpty() || stands.get().palette().equals(palette)) continue;
             left = true;
             if (busy >= AT_ONCE) break;
-            if (start(server, t, b, BuildingLevels.id(stands.get().in(palette).id(), b.level()))) busy++;
+            if (start(server, t, b, BuildingLevels.id(stands.get().in(palette).id(), b.level(), b.plot()))) busy++;
         }
         if (!left && busy == 0) data.setDress(t.id(), data.colour(t.id()), data.dress(t.id()).land(), false);
+    }
+
+    /**
+     * Has the citizens rebuild, for nothing, what was raised before raised buildings had a look of their own: a few at a
+     * time, as for a new palette. A building in a plan the town drew itself stays as it is.
+     */
+    private static void regrow(MinecraftServer server, Town t) {
+        ServerLevel level = Towns.levelOf(server, t);
+        if (level == null || !level.hasChunkAt(Towns.hallOf(t))) return;
+        List<TownBuilding.Placed> all = TownSavedData.get(server).buildings(t.id());
+        int busy = (int) all.stream().filter(TownBuilding.Placed::refitting).count();
+        for (TownBuilding.Placed b : all) {
+            if (busy >= AT_ONCE) return;
+            if (b.level() < 2 || !b.done() || b.refitting()) continue;
+            String stands = WorkData.get(server).board().get(b.order()).map(WorkOrder::blueprint).orElse("");
+            if (BuildingLevels.plain(stands) && start(server, t, b, BuildingLevels.id(stands, b.level(), b.plot()))) busy++;
+        }
     }
 
     /** The form a building stands in, or is being built in; empty for kinds with a blueprint of their own. */
@@ -283,7 +308,7 @@ public final class TownRefits {
             return false;
         }
         String stands = WorkData.get(p.server).board().get(b.order()).map(WorkOrder::blueprint).orElse("");
-        if (!start(p.server, town, b, BuildingLevels.id(stands, cost.level()))) {
+        if (!start(p.server, town, b, BuildingLevels.id(stands, cost.level(), b.plot()))) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_refits.not_now", b.kind().displayName);
             return false;
         }
@@ -308,7 +333,7 @@ public final class TownRefits {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_refits.short", cost);
             return false;
         }
-        if (!start(p.server, town, b, BuildingLevels.id(form.raised().id(), b.level()))) {
+        if (!start(p.server, town, b, BuildingLevels.id(form.raised().id(), b.level(), b.plot()))) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_refits.not_now", b.kind().displayName);
             return false;
         }

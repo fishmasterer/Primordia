@@ -201,7 +201,7 @@ public final class TownSheetScreen extends PlaceScreen {
     }
 
     @Override
-    BlockPos place() { return data.hall().map(OpenTownHallPayload::pos).orElseGet(() -> minecraft.player.blockPosition()); }
+    BlockPos place() { return data.hall().map(OpenTownHallPayload::pos).orElseGet(CampView::ground); }
 
     @Override
     Set<UUID> people() { return Set.of(); }

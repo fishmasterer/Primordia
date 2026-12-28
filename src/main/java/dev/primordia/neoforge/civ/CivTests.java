@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.core.civ.BuildingLevels;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
@@ -108,17 +109,25 @@ public final class CivTests {
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "town_ground" -> roughTown(p);
+                case "grand_town" -> grandTown(p);
                 case "great_city" -> greatCity(p);
                 case "townsfolk" -> townsfolk(p);
                 case "crews" -> crews(p);
                 case "town_sheet" -> townSheet(p);
                 case "city_sheet" -> citySheet(p);
-                case "crowds", "hall_lords" -> crowds(p);
+                case "crowds" -> crowds(p);
+                case "hall_lords" -> {
+                    String at = crowds(p);
+                    Town t = anyTown(p);
+                    relation(p.server, t, city(p.server, t, true, CitySize.CITY), 50); // its guards let friends in
+                    yield at;
+                }
                 case "tavern" -> {
                     String at = crowds(p);
                     Money.earnFund(p.server, town(p, CitySize.TOWN).id(), MONEY, MoneyRules.DEBUG);
                     yield at;
                 }
+                case "hall_guards" -> hallGuards(p);
                 case "city_jail" -> {
                     String at = crowds(p);
                     Town t = town(p, CitySize.TOWN);
@@ -817,6 +826,29 @@ public final class CivTests {
         return ready(p, t) + ". A wagon of yours lies wrecked 40 blocks east, and a damaged one stands here";
     }
 
+    /** A City of the highest level, all it has raised as far as it goes. */
+    private static String grandTown(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.CITY);
+        TownSavedData data = TownSavedData.get(server);
+        data.put(t = t.withLevel(dev.primordia.core.civ.TownLevel.MAX));
+        ServerLevel level = Towns.levelOf(server, t);
+        load(level, Towns.hallOf(t), CityPlan.edge(Towns.size(server, t).rings) + 16);
+        for (TownBuilding.Placed b : List.copyOf(data.buildings(t.id()))) {
+            if (!b.done() || b.refitting() || !BuildingLevels.has(b.kind()) || b.level() >= BuildingLevels.MAX) continue;
+            var board = WorkData.get(server).board();
+            String stands = board.get(b.order()).map(o -> o.blueprint()).orElse("");
+            if (!TownRefits.start(server, t, b, BuildingLevels.id(stands, BuildingLevels.MAX, b.plot()))) continue;
+            for (TownBuilding.Placed now : data.buildings(t.id()))
+                if (now.plot().equals(b.plot())) board.get(now.order()).ifPresent(o -> Building.finishNow(level, o));
+        }
+        TownBuildings.checkFinished(server);
+        TownWallLayer.finish(server, t);
+        TownDressLayer.finish(server, t);
+        toHall(p, t);
+        return ready(p, t) + ". Everything in it is raised to level " + BuildingLevels.MAX;
+    }
+
     private static String greatCity(ServerPlayer p) {
         Town t = town(p, CitySize.GREAT_CITY);
         toHall(p, t);
@@ -910,6 +942,20 @@ public final class CivTests {
         RivalCity c = city(p.server, t, true, CitySize.CITY);
         toCity(p, t, c);
         return "You are in " + c.name() + ". Its people come out over the next half a minute";
+    }
+
+    private static String hallGuards(ServerPlayer p) {
+        Town t = anyTown(p);
+        byDay(p.server);
+        RivalCity c = city(p.server, t, true, CitySize.CITY);
+        int now = RivalCities.relation(p.server, c, t);
+        if (now != 0) RivalCities.addRelation(p.server, c.id(), t.id(), -now, "debug");
+        Money.earn(p, MONEY, MoneyRules.DEBUG);
+        toCity(p, t, c);
+        var hall = dev.primordia.neoforge.civ.rival.HallCourt.place(p.server, c);
+        if (hall.isEmpty()) return "You are in " + c.name() + ". Its great hall isn't built yet: set this up again in a minute";
+        to(p, Towns.levelOf(p.server, t), dev.primordia.neoforge.civ.rival.HallCourt.at(c, hall.get(), dev.primordia.core.civ.GreatHall.DOORSTEP));
+        return "You are before the great hall of " + c.name() + ". Its guards come out in a few seconds";
     }
 
     private static String cityPrices(ServerPlayer p) {

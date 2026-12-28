@@ -54,6 +54,13 @@ public final class Boards {
         WorldClock.every(1200, server -> life.get().clear()); // a sickness may have taken a species
     }
 
+    /** Brings one player's screens up to date at once, for a view that opens on them. */
+    static void now(ServerPlayer p, ShipEntity ship, int plot) {
+        ShipBoards now = of(p, ship, plot);
+        shown.get().put(p.getUUID(), now);
+        Net.send(p, new VoyagePayloads.Boards(now));
+    }
+
     /** Writes down the world a ship is at, once for each time it gets there. */
     private static void note(ShipEntity ship, int plot) {
         if (Deep.is(ship.level())) return;
@@ -111,7 +118,8 @@ public final class Boards {
         List<Integer> knocked = new ArrayList<>();
         for (PowerSystem s : PowerSystem.values()) knocked.add(ship.knocked(s));
         RoomStore kept = Voyage.Data.get(p.server).rooms(plot);
+        Optional<String> to = dev.primordia.neoforge.voyage.space.Warps.bound(ship).or(() -> Deep.bound(ship, ship.getControllingPassenger() instanceof ServerPlayer pilot ? pilot : p));
         return new ShipBoards(Interiors.placeOf(ship), space, dangers, LarderShown.shelf(hold), kept.journey(), Math.max(1, day(ship) - kept.since() + 1), found, all, names, crew, knocked,
-                engines ? ShipBoards.plan(ship.design()) : List.of());
+                engines ? ShipBoards.plan(ship.design()) : List.of(), to.isPresent(), to.orElse(""));
     }
 }

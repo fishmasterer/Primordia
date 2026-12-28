@@ -24,6 +24,14 @@ public final class TownStreets {
         return Math.min(2, size.ordinal());
     }
 
+    /** The town level from which its streets are paved, whatever its size. */
+    public static final int PAVED_LEVEL = 2;
+
+    /** The surface of your own town's streets: its size's, or stone from {@link #PAVED_LEVEL}. */
+    public static int tier(CitySize size, int level) {
+        return level >= PAVED_LEVEL ? 2 : tier(size);
+    }
+
     /** The block a tier lays. */
     public static String block(int tier) {
         return switch (tier) {

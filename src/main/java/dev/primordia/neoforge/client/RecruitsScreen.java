@@ -24,7 +24,6 @@ import dev.primordia.neoforge.network.RecruitsPayload.Voice;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -268,11 +267,7 @@ public final class RecruitsScreen extends TroopYardScreen {
             if (walk != null && walk.gone() < 1) cast.set(cast.size() - 1, cast.getLast().going(walk));
         });
         walks.values().removeIf(q -> q.gone() >= 1);
-        // Whoever walks about there would stand in the middle of them, and those who offer troops would be there twice.
-        Set<Integer> out = new HashSet<>();
-        Vec3 middle = new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]);
-        for (Entity e : minecraft.level.entitiesForRendering()) if (e instanceof CreatureEntity && e.position().closerThan(middle, half + 3)) out.add(e.getId());
-        cast(cast, now, out, shot.eye());
+        cast(cast, now, others(), shot.eye());
         CampView.ghost(List.of());
     }
 
@@ -361,7 +356,7 @@ public final class RecruitsScreen extends TroopYardScreen {
         }
         party(f);
         for (Standing s : standing) if (!s.id().equals(YOU) && !s.id().startsWith(JOINED)) body(s, s.id());
-        for (int i = 0; i < view.voices().size(); i++) tag(String.valueOf(i), view.voices().get(i).name(), next(view.voices().get(i)), view.voices().get(i).standing() < 0 ? BAD : SOFT);
+        for (int i = 0; i < view.voices().size(); i++) tag(String.valueOf(i), role(view.voices().get(i)), next(view.voices().get(i)), view.voices().get(i).standing() < 0 ? BAD : SOFT);
         for (Pick p : seen()) {
             // Those who come along have one name together, and in a narrow window the price alone has to do.
             boolean on = picked.equals(p.id()), poor = !cart.contains(p) && stop(slot(p)).equals("poor");
@@ -374,10 +369,14 @@ public final class RecruitsScreen extends TroopYardScreen {
         chosen(f);
     }
 
-    /** What is still to be had from somebody who offers troops. */
+    /** Somebody who offers troops, by name and by what they are. */
+    private static String role(Voice v) { return Tidepool.tr("recruits.voice", v.name(), Tidepool.tr("recruits.role." + v.role())); }
+
+    /** That they only offer troops and aren't one of them, or when there are some to be had. */
     private static String next(Voice v) {
+        if (v.slots().stream().anyMatch(RecruitsScreen::offers)) return Tidepool.tr("recruits.offers");
         int needs = v.slots().stream().mapToInt(Slot::needs).filter(n -> n > 0).min().orElse(0);
-        return needs > 0 ? Tidepool.tr("recruits.next", needs) : v.slots().stream().anyMatch(s -> s.troop().isEmpty()) ? Tidepool.tr("recruits.next.dawn") : Tidepool.tr("recruits.role." + v.role());
+        return needs > 0 ? Tidepool.tr("recruits.next", needs) : v.slots().stream().anyMatch(s -> s.troop().isEmpty()) ? Tidepool.tr("recruits.next.dawn") : "";
     }
 
     /** One name over the player and those who come along. */
@@ -419,7 +418,7 @@ public final class RecruitsScreen extends TroopYardScreen {
             if (!cart.contains(p) && !stop(s).isEmpty()) stop = Tidepool.tr("recruits.stop." + stop(s), view.town());
             more = List.of(body(s.species()).map(Genome::name).orElse(""), first, second, stop.isEmpty() ? Tidepool.tr(cart.contains(p) ? "recruits.out" : "recruits.in") : "\u00a7c" + stop);
         } else {
-            first = Tidepool.tr("recruits.voice", v.name(), Tidepool.tr("recruits.role." + v.role()));
+            first = role(v) + ". " + Tidepool.tr("recruits.stays");
             second = Tidepool.tr("recruits.standing", v.standing()) + ". " + Tidepool.tr("recruits.standing.how");
             more = new ArrayList<>(List.of(first, second));
             for (Slot s : v.slots()) if (s.needs() > 0) more.add(Tidepool.tr("recruits.locked", s.needs(), v.name()));
