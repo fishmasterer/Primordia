@@ -376,6 +376,7 @@ public final class GrandActGameTests {
         };
         try {
             Teams.roster(server).restore(UUID.randomUUID(), List.of(p.getUUID(), away), "Actors", p.getUUID());
+            dev.primordia.neoforge.civ.Roles.Data.get(server).grew(away);
             towns.put(other);
             spire(p, t, 100_000);
             RivalCities.ensureRing(server, t);
@@ -413,5 +414,6 @@ public final class GrandActGameTests {
         List<UUID> ids = new ArrayList<>();
         for (ServerPlayer p : players) ids.add(p.getUUID());
         Teams.roster(server).restore(UUID.randomUUID(), ids, "Actors", ids.get(0));
+        ids.forEach(dev.primordia.neoforge.civ.Roles.Data.get(server)::grew); // an Atlas grows for those who came to Civilization
     }
 }

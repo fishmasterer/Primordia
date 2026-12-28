@@ -661,7 +661,7 @@ public final class WildEventDirector {
         ServerPlayer p = playerBehind(e.getSource().getEntity());
         if (p != null) {
             live.takers.add(p.getUUID());
-            if (target instanceof CreatureEntity c) c.struckByPlayer(p);
+            if (target instanceof CreatureEntity c) c.struckByPlayer(p, e.getAmount());
         }
         live.scene.hurt(live, target, e);
     }

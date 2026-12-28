@@ -386,6 +386,7 @@ public final class OpenSeaGameTests {
         helper.onEachTick(() -> {
             ashore.moveTo(Vec3.atBottomCenterOf(floor.offset(R + 1, DEEP, R + 1)));
             swims.moveTo(Vec3.atCenterOf(floor.offset(-5, 3, 0)));
+            swims.baseTick(); // nobody ticks a mock player, so it would never know that it is in the water
             swims.setHealth(swims.getMaxHealth());
             swims.setAirSupply(swims.getMaxAirSupply());
             if (helper.getTick() % 100 == 50) g.hurt(helper.getLevel().damageSources().playerAttack(swims), 1);

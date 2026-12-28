@@ -117,7 +117,7 @@ public final class BossRecovery {
         lastBlow = boss.level().getGameTime();
         fighters.put(fighter, lastBlow);
         if (fighter instanceof Player) playerFought = true;
-        if (dealt > 0 && fighter instanceof Player p) boss.coop().struck(p);
+        if (dealt > 0 && fighter instanceof Player p) boss.coop().struck(p, dealt);
         if (boss.isCalm()) return;
         boss.threat().blow(fighter, dealt);
         if (source != null) boss.brain().struck(source, fighter);

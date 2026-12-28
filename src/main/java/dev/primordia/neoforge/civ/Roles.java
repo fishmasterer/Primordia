@@ -343,6 +343,8 @@ public final class Roles {
         private final Map<UUID, Map<TownRoles.Office, UUID>> offices = new HashMap<>();
         /** Player → the town they have a saved home in ({@link Residents}). A town's leader is never listed. */
         private final Map<UUID, UUID> homes = new LinkedHashMap<>();
+        /** Players who have come to Civilization at some time, kept here to be known while they are away (RivalCities.grown). */
+        private final Set<UUID> grown = new java.util.HashSet<>();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -363,6 +365,12 @@ public final class Roles {
             setDirty();
         }
 
+        public boolean grown(UUID player) { return grown.contains(player); }
+
+        public void grew(UUID player) {
+            if (grown.add(player)) setDirty();
+        }
+
         public Optional<UUID> home(UUID player) {
             return Optional.ofNullable(homes.get(player));
         }
@@ -379,6 +387,13 @@ public final class Roles {
             homes.remove(player); // to the end: residents are kept in the order they came
             homes.put(player, town);
             setDirty();
+        }
+
+        public void forTestsSettle(UUID player, UUID town) { settle(player, town); }
+
+        public void forTestsUnsettle(UUID player) {
+            unsettle(player);
+            grown.remove(player);
         }
 
         void unsettle(UUID player) {
@@ -449,6 +464,9 @@ public final class Roles {
                 held.add(c);
             }));
             tag.put("Offices", held);
+            ListTag come = new ListTag();
+            for (UUID id : grown) come.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+            tag.put("Grown", come);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWN_ROLES);
         }
 
@@ -473,6 +491,7 @@ public final class Roles {
                 if (c.hasUUID("Town") && c.hasUUID("Player")) TownRoles.Office.byId(c.getString("Office")).ifPresent(o ->
                         d.offices.computeIfAbsent(c.getUUID("Town"), k -> new EnumMap<>(TownRoles.Office.class)).put(o, c.getUUID("Player")));
             }
+            for (Tag x : tag.getList("Grown", Tag.TAG_INT_ARRAY)) d.grown.add(net.minecraft.nbt.NbtUtils.loadUUID(x));
             return d;
         }
     }

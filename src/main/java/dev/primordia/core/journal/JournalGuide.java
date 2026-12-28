@@ -562,7 +562,7 @@ public final class JournalGuide {
                     "It can't be hurt from where it can't reach you, such as a high pillar: your hits clang. Heal twice in its sight and it comes for you, and a hit leaves you Shaken, unable to heal for 6 seconds. Brace too often and it breaks your guard.",
                     "Bosses fight in phases. Each new one starts with a roar that throws everyone back and empties the stagger bar. A giant has two: from half health its stomp lands twice, and it throws earth at shooters.",
                     "An apex has three. In the second it links two moves, then rests longer. In the third it rests less and uses its signature move. The Undertow surges through water and pulls you in. The Highwing dives where its shadow falls.",
-                    "Every extra player who hurts a boss makes it tougher for that fight, so a crowd doesn't make it easy. Give each of you a job: one takes its eye, one fills the stagger bar, one keeps the others standing.")),
+                    "Every extra player who does a boss real harm makes it tougher for that fight, so a crowd doesn't make it easy. Give each of you a job: one takes its eye, one fills the stagger bar, one keeps the others standing.")),
             new Page("skills", "Skills", List.of(
                     "You get better at what you do. There are fifteen skills, from 0 to 300, and each grows by being used. Press [key:skills] to see yours on your creature.",
                     "Skills of the body belong to the parts you wear. Without a tail or horns, or a part that shoots, that skill waits until you grow one. What you learned stays.",
