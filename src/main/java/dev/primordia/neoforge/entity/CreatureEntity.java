@@ -1099,7 +1099,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Meat-eaters attack players whose reputation with their species is low. */
     public boolean attacksOnSight(LivingEntity e) {
         if (roams || presence() || arena != null && (arena.befriending() || !arena.apexSees()) || !(e instanceof ServerPlayer p) || p.gameMode.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
-        if (groupOwner != null) return false; // a tribe's or city's own fight when their people do, not as wild hunters
+        if (groupOwner != null || dev.primordia.neoforge.progress.Crowns.spares(this, p)) return false; // a tribe's or city's own fight when their people do, not as wild hunters
         if (!isApex() && dominatedBy(p)) return false;
         if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return false;
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
@@ -1142,7 +1142,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Whether a hunter of the caves would go for a player at all: anyone its species has nothing against, unless they are feared. */
     public boolean wantsAsPrey(Player e) {
         return diet().eatsMeat() && e instanceof ServerPlayer p && !p.gameMode.isCreative() && !p.isSpectator() && p.isAlive() && !impress.isWith(p) && !isCalm()
-                && !dominatedBy(p) && nightRange(p, bandFor(p)) > 0;
+                && !dominatedBy(p) && nightRange(p, bandFor(p)) > 0 && !dev.primordia.neoforge.progress.Crowns.spares(this, p);
     }
 
     /** Whether a shy creature, whatever it eats, runs from a player at this distance. */
