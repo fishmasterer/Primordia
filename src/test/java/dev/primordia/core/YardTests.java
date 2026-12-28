@@ -53,7 +53,11 @@ public final class YardTests {
         }
         check(YardRanks.bodies(200, 1) == YardRanks.BODIES && YardRanks.bodies(3, 1) == 3, "A few stand for many");
         for (double size : new double[] {0.6, 1.2, 2, 5}) for (int groups = 1; groups <= 4; groups++) for (int each = 0; each <= 3; each++) for (int along = 0; along <= groups * each; along++) square(middle, dir, size, groups, each, along);
-        for (double tall : new double[] {0.5, 1, 2, 4, 9}) for (double you : new double[] {0.4, 1, 2, 4, 9}) for (double aspect : new double[] {4 / 3.0, 16 / 9.0, 32 / 9.0}) talk(middle, dir, tall, you, aspect);
+        List<TalkShots.Body> bodies = List.of(MAN, MOUSE, DOG, GIRAFFE, CROCODILE, BISON, GIANT);
+        for (TalkShots.Body speaker : bodies) for (TalkShots.Body player : bodies) for (double aspect : new double[] {4 / 3.0, 16 / 9.0, 32 / 9.0}) for (boolean fixed : new boolean[] {false, true}) talk(middle, dir, speaker, player, aspect, OUTSIDE, fixed);
+        // A Hall of nine by nine with a roof four blocks up, the speaker by its far wall.
+        for (TalkShots.Body speaker : List.of(MAN, MOUSE, DOG, GIRAFFE)) for (TalkShots.Body player : bodies) for (double aspect : new double[] {4 / 3.0, 16 / 9.0, 32 / 9.0})
+            talk(middle, dir, speaker, player, aspect, new Room(6, 64, -6, 15, 68, 3), false);
         for (double[] window : WINDOWS) stall(middle, dir, window[0], window[1]);
         for (double[] window : WINDOWS) for (int plots : new int[] {3, 4}) for (double away : new double[] {8, 14, 30, 64}) for (double rise : new double[] {-3, 0, 5}) siege(plots, away, rise, window[0], window[1]);
         for (double[] window : WINDOWS) taken(middle, dir, window[0], window[1]);
@@ -104,16 +108,40 @@ public final class YardTests {
         return new double[] {right / tall / aspect, up / tall};
     }
 
-    /** Talking to somebody: both can be seen, whatever their sizes, and the player isn't in front of who speaks. */
-    private static void talk(double[] feet, double[] dir, double tall, double high, double aspect) {
-        TalkShots.Talk t = TalkShots.of(feet, dir, tall, high, high * 1.2, aspect);
-        String of = "talk " + tall + " " + high + " " + aspect;
-        double[] head = on(t.shot(), feet[0], feet[1] + tall, feet[2], aspect), foot = on(t.shot(), feet[0], feet[1], feet[2], aspect);
-        check(head[0] > 0.2 && head[0] < 0.5 && head[1] > 0 && head[1] < 0.85 && foot[1] > -1, "The speaker is at the right, all of them: " + of + " " + head[0] + " " + head[1] + " " + foot[1]);
-        double[] you = t.you(), top = on(t.shot(), you[0], you[1] + high * t.size(), you[2], aspect);
-        check(top[0] < -0.4 && top[0] > -0.8 && top[1] > -0.4 && top[1] < 0.45, "The player is at the left, their head in the picture: " + of + " " + top[0] + " " + top[1]);
-        double gap = Math.hypot(you[0] - feet[0], you[2] - feet[2]);
-        check(gap > 0.3 * tall, "They don't stand in each other: " + of);
+    /** A room of open floor with walls and a roof, for the views of a talk. */
+    private record Room(double west, double floor, double north, double east, double roof, double south) implements TalkShots.Place {
+        boolean in(double[] p) { return p[0] > west && p[0] < east && p[1] >= floor && p[1] < roof && p[2] > north && p[2] < south; }
+
+        @Override
+        public boolean open(double[] a, double[] b) { return in(a) && in(b); }
+
+        @Override
+        public double[] stand(double[] at, double[] dir) { return new double[] {Math.clamp(at[0], west + 0.4, east - 0.4), at[1], Math.clamp(at[2], north + 0.4, south - 0.4)}; }
+
+        @Override
+        public double near(CampShots.Shot s) { return in(s.eye()) ? 0 : 1; }
+    }
+
+    private static final Room OUTSIDE = new Room(-999, -999, -999, 999, 999, 999);
+    private static final TalkShots.Body MAN = TalkShots.Body.plain(1.8, 0.6), MOUSE = new TalkShots.Body(0.45, 0.35, 0.3, 0.4, 0.1, 0.12), DOG = new TalkShots.Body(1.3, 1.05, 0.7, 0.8, 0.3, 0.35),
+            GIRAFFE = new TalkShots.Body(4.2, 3.9, 1.1, 1.1, 0.3, 0.5), CROCODILE = new TalkShots.Body(1, 0.7, 2.4, 2.6, 0.35, 0.7), BISON = new TalkShots.Body(2.6, 2, 1, 1.4, 0.5, 1.4), GIANT = new TalkShots.Body(9, 8, 3, 4, 0.9, 1.6);
+
+    /** Talking to somebody: both faces are in the picture and clear of the words, neither body is before the other's face, and the viewer is in neither. */
+    private static void talk(double[] feet, double[] dir, TalkShots.Body speaker, TalkShots.Body player, double aspect, Room room, boolean fixed) {
+        TalkShots.Talk t = TalkShots.of(feet, dir, speaker, player, aspect, fixed, room);
+        String of = "talk " + speaker + " " + player + " " + aspect + " " + room;
+        double[] eye = t.shot().eye();
+        check(room.in(eye), "The viewer is in no wall: " + of);
+        double last = -2;
+        for (TalkShots.Stood q : List.of(t.you(), t.speaker())) {
+            double[] f = q.face(), at = on(t.shot(), f[0], f[1], f[2], aspect), top = on(t.shot(), f[0], f[1] + q.body().head(), f[2], aspect);
+            check(Math.abs(at[0]) < 0.97 && top[1] < 1 - 2 * TalkShots.TOP + 0.02 && at[1] > 2 * TalkShots.BOTTOM - 1, "Each face is in the picture over the words: " + of + " " + at[0] + " " + at[1]);
+            check(at[0] > last, "The player is at the left: " + of);
+            last = at[0];
+            check(room.in(f), "No head is in a roof or a wall: " + of);
+            check(!TalkShots.covers(q == t.you() ? t.speaker() : t.you(), eye, f), "Nobody is before the other's face: " + of);
+            check(!TalkShots.within(q, eye, 0.3), "The viewer is in nobody: " + of);
+        }
     }
 
     /** The market in a window of so many fine pixels: every crate, the keeper and the player in it, over the lines at the bottom and under those at the top. */

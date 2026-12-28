@@ -470,7 +470,7 @@ public final class RivalCityGameTests {
         var keeper = RivalCityWorld.spawn(level, c, "keeper", helper.absolutePos(new BlockPos(5, 1, 5)));
         helper.startSequence().thenIdle(3).thenExecute(() -> { // its size is worked out as it ticks
             try {
-                helper.assertTrue(chief.getBbHeight() > keeper.getBbHeight() * 1.4, "Taller than its people: " + chief.getBbHeight() + " to " + keeper.getBbHeight());
+                helper.assertTrue(chief.getScale() > keeper.getScale() * 1.4, "Larger than its people: " + chief.getScale() + " to " + keeper.getScale());
                 helper.assertTrue(chief.isCustomNameVisible() && chief.isCurrentlyGlowing() && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
                         && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty(), "Named, lit and dressed");
                 helper.assertTrue(!keeper.isCurrentlyGlowing(), "Its people are not");
@@ -479,6 +479,59 @@ public final class RivalCityGameTests {
                 keeper.discard();
                 RivalCityWorld.forget(level.getServer(), c.id());
             }
+        }).thenSucceed();
+    }
+
+    /** Playtest 28 Dec ("where he tryna go"): a governor of the tallest people walks to the Hall at dusk and gets in, and no sign says it can't. */
+    @GameTest(template = "floor", batch = "rival_city_tall_chief", timeoutTicks = 1300)
+    public static void aTallGovernorGetsHomeAtDusk(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        body = body.withSegments(body.segments().stream().map(s -> new dev.primordia.core.genome.SpineSegment(s.t(), 0.9, s.pitchDeg())).toList());
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
+        RivalCity plain = city(helper, 16600, body.id());
+        // A Keep's Hall, whose doors are the lowest.
+        RivalCity c = new RivalCity(plain.id(), plain.name(), plain.species(), 0, RivalTrait.MARTIAL, plain.dim(), plain.x(), plain.y(), plain.z(), 1, 1,
+                plain.citizens(), plain.buildings(), plain.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+        RivalCityData.get(server).put(c);
+        int half = RivalCityLayout.maxFootprint();
+        java.util.function.Consumer<Boolean> hold = on -> {
+            for (int x = c.x() - half >> 4; x <= c.x() + half >> 4; x++) for (int z = c.z() - half >> 4; z <= c.z() + half >> 4; z++) level.setChunkForced(x, z, on);
+        };
+        hold.accept(true);
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "laid");
+        RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
+        for (int i = 0; i < 30 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        long was = level.getDayTime();
+        java.util.function.Supplier<dev.primordia.neoforge.entity.CreatureEntity> chief = () -> (dev.primordia.neoforge.entity.CreatureEntity) RivalCityWorld.folk(server, c.id()).stream()
+                .filter(e -> "chief".equals(e.getPersistentData().getString("PrimordiaCityRole"))).findFirst().orElseThrow();
+        var hall = net.minecraft.world.phys.Vec3.atBottomCenterOf(new BlockPos(laid.x() + RivalCityLayout.CHIEF_HALL[0], laid.y() + 1, laid.z() + RivalCityLayout.CHIEF_HALL[1]));
+        var by = TestPlayers.mock(helper); // the city hides its people while nobody is near
+        double[] leap = {0};
+        net.minecraft.world.phys.Vec3[] last = {null};
+        var sign = dev.primordia.core.companion.StatusBoard.Reason.CANT_REACH;
+        helper.onEachTick(() -> {
+            by.moveTo(laid.x() + 0.5, laid.y() + 1, laid.z() + 5.5);
+            level.setDayTime(helper.getTick() < 40 ? 6000 : 12200); // noon, then on the way home
+            if (helper.getTick() < 40) return;
+            var e = chief.get();
+            if (last[0] != null) leap[0] = Math.max(leap[0], last[0].distanceTo(e.position()));
+            last[0] = e.position();
+            helper.assertTrue(!e.hasStatus(sign), "No sign over a rival city's governor");
+        });
+        level.setDayTime(6000);
+        RivalCityWorld.forTestsWorkingFolk(level, laid);
+        helper.startSequence().thenExecuteAfter(45, () -> {
+            var e = chief.get();
+            helper.assertTrue(e.getScale() > 1.4 && e.getBbWidth() < 1 && e.getBbHeight() < 2, "Drawn large, and fits a door: " + e.getScale() + ", " + e.getBbWidth() + " by " + e.getBbHeight());
+        }).thenWaitUntil(() -> helper.assertTrue(chief.get().position().distanceTo(hall) < 2.6, "It gets into the Hall, not "
+                + chief.get().position().subtract(laid.x(), laid.y(), laid.z()) + ", width " + chief.get().getBbWidth())).thenExecute(() -> {
+            level.setDayTime(was);
+            RivalCityWorld.forTestsHide(server, c.id());
+            hold.accept(false);
+            RivalCityWorld.forget(server, c.id());
+            helper.assertTrue(leap[0] < 3, "On its own feet (a squeeze past an open door is up to 2 blocks), not by a leap of " + leap[0]);
         }).thenSucceed();
     }
 

@@ -6,7 +6,7 @@ stopping trade and buying the city do. Rules:
 `core/civ/rival/CityDealings`, tested by `./gradlew civTests`. World side: `neoforge/civ/rival/Dealings`; the screen is
 `CityTalk`. Numbers: the `dealings` part of `data/primordia/civ_tuning.json`. Sums below are before the money scale.
 
-**The talk** (`client/CityTalkScreen`, places in `core/civ/rival/TalkShots`): the player stands face to face with whoever speaks, where they stand. What can be said is a
+**The talk** (`client/CityTalkScreen`, places in `core/civ/rival/TalkShots`): the player stands face to face with whoever speaks, where they stand. Many views are tried, and the one that has both faces in it with the fewest walls and bodies in the way is taken, whatever the two bodies are; under a roof that is too low for somebody they are drawn smaller. What can be said is a
 row of words; the chosen one says what it does, or in red why not now, and the gold button (or a second click) says it. It holds up to 10 of them. A letter shows the player
 alone, reading. The same screen serves market keepers, chiefs of tribes, the bearer of an army, wellspring guards, crews and the people of planet cities.
 

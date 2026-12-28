@@ -186,6 +186,7 @@ public final class CityMissions {
             m.put("relation_refused", -1.0);
             m.put("escort_blocks", 1500.0);
             m.put("pay_voice", 250.0);
+            m.put("pay_gang", 300.0);
             m.put("voice_lean", 10.0);
             m.put("voice_letter", 3.0);
             return m;

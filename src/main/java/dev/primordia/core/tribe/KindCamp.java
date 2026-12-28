@@ -11,7 +11,7 @@ import java.util.List;
  * a lookout, and a skull for a gate under watchfires. The land still gives the materials ({@link Biome}) and the rival its colour.
  * All keep the fire, the Totem behind it and the gap to the south where every camp has them.
  *
- * <p>They are built as the player's own camp is (docs/camp-look.md): the same square huts with stepped roofs, painted posts and
+ * <p>They are built as the player's own camp is (docs/camp-look.md): the same square huts with stepped roofs, log posts and
  * hide walls ({@code neoforge/tribe/HutBlocks}), made of the land, and fences that run straight with square corners.
  */
 final class KindCamp {
@@ -113,7 +113,7 @@ final class KindCamp {
     private static final String[] WAY = {"north", "east", "south", "west"};
 
     /**
-     * A hut of the tribes' own make, front to the south: a square of painted posts and hide walls under a roof in steps. The
+     * A hut of the tribes' own make, front to the south: a square of log posts and hide walls under a roof in steps. The
      * kind gives the roof, the height, the walls and the carving over the door.
      */
     private static Piece hut(Biome b, String hi, RivalKind kind, boolean chief) {
@@ -210,7 +210,7 @@ final class KindCamp {
         p.set(0, 1, 3, own(b, "log_seat", "facing=north", "look=1"));
     }
 
-    /** The Totem behind the fire, on a painted post: this kind's carved head is on it. */
+    /** The Totem behind the fire, on a post: this kind's carved head is on it. */
     private static void totem(Piece p, Biome b, RivalKind kind) {
         p.set(0, 1, -4, post(b));
         p.set(0, 2, -4, CampPlan.totem(false, kind));
@@ -259,11 +259,11 @@ final class KindCamp {
                 p.set(x, 1, z, rail(b));
                 if (corner) p.set(x, 2, z, rail(b));
             });
-            case PROUD -> round(0, (x, z, corner) -> { // a straight palisade with a painted post and a trophy at every corner
+            case PROUD -> round(0, (x, z, corner) -> { // a straight palisade with a post and a trophy at every corner
                 pillar(p, x, z, 1, corner ? 3 : 2, corner ? post(b) : log);
                 if (corner) p.set(x, 4, z, SKULL);
             });
-            case MUSICAL -> round(0, (x, z, corner) -> { // painted posts, long and short as the pipes of a flute
+            case MUSICAL -> round(0, (x, z, corner) -> { // posts, long and short as the pipes of a flute
                 pillar(p, x, z, 1, corner ? 4 : 1 + Math.abs(Math.floorMod(x + z, 4) - 2), post(b));
                 if (corner) p.set(x, 5, z, hi + "_carpet");
             });

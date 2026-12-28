@@ -564,6 +564,47 @@ public final class GarrisonGameTests {
         return city;
     }
 
+    /** Robbers on the road are spoken to. Before an army they can be fought or told to give themselves up or to pay; who asks once and hears no has to wait, and beaten robbers are gone. */
+    @GameTest(template = "floor", batch = "meeting_band", timeoutTicks = 4800)
+    public static void robbersOnTheRoadAreSpokenToAndFought(GameTestHelper helper) {
+        Place at = place(helper, "Robwall", 0, 0);
+        var city = foeholm(helper, at, 8, 4);
+        var server = at.p.server;
+        java.util.Set<UUID> all = java.util.Set.of(city.id(), at.town.id());
+        var some = dev.primordia.neoforge.civ.war.Roamers.forTestsBand(server, city.id(), city.id(), at.p.getX() + 4, at.p.getZ());
+        var band = some.with(new Roster(List.of(some.roster().stacks().getFirst().withSize(4)))); // few enough to fight where they stand
+        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, band);
+        dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+        var bearer = dev.primordia.neoforge.civ.war.Roamers.bearer(band.id()).orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, band, bearer), "Robbers speak");
+        int speaker = dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).orElseThrow();
+        // Asked until the answer is known: once they say no, they hear no more of it for a while.
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:bribe");
+        int purse = dev.primordia.neoforge.money.Money.balance(at.p);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:bribe");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:give_up!");
+        boolean there = dev.primordia.neoforge.civ.war.Roamers.get(server, band.id()).isPresent();
+        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(at.p) == purse, "Nobody is asked twice, or pays twice");
+        if (!there) { // they gave themselves up at the first word after a no was not said: all of them are captives
+            helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isEmpty(), "The talk is over with them");
+        } else {
+            dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:fight!");
+            boolean paid = !dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p);
+            if (paid) helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, band.id()).isPresent(), "Whoever took their money leaves them be");
+        }
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.busy(at.p.getUUID()), "It ends"))
+                .thenExecuteAfter(20, () -> {
+                    try {
+                        boolean fought = dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isEmpty();
+                        helper.assertTrue(!fought || dev.primordia.neoforge.civ.war.Roamers.get(server, band.id()).isEmpty(), "Eight beat a handful of robbers, and they are gone from the road");
+                        helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.busy(at.p.getUUID()), "Nobody is still fighting");
+                    } finally {
+                        dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+                        unmeet(helper, at);
+                    }
+                }).thenSucceed();
+    }
+
     /**
      * A lord on the road is spoken to: anyone hears what he is about. In a war a much stronger army sends him home with a word, and one that fights
      * him fights where they stand; beaten with too few left, his party is off the roads and his dead count for the war.
@@ -600,13 +641,29 @@ public final class GarrisonGameTests {
         helper.assertTrue(sent.purpose().same(dev.primordia.core.civ.roam.Roamer.Goal.HOME, city.id()) && dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isEmpty(),
                 "In a war eight tell two to go home, and they go: " + sent.purpose());
         dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
-        helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).filter(r -> r.purpose().goal() == dev.primordia.core.civ.roam.Roamer.Goal.HOME).isPresent(), "and stay on that road");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).filter(r -> r.purpose().goal() == dev.primordia.core.civ.roam.Roamer.Goal.HOME || r.purpose().goal() == dev.primordia.core.civ.roam.Roamer.Goal.FLEE).isPresent(), "and stay on that road, or run while the eight are this near");
         // A lord with a party stronger than the player's army comes after it by himself: pay, or be attacked.
         helper.assertTrue(!dev.primordia.neoforge.civ.field.LordMeetings.forTestsLook(at.p), "Two who were sent home call out to nobody");
         var strong = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, city.id(), at.p.getX() + 4, at.p.getZ());
         dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, strong.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.PATROL, city.id(), strong.x(), strong.z(), 0)));
-        dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
-        helper.assertTrue(strong.roster().size() >= 15 && dev.primordia.neoforge.civ.field.LordMeetings.forTestsLook(at.p), "A lord with " + strong.roster().size() + " calls out to eight");
+        java.util.function.BooleanSupplier calls = () -> {
+            dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+            return dev.primordia.neoforge.civ.field.LordMeetings.forTestsLook(at.p);
+        };
+        helper.assertTrue(!calls.getAsBoolean(), "By their own Hall, and far from his side's land, he leaves them be");
+        // For the rest the Hall is far off and his city near. Both are back before the next tick.
+        var towns = dev.primordia.neoforge.civ.TownSavedData.get(server);
+        var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var hall = at.town.hall();
+        var town = towns.get(at.town.id()).orElseThrow();
+        rivals.put(rivals.get(city.id()).orElseThrow().at((int) at.p.getX() + 140, hall.y(), (int) at.p.getZ()));
+        helper.assertTrue(!calls.getAsBoolean(), "By their Hall he leaves them be, near his land too");
+        towns.put(town.withHall(new dev.primordia.core.civ.Town.Hall(hall.dim(), hall.x() - 1000, hall.y(), hall.z())));
+        boolean called = calls.getAsBoolean();
+        towns.put(town);
+        rivals.put(rivals.get(city.id()).orElseThrow().at(city.x(), city.y(), city.z()));
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, strong.id()).orElseThrow().purpose().same(dev.primordia.core.civ.roam.Roamer.Goal.HUNT, Armies.of(at.p).orElseThrow().id()), "He goes for the army");
+        helper.assertTrue(strong.roster().size() >= 15 && called && dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isPresent(), "A lord with " + strong.roster().size() + " calls out to eight");
         int caller = dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).orElseThrow();
         helper.assertTrue(!dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, strong, dev.primordia.neoforge.civ.war.Roamers.bearer(strong.id()).orElseThrow()), "It is his talk, not the player's");
         dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, caller, "lord:yield!");
@@ -621,6 +678,7 @@ public final class GarrisonGameTests {
                 "and no lord of that side calls out again for now");
         // Another, and the troops are sent at him without their leader: it is settled at once.
         var third = sets.apply(2);
+        helper.assertTrue(third.purpose().same(dev.primordia.core.civ.roam.Roamer.Goal.FLEE, Armies.of(at.p).orElseThrow().id()), "Two run from eight: " + third.purpose());
         var thirds = dev.primordia.neoforge.civ.war.Roamers.bearer(third.id()).orElseThrow();
         helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, third, thirds), "The next one speaks");
         dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, thirds.getId(), "lord:send!");

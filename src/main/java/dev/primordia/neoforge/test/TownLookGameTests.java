@@ -761,7 +761,7 @@ public final class TownLookGameTests {
         var b = data.buildings(id).get(0);
         helper.assertTrue(b.refitting() && !b.order().equals(o.id()) && o.status() == WorkOrder.Status.CANCELLED, "under a new order; the old one is closed as it was");
         finish(at, b.order());
-        helper.assertTrue(WorkData.get(at.server()).board().get(data.buildings(id).get(0).order()).orElseThrow().blueprint().endsWith("/s3"), "Three storeys");
+        helper.assertTrue(WorkData.get(at.server()).board().get(data.buildings(id).get(0).order()).orElseThrow().blueprint().contains("/s3"), "Three storeys");
         for (var x : data.buildings(id)) if (x.kind() != TownBuilding.HOUSE) data.removeBuilding(id, x.order());
         done(helper, at);
     }
@@ -1420,6 +1420,7 @@ public final class TownLookGameTests {
     private static double matches(ServerLevel level, RivalCity c, List<String> pieces, java.util.Map<Integer, dev.primordia.core.civ.CityWards.Kind> placed) {
         int[] n = {0, 0};
         CityDress.plan(pieces, c.size(), (int) c.id().getLeastSignificantBits(), placed).forEach((x, y, z, b) -> {
+            if (CityPlanning.forTestsPlaced(level.getServer(), c.id(), x, z).filter(i -> !placed.containsKey(i)).isPresent()) return; // its tavern and its back street
             n[0]++;
             if (Building.matches(level, new BlockPos(c.x() + x, c.y() + y, c.z() + z), b)) n[1]++;
         });

@@ -28,10 +28,19 @@ final class MusterYard {
     /** The most places looked at from the camera, and how uneven the floor may be. */
     private static final int LOOKED = 6;
     private static final double STEP = 0.55;
+    /** How much worse a view is that a wall pushes all the way in, as those at the sides are out of it. */
+    private static final double CLOSER = 0.8;
 
-    /** The middle between the two sides on the floor, the way to the viewer, and how much higher the view is than the plain one. */
-    record Yard(double[] middle, double[] dir, double lift) {
-        CampShots.Shot shot(double half, double aspect) { return CampShots.lifted(YardRanks.shot(middle, dir, half, aspect), lift); }
+    /** The middle between the two sides on the floor, the way to the viewer, how much higher the view is than the plain one, and whether it is at what they stand before. */
+    record Yard(double[] middle, double[] dir, double lift, boolean home) {
+        CampShots.Shot shot(double half, double aspect) { return CampView.fit(plain(half, aspect)); }
+
+        private CampShots.Shot plain(double half, double aspect) { return CampShots.lifted(YardRanks.shot(middle, dir, half, aspect), lift); }
+
+        /** How much nearer the view is than it was meant to be, for a wall or a roof in its way, 0 to 1. */
+        private double closer(double half, double aspect) { return 1 - off(shot(half, aspect)) / off(plain(half, aspect)); }
+
+        private static double off(CampShots.Shot s) { return Math.hypot(Math.hypot(s.eye()[0] - s.at()[0], s.eye()[1] - s.at()[1]), s.eye()[2] - s.at()[2]); }
     }
 
     private record Tried(double[] middle, double[] dir, double good) {}
@@ -46,8 +55,8 @@ final class MusterYard {
     private Yard search(@Nullable PartyPayload.Yard before, double half, double aspect) {
         Minecraft mc = Minecraft.getInstance();
         List<Tried> all = new ArrayList<>();
-        boolean home = before != null && mc.level.hasChunkAt(before.door()) && mc.level.hasChunkAt(before.middle());
-        double[] at = PlaceScreen.bottom(home ? before.door() : mc.player.blockPosition());
+        boolean home = before != null && CampView.here(before.door()) && CampView.here(before.middle());
+        double[] at = PlaceScreen.bottom(home ? before.door() : CampView.ground());
         if (home) {
             double[] in = PlaceScreen.bottom(before.middle()), front = CampShots.dir(in[0], in[2], at[0], at[2], 0);
             for (double out : OUT) for (double side : ASIDE) tried(all, CampShots.spot(at, front, out, side), new double[][]{front, CampShots.turned(front, 1), CampShots.turned(front, -1)}, 0.008 * (out + Math.abs(side)));
@@ -69,15 +78,15 @@ final class MusterYard {
             }
             if (home) see.add(new Vec3(at[0], at[1] + 2, at[2])); // the building behind them, where it can be had
             for (double lift : LIFTS) {
-                Yard y = new Yard(t.middle(), t.dir(), lift);
-                double good = CampView.shows(y.shot(half, aspect), see) + t.good() - 0.02 * lift;
+                Yard y = new Yard(t.middle(), t.dir(), lift, home);
+                double good = CampView.shows(y.shot(half, aspect), see) + t.good() - 0.02 * lift - CLOSER * y.closer(half, aspect);
                 if (good > most) {
                     most = good;
                     best = y;
                 }
             }
         }
-        return best != null ? best : new Yard(at, CampShots.dir(0, 0, 0, 0, mc.player.getYRot()), LIFTS[1]);
+        return best != null ? best : new Yard(at, CampShots.dir(0, 0, 0, 0, mc.player.getYRot()), LIFTS[1], home);
     }
 
     /** Rates the ground at a spot for each way it could be looked at. */

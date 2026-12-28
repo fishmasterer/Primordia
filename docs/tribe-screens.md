@@ -60,7 +60,8 @@ The beam with the name stays on every founded Totem that has air over it, seen b
 - `core/tribe/CampShots`: where the view stands for each page and where people stand in it. No game classes, tested in `TribeTests`.
 - `client/CampView`: the camera. `to(shot)` glides there, `cast(...)` stands creatures in the picture and leaves the real ones out,
   `ghost(...)` shows a building see-through, `on(spot)` says where a spot of the world is on the screen. A screen that uses it is marked
-  `CampView.Shown`, and the view ends with the screen. With the game's screen effects turned off the view cuts instead of gliding.
+  `CampView.Shown`, and the view ends with the screen. With the game's screen effects turned off the view cuts instead of gliding. A dark place is lifted a little (`sight`).
+  Ask `CampView.here` whether land can be seen: the game's own `hasChunkAt` always says yes on the client, and a view of land that was never sent is a view of the stars.
 - `client/CampScreen`: a tribe's five pages. `show(page)` turns to one, `meet(totem, id)` opens one kin's page (`client/KinScreen`, see kin-look.md). Words and buttons are `Fine` and
   `FinePress` (docs/ui-kit.md).
 - `client/WayMark`: the light over a marked rival's camp.

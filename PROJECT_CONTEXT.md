@@ -124,7 +124,7 @@ Each rival city has two or three free tribes that belong to it, feed it and go w
 Where a creature or a people is at home (land, water, underground, air) is its `Dwelling`: `docs/dwellings.md`. Creatures live by it; a world has one
 tribe of the sea and one of the caves and no such city yet, and anything that puts or moves a people by dry land asks `dwelling().buildable()` first, and every copy of their records keeps it.
 
-Roads between a town and its cities, and Waystations that grow: `docs/roads.md`. The same
+Roads between a town and its cities, and Waystations that grow, and the roads civilizations build by themselves: `docs/roads.md`. The same town
 crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and towns move ground through one place, `voyage/Sculpting`.
 
 In-world ways beside the Tribe and Civilization screens (an egg on the Totem, tools on kin, a crafted Hut Stake, items on the Hall, a cake for a party) and hand-built buildings that count as town buildings: `docs/in-world-actions.md`. A screen button and its in-world way go through the same code and price.

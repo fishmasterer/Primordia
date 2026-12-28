@@ -23,8 +23,13 @@ public record RouteLine(List<Point> points) {
         }
 
         public double dist(Point o) {
-            return Math.hypot(o.x - x, o.z - z);
+            return apart(o.x - x, o.z - z);
         }
+    }
+
+    /** {@link Math#hypot} many times as fast: parties look along every road near them at each step. Nothing here is so far that its square is too big. */
+    static double apart(double dx, double dz) {
+        return Math.sqrt(dx * dx + dz * dz);
     }
 
     /** One point is kept every this many blocks of the ride. */
@@ -115,12 +120,12 @@ public record RouteLine(List<Point> points) {
         double best = Double.MAX_VALUE, bestT = 0, walked = 0;
         for (int i = 1; i < points.size(); i++) {
             Point a = points.get(i - 1), b = points.get(i);
-            double dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
+            double dx = b.x - a.x, dz = b.z - a.z, len = apart(dx, dz);
             double f = len < 1e-6 ? 0 : ((x - a.x) * dx + (z - a.z) * dz) / (len * len);
             boolean first = i == 1, last = i == points.size() - 1;
             if (!first) f = Math.max(0, f);
             if (!last) f = Math.min(1, f);
-            double px = a.x + dx * f, pz = a.z + dz * f, off = Math.hypot(x - px, z - pz);
+            double px = a.x + dx * f, pz = a.z + dz * f, off = apart(x - px, z - pz);
             if (off < best) { best = off; bestT = walked + f * len; }
             walked += len;
         }
@@ -196,6 +201,11 @@ public record RouteLine(List<Point> points) {
      * existing road moves onto it, so the two share that stretch and meet at crossroads instead of running side by side.
      */
     public static List<Point> merge(List<Point> pts, List<RouteLine> existing) {
+        return merge(pts, existing, p -> true);
+    }
+
+    /** As above, but no point moves onto ground that isn't {@code open}. */
+    public static List<Point> merge(List<Point> pts, List<RouteLine> existing, java.util.function.Predicate<Point> open) {
         List<Point> out = new ArrayList<>(pts);
         for (int i = 1; i < out.size() - 1; i++) {
             Point p = out.get(i);
@@ -205,7 +215,7 @@ public record RouteLine(List<Point> points) {
                 if (!l.usable()) continue;
                 Point on = l.at(l.project(p.x, p.z).t()); // clamped to the road's ends
                 double off = on.dist(p);
-                if (off < best) { best = off; snap = on; }
+                if (off < best && open.test(on)) { best = off; snap = on; }
             }
             if (snap != null && best <= MERGE) out.set(i, snap);
         }

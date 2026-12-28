@@ -71,7 +71,7 @@ public final class RoamRules {
     /** The same within other limits. */
     public static boolean room(Collection<Roamer> out, Roamer.Kind kind, Collection<UUID> civilization, Limits most) {
         if (kind == Roamer.Kind.CARAVAN) return out.stream().filter(Roamer::caravan).count() < most.caravans();
-        if (out.stream().filter(r -> !r.caravan()).count() >= most.all()) return false;
+        if (out.stream().filter(r -> r.lord() || r.band()).count() >= most.all()) return false;
         if (kind == Roamer.Kind.BAND) return out.stream().filter(Roamer::band).count() < most.bands();
         return out.stream().filter(r -> r.lord() && civilization.contains(r.city())).count() < most.each();
     }
@@ -96,6 +96,8 @@ public final class RoamRules {
     /** A lord goes after robbers only with this many times their strength, and gives up after this long. */
     public static final double HUNTS = 1.5;
     public static final int CHASE = 90 * 20;
+    /** Nobody begins to hunt a player's army this near their Hall. */
+    public static final int HALL = 128;
     /** A lord sees robbers, and robbers a lord, this near; they fight this near, by {@link dev.primordia.core.civ.war.UnseenFight}. */
     public static final int SEES = 64, CATCH = 12;
     /** A lord this near a city when raiders arrive meets them; raiders come this many strong, as a full squad of Guards. */

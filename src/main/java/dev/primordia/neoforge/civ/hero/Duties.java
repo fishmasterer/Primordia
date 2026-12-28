@@ -68,7 +68,7 @@ public final class Duties {
             Notify.bar(p, Notify.Tone.NOTE, "civ.heroes.none");
             return;
         }
-        Net.send(p, new HeroPickPayload(false, Notify.text("civ.heroes.duty.governor", Governance.name(p.server, t, place)), Notify.text("civ.heroes.duty.governor.how"), out, who, HeldCities.before(p.server, t, place), colour(p)));
+        Net.send(p, new HeroPickPayload(false, Notify.text("civ.heroes.duty.governor", Governance.name(p.server, t, place)), Notify.text("civ.heroes.duty.governor.how"), out, who, HeldCities.before(p, t, place), colour(p)));
     }
 
     private static Who who(ServerPlayer p, Hero h) { return new Who(h.id(), h.name(), Governance.body(p.server, h), true); }

@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -27,9 +28,22 @@ public final class Grounds {
     /** The tick in which somebody last planned a stretch: one a tick is enough for everybody, and the others go straight on meanwhile. */
     private static final ServerScoped<long[]> PLANNED = ServerScoped.of(() -> new long[]{Long.MIN_VALUE}); // memory-only: a tick
 
+    /** One who begins or ends this near a path to a tribe may take it. */
+    private static final int BY = 32;
+
     /** Where a party goes next on its long way, by road where that serves ({@link Trails}). */
     public static double[] next(MinecraftServer server, double x, double z, double tx, double tz, double ahead) {
-        return Trails.next(Roads.Data.get(server).all().stream().map(Roads.Road::line).toList(), x, z, tx, tz, ahead);
+        double straight = Math.hypot(tx - x, tz - z);
+        List<RouteLine> roads = new ArrayList<>();
+        if (straight > ahead) for (Roads.Road r : Roads.Data.get(server).every()) {
+            // Farther round than this, even a road all the way is no shorter than going straight.
+            if ((r.outside(x, z) + r.outside(tx, tz)) * Trails.ROAD >= straight) continue;
+            // A path to a tribe leads nowhere else.
+            if (r.path() && r.outside(x, z) > BY && r.outside(tx, tz) > BY) continue;
+            RouteLine l = r.trodden();
+            if (l.usable()) roads.add(l);
+        }
+        return Trails.next(roads, x, z, tx, tz, ahead);
     }
 
     /** Whether somebody may plan now. */

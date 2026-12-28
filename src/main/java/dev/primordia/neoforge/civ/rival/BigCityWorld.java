@@ -413,6 +413,11 @@ public final class BigCityWorld {
         }
     }
 
+    /** What crews pave a road with and set beside it. */
+    private static boolean road(BlockState s) {
+        return s.is(Blocks.DIRT_PATH) || s.is(Blocks.STONE_BRICKS) || s.is(Blocks.STONE_BRICK_WALL) || s.is(Blocks.OAK_FENCE) || s.is(Blocks.SPRUCE_FENCE);
+    }
+
     /** Whether somebody lives in a chunk outside a city: a road through it doesn't count. */
     private static boolean settled(ServerLevel level, RivalCity c, CitySize size, int cx, int cz) {
         for (var e : level.getChunk(cx, cz).getBlockEntities().entrySet()) {
@@ -423,7 +428,7 @@ public final class BigCityWorld {
         for (int x = cx << 4; x < (cx << 4) + 16; x++) for (int z = cz << 4; z < (cz << 4) + 16; z++) {
             if (c.ground().beyond(x - c.x(), z - c.z(), size) <= TOWERS) continue;
             BlockState st = level.getBlockState(new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z));
-            if (RivalCityWorld.made(st) && !st.is(Blocks.DIRT_PATH) && ++made >= RivalCityWorld.MADE_LIMIT) return true;
+            if (RivalCityWorld.made(st) && !road(st) && ++made >= RivalCityWorld.MADE_LIMIT) return true;
         }
         return false;
     }

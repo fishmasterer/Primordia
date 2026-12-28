@@ -120,9 +120,14 @@ public class CreatureEntity extends TamableAnimal {
         return isTame() && belonging() == dev.primordia.core.tribe.Belonging.NONE && squadMarks() == 0;
     }
 
-    /** How far a companion's hitbox was slimmed on each side for doors. Aiming at it and blows, its own and others', still go by the wider body. */
+    /** A tribe's or a city's chief: the one with the staff, larger than its people. */
+    public boolean isChief() { return dev.primordia.neoforge.tribe.RivalLife.CHIEF_STAFF.equals(tribeTool()); }
+
+    /** How far a companion's or a chief's hitbox was slimmed on each side for doors. Aiming at it and blows, its own and others', still go by the wider body. */
     private float slimmed() {
-        if (genome == null || !isCompanion()) return 0;
+        if (genome == null) return 0;
+        if (isChief() && isDoorWidth()) return Math.max(0, getBbWidth() * (getScale() - 1)) / 2;
+        if (!isCompanion()) return 0;
         double body = Math.min(bodyWidth(), dev.primordia.core.anim.BodyFit.CREATURE_DOOR_WIDTH);
         return (float) Math.max(0, body - dev.primordia.core.anim.BodyFit.MAX_WIDTH) / 2 * getScale() * getAgeScale();
     }
@@ -977,6 +982,9 @@ public class CreatureEntity extends TamableAnimal {
             wildMark.rememberedUntil = level().getGameTime() + dev.primordia.core.wild.spawn.SpawnerRules.REMEMBER_TICKS;
     }
 
+    /** Whether any player has impressed it. */
+    public boolean impressedByAnyone() { return !impressedBy.isEmpty(); }
+
     @Nullable public BlockPos homeNest() { return homeNest; }
 
     /** Makes this wild creature a member of the herd at {@code nest}: it wanders no further than the home radius. */
@@ -1420,8 +1428,8 @@ public class CreatureEntity extends TamableAnimal {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (GENOME_KEY.equals(key) && level().isClientSide) resolveClientGenome();
-        if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || SETTLED.equals(key) || BELONGS.equals(key) || SQUAD_MARKS.equals(key))
-            refreshDimensions(); // tamed, joined a settlement or a squad, or turned wild: the hitbox changes
+        if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || TRIBE_TOOL.equals(key) || SETTLED.equals(key) || BELONGS.equals(key) || SQUAD_MARKS.equals(key))
+            refreshDimensions(); // tamed, made chief, joined a settlement or a squad, or turned wild: the hitbox changes
         if (COMBAT.equals(key)) combatSince = tickCount;
         if (TALK.equals(key)) talkSince = tickCount;
         if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
@@ -2823,6 +2831,8 @@ public class CreatureEntity extends TamableAnimal {
     /** Spawner-made wild creatures follow the spawner's despawn rules; everything else keeps the vanilla ones. */
     @Override
     public void checkDespawn() {
+        if (homeNest != null && (tickCount + getId()) % 100 == 0 && level() instanceof net.minecraft.server.level.ServerLevel sl)
+            dev.primordia.neoforge.wild.Settled.leaveNest(this, sl);
         if (wildMark != null && level() instanceof net.minecraft.server.level.ServerLevel sl) {
             if (dev.primordia.neoforge.wild.spawn.WildSpawner.shouldDespawn(this, sl)) discard();
             return;
@@ -3757,7 +3767,13 @@ public class CreatureEntity extends TamableAnimal {
         if (isCompanion()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH);
         float height = (float) Math.min(2.0, Math.max(0.4, rig().bodyHeight()
                 + genome.maxRadius()));
-        return net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());
+        if (isDoorWidth()) height = Math.min(height, (float) dev.primordia.core.anim.BodyFit.CREATURE_DOOR_HEIGHT);
+        var size = net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());
+        if (!isDoorWidth() || !isChief()) return size;
+        // A chief is drawn larger than its people and lives in the same houses: it goes through any door they do. Its name stays over its head.
+        float larger = Math.max(1, getScale());
+        return size.scale(1 / larger).withAttachments(net.minecraft.world.entity.EntityAttachments.builder()
+                .attach(net.minecraft.world.entity.EntityAttachment.NAME_TAG, 0, size.height(), 0));
     }
 
     // ---- TamableAnimal -----------------------------------------------------------------------------------
