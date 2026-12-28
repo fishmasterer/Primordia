@@ -50,7 +50,7 @@ final class LowCityWorld {
         if (!low(c)) return 0;
         if (sea(c)) return level.getSeaLevel() - c.y();
         int[] at = LowGround.way(c.ground());
-        return RivalCities.land(level).ground(c.x() + at[0], c.z() + at[1]) - c.y();
+        return Math.max(LowGround.VAULT + 8, RivalCities.land(level).ground(c.x() + at[0], c.z() + at[1]) - c.y()); // a flat test world has no rock over it
     }
 
     // ---- the ground -----------------------------------------------------------------------------------------------

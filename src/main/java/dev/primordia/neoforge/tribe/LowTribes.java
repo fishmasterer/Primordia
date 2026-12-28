@@ -91,7 +91,9 @@ public final class LowTribes {
 
     /** The body of a people of this home, of a species that lives there in herds. Empty if nothing does. */
     public static Optional<Genome> people(ServerLevel level, Dwelling home, long seed, int x, int z, int floor) {
-        return species(level, home, seed, new RivalRules.Spot(x, z), floor);
+        Optional<Genome> body = species(level, home, seed, new RivalRules.Spot(x, z), floor);
+        body.ifPresent(g -> dev.primordia.neoforge.species.SpeciesRegistry.get(level.getServer()).ensureWild(g, g.name()));
+        return body;
     }
 
     private static Optional<Genome> species(ServerLevel level, Dwelling home, long seed, RivalRules.Spot s, int floor) {

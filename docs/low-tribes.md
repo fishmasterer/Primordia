@@ -11,7 +11,7 @@ What a free tribe is and does: [early-peoples.md](early-peoples.md).
 | 3 | A player's own tribe on the sea floor or in a cave | built |
 | 4 | Rivals below, and raids by swimmers and through the rock | built |
 
-Sea and cave cities wait for the big city plans.
+The cities down there: [low-cities.md](low-cities.md).
 
 ## Placing
 

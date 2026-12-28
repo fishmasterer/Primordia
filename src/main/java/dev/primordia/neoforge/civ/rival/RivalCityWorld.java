@@ -973,6 +973,7 @@ public final class RivalCityWorld {
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         list.removeIf(id -> !(find(level.getServer(), id) instanceof CreatureEntity e) || !e.isAlive());
         boolean standing = builtSize(RivalCityData.get(level.getServer()).shown(c.id())).isPresent();
+        if (!standing && LowCities.is(c)) return; // there is no ground to stand on before its streets are laid
         if (c.castle()) {
             if (standing) Castles.watch(level, c, list);
             return;

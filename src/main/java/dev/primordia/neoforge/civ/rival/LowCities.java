@@ -20,11 +20,13 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import javax.annotation.Nullable;
@@ -67,7 +69,7 @@ public final class LowCities {
 
     /** Where it lies and how one gets down to it, in a line. */
     static String where(RivalCity c) {
-        return c.dwelling() == Dwelling.WATER ? "It lies on the sea floor. A lit mast stands on the water over it: ride the bubbles down beside it. In the light of its conduits you can breathe."
+        return c.dwelling() == Dwelling.WATER ? "It lies on the sea floor. The towers of its keep and a lit mast rise out of the water: swim down through the opening beside it, and the bubbles lift you back up. In the light of its conduits you can breathe."
                 : "It lies in the caves. A gatehouse stands on the land over it, with a stair down.";
     }
 
@@ -91,13 +93,17 @@ public final class LowCities {
         for (Dwelling home : LowCityRules.HOMES) {
             Optional<RivalCity> c = of(server, home);
             if (c.isEmpty()) c = look(server.overworld(), home, first);
-            if (c.isEmpty()) continue;
-            RivalCityData data = RivalCityData.get(server);
-            for (Town t : TownSavedData.get(server).all()) {
-                if (!t.hall().dim().equals(c.get().dim()) || data.atlas(t.id()).contains(c.get().id())) continue;
-                data.addToAtlas(t.id(), c.get().id());
-                Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.low_cities.heard_" + home.id(), c.get().name());
-            }
+            c.ifPresent(x -> tell(server, x));
+        }
+    }
+
+    /** Every town of its world hears of it once, and has it on its Atlas. */
+    private static void tell(MinecraftServer server, RivalCity c) {
+        RivalCityData data = RivalCityData.get(server);
+        for (Town t : TownSavedData.get(server).all()) {
+            if (!t.hall().dim().equals(c.dim()) || data.atlas(t.id()).contains(c.id())) continue;
+            data.addToAtlas(t.id(), c.id());
+            Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.low_cities.heard_" + c.dwelling().id(), c.name());
         }
     }
 
@@ -233,14 +239,17 @@ public final class LowCities {
     /** One chunk of its ground: how deep the sea is, what the world keeps there, and what anybody built. */
     private static void read(ServerLevel level, RivalCity c, Survey s, int cx, int cz) {
         var chunk = level.getChunk(cx, cz);
+        boolean sea = c.dwelling() == Dwelling.WATER;
+        int y = s.floor.join().orElseThrow();
+        int low = y - 6, high = sea ? level.getMaxBuildHeight() : y + LowGround.HIGHEST + 2;
         var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         for (var e : chunk.getAllReferences().entrySet()) {
             ResourceLocation id = e.getValue().isEmpty() ? null : structures.getKey(e.getKey());
-            if (id != null && (KEPT.contains(id.getPath()) || !id.getNamespace().equals("minecraft"))) { s.no = "it is the place of " + id; return; }
+            if (id == null || !KEPT.contains(id.getPath()) && id.getNamespace().equals("minecraft")) continue;
+            // One that lies wholly under it, or over it, is none of its business.
+            for (var start : level.structureManager().startsForStructure(SectionPos.of(new ChunkPos(cx, cz), 0), e.getKey()))
+                if (start.getBoundingBox().minY() <= high && start.getBoundingBox().maxY() >= low) { s.no = "it is the place of " + id; return; }
         }
-        boolean sea = c.dwelling() == Dwelling.WATER;
-        int y = s.floor.join().orElseThrow();
-        int low = sea ? level.getMinBuildHeight() : y - 6, high = sea ? level.getMaxBuildHeight() : y + LowGround.HIGHEST + 2;
         for (var e : chunk.getBlockEntities().entrySet())
             if (e.getKey().getY() >= low && e.getKey().getY() <= high && !RivalCityWorld.natural(e.getValue())) { s.no = "somebody built at " + e.getKey().toShortString(); return; }
         int[] way = LowGround.way(c.ground());
@@ -291,6 +300,7 @@ public final class LowCities {
         }
         Optional<RivalCity> laid = of(server, home).filter(RivalCity::placed);
         laid.ifPresent(c -> {
+            tell(server, c);
             RivalCityWorld.make(level, new BlockPos(c.x(), 0, c.z()), data.half(c) + dev.primordia.core.civ.rival.RivalCityLayout.WIDE_BANK + 16);
             long from_ = System.nanoTime(), most = 0;
             int strips = 0;

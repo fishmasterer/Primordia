@@ -78,15 +78,15 @@ public final class LowGround {
     public static final int SHAFT = 5, MOUTH = 7, STAGE = 6;
 
     /**
-     * The ways of a city of the sea: over its parade ground a landing stage on the surface, {@code top} blocks up, with a column
-     * of bubbles that lifts and one that draws down; and a conduit there and over the square, by whose light land folk breathe.
+     * The ways of a city of the sea: over its parade ground a landing stage on the surface, {@code top} blocks up, with an opening to
+     * swim down through and a column of bubbles that lifts one back up; and a conduit there and over the square, by whose light land folk breathe.
      */
     public static void sea(CityBuilder.Plan p, CityGround on, int top) {
         int[] at = way(on);
         int cx = at[0], cz = at[1];
         clear(p, cx, cz, STAGE + 1, 24, "prismarine_bricks");
         p.set(cx - 4, 0, cz, "soul_sand");
-        p.set(cx + 4, 0, cz, "magma_block");
+        for (int y = 1; y < top; y++) p.set(cx - 4, y, cz, "bubble_column[drag=false]");
         for (int x = -STAGE; x <= STAGE; x++) for (int z = -STAGE; z <= STAGE; z++) {
             boolean lift = x == -4 && z == 0, down = Math.abs(x - 4) <= 1 && Math.abs(z) <= 1, corner = Math.abs(x) == STAGE && Math.abs(z) == STAGE;
             if (corner) for (int y = 1; y <= top + 4; y++) p.set(cx + x, y, cz + z, y == top + 4 ? "sea_lantern" : y > top ? "prismarine_wall" : "dark_prismarine");

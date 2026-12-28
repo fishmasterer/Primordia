@@ -439,6 +439,10 @@ public final class JournalScenes {
                     step("Lay a road as you drive.", "Stone or bricks from the hold.", you(Spot.LEFT), item("minecraft:stone_bricks", Spot.MID), item("minecraft:oak_planks", Spot.RIGHT)),
                     step("Dig a tunnel through a hill.", "It lays rails and hangs torches.", you(Spot.LEFT), item("minecraft:rail", Spot.MID), item("minecraft:torch", Spot.RIGHT)),
                     step("Sleep and cook on the way.", "Press the power key aboard.", you(Spot.LEFT), item("minecraft:red_bed", Spot.MID), item("minecraft:furnace", Spot.RIGHT)))),
+            new Scene("low_cities", List.of(
+                    step("Two cities lie below.", "One on the sea floor, one in the caves.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("The sea: look for a lit mast.", "Swim down. By a conduit you can breathe.", you(Spot.LEFT), item("minecraft:conduit", Spot.MID), kin(Spot.RIGHT)),
+                    step("The caves: look for a gatehouse.", "Its stair goes down to the streets.", you(Spot.LEFT), item("minecraft:deepslate_brick_stairs", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("charters", List.of(
                     step("Levels 3 and 5 grant a Charter.", "Ring the Town Hall's bell to level up.", item("primordia:town_hall", Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:charter", Spot.RIGHT)),
                     step("Find a node far away.", "256 blocks from your Hall and any city.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("primordia:claim_post", Spot.RIGHT)),

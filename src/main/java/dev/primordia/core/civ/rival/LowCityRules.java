@@ -43,8 +43,8 @@ public final class LowCityRules {
         return CityGround.on(home == Dwelling.WATER ? CityShape.HARBOUR_FORT : CityShape.HILL, (int) Math.floorMod(seed >> 7, 4L)).seen(false);
     }
 
-    /** Water from the streets of the sea's city to the surface at the least, so that its highest roofs stay under it. Few seas are this deep all over, so its bed is dug out to it. */
-    public static final int DEEP = 30;
+    /** Water from the streets of the sea's city to the surface at the least, so that all but the towers of its keep stay under it. Few seas are this deep all over, so its bed is dug out to it. */
+    public static final int DEEP = 32;
     /** The seabed rises no nearer to the surface than this anywhere under it: past that is a bank or a shore, and digging one away would show. */
     public static final int COVER = 6;
     private static final int COLUMNS = 7;
