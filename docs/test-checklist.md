@@ -697,11 +697,11 @@ A lord or ruler can die in a battle, and somebody else then leads their city.
 - [ ] Read the name above the bearer before you.
   - **Should happen:** It names the ruler and what they are doing.
 - [ ] Press Leader falls.
-  - **Should happen:** Two gold lines in chat: who has fallen, and who leads in their place, of the family or not.
-- [ ] Look at the bearer again.
-  - **Should happen:** The party goes on under the new leader's name.
+  - **Should happen:** The one in front falls and lies there. Two gold lines in chat say who has fallen and who leads in their place.
+- [ ] Watch the party.
+  - **Should happen:** A soldier without a cloak carries the banner now. Its name says they go home without a leader.
 - [ ] Press Lord here.
-  - **Should happen:** A new party sets out, under the same new name.
+  - **Should happen:** A new party sets out under the new leader, who looks different from the one who fell.
 
 ### Civilizations at war
 

@@ -124,7 +124,7 @@ public final class Meetings {
 
     /** Whether a player's army faces another now, or fights it where it stands. */
     public static boolean busy(UUID player) {
-        return meetings.get().containsKey(player) || fights.get().containsKey(player);
+        return meetings.get().containsKey(player) || fights.get().containsKey(player) || LordMeetings.fights(player);
     }
 
     // ---- each look --------------------------------------------------------------------------------------------
@@ -138,7 +138,7 @@ public final class Meetings {
     }
 
     /** The army a player could fight with here, if they are where armies meet: under the open sky at home. */
-    private static Optional<Party> ready(ServerPlayer p) {
+    static Optional<Party> ready(ServerPlayer p) {
         if (p.level().dimension() != Level.OVERWORLD || !p.isAlive() || p.isSpectator() || Fields.phase(p).isPresent()) return Optional.empty();
         return Armies.with(p).filter(a -> Armies.number(p.server, a) > 0);
     }
@@ -334,7 +334,7 @@ public final class Meetings {
         p.playNotifySound(dev.primordia.neoforge.sound.PrimordiaSounds.BATTLE_HORN_OURS.get(), SoundSource.NEUTRAL, 1, 1);
     }
 
-    private static Vec3 ground(ServerLevel level, double x, double z) {
+    static Vec3 ground(ServerLevel level, double x, double z) {
         return Vec3.atBottomCenterOf(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(x, 0, z)));
     }
 
@@ -384,7 +384,7 @@ public final class Meetings {
     }
 
     /** The strength a player meets another army with: their own party's, and that of the captains who go with them. */
-    private static double ours(ServerPlayer p, Party own) {
+    static double ours(ServerPlayer p, Party own) {
         return strength(p.server, own) + Captains.joins(p, Armies.number(p.server, own)).stream().mapToDouble(x -> strength(p.server, x)).sum();
     }
 

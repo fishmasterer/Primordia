@@ -129,7 +129,7 @@ public final class Leaders {
      * @param luck   numbers from 0 to 1
      */
     public static Fate fought(MinecraftServer server, Roamer lord, boolean lost, int had, int left, boolean broken, net.minecraft.network.chat.Component by, DoubleSupplier luck) {
-        Leader l = lord.lord() ? of(server, lord.city()).orElse(null) : null;
+        Leader l = lord.lord() && !Roamers.leaderless(server, lord) ? of(server, lord.city()).orElse(null) : null;
         RivalCity c = l == null ? null : RivalCityData.get(server).get(lord.city()).orElse(null);
         if (c == null || !LeaderRules.down(had, left, broken && lost, luck.getAsDouble())) return Fate.UNHURT;
         if (canFall() && luck.getAsDouble() < LeaderRules.dies(c.level())) {
@@ -140,12 +140,13 @@ public final class Leaders {
         return Fate.DOWN;
     }
 
-    /** A leader is dead. Whoever follows leads at once; towns keep most of what they thought of the city, and an heir who isn't kin brings their own temperament. */
+    /** A leader is dead. Whoever follows leads at once, from home, while the party of the dead one goes back without a leader; towns keep most of what they thought of the city, and an heir who isn't kin brings their own temperament. */
     private static void fall(MinecraftServer server, RivalCity c, Leader fallen, net.minecraft.network.chat.Component by, DoubleSupplier luck) {
         long seed = server.overworld().getRandom().nextLong();
         Leader heir = LeaderRules.heir(fallen, UUID.randomUUID(), GivenNames.pick(sounds(server, c), seed, List.of(fallen.name())), seed, WorldClock.day(server), luck.getAsDouble(), luck.getAsDouble());
         boolean ruler = Civilizations.isSeat(server, c.id()) && Civilizations.of(server, c.id()).filter(x -> x.cities().size() > 1).isPresent();
         String of = ruler ? Civilizations.label(server, c) : c.name();
+        Roamers.leaderFalls(server, c.id()); // while the party is still theirs
         put(server, heir);
         dev.primordia.neoforge.civ.rival.RivalCityWorld.titleChief(server, c.id()); // a ruler by the bell has the heir's look from now
         if (heir.trait() != c.trait()) RivalCityData.get(server).put(c.withTrait(heir.trait()));
