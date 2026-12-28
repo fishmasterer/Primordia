@@ -5,7 +5,7 @@ import dev.primordia.core.part.Stats;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.core.battle.Plan;
 import dev.primordia.core.civ.Town;
-import dev.primordia.core.civ.hero.HeroGift;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;

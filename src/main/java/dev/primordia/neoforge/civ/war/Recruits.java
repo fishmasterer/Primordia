@@ -8,7 +8,7 @@ import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
-import dev.primordia.core.civ.hero.HeroGift;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.war.Offers;
 import dev.primordia.core.civ.war.Party;
@@ -251,7 +251,7 @@ public final class Recruits {
     }
 
     private static int price(ServerPlayer p, Troop t, Place at) {
-        return (int) Math.ceil(CivTuning.money(Offers.BAND * Offers.price(t, at.friend())) * (1 - PartySkills.gift(p, HeroGift.HIRE)) - 1e-9);
+        return (int) Math.ceil(CivTuning.money(Offers.BAND * Offers.price(t, at.friend())) * (1 - PartySkills.gift(p, Boon.HIRE)) - 1e-9);
     }
 
     // ---- the screen ---------------------------------------------------------------------------------------------------

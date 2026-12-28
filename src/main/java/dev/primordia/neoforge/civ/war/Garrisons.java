@@ -18,6 +18,7 @@ import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.sim.Roles;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeCombatRules;
 import dev.primordia.core.tribe.TribeMember;
@@ -31,6 +32,7 @@ import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.ownership.OwnershipData;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.TribeWorkData;
@@ -415,19 +417,19 @@ public final class Garrisons {
         Random luck = new Random(server.overworld().getRandom().nextLong());
         Roster fed = hungry > 0 ? RosterRules.starved(g.roster(), RosterRules.STARVED_HOME, day + 1) : g.roster().each(s -> SquadRules.healed(s, day));
         Roster paid = RosterRules.beds(fed, day, luck).each(was -> {
-            Squad s = pay(server, t, was, unpaid), drilled = SquadRules.drilled(s, s.fit(day), drill);
+            Squad s = pay(server, t, was, 1, unpaid), drilled = SquadRules.drilled(s, s.fit(day), drill);
             tellReady(server, t, was, drilled);
             return drilled;
         });
         double spirit = RosterRules.dawn(g.spirit(), RosterRules.unpaid(g.roster()), RosterRules.unpaid(paid), hungry);
         Roster now = stays(paid, hungry, spirit, luck);
         left[0] += paid.size() - now.size();
-        Captives jail = Captured.dawn(server, g.jail(), jail(server, t.id()), RivalCities.members(server, t));
+        Captives jail = Captured.dawn(server, g.jail(), jail(server, t.id()), 0, RivalCities.members(server, t));
         Data.get(server).put(t.id(), new Garrison(now, g.gone(), hungry, spirit, jail));
         payHeld(server, t);
         dev.primordia.neoforge.civ.hero.Heroes.townDawn(server, t.id());
         dev.primordia.neoforge.civ.hero.Heroes.payDawn(server, t);
-        Armies.dawn(server, t, s -> pay(server, t, s, unpaid));
+        Armies.dawn(server, t, (p, s) -> pay(server, t, s, 1 - PartySkills.gift(server, p, Boon.WAGES), unpaid));
         if (left[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.left", t.name(), left[0]);
         else if (hungry > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.hungry", t.name(), now.size());
         else if (unpaid[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.unpaid", t.name(), unpaid[0]);
@@ -444,12 +446,12 @@ public final class Garrisons {
 
     /** The town's fund pays the garrisons of the cities it holds too. */
     public static void payHeld(MinecraftServer server, Town t) {
-        HeldCities.dawn(server, t, (s, went) -> pay(server, t, s, went));
+        HeldCities.dawn(server, t, (s, went) -> pay(server, t, s, 1, went));
     }
 
-    /** A stack after its wage was asked of the town's fund: paid, or a day longer without. */
-    private static Squad pay(MinecraftServer server, Town t, Squad s, int[] unpaid) {
-        if (Money.charge(server, t.id(), CivTuning.money(SquadRules.wage(s)), MoneyRules.WAGES)) return SquadRules.paid(s);
+    /** A stack after {@code share} of its wage was asked of the town's fund: paid, or a day longer without. */
+    private static Squad pay(MinecraftServer server, Town t, Squad s, double share, int[] unpaid) {
+        if (Money.charge(server, t.id(), CivTuning.money(share * SquadRules.wage(s)), MoneyRules.WAGES)) return SquadRules.paid(s);
         unpaid[0] += s.size();
         return SquadRules.unpaid(s);
     }

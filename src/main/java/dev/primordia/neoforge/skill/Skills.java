@@ -4,6 +4,7 @@ import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillBook;
+import dev.primordia.core.skill.TalentRules;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.form.Forms;
@@ -57,14 +58,16 @@ public final class Skills {
         if (p == null || now == was) return;
         int level = now.growth().level();
         boolean points = Arrays.stream(Skill.values()).anyMatch(s -> was.level(s) != now.level(s));
-        if (!points && level == was.growth().level() && placed(was.growth(), now.growth())) return;
+        if (!points && now.talents().equals(was.talents()) && level == was.growth().level() && placed(was.growth(), now.growth())) return;
         send(p);
         if (level > was.begun().growth().level()) { // what an older world taught counts from the start, and Past tells of that
             Notify.Toast.of("skill_level").title("skill.level", level).detail(Notify.text("skill.level.place", now.growth().spareFocus(), now.growth().spareAttributes())).send(p);
             p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.2f);
         }
+        for (Skill s : Skill.values()) if (TalentRules.mayHave(s) && Learning.open(p, s) && TalentRules.opens(s, was.level(s), now.level(s)))
+            Notify.Toast.of("skill_talent").title("skill.talent", Notify.text("skill." + s.id()), now.level(s)).detail(Notify.text("skill.talent.choose")).send(p);
         Markets.ranked(p, was.value(Skill.TRADING), now.value(Skill.TRADING));
-        if (was.level(Skill.CLAWS) != now.level(Skill.CLAWS) || was.level(Skill.RUNNING) != now.level(Skill.RUNNING)) Forms.applyStats(p);
+        if (was.level(Skill.CLAWS) != now.level(Skill.CLAWS) || was.level(Skill.RUNNING) != now.level(Skill.RUNNING) || !now.talents().equals(was.talents())) Forms.applyStats(p);
     }
 
     private static boolean placed(Growth was, Growth now) {

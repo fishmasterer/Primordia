@@ -141,10 +141,10 @@ Fifteen skills learned by doing, shown on your creature, and tracks to read.
   - **Should happen:** Claws and jaws goes up at the right of the screen, one point at a time.
 - [ ] Press the Skills key (I) and click a few skills.
   - **Should happen:** Your creature stands before a Hall at dusk, with its skills around it. The bottom left says what each does and how it trains.
-- [ ] Click your hero's name at the top left.
-  - **Should happen:** Their body stands there with the six skills they learn.
+- [ ] Press All at 100, then click Leading, Choose a talent, Stand firm and Choose Stand firm. Press Back.
+  - **Should happen:** The first bead of Leading glows and the second is carved. The name of the other talent is dim.
 - [ ] Press All at 100 and Level 10, open the page, then click a skill and Add focus.
-  - **Should happen:** Each cord has four beads. The skill's first square turns gold, its knot moves down, and one focus less is left to place.
+  - **Should happen:** Each cord has four beads. The skill's first square turns gold and its knot moves down.
 - [ ] Close it, press Robbers here, then Tracks here.
   - **Should happen:** Footprints lie on the ground around you, with words about who made them. The Atlas shows them too.
 
@@ -1049,7 +1049,7 @@ Kin and companions with a name learn six skills and are never troops.
 - [ ] Press the Party key (O), click the hero and press Meet.
   - **Should happen:** One panel opens over the Party screen, with their skills, task and outfit. There are no tabs.
 - [ ] Click Leading, which is gold, and choose one of the two talents.
-  - **Should happen:** The pop-up closes and Leading shows a gold mark. The other talent is gone for good.
+  - **Should happen:** The pop-up closes and Leading is still gold: three levels offered two each. The other talent is gone for good.
 - [ ] At your Hall open People, pick one of your kin and press Hero, then Raise to hero.
   - **Should happen:** Their page shows all six skills at 0. They still live in your town.
 - [ ] Press Knock out, then Heal.

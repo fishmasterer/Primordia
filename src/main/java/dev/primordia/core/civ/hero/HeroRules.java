@@ -1,11 +1,13 @@
 package dev.primordia.core.civ.hero;
 
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
+import dev.primordia.core.skill.Talent;
+import dev.primordia.core.skill.TalentRules;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -18,8 +20,6 @@ public final class HeroRules {
 
     /** What a hero can be good at so far, in the order their page shows it, with {@link Skill#CLAWS} for whichever way they fight. */
     public static final List<Skill> SKILLS = List.of(Skill.LEADING, Skill.CLAWS, Skill.TRADING, Skill.PROVIDING, Skill.HEALING, Skill.SCOUTING);
-    /** The levels at which a skill offers a choice. */
-    public static final List<Integer> CHOICES = List.of(150, 250);
     /** What a day of steady use teaches, in raw experience. */
     public static final int DAY = 2_400;
     /** What a hero was before they had a name, each of which gave them an attribute and a focus point, as a player's stages do: the body they were born with first. */
@@ -42,7 +42,7 @@ public final class HeroRules {
 
     /** After something taught a hero this much experience of a skill, by the sums a player learns by. */
     public static Hero learnt(Hero h, Skill s, int experience, long day, double speed) {
-        return h.with(SkillRules.learnt(h.sheet(), s, experience, false, day, speed));
+        return h.with(SkillRules.learnt(h.sheet(), s, experience, false, day, speed * (1 + gives(h, Boon.LESSONS))));
     }
 
     /**
@@ -125,19 +125,14 @@ public final class HeroRules {
 
     // ---- choices ----------------------------------------------------------------------------------------------------
 
-    /** What a hero may choose from now, the lowest level first: each entry two perks of which one can be had. */
-    public static List<List<HeroPerk>> open(Hero h) {
-        List<List<HeroPerk>> out = new ArrayList<>();
-        for (int at : CHOICES) for (Skill s : SKILLS) {
-            List<HeroPerk> pair = HeroPerk.pair(s, at);
-            if (h.level(s) >= at && pair.stream().noneMatch(h.perks()::contains)) out.add(pair);
-        }
-        return out;
+    /** What a hero may choose from now, the lowest level first: each entry the talents of which one can be had. */
+    public static List<List<Talent>> open(Hero h) {
+        return TalentRules.open(SKILLS, h::level, h.sheet().talents());
     }
 
-    /** The hero with a perk, or empty if it isn't theirs to choose. */
-    public static Optional<Hero> choose(Hero h, HeroPerk perk) {
-        return open(h).stream().anyMatch(p -> p.contains(perk)) ? Optional.of(h.withPerk(perk)) : Optional.empty();
+    /** The hero with a talent, or empty if it isn't theirs to choose. */
+    public static Optional<Hero> choose(Hero h, Talent talent) {
+        return TalentRules.choose(h.sheet(), SKILLS, h::level, talent).map(h::with);
     }
 
     // ---- how many ---------------------------------------------------------------------------------------------------
@@ -155,7 +150,7 @@ public final class HeroRules {
     // ---- what they give ---------------------------------------------------------------------------------------------
 
     /** What the points of somebody's skills add to something, before any talent: the same for a player as for a hero (docs/skills.md). */
-    public static double points(ToDoubleFunction<Skill> of, HeroGift g) {
+    public static double points(ToDoubleFunction<Skill> of, Boon g) {
         return switch (g) {
             case TROOPS -> Math.floor(of.applyAsDouble(Skill.LEADING) / 4);
             case MORALE -> 0.1 * of.applyAsDouble(Skill.LEADING);
@@ -168,21 +163,20 @@ public final class HeroRules {
         };
     }
 
-    /** What one hero's skills and perks add to something. */
-    public static double gives(Hero h, HeroGift g) {
+    /** What one hero's skills and talents add to something. */
+    public static double gives(Hero h, Boon g) {
         double n = points(h::level, g);
-        for (HeroPerk p : h.perks()) if (p.gives == g) n += p.amount;
-        return Math.min(g.most, n);
+        return Math.min(g.most, n + TalentRules.gives(h.sheet().talents(), g));
     }
 
-    /** What those who are with a party add to something: the best of them, never the sum. What a governor gives counts for no party. */
-    public static double best(Collection<Hero> with, HeroGift g) {
-        return g.governs() ? 0 : with.stream().mapToDouble(h -> gives(h, g)).max().orElse(0);
+    /** What those who are with a party add to something: the best of them, never the sum. What is only for themselves or for a place counts for no party. */
+    public static double best(Collection<Hero> with, Boon g) {
+        return !g.shared() ? 0 : with.stream().mapToDouble(h -> gives(h, g)).max().orElse(0);
     }
 
     /** The troops a party may have, with those who go with it. */
     public static int troops(int most, Collection<Hero> with) {
-        return troops(most, best(with, HeroGift.TROOPS));
+        return troops(most, best(with, Boon.TROOPS));
     }
 
     /** The same, when the best of those with it adds so many. */
@@ -192,7 +186,11 @@ public final class HeroRules {
 
     /** What a hero's blow does more: less against another player's side in peace. */
     public static double damage(Hero h, boolean spares) {
-        double n = gives(h, HeroGift.DAMAGE);
+        return damage(gives(h, Boon.DAMAGE), spares);
+    }
+
+    /** The same for so much more. */
+    public static double damage(double n, boolean spares) {
         return spares ? Math.min(PLAYER_DAMAGE, n) : n;
     }
 }

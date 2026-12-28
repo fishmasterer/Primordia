@@ -1,7 +1,7 @@
 package dev.primordia.neoforge.skill;
 
 import dev.primordia.core.civ.Town;
-import dev.primordia.core.civ.hero.HeroGift;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.roam.Roamer;
@@ -85,12 +85,12 @@ public final class Tracks {
 
     /** How far a player's party looks now. */
     public static double sight(ServerPlayer p) {
-        return ScoutRules.sight(PartySkills.best(p, Skill.SCOUTING), WorldClock.isNight(p.server), PartySkills.gift(p, HeroGift.SIGHT));
+        return ScoutRules.sight(PartySkills.best(p, Skill.SCOUTING), WorldClock.isNight(p.server), PartySkills.gift(p, Boon.SIGHT));
     }
 
     /** How far a party looks now, whoever leads it. */
     public static double sight(MinecraftServer server, Party party) {
-        return ScoutRules.sight(PartySkills.best(server, party, Skill.SCOUTING), WorldClock.isNight(server), PartySkills.gift(server, party, HeroGift.SIGHT));
+        return ScoutRules.sight(PartySkills.best(server, party, Skill.SCOUTING), WorldClock.isNight(server), PartySkills.gift(server, party, Boon.SIGHT));
     }
 
     /** Whether so many at a place are seen from {@code far} off with this sight. */

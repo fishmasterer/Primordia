@@ -60,12 +60,12 @@ public record Captives(Roster held, Roster willing) {
         return ofWilling ? new Split(new Captives(held, split.left()), new Captives(Roster.NONE, taken)) : new Split(new Captives(split.left(), willing), new Captives(taken, Roster.NONE));
     }
 
-    /** A dawn later: some of those who wouldn't serve have changed their minds. */
-    public Captives dawn(Random luck) {
+    /** A dawn later: some of those who wouldn't serve have changed their minds, the more of them by {@code more} of the usual. */
+    public Captives dawn(Random luck, double more) {
         Captives now = this;
         for (Squad s : held.stacks()) {
             int n = 0;
-            for (int i = 0; i < s.size(); i++) if (luck.nextDouble() < CaptiveRules.agrees(s.rank())) n++;
+            for (int i = 0; i < s.size(); i++) if (luck.nextDouble() < CaptiveRules.agrees(s.rank()) * (1 + more)) n++;
             Split split = now.one(s.species(), PartyDraft.kind(s), n, false);
             now = new Captives(split.left.held, split.left.willing.with(split.taken.held.stacks()));
         }

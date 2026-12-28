@@ -699,7 +699,7 @@ public final class PartyScreen extends TroopYardScreen {
             }
             y += LINE;
         }
-        int cost = cost(), all = wage(mine) + (garrison() ? wage(draft.other()) : 0);
+        int cost = cost(), all = wage(mine, view.numbers().cheaper()) + (garrison() ? wage(draft.other()) : 0);
         x = say(f, Tidepool.tr("party.says.fund", Tidepool.number(fund())), w - EDGE, y, true, cost > 0 ? BAD : sold() > 0 ? GOOD : SOFT, () -> {
             List<String> out = new ArrayList<>(List.of(Tidepool.tr("party.fund", view.town()), Tidepool.number(view.numbers().fund()) + " " + Tidepool.tr("party.fund.now")));
             if (cost > 0) out.add("\u00a7c-" + Tidepool.number(cost) + " " + Tidepool.tr("party.fund.raises"));
@@ -708,8 +708,8 @@ public final class PartyScreen extends TroopYardScreen {
         });
         if (!captives) say(f, Tidepool.tr("party.says.wages", Tidepool.number(all)), x, y, true, SOFT, () -> {
             List<String> out = new ArrayList<>(List.of(Tidepool.tr("party.wages", Tidepool.number(all))));
-            wages(out, mine, "party.yours", "");
-            if (garrison()) wages(out, draft.other(), captain() ? "party.captain" : "party.garrison", captain() ? view.leaders().isEmpty() ? "" : view.leaders().getFirst().name() : whose());
+            wages(out, mine, view.numbers().cheaper(), "party.yours", "");
+            if (garrison()) wages(out, draft.other(), 0, captain() ? "party.captain" : "party.garrison", captain() ? view.leaders().isEmpty() ? "" : view.leaders().getFirst().name() : whose());
             out.add(Tidepool.tr("party.wages.who", view.town()));
             return out;
         });
@@ -796,9 +796,12 @@ public final class PartyScreen extends TroopYardScreen {
         return garrison() && over > 0 ? Tidepool.tr(captain() ? "party.captain_over" : "party.garrison_over", over) : "";
     }
 
-    private static int wage(Roster r) {
-        return r.stacks().stream().mapToInt(s -> CivTuning.money(SquadRules.wage(s))).sum();
-    }
+    private static int wage(Roster r) { return wage(r, 0); }
+
+    /** What they are all paid, with so many hundredths off by a talent. */
+    private static int wage(Roster r, int off) { return r.stacks().stream().mapToInt(s -> wage(s, off)).sum(); }
+
+    private static int wage(Squad s, int off) { return CivTuning.money((100 - off) / 100.0 * SquadRules.wage(s)); }
 
     private List<RosterRules.Reason> reasons() {
         return RosterRules.reasons(draft.party(), view.numbers().most(), view.numbers().hungry(), view.numbers().spirit(), view.numbers().heroMorale());
@@ -845,7 +848,7 @@ public final class PartyScreen extends TroopYardScreen {
                 out.add(Tidepool.tr("party.row.ready", SquadRules.raises(s)));
             }
         });
-        out.add(Tidepool.tr("party.row.wage", Tidepool.number(CivTuning.money(SquadRules.wage(s))), Tidepool.number(CivTuning.money(SquadRules.wage(s.withSize(1))))));
+        out.add(Tidepool.tr("party.row.wage", Tidepool.number(wage(s, mine ? view.numbers().cheaper() : 0)), Tidepool.number(wage(s.withSize(1), mine ? view.numbers().cheaper() : 0))));
         if (s.unpaid() > 0) out.add(Tidepool.tr("party.row.unpaid", s.unpaid()));
         if (arms(mine, s)) out.add(Tidepool.tr("party.row.arm"));
         return out;
@@ -874,10 +877,10 @@ public final class PartyScreen extends TroopYardScreen {
     }
 
     /** What one side is paid, stack by stack. */
-    private static void wages(List<String> out, Roster r, String whose, String town) {
+    private static void wages(List<String> out, Roster r, int off, String whose, String town) {
         if (r.isEmpty()) return;
-        out.add(Tidepool.number(wage(r)) + "  " + Tidepool.tr(whose, town));
-        for (Squad s : sorted(r).subList(0, Math.min(5, r.stacks().size()))) out.add("\u00a77  " + Tidepool.number(CivTuning.money(SquadRules.wage(s))) + "  " + s.size() + " " + name(s));
+        out.add(Tidepool.number(wage(r, off)) + "  " + Tidepool.tr(whose, town));
+        for (Squad s : sorted(r).subList(0, Math.min(5, r.stacks().size()))) out.add("\u00a77  " + Tidepool.number(wage(s, off)) + "  " + s.size() + " " + name(s));
     }
 
     /** Whether a hero is hurt, or somewhere else at work. */
