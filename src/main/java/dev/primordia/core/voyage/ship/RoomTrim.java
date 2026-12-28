@@ -42,6 +42,11 @@ public final class RoomTrim {
 
         /** Whether what a wall has to a side leaves no room for a niche: a screen, or a locker. A panel that burst is mended soon, so it doesn't count. */
         boolean taken(int x, int y, int z, Side side);
+
+        /** The Greenhouse's bed that the block at a place holds, or null. */
+        default GrowBeds.Bed bed(int x, int y, int z) {
+            return null;
+        }
     }
 
     /**
@@ -55,7 +60,7 @@ public final class RoomTrim {
 
     /** The name of every part there is. */
     public static List<String> models() {
-        List<String> all = new ArrayList<>(List.of("strip", "foot", "kerb", "post_left", "post_right", "beam", "beam_switches", "rail", "lintel", "panel_mid_bridge_switches", "photo", "notes", "jacket", "rug", "plant", "niche", "pennant", "plates"));
+        List<String> all = new ArrayList<>(List.of("strip", "foot", "kerb", "post_left", "post_right", "beam", "beam_switches", "rail", "lintel", "panel_mid_bridge_switches", "photo", "notes", "jacket", "rug", "plant", "niche", "pennant", "plates", "azalea", "grow_lamp", "grow_lamp_shifted"));
         for (int i = 0; i < Trophies.EACH; i++) all.add("plate_" + i);
         for (int i = 0; i < FindShelf.EACH; i++) all.add("niche_stand_" + i);
         for (Zone.Look k : Zone.Look.values()) all.addAll(List.of("panel_low_" + k.id, "panel_mid_" + k.id, "panel_high_" + k.id, "tray_" + k.id));
@@ -63,6 +68,9 @@ public final class RoomTrim {
         for (Zone z : Zone.values()) if (!z.sign.isEmpty()) all.addAll(List.of("sign_" + z.id + "_left", "sign_" + z.id + "_right"));
         return List.copyOf(all);
     }
+
+    /** The parts with leaves in them, whose pictures have holes. */
+    public static final java.util.Set<String> LEAFY = java.util.Set.of("azalea", "centre_greenhouse");
 
     /** What somebody put up on a wall, by {@link #kept}. */
     public static final java.util.Set<String> KEPT = java.util.Set.of("photo", "notes", "jacket");
@@ -154,12 +162,13 @@ public final class RoomTrim {
         int cx = Math.floorMod(x, Rooms.ACROSS), cz = Math.floorMod(z, Rooms.ACROSS);
         What on = v.at(x, y + 1, z);
         if (zone == Zone.QUARTERS && (cx == 2 || cx == 3) && (cz == 2 || cz == 3) && on.open() && on != What.LADDER) return List.of(new Part("rug", Side.BACK, zone));
-        if (zone != Zone.QUARTERS && zone != Zone.BUNKS && zone != Zone.GALLEY && zone != Zone.BRIDGE || cx != 1 && cx != 4 || cz != 1 && cz != 4 || on != What.AIR || v.at(x, y + 2, z) != What.AIR) return List.of();
+        if (zone != Zone.QUARTERS && zone != Zone.BUNKS && zone != Zone.GALLEY && zone != Zone.BRIDGE && zone != Zone.GREENHOUSE || cx != 1 && cx != 4 || cz != 1 && cz != 4 || on != What.AIR || v.at(x, y + 2, z) != What.AIR) return List.of();
         // One to a room, in the first of its corners that is free and has walls or glass to both sides.
         for (int corner = 0; corner < 4; corner++) {
             int nx = x - cx + (corner % 2 == 0 ? 4 : 1), nz = z - cz + (corner < 2 ? 4 : 1), out = corner % 2 == 0 ? 1 : -1, ahead = corner < 2 ? 1 : -1;
             if (v.at(nx, y + 1, nz) != What.AIR || !side(v.at(nx + out, y + 1, nz)) || !side(v.at(nx, y + 1, nz + ahead))) continue;
-            return nx == x && nz == z ? List.of(new Part("plant", Side.BACK, zone)) : List.of();
+            if (nx == x && nz == z) return List.of(new Part(zone == Zone.GREENHOUSE ? "azalea" : "plant", Side.BACK, zone));
+            if (zone != Zone.GREENHOUSE) return List.of(); // which has one in every such corner
         }
         return List.of();
     }
@@ -212,6 +221,15 @@ public final class RoomTrim {
         if (!CENTRES.contains(zone) || v.zone(x - Rooms.ACROSS, floor, z) == zone || v.zone(x, floor, z - Rooms.ACROSS) == zone) return List.of();
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (v.at(x + dx, y - 1, z + dz) != What.AIR) return List.of();
         return List.of(new Part("centre_" + zone.id, Side.BACK, zone));
+    }
+
+    /** The lamp that hangs over a bed, from the ceiling. A block put in its place takes it. */
+    public static List<Part> lamp(View v, int x, int y, int z) {
+        GrowBeds.Bed b = v.bed(x, y - Rooms.UP + 1, z);
+        if (b == null || v.at(x, y - 1, z) != What.AIR) return List.of();
+        Side right = GrowBeds.right(b.wall());
+        if (b.shifted() && v.at(x + right.x, y - 1, z + right.z) != What.AIR) return List.of();
+        return List.of(new Part(b.shifted() ? "grow_lamp_shifted" : "grow_lamp", b.wall(), v.zone(x, y - Rooms.UP, z)));
     }
 
     /** How far it is to a wall, 1 for the next block, and 3 for any farther. */

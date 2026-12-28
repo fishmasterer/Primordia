@@ -1213,6 +1213,63 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** The Greenhouse: one plant from the hold becomes eight after a day, back into the hold; only plants grow; a ship with something growing isn't scrapped. */
+    @GameTest(template = "floor", batch = "inside_greenhouse", timeoutTicks = 100, skyAccess = true)
+    public static void theGreenhouseGrowsEightOfOne(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout green = with(collared(), "greenhouse", Rooms.Piece.PLANTER);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), green.withName("Verdant"));
+            s.setOnGround(true);
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            s.bay().setItem(0, new ItemStack(Items.SUNFLOWER, 2));
+            s.bay().setItem(1, new ItemStack(Items.OAK_LOG, 5));
+            s.bay().setItem(2, new ItemStack(Items.CHERRY_SAPLING));
+            Rooms.Corner c = Rooms.corner(record(p).plot());
+            Rooms.Shell shell = Rooms.of(green);
+            List<dev.primordia.neoforge.voyage.Beds.BedEntity> beds = new java.util.ArrayList<>();
+            for (Rooms.Spot d : shell.all(Rooms.Piece.PLANTER)) {
+                BlockPos at = new BlockPos(c.x() + d.x(), c.y() + d.y(), c.z() + d.z());
+                helper.assertTrue(Interiors.pieceAt(p.server, at) == Rooms.Piece.PLANTER, "The bed is drawn");
+                helper.assertTrue(p.level().getBlockState(at).getValue(dev.primordia.neoforge.voyage.Beds.HALF) == dev.primordia.core.voyage.ship.GrowBeds.half(shell, d).orElseThrow(), "As much of a bed as it is");
+                if (dev.primordia.core.voyage.ship.GrowBeds.bed(shell, d).orElseThrow().at().equals(d)) beds.add((dev.primordia.neoforge.voyage.Beds.BedEntity) p.level().getBlockEntity(at));
+            }
+            helper.assertTrue(beds.size() == 3, "Three beds: " + beds.size());
+            var bed = beds.getFirst();
+            BlockPos at = bed.getBlockPos();
+            p.teleportTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+            var told = dev.primordia.neoforge.voyage.Beds.forTestsTell(p, s, at);
+            helper.assertTrue(told.getList("Hold", net.minecraft.nbt.Tag.TAG_COMPOUND).size() == 2, "The sunflower and the sapling grow, a log doesn't: " + told);
+            dev.primordia.neoforge.voyage.Beds.forTestsAct(p, at, "minecraft:oak_log");
+            helper.assertTrue(bed.item().isEmpty() && s.bay().countItem(Items.OAK_LOG) == 5, "No log is planted");
+            dev.primordia.neoforge.voyage.Beds.forTestsAct(p, at, "minecraft:sunflower");
+            helper.assertTrue(bed.item().is(Items.SUNFLOWER) && s.bay().countItem(Items.SUNFLOWER) == 1, "One went from the hold to the bed");
+            dev.primordia.neoforge.voyage.Beds.forTestsAct(p, at, "minecraft:cherry_sapling");
+            helper.assertTrue(bed.item().is(Items.SUNFLOWER) && s.bay().countItem(Items.CHERRY_SAPLING) == 1, "A full bed takes nothing else");
+            dev.primordia.neoforge.voyage.Beds.forTestsAct(p, at, "");
+            helper.assertTrue(!bed.ripe() && bed.item().is(Items.SUNFLOWER), "Not ripe yet, so nothing is picked");
+            dev.primordia.neoforge.voyage.Beds.forTestsDay(bed);
+            var again = (dev.primordia.neoforge.voyage.Beds.BedEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(at, bed.getBlockState(), bed.saveWithFullMetadata(p.registryAccess()), p.registryAccess());
+            again.setLevel(p.level());
+            helper.assertTrue(again.ripe() && again.item().is(Items.SUNFLOWER), "It is saved with its day");
+            dev.primordia.neoforge.voyage.Beds.forTestsAct(p, at, "");
+            helper.assertTrue(bed.item().isEmpty() && s.bay().countItem(Items.SUNFLOWER) == 9, "Eight came back: " + s.bay().countItem(Items.SUNFLOWER));
+            dev.primordia.neoforge.voyage.Beds.forTestsAct(p, at, "");
+            helper.assertTrue(s.bay().countItem(Items.SUNFLOWER) == 9, "And only once");
+            // From far off nobody picks what is ripe.
+            dev.primordia.neoforge.voyage.Beds.forTestsAct(p, at, "minecraft:cherry_sapling");
+            p.teleportTo(at.getX() + 30.5, at.getY(), at.getZ() + 0.5);
+            dev.primordia.neoforge.voyage.Beds.forTestsDay(bed);
+            dev.primordia.neoforge.voyage.Beds.forTestsAct(p, at, "");
+            helper.assertTrue(bed.item().is(Items.CHERRY_SAPLING), "Nobody picks from far off");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** The Chart room: its table is drawn and opens the map to read; the table gives no course. */
     @GameTest(template = "floor", batch = "inside_chart_room", timeoutTicks = 100, skyAccess = true)
     public static void theChartTableOpensTheMapToRead(GameTestHelper helper) {

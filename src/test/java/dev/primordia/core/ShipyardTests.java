@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.voyage.ship.ChartShots;
+import dev.primordia.core.voyage.ship.GrowBeds;
 import dev.primordia.core.voyage.ship.FindShelf;
 import dev.primordia.core.voyage.ship.Trophies;
 import dev.primordia.core.voyage.ship.FlightRules;
@@ -1875,7 +1876,7 @@ public final class ShipyardTests {
         // Everywhere a player can stand in a ship, a shipmate can walk to: every job, bunk and stove of every starter with rooms to live in.
         for (Hull h : Hull.values()) {
             ShipLayout l = ShipLayout.starter(h);
-            for (String room : List.of("quarters", "dome_galley", "sick_bay", "iron_engine_room", "chart_room", "gunnery")) l = withRoom(l, room);
+            for (String room : List.of("quarters", "dome_galley", "sick_bay", "iron_engine_room", "chart_room", "gunnery", "greenhouse")) l = withRoom(l, room);
             Rooms.Shell shell = Rooms.of(l);
             if (shell.entry() == null) continue;
             Rooms.Spot door = new Rooms.Spot((int) Math.floor(shell.entry().x()), (int) Math.floor(shell.entry().y()), (int) Math.floor(shell.entry().z()));
@@ -2112,6 +2113,61 @@ public final class ShipyardTests {
     }
 
     /** The ship with this room joined where it can be walked to, or as it was if there is no such place. */
+    /** The Greenhouse: three beds in every ship, the middle one half a block along, and what grows is ripe after a day of the clock. */
+    private static void greenhouse() {
+        ModuleVariant v = Modules.get("greenhouse").orElseThrow();
+        var kind = dev.primordia.core.voyage.ship.RoomKind.GREENHOUSE;
+        check("the Greenhouse is a cabin room at rank 4 that gives no seat", v.kind() == ModuleKind.CABIN && v.room() == kind && v.gives().seats() == 0 && v.unlock().equals("rank4"));
+        boolean rows = false, corners = false;
+        for (Hull h : Hull.values()) {
+            ShipLayout with = withRoom(ShipLayout.starter(h), "greenhouse");
+            check(h + ": a Greenhouse works", ShipStats.of(with).has(kind));
+            check(h + ": one is the most", FlightCheck.of(withRoom(with, "greenhouse"), Set.of("rank4")).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
+            // Boxed in on every side but one, and with a room to every side.
+            ShipLayout open = with;
+            Placed at = with.modules().stream().filter(p -> p.id().equals("greenhouse")).findFirst().orElseThrow();
+            for (Side s : new Side[]{Side.FRONT, Side.BACK, Side.LEFT, Side.RIGHT})
+                if (open.shipClass().holds(at.x() + s.x, at.y(), at.z() + s.z) && open.at(at.x() + s.x, at.y(), at.z() + s.z).isEmpty()) open = open.place(new Placed("cabin", at.x() + s.x, at.y(), at.z() + s.z));
+            for (ShipLayout l : List.of(with, open)) {
+                Rooms.Shell sh = Rooms.of(l);
+                Set<GrowBeds.Bed> beds = new HashSet<>();
+                for (Rooms.Spot s : sh.all(Rooms.Piece.PLANTER)) {
+                    GrowBeds.Bed b = GrowBeds.bed(sh, s).orElseThrow();
+                    beds.add(b);
+                    check(h + ": a bed's own block says the same", GrowBeds.bed(sh, b.at()).orElseThrow().equals(b));
+                    check(h + ": it has its back to a wall and room over it", sh.at(s.x(), s.y() + 1, s.z()) == Rooms.Piece.FREE && sh.at(s.x() + b.wall().x, s.y(), s.z() + b.wall().z) != Rooms.Piece.FREE);
+                    check(h + ": it is in its own row", GrowBeds.row(sh, b).contains(b));
+                }
+                check(h + " has three beds: " + beds, beds.size() == 3);
+                List<GrowBeds.Bed> row = GrowBeds.row(sh, beds.iterator().next());
+                if (row.size() == 3) {
+                    rows = true;
+                    // Where a ladder or the like takes one end of the wall, three stand side by side instead.
+                    boolean four = row.get(1).shifted();
+                    check(h + ": the outer two stand over one block each " + row, !row.get(0).shifted() && !row.get(2).shifted());
+                    for (int i = 0; i < 2; i++) {
+                        double[] a = row.get(i).middle(), b = row.get(i + 1).middle();
+                        Side right = GrowBeds.right(row.get(i).wall());
+                        check(h + ": evenly, from the left", Math.abs((b[0] - a[0]) * right.x + (b[2] - a[2]) * right.z - (four ? 1.5 : 1)) < 1e-9);
+                    }
+                } else corners = true;
+                Set<Rooms.Spot> floor = new HashSet<>();
+                sh.pieces().forEach((s, p) -> { if (p == Rooms.Piece.FREE && Math.floorMod(s.y(), Rooms.UP) == 1) floor.add(s); });
+                for (GrowBeds.Bed b : beds) {
+                    var look = dev.primordia.core.voyage.ship.ChartShots.beds(floor, GrowBeds.row(sh, b)).orElseThrow();
+                    check(h + ": its screen looks at the wall from the room", look.ahead()[0] == b.wall().x && look.ahead()[1] == b.wall().z && look.fov() >= 64 && look.fov() <= 84
+                            && sh.at((int) Math.floor(look.eye()[0]), (int) Math.floor(look.eye()[1]), (int) Math.floor(look.eye()[2])) != null);
+                }
+            }
+        }
+        check("in a row where there is a wall, else in corners: " + rows + " " + corners, rows && corners);
+        check("right of whoever looks", GrowBeds.right(Side.BACK) == Side.RIGHT && GrowBeds.right(Side.RIGHT) == Side.FRONT && GrowBeds.right(Side.FRONT) == Side.LEFT && GrowBeds.right(Side.LEFT) == Side.BACK);
+        check("ripe after a day and not before", !GrowBeds.ripe(100, 100 + GrowBeds.DAY - 1) && GrowBeds.ripe(100, 100 + GrowBeds.DAY) && GrowBeds.grown(100, 100 + GrowBeds.DAY / 2) == 0.5);
+        check("a clock set back harms nothing", GrowBeds.grown(500, 100) == 0 && !GrowBeds.ripe(500, 100));
+        check("a harvest is what a world asks for", GrowBeds.HARVEST == dev.primordia.core.voyage.FoodWeb.GROWING);
+        check("how long yet", GrowBeds.left(0).equals("day") && GrowBeds.left(0.5).equals("half") && GrowBeds.left(0.8).equals("hours") && GrowBeds.left(0.95).equals("soon") && GrowBeds.left(1).equals("ripe"));
+    }
+
     static ShipLayout withRoom(ShipLayout l, String id) {
         for (Placed p : Rooms.walked(l, true)) for (Side s : Side.values()) {
             int x = p.x() + s.x, y = p.y() + s.y, z = p.z() + s.z;
@@ -2550,6 +2606,7 @@ public final class ShipyardTests {
                 check(h + ": one " + r[0] + " is the most", FlightCheck.of(withRoom(with, r[0]), Set.of(r[3])).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
             }
         }
+        greenhouse();
         // The Lab pays a quarter more for what the lens records, and nothing more for what is fought or made.
         check("a Lab pays a quarter more, rounded down", dev.primordia.core.voyage.SurveyRules.labMore(25) == 6 && dev.primordia.core.voyage.SurveyRules.labMore(60) == 15);
         check("for surveys", dev.primordia.core.voyage.SurveyRules.scan("species:x") && dev.primordia.core.voyage.SurveyRules.scan("site:3") && dev.primordia.core.voyage.SurveyRules.scan("apex_seen"));

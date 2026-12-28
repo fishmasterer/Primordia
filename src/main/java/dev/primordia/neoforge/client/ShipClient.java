@@ -129,6 +129,12 @@ public final class ShipClient {
         else if (Minecraft.getInstance().screen instanceof StudyScreen open) open.refresh(msg.tag());
     }
 
+    /** The Greenhouse's beds: a screen opens, or an open one hears what grows. */
+    public static void grow(dev.primordia.neoforge.voyage.VoyagePayloads.Grow msg) {
+        if (msg.tag().getBoolean("Open")) Minecraft.getInstance().setScreen(new GrowScreen(msg.tag()));
+        else if (Minecraft.getInstance().screen instanceof GrowScreen open) open.refresh(msg.tag());
+    }
+
     /** The server opened the Shipyard: the pilot used a pad with their ship parked on it. */
     public static void openEditor(dev.primordia.neoforge.voyage.VoyagePayloads.ShipEditor msg) {
         var open = Minecraft.getInstance().screen;

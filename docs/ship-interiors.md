@@ -169,6 +169,7 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 | Engine room | 1 | rank 3 | Engine Board | knocked-out systems mend twice as fast (five times with crew at the engine station too). Its screen is a plan of the ship: a system without power is red, and named, and the hull is beside it. It makes no energy and adds no reach |
 | Lab | 1 | rank 4 | Study Bench | surveys a player makes while this is their ship (riding it, inside it, or within 64 blocks) pay 25% more DNA, rounded down and paid with the first, so never twice (`SurveyRules.labMore`). Its screen shows which species of the world outside you have surveyed and how many are left. At the bench you study the creatures aboard ("The Lab's bench", below). It never surveys for you |
 | Chart room | 1 | rank 4 | Chart Table | anyone aboard reads at the table where there is work and what a post paid when they were last there ("The Chart table", below), and from there the galaxy map; only the pilot, at the helm, sets a course |
+| Greenhouse | 1 | rank 4 | three beds | one plant from the hold becomes 8 in a day, wherever the ship is ("The Greenhouse", below) |
 
 Bunks stand two high, one over the other. "What do you want?" in the Shipyard has **Live aboard**, which offers Quarters, a
 Galley, a Bunk room and a Workshop in that order, each put where it can be walked to.
@@ -226,7 +227,22 @@ picked. Over the bench hangs the world it is from, and under that everything tha
   "likes" and "hates" of the species' Journal page, as befriending one does. It pays no DNA and surveys nothing.
 - Only wild creatures of other planets can be studied. A tamed one, or one from home, is shown and says why not.
 
-Both screens stand on `LitScreen`: the room is seen from before the piece (`ChartShots.look`), nearer and with everything smaller in a small room, and what hangs there
+### The Greenhouse
+
+One plant from the hold, put in a bed, is 8 a day later and waits in the bed until it is picked, back into the hold. It feeds the Galley's meals and makes other worlds
+live, whose levels each want 8 of a small plant, a bush and a tree (`FoodWeb`).
+
+- A day is 24,000 ticks of the world's clock (`GrowBeds`), so it passes wherever the ship is, loaded or not. Sleeping does not shorten it. One planting gives one harvest.
+- What grows: whatever counts for a living world, a tree as its sapling, and the items of the tag `primordia:ship_bed_crops`.
+- Whoever has the Hold right plants and picks. A plant in the hand goes straight into an empty bed.
+- Four blocks along a wall are three beds: the first of the middle two holds a bed that stands over both. A Greenhouse with a way out on every side has its three beds in corners.
+- The bed's block keeps what grows and since when (`Beds.BedEntity`), as a table keeps what lies on it. A ship with something growing isn't scrapped. A refit that moves a bed takes
+  the plant along, and its day starts again; one that was ripe stays ripe.
+- "What shall grow?" (`GrowScreen`): the hold's plants hang over the picked bed, the ones a world of yours wants first, with the picked one standing in the bed as a shadow. The
+  world it is for hangs beside it with what grows there already. Scroll or the arrow keys to choose, up and down for another bed.
+- The plants are the game's own (`BedPlants`): a few at first, all of them once ripe, and a sapling as a small tree. Beds, lamps and what hangs there: `tools/art/make_ship_greenhouse.py`.
+
+These screens stand on `LitScreen`: the room is seen from before the piece (`ChartShots.look`), nearer and with everything smaller in a small room, and what hangs there
 is drawn after the room and over it, so no wall cuts it off. Creatures in the Lab stand in the room itself. The light is drawn with the galaxy map's own pens
 (`ChartGlow`, `MapBodies`). A player who is hurt is back in their own eyes at once.
 

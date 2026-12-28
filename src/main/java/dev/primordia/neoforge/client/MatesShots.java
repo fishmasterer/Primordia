@@ -94,7 +94,24 @@ final class MatesShots {
         if (tick == 1700) DevShots.shot(mc, "lab-studying");
         if (tick == 1705) window(mc, 640, 480);
         if (tick == 1730) DevShots.shot(mc, "lab-study-small");
-        if (tick == 1740) mc.stop();
+        // The Greenhouse: the room with something in all three beds, then its screen with one bed free.
+        if (tick == 1740) {
+            mc.setScreen(null);
+            window(mc, 1708, 960);
+            on.accept(MatesShots::greenhouse);
+        }
+        if (tick == 1800) on.accept(p -> Interiors.forTestsUse(p, Rooms.Piece.PLANTER));
+        if (tick == 1860) DevShots.shot(mc, "greenhouse");
+        if (tick == 1870 && mc.screen instanceof LitScreen s) s.step(1);
+        if (tick == 1890) DevShots.shot(mc, "greenhouse-next");
+        if (tick == 1895) window(mc, 640, 480);
+        if (tick == 1920) DevShots.shot(mc, "greenhouse-small");
+        if (tick == 1925) {
+            mc.setScreen(null);
+            window(mc, 1708, 960);
+        }
+        if (tick == 1960) DevShots.shot(mc, "greenhouse-room");
+        if (tick == 1970) mc.stop();
     }
 
     private static volatile String studied = "";
@@ -116,6 +133,16 @@ final class MatesShots {
             if (studied.isEmpty()) studied = g.id().toString();
         }
         if (!Interiors.enter(p, ship)) throw new IllegalStateException("Not let in");
+    }
+
+    /** The same ship with a Greenhouse for its Lab: poppies ripe in one bed, a cherry half grown in another, one free. */
+    private static void greenhouse(ServerPlayer p) {
+        Interiors.leave(p, false);
+        ship = ShipTools.forTestsShip(p, p.server.overworld(), p.blockPosition().offset(6, 0, 30), ShipLayout.decode(TABLES.replace("galley=213;lab=214", "greenhouse=213;galley=214")).orElseThrow().withName("Verdant"));
+        int i = 0;
+        for (var plant : List.of(Items.SUNFLOWER, Items.POPPY, Items.CHERRY_SAPLING, Items.POTATO, Items.SWEET_BERRIES, Items.TORCHFLOWER, Items.MELON_SLICE)) ship.bay().setItem(i++, new ItemStack(plant, 3));
+        if (!Interiors.enter(p, ship)) throw new IllegalStateException("Not let in");
+        dev.primordia.neoforge.voyage.Beds.forTestsFill(p, "minecraft:poppy", "", "minecraft:cherry_sapling");
     }
 
     private static final String TABLES = "m1|Curio|-,-|ward_shield|heavy_gear=101,301,206;tool_mount=204;nova_engine=110,310,120,320;far_drive=210;truss=111,311,012,412,121,321,222;"

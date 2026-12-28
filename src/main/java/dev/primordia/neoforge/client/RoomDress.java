@@ -65,7 +65,7 @@ public final class RoomDress {
 
         /** The same for a part: what is on a deck is in the room over it, and what hangs from it in the one below. */
         Lamps lamps(BlockState s, RoomTrim.Part p) {
-            return lamps(!(s.getBlock() instanceof Interiors.DeckBlock) ? RoomView.way(p.side()) : p.model().equals("rug") || p.model().equals("plant") ? Direction.UP : Direction.DOWN);
+            return lamps(!(s.getBlock() instanceof Interiors.DeckBlock) ? RoomView.way(p.side()) : p.model().equals("rug") || p.model().equals("plant") || p.model().equals("azalea") ? Direction.UP : Direction.DOWN);
         }
     }
 
@@ -139,6 +139,7 @@ public final class RoomDress {
             rooms.put(Direction.DOWN, v.zone(x, y - Rooms.UP, z));
             List<RoomTrim.Part> all = new ArrayList<>(RoomTrim.under(v, x, y, z));
             if (s.getValue(Interiors.STYLE) == Inside.PLAIN) all.addAll(RoomTrim.over(v, x, y, z));
+            all.addAll(RoomTrim.lamp(v, x, y, z));
             if (s.getBlock() instanceof Interiors.LampBlock && s.getValue(Interiors.STYLE) == Inside.PLAIN) all.addAll(RoomTrim.centre(v, x, y, z));
             lamps.put(Direction.UP, v.lamps(x, y, z));
             lamps.put(Direction.DOWN, v.lamps(x, y - Rooms.UP, z));
@@ -186,7 +187,7 @@ public final class RoomDress {
 
         @Override
         public List<BakedQuad> getQuads(@Nullable BlockState s, @Nullable Direction side, RandomSource random, ModelData data, @Nullable RenderType type) {
-            List<BakedQuad> own = super.getQuads(s, side, random, data, type);
+            List<BakedQuad> own = type == RenderType.cutout() && !super.getRenderTypes(s, random, data).contains(type) ? List.of() : super.getQuads(s, side, random, data, type);
             On on = data.get(ON);
             if (on == null || s == null) return own;
             boolean window = s.getBlock() instanceof Interiors.WindowBlock, solid = type == null || type == RenderType.solid();
@@ -200,7 +201,7 @@ public final class RoomDress {
             if (!bare && !cut) for (BakedQuad q : own) {
                 out.add(z == null || z == Zone.NONE ? q : coloured(q, z, on.lamps(of)));
             }
-            if (solid) for (RoomTrim.Part p : on.parts) out.addAll(parts.of(p, on.lamps(s, p), side));
+            for (RoomTrim.Part p : on.parts) if (type == null || type == (RoomTrim.LEAFY.contains(p.model()) ? RenderType.cutout() : RenderType.solid())) out.addAll(parts.of(p, on.lamps(s, p), side));
             if (solid && side == null && on.niche != null) out.addAll(globes(on.niche));
             if (solid && side == null) for (TrophyClient.Seen t : on.trophies) out.addAll(trophy(t, on.rooms.getOrDefault(RoomView.way(t.hung().side()), Zone.HALL), on.lamps(RoomView.way(t.hung().side()))));
             return out;
@@ -210,8 +211,9 @@ public final class RoomDress {
         public net.neoforged.neoforge.client.ChunkRenderTypeSet getRenderTypes(BlockState s, RandomSource random, ModelData data) {
             var own = super.getRenderTypes(s, random, data);
             On on = data.get(ON);
-            return on == null || on.parts.isEmpty() || !(s.getBlock() instanceof Interiors.WindowBlock) ? own
-                    : net.neoforged.neoforge.client.ChunkRenderTypeSet.union(own, net.neoforged.neoforge.client.ChunkRenderTypeSet.of(RenderType.solid()));
+            if (on == null || on.parts.isEmpty()) return own;
+            if (on.parts.stream().anyMatch(p -> RoomTrim.LEAFY.contains(p.model()))) own = net.neoforged.neoforge.client.ChunkRenderTypeSet.union(own, net.neoforged.neoforge.client.ChunkRenderTypeSet.of(RenderType.cutout()));
+            return !(s.getBlock() instanceof Interiors.WindowBlock) ? own : net.neoforged.neoforge.client.ChunkRenderTypeSet.union(own, net.neoforged.neoforge.client.ChunkRenderTypeSet.of(RenderType.solid()));
         }
     }
 

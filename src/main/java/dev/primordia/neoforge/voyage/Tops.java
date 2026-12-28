@@ -40,11 +40,20 @@ public final class Tops {
             () -> BlockEntityType.Builder.of(TopEntity::new, Interiors.TABLE.get(), Interiors.COUNTER.get()).build(null));
 
     /** What lies on one table. */
-    public static final class TopEntity extends BlockEntity {
+    public static class TopEntity extends BlockEntity {
         private ItemStack item = ItemStack.EMPTY;
 
         TopEntity(BlockPos at, BlockState s) {
-            super(TOP.get(), at, s);
+            this(TOP.get(), at, s);
+        }
+
+        TopEntity(BlockEntityType<?> type, BlockPos at, BlockState s) {
+            super(type, at, s);
+        }
+
+        /** Whether it is a place for this at all. */
+        boolean takes(ItemStack st) {
+            return true;
         }
 
         public ItemStack item() {

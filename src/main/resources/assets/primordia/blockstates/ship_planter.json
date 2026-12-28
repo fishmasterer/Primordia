@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,half=whole": {
+      "model": "primordia:block/ship_planter"
+    },
+    "facing=east,half=whole": {
+      "model": "primordia:block/ship_planter",
+      "y": 90
+    },
+    "facing=south,half=whole": {
+      "model": "primordia:block/ship_planter",
+      "y": 180
+    },
+    "facing=west,half=whole": {
+      "model": "primordia:block/ship_planter",
+      "y": 270
+    },
+    "facing=north,half=shifted": {
+      "model": "primordia:block/ship_planter_shifted"
+    },
+    "facing=east,half=shifted": {
+      "model": "primordia:block/ship_planter_shifted",
+      "y": 90
+    },
+    "facing=south,half=shifted": {
+      "model": "primordia:block/ship_planter_shifted",
+      "y": 180
+    },
+    "facing=west,half=shifted": {
+      "model": "primordia:block/ship_planter_shifted",
+      "y": 270
+    },
+    "facing=north,half=covered": {
+      "model": "primordia:block/ship_planter_covered"
+    },
+    "facing=east,half=covered": {
+      "model": "primordia:block/ship_planter_covered",
+      "y": 90
+    },
+    "facing=south,half=covered": {
+      "model": "primordia:block/ship_planter_covered",
+      "y": 180
+    },
+    "facing=west,half=covered": {
+      "model": "primordia:block/ship_planter_covered",
+      "y": 270
+    }
+  }
+}

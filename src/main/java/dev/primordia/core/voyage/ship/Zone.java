@@ -13,7 +13,7 @@ public enum Zone {
     BRIDGE("BRIDGE", Look.BRIDGE), CHARTS("CHARTS", Look.BRIDGE), GUNS("GUNS", Look.BRIDGE),
     ENGINE("ENGINE", Look.ENGINE), WORKSHOP("WORKSHOP", Look.STORES),
     QUARTERS("QUARTERS", Look.QUARTERS), BUNKS("BUNKS", Look.BUNKS), GALLEY("GALLEY", Look.GALLEY),
-    SICK_BAY("SICK BAY", Look.CLEAN), LAB("LAB", Look.CLEAN);
+    SICK_BAY("SICK BAY", Look.CLEAN), LAB("LAB", Look.CLEAN), GREENHOUSE("GREENHOUSE", Look.LEAF);
 
     /**
      * How rooms of one sort look. The colours are {@code 0xRRGGBB}.
@@ -23,7 +23,7 @@ public enum Zone {
      */
     public enum Look {
         HALL(0xFFE6B8, 0xFFF4E4), QUARTERS(0xFFCC80, 0xFFECD0), BUNKS(0xFFCC80, 0xFFF6E8), GALLEY(0xFFD08A, 0xFFEED6), ENGINE(0xFF6B33, 0xFFB094),
-        STORES(0xFFE6B2, 0xE8F2FF), BRIDGE(0xA8E6EB, 0xE8F2FF), CLEAN(0xD8F6F0, 0xEEFFFC);
+        STORES(0xFFE6B2, 0xE8F2FF), BRIDGE(0xA8E6EB, 0xE8F2FF), CLEAN(0xD8F6F0, 0xEEFFFC), LEAF(0xBFF09A, 0xE6F5D6);
 
         public final int glow, tint;
         public final String id = name().toLowerCase(Locale.ROOT);
@@ -56,6 +56,7 @@ public enum Zone {
             case ENGINE_ROOM -> ENGINE;
             case LAB -> LAB;
             case CHART_ROOM -> CHARTS;
+            case GREENHOUSE -> GREENHOUSE;
         };
         return switch (kind) {
             case COCKPIT -> BRIDGE;
