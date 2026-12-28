@@ -192,6 +192,8 @@ public final class Roamers {
         final List<RivalRoads.Out> roads;
         /** Which caravan each of those is, by the note itself: a city and players can own several from one place. */
         final Map<RivalRoads.Out, UUID> carts = new java.util.IdentityHashMap<>();
+        /** The carts of cities' tribes: robbers go for them as they do for traders, but no lord guards them. */
+        final List<RivalRoads.Out> wagons = new ArrayList<>();
         long fed;
         /** How many caravans have chosen where to go next in this step: each looks at every market, so the others wait for the step after. */
         int chose;
@@ -213,6 +215,11 @@ public final class Roamers {
             for (Roamer r : k.out()) if (r.caravan() && !r.inside(now) && r.inside() == 0 && answers(server, r)) {
                 RivalRoads.Out o = new RivalRoads.Out(RoadParties.Kind.TRADE, r.city(), r.purpose().target(), new RoadParties.Spot(r.x(), r.z(), 1, 0), 0);
                 roads.add(o);
+                carts.put(o, r.id());
+            }
+            for (Roamer r : k.out()) if (r.cart()) {
+                RivalRoads.Out o = new RivalRoads.Out(RoadParties.Kind.TRADE, r.city(), r.city(), new RoadParties.Spot(r.x(), r.z(), 1, 0), 0);
+                wagons.add(o);
                 carts.put(o, r.id());
             }
             fed = k.day();
@@ -305,7 +312,7 @@ public final class Roamers {
 
     /** Blocks a second it makes; robbers who carry crates are slower. */
     public static double pace(Roamer r) {
-        if (r.caravan()) return RoadParties.SPEED;
+        if (r.caravan() || r.cart()) return RoadParties.SPEED;
         return PartyRules.march(r.roster().stacks()) * (r.loot().isPresent() ? RoamRules.LADEN : 1);
     }
 
@@ -339,7 +346,7 @@ public final class Roamers {
     }
 
     /** Whether robbing what a city waits for is fair: a city a town holds can do nothing about it while nobody of that town is on. */
-    private static boolean answers(MinecraftServer server, UUID city) {
+    static boolean answers(MinecraftServer server, UUID city) {
         return RivalActs.holder(server, city).map(t -> dev.primordia.neoforge.civ.rival.RivalMinds.on(server, t)).orElse(true);
     }
 
@@ -409,7 +416,7 @@ public final class Roamers {
         for (Roamer r : List.copyOf(w.out.values())) {
             if (!w.out.containsKey(r.id())) continue; // beaten by one that went before it
             if (!r.caravan() && met(r.id(), w.now)) continue; // a player speaks to them, or fights them
-            Roamer next = r.lord() ? lord(w, r, looks(w, r)) : r.caravan() ? caravan(w, r) : band(w, r);
+            Roamer next = next(w, r, r.lord() && looks(w, r));
             if (next == null) w.out.remove(r.id());
             else w.out.put(r.id(), next);
         }
@@ -431,6 +438,17 @@ public final class Roamers {
         GAVE_UP.get().values().removeIf(until -> until <= w.now);
         for (Roamer r : w.out.values()) show(server, r, w.now);
         FROM.get().keySet().removeIf(id -> !ENTERING.get().containsKey(id));
+    }
+
+    /** One step of any party; null once it is off the roads. */
+    @Nullable
+    private static Roamer next(Work w, Roamer r, boolean look) {
+        return switch (r.kind()) {
+            case LORD -> lord(w, r, look);
+            case BAND -> band(w, r);
+            case CARAVAN -> caravan(w, r);
+            case CART -> TribeCarts.step(w, r);
+        };
     }
 
     /** Whether a lord thinks again now. Each does at every {@link RoamRules#LOOK}, but not all at the same step: with many on the roads that step would be a long one. */
@@ -878,7 +896,7 @@ public final class Roamers {
         return r;
     }
 
-    private static Roster recruited(MinecraftServer server, RivalCity c, Roster r, int n) {
+    static Roster recruited(MinecraftServer server, RivalCity c, Roster r, int n) {
         return n <= 0 ? r : r.with(RivalArmies.trooped(server, c, Squad.trained(UUID.randomUUID(), Squad.Rank.LEVY, Optional.empty(), n, c.species(), RivalCityWorld.claimant(c.id()))));
     }
 
@@ -893,7 +911,7 @@ public final class Roamers {
         Roamer lord = w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.dim().equals(r.dim()) && strength(server, o) > own)
                 .min(Comparator.comparingDouble(o -> o.from(r.x(), r.z()))).orElse(null);
         // Traders in sight of where it hides, with no lord beside them.
-        RivalRoads.Out traders = w.roads.stream().filter(o -> o.kind() == RoadParties.Kind.TRADE && o.at() != null && Math.hypot(o.at().x() - r.hx(), o.at().z() - r.hz()) <= RoamRules.SPIES
+        RivalRoads.Out traders = java.util.stream.Stream.concat(w.roads.stream(), w.wagons.stream()).filter(o -> o.kind() == RoadParties.Kind.TRADE && o.at() != null && Math.hypot(o.at().x() - r.hx(), o.at().z() - r.hz()) <= RoamRules.SPIES
                         && w.city(o.from()).filter(c -> c.dim().equals(r.dim())).isPresent() && answers(server, o.to())
                         && cart(w, o).map(c -> c.dim().equals(r.dim()) && UnseenFight.dares(own, strength(server, c))).orElse(true)
                         && w.out.values().stream().noneMatch(l -> l.lord() && !l.inside(w.now) && l.from(o.at().x(), o.at().z()) <= RoamRules.GUARDED))
@@ -940,6 +958,10 @@ public final class Roamers {
             return left.roster().size() < RoamRules.BAND_LEAST ? null : aimed(w, left, Goal.LURK, r.city(), r.hx(), r.hz());
         }
         w.out.remove(caravan.id());
+        if (caravan.cart()) {
+            TribeCarts.taken(w.server, caravan, "civ.tribe_cart.robbers", r.name());
+            return aimed(w, left.with(caravan.loot()), Goal.CARRY, r.city(), r.hx(), r.hz());
+        }
         Caravans.Trade took = Caravans.carriedOff(w.server, caravan);
         return aimed(w, left.with(took.most().map(item -> new Roamer.Loot(caravan.city(), caravan.purpose().target(), item, took.crates().get(item)))), took.most().isPresent() ? Goal.CARRY : Goal.LURK, r.city(), r.hx(), r.hz());
     }
@@ -1036,9 +1058,14 @@ public final class Roamers {
                 c.dim(), x, z, x, z, 0, w.day, w.now, 0, Optional.empty());
     }
 
-    /** Where a caravan's cart is now, and which way it goes; empty while it is in a city, or waits for its owners. */
+    /** One more party is on the roads. */
+    static void add(MinecraftServer server, Roamer r) {
+        change(server, k -> new Kept(java.util.stream.Stream.concat(k.out().stream(), java.util.stream.Stream.of(r)).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+    }
+
+    /** Where the cart of a caravan or a tribe is now, and which way it goes; empty while it is in a city, or waits for its owners. */
     public static Optional<RoadParties.Spot> cart(MinecraftServer server, UUID id) {
-        Roamer r = get(server, id).filter(x -> x.caravan() && x.inside() == 0 && answers(server, x)).orElse(null);
+        Roamer r = get(server, id).filter(x -> x.caravan() && x.inside() == 0 && answers(server, x) || x.cart() && answers(server, x.city())).orElse(null);
         if (r == null) return Optional.empty();
         Vec3 to = HEADS.get().get(id);
         double dx = to == null ? 1 : to.x - r.x(), dz = to == null ? 0 : to.z - r.z(), l = Math.max(1e-6, Math.hypot(dx, dz));
@@ -1046,17 +1073,18 @@ public final class Roamers {
         return Optional.of(new RoadParties.Spot(r.x() + dx / l * on, r.z() + dz / l * on, dx / l, dz / l));
     }
 
-    /** Somebody stopped a caravan's cart: it is off the roads, and its goods lie there. */
+    /** Somebody stopped the cart of a caravan or a tribe: it is off the roads, and its goods lie there. */
     public static void stopped(ServerLevel level, BlockPos at, UUID id) {
         MinecraftServer server = level.getServer();
-        get(server, id).filter(Roamer::caravan).ifPresent(r -> {
+        get(server, id).filter(r -> r.caravan() || r.cart()).ifPresent(r -> {
             Data.get(server).update(k -> new Kept(k.out().stream().filter(o -> !o.id().equals(id)).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
             HEADS.get().remove(id);
-            Caravans.stopped(level, at, r);
+            if (r.cart()) TribeCarts.stopped(level, at, r);
+            else Caravans.stopped(level, at, r);
         });
     }
 
-    private static Roamer aimed(Work w, Roamer r, Goal goal, UUID target, double x, double z) {
+    static Roamer aimed(Work w, Roamer r, Goal goal, UUID target, double x, double z) {
         return r.with(r.purpose().same(goal, target) ? r.purpose().to(x, z) : new Purpose(goal, target, x, z, w.now));
     }
 
@@ -1250,7 +1278,7 @@ public final class Roamers {
     }
 
     /** One step on its way. A party with bodies in the world is where its bearer is. */
-    private static Roamer go(Work w, Roamer r) {
+    static Roamer go(Work w, Roamer r) {
         MinecraftServer server = w.server;
         Shown s = SHOWN.get().get(r.id());
         boolean seen = s != null && !s.bearer.isRemoved();
@@ -1419,7 +1447,7 @@ public final class Roamers {
     }
 
     private static void show(MinecraftServer server, Roamer r, long now) {
-        if (r.caravan()) return; // its cart is shown with the others on the road ({@link RivalRoads})
+        if (r.caravan() || r.cart()) return; // its cart is shown with the others on the road ({@link RivalRoads})
         ServerLevel level = RivalCities.level(server, r.dim()).orElse(null);
         Shown s = SHOWN.get().get(r.id());
         double near = level == null ? Double.MAX_VALUE : level.players().stream().filter(p -> !p.isSpectator()).mapToDouble(p -> r.from(p.getX(), p.getZ())).min().orElse(Double.MAX_VALUE);
@@ -1508,7 +1536,7 @@ public final class Roamers {
 
     /** Whether a creature walks with a party of robbers. */
     public static boolean robs(MinecraftServer server, CreatureEntity c) {
-        return walksFor(c).flatMap(id -> get(server, id)).filter(r -> !r.lord() && !r.caravan()).isPresent();
+        return walksFor(c).flatMap(id -> get(server, id)).filter(Roamer::band).isPresent();
     }
 
     /** One body of a party. Nobody can hurt it yet: what a player may do about a party is the next step (docs/roaming-parties.md). */
@@ -1540,6 +1568,7 @@ public final class Roamers {
         Optional<Caravans.Owner> owner = r.caravan() ? Caravans.trade(server, r.id()).owner() : Optional.empty();
         if (owner.isPresent()) return Notify.text("civ.roam.own_caravan", dev.primordia.neoforge.civ.hero.Heroes.get(server, owner.get().hero()).map(dev.primordia.core.civ.hero.Hero::name).orElse("?"));
         if (r.caravan()) return Notify.text("civ.roam.caravan", RivalCityData.get(server).get(r.city()).map(RivalCity::name).orElse("?"));
+        if (r.cart()) return Notify.text("civ.roam.cart", r.name());
         if (!r.lord()) return Notify.text("civ.roam.band", r.name());
         Optional<RivalCity> c = RivalCityData.get(server).get(r.city());
         if (c.isPresent() && leaderless(server, r)) return Notify.text("civ.roam.leaderless", c.get().name());
@@ -1742,7 +1771,7 @@ public final class Roamers {
         Work w = new Work(server);
         for (Roamer r : List.copyOf(w.out.values())) {
             if (!w.out.containsKey(r.id())) continue;
-            Roamer next = r.lord() ? lord(w, r, true) : r.caravan() ? caravan(w, r) : band(w, r);
+            Roamer next = next(w, r, true);
             if (next == null) w.out.remove(r.id());
             else w.out.put(r.id(), next);
         }
