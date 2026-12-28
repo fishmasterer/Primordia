@@ -1170,7 +1170,7 @@ public final class TownLookGameTests {
         UUID town = at.town.id();
         RivalCityData cities = RivalCityData.get(server);
         BlockPos c = at.hall.offset(400, 0, 0);
-        int max = RivalCityLayout.maxFootprint() + 8;
+        int max = RivalCityLayout.maxFootprint() + RivalCityLayout.WIDE_BANK + 1; // its bank is laid too before it stands
         for (int x = (c.getX() - max) >> 4; x <= (c.getX() + max) >> 4; x++)
             for (int z = (c.getZ() - max) >> 4; z <= (c.getZ() + max) >> 4; z++) {
                 level.getChunk(x, z);

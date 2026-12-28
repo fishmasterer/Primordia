@@ -793,7 +793,7 @@ public final class TownGameTests {
         for (var w : dev.primordia.core.civ.CityGrid.WARDS) {
             var plot = dev.primordia.core.civ.CityPlan.plotAt(w.x0() + 10, w.z0() + 3, 4).orElseThrow();
             var site = dev.primordia.neoforge.civ.TownBuildings.site(hall, plot, dev.primordia.core.civ.TownBuilding.WORKSHOP, "spruce", 4, q -> false, hall.getY());
-            helper.assertTrue(site.ward() && site.blueprint().equals(dev.primordia.core.civ.TownForms.id(dev.primordia.core.civ.TownBuilding.WORKSHOP, "spruce", true)),
+            helper.assertTrue(site.ward() && site.blueprint().equals(dev.primordia.core.civ.TownForms.form(dev.primordia.core.civ.TownBuilding.WORKSHOP, "spruce", true, plot).id()),
                     "A Workshop fills ward " + w.id());
             var bp = dev.primordia.neoforge.work.Blueprints.get(site.blueprint()).orElseThrow();
             int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;

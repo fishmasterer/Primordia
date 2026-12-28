@@ -683,7 +683,8 @@ public final class RivalCityGameTests {
         RivalCityData.get(server).put(c);
         helper.assertTrue(c.size() == dev.primordia.core.civ.CitySize.CITY, "a full city: " + c.size());
         int half = RivalCityLayout.maxFootprint();
-        for (int x = c.x() - half - 16 >> 4; x <= c.x() + half + 16 >> 4; x++) for (int z = c.z() - half - 16 >> 4; z <= c.z() + half + 16 >> 4; z++) level.setChunkForced(x, z, true);
+        int round = half + RivalCityLayout.WIDE_BANK + 1; // its bank is laid too before it stands
+        for (int x = c.x() - round >> 4; x <= c.x() + round >> 4; x++) for (int z = c.z() - round >> 4; z <= c.z() + round >> 4; z++) level.setChunkForced(x, z, true);
         helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "laid");
         RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
         for (int i = 0; i < 40 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
@@ -730,7 +731,7 @@ public final class RivalCityGameTests {
             helper.assertTrue(astray.isEmpty(), "none astray: " + how);
             level.setDayTime(was);
             RivalCityWorld.forTestsHide(server, c.id());
-            for (int x = c.x() - half - 16 >> 4; x <= c.x() + half + 16 >> 4; x++) for (int z = c.z() - half - 16 >> 4; z <= c.z() + half + 16 >> 4; z++) level.setChunkForced(x, z, false);
+            for (int x = c.x() - round >> 4; x <= c.x() + round >> 4; x++) for (int z = c.z() - round >> 4; z <= c.z() + round >> 4; z++) level.setChunkForced(x, z, false);
             RivalCityWorld.forget(server, c.id());
             helper.succeed();
         });
