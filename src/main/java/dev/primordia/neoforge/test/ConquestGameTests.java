@@ -7,6 +7,7 @@ import dev.primordia.neoforge.civ.Spire;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Conquest;
 import dev.primordia.neoforge.civ.rival.ConquestTowns;
+import dev.primordia.neoforge.civ.rival.WorldKing;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.war.TownSides;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -257,6 +258,17 @@ public final class ConquestGameTests {
             RivalCities.join(server, all.get(0), t.id(), HeldKind.JOINED, 60);
             ConquestTowns.forTestsTick(server);
             helper.assertTrue(state(server).stage() == Stage.WON && ConquestTowns.conqueror(server, t.id()), "With the last it is won");
+            ServerPlayer q = TestPlayers.mock(helper);
+            for (int i = 0; i < 2; i++) for (ServerPlayer who : List.of(p, q)) WorldKing.forTestsTick(who);
+            helper.assertTrue(WorldKing.crowned(p) && !WorldKing.is(q), "Its leader is King of the world, and nobody else");
+            helper.assertTrue(p.getInventory().countItem(WorldKing.MONUMENT_ITEM.get()) == 1 && q.getInventory().countItem(WorldKing.MONUMENT_ITEM.get()) == 0, "They get one monument");
+            helper.assertTrue(p.getDisplayName().getString().contains(", King of the world"), "Their name says so: " + p.getDisplayName().getString());
+            WorldKing.forTestsUse(q);
+            helper.assertTrue(WorldKing.crowned(p), "Another's hand leaves the crown where it is");
+            WorldKing.forTestsUse(p);
+            helper.assertTrue(WorldKing.is(p) && !WorldKing.crowned(p), "The monument takes it off");
+            WorldKing.forTestsUse(p);
+            helper.assertTrue(WorldKing.crowned(p), "And puts it on");
         } finally {
             done(server, List.of(t));
         }

@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** The three crests of a King of creatures on six body plans, to look at. Usage: java -cp ... dev.primordia.core.CrownSheet out.png */
+/** The three crests of a King of creatures and the crown of the King of the world on six body plans, to look at. Usage: java -cp ... dev.primordia.core.CrownSheet out.png */
 public final class CrownSheet {
     public static void main(String[] args) throws IOException {
         List<PartDefinition> starters = new ArrayList<>();
@@ -35,7 +35,7 @@ public final class CrownSheet {
         ArtLookup art = LookPreview.classpathArt();
         Style[] kinds = {Style.KINDRED, Style.ADAPTIVE, Style.HUNTER};
         int cw = 360, ch = 320, cols = 6;
-        LookPreview r = new LookPreview(cw * cols, ch * kinds.length);
+        LookPreview r = new LookPreview(cw * cols, ch * (kinds.length + 1));
         for (int i = 0; i < cols; i++) {
             Genome g = WildDesigns.generate(new Random(77 + i), i * BodyPlan.ALL.size() / cols, starters, List.of(), LookPreview.PARTS);
             CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
@@ -44,12 +44,13 @@ public final class CrownSheet {
             var pose = rig.pose(m, CreatureRig.FLAT);
             var built = BodyMesher.built(g, LookPreview.PARTS, rig, pose, m, 0, look, FaceInput.NONE);
             Vec3 head = pose.spine().get(pose.spine().size() - 1);
-            for (int k = 0; k < kinds.length; k++) {
+            for (int k = 0; k <= kinds.length; k++) {
                 LookPreview.Cam c = LookPreview.Cam.orbit(head.add(new Vec3(0, 0.1, -0.1)), 145, 22, 2.6 + g.maxRadius() * 3, i * cw, k * ch, cw, ch);
                 r.clear(0x9CC7F0, 0xD7E8F7, c);
                 r.ground(c);
                 r.creature(c, g, look, m, 0, FaceInput.NONE);
-                for (GearMesh.Piece p : CrownMesh.boxes(kinds[k], rig, pose, built.boxes(), built.mesh().bodyBoxes())) r.box(c, p.box(), null, p.rgb(), false);
+                for (GearMesh.Piece p : k == kinds.length ? CrownMesh.world(rig, pose, built.boxes(), built.mesh().bodyBoxes())
+                        : CrownMesh.boxes(kinds[k], rig, pose, built.boxes(), built.mesh().bodyBoxes())) r.box(c, p.box(), null, p.rgb(), false);
             }
         }
         BufferedImage bi = new BufferedImage(r.w, r.h, BufferedImage.TYPE_INT_RGB);
