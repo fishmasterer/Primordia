@@ -1926,6 +1926,11 @@ public final class Roamers {
         return SHOWN.get().values().stream().anyMatch(s -> s.gateway == null && (s.bearer == c || s.column.contains(c)));
     }
 
+    /** Whether a creature is in a party on its way in or out by a city's gate. */
+    public static boolean atGate(CreatureEntity c) {
+        return java.util.stream.Stream.concat(SHOWN.get().values().stream(), ENTERING.get().values().stream()).anyMatch(s -> s.gateway != null && (s.bearer == c || s.column.contains(c)));
+    }
+
     /** The party a creature walks for, if it is one of these. */
     public static Optional<UUID> walksFor(CreatureEntity c) {
         return SHOWN.get().entrySet().stream().filter(e -> e.getValue().bearer == c || e.getValue().column.contains(c)).map(Map.Entry::getKey).findFirst();
