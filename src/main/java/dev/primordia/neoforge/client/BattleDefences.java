@@ -103,7 +103,7 @@ public final class BattleDefences {
 
     @SubscribeEvent
     public static void ghost(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || told == null) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || CampView.picture() || told == null) return;
         Minecraft mc = Minecraft.getInstance();
         FieldWork.Kind kind = held(mc);
         if (kind == null || mc.options.hideGui || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK || mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof FieldDefences.Row) return;

@@ -42,7 +42,7 @@ public final class WayMark {
     @SubscribeEvent
     public static void draw(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || name == null || mc.player == null || mc.level == null || CampView.on()
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || CampView.picture() || name == null || mc.player == null || mc.level == null
                 || !mc.level.dimension().location().toString().equals(dim)) return;
         if (Math.hypot(at.getX() + 0.5 - mc.player.getX(), at.getZ() + 0.5 - mc.player.getZ()) < THERE) {
             name = null;

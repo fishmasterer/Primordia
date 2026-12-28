@@ -104,10 +104,11 @@ final class LordRaids {
         if (raid.done < 1) return new Went(Step.GOES_ON, lord, fell);
         RAIDS.get().remove(lord.id());
         var good = Villages.good(server, t.id());
-        if (good.isPresent()) lord = lord.with(lord.pack().with(good.get(), VillageRules.CRATES)); // sold at their next stop
-        Villages.raided(server, t.id());
+        if (good.isPresent()) lord = lord.with(lord.pack().with(good.get(), Villages.crates(t))); // sold at their next stop
+        int left = Villages.raided(server, t.id());
         RealmWars.count(server, victim.id(), lord.city(), 0, 0, 1);
-        tell(server, victim, lord, Notify.text("civ.war.tribe_raided", Roamers.who(server, lord), t.name(), victim.name()));
+        var news = Notify.text("civ.war.tribe_raided", Roamers.who(server, lord), t.name(), victim.name());
+        tell(server, victim, lord, left > 0 ? news.append(" ").append(Notify.text("tribe.raid.left", left)) : news);
         return new Went(Step.OVER, lord.withFood(RoamRules.FOOD), fell);
     }
 

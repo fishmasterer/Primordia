@@ -174,6 +174,7 @@ public final class RivalChiefScreen {
                     : Notify.text("tribe.villages.nothing").withStyle(ChatFormatting.GRAY));
             int mends = Villages.mends(p.server, r.id());
             if (mends > 0) notes.add(Notify.text("tribe.villages.mends", mends).withStyle(ChatFormatting.GRAY));
+            else notes.add(Notify.text(r.size() >= VillageRules.MOST ? "tribe.villages.size.full" : "tribe.villages.size." + VillageRules.level(r.size())).withStyle(ChatFormatting.GRAY));
         }
         else {
             notes.add(Component.literal("The " + r.name() + " are " + mood.name().toLowerCase(Locale.ROOT) + " towards you.").withStyle(ChatFormatting.GRAY));

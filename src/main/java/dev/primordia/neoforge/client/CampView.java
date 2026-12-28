@@ -94,6 +94,11 @@ public final class CampView {
         return eye != null && Minecraft.getInstance().screen instanceof Shown;
     }
 
+    /** Whether the view is a picture of a place: marks that lead a player through the world have no business in it, and its zoom makes them huge. */
+    public static boolean picture() {
+        return on() || WonField.on();
+    }
+
     /** Where the view was when its screen closed, and when: one that opens in its place at once goes on from there. */
     @Nullable private static Vec3 lastEye, lastAt;
     private static double lastFov;

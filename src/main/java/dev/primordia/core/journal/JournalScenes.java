@@ -273,6 +273,10 @@ public final class JournalScenes {
                     step("Hear what a governor asks.", "Hear its ask, on the governor's screen.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Bring it, or see to it.", "A crate, a festival, a war or an escort.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), wild(Spot.RIGHT)),
                     step("See a trader home.", "It follows you to your Hall.", item("primordia:town_hall", Spot.LEFT), you(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("city_tribes", List.of(
+                    step("They feed their city.", "By cart, every two days.", kin(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("minecraft:bell", Spot.RIGHT)),
+                    step("In peace a tribe grows.", "It sends more food.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("A raid drives people away.", "The city gets less food.", kin(Spot.LEFT), wild(Spot.RIGHT)))),
             new Scene("road_help", List.of(
                     step("Robbers near a cart.", "It is in danger.", item("minecraft:barrel", Spot.LEFT), wild(Spot.RIGHT)),
                     step("Beat them.", "Alone, or with your troops.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),

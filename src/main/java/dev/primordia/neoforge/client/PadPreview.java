@@ -68,7 +68,7 @@ public final class PadPreview {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return; // see HutStakePreview: survives Sodium
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || CampView.picture()) return; // see HutStakePreview: survives Sodium
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         VehiclePad pad = pad(mc);

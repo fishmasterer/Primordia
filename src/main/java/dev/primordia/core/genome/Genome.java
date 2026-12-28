@@ -43,6 +43,10 @@ public record Genome(
         return segments.stream().mapToDouble(SpineSegment::radius).max().orElse(0);
     }
 
+    public Genome withId(UUID newId) {
+        return newId.equals(id) ? this : new Genome(format, newId, name, author, segments, spineLength, parts, paint, generation, dnaSpent, build);
+    }
+
     public Genome withParts(List<PartPlacement> newParts) {
         return new Genome(format, id, name, author, segments, spineLength, newParts, paint, generation, dnaSpent, build);
     }

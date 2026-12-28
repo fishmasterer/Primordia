@@ -42,7 +42,7 @@ public final class FindMarkers {
 
     @SubscribeEvent
     public static void world(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || CampView.picture()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || markers.isEmpty()) return;
         if (mc.level != level || mc.level.getGameTime() >= until) { // another world, or the beacon has burnt out
