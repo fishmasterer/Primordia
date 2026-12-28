@@ -117,7 +117,7 @@ Your troops work the engines (`civ/war/EngineCrews`). Nobody of yours has to dri
 - **A catapult or a bolt thrower** has two, the least trained.
 - A crew takes an engine over a step of one block without stopping. Where it is held up they lift it higher, a block more every 3 seconds, up to 3 blocks.
 - After 10 seconds at one spot they take it round what is in the way, such as a cliff.
-- An engine that hasn't come nearer for 60 seconds is stuck, and its crew leaves it. Troops under orders aren't taken for a crew.
+- An engine that hasn't come nearer for 60 seconds, nor got on along its way round, is stuck, and its crew leaves it. After 3 minutes without coming nearer they leave it anyway. Troops under orders aren't taken for a crew.
 
 ### How it ends
 
