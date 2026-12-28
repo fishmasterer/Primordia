@@ -459,6 +459,7 @@ public final class RealmWars {
     }
 
     public static void forTestsForget(MinecraftServer server, Set<UUID> cities) {
+        LordSieges.forTestsAgain(cities);
         Set<UUID> gone = new java.util.HashSet<>(cities);
         cities.forEach(c -> gone.add(side(server, c)));
         Data.get(server).update(s -> new Wars.State(s.wars().stream().filter(w -> !gone.contains(w.a()) && !gone.contains(w.b())).toList(), s.truces().stream().filter(t -> !gone.contains(t.a()) && !gone.contains(t.b())).toList()));

@@ -722,6 +722,12 @@ public final class JournalGuide {
                     "Your town's fund pays them. Set a wage limit there, and once the city has a governor it hires one troop a dawn from each of its voices, as long as the wages stay within it.",
                     "With loyalty under 50 the city pays less, and under 25 nothing. Then it rebels about one day in four, unless one troop for every 6 citizens guards it or you are there. Troops don't make it any more loyal.",
                     "Try this: before you leave a city you have just taken, look at how many troops it needs to stay quiet, and move that many in.")),
+            new Page("conquest", "Conquer the world", List.of(
+                    "When your town has raised the last banner, or its allies have joined it, space is open. Your leader may also conquer the world: use the Hall, press Your town, then Towns.",
+                    "Conquer the world first looks for land, which takes about ten minutes. Then it shows how many cities and castles fit. Open the conquest brings them all in, once in a world, under eight empires.",
+                    "The cities and castles your town holds by then stay safe. What you conquer is safe while nobody of your town is on, but not for longer than 7 real days.",
+                    "The empires fight each other, and may go to war with you while you are on. Allied towns that are both in it are one side. You can leave after 5 days and give back what you conquered.",
+                    "A town that doesn't join is left alone by the empires and by everyone in the conquest. Hold every city and castle of it, with your allies, and the world is yours.")),
             new Page("town_wars", "War with another town", List.of(
                     "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Use the Hall, press Your town, then Towns, and name that town your rival. A full day later you can declare war.",
                     "A war is for one thing: tribute, or one city they have won. Sieges start the day after. For tribute, press Lay siege near their Hall by day. For a city, plant a War Banner near its gate.",
@@ -1123,7 +1129,7 @@ public final class JournalGuide {
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
                     new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field", "colosseum"),
                     new Group("sieges", "siege", "siege_ends", "siege_vehicles", "last_stand"),
-                    new Group("towns", "allies", "town_wars"),
+                    new Group("towns", "allies", "town_wars", "conquest"),
                     new Group("end", "spire", "grand_acts")),
             new Chapter("voyage",
                     new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),
