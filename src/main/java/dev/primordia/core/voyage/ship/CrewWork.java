@@ -119,6 +119,17 @@ public final class CrewWork {
         return pips == 0 ? 0 : fed ? pips : 1;
     }
 
+    /** Leading from which a hungry one loses a pip and not all but one, and from which everyone who has eaten works a pip better. */
+    public static final double STEADY = 100, DRILLED = 200;
+    /** What each shipmate who eats teaches whoever is aboard of Leading, and the most of it in a day. */
+    public static final int LESSON = 100, LESSONS_A_DAY = 600;
+
+    /** The same under somebody's Leading. Nobody is better than the best there is. */
+    public static int works(int pips, boolean fed, double leading) {
+        if (pips == 0) return 0;
+        return fed ? Math.min(NestRoles.MAX_PIPS, pips + (leading >= DRILLED ? 1 : 0)) : leading >= STEADY ? Math.max(1, pips - 1) : works(pips, false);
+    }
+
     // ---- what each does -----------------------------------------------------------------------------------------
 
     private static double by(int pips, double one, double two, double three, double none) {

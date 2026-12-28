@@ -967,6 +967,8 @@ public final class VoyageTests {
         Outpost markets = o;
         for (int i = 0; i < 5; i++) markets = markets.add(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot.get(i), UUID.randomUUID(), true));
         check("each Market widens the route, up to three", ColonyRules.carries(markets, 0) == ColonyRules.ROUTE_LOTS + 3 * ColonyRules.MARKET_LOTS);
+        check("a governor adds a share of the spice, at least 1 and at most half", ColonyRules.governed(4, 0.15) == 5 && ColonyRules.governed(40, 0.15) == 46 && ColonyRules.governed(40, 0.9) == 60
+                && ColonyRules.governed(0, 0.15) == 0 && ColonyRules.governed(40, 0) == 40);
         check("a parked ship widens it more", ColonyRules.carries(grown, 2) == ColonyRules.ROUTE_LOTS + 2);
         check("a granary stores more", ColonyRules.store(traded) == ColonyRules.GRANARY_STORE);
         check("a barracks has no use out there", ColonyRules.effect(dev.primordia.core.civ.TownBuilding.BARRACKS).isEmpty()

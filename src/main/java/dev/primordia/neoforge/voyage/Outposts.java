@@ -246,6 +246,7 @@ public final class Outposts {
         ServerLevel level = level(server, o.dim());
         if (level != null) for (UUID c : o.colonists()) if (level.getEntity(c) != null) level.getEntity(c).discard();
         d.removeOutpost(o.town(), o.key());
+        dev.primordia.neoforge.civ.hero.Heroes.colonyGone(server, ColonyGovernors.place(o), o.dim(), o.x(), o.z());
         Climates.World w = d.climates.get(o.planet());
         if (w != null) w.lands.remove(Climates.landKey(o));
         d.setDirty();
@@ -474,12 +475,18 @@ public final class Outposts {
     /** Spice a colony makes a dawn as things stand. */
     static int spiceADawn(MinecraftServer server, Outpost o) {
         if (!Climates.awake(server, o)) return 0;
-        int made = ColonyRules.spice(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), Climates.flooded(server, o), feast(server, o));
-        return dev.primordia.core.voyage.StagePower.gathered(made, Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.SPICE_SAVANT));
+        int made = ColonyRules.spice(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), Climates.flooded(server, o), more(server, o));
+        return ColonyGovernors.spice(server, o, dev.primordia.core.voyage.StagePower.gathered(made, Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.SPICE_SAVANT)));
     }
 
-    /** A colony's cheer from its town's Feast stage power. */
-    static int feast(MinecraftServer server, Outpost o) {
+    public static int forTestsSpice(MinecraftServer server, Outpost o) { return spiceADawn(server, o); }
+
+    /** A colony's cheer from elsewhere: its town's Feast stage power, and its governor. */
+    static int more(MinecraftServer server, Outpost o) {
+        return feast(server, o) + ColonyGovernors.cheer(server, o);
+    }
+
+    private static int feast(MinecraftServer server, Outpost o) {
         return Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.PLEASING_PERFORMANCE) ? dev.primordia.core.voyage.StagePower.PERFORMANCE_CHEER : 0;
     }
 
@@ -491,7 +498,7 @@ public final class Outposts {
         int cargo = CargoLinks.dawn(server, o, ColonyRules.carries(o, ship)); // the players' own first; the goods wait in the store
         int held = d.depot(o.town()).values().stream().mapToInt(Integer::intValue).sum();
         ColonyRules.Day day = ColonyRules.dawn(o, Climates.stage(server, o.planet()), Climates.awake(server, o), Climates.flooded(server, o), today - o.day(),
-                ship, Math.max(0, DEPOT_CAP - held) / ColonyRules.LOT, feast(server, o), cargo);
+                ship, Math.max(0, DEPOT_CAP - held) / ColonyRules.LOT, more(server, o), cargo);
         var mineral = Minerals.dug(server, o.dim());
         for (int i = 0; i < day.sent(); i++) {
             int dug = i == 0 && mineral.isPresent() ? ColonyRules.MINERAL : 0;

@@ -105,6 +105,7 @@ public final class ColonyDesk {
     public static CompoundTag screen(ServerPlayer p, Outpost o) {
         CompoundTag t = screen(p.server, o);
         Sanctuaries.screen(p, o).ifPresent(s -> t.put("Sanctuary", s));
+        Outposts.town(p.server, o).ifPresent(town -> t.put("Governor", dev.primordia.neoforge.civ.TownSheets.governor(p, town, ColonyGovernors.place(o), true)));
         return t;
     }
 
@@ -145,8 +146,8 @@ public final class ColonyDesk {
         t.putInt("Turret", UberTurrets.of(server, o).isPresent() ? 0 : dev.primordia.core.voyage.EmpireRules.UBER_TURRET);
         t.putBoolean("Awake", Climates.awake(server, o));
         t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
-        t.putInt("Cheer", ColonyRules.cheer(o, Outposts.feast(server, o)));
-        t.putInt("Lots", ColonyRules.made(o, stage, Climates.flooded(server, o), Outposts.feast(server, o)));
+        t.putInt("Cheer", ColonyRules.cheer(o, Outposts.more(server, o)));
+        t.putInt("Lots", ColonyRules.made(o, stage, Climates.flooded(server, o), Outposts.more(server, o)));
         t.putInt("Waiting", o.waiting());
         t.putInt("Store", ColonyRules.store(o));
         t.putInt("Carries", ColonyRules.carries(o, Outposts.shipLots(server, o)));

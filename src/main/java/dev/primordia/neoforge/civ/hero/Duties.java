@@ -58,7 +58,7 @@ public final class Duties {
     /** Shows a player which of their heroes could govern a place. */
     static void governors(ServerPlayer p, UUID place) {
         Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
-        if (t == null || !place.equals(t.id()) && !Governance.holds(p.server, t, place)) return;
+        if (t == null || !place.equals(t.id()) && !Governance.held(p.server, t, place)) return;
         List<Row> out = new ArrayList<>();
         List<Who> who = new ArrayList<>();
         for (Hero h : Heroes.owned(p.server, p.getUUID())) {
@@ -121,6 +121,10 @@ public final class Duties {
         if (t == null) return out;
         out.add(govern(p, t, h, t.id(), Notify.text("civ.heroes.duty.govern", t.name()), true));
         for (UUID c : RivalCityData.get(p.server).citiesOf(t.id())) if (Governance.holds(p.server, t, c)) out.add(govern(p, t, h, c, Notify.text("civ.heroes.duty.govern", Governance.name(p.server, t, c)), true));
+        for (var o : dev.primordia.neoforge.voyage.Voyage.Data.get(p.server).outposts(t.id()).values()) {
+            UUID place = dev.primordia.neoforge.voyage.ColonyGovernors.place(o);
+            out.add(govern(p, t, h, place, Notify.text("civ.heroes.duty.govern", Governance.name(p.server, t, place)), true));
+        }
         return out;
     }
 
@@ -136,8 +140,9 @@ public final class Duties {
         String stop = Governance.stop(p, t, h, place);
         int mood = (int) HeroRules.gives(h, Boon.LOYALTY), income = (int) Math.round(100 * HeroRules.gives(h, Boon.INCOME));
         boolean nothing = mood == 0 && income == 0, town = place.equals(t.id());
-        Component more = !stop.isEmpty() ? Notify.text("civ.heroes.duty.stop." + stop) : nothing ? Notify.text("civ.heroes.duty.governs_nothing.more") : Notify.text(town ? "civ.heroes.duty.governs_town.more" : "civ.heroes.duty.governs.more", h.level(Skill.PROVIDING), mood, income),
-                brief = named ? Component.literal(Governance.name(p.server, t, place)) : !stop.isEmpty() ? more : nothing ? Notify.text("civ.heroes.duty.governs_nothing") : Notify.text(town ? "civ.heroes.duty.governs_town" : "civ.heroes.duty.governs", mood, income);
+        String kind = town ? "governs_town" : Governance.holds(p.server, t, place) ? "governs" : "governs_colony";
+        Component more = !stop.isEmpty() ? Notify.text("civ.heroes.duty.stop." + stop) : nothing ? Notify.text("civ.heroes.duty.governs_nothing.more") : Notify.text("civ.heroes.duty." + kind + ".more", h.level(Skill.PROVIDING), mood, income),
+                brief = named ? Component.literal(Governance.name(p.server, t, place)) : !stop.isEmpty() ? more : nothing ? Notify.text("civ.heroes.duty.governs_nothing") : Notify.text("civ.heroes.duty." + kind, mood, income);
         return new Row(h.id(), d.asked(), Duty.Kind.GOVERN.id(), label, brief, more, stop.isEmpty(), h.duty().equals(d));
     }
 

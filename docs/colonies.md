@@ -48,6 +48,7 @@ sun moves at all.
   saved in `primordia_tribe_upgrades`): 600, then 1,200, for the colonists of every colony of the town. 15% and 30% more health and attack, over a
   body's own, with the crest and war paint that kin wear. From tier 1 they fight a blight's sick creatures as a Nest's Guards do; at tier 2 they
   count as one more turret when a raid or a blight isn't answered. The price is under what the four planets of the first two stars pay (about 2,700 DNA; `VoyageTests.spacePays`).
+- **A governor.** One of the team's heroes can govern a colony for more spice and cheer (`docs/heroes.md`, "Governors").
 - **Kin.** The first 10 Houses bring 2 colonists each, so a big colony has as many as before: 22, and its friends' camps'.
 
 - One climate and one level for a planet, shared by every team, saved in `primordia_voyage` under `Climates`.

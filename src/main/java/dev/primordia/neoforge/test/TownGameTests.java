@@ -6441,6 +6441,13 @@ public final class TownGameTests {
             helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.SpiceRules.FIRST_SALE_DNA, "Later sales pay no DNA");
             helper.assertTrue(!dev.primordia.neoforge.voyage.Empires.act(p, hush, "sell", craved.id, false), "Less than a lot can't be sold");
 
+            // What a lot cost is known when it is sold again, so a talent for selling pays on the profit alone; a colony's own spice cost nothing.
+            var kind = dev.primordia.neoforge.voyage.Empires.item(craved);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Markets.spice(p, kind, -1, 500) == 0, "A colony's own cost nothing");
+            dev.primordia.neoforge.civ.rival.Markets.spice(p, kind, 1, 300);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Markets.spice(p, kind, -2, 1_000) == 300, "One of two lots was bought");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Markets.spice(p, kind, -1, 500) == 0, "and that is counted once");
+
             // Buying the planet's own spice: dearer than the post pays for it, four lots a day.
             int ask = dev.primordia.neoforge.voyage.Empires.asks(server, town.id(), hush).orElseThrow();
             helper.assertTrue(ask > dev.primordia.neoforge.voyage.Empires.pays(server, town.id(), hush, moon), "The post asks more for its own spice than it pays");

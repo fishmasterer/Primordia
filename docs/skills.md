@@ -54,13 +54,13 @@ sheet as one change. The numbers are Bannerlord's where it has them; the rest ar
 | Evading | A sidestep that a blow missed by 40, a brace 25, a parry 60 | The same, against Minecraft's mobs |
 | Befriending | 40 for each point of standing won | Taming an animal, 200; curing a villager, 750 |
 | Scouting | Tracks and hideouts found, an hour on the road with a party, a city met ([scouting](scouting.md)) | Land nobody has lived near, 10 a chunk; a structure on it, 100; an empty map used, 50 |
-| Leading | A dawn on the road, 2,400 with 16 troops; a fight won, 500; each recruit and each troop made better, 40 | None: it needs followers |
+| Leading | A dawn on the road, 2,400 with 16 troops; each shipmate who eats aboard, 100, up to 600 a day; a fight won, 500; each recruit and each troop made better, 40 | None: it needs followers |
 | Tactics | A fight of a party of theirs won, 1,000, or not, 500 | A pillager raid beaten, 1,000 |
 | Looting | Each credit found after a fight, 1; each captive taken or sold, 40 | A structure's chest nobody had opened, 150 |
 | Providing | An evening on which their whole tribe ate, 250 and 25 for each | A ripe plant, 8; animals bred, 60; each thing cooked, 8 |
 | Healing | 150 for each hurt troop at dawn; one of theirs who recovered from a knock-out, 250 | A hurt pet of theirs fed, 25; healing potions, 150 a stand |
 | Building | A building finished, 750; an engine or ladders at a siege, 500; a city's wall broken, 1,000 | Ore that gives experience, 20; plain stone, 1; a block placed on their own land, 2 |
-| Trading | 12 for each credit of profit in cities, before the world's money scale (`Markets.learned`) | A villager's or wandering trader's deal, 75 |
+| Trading | 12 for each credit of profit in cities and on spice at Trade Posts, before the world's money scale (`Markets.learned`) | A villager's or wandering trader's deal, 75 |
 | Carving | 120 for each point learned of a piece, so 2,280 for an iron weapon taken apart (`Weapons.learn`) | Each piece of a mineral out of a furnace, 30 |
 
 **The nine that count for everybody** (`PartySkills`): Scouting, Tactics, Looting, Befriending, Leading, Trading, Building, Providing and Healing. The best of the

@@ -1,6 +1,9 @@
 package dev.primordia.neoforge.voyage;
 
+import dev.primordia.core.civ.hero.Duty;
+import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipRecord;
@@ -16,7 +19,9 @@ import dev.primordia.neoforge.nest.NestJobs;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.skill.PartySkills;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -74,6 +79,11 @@ public final class Berths {
     private static final ServerScoped<Map<Integer, Set<UUID>>> called = ServerScoped.of(HashMap::new); // memory-only: at worst it is called again
     /** What each player's stored creatures are good at, while they have the screen open. */
     private static final ServerScoped<Map<UUID, Map<UUID, Seen>>> rated = ServerScoped.perPlayer(HashMap::new); // memory-only
+
+    /** The best Leading aboard each ship, as last looked at. */
+    private static final ServerScoped<Map<Integer, Double>> led = ServerScoped.of(HashMap::new); // memory-only: looked at each second
+    /** What leading shipmates taught somebody today: the day, and how much. */
+    private static final ServerScoped<Map<UUID, long[]>> taught = ServerScoped.of(HashMap::new); // memory-only: a restart may teach a day twice
 
     private record Seen(String name, Genome body, Map<String, NestRoles.Rating> ratings) {}
 
@@ -158,13 +168,55 @@ public final class Berths {
         return (int) (server.overworld().getDayTime() / 24000);
     }
 
+    /** Whether a creature crews any ship, one in the hangar too: whoever does has no duty elsewhere. */
+    public static boolean aboard(MinecraftServer server, UUID id) {
+        return Voyage.Data.get(server).rooms.values().stream().anyMatch(r -> r.berths.stream().anyMatch(b -> b.id().equals(id)));
+    }
+
+    /** The best Leading of the players aboard, the heroes with them and those who crew the ship. */
+    private static double leading(MinecraftServer server, int plot, List<Mate> mates) {
+        double best = 0;
+        for (ServerPlayer p : riders(server, plot)) best = Math.max(best, PartySkills.best(p, Skill.LEADING));
+        for (Mate m : mates) best = Math.max(best, Heroes.get(server, m.id).filter(Hero::helps).map(h -> h.value(Skill.LEADING)).orElse(0.0));
+        return best;
+    }
+
+    private static List<ServerPlayer> riders(MinecraftServer server, int plot) {
+        return server.getPlayerList().getPlayers().stream().filter(p -> plot(p) == plot).toList();
+    }
+
+    /** So many shipmates ate: that teaches whoever is aboard to lead, and the heroes among the crew half as much. */
+    private static void lesson(MinecraftServer server, int plot, int ate) {
+        if (ate == 0) return;
+        for (ServerPlayer p : riders(server, plot)) {
+            int n = lesson(server, p.getUUID(), ate * CrewWork.LESSON);
+            if (n > 0) PartySkills.together(server, p.getUUID(), Skill.LEADING, n);
+        }
+        for (Mate m : mates(server, plot)) {
+            int n = Heroes.get(server, m.id).isEmpty() ? 0 : lesson(server, m.id, ate * CrewWork.LESSON / 2);
+            if (n > 0) Heroes.learn(server, m.id, Skill.LEADING, n);
+        }
+    }
+
+    /** What is left of a day's lessons for somebody, out of {@code n}. Taking one off and aboard again teaches no more. */
+    private static int lesson(MinecraftServer server, UUID who, int n) {
+        long[] had = taught.get().computeIfAbsent(who, k -> new long[2]);
+        if (had[0] != day(server)) {
+            had[0] = day(server);
+            had[1] = 0;
+        }
+        int more = (int) Math.min(n, CrewWork.LESSONS_A_DAY - had[1]);
+        had[1] += Math.max(0, more);
+        return more;
+    }
+
     // ---- what they do -------------------------------------------------------------------------------------------
 
     /** How well a job is done aboard this ship by a creature, in pips: none if nobody has it, a player has taken its station, or no player is aboard. */
     public static int pips(ShipEntity ship, Job job) {
         if (relieved(ship, job)) return 0;
         int plot = ShipTools.record(ship).map(ShipRecord::plot).orElse(0);
-        return plot == 0 || !manned(ship, plot) ? 0 : mate(ship.getServer(), plot, job).map(Mate::works).orElse(0);
+        return plot == 0 || !manned(ship, plot) ? 0 : mate(ship.getServer(), plot, job).map(m -> CrewWork.works(m.pips, m.fed, led.get().getOrDefault(plot, 0.0))).orElse(0);
     }
 
     /** Whether a player rides this ship or is in its rooms: an empty one's creatures do nothing. */
@@ -185,6 +237,7 @@ public final class Berths {
     /** Once a second for a ship someone is aboard. */
     private static void second(MinecraftServer server, int plot, boolean cooks) {
         List<Mate> mates = mates(server, plot);
+        led.get().put(plot, leading(server, plot, mates));
         AboardBodies.second(server, plot, mates);
         ShipEntity ship = Interiors.body(server, plot).orElse(null);
         if (ship == null) return;
@@ -233,18 +286,20 @@ public final class Berths {
     /** Each eats once a day from the Larder, on days someone is aboard. With nothing there it works as well as the least of them, and asks again. */
     private static void meals(MinecraftServer server, int plot, Voyage.Data d) {
         RoomStore store = d.rooms(plot);
-        int day = day(server);
+        int day = day(server), ate = 0;
         for (int i = 0; i < store.berths.size(); i++) {
             RoomStore.Berth b = store.berths.get(i);
             if (b.fed() == day) continue;
             Optional<ItemStack> food = store.larder().stream().filter(Berths::plain).min(Comparator.comparingInt(s -> s.get(DataComponents.FOOD).nutrition()));
-            if (food.isEmpty()) return;
+            if (food.isEmpty()) break;
             food.get().shrink(1);
+            ate++;
             store.berths.set(i, new RoomStore.Berth(b.id(), b.owner(), b.job(), day));
             d.setDirty();
             forget(plot);
             AboardBodies.eats(server, plot, b.id());
         }
+        lesson(server, plot, ate);
     }
 
     /** The loader carries what is thrown down beside the landed ship into its hold, for whoever may open the hold. */
@@ -421,6 +476,7 @@ public final class Berths {
 
     private static String add(ServerPlayer p, int plot, ShipRecord r, UUID id) {
         if (!Hangars.mayCrew(p.server, p.getUUID(), r.owner())) return "voyage.mate.not_yours";
+        if (Heroes.get(p.server, id).filter(h -> h.duty().kind() != Duty.Kind.NONE).isPresent()) return "voyage.mate.on_duty"; // away doing something else
         List<Mate> mates = mates(p.server, plot);
         if (mates.size() >= places(r)) return "voyage.mate.full";
         Voyage.Data d = Voyage.Data.get(p.server);

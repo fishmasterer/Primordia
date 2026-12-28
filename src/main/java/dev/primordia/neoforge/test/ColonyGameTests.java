@@ -1,5 +1,12 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.neoforge.voyage.ColonyGovernors;
+import dev.primordia.neoforge.voyage.ColonyDesk;
+import dev.primordia.neoforge.nest.CreatureStorage;
+import dev.primordia.neoforge.civ.hero.Heroes;
+import dev.primordia.neoforge.civ.hero.Duties;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.TestPlanets;
@@ -136,6 +143,50 @@ public final class ColonyGameTests {
                     "So the planet counts one colony, and has room for a new kit");
         } finally {
             forget(server, recipe, o, kept);
+        }
+        helper.succeed();
+    }
+
+    /** A hero governs a colony as they would a city: more spice, one place at a time, and free again when it is gone, whoever comes to stand there after. */
+    @GameTest(template = "floor", batch = "colony_governor", timeoutTicks = 200)
+    public static void aHeroGovernsAColony(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        var p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        var town = HeroGameTests.town(helper, p, "Homeport");
+        p.moveTo(town.hall().x() + 3, town.hall().y(), town.hall().z() + 3);
+        PlanetRecipe recipe = moon("governed", 46);
+        String id = recipe.id().dimension();
+        RuntimePlanets.make(server, recipe);
+        Outpost o = colony(server, id, town.id(), 0, 1), second = null;
+        try {
+            var heroes = new java.util.ArrayList<UUID>();
+            for (int i = 0; i < 2; i++) {
+                var c = HeroGameTests.companion(helper, p);
+                c.moveTo(p.position());
+                helper.assertTrue(Heroes.name(p, c), "A hero");
+                Heroes.forTestsPut(server, Heroes.get(server, c.getUUID()).orElseThrow().withSkill(Skill.PROVIDING, 300));
+                heroes.add(c.getUUID());
+            }
+            UUID place = ColonyGovernors.place(o), one = heroes.get(0), two = heroes.get(1);
+            String there = Duty.of(Duty.Kind.GOVERN, place).asked();
+            int before = Outposts.forTestsSpice(server, o);
+            helper.assertTrue(before > 0, "It makes spice: " + before);
+            helper.assertTrue(Duties.give(p, one, there), "They govern the colony");
+            helper.assertTrue(Heroes.governorOf(server, town, place).orElseThrow().id().equals(one) && CreatureStorage.get(server).stored(p.getUUID(), one).isPresent(), "and are away there");
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == before + Math.max(1, (int) (before * 0.15)), "It makes more: " + before + " to " + Outposts.forTestsSpice(server, o));
+            helper.assertTrue(ColonyDesk.screen(p, o).getCompound("Governor").getInt("Income") == 15, "Its screen says so");
+            Heroes.forTestsStep(p);
+            helper.assertTrue(Heroes.governorOf(server, town, place).isPresent(), "They stay");
+
+            helper.assertTrue(Duties.give(p, two, there) && Heroes.governorOf(server, town, place).orElseThrow().id().equals(two)
+                    && Heroes.get(server, one).orElseThrow().duty().equals(Duty.NONE), "Another takes over, and the first is free");
+            Outposts.forTestsForget(server, town.id());
+            helper.assertTrue(Heroes.get(server, two).orElseThrow().duty().equals(Duty.NONE), "The colony is gone, and they are free");
+            second = colony(server, id, town.id(), 40, 1);
+            helper.assertTrue(second.key().equals(o.key()) && !ColonyGovernors.place(second).equals(place) && Heroes.governorOf(server, town, ColonyGovernors.place(second)).isEmpty(), "A new one of the same number has nobody");
+        } finally {
+            forget(server, recipe, o);
         }
         helper.succeed();
     }

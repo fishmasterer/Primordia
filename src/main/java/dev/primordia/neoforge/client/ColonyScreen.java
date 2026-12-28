@@ -303,6 +303,11 @@ public class ColonyScreen extends Screen {
                 return true;
             }
         }
+        if (overGovernor(mx, my) && choosesGovernor()) {
+            Tidepool.click();
+            HeroPickScreen.askGovernor(data.getCompound("Governor").getUUID("Place"));
+            return true;
+        }
         return super.mouseClicked(mx, my, button);
     }
 
@@ -377,6 +382,18 @@ public class ColonyScreen extends Screen {
 
     // ---- the colony -------------------------------------------------------------------------------------------
 
+    /** Whether this player may choose who governs here, and has a hero to choose. */
+    private boolean choosesGovernor() {
+        CompoundTag g = data.getCompound("Governor");
+        return g.getBoolean("May") && g.getBoolean("Heroes");
+    }
+
+    /** The line with the governor's name, the last under the plots. */
+    private boolean overGovernor(double mx, double my) {
+        Tidepool.Rect f = frame();
+        return tab == COLONY && over((int) mx, (int) my, f.x() + 12, f.y() + 46 + CELL * CELLS + 8 + 23, 156, 11);
+    }
+
     /** The plots drawn as they lie, north at the top, with the Outpost block in the middle. */
     private List<String> colony(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
         List<String> tip = List.of();
@@ -401,6 +418,13 @@ public class ColonyScreen extends Screen {
         g.drawString(font, Tidepool.tr("voyage.colony.cheer", (cheer > 0 ? "+" : "") + cheer), x + 8, ty, cheer < 0 ? BAD : cheer > 0 ? GOOD : T.text(), false);
         Tidepool.right(g, font, Tidepool.tr("voyage.colony.kin", data.getInt("Kin")), x + 148, ty, T.muted(), false);
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.colony.lots", data.getInt("Lots"), data.getInt("Waiting"), data.getInt("Store")), 142), x + 8, ty + 11, T.text(), false);
+        CompoundTag rules = data.getCompound("Governor");
+        String who = rules.getString("Name");
+        if (!who.isEmpty() || choosesGovernor())
+            g.drawString(font, Tidepool.fit(font, who.isEmpty() ? Tidepool.tr("voyage.colony.governor_none") : Tidepool.tr("voyage.colony.governor", who), 142), x + 8, ty + 22,
+                    choosesGovernor() && overGovernor(mx, my) ? T.head() : who.isEmpty() ? T.muted() : T.text(), false);
+        if (overGovernor(mx, my)) tip = List.of(who.isEmpty() ? Tidepool.tr("voyage.colony.governor_tip") : Tidepool.tr("voyage.colony.governor_gives", rules.getInt("Loyalty"), rules.getInt("Income")),
+                Tidepool.tr(choosesGovernor() ? "voyage.colony.governor_choose" : "voyage.colony.governor_who"));
         if (over(mx, my, x, ty - 2, 156, 11)) tip = List.of(Tidepool.tr("voyage.colony.cheer_tip"), Tidepool.tr("voyage.colony.cheer_tip2"));
         if (over(mx, my, x, ty + 9, 156, 12)) {
             String carries = Tidepool.tr("voyage.colony.route_tip", data.getInt("Carries"));

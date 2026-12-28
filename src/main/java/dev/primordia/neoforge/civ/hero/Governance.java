@@ -10,6 +10,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.tribe.KinStory;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.voyage.Outpost;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -20,6 +21,8 @@ import dev.primordia.neoforge.tribe.KinStories;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.voyage.Berths;
+import dev.primordia.neoforge.voyage.ColonyGovernors;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -29,7 +32,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Heroes who govern (docs/heroes.md, "Governors"): one for the town, who lives in it, and one for each city it holds, who is away
+ * Heroes who govern (docs/heroes.md, "Governors"): one for the town, who lives in it, and one for each city it holds and each colony, who is away
  * there as a captain is ({@link Captains}). What they are good at counts for that place alone.
  */
 final class Governance {
@@ -48,16 +51,22 @@ final class Governance {
         UUID place = h.duty().of();
         if (RivalCities.townOf(server, h.owner()).filter(x -> x.id().equals(t.id())).isEmpty()) return "left";
         if (place.equals(t.id())) return TribeSavedData.get(server).withMember(h.id()).filter(x -> x.id().equals(t.id())).isPresent() ? "" : "moved";
-        if (!holds(server, t, place)) return "lost";
-        return Captains.away(server, h) ? "" : "moved";
+        if (!held(server, t, place)) return "lost";
+        return Captains.away(server, h) && !Berths.aboard(server, h.id()) ? "" : "moved";
     }
 
     static boolean holds(MinecraftServer server, Town t, UUID city) {
         return RivalCityData.get(server).existing(city, t.id()).filter(CityStanding::holds).isPresent();
     }
 
+    /** Whether a place outside the town is its to govern: a city it holds, or a colony of its. */
+    static boolean held(MinecraftServer server, Town t, UUID place) {
+        return holds(server, t, place) || ColonyGovernors.of(server, t.id(), place).isPresent();
+    }
+
     static String name(MinecraftServer server, Town t, UUID place) {
-        return place.equals(t.id()) ? t.name() : RivalCityData.get(server).get(place).map(RivalCity::name).orElse("");
+        return place.equals(t.id()) ? t.name() : RivalCityData.get(server).get(place).map(RivalCity::name)
+                .orElseGet(() -> ColonyGovernors.of(server, t.id(), place).map(ColonyGovernors::name).orElse(""));
     }
 
     static Optional<Genome> body(MinecraftServer server, Hero h) {
@@ -84,7 +93,8 @@ final class Governance {
         if (h.duty().kind() == Duty.Kind.HELP) return "helps";
         Optional<Tribe> lives = TribeSavedData.get(server).withMember(h.id());
         if (place.equals(t.id())) return lives.filter(x -> x.id().equals(t.id())).isPresent() ? "" : "must_live";
-        if (!holds(server, t, place)) return "not_held";
+        if (!held(server, t, place)) return "not_held";
+        if (Berths.aboard(server, h.id())) return "crews";
         if (h.duty().kind() == Duty.Kind.GOVERN && !h.duty().of().equals(t.id())) return ""; // from one city to another
         return Captains.away(server, h) || body(p, h) != null ? "" : "not_with_you";
     }
@@ -114,16 +124,39 @@ final class Governance {
         Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
         Hero h = Heroes.get(server, hero).filter(x -> x.owner().equals(p.getUUID())).orElse(null);
         if (t == null || h == null || !stop(p, t, h, place).isEmpty()) return false;
-        for (Hero x : List.copyOf(Heroes.book(server).heroes().values())) if (governs(x, place) && !x.id().equals(hero)) relieve(server, x);
         if (!place.equals(t.id()) && !leaves(p, h)) return false;
+        settle(server, t, h);
+        for (Hero x : List.copyOf(Heroes.book(server).heroes().values())) if (governs(x, place) && !x.id().equals(hero)) {
+            ServerPlayer theirs = x.owner().equals(p.getUUID()) ? null : server.getPlayerList().getPlayer(x.owner());
+            if (theirs != null) Notify.event(theirs, "town", "civ.heroes.governor.replaced", h.name(), x.name(), name(server, t, place));
+            relieve(server, x);
+        }
+        ColonyGovernors.settle(server, t.id(), place);
         Heroes.duty(server, hero, Duty.of(Duty.Kind.GOVERN, place));
         KinStories.tell(server, hero, KinStory.Kind.GOVERNED, name(server, t, place));
         Notify.event(p, "town", "civ.heroes.governor.set", h.name(), name(server, t, place));
         return true;
     }
 
+    /** The place a hero governs now is about to lose them: a colony's spice so far is what it made with them. */
+    private static void settle(MinecraftServer server, Town t, Hero h) {
+        if (h.duty().kind() == Duty.Kind.GOVERN) ColonyGovernors.settle(server, t.id(), h.duty().of());
+    }
+
+    /** A colony is gone, whether or not its governor's player is on. */
+    static void gone(MinecraftServer server, UUID place, String dim, double x, double z) {
+        for (Hero h : List.copyOf(Heroes.book(server).heroes().values())) if (governs(h, place)) Captains.back(server, h, dim, x, z);
+    }
+
     /** A governor leaves the place. */
     static void relieve(MinecraftServer server, Hero h) {
+        Town t = RivalCities.townOf(server, h.owner()).orElse(null);
+        Outpost o = t == null ? null : ColonyGovernors.of(server, t.id(), h.duty().of()).orElse(null);
+        if (o != null) {
+            ColonyGovernors.settle(server, t.id(), h.duty().of());
+            Captains.back(server, h, o.dim(), o.x(), o.z());
+            return;
+        }
         RivalCity c = RivalCityData.get(server).get(h.duty().of()).orElse(null);
         if (c == null) Heroes.duty(server, h.id(), Duty.NONE);
         else Captains.back(server, h, c.dim(), c.x(), c.z());
