@@ -112,6 +112,11 @@ public final class AssaultLanes {
         }
         double[] want = new double[n];
         double aside = full == 0 ? foot : TAKEN * quiet;
+        if (full == 0 && quiet > 0) { // nobody presses anywhere: a few where somebody may come, and the rest over all of them, never all behind one
+            aside = Math.min(foot, TAKEN * quiet);
+            for (int i = 0; i < n; i++) want[i] = (stands.get(i) == Stand.TOKEN ? aside / quiet : 0) + (foot - aside) / n;
+            return whole(want, foot);
+        }
         if (full > 0 && (foot - aside) * least / full <= TAKEN) aside = Math.min(foot, quiet * foot * 0.1);
         for (int i = 0; i < n; i++) want[i] = stands.get(i) == Stand.UNUSED ? 0
                 : stands.get(i) == Stand.TOKEN ? aside / quiet : (foot - aside) * Math.max(LADDER, lanes.get(i).worth) / full;

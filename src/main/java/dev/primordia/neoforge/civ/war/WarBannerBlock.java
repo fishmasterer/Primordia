@@ -53,7 +53,7 @@ public class WarBannerBlock extends Block {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player instanceof ServerPlayer p && !(p.isShiftKeyDown() && Sieges.takePayoff(p, pos)) && !SiegeCamp.open(p, pos)) Sieges.describe(p, pos);
+        if (player instanceof ServerPlayer p && !(p.isShiftKeyDown() && Sieges.takePayoff(p, pos)) && !SiegeCamp.open(p, pos) && !Storm.retreat(p, pos)) Sieges.describe(p, pos);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

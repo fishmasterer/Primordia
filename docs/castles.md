@@ -109,10 +109,7 @@ As a city is besieged (`docs/sieges.md`), but:
 | Second gate | It bars the way only. Whoever comes by the gap or a ladder goes round it |
 | Garrison | The attacked wall is manned first |
 | Sorties, harbour | None |
-| Last stand | The castellan with 5 honour guards, where a governor has 2 |
-
-The last stand is for Bannerlord's second fight in the lord's hall, which follows when 20 or more defenders ran from the walls. Ours is always fought, by
-the bell before the keep.
+| Last fight | Before the keep, with the castellan, if enough of the garrison ran (`docs/sieges.md`, "How it ends") |
 
 ## Not built yet
 
