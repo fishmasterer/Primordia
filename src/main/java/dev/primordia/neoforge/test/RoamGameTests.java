@@ -776,9 +776,9 @@ public final class RoamGameTests {
             return Math.max(Math.abs(c.getX() - pit.getX() - 0.5), Math.abs(c.getZ() - pit.getZ() - 0.5)) < 4;
         }
 
-        /** Nobody is watched any more: the player is high up and looks at the sky. */
+        /** Nobody is watched any more: the player is high up over them and looks at the sky. */
         void lookAway() {
-            p.teleportTo(helper.getLevel(), pit.getX() + 0.5, pit.getY() + 40, pit.getZ() + 0.5, 0, -90);
+            p.teleportTo(helper.getLevel(), bearer().getX(), pit.getY() + 40, bearer().getZ(), 0, -90);
         }
 
         void together(int many) {
@@ -834,7 +834,9 @@ public final class RoamGameTests {
             pit.in(pit.bearer());
             watching[0] = true;
         }).thenIdle(720).thenExecute(() -> {
-            helper.assertTrue(pit.holds(pit.bearer()) && !pit.holds(one[0]), "Out of sight itself, it stays while one of its soldiers is watched: " + pit.bearer().position() + ", " + one[0].position());
+            // Or it has climbed over the edge by itself, as anybody in a hole does (Unstick), and they are still with it.
+            helper.assertTrue(!pit.holds(one[0]) && (pit.holds(pit.bearer()) || pit.column().stream().allMatch(c -> c.distanceTo(pit.bearer()) <= 18)),
+                    "Out of sight itself, it isn't moved on without them while one of its soldiers is watched: " + pit.bearer().position() + ", " + pit.column().stream().map(c -> c.position()).toList());
             watching[0] = false;
             pit.lookAway();
         }).thenIdle(60).thenExecute(() -> {
