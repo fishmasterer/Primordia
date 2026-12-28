@@ -2072,9 +2072,13 @@ public final class VehicleGameTests {
 
     @GameTest(template = "floor", batch = "vehicle_farm")
     public static void aReaperCutsRipeCropsAndADrillSows(GameTestHelper helper) {
+        ground(helper, net.minecraft.world.level.block.Blocks.FARMLAND);
+        helper.runAfterDelay(5, () -> reapAndSow(helper)); // the light has to come down first where an earlier test had a roof, or the crops pop off
+    }
+
+    private static void reapAndSow(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = TestPlayers.mock(helper);
-        ground(helper, net.minecraft.world.level.block.Blocks.FARMLAND);
         var wheat = (net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT;
         VehicleEntity v = driven(helper, p, starter(dev.primordia.core.civ.vehicle.VehicleStarter.FARM_WAGON));
         try {

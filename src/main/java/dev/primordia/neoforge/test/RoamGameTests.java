@@ -240,9 +240,14 @@ public final class RoamGameTests {
             Roamers.forTestsPut(at.server, lord.with(few));
             Roamers.forTestsLook(at.server);
             helper.assertTrue(at.get(lord).purpose().same(Goal.RECRUIT, tribe.id()), "Short of troops, they go to the camp that is next to them: " + at.get(lord).purpose());
-            for (int i = 0; i < 30 && at.get(lord).purpose().same(Goal.RECRUIT, tribe.id()); i++) ticks(at, 1);
+            boolean paid = false; // step by step: a dawn on the way brings them their city's money
+            for (int i = 0; i < 30 && at.get(lord).purpose().same(Goal.RECRUIT, tribe.id()); i++) {
+                int had = at.get(lord).pack().money();
+                ticks(at, 1);
+                paid |= at.get(lord).pack().money() < had;
+            }
             Roamer after = at.get(lord);
-            helper.assertTrue(after.roster().size() == 10 + Offers.BAND && after.pack().money() < lord.pack().money(), "A band of its people joins, for money: " + after.roster().size() + ", " + after.pack());
+            helper.assertTrue(after.roster().size() == 10 + Offers.BAND && paid, "A band of its people joins, for money: " + after.roster().size() + ", " + after.pack());
             helper.assertTrue(after.purpose().same(Goal.RECRUIT, at.a.id()), "Then on to their city, not to the camp again: " + after.purpose());
             var left = Recruits.forTestsWaiting(at.server, tribe.id()).of("chief");
             helper.assertTrue(left.get(0).who().isPresent() && left.stream().filter(o -> o.who().isEmpty()).count() >= 1, "The first place is left for the player, another is empty: " + left);
