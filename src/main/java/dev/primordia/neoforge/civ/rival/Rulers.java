@@ -1,7 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.Town;
-import dev.primordia.core.civ.clan.ClanRules;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.Wars;
@@ -85,7 +84,6 @@ public final class Rulers {
     private static RulersPage.Leader leader(MinecraftServer server, Town t, RivalCity c) {
         Leader l = Leaders.of(server, c.id()).orElseThrow();
         boolean landless = Clans.of(server, c.id()).isPresent();
-        var standing = Clans.standing(server, c.id());
         Optional<Civilization> in = Civilizations.of(server, c.id()).filter(v -> v.members().size() + v.lost().size() > 1);
         String rules = in.filter(v -> v.capital().equals(c.id())).flatMap(Civilization::title).orElse("");
         var kind = SpeciesRegistry.get(server).find(c.species());
@@ -96,7 +94,7 @@ public final class Rulers {
                 kind.map(s -> s.name()).orElse(""), kind.map(s -> s.body()), Dress.pack(rules.isEmpty() ? Dress.Job.LORD : Dress.Job.RULER, Civilizations.colour(server, c), Civilizations.look(server, c.id())),
                 RivalCities.relation(server, c, t), why.subList(1, why.size()), agreed, landless ? List.of() : places(server, c, !rules.isEmpty(), ""), wars(server, t, RealmWars.side(server, c.id())),
                 l.hiding() ? Whereabouts.HIDING : Roamers.away(server, c.id()) ? Whereabouts.ROADS : Whereabouts.HOME, l.since() == 0 ? -1 : l.since(), l.family(),
-                new RulersPage.House(landless, ClanRules.tier(standing.renown()), (int) standing.sway()));
+                new RulersPage.House(landless, (int) Clans.standing(server, c.id()).sway()));
     }
 
     // ---- wars -------------------------------------------------------------------------------------------------------

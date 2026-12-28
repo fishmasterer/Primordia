@@ -46,7 +46,7 @@ What Bannerlord calls influence: what a lord's word weighs on their own side. It
 | Marching in another's army | (troop strength + 20) / 200 a day |
 
 It is spent on **armies** (`docs/lord-armies.md`). A lord begins with 100 to 200, by their own luck. The Journal's Rulers pages show a lord's
-renown and sway, and the lords without a city of the sides whose ruler's city your town knows.
+sway, but not their renown, and the lords without a city of the sides whose ruler's city your town knows.
 
 ## For code
 

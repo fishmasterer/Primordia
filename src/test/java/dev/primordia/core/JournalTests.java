@@ -60,7 +60,7 @@ public final class JournalTests {
         var none = dev.primordia.core.journal.RulersPage.Wars.NONE;
         java.util.function.BiFunction<String, String[], dev.primordia.core.journal.RulersPage.Leader> leader = (id, x) -> new dev.primordia.core.journal.RulersPage.Leader(id, x[0], x[1], "City " + id, x[2],
                 "", "", "", java.util.Optional.empty(), 0, 0, List.of(), List.of(), List.of(), none, dev.primordia.core.journal.RulersPage.Whereabouts.HOME, -1, false,
-                new dev.primordia.core.journal.RulersPage.House(false, 0, 0));
+                new dev.primordia.core.journal.RulersPage.House(false, 0));
         var castle = new dev.primordia.core.journal.RulersPage.Place("Keep", dev.primordia.core.journal.RulersPage.Kind.CASTLE, "1");
         var capital = new dev.primordia.core.journal.RulersPage.Place("Hold", dev.primordia.core.journal.RulersPage.Kind.CAPITAL, "2");
         var gone = new dev.primordia.core.journal.RulersPage.Realm("x", "Gone", 0, true, "", List.of(), 0, List.of("Holt"), none, List.of(), "");

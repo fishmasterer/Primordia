@@ -179,7 +179,7 @@ final class JournalShots {
         return new RulersPage.Leader(id, name, rules, city, realm, trait.displayName, trait.description, "Reed skitter", Optional.of(EditorShots.sample()),
                 dev.primordia.core.look.Dress.pack(rules.isEmpty() ? dev.primordia.core.look.Dress.Job.LORD : dev.primordia.core.look.Dress.Job.RULER, colour, dev.primordia.core.look.Dress.leader(id.hashCode())),
                 relation, List.of("+5 Merchant", (relation - 5) + " gifts, deliveries and deeds (fades 1 a day)"), rules.isEmpty() ? List.of() : List.of("A treaty stands between Fernhaven and Oakmere."),
-                holds, wars, rules.isEmpty() ? RulersPage.Whereabouts.ROADS : RulersPage.Whereabouts.HOME, rules.isEmpty() ? 40 : -1, rules.isEmpty(), new RulersPage.House(false, 3, 140));
+                holds, wars, rules.isEmpty() ? RulersPage.Whereabouts.ROADS : RulersPage.Whereabouts.HOME, rules.isEmpty() ? 40 : -1, rules.isEmpty(), new RulersPage.House(false, 140));
     }
 
     /** Four lives behind somebody in Space, of all three paths. */

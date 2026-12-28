@@ -101,10 +101,9 @@ public record RulersPage(List<Realm> realms, List<Leader> leaders) {
      * A leader's family (docs/clans.md).
      *
      * @param landless whether it has no city: it lives at its ruler's
-     * @param tier     its renown in tiers, 0 to 6
      * @param sway     what its word weighs on its own side
      */
-    public record House(boolean landless, int tier, int sway) {}
+    public record House(boolean landless, int sway) {}
 
     /** The shelf: each civilization with its ruler and then its lords, whoever stands alone after them, and the fallen last. */
     public List<Entry> shelf() {

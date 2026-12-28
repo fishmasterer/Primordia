@@ -1780,12 +1780,11 @@ public class JournalScreen extends Screen {
         if (l.body().isPresent()) h.hero = (g, cx, feet, size, by) -> JournalRulers.draw(g, l, cx, feet, size, by);
         relation(h, Tidepool.bandName(l.relation()), l.relation());
         h.then(Tidepool.tr("journal.rulers.at." + l.at().name().toLowerCase(java.util.Locale.ROOT), l.city()));
-        var who = h.left("who", Tidepool.tr("journal.rulers.who")).brief(6);
+        var who = h.left("who", Tidepool.tr("journal.rulers.who")).brief(5);
         ClientJournal.rulers().realm(l.realm()).ifPresent(r -> who.line(Tidepool.tr("journal.rulers.realm")).value(r.name()).go(() -> showRuler(r.id())));
         if (!l.species().isEmpty()) who.line(Tidepool.tr("journal.rulers.people")).value(l.species());
         who.line(Tidepool.tr("journal.rulers.temper")).value(l.temper()).tip(l.temper(), l.likes());
         if (l.since() >= 0) who.line(Tidepool.tr("journal.rulers.since")).value(Tidepool.tr("journal.rulers.day", l.since() + 1));
-        who.line(Tidepool.tr("journal.rulers.renown")).value(Tidepool.tr("journal.rulers.tier", l.house().tier())).tip(Tidepool.tr("journal.rulers.renown"), Tidepool.tr("journal.rulers.renown.tip"));
         if (!l.realm().isEmpty()) who.line(Tidepool.tr("journal.rulers.sway")).value(String.valueOf(l.house().sway())).tip(Tidepool.tr("journal.rulers.sway"), Tidepool.tr("journal.rulers.sway.tip"));
         who.words(l.likes());
         if (l.family()) who.words(Tidepool.tr("journal.rulers.family"));
