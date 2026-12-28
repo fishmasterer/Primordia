@@ -35,7 +35,6 @@ import net.minecraft.world.entity.animal.WaterAnimal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
@@ -304,20 +303,6 @@ public final class Specimens {
     }
 
     // ---- the bay and creature Storage -------------------------------------------------------------------------
-
-    /** What stands in the bay's last slots while creatures take them up: a pane with the creature's name. */
-    static ItemStack marker(ShipEntity ship, int fromEnd) {
-        int i = 0;
-        for (Specimen s : aboard(ship)) {
-            i += s.slots();
-            if (fromEnd < i) {
-                ItemStack pane = new ItemStack(Items.LIGHT_BLUE_STAINED_GLASS_PANE);
-                pane.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(s.name()));
-                return pane;
-            }
-        }
-        return ItemStack.EMPTY;
-    }
 
     /** Whether this player's own ship stands where creatures may pass between its bay and Storage: their pad or a colony. */
     static boolean mayTrade(ServerPlayer p, ShipEntity ship) {

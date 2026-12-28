@@ -30,7 +30,6 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -43,8 +42,6 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -715,7 +712,7 @@ public class ShipEntity extends LivingEntity implements Decked {
             return InteractionResult.CONSUME;
         }
         if (player.isSecondaryUseActive()) {
-            if (Hangars.mayHold(sp, this)) openBay(sp);
+            if (Hangars.mayHold(sp, this)) Holds.open(sp, this, null);
             else if (Hangars.openFor(sp, this)) return InteractionResult.CONSUME;
             else Notify.bar(sp, Notify.Tone.NOTE, "voyage.ship.only_owner_bay");
             return InteractionResult.CONSUME;
@@ -744,50 +741,6 @@ public class ShipEntity extends LivingEntity implements Decked {
             p.startRiding(this);
             if (p.getUUID().equals(owner) && !Voyage.mayPilot(p)) Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.cannot_pilot_yet");
         });
-    }
-
-    void openBay(ServerPlayer p) {
-        int rows = stats.rows();
-        if (rows == 0) {
-            Notify.bar(p, Notify.Tone.NOTE, "voyage.ship.no_hold");
-            return;
-        }
-        MenuType<ChestMenu> type = switch (rows) {
-            case 1 -> MenuType.GENERIC_9x1;
-            case 2 -> MenuType.GENERIC_9x2;
-            case 3 -> MenuType.GENERIC_9x3;
-            case 4 -> MenuType.GENERIC_9x4;
-            case 5 -> MenuType.GENERIC_9x5;
-            default -> MenuType.GENERIC_9x6;
-        };
-        int open = itemSlots();
-        p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(type, id, inv, bay, rows) {
-            {
-                // The creatures aboard stand in the last slots: shown there, never taken or covered.
-                for (int i = open; i < rows * 9; i++) {
-                    var was = slots.get(i);
-                    ItemStack pane = Specimens.marker(ShipEntity.this, rows * 9 - 1 - i);
-                    var held = new net.minecraft.world.inventory.Slot(new SimpleContainer(pane), 0, was.x, was.y) {
-                        @Override
-                        public boolean mayPlace(ItemStack s) {
-                            return false;
-                        }
-
-                        @Override
-                        public boolean mayPickup(Player who) {
-                            return false;
-                        }
-                    };
-                    held.index = i;
-                    slots.set(i, held);
-                }
-            }
-
-            @Override
-            public boolean stillValid(Player who) {
-                return isAlive() && (distanceToHull(who.position()) < 64 || Interiors.within(who, ShipEntity.this)) && itemSlots() == open && who instanceof ServerPlayer sp && Hangars.mayHold(sp, ShipEntity.this);
-            }
-        }, Notify.text("voyage.ship.bay", design.name())));
     }
 
     /** Nothing harms a crippled ship, nor one in the dry dock, short of what harms everything. */

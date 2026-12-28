@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.voyage.ship.ChartShots;
 import dev.primordia.core.voyage.ship.GrowBeds;
+import dev.primordia.core.voyage.ship.Racks;
 import dev.primordia.core.voyage.ship.FindShelf;
 import dev.primordia.core.voyage.ship.Trophies;
 import dev.primordia.core.voyage.ship.FlightRules;
@@ -2214,6 +2215,7 @@ public final class ShipyardTests {
             looks.addAll(two.looks().values());
         }
         for (Hull h : Hull.values()) screens(ShipLayout.starter(h));
+        racks();
         trim();
         noises();
         Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
@@ -2259,6 +2261,42 @@ public final class ShipyardTests {
             boolean bare = z.look == Zone.Look.HALL || z.look == Zone.Look.STORES;
             check("what is heard in " + z + ": " + heard, !twice && heard.size() == (z == Zone.NONE ? 0 : bare ? 1 : 2));
         }
+    }
+
+    /** The open locker the hold is shown in: at every size of screen all of it is seen, and what is drawn at a place is what is pressed there. */
+    private static void racks() {
+        double[][] sizes = {{854, 480}, {427, 240}, {320, 240}, {640, 360}, {480, 540}, {960, 270}, {1280, 540}, {512, 384}};
+        for (double[] z : sizes) {
+            Racks.View v = Racks.View.of(z[0], z[1]);
+            String on = "racks at " + (int) z[0] + " by " + (int) z[1];
+            boolean seen = true, same = true, clear = true;
+            for (int i = 0; i < Racks.PLACES; i++) for (boolean chosen : new boolean[]{false, true}) {
+                double[] foot = Racks.thing(i, chosen), p = v.on(new double[]{foot[0], foot[1] + Racks.THING / 2, foot[2]});
+                seen &= p[0] > 0.02 && p[0] < 0.98 && p[1] > 0.05 && p[1] < 0.75;
+                same &= Racks.under(v, p[0], p[1]) == i;
+                double[] n = Racks.number(v, i, chosen);
+                clear &= n[1] > p[1] && Math.abs(n[0] - p[0]) < 0.02 / Math.min(1, v.aspect());
+            }
+            for (int i = 0; i < Racks.DRAWER; i++) {
+                double[] p = v.on(Racks.carried(i));
+                seen &= p[0] > 0.02 && p[0] < 0.98 && p[1] < 0.99;
+                same &= Racks.under(v, p[0], p[1]) == Racks.PLACES + i;
+                clear &= Racks.count(v, i)[0] > p[0] && Racks.count(v, i)[1] > p[1];
+            }
+            check(on + ": all of it is on the screen", seen);
+            check(on + ": what is pressed is what is drawn there", same);
+            check(on + ": each number is by its own thing", clear);
+            check(on + ": beside it is nothing", Racks.under(v, 0.001, 0.5) == -1 && Racks.under(v, 0.5, 0.01) == -1);
+            if (!v.cramped()) check(on + ": the words have room beside it", v.on(new double[]{-1.38, 0.5, 2.55})[0] * z[0] > 80);
+        }
+        for (double open : new double[]{0, 0.5, 1}) check("racks: the doors never cover the boards", Racks.doors(open).stream().allMatch(q -> {
+            for (int i = 0; i < 12; i += 3) if (Math.abs(q.at()[i]) < 1.28) return false;
+            return true;
+        }));
+        check("racks: no paint is stretched", java.util.stream.Stream.concat(Racks.built().stream(), Racks.doors(1).stream()).allMatch(q -> {
+            for (float u : q.uv()) if (u < 0 || u > 1.0001) return false;
+            return true;
+        }));
     }
 
     /** What dresses the rooms: every wall a room sees by what the room is for, a word over every doorway, and nothing for what isn't a room's. */

@@ -1390,7 +1390,7 @@ public final class Interiors {
         java.util.Set<net.minecraft.world.Container> seen = new HashSet<>();
         for (net.minecraft.world.inventory.Slot slot : menu.slots) {
             net.minecraft.world.Container c = slot.container;
-            if (c == p.getInventory() || c instanceof Holds.View || ship != null && c == ship.bay() || c instanceof net.minecraft.world.inventory.ResultContainer || !seen.add(c)) continue;
+            if (c == p.getInventory() || ship != null && c == ship.bay() || c instanceof net.minecraft.world.inventory.ResultContainer || !seen.add(c)) continue;
             for (int i = 0; i < c.getContainerSize(); i++) {
                 ItemStack st = c.getItem(i);
                 if (st.isEmpty() || !st.is(SHIP_GOODS)) continue;
