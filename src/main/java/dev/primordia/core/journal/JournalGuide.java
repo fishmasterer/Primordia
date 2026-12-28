@@ -729,6 +729,13 @@ public final class JournalGuide {
                     "Troops watch each other. Each one loses heart when a friend falls or runs, most of all a captain, and takes heart when a foe does. Whoever has none left runs. Blows from behind also hurt far more. So hold them in front and go round.",
                     "Troops with shields shrug off shots from ahead. Rams and maulers break shields. Horned troops stop a charge. Runners catch those who shoot.",
                     "Many who fall are only knocked out and come home hurt. Others die. A Healer in town saves more, and your own blunt blows, from a tail club or ram horns, knock foes out.")),
+            new Page("battle_defences", "Defences in a battle", List.of(
+                    "Before the horn you can lay defences: Field Stakes and Barricades. Craft them at home and bring them along in your pack.",
+                    "Hold one and right-click in your own zone. A ghost shows where it would stand. Left-click takes one up again. Your side may lay 4 on a small field and up to 8 on a large one.",
+                    "An enemy charge that runs onto stakes stops dead, and hurts itself. On foot they only slow. A row breaks after 3 chargers, and your own riders know the gaps.",
+                    "Nobody walks through a barricade. Shots do half to whoever stands right behind it.",
+                    "Win, and those still standing are back in your pack. Lose or leave, and they are gone. The enemy lays its own, and a city of level 4 or 5 lays the most.",
+                    "Try this: stakes at the sides for their Runners, and a barricade before the ones of yours who shoot.")),
             new Page("battle_orders", "Orders in a battle", List.of(
                     "You needn't order anyone: captains lead their groups until you do. Tap [key:orders] and everyone comes to you.",
                     "Hold [key:orders] and press 1 to 7 to pick a kind of troop, or 0 for everyone. Left click sends them where you look, and dragging draws their line. Right click sends them at a group of foes. Scroll changes their shape.",
@@ -1163,7 +1170,7 @@ public final class JournalGuide {
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "low_cities", "charters"),
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
-                    new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field", "colosseum"),
+                    new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum"),
                     new Group("sieges", "siege", "siege_ends", "city_taken", "siege_vehicles", "last_stand"),
                     new Group("towns", "allies", "town_wars", "conquest"),
                     new Group("end", "spire", "grand_acts")),

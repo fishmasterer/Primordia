@@ -8,8 +8,11 @@ import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
+import dev.primordia.core.field.FieldWork;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.network.FieldDefencesPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
+import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -25,6 +28,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.projectile.ThrownTrident;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -105,6 +109,8 @@ public final class Fields {
         final Map<FieldSide, FieldForce> forces = new EnumMap<>(FieldSide.class);
         @Nullable CompletableFuture<Ground> ground;
         @Nullable FieldBattle battle;
+        /** What stands before the lines; null where nobody fights. */
+        @Nullable LaidDefences defences;
         int decided;
         private final long asked = Util.getMillis();
 
@@ -238,6 +244,10 @@ public final class Fields {
     }
 
     private static void gone(Stand s, ServerPlayer p) {
+        if (s.defences != null && p.server.isRunning()) { // a server that stops gives them back when they log in
+            s.defences.left(p, s.phase == Phase.FORMING);
+            if (s.phase == Phase.FORMING) tellLaid(p.server, s);
+        }
         s.sides.remove(p.getUUID());
         s.arrived.remove(p.getUUID());
         s.outside.remove(p.getUUID());
@@ -314,7 +324,7 @@ public final class Fields {
                     s.battle.place();
                     if (s.formed % 10 == 0) s.battle.tell((FieldRules.DEPLOY - s.formed + 19) / 20);
                 }
-                if (++s.formed >= FieldRules.DEPLOY || !s.called.isEmpty() && s.called.containsAll(s.arrived) && s.arrived.size() == s.sides.size() && (s.battle == null || s.battle.placed())) horn(server, s);
+                if (++s.formed >= FieldRules.DEPLOY || called(server, s) && s.arrived.size() == s.sides.size() && (s.battle == null || s.battle.placed())) horn(server, s);
             }
             case FOUGHT -> {
                 if (s.spot.level().held()) return true;
@@ -333,6 +343,46 @@ public final class Fields {
             if (p != null) leaders.putIfAbsent(side, p);
         });
         s.battle = new FieldBattle(s.spot.level(), s.plan, s.middle(), s.size, s.ground.join(), s.forces, leaders, s.places);
+        s.defences = new LaidDefences(s.spot.level(), s.middle(), s.size, s.ground.join(), s::top);
+        for (FieldSide side : s.forces.keySet()) s.battle.chosen(side).forEach(w -> s.defences.put(w, null));
+    }
+
+    /** Whether all who may have asked for the horn: those who lead, or everyone where nobody fights. */
+    private static boolean called(MinecraftServer server, Stand s) {
+        List<UUID> ask = s.battle == null ? List.copyOf(s.arrived) : s.arrived.stream().filter(id -> server.getPlayerList().getPlayer(id) instanceof ServerPlayer p && s.battle.leads(p)).toList();
+        return !ask.isEmpty() && s.called.containsAll(ask);
+    }
+
+    // ---- defences ---------------------------------------------------------------------------------------------
+
+    /** A player lays the defence they hold at a block, if their side is forming up. */
+    static void lay(ServerPlayer p, ItemStack held, BlockPos at) {
+        Stand s = stand(p.getUUID());
+        FieldWork.Kind kind = FieldDefences.held(held).orElse(null);
+        if (s == null || kind == null || s.defences == null || !s.arrived.contains(p.getUUID()) || p.isSpectator()) return;
+        if (s.phase != Phase.FORMING) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.defences.late");
+            return;
+        }
+        LaidDefences.Answer a = s.defences.lay(p, s.sides.get(p.getUUID()), held, kind, at);
+        if (a == LaidDefences.Answer.LAID) tellLaid(p.server, s);
+        else Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.defences." + a.name().toLowerCase(java.util.Locale.ROOT), FieldWork.most(s.size));
+    }
+
+    /** A player takes a defence of their side up again. False if none stands there, or it is too late. */
+    static boolean takeUp(ServerPlayer p, BlockPos at) {
+        Stand s = stand(p.getUUID());
+        if (s == null || s.defences == null || s.phase != Phase.FORMING || !s.arrived.contains(p.getUUID()) || p.isSpectator() || !s.defences.takeUp(p, s.sides.get(p.getUUID()), at)) return false;
+        tellLaid(p.server, s);
+        return true;
+    }
+
+    /** Tells everyone on the field how many their side has laid. */
+    private static void tellLaid(MinecraftServer server, Stand s) {
+        for (UUID id : s.arrived) {
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            if (p != null) Net.send(p, new FieldDefencesPayload(s.middle(), s.size, s.sides.get(id), s.defences.count(s.sides.get(id))));
+        }
     }
 
     /** A tick of the fighting, or of the time after it, when everyone looks round for as long as they like. False when it is time to go home. */
@@ -342,6 +392,7 @@ public final class Fields {
             return s.decided < STAY;
         }
         s.battle.tick();
+        for (FieldWork w : s.battle.broken()) s.defences.broke(server, w);
         if (server.getTickCount() % 10 == 0) s.battle.tell();
         if (s.battle.over()) {
             s.decided = 1;
@@ -349,6 +400,7 @@ public final class Fields {
             s.battle.settle();
             s.battle.tally();
             Optional<FieldSide> won = s.battle.won();
+            s.defences.settle(server, won.map(w -> s.forces.keySet().stream().filter(o -> o != w).findFirst().orElse(null)).orElse(null));
             for (UUID id : s.arrived) {
                 ServerPlayer p = server.getPlayerList().getPlayer(id);
                 if (p == null || s.battle.leads(p)) continue; // theirs is on the battle's own screen
@@ -370,6 +422,7 @@ public final class Fields {
     private static void end(MinecraftServer server, Stand s) {
         boolean made = s.phase == Phase.FORMING || s.phase == Phase.FOUGHT;
         stands.get().remove(s);
+        if (s.defences != null && s.decided == 0) s.defences.settle(server, null);
         for (UUID id : List.copyOf(s.sides.keySet())) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p == null) continue;
@@ -431,6 +484,7 @@ public final class Fields {
                 continue;
             }
             s.arrived.add(id);
+            if (s.defences != null) tellLaid(server, s);
             if (behind) Notify.chat(p, Notify.Tone.HINT, "civ.battlefield.companions");
             if (s.battle == null) s.bar.addPlayer(p); // a battle has a screen of its own (client/BattleHud)
             if (s.battle == null) Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.form_up");
@@ -495,7 +549,7 @@ public final class Fields {
         s.sides.keySet().retainAll(s.arrived); // whoever still hasn't come is too late
         unmark(s);
         if (s.battle != null) {
-            s.battle.begin();
+            s.battle.begin(s.defences.all());
             s.battle.tell(0);
         }
         for (UUID id : s.arrived) {
@@ -507,7 +561,7 @@ public final class Fields {
         }
     }
 
-    /** Has the horn sound as soon as everyone stands on the field, for the one who leads and needn't wait. Where two players lead, both have to ask. False unless they are forming up. */
+    /** Has the horn sound as soon as everyone stands on the field, for the one who leads and needn't wait. Where two players lead, both have to ask, and nobody else can hurry or keep them. False unless they are forming up. */
     public static boolean soundHorn(ServerPlayer p) {
         Stand s = stand(p.getUUID());
         if (s == null || s.phase != Phase.FORMING) return false;
@@ -539,6 +593,11 @@ public final class Fields {
     /** What a player who leads a side sees of the battle on their map. */
     public static Optional<dev.primordia.neoforge.network.FieldGroupsPayload> forTestsReport(ServerPlayer p) {
         return battle(p).flatMap(b -> b.report(p));
+    }
+
+    /** How many chargers the stakes of a player's battle have stopped so far. */
+    public static int forTestsStopped(ServerPlayer p) {
+        return battle(p).map(FieldBattle::forTestsStopped).orElse(0);
     }
 
     /** Has a player's battle take them to stand so far in front of a foe, or behind it. False for anyone else. */

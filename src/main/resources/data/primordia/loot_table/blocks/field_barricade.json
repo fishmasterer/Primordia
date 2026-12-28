@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [ { "type": "minecraft:item", "name": "primordia:field_barricade" } ],
+      "conditions": [
+        { "condition": "minecraft:block_state_property", "block": "primordia:field_barricade", "properties": { "part": "1" } },
+        { "condition": "minecraft:survives_explosion" }
+      ]
+    }
+  ]
+}

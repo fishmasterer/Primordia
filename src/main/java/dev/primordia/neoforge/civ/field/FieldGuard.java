@@ -65,6 +65,7 @@ public final class FieldGuard {
 
     public static void register(IEventBus bus) {
         FieldTrip.register(bus);
+        FieldDefences.register(bus);
         IEventBus game = NeoForge.EVENT_BUS;
         game.addListener((ServerTickEvent.Post e) -> {
             Fields.tick(e.getServer());
@@ -132,6 +133,12 @@ public final class FieldGuard {
             if (!on(e.getLevel())) return;
             e.setUseBlock(TriState.FALSE);
             e.setUseItem(TriState.FALSE);
+            // But defences are laid before the horn.
+            if (e.getEntity() instanceof ServerPlayer p && FieldDefences.held(e.getItemStack()).isPresent())
+                Fields.lay(p, e.getItemStack(), e.getLevel().getBlockState(e.getPos()).canBeReplaced() ? e.getPos() : e.getPos().relative(e.getHitVec().getDirection()));
+        });
+        game.addListener((PlayerInteractEvent.LeftClickBlock e) -> {
+            if (on(e.getLevel()) && e.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START && e.getEntity() instanceof ServerPlayer p && Fields.takeUp(p, e.getPos())) e.setCanceled(true);
         });
         game.addListener((PlayerInteractEvent.RightClickItem e) -> {
             Item i = e.getItemStack().getItem();

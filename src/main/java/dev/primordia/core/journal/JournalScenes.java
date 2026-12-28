@@ -515,6 +515,10 @@ public final class JournalScenes {
                     step("Form up behind the line.", "You have a minute.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:yellow_carpet", Spot.RIGHT)),
                     step("The horn sounds.", "Now cross it.", kin(Spot.LEFT), item("minecraft:goat_horn", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Strike from the side.", "Blows from there hurt far more.", wild(Spot.MID), kin(Spot.RIGHT), you(Spot.LEFT)))),
+            new Scene("battle_defences", List.of(
+                    step("Lay them before the horn.", "Right-click in your own zone.", you(Spot.LEFT), item("primordia:field_stakes", Spot.MID), item("primordia:field_barricade", Spot.RIGHT)),
+                    step("Stakes stop a charge.", "A row stops 3 chargers.", kin(Spot.LEFT), item("primordia:field_stakes", Spot.MID), wild(Spot.RIGHT)),
+                    step("Barricades halve shots.", "Stand right behind one.", kin(Spot.LEFT), item("primordia:field_barricade", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("battle_orders", List.of(
                     step("Hold [key:orders].", "1 to 7 pick troops, 0 picks all.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.MID)),
                     step("Click where they should go.", "Drag to draw their line.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:yellow_carpet", Spot.RIGHT)),

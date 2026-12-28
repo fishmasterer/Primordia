@@ -33,6 +33,33 @@ public final class BattleTables {
         if (want.contains("big")) pace(grounds, 100); // as many as the biggest armies put on the field at once
         if (want.contains("mob")) mob(grounds);
         if (want.contains("wages")) wages(grounds);
+        if (want.contains("works")) works();
+    }
+
+    /** What works are worth: how often each side wins by how many each lays, and how many chargers stakes catch. */
+    private static void works() {
+        List<FieldPlan> plans = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(FieldPlan::of).toList();
+        int[][] cases = {{3, 0, 0}, {3, 4, 0}, {3, 4, 4}, {5, 0, 0}, {5, 8, 0}, {5, 8, 4}}; // the level of the city attacked, what it lays and what the attacker does, the same battles each time
+        int fights = 1008;
+        for (int[] lays : cases) {
+            long[] n = new long[5];
+            IntStream.range(0, fights).parallel().forEach(i -> {
+                BattleSim s = Fights.of(Ground.of(plans.get(i % 3), FieldSize.LARGE), side(MIXES[i / 3 % 4], true), new Fights.Side("b", MIXES[i / 12 % 4], lays[0], false, false), 9000 + i);
+                Army a = s.battle.armies().get(0), d = s.battle.armies().get(1);
+                List<dev.primordia.core.field.FieldWork> all = new ArrayList<>(Works.choose(d, lays[1]));
+                all.addAll(Works.choose(a, lays[2]));
+                all.forEach(s.battle::lay);
+                while (!s.battle.over()) s.tick();
+                synchronized (n) {
+                    n[0] += s.battle.won() == a ? 1 : 0;
+                    n[1] += s.battle.won() == d ? 1 : 0;
+                    n[2] += s.staked;
+                    n[3] += s.battle.now() / 20;
+                    n[4] += all.size();
+                }
+            });
+            System.out.printf("a city of level %d, works %d against %d: attacker wins %.1f%%, attacked %.1f%% of %d, %.1f chargers caught a battle, %d s, %.1f works%n", lays[0], lays[1], lays[2], 100.0 * n[0] / fights, 100.0 * n[1] / fights, fights, (double) n[2] / fights, n[3] / fights, (double) n[4] / fights);
+        }
     }
 
     private static Fights.Side side(String troops, boolean attacks) {

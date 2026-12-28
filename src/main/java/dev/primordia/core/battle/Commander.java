@@ -61,6 +61,10 @@ public final class Commander {
         faceZ = -army.home.z;
     }
 
+    Battle battle() {
+        return battle;
+    }
+
     public Plan plan() {
         return plan;
     }
@@ -238,8 +242,8 @@ public final class Commander {
     /** Somewhere to wait for the enemy: where the line stands, which way it faces, and how wide the place is. */
     private record Place(double x, double z, double faceX, double faceZ, double wide, Kind kind) {}
 
-    /** What is asked of a place: whether a line, a ring or a line across a narrow way is to stand there. */
-    private enum Kind { LINE, WOOD, RING, NARROW }
+    /** What is asked of a place: whether a line, a ring or a line across a narrow way is to stand there, or a line behind its own works. */
+    private enum Kind { LINE, WOOD, RING, NARROW, WORKS }
 
     /** The place a plan would take. One that is under way keeps the place it has. */
     private Place place(Plan p) {
@@ -273,6 +277,7 @@ public final class Commander {
                     }
                     default -> {}
                 }
+                if (p != Plan.RING) all.add(works());
                 for (Place o : all) if (o != null && worth(o) > most) {
                     most = worth(o);
                     best = o;
@@ -287,6 +292,14 @@ public final class Commander {
         double[] b = brow(new double[]{f.x(), f.z()});
         double dx = enemyX - b[0], dz = enemyZ - b[1], d = Math.max(1, Math.hypot(dx, dz));
         return new Place(b[0], b[1], dx / d, dz / d, f.reach() * 2, kind);
+    }
+
+    /** Right behind what this side has laid, or null if that is nothing. Only a master of its trade thinks of it: it is worth as much as the works themselves. */
+    private Place works() {
+        long n = battle.works().stream().filter(w -> w.side() == army.home).count();
+        if (n == 0 || !army.nature.masters()) return null;
+        double out = battle.size.between / 2.0 + Works.BEFORE + 4, x = army.home.x * out, z = army.home.z * out, dx = enemyX - x, dz = enemyZ - z, d = Math.max(1, Math.hypot(dx, dz));
+        return new Place(x, z, dx / d, dz / d, Math.max(24, n * Works.APART), Kind.WORKS);
     }
 
     private Place open(Group mid) {

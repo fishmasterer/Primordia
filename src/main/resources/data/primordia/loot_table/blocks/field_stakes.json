@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [ { "type": "minecraft:item", "name": "primordia:field_stakes" } ],
+      "conditions": [
+        { "condition": "minecraft:block_state_property", "block": "primordia:field_stakes", "properties": { "part": "1" } },
+        { "condition": "minecraft:survives_explosion" }
+      ]
+    }
+  ]
+}
