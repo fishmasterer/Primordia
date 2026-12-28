@@ -3,7 +3,7 @@
  "textures": {
   "particle": "minecraft:block/jungle_log",
   "bark": "minecraft:block/jungle_log",
-  "log_end": "minecraft:block/jungle_log_top",
+  "seat_end": "primordia:block/camp/seat_end_jungle",
   "wood": "minecraft:block/jungle_planks"
  }
 }

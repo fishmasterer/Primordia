@@ -3,7 +3,7 @@
  "textures": {
   "particle": "minecraft:block/crimson_stem",
   "bark": "minecraft:block/crimson_stem",
-  "log_end": "minecraft:block/crimson_stem_top",
+  "seat_end": "primordia:block/camp/seat_end_crimson",
   "wood": "minecraft:block/crimson_planks"
  }
 }
