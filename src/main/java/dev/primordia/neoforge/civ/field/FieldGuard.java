@@ -74,6 +74,7 @@ public final class FieldGuard {
         game.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> AfterBattle.stopping(e.getServer()));
         game.addListener(FieldGuard::commands);
         Meetings.register();
+        LordMeetings.register();
         // Logging out leaves the battle. Where to go back to stays with the player, for when they log in.
         game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;

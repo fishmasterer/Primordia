@@ -2,7 +2,7 @@
 
 The first part of "A living map": parties that travel the Civilization stage's roads by themselves. None of them strolls. Each always
 has a **purpose**, a goal and what it is aimed at, and its bearer says it above their head ("Dreeg of Ironwatch: keeping the road to
-Fernhaven"). Right-click the bearer for the same in a line. Talking to them, fighting them, war and peace and the World page come next.
+Fernhaven"). Right-click a robber's or a trader's bearer for the same in a line. A lord is spoken to: see "Speaking to a lord" below.
 
 Rules: `core/civ/roam` (`Roamer`, `RoamRules`), tested by `RoamTests` in `./gradlew civTests`. In the world: `neoforge/civ/war/Roamers`,
 tested by `RoamGameTests`. Saved in `primordia_roamers`. Fights nobody sees go by the shared `core/civ/war/UnseenFight`. The server
@@ -53,6 +53,39 @@ between 150 and 1,500 blocks), and what they are about already counts 1.3 times.
   wall, they have to get past that lord first. Beaten, they take nothing, and the towns that know the city hear of it.
 
 In a war a lord also hunts enemy lords, raids or besieges enemy cities and runs home from the stronger: `docs/wars.md`.
+
+## Speaking to a lord
+
+Right-click a lord's bearer and the talk opens: the screen a city's chief has, with the lord standing where they stood on the road.
+The rules are `LordMeetings`; the words about war and peace are `WarTalk`, which the chief at the bell uses too.
+
+- **Anyone** can ask what they are about. The answer is their purpose in a sentence.
+- **A ruler** (the lord of a side's seat) speaks for their side. With them a town's leader can do on the road what they can do at
+  the bell: ask for peace, accept or refuse a peace that is offered, buy peace for a daily sum, pay the rest of such a peace off,
+  buy a taken town back, and at peace declare war. Any other lord says that war and peace are for the ruler.
+- **In a war** a player who has an army with them can **Fight**, **Send their troops** to fight without them (settled at once,
+  `SentTroops`), or **Tell them to go home**. They go home without a fight only
+  before an army three times as strong, and a martial city's lord never does (`MeetingRules.yields`, as for a city's army).
+  Leaving the screen is turning away; a lord does not come after a player by themselves yet.
+
+While they are spoken to the party stands still, for up to 30 seconds after each word and 90 seconds in all. After that it listens as
+it walks, for five minutes, so that nobody can talk a lord out of a siege or a raid.
+
+**The fight** is a real one, the same as against a city's army: on a battlefield if either side has more than eight, where they stand
+if both are few. Every troop of the party who can fight comes. Lords of the same ruler within 24 blocks stand with them, and all their
+troops come too, in the look of the lord spoken to. Who falls is written to their own party as they fall; a player's captives and
+loot are what any field battle gives. When it is over:
+
+- Whoever of theirs is dead counts for the war's tally, as a lord's dead at a town do.
+- **Beaten**, each lord's leader may have gone down, and may die if the world lets leaders fall (`Leaders.fought`, docs/leaders.md).
+  A party with fewer than six left, or whose leader went down, is off the roads and its city sends nobody for a day. Any other
+  walks home and stays on that road.
+- **If they win**, they go on with what they were about.
+
+A lord whose troops are inside the player's own town can't be fought on the road: they are fought there.
+
+Not built yet: trading with a lord, hiring them, joining their side, demanding their surrender, and the leader's own body on the
+field.
 
 ## What robbers do
 
