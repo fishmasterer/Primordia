@@ -19,12 +19,14 @@ public final class RoamRules {
 
     // ---- how many ---------------------------------------------------------------------------------------------------
 
-    /** The most parties out in a world besides caravans, lords of one civilization, and bands. */
-    public static final int MOST = 10, EACH = 2, BANDS = 2;
+    /** The most parties out in a world besides caravans, lords of one civilization, and bands: every city's lord may be out at once, in a world with a few players' towns too. */
+    public static final int MOST = 24, EACH = 12, BANDS = 2;
     /** A party thinks again this often, and one party at most sets out each time. */
     public static final int LOOK = 10 * 20;
-    /** Days a lord stays at home between two rides, and days out after which they want to go home. */
-    public static final int REST = 1, TOUR = 4;
+    /** Days a lord stays at home between two rides, and days out after which they look in at home whatever goes on. As in Bannerlord, need ends most tours before that. */
+    public static final int REST = 1, TOUR = 30;
+    /** With less than this share of their troops fit, and nobody near to hire, a lord goes home. */
+    public static final double WORN = 0.4;
     /** Cities further apart than this have no road that a lord would keep. */
     public static final int REACH = 1500;
     /** Troops: a lord's least and most, and a band's. */
@@ -81,9 +83,9 @@ public final class RoamRules {
 
     /**
      * Dawns of food a party carries from a city; who joins it there is in {@link StopRules}. Bannerlord's lords carry 30 days and besiege for
-     * about eight. A siege here takes two, so they carry a quarter as much: with less they went home hungry from nearly every siege.
+     * about eight. A siege here takes two, so they carry a third as much: with less than a quarter they went home hungry from nearly every siege.
      */
-    public static final int FOOD = 7;
+    public static final int FOOD = 10;
     /** With this many dawns of food left a lord besieges with a full heart, and under it with less and less. */
     public static final int FED = 3;
     /** How long a visit to a city takes. */
@@ -125,9 +127,9 @@ public final class RoamRules {
         return (left < 0.25 ? 11 : left < 0.5 ? 8 : left < 0.75 ? 4 : left < 0.9 ? 1 : 0) * near(far);
     }
 
-    /** Going home: only after a tour, and then more with every day. */
-    public static double home(long daysOut) {
-        return daysOut < TOUR ? 0 : 5 + (daysOut - TOUR);
+    /** Going home: worn down, or after a very long tour, and then more with every day. {@code left} is the share of their troops who are fit. */
+    public static double home(long daysOut, double left) {
+        return Math.max(daysOut < TOUR ? 0 : 5 + (daysOut - TOUR), left < WORN ? 4 + 5 * (WORN - Math.max(0, left)) : 0);
     }
 
     /**

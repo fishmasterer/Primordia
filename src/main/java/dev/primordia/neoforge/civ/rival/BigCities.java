@@ -79,6 +79,14 @@ public final class BigCities {
                 .filter(g -> RivalCities.unclaimed(server, RivalCityWorld.outline(dim, x, z, g), self) && !RivalCities.nearVillage(level, x, z, edge(g)));
     }
 
+    /** The plans that keep their distance from everything if a new city is laid on them at a spot. */
+    static java.util.Set<CityShape> fitting(MinecraftServer server, String dim, int x, int z) {
+        boolean great = RivalCityData.get(server).all().stream().anyMatch(c -> c.ground().shape().filter(CityShape.GREAT::equals).isPresent());
+        java.util.Set<CityShape> out = java.util.EnumSet.noneOf(CityShape.class);
+        for (CityShape s : CityShape.values()) if ((s != CityShape.GREAT || !great) && RivalCities.apart(server, dim, x, z, null, reach(s), List.of())) out.add(s);
+        return out;
+    }
+
     /** A vanilla village keeps as far from the edge of a city as it always has. */
     static int edge(CityGround g) {
         return RivalCities.VILLAGE_BUFFER - dev.primordia.core.civ.rival.RivalCityLayout.USUAL_HALF + g.reach(CitySize.CITY);
