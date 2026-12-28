@@ -74,11 +74,23 @@ public final class Grounds {
         return new RouteLine.Point(x >> 2, z >> 2).key();
     }
 
+    /** Whether the ground there is ready. {@code hasChunk} says so too while it is still being made, and whoever reads it then waits for it, and the server with them. */
+    public static boolean there(ServerLevel level, int x, int z) {
+        return level.getChunkSource().getChunkNow(x >> 4, z >> 4) != null;
+    }
+
+    /** The same for all the ground within so many blocks. */
+    public static boolean allThere(ServerLevel level, BlockPos at, int round) {
+        for (int x = at.getX() - round >> 4; x <= at.getX() + round >> 4; x++)
+            for (int z = at.getZ() - round >> 4; z <= at.getZ() + round >> 4; z++) if (level.getChunkSource().getChunkNow(x, z) == null) return false;
+        return true;
+    }
+
     public static Footing.Ground of(ServerLevel level) {
         return new Footing.Ground() {
             @Override
             public int y(int x, int z) {
-                return level.hasChunk(x >> 4, z >> 4) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : UNKNOWN;
+                return there(level, x, z) ? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) : UNKNOWN;
             }
 
             @Override
@@ -104,7 +116,7 @@ public final class Grounds {
     }
 
     private static boolean room(ServerLevel level, int x, int y, int z) {
-        if (!level.hasChunk(x >> 4, z >> 4)) return false;
+        if (!there(level, x, z)) return false;
         for (int i = 2; i <= ROOM; i++) {
             BlockPos at = new BlockPos(x, y - i, z);
             if (level.isOutsideBuildHeight(at)) return false; // the void under a flat world is no room

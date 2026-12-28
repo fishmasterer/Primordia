@@ -54,7 +54,14 @@ public final class RivalCityRules {
     }
 
     /** A distance band of the ring, its share of the cities, and the level they start at. */
-    public record Band(int from, int to, int level, int share) {}
+    public record Band(int from, int to, int level, int share) {
+        public boolean has(double distance) {
+            return distance >= from && distance < to;
+        }
+    }
+
+    /** Cities and castles past the ring of a town in a world that began with them ({@link Rings#far}): more lords for every side, and none of them needed for the stage. */
+    public static final int FAR_CITIES = 7, FAR_CASTLES = 3;
 
     /** Nearer and weaker first: villages, then palisaded towns, then stone cities. Extra cities go to the outer band. */
     public static final List<Band> BANDS = List.of(new Band(320, 560, 1, 3), new Band(560, 860, 2, 2), new Band(860, 1200, 4, 2));

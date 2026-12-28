@@ -58,6 +58,11 @@ public final class RivalCityData extends SavedData {
     private final Map<UUID, BigCityWorld.Work> works = new HashMap<>();
     private final java.util.Set<UUID> settled = new java.util.HashSet<>();
     private final java.util.Set<UUID> conquest = new java.util.LinkedHashSet<>();
+    /** Cities past each town's ring: on its Atlas, but not among those of its stage. */
+    private final Map<UUID, java.util.Set<UUID>> far = new LinkedHashMap<>();
+    private final java.util.Set<UUID> farCastles = new java.util.LinkedHashSet<>();
+    /** Whether this world began with far cities. An older one gets none. */
+    private boolean farOn;
     /** Nodes a town's members surveyed with the Atlas, marked on its map. */
     private final Map<UUID, List<Node>> nodes = new LinkedHashMap<>();
     /** Other towns a town's members have met, by town. */
@@ -149,18 +154,55 @@ public final class RivalCityData extends SavedData {
         if (l != null && l.removeAll(java.util.Set.copyOf(places))) setDirty();
     }
 
-    /** The cities of a town's Civilization stage: its Atlas without those of the conquest. */
+    /** The cities of a town's Civilization stage: its Atlas without those of the conquest, and without the far ones. */
     public List<UUID> stageAtlas(UUID town) {
         List<UUID> all = atlas(town);
-        return conquest.isEmpty() ? all : all.stream().filter(c -> !conquest.contains(c)).toList();
+        java.util.Set<UUID> out = far(town);
+        return conquest.isEmpty() && out.isEmpty() ? all : all.stream().filter(c -> !conquest.contains(c) && !out.contains(c)).toList();
+    }
+
+    /** The cities past a town's ring ({@link FarCities}). */
+    public java.util.Set<UUID> far(UUID town) {
+        return java.util.Collections.unmodifiableSet(far.getOrDefault(town, java.util.Set.of()));
+    }
+
+    /** Puts a city past a town's ring on its Atlas. */
+    void addFar(UUID town, UUID city) {
+        far.computeIfAbsent(town, k -> new java.util.LinkedHashSet<>()).add(city);
+        addToAtlas(town, city);
+        setDirty();
+    }
+
+    /** Whether a city is past some town's ring and in no town's: it fights by its lord and its side's wars alone. */
+    public boolean outer(UUID city) {
+        return pastARing(city) && atlas.keySet().stream().noneMatch(t -> atlas.get(t).contains(city) && !far(t).contains(city));
+    }
+
+    private boolean pastARing(UUID city) {
+        for (java.util.Set<UUID> s : far.values()) if (s.contains(city)) return true;
+        return false;
+    }
+
+    void markFarCastle(UUID castle) {
+        if (farCastles.add(castle)) setDirty();
+    }
+
+    /** This world has none (RealmBench). */
+    void forBenchNoFar() {
+        farOn = false;
+    }
+
+    /** Whether towns of this world have far cities. */
+    public boolean farOn() {
+        return farOn;
     }
 
     /**
      * Whether a place is there for lords, wars and roads. The places of the conquest are from the day it opens, though each is only built when
-     * somebody first comes near; any other city once it is built.
+     * somebody first comes near, and so are the far ones, as few ever go there; any other city once it is built.
      */
     public boolean onMap(RivalCity c) {
-        return c.placed() || conquest.contains(c.id());
+        return c.placed() || conquest.contains(c.id()) || pastARing(c.id()) || farCastles.contains(c.id());
     }
 
     /** Every place that came with it. Kept here beside the places themselves, so that the world knows of its conquest whatever becomes of the other file. */
@@ -299,9 +341,14 @@ public final class RivalCityData extends SavedData {
         return rings == null ? dev.primordia.core.civ.rival.Rings.USUAL : rings;
     }
 
-    /** Settles how wide this world's rings are as its first city is about to be placed; a world that has any, or has settled it, keeps what it has. */
+    /** Settles how wide this world's rings are, and that it has far cities, as its first city is about to be placed; a world that has any, or has settled it, keeps what it has. */
     void settleRings(boolean wide) {
-        if (rings != null || !wide || !cities.isEmpty()) return;
+        if (!cities.isEmpty()) return;
+        if (!farOn) {
+            farOn = true;
+            setDirty();
+        }
+        if (rings != null || !wide) return;
         rings = dev.primordia.core.civ.rival.Rings.WIDE;
         setDirty();
     }
@@ -368,10 +415,12 @@ public final class RivalCityData extends SavedData {
         conquest.remove(city);
         works.remove(city);
         castles.remove(city);
+        farCastles.remove(city);
         lords.remove(city);
         lords.values().removeIf(city::equals);
         standings.values().removeIf(s -> s.city().equals(city));
         atlas.values().forEach(l -> l.remove(city));
+        far.values().forEach(l -> l.remove(city));
         charters.values().forEach(l -> l.remove(city));
         shown.remove(city);
         halves.remove(city);
@@ -382,6 +431,7 @@ public final class RivalCityData extends SavedData {
     /** A town is gone: its Atlas and standings go; the cities stay for others. */
     public void forgetTown(UUID town) {
         atlas.remove(town);
+        far.remove(town);
         charters.remove(town);
         chartersTaken.remove(town);
         standings.values().removeIf(s -> s.town().equals(town));
@@ -468,6 +518,17 @@ public final class RivalCityData extends SavedData {
         ListTag big = new ListTag();
         for (UUID id : conquest) big.add(StringTag.valueOf(id.toString()));
         tag.put("Conquest", big);
+        CompoundTag fr = new CompoundTag();
+        far.forEach((town, list) -> {
+            ListTag l = new ListTag();
+            for (UUID id : list) l.add(StringTag.valueOf(id.toString()));
+            fr.put(town.toString(), l);
+        });
+        tag.put("Far", fr);
+        ListTag fc = new ListTag();
+        for (UUID id : farCastles) fc.add(StringTag.valueOf(id.toString()));
+        tag.put("FarCastles", fc);
+        tag.putBoolean("FarOn", farOn);
         CompoundTag wk = new CompoundTag();
         works.forEach((city, w) -> {
             CompoundTag t = new CompoundTag();
@@ -554,6 +615,14 @@ public final class RivalCityData extends SavedData {
         }
         for (Tag t : tag.getList("Settled", Tag.TAG_STRING)) d.settled.add(UUID.fromString(t.getAsString()));
         for (Tag t : tag.getList("Conquest", Tag.TAG_STRING)) d.conquest.add(UUID.fromString(t.getAsString()));
+        for (Tag t : tag.getList("FarCastles", Tag.TAG_STRING)) d.farCastles.add(UUID.fromString(t.getAsString()));
+        d.farOn = tag.getBoolean("FarOn");
+        CompoundTag fr = tag.getCompound("Far");
+        for (String k : fr.getAllKeys()) {
+            java.util.Set<UUID> set = new java.util.LinkedHashSet<>();
+            for (Tag x : fr.getList(k, Tag.TAG_STRING)) set.add(UUID.fromString(x.getAsString()));
+            d.far.put(UUID.fromString(k), set);
+        }
         CompoundTag wk = tag.getCompound("Works");
         for (String k : wk.getAllKeys()) {
             CompoundTag t = wk.getCompound(k);

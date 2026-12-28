@@ -214,7 +214,7 @@ public final class Civilizations {
         Map<String, List<RivalCity>> fresh = new LinkedHashMap<>();
         List<UUID> apart = new ArrayList<>(k.apart());
         for (RivalCity c : cities) {
-            if (known.contains(c.id()) || !counts(server, c.id())) continue;
+            if (known.contains(c.id()) || !counts(server, c.id()) || RivalCityData.get(server).outer(c.id())) continue; // the far ones join together, once all are found
             if (RivalActs.holder(server, c.id()).isPresent()) apart.add(c.id());
             else if (acts.absorbedBy(c.id()).isEmpty()) fresh.computeIfAbsent(c.dim(), d -> new ArrayList<>()).add(c);
         }
@@ -235,6 +235,34 @@ public final class Civilizations {
             c.cities().forEach(id -> RivalCityWorld.titleChief(server, id));
         }
         update(server);
+    }
+
+    /** The far cities of a town's world join the civilizations round it, and the most remote found one of their own ({@link FarCities}). Those that are in one stay. */
+    static void join(MinecraftServer server, List<RivalCity> far) {
+        RivalCityData data = RivalCityData.get(server);
+        Kept k = Data.get(server).get();
+        List<Civilization> all = new ArrayList<>(k.all());
+        List<RivalCity> fresh = far.stream().filter(c -> in(all, c.id()) < 0 && counts(server, c.id()) && RivalActs.free(server, c.id())).toList();
+        if (fresh.isEmpty()) return;
+        List<Integer> at = new ArrayList<>();
+        List<List<RivalCity>> there = new ArrayList<>();
+        for (int i = 0; i < all.size(); i++) {
+            List<RivalCity> its = all.get(i).cities().stream().filter(id -> !data.conquest(id)).map(data::get).flatMap(Optional::stream).filter(c -> c.dim().equals(fresh.get(0).dim())
+                    && c.distanceTo(fresh.get(0).x(), fresh.get(0).z()) <= 2 * data.rings().far().to()).toList(); // another town's ring may lie far away
+            if (its.isEmpty()) continue;
+            at.add(i);
+            there.add(its);
+        }
+        if (there.isEmpty()) {
+            for (List<RivalCity> g : CivilizationRules.group(fresh, data.rings())) all.add(CivilizationRules.found(g, all));
+        } else {
+            CivilizationRules.Joined j = CivilizationRules.join(fresh, there);
+            j.to().forEach((c, side) -> all.set(at.get(side), all.get(at.get(side)).with(c.id())));
+            if (!j.fresh().isEmpty()) all.add(CivilizationRules.found(j.fresh(), all));
+        }
+        keep(server, new Kept(all, k.apart()));
+        update(server);
+        fresh.forEach(c -> RivalCityWorld.titleChief(server, c.id()));
     }
 
     /** Whether a city can be in a civilization at all: never a free city between two towns, nor one that a town founded. */

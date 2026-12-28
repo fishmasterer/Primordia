@@ -10,6 +10,12 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
   grouping makes the ways between the cities of each as short as it can. Ties go by city id, so one ring always gives one result.
 - Cities that are added later, for a player who joins or a second town, make civilizations of their own. A city with
   no other within 1,500 blocks stands alone until one comes.
+- **Far cities**: a world that began with them has 7 more cities and 3 castles past the ring of a town, 1,450 to 2,050 blocks out (1,200 to 1,680 in a world of square
+  cities). The three most remote found a civilization of their own; each of the rest joins the nearest that has room, so that every side has three or four cities and
+  as many lords (`CivilizationRules.join`, `neoforge/civ/rival/FarCities`). They are on the Atlas and can be met, won and lost like any other, but **no stage needs them**: the
+  Unity Spire, the last cities that give in by themselves and the number of a second town's own cities leave them out (`RivalCityData.stageAtlas`). Their lords ride from the
+  first day, and each is built when somebody first comes near, as in the conquest. They send no raiders or preachers of the older kind, only lords. They are looked for one
+  spot every 10 seconds, the land read off the server's thread. A world from before them has none.
 - **Capital**: the highest level, then the most citizens; a Hermit city only if there is no other, as its governor
   keeps out of all dealings. Who stands by its bell is the ruler ("Ruler of Aurmark"); the others are "Governor of" their city.
   In a capital with a great hall (`docs/castles.md`) the ruler is there instead, and a governor who deals for them stands by the bell.
