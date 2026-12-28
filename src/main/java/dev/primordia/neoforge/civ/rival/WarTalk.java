@@ -28,7 +28,7 @@ public final class WarTalk {
     private WarTalk() {}
 
     private static final String WAR = "war", WAR_YES = "war:yes", PEACE = "peace", PEACE_YES = "peace:yes", PEACE_NO = "peace:no", PEACE_PAY = "peace:pay", PEACE_PAY_YES = "peace:pay:yes:",
-            PAY_OFF = "peace:payoff", TOWN_BACK = "town:back", RANSOM = "captive:ransom:", FREE = "captive:free:";
+            PAY_OFF = "peace:payoff", TOWN_BACK = "town:back", TAKE_IN = "city:back", RANSOM = "captive:ransom:", FREE = "captive:free:";
 
     /** What is said back. With {@code more} it is a page of its own that asks once again, under {@code note}; without, the first page again. */
     public record Answer(String said, String note, List<CityTalkPayload.Action> more) {
@@ -37,7 +37,7 @@ public final class WarTalk {
 
     public static boolean is(String action) {
         return action.equals(WAR) || action.equals(WAR_YES) || action.equals(PEACE) || action.equals(PEACE_YES) || action.equals(PEACE_NO) || action.equals(PEACE_PAY) || action.startsWith(PEACE_PAY_YES)
-                || action.equals(PAY_OFF) || action.equals(TOWN_BACK) || action.startsWith(RANSOM) || action.startsWith(FREE);
+                || action.equals(PAY_OFF) || action.equals(TOWN_BACK) || action.equals(TAKE_IN) || action.startsWith(RANSOM) || action.startsWith(FREE);
     }
 
     private static CityTalkPayload.Action action(String id, String label, String hint, Optional<Component> no) {
@@ -61,6 +61,8 @@ public final class WarTalk {
             if (pay > 0) acts.add(1, action(PEACE_PAY, "Buy peace (" + sum(pay) + " a day)", "It would not give you peace for nothing, the war goes its way. For " + sum(pay) + " a day from your town's fund, for "
                     + WarPayRules.DAYS + " days played, it will.", leader));
         }
+        Unrest.asks(server, c, t).ifPresent(r -> acts.add(action(TAKE_IN, "Take " + c.name() + " in again", "It was yours before lords took it, and is yours again if you say so."
+                + Unrest.against(server, r).map(by -> " That is war with " + by + " at once.").orElse(""), Unrest.refusal(p, t, r))));
         if (HeldTowns.sells(server, c, t)) acts.add(action(TOWN_BACK, "Buy your town back (" + sum(HeldTowns.price(server, t)) + ")",
                 Civilizations.label(server, c) + " holds " + t.name() + ". For this its troops march home and the town is yours as it was. Any peace does the same.", HeldTowns.buyRefusal(p, t)));
         // Leaders of this side whom the town holds: their side pays for them, or the town lets them go.
@@ -149,6 +151,9 @@ public final class WarTalk {
             }
             case TOWN_BACK -> {
                 if (HeldTowns.buyBack(p, c, t)) return Optional.of(new Answer("A town for a purse. Our troops will be gone by morning, and " + t.name() + " is yours again."));
+            }
+            case TAKE_IN -> {
+                if (Unrest.takeIn(p, c, t)) return Optional.of(new Answer("We hoped you would come. " + c.name() + " is with " + t.name() + " again."));
             }
             case PAY_OFF -> {
                 if (WarPayments.payOff(p, t, RealmWars.side(p.server, c.id()))) return Optional.of(new Answer("Paid in full. We are even, " + t.name() + "."));

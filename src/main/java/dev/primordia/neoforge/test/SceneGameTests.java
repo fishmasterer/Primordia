@@ -149,6 +149,7 @@ public final class SceneGameTests {
         Place w = place(helper, "Roundhold");
         CreatureEntity[] pushed = new CreatureEntity[1];
         int[] since = new int[1], inside = new int[1];
+        StringBuilder path = new StringBuilder(); // told when it fails: where they went, from the barrel's middle
         Vec3 middle = new Vec3(w.at.getX() + 0.5, w.at.getY(), w.at.getZ() + 0.5);
         helper.runAfterDelay(60, () -> helper.assertTrue(play(w, "primordia:mending", w.at), "It is played"));
         helper.onEachTick(() -> {
@@ -162,11 +163,13 @@ public final class SceneGameTests {
                 for (CreatureEntity c : w.kin) if (!TownScenes.holds(c.getUUID())) c.moveTo(middle.x, middle.y, middle.z - 4); // who isn't in it is out of the way
             }
             since[0]++;
+            if (since[0] % 4 == 1) for (CreatureEntity c : w.kin)
+                path.append(c == pushed[0] ? " [" : " ").append(String.format(java.util.Locale.ROOT, "%.1f/%.1f", c.getX() - middle.x, c.getZ() - middle.z)).append(c == pushed[0] ? "]" : "");
             if (Math.hypot(pushed[0].getX() - middle.x, pushed[0].getZ() - middle.z) < (Scenes.PROP + pushed[0].getBbWidth()) / 2 - 0.1) inside[0]++;
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(since[0] > 60, "It hasn't begun");
-            helper.assertTrue(inside[0] <= 2, "They went through it for so many ticks: " + inside[0]);
+            helper.assertTrue(inside[0] <= 2, "They went through it for so many ticks: " + inside[0] + ", by" + path);
             w.done(helper);
         });
     }

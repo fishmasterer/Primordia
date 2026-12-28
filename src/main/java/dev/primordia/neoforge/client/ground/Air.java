@@ -74,7 +74,7 @@ public final class Air {
     @Nullable
     public static Vec3 sky(ClientLevel level, Vec3 c) {
         if (air == null || !home(level) || !Grounding.on()) return null;
-        return lean(c, air.tint() * 0.45);
+        return LairPresence.lean(lean(c, air.tint() * 0.45), 0.55);
     }
 
     /** A colour leaning to the air's, no brighter than it was: the air is dark at night. */
@@ -86,7 +86,7 @@ public final class Air {
     @SubscribeEvent
     public static void colour(ViewportEvent.ComputeFogColor e) {
         if (!shows(e.getCamera())) return;
-        Vec3 c = lean(new Vec3(e.getRed(), e.getGreen(), e.getBlue()), air.tint());
+        Vec3 c = LairPresence.lean(lean(new Vec3(e.getRed(), e.getGreen(), e.getBlue()), air.tint()), 1);
         e.setRed((float) c.x);
         e.setGreen((float) c.y);
         e.setBlue((float) c.z);
@@ -94,10 +94,10 @@ public final class Air {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void depth(ViewportEvent.RenderFog e) {
-        if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN || e.getType() != FogType.NONE || !shows(e.getCamera()) || air.haze() < 0.01) return;
-        float was = e.getFarPlaneDistance(), far = Math.max(Math.min(was, LEAST), (float) (was * air.sight()));
+        if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN || e.getType() != FogType.NONE || !shows(e.getCamera()) || air.haze() < 0.01 && LairPresence.near() < 0.01) return;
+        float was = e.getFarPlaneDistance(), far = LairPresence.sight(Math.max(Math.min(was, LEAST), (float) (was * air.sight())));
         e.setFarPlaneDistance(far);
-        e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), (float) (far * (0.9 - 0.85 * air.haze()))));
+        e.setNearPlaneDistance(Math.min(e.getNearPlaneDistance(), (float) (far * (0.9 - Math.max(0.85 * air.haze(), 0.65 * LairPresence.near())))));
         e.setFogShape(FogShape.CYLINDER);
         e.setCanceled(true); // which is how the event takes the new depths
     }

@@ -399,6 +399,7 @@ public final class LordSieges {
         // The lord of a city that is lost has no home any more.
         w.out.values().removeIf(o -> (o.lord() || o.guards()) && o.city().equals(c.id()));
         w.rested.put(c.id(), w.day);
+        Optional<UUID> held = RivalActs.holder(server, c.id()).map(dev.primordia.core.civ.Town::id);
         w.home.remove(c.id());
         // A city players held is theirs no more.
         RivalActs.holder(server, c.id()).ifPresent(t -> {
@@ -419,7 +420,7 @@ public final class LordSieges {
         }
         List<UUID> heard = List.of(c.id(), by.id());
         UUID was = RealmWars.side(server, by.id());
-        RivalActs.takenByLords(server, by, now);
+        RivalActs.takenByLords(server, by, now, held);
         RealmWars.renamed(server, was, RealmWars.side(server, by.id()));
         String side = RealmWars.name(server, RealmWars.side(server, by.id()));
         tell(server, heard, "civ.lord_siege.taken." + how.key(), ChatFormatting.RED, side, c.name());

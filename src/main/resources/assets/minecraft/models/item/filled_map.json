@@ -1,0 +1,81 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/filled_map",
+    "layer1": "minecraft:item/filled_map_markings"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "primordia:lair": 0.005
+      },
+      "model": "primordia:item/lair_map/badlands"
+    },
+    {
+      "predicate": {
+        "primordia:lair": 0.015
+      },
+      "model": "primordia:item/lair_map/jungle"
+    },
+    {
+      "predicate": {
+        "primordia:lair": 0.024999999999999998
+      },
+      "model": "primordia:item/lair_map/snowy"
+    },
+    {
+      "predicate": {
+        "primordia:lair": 0.035
+      },
+      "model": "primordia:item/lair_map/desert"
+    },
+    {
+      "predicate": {
+        "primordia:lair": 0.045000000000000005
+      },
+      "model": "primordia:item/lair_map/forest"
+    },
+    {
+      "predicate": {
+        "primordia:lair": 0.055
+      },
+      "model": "primordia:item/lair_map/swamp"
+    },
+    {
+      "predicate": {
+        "primordia:lair": 0.065
+      },
+      "model": "primordia:item/lair_map/plains"
+    },
+    {
+      "predicate": {
+        "primordia:lair": 0.075
+      },
+      "model": "primordia:item/lair_map/savanna"
+    },
+    {
+      "predicate": {
+        "primordia:lair": 0.08499999999999999
+      },
+      "model": "primordia:item/lair_map/coast"
+    },
+    {
+      "predicate": {
+        "primordia:lair": 0.095
+      },
+      "model": "primordia:item/lair_map/hills"
+    },
+    {
+      "predicate": {
+        "primordia:lair": 0.105
+      },
+      "model": "primordia:item/lair_map/reef"
+    },
+    {
+      "predicate": {
+        "primordia:lair": 0.11499999999999999
+      },
+      "model": "primordia:item/lair_map/caves"
+    }
+  ]
+}

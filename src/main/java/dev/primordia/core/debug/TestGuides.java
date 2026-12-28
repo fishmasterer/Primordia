@@ -39,7 +39,7 @@ public final class TestGuides {
     /** The headings of the menu's list. Entries that share one stand together, whatever their constant is called. */
     static final String TRIBE = "Tribe", TOWN = "Town", PEOPLE = "Town", CITIES = "Other cities", WAR = "War", BODY = "Your creature";
     /** The release being worked on. */
-    private static final String NEXT = "0.39.0", ARMIES = "0.41.0", SPOILS = "0.42.0", MADE = "0.43.0", ROBBED = "0.44.0";
+    private static final String NEXT = "0.39.0", ARMIES = "0.41.0", SPOILS = "0.42.0", MADE = "0.43.0", ROBBED = "0.44.0", RISEN = "0.45.0";
 
     /** The release after it. */
     private static final String ELEMENTS = "0.41.0";
@@ -373,19 +373,25 @@ public final class TestGuides {
                             step("Find the captain, press Send a hero and pick one.", "Each hero shows the days they need and how sure they are. The one you send is gone and their page says they help the city."),
                             step("Talk to people in the street.", "One of them says who filled the market.")),
                     List.of(new Shortcut("Cause trouble", "test roam trouble", "The nearest city runs out of food and guards"), CITY, DAWN, HALL)),
-            new Guide("road_thanks", "Thanks for help on the road", WAR, NEXT, "Whoever you save from robbers or a raiding lord thinks better of your town, though nobody asked you.",
+            new Guide("road_thanks", "Thanks for help on the road", WAR, ROBBED, "Whoever you save from robbers or a raiding lord thinks better of your town, though nobody asked you.",
                     "The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.",
                     List.of(step("Press Caravan here, then Robbers here, and right-click the robbers' bearer.", "They talk to you, with the caravan's cart on the road near by."),
                             step("Choose Fight and beat them.", "Two lines in chat say you beat the robbers who were after a caravan, and that the city's market keeper thanks you."),
                             step("Go into that city and talk to people in the street.", "One of them speaks of the cart and names your town."),
                             step("Press Robbers here again with no caravan near, and beat them.", "They are gone, and nobody thanks you.")),
                     List.of(new Shortcut("Caravan here", "test roam caravan", "The nearest city's caravan sets out before you"), new Shortcut("Robbers here", "test roam robbers", "Robbers hide before you"), CITY, GOD)),
-            new Guide("deserters", "Deserters after a battle", WAR, NEXT, "Troops of a beaten lord run for good and rob a road near by.",
+            new Guide("deserters", "Deserters after a battle", WAR, ROBBED, "Troops of a beaten lord run for good and rob a road near by.",
                     "The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.",
                     List.of(step("Press Deserters here and read the name above their bearer.", "It says they are deserters of the nearest city."),
                             step("Press Next dawn, then find that city's captain and talk to them.", "The captain says how many deserters rob a road and where they wait, and what it costs the city."),
                             step("Go back, right-click the bearer, choose Fight and beat them.", "Chat says they are gone from the road, that the city's captain is grateful, and what your town's fund gets.")),
                     List.of(new Shortcut("Deserters here", "test roam deserters", "Ten of the nearest city's troops have run and hide before you"), DAWN, CITY, GOD)),
+            new Guide("unrest", "A city rises against its ruler", WAR, RISEN, "A city that has had enough of its ruler throws them out.",
+                    "The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.",
+                    List.of(step("Press Restless city, then go to the city it names and talk to people in the street.", "One of them says it can't go on much longer under the city that rules them."),
+                            step("Look at that city on the Atlas.", "A line says its people are restless and may rise."),
+                            step("Press Revolt.", "Chat says the city has thrown its ruler out and that they are at war. On the Atlas it no longer belongs to that civilization.")),
+                    List.of(new Shortcut("Restless city", "test roam restless", "The nearest city that is ruled from another goes hungry and is restless"), new Shortcut("Revolt", "test roam revolt", "The nearest such city rises now"), CITY, DAWN)),
             new Guide("leaders", "A leader falls in battle", WAR, "0.42.0", "A lord or ruler can die in a battle, and somebody else then leads their city.",
                     "The capital of the lords test. You stand outside it by day, and its ruler has just set out beside you. The cities take a while to build the first time.",
                     List.of(step("Read the name above the bearer before you.", "It names the ruler and what they are doing."),

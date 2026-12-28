@@ -356,6 +356,11 @@ public final class TownSides {
         return true;
     }
 
+    /** A town took in a city that threw its ruler out: it has declared war on them, unless it is at war with them already. */
+    public static void takesOn(MinecraftServer server, RivalCity ruler, Town t) {
+        if (mayDeclare(server, ruler, t)) begin(server, ruler, t);
+    }
+
     private static boolean begin(MinecraftServer server, RivalCity c, Town t) {
         UUID us = id(server, t.id()), them = RealmWars.side(server, c.id());
         if (!RealmWars.begin(server, us, them, WorldClock.day(server))) return false;
