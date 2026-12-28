@@ -349,6 +349,7 @@ public final class Armies {
 
     public static void register() {
         WorldClock.every(PartyRules.STEP, Armies::tick);
+        MarchTalk.register();
         WorldClock.every(10, server -> List.copyOf(BEARERS.get().values()).forEach(Bearer::walk));
         // Anyone of a player's own column opens the Party screen, as talking to one's troops does.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
@@ -357,7 +358,7 @@ public final class Armies {
             Party party = walksFor(c).flatMap(id -> get(p.server, id)).orElse(null);
             if (party == null || player(p.server, party) != p) return;
             if (party.leader().kind() == Party.Leader.Kind.COMPANION) Heroes.talk(p, party.leader().id());
-            else PartyOrders.open(p);
+            else if (!MarchTalk.open(p, party, c)) PartyOrders.open(p); // they have something to ask first
             e.setCanceled(true);
             e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
         });
@@ -721,7 +722,7 @@ public final class Armies {
         return c;
     }
 
-    private static void change(MinecraftServer server, Party army, java.util.function.UnaryOperator<Party> f) {
+    static void change(MinecraftServer server, Party army, java.util.function.UnaryOperator<Party> f) {
         get(server, army.id()).ifPresent(p -> Data.get(server).put(f.apply(p)));
     }
 
@@ -824,6 +825,7 @@ public final class Armies {
         }
         Data.get(server).put(p);
         if (how == Outcome.WON) Heroes.won(server, p);
+        if (how == Outcome.WON && leader != null && !captain) MarchTalk.won(leader);
         PartySkills.fought(server, p, how == Outcome.WON);
         if (how == Outcome.LOST && captain) Captains.beaten(server, p);
         if (how == Outcome.LOST) sendHome(server, p);

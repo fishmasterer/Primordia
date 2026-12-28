@@ -21,9 +21,9 @@ A Hermit doesn't listen to talk.
 
 | Side | Up | Down |
 | --- | --- | --- |
-| Mercy | Spare a city you took 15, let a captured leader go for nothing 8, help on the road 3 a day | Devastate a city 35, pillage one 15, raid a tribe 8, raid a city at dawn 8 |
+| Mercy | Spare a city you took 15, let a captured leader go for nothing 8, help on the road 3 a day, bury fallen foes 3 a day | Devastate a city 35, pillage one 15, raid a tribe 8, raid a city at dawn 8, strip fallen foes 4 |
 | Faith | Do what a governor asked 4 a day | Break a treaty or pact 35, a trade agreement 25, a promise not to trade 20, let a governor down 8, rob a caravan 6 |
-| Giving | Deal with a city's trouble 5 a day, a gift 3 a day | Demand tribute 8, leave troops unpaid or hungry 3 a day each |
+| Giving | Deal with a city's trouble 5 a day, a gift 3 a day | Demand tribute 8, leave troops unpaid or hungry 3 a day each, send people in need on 4 |
 | Courage | Take a city 10, beat foes 1.5 times as strong as your party 6 | Call off an assault 5, pay a lord to let you pass 5 |
 
 Small good deeds count once a day for the whole town, so that nobody buys a name in an afternoon. Chat tells the town's members when it becomes known for something or stops being so.

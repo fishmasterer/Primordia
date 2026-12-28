@@ -1,0 +1,15 @@
+{
+    DataVersion: 1,
+    Players: {
+        "2bee0156-eb6e-1fc7-9656-7ce93ac4f6dd": {
+            Asks: "debt",
+            City: "5d2f6d3a-0c54-4c9e-9a53-0a8f6d6a1c11",
+            Last: {
+                debt: 14L,
+                hurt: 9L
+            },
+            Next: 17L,
+            Since: 14L
+        }
+    }
+}

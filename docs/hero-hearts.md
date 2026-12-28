@@ -11,11 +11,11 @@ companions, and heroes from before 0.45.0, have theirs by their id.
 
 | Who | Likes | Can't bear |
 | --- | --- | --- |
-| Kind | Cities spared, leaders let go, people helped on the road | Raids, pillage |
+| Kind | Cities spared, leaders let go, people helped on the road, fallen foes buried | Raids, pillage, the dead robbed |
 | Honest | What governors asked for done | Treaties, agreements and promises broken, governors let down, robbery |
-| Generous | Gifts, troubles dealt with | Tribute, troops unpaid or hungry |
+| Generous | Gifts, troubles dealt with | Tribute, troops unpaid or hungry, people in need sent on |
 | Brave | Cities taken, stronger foes beaten | Assaults called off, lords paid to let you pass |
-| Fierce | Raids, pillage | Cities spared, leaders let go |
+| Fierce | Raids, pillage, the dead robbed | Cities spared, leaders let go |
 
 The deeds are those that make a town's name (`docs/town-name.md`), and come from the same place, `TownNames.did`. All of the town's deeds count, a teammate's too.
 

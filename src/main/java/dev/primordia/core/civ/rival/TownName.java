@@ -62,9 +62,10 @@ public record TownName(Map<Side, Integer> points, Map<Deed, Long> last) {
     public enum Deed {
         SPARED_CITY(Side.MERCY, 15, false), PILLAGED(Side.MERCY, -15, false), DEVASTATED(Side.MERCY, -35, false), RAIDED_TRIBE(Side.MERCY, -8, false),
         RAIDED_CITY(Side.MERCY, -8, false), FREED_LEADER(Side.MERCY, 8, false), RESCUED(Side.MERCY, 3, true),
+        BURIED_FOES(Side.MERCY, 3, true), STRIPPED_FOES(Side.MERCY, -4, false),
         BROKE_TREATY(Side.FAITH, -35, false), BROKE_AGREEMENT(Side.FAITH, -25, false), BROKE_PROMISE(Side.FAITH, -20, false), LET_DOWN(Side.FAITH, -8, false),
         ROBBED(Side.FAITH, -6, false), KEPT_WORD(Side.FAITH, 4, true),
-        SOLVED_TROUBLE(Side.GIVING, 5, true), GAVE(Side.GIVING, 3, true), DEMANDED(Side.GIVING, -8, false), UNPAID(Side.GIVING, -3, true), HUNGRY(Side.GIVING, -3, true),
+        SOLVED_TROUBLE(Side.GIVING, 5, true), GAVE(Side.GIVING, 3, true), DEMANDED(Side.GIVING, -8, false), UNPAID(Side.GIVING, -3, true), HUNGRY(Side.GIVING, -3, true), TURNED_AWAY(Side.GIVING, -4, false),
         BEAT_THE_ODDS(Side.COURAGE, 6, false), TOOK_CITY(Side.COURAGE, 10, false), CALLED_OFF(Side.COURAGE, -5, false), PAID_TO_PASS(Side.COURAGE, -5, false);
 
         public final Side side;

@@ -195,6 +195,7 @@ public final class CivTests {
         TownGroundTests.run();
         WarTests.run();
         CarryTests.run();
+        MarchTests.run();
         TradePactTests.run();
         hallGate();
         ownPlans();
