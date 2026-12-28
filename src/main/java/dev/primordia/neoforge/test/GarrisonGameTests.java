@@ -1341,7 +1341,7 @@ public final class GarrisonGameTests {
         }).thenExecuteAfter(120, () -> {
             for (CreatureEntity c : all.get()) helper.assertTrue(c.getY() < y + 3, "All of them came down: " + c.position());
             // Whoever is put down there is put beside it, and one of another tribe's people who is up there comes down.
-            helper.assertTrue(dev.primordia.neoforge.tribe.Rivals.stand(level, x, z, y).getY() == y && dev.primordia.neoforge.tribe.Rivals.stand(level, x + 6, z + 1, y).getY() == y, "Beside the house, not on it");
+            helper.assertTrue(dev.primordia.neoforge.tribe.Rivals.stand(level, x, z, y).getY() == y && dev.primordia.neoforge.tribe.Rivals.stand(level, x + 6, z + 1, y).getY() == y, "Beside the house, not on it: " + dev.primordia.neoforge.tribe.Rivals.stand(level, x, z, y).subtract(new BlockPos(x, y, z)) + ", " + dev.primordia.neoforge.tribe.Rivals.stand(level, x + 6, z + 1, y).subtract(new BlockPos(x, y, z)));
             CreatureEntity folk = Primordia.CREATURE.get().create(level);
             folk.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));
             folk.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(UUID.randomUUID()));

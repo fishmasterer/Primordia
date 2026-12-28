@@ -1,7 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
 import dev.primordia.core.anim.Activity;
-import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.civ.war.SquadRules;
@@ -67,6 +66,8 @@ public final class CampFight {
     /** So many go for one at no cost; each more makes it count as this many blocks further off. */
     private static final int TOGETHER = 2;
     private static final double CROWDED = 6;
+    /** How much harder they strike here: enough that 24 of the lowest troops beat a camp and lose about a fifth. */
+    private static final double BLOW = 2;
     /** What one of the camp and its chief count as when they teach a troop something. */
     private static final int FOLK_TIER = 1, CHIEF_TIER = 3;
 
@@ -264,10 +265,10 @@ public final class CampFight {
         return false;
     }
 
-    /** The camp's people have a wild creature's health, so its foes have too, and they strike as troops do in an assault. */
+    /** The camp's people have a wild creature's health, so its foes have too, and strike the harder for it. */
     private static void match(CreatureEntity c) {
         more(c, Attributes.MAX_HEALTH, CombatRules.WILD_HEALTH_MULTIPLIER);
-        more(c, Attributes.ATTACK_DAMAGE, GuardRules.SIEGE_BLOW);
+        more(c, Attributes.ATTACK_DAMAGE, BLOW);
         c.setHealth(c.getMaxHealth());
     }
 

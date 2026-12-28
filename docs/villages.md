@@ -81,7 +81,7 @@ A player whose town isn't the city's friend may raid one (`neoforge/tribe/Villag
   against the town: 15 off its relation, and any treaty is broken, which needs the right to break the town's word.
 - **Its people fight first.** They turn on every raider there. Nothing is taken while one of them stands.
 - **Your troops** (`neoforge/tribe/CampFight`) join in if your party is within 64 blocks: 8 step out at its banner, and the next when one falls. It is the same at any tribe's camp
-  once you strike one of its people, but not at an ally's. At most 3 of them go for a chief who fights as a champion. Who falls is hurt or dead as after any fight, and the
+  once you strike one of its people, but not at an ally's. At most 3 of them go for a chief who fights as a champion. In a camp they have a wild creature's health, as its people do, and strike twice as hard: 24 of the lowest troops win and lose about 5. Who falls is hurt or dead as after any fight, and the
   others learn a little. When half have fallen (all, of 8 or fewer) the party is beaten and goes home. They go back to the banner when you leave, or after 30 seconds without a blow.
 - **Then it takes 45 / (square root of the raiders + 5) minutes** beside the Totem (32 blocks): 7.5 alone, 5 for 16, 3.5 for 64. Raiders are the players there and
   those of their parties who can fight. A message says when it starts and the bar how long is left. It waits while nobody is there, which the bar

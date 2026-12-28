@@ -107,6 +107,7 @@ public final class Grounds {
         if (!level.hasChunk(x >> 4, z >> 4)) return false;
         for (int i = 2; i <= ROOM; i++) {
             BlockPos at = new BlockPos(x, y - i, z);
+            if (level.isOutsideBuildHeight(at)) return false; // the void under a flat world is no room
             if (level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return true;
         }
         return false;
