@@ -3,6 +3,6 @@
  "textures": {
   "particle": "minecraft:block/basalt_side",
   "bark": "minecraft:block/basalt_side",
-  "log_end": "minecraft:block/basalt_top"
+  "stump_end": "minecraft:block/basalt_top"
  }
 }
