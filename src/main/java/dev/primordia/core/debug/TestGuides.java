@@ -549,7 +549,7 @@ public final class TestGuides {
                             step("Click Leading, which is gold, and choose one of the two talents.", "The pop-up closes and Leading is still gold: three levels offered two each. The other talent is gone for good."),
                             step("At your Hall open People, pick one of your kin and press Hero, then Raise to hero.", "Their page shows all six skills at 0. They still live in your town."),
                             step("Press Knock out, then Heal.", "The hero disappears, is shown as hurt on the Party screen, then comes back."),
-                            step("Go to the nearest city, ask the governor for Recruits and press Playhouse.", "Somebody waits there with two skills. Hire takes money from the fund and they join you.")),
+                            step("Go to the nearest city, ask the governor for Recruits and press Playhouse.", "You face somebody with legs and two skills. Hire takes money from the fund and they join you.")),
                     List.of(HALL, CITY, new Shortcut("Skill 150", "test hero skill 150", "Every skill of your first hero is at 150"), new Shortcut("Skill 300", "test hero skill 300", "Every skill of your first hero is at 300"),
                             new Shortcut("Knock out", "test hero down", "Your first hero is hurt for a day"), new Shortcut("Heal", "test hero heal", "Your heroes are well again"))),
             new Guide("captains", "Captains and governors", WAR, ARMIES, "A hero leads a second party with a duty from the war map, or governs.",

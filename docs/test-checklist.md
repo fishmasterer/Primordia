@@ -1203,7 +1203,7 @@ Kin and companions with a name learn six skills and are never troops.
 - [ ] Press Knock out, then Heal.
   - **Should happen:** The hero disappears, is shown as hurt on the Party screen, then comes back.
 - [ ] Go to the nearest city, ask the governor for Recruits and press Playhouse.
-  - **Should happen:** You face somebody with legs, and the row begins with their two skills. Hire takes money from the fund and they join you, or go to Storage with a full pack.
+  - **Should happen:** You face somebody with legs and two skills. Hire takes money from the fund and they join you.
 
 ### Captains and governors
 
