@@ -100,8 +100,22 @@ public final class FieldLevel extends ServerLevel {
         if (!held()) super.tick(hasTime);
     }
 
+    /** Ticks after a change that every chunk is still looked at each tick, for its light to settle, and how often they are otherwise. */
+    private static final int SETTLES = 40, LOOK = 20;
+    private int settled;
+
+    /**
+     * Whether its chunks need no look this tick. A server goes through all of them every tick for creatures to spawn, plants to grow,
+     * changed blocks to tell players of and ground to save. Here there is only a change now and then, and none of the rest.
+     */
+    public boolean still() {
+        int now = getServer().getTickCount();
+        return now > settled && now % LOOK != 0;
+    }
+
     /** Runs a change to its blocks that is allowed: the banners along an edge and round a zone, and nothing else. */
     void mark(Runnable change) {
+        settled = getServer().getTickCount() + SETTLES;
         marking = true;
         try {
             change.run();
