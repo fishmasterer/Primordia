@@ -111,6 +111,7 @@ public final class CivTests {
                 case "town_ground" -> roughTown(p);
                 case "grand_town", "own_wards" -> grandTown(p);
                 case "great_city" -> greatCity(p);
+                case "capital" -> capital(p);
                 case "townsfolk" -> townsfolk(p);
                 case "crews" -> crews(p);
                 case "town_sheet" -> townSheet(p);
@@ -169,6 +170,7 @@ public final class CivTests {
                 case "city_tribes" -> cityTribes(p);
                 case "tribe_carts" -> tribeCarts(p);
                 case "siege" -> siege(p);
+                case "siege_orders" -> siegeOrders(p);
                 case "castle" -> castle(p);
                 case "low_cities" -> lowCity(p);
                 case "dawn_raid" -> dawnRaid(p);
@@ -366,7 +368,7 @@ public final class CivTests {
         }
         fill(server, t, want.citizens);
         while (Towns.sizeState(server, t).citizens() < want.citizens && raise(server, t, TownBuilding.HOUSE).isPresent()) fill(server, t, want.citizens);
-        List<String> short_ = want == CitySize.GREAT_CITY ? List.of() : want.blockers(Towns.sizeState(server, t));
+        List<String> short_ = want.ownOnly() ? List.of() : want.blockers(Towns.sizeState(server, t));
         if (!short_.isEmpty()) throw new Refused("the land round " + t.name() + " has no room for a " + want.displayName + ". Still short: " + String.join(", ", short_) + ". Try Start as a new player, which looks for flatter land");
         stock(server, t);
         t = data.get(t.id()).orElseThrow();
@@ -859,6 +861,29 @@ public final class CivTests {
         return ready(p, t) + ". It grows into a Great City within 5 seconds";
     }
 
+    /** A Capital with all its citizens lay out by themselves standing already. */
+    private static String capital(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        TownSavedData data = TownSavedData.get(server);
+        Town t = town(p, CitySize.GREAT_CITY);
+        ServerLevel level = Towns.levelOf(server, t);
+        load(level, Towns.hallOf(t), CityPlan.edge(CitySize.CAPITAL.rings) + 16);
+        GreatCities.grow(server, t);
+        if (!data.get(t.id()).orElseThrow().capital()) {
+            t = town(p, CitySize.CAPITAL); // the outer wards have room for the rest
+            load(level, Towns.hallOf(t), CityPlan.edge(CitySize.CAPITAL.rings) + 16);
+            GreatCities.grow(server, t);
+        }
+        t = data.get(t.id()).orElseThrow();
+        if (!t.capital()) throw new Refused("the land has no room for all of it. Still short: " + String.join(", ", CitySize.CAPITAL.blockers(Towns.sizeState(server, t))) + ". Try Start as a new player on flatter land");
+        TownWallLayer.finish(server, t);
+        TownDressLayer.finish(server, t);
+        TownPlaceLayer.finish(server, t);
+        for (int i = 0; i < 50 && TownGardenLayer.plantFor(server, t, Integer.MAX_VALUE) > 0; i++);
+        toHall(p, t);
+        return ready(p, t) + ". It is a Capital, 183 blocks across";
+    }
+
     private static String townsfolk(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN);
@@ -1287,6 +1312,22 @@ public final class CivTests {
         return "You are in " + c.name() + ", the capital of " + Civilizations.label(server, c);
     }
 
+    private static String siegeOrders(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        String at = siege(p);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsParty(p, t, 24);
+        dev.primordia.neoforge.civ.war.Armies.of(p).ifPresent(a -> dev.primordia.neoforge.civ.war.Armies.forTestsPut(server, a.at(p.getX(), p.getZ())));
+        var parts = List.of(dev.primordia.core.civ.vehicle.VehiclePart.RAM, dev.primordia.core.civ.vehicle.VehiclePart.SIEGE_TOWER);
+        for (int i = 0; i < parts.size(); i++) {
+            BlockPos by = p.serverLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(i == 0 ? 7 : -7, 0, 0));
+            var v = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(p.serverLevel(), by, dev.primordia.core.civ.vehicle.VehicleDesign.of(i == 0 ? "Ram" : "Siege Tower",
+                    dev.primordia.core.civ.vehicle.VehiclePart.WAGON, List.of(dev.primordia.core.civ.vehicle.VehiclePart.WHEELS, parts.get(i)), dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT), t.id(), 0);
+            Sieges.inParty(p.serverLevel(), v);
+        }
+        return at + ". Your troops, a ram and a siege tower are with you";
+    }
+
     private static String siege(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN);
@@ -1548,7 +1589,7 @@ public final class CivTests {
         if (i < 0) return NO + "use one of " + String.join(", ", SIZES);
         CitySize want = CitySize.TOWNS.get(i);
         try {
-            return want == CitySize.GREAT_CITY ? greatCity(p) : hall(p, town(p, want));
+            return want == CitySize.CAPITAL ? capital(p) : want == CitySize.GREAT_CITY ? greatCity(p) : hall(p, town(p, want));
         } catch (Refused r) {
             return r.getMessage();
         }

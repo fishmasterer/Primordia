@@ -354,7 +354,7 @@ public final class JournalGuide {
                     "Citizens lay streets out from the Hall: dirt paths at first, stone from town level 2. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
                     "The Planner shows every plot: pick a building, see what it would earn there, click (see The town planner). Or take a Town Blueprint and right-click the plot itself.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
-                    "Levels, citizens, districts and landmarks turn a village into a town, then a city, then a Great City. The Hall lists what the next size needs. Empty Houses fill by themselves (see Newcomers).",
+                    "Levels, citizens, districts and landmarks turn a village into a town, a city, a Great City and a Capital. The Hall lists what the next size needs. Empty Houses fill by themselves (see Newcomers).",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each job.",
                     "Citizens raise a Hall, a square and a wall, and make them grander with each town level. They never touch what you built. The leader picks the look and colour at the Hall (see Cities and their land).")),
             new Page("land_styles", "Cities and their land", List.of(
@@ -382,7 +382,8 @@ public final class JournalGuide {
                     "It happens by itself while your leader is on and near enough that the land 67 blocks each way from the Hall is loaded. Rival cities never grow this large.",
                     "A Great City is 115 blocks across, where a city is 81. It has 32 wards in place of 12 and 138 plots in place of 58. Its Hall gets a fourth floor.",
                     "Its land grows to 9 by 9 chunks round the Hall. The new wall goes up first, then the old one comes down. Your own blocks are never touched, and a Great City never shrinks back.",
-                    "Try this: keep the town Joyful until 80 citizens live in it, and paint the wards you leave empty.")),
+                    "Try this: keep the town Joyful until 80 citizens live in it, and paint the wards you leave empty.",
+                    "With 120 citizens and 4 Temples, a Great City becomes a Capital: 183 blocks across, 84 wards and 13 by 13 chunks. Citizens raise a great market, a temple square and a park in its corners, for free.")),
             new Page("own_buildings", "Raising town buildings", List.of(
                     "Get a Town Blueprint from the town sheet, or use paper on the Hall. Use it while looking at the sky to pick a building. Sneak and use it on an empty plot to turn it, then use it to build there.",
                     "Your Builders do the rest from the town's stockpile. A wild tree on the plot is felled for you. Anything you built there blocks the plot until you take it away.",
@@ -766,11 +767,18 @@ public final class JournalGuide {
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
                     "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
                     "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
+            new Page("siege_orders", "Leading an assault", List.of(
+                    "With troops you both form up first, for up to a minute, and nobody shoots. Hold [key:orders] and press B to blow the horn and begin at once.",
+                    "Your troops go in by themselves. To lead them, hold [key:orders]: 1 to 7 pick a kind of troop and 0 everyone, then left click sends them where you look. Q is follow me, E charge, R hold and F fall back.",
+                    "Click a gate, a ladder, a siege tower or a broken wall and they go in there. You can send your shields up the ladders and everyone else to the gate.",
+                    "C tells them to shoot or hold fire, and G lets them think for themselves again. Hold F for a second and your party leaves the assault.",
+                    "Four troops bring each ram to a gate and each siege tower to the wall. If the driver falls another takes over. Use the driver's seat to steer it yourself. Two work each catapult.",
+                    "Try this: have your archers hold where they can see the wall while the ram goes in, then charge when the gate falls.")),
             new Page("siege_ends", "Assault, hunger or a sally", List.of(
                     "The defenders are its real garrison. Up to 100 fight at a time, and others step in as they fall. Use your War Banner twice to call an assault off. If one fails, those you beat are missing next time.",
                     "Hunger wears them down. Each day that somebody keeps your camp, the city eats a day of its food, 4 to 8 in all. With none left, a tenth of its troops grow too weak to fight each dawn. The gates stay shut, so you still have to assault it.",
-                    "All of the garrison comes out for your banner when it is more than twice as strong as your camp, or half as strong again while friends of the city fight you. Send some troops away to draw it out, then meet it in the field.",
-                    "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. When the walls are down to nothing they break open beside that gate, and everyone can walk in there.",
+                    "All of the garrison comes out for your banner when it is more than twice as strong as your camp, or half as strong again while a lord of its side fights you. Send some troops away to draw it out, then meet it in the field.",
+                    "Catapults at your camp throw a stone a minute at the walls and the nearest gate while somebody is there. Walls that are down to nothing break open beside that gate, and later on its other side. Everyone can walk in there.",
                     "Lift the siege on the siege screen calls it all off. The breach is closed at once, but the walls take 25 days to mend all the way. The troops you beat are gone until the city has hired others.",
                     "Try this: look at How to take it on the siege screen. It says how each way looks for the party you have with you.")),
             new Page("city_taken", "A city you took", List.of(
@@ -784,7 +792,7 @@ public final class JournalGuide {
                     "Conquer the world first looks for land, which takes about ten minutes. Then it shows how many cities and castles fit. Open the conquest brings them all in, once in a world, under eight empires.",
                     "The cities and castles your town holds by then stay safe. What you conquer is safe while nobody of your town is on, but not for longer than 7 real days.",
                     "The empires fight each other, and may go to war with you while you are on. Allied towns that are both in it are one side. You can leave after 5 days and give back what you conquered. A Launch Pad takes you out too.",
-                    "A town that doesn't join is left alone by the empires and by everyone in the conquest. Hold every city and castle of it, with your allies, and the world is yours.")),
+                    "A town that doesn't join is left alone by the empires and by everyone in the conquest. Hold every city and castle of it, with your allies, and the world is yours: your leader gets its crown and a monument for the capital.")),
             new Page("town_wars", "War with another town", List.of(
                     "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Use the Hall, press Your town, then Towns, and name that town your rival. A full day later you can declare war.",
                     "A war is for one thing: tribute, or one city they have won. Sieges start the day after. For tribute, press Lay siege near their Hall by day. For a city, plant a War Banner near its gate.",
@@ -1193,7 +1201,7 @@ public final class JournalGuide {
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "road_help", "deserters", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
-                    new Group("sieges", "siege", "siege_ends", "city_taken", "unrest", "siege_vehicles", "last_stand"),
+                    new Group("sieges", "siege", "siege_orders", "siege_ends", "city_taken", "unrest", "siege_vehicles", "last_stand"),
                     new Group("towns", "allies", "town_wars", "conquest"),
                     new Group("end", "spire", "grand_acts")),
             new Chapter("voyage",

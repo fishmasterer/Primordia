@@ -46,7 +46,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         if (mc.player != null && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.form.Forms.get(mc.player).stage())) entries.add(Action.PARTY);
         entries.add(Action.TEAM);
         entries.add(Action.CAMERA);
-        if (DeepClient.atHelm() || BattleOrdersClient.on()) entries.add(Action.MAP);
+        if (DeepClient.atHelm() || BattleOrdersClient.on() && !BattleHud.siege()) entries.add(Action.MAP);
         if (WalkClient.on()) entries.add(Action.DARK);
         if (mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v) entries.addAll(comforts(v));
         if (!aboard) return;

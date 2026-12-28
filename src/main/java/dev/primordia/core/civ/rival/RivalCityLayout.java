@@ -30,7 +30,7 @@ public final class RivalCityLayout {
             return switch (size) {
                 case VILLAGE -> NONE;
                 case TOWN -> PALISADE;
-                case CITY, GREAT_CITY, CASTLE -> STONE;
+                case CITY, GREAT_CITY, CAPITAL, CASTLE -> STONE;
             };
         }
     }

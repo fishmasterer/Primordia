@@ -20,6 +20,9 @@ final class Ways {
     /** How far from a gate's middle a ram on its way to it may be. */
     private static final double NEAR_GATE = 24;
 
+    /** How near a way in somebody has to point to mean it. */
+    private static final double POINTS = 4;
+
     enum Kind { GATE, BREACH, LADDER, TOWER }
 
     /**
@@ -51,7 +54,8 @@ final class Ways {
             w.opened |= open;
             w.all.add(new Way(new Lane("gate/" + gate.name(), open ? AssaultLanes.OPEN : at || comes ? AssaultLanes.RAM : 0, open, comes, false), Kind.GATE, gate, g.face(gate, 2), g.face(gate, WAITS), g.face(gate, -2), List.of()));
         }
-        if (s.breach != null) w.all.add(new Way(new Lane("breach", AssaultLanes.OPEN, true, false, true), Kind.BREACH, s.breach.gate(), s.breach.face(2), s.breach.face(WAITS), s.breach.face(-2), List.of()));
+        for (Breaches.Breach b : s.gaps())
+            w.all.add(new Way(new Lane(b == s.breach ? "breach" : "breach/2", AssaultLanes.OPEN, true, false, true), Kind.BREACH, b.gate(), b.face(2), b.face(WAITS), b.face(-2), List.of()));
         for (SiegeRules.Gate side : SiegeRules.Gate.values()) {
             List<SiegeLadders.Ladder> up = s.ladders.stream().filter(l -> side(l.facing) == side).toList();
             if (up.isEmpty()) continue;
@@ -80,6 +84,26 @@ final class Ways {
     /** The gate whose outside is nearest to somewhere. */
     static SiegeRules.Gate nearest(Sieges.Geo g, Vec3 at) {
         return g.gates().stream().min(java.util.Comparator.comparingDouble(x -> Sieges.flat(at, g.face(x, 2)))).orElseThrow();
+    }
+
+    /** The way in that somebody points at: a ladder's foot, a gate, the breach or a tower; or null. */
+    String pointed(Sieges.Siege s, Sieges.Geo g, double x, double z) {
+        Vec3 at = new Vec3(x, 0, z);
+        String best = null;
+        double least = POINTS;
+        for (Way w : all) {
+            double d = switch (w.kind) {
+                case GATE -> Sieges.flat(at, g.face(w.side, 0));
+                case BREACH -> Sieges.flat(at, w.spot.lerp(w.hold, 0.5));
+                case TOWER -> Sieges.flat(at, w.spot);
+                case LADDER -> w.ladders.stream().mapToDouble(l -> Sieges.flat(at, Vec3.atBottomCenterOf(l.foot))).min().orElse(POINTS);
+            };
+            if (d < least) {
+                least = d;
+                best = w.lane.id();
+            }
+        }
+        return best;
     }
 
     /** The way of this name, or null if it is gone. */

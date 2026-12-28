@@ -277,11 +277,11 @@ public final class Towns {
             var state = sizeState(p.server, town);
             var size = town.size(state);
             List<OpenTownHallPayload.Check> growth = new ArrayList<>();
-            if (size != dev.primordia.core.civ.CitySize.GREAT_CITY)
+            if (size.next() != size)
                 for (String b : size.next().blockers(state)) growth.add(new OpenTownHallPayload.Check(b, false));
             msg = new OpenTownHallPayload(hall.getBlockPos(), true, town.name(), "", town.style().displayName, town.style().perk(),
-                    citizens, 0, 0, TownRules.side(town.great() ? TownRules.GREAT_CLAIM_RADIUS : TownRules.CLAIM_RADIUS), bell, town.foundedDay(), goods(p.server, town.id()),
-                    town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.GREAT_CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings),
+                    citizens, 0, 0, TownRules.side(TownRules.claimRadius(size)), bell, town.foundedDay(), goods(p.server, town.id()),
+                    town.level(), size.displayName, size.next() == size ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings),
                     dev.primordia.neoforge.civ.rival.Governors.ledger(p.server, town),
                     dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()), Moods.view(p, town),
                     TownLooks.now(p.server, town).write(), town.leader().equals(p.getUUID()),

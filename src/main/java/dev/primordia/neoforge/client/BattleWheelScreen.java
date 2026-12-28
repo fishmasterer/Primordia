@@ -38,6 +38,10 @@ public class BattleWheelScreen extends Screen implements PadWheel {
     private static final List<List<FieldCommand.Say>> ORDERS = List.of(
             List.of(FieldCommand.Say.CHARGE, FieldCommand.Say.ATTACK, FieldCommand.Say.ROUND_RIGHT, FieldCommand.Say.HOLD, FieldCommand.Say.FALL_BACK, FieldCommand.Say.FOLLOW, FieldCommand.Say.ROUND_LEFT, FieldCommand.Say.GO),
             List.of(FieldCommand.Say.ADVANCE, FieldCommand.Say.SHOTS, FieldCommand.Say.SHAPE, FieldCommand.Say.RESERVE, FieldCommand.Say.RETREAT, FieldCommand.Say.OWN_CALL));
+    /** The same in a siege, where nobody goes round. */
+    private static final List<List<FieldCommand.Say>> SIEGE = List.of(
+            List.of(FieldCommand.Say.CHARGE, FieldCommand.Say.ATTACK, FieldCommand.Say.HOLD, FieldCommand.Say.FALL_BACK, FieldCommand.Say.FOLLOW, FieldCommand.Say.GO),
+            List.of(FieldCommand.Say.OWN_CALL, FieldCommand.Say.SHOTS, FieldCommand.Say.SHAPE, FieldCommand.Say.RETREAT));
     /** How many of the plans are on the first round, beside leaving it to the captains. */
     private static final int PLANS = 5;
 
@@ -63,7 +67,7 @@ public class BattleWheelScreen extends Screen implements PadWheel {
         who.add(new Who(FieldCommand.ALL, Tidepool.tr("battle.wheel.all")));
         for (Troop.Group s : BattleOrdersClient.groups().stream().map(FieldGroupsPayload.Row::sort).distinct().sorted().toList())
             who.add(new Who(1 << s.ordinal(), Tidepool.tr("battle.group." + s.name().toLowerCase(Locale.ROOT))));
-        who.add(new Who(0, Tidepool.tr("battle.wheel.plans")));
+        if (!BattleHud.siege()) who.add(new Who(0, Tidepool.tr("battle.wheel.plans"))); // captains have none for a siege
         for (int i = 0; i < who.size(); i++) if (who.get(i).bits == BattleOrdersClient.picked()) at = i;
     }
 
@@ -99,7 +103,7 @@ public class BattleWheelScreen extends Screen implements PadWheel {
     private List<What> orders() {
         List<What> out = new ArrayList<>();
         if (!plans()) {
-            for (FieldCommand.Say s : ORDERS.get(more ? 1 : 0)) out.add(word(horn && s == FieldCommand.Say.CHARGE ? FieldCommand.Say.HORN : s));
+            for (FieldCommand.Say s : (BattleHud.siege() ? SIEGE : ORDERS).get(more ? 1 : 0)) out.add(word(horn && s == FieldCommand.Say.CHARGE ? FieldCommand.Say.HORN : s));
             return out;
         }
         for (int i = more ? PLANS : 0; i < (more ? FieldCommand.PLANS.size() : PLANS); i++) {

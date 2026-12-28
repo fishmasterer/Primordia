@@ -87,9 +87,10 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
             WorldCodecs.field(Codec.INT, "CitizensAtFounding", 0).forGetter(Town::citizensAtFounding),
             WorldCodecs.field(Codec.LONG, "FoundedDay", 0L).forGetter(Town::foundedDay),
             WorldCodecs.field(Codec.INT, "Level", 0).forGetter(Town::level),
-            WorldCodecs.flag("Great").forGetter(Town::great)
-    ).apply(i, (id, leader, name, dim, hall, style, citizens, day, level, great) ->
-            new Town(id, leader, name, new Town.Hall(dim, hall[0], hall[1], hall[2]), style, citizens, day, level, great)));
+            WorldCodecs.flag("Great").forGetter(Town::great),
+            WorldCodecs.flag("Capital").forGetter(Town::capital)
+    ).apply(i, (id, leader, name, dim, hall, style, citizens, day, level, great, capital) ->
+            new Town(id, leader, name, new Town.Hall(dim, hall[0], hall[1], hall[2]), style, citizens, day, level, great, capital)));
 
     static final Codec<Pair<UUID, TownGoods.Ledger>> LEDGER = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.UUID.fieldOf("Town").forGetter(Pair::getFirst),

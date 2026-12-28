@@ -16,14 +16,15 @@ import java.util.Optional;
  *       38-44 and 45-51 too. A plot is a cell
  *       {@code (ex, ez)} of its quarter, 0 nearest. Ring 1 is the ten frame lots round the square; rings 2 and 3 are
  *       the twelve wards, four plots each (a ward is a 2 x 2 block of them, so houses share side walls); rings 4 and 5
- *       are a Great City's twenty outer wards.</li>
+ *       are a Great City's twenty outer wards; rings 6 to 9 a Capital's fifty-two, at 55-61, 62-68, 72-78 and 79-85,
+ *       with a place in the corner of three quarters.</li>
  *   <li><b>Streets:</b> the inner street 18-20 out between the frame lots and the wards, and the wall street 35-37. In a
- *       Great City that is a middle street, and its wall street is 52-54.</li>
+ *       Great City that is a middle street, and its wall street is 52-54. A Capital has streets at 52-54 and 69-71 and its wall street at 86-88.</li>
  *   <li>The cells north of the square, where a rival city's Hall stands, are kept for your own Hall later.</li>
  * </ul>
  *
  * A village's grid is the frame lots (rings 0-1, 10 plots); a town and a city lay the wards round them (58 plots,
- * as the spec counts), and a Great City all of it (138). The quarter a plot is in is its district.
+ * as the spec counts), a Great City has 138 and a Capital all of it (346). The quarter a plot is in is its district.
  */
 public final class CityPlan {
     private CityPlan() {}
@@ -36,17 +37,19 @@ public final class CityPlan {
     public static final int PLOT = CityGrid.LOT;
     /** Where each band of plots starts on an axis. */
     static final int[] BANDS = {CityGrid.NEAR0, CityGrid.NEAR0 + PLOT, CityGrid.FAR0, CityGrid.FAR0 + PLOT,
-            CityGrid.WALL, CityGrid.WALL + PLOT};
-    /** How much further out a Great City's wall street and wall are than a city's: a ward and a street. */
+            CityGrid.WALL, CityGrid.WALL + PLOT, 55, 62, 72, 79};
+    /** How much further out a Great City's wall street and wall are than a city's: a ward and a street. A Capital's are three of those further. */
     public static final int GREAT_OUT = CityGrid.WARD + 3;
+    /** The first ring of plots a Capital's places take the corners of, and where they start and end on each axis. */
+    static final int PLACE_RING = 6, PLACE0 = 55, PLACE1 = 85;
     /** The most rings a grid has. */
     public static final int MAX_RINGS = BANDS.length;
 
     /** The four quarters, each one district (named later by its first building). */
     public enum Quarter { NORTH_EAST, SOUTH_EAST, SOUTH_WEST, NORTH_WEST }
 
-    /** What a block offset is part of. HALL is the ground kept north of the square. */
-    public enum Part { PLAZA, AVENUE, STREET, PLOT, VERGE, HALL, OUTSIDE }
+    /** What a block offset is part of. HALL is the ground kept north of the square, PLACE one of a Capital's ({@link CapitalPlaces}). */
+    public enum Part { PLAZA, AVENUE, STREET, PLOT, VERGE, HALL, PLACE, OUTSIDE }
 
     /**
      * One plot: its quarter and its cell on each axis ({@code ex} east-west, {@code ez} north-south, 0 nearest).
@@ -81,8 +84,13 @@ public final class CityPlan {
         /** Whether this cell holds a plot at all: not the square, not the ground kept north of it. */
         public boolean real() {
             if (ex < 0 || ez < 0 || ex >= MAX_RINGS || ez >= MAX_RINGS) return false;
-            if (ex == 0 && ez == 0) return false;
+            if (ex == 0 && ez == 0 || inPlace()) return false;
             return !(ex == 0 && ez == 1 && !south());
+        }
+
+        /** Whether a Capital has one of its places there: the outer corners of three of its quarters. */
+        private boolean inPlace() {
+            return ex >= PLACE_RING && ez >= PLACE_RING && CapitalPlaces.in(quarter).isPresent();
         }
 
         /** Whether it shares a side with the square, where the Hall is. */
@@ -155,7 +163,12 @@ public final class CityPlan {
 
     /** How far the streets of a grid of {@code rings} reach: the inner street for a village, the wall street after. */
     public static int edge(int rings) {
-        return rings <= 2 ? CityGrid.INNER_STREET + 2 : CityGrid.WALL_STREET + 2 + (rings <= 4 ? 0 : GREAT_OUT);
+        return rings <= 2 ? CityGrid.INNER_STREET + 2 : CityGrid.WALL_STREET + 2 + out(rings);
+    }
+
+    /** How much further out the wall street and the wall of a grid of {@code rings} are than a city's. */
+    public static int out(int rings) {
+        return rings <= 4 ? 0 : (rings - 4) / 2 * GREAT_OUT;
     }
 
     /** The band a distance falls in, if it is inside one; empty between them. */
@@ -172,16 +185,20 @@ public final class CityPlan {
         if (n <= AVENUE) return Part.AVENUE;
         if (dz < 0 && ax <= PLAZA && az <= CityGrid.INNER_STREET) return Part.HALL;
         if (n == VERGE) return Part.VERGE;
+        if (rings > PLACE_RING && n >= PLACE0 && Math.max(ax, az) <= PLACE1 && CapitalPlaces.in(quarter(dx, dz)).isPresent()) return Part.PLACE;
         Optional<Integer> bx = band(ax), bz = band(az);
         if (bx.isPresent() && bz.isPresent() && bx.get() < rings && bz.get() < rings) return Part.PLOT;
         return Part.STREET;
     }
 
+    private static Quarter quarter(int dx, int dz) {
+        return dx > 0 ? (dz > 0 ? Quarter.SOUTH_EAST : Quarter.NORTH_EAST) : (dz > 0 ? Quarter.SOUTH_WEST : Quarter.NORTH_WEST);
+    }
+
     /** The plot holding this offset, if it is inside a plot of a grid of {@code rings} rings. */
     public static Optional<Plot> plotAt(int dx, int dz, int rings) {
         if (partAt(dx, dz, rings) != Part.PLOT) return Optional.empty();
-        Quarter q = dx > 0 ? (dz > 0 ? Quarter.SOUTH_EAST : Quarter.NORTH_EAST) : (dz > 0 ? Quarter.SOUTH_WEST : Quarter.NORTH_WEST);
-        return Optional.of(new Plot(q, band(Math.abs(dx)).orElseThrow(), band(Math.abs(dz)).orElseThrow()));
+        return Optional.of(new Plot(quarter(dx, dz), band(Math.abs(dx)).orElseThrow(), band(Math.abs(dz)).orElseThrow()));
     }
 
     /** Every plot of a grid of {@code rings} rings. */

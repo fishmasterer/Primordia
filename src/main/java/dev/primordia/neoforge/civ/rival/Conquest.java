@@ -73,6 +73,10 @@ public final class Conquest {
                 WorldCodecs.field(Codec.LONG, "Again", -1L).forGetter(Member::again),
                 WorldCodecs.field(Codec.LONG, "LastOn", 0L).forGetter(Member::lastOn)
         ).apply(i, Member::new));
+        private static final Codec<ConquestRules.Honours> HONOURS = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.flag("Monument").forGetter(ConquestRules.Honours::monument),
+                WorldCodecs.flag("Bare").forGetter(ConquestRules.Honours::bare)
+        ).apply(i, ConquestRules.Honours::new));
         static final Codec<ConquestRules.Conquest> CODEC = RecordCodecBuilder.create(i -> i.group(
                 // Not lenient: a record that doesn't say how far it is can't be read, and is made again from the places themselves.
                 WorldCodecs.byName(Stage.class).fieldOf("Stage").forGetter(ConquestRules.Conquest::stage),
@@ -88,7 +92,8 @@ public final class Conquest {
                 WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID), "Empires", List.<UUID>of()).forGetter(ConquestRules.Conquest::empires),
                 WorldCodecs.field(WorldCodecs.list(MEMBER), "Towns", List.<Member>of()).forGetter(ConquestRules.Conquest::towns),
                 WorldCodecs.optional(WorldCodecs.UUID, "Winner").forGetter(ConquestRules.Conquest::winner),
-                WorldCodecs.field(Codec.LONG, "Won", -1L).forGetter(ConquestRules.Conquest::won)
+                WorldCodecs.field(Codec.LONG, "Won", -1L).forGetter(ConquestRules.Conquest::won),
+                WorldCodecs.field(HONOURS, "Honours", ConquestRules.Honours.NONE).forGetter(ConquestRules.Conquest::honours)
         ).apply(i, ConquestRules.Conquest::new));
         public static final Kind<ConquestRules.Conquest, Data> KIND = WorldStore.kind(NAME, SaveFormats.CONQUEST, CODEC, () -> ConquestRules.Conquest.NONE, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
@@ -105,6 +110,7 @@ public final class Conquest {
     static void register() {
         WorldClock.every(2, Conquest::tick);
         ConquestTowns.register();
+        WorldKing.register();
     }
 
     // ---- asking -----------------------------------------------------------------------------------------------------
@@ -397,7 +403,7 @@ public final class Conquest {
             List<Place> places = new ArrayList<>();
             for (UUID id : data.conquest()) data.get(id).ifPresent(x -> places.add(new Place(x.castle(), id.getMostSignificantBits(), x.x(), x.z(), x.ringLevel(),
                     data.lord(id).map(UUID::getMostSignificantBits).orElse(0L), Math.max(0, Civilizations.of(server, id).map(v -> empires.indexOf(v.id())).orElse(0)), Status.STANDS, "")));
-            update(server, x -> new ConquestRules.Conquest(Stage.OPEN, 0, Optional.empty(), 0, 0, WorldClock.day(server), 0, 0, 0, places, empires, List.of(), Optional.empty(), -1));
+            update(server, x -> new ConquestRules.Conquest(Stage.OPEN, 0, Optional.empty(), 0, 0, WorldClock.day(server), 0, 0, 0, places, empires, List.of(), Optional.empty(), -1, ConquestRules.Honours.NONE));
             return;
         }
         if (c.open()) write(server);

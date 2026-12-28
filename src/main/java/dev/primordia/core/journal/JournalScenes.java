@@ -540,6 +540,10 @@ public final class JournalScenes {
                     step("Plant a War Banner.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),
                     step("Sound the assault.", "Use the banner when your camp is ready.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Watch for the wind-up.", "Step aside, then strike back.", you(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+            new Scene("siege_orders", List.of(
+                    step("Form up.", "The horn begins it.", kin(Spot.LEFT), item("minecraft:goat_horn", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Click a way in.", "A gate, a ladder or a tower.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.MID), item("minecraft:ladder", Spot.RIGHT)),
+                    step("They work the engines.", "Four to a ram or a tower.", kin(Spot.LEFT), kin(Spot.MID), item("minecraft:iron_block", Spot.RIGHT)))),
             new Scene("siege_ends", List.of(
                     step("Fight your way in.", "Whoever you beat is missing next time.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Or keep your camp.", "They eat a day of food each day.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("minecraft:bread", Spot.RIGHT)),

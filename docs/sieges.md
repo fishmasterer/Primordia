@@ -63,7 +63,8 @@ Numbers: `BlockadeRules` and `SiegeTuning`.
 | A catapult at the camp, finished | throws a stone every minute while a member of the town is near. They go at the nearest gate and the walls in turn |
 | Health of a palisade wall, a stone wall | 400, 800. A stone does 40 |
 | A breach | with nothing left of the walls, a stretch 5 wide falls beside that gate, 12 blocks from its middle on the camp's side. It is a way in like an open gate, and the first of the gates' guards stand behind it |
-| Mending | none while the siege is on. As it ends the breach closes, block by block as it was, but the walls stay weak and get back 4% a day. Gates are whole again. The city's dead stay dead |
+| A second breach | on the gate's other side, once the walls have taken half their health again. From then on your troops go in by the two gaps and by nothing else, and work no ram or tower |
+| Mending | none while the siege is on. As it ends every breach closes, block by block as it was, but the walls stay weak and get back 4% a day. Gates are whole again. The city's dead stay dead |
 | Food | 4 days, and up to 1 more for each level with a full store: 4 for a village, 8 for a great city |
 | Shut in | a day counts when somebody was at the camp for half of it or more. The city eats a day, earns nothing, builds nothing and hires nobody. Any other day gives one back |
 | Food is gone | a tenth of the whole garrison, the hurt counted, falls out each dawn, the least trained first and at least one, so nobody is left after about ten. Nobody who is hurt gets up before there is food again: two days after the siege ends or carts get in. The gates stay shut, so an assault still has to end it, even with nobody left |
@@ -77,8 +78,43 @@ The defenders are the city's real troops: every one who goes down is one the gar
 Citizens and militia never die. Your party comes with you. Who falls of yours is
 settled as on a battlefield, and a player counts as 6 troops in what the screen promises.
 
-What used to come at dusk comes at the signal: the alarm, people going indoors, a Martial city's sally at your banner, relief from the
-city's allies after 4 minutes, and the war wagon.
+What used to come at dusk comes at the signal: the alarm, people going indoors, a Martial city's sally at your banner, and the war wagon.
+
+Nobody appears at the gate to help. Help is the lords of the city's side: they set out for a siege of yours while your party is there, as for a rival lord's (`LordSiegeRules.RELIEF`), and fight you at the camp.
+Those within 64 blocks count with the garrison when it looks at your camp, and while you fight one it comes out at 1.5 times your strength. Only in a war between towns do a city's allies still send guards to its gate (`Relief`).
+
+### Forming up
+
+If you come with troops both sides first take their places, for up to a minute (`Assault.form`). Yours stand in ranks before the wall by sort: those who fight hand to hand in
+front, those who shoot behind. The defenders man the walls, and nobody and no engine shoots. Hold the orders key and press B for the horn, which begins the assault at once; it also
+begins when somebody comes within 12 blocks of the wall. Only whoever sounded the assault can blow it. Without troops there is nothing to wait for and it begins right away.
+
+### Orders
+
+The leader of a party orders its troops with the keys of a battlefield (`docs/battlefields.md`): hold the orders key, pick a sort of troop or everyone, and
+say what they do (`civ/war/StormOrders`). Until you say something they go about it by themselves, as below, and G hands them back.
+
+| Order | What they do |
+| --- | --- |
+| Go there | hold that spot, in the shape you chose. Point within 4 blocks of a gate, a ladder, a tower or a breach and they go in by it, whatever the others do |
+| Follow me | stay behind you |
+| Charge | go in now, by their own way, and for whoever is nearest. Point at a defender to have them go for that one |
+| Hold | stay where they are |
+| Fall back | wait 30 blocks from the wall |
+| Hold fire, shoot | whether those who can shoot do |
+| Retreat, F for a second | your party leaves the assault |
+
+Whoever is under orders to stand still fights only those who come at them. Courage is still their own: orders don't stop one who has had enough.
+There are no plans, captains or battle map in a siege.
+
+### Engine crews
+
+Your troops work the engines (`civ/war/EngineCrews`). Nobody of yours has to drive one, but take the driver's seat whenever you like: they get off for you.
+
+- **A ram or a siege tower** has four: one drives and the others walk behind. When the driver falls or runs the next takes over. A ram goes to the nearest gate, a tower to the wall 9 blocks beside
+  a gate (16 where there is only one), on a side that has no other tower. Two or more can push one that is too heavy for one small driver, and lift it over a block.
+- **A catapult or a bolt thrower** has two, the least trained.
+- An engine that hasn't come nearer for 25 seconds is stuck, and its crew leaves it. Troops under orders aren't taken for a crew.
 
 ### How it ends
 
@@ -292,7 +328,7 @@ of the troops, the shares of a ram's work to a tower's and a catapult's (12, 16,
 | No least pace | half | so that a player without troops can besiege at all |
 | Food for up to 300 of a store | 4 to 8 days | our cities store little |
 | Whoever falls at tier 3 dies 7 times in 10 | 1 in 4 | our garrisons are at most 200, and one that is beaten has to come back |
-| Several breaches, one for each section of wall | one | a city block has one plain stretch a side of each gate, and what falls has to be put back |
+| A breach for each section of wall | two, one on each side of the gate | a city block has one plain stretch a side of each gate, and what falls has to be put back |
 | A lane is held in force from 30 attackers and lost to 15, and 15 are set aside for a quiet one | 8, 4 and 4 | 40 of yours are out at a time |
 | Defenders with 3 times the strength go out and fight before the gate | they stay in | the garrison has had its chance to come out against the camp, and the guards inside are for those who get in |
 | Everybody defends the ways in | a third do, a third hold the square and a third shoot | a player who gets in alone still finds somebody there |

@@ -25,7 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The kings of creatures in sight: the crest on their heads and the title over them (docs/crowns.md). */
+/** The kings in sight, of creatures and of the world: the crest on their heads and the title over them (docs/crowns.md). */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class CrestClient {
     private CrestClient() {}
@@ -34,7 +34,8 @@ public final class CrestClient {
     private static final Map<Integer, CrestPayload> KINGS = new HashMap<>();
 
     public static void receive(CrestPayload msg) {
-        KINGS.put(msg.entity(), msg);
+        if (msg.kind().isEmpty() && !msg.world()) KINGS.remove(msg.entity());
+        else KINGS.put(msg.entity(), msg);
         var level = Minecraft.getInstance().level;
         if (level != null && level.getEntity(msg.entity()) instanceof Player p) p.refreshDisplayName();
     }
@@ -42,15 +43,17 @@ public final class CrestClient {
     static void render(Player p, CreatureRig rig, CreatureRig.Pose pose, List<OrientedBox> boxes, int bodyBoxes, PoseStack.Pose last, MultiBufferSource buffers, ResourceLocation skin,
                        int light, int overlay) {
         CrestPayload king = KINGS.get(p.getId());
-        if (king == null || !king.worn()) return;
+        if (king == null || !king.crown() && (!king.worn() || king.kind().isEmpty())) return;
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(skin));
-        for (GearMesh.Piece b : CrownMesh.boxes(StageGoals.Style.parse(king.kind()), rig, pose, boxes, bodyBoxes)) CreatureRenderer.drawBox(vc, last, b.box(), 0xFF000000 | b.rgb(), light, overlay);
+        List<GearMesh.Piece> made = king.crown() ? CrownMesh.world(rig, pose, boxes, bodyBoxes) : CrownMesh.boxes(StageGoals.Style.parse(king.kind()), rig, pose, boxes, bodyBoxes);
+        for (GearMesh.Piece b : made) CreatureRenderer.drawBox(vc, last, b.box(), 0xFF000000 | b.rgb(), light, overlay);
     }
 
     /** The name over a king's head. The server names them in chat and in the player list itself. */
     @SubscribeEvent
     public static void name(PlayerEvent.NameFormat e) {
-        if (e.getEntity().level().isClientSide && KINGS.containsKey(e.getEntity().getId())) e.setDisplayname(Component.translatable("primordia.name.king", e.getDisplayname()));
+        CrestPayload king = e.getEntity().level().isClientSide ? KINGS.get(e.getEntity().getId()) : null;
+        if (king != null) e.setDisplayname(Component.translatable(king.world() ? "primordia.name.world" : "primordia.name.king", e.getDisplayname()));
     }
 
     @SubscribeEvent
