@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.util.Ids;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -143,7 +144,7 @@ public final class Leaders {
     /** A leader is dead. Whoever follows leads at once, from home, while the party of the dead one goes back without a leader; towns keep most of what they thought of the city, and an heir who isn't kin brings their own temperament. */
     private static void fall(MinecraftServer server, RivalCity c, Leader fallen, net.minecraft.network.chat.Component by, DoubleSupplier luck) {
         long seed = server.overworld().getRandom().nextLong();
-        Leader heir = LeaderRules.heir(fallen, UUID.randomUUID(), GivenNames.pick(sounds(server, c), seed, List.of(fallen.name())), seed, WorldClock.day(server), luck.getAsDouble(), luck.getAsDouble());
+        Leader heir = LeaderRules.heir(fallen, Ids.next(), GivenNames.pick(sounds(server, c), seed, List.of(fallen.name())), seed, WorldClock.day(server), luck.getAsDouble(), luck.getAsDouble());
         boolean ruler = Civilizations.isSeat(server, c.id()) && Civilizations.of(server, c.id()).filter(x -> x.cities().size() > 1).isPresent();
         String of = ruler ? Civilizations.label(server, c) : c.name();
         Roamers.leaderFalls(server, c.id()); // while the party is still theirs

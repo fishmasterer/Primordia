@@ -100,6 +100,10 @@ public final class Meetings {
             for (SmallFight f : fights.get().values()) if (f.friendly(e.getEntity(), e.getSource().getEntity())) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> fight(e.getEntity()).ifPresent(f -> f.took(e)));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
+            SmallFight f = e.getEntity() instanceof ServerPlayer p ? fights.get().get(p.getUUID()) : null;
+            if (f != null) f.died();
+        });
     }
 
     private static Optional<SmallFight> fight(net.minecraft.world.entity.Entity e) {
