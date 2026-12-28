@@ -352,6 +352,9 @@ public final class RivalRoads {
     }
 
     private static Vec3 ground(ServerLevel level, RoadParties.Spot at) {
+        int x = (int) Math.floor(at.x()), z = (int) Math.floor(at.z());
+        BlockPos on = Grounds.ground(level, x, z);
+        if (on.getX() != x || on.getZ() != z) return Vec3.atBottomCenterOf(on); // beside a house in its way
         return new Vec3(at.x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at.x()), (int) Math.floor(at.z())), at.z());
     }
 

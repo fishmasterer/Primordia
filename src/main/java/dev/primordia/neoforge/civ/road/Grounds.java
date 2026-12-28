@@ -99,9 +99,27 @@ public final class Grounds {
     public static boolean roof(ServerLevel level, Vec3 at) {
         int x = (int) Math.floor(at.x), z = (int) Math.floor(at.z), y = of(level).y(x, z);
         if (y == Footing.Ground.UNKNOWN || at.y < y - 1) return false; // indoors
-        boolean room = false;
-        for (int i = 2; i <= ROOM && !room; i++) room = level.getBlockState(new BlockPos(x, y - i, z)).getCollisionShape(level, new BlockPos(x, y - i, z)).isEmpty();
-        return room && Footing.perched(of(level), x, z);
+        // Looked for a step to each side as well: under the eaves is the wall.
+        return (room(level, x, y, z) || room(level, x + 2, y, z) || room(level, x - 2, y, z) || room(level, x, y, z + 2) || room(level, x, y, z - 2)) && Footing.perched(of(level), x, z);
+    }
+
+    private static boolean room(ServerLevel level, int x, int y, int z) {
+        if (!level.hasChunk(x >> 4, z >> 4)) return false;
+        for (int i = 2; i <= ROOM; i++) {
+            BlockPos at = new BlockPos(x, y - i, z);
+            if (level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** How far from a roof somebody who should be there is put down instead. */
+    private static final int BESIDE = 32;
+
+    /** Where somebody is put down at a spot: on the ground there, or in the street beside the house that stands there. */
+    public static BlockPos ground(ServerLevel level, int x, int z) {
+        BlockPos top = top(level, new Footing.Spot(x, z));
+        if (!roof(level, Vec3.atBottomCenterOf(top))) return top;
+        return Footing.street(of(level), x, z, BESIDE, top.getY()).map(s -> top(level, s)).orElse(top);
     }
 
     /** The street nearest to a place, for one whose own height is {@code level}: on no roof and no wall. */
@@ -121,7 +139,9 @@ public final class Grounds {
     public static BlockPos stand(ServerLevel level, double x, double z, double tx, double tz) {
         Footing.Spot here = new Footing.Spot((int) Math.floor(x), (int) Math.floor(z));
         Footing.Ground g = of(level);
-        if (!Footing.hole(g, here.x(), here.z()) && !Footing.cliff(g, here.x(), here.z())) return top(level, here);
+        BlockPos at = top(level, here);
+        if (roof(level, Vec3.atBottomCenterOf(at))) return ground(level, here.x(), here.z());
+        if (!Footing.hole(g, here.x(), here.z()) && !Footing.cliff(g, here.x(), here.z())) return at;
         return top(level, Footing.along(g, x, z, tx, tz, 2, ASIDE).or(() -> Footing.near(g, x, z, ASIDE)).filter(s -> level.isPositionEntityTicking(new BlockPos(s.x(), 0, s.z()))).orElse(here));
     }
 }

@@ -1298,7 +1298,7 @@ public final class GarrisonGameTests {
     }
 
     /** A party stays in the street while its leader is over a roof, and comes down from one. */
-    @GameTest(template = "floor", batch = "garrison_roof", timeoutTicks = 1300)
+    @GameTest(template = "floor", batch = "garrison_roof", timeoutTicks = 1450)
     public static void aPartyStaysOffTheRoofs(GameTestHelper helper) {
         Place at = place(helper, "Roofwall", 0, 12);
         var server = at.p.server;
@@ -1321,6 +1321,7 @@ public final class GarrisonGameTests {
         java.util.function.Supplier<List<CreatureEntity>> all = () -> java.util.stream.Stream.concat(Armies.bearer(army.id()).stream(), Armies.forTestsColumn(army.id()).stream()).toList();
         boolean[] over = {false};
         int[] seen = {0};
+        CreatureEntity[] up = {null};
         helper.onEachTick(() -> {
             if (over[0]) for (CreatureEntity c : all.get()) seen[0] = Math.max(seen[0], c.blockPosition().getY() - y);
         });
@@ -1339,6 +1340,18 @@ public final class GarrisonGameTests {
             for (CreatureEntity c : all.get()) c.moveTo(x + 0.5, y + 7, z + 0.5);
         }).thenExecuteAfter(120, () -> {
             for (CreatureEntity c : all.get()) helper.assertTrue(c.getY() < y + 3, "All of them came down: " + c.position());
+            // Whoever is put down there is put beside it, and one of another tribe's people who is up there comes down.
+            helper.assertTrue(dev.primordia.neoforge.tribe.Rivals.stand(level, x, z, y).getY() == y && dev.primordia.neoforge.tribe.Rivals.stand(level, x + 6, z + 1, y).getY() == y, "Beside the house, not on it");
+            CreatureEntity folk = Primordia.CREATURE.get().create(level);
+            folk.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));
+            folk.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(UUID.randomUUID()));
+            folk.setPersistenceRequired();
+            folk.moveTo(x + 2.5, y + 7, z + 0.5);
+            level.addFreshEntity(folk);
+            up[0] = folk;
+        }).thenExecuteAfter(130, () -> {
+            helper.assertTrue(up[0].isAlive() && up[0].getY() < y + 3, "One of the people came down: " + up[0].position());
+            up[0].discard();
             house.forEach(b -> level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
             load(level, x, z, false);
             Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().with(Party.State.HOME));
