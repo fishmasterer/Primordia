@@ -128,8 +128,6 @@ public class ShipEditorScreen extends Screen {
     private Map<String, Integer> owed;
     /** Whether a new ship is being drawn up, in place of a change to the one on the pad. */
     boolean fresh;
-    /** The row of the hangar that is picked, or -1. */
-    private int hangarRow = -1;
     private CompoundTag yard;
     ShipLayout design;
     String nameValue;
@@ -245,7 +243,6 @@ public class ShipEditorScreen extends Screen {
         planRev = yard.getInt("PlanRev");
         synced = design;
         shared = WalkClient.builders(bodyId) > 0;
-        if (!yard.getList("Hangar", Tag.TAG_COMPOUND).isEmpty()) group = Group.SHIPS;
         // With no ship to look at, what to begin with comes first.
         if (fresh) open = 1;
     }
@@ -302,8 +299,11 @@ public class ShipEditorScreen extends Screen {
         goal = old.goal;
     }
 
-    void crewChanged(VoyagePayloads.ShipEditor next) {
-        yard = next.yard();
+    /** On a new ship, from the dock. */
+    ShipEditorScreen anew() {
+        startNew();
+        open = 1;
+        return this;
     }
 
     private boolean mine() {
@@ -585,13 +585,6 @@ public class ShipEditorScreen extends Screen {
         if (group == Group.SHIPS && want.isEmpty()) {
             if (mine() && !yard.getBoolean("None")) {
                 out.add(Entry.of(new Own(Own.Kind.OUT, ShipLayout.decode(msg.design()).orElse(from), -1, Tidepool.tr(yard.getBoolean("Crippled") ? "voyage.hangar.crippled" : "voyage.hangar.on_pad"))));
-                for (int i = 0; i < hangar().size(); i++) {
-                    CompoundTag t = hangar().getCompound(i);
-                    String about = t.getBoolean("Crippled") ? Tidepool.tr("voyage.hangar.crippled") : t.getInt("Stacks") + t.getInt("Creatures") > 0
-                            ? loaded(t.getInt("Stacks"), t.getInt("Creatures")) : Tidepool.tr("voyage.hangar.away");
-                    int row = i;
-                    ShipLayout.decode(t.getString("Design")).ifPresent(l -> out.add(Entry.of(new Own(Own.Kind.HANGAR, l, row, about))));
-                }
                 out.add(Entry.of(new Own(Own.Kind.NEW, ShipLayout.empty(""), -1, Tidepool.tr("voyage.hangar.slots", hangar().size() + 1, yard.getInt("Slots")))));
             }
             var p = Minecraft.getInstance().player;
@@ -959,7 +952,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     private int cardH() {
-        return yardPanel() ? 76 : Math.min(104, rowY - 26 - cardY());
+        return Math.min(104, rowY - 26 - cardY());
     }
 
     /** The card stands under the ship's name, and under the guide while that is out. */
@@ -972,9 +965,9 @@ public class ShipEditorScreen extends Screen {
         return 32;
     }
 
-    /** Whether there is a card of what is carried or picked, or of the hangar. */
+    /** Whether there is a card of what is carried or picked. */
     private boolean carded() {
-        return yardPanel() || carried != null || selected != null || design.onBelt(beltSlot) != null;
+        return carried != null || selected != null || design.onBelt(beltSlot) != null;
     }
 
     private int adviceW() {
@@ -1006,26 +999,11 @@ public class ShipEditorScreen extends Screen {
         return true;
     }
 
-    /** The buttons of the yard's card, and one beside each line of the flight check while that is open. */
+    /** A button beside each line of the flight check while that is open. */
     private void buildCards() {
-        int x = 10, w = CARD_W - 8, half = (w - 4) / 2;
-        if (yardPanel()) {
-            boolean row = hangarRow >= 0;
-            int y = cardY() + cardH() - 18;
-            var a = row ? tb(Tidepool.tr("voyage.hangar.take_out"), b -> act("swap", hangar().getCompound(hangarRow).getString("Design"), hangarRow)).primary()
-                    : tb(Tidepool.tr("voyage.hangar.write_plan"), b -> writePlan()).tooltip(tip("voyage.hangar.write_plan.tip"));
-            var c = row ? tb(Tidepool.tr(scrapping ? "voyage.hangar.scrap_sure" : "voyage.hangar.scrap"), b -> scrap()).tooltip(tip("voyage.hangar.scrap.tip"))
-                    : tb(Tidepool.tr("voyage.crew.title"), b -> minecraft.setScreen(new ShipCrewScreen(this, new VoyagePayloads.ShipEditor(msg.pos(), msg.design(), msg.found(), msg.fuel(), msg.aboard(), yard))))
-                    .tooltip(tip("voyage.crew.tip"));
-            addRenderableWidget(a.bounds(x, y, half, 14).build());
-            Button second = c.bounds(x + half + 4, y, half, 14).build();
-            second.active = row || mine() && !yard.getBoolean("None");
-            addRenderableWidget(second);
-        }
         if (!checkOpen()) return;
         layRows();
-        x = rightX + 8;
-        w = rightW - 16;
+        int x = rightX + 8, w = rightW - 16;
         for (Row r : rows) if (r.issue.deck()) addRenderableWidget(deckButton(x + w - adviceW(), r.y - 3));
         for (Row r : rows) if (r.fix != null)
             addRenderableWidget(tb(advice(r.fix.how()), b -> take(r)).bounds(x + w - adviceW(), r.y - 3, adviceW(), 14).tooltip(Tooltip.create(Component.literal(r.fix.says()))).build());
@@ -1053,23 +1031,9 @@ public class ShipEditorScreen extends Screen {
         }
     }
 
-    /** Whether the card has the hangar's buttons: the list of ships is open and nothing is picked on the ship. */
-    boolean yardPanel() {
-        return listOpen() && group == Group.SHIPS && goal == null && carried == null && selected == null && design.onBelt(beltSlot) == null;
-    }
-
     private void writePlan() {
         act("plan", current().encode(), 0);
         say(Tidepool.tr("voyage.hangar.writing"));
-    }
-
-    /** Whether Scrap was pressed once: the second press does it. */
-    private boolean scrapping;
-
-    private void scrap() {
-        if (scrapping) act("scrap", hangar().getCompound(hangarRow).getString("Design"), hangarRow);
-        scrapping = !scrapping;
-        rebuildWidgets();
     }
 
     /** The ship's name, which a click changes, with the guide's button after it; on the right what can be undone, and the decks. */
@@ -1179,6 +1143,7 @@ public class ShipEditorScreen extends Screen {
         Button walk = hint("Tab", Tidepool.tr("voyage.editor.walk"), b -> walk(), false, "voyage.editor.walk.tip");
         walk.active = canWalk();
         row.add(walk);
+        row.add(hint("", Tidepool.tr("voyage.hangar.write_plan"), b -> writePlan(), false, "voyage.hangar.write_plan.tip"));
     }
 
     private Button checkHint() {
@@ -1323,7 +1288,7 @@ public class ShipEditorScreen extends Screen {
 
     /** Whether the ship on the pad is what is being changed here: not a new ship, nor one in the hangar. */
     private boolean onThePad() {
-        return !fresh && hangarRow < 0 && bodyId >= 0 && !yard.getBoolean("None");
+        return !fresh && bodyId >= 0 && !yard.getBoolean("None");
     }
 
     /**
@@ -1402,8 +1367,6 @@ public class ShipEditorScreen extends Screen {
     /** A press on a row: a module or a tool is carried from here, and a ship takes the place of the one on the pad. */
     void pick(Entry e, double mx, double my) {
         drop();
-        hangarRow = -1;
-        scrapping = false;
         if (e.own() != null) {
             Tidepool.click();
             selected = null;
@@ -1452,7 +1415,6 @@ public class ShipEditorScreen extends Screen {
                 nameValue = own.ship().name();
                 change(own.ship());
             }
-            case HANGAR -> hangarRow = own.row();
         }
     }
 
@@ -1713,12 +1675,6 @@ public class ShipEditorScreen extends Screen {
     /** What it costs doesn't matter here: the dry dock takes it from the chests by the pad, and waits for what is missing. */
     boolean canRefit() {
         return !current().equals(from) && issues().stream().noneMatch(Line::error) && fits();
-    }
-
-    /** What a ship in the hangar has aboard, short enough for its row. */
-    private static String loaded(int stacks, int creatures) {
-        if (creatures == 0) return Tidepool.tr("voyage.hangar.cargo", stacks);
-        return stacks == 0 ? Tidepool.tr("voyage.hangar.creatures", creatures) : Tidepool.tr("voyage.hangar.both");
     }
 
     /** Whether everyone and everything aboard has a place on the ship as it is now: the server won't throw anything out. */
@@ -2674,25 +2630,10 @@ public class ShipEditorScreen extends Screen {
 
     // ---- the card and the flight check -------------------------------------------------------------------------------------
 
-    /** The card of what is carried or picked: what it does, what it adds and what it costs. Or the yard's. */
+    /** The card of what is carried or picked: what it does, what it adds and what it costs. */
     private int renderCard(GuiGraphics g, int mouseX, int mouseY) {
         int x = 10, w = CARD_W - 12, y = cardY() + 5, bottom = cardY() + cardH();
         Entry e = carried != null ? carried : selected != null ? Entry.of(selected.id()) : design.onBelt(beltSlot) != null ? Entry.of(design.onBelt(beltSlot)) : null;
-        if (yardPanel()) {
-            bottom = cardY() + cardH() - 20;
-            CompoundTag t = hangarRow >= 0 ? hangar().getCompound(hangarRow) : null;
-            ShipLayout l = t == null ? null : ShipLayout.decode(t.getString("Design")).orElse(null);
-            if (l == null) {
-                T.heading(g, font, Tidepool.tr(fresh ? "voyage.hangar.new" : "voyage.hangar.title"), x, y, w);
-                lines(g, Tidepool.tr(fresh ? "voyage.hangar.new.about" : mine() ? "voyage.hangar.about" : "voyage.hangar.friend"), x, y + 12, w, bottom, T.muted());
-                return cardH();
-            }
-            T.heading(g, font, Tidepool.fit(font, l.name(), w), x, y, w);
-            ShipStats s = ShipStats.of(l);
-            y = lines(g, Tidepool.tr("voyage.hangar.ship", l.shipClass().toString(), s.seats(), s.cargo()), x, y + 12, w, bottom, T.text());
-            lines(g, Tidepool.tr(t.getBoolean("Crippled") ? "voyage.hangar.row_crippled" : t.getInt("Stacks") + t.getInt("Creatures") > 0 ? "voyage.hangar.row_loaded" : "voyage.hangar.row_empty"), x, y, w, bottom, T.muted());
-            return cardH();
-        }
         if (e == null) return 0;
         T.heading(g, font, Tidepool.fit(font, e.title(), w), x, y, w);
         y += 12;

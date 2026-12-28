@@ -47,7 +47,7 @@ public final class TownStreetLayer {
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(town.hall().dim())));
         if (level == null) return 0;
         CitySize size = Towns.size(server, town);
-        int tier = TownStreets.tier(size);
+        int tier = TownStreets.tier(size, town.level());
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         int laid = 0;
@@ -92,7 +92,7 @@ public final class TownStreetLayer {
         for (; y >= hallY - RANGE; y--) {
             BlockPos at = new BlockPos(x, y, z);
             BlockState s = level.getBlockState(at);
-            if (s.isAir() || ours(s)) continue;
+            if (s.isAir() || ours(s) || Overhangs.at(level, at)) continue;
             if (s.is(BlockTags.LEAVES)) { canopy = true; continue; }
             if (s.is(BlockTags.LOGS) && canopy) { trunk = true; continue; } // a tree's trunk, not a log wall
             if (s.canBeReplaced() && s.getFluidState().isEmpty()) continue; // grass, flowers, snow layers

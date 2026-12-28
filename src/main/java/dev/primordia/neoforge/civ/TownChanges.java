@@ -176,7 +176,7 @@ public final class TownChanges {
      */
     private static Optional<Component> rebuild(ServerLevel level, Town t, TownBuilding.Placed b, WorkOrder was, TownBuildings.Site site, String id) {
         MinecraftServer server = level.getServer();
-        WorkOrder o = new WorkOrder(UUID.randomUUID(), was.owner(), BuildingLevels.id(id, b.level()), was.dimension(), site.origin().getX(), site.origin().getY(), site.origin().getZ(), site.turns(), true);
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), was.owner(), BuildingLevels.id(id, b.level(), site.plot()), was.dimension(), site.origin().getX(), site.origin().getY(), site.origin().getZ(), site.turns(), true);
         Optional<Blueprint> next = Blueprints.get(o.blueprint()), old = Blueprints.get(was.blueprint());
         if (next.isEmpty() || old.isEmpty()) return Optional.of(Notify.text("civ.planner.blocked"));
         if (!loaded(level, was) || !loaded(level, o)) return Optional.of(Notify.text("civ.planner.far"));

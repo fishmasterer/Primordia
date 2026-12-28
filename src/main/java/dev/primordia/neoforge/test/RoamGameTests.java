@@ -682,7 +682,8 @@ public final class RoamGameTests {
         held.forEach(c -> level.setChunkForced(c.x, c.z, true));
         p.setNoGravity(true);
         p.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, -90, 0);
-        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        // Out for so long that it goes home, whatever else a lord with troubled neighbours would do.
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z()).withSetOut(dev.primordia.neoforge.clock.WorldClock.day(at.server) - dev.primordia.core.civ.roam.RoamRules.TOUR - 100);
         java.util.function.IntConsumer stands = x -> Roamers.forTestsPutUnseen(at.server, lord.with(new dev.primordia.core.civ.roam.Roamer.Purpose(Goal.HOME, at.a.id(), by.getX() - 300, by.getZ() + 0.5, 0)).at(by.getX() + x + 0.5, by.getZ() + 0.5));
         List<BlockPos> wall = new java.util.ArrayList<>();
         for (int z = -8; z <= 8; z++) for (int y = 0; y < 7; y++) wall.add(by.offset(35, y, z));
@@ -824,7 +825,7 @@ public final class RoamGameTests {
     }
 
     /** A lord who is stuck isn't moved while a player sees any of their soldiers, and then all of them go together. */
-    @GameTest(template = "floor", batch = "roam_together", timeoutTicks = 1200)
+    @GameTest(template = "floor", batch = "roam_together", timeoutTicks = 2400)
     public static void aStuckPartyIsMovedTogether(GameTestHelper helper) {
         Pit pit = Pit.dig(helper);
         CreatureEntity[] one = {null};
@@ -845,8 +846,7 @@ public final class RoamGameTests {
             helper.assertTrue(pit.holds(pit.bearer()) && !pit.holds(one[0]), "Out of sight itself, it stays while one of its soldiers is watched: " + pit.bearer().position() + ", " + one[0].position());
             watching[0] = false;
             pit.lookAway();
-        }).thenIdle(60).thenExecute(() -> {
-            pit.together(many[0]);
+        }).thenWaitUntil(() -> pit.together(many[0])).thenExecute(() -> { // every step nearer to where it goes, in the pit too, gives it 30 seconds more
             pit.leave();
         }).thenSucceed();
     }

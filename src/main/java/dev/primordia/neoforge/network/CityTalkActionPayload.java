@@ -17,7 +17,7 @@ public record CityTalkActionPayload(int entity, String action) implements Custom
     public static final Type<CityTalkActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "city_talk_action"));
     public static final StreamCodec<ByteBuf, CityTalkActionPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, CityTalkActionPayload::entity,
-            ByteBufCodecs.stringUtf8(32), CityTalkActionPayload::action,
+            ByteBufCodecs.stringUtf8(CityTalkPayload.MAX_ID), CityTalkActionPayload::action,
             CityTalkActionPayload::new);
 
     @Override

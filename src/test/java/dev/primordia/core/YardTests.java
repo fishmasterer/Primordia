@@ -54,6 +54,10 @@ public final class YardTests {
                 }
             }
         }
+        for (boolean right : new boolean[] {false, true}) {
+            double[] to = YardRanks.facing(middle, dir, right);
+            check((to[0] < middle[0]) == right && to[2] - middle[2] > Math.abs(to[0] - middle[0]), "Each side is turned to the other, and more to the viewer");
+        }
         check(YardRanks.bodies(200, 1) == YardRanks.BODIES && YardRanks.bodies(3, 1) == 3, "A few stand for many");
         for (double size : new double[] {0.6, 1.2, 2, 5}) for (int groups = 1; groups <= 4; groups++) for (int each = 0; each <= 3; each++) for (int along = 0; along <= groups * each; along++) square(middle, dir, size, groups, each, along);
         List<TalkShots.Body> bodies = List.of(MAN, MOUSE, DOG, GIRAFFE, CROCODILE, BISON, GIANT);
@@ -93,6 +97,16 @@ public final class YardTests {
         check(q.at().size() == groups * (each + 1) + 1, "A place for everybody: " + of);
         List<double[]> at = List.copyOf(q.at().values());
         for (int a = 0; a < at.size(); a++) for (int b = 0; b < a; b++) check(Math.hypot(at.get(a)[0] - at.get(b)[0], at.get(a)[1] - at.get(b)[1]) > 0.45 + 0.4 * Math.min(size, YardRanks.LARGEST), "Nobody stands in anybody: " + of);
+        double[] you = q.at().get("you");
+        for (int g = 0; g < groups; g++) {
+            double[] who = q.at().get("g" + g);
+            if (who[0] < 0) check(Math.abs(who[1] - you[1]) > 0.5 + 0.55 * Math.min(size, YardRanks.LARGEST), "The player hides nobody who offers troops: " + of);
+            for (int r = 0; r < each; r++) {
+                double[] one = q.at().get("g" + g + "r" + r);
+                if (g * each + r >= along && one[0] < 0) check(Math.abs(one[1] - you[1]) > 0.5 + 0.55 * Math.min(size, YardRanks.LARGEST), "The player hides no recruit: " + of);
+                if (g * each + r >= along) check(one[1] - who[1] > 0.9 + 0.55 * Math.min(size, YardRanks.LARGEST) || one[1] < who[1], "Whoever offers troops stands apart from them: " + of);
+            }
+        }
         for (double aspect : new double[] {4 / 3.0, 16 / 9.0, 32 / 9.0}) {
             CampShots.Shot s = YardRanks.shot(middle, dir, q.half(), aspect);
             for (double[] o : at) {
@@ -123,16 +137,19 @@ public final class YardTests {
             return this;
         }
 
-        private boolean full(double x, double y, double z) { return y < 64 || all.contains(List.of((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))); }
+        /** Everything east of this is a cliff, far over the ground. */
+        private double edge = 999;
+
+        private boolean full(double x, double y, double z) { return y < (x < edge ? 64 : 20) || all.contains(List.of((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))); }
 
         @Override
         public double floor(double[] at) {
-            for (int y = (int) Math.floor(at[1] + 2.6); y > 64; y--) if (full(at[0], y - 1, at[2])) return y;
-            return 64;
+            for (int y = (int) Math.floor(at[1] + 2.6); y > at[1] - 3.4; y--) if (full(at[0], y - 1, at[2])) return y;
+            return at[1];
         }
 
         @Override
-        public boolean stands(double[] at) { return !full(at[0], at[1] + 0.6, at[2]) && !full(at[0], at[1] + 1.6, at[2]); }
+        public boolean stands(double[] at) { return full(at[0], at[1] - 0.1, at[2]) && !full(at[0], at[1] + 0.6, at[2]) && !full(at[0], at[1] + 1.6, at[2]); }
 
         @Override
         public boolean open(double[] a, double[] b) {
@@ -154,13 +171,23 @@ public final class YardTests {
         String of = half + " " + aspect;
         YardSearch.Found open = YardSearch.find(round, ways, turns, half, aspect, null, views, new Blocks());
         // In a very wide window the plain view cuts off the ends of a long line.
-        check((open.view() == 0 || aspect > 3) && open.shown() == 1 && open.middle()[0] == at[0] && open.middle()[2] == at[2] && open.dir()[1] == 1, "On open ground they stand where the player is, in the plain view: " + of + " " + open);
+        check((open.view() == 0 && open.shown() == 1 || aspect > 3 && open.shown() > 0.95) && open.middle()[0] == at[0] && open.middle()[2] == at[2] && open.dir()[1] == 1, "On open ground they stand where the player is, in the plain view: " + of + " " + open);
         int end = (int) half;
         // The corner of a building before the right end, as the city had it, and a market's roof over the way to the viewer.
         for (Blocks world : List.of(new Blocks().fill(end - 3, 64, 5, end + 8, 75, 16), new Blocks().fill(-6, 67, 5, 6, 67, 9), new Blocks().fill(-20, 64, 5, 20, 66, 5))) {
             YardSearch.Found f = YardSearch.find(round, ways, turns, half, aspect, null, views, world);
             check(f.shown() > 0.97 && YardSearch.clutter(views.at(f.middle(), f.dir(), f.view()), aspect, world) < 0.1, "Nobody is hidden: " + of + " " + f.shown());
         }
+        // The bell on a city's square, right before the line.
+        Blocks bell = new Blocks().fill(1, 64, 4, 1, 65, 4);
+        YardSearch.Found by = YardSearch.find(round, ways, turns, half, aspect, null, views, bell);
+        double[] to = {1.5 - by.middle()[0], 4.5 - by.middle()[2]};
+        double deep = to[0] * by.dir()[0] + to[1] * by.dir()[1], across = Math.abs(to[0] * by.dir()[1] - to[1] * by.dir()[0]);
+        check(across > half - 0.6 || deep < -4 || deep > 6, "Nothing stands before the line or in it: " + of + " " + deep + " " + across);
+        Blocks cliff = new Blocks();
+        cliff.edge = 2;
+        YardSearch.Found edge = YardSearch.find(round, ways, turns, half, aspect, null, views, cliff);
+        for (double side : new double[] {0.5 - half, 0, half - 0.5}) for (double d : new double[] {2.4, -2.2}) check(CampShots.spot(edge.middle(), edge.dir(), d, side)[0] < cliff.edge, "Nobody stands in the air beside a cliff: " + of);
         // A low wall before the only place there is, on the only side: seen from higher up.
         YardSearch.Found over = YardSearch.find(here, new double[][] {{0, 1}}, new double[] {0}, half, aspect, null, views, new Blocks().fill(-40, 64, 5, 40, 66, 5));
         check(over.view() != 0 && over.shown() > 0.99, "Seen over a wall: " + of + " " + over.view() + " " + over.shown());

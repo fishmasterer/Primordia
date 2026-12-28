@@ -1911,6 +1911,7 @@ public class JournalScreen extends Screen {
         }
         if (!page.route().isEmpty()) {
             var crest = h.right("crest", Tidepool.tr("journal.crown.crest"));
+            crest.words(Tidepool.tr("journal.crown.right")).colour(CREAM);
             crest.line(Tidepool.tr("journal.crown.kind." + page.route().toLowerCase(java.util.Locale.ROOT))).colour(BRIGHT).value(Tidepool.tr(page.crest() ? "journal.crown.crest.on" : "journal.crown.crest.off"), page.crest() ? GOLD : DIM)
                     .tip(Tidepool.tr(page.crest() ? "journal.crown.crest.take_off" : "journal.crown.crest.put_on"))
                     .go(() -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.CrownAskPayload(dev.primordia.neoforge.network.CrownAskPayload.CREST)));

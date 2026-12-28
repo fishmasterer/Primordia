@@ -438,10 +438,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         /** What it holds, carries and has just got. */
         void items() {
-            if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, pose, motion, attack, stack, buffers, packedLight);
+            if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, look, pose, motion, attack, stack, buffers, packedLight);
             if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !toolShown(c).isEmpty())
-                renderTribeTool(c, genome, rig, pose, motion, attack, stack, buffers, packedLight);
-            if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c) renderGot(c, genome, rig, pose, motion, attack, stack, buffers, packedLight);
+                renderTribeTool(c, genome, rig, look, pose, motion, attack, stack, buffers, packedLight);
+            if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c) renderGot(c, genome, rig, look, pose, motion, attack, stack, buffers, packedLight);
         }
 
         void plain() { drawPlain(boxes, genome, last, buffers, packedLight, overlay, tint); }
@@ -722,20 +722,38 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         poseStack.popPose();
     }
 
+    /** How well its eyes are seen past the rest of it and what it carries. */
+    static dev.primordia.core.look.EyeSight eyes(CreatureEntity c, TroopLooks.Look look) {
+        return dev.primordia.core.look.EyeSight.of(look.genome(), PARTS, look.rig(), dev.primordia.neoforge.client.look.CreatureLooks.get(look.genome(), look.rig(), look.body()).look(), toolShown(c));
+    }
+
+    /** How each body has each tool, found once ({@link dev.primordia.core.look.ToolHold}). Render thread only. */
+    private static final java.util.Map<CreatureRig, java.util.Map<String, dev.primordia.core.look.ToolHold>> HOLDS = new java.util.WeakHashMap<>();
+
+    /** Where a tool is now; an item that isn't one of a tribe's has no name here. */
+    private static dev.primordia.core.look.ToolHold.Held grip(Genome genome, CreatureRig rig, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, String tool,
+                                                              BodyMesher.Hold hold, CreatureRig.Pose pose, CreatureRig.Motion motion) {
+        var art = look == null ? null : look.look();
+        return HOLDS.computeIfAbsent(rig, r -> new java.util.HashMap<>())
+                .computeIfAbsent(art == null ? tool + "?" : tool, k -> dev.primordia.core.look.ToolHold.of(genome, PARTS, rig, art, tool)).now(hold, pose, motion);
+    }
+
     /**
      * Draws the main-hand item at the body's "hand" (the end of its front limb, or its mouth), so other players
      * can see what you hold. Called in rig space before the x mirror, so rig x is flipped by hand here.
      */
-    static void renderHeldItem(net.minecraft.world.entity.LivingEntity entity, Genome genome, CreatureRig rig, CreatureRig.Pose pose,
+    static void renderHeldItem(net.minecraft.world.entity.LivingEntity entity, Genome genome, CreatureRig rig,
+                               dev.primordia.neoforge.client.look.CreatureLooks.Entry look, CreatureRig.Pose pose,
                                CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
         var stack = entity.getMainHandItem();
         if (stack.isEmpty()) return;
         BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
-        Vec3 d = hold.inMouth() ? hold.forward().add(new Vec3(0, -0.6, 0)).normalize() : hold.forward();
+        Vec3 d = hold.inMouth() ? hold.forward().add(new Vec3(0, -0.6, 0)).normalize() : hold.forward(), at = grip(genome, rig, look, "", hold, pose, motion).at();
         poseStack.pushPose();
-        poseStack.translate(-hold.at().x(), hold.at().y(), hold.at().z());
+        poseStack.translate(-at.x(), at.y(), at.z());
         // Point the "arm" axis (-y in vanilla's hand frame) along the limb, then use vanilla's hand-to-item turn.
         poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0, -1, 0, (float) -d.x(), (float) d.y(), (float) d.z()));
+        if (hold.inMouth()) poseStack.mulPose(Axis.YP.rotationDegrees(90)); // crosswise, or its blade would be up before the face
         poseStack.mulPose(Axis.XP.rotationDegrees(-90));
         poseStack.mulPose(Axis.YP.rotationDegrees(180));
         poseStack.scale(0.7f, 0.7f, 0.7f);
@@ -753,12 +771,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         return c.belonging() == dev.primordia.core.tribe.Belonging.RIVAL ? dev.primordia.core.look.KinWear.tool(job) : "";
     }
 
-    /** A sculpted tool, stood in the hand or the jaw ({@link dev.primordia.core.look.KinWear#grip}). */
-    private static void renderSculpted(dev.primordia.neoforge.entity.CreatureEntity entity, net.minecraft.world.item.ItemStack stack, double size, BodyMesher.Hold hold, CreatureRig.Motion motion,
+    /** A sculpted tool, stood in the hand or the jaw ({@link dev.primordia.core.look.ToolHold}). */
+    private static void renderSculpted(dev.primordia.neoforge.entity.CreatureEntity entity, net.minecraft.world.item.ItemStack stack, double size, dev.primordia.core.look.ToolHold.Held held,
                                        PoseStack poseStack, MultiBufferSource buffers, int light) {
-        Vec3[] lie = dev.primordia.core.look.KinWear.grip(hold, motion);
+        Vec3[] lie = held.lie();
         poseStack.pushPose();
-        poseStack.translate(-hold.at().x(), hold.at().y(), hold.at().z());
+        poseStack.translate(-held.at().x(), held.at().y(), held.at().z());
         // The rig's +x is -x here. Turning the third axis round as well keeps the turn a turn: the tools are the same on both sides.
         poseStack.mulPose(new org.joml.Matrix4f(
                 (float) -lie[0].x(), (float) lie[0].y(), (float) lie[0].z(), 0,
@@ -774,14 +792,17 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     }
 
     /** What its work got it just now: a fish on the end of the spear, or what it plucked, in the hand. */
-    private static void renderGot(dev.primordia.neoforge.entity.CreatureEntity entity, Genome genome, CreatureRig rig, CreatureRig.Pose pose,
+    private static void renderGot(dev.primordia.neoforge.entity.CreatureEntity entity, Genome genome, CreatureRig rig,
+                               dev.primordia.neoforge.client.look.CreatureLooks.Entry look, CreatureRig.Pose pose,
                                   CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
         var got = entity.inHand();
         if (got.isEmpty()) return;
         BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
         double size = dev.primordia.core.look.KinWear.toolSize(genome.maxRadius());
-        Vec3 at = dev.primordia.core.look.KinWear.SCULPTED.contains(toolShown(entity))
-                ? dev.primordia.core.look.KinWear.tip(hold.at(), dev.primordia.core.look.KinWear.grip(hold, motion), size) : hold.at();
+        String tool = toolShown(entity);
+        boolean sculpted = dev.primordia.core.look.KinWear.SCULPTED.contains(tool);
+        var held = grip(genome, rig, look, sculpted ? tool : "", hold, pose, motion);
+        Vec3 at = sculpted ? dev.primordia.core.look.KinWear.tip(held.at(), held.lie(), size) : held.at();
         poseStack.pushPose();
         poseStack.translate(-at.x(), at.y(), at.z());
         poseStack.mulPose(Axis.YP.rotationDegrees(90)); // its flat side to whoever stands beside
@@ -795,7 +816,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      * A tribe member's role tool (design list, "Members"): the basket or pack sits on the back, the shield on the left
      * flank, and the mallet or spear is held where the creature holds items, unless it already holds one.
      */
-    static void renderTribeTool(dev.primordia.neoforge.entity.CreatureEntity entity, Genome genome, CreatureRig rig, CreatureRig.Pose pose,
+    static void renderTribeTool(dev.primordia.neoforge.entity.CreatureEntity entity, Genome genome, CreatureRig rig,
+                               dev.primordia.neoforge.client.look.CreatureLooks.Entry look, CreatureRig.Pose pose,
                                 CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
         String tool = toolShown(entity);
         var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(tool.equals("water_bucket") ? "minecraft" : dev.primordia.neoforge.Primordia.MODID, tool);
@@ -810,15 +832,17 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (held && !entity.getMainHandItem().isEmpty()) return;
         double r = genome.maxRadius();
         if (sculpted) {
-            renderSculpted(entity, stack, dev.primordia.core.look.KinWear.toolSize(r), BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack), motion, poseStack, buffers, light);
+            renderSculpted(entity, stack, dev.primordia.core.look.KinWear.toolSize(r), grip(genome, rig, look, tool, BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack), pose, motion), poseStack, buffers, light);
             return;
         }
         poseStack.pushPose();
         if (held) {
             BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
             Vec3 d = hold.inMouth() ? hold.forward().add(new Vec3(0, -0.6, 0)).normalize() : hold.forward();
-            poseStack.translate(-hold.at().x(), hold.at().y(), hold.at().z());
+            Vec3 at = grip(genome, rig, look, tool, hold, pose, motion).at();
+            poseStack.translate(-at.x(), at.y(), at.z());
             poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0, -1, 0, (float) -d.x(), (float) d.y(), (float) d.z()));
+            if (hold.inMouth() && tool.equals("raid_torch")) poseStack.mulPose(Axis.YP.rotationDegrees(90)); // its flame out to the side
             poseStack.mulPose(Axis.XP.rotationDegrees(-90));
             poseStack.mulPose(Axis.YP.rotationDegrees(180));
             poseStack.scale(0.7f, 0.7f, 0.7f);

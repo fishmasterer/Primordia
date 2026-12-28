@@ -13,6 +13,7 @@ import dev.primordia.core.look.Dress;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.Img;
 import dev.primordia.core.look.KinWear;
+import dev.primordia.core.look.ToolHold;
 import dev.primordia.core.look.LivingSkin;
 import dev.primordia.core.look.TroopParts;
 import dev.primordia.core.part.PartLookup;
@@ -107,10 +108,11 @@ public final class KinWorkFilm {
                 if (works[i] == Activity.HEW) for (int y = 0; y < 4; y++) block(r, c, spot + 0.75, y, 0.9, 1, log, logTop);
                 for (OrientedBox b : boxes) r.box(c, b, skin[i], 0x888888, false);
                 BodyMesher.Hold at = BodyMesher.holdPoint(g[i], PARTS, rig[i], pose, m, 0);
-                if (!tools[i].isEmpty()) KinLineUp.hold(r, c, tools[i], at, KinWear.toolSize(g[i].maxRadius()), m);
+                ToolHold.Held held = ToolHold.of(g[i], PARTS, rig[i], look[i], tools[i]).now(at, pose, m);
+                if (!tools[i].isEmpty()) KinLineUp.hold(r, c, tools[i], held, KinWear.toolSize(g[i].maxRadius()));
                 boolean fish = now == Activity.CATCH && anim[i].toiled() >= WorkMoves.LANDED;
                 if (fish || now == Activity.HARVEST && WorkMoves.holds(anim[i].toiled())) {
-                    Vec3 p = !fish ? at.at() : KinWear.tip(at.at(), KinWear.grip(at, m), KinWear.toolSize(g[i].maxRadius()));
+                    Vec3 p = !fish ? held.at() : KinWear.tip(held.at(), held.lie(), KinWear.toolSize(g[i].maxRadius()));
                     double q = 0.375 * KinWear.toolSize(g[i].maxRadius());
                     r.quad(c, new Vec3[]{p.add(new Vec3(0, q, -q)), p.add(new Vec3(0, q, q)), p.add(new Vec3(0, -q, q)), p.add(new Vec3(0, -q, -q))}, WHOLE, fish ? cod : sheaf, 0, 1, false);
                 }
