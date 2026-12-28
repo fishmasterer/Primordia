@@ -1770,12 +1770,12 @@ public final class CivTests {
         check("the card names the trait and what it means", card.get(0).startsWith("Martial: Respects strength"));
         check("distance and direction", card.stream().anyMatch(l -> l.equals("500 blocks east of your Hall")));
         var feeling = AtlasView.feeling(-13, 7, standing);
-        check("the face's reasons: the band and its number, then every modifier: " + feeling, feeling.get(0).equals("Relation: Wary (-13)") && feeling.contains("-10 Martial")
+        check("the face's reasons: the band and its number, then every modifier: " + feeling, feeling.get(0).equals("Standing: Wary (-13)") && feeling.contains("-10 Martial")
                 && feeling.stream().anyMatch(l -> l.startsWith("-10 Your claim")) && feeling.stream().anyMatch(l -> l.startsWith("+7 gifts")));
-        check("a city with nothing between you says so", AtlasView.feeling(0, 0, List.of()).equals(List.of("Relation: Neutral (0)", "Nothing between you yet.")));
+        check("a city with nothing between you says so", AtlasView.feeling(0, 0, List.of()).equals(List.of("Standing: Neutral (0)", "Nothing between you yet.")));
         check("what a grand act adds has its own line", AtlasView.feeling(40, 0, List.of()).contains("+40 a grand act, while it lasts"));
         check("the bar in a line of text", AtlasView.leading(new Bars(40, 10, 0)).equals("Trade 40 of 100") && AtlasView.leading(Bars.NONE).equals("Nothing won there yet"));
-        check("the card leaves feelings and bars to the face and the bar", card.stream().noneMatch(l -> l.startsWith("Relation") || l.startsWith("Trade 0,")) && card.contains("  +12 a Feast"));
+        check("the card leaves feelings and bars to the face and the bar", card.stream().noneMatch(l -> l.startsWith("Standing:") || l.startsWith("Trade 0,")) && card.contains("  +12 a Feast"));
         var bar = AtlasView.progress(s, -13, false);
         check("the one bar tells the three ways apart on hover: " + bar, bar.contains("Trade 0 of 100") && bar.contains("Influence 30 of 100") && bar.contains("Force 0 of 100")
                 && bar.stream().noneMatch(l -> l.startsWith("- ")));

@@ -60,7 +60,7 @@ and closed 30 seconds after the last person leaves. At most two are open at once
 
 `Fields` holds the battles standing now. Everyone waits where they are while the ground is made (a few seconds), then:
 
-1. **Arriving.** Each side stands in its own zone, facing the other. Companions stay behind. Someone in mid-air is brought once they land. A leader's view goes
+1. **Arriving.** Each side stands in its own zone, facing the other. Companions stay behind, which the talk before the battle and a line on arriving say; only heroes come (`docs/heroes.md`). Someone in mid-air is brought once they land. A leader's view goes
    once from behind their line across to the enemy's, in four seconds (`client/moment/ArrivalMoment`, `core/moment/FieldSweep`). Holding Jump skips it, it follows the
    setting for staged moments, and it stops short where the far side hasn't loaded.
 2. **Forming up**, until the leader sounds the horn (B with the orders key held, or the wheel) and for a minute at most. It sounds once everyone stands on the field; where two

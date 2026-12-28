@@ -165,14 +165,14 @@ public enum Philosophy {
     }
 
     /**
-     * The four paths, in the order of {@link #STAGES}: three from the Lineage's marks and Civilization's from how the
-     * town won its cities, since that stage leaves no mark.
+     * The four paths, in the order of {@link #STAGES}, from the Lineage's marks. Until Civilization has left its mark, its path
+     * is the one the town's cities make so far.
      */
     public static List<Path> paths(List<LineageRules.Row> lineage, Collection<HeldKind> cities) {
         List<Path> out = new ArrayList<>();
         for (String stage : STAGES)
-            out.add(stage.equals(Stage.CIVILIZATION) ? civilization(cities)
-                    : lineage.stream().filter(r -> r.stage().equals(stage)).map(r -> Path.of(r.mark())).findFirst().orElse(Path.NONE));
+            out.add(lineage.stream().filter(r -> r.stage().equals(stage)).map(r -> Path.of(r.mark())).findFirst()
+                    .orElseGet(() -> stage.equals(Stage.CIVILIZATION) ? civilization(cities) : Path.NONE));
         return out;
     }
 

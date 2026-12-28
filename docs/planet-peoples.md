@@ -101,14 +101,14 @@ every time.
 
 Any member but the chief, a raider, or one of a camp down to 3 can be lifted (Spore's abduction). The camp is one
 fewer and remembers "stole one of us" (-20) of the lifter's team; a young one is "stole a baby" (-35), and a camp's last
-young one can't be taken by a team while another team, not at war with it, is Liked there. The member is a specimen like any other. Set down
+young one can't be taken by a team while another team, not at war with it, is Friendly there. The member is a specimen like any other. Set down
 within 32 blocks of its own camp, by any team, it goes home: the camp is one more again and takes half the grudge back
 (+10 to whoever set it down). Set down anywhere else, it lives there, no longer one of them.
 
 ## Mood
 
 A camp's mood toward a team is the sum of what it remembers of the team (`PeopleMood`), -100 to 100, read in the five
-bands every meter is read in: Hated, Disliked, Neutral, Liked (30 and up) and Friendly (70 and up), the glossary's
+bands every meter is read in: Hostile, Wary, Neutral, Friendly (30 and up) and Allied (70 and up), the glossary's
 Hostile to Allied. It runs on brief G's engine (`core/faction/Memories`): each kind is one memory per team that new
 events add to as far as its row's caps allow, worth less each time the same day, and fading back toward 0 a little each
 dawn. A team with nobody online keeps its good memories; its grudges still fade.
@@ -117,8 +117,8 @@ dawn. A team with nobody online keeps its good memories; its grudges still fade.
 |---|---|---|
 | gift | drops food by the fire, or hands it to the chief; worth the Tribe stage's food value | a quarter of the food (30) |
 | social | plays an instrument within 16 blocks of the fire at night; they dance | 8 (25) |
-| recruit | a member joins their crew, at Friendly | 5 |
-| convert | every camp of the planet is Friendly: the people are their allies | 10 |
+| recruit | a member joins their crew, at Allied | 5 |
+| convert | every camp of the planet is Allied: the people are their allies | 10 |
 | attack | strikes a member | -6 (-40) |
 | kill | kills a member | -25 (-80) |
 | raid | beats the chief | -30 (-60) |
@@ -130,7 +130,7 @@ dawn. A team with nobody online keeps its good memories; its grudges still fade.
 | from_sky, spears, stole_one, returned | a ship's (above) | 10, -5, -20, 10 |
 | uplifted | The team set down a Monolith (`UpliftRules.start`) | 30 |
 
-Gifts alone stop at Liked; needs take a camp the rest of the way. Good done to one camp is half as bad a memory with
+Gifts alone stop at Friendly; needs take a camp the rest of the way. Good done to one camp is half as bad a memory with
 each camp it feuds with, so winning both sides of a feud means making peace (a need, below).
 
 ## Needs
@@ -145,26 +145,26 @@ dawn.
 |---|---|
 | hungry | food given to the camp, a day's eating in all |
 | beast | killing the planet's hunter that prowls near the camp and goes for its members |
-| feud | being Liked by both camps, taking the chief's peace gift and handing it to the other chief: the feud becomes wary, and both camps remember it |
+| feud | being Friendly with both camps, taking the chief's peace gift and handing it to the other chief: the feud becomes wary, and both camps remember it |
 | lost | finding the young one out on the land, using it so it follows, and leading it home to the fire |
 | sick | handing the chief the small plant of a region another camp stands in |
 
 ## Trade, rewards and raids
 
-- **Trade** at Liked: using the chief with an empty hand opens a trade of the planet's goods (its small plant, hides,
+- **Trade** at Friendly: using the chief with an empty hand opens a trade of the planet's goods (its small plant, hides,
   fruit) for food and worked goods. No emerald price.
-- **Liked**: each player of the team on the planet learns the part the people wear that is only found off the home
+- **Friendly**: each player of the team on the planet learns the part the people wear that is only found off the home
   world (the `alien` unlock type, as befriending a wild creature does), and the planet's finds are marked on their map
   for a day (the team's finds beacon). A player who wasn't there is paid when they next talk to the chief.
-- **Friendly**: crouch and use a member to ask it to join: it leaves the camp and follows the player as a tame
-  companion, one for each team from each camp. Each Friendly camp is also one free House's worth of colonists to the
+- **Allied**: crouch and use a member to ask it to join: it leaves the camp and follows the player as a tame
+  companion, one for each team from each camp. Each Allied camp is also one free House's worth of colonists to the
   team's colony on the planet (`ColonyRules.colonists`).
-- **All camps Friendly**: the people are the team's allies for good, each player there gets 150 DNA once and the badge
+- **All camps Allied**: the people are the team's allies for good, each player there gets 150 DNA once and the badge
   "Friend of the tribes", and the people cheer the team's ships. The DNA and badge are for being there when it
   happens, by design: a teammate elsewhere has the alliance but not the prize.
 - **Raiding**: guards fight whoever strikes them. Beating the chief is a raid: the camp gives up half its store
   (carried off as bread, at most once a day), lies low without its chief for two days (until the next dawn if
-  another team, not at war with the raider, is Liked there), and fears the team (members run from its players and
+  another team, not at war with the raider, is Friendly there), and fears the team (members run from its players and
   the chief won't trade) until its mood climbs back to Neutral. A camp is never removed by fighting: it falls to 3 and
   regrows a head every two dawns.
 - **Harm**: nothing in a camp breaks, but trying is harm to its huts and tools, kept as a number: every 10 is a hut
@@ -175,10 +175,10 @@ dawn.
 - The camps, their numbers, food, feuds and needs are the planet's and the same for every team. Meetings, memories,
   mood and who has seen a camp are a team's: a town, else a players' team, else a player alone. When a player joins a
   team or a town, what camps remember of them on their own (before any team) is folded into the new key, kind by kind, the stronger standing. A team's key is never moved, as one member may be in a town while the rest are not.
-- **The floor between teams**: a camp Liked by any team can't have its huts and totem harmed or its last young one
+- **The floor between teams**: a camp Friendly with any team can't have its huts and totem harmed or its last young one
   taken by another team, unless the two are at war (`Relations.atWar`). Fights never take any camp below 3, and a raid
   on it still happens and still pays.
-- Nothing happens while nobody is in the star system. No need lapses, no mood fades toward Hated, and no ally is lost
+- Nothing happens while nobody is in the star system. No need lapses, no mood fades toward Hostile, and no ally is lost
   while a team is offline; grudges may fade.
 - `planetPeoples` off: camps are not built, members don't show, and camps already built stand empty and held.
 - Cost: one pass a second over open tribe worlds only; members exist only near players; the sim is a few sums a dawn.
@@ -282,7 +282,7 @@ fund or the buyer's purse.
 use it while hovering at most 48 blocks up: a beam runs from the ship to the ground below and it settles there. While a pilot holds
 one, a ring marks the spot and a line names the camp or city, or says why not. Both do the same thing.
 
-It is refused where there are no people near, at a camp where another town is Liked or better and not at war with this one, on a planet with a Monolith at work or whose people are in space, to a player
+It is refused where there are no people near, at a camp where another town is Friendly or better and not at war with this one, on a planet with a Monolith at work or whose people are in space, to a player
 with no town, to a town with one at work elsewhere, and on a planet where somebody else has a colony or claimed land,
 unless that is a town at war with this one and the server's PvP is on.
 
@@ -362,16 +362,16 @@ three dawns. A flood and a bad tool frighten it but bring no guns.
 **The gate.** Each gateway has a portcullis (the siege's `city_gate` block). From Neutral, anyone who comes without a weapon
 in hand is let in; one with a weapon drawn, or of a team it dislikes, is warned by the guards; one of a team it hates has
 spears thrown at them, outside the wall or in. The portcullis is one block for everyone, so it drops only while someone it
-turns away is at it and nobody it would let in is at it or inside the wall; nobody inside ever shuts a gate, and a hated
+turns away is at it and nobody it would let in is at it or inside the wall; nobody inside ever shuts a gate, and a hostile
 player inside may flee (`CityDeals.drops`). In an assault every gate is shut to everyone.
 
 **The staff.** The chief is at its desk in the hall by day and night, and on the wall over the gate in an assault. The
 market keeper stands at the stall. Two guards stand inside the gate nearest a player. Use one to talk: the screen is the
 home world's city talk screen, with the speaker drawn.
 
-**The market** (from Liked; not during an assault): four lots a day for each team, of the one good only this city sells on
+**The market** (from Friendly; not during an assault): four lots a day for each team, of the one good only this city sells on
 its planet (eight items) and of the planet's own spice at its source price (what a Trade Post asks for its own spice,
-undrifted). At Friendly the keeper also buys the planet's spice at its whole worth, out of the same four lots a day, and
+undrifted). At Allied the keeper also buys the planet's spice at its whole worth, out of the same four lots a day, and
 never on a day it sold that team spice, so buying and selling back is no loop.
 
 **Requests** (from Neutral, one done a day): carry a crate of goods to a city of a nation it trades with; bring something
@@ -379,16 +379,16 @@ the planet lacks; clear a pack of three of the planet's hunters from its fields;
 is done when its side wins a war fight that someone of the team is within 160 blocks of (riding with its war party, or
 breaking a siege of it). Each team's request is seeded by city, team and day, so two teams never race for one errand; a
 request taken stays the same kind for three days. "Side with us" is never offered against a nation another online team, not
-at war with this one, is Friendly with.
+at war with this one, is Allied with.
 
-**Peace.** Friendly with every city of two nations at war, a team takes terms from one hall to the other, back, and there
+**Peace.** Allied with every city of two nations at war, a team takes terms from one hall to the other, back, and there
 again: three trips, and the two are at peace. Terms the team can no longer carry (the war is over, or a city cooled) are
 dropped. A badge the first time (`city_peace`).
 
-**Rewards.** Liked: the market, and the city marks the planet's finds (`Finds.light`) and its camps on the team's map.
-Friendly: one citizen of each city joins the team and follows the player who asked; the city counts as a Friendly camp does
+**Rewards.** Friendly: the market, and the city marks the planet's finds (`Finds.light`) and its camps on the team's map.
+Allied: one citizen of each city joins the team and follows the player who asked; the city counts as an Allied camp does
 toward a colony's hands (`PlanetPeoples.friends`); the market buys the planet's spice; its wall engines shoot Corsairs near
-the team's ships within 56 blocks of it. Every city Friendly: the people are the team's allies (`PlanetPeople.allies`; when they
+the team's ships within 56 blocks of it. Every city Allied: the people are the team's allies (`PlanetPeople.allies`; when they
 reach space, by themselves or by a Monolith, `YoungEmpires.found` makes the young empire that town's ally too), each player there gets 150 DNA, and a badge (`cities_won`).
 
 **Force.** A member of a town who may plant a War Banner plants one within 64 blocks of a gate to begin an assault. The
@@ -397,12 +397,12 @@ guards answer; through it, they hold the square with no guard in it (`SiegeRules
 town's: it pays the town's fund 250 credits and 10 for each point of its wealth a day that a member is online, for ten days, then is free
 and remembers it was taken. The assault ends if its banner falls or no attacker is near for a minute, and does not outlast
 a restart. Refused, with the reason said: a city not yet built, a city already paying tribute (to any team, even one with
-nobody online, so a second team waits until those ten days are paid), a city another team is Liked
+nobody online, so a second team waits until those ten days are paid), a city another team is Friendly
 at (unless the two teams are at war), and any city of a planet where another town has a colony (unless the two towns are at
 war and the server allows PvP).
 
 **Multiplayer.** Moods, requests, terms, lots and tribute are a team's. One team's frights send a city indoors at most three
-times a day, so it can't keep the city hidden from another team. The floor between teams: a city at Liked or better with
+times a day, so it can't keep the city hidden from another team. The floor between teams: a city at Friendly or better with
 any team can't be taken, have a building burnt or be emptied of citizens by the Lift beam by another team unless the two
 are at war; an assault on it is called off when the walls are at their last quarter. Flooding is refused everywhere in held
 ground. Tribute needs no role to receive; beginning an assault needs the War Banner's role (`TownRoles`). A team's standing
@@ -424,5 +424,5 @@ Tests: `CityDealsTests` (`./gradlew cityDealsTests`), `PlanetCityGameTests.deali
 - "Destroyed a building" burns a house that smokes until it is rebuilt, rather than a burnt shell of blocks: the city's
   blocks are laid once from its plan and never changed by play.
 - An assault lives in memory only and ends with a restart, where the home world's sieges are saved.
-- The Friendly city buys the planet's spice from a team's pockets, not from a colony's route.
+- The Allied city buys the planet's spice from a team's pockets, not from a colony's route.
 - The engines guard a team's ships from Corsairs; raids on Outposts on foot are not answered yet.

@@ -11,9 +11,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * The recap card at a stage change (cohesion design, proposal F): the Lineage page's entry for the stage just left,
+ * The recap card at a stage change (cohesion design, proposal F): the Your past page's entry for the stage just left,
  * shown on the HUD for a few seconds after the title: what you were, the mark you earned, and what it does next.
- * It doesn't stop play; the journal's Lineage tab keeps it.
+ * It doesn't stop play; the Journal's Your past page keeps it.
  */
 public final class RecapCard {
     private RecapCard() {}
@@ -28,7 +28,14 @@ public final class RecapCard {
     private static String detail = "";
     private static long shownAt, drawnAt;
 
+    /** A card that came while another was up: the end of Civilization brings two, the stage's mark and what all four made. */
+    private static RecapPayload waiting;
+
     public static void show(String markName, String how) {
+        if (showing()) {
+            waiting = new RecapPayload(markName, how);
+            return;
+        }
         philosophy = null;
         mark = null;
         if (markName.startsWith(RecapPayload.PHILOSOPHY)) {
@@ -62,6 +69,9 @@ public final class RecapCard {
         if (age > SHOW_MS) {
             mark = null;
             philosophy = null;
+            RecapPayload then = waiting;
+            waiting = null;
+            if (then != null) show(then.mark(), then.detail());
             return;
         }
         var font = Tidepool.font();

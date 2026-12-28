@@ -277,6 +277,16 @@ public final class DeedGameTests {
         }, P, M, P, M);
     }
 
+    /** Somebody who was in Space before Civilization left a mark gets it from the paths settled then, once and without a day. */
+    @GameTest(template = "floor", batch = "voyage_deeds_3")
+    public static void anOldPilotGetsTheMissingMark(GameTestHelper helper) {
+        with(helper, t -> {
+            for (int i = 0; i < 2; i++) dev.primordia.neoforge.stage.Lineage.missed(t.p, List.of(P, M, P, M));
+            var rows = dev.primordia.neoforge.stage.Lineage.rows(t.p).stream().filter(r -> r.stage().equals(dev.primordia.core.stage.Stage.CIVILIZATION)).toList();
+            helper.assertTrue(rows.size() == 1 && rows.getFirst().mark() == dev.primordia.core.lineage.LineageRules.Mark.BROKER && rows.getFirst().day() < 0, "One mark, by trade: " + rows);
+        }, P, M, P, M);
+    }
+
     @GameTest(template = "floor", batch = "voyage_deeds_3")
     public static void aWandererHasNoPower(GameTestHelper helper) {
         with(helper, t -> {

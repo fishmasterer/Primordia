@@ -467,9 +467,9 @@ public final class JournalGuide {
                     "It plays at the Hall when the bell rings, a festival opens, a city joins or a member comes home after a day away, and at dawn in cities you hold. Vehicles sound its first notes when you take the helm. Having one lifts the town's mood by 2.",
                     "Every rival city has a tune too, slow and low in a Martial city, quick and bright in a Merchant one. The Hall's Towns page can turn off the tune of any town or city, for you alone, and the volume is on the anthem's own page.")),
             new Page("dealings", "Dealing with a governor", List.of(
-                    "A rival city's governor deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
+                    "A rival city's governor deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for your standing.",
                     "Your leader, a steward or the Envoy may say a kind word or a hard one, once a day, and may stop or restart trade. Once you have met a city, gifts, words and tribute can go by letter from the Atlas. The rest takes a visit.",
-                    "Bargain: lay [money] and goods on the governor's table for goods, [money], an end to its trade with your enemy, or a war beside you. The other city takes that war as yours too, and breaking the pact costs money and a lot of relation.",
+                    "Bargain: lay [money] and goods on the governor's table for goods, [money], an end to its trade with your enemy, or a war beside you. The other city takes that war as yours too, and breaking the pact costs money and a lot of standing.",
                     "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
                     "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.",
                     "Cities come to you too: to stand together against an enemy, or to ask you to stop trading with one. Accept, refuse or bargain at its governor or by letter. Leave it for three dawns and that is a no.")),
@@ -480,7 +480,7 @@ public final class JournalGuide {
                     "Your leader can name a ruler your town's enemy for 6 days. Their cities think less of you and their enemies think more. It can't be taken back, so you are asked twice.",
                     "None of this works on another player's town or a city it holds. Try this: before you name an enemy, find out who dislikes them. They may agree to fight beside you.")),
             new Page("favours", "A governor's favours", List.of(
-                    "A rival city's governor that thinks well of your town, relation 40 or more, grants a favour in its city's own way. Any member may ask. It costs a little relation, and the same governor grants one every three days.",
+                    "A rival city's governor that thinks well of your town, standing 40 or more, grants a favour in its city's own way. Any member may ask. It costs a little standing, and the same governor grants one every three days.",
                     "A Martial governor lends soldiers who meet your next raid on the road. A Merchant lends coin to your town's fund. A Devout governor blesses everyone in your town who is on: they heal, and traders give them better prices.",
                     "A Builder governor sends stone and timber to your stockpile. A Hermit governor tells you where a city is that you haven't found, and puts it on your Atlas. A close governor, from 75, gives twice as much.",
                     "Ask any governor that isn't hostile for news: who has your town in its sights, raiders on their way, which cities have their eye on each other, and the weakest city near you.",
@@ -488,7 +488,7 @@ public final class JournalGuide {
             new Page("asks", "What cities ask of you", List.of(
                     "A city that likes your town may ask something of it. Talk to its governor and choose Hear its ask. The same city asks at most once in three days, and your town can have three asks open at a time.",
                     "It may want 16 of a good, a festival with it as guest of honour, a third city taken by force, or its trader seen safely to your Hall. Any member can take an ask on and do it. It is listed with your goals, with the days left.",
-                    "Doing it pays your town's fund and the city thinks better of you. Letting it down costs more relation than turning it down. If things change so that it can't be done, it ends and costs nothing.",
+                    "Doing it pays your town's fund and the city thinks better of you. Letting it down costs more standing than turning it down. If things change so that it can't be done, it ends and costs nothing.",
                     "A trader walks after you and waits if you leave it behind. A city that is hostile to you may send robbers after it on the way, so don't go alone.",
                     "A city you hold asks for what it lacks when it is unhappy, for loyalty. Your own citizens do too: put right what they ask for, and your town's mood goes up at once.")),
             new Page("winning", "Winning a city", List.of(
@@ -839,16 +839,16 @@ public final class JournalGuide {
                     "Six pieces make captain's gear. They also make blocks, bricks and a lamp to build with. An outpost sends one piece home each dawn.")),
             new Page("tribes", "Tribes on the planets", List.of(
                     "Some planets have a people living in camps. Look for the tall smoke of a signal fire, or use the Survey Lens on nothing to point to the nearest camp. Nobody may break or build inside a camp's ring.",
-                    "Each camp has a mood toward your team, from Hated to Friendly, made of what it remembers you did. Hand the chief food or drop it by the fire, play an instrument at their fire at night, and do what the chief asks.",
+                    "Each camp has a mood toward your team, from Hostile to Allied, made of what it remembers you did. Hand the chief food or drop it by the fire, play an instrument at their fire at night, and do what the chief asks.",
                     "The chief stands by the fire with a sign over its head when the camp needs something: food, a beast driven off, a lost young one brought home, a plant from another land, or a peace gift carried to a camp it feuds with.",
-                    "Good done to one camp is taken badly by a camp it feuds with. At Liked a camp trades and teaches you its people's part. At Friendly, crouch and use a member to ask it to join you. Win every camp and they are your allies.",
+                    "Good done to one camp is taken badly by a camp it feuds with. At Friendly a camp trades and teaches you its people's part. At Allied, crouch and use a member to ask it to join you. Win every camp and they are your allies.",
                     "Striking, killing or stealing their young is remembered. Beating the chief takes half their food, and they fear you until they trust you again.")),
             new Page("planet_cities", "Cities on the planets", List.of(
                     "Some planets have walled cities. Walk up to a gate with no weapon in your hand and it opens, unless the city dislikes your team. Then the guards keep you out, and a city that hates you attacks.",
                     "Each city has a mood toward your team. Bombs, floods, lifting its people, taking spice from its vent and a climate tool that makes the planet worse are remembered badly. Gifts, trade and its requests are remembered well.",
                     "Talk to the governor in the hall for a request: carry goods to a city it trades with, bring something the planet lacks, clear hunters from its fields, or side with it in a war. Its enemy takes that badly.",
-                    "At Liked the market sells you the city's own good and the planet's spice, and the city marks the planet's finds and camps. At Friendly someone joins you, the market buys spice and its engines guard your ships.",
-                    "Friendly with both sides of a war? Carry terms of peace between their halls three times and the war ends. Win every city, and its people start as your allies in space.",
+                    "At Friendly the market sells you the city's own good and the planet's spice, and the city marks the planet's finds and camps. At Allied someone joins you, the market buys spice and its engines guard your ships.",
+                    "Allied with both sides of a war? Carry terms of peace between their halls three times and the war ends. Win every city, and its people start as your allies in space.",
                     "A town may plant a War Banner by a gate to assault a city: work the gate open, then hold the square. A city taken pays your town for ten days, then is free and remembers. A city another team likes can't be taken.")),
             new Page("kiln", "The Kiln", List.of(
                     "The Kiln is the cold forge at the centre of the galaxy, and rekindling it is the stage's goal. No drive below level 4 goes into the heart of the Gloam's space. Chart 25 stars, and any empire not at war with you sells a Rift drive licence.",

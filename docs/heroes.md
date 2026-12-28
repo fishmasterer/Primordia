@@ -13,6 +13,7 @@ they chose. None of the numbers is playtested.
 - **1 kin and 3 companions** a player, until names have ranks. They belong to the player, not to their town.
 - **Old worlds.** The first time a player with a town has companions about, those become heroes, as far as there is room: whoever goes
   with them first, the closest friends before the others. It happens once. The rest stay ordinary companions.
+- **From the pack.** The Creatures page of a Nest says of each of the pack whether they come to a battlefield, with Make a hero (or Hero page) beside them, for a player who has a town.
 - **Kin** hatched at the player's Totem can be raised for nothing: People at the Hall, pick them, Hero. They stay in the town, as a companion does (`TribeMember.Kind`).
   Those who came to the town by themselves can't.
 - **For hire.** In every city that is no village somebody of another people waits at the Playhouse for a week (Recruits, Playhouse), the

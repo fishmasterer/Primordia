@@ -6,8 +6,11 @@ import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.journal.JournalGuide;
 import dev.primordia.core.journal.JournalPages;
 import dev.primordia.core.social.Reputation;
+import dev.primordia.core.lineage.YourPast;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.neoforge.client.editor.EditorStage;
+import dev.primordia.neoforge.client.ui.FaceStills;
+import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.Minecraft;
@@ -472,20 +475,15 @@ public class JournalScreen extends Screen {
                 }
             }
             case STORY -> {
-                out.add(new Tile(Tab.LINEAGE, 0, 0, Tidepool.tr("journal.chronicle.title"), sign("icon_level"), false, -1, isNew(dev.primordia.core.journal.JournalExtras.CHRONICLE)));
+                out.add(new Tile(Tab.LINEAGE, PAST_ROW, 0, Tidepool.tr("journal.past.title"), sign(pastIcon())));
+                out.add(new Tile(Tab.LINEAGE, CHRONICLE_ROW, 1, Tidepool.tr("journal.chronicle.title"), sign("icon_level"), false, -1, isNew(dev.primordia.core.journal.JournalExtras.CHRONICLE)));
                 var bodies = snap.bodies();
                 for (int i = 0; i < bodies.size(); i++) {
                     var b = bodies.get(bodies.size() - 1 - i).body();
-                    out.add(new Tile(Tab.LINEAGE, 1 + i, 1, b.name(), creature(b, false)));
+                    out.add(new Tile(Tab.LINEAGE, CHRONICLE_ROW + 1 + i, 2, b.name(), creature(b, false)));
                 }
-                if (bodies.isEmpty()) out.add(new Tile(Tab.LINEAGE, 1, 1, Tidepool.tr("journal.bodies.title"), sign("icon_parts")));
-                out.add(new Tile(Tab.LINEAGE, recordsRow(), 2, Tidepool.tr("journal.records.title"), sign("icon_attack")));
-                for (int i = 0; i < snap.lineage().size(); i++) {
-                    String mark = snap.lineage().get(i).mark();
-                    var path = dev.primordia.core.lineage.Path.ofName(mark);
-                    out.add(new Tile(Tab.LINEAGE, recordsRow() + 1 + i, 3, mark, sign(path.hasIcon() ? "icon_" + path.icon : "icon_dna")));
-                }
-                out.add(new Tile(Tab.LINEAGE, recordsRow() + 1 + snap.lineage().size(), 3, Tidepool.tr("journal.lineage.now_title"), sign("icon_compass_unknown")));
+                if (bodies.isEmpty()) out.add(new Tile(Tab.LINEAGE, CHRONICLE_ROW + 1, 2, Tidepool.tr("journal.bodies.title"), sign("icon_parts")));
+                out.add(new Tile(Tab.LINEAGE, recordsRow(), 3, Tidepool.tr("journal.records.title"), sign("icon_attack")));
                 out.add(new Tile(Tab.NEWS, 0, 4, Tidepool.tr("journal.news.list"), sign("nest_call"), false, -1, hasNews(Tab.NEWS)));
                 var cards = JournalCatalogue.shown();
                 if (cards.isEmpty()) out.add(new Tile(Tab.CATALOGUE, 0, 5, Tidepool.tr("journal.catalogue.title"), sign("icon_role_builder")));
@@ -530,7 +528,7 @@ public class JournalScreen extends Screen {
             case SPECIES -> shownSpecies().size();
             case PARTS -> parts().size();
             case HOME -> 1 + ClientJournal.home().rivals().size();
-            case LINEAGE -> recordsRow() + 2 + snap.lineage().size();
+            case LINEAGE -> recordsRow() + 1;
             case PACK -> packItems().size();
             case CATALOGUE -> Math.max(1, JournalCatalogue.shown().size());
             case SEARCH -> found().size();
@@ -1353,6 +1351,10 @@ public class JournalScreen extends Screen {
     // ---- your story --------------------------------------------------------------------------------------------------------
 
     private void headStory(Head h) {
+        if (selected == PAST_ROW) {
+            headPast(h);
+            return;
+        }
         h.place = JournalScene.Place.of(Setting.FOREST, Daylight.NIGHT);
         var bodies = snap.bodies();
         var lines = snap.chronicle();
@@ -1360,7 +1362,7 @@ public class JournalScreen extends Screen {
             Minecraft.getInstance().keyboardHandler.setClipboard(storyText(lines));
             copiedAt = net.minecraft.Util.getMillis();
         });
-        if (selected == 0) {
+        if (selected == CHRONICLE_ROW) {
             looked(dev.primordia.core.journal.JournalExtras.CHRONICLE);
             h.name = Tidepool.tr("journal.chronicle.title");
             h.sub = Tidepool.tr("journal.chronicle.count", lines.size());
@@ -1385,16 +1387,16 @@ public class JournalScreen extends Screen {
                 h.then(Tidepool.tr("journal.bodies.empty"));
                 return;
             }
-            int at = bodies.size() - selected;
+            int back = selected - CHRONICLE_ROW, at = bodies.size() - back;
             var e = bodies.get(at);
             h.body = e.body();
             h.name = e.body().name().isEmpty() ? Tidepool.tr("journal.bodies.title") : e.body().name();
-            h.sub = (selected == 1 ? Tidepool.tr("journal.bodies.now", e.day() + 1) : Tidepool.tr("journal.act.days", e.day() + 1, bodies.get(at + 1).day() + 1))
+            h.sub = (back == 1 ? Tidepool.tr("journal.bodies.now", e.day() + 1) : Tidepool.tr("journal.act.days", e.day() + 1, bodies.get(at + 1).day() + 1))
                     + ", " + Tidepool.tr("journal.you.generation", e.body().generation()).toLowerCase(java.util.Locale.ROOT);
             bodyChange(h, at);
-            long to = selected == 1 ? Long.MAX_VALUE : bodies.get(at + 1).day();
+            long to = back == 1 ? Long.MAX_VALUE : bodies.get(at + 1).day();
             days(h.right("then", Tidepool.tr("journal.bodies.then")).brief(5), lines.stream().filter(l -> l.day() >= e.day() && l.day() <= to).toList());
-        } else if (selected == recordsRow()) {
+        } else {
             h.name = Tidepool.tr("journal.records.title");
             h.sub = Tidepool.tr("journal.records.sub");
             var q = h.left("records", Tidepool.tr("journal.records.numbers"));
@@ -1402,24 +1404,190 @@ public class JournalScreen extends Screen {
             for (var r : JournalPages.records(snap)) (Character.isDigit(r.value().charAt(0)) ? q : most).line(Tidepool.tr("journal.records." + r.key())).value(r.value());
             q.brief(99);
             most.brief(99);
-        } else {
-            int mark = selected - recordsRow() - 1;
-            if (mark < snap.lineage().size()) {
-                var r = snap.lineage().get(mark);
-                h.name = r.mark();
-                h.sub = r.stage() + ", " + Tidepool.tr("journal.species.day", r.day() + 1) + ", " + Tidepool.tr("journal.you.generation", r.generation()).toLowerCase(java.util.Locale.ROOT);
-                h.body = r.body().orElse(h.body);
-                h.left("earned", Tidepool.tr("journal.lineage.earned")).words(r.detail());
-                h.left("effect", Tidepool.tr("journal.lineage.gave")).words(r.effect());
-            } else {
-                h.name = Tidepool.tr("journal.lineage.now_title");
-                if (snap.lean().isEmpty()) h.then(Tidepool.tr("journal.lineage.none"));
-                else {
-                    h.big = Tidepool.tr("journal.lineage.leaning", leanMark());
-                    h.then(snap.lean().substring(Math.min(snap.lean().length(), leanMark().length() + 1)).trim());
-                    h.left("how", Tidepool.tr("journal.pack.how")).words(Tidepool.tr("journal.lineage.how"));
-                }
+        }
+    }
+
+    // ---- your past ---------------------------------------------------------------------------------------------------------
+
+    /** The Story's first rows; your bodies and the records come after them. */
+    private static final int PAST_ROW = 0, CHRONICLE_ROW = 1;
+    private static final int CORD = 0xFF8F6A42, BONE = 0xFFE9DFC4;
+
+    /** The life that is looked at, by its place on the cord; one past the last is the player now. -1 for the latest that ended. */
+    private int life = -1;
+
+    private int life() {
+        int n = snap.lineage().size();
+        return life < 0 || life > n ? Math.max(0, n - 1) : life;
+    }
+
+    private static String iconOf(dev.primordia.core.lineage.Path path) { return path.hasIcon() ? "icon_" + path.icon : "icon_dna"; }
+
+    private String pastIcon() {
+        var all = snap.lineage();
+        return all.isEmpty() ? "icon_compass_unknown" : iconOf(dev.primordia.core.lineage.Path.ofName(all.getLast().mark()));
+    }
+
+    /** What the four lives made you, once you are in Space; null before. */
+    private static dev.primordia.core.voyage.Philosophy philosophy() {
+        return dev.primordia.core.voyage.Philosophy.byId(ShipClient.deeds().philosophy()).orElse(null);
+    }
+
+    /** One finished stage: where it was lived, by whom, and everything it gave, by whether that still works. */
+    private void headPast(Head h) {
+        h.name = Tidepool.tr("journal.past.title");
+        h.rightY = cord().bottom();
+        var all = snap.lineage();
+        var made = philosophy();
+        if (life() >= all.size()) {
+            h.place = here(false);
+            h.sub = Tidepool.tr("journal.lineage.now_title");
+            if (made != null) {
+                h.sub = Tidepool.tr("journal.past.together");
+                h.big = Tidepool.tr("philosophy." + made.id());
+                h.then(Tidepool.tr("philosophy." + made.id() + ".why"));
+                h.left("power", Tidepool.tr("journal.deeds.power")).words(Tidepool.tr("philosophy." + made.id() + ".power"));
+            } else if (snap.lean().isEmpty()) h.then(Tidepool.tr("journal.lineage.none"));
+            else {
+                h.big = Tidepool.tr("journal.lineage.leaning", leanMark());
+                h.then(snap.lean().substring(Math.min(snap.lean().length(), leanMark().length() + 1)).trim());
+                h.left("how", Tidepool.tr("journal.pack.how")).words(Tidepool.tr("journal.lineage.how"));
             }
+            return;
+        }
+        var r = all.get(life());
+        h.place = switch (r.id()) {
+            case Stage.TIDE_POOL -> JournalScene.Place.of(Setting.SEABED, Daylight.DUSK);
+            case Stage.CREATURE -> new JournalScene.Place(Setting.FOREST, false, Daylight.DUSK, EditorStage.Scene.NEST, false);
+            case Stage.TRIBE -> new JournalScene.Place(Setting.PLAINS, false, Daylight.DUSK, EditorStage.Scene.CAMP, false);
+            case Stage.CIVILIZATION -> new JournalScene.Place(Setting.PLAINS, false, Daylight.DUSK, EditorStage.Scene.TOWN, false);
+            default -> JournalScene.Place.SPACE;
+        };
+        h.body = r.body().orElse(h.body);
+        h.sub = r.day() < 0 ? r.stage() : Tidepool.tr("journal.past.until", r.stage(), r.day() + 1);
+        h.big = r.mark();
+        h.then(r.detail());
+        for (var x : r.gifts()) {
+            JournalGroup q = switch (x.when()) {
+                case KEPT -> group(h.left, "kept");
+                case NOW -> group(h.right, "now");
+                case OVER -> group(h.right, "over");
+                case LATER -> group(h.right, x.kind() == YourPast.Kind.CHIEF_POWER ? "chief" : x.kind() == YourPast.Kind.STAGE_POWER ? "space" : "next");
+            };
+            gift(q, r, x);
+        }
+        if (made != null) {
+            var q = h.right("together", Tidepool.tr("journal.past.together"));
+            q.line(Tidepool.tr("philosophy." + made.id())).colour(BRIGHT);
+            q.words(Tidepool.tr("philosophy." + made.id() + ".why")).colour(DIM);
+            q.go(() -> life = all.size());
+        }
+    }
+
+    private static JournalGroup group(List<JournalGroup> side, String id) {
+        for (JournalGroup q : side) if (q.id.equals(id)) return q;
+        var q = new JournalGroup(id, Tidepool.tr("journal.past." + id));
+        side.add(q);
+        return q;
+    }
+
+    /** A gift's name, and what it does under it. */
+    private static void gift(JournalGroup q, JournalPages.LineageRow r, YourPast.Gift x) {
+        String name, does;
+        switch (x.kind()) {
+            case ABILITY -> {
+                var s = dev.primordia.core.progress.StageGoals.Style.parse(x.id());
+                name = s.ability;
+                does = Character.toUpperCase(s.effect.charAt(0)) + s.effect.substring(1) + ".";
+            }
+            case POINTS -> {
+                boolean free = x.id().isEmpty();
+                name = free ? Tidepool.tr("journal.past.points.free") : Tidepool.tr("journal.past.points", Tidepool.tr("attribute." + x.id()));
+                does = free ? Tidepool.tr("journal.past.points.free.does") : Tidepool.tr("journal.past.points.does", Tidepool.tr("skill." + x.focus()));
+            }
+            case TOWN_STYLE -> {
+                var s = dev.primordia.core.civ.TownStyle.parse(x.id());
+                name = Tidepool.tr("journal.past.town", s.displayName);
+                does = s.perk() + ".";
+            }
+            case CHIEF_POWER -> {
+                name = Tidepool.tr("chief_power." + x.id());
+                does = Tidepool.tr("journal.past.as_chief", Tidepool.tr("chief_power." + x.id() + ".effect"));
+            }
+            case STAGE_POWER -> {
+                name = Tidepool.tr("stage_power." + x.id());
+                does = Tidepool.tr("stage_power." + x.id() + ".does");
+            }
+            default -> {
+                name = Tidepool.tr("journal.past.mark", r.mark());
+                does = x.when() == YourPast.When.KEPT ? r.effect() + "." : Tidepool.tr("journal.past.in_stage", r.effect(), Stage.byId(r.id()).flatMap(Stage::nextStage).map(Stage::title).orElse(""));
+            }
+        }
+        boolean over = x.when() == YourPast.When.OVER;
+        q.line(name).colour(over ? DIM : BRIGHT);
+        q.words(does).colour(over ? FAINT : DIM);
+    }
+
+    /** Where the cord hangs: the middle of its first life, how far it is to the next, how high it is, and how large the faces are. */
+    private record Cord(int x, int step, int y, int r, boolean named) {
+        /** Under the names. */
+        int bottom() { return y + r + (named ? 40 : 27); }
+    }
+
+    private Cord cord() {
+        int n = snap.lineage().size(), from = EDGE + (small() ? 120 : LEFT_W) + 24, to = width - EDGE - 24;
+        boolean big = width >= 600 && height >= 330;
+        int step = n == 0 ? 0 : Math.min(big ? 92 : 58, (to - from) / n);
+        int x = Math.max(from, Math.min(width / 2, to) - step * n / 2);
+        if (x + step * n > to) x = to - step * n;
+        return new Cord(x, step, big ? 32 : 18, big ? 15 : 9, step >= 70);
+    }
+
+    /** Your lives on a cord, each a round face in the colour of its path, and the player now at its end. */
+    private void drawCord(GuiGraphics g) {
+        var all = snap.lineage();
+        Cord c = cord();
+        int n = all.size(), on = life(), end = c.x + c.step * n;
+        for (int x = c.x; x < end; x++) {
+            int y = c.y + (int) Math.round(3 * Math.pow(Math.sin((x - c.x) / (double) c.step * Math.PI), 2));
+            g.fill(x, y, x + 1, y + 2, CORD);
+            g.fill(x, y + 2, x + 1, y + 3, OUTLINE);
+        }
+        g.flush();
+        try (Fine f = Fine.open(g, 1)) {
+            for (int i = 0; i < n; i++) {
+                var row = all.get(i);
+                var path = dev.primordia.core.lineage.Path.ofName(row.mark());
+                int x = c.x + c.step * i, r = c.r + (i == on ? c.r / 4 : 0);
+                f.disc(x, c.y, r + 2.5, OUTLINE);
+                f.disc(x, c.y, r + 1.5, i == on ? GOLD : path.colour);
+                if (row.body().isPresent()) f.face(FaceStills.Who.of(row.body().get()), x - r, c.y - r, 2 * r, false);
+                else f.disc(x, c.y, r, 0xFF2B201A);
+                int by = c.y + r - 3;
+                g.fill(x - 6, by - 1, x + 6, by + 11, OUTLINE);
+                g.fill(x - 5, by, x + 5, by + 10, path.colour);
+                g.blitSprite(Tidepool.sprite(iconOf(path)), x - 4, by, 9, 9);
+            }
+        }
+        g.fill(end - 4, c.y - 3, end + 4, c.y + 5, on == n ? GOLD : OUTLINE);
+        g.fill(end - 3, c.y - 2, end + 3, c.y + 4, BONE);
+        var made = philosophy();
+        for (int i = 0; i <= n; i++) {
+            int x = c.x + c.step * i, y = c.y + c.r + (c.named ? 13 : 15), at = i;
+            var box = new Tidepool.Rect(x - c.r - 5, c.y - c.r - 4, 2 * c.r + 10, 2 * c.r + 14);
+            boolean hot = box.contains(mouseX, mouseY);
+            // Where there is no room for every name, the one looked at has its own at the left already.
+            if (c.named || hot) {
+                String name = i < n ? all.get(i).mark() : made != null ? Tidepool.tr("philosophy." + made.id()) : Tidepool.tr("journal.past.you_now");
+                String stage = i < n ? all.get(i).stage() : Stage.byId(snap.stage()).map(Stage::title).orElse("");
+                int lx = Math.min(x, width - EDGE - (c.named ? Math.max(font.width(name), font.width(stage)) : font.width(name)) / 2);
+                say(g, Component.literal(name), lx, y, i == on || hot ? GOLD : BRIGHT, 0.5);
+                if (c.named) say(g, Component.literal(stage), lx, y + 11, DIM, 0.5);
+            }
+            if (i != on) links.add(new Link(box, () -> {
+                life = at;
+                openGroup(null);
+            }));
         }
     }
 
@@ -1460,7 +1628,7 @@ public class JournalScreen extends Screen {
 
     /** The first row of the Story after your bodies: the records. */
     private int recordsRow() {
-        return 1 + Math.max(1, snap.bodies().size());
+        return CHRONICLE_ROW + 1 + Math.max(1, snap.bodies().size());
     }
 
     /** Everything the game told you this session, the newest first. */
@@ -1693,7 +1861,9 @@ public class JournalScreen extends Screen {
         else {
             int right = width - EDGE;
             if (h.act != null) right = plaque(g, h.act.text(), right, h.act.go());
-            drawHead(g, h, right - 8 - EDGE);
+            boolean past = tab == Tab.LINEAGE && selected == PAST_ROW;
+            drawHead(g, h, past ? cord().x - cord().r - 8 - EDGE : right - 8 - EDGE);
+            if (past) drawCord(g);
         }
         drawWords(g);
         drawShelf(g);
@@ -1833,7 +2003,7 @@ public class JournalScreen extends Screen {
         drawColumn(g, left, 0, EDGE, y, w, bottom);
         if (right.isEmpty()) return;
         side(g, width, width - RIGHT_W - 65);
-        drawColumn(g, right, 1, width - EDGE - RIGHT_W, COLUMN_Y, RIGHT_W, bottom);
+        drawColumn(g, right, 1, width - EDGE - RIGHT_W, h.rightY, RIGHT_W, bottom);
     }
 
     /** A bar with a dark line round it and a light along its top. */
@@ -2093,6 +2263,8 @@ public class JournalScreen extends Screen {
         final List<JournalGroup> left = new ArrayList<>(), right = new ArrayList<>();
         /** The left column has the page to itself. */
         boolean wide;
+        /** Where the right column starts. */
+        int rightY = COLUMN_Y;
         Act act;
         dev.primordia.core.genome.Genome body;
         boolean dark;
@@ -3083,9 +3255,16 @@ public class JournalScreen extends Screen {
         var marks = snap.lineage();
         for (int i = 0; i < marks.size(); i++) {
             var r = marks.get(i);
-            int row = recordsRow() + 1 + i; // the chronicle, the bodies and the records come first
-            add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.LINEAGE, String.valueOf(row), r.mark(),
-                    r.stage() + ". " + r.detail() + ". " + r.effect()), () -> select(Tab.LINEAGE, row));
+            int at = i;
+            StringBuilder gave = new StringBuilder();
+            var q = new JournalGroup("", "");
+            for (var x : r.gifts()) gift(q, r, x);
+            for (var l : q.lines) gave.append(' ').append(l.text).append(l.text.endsWith(".") ? "" : ".");
+            add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.LINEAGE, String.valueOf(i), r.mark(),
+                    r.stage() + ". " + r.detail() + "." + gave), () -> {
+                life = at;
+                select(Tab.LINEAGE, PAST_ROW);
+            });
         }
         if (tabs().contains(Tab.HOME)) {
             var rivals = ClientJournal.home().rivals();
@@ -3104,7 +3283,7 @@ public class JournalScreen extends Screen {
             var e = lines.get(i);
             Runnable to = chronicleGo(e);
             add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.CHRONICLE, String.valueOf(i), chronicleText(e),
-                    Tidepool.tr("journal.chronicle.day", e.day() + 1)), to != null ? to : () -> select(Tab.LINEAGE, 0));
+                    Tidepool.tr("journal.chronicle.day", e.day() + 1)), to != null ? to : () -> select(Tab.LINEAGE, CHRONICLE_ROW));
         }
         return out;
     }

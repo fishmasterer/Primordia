@@ -290,7 +290,7 @@ public final class TownsMenu {
         }
         return new Entry(o.id().toString(), false, o.name(), "Level " + o.level() + " · " + Diplomacy.mode(server, o.id()).displayName,
                 r.stance() == Stance.NEUTRAL && !weDenounced && !theyDenounced ? (open ? "Trade route" : "") : label, r.meter(), -1, "", Bars.NONE, 0,
-                List.of("Relation: " + dev.primordia.core.social.Reputation.band(r.meter()).displayName + " (" + (r.meter() > 0 ? "+" : "") + r.meter() + ")"), List.of(), lines, acts,
+                List.of("Standing: " + dev.primordia.core.social.Reputation.band(r.meter()).displayName + " (" + (r.meter() > 0 ? "+" : "") + r.meter() + ")"), List.of(), lines, acts,
                 body(bodies, dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(o.id()).map(x -> x.copy().body()).orElse(null)), Garrisons.colour(server, o));
     }
 

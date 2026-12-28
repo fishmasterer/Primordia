@@ -46,7 +46,7 @@ public final class CreatureMoves {
     /** {@code p}'s pack nearby, who lives at {@code nest}, and {@code p}'s storage. */
     static List<Row> rows(ServerPlayer p, NestBlockEntity nest) {
         List<Row> rows = new ArrayList<>();
-        for (CreatureEntity c : pack(p)) rows.add(row(OpenCreaturesPayload.PACK, c));
+        for (CreatureEntity c : pack(p)) rows.add(row(OpenCreaturesPayload.PACK, c).hero(dev.primordia.neoforge.civ.hero.Heroes.of(c).isPresent()));
         rows.addAll(nestRows(p, nest));
         CreatureStorage.get(p.server).nameUnnamed(p.getUUID());
         for (CompoundTag t : CreatureStorage.get(p.server).of(p.getUUID())) rows.add(row(p, OpenCreaturesPayload.STORAGE, t));
@@ -60,7 +60,8 @@ public final class CreatureMoves {
         boolean owner = nest.isOwner(p);
         var camp = owner ? campTribe(p, nest) : Optional.<dev.primordia.core.tribe.Tribe>empty();
         int flags = (camp.isPresent() ? OpenCreaturesPayload.Shell.CAMP : 0)
-                | (dev.primordia.neoforge.tribe.Tribes.ledBy(p).isPresent() ? OpenCreaturesPayload.Shell.TRIBE : 0);
+                | (dev.primordia.neoforge.tribe.Tribes.ledBy(p).isPresent() ? OpenCreaturesPayload.Shell.TRIBE : 0)
+                | (dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).isPresent() ? OpenCreaturesPayload.Shell.TOWN : 0);
         List<UUID> kin = camp.map(t -> t.members().stream().filter(m -> m.kin()).map(m -> m.id()).toList()).orElse(List.of());
         return new OpenCreaturesPayload.Shell(owner, nest.ownerName(), dev.primordia.neoforge.entity.Nests.isHome(p, nest), nest.nestLevel(), flags, kin);
     }
@@ -112,6 +113,11 @@ public final class CreatureMoves {
     static List<CreatureEntity> pack(ServerPlayer p) {
         return p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(PACK_RANGE),
                 c -> inPack(p, c));
+    }
+
+    /** Whether somebody goes with them who isn't a hero, and so stays behind when they go to a battlefield. */
+    public static boolean leavesBehind(ServerPlayer p) {
+        return pack(p).stream().anyMatch(c -> dev.primordia.neoforge.civ.hero.Heroes.of(c).isEmpty());
     }
 
     private static boolean inPack(ServerPlayer p, CreatureEntity c) {

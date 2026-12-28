@@ -5,6 +5,12 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.journal.Chronicle;
 import dev.primordia.core.journal.HomePage;
 import dev.primordia.core.journal.JournalPages;
+import dev.primordia.core.lineage.LineageRules.Mark;
+import dev.primordia.core.lineage.YourPast;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.stage.Stage;
 import dev.primordia.core.journal.PlanetPage;
 import dev.primordia.neoforge.client.JournalScreen.Tab;
 import dev.primordia.neoforge.data.Journals;
@@ -40,7 +46,7 @@ final class JournalShots {
             new View("part", Tab.PARTS, 3, null), new View("part-locked", Tab.PARTS, 9999, null),
             new View("guide", Tab.GUIDE, 0, null), new View("guide-read", Tab.GUIDE, 4, "read"),
             new View("guide-creature", Tab.GUIDE, JournalScreen.devLesson("social"), null), new View("guide-tribe", Tab.GUIDE, JournalScreen.devLesson("rivals"), null),
-            new View("story", Tab.LINEAGE, 0, null), new View("body", Tab.LINEAGE, 1, null), new View("news", Tab.NEWS, 0, null), new View("catalogue", Tab.CATALOGUE, 0, null),
+            new View("past", Tab.LINEAGE, 0, null), new View("story", Tab.LINEAGE, 1, null), new View("body", Tab.LINEAGE, 2, null), new View("news", Tab.NEWS, 0, null), new View("catalogue", Tab.CATALOGUE, 0, null),
             new View("town", Tab.HOME, 0, null), new View("rival", Tab.HOME, 1, null),
             new View("planet", Tab.PLANETS, 0, null), new View("relics", Tab.RELICS, 0, null), new View("rank", Tab.DEEDS, 0, null), new View("badge", Tab.DEEDS, 1, null));
 
@@ -143,9 +149,21 @@ final class JournalShots {
                             new JournalPages.CompanionRow("a", "Bramble", kin, "follow", "", 18, 24, false, 60, "", 0, "", here, home.getX(), home.getY(), home.getZ(), true),
                             new JournalPages.CompanionRow("b", "Moss", Optional.of(EditorShots.sample()), "stay", "", 9, 24, false, 20, "", 0, "", here, home.getX() + 30, home.getY(), home.getZ(), true)))
                     .withNests(List.of(new JournalPages.NestRow(here, home.getX(), home.getY(), home.getZ(), true, 40, 100, 2, 24, List.of("Moss"), 4)))
-                    .withLineage(List.of(new JournalPages.LineageRow("Creature", "Kindred", "Wild creatures trust you sooner.", "3 species befriended", 12, 4, Optional.of(EditorShots.sample()))), "")
+                    .withLineage(lives(kin), "")
                     .withLessonsDone(Set.of("journal", "nest", "tidepool_grow"));
         });
+    }
+
+    /** Four lives behind somebody in Space, of all three paths. */
+    private static List<JournalPages.LineageRow> lives(Optional<Genome> pool) {
+        var now = new YourPast.Now(Stage.VOYAGE, StageGoals.Style.NONE, Optional.empty(), Diet.OMNIVORE, false, true);
+        var mine = Optional.of(EditorShots.sample());
+        return List.of(life(Stage.TIDE_POOL, Mark.FORAGER, "44 plants, 38 meat", 1, pool, now), life(Stage.CREATURE, Mark.KINDRED, "31 friendly acts, 9 hunts", 11, mine, now),
+                life(Stage.TRIBE, Mark.AGGRESSIVE, "Won every rival tribe, aggressive", 26, mine, now), life(Stage.CIVILIZATION, Mark.BROKER, "9 cities, most won by trade", 50, mine, now));
+    }
+
+    private static JournalPages.LineageRow life(String stage, Mark mark, String detail, long day, Optional<Genome> body, YourPast.Now now) {
+        return new JournalPages.LineageRow(stage, Stage.byId(stage).orElseThrow().title(), mark.displayName, mark.effect, detail, day, 4, body, YourPast.gifts(stage, mark, Skill.CLAWS, now));
     }
 
     private static void size(Minecraft mc, int w, int h, int scale) {

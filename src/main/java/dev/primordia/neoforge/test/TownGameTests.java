@@ -3998,6 +3998,10 @@ public final class TownGameTests {
         var cores = p.getInventory().items.stream().filter(s -> s.is(dev.primordia.neoforge.civ.Skyfall.STAR_CORE_ITEM.get())).toList();
         helper.assertTrue(cores.size() == 1 && cores.get(0).get(dev.primordia.neoforge.civ.Skyfall.BOUND.get()).town().equals(town.id()),
                 "A member takes one core, bound to the town");
+        // Leaving Civilization leaves a mark, as every stage does: with no other city won, the grey one.
+        var left = dev.primordia.neoforge.stage.Lineage.journalRows(p).getLast();
+        helper.assertTrue(left.id().equals(Stage.CIVILIZATION) && left.mark().equals("Settler") && left.gifts().stream().anyMatch(q -> q.kind() == dev.primordia.core.lineage.YourPast.Kind.POINTS),
+                "The Civilization mark: " + left);
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Skyfall.TAKEN), "The advancement");
 
         level.setBlockAndUpdate(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
