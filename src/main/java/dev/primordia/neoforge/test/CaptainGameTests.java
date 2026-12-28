@@ -402,7 +402,7 @@ public final class CaptainGameTests {
         Caravans.dawn(server, Roamers.all(server));
         double wages = PlayerCaravans.forTestsWages(r);
         helper.assertTrue(wages > 0 && Math.abs(Caravans.trade(server, id).money() - (2_900 - wages)) < 1e-6 && Money.balance(at.p) == price + dev.primordia.core.civ.CivTuning.money(100), "A tenth of what is over, and wages: " + Caravans.trade(server, id));
-        helper.assertTrue(Math.abs(Caravans.trade(server, id).owner().orElseThrow().own() - 2_900) < 1e-6 && Markets.profit(server, at.p.getUUID()) == 0, "That was the player's own money, and no trade profit");
+        helper.assertTrue(Math.abs(Caravans.trade(server, id).owner().orElseThrow().own() - 2_900) < 1e-6 && dev.primordia.neoforge.skill.Skills.value(server, at.p.getUUID(), Skill.TRADING) == 0, "That was the player's own money, and no trade profit");
         Roamers.forTestsTick(server);
         helper.assertTrue(PlayerCaravans.out(server, id), "It trades: " + PlayerCaravans.report(server, id).getString());
 

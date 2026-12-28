@@ -39,7 +39,10 @@ public final class Learning {
     private static final ServerScoped<Map<UUID, Lesson>> LESSONS = ServerScoped.of(HashMap::new); // memory-only: a second long
 
     static void register() {
-        WorldClock.everyPlayer(EVERY, Learning::learn);
+        WorldClock.everyPlayer(EVERY, p -> {
+            Past.look(p);
+            learn(p);
+        });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p)) return;
             learn(p);
@@ -77,7 +80,7 @@ public final class Learning {
         for (var e : taught.entrySet()) {
             int whole = (int) Math.min(Integer.MAX_VALUE, e.getValue());
             if (whole == 0) continue;
-            on = SkillRules.learnt(on, e.getKey(), whole, minecraft, day);
+            on = SkillRules.learnt(on, e.getKey(), whole, minecraft, day, Skills.speed());
             e.setValue(e.getValue() - whole);
         }
         return on;

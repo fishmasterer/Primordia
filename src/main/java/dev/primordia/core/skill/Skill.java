@@ -30,7 +30,18 @@ public enum Skill {
     public static final List<Skill> FIGHTING = List.of(CLAWS, TAIL, SHOOTING);
 
     /** Three skills each. */
-    public enum Attribute { STRENGTH, TOUGHNESS, CUNNING, CHARM, WITS }
+    public enum Attribute {
+        STRENGTH, TOUGHNESS, CUNNING, CHARM, WITS;
+
+        /** What it is saved as, and its key in the lang file. */
+        public String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+
+        public static Optional<Attribute> byId(String id) {
+            return Arrays.stream(values()).filter(a -> a.id().equals(id)).findFirst();
+        }
+    }
 
     public final Attribute attribute;
     /** The id of the stage it is first learnt in. */

@@ -103,7 +103,7 @@ It has no store and no screen of its own: all it uses and makes goes through tha
 - **How many**: one, and one more for each trade rank. A city has room for 4 that players own. One in each city for a player is ours: Bannerlord only has the room of the city.
 - **War** between the city and the owner's town takes it at once with all it holds: when the town besieges the city, or is at war with the town that holds it. While nobody of the owner's town is on it only stands still, so a war declared
   overnight takes nothing before anybody could sell it. That is ours, for servers. A siege by others has no rule of its own. A held city about to rise has nobody at work.
-- **Trade rank**: a fifth of the usual price of what it sells counts as profit.
+- **Trade rank**: a fifth of the usual price of what it sells counts as profit, while its owner is on.
 - **What it brings**, from a sum over five cities and all seven kinds: about 15 a day at the middle with no caravans and 32 with five, up to 88 for a kind that suits its city, so most pay for themselves in 40 to 120 days. A kind makes its own goods cheaper there.
 - **Not here yet**: bringing its goods from your own store, and sending what it makes there. Bannerlord has both.
 
@@ -139,15 +139,15 @@ before the city ran short of it, its price stayed at 1.08 of the usual one, and 
 
 ## Trade rank
 
-A player's profit in cities' markets adds up, and each rank does something for them wherever they trade. Rules: `core/civ/rival/TradeRank`, tested by `./gradlew civTests`; kept as the Trading of their sheet ([skills](skills.md)), 75 points to a rank.
+A player's profit in cities' markets teaches them Trading, and each rank of it does something for them wherever they trade. Rules: `core/civ/rival/TradeRank`, tested by `./gradlew civTests`; kept as the Trading of their sheet ([skills](skills.md)), 75 points to a rank.
 The Market shows the rank under its title; point at it for what it gives and what the next one takes.
 
-| Rank | Profit | What it gives |
+| Rank | Trading | What it gives |
 | --- | --- | --- |
-| 1 | 500 | the Market shows what each good will cost tomorrow, if nobody trades there |
-| 2 | 2,500 | today's prices in every city the town has met, for Where to sell it |
-| 3 | 6,000 | nothing more of its own |
-| 4 | 12,000 | whole cities may be bought from their ruler, at the bargaining table (`docs/city-dealings.md`) |
+| 1 | 75 | the Market shows what each good will cost tomorrow, if nobody trades there |
+| 2 | 150 | today's prices in every city the town has met, for Where to sell it |
+| 3 | 225 | nothing more of its own |
+| 4 | 300 | whole cities may be bought from their ruler, at the bargaining table (`docs/city-dealings.md`) |
 
 Each point of Trading also takes something off the keeper's cut, both ways, and each rank allows one more workshop. The cut is Bannerlord's `6% / (1 + 0.002 x skill)`; at each rank it is 6%, 5.2%, 4.6%, 4.1% and 3.75%.
 It comes from the Trading of the player who trades, or of a hero beside them who knows more, on the Market screen only. Ranks 3 and 4 used to add 3% and 5% to what goods bring; that is gone, because Bannerlord has nothing like it.
@@ -158,7 +158,7 @@ It comes from the Trading of the player who trades, or of a hero beside them who
   so the next ones sold are measured against what those cost.
 - It belongs to the player, not the town. Only trades on the Market screen count, not crates handed over or carried by crews.
 - What a hero's selling talent adds is paid on top, not from the keeper's purse, 12% at most, and never for goods bought in the same city that day.
-- **Pace**, from the sums of `TradePriceSim`: carrying goods between cities of level 2, one city a day, makes about 110 a day, and eight crates from home count for about 35. Both together take about 2, 7, 26 and 80 days.
+- **Pace**, from the sums of `TradePriceSim`: carrying goods between cities of level 2, one city a day, makes about 110 a day, and eight crates from home count for about 35. That is 1,300 and 420 raw experience of Trading a day. How long a rank takes depends on their Charm and their focus in it, and the last one needs all of both.
 
 ## Saving
 

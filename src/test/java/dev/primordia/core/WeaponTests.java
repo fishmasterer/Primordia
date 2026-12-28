@@ -10,6 +10,9 @@ import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.WeaponLook;
 import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.WeaponOrders;
+import dev.primordia.core.skill.Growth;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.weapon.Armoury;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
@@ -176,18 +179,19 @@ public final class WeaponTests {
 
         WeaponBook book = WeaponBook.EMPTY;
         double given = 0, carving = 0;
+        Growth carver = new Growth(0, java.util.Map.of(Skill.Attribute.TOUGHNESS, 2), java.util.Map.of(Skill.CARVING, 3), java.util.Set.of(), false);
         Weapon plain = new Weapon(UUID.randomUUID(), Design.FIRST, Quality.PLAIN, "Ash tribe", true, Optional.empty());
         while (book.known().stream().filter(p -> p.family == Family.CLAW).count() < 18 && given < 400) {
             book = book.rested(24000, 20).with(plain).salvage(plain.id(), 2, random).book();
             given += CarvingRules.pointsFromSalvage(plain);
-            carving = CarvingRules.learnt(carving, CarvingRules.pointsFromSalvage(plain));
+            carving = SkillRules.after(carver, Skill.CARVING, carving, CarvingRules.TEACHES * CarvingRules.pointsFromSalvage(plain));
         }
         check(given >= 9 * 25 && given < 9 * 25 + 8, "tier II takes nine times 25: " + given);
         check(book.points().keySet().stream().allMatch(p -> p.tier == 2), "nothing of a closed tier is learned");
         WeaponBook.Done same = book.rested(24000, 20).with(plain).salvage(plain.id(), 2, random);
         check(same.book().points().equals(book.points()) && same.learned() > 0, "with all learned there is still skill in it");
-        check(CarvingRules.hand(carving) > 45 && CarvingRules.hand(carving) < 60, "and a hand is about as sure as iron asks by then: " + carving);
-        check(CarvingRules.hand(0) == 20 && CarvingRules.hand(300) == 100 && CarvingRules.learnt(300, 50) == 300 && CarvingRules.learnt(0, 1e9) == 300 && CarvingRules.learnt(120, 0) == 120, "Carving goes from 0 to 300");
+        check(CarvingRules.hand(carving) > 42 && CarvingRules.hand(carving) < 60, "and a hand is about as sure as iron asks by then: " + carving);
+        check(CarvingRules.hand(0) == 20 && CarvingRules.hand(300) == 100, "Carving goes from 0 to 300");
     }
 
     private static void making() {

@@ -1,15 +1,20 @@
 package dev.primordia.neoforge.skill;
 
+import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillBook;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.SkillsPayload;
+import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.weapon.Weapons;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -49,9 +54,31 @@ public final class Skills {
         SkillsData.get(server).update(b -> b.with(player, change));
         Sheet now = of(server, player);
         ServerPlayer p = server.getPlayerList().getPlayer(player);
-        if (p == null || now == was || Arrays.stream(Skill.values()).allMatch(s -> was.level(s) == now.level(s))) return;
+        if (p == null || now == was) return;
+        int level = now.growth().level();
+        boolean points = Arrays.stream(Skill.values()).anyMatch(s -> was.level(s) != now.level(s));
+        if (!points && level == was.growth().level() && placed(was.growth(), now.growth())) return;
         send(p);
+        if (level > was.begun().growth().level()) { // what an older world taught counts from the start, and Past tells of that
+            Notify.Toast.of("skill_level").title("skill.level", level).detail(Notify.text("skill.level.place", now.growth().spareFocus(), now.growth().spareAttributes())).send(p);
+            p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.2f);
+        }
+        Markets.ranked(p, was.value(Skill.TRADING), now.value(Skill.TRADING));
         if (was.level(Skill.CLAWS) != now.level(Skill.CLAWS) || was.level(Skill.RUNNING) != now.level(Skill.RUNNING)) Forms.applyStats(p);
+    }
+
+    private static boolean placed(Growth was, Growth now) {
+        return was.attributes().equals(now.attributes()) && was.focus().equals(now.focus()) && was.gifts().equals(now.gifts());
+    }
+
+    /** What a player's level and their past gave them changes. */
+    public static void grow(ServerPlayer p, UnaryOperator<Growth> change) {
+        change(p.server, p.getUUID(), s -> s.with(change.apply(s.growth())));
+    }
+
+    /** How many times over everything teaches in this world: the server's to set. */
+    public static double speed() {
+        return PrimordiaConfig.LEARNING_SPEED.get();
     }
 
     private static void send(ServerPlayer p) {

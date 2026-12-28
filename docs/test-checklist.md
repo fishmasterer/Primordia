@@ -143,8 +143,8 @@ Fifteen skills learned by doing, shown on your creature, and tracks to read.
   - **Should happen:** Your creature stands before a Hall at dusk, with its skills around it. The bottom left says what each does and how it trains.
 - [ ] Click your hero's name at the top left.
   - **Should happen:** Their body stands there with the six skills they learn.
-- [ ] Press All at 100, then open the page again.
-  - **Should happen:** Each cord has four beads, and every second one is carved bone.
+- [ ] Press All at 100 and Level 10, open the page, then click a skill and Add focus.
+  - **Should happen:** Each cord has four beads. The skill's first square turns gold, its knot moves down, and one focus less is left to place.
 - [ ] Close it, press Robbers here, then Tracks here.
   - **Should happen:** Footprints lie on the ground around you, with words about who made them. The Atlas shows them too.
 

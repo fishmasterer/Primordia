@@ -30,8 +30,6 @@ public final class CarvingRules {
      * carved a little by the time they lead a tribe, so a first claw usually comes out plain.
      */
     public static final double FIRST_HAND = 20, BEST_HAND = 100;
-    /** How much surer a hand gets for each point learned, less and less toward this much. */
-    private static final double SKILL_STEP = .2, SKILL_TOWARD = 120;
     public static final int SALVAGE_STAMINA = 10;
 
     /** How sure the hand of somebody is who has come this far in {@link Skill#CARVING}. */
@@ -39,11 +37,8 @@ public final class CarvingRules {
         return FIRST_HAND + (BEST_HAND - FIRST_HAND) * Math.max(0, Math.min(Skill.TOP, carving)) / Skill.TOP;
     }
 
-    /** How far somebody has come in {@link Skill#CARVING} after learning so many points. */
-    public static double learnt(double carving, double points) {
-        double hand = Math.min(BEST_HAND, SKILL_TOWARD - (SKILL_TOWARD - hand(carving)) * Math.exp(-SKILL_STEP * points / 100));
-        return Math.max(carving, Skill.TOP * (hand - FIRST_HAND) / (BEST_HAND - FIRST_HAND));
-    }
+    /** What each point learned of a piece teaches of {@link Skill#CARVING}, in raw experience: ours. */
+    public static final int TEACHES = 120;
 
     public static double maxStamina(double hand) { return 100 + 1.5 * hand; }
 

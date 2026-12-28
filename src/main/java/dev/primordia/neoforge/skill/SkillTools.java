@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.skill;
 
+import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.war.Roamers;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,8 +14,8 @@ import java.util.stream.Stream;
 public final class SkillTools {
     private SkillTools() {}
 
-    /** What the command offers: a number for all skills, one skill and a number, or tracks to read. */
-    public static final List<String> WHAT = Stream.concat(Stream.of("0", "100", "300", "tracks"), Arrays.stream(Skill.values()).map(s -> s.id() + " 100")).toList();
+    /** What the command offers: a number for all skills, one skill and a number, a level, or tracks to read. */
+    public static final List<String> WHAT = Stream.concat(Stream.of("0", "100", "300", "level 10", "tracks"), Arrays.stream(Skill.values()).map(s -> s.id() + " 100")).toList();
 
     public static String act(ServerPlayer p, String what) {
         if (what.equals("tracks")) return tracks(p);
@@ -25,6 +26,10 @@ public final class SkillTools {
             level = Math.clamp(Integer.parseInt(of[of.length - 1]), 0, Skill.TOP);
         } catch (NumberFormatException e) {
             return "Use a number, a skill and a number, or tracks";
+        }
+        if (of[0].equals("level")) {
+            Skills.grow(p, g -> g.withRaw(Growth.needs(level)));
+            return "You are level " + Skills.of(p.server, p.getUUID()).growth().level();
         }
         if (of.length > 1 && one.isEmpty()) return "There is no skill called " + of[0];
         Skills.change(p.server, p.getUUID(), s -> {

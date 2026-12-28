@@ -95,7 +95,7 @@ public record WeaponBook(Map<Piece, Double> points, double stamina, List<Weapon>
     /** Why something can't be done, or {@link #NONE}. The game checks the materials. */
     public enum Bar { NONE, UNKNOWN_PIECE, TIER_CLOSED, TIRED, GONE, WORN, FULL }
 
-    /** The book after, and what came of it: the weapon made, won or taken apart, and the points learned, which teach Carving as well ({@link CarvingRules#learnt}). */
+    /** The book after, and what came of it: the weapon made, won or taken apart, and the points learned, which teach Carving as well ({@link CarvingRules#TEACHES}). */
     public record Done(WeaponBook book, Weapon weapon, double learned) {}
 
     public Bar canMake(Design d, int openTier) {

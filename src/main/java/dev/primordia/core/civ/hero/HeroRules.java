@@ -1,5 +1,6 @@
 package dev.primordia.core.civ.hero;
 
+import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
@@ -19,10 +20,10 @@ public final class HeroRules {
     public static final List<Skill> SKILLS = List.of(Skill.LEADING, Skill.CLAWS, Skill.TRADING, Skill.PROVIDING, Skill.HEALING, Skill.SCOUTING);
     /** The levels at which a skill offers a choice. */
     public static final List<Integer> CHOICES = List.of(150, 250);
-    /** The experience a third of a skill's level takes is this times its square. */
-    private static final int STEEP = 5;
-    /** What a day of steady use teaches, and the most a day teaches: 150 takes about 12 such days and 300 about 50. */
-    public static final int DAY = 1_000, MOST_A_DAY = 1_500;
+    /** What a day of steady use teaches, in raw experience. */
+    public static final int DAY = 2_400;
+    /** What a hero was before they had a name, each of which gave them an attribute and a focus point, as a player's stages do: the body they were born with first. */
+    private static final List<String> PAST = List.of("body", "young", "work", "friend");
     /** How many follow somebody nobody has heard of; each rank of their name adds one of each. */
     public static final int KIN = 1, COMPANIONS = 3;
     /** The most a hero's own blows gain against another player's side, unless the two are at war. */
@@ -34,30 +35,37 @@ public final class HeroRules {
 
     // ---- learning ---------------------------------------------------------------------------------------------------
 
-    /** The experience it takes in all to bring a skill this far. */
-    public static double experience(double value) {
-        return STEEP * value * value / 9;
-    }
-
-    /** How far a skill comes with so much more experience. */
-    public static double after(double value, double experience) {
-        return Math.min(Skill.TOP, 3 * Math.sqrt((experience(value) + Math.max(0, experience)) / STEEP));
-    }
-
     /** How good a fighter somebody is on a battlefield, as a troop's tier: a foot soldier at first, and one more every 75 of what they fight with. */
     public static int tier(int fighting) {
         return 1 + Math.max(0, Math.min(Skill.TOP, fighting)) / 75;
     }
 
-    /** How much of what was just done still teaches today, after so much already did. */
-    public static int learns(int experience, int today) {
-        return Math.max(0, Math.min(experience, MOST_A_DAY - today));
+    /** After something taught a hero this much experience of a skill, by the sums a player learns by. */
+    public static Hero learnt(Hero h, Skill s, int experience, long day, double speed) {
+        return h.with(SkillRules.learnt(h.sheet(), s, experience, false, day, speed));
     }
 
-    /** After something taught a hero this much experience of a skill on a day, which may teach no more of it. */
-    public static Hero learnt(Hero h, Skill s, int experience, long day) {
-        int n = learns(experience, h.sheet().today().of(s, day));
-        return n == 0 || h.sheet().value(s) >= Skill.TOP ? h : h.with(h.sheet().learnt(s, after(h.sheet().value(s), n), n, day));
+    /**
+     * A hero with the points their past gave them, and with all of theirs placed unless their player does that. {@code fights} is how
+     * they fight.
+     */
+    public static Hero grown(Hero h, Skill fights) {
+        Sheet s = h.sheet().begun();
+        Growth g = s.growth();
+        for (String from : PAST) g = g.given(from, from.equals(PAST.getFirst()) ? Optional.of(new Growth.Gift(fights.attribute, fights)) : Optional.empty());
+        if (!g.byHand()) g = g.placed(skills(fights), k -> s.value(k) + (k == fights ? 10 : 0));
+        return h.with(s.with(g));
+    }
+
+    /** Whether {@link #grown} would change anything. */
+    public static boolean grows(Hero h) {
+        Growth g = h.sheet().growth();
+        return g.gifts().isEmpty() || !g.byHand() && (g.spareFocus() > 0 || g.spareAttributes() > 0);
+    }
+
+    /** What a hero can learn, with the way they fight. */
+    public static List<Skill> skills(Skill fights) {
+        return SKILLS.stream().map(s -> s.fights() ? fights : s).toList();
     }
 
     /** What a blow teaches: for the health it really took. */
@@ -82,7 +90,7 @@ public final class HeroRules {
 
     /** What a trade over this many credits, before the world's money scale, teaches. */
     public static int traded(double credits) {
-        return (int) Math.round(Math.max(0, credits) / 2);
+        return (int) Math.round(Math.max(0, credits) * 2);
     }
 
     // ---- for hire ---------------------------------------------------------------------------------------------------

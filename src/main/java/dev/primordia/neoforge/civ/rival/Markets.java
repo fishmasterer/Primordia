@@ -15,6 +15,7 @@ import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.skill.Skills;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.ChatFormatting;
@@ -396,11 +397,6 @@ public final class Markets {
 
     // ---- trade rank -----------------------------------------------------------------------------------------------------
 
-    /** What a player has made by trading, before the money scale, as far as it still taught them something. */
-    public static double profit(MinecraftServer server, UUID player) {
-        return TradeRank.profit(Skills.value(server, player, Skill.TRADING));
-    }
-
     /** What a world from before the sheets kept of their skill, by player. */
     public static Map<UUID, Double> oldSkill(MinecraftServer server) {
         return Map.copyOf(Data.get(server).trading);
@@ -414,7 +410,7 @@ public final class Markets {
     }
 
     public static int rank(MinecraftServer server, UUID player) {
-        return TradeRank.rank(profit(server, player));
+        return TradeRank.of(Skills.value(server, player, Skill.TRADING));
     }
 
     /**
@@ -441,13 +437,14 @@ public final class Markets {
         learned(p.server, p.getUUID(), made);
     }
 
-    /** This much profit, of their own deals or of a workshop, taught a player something. A loss takes nothing away. */
+    /** This much profit, of their own deals or of a workshop, taught a player who is here something. A loss takes nothing away. */
     static void learned(MinecraftServer server, UUID player, double profit) {
-        int was = rank(server, player);
-        Skills.set(server, player, Skill.TRADING, TradeRank.skill(profit(server, player) + Math.max(0, Data.clean(profit))));
-        int now = rank(server, player);
-        ServerPlayer p = server.getPlayerList().getPlayer(player);
-        if (p != null && now > was) Notify.news(p, Notify.Tone.NEWS, "civ.market.rank." + now);
+        PartySkills.teach(server, player, Skill.TRADING, TradeRank.TEACHES * Data.clean(profit));
+    }
+
+    /** Tells a player of a trade rank their Trading has come to. */
+    public static void ranked(ServerPlayer p, double was, double now) {
+        if (TradeRank.of(now) > TradeRank.of(was)) Notify.news(p, Notify.Tone.NEWS, "civ.market.rank." + TradeRank.of(now));
     }
 
     // ---- the keeper's purse ---------------------------------------------------------------------------------------------
