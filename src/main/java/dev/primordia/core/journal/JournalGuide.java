@@ -250,7 +250,7 @@ public final class JournalGuide {
                     "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
             new Page("huts", "Huts", List.of(
                     "Pick a hut on the Totem's Huts page and click the ground where it should stand. It takes some food. A crafted Hut Stake does the same on foot.",
-                    "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
+                    "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA. Kin with nothing to do then level the ground round it.",
                     "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.",
                     "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.",
                     "Members sleep in a Den's straw beds and mend overnight, eat at the Larder at dawn, rest at the Mender's Hut when hurt and drum at the Drum Circle for Strength. A Watch Post shoots at raiders and monsters, with your Guards at its foot.",
