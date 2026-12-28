@@ -510,7 +510,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         trip = null;
         crewMode = mode;
         crewLeader = leader;
-        if (mode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.SORTIE) push(false);
+        if (mode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.SORTIE) push(false, 1);
     }
 
     /** Where the crew is sent, or null. */
@@ -548,21 +548,24 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     /** Whether enough troops walk with it to push a heavy one that has no engine, whoever drives, and to lift it over a block. */
     private boolean pushed;
+    /** How high a step they lift it over. */
+    private double heave = 1;
 
-    private void push(boolean on) {
-        if (pushed == on) return;
+    private void push(boolean on, double high) {
+        if (pushed == on && heave == high) return;
         pushed = on;
+        heave = high;
         steps();
     }
 
     private void steps() {
         var step = getAttribute(Attributes.STEP_HEIGHT);
-        if (step != null) step.setBaseValue(pushed ? Math.max(1, stats.stepHeight()) : stats.stepHeight());
+        if (step != null) step.setBaseValue(pushed ? Math.max(heave, stats.stepHeight()) : stats.stepHeight());
     }
 
-    /** Troops of its own side work it in an assault: it goes where {@link #driveAt} says, and {@code pushed} by several even when it is heavy. */
-    public void crewed(boolean pushed) {
-        push(pushed);
+    /** Troops of its own side work it in an assault: it goes where {@link #driveAt} says, and {@code pushed} by several even when it is heavy, over steps as high as {@code lift}. */
+    public void crewed(boolean pushed, double lift) {
+        push(pushed, lift);
         if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.SORTIE) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.SORTIE, null);
     }
 
