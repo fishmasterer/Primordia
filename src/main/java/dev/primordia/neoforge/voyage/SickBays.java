@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.voyage;
 
+import dev.primordia.core.voyage.ship.AddOn;
 import dev.primordia.core.voyage.ship.CrewWork;
 import dev.primordia.core.voyage.ship.RoomKind;
 import dev.primordia.core.voyage.ship.SickBay;
@@ -7,7 +8,9 @@ import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.common.EffectCures;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
@@ -49,12 +52,21 @@ public final class SickBays {
         return Voyage.Data.get(server).ship(owner).filter(r -> !r.crippled() && r.stats().has(RoomKind.SICK_BAY)).isPresent();
     }
 
+    /** Whether that Sick bay has a Tide Cradle, asked once it is known to care. */
+    public static boolean cradles(MinecraftServer server, UUID owner) {
+        return Voyage.Data.get(server).ship(owner).filter(r -> AddOns.has(server, r, AddOn.TIDE_CRADLE)).isPresent();
+    }
+
     /** Mends one aboard this ship, if the rule says so now. */
     static void tend(ShipEntity ship, LivingEntity who) {
         long now = who.level().getGameTime();
         int unhurt = seconds(now, hurt.get().get(who.getUUID())), since = seconds(now, mended.get().get(who.getUUID()));
+        boolean quiet = (ship.tickCount - ship.lastHit) / 20 >= SickBay.QUIET_SECONDS;
+        // Poison hurts, so this can't wait until they have gone unhurt.
+        if (quiet && AddOns.has(ship, AddOn.HERB_CABINET)) who.getActiveEffects().stream().filter(e -> e.getEffect().value().getCategory() == MobEffectCategory.HARMFUL && e.getCures().contains(EffectCures.MILK))
+                .findFirst().ifPresent(e -> who.removeEffect(e.getEffect()));
         if (!SickBay.mends(who.getHealth(), who.getMaxHealth(), unhurt, (ship.tickCount - ship.lastHit) / 20, since)) return;
-        who.heal(SickBay.HEAL * CrewWork.heals(Berths.pips(ship, CrewWork.Job.MEDIC)));
+        who.heal(SickBay.HEAL * (AddOns.has(ship, AddOn.HEALING_LAMP) ? 2 : 1) * CrewWork.heals(Berths.pips(ship, CrewWork.Job.MEDIC)));
         mended.get().put(who.getUUID(), now);
     }
 

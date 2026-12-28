@@ -6,11 +6,11 @@ import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroGift;
 import dev.primordia.core.civ.hero.HeroRules;
-import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.rival.CityMissions;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.WarMap;
 import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.TownTrade;
@@ -96,7 +96,7 @@ public final class Duties {
         Duty d = Duty.of(Duty.Kind.GOVERN, place);
         String stop = Governance.stop(p, t, h, place);
         Component more = !stop.isEmpty() ? Notify.text("civ.heroes.duty.stop." + stop)
-                : Notify.text(place.equals(t.id()) ? "civ.heroes.duty.governs_town" : "civ.heroes.duty.governs", h.level(HeroSkill.GOVERNING), (int) HeroRules.gives(h, HeroGift.LOYALTY), (int) Math.round(100 * HeroRules.gives(h, HeroGift.INCOME)));
+                : Notify.text(place.equals(t.id()) ? "civ.heroes.duty.governs_town" : "civ.heroes.duty.governs", h.level(Skill.PROVIDING), (int) HeroRules.gives(h, HeroGift.LOYALTY), (int) Math.round(100 * HeroRules.gives(h, HeroGift.INCOME)));
         return new Row(h.id(), d.asked(), label, more, stop.isEmpty(), h.duty().equals(d));
     }
 
@@ -123,7 +123,7 @@ public final class Duties {
     }
 
     private static boolean road(MinecraftServer server, Town t, RivalCity c) {
-        return TradeRoutes.isOpen(server, c.id(), t.id()) || Roads.line(server, t.id(), c.id()).isPresent();
+        return !dev.primordia.neoforge.civ.rival.LowCities.is(c) && TradeRoutes.isOpen(server, c.id(), t.id()) || Roads.line(server, t.id(), c.id()).isPresent();
     }
 
     /** Does what a player picked for a hero, if they may. True if the hero's page is worth showing again. */

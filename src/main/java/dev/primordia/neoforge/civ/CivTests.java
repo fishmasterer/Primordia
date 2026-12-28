@@ -136,6 +136,7 @@ public final class CivTests {
                 case "city_tribes" -> cityTribes(p);
                 case "siege" -> siege(p);
                 case "castle" -> castle(p);
+                case "low_cities" -> lowCity(p);
                 case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
                 case "heroes" -> heroes(p);
@@ -1185,6 +1186,22 @@ public final class CivTests {
         throw new Refused(c.name() + " has water before all its gates");
     }
 
+    public static final String NO_CAVERN = "no ground near takes a city in the caves. Try Start as a new player";
+
+    /** The city of the caves, seen from the gatehouse over it. */
+    private static String lowCity(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        ServerLevel level = Towns.levelOf(server, t);
+        RivalCity c = dev.primordia.neoforge.civ.rival.LowCities.buildNow(level, dev.primordia.core.dwell.Dwelling.UNDERGROUND, Towns.hallOf(t))
+                .orElseThrow(() -> new Refused(NO_CAVERN));
+        relation(server, t, c, 40);
+        to(p, level, dev.primordia.neoforge.civ.rival.LowCities.landing(level, c));
+        p.setYRot(180);
+        return c.name() + " lies under you. Its stair goes down through the gatehouse before you";
+    }
+
     /** A castle of the nearest free city's lord, seen from before its gate, where a War Banner may be planted. */
     private static String castle(ServerPlayer p) {
         MinecraftServer server = p.server;
@@ -1278,7 +1295,7 @@ public final class CivTests {
             String made = dev.primordia.neoforge.civ.hero.HeroTools.make(p);
             if (made.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO)) return made;
         }
-        dev.primordia.neoforge.civ.hero.HeroTools.skill(p, dev.primordia.core.civ.hero.HeroSkill.LEADING, 50);
+        dev.primordia.neoforge.civ.hero.HeroTools.skill(p, dev.primordia.core.skill.Skill.LEADING, 150);
         dev.primordia.neoforge.tribe.Tribes.migrant(p.server, t.id());
         return ready(p, t) + ". A hero is beside you, and your kin are under People";
     }

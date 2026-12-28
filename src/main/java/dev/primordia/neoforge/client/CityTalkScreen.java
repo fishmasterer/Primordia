@@ -4,7 +4,6 @@ import dev.primordia.core.civ.rival.TalkShots;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
-import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.CityTalkActionPayload;
@@ -12,7 +11,6 @@ import dev.primordia.neoforge.network.CityTalkPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -29,18 +27,13 @@ import java.util.UUID;
  * where they stand ({@link TalkShots}). What can be said is a row of words. The chosen one says what it does, or why it can't be done now,
  * and nothing is said before the gold button. Each press goes to the server, which sends the talk back refreshed.
  */
-public class CityTalkScreen extends PlaceScreen {
-    private static final int LINE = 12, WORDS = 14;
-
+public class CityTalkScreen extends WordsScreen {
     private CityTalkPayload talk;
     /** The action that is chosen. */
     private String picked = "";
-    /** What is said and noted, and what the chosen action does, in lines that fit. */
+    /** What is said and noted, in lines that fit. */
     private List<Said> said = List.of();
-    private List<String> does = List.of();
-    private int scroll, rows = 1;
-
-    private record Said(String text, int colour) {}
+    private int scroll;
 
     /** Who speaks, as long as the talk goes on, and the view of them. */
     @Nullable private Entity speaker;
@@ -62,12 +55,6 @@ public class CityTalkScreen extends PlaceScreen {
             s.rebuildWidgets();
         } else mc.setScreen(new CityTalkScreen(msg));
     }
-
-    @Override
-    int tiles() { return 0; }
-
-    @Override
-    Theme theme() { return Theme.CIV; }
 
     // ---- what can be said --------------------------------------------------------------------------------------------
 
@@ -176,47 +163,18 @@ public class CityTalkScreen extends PlaceScreen {
     // ---- the words ---------------------------------------------------------------------------------------------------
 
     @Override
-    double factsY() { return h - 13 - LINE * Math.max(2, does.size()); }
-
-    @Override
-    double wordsY() { return factsY() - 17 - WORDS * (rows - 1); }
-
-    @Override
-    double shadeY() { return wordsY() - 18; }
-
-    private List<String> lines(String text, double room) {
-        return text.isEmpty() ? List.of() : font.getSplitter().splitLines(text, (int) Math.max(60, room), Style.EMPTY).stream().map(q -> q.getString().strip()).toList();
-    }
-
-    @Override
     void buttons() {
         if (action() == null) picked = talk.actions().stream().filter(CityTalkPayload.Action::enabled).findFirst().or(() -> talk.actions().stream().findFirst()).map(CityTalkPayload.Action::id).orElse("");
         CityTalkPayload.Action a = action();
         FinePress leave = FinePress.word(Tidepool.tr("talk.leave"), this::onClose), gold = a == null ? null : FinePress.gold(Tidepool.fit(font, Tidepool.named(a.label()), (int) (w * 0.55)), this::say);
-        does = a == null ? List.of() : lines(Tidepool.named(a.hint()), w - 2 * EDGE - gold.wide() - 14);
-
-        // As many rows of words as it takes, the first at the top.
-        double until = w - EDGE - leave.wide() - 13, x = EDGE;
+        if (gold != null) gold.active = a.enabled();
         List<FinePress> words = new ArrayList<>();
-        List<double[]> at = new ArrayList<>();
-        rows = 1;
         for (CityTalkPayload.Action o : talk.actions()) {
             FinePress b = FinePress.word(Tidepool.named(o.label()), () -> press(o.id())).on(() -> o.id().equals(picked));
             if (!o.enabled()) b.colour(0xFF8A7258);
-            if (x > EDGE && x + b.wide() > until) {
-                x = EDGE;
-                rows++;
-            }
             words.add(b);
-            at.add(new double[]{x, rows - 1});
-            x += b.wide() + 13;
         }
-        for (int i = 0; i < words.size(); i++) addRenderableWidget(words.get(i)).at(at.get(i)[0], wordsY() + WORDS * at.get(i)[1]);
-        addRenderableWidget(leave).at(w - EDGE - leave.wide(), wordsY());
-        if (gold != null) {
-            gold.active = a.enabled();
-            addRenderableWidget(gold).at(w - EDGE - gold.wide(), h - 26);
-        }
+        lay(words, List.of(leave), gold, a == null ? List.of() : List.of(new Said(Tidepool.named(a.hint()), a.enabled() ? SOFT : BAD)));
 
         List<Said> all = new ArrayList<>();
         double room = Math.min(420, w - 2 * EDGE) - 12;
@@ -250,16 +208,10 @@ public class CityTalkScreen extends PlaceScreen {
         }
         f.say(Tidepool.title(Tidepool.fitTitle(font, getTitle().getString(), (int) (end - EDGE))), EDGE, titleY(), WHITE, 0);
 
-        for (int i = 0; i < does.size(); i++) f.say(Component.literal(does.get(i)), EDGE, factsY() + i * LINE, action() != null && action().enabled() ? SOFT : BAD, 0);
+        does(f);
 
         int shown = Math.min(fit(), said.size());
-        double wide = said.stream().mapToInt(s -> font.width(s.text())).max().orElse(0) + 12, x = (w - wide) / 2, y = wordsY() - 10 - 11 * shown;
-        f.box(x, y - 3, wide, 11 * shown + 5, 0x96160F0B);
-        for (int i = 0; i < shown; i++) f.say(Component.literal(said.get(scroll + i).text()), x + 6, y + 11 * i, said.get(scroll + i).colour(), 0);
-        if (most() > 0) { // how far it has been read, at the side
-            double high = 11 * shown + 5, part = high * shown / said.size();
-            f.box(x + wide - 2, y - 3 + (high - part) * scroll / most(), 2, part, SOFT);
-        }
+        aloud(f, said, scroll, shown);
     }
 
     /** Every name keeps off what is said. */

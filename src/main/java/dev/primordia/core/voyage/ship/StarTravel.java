@@ -14,6 +14,9 @@ import java.util.Optional;
 public final class StarTravel {
     private StarTravel() {}
 
+    /** How long the drive takes to charge with a Flywheel aboard ({@link AddOn#FLYWHEEL}), in hundredths of what it took. */
+    public static final int FLYWHEEL_PERCENT = 80;
+
     // ---- energy that comes back by itself -----------------------------------------------------------------------
 
     /** Seconds with nothing spent before the reactor starts filling the tank (Spore's recharge delay). */

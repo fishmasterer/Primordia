@@ -214,6 +214,10 @@ public final class RivalCityWorld {
             Optional<ServerLevel> lvl = RivalCities.level(server, c.dim());
             if (lvl.isEmpty()) continue;
             ServerLevel level = lvl.get();
+            if (!c.placed() && LowCities.is(c)) { // never judged by dry land
+                if (approached(level, c, data.extent(c))) LowCities.lay(level, c);
+                continue;
+            }
             if (!c.placed() && !c.dwelling().buildable()) continue; // no land city that strayed: it waits for a builder of its own
             if (!looked && !c.placed() && !data.isCharter(c.id()) && vetted.get().add(c.id())) {
                 looked = true; // one a pass: reading ground from noise is slow
@@ -942,7 +946,11 @@ public final class RivalCityWorld {
                 }
             }
             RivalCity laid = data.get(id).orElseThrow();
-            for (int pass = 0; pass < 2_000 && builtSize(data.shown(id)).filter(s -> s.atLeast(laid.size())).isEmpty(); pass++) grow(level, laid);
+            // Until nothing is left to do: a city on a plan that is still being added to can't be besieged.
+            for (int pass = 0; pass < 5_000 && (builtSize(data.shown(id)).filter(s -> s.atLeast(laid.size())).isEmpty() || BigCityWorld.building(level.getServer(), laid)); pass++) {
+                BigCityWorld.hurry(level.getServer(), id);
+                grow(level, laid);
+            }
             return Optional.of(laid);
         }
         return Optional.empty();
@@ -979,6 +987,7 @@ public final class RivalCityWorld {
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         list.removeIf(id -> !(find(level.getServer(), id) instanceof CreatureEntity e) || !e.isAlive());
         boolean standing = builtSize(RivalCityData.get(level.getServer()).shown(c.id())).isPresent();
+        if (!standing && LowCities.is(c)) return; // there is no ground to stand on before its streets are laid
         if (c.castle()) {
             if (standing) Castles.watch(level, c, list);
             return;
@@ -1018,7 +1027,7 @@ public final class RivalCityWorld {
         long time = level.getDayTime();
         var phase = standing ? dev.primordia.core.civ.rival.CityRoutine.phase(time, dev.primordia.core.civ.rival.CityRoutine.CHIEF)
                 : dev.primordia.core.civ.rival.CityRoutine.Phase.OUT;
-        if (standing && level.isRaining() && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
+        if (standing && rained(level, c) && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
         if (phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) {
             if (e == null) {
                 boolean morning = standing && dev.primordia.core.civ.rival.CityRoutine.justLeft(time, dev.primordia.core.civ.rival.CityRoutine.CHIEF);
@@ -1068,6 +1077,11 @@ public final class RivalCityWorld {
         walk(e, at, open ? 2 : 1);
     }
 
+    /** Whether rain sends a city's people indoors: none falls in the caves, and nobody minds it in the sea. */
+    private static boolean rained(ServerLevel level, RivalCity c) {
+        return level.isRaining() && !LowCities.is(c);
+    }
+
     /** The townsfolk's day ({@link Townsfolk}). */
     static void townsfolk(ServerLevel level, RivalCity c, List<UUID> list) {
         townsfolk(level, new Streets() {
@@ -1089,6 +1103,8 @@ public final class RivalCityWorld {
             public dev.primordia.core.civ.rival.CityGround ground() { return c.ground(); }
 
             public boolean onlySeen() { return true; }
+
+            public boolean rained() { return RivalCityWorld.rained(level, c); }
 
             public Map<Integer, CreatureEntity> out() {
                 Map<Integer, CreatureEntity> by = new HashMap<>();
@@ -1124,6 +1140,8 @@ public final class RivalCityWorld {
         int z();
         int citizens();
         dev.primordia.core.civ.CityKit.Look look();
+        /** Whether rain keeps them in now. */
+        default boolean rained() { return true; }
         /** What it stands on. */
         default dev.primordia.core.civ.rival.CityGround ground() { return dev.primordia.core.civ.rival.CityGround.SQUARE; }
         /** The size that stands, whose houses they live in; null while nothing does. */
@@ -1209,7 +1227,7 @@ public final class RivalCityWorld {
                 continue;
             }
             var phase = dev.primordia.core.civ.rival.CityRoutine.phase(time, index);
-            if (level.isRaining() && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
+            if (rained(level, c) && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
             switch (phase) {
                 case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
                 case GOING_HOME -> {
@@ -1333,6 +1351,7 @@ public final class RivalCityWorld {
         e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360f, 0);
         e.finalizeSpawn(level, level.getCurrentDifficultyAt(e.blockPosition()), MobSpawnType.EVENT, null);
         e.setGenome(body.get());
+        if (LowCities.is(c)) e.setDwelling(c.dwelling());
         e.setGroupOwner(Owner.settlement(c.id())); // no settlement record: nobody commands it
         e.setPersistenceRequired();
         e.getPersistentData().putUUID(TAG_CITY, c.id());
@@ -1521,6 +1540,7 @@ public final class RivalCityWorld {
         CityLooks.Data.get(server).remove(city);
         Colosseums.forget(server, city);
         BigCityWorld.forget(server, city);
+        FreeCities.forget(server, city);
         CityPlanning.Data.get(server).remove(city);
         dev.primordia.neoforge.tribe.Villages.forget(server, city);
     }

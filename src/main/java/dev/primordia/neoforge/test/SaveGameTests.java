@@ -4,6 +4,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.journal.Journal;
 import dev.primordia.core.progress.DnaRewards;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
@@ -401,6 +402,67 @@ public final class SaveGameTests {
             down += hurt.size();
         }
         helper.assertTrue(down > 0, "Some were down");
+        helper.succeed();
+    }
+
+    /** What an older world kept of a hero's skills, a player's trade rank and their carving comes to the same on their sheet. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldSkillsComeToTheSameOnTheSheet(GameTestHelper helper) throws Exception {
+        var in = helper.getLevel().registryAccess();
+        var heroes = dev.primordia.neoforge.civ.hero.Heroes.Data.FACTORY.deserializer().apply(SaveCorpus.read(SaveCorpus.root().resolve("0.41-captains/world/primordia_heroes.snbt")), in).get().heroes().values();
+        var asha = heroes.stream().filter(h -> h.name().equals("Asha")).findFirst().orElseThrow();
+        var pip = heroes.stream().filter(h -> h.name().equals("Pip")).findFirst().orElseThrow();
+        // Leading 50.99 of 100, scouting 50.2 and fighting 2.8 as they were counted then; both talents of level 50 are still theirs.
+        helper.assertTrue(asha.level(Skill.LEADING) == 152 && asha.level(Skill.SCOUTING) == 150 && asha.level(Skill.TAIL) == 8 && Math.abs(asha.fought() - 3 * Math.sqrt(8)) < 1e-9
+                && asha.perks().size() == 2 && dev.primordia.core.civ.hero.HeroRules.open(asha).isEmpty(), "Three times what they were, and the same talents: " + asha);
+        helper.assertTrue(pip.level(Skill.HEALING) == 40 && pip.fought() == 0 && pip.duty().kind() == dev.primordia.core.civ.hero.Duty.Kind.GOVERN, "and the other: " + pip);
+
+        java.util.UUID a = new java.util.UUID(3, 1), b = new java.util.UUID(3, 2), c = new java.util.UUID(3, 3);
+        CompoundTag books = new CompoundTag(), weapons = new CompoundTag(), traders = new CompoundTag(), markets = new CompoundTag();
+        double[] skill = {20, 60, 100}, profit = {0, 1_500, 90_000};
+        java.util.UUID[] who = {a, b, c};
+        for (int i = 0; i < 3; i++) {
+            CompoundTag book = new CompoundTag(), trader = new CompoundTag();
+            book.putDouble("Skill", skill[i]);
+            book.putDouble("Stamina", 100);
+            books.put(who[i].toString(), book);
+            trader.putDouble("Profit", profit[i]);
+            trader.put("Lots", new CompoundTag());
+            traders.put(who[i].toString(), trader);
+        }
+        weapons.put("Books", books);
+        weapons.putInt(Versioned.TAG, 1);
+        markets.put("Traders", traders);
+        markets.putInt(Versioned.TAG, 2);
+        var armoury = dev.primordia.neoforge.weapon.WeaponsData.FACTORY.deserializer().apply(weapons, in).get();
+        helper.assertTrue(armoury.carving().equals(java.util.Map.of(b, 150.0, c, 300.0)) && armoury.books().size() == 3 && armoury.of(b).stamina() == 100, "Carving waits to be brought in: " + armoury);
+        var market = dev.primordia.neoforge.civ.rival.Markets.Data.FACTORY.deserializer().apply(markets, in).save(new CompoundTag(), in);
+        helper.assertTrue(market.getCompound("Trading").getDouble(b.toString()) == 112.5 && market.getCompound("Trading").getDouble(c.toString()) == 300 && !market.getCompound("Trading").contains(a.toString())
+                && market.getCompound("Traders").size() == 3, "so does Trading, halfway from the first rank to the second, and a save keeps it until then: " + market);
+        helper.assertTrue(dev.primordia.core.civ.rival.TradeRank.rank(dev.primordia.core.civ.rival.TradeRank.profit(112.5)) == dev.primordia.core.civ.rival.TradeRank.rank(1_500), "at the same rank");
+        helper.succeed();
+    }
+
+    /** The first start after the move brings the old skills in and leaves them where they were; the next one, with the sheets read back, clears them. */
+    @GameTest(template = "floor", batch = "save_skills")
+    public static void oldSkillsAreBroughtInOnce(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        java.util.UUID who = java.util.UUID.randomUUID();
+        dev.primordia.neoforge.weapon.WeaponsData.forTestsOldSkill(server, java.util.Map.of(who, 60.0));
+        var before = dev.primordia.neoforge.skill.SkillsData.of(server);
+        helper.assertTrue(before.adopted(), "A new world has nothing to bring in, and knows it");
+        dev.primordia.neoforge.skill.Skills.forTestsStart(server, false);
+        helper.assertTrue(dev.primordia.neoforge.skill.Skills.value(server, who, Skill.CARVING) == 60 && !dev.primordia.neoforge.weapon.Weapons.oldSkill(server).isEmpty(), "Brought in, and still where it was");
+        dev.primordia.neoforge.skill.Skills.set(server, who, Skill.CARVING, 70);
+        dev.primordia.neoforge.skill.Skills.forTestsStart(server, true);
+        helper.assertTrue(dev.primordia.neoforge.skill.Skills.value(server, who, Skill.CARVING) == 70 && dev.primordia.neoforge.weapon.Weapons.oldSkill(server).isEmpty(), "The next start only clears it");
+        dev.primordia.neoforge.weapon.WeaponsData.forTestsOldSkill(server, java.util.Map.of(who, 90.0));
+        dev.primordia.neoforge.skill.Skills.forTestsStart(server, true);
+        helper.assertTrue(dev.primordia.neoforge.skill.Skills.value(server, who, Skill.CARVING) == 90 && !dev.primordia.neoforge.weapon.Weapons.oldSkill(server).isEmpty(), "An old file put back from a backup is read too");
+        dev.primordia.neoforge.skill.Skills.forTestsStart(server, true);
+        helper.assertTrue(dev.primordia.neoforge.weapon.Weapons.oldSkill(server).isEmpty(), "and cleared at the start after");
+        dev.primordia.neoforge.skill.Skills.set(server, who, Skill.CARVING, Double.NaN);
+        helper.assertTrue(dev.primordia.neoforge.skill.Skills.value(server, who, Skill.CARVING) == 90, "A number that is none changes nothing");
         helper.succeed();
     }
 

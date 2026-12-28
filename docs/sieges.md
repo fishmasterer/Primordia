@@ -41,12 +41,18 @@ blueprints, or one you brought.
 - Work goes on only while a member of the town, or a party of its, is within 32 blocks. That holds for blueprints too.
 - A frame grows on each plot. The city's engines shoot at it when they have no vehicle to aim at; each hit costs a quarter of the work.
 - The assault can be sounded once ladders or a vehicle are ready, or after 2 minutes of camp to go on foot.
-- If the siege is called off, what was unfinished is paid back. "Lift siege" on the screen calls it off: click it twice. The banner drops.
+- If the siege is called off, what was unfinished is paid back. "Lift the siege" on the screen calls it off, with the gold button. The banner drops.
 
 ### The siege screen
 
-`client/SiegeCampScreen`, opened at the War Banner. The city is in the middle with its walls, gate, food and defenders; the four plots stand under it, and the
-assault, hunger and a sally on the right, each with how it stands. Build opens a list in the same place. There are no tabs.
+`client/SiegeCampScreen`, opened at the War Banner. It is no panel: you stand in your camp, seen from behind it, and look at the real gate (`core/civ/war/CampGround`
+has where everything is and where the viewer stands, and `YardTests` checks it).
+
+- The four plots lie in a row 4 blocks before the banner, on the side of the gate. Your troops stand round a fire behind it.
+- The walls, the gate, those inside and each plot have their name over them, with how they stand. A click says more.
+- Each free plot says Build. A click looks at that plot from nearer by, with a catapult, ram, tower or ladders standing on it as you choose, and what it takes.
+- Assault, Starve them, Meet them outside and Lift the siege are words along the bottom. Each says how it stands, and nothing happens before the gold button.
+- Ladders that are made give their plot to something new: click them once every plot is taken.
 
 ## While the camp stands
 
@@ -156,7 +162,8 @@ the world closes. A rung that no siege knows takes itself away within 3 seconds 
 ## When you win
 
 A city's stores are left alone until its new holder has said what becomes of it. The one who took it is asked at once (`CityTakenScreen`), or as they open the
-Party screen there. Whoever hasn't said by the next dawn has shown mercy.
+Party screen there. Whoever hasn't said by the next dawn has shown mercy. You face its governor in the square before the Hall, between your troops and
+your banners (`TakenSquare`), and what each choice would take stands there in crates.
 
 | | Of its stockpile | Its market keeper's purse | Loyalty | What it thinks of you | Level |
 | --- | --- | --- | --- | --- | --- |

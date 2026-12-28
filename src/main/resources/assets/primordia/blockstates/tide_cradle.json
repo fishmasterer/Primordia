@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/tide_cradle"
+    },
+    "facing=east": {
+      "model": "primordia:block/tide_cradle",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/tide_cradle",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/tide_cradle",
+      "y": 270
+    }
+  }
+}

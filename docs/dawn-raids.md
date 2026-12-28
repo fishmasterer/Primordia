@@ -3,7 +3,7 @@
 A town sends its garrison to raid a village or free city, for captives and loot. Rules: `core/civ/war/DawnRaidRules`, tested by `./gradlew civTests`. World side:
 `neoforge/civ/war/DawnRaids`. Game test: `SiegeGameTests.aGarrisonRaidsACityAtDawn`. None of the numbers is playtested.
 
-- **Order.** "Raid at dawn" on a city's card in the Atlas opens a page like a letter (`CityTalk.raidPage`): your garrison against theirs as far as you know it, what a win
+- **Order.** "Raid at dawn" beside a city on the Atlas opens a page like a letter (`CityTalk.raidPage`): your garrison against theirs as far as you know it, what a win
   brings and what it costs. The leader, a steward or the Marshal gives the order, and only one stands at a time. It can be called off until the town's next dawn.
 - **Who goes.** Everyone of the garrison at home who can fight. They are back at once, and nobody sees the fight. With raiders at home that dawn they wait for the next one.
 - **Who can be raided.** Any city on the Atlas that you have met, that no town holds, that is not under siege and has not paid you to leave it be.

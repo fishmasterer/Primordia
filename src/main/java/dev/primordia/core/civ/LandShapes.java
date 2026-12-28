@@ -326,7 +326,7 @@ public final class LandShapes {
     static boolean ownGarden(CityKit k) {
         return k.land() != null && switch (k.land().growth()) {
             case PALMS, FIRS, MARSH, SOD -> true;
-            case LEAFY, THATCH, JUNGLE -> false;
+            case LEAFY, THATCH, JUNGLE, REEF, HOLLOW -> false;
         };
     }
 

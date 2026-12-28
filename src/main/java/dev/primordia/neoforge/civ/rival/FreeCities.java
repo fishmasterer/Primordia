@@ -43,6 +43,23 @@ public final class FreeCities {
         return Data.get(server).cities.containsKey(city);
     }
 
+    /** The free city raised under this key, if there is one. */
+    static Optional<UUID> keyed(MinecraftServer server, String key) {
+        for (Map.Entry<UUID, String> e : Data.get(server).cities.entrySet()) if (e.getValue().equals(key)) return Optional.of(e.getKey());
+        return Optional.empty();
+    }
+
+    static void add(MinecraftServer server, UUID city, String key) {
+        Data.get(server).cities.put(city, key);
+        Data.get(server).setDirty();
+    }
+
+    static void forget(MinecraftServer server, UUID city) {
+        Data d = Data.get(server);
+        if (d.cities.remove(city) != null) d.setDirty();
+        d.holders.remove(city);
+    }
+
     /** The town holding a free city now, if any. */
     public static Optional<UUID> holder(MinecraftServer server, UUID city) {
         return Optional.ofNullable(Data.get(server).holders.get(city));
@@ -140,7 +157,8 @@ public final class FreeCities {
     public static String cardLine(MinecraftServer server, UUID city) {
         String who = holder(server, city).flatMap(TownSavedData.get(server)::get).map(Town::name).orElse("nobody");
         return "Free city, held by " + who + ". The town with the fullest bar here (at least " + FreeCityRules.HOLD_MIN
-                + ") holds it and takes double tribute. It never joins anyone and doesn't count for the Spire.";
+                + ") holds it and takes double tribute. It never joins anyone and doesn't count for the Spire."
+                + RivalCityData.get(server).get(city).filter(LowCities::is).map(c -> " " + LowCities.where(c)).orElse("");
     }
 
     /** For tests: raises a pair's free cities now, even if the pair was tried before. */

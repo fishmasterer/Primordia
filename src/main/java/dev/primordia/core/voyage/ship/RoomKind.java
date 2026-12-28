@@ -17,7 +17,7 @@ import java.util.Optional;
  * @param does   what it does for whoever is aboard, in a few words
  */
 public enum RoomKind {
-    QUARTERS("Quarters", 1, ShipClass.A, 2, List.of(Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.BUNK), "the ship's home, with 2 bunks"),
+    QUARTERS("Quarters", 1, ShipClass.A, 2, List.of(Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.BUNK), "2 bunks, and you wake up here if you die near the ship"),
     BUNKS("Bunk room", 2, ShipClass.A, 2, List.of(Rooms.Piece.BUNK, Rooms.Piece.BUNK), "2 bunks for crew"),
     GALLEY("Galley", 1, ShipClass.A, 0, List.of(Rooms.Piece.LARDER, Rooms.Piece.STOVE), "food eaten aboard fills 20% more"),
     WORKSHOP("Workshop", 1, ShipClass.A, 0, List.of(Rooms.Piece.BENCH), "a crafting bench that takes from the hold, and mends the hull from its iron"),
@@ -52,6 +52,8 @@ public enum RoomKind {
     public static final double GALLEY_FILLS = 0.20;
     /** Knocked-out pips come back this many times as fast with a working Engine room; with crew at the engine station too, the two add. */
     public static final int ENGINE_ROOM_MENDS = 2;
+    /** And this many times with a Coolant Tank ({@link AddOn#COOLANT_TANK}). */
+    public static final int COOLED_MENDS = 3;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

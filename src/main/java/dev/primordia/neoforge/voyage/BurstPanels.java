@@ -119,7 +119,8 @@ public final class BurstPanels {
         PowerSystem sys = burst.get().getOrDefault(plot, Map.of()).entrySet().stream().filter(e -> e.getValue().equals(at)).map(Map.Entry::getKey).findFirst().orElse(null);
         ShipEntity ship = Interiors.body(p.server, plot).orElse(null);
         if (sys == null || ship == null || p.isSpectator()) return;
-        if (!p.hasInfiniteMaterials() && iron(p.getInventory()) < 0 && iron(ship.bay()) < 0) {
+        boolean free = p.hasInfiniteMaterials() || AddOns.has(ship, dev.primordia.core.voyage.ship.AddOn.FUSE_BOX);
+        if (!free && iron(p.getInventory()) < 0 && iron(ship.bay()) < 0) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.burst.iron");
             return;
         }
@@ -136,7 +137,7 @@ public final class BurstPanels {
             return;
         }
         fixing.get().remove(p.getUUID());
-        if (!p.hasInfiniteMaterials()) {
+        if (!free) {
             // Their own first, then the hold's: whoever helps doesn't have to fetch it.
             Container from = iron(p.getInventory()) >= 0 ? p.getInventory() : ship.bay();
             from.removeItem(iron(from), Bursts.INGOTS);

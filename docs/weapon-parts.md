@@ -13,9 +13,9 @@ of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves,
 | `TailStats` | What a tail makes of the tail slam: damage, recharge, reach, arc, push. `Heft` is what every kind shares |
 | `ShooterStats` | What a shooter makes of the body's shot: its own `FireRule`, how many darts, their fan, and a lump's splash |
 | `WeaponStats` | What claws and jaws do: kind, blows a second, reach, damage, seconds before a dodge |
-| `Quality` | Poor to Legendary, with the odds for a carving skill and a design |
+| `Quality` | Poor to Legendary, with the odds for how sure a hand is (`CarvingRules.hand`, by the maker's [Carving](skills.md)) and a design |
 | `CarvingRules` | Costs, stamina, what is learned and what a prize is |
-| `WeaponBook` | One player's weapons, designs, learned pieces, skill and stamina. Every change is a method that returns a new book |
+| `WeaponBook` | One player's weapons, designs, learned pieces and stamina. Their Carving is on their sheet. Every change is a method that returns a new book |
 | `Armoury` | Every player's book, and the rival chiefs who have paid a weapon already |
 
 - Claws and jaws count only with an **empty main hand**. They set the plain blow's rate, reach and kind. The body's other moves stay as they are.

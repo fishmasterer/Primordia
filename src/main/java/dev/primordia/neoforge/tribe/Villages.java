@@ -147,7 +147,7 @@ public final class Villages {
         VillageRules.State s = state(server);
         RivalCityData cities = RivalCityData.get(server);
         for (RivalCity c : cities.places())
-            if (!s.places().containsKey(c.id()) && !cities.isCharter(c.id())) {
+            if (!s.places().containsKey(c.id()) && !cities.isCharter(c.id()) && c.dwelling().buildable()) { // no land round one of the sea or the caves
                 settle(server, c);
                 return;
             }

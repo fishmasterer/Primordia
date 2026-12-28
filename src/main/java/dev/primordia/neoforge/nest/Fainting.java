@@ -202,11 +202,11 @@ public final class Fainting {
             r.speed = 1;
         }
         if (r.left > 0) {
-            boolean sickBay = dev.primordia.neoforge.voyage.SickBays.cares(server, owner);
+            boolean sickBay = dev.primordia.neoforge.voyage.SickBays.cares(server, owner), cradle = sickBay && dev.primordia.neoforge.voyage.SickBays.cradles(server, owner);
             if (r.nest == null) {
-                r.speed = Recovery.speed(false, sickBay);
+                r.speed = Recovery.speed(false, sickBay, cradle);
                 r.left -= Math.min(r.left, ticks * r.speed);
-            } else atNest(server, r, ticks, sickBay);
+            } else atNest(server, r, ticks, sickBay, cradle);
         }
         if (r.left > 0) return;
         ServerPlayer p = server.getPlayerList().getPlayer(owner);
@@ -250,7 +250,7 @@ public final class Fainting {
         return true;
     }
 
-    private static void atNest(MinecraftServer server, Recovering r, int ticks, boolean sickBay) {
+    private static void atNest(MinecraftServer server, Recovering r, int ticks, boolean sickBay, boolean cradle) {
         var tribe = Tribes.campAt(server, r.nest);
         NestLedger.Entry entry = NestLedger.get(server).nests().get(r.nest);
         ServerLevel level = server.getLevel(r.nest.dimension());
@@ -264,7 +264,7 @@ public final class Fainting {
             healer = NestDawnPay.workers(NestLedger.yard(server, r.nest), entry.living()).stream().anyMatch(w -> w.role().equals(JobCatalogue.HEALER));
             food = here != null ? here.food() : entry.food();
         }
-        r.speed = Recovery.speed(healer, sickBay);
+        r.speed = Recovery.speed(healer, sickBay, cradle);
         Recovery.State now = Recovery.atNest(r.left, r.eaten, ticks * r.speed, food);
         r.left = now.left();
         r.eaten = now.eaten();

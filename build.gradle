@@ -969,6 +969,13 @@ tasks.register('dwellTests', JavaExec) {
     mainClass = 'dev.primordia.core.DwellTests'
 }
 tasks.named('check') { dependsOn 'dwellTests' }
+tasks.register('lowCityTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the cities of the sea floor and the caves.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.LowCityTests'
+}
+tasks.named('check') { dependsOn 'lowCityTests' }
 
 // The plain tests run side by side with --configuration-cache (CI does). The slowest go first, so none is left running
 // alone at the end, and each keeps to one garbage collector thread: they would fight over the cores otherwise.

@@ -1,0 +1,69 @@
+package dev.primordia.neoforge.skill;
+
+import dev.primordia.core.skill.Sheet;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillBook;
+import dev.primordia.neoforge.civ.rival.Markets;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.network.SkillsPayload;
+import dev.primordia.neoforge.weapon.Weapons;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+
+import java.util.UUID;
+
+/** What players have learnt (docs/skills.md): their one {@link Sheet} each, which only they are told of. A hero's is in {@code Heroes}. */
+public final class Skills {
+    private Skills() {}
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> adopt(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) send(p); });
+    }
+
+    public static Sheet of(MinecraftServer server, UUID player) {
+        return SkillsData.get(server).get().of(player);
+    }
+
+    /** How far a player has come in a skill, whether they are here or not. */
+    public static double value(MinecraftServer server, UUID player, Skill skill) {
+        return of(server, player).value(skill);
+    }
+
+    /** The one way a player's skill changes. They are told, if they are here. A sum that went wrong changes nothing. */
+    public static void set(MinecraftServer server, UUID player, Skill skill, double value) {
+        if (!Double.isFinite(value)) return;
+        Sheet was = of(server, player);
+        SkillsData.get(server).update(b -> b.with(player, s -> s.with(skill, value)));
+        ServerPlayer p = server.getPlayerList().getPlayer(player);
+        if (p != null && !of(server, player).equals(was)) send(p);
+    }
+
+    private static void send(ServerPlayer p) {
+        Net.send(p, new SkillsPayload(of(p.server, p.getUUID())));
+    }
+
+    /**
+     * Brings in the trade rank and the carving skill that worlds from before the sheet kept with the markets and the weapons. Those
+     * files hold on to them until this one has been read back from disk with them in it, so a crash between the saves loses nothing.
+     */
+    static void adopt(MinecraftServer server) {
+        SkillsData skills = SkillsData.get(server);
+        SkillBook read = skills.get();
+        SkillBook now = read.adopt(Skill.TRADING, Markets.oldSkill(server)).adopt(Skill.CARVING, Weapons.oldSkill(server));
+        // Only what was read back in full is let go of: an old file put back from a backup may have more in it.
+        if (read.adopted() && now.equals(read)) {
+            Markets.forgetOldSkill(server);
+            Weapons.forgetOldSkill(server);
+        } else skills.update(b -> now.asAdopted());
+    }
+
+    /** The start of a server whose sheets were saved with the old skills in them, or weren't yet. */
+    public static void forTestsStart(MinecraftServer server, boolean adopted) {
+        SkillsData.get(server).update(b -> new SkillBook(b.sheets(), adopted));
+        adopt(server);
+    }
+}

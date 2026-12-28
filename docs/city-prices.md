@@ -108,7 +108,7 @@ It has no store and no screen of its own: all it uses and makes goes through tha
 
 ## Knowing prices
 
-The keeper's screen shows what each want pays now. The Atlas's Trade page shows them too while the town knows the city's true numbers
+The keeper's screen shows what each want pays now. The Atlas shows them too, beside the city under Trade, while the town knows the city's true numbers
 (`docs/city-sheet.md`). A chief's **News** ends with one line of price news: the most urgent trouble at a met city, or else the best
 good to carry from one met city to another.
 
@@ -138,7 +138,7 @@ before the city ran short of it, its price stayed at 1.08 of the usual one, and 
 
 ## Trade rank
 
-A player's profit in cities' markets adds up, and each rank does something for them wherever they trade. Rules: `core/civ/rival/TradeRank`, tested by `./gradlew civTests`; kept by `Markets`.
+A player's profit in cities' markets adds up, and each rank does something for them wherever they trade. Rules: `core/civ/rival/TradeRank`, tested by `./gradlew civTests`; kept as the Trading of their sheet ([skills](skills.md)), 75 points to a rank.
 The Market shows the rank under its title; point at it for what it gives and what the next one takes.
 
 | Rank | Profit | What it gives |
@@ -161,8 +161,8 @@ It comes from the rank of the player who trades, on the Market screen only. Rank
 
 ## Saving
 
-World data `primordia_city_markets`, version 2 (since trade rank; the step changes nothing), a file of its own: each city's stock, supply (optional: without it the supply starts at the stock), land goods, day, purse and what towns bought there; the
-caravans on the road, and under `Caravans` (optional) what each of those that choose their road carries, and whose it is if a player owns it; the prices each player has seen; under `Workshops` (optional) the workshops players own; and, under `Traders`, each player's profit and the goods they bought and still have (optional: a world without it has traders who haven't begun). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
+World data `primordia_city_markets`, version 3 (since the skill sheet, which has the profit now), a file of its own: each city's stock, supply (optional: without it the supply starts at the stock), land goods, day, purse and what towns bought there; the
+caravans on the road, and under `Caravans` (optional) what each of those that choose their road carries, and whose it is if a player owns it; the prices each player has seen; under `Workshops` (optional) the workshops players own; and, under `Traders`, the goods each player bought and still has (optional). An entry that can't be read is left out and the rest is kept. A city that isn't in it starts today. Its goods start where they would settle, except those that
 `Shelves` in `primordia_rival_cities` still has pushed: they start with the stock that their old price stood for. `Shelves` is only read for that, and
 nothing adds to it any more, so that file's format is unchanged.
 

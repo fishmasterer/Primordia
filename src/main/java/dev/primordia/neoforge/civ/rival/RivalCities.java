@@ -65,6 +65,7 @@ public final class RivalCities {
         });
         Markets.register();
         WorldClock.every(200, RivalCities::ensureRings);
+        WorldClock.every(1, Castles::look);
         Conquest.register();
         WorldClock.everyPlayer(100, RivalCities::meet);
         TradeRoutes.register();
@@ -136,6 +137,7 @@ public final class RivalCities {
             WellspringWorld.ensure(server, t);
         }
         FreeCities.ensure(server);
+        LowCities.ensure(server);
         Civilizations.ensure(server);
         for (Town t : TownSavedData.get(server).all()) Castles.ensure(server, t);
     }
@@ -409,6 +411,7 @@ public final class RivalCities {
      * first time it is shown; the first city of the pair keeps the old one. Its colour stays (its banners are up).
      */
     static Optional<RivalCity> ownPeople(ServerLevel level, RivalCity c) {
+        if (LowCities.is(c)) return Optional.empty(); // no land's people
         RivalCityData data = RivalCityData.get(level.getServer());
         boolean shared = false;
         for (RivalCity o : data.all()) {

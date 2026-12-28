@@ -1027,7 +1027,7 @@ The garrison and your party stand in your town's yard.
 
 Kin and companions with a name learn six skills and are never troops.
 
-**Set it up:** A town with a hero beside you, whose Leading is at 50, and one of your kin to raise. You stand at its Hall.
+**Set it up:** A town with a hero beside you, whose Leading is at 150, and one of your kin to raise. You stand at its Hall.
 
 - [ ] Press the Party key (O), click the hero and press Meet.
   - **Should happen:** One panel opens over the Party screen, with their skills, task and outfit. There are no tabs.
@@ -1250,6 +1250,23 @@ Rival cities show up to 80 people living their day.
 - [ ] Look for anyone on a roof, a scaffold or stuck in a wall.
   - **Should happen:** Nobody is.
 
+### Cities below
+
+One city in the caves and one on the sea floor, for you to visit and trade with.
+
+**Set it up:** You before a gatehouse, over a friendly city in the caves. It takes a while to build the first time.
+
+- [ ] Go in and down the stair.
+  - **Should happen:** It comes out in a great cavern with a walled city in it. Its people live in the caves.
+- [ ] Walk its streets, look up at the roof, and use the market keeper.
+  - **Should happen:** Nothing drips or falls from the rock. The keeper trades with you like any other.
+- [ ] Press Sea city. Swim down through the opening in the landing stage.
+  - **Should happen:** A city of prismarine and coral, full of water. Its people swim its streets, and you can breathe by its conduits.
+- [ ] Swim into the bubbles beside the opening.
+  - **Should happen:** They lift you back to the surface.
+- [ ] Open the Atlas and click each of the two.
+  - **Should happen:** Its card says that it is a free city, where it lies and how one gets in.
+
 ### City prices
 
 A city makes and uses goods every day. What it is short of is dear, and every sale moves the price.
@@ -1277,8 +1294,8 @@ Rival cities stand in groups of two or three under one ruler.
   - **Should happen:** It is called Ruler of the civilization, or Governor of the city while the ruler is out on the roads. Bargain can ask it for a war.
 - [ ] Press Its other city, then use the governor there.
   - **Should happen:** It is called Governor of its city. Bargain offers no war here: the ruler decides that, in the capital.
-- [ ] Open the Atlas and click both cities.
-  - **Should happen:** Their land has the same colour, and each card names the civilization and its capital.
+- [ ] Open the Atlas and come closer to both cities.
+  - **Should happen:** Their land has the same colour, and the line under each name, pointed at, names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
   - **Should happen:** It warns you that the city is under treaty. Placing it again breaks the treaty with the ruler.
 
@@ -1320,16 +1337,16 @@ Take a city by force: camp, assault, square, governor.
 
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
-- [ ] Use the War Banner, press Build and order Ladders.
-  - **Should happen:** A frame stands on a plot of the camp. It takes about 4 minutes without troops, or press Camp ready.
+- [ ] Use the War Banner. Click Build on a plot, choose Ladders and press Build.
+  - **Should happen:** You see your camp before the real gate. A frame grows on the plot you clicked, or press Camp ready.
 - [ ] Sound the assault at the banner.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
   - **Should happen:** It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off.
-- [ ] Fight your way to the square.
-  - **Should happen:** Your party fights beside you. Three waves come, and the bar at the top fills as you beat them.
-- [ ] Beat the governor, then hold the bell rope for 5 seconds.
-  - **Should happen:** The city joins your town as Occupied.
+- [ ] Fight your way to the square, and beat the governor there.
+  - **Should happen:** Three waves come, and the bar at the top fills as you beat them. The governor comes last.
+- [ ] Hold the bell rope for 5 seconds, then go through Mercy, Pillage and Devastate.
+  - **Should happen:** The governor stands before you, and crates show what each would take.
 
 ### A lord's castle
 

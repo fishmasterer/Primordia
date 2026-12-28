@@ -364,6 +364,9 @@ public final class SaveFormats {
     /** World data {@code primordia_weapons} (WeaponsData): every player's weapons, what they know of carving, and the chiefs whose weapon is won. */
     public static final Migrations<CompoundTag> WEAPONS = Versioned.nbt("weapons")
             .step(0, Versioned.introduced())
+            // v2 (skills): how good each player is at carving, 20 to 100 in {@code Skill} of their book, is 0 to 300 on their sheet now
+            // ({@link #SKILLS}). A step can't reach another file, so it parks it at {@code Carving}; {@code Skills.adopt} takes it from there.
+            .step(1, SaveFormats::carvingToSheet)
             .build();
 
     /** World data {@code primordia_colosseums} (Colosseums): where each rival city's colosseum stands outside its wall, and how much of it is built. */
@@ -812,6 +815,9 @@ public final class SaveFormats {
             // v10 (conquest): {@code Conquest}, the places that came with the conquest of the world. No older world has any, so the step changes
             // nothing: it warns an older release, which would run 53 cities by the rules for seven.
             .step(9, tag -> tag)
+            // v11 (cities below): the first cities of the sea floor and the caves ({@code Dwelling}). No older world has one, so the step
+            // changes nothing: it warns an older release, which would never build them and lead their people out onto land.
+            .step(10, tag -> tag)
             .build();
 
     /**
@@ -1035,6 +1041,15 @@ public final class SaveFormats {
             // v2 (captains and governors): optional {@code Duty} of each, and {@code SetOut} of one who leads. An older world has none, so the step changes nothing: it
             // warns an older release before it drops them.
             .step(1, tag -> tag)
+            // v3 (skills): what each learnt is a {@code Sheet} like a player's: 0 to 300 of a skill for what was points, five times the
+            // square of 0 to 100. Governing is Providing. Fighting is one of three skills by the body they have, which a step can't
+            // see, so it waits at {@code Fought}; {@code Heroes.settle} puts it where it belongs. What the day taught is forgotten.
+            .step(2, SaveFormats::heroSheets)
+            .build();
+
+    /** World data {@code primordia_skills} (SkillsData): what each player has learnt. */
+    public static final Migrations<CompoundTag> SKILLS = Versioned.nbt("skills")
+            .step(0, Versioned.introduced())
             .build();
 
     /** World data {@code primordia_roamers} (Roamers): the lords and robbers on the roads, what each is about, and what lords know of trouble on them. */
@@ -1247,6 +1262,9 @@ public final class SaveFormats {
             // none, so the step changes nothing: it warns an older release before it drops them. In the same release each city got
             // an optional {@code Supply}, what it is used to having: without it that is what it has.
             .step(1, tag -> tag)
+            // v3 (skills): the profit each player made, which gave their trade rank, is their Trading, 0 to 300 on their sheet
+            // ({@link #SKILLS}). The step parks it at {@code Trading}; {@code Skills.adopt} takes it from there.
+            .step(2, SaveFormats::profitToSheet)
             .build();
 
     /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */
@@ -1755,5 +1773,52 @@ public final class SaveFormats {
         if (rep.isEmpty()) return in;
         return in.set("legacy_reputation", rep.get())
                 .set("stages", stages.get().set("creature", creature.get().remove("reputation")));
+    }
+
+    // ---- one sheet for what somebody has learnt. The sums are those of the day it came, so they stay as they are here. ----
+
+    private static CompoundTag carvingToSheet(CompoundTag in) {
+        CompoundTag books = in.getCompound("Books"), carving = new CompoundTag();
+        for (String player : books.getAllKeys()) {
+            CompoundTag book = books.getCompound(player);
+            double skill = book.getDouble("Skill");
+            book.remove("Skill");
+            if (Double.isFinite(skill) && skill > 20) carving.putDouble(player, (Math.min(100, skill) - 20) * 3.75);
+        }
+        if (!carving.isEmpty()) in.put("Carving", carving);
+        return in;
+    }
+
+    private static final double[] RANKS_V2 = {0, 500, 2_500, 6_000, 12_000};
+
+    private static CompoundTag profitToSheet(CompoundTag in) {
+        CompoundTag traders = in.getCompound("Traders"), trading = new CompoundTag();
+        for (String player : traders.getAllKeys()) {
+            CompoundTag trader = traders.getCompound(player);
+            double profit = trader.getDouble("Profit");
+            trader.remove("Profit");
+            if (!Double.isFinite(profit) || profit <= 0) continue;
+            int rank = 0;
+            while (rank < 4 && profit >= RANKS_V2[rank + 1]) rank++;
+            trading.putDouble(player, rank == 4 ? 300 : 75 * (rank + (profit - RANKS_V2[rank]) / (RANKS_V2[rank + 1] - RANKS_V2[rank])));
+        }
+        if (!trading.isEmpty()) in.put("Trading", trading);
+        return in;
+    }
+
+    private static CompoundTag heroSheets(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag hero = (CompoundTag) t, points = hero.getCompound("Points"), skills = new CompoundTag(), sheet = new CompoundTag();
+            for (String skill : points.getAllKeys()) {
+                double value = 3 * Math.min(100, Math.sqrt(Math.max(0, points.getInt(skill)) / 5.0));
+                if (value == 0) continue;
+                if (skill.equals("fighting")) hero.putDouble("Fought", value);
+                else skills.putDouble(skill.equals("governing") ? "providing" : skill, value);
+            }
+            sheet.put("Skills", skills);
+            hero.put("Sheet", sheet);
+            for (String gone : java.util.List.of("Points", "Day", "Today")) hero.remove(gone);
+        }
+        return in;
     }
 }

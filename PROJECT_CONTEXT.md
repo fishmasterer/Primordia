@@ -87,6 +87,7 @@ Big rival cities (`docs/big-cities.md`, `core/civ/CityShape` and `BigCityBuilder
 
 Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`); what a won fight brings and its screen are `docs/loot.md`.
 Heroes are kin and companions with six skills, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).
+What players and heroes learn is on one sheet each (`docs/skills.md`, `core/skill/Sheet`, `neoforge/skill/Skills`, world data `primordia_skills`).
 
 Rival sides go to war and make peace by themselves (`docs/wars.md`, `core/civ/rival/WarRules` and `Wars`, `neoforge/civ/war/RealmWars`, world data `primordia_realm_wars`); ask `RealmWars.atWar` whether two cities' sides are at war and tell `RealmWars.count` what one lost to the other. Rival lords gather armies to besiege (`docs/lord-armies.md`, `core/civ/war/ArmyRules`, `neoforge/civ/war/LordArmies`, world data `primordia_lord_armies`). Each rival city's lord or ruler is a saved person who can fall in battle and be followed by an heir (`docs/leaders.md`, `core/civ/roam/Leader`, `neoforge/civ/war/Leaders`, world data `primordia_leaders`); ask `Leaders.of(server, city)` for name and look seeds. Lords and robbers travel the roads by themselves, each always with a purpose (`docs/roaming-parties.md`, `core/civ/roam`, `neoforge/civ/war/Roamers`, world data `primordia_roamers`). A new kind of party that travels goes there, and fights nobody sees use `core/civ/war/UnseenFight`. A town of players with its allies is a side too (`docs/town-wars.md`, `TownSides`, `TownWarRules`, world data `primordia_town_sides`): `RealmWars.side` of a town or a held city is its players' side, and `RealmWars.atWar` is false while such a war stands still or has not begun.
 
@@ -95,6 +96,7 @@ Who fights there and how is `core/battle` (`docs/battle-ai.md`): commander, grou
 
 A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). One more tribe lives on the sea floor and one in the caves (`docs/low-tribes.md`), each with Meeting Stones on dry land to trade at (`MeetingStones`, world data `primordia_meeting_stones`): ask a tribe's `dwelling()` before you take its camp for dry land. Any loop over all
 rival tribes must skip the free ones (`RivalTribe.isFree`); any loop where cities act on each other must skip the sleeping (`EarlyCities.asleep`).
+One free city stands on the sea floor and one in the caves (`docs/low-cities.md`, `neoforge/civ/rival/LowCities`): any loop where cities march, trade by road or need open ground must skip what `LowCities.is` says yes to.
 Each rival city has two or three free tribes that belong to it, feed it and go with it (`docs/villages.md`, `neoforge/tribe/Villages`, world data `primordia_villages`). For free tribes that belong to nobody ask `Villages.onTheirOwn`.
 
 Where a creature or a people is at home (land, water, underground, air) is its `Dwelling`: `docs/dwellings.md`. Creatures live by it; a world has one

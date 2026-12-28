@@ -1,152 +1,125 @@
 package dev.primordia.neoforge.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import dev.primordia.core.civ.vehicle.SiegeHooks;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehicleLooks;
+import dev.primordia.core.civ.vehicle.VehicleMesh;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.war.AssaultRules;
+import dev.primordia.core.civ.war.CampGround;
 import dev.primordia.core.civ.war.CampWork;
-import dev.primordia.core.civ.vehicle.SiegeHooks;
-import dev.primordia.neoforge.Primordia;
+import dev.primordia.core.civ.war.YardRanks;
+import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.war.SiegeCamp;
-import dev.primordia.neoforge.client.ui.FocusCard;
-import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Fine;
+import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.client.ui.TidepoolButton;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Renderable;
-import net.minecraft.client.gui.screens.Screen;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
+import java.util.Set;
+import java.util.UUID;
 
 /**
- * The siege at a War Banner (docs/sieges.md): the city on the left with its walls, gate, food and garrison; the camp's plots and the
- * three ways to take the city on the right. A free plot turns the right side into a list of what the camp can build. In a war between
- * towns the camp has three plots, and the night opens the assault.
+ * The siege at a War Banner (docs/sieges.md): the player stands in their camp and looks at the gate before it ({@link CampGround}). The walls,
+ * the gate, those inside and each plot say how they stand, where they are. The ways to take the city are words along the bottom. A free plot
+ * is looked at from nearer by, with what the camp can build there standing on it. In a war between towns the camp has three plots, and
+ * the night opens the assault.
  */
-public class SiegeCampScreen extends Screen {
-    /** The widest a line of a hint gets, so that it fits a window of 320. */
-    private static final int TIP = 200;
-    private static final Theme T = Theme.CIV;
-    private static final int HEADS = 13, FOOT = 37, PICTURE = 74, ROW = 20, PLOT = 46, WAY = 31, WORK = 24;
-    private static final int SCENE_W = 552, SCENE_H = 210;
-    private static final ResourceLocation SCENE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/gui/siege_city.png");
-
-    private record Hover(Tidepool.Rect at, Supplier<List<String>> lines) {}
+public class SiegeCampScreen extends WordsScreen {
+    private static final String PLOT = "plot", FREE = "free", BUILD = "build";
+    /** The most that can be built that is named at once. */
+    private static final int NAMED = 6;
 
     /** Something the camp can build: one of its own works, or a blueprint. */
-    private record Choice(CampWork work, VehicleDesign design) {
-        VehicleDesign looks() {
-            return design != null ? design : work.design(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).orElse(null);
-        }
+    private record Choice(@Nullable CampWork work, @Nullable VehicleDesign design) {
+        @Nullable
+        VehicleDesign looks() { return design != null ? design : work.design(VehicleLooks.DEFAULT).orElse(null); }
 
-        String name() {
-            return design != null ? design.name() : Tidepool.tr("camp.work." + work.id);
-        }
+        String name() { return design != null ? design.name() : Tidepool.tr("camp.work." + work.id); }
 
-        int ticks() {
-            return design != null ? VehicleRules.campTicks(design) : work.ticks();
-        }
+        int ticks() { return design != null ? VehicleRules.campTicks(design) : work.ticks(); }
 
-        Map<String, Integer> items() {
-            return design != null ? VehicleRules.cost(design) : work.items();
-        }
+        Map<String, Integer> items() { return design != null ? VehicleRules.cost(design) : work.items(); }
 
-        CustomPacketPayload order(BlockPos banner) {
-            return design != null ? new SiegeCamp.Assemble(banner, design.encode()) : new SiegeCamp.Order(banner, work.id);
+        CustomPacketPayload order(BlockPos banner, int plot) {
+            return design != null ? new SiegeCamp.Assemble(banner, design.encode(), plot) : new SiegeCamp.Order(banner, work.id, plot);
         }
     }
 
     private SiegeCamp.Open msg;
-    /** The vehicles on the plots, by plot; null for ladders. */
-    private List<VehicleDesign> standing = List.of();
     private List<Choice> choices = List.of();
-    private final List<FocusCard> cards = new ArrayList<>();
-    private final List<Hover> hovers = new ArrayList<>();
     private long opened;
-    private int top;
-    /** Whether the right side lists what to build, and whether Lift siege was clicked once. */
-    private boolean building, sure;
+    private String picked = "";
+    /** The plot something is being chosen for, or -1, and what. */
+    private int plot = -1, choice;
+    /** The view, and what it was found for. */
+    @Nullable private CampShots.Shot shot;
+    private String shotOf = "";
+    /** What the words said about time when they were last laid out. */
+    private String timed = "";
 
     public SiegeCampScreen(SiegeCamp.Open msg) {
         super(Component.translatable("primordia.ui.siege.title", msg.city()));
         take(msg);
+        picked = msg.storm() ? "assault" : "dusk";
     }
 
     private void take(SiegeCamp.Open m) {
         msg = m;
-        standing = new ArrayList<>();
-        for (SiegeCamp.Plot p : m.plots()) standing.add(p.design().isEmpty() ? null : VehicleDesign.decode(p.design()).orElse(null));
         choices = new ArrayList<>();
         if (m.storm()) for (CampWork w : CampWork.values()) choices.add(new Choice(w, null));
         for (String s : m.book()) VehicleDesign.decode(s).ifPresent(d -> choices.add(new Choice(null, d)));
         opened = net.minecraft.Util.getMillis();
-        building &= !full();
-        sure = false;
     }
 
-    BlockPos banner() {
-        return msg.banner();
-    }
+    BlockPos banner() { return msg.banner(); }
 
     /** The siege as it stands now, after an order. */
     void refresh(SiegeCamp.Open m) {
-        building = false;
+        if (plot >= 0) picked = msg.storm() ? "assault" : "dusk";
+        plot = -1;
         take(m);
         rebuildWidgets();
     }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    // ---- where things are --------------------------------------------------------------------------------------------
-
-    private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, 400, 230);
-    }
-
-    private Tidepool.Rect column(boolean camp) {
-        Tidepool.Rect f = frame();
-        int w = (f.w() - 24) / 2, y = f.y() + 22;
-        return new Tidepool.Rect(camp ? f.right() - 9 - w : f.x() + 9, y, w, f.bottom() - FOOT - y);
-    }
-
-    private int plots() {
-        return msg.storm() ? AssaultRules.PLOTS : SiegeHooks.WAR_PARTY_VEHICLES;
-    }
-
-    private Tidepool.Rect plot(int i) {
-        Tidepool.Rect c = column(true);
-        int w = (c.w() - 2 * (plots() - 1)) / plots();
-        return new Tidepool.Rect(c.x() + i * (c.w() - w) / (plots() - 1), c.y() + HEADS, w, PLOT);
-    }
-
-    /** What the camp can build at once in the list. */
-    private int fits() {
-        return Math.max(1, (column(true).h() - HEADS) / WORK);
-    }
-
     // ---- what may be done --------------------------------------------------------------------------------------------
 
-    private int gone() {
-        return (int) ((net.minecraft.Util.getMillis() - opened) / 50);
+    /** The ticks since the server told how it stands. */
+    private int gone() { return (int) ((net.minecraft.Util.getMillis() - opened) / 50); }
+
+    private int left(SiegeCamp.Plot p) { return Math.max(0, p.left() - gone()); }
+
+    private boolean rack(SiegeCamp.Plot p) { return msg.storm() && p.design().isEmpty() && p.left() <= 0; }
+
+    /** A rack of ladders that are made gives way to anything new. */
+    private boolean full() {
+        return msg.plots().stream().filter(p -> !rack(p)).count() >= (msg.storm() ? AssaultRules.PLOTS : SiegeHooks.WAR_PARTY_VEHICLES);
     }
 
-    private boolean full() {
-        // A rack of ladders that are made gives way to anything new.
-        long racks = msg.storm() ? msg.plots().stream().filter(p -> p.design().isEmpty() && p.left() <= 0).count() : 0;
-        return msg.plots().size() - racks >= plots();
+    /** The plots that something can be built on now. A vehicle that went elsewhere still counts as one of the camp's. */
+    private List<Integer> free() {
+        int more = msg.ground().plots().size() - msg.plots().size();
+        return more <= 0 ? List.of() : msg.ground().free().stream().limit(more).toList();
     }
 
     private boolean affords(Choice c) {
@@ -160,303 +133,402 @@ public class SiegeCampScreen extends Screen {
         return c.work() != null && msg.refusal().equals("rank") ? "rank" : full() ? "full" : affords(c) ? "" : "cost";
     }
 
-    private static List<String> cost(Choice c) {
+    private String cost(Choice c) {
         List<String> out = new ArrayList<>();
-        if (c.work() != null) out.add(Tidepool.tr("camp.from_stock", c.work().materials()));
+        if (c.work() != null) out.add(Tidepool.tr("siege.cost.stock", c.work().materials(), Tidepool.number(msg.stock())));
         c.items().forEach((k, n) -> out.add(n + " " + Vehicles.itemWords(k)));
+        return out.isEmpty() ? "" : Tidepool.tr("siege.cost", String.join(", ", out));
+    }
+
+    /** Some time as words: whole minutes, and seconds for the last one. */
+    private static String time(int ticks) {
+        int s = (ticks + 19) / 20, m = (s + 59) / 60;
+        return s < 60 ? Tidepool.tr("siege.time.seconds", s) : m == 1 ? Tidepool.tr("siege.time.minute") : Tidepool.tr("siege.time.minutes", m);
+    }
+
+    /** The plot that is chosen, if something is on it. */
+    @Nullable
+    private SiegeCamp.Plot on() {
+        int i = picked.startsWith(PLOT) ? Integer.parseInt(picked.substring(PLOT.length())) : -1;
+        return i >= 0 && i < msg.plots().size() ? msg.plots().get(i) : null;
+    }
+
+    @Override
+    List<String> ids() {
+        List<String> out = new ArrayList<>();
+        if (plot >= 0) {
+            for (int i = 0; i < choices.size(); i++) out.add(BUILD + i);
+            return out;
+        }
+        out.addAll(msg.storm() ? List.of("assault", "starve", "sally") : List.of("dusk"));
+        if (msg.state().walled()) out.addAll(List.of("walls", "gate"));
+        out.add("inside");
+        for (int i = 0; i < msg.plots().size(); i++) out.add(PLOT + i);
         return out;
     }
 
-    // ---- widgets -----------------------------------------------------------------------------------------------------
+    @Override
+    String chosen() { return plot >= 0 ? BUILD + choice : picked; }
 
     @Override
-    protected void init() {
-        this.font = Tidepool.font();
-        cards.clear();
-        Tidepool.Rect f = frame(), right = column(true);
-        int by = f.bottom() - 28;
-        if (building) {
-            top = Math.max(0, Math.min(top, choices.size() - fits()));
-            for (int i = top; i < Math.min(choices.size(), top + fits()); i++) {
-                Choice c = choices.get(i);
-                FocusCard card = new FocusCard(choice(i - top), Component.literal(c.name()), () -> {
-                    if (stop(c).isEmpty()) PacketDistributor.sendToServer(c.order(msg.banner()));
-                });
-                cards.add(addRenderableWidget(card));
-            }
-            int w = Math.min(60, f.w() / 6);
-            button("back", right.right() - w, by, w, () -> build(false));
-            return;
+    void press(String id) {
+        if (id.startsWith(FREE)) build(Integer.parseInt(id.substring(FREE.length())));
+        else if (id.startsWith(BUILD)) {
+            int i = Integer.parseInt(id.substring(BUILD.length()));
+            if (i == choice) order(); // a second click builds it
+            else choose(i);
+        } else if (id.equals("party")) PartyScreen.ask();
+        else {
+            picked = id;
+            rebuildWidgets();
         }
-        if (!full()) for (int i = msg.plots().size(); i < plots(); i++)
-            cards.add(addRenderableWidget(new FocusCard(plot(i), Component.translatable("primordia.ui.siege.build"), () -> build(true))));
-        int x = right.right();
-        if (msg.storm()) {
-            int w = wide("assault");
-            button("assault", x -= w, by, w, () -> {
-                PacketDistributor.sendToServer(new SiegeCamp.Sound(msg.banner()));
-                onClose();
-            }).primary().active = msg.refusal().isEmpty();
-            x -= 2;
-        }
-        int w = wide("party");
-        button("party", x -= w, by, w, PartyScreen::ask);
-        w = Math.max(wide("lift"), wide("lift.sure"));
-        button(sure ? "lift.sure" : "lift", x - 2 - w, by, w, this::lift).active = !msg.refusal().equals("rank");
-    }
-
-    private int wide(String key) {
-        return font.width(Component.translatable("primordia.ui.siege." + key)) + (frame().w() < 380 ? 9 : 14);
-    }
-
-    private TidepoolButton button(String key, int x, int y, int w, Runnable press) {
-        return addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.siege." + key), b -> press.run(), x, y, w, 18).theme(T));
-    }
-
-    private void build(boolean on) {
-        building = on;
-        top = 0;
-        rebuildWidgets();
-    }
-
-    /** The second click calls the siege off. */
-    private void lift() {
-        if (sure) {
-            PacketDistributor.sendToServer(new SiegeCamp.Lift(msg.banner()));
-            onClose();
-            return;
-        }
-        sure = true;
-        rebuildWidgets();
-    }
-
-    private Tidepool.Rect choice(int shown) {
-        Tidepool.Rect c = column(true);
-        return new Tidepool.Rect(c.x(), c.y() + HEADS + shown * WORK, c.w() - (choices.size() > fits() ? 5 : 0), WORK - 1);
     }
 
     @Override
-    public boolean mouseScrolled(double x, double y, double dx, double dy) {
-        if (!building || dy == 0) return false;
-        top -= (int) Math.signum(dy);
+    void step(int by) {
+        List<String> all = ids();
+        if (all.isEmpty()) return;
+        int to = Math.floorMod(all.indexOf(chosen()) + by, all.size());
+        if (plot >= 0) choose(to);
+        else {
+            picked = all.get(to);
+            rebuildWidgets();
+        }
+    }
+
+    private void choose(int i) {
+        choice = i;
         rebuildWidgets();
-        return true;
+    }
+
+    /** Shows what can be built on a plot, or the whole camp again for -1. */
+    private void build(int on) {
+        plot = on;
+        choice = 0;
+        rebuildWidgets();
+    }
+
+    private void order() {
+        if (choice >= choices.size() || !stop(choices.get(choice)).isEmpty()) return;
+        PacketDistributor.sendToServer(choices.get(choice).order(msg.banner(), plot));
+    }
+
+    /** The key to leave goes back from a plot to the camp first. */
+    @Override
+    public void onClose() {
+        if (plot >= 0 && minecraft.player != null && minecraft.player.isAlive() && minecraft.player.hurtTime <= 0) build(-1);
+        else super.onClose();
+    }
+
+    private void leave() {
+        plot = -1;
+        onClose();
     }
 
     /** Enough of the camp's two minutes has passed since the screen opened: the assault may be sounded. */
     @Override
     public void tick() {
         super.tick();
+        if (minecraft.screen != this) return;
         if (msg.storm() && msg.refusal().equals("wait") && msg.onFoot() > 0 && gone() > msg.onFoot() + 20) {
-            msg = new SiegeCamp.Open(msg.banner(), msg.city(), msg.holder(), msg.plots(), msg.engines(), msg.allEngines(), msg.book(), true, msg.stock(), "", 0, msg.pace(), msg.state());
+            long since = opened;
+            take(new SiegeCamp.Open(msg.banner(), msg.city(), msg.holder(), msg.plots(), msg.engines(), msg.allEngines(), msg.book(), true, msg.stock(), "", 0, msg.pace(), msg.state(), msg.ground()));
+            opened = since; // the work on the plots goes by it
             rebuildWidgets();
-        }
+        } else if (!timed.equals(timed())) rebuildWidgets();
     }
 
-    // ---- drawing -----------------------------------------------------------------------------------------------------
+    private String timed() {
+        SiegeCamp.Plot p = on();
+        return plot >= 0 ? "" : p != null ? time(left(p)) : picked.equals("assault") && msg.refusal().equals("wait") ? time(Math.max(0, msg.onFoot() - gone())) : "";
+    }
+
+    // ---- the camp ----------------------------------------------------------------------------------------------------
 
     @Override
-    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
-        Tidepool.scrim(g, width, height);
+    BlockPos place() { return msg.banner(); }
+
+    @Override
+    Set<UUID> people() { return Set.copyOf(msg.ground().party()); }
+
+    private double[] gate() { return bottom(msg.ground().gate()); }
+
+    private double[] dir() { return CampGround.dir(foot(), gate()); }
+
+    private double[] spot(double... at) { return CampShots.spot(foot(), dir(), at[0], at[1]); }
+
+    private double aspect() { return (double) width / Math.max(1, height); }
+
+    private static Vec3 over(BlockPos p, double up) { return new Vec3(p.getX() + 0.5, p.getY() + up, p.getZ() + 0.5); }
+
+    /** The first view that shows the gate and the plots, from higher up where something is in its way. It stays as it is until another is asked for. */
+    private CampShots.Shot view() {
+        String of = plot + " " + width + " " + height;
+        if (shot != null && shotOf.equals(of)) return shot;
+        shotOf = of;
+        CampShots.Shot plain;
+        List<Vec3> see = new ArrayList<>();
+        if (plot >= 0) {
+            BlockPos p = msg.ground().plots().get(plot);
+            plain = CampGround.plot(bottom(p), dir(), aspect());
+            see.add(over(p, 0.8));
+            see.add(over(p, 2));
+        } else {
+            plain = CampGround.shot(foot(), gate(), msg.ground().plots().size(), aspect());
+            for (BlockPos p : msg.ground().plots()) see.add(over(p, 1));
+            see.add(over(msg.ground().gate(), CampGround.WALL + 0.6));
+            see.add(over(msg.banner(), 2.4));
+        }
+        double most = Double.NEGATIVE_INFINITY;
+        for (double lift : new double[]{0, 2, 4, 7, 11}) {
+            CampShots.Shot s = CampShots.lifted(plain, plot >= 0 ? lift / 2 : lift);
+            double good = CampView.shows(s, see) - 0.025 * lift;
+            if (good <= most) continue;
+            most = good;
+            shot = s;
+        }
+        return shot;
     }
 
     @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
-        renderBackground(g, mx, my, pt);
-        hovers.clear();
-        Tidepool.Rect f = frame();
-        T.panel(g, f);
-        T.titlePlate(g, font, getTitle().getString(), f.cx(), f.y() + 4);
-        city(g, column(false));
-        if (building) choices(g, column(true), mx, my);
-        else {
-            camp(g, column(true), mx, my);
-            ways(g, column(true));
+    void gather() {
+        CampShots.Shot s = view();
+        CampView.to(s);
+        List<CampView.Stands> cast = new ArrayList<>();
+        List<Standing> now = new ArrayList<>();
+        Set<Integer> out = new HashSet<>();
+        double[] dir = dir(), fire = spot(CampGround.FIRE);
+        CreatureEntity you = made("siege:you", ClientForms.self().map(f -> f.genome).orElse(null));
+        if (you != null) stand(cast, now, "party", you, CampView.free(spot(CampGround.YOU), dir), gate(), small(you));
+        List<CreatureEntity> troops = msg.ground().party().stream().map(bodies()::get).filter(java.util.Objects::nonNull).toList();
+        double size = troops.stream().mapToDouble(c -> Math.min(TroopYardScreen.tall(c), YardRanks.LARGEST)).max().orElse(1);
+        List<double[]> round = CampGround.round(troops.size(), size);
+        for (int i = 0; i < troops.size(); i++) {
+            stand(cast, now, "party", troops.get(i), CampView.free(spot(round.get(i)), dir), fire, small(troops.get(i)));
+            out.add(troops.get(i).getId());
         }
-        foot(g, f);
-        for (Renderable r : renderables) r.render(g, mx, my, pt);
-        for (Hover h : hovers) if (h.at().contains(mx, my)) {
-            T.tooltip(g, font, h.lines().get().stream().flatMap(s -> s.isEmpty() ? java.util.stream.Stream.of(s)
-                    : font.getSplitter().splitLines(s, TIP, net.minecraft.network.chat.Style.EMPTY).stream().map(net.minecraft.network.chat.FormattedText::getString)).toList(), mx, my, width, height);
-            break;
-        }
+        for (Entity e : minecraft.level.entitiesForRendering())
+            if (e instanceof CreatureEntity && now.stream().anyMatch(q -> e.position().closerThan(q.feet(), 1))) out.add(e.getId());
+        cast(cast, now, out, s.eye());
+        CampView.ghost(List.of());
+        CampView.more(this::camp);
     }
 
-    private void heading(GuiGraphics g, Tidepool.Rect c, int y, String name, String aside) {
-        T.heading(g, font, Tidepool.tr(name), c.x(), y, c.w() - (aside.isEmpty() ? 0 : font.width(aside) + 6));
-        Tidepool.right(g, font, aside, c.right(), y + 1, T.muted(), false);
+    /** The scale somebody is drawn at, with giants as large as the camp has room for. */
+    private static float small(CreatureEntity c) { return TroopYardScreen.whole(c) * (float) Math.min(1, YardRanks.LARGEST / TroopYardScreen.tall(c)); }
+
+    @Override
+    public void removed() {
+        CampView.more(null);
+        super.removed();
     }
 
-    private void tip(Tidepool.Rect at, String key, Object... with) {
-        hovers.add(new Hover(at, () -> List.of(Tidepool.tr(key, with).split("\n"))));
-    }
+    // What the camp has that is no block of the world: ropes round its plots, the fire and a tent.
 
-    /** The city: who holds it, what is left of its walls and gate, its food, and who is inside. */
-    private void city(GuiGraphics g, Tidepool.Rect c) {
-        SiegeCamp.State s = msg.state();
-        heading(g, c, c.y(), "siege.city", Tidepool.tr("siege.day", s.day()));
-        Tidepool.Rect p = new Tidepool.Rect(c.x(), c.y() + HEADS, c.w(), PICTURE);
-        g.fill(p.x(), p.y(), p.right(), p.bottom(), 0xFF2A2216);
-        g.fill(p.x() + 1, p.y() + 1, p.right() - 1, p.bottom() - 1, PartyKit.BRASS);
-        // The picture's middle, as much of it as the frame is wide.
-        int w = p.w() - 4, h = p.h() - 4, seen = Math.min(SCENE_W, SCENE_H * w / h);
-        g.blit(SCENE, p.x() + 2, p.y() + 2, w, h, (SCENE_W - seen) / 2f, 0, seen, SCENE_H, SCENE_W, SCENE_H);
-        g.fill(p.x() + 2, p.y() + 2, p.right() - 2, p.y() + 13, PartyKit.NAVY);
-        String held = msg.holder().isEmpty() ? Tidepool.tr("siege.free") : Tidepool.tr("siege.held", msg.holder());
-        g.drawString(font, Tidepool.fit(font, held, w - 8), p.x() + 6, p.y() + 4, 0xFFFFE7A3, false);
-        int y = p.bottom() + 3;
-        row(g, c, y, Items.STONE_BRICKS, "walls", s.walled() ? s.walls() + "%" : Tidepool.tr("siege.no_walls"), s.walled() ? s.walls() / 100.0 : -1);
-        row(g, c, y + ROW, Items.OAK_PLANKS, "gate", s.walled() ? s.gate() + "%" : Tidepool.tr("siege.no_walls"), s.walled() ? s.gate() / 100.0 : -1);
-        row(g, c, y + 2 * ROW, null, "food", Tidepool.tr("siege.days", s.food()), (double) s.food() / Math.max(1, s.holds()));
-        row(g, c, y + 3 * ROW, Items.SHIELD, "inside", Tidepool.tr(c.w() < 160 ? "siege.inside.short" : "siege.inside.of", s.inside(), s.militia()), -1);
-    }
-
-    /** @param share how full its bar is, or below 0 for none */
-    private void row(GuiGraphics g, Tidepool.Rect c, int y, net.minecraft.world.item.Item icon, String key, String value, double share) {
-        Tidepool.Rect r = new Tidepool.Rect(c.x(), y, c.w(), ROW - 1);
-        T.card(g, r.x(), r.y(), r.w(), r.h());
-        NestFrame.portraitWell(g, r.x() + 2, r.y() + 2, 17, 15);
-        if (icon == null) Tidepool.icon(g, "food", r.x() + 6, r.y() + 5);
-        else small(g, icon, r.x() + 4, r.y() + 3, 13);
-        g.drawString(font, Tidepool.tr("siege." + key), r.x() + 24, r.y() + 6, T.cardHead(), false);
-        Tidepool.right(g, font, value, r.right() - 6, r.y() + 6, T.cardText(), false);
-        int from = r.x() + 60, to = r.right() - 48;
-        if (share >= 0 && to - from > 12) T.bar(g, from, r.y() + 7, to - from, share, PartyKit.NAVY);
-        tip(r, "siege." + key + ".tip", msg.engines(), msg.allEngines());
-    }
-
-    private static void small(GuiGraphics g, net.minecraft.world.item.Item item, int x, int y, int size) {
-        g.pose().pushPose();
-        g.pose().translate(x, y, 0);
-        g.pose().scale(size / 16f, size / 16f, 1);
-        g.renderItem(new ItemStack(item), 0, 0);
-        g.pose().popPose();
-    }
-
-    /** Your camp: a plot each for what stands there, what is being made, and what is free. */
-    private void camp(GuiGraphics g, Tidepool.Rect c, int mx, int my) {
-        SiegeCamp.State s = msg.state();
-        heading(g, c, c.y(), "siege.camp", s.troops() == 0 ? "" : Tidepool.tr("siege.pack", s.pack()));
-        for (int i = 0; i < plots(); i++) {
-            Tidepool.Rect r = plot(i);
-            if (i >= msg.plots().size()) {
-                int at = i - msg.plots().size();
-                boolean open = at < cards.size(), lit = open && cards.get(at).lit(mx, my);
-                if (lit) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
-                else T.card(g, r.x(), r.y(), r.w(), r.h());
-                int colour = lit ? T.cardHead() : T.cardMuted();
-                g.fill(r.cx() - 5, r.y() + 11, r.cx() + 5, r.y() + 13, colour);
-                g.fill(r.cx() - 1, r.y() + 7, r.cx() + 1, r.y() + 17, colour);
-                Tidepool.centred(g, font, Tidepool.tr("siege.empty"), r.cx(), r.y() + 23, T.cardMuted(), false);
-                Tidepool.centred(g, font, Tidepool.tr("siege.build"), r.cx(), r.y() + 34, T.cardText(), false);
-                continue;
+    private void camp(PoseStack pose, Vec3 cam, MultiBufferSource.BufferSource buffers) {
+        if (minecraft == null || minecraft.level == null) return;
+        BlockState post = Blocks.DARK_OAK_LOG.defaultBlockState(), rope = Blocks.WHITE_WOOL.defaultBlockState();
+        double r = CampGround.HALF;
+        for (int i = 0; i < msg.ground().plots().size(); i++) {
+            int light = begin(pose, cam, bottom(msg.ground().plots().get(i)));
+            for (int a = -1; a <= 1; a += 2) {
+                for (int b = -1; b <= 1; b += 2) block(pose, buffers, light, post, a * r - 0.1, -0.6, b * r - 0.1, 0.2, 1.5, 0.2);
+                block(pose, buffers, light, rope, -r, 0.62, a * r - 0.03, 2 * r, 0.06, 0.06);
+                block(pose, buffers, light, rope, a * r - 0.03, 0.62, -r, 0.06, 0.06, 2 * r);
             }
-            SiegeCamp.Plot p = msg.plots().get(i);
-            VehicleDesign d = standing.get(i);
-            int left = Math.max(0, p.left() - gone());
-            T.card(g, r.x(), r.y(), r.w(), r.h());
-            thing(g, d, r.x() + 2, r.y() + 2, r.w() - 4, 20);
-            Tidepool.centred(g, font, Tidepool.fit(font, p.name(), r.w() - 4), r.cx(), r.y() + 23, T.cardHead(), false);
-            if (left > 0) T.bar(g, r.x() + 5, r.y() + 36, r.w() - 10, 1 - (double) left / Math.max(1, p.whole()), PartyKit.BRASS);
-            else Tidepool.centred(g, font, Tidepool.tr(p.firing() ? "siege.firing" : "camp.ready"), r.cx(), r.y() + 34, 0xFF2F7A45, false);
-            hovers.add(new Hover(r, () -> List.of(p.name(), left > 0 ? Tidepool.tr("camp.left", minutes(left)) : Tidepool.tr(p.firing() ? "siege.firing.tip" : "siege.ready.tip"))));
+            if (i == plot && choice < choices.size()) standing(choices.get(choice), pose, buffers, light);
+            pose.popPose();
         }
+        int light = begin(pose, cam, vec(CampView.free(spot(CampGround.FIRE), dir())));
+        block(pose, buffers, light, Blocks.CAMPFIRE.defaultBlockState(), -0.5, 0, -0.5, 1, 1, 1);
+        pose.popPose();
+        light = begin(pose, cam, vec(CampView.floor(spot(CampGround.TENT))));
+        block(pose, buffers, light, post, -0.07, -0.3, 1.15, 0.14, 2.1, 0.14);
+        for (int side = -1; side <= 1; side += 2) { // two sheets that lean on each other
+            pose.pushPose();
+            pose.translate(side * 1.35, -0.05, 0);
+            pose.mulPose(Axis.ZP.rotationDegrees(side < 0 ? 54 : 126));
+            block(pose, buffers, light, rope, 0, side < 0 ? 0 : -0.08, -1.3, 2.3, 0.08, 2.6);
+            pose.popPose();
+        }
+        pose.popPose();
     }
 
-    private void thing(GuiGraphics g, VehicleDesign d, int x, int y, int w, int h) {
-        if (d == null) small(g, Items.LADDER, x + (w - h) / 2, y, h);
-        else VehiclePreview.draw(g, d, x, y, x + w, y + h, 35, 20);
+    private static double[] vec(Vec3 v) { return new double[]{v.x, v.y, v.z}; }
+
+    /** From here on x is to the right and z to the viewer, from that spot. */
+    private int begin(PoseStack pose, Vec3 cam, double[] at) {
+        double[] dir = dir();
+        pose.pushPose();
+        pose.translate(at[0] - cam.x, at[1] - cam.y, at[2] - cam.z);
+        pose.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(Math.atan2(dir[0], dir[1]))));
+        return LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(at[0], at[1] + 1.2, at[2]));
     }
 
-    /** The three ways to take the city, or, in a war between towns, what happens at dusk. */
-    private void ways(GuiGraphics g, Tidepool.Rect c) {
-        SiegeCamp.State s = msg.state();
-        int y = c.y() + HEADS + PLOT + 5;
-        if (!msg.storm()) {
-            heading(g, c, y, "siege.dusk", "");
-            NestFrame.wrapped(g, font, Tidepool.tr("siege.dusk.what"), c.x() + 2, y + HEADS + 2, c.w() - 4, T.text());
+    /** What is thought of for a plot, standing on it with its front to the gate. */
+    private void standing(Choice c, PoseStack pose, MultiBufferSource buffers, int light) {
+        VehicleDesign d = c.looks();
+        if (d == null) {
+            for (int i = -1; i <= 1; i++) for (int up = 0; up < 3; up++) block(pose, buffers, light, Blocks.LADDER.defaultBlockState(), i * 1.05 - 0.45, up * 0.9, 0, 0.9, 0.9, 1);
             return;
         }
-        heading(g, c, y, "siege.how", "");
-        y += HEADS;
-        int foot = Math.max(0, msg.onFoot() - gone());
-        String storm = msg.refusal().equals("rank") ? Tidepool.tr("siege.storm.rank") : msg.refusal().equals("wait") && foot > 0 ? Tidepool.tr("siege.storm.wait", minutes(foot))
-                : Tidepool.tr("siege.storm." + (!s.walled() ? "open" : s.walls() <= 0 ? "breach" : s.gate() <= 0 ? "gate_down" : s.gate() <= 40 ? "gate_nearly" : "ready"));
-        way(g, c, y, dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_war_spear"), "storm", storm, Tidepool.tr("siege.outlook." + s.outlook()), s.outlook() < 2 ? PartyKit.BAD : s.outlook() > 2 ? 0xFF2F7A45 : T.cardText(), true);
-        way(g, c, y + WAY + 1, null, "starve", Tidepool.tr("siege.starve.how"), s.food() > 0 ? Tidepool.tr("siege.days", s.food()) : Tidepool.tr("siege.starve.now"), T.cardText(), false);
-        way(g, c, y + 2 * WAY + 1, Items.SHIELD, "sally", Tidepool.tr("siege.sally.how"),
-                Tidepool.tr(s.sally() ? "siege.sally.sure" : "siege.sally.none"), T.cardText(), false);
+        pose.pushPose();
+        pose.mulPose(Axis.YP.rotationDegrees(180));
+        float size = (float) dev.primordia.core.civ.vehicle.FrameStats.size(d);
+        pose.scale(size, size, size);
+        double t = net.minecraft.Util.getMillis() / 50.0;
+        if (d.frame() != null) VehicleRenderer.drawFrame(d.frame().layout(), pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        else VehicleRenderer.drawAll(d, VehicleMesh.pieces(d, t, false, 0), pose, buffers, light, OverlayTexture.NO_OVERLAY, t);
+        pose.popPose();
     }
 
-    private void way(GuiGraphics g, Tidepool.Rect c, int y, net.minecraft.world.item.Item icon, String key, String how, String says, int colour, boolean first) {
-        Tidepool.Rect r = new Tidepool.Rect(c.x(), y, c.w(), WAY - 1);
-        if (first) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
-        else T.card(g, r.x(), r.y(), r.w(), r.h());
-        NestFrame.portraitWell(g, r.x() + 4, r.y() + 6, 18, 18);
-        if (icon == null) Tidepool.icon(g, "food", r.x() + 8, r.y() + 10);
-        else small(g, icon, r.x() + 5, r.y() + 7, 16);
-        int x = r.x() + 26, w = r.right() - 5 - x;
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("siege." + key), w - font.width(says) - 4), x, r.y() + 6, T.cardHead(), false);
-        Tidepool.right(g, font, says, r.right() - 5, r.y() + 6, colour, false);
-        g.drawString(font, Tidepool.fit(font, how, w), x, r.y() + 16, T.cardMuted(), false);
-        tip(r, "siege." + key + ".tip");
-    }
+    // ---- the words ---------------------------------------------------------------------------------------------------
 
-    /** What the camp can build on a free plot. */
-    private void choices(GuiGraphics g, Tidepool.Rect c, int mx, int my) {
-        heading(g, c, c.y(), "siege.build.head", msg.storm() ? Tidepool.tr("siege.stock", Tidepool.number(msg.stock())) : "");
-        if (choices.isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr("camp.no_blueprints"), c.x() + 2, c.y() + HEADS + 4, c.w() - 6, T.muted());
-        for (int i = 0; i < cards.size(); i++) {
-            Choice what = choices.get(top + i);
-            Tidepool.Rect r = choice(i);
-            String stop = stop(what), time = minutes(what.ticks() * 100 / Math.max(1, msg.storm() ? msg.pace() : 100));
-            boolean lit = cards.get(i).lit(mx, my);
-            if (lit && stop.isEmpty()) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
-            else T.card(g, r.x(), r.y(), r.w(), r.h());
-            thing(g, what.looks(), r.x() + 3, r.y() + 2, 24, r.h() - 4);
-            int x = r.x() + 30, w = r.right() - 5 - x;
-            List<String> cost = cost(what);
-            g.drawString(font, Tidepool.fit(font, what.name(), w - font.width(time) - 4), x, r.y() + 3, stop.isEmpty() ? T.cardHead() : T.cardMuted(), false);
-            Tidepool.right(g, font, time, r.right() - 5, r.y() + 3, T.cardText(), false);
-            g.drawString(font, Tidepool.fit(font, String.join(", ", cost), w), x, r.y() + 13, stop.equals("cost") ? PartyKit.BAD : T.cardMuted(), false);
-            if (lit) hovers.add(new Hover(r, () -> {
-                List<String> tip = new ArrayList<>(List.of(what.name()));
-                if (what.work() != null) tip.add(Tidepool.tr("camp.work." + what.work().id + ".tip"));
-                tip.addAll(cost);
-                if (!stop.isEmpty()) tip.add("\u00a7c" + Tidepool.tr("siege.stop." + stop));
-                return tip;
-            }));
+    private FinePress word(String id, String text) { return FinePress.word(text, () -> press(id)).on(() -> chosen().equals(id)); }
+
+    private FinePress word(String id) { return word(id, Tidepool.tr("siege." + id)); }
+
+    @Override
+    void buttons() {
+        timed = timed();
+        if (plot >= 0) {
+            choosing();
+            return;
         }
-        PartyKit.bar(g, c.right() - 3, c.y() + HEADS, fits(), WORK, choices.size(), top);
+        if (picked.startsWith(PLOT) && on() == null) picked = ids().getFirst();
+        List<FinePress> words = new ArrayList<>();
+        for (String id : msg.storm() ? List.of("assault", "starve", "sally") : List.of("dusk")) words.add(word(id));
+        words.add(FinePress.word(Tidepool.tr("siege.party"), PartyScreen::ask));
+        List<FinePress> right = new ArrayList<>();
+        if (!msg.refusal().equals("rank")) right.add(word("lift"));
+        right.add(FinePress.word(Tidepool.tr("talk.leave"), this::leave));
+        FinePress gold = null;
+        if (picked.equals("assault")) {
+            gold = FinePress.gold(Tidepool.tr("siege.assault"), () -> {
+                PacketDistributor.sendToServer(new SiegeCamp.Sound(msg.banner()));
+                leave();
+            });
+            gold.active = msg.refusal().isEmpty();
+        } else if (picked.equals("lift")) gold = FinePress.gold(Tidepool.tr("siege.lift"), () -> {
+            PacketDistributor.sendToServer(new SiegeCamp.Lift(msg.banner()));
+            leave();
+        });
+        else if (on() != null && rack(on()) && free().isEmpty() && !full()) {
+            int at = msg.ground().plots().indexOf(on().at());
+            if (at >= 0) gold = FinePress.gold(Tidepool.tr("siege.build.over"), () -> build(at));
+        }
+        lay(words, right, gold, says());
     }
 
-    /** Your own party, in the foot. */
-    private void foot(GuiGraphics g, Tidepool.Rect f) {
+    /** What the camp can build, as many of them as can be named at once. */
+    private void choosing() {
+        List<FinePress> words = new ArrayList<>(), right = List.of(FinePress.word(Tidepool.tr("siege.back"), () -> build(-1)));
+        if (choices.isEmpty()) {
+            lay(words, right, null, List.of(new Said(Tidepool.tr("camp.no_blueprints"), SOFT)));
+            return;
+        }
+        choice = Math.clamp(choice, 0, choices.size() - 1);
+        int first = Math.clamp(choice - NAMED / 2, 0, Math.max(0, choices.size() - NAMED)), last = Math.min(choices.size(), first + NAMED);
+        if (first > 0) words.add(FinePress.word("<", () -> step(-1)));
+        for (int i = first; i < last; i++) words.add(word(BUILD + i, Tidepool.fit(font, choices.get(i).name(), 100)));
+        if (last < choices.size()) words.add(FinePress.word(">", () -> step(1)));
+        Choice c = choices.get(choice);
+        String stop = stop(c), time = time(c.ticks() * 100 / Math.max(1, msg.storm() ? msg.pace() : 100));
+        FinePress gold = FinePress.gold(Tidepool.tr("siege.build"), this::order);
+        gold.active = stop.isEmpty();
+        List<Said> says = new ArrayList<>();
+        says.add(new Said((c.work() != null ? Tidepool.tr("camp.work." + c.work().id + ".tip") + " " : "") + Tidepool.tr("siege.takes", time), WHITE));
+        says.add(new Said(cost(c), stop.equals("cost") ? BAD : SOFT));
+        if (!stop.isEmpty()) says.add(new Said(Tidepool.tr("siege.stop." + stop), BAD));
+        lay(words, right, gold, says);
+    }
+
+    /** What is said about whatever is chosen. */
+    private List<Said> says() {
         SiegeCamp.State s = msg.state();
-        int x = column(false).x(), y = f.bottom() - 31;
-        g.fill(x, y - 4, column(true).right(), y - 3, 0xFF9C8A66);
-        int left = renderables.stream().filter(TidepoolButton.class::isInstance).mapToInt(b -> ((TidepoolButton) b).getX()).min().orElse(column(true).right());
-        boolean three = left - x > 150;
-        int all = left - 4 - x, wide = three ? all * 44 / 100 : all * 60 / 100, small = three ? (all - wide) / 2 : all - wide;
-        hovers.add(new Hover(PartyKit.stat(g, font, x, y, wide, Tidepool.tr("siege.stat.party"), s.most() == 0 ? "-" : s.troops() + " / " + s.most(), T.text()),
-                () -> List.of(Tidepool.tr(s.most() == 0 ? "siege.stat.party.none" : "siege.stat.party.tip"))));
-        hovers.add(new Hover(PartyKit.stat(g, font, x + wide, y, small, Tidepool.tr("siege.stat.hurt"), String.valueOf(s.hurt()), s.hurt() > 0 ? PartyKit.BAD : T.text()),
-                () -> List.of(Tidepool.tr("siege.stat.hurt.tip"))));
-        if (three) hovers.add(new Hover(PartyKit.stat(g, font, x + wide + small, y, small, Tidepool.tr("siege.stat.morale"), s.troops() == 0 ? "-" : String.valueOf(s.morale()), T.text()),
-                () -> List.of(Tidepool.tr("party.morale", s.morale()))));
+        SiegeCamp.Plot p = on();
+        if (p != null) return List.of(new Said(p.name() + ". " + Tidepool.tr(left(p) > 0 ? "siege.making" : p.firing() ? "siege.firing.tip" : "siege.ready.tip", time(left(p))), WHITE));
+        return switch (picked) {
+            case "assault" -> {
+                String how = !msg.refusal().isEmpty() ? msg.refusal() : !s.walled() ? "open" : s.walls() <= 0 ? "breach" : s.gate() <= 0 ? "gate_down" : s.gate() <= 40 ? "gate_nearly" : "ready";
+                yield List.of(new Said(Tidepool.tr("siege.assault.how") + " " + Tidepool.tr("siege.outlook." + s.outlook()), WHITE),
+                        new Said(Tidepool.tr("siege.storm." + how, time(Math.max(0, msg.onFoot() - gone()))), msg.refusal().isEmpty() ? SOFT : BAD));
+            }
+            case "starve" -> List.of(new Said(Tidepool.tr("siege.starve.how"), WHITE), new Said((s.food() > 0 ? Tidepool.tr("siege.starve.left", s.food()) : Tidepool.tr("siege.starve.now")) + " " + Tidepool.tr("siege.starve.then"), SOFT));
+            case "sally" -> List.of(new Said(Tidepool.tr("siege.sally.how") + " " + Tidepool.tr(s.sally() ? "siege.sally.sure" : "siege.sally.none"), WHITE), new Said(Tidepool.tr("siege.sally.then"), SOFT));
+            case "lift" -> List.of(new Said(Tidepool.tr("siege.lift.how"), WHITE), new Said(Tidepool.tr("siege.lift.then"), SOFT));
+            case "dusk" -> List.of(new Said(Tidepool.tr("siege.dusk.what"), WHITE));
+            default -> List.of(new Said(Tidepool.tr("siege." + picked + ".tip"), WHITE)); // the walls, the gate and those inside
+        };
     }
 
-    private static String minutes(int ticks) {
-        int s = (ticks + 19) / 20;
-        return "%d:%02d".formatted(s / 60, s % 60);
+    // ---- what is seen ------------------------------------------------------------------------------------------------
+
+    @Override
+    void draw(Fine f, float pt, @Nullable String hot) {
+        does(f);
+        if (plot >= 0) {
+            title(f, Tidepool.tr("siege.build.head"), false);
+            if (choice < choices.size()) tag(over(msg.ground().plots().get(plot), 3.4), choices.get(choice).name(), WHITE, "", SOFT, true, "");
+            return;
+        }
+        SiegeCamp.State s = msg.state();
+        title(f, getTitle().getString(), false);
+        f.say(Component.literal(Tidepool.tr("siege.day", s.day())), EDGE, titleY() + 15, SOFT, 0);
+        line(f, msg.holder().isEmpty() ? Tidepool.tr("siege.free") : Tidepool.tr("siege.held", msg.holder()), EDGE, titleY() + 28, half(), SOFT);
+        party(f, s);
+
+        BlockPos gate = msg.ground().gate();
+        double[] g = gate(), dir = dir();
+        if (s.walled()) {
+            tag(side(g, dir, -9, CampGround.WALL + 0.5), Tidepool.tr("siege.walls.now", s.walls()), WHITE, s.walls() <= 0 ? Tidepool.tr("siege.walls.broken") : "", GOOD, picked.equals("walls"), "walls");
+            tag(over(gate, CampGround.WALL - 0.5), Tidepool.tr("siege.gate.now", s.gate()), WHITE, s.gate() <= 0 ? Tidepool.tr("siege.gate.down") : s.gate() <= 40 ? Tidepool.tr("siege.gate.nearly") : "", GOOD, picked.equals("gate"), "gate");
+            thing(over(gate, 2), 4, "gate");
+        }
+        tag(side(g, dir, s.walled() ? 9 : 0, CampGround.WALL + 0.5), Tidepool.tr("siege.inside.now", s.inside(), s.militia()), WHITE, s.food() > 0 ? Tidepool.tr("siege.food.now", s.food()) : Tidepool.tr("siege.starve.now"),
+                s.food() > 0 ? SOFT : GOOD, picked.equals("inside"), "inside");
+
+        for (int i = 0; i < msg.plots().size(); i++) {
+            SiegeCamp.Plot p = msg.plots().get(i);
+            boolean on = picked.equals(PLOT + i);
+            tag(over(p.at(), 2.9), p.name(), WHITE, left(p) > 0 ? Tidepool.tr("camp.left", time(left(p))) : Tidepool.tr(p.firing() ? "siege.firing" : "camp.ready"), left(p) > 0 ? GOLD : p.firing() ? SOFT : GOOD, on, PLOT + i);
+            thing(over(p.at(), 1), 3.6, PLOT + i);
+        }
+        for (int i : free()) {
+            tag(over(msg.ground().plots().get(i), 0.9), Tidepool.tr("siege.build"), WHITE, "", SOFT, false, FREE + i);
+            thing(over(msg.ground().plots().get(i), 0.4), 4, FREE + i);
+        }
+        for (Standing q : standing) body(q, "party");
+    }
+
+    private static Vec3 side(double[] from, double[] dir, double by, double up) {
+        double[] at = CampShots.spot(from, dir, 0, by);
+        return new Vec3(at[0], at[1] + up, at[2]);
+    }
+
+    /** The player's own party, at the right. */
+    private void party(Fine f, SiegeCamp.State s) {
+        title(f, Tidepool.tr("party.yours"), true);
+        double y = titleY() + 15;
+        if (s.most() == 0) {
+            say(f, Tidepool.tr("siege.stat.party.none"), w - EDGE, y, true, SOFT, List::of);
+            return;
+        }
+        say(f, Tidepool.tr("siege.party.now", s.troops(), s.most()) + (s.hurt() > 0 ? ", " + Tidepool.tr("siege.party.hurt", s.hurt()) : ""), w - EDGE, y, true, SOFT,
+                () -> List.of(Tidepool.tr("siege.stat.party.tip"), s.hurt() > 0 ? Tidepool.tr("siege.stat.hurt.tip") : ""));
+        double x = say(f, Tidepool.tr("siege.party.morale", s.morale()), w - EDGE, y + 13, true, SOFT, () -> List.of(Tidepool.tr("party.morale", s.morale())));
+        say(f, Tidepool.tr("siege.food.now", s.pack()), x, y + 13, true, s.pack() < 2 ? BAD : SOFT, List::of);
     }
 
     // ---- for pictures ------------------------------------------------------------------------------------------------
 
-    /** Opens it, with the list of what to build or without. */
+    /** Opens it, with what can be built on the first free plot or without. */
     static void forShots(SiegeCamp.Open msg, boolean building) {
         SiegeCampScreen s = new SiegeCampScreen(msg);
-        s.building = building;
-        net.minecraft.client.Minecraft.getInstance().setScreen(s);
+        if (building) {
+            s.plot = msg.ground().free().getFirst();
+            s.choice = CampWork.CATAPULT.ordinal();
+        }
+        Minecraft.getInstance().setScreen(s);
     }
 }

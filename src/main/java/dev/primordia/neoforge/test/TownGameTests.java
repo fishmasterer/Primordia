@@ -1256,6 +1256,17 @@ public final class TownGameTests {
         // Borders: the town's own land, and the one city it has met; six rumours give nothing away.
         helper.assertTrue(after.realms().size() == 2 && after.realms().get(0).x() == view.hallX() && after.realms().get(1).x() == first.x()
                 && after.realms().get(0).nation() != after.realms().get(1).nation(), "Two nations: " + after.realms());
+
+        // Close by: who leads it and what wins it, but only of a city the town has met.
+        var close = dev.primordia.neoforge.civ.rival.AtlasPlaces.view(p, first.x(), first.z()).orElseThrow();
+        helper.assertTrue(!close.leader().isBlank() && close.title().contains(" of ") && close.body().isPresent() && close.dress() != 0 && close.steps().size() == 3
+                && close.steps().get(0).equals("Open a route at its market") && close.guards().endsWith("guards") && close.goods().startsWith("Sells "), "Its leader stands beside it: " + close);
+        var rumour = data.get(ring.get(1)).orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.AtlasPlaces.view(p, rumour.x(), rumour.z()).isEmpty(), "A rumoured city's true spot tells nothing");
+        var sent = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.AtlasPlacePayload.STREAM_CODEC.encode(sent, close);
+        var came = dev.primordia.neoforge.network.AtlasPlacePayload.STREAM_CODEC.decode(sent);
+        helper.assertTrue(came.leader().equals(close.leader()) && came.body().isPresent() && came.dress() == close.dress() && came.steps().equals(close.steps()) && sent.readableBytes() == 0, "It arrives whole");
         data.put(data.standing(first.id(), town.id(), 0).won(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
         var won = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().realms();
         helper.assertTrue(won.size() == 2 && won.get(0).nation() == won.get(1).nation() && won.get(0).colour() == won.get(1).colour(), "A city won joins the town's nation: " + won);
@@ -1266,16 +1277,71 @@ public final class TownGameTests {
         byte here = seen.land().at(p.getBlockX(), p.getBlockZ());
         helper.assertTrue(dev.primordia.core.civ.rival.AtlasLand.kind(here) != null && !dev.primordia.core.civ.rival.AtlasLand.guess(here), "The ground underfoot is on the map as it is");
         helper.assertTrue(dev.primordia.core.civ.rival.AtlasLand.kind(seen.land().at(view.hallX() + view.radius() - 4, view.hallZ() + view.radius() - 4)) == null, "The far corner is still blank");
+        helper.assertTrue(Math.abs(seen.land().high(p.getBlockX(), p.getBlockZ()) - p.getBlockY()) < 40, "And as high as it is: " + seen.land().high(p.getBlockX(), p.getBlockZ()) + " at " + p.getBlockY());
         var lands = dev.primordia.neoforge.civ.rival.AtlasLands.Data.get(server);
         var saved = lands.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
         var again = dev.primordia.neoforge.civ.rival.AtlasLands.Data.FACTORY.deserializer().apply(saved.copy(), server.registryAccess()).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
         helper.assertTrue(again.equals(saved), "The land comes back from a save");
+        var old = saved.copy();
+        var plain = old.getCompound("Towns").getCompound(town.id().toString());
+        plain.remove("Heights");
+        var loaded = dev.primordia.neoforge.civ.rival.AtlasLands.Data.FACTORY.deserializer().apply(old, server.registryAccess()).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess())
+                .getCompound("Towns").getCompound(town.id().toString());
+        helper.assertTrue(plain.getByteArray("Cells").length > 0 && java.util.Arrays.equals(loaded.getByteArray("Cells"), plain.getByteArray("Cells")), "So does land from before heights were kept");
         var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.encode(buf, seen);
         var got = dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.decode(buf);
-        helper.assertTrue(java.util.Arrays.equals(got.land().cells(), seen.land().cells()) && got.realms().equals(seen.realms()) && got.sheet().equals(seen.sheet()) && buf.readableBytes() == 0, "The Atlas arrives whole");
+        helper.assertTrue(got.land().same(seen.land()) && got.realms().equals(seen.realms()) && got.sheet().equals(seen.sheet()) && buf.readableBytes() == 0, "The Atlas arrives whole");
 
         cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Lords, robbers and sieges are on the Atlas when the town can know of them, and a city it hasn't met is not named. */
+    @GameTest(template = "floor", batch = "town_atlas_sight", timeoutTicks = 200)
+    public static void theAtlasShowsLordsAndSieges(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        var met = data.get(ring.get(0)).orElseThrow();
+        var stranger = data.get(ring.get(1)).orElseThrow();
+        data.put(data.standing(met.id(), town.id(), 0).metNow());
+        int hx = town.hall().x(), hz = town.hall().z();
+        java.util.Set<java.util.UUID> both = java.util.Set.of(met.id(), stranger.id());
+        try {
+            var lord = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, met.id(), hx + 60, hz);
+            var other = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, stranger.id(), hx - 60, hz);
+            // One goes to a city the town knows, the other to one it doesn't.
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.HOME, met.id(), met.x(), met.z(), 0)));
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, other.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.HOME, stranger.id(), stranger.x(), stranger.z(), 0)));
+            var sight = dev.primordia.neoforge.civ.war.WorldSight.of(server, town);
+            var known = sight.parties().stream().filter(s -> s.x() == hx + 60).findFirst().orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Nobody seen: " + sight));
+            var unknown = sight.parties().stream().filter(s -> s.x() == hx - 60).findFirst().orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("No stranger seen: " + sight));
+            helper.assertTrue(known.name().contains(met.name()) && known.line().contains(met.name()) && known.troops() > 0 && known.toX() == met.x(), "A lord of a city it has met, and where they go: " + known);
+            helper.assertTrue(!unknown.name().contains(stranger.name()) && !unknown.line().contains(stranger.name()) && unknown.troops() > 0, "A stranger's city is not named: " + unknown);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord.at(hx + 5000, hz));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WorldSight.of(server, town).parties().stream().noneMatch(s -> s.name().equals(known.name())), "Nobody sees that far");
+
+            var plan = java.util.List.of(dev.primordia.core.civ.war.CampWork.RAM);
+            dev.primordia.neoforge.civ.war.LordSieges.forTestsCamp(server, new dev.primordia.neoforge.civ.war.LordSieges.Camp(met.id(), stranger.id(), plan, 1, 0, 0, 0));
+            var siege = dev.primordia.neoforge.civ.war.WorldSight.of(server, town).sieges();
+            helper.assertTrue(siege.size() == 1 && siege.get(0).x() == met.x() && siege.get(0).line().contains(met.name()) && !siege.get(0).line().contains(stranger.name()), "It hears of the siege, by somebody it hasn't met: " + siege);
+            var view = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.encode(buf, view);
+            helper.assertTrue(dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.decode(buf).war().sight().equals(view.war().sight()) && buf.readableBytes() == 0, "And it all arrives");
+            dev.primordia.neoforge.civ.war.LordSieges.forTestsForget(server, both);
+            dev.primordia.neoforge.civ.war.LordSieges.forTestsCamp(server, new dev.primordia.neoforge.civ.war.LordSieges.Camp(stranger.id(), met.id(), plan, 1, 0, 0, 0));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.WorldSight.of(server, town).sieges().isEmpty(), "Nothing of a siege at a city it hasn't met");
+        } finally {
+            dev.primordia.neoforge.civ.war.LordSieges.forTestsForget(server, both);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, both);
+            cleanUp(helper, tribe);
+        }
         helper.succeed();
     }
 

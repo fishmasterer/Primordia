@@ -343,6 +343,7 @@ public final class Primordia {
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.moment.Openings.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
+        dev.primordia.neoforge.skill.Skills.register();
         dev.primordia.neoforge.weapon.Weapons.register();
         dev.primordia.neoforge.contest.Championships.register();
         dev.primordia.neoforge.contest.ColosseumFights.register();
@@ -626,6 +627,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.UseAbilityPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.GiveUpPayload.TYPE, dev.primordia.neoforge.network.GiveUpPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.GiveUpPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.SkillsPayload.TYPE, dev.primordia.neoforge.network.SkillsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.skills(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.WeaponBookPayload.TYPE, dev.primordia.neoforge.network.WeaponBookPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.weaponBook(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.ColosseumPayload.TYPE, dev.primordia.neoforge.network.ColosseumPayload.STREAM_CODEC,
@@ -724,6 +727,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTownHall(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenAtlasPayload.TYPE, dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openAtlas(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.AtlasPlacePayload.TYPE, dev.primordia.neoforge.network.AtlasPlacePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.AtlasScreen.place(msg)));
         r.playToClient(dev.primordia.neoforge.network.TownViewPayload.TYPE, dev.primordia.neoforge.network.TownViewPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TownTabs.view(msg.hall(), msg.page())));
         r.playToClient(dev.primordia.neoforge.network.OpenTotemPayload.TYPE, dev.primordia.neoforge.network.OpenTotemPayload.STREAM_CODEC,

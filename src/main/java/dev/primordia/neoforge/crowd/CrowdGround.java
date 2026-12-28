@@ -45,6 +45,8 @@ public final class CrowdGround {
     private final BlockPos middle;
     private WalkGrid grid;
     private List<int[]> doors = List.of();
+    /** Streets under water, whose people swim them. */
+    private boolean wet;
     private long readAt;
     private final Map<Long, FlowField> fields = new LinkedHashMap<>(64, 0.75f, true) {
         @Override
@@ -82,6 +84,11 @@ public final class CrowdGround {
         List<BlockPos> found = new ArrayList<>();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         boolean[] whole = {true};
+        wet = true; // all round over whatever stands in the middle, where a fountain has none
+        for (int i = 0; i < 4 && wet; i++) {
+            at.set(middle.getX() + (i & 1) * 6 - 3, middle.getY() + 5, middle.getZ() + (i & 2) * 3 - 3);
+            wet = level.hasChunk(at.getX() >> 4, at.getZ() >> 4) && level.getFluidState(at).is(FluidTags.WATER);
+        }
         grid = new WalkGrid(half, (dx, dz) -> {
             int x = middle.getX() + dx, z = middle.getZ() + dz;
             if (!level.hasChunk(x >> 4, z >> 4)) { whole[0] = false; return WalkGrid.BLOCKED; }
@@ -118,7 +125,8 @@ public final class CrowdGround {
     /** Whether a body passes through: air, a flower, a carpet. */
     private boolean clear(BlockState s, BlockPos at) {
         if (s.isAir()) return true;
-        if (!s.getFluidState().isEmpty() || s.getBlock() instanceof CropBlock || s.getBlock() instanceof BaseFireBlock || s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.WITHER_ROSE)) return false;
+        if (!s.getFluidState().isEmpty() && !(wet && s.getFluidState().is(FluidTags.WATER))) return false;
+        if (s.getBlock() instanceof CropBlock || s.getBlock() instanceof BaseFireBlock || s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.WITHER_ROSE)) return false;
         var shape = s.getCollisionShape(level, at);
         return shape.isEmpty() || shape.max(Direction.Axis.Y) <= 0.2;
     }

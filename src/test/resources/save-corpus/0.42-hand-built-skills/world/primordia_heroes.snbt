@@ -1,0 +1,18 @@
+{
+    Begun: [[I; 21, 22, 23, 24]],
+    DataVersion: 3,
+    Hired: {},
+    Heroes: [
+        {
+            Fought: 42.5d,
+            Id: [I; 1, 2, 3, 4],
+            Kind: "KIN",
+            Name: "Asha",
+            Owner: [I; 21, 22, 23, 24],
+            Pay: 0,
+            Perks: ["more_tents"],
+            Sheet: {Skills: {leading: 160.25d, providing: 12.0d}, Today: {Day: 9L, Learnt: {leading: 700}}},
+            Unpaid: 0
+        }
+    ]
+}

@@ -44,7 +44,7 @@ public final class GroupGameTests {
 
     /** Shown members of this group only: tests in the same batch run side by side and show their own groups. */
     private static List<CreatureEntity> shown(GameTestHelper helper, SimGroup g) {
-        AABB box = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(16);
+        AABB box = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(16).expandTowards(0, 200, 0); // some may stand on what another test built here
         return helper.getLevel().getEntitiesOfClass(CreatureEntity.class, box,
                 c -> c.isAlive() && GroupSim.memberOf(c).map(m -> g.member(m).isPresent()).orElse(false));
     }

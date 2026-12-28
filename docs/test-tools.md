@@ -56,7 +56,7 @@ All start with `/primordia test`.
 | `go <hall, city, sister, market, banner, valley, ship or empire>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, your War Banner, the ledge this world began on (before dawn) or your ship on its pad, or hail an empire |
 | `town size <village, town, city or great_city>` | Bring your town, or a new one, to a size: level, buildings and citizens |
 | `town stock` | Fill your town's stores and its fund |
-| `hero <make, skill 50, skill 100, down or heal>` | Bring a hero to your side, set every skill of your first hero, hurt them for a day, or make your hurt companions well ([heroes.md](heroes.md)) |
+| `hero <make, skill 150, skill 300, down or heal>` | Bring a hero to your side, set every skill of your first hero, hurt them for a day, or make your hurt companions well ([heroes.md](heroes.md)) |
 | `town arrive` | Those the next dawn would bring come now |
 | `town atlas` | Open your map of cities |
 | `town war_map` | Open the war map |

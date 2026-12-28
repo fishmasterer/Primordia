@@ -60,7 +60,7 @@ public final class DwellSearch {
 
     private static void commands(RegisterCommandsEvent e) {
         var sites = Commands.literal("sites");
-        for (Dwelling d : List.of(Dwelling.WATER, Dwelling.UNDERGROUND)) sites.then(Commands.literal(d.id()).executes(c -> show(c, d)));
+        for (Dwelling d : List.of(Dwelling.WATER, Dwelling.UNDERGROUND)) sites.then(Commands.literal(d.id()).executes(c -> show(c, d)).then(Commands.literal("build_city").executes(c -> city(c, d))));
         e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2)).then(sites));
     }
 
@@ -68,6 +68,16 @@ public final class DwellSearch {
         var p = c.getSource().getPlayerOrException();
         int found = say(c, d, "camp", DwellSites.Need.CAMP, p.blockPosition());
         return found + say(c, d, "city", DwellSites.Need.city(RivalCityLayout.maxFootprint()), p.blockPosition());
+    }
+
+    /** Builds the world's city of this home whole, and puts whoever asks at its way down. */
+    private static int city(CommandContext<CommandSourceStack> c, Dwelling d) {
+        ServerLevel level = c.getSource().getLevel();
+        var city = dev.primordia.neoforge.civ.rival.LowCities.buildNow(level, d, BlockPos.containing(c.getSource().getPosition()));
+        BlockPos at = city.map(x -> dev.primordia.neoforge.civ.rival.LowCities.landing(level, x)).orElse(null);
+        if (at != null && c.getSource().getPlayer() != null) c.getSource().getPlayer().teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 180, 0);
+        c.getSource().sendSuccess(() -> Component.literal(city.map(x -> x.name() + ": " + Coords.of(x.x(), x.y(), x.z()) + ", its way down at " + Coords.of(at.getX(), at.getY(), at.getZ())).orElse("no place in reach")), false);
+        return at == null ? 0 : 1;
     }
 
     private static int say(CommandContext<CommandSourceStack> c, Dwelling d, String what, DwellSites.Need need, BlockPos from) {

@@ -42,7 +42,9 @@ public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof,
         /** Mangroves on their roots and lily ponds, all on piles over the marsh ({@link LandShapes#DECK}). */ MARSH,
         /** Firs, boulders and berries, and sod on every roof. */ SOD,
         /** Flat-topped acacias, and thatch on every roof. */ THATCH,
-        /** Giants over the houses, bamboo, bridges over the avenues, and roofs gone green. */ JUNGLE
+        /** Giants over the houses, bamboo, bridges over the avenues, and roofs gone green. */ JUNGLE,
+        /** Coral trees and seagrass, all of it under water ({@link LowCity}). */ REEF,
+        /** Giant mushrooms and moss, under a roof of rock ({@link LowCity}). */ HOLLOW
     }
 
     private static final CityKit.Mix WILD_FOOTING = mix("cobbled_deepslate", 3, "mossy_cobblestone", 4, "cobblestone", 2);
@@ -79,6 +81,31 @@ public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof,
                     mix("grass_block", 3, "podzol", 2, "moss_block", 1), Growth.JUNGLE));
 
     /**
+     * The lands of the cities of the sea floor and the caves (docs/low-cities.md). No biome gives one: such a city names it. What stands
+     * for wood, doors and plants there is {@link LowCity}'s.
+     */
+    public static final Land SEA = new Land("reef", mix("prismarine_bricks", 5, "prismarine", 3), mix("calcite", 5, "smooth_sandstone", 3, "bone_block[axis=y]", 1),
+            "dark_prismarine", "dark_prismarine", CityKit.RoofShape.HIP, true, mix("sandstone", 4, "smooth_sandstone", 4, "prismarine", 1), true,
+            mix("prismarine_bricks", 6, "prismarine", 3, "dark_prismarine", 1), mix("dark_prismarine", 4, "prismarine", 2), "sea_lantern",
+            "prismarine", "prismarine_brick", "prismarine_bricks", "prismarine_bricks", true, "tube_coral_block", "bone_block",
+            List.of("fire_coral", "horn_coral", "brain_coral", "seagrass"), mix("sand", 7, "gravel", 1, "sandstone", 1), Growth.REEF);
+    public static final Land CAVES = new Land("hollow", mix("cobbled_deepslate", 4, "deepslate_bricks", 3, "tuff", 2), mix("calcite", 7, "polished_diorite", 2, "dripstone_block", 1),
+            "mud_brick", "mud_bricks", CityKit.RoofShape.GABLE, true, mix("polished_tuff", 4, "tuff_bricks", 3, "tuff", 2), true,
+            mix("deepslate_bricks", 6, "polished_deepslate", 2, "cracked_deepslate_bricks", 1), CityKit.MARTIAL_DARK, "chiseled_tuff_bricks",
+            "deepslate_brick", "deepslate_brick", "cobbled_deepslate", "polished_deepslate", true, "brown_mushroom_block", "mushroom_stem",
+            List.of("brown_mushroom", "red_mushroom", "fern"), mix("moss_block", 5, "tuff", 2, "coarse_dirt", 2), Growth.HOLLOW);
+
+    /** The land of a home that isn't on dry land; null for one that is. */
+    public static Land of(dev.primordia.core.dwell.Dwelling home) {
+        return home == dev.primordia.core.dwell.Dwelling.WATER ? SEA : home == dev.primordia.core.dwell.Dwelling.UNDERGROUND ? CAVES : null;
+    }
+
+    /** Whether it is one of the two that aren't under the open sky. */
+    public boolean low() {
+        return growth == Growth.REEF || growth == Growth.HOLLOW;
+    }
+
+    /**
      * The lands towns and cities build for: all of them now. One that comes later stays out until its shapes are final;
      * nothing names it till then, so what it builds may still change.
      */
@@ -112,6 +139,7 @@ public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof,
     /** The land in use with this name, if there is one: no palette or blueprint id may name one that can still change. */
     public static Optional<Land> named(String name) {
         for (Land l : ALL) if (l.name.equals(name) && SHIPPED.contains(name)) return Optional.of(l);
+        for (Land l : List.of(SEA, CAVES)) if (l.name.equals(name)) return Optional.of(l);
         return Optional.empty();
     }
 

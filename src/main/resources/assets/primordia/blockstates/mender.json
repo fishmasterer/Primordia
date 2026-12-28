@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/mender"
+    },
+    "facing=east": {
+      "model": "primordia:block/mender",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/mender",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/mender",
+      "y": 270
+    }
+  }
+}

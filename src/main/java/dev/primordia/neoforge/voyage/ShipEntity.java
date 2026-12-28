@@ -471,8 +471,8 @@ public class ShipEntity extends LivingEntity implements Decked {
     /** Once a second: knocked-out pips come back in time, faster with crew at the engine station (server). {@code crew}: ticks more from a creature that crews it. */
     void mendKnocks(boolean engineRoom, boolean station, int crew) {
         if (knocks.isEmpty()) return;
-        // A second passes; the station makes it four, an Engine room adds one more, and the two together five.
-        int step = crew + (station ? Combat.STATION_MENDS * 20 - 20 : 0) + (engineRoom ? dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS * 20 - 20 : 0);
+        // A second passes; the station makes it four, an Engine room adds one more, and the two together five. A Coolant Tank adds another to the Engine room's.
+        int step = crew + (station ? Combat.STATION_MENDS * 20 - 20 : 0) + (!engineRoom ? 0 : 20 * (AddOns.has(this, dev.primordia.core.voyage.ship.AddOn.COOLANT_TANK) ? dev.primordia.core.voyage.ship.RoomKind.COOLED_MENDS : dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM_MENDS) - 20);
         boolean changed = false;
         for (var list : knocks.values()) {
             if (step > 0) list.replaceAll(t -> t - step);

@@ -70,7 +70,7 @@ final class ShapeShots {
                 p.getInventory().setItem(11, new ItemStack(Items.CHARCOAL, 3));
                 Weapons.forTest(server, me, b -> {
                     WeaponBook out = new WeaponBook(java.util.Map.of(Piece.LONG_HOOK, 25.0, Piece.RIDGE_CUFF, 25.0, Piece.STOUT_BONE, 25.0, Piece.THORN_SPUR, 25.0, Piece.RAM_FIST, 25.0,
-                            Piece.DISC_SPUR, 25.0, Piece.BARBED_SPIKE, 11.0), 38, 120, List.of(), List.of());
+                            Piece.DISC_SPUR, 25.0, Piece.BARBED_SPIKE, 11.0), 120, List.of(), List.of());
                     String[] all = {JAWS, TAIL, "fang_spike.100/plain_cuff.100/short_bone.100/no_spur.100", "barbed_spike.95/horn_ring.100/slim_bone.104/no_spur.100", IRON};
                     for (int i = 0; i < all.length; i++) out = out.with(new Weapon(new UUID(7, i), Design.parse(all[i]).orElseThrow(), i == 4 ? Quality.FINE : Quality.PLAIN, i == 2 ? p.getGameProfile().getName() : "Redcrag", i != 2, Optional.empty()));
                     return out;
