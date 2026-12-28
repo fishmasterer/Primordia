@@ -1363,6 +1363,7 @@ public final class RoamGameTests {
         p.setInvulnerable(true);
         p.teleportTo(level, spot.apply(24, 0).getX() + 0.5, c.y() + 30, spot.apply(24, 0).getZ() + 0.5, 0, 90);
         Civilizations.ensure(server, List.of(c, far));
+        LordSieges.forTestsHold(c.id(), true); // with one engine up they may storm at any look, and would have the city before the rest is seen
         RealmWars.forTestsWar(server, at.a.id(), c.id());
         BlockPos from = spot.apply(48, 5);
         Roamer lord = Roamers.forTestsLord(server, at.a.id(), from.getX() + 0.5, from.getZ() + 0.5);
@@ -1370,8 +1371,9 @@ public final class RoamGameTests {
         Roster many = new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 400, List.of(), at.a.species(), home, 0, 0)));
         Roamers.forTestsPut(server, lord.with(many).with(new Roamer.Purpose(Goal.BESIEGE, c.id(), from.getX() + 0.5, from.getZ() + 0.5, 0)));
         java.util.TreeSet<Integer> sizes = new java.util.TreeSet<>();
-        int[] most = new int[7], ladders = new int[2];
+        int[] most = new int[7], ladders = new int[2], storm = new int[2];
         helper.onEachTick(() -> {
+            if (LordSieges.forTestsStorms(c.id()) && storm[0]++ == 0) storm[1] = data.get(c.id()).orElseThrow().roster().size();
             int[] seen = LordSieges.forTestsSeen(c.id()), up = LordSieges.forTestsLadders(c.id());
             for (int i = 0; i < 2; i++) ladders[i] = Math.max(ladders[i], up[i]);
             for (int i = 0; i < most.length; i++) most[i] = Math.max(most[i], seen[i]);
@@ -1392,10 +1394,11 @@ public final class RoamGameTests {
         }).thenWaitUntil(() -> helper.assertTrue(LordSieges.forTestsSeen(c.id())[0] > 40 && LordSieges.forTestsSeen(c.id())[1] >= 10, "Tents, and a ram: " + how.get())).thenExecute(() -> {
             var camp = LordSieges.on(server, c.id()).orElseThrow();
             LordSieges.forTestsCamp(server, new LordSieges.Camp(c.id(), camp.by(), camp.plan(), camp.plan().size() + 1, 0, 48000, 1));
+            LordSieges.forTestsHold(c.id(), false);
         }).thenWaitUntil(() -> helper.assertTrue(LordSieges.on(server, c.id()).isEmpty(), "It ends: " + how.get())).thenExecute(() -> {
             helper.assertTrue(Civilizations.together(server, at.a.id(), c.id()), "The city is theirs");
             helper.assertTrue(most[1] > 40 && most[2] >= 5 && most[3] >= 6 && most[4] >= 4 && most[6] >= 6, "Engines, and a fight at the gate: " + how.get());
-            helper.assertTrue(ladders[0] >= 1 && ladders[1] >= 1, "They carry ladders to the wall and climb them: " + java.util.Arrays.toString(ladders));
+            helper.assertTrue(ladders[0] >= 1 && ladders[1] >= 1, "They carry ladders to the wall and climb them: " + java.util.Arrays.toString(ladders) + " in " + storm[0] + " ticks against " + storm[1]);
             helper.assertTrue(sizes.size() >= 10, "They fall a few at a time: " + sizes);
         }).thenWaitUntil(() -> helper.assertTrue(java.util.Arrays.stream(LordSieges.forTestsSeen(c.id())).sum() + java.util.Arrays.stream(LordSieges.forTestsLadders(c.id())).sum() == 0, "All of it is packed up: " + how.get())).thenExecute(() -> {
             held.forEach(k -> level.setChunkForced(k.x, k.z, false));
