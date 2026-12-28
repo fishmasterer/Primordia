@@ -2,6 +2,7 @@ package dev.primordia.neoforge.network;
 
 import dev.primordia.core.journal.DnaSource;
 import dev.primordia.core.journal.JournalPages;
+import dev.primordia.core.lineage.YourPast;
 import dev.primordia.core.social.Reputation;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.network.FriendlyByteBuf;
@@ -53,6 +54,7 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         buf.writeDouble(p.progress());
         var body = net.minecraft.network.codec.ByteBufCodecs.optional(net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME));
         buf.writeCollection(s.lineage(), (b, r) -> {
+            b.writeUtf(r.id());
             b.writeUtf(r.stage());
             b.writeUtf(r.mark());
             b.writeUtf(r.effect());
@@ -60,6 +62,12 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             b.writeVarLong(r.day());
             b.writeVarInt(r.generation());
             body.encode(b, r.body());
+            b.writeCollection(r.gifts(), (bb, x) -> {
+                bb.writeEnum(x.kind());
+                bb.writeUtf(x.id());
+                bb.writeUtf(x.focus());
+                bb.writeEnum(x.when());
+            });
         });
         buf.writeUtf(s.lean());
         JournalPages.GoalPlace g = s.goal();
@@ -175,7 +183,8 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         double progress = buf.readDouble();
         var p = new JournalPages.StageProgress(stage, i[0], i[1], i[2], i[3], i[4] - 1, progress, i[5], i[6], i[7], i[8], i[9], i[10]);
         var body = net.minecraft.network.codec.ByteBufCodecs.optional(net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME));
-        var lineage = buf.readList(b -> new JournalPages.LineageRow(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarLong(), b.readVarInt(), body.decode(b)));
+        var lineage = buf.readList(b -> new JournalPages.LineageRow(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarLong(), b.readVarInt(), body.decode(b),
+                b.readList(bb -> new YourPast.Gift(bb.readEnum(YourPast.Kind.class), bb.readUtf(), bb.readUtf(), bb.readEnum(YourPast.When.class)))));
         String lean = buf.readUtf();
         var goal = new JournalPages.GoalPlace(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readUtf());
         String stageId = buf.readUtf(), next = buf.readUtf(), tribe = buf.readUtf();

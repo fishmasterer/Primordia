@@ -148,7 +148,7 @@ public final class CallsTies {
         if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getAbstractVillager().level() instanceof ServerLevel level)) return;
         Optional<Town> t = TownChests.townAt(p.server, level, e.getAbstractVillager().blockPosition());
         if (t.isEmpty()) return;
-        long day = dev.primordia.neoforge.clock.WorldClock.day(p.server);
+        long day = dev.primordia.neoforge.clock.WorldClock.playedDay(p.server);
         var paid = TRADES.get();
         long key = day;
         int[] today = paid.computeIfAbsent(t.get().id(), k -> new int[]{(int) key, 0});

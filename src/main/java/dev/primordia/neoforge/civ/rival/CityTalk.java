@@ -191,7 +191,7 @@ public final class CityTalk {
         int sum = Dealings.demanded(server, c.id(), t.id());
         if (sum > 0) {
             acts.add(action(PAY, "Pay " + sum(sum), c.name() + " leaves " + t.name() + " be for " + Dealings.spareDays() + " days.", rank));
-            acts.add(action(REFUSE, "Refuse to pay", "Relation " + CityDealings.refusal() + ".", rank));
+            acts.add(action(REFUSE, "Refuse to pay", "Standing " + CityDealings.refusal() + ".", rank));
         }
         if (speaker != null) acts.add(action(BARGAIN, "Bargain", sum > 0 ? "Pay what it wants in goods as well as credits." : "Lay credits and goods on the table, and ask for a war, an end to trade or goods of its own.",
                 rank.isPresent() ? rank : Bargains.open(p, c, t) ? Optional.empty() : Optional.of(Notify.text("civ.bargain.rested", c.name()))));
@@ -199,7 +199,7 @@ public final class CityTalk {
                 Demands.noGifts(server, c, t) ? Optional.of(Notify.text("civ.dealings.no_gifts", c.name())) : Dealings.gaveToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.gave_today", c.name())) : Optional.empty()));
         Optional<Component> word = rank.isPresent() ? rank
                 : Dealings.spokeToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.spoke_today", c.name())) : Optional.empty();
-        acts.add(action(KIND, "Kind word", "Relation +" + CityDealings.word(true) + ". One word a day, kind or hard.", word));
+        acts.add(action(KIND, "Kind word", "Standing +" + CityDealings.word(true) + ". One word a day, kind or hard.", word));
         Optional<Offers.Offer> offer = Offers.open(server, t).filter(o -> o.by().id().equals(c.id()));
         // What a town can only do now and then shares a page with the hard word, so that the screen never holds more than it has room for.
         boolean more = speaker != null && sum <= 0 && offer.isEmpty() && !demands(p, c, t).isEmpty();
@@ -240,7 +240,7 @@ public final class CityTalk {
     private static Optional<CityTalkPayload.Action> route(ServerPlayer p, RivalCity c, Town t, Optional<Component> rank) {
         var server = p.server;
         if (!TradeRoutes.isOpen(server, c.id(), t.id())) return Optional.empty();
-        return Optional.of(Dealings.paused(server, c.id(), t.id()) ? action(RESUME, "Start trade again", Offers.promised(server, c, t).map(x -> "You promised " + x + " not to. Relation with it " + dev.primordia.core.civ.rival.CityOffers.broken() + ".")
+        return Optional.of(Dealings.paused(server, c.id(), t.id()) ? action(RESUME, "Start trade again", Offers.promised(server, c, t).map(x -> "You promised " + x + " not to. Standing with it " + dev.primordia.core.civ.rival.CityOffers.broken() + ".")
                             .orElse("Your caravans go back to " + c.name() + "."),
                             rank.isEmpty() && Offers.promised(server, c, t).isPresent() && !Dealings.mayBreakWord(p, t) ? Optional.of(Dealings.wordRank(t)) : rank)
                     : action(STOP, "Stop trade", "Your caravans stay home. Your Trade bar holds for " + CityDealings.pauseDays() + " days, then falls.", rank));
@@ -256,7 +256,7 @@ public final class CityTalk {
     }
 
     private static CityTalkPayload.Action hardWord(Optional<Component> no) {
-        return action(HARD, "Hard word", "Relation " + CityDealings.word(false) + ". One word a day, kind or hard.", no);
+        return action(HARD, "Hard word", "Standing " + CityDealings.word(false) + ". One word a day, kind or hard.", no);
     }
 
     /** What this member can have the town do to the city now, by its weight ({@link Demands}). Each is there only while it can be done. */
@@ -264,7 +264,7 @@ public final class CityTalk {
         var server = p.server;
         List<CityTalkPayload.Action> acts = new ArrayList<>();
         if (Dealings.may(p, t) && Demands.canDemand(server, c, t))
-            acts.add(action(TRIBUTE, "Demand tribute", sum(Demands.tribute(server, c)) + " from its stock. " + CityDemands.word(Demands.chance(server, c, t)) + " Relation " + CityDemands.thinks()
+            acts.add(action(TRIBUTE, "Demand tribute", sum(Demands.tribute(server, c)) + " from its stock. " + CityDemands.word(Demands.chance(server, c, t)) + " Standing " + CityDemands.thinks()
                     + " either way. If it pays, you leave it be for " + CityDemands.sparedDays() + " days. If not, it may set itself against you.", Optional.empty()));
         if (Demands.mayName(p, t) && Demands.canName(server, c, t))
             acts.add(action(ENEMY, "Name it your enemy", "For " + CityDemands.enemyDays() + " days. Its enemies like that.", Optional.empty()));
@@ -277,7 +277,7 @@ public final class CityTalk {
     private static List<CityTalkPayload.Action> offered(net.minecraft.server.MinecraftServer server, Offers.Offer o, Town t, Optional<Component> rank) {
         if (o.kind() == dev.primordia.core.civ.rival.CityOffers.Kind.TRADE) return List.of(action(YES, "Accept", Offers.gain(server, o), rank), action(NO, "Refuse", "It costs you nothing.", rank));
         return List.of(action(YES, "Accept", Offers.gain(server, o), rank), action(MORE, "Bargain", Offers.bargain(server, o, t), rank),
-                action(NO, "Refuse", "Relation " + CityDealings.refusal() + ".", rank));
+                action(NO, "Refuse", "Standing " + CityDealings.refusal() + ".", rank));
     }
 
     /** The chief's own ask ({@link CityAsks}): to hear it, or to hand over what it asked for. */
@@ -507,7 +507,7 @@ public final class CityTalk {
                 boolean treaty = Dealings.treaty(p.server, c.id(), t.id());
                 for (int i = 0; i < gifts.size(); i++) {
                     boolean can = Money.balance(p) >= gifts.get(i);
-                    sizes.add(new CityTalkPayload.Action(GIFT + ":" + i, sum(gifts.get(i)), can ? "Relation +" + CityDealings.giftRelation(i, treaty) + "."
+                    sizes.add(new CityTalkPayload.Action(GIFT + ":" + i, sum(gifts.get(i)), can ? "Standing +" + CityDealings.giftRelation(i, treaty) + "."
                             : "You have " + sum(Money.balance(p)) + ".", can));
                 }
                 page(p, c, e, "A gift, from " + t.name() + "?", "It comes from your own purse. " + (treaty ? "A city under treaty with you expects gifts, so it counts for less." : "It counts for all of " + t.name() + "."), sizes);
@@ -703,7 +703,7 @@ public final class CityTalk {
                 String hint = no.map(r -> r == TradeRoute.Refusal.RELATION
                                 ? c.name() + " will open a route " + AtlasView.opensWhen(c.trait().routeOpensAt()) + "."
                                 : "Opening a route costs " + routeCost() + " from your town's fund.")
-                        .orElse("Crates of " + TradeRoute.CRATE + " you bring me raise the relation and pay your town.");
+                        .orElse("Crates of " + TradeRoute.CRATE + " you bring me raise your standing and pay your town.");
                 acts.add(new CityTalkPayload.Action(ROUTE, free ? "Open trade route (free)" : "Open trade route (" + routeCost() + ")", hint, no.isEmpty()));
                 if (relation < c.trait().routeOpensAt()) notes.add(Component.literal("A route opens " + AtlasView.opensWhen(c.trait().routeOpensAt()) + "."));
             }

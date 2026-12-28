@@ -93,7 +93,7 @@ public final class JournalGuide {
             new Page("ask_town", "Your town", List.of(
                     "Why does a gatehouse or its roof look cut in half? It isn't finished. Citizens raise the wall a few columns at a time, gates first, and only while you are near. Stay close for a few minutes and it fills in.",
                     "Why is nobody building? Use the Hall and look at Needs you. The town may be short of materials, money or builders, or something of yours may stand in the way: they never break what you built.",
-                    "How do I get materials? Put logs, stone or iron in a Town Chest. A chest takes only so much a day, so a second good day beats one big load.",
+                    "How do I get materials? Put logs, stone or iron in a Town Chest. A chest takes only so much in each 20 minutes played, so a second trip later beats one big load.",
                     "How do I get money? Put a Works beside Houses, open a trade route from a Market, and win cities, which pay every day. See Money and Cheer.",
                     "Why does nobody move in? You need a House with room, food in the store and citizens who aren't Weary or Angry. After a lost raid it takes 2 days.",
                     "What is the point of it all? Win every rival city on your Atlas, then raise the Unity Spire. See Winning a city.")),
@@ -312,14 +312,14 @@ public final class JournalGuide {
             new Page("goods", "Materials and money", List.of(
                     "A town runs on food, materials and money. Put items in a Town Chest on your town's land and they turn into these.",
                     "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Money comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",
-                    "Each day the chest takes 2 materials and 50 [money] per citizen (at least 32 materials). Anything past that waits for tomorrow, so steady deliveries beat one big pile.",
+                    "In each 20 minutes played the chest takes 2 materials and 50 [money] per citizen (at least 32 materials). Anything past that waits for the next 20, and sleeping doesn't hurry it.",
                     "Materials and money pay for buildings and for ringing the bell to level up.",
                     "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing, or sneak and use it on the Hall to sell it. A building that loses a quarter of its blocks stops counting until builders repair it.",
                     "Buildings are used too: citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, a Watchtower shoots at raiders and monsters further than a Watch Post, a Playhouse entertains, and a Works makes money.")),
             new Page("wealth", "Money and Cheer", List.of(
                     "Your town has one money, [money], kept in its fund. It starts with 1,000. A Works earns 400 a day for each House beside it and for the Hall, as long as citizens staff it, and each city you hold pays up to 2,000.",
                     "Crates you deliver on a trade route pay too, and a city won by trade sends caravans every day. A Claim Post on a river crossing or a coast pays a little. A Town Chest takes an emerald for 50, gold for 25 and a diamond for 100.",
-                    "A chest takes 50 [money] per citizen a day. A happy town earns more and an angry one less. Vehicles and Claim Posts cost 50 a day each.",
+                    "A chest takes 50 [money] per citizen in each 20 minutes played. A happy town earns more and an angry one less. Vehicles and Claim Posts cost 50 a day each.",
                     "Cheer is your citizens' thanks. It drops as glowing hearts when you are there: a building finishes, a raid is beaten off, a crate is handed over, a festival earns stars, or a Crier plays near you.",
                     "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover the Cheer line under the bell, or a good on the Goods page, to see where it comes from.",
                     "Towns lists every city and town you have met. Use the Hall, press Your town, then Towns. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
@@ -467,9 +467,9 @@ public final class JournalGuide {
                     "It plays at the Hall when the bell rings, a festival opens, a city joins or a member comes home after a day away, and at dawn in cities you hold. Vehicles sound its first notes when you take the helm. Having one lifts the town's mood by 2.",
                     "Every rival city has a tune too, slow and low in a Martial city, quick and bright in a Merchant one. The Hall's Towns page can turn off the tune of any town or city, for you alone, and the volume is on the anthem's own page.")),
             new Page("dealings", "Dealing with a governor", List.of(
-                    "A rival city's governor deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
+                    "A rival city's governor deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for your standing.",
                     "Your leader, a steward or the Envoy may say a kind word or a hard one, once a day, and may stop or restart trade. Once you have met a city, gifts, words and tribute can go by letter from the Atlas. The rest takes a visit.",
-                    "Bargain: lay [money] and goods on the governor's table for goods, [money], an end to its trade with your enemy, or a war beside you. The other city takes that war as yours too, and breaking the pact costs money and a lot of relation.",
+                    "Bargain: lay [money] and goods on the governor's table for goods, [money], an end to its trade with your enemy, or a war beside you. The other city takes that war as yours too, and breaking the pact costs money and a lot of standing.",
                     "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
                     "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.",
                     "Cities come to you too: to stand together against an enemy, or to ask you to stop trading with one. Accept, refuse or bargain at its governor or by letter. Leave it for three dawns and that is a no.")),
@@ -480,7 +480,7 @@ public final class JournalGuide {
                     "Your leader can name a ruler your town's enemy for 6 days. Their cities think less of you and their enemies think more. It can't be taken back, so you are asked twice.",
                     "None of this works on another player's town or a city it holds. Try this: before you name an enemy, find out who dislikes them. They may agree to fight beside you.")),
             new Page("favours", "A governor's favours", List.of(
-                    "A rival city's governor that thinks well of your town, relation 40 or more, grants a favour in its city's own way. Any member may ask. It costs a little relation, and the same governor grants one every three days.",
+                    "A rival city's governor that thinks well of your town, standing 40 or more, grants a favour in its city's own way. Any member may ask. It costs a little standing, and the same governor grants one every three days.",
                     "A Martial governor lends soldiers who meet your next raid on the road. A Merchant lends coin to your town's fund. A Devout governor blesses everyone in your town who is on: they heal, and traders give them better prices.",
                     "A Builder governor sends stone and timber to your stockpile. A Hermit governor tells you where a city is that you haven't found, and puts it on your Atlas. A close governor, from 75, gives twice as much.",
                     "Ask any governor that isn't hostile for news: who has your town in its sights, raiders on their way, which cities have their eye on each other, and the weakest city near you.",
@@ -488,7 +488,7 @@ public final class JournalGuide {
             new Page("asks", "What cities ask of you", List.of(
                     "A city that likes your town may ask something of it. Talk to its governor and choose Hear its ask. The same city asks at most once in three days, and your town can have three asks open at a time.",
                     "It may want 16 of a good, a festival with it as guest of honour, a third city taken by force, or its trader seen safely to your Hall. Any member can take an ask on and do it. It is listed with your goals, with the days left.",
-                    "Doing it pays your town's fund and the city thinks better of you. Letting it down costs more relation than turning it down. If things change so that it can't be done, it ends and costs nothing.",
+                    "Doing it pays your town's fund and the city thinks better of you. Letting it down costs more standing than turning it down. If things change so that it can't be done, it ends and costs nothing.",
                     "A trader walks after you and waits if you leave it behind. A city that is hostile to you may send robbers after it on the way, so don't go alone.",
                     "A city you hold asks for what it lacks when it is unhappy, for loyalty. Your own citizens do too: put right what they ask for, and your town's mood goes up at once.")),
             new Page("winning", "Winning a city", List.of(
@@ -533,7 +533,7 @@ public final class JournalGuide {
                     "You get better at what you do. There are fifteen skills, from 0 to 300, and each grows by being used. Press [key:skills] to see yours on your creature.",
                     "Skills of the body belong to the parts you wear. Without a tail or horns, or a part that shoots, that skill waits until you grow one. What you learned stays.",
                     "Fighting only teaches you against something that fights back. Animals in a pen, and whatever comes out of a spawner, teach nothing.",
-                    "Minecraft's own ways teach too: mining ore, harvesting, cooking, taming, trading in villages and walking new land. Each day teaches only so much of one skill.",
+                    "Minecraft's own ways teach too: mining ore, harvesting, cooking, taming, trading in villages and walking new land. Each 20 minutes played teaches only so much of one skill, however often you sleep.",
                     "New skills open with each stage. Your heroes have skills of their own, and for your party only the best of you counts.",
                     "Try this: press [key:skills], pick a skill and read how it trains.")),
             new Page("made_weapons", "Your blow and your weapons", List.of(
@@ -846,16 +846,16 @@ public final class JournalGuide {
                     "Six pieces make captain's gear. They also make blocks, bricks and a lamp to build with. An outpost sends one piece home each dawn.")),
             new Page("tribes", "Tribes on the planets", List.of(
                     "Some planets have a people living in camps. Look for the tall smoke of a signal fire, or use the Survey Lens on nothing to point to the nearest camp. Nobody may break or build inside a camp's ring.",
-                    "Each camp has a mood toward your team, from Hated to Friendly, made of what it remembers you did. Hand the chief food or drop it by the fire, play an instrument at their fire at night, and do what the chief asks.",
+                    "Each camp has a mood toward your team, from Hostile to Allied, made of what it remembers you did. Hand the chief food or drop it by the fire, play an instrument at their fire at night, and do what the chief asks.",
                     "The chief stands by the fire with a sign over its head when the camp needs something: food, a beast driven off, a lost young one brought home, a plant from another land, or a peace gift carried to a camp it feuds with.",
-                    "Good done to one camp is taken badly by a camp it feuds with. At Liked a camp trades and teaches you its people's part. At Friendly, crouch and use a member to ask it to join you. Win every camp and they are your allies.",
+                    "Good done to one camp is taken badly by a camp it feuds with. At Friendly a camp trades and teaches you its people's part. At Allied, crouch and use a member to ask it to join you. Win every camp and they are your allies.",
                     "Striking, killing or stealing their young is remembered. Beating the chief takes half their food, and they fear you until they trust you again.")),
             new Page("planet_cities", "Cities on the planets", List.of(
                     "Some planets have walled cities. Walk up to a gate with no weapon in your hand and it opens, unless the city dislikes your team. Then the guards keep you out, and a city that hates you attacks.",
                     "Each city has a mood toward your team. Bombs, floods, lifting its people, taking spice from its vent and a climate tool that makes the planet worse are remembered badly. Gifts, trade and its requests are remembered well.",
                     "Talk to the governor in the hall for a request: carry goods to a city it trades with, bring something the planet lacks, clear hunters from its fields, or side with it in a war. Its enemy takes that badly.",
-                    "At Liked the market sells you the city's own good and the planet's spice, and the city marks the planet's finds and camps. At Friendly someone joins you, the market buys spice and its engines guard your ships.",
-                    "Friendly with both sides of a war? Carry terms of peace between their halls three times and the war ends. Win every city, and its people start as your allies in space.",
+                    "At Friendly the market sells you the city's own good and the planet's spice, and the city marks the planet's finds and camps. At Allied someone joins you, the market buys spice and its engines guard your ships.",
+                    "Allied with both sides of a war? Carry terms of peace between their halls three times and the war ends. Win every city, and its people start as your allies in space.",
                     "A town may plant a War Banner by a gate to assault a city: work the gate open, then hold the square. A city taken pays your town for ten days, then is free and remembers. A city another team likes can't be taken.")),
             new Page("kiln", "The Kiln", List.of(
                     "The Kiln is the cold forge at the centre of the galaxy, and rekindling it is the stage's goal. No drive below level 4 goes into the heart of the Gloam's space. Chart 25 stars, and any empire not at war with you sells a Rift drive licence.",
@@ -987,7 +987,7 @@ public final class JournalGuide {
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
                     "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader, stewards and Treasurer spend it on stars and embassies, and its leader can pay members from it. You can also pay a player near you.",
-                    "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them for 50 [money] each, up to a limit each day. They never change back.")),
+                    "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them for 50 [money] each, up to a limit in each 20 minutes played. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in your Journal, under Space.",
                     "Each philosophy has one ship power. Press [key:power] at the helm to use it, once a day, for no energy. Empires whose ways match yours start out liking you a little more, and opposite ones a little less.",
@@ -1084,7 +1084,7 @@ public final class JournalGuide {
                     "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
             new Page("outfits", "Outfits", List.of(
                     "Craft a Hide outfit from leather: a Headdress, a Mantle, a Kilt and Wraps. Each piece is armour and takes any dye.",
-                    "At a Smithing Table, thread a bead on a piece with copper, gold or an emerald for grade I, II or III. A Fang Bead gives Prowess, a Feather Bead Charisma, a Seed Bead Gathering, a Stone Bead Hardiness.",
+                    "At a Smithing Table, thread a bead on any armour, Hide or not, with copper, gold or an emerald for grade I, II or III. A Fang Bead gives Prowess, a Feather Bead Charisma, a Seed Bead Gathering, a Stone Bead Hardiness.",
                     "Each point is worth 2.5%. Prowess: harder hits. Charisma: rival tribes warm to your deeds faster. Gathering: more from grown crops. Hardiness: more health.",
                     "Use a piece on your kin or a companion to dress it, and shears to undress it. A member's points raise the jobs they help. Wear four pieces with the same bead and the kin following you share half your points.")),
             new Page("journal", "This journal", List.of(

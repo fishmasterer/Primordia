@@ -16,7 +16,7 @@ public enum Path {
     PEACEFUL(0xFF5FB04A, "path_peaceful"),
     MIDDLE(0xFF4A8FD0, "path_middle"),
     AGGRESSIVE(0xFFC8463C, "path_aggressive"),
-    /** Outside the three: Landborn, or nothing earned yet. Grey, no icon. */
+    /** Outside the three: Landborn, Settler, or nothing earned yet. Grey, no icon. */
     NONE(0xFF9FA4A8, "");
 
     /** ARGB colour for text and bars. */
@@ -35,10 +35,10 @@ public enum Path {
 
     public static Path of(LineageRules.Mark mark) {
         return switch (mark) {
-            case GRAZER, KINDRED, FRIENDLY -> PEACEFUL;
-            case FORAGER, ADAPTIVE, INDUSTRIOUS -> MIDDLE;
-            case STALKER, HUNTER, AGGRESSIVE -> AGGRESSIVE;
-            case LANDBORN, KINDLER -> NONE;
+            case GRAZER, KINDRED, FRIENDLY, UNITER -> PEACEFUL;
+            case FORAGER, ADAPTIVE, INDUSTRIOUS, BROKER -> MIDDLE;
+            case STALKER, HUNTER, AGGRESSIVE, VICTOR -> AGGRESSIVE;
+            case LANDBORN, SETTLER, KINDLER -> NONE;
         };
     }
 

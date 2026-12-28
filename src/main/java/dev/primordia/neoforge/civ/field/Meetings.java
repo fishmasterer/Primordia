@@ -33,6 +33,7 @@ import dev.primordia.neoforge.skill.Tracks;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.nest.CreatureMoves;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -238,6 +239,7 @@ public final class Meetings {
         notes.add(Notify.text("civ.meeting.numbers", here, there));
         notes.add(Notify.text(us >= them * 1.5 ? "civ.meeting.stronger" : them >= us * 1.5 ? "civ.meeting.weaker" : "civ.meeting.even"));
         notes.add(MeetingRules.battlefield(here, there) ? Notify.text("civ.meeting.field") : Notify.text("civ.meeting.here", MeetingRules.STEP_OUT));
+        if (MeetingRules.battlefield(here, there) && CreatureMoves.leavesBehind(p)) notes.add(Notify.text("civ.meeting.companions"));
         notes.add(wants ? Notify.text("civ.meeting.answer", MeetingRules.ANSWER / 20) : Notify.text("civ.meeting.they_wait"));
         List<CityTalkPayload.Action> acts = List.of(
                 action(FIGHT, "fight", true, ""),

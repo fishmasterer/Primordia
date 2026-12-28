@@ -5,6 +5,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.api.event.PlayerProgressEvent;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.core.lineage.LineageRules.Mark;
+import dev.primordia.core.lineage.YourPast;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.progress.StageGoals;
@@ -61,8 +62,25 @@ public final class Lineage {
             case Stage.TRIBE -> dev.primordia.neoforge.tribe.TribeCards.of(p.server, p.getUUID()).active()
                     .flatMap(c -> LineageRules.tribe(c.name()))
                     .ifPresent(m -> record(p, Stage.TRIBE, m, "Won every rival tribe, " + m.displayName.toLowerCase(java.util.Locale.ROOT)));
+            case Stage.CIVILIZATION -> {
+                var cities = dev.primordia.neoforge.voyage.Deeds.cities(p);
+                var path = dev.primordia.core.voyage.Philosophy.civilization(cities);
+                record(p, Stage.CIVILIZATION, LineageRules.civilization(path), LineageRules.civilizationDetail(cities.size(), path));
+            }
             default -> { }
         }
+    }
+
+    /**
+     * The Civilization mark for somebody who was in Space before that stage left one: from the paths that were settled then, and said
+     * nothing about, since it brings nothing new.
+     */
+    public static void missed(ServerPlayer p, List<dev.primordia.core.lineage.Path> settled) {
+        int at = dev.primordia.core.voyage.Philosophy.STAGES.indexOf(Stage.CIVILIZATION);
+        if (settled.size() <= at) return;
+        EvolutionData d = Evolution.get(p);
+        StageProgress after = d.stages().withLineage(new LineageEntry(Stage.CIVILIZATION, LineageRules.civilization(settled.get(at)).name(), "", -1, 1, Optional.empty()));
+        if (after != d.stages()) Evolution.set(p, d.withStages(after));
     }
 
     /** Ticks between a mark and its recap card: the length of the stage title. */
@@ -108,13 +126,24 @@ public final class Lineage {
         return rows(p).stream().filter(r -> r.stage().equals(Stage.TRIBE)).map(LineageRules.Row::mark).findFirst();
     }
 
-    /** The rows as the journal shows them, oldest first. */
+    /** The finished stages as the journal shows them, in the order of the stages, each with all that it gave. */
     public static List<dev.primordia.core.journal.JournalPages.LineageRow> journalRows(ServerPlayer p) {
         List<dev.primordia.core.journal.JournalPages.LineageRow> out = new ArrayList<>();
+        YourPast.Now now = now(p);
         for (LineageEntry e : Evolution.get(p).stages().lineage())
-            e.row().ifPresent(r -> out.add(new dev.primordia.core.journal.JournalPages.LineageRow(stageTitle(r.stage()), r.mark().displayName,
-                    r.mark().effect, r.detail(), r.day(), r.generation(), e.body())));
+            e.row().ifPresent(r -> out.add(new dev.primordia.core.journal.JournalPages.LineageRow(r.stage(), stageTitle(r.stage()), r.mark().displayName,
+                    r.mark().effect, r.detail(), r.day(), r.generation(), e.body(),
+                    YourPast.gifts(r.stage(), r.mark(), dev.primordia.core.skill.SkillParts.fights(e.body(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE), now))));
+        out.sort(java.util.Comparator.comparingInt(r -> Stage.order(r.id())));
         return out;
+    }
+
+    private static YourPast.Now now(ServerPlayer p) {
+        var led = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
+        var town = dev.primordia.neoforge.voyage.Voyage.town(p);
+        return new YourPast.Now(Stages.current(p), led.map(t -> t.copy().effectiveStyle()).orElseGet(() -> Evolution.get(p).goals().parsedStyle()),
+                town.map(dev.primordia.core.civ.Town::style), led.map(t -> t.copy().diet()).orElseGet(() -> Forms.diet(p)),
+                Stage.TRIBE.equals(Stages.current(p)) && led.isPresent() && town.isEmpty(), dev.primordia.neoforge.voyage.Deeds.philosophy(p).isPresent());
     }
 
     /** The mark the current stage is heading for and why, such as "Grazer: 40 plants, 3 meat" ("" if none). */

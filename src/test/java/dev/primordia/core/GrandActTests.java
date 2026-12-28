@@ -57,7 +57,7 @@ public final class GrandActTests {
         List<Mark> given = new ArrayList<>();
         for (GrandAct a : GrandAct.values()) given.addAll(a.past);
         Set<Mark> before = java.util.EnumSet.allOf(Mark.class);
-        before.remove(Mark.KINDLER);
+        before.removeIf(m -> m.stage.equals(dev.primordia.core.stage.Stage.CIVILIZATION) || m == Mark.KINDLER);
         check("each mark of the three stages before gives one", given.size() == 10 && Set.copyOf(given).equals(before));
         check("a last act is paid by the city", is(GrandAct.LAST_MARCH, 6, 12000) && GrandActRules.lastPrice(GrandAct.LAST_MARCH, 3) == 36000);
         check("each rests for days of the town's own", GrandActRules.readyAgain(GrandAct.STONEFALL, 10) == 13 && GrandActRules.readyAgain(GrandAct.DARK_SKY, 10) == 15);
