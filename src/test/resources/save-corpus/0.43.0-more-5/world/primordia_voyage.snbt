@@ -1,0 +1,94 @@
+{
+    DataVersion: 14,
+    Beacons: [],
+    Beaten: {},
+    Climates: [],
+    Depots: {},
+    Drives: {
+        12081b9f-0d1a-4616-9ba5-a1a23115da8b: [
+            "maker:choir:ward_shield",
+            "maker:choir:tank",
+            "maker:choir:light_tank"
+        ],
+        2e2e1553-744a-4c33-9d46-5ac458daf3e1: [
+            "ring2",
+            "tool:seeker"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 2,
+    Learnt: {},
+    Ledger: [
+        {
+            Lines: [
+                {
+                    Buys: {
+                        dustroot: 420,
+                        frostclove: 340,
+                        glowmace: 1200
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Belenis (the Lumen Choir)",
+                    Place: "post:#59",
+                    Price: 200,
+                    Sells: "emberpepper",
+                    Stock: 4
+                }
+            ],
+            Who: [I; 302521247, 219825686, -1683643998, 823515787]
+        }
+    ],
+    Outposts: [],
+    Pads: {},
+    Plates: {
+        475dcf56-a17e-47e8-a339-8553eb28c786: 47
+    },
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -88698732, 1067993139, -1839687907, -1908152696],
+            Plot: 2,
+            Pos: -2115867709119328274L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [
+        {
+            Journey: [
+                {
+                    Sky: 7907327,
+                    World: ""
+                }
+            ],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [],
+            Plot: 1,
+            Since: 0
+        }
+    ],
+    Ships: [],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

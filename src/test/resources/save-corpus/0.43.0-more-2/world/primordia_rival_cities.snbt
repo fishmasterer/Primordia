@@ -1,0 +1,139 @@
+{
+    DataVersion: 11,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Army: {
+                Home: 0b,
+                Id: [I; 34064585, 1915831936, -1604431798, 935113900],
+                Squads: [
+                    [I; -1481368945, 271007089, -1196979719, -20005084]
+                ],
+                Town: [I; 1472023806, 302860867, -1146937892, -956628544],
+                X: -7697420.5d,
+                Z: 7758944.5d
+            },
+            Buildings: [
+                "house"
+            ],
+            Citizens: 4,
+            Colour: 13122098,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/4c0ebb29-ac75-47ed-9195-55cb0aa392bb",
+                    Hurt: [L;],
+                    Id: [I; -1481368945, 271007089, -1196979719, -20005084],
+                    Rank: "LEVY",
+                    Size: 7,
+                    Species: [I; 206583767, -686864765, -1165344790, -1951219845],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/4c0ebb29-ac75-47ed-9195-55cb0aa392bb",
+                    Hurt: [L;],
+                    Id: [I; -1619792637, -431539040, -1216260657, 808838941],
+                    Rank: "LEVY",
+                    Size: 4,
+                    Species: [I; 206583767, -686864765, -1165344790, -1951219845],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 1276033833, -1401600019, -1852484149, 178492091],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Foeholm",
+            Pos: [I; -7693435, -59, 7758904],
+            RingLevel: 1,
+            Speciality: "minecraft:wheat",
+            Species: [I; 206583767, -686864765, -1165344790, -1951219845],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "gentle",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "sly",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "gentle",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {
+        25b61a83-78b7-4393-a185-faf899c3797b: [],
+        4bebb50c-0b92-4c48-9359-26414a55ddd0: [
+            "a39ca84b-831e-4709-8925-9364cb31c625",
+            "d32baeff-4964-4cc4-83f5-c9c84092ff72",
+            "6f792c04-02fd-4d9b-bd64-b4ed0839fcd1"
+        ],
+        57bd4cfe-120d-4a43-bba3-1ddcc6fb01c0: [
+            "6f792c04-02fd-4d9b-bd64-b4ed0839fcd1"
+        ],
+        6f792c04-02fd-4d9b-bd64-b4ed0839fcd1: [
+            "a39ca84b-831e-4709-8925-9364cb31c625",
+            "d32baeff-4964-4cc4-83f5-c9c84092ff72",
+            "4bebb50c-0b92-4c48-9359-26414a55ddd0"
+        ],
+        719c92a0-c13c-4f08-b813-d192c8478e83: [],
+        d32baeff-4964-4cc4-83f5-c9c84092ff72: [
+            "a39ca84b-831e-4709-8925-9364cb31c625",
+            "4bebb50c-0b92-4c48-9359-26414a55ddd0",
+            "6f792c04-02fd-4d9b-bd64-b4ed0839fcd1"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {},
+    Standings: [],
+    Version: 1,
+    Works: {}
+}

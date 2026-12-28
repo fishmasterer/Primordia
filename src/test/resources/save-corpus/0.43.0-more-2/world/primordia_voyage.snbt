@@ -1,0 +1,137 @@
+{
+    DataVersion: 14,
+    Beacons: [
+        {
+            Dim: "primordia:galaxy/test/0",
+            Player: [I; -1621635178, 1739079973, -1245108026, -794516289],
+            Pos: 78L
+        }
+    ],
+    Beaten: {},
+    Breaker: {
+        Broken: [
+            "primordia:galaxy/4/1"
+        ],
+        Built: [
+            "primordia:galaxy/gametest-find-kept-chest/0",
+            "primordia:galaxy/gametest-find-old-chest/0"
+        ]
+    },
+    Climates: [],
+    Depots: {},
+    Drives: {
+        6634623f-ac2c-4858-9780-479d1412e426: [
+            "corsair",
+            "ring2",
+            "outpost"
+        ]
+    },
+    FindsLit: [
+        {
+            Planet: "primordia:galaxy/gametest-city-foot/0",
+            Team: [I; 494010490, -1604629967, -1210609014, 43013232],
+            Until: 33945L
+        }
+    ],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-cull85/0",
+            Player: [I; -1083300196, -1749532326, -1241344569, -1221525485]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-city-foot/0",
+            Player: [I; 494010490, -1604629967, -1210609014, 43013232]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 2,
+    Learnt: {},
+    Ledger: [],
+    Outposts: [],
+    Pads: {
+        d43e7a2a-4e4f-4b50-b804-a5f909fbf010: {
+            Dim: "minecraft:overworld",
+            Pos: -2115853690345607227L
+        }
+    },
+    Plates: {
+        79ba7f9b-84b7-425f-b331-4748f5ae7d85: 48
+    },
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 1806249168, -1499642032, -1411410231, 1009012487],
+            Plot: 1,
+            Pos: -2115867709119381562L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        },
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; 937204557, 553140716, -1583218084, 1603062721],
+            Plot: 2,
+            Pos: -2115877604723818554L,
+            Shape: "m1|Curlew|-,-||dome_galley=300;hold=101,213;landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [
+        {
+            Journey: [],
+            Larder: {
+                Items: []
+            },
+            Lockers: [],
+            Log: [
+                {
+                    Block: "minecraft:stone",
+                    Name: "test-mock-player",
+                    Placed: 0b,
+                    When: 2219L,
+                    Who: [I; 1806249168, -1499642032, -1411410231, 1009012487]
+                }
+            ],
+            Plot: 1,
+            Since: -1
+        }
+    ],
+    Ships: [
+        {
+            Hangar: [
+                {
+                    Body: [I; 119569047, -1536798880, -1330707418, -1382174297],
+                    Charge: 5,
+                    Crippled: 0b,
+                    Design: "m1|Dart|-,-|world_breaker|landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222",
+                    Energy: 2,
+                    Generation: 1,
+                    Towed: -1L
+                }
+            ],
+            Out: 0,
+            Owner: [I; -1690446315, 660360897, -1528613816, -1893957763]
+        }
+    ],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

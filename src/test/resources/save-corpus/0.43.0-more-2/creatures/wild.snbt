@@ -1,0 +1,256 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Giant Lumdun"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 270.0f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        0.009724735820263055d,
+        -0.0784000015258789d,
+        -0.019683400737248443d
+    ],
+    NeoForgeData: {
+        PrimordiaGiantBorn: 20724L,
+        PrimordiaGiantLoop: -2115864960314155068L
+    },
+    OnGround: 1b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697471.4449021835d,
+        -60.0d,
+        7765109.382671913d
+    ],
+    PrimordiaCreature: {
+        colour_variant: -1,
+        combat: {
+            rank: 3
+        },
+        data_version: 2,
+        dwelling: "water",
+        genome: {
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 0.8223205776265109d,
+                head_tall: 0.8755581642505651d,
+                head_wide: 1.0988421707763218d
+            },
+            format: 1,
+            id: "11bce91a-1111-bfc3-4b7e-73e31ced5d54",
+            name: "Lumdun",
+            paint: {
+                accent: "#F1DDB8",
+                base: "#A3542A",
+                detail: "#F4EEDF",
+                pattern: "calm"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8942654016087854d,
+                    seg: 0.75d,
+                    shape: {
+                        length: 1.3866129649757637d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.9980938713880314d,
+                    seg: 0.25d,
+                    shape: {
+                        length: 1.2423681134075637d
+                    }
+                },
+                {
+                    angle: 36.74100344794175d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 0.9667561766786767d,
+                    seg: 0.92d,
+                    shape: {
+                        length: 0.7d
+                    }
+                },
+                {
+                    part: "primordia:detail_crest",
+                    scale: 1.0252937823390806d,
+                    seg: 0.92d
+                },
+                {
+                    angle: 180.0d,
+                    part: "primordia:chin_barbels",
+                    scale: 1.041006941229768d,
+                    seg: 0.9d
+                },
+                {
+                    part: "primordia:kit_home_otter",
+                    scale: 1.037107687884167d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 1.1389849175342146d
+                    }
+                },
+                {
+                    part: "primordia:head_dome",
+                    seg: 0.9d
+                },
+                {
+                    part: "primordia:fin_tail",
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_filter",
+                    seg: 1.0d
+                }
+            ],
+            spine: {
+                length: 2.126070760162542d,
+                segments: [
+                    {
+                        pitch: 1.5985321682313325d,
+                        radius: 0.08093835459233156d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: 1.0085288358756452d,
+                        radius: 0.21968307442786184d,
+                        t: 0.25d
+                    },
+                    {
+                        pitch: 3.889206966150674d,
+                        radius: 0.28350000344612347d,
+                        t: 0.5d
+                    },
+                    {
+                        pitch: 2.800506993527909d,
+                        radius: 0.2638973741821704d,
+                        t: 0.75d
+                    },
+                    {
+                        pitch: -1.5401122977927413d,
+                        radius: 0.2218697814705216d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: -1.5401122977927413d,
+                        radius: 0.18939566273462016d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        order: "follow",
+        wild: {
+            mark: {
+                Amphibious: 1b,
+                Context: "surface",
+                Herd: -3002375242743758945L,
+                Niche: "drifters",
+                Rhythm: "restless",
+                SpawnedAt: 20724L
+            }
+        }
+    },
+    Rotation: [
+        206.64507f,
+        0.0f
+    ],
+    Sitting: 0b,
+    Tags: [
+        "primordia_test"
+    ],
+    UUID: [I; 1033237982, 2136820184, -1344963185, -1850109293],
+    attributes: [
+        {
+            base: 12.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 9.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 0.26d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 2.5d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 1.5d,
+            id: "minecraft:generic.step_height"
+        },
+        {
+            base: 270.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        },
+        {
+            base: 6.0d,
+            id: "minecraft:generic.armor_toughness"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.knockback_resistance"
+        },
+        {
+            base: 20.0d,
+            id: "minecraft:generic.follow_range"
+        }
+    ],
+    id: "primordia:creature"
+}

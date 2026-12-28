@@ -1,0 +1,206 @@
+{
+    DataVersion: 14,
+    Beacons: [],
+    Beaten: {},
+    Climates: [
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 40, 48, 84, 7, 35, 22],
+            Granted: 3,
+            Lands: [],
+            Level: 2,
+            Marked: [I; 0, 0, 0],
+            Marks: [
+                {
+                    Sum: [
+                        0.0d,
+                        0.25d,
+                        1.0d
+                    ],
+                    Team: [I; 595639970, -1795930902, -1898004418, -2122908903]
+                }
+            ],
+            Owed: [
+                0.0d,
+                0.25d,
+                1.0d
+            ],
+            Planet: "primordia:galaxy/gametest-neighbours71565/0",
+            Pushes: [
+                {
+                    Day: 0L,
+                    Gauge: "heat",
+                    Team: [I; 595639970, -1795930902, -1898004418, -2122908903]
+                },
+                {
+                    Day: 0L,
+                    Gauge: "air",
+                    Team: [I; 595639970, -1795930902, -1898004418, -2122908903]
+                }
+            ],
+            Resting: 0,
+            Rooted: 0,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        }
+    ],
+    Depots: {},
+    Drives: {
+        119599e2-4d60-43b6-8a48-8ce04bda478a: [
+            "tool:cloud_seeder"
+        ],
+        2133c4d1-b2e4-476f-abdb-a06b9da23f44: [
+            "oldmark:primordia:selke",
+            "oldmark:primordia:hush",
+            "oldmark:primordia:loft",
+            "ring4",
+            "oldmark:primordia:scald",
+            "oldmark:primordia:brumal"
+        ]
+    },
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-adventure-ship/0",
+            Player: [I; -427757607, 1144931527, -1713757335, 1418003735]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-kills/0",
+            Player: [I; -1936846024, 1931625797, -1741262166, 481702922]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-adventure-ship/0",
+            Player: [I; 249270405, -570145388, -1849452901, -1140069104]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-night/0",
+            Player: [I; -1737518347, 1634289812, -1207027886, -2050509775]
+        },
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-sanctuary2529/0",
+            Player: [I; 418429346, -304723646, -1990273366, -666230265]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "Emberwick",
+        LitDay: 0L,
+        Players: {
+            2fe2abad-e3fe-428a-8fdc-0c9ddb8b2fe9: "3e808fd2-4dff-4a20-9ff0-0c02ae93e7db"
+        },
+        Towns: {
+            4bebb50c-0b92-4c48-9359-26414a55ddd0: "3e808fd2-4dff-4a20-9ff0-0c02ae93e7db"
+        },
+        Used: {
+            3e808fd2-4dff-4a20-9ff0-0c02ae93e7db: 0
+        }
+    },
+    LastPlot: 1,
+    Learnt: {},
+    Ledger: [
+        {
+            Lines: [
+                {
+                    Buys: {},
+                    Colony: 1b,
+                    Day: 0L,
+                    Name: "Test Moon",
+                    Place: "colony:primordia:galaxy/gametest-sanctuary2529/0",
+                    Price: 0,
+                    Sells: "moonsalt",
+                    Stock: 0
+                }
+            ],
+            Who: [I; 418429346, -304723646, -1990273366, -666230265]
+        },
+        {
+            Lines: [
+                {
+                    Buys: {
+                        brinepearl: 280,
+                        dustroot: 420,
+                        glowmace: 347
+                    },
+                    Colony: 0b,
+                    Day: 0L,
+                    Name: "Torelidar (the Tesserand)",
+                    Place: "post:#244",
+                    Price: 200,
+                    Sells: "frostclove",
+                    Stock: 4
+                }
+            ],
+            Who: [I; 295016930, 1298154422, -1974956832, 1272596362]
+        }
+    ],
+    Outposts: [],
+    Pads: {},
+    Plates: {},
+    Plots: [
+        {
+            Dim: "minecraft:overworld",
+            Owner: [I; -53852175, -747287813, -1376828000, -1952032449],
+            Plot: 1,
+            Pos: -2115864410584178746L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {
+            6f792c04-02fd-4d9b-bd64-b4ed0839fcd1: {
+                kiln_ash.1: "Hush"
+            },
+            9af9c23e-240f-445b-824e-f4d84e51de63: {
+                dead_empires.1: "Fallow"
+            },
+            c02b1224-9d9b-4749-89f6-c216f5ebf647: {
+                kiln_ash.1: "Hush"
+            },
+            d32baeff-4964-4cc4-83f5-c9c84092ff72: {
+                dead_empires.1: "Fallow"
+            }
+        },
+        Paid: {},
+        Spots: {
+            6f792c04-02fd-4d9b-bd64-b4ed0839fcd1: [
+                "primordia:hush|waymark:0"
+            ],
+            9af9c23e-240f-445b-824e-f4d84e51de63: [
+                "primordia:fallow|waymark:0"
+            ],
+            c02b1224-9d9b-4749-89f6-c216f5ebf647: [
+                "primordia:hush|waymark:0"
+            ],
+            d32baeff-4964-4cc4-83f5-c9c84092ff72: [
+                "primordia:fallow|waymark:0"
+            ]
+        }
+    },
+    Returns: [],
+    Rooms: [],
+    Ships: [],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}
