@@ -122,8 +122,9 @@ public final class WildSpawner {
         // Each point takes its niches from the biome at that point (a cave biome below a forest, for example).
         List<SpawnRules.Check> checks = new ArrayList<>();
         Set<String> seenNiches = new HashSet<>();
-        boolean room = false;
+        boolean room = false, town = dev.primordia.neoforge.wild.Settled.refusesHerds(level, x, z);
         for (SpawnPoint point : cond.points()) {
+            if (town && dev.primordia.neoforge.wild.Settled.inTheStreets(point.context())) continue;
             var habitat = WildSpawning.habitat(level, new BlockPos(x, point.y(), z));
             var one = new dev.primordia.core.wild.spawn.SpawnConditions(cond.time(), cond.weather(), List.of(point));
             for (Niche n : habitat.niches()) {
@@ -133,7 +134,7 @@ public final class WildSpawner {
                 if (ch.fits() && seenNiches.add(n.id())) checks.add(ch);
             }
         }
-        if (!room && !cond.points().isEmpty()) return Result.FULL;
+        if (!room && !town && !cond.points().isEmpty()) return Result.FULL;
         Optional<SpawnRules.Pick> pick = SpawnRules.pick(checks, odds(), id -> census.byNiche.getOrDefault(id, 0), random);
         if (pick.isEmpty()) return Result.NOTHING_FITS;
         if (space < pick.get().niche().herdMin()) return Result.FULL;
@@ -263,6 +264,7 @@ public final class WildSpawner {
             if (m != null) m.farTicks = 0;
             return false;
         }
+        if ((level.getGameTime() + c.getId()) % SpawnerRules.TOWN_CHECK == 0 && dev.primordia.neoforge.wild.Settled.overstayed(c, level)) return true;
         var nearest = level.getNearestPlayer(c, -1.0);
         double d2 = nearest == null ? Double.POSITIVE_INFINITY : nearest.distanceToSqr(c);
         if (d2 > (double) SpawnerRules.FAR * SpawnerRules.FAR) m.farTicks++;

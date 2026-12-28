@@ -33,6 +33,7 @@ public final class HerdRhythmGoal extends Goal {
     private int wait, check, refresh;
     private CreatureEntity lead;
     private boolean sentry;
+    private Vec3 town; // the middle of the city or camp it is in, if any
 
     /** Last water found per herd, so a herd searches once rather than once per member. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<Object, BlockPos>> WATER = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: last water found per herd
@@ -131,10 +132,15 @@ public final class HerdRhythmGoal extends Goal {
             refresh = 20;
             lead = findLeader();
             sentry = findSentry();
+            town = settled(c.position());
         }
         if (--check <= 0) {
             check = 5;
             watch(level);
+        }
+        if (town != null) {
+            leaveTown();
+            return;
         }
         switch (phase) {
             case FORAGE -> forage(level);
@@ -142,6 +148,22 @@ public final class HerdRhythmGoal extends Goal {
             case GATHER -> gather();
             case SLEEP -> sleep(level);
         }
+    }
+
+    /** The middle of the city or camp a place is in, or null. What lives under one or in its water isn't in its streets. */
+    private Vec3 settled(Vec3 at) {
+        WildMark m = c.wildMark();
+        return m != null && !dev.primordia.neoforge.wild.Settled.inTheStreets(m.context) ? null
+                : dev.primordia.neoforge.wild.Settled.middle((ServerLevel) c.level(), at.x, at.z, 0);
+    }
+
+    /** Wildlife passes through a city and doesn't stay: at any hour it walks on, away from the middle. */
+    private void leaveTown() {
+        if (c.activity() == Activity.REST) c.setActivity(Activity.NONE);
+        if (!c.getNavigation().isDone() || --wait > 0) return;
+        wait = 10;
+        Vec3 to = DefaultRandomPos.getPosAway(c, 16, 7, town);
+        if (to != null) c.getNavigation().moveTo(to.x, to.y, to.z, 0.9);
     }
 
     private boolean eatsPlants() {
@@ -189,6 +211,7 @@ public final class HerdRhythmGoal extends Goal {
             wait = 20;
             return;
         }
+        if (to != null && settled(to) != null) return; // no grazing in the streets
         if (to != null) c.getNavigation().moveTo(to.x, to.y, to.z, c.diet().eatsMeat() ? 0.85 : 0.6);
         wait = 60 + c.getRandom().nextInt(140);
     }
@@ -388,7 +411,7 @@ public final class HerdRhythmGoal extends Goal {
                     BlockPos p = new BlockPos(x, y, z);
                     if (level.getFluidState(p).is(FluidTags.WATER) && level.getBlockState(p.above()).isAir()) bank = bank(level, p);
                 }
-                if (bank == null) continue;
+                if (bank == null || settled(Vec3.atBottomCenterOf(bank)) != null) continue;
                 best = bank;
                 bestD = d;
             }
@@ -415,7 +438,7 @@ public final class HerdRhythmGoal extends Goal {
             if (!level.isLoaded(new BlockPos(x, at.getY(), z))) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos p = new BlockPos(x, y, z);
-            if (Math.abs(y - at.getY()) <= 4 && !level.canSeeSky(p) && level.getFluidState(p).isEmpty()) return p;
+            if (Math.abs(y - at.getY()) <= 4 && !level.canSeeSky(p) && level.getFluidState(p).isEmpty() && settled(Vec3.atBottomCenterOf(p)) == null) return p;
         }
         return null;
     }

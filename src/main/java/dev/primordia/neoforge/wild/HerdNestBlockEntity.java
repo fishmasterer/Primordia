@@ -97,6 +97,11 @@ public class HerdNestBlockEntity extends BlockEntity {
         List<ServerPlayer> near = level.getPlayers(p -> !p.isSpectator()
                 && p.distanceToSqr(worldPosition.getCenter()) <= HerdNestRules.ACTIVE_RANGE * HerdNestRules.ACTIVE_RANGE);
         if (near.isEmpty()) return;
+        if (Settled.at(level, worldPosition)) { // a city or camp was built round it: the herd moves out
+            for (CreatureEntity c : HerdNests.members(level, worldPosition)) Settled.leaveNest(c, level);
+            level.removeBlock(worldPosition, false);
+            return;
+        }
         resolve(level);
         List<CreatureEntity> members = HerdNests.members(level, worldPosition);
         if (!settled) {
