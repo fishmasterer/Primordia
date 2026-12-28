@@ -1,5 +1,7 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.rival.StallShots;
+import dev.primordia.core.civ.rival.TalkShots;
 import dev.primordia.core.civ.war.SquareRanks;
 import dev.primordia.core.civ.war.YardRanks;
 import dev.primordia.core.civ.war.YardRanks.Kind;
@@ -43,6 +45,8 @@ public final class YardTests {
         }
         check(YardRanks.bodies(200, 1) == YardRanks.BODIES && YardRanks.bodies(3, 1) == 3, "A few stand for many");
         for (double size : new double[] {0.6, 1.2, 2, 5}) for (int groups = 1; groups <= 4; groups++) for (int each = 0; each <= 3; each++) for (int along = 0; along <= groups * each; along++) square(middle, dir, size, groups, each, along);
+        for (double tall : new double[] {0.5, 1, 2, 4, 9}) for (double you : new double[] {0.4, 1, 2, 4, 9}) for (double aspect : new double[] {4 / 3.0, 16 / 9.0, 32 / 9.0}) talk(middle, dir, tall, you, aspect);
+        for (double[] window : new double[][] {{320, 240}, {427, 240}, {480, 270}, {640, 360}, {854, 480}, {1280, 360}}) stall(middle, dir, window[0], window[1]);
         System.out.println("YardTests: " + checks + " checks passed");
     }
 
@@ -71,6 +75,52 @@ public final class YardTests {
                 double ahead = ((p[0] - s.eye()[0]) * fx + (p[1] - s.eye()[1]) * fy + (p[2] - s.eye()[2]) * fz) / len;
                 check(ahead > 2 && Math.abs(p[0] - middle[0]) < ahead * Math.tan(Math.toRadians(s.fov() / 2)) * aspect, "In the picture at " + aspect + ": " + of + " " + o[1]);
             }
+        }
+    }
+
+    /** Where a spot is on the screen, from -1 to 1 each way, up and to the right. */
+    private static double[] on(CampShots.Shot s, double x, double y, double z, double aspect) {
+        double fx = s.at()[0] - s.eye()[0], fy = s.at()[1] - s.eye()[1], fz = s.at()[2] - s.eye()[2], flat = Math.hypot(fx, fz), len = Math.hypot(flat, fy);
+        double dx = x - s.eye()[0], dy = y - s.eye()[1], dz = z - s.eye()[2], ahead = (dx * fx + dy * fy + dz * fz) / len;
+        double right = (-dx * fz + dz * fx) / flat, up = (dy * flat - (dx * fx + dz * fz) / flat * fy) / len, tall = Math.tan(Math.toRadians(s.fov() / 2)) * ahead;
+        check(ahead > 0.3, "Before the viewer");
+        return new double[] {right / tall / aspect, up / tall};
+    }
+
+    /** Talking to somebody: both can be seen, whatever their sizes, and the player isn't in front of who speaks. */
+    private static void talk(double[] feet, double[] dir, double tall, double high, double aspect) {
+        TalkShots.Talk t = TalkShots.of(feet, dir, tall, high, high * 1.2, aspect);
+        String of = "talk " + tall + " " + high + " " + aspect;
+        double[] head = on(t.shot(), feet[0], feet[1] + tall, feet[2], aspect), foot = on(t.shot(), feet[0], feet[1], feet[2], aspect);
+        check(head[0] > 0.2 && head[0] < 0.5 && head[1] > 0 && head[1] < 0.85 && foot[1] > -1, "The speaker is at the right, all of them: " + of + " " + head[0] + " " + head[1] + " " + foot[1]);
+        double[] you = t.you(), top = on(t.shot(), you[0], you[1] + high * t.size(), you[2], aspect);
+        check(top[0] < -0.4 && top[0] > -0.8 && top[1] > -0.4 && top[1] < 0.45, "The player is at the left, their head in the picture: " + of + " " + top[0] + " " + top[1]);
+        double gap = Math.hypot(you[0] - feet[0], you[2] - feet[2]);
+        check(gap > 0.3 * tall, "They don't stand in each other: " + of);
+    }
+
+    /** The market in a window of so many fine pixels: every crate, the keeper and the player in it, over the lines at the bottom and under those at the top. */
+    private static void stall(double[] middle, double[] dir, double wide, double high) {
+        int fits = StallShots.fits(wide);
+        double aspect = wide / high;
+        for (double lift : new double[] {0, 2, 4.5}) {
+            CampShots.Shot s = StallShots.shot(middle, dir, fits, aspect, lift);
+            String of = "market " + wide + " by " + high + " from " + lift;
+            double last = -2;
+            for (boolean cart : new boolean[] {false, true}) for (int i = 0; i < fits; i++) {
+                double[] c = StallShots.crate(cart, i, fits), p = CampShots.spot(middle, dir, c[0], c[1]);
+                double[] foot = on(s, p[0], p[1] + c[2], p[2], aspect), top = on(s, p[0], p[1] + c[2] + StallShots.CRATE + 0.46, p[2], aspect);
+                double y = (1 - foot[1]) / 2 * high, up = (1 - top[1]) / 2 * high, apart = (foot[0] - last) / 2 * wide;
+                check(Math.abs(foot[0]) < 0.95 && foot[0] > last, "In the picture, from left to right: " + of + " " + foot[0]);
+                check(last < -1 || apart > 27, "Room for a price over each: " + of + " " + apart);
+                check(y < high - (wide < 400 ? 102 : 62) && up > (lift > 0 ? 42 : 54), "Between the words: " + of + " " + up + " " + y);
+                last = foot[0];
+            }
+            double[] k = StallShots.keeper(), kp = CampShots.spot(middle, dir, k[0], k[1]), kt = on(s, kp[0], kp[1] + StallShots.KEEPER, kp[2], aspect);
+            check(Math.abs(kt[0]) < 0.05 && kt[1] < 0.85, "The keeper is in the middle: " + of);
+            double[] y = StallShots.player(fits), yp = CampShots.spot(middle, dir, y[0], y[1]), yt = on(s, yp[0], yp[1] + StallShots.PLAYER, yp[2], aspect);
+            double[] near = StallShots.crate(true, fits - 1, fits), np = CampShots.spot(middle, dir, near[0], near[1]), nt = on(s, np[0], np[1] + near[2], np[2], aspect);
+            check(yt[0] > 0 && yt[0] < 0.98 && yt[1] < nt[1], "The player doesn't hide the crates: " + of + " " + yt[1] + " " + nt[1]);
         }
     }
 }
