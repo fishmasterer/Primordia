@@ -696,7 +696,7 @@ public final class PartyScreen extends TroopYardScreen {
                     return out;
                 });
                 say(f, Tidepool.tr("party.says.food", days), x, y, true, days < 1 ? BAD : SOFT, () -> List.of(
-                        Tidepool.tr("party.food"), Tidepool.tr("party.food.has", food()), Tidepool.tr("party.food.eats", RosterRules.eats(mouths())), Tidepool.tr("party.food.pack", RosterRules.PACK_DAYS)));
+                        Tidepool.tr("party.food"), Tidepool.tr("party.food.has", food()), Tidepool.tr("party.food.eats", RosterRules.eats(mouths())), Tidepool.tr("party.food.pack", RosterRules.PACK_DAYS), Tidepool.tr("party.food.fare", dev.primordia.core.civ.war.Fare.MORALE)));
             }
             y += LINE;
         }
@@ -805,7 +805,7 @@ public final class PartyScreen extends TroopYardScreen {
     private static int wage(Squad s, int off) { return CivTuning.money((100 - off) / 100.0 * SquadRules.wage(s)); }
 
     private List<RosterRules.Reason> reasons() {
-        return RosterRules.reasons(draft.party(), view.numbers().most(), view.numbers().hungry(), view.numbers().spirit(), view.numbers().heroMorale());
+        return RosterRules.reasons(draft.party(), view.numbers().most(), view.numbers().hungry(), view.numbers().spirit(), view.numbers().heroMorale(), view.numbers().fare());
     }
 
     /** Everyone who eats of it: captives do too. */

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.war;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.war.CarryRules;
+import dev.primordia.core.civ.war.Fare;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.companion.Saddlebags;
@@ -34,6 +35,7 @@ import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.animal.horse.TraderLlama;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.Tags;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -41,6 +43,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -317,11 +320,40 @@ public final class PartyGoods {
         return x.food() + (p != null && party(p).filter(o -> o.id().equals(x.id())).isPresent() ? food(p) : 0);
     }
 
-    /** A party whose rations don't last the day fills them up from its leader's goods, the plainest food first. */
+    /** Which kind of food one of it is to the troops, if any: nothing golden, and nothing that makes them ill. */
+    private static Optional<Fare> fare(GoodsStore.Row r) {
+        ItemStack s = r.one();
+        if (feeds(r) <= 0 || s.is(Tags.Items.FOODS_GOLDEN) || s.is(Tags.Items.FOODS_FOOD_POISONING)) return Optional.empty();
+        return s.is(Tags.Items.FOODS_BREAD) ? Optional.of(Fare.BREAD) : s.is(Tags.Items.FOODS_COOKED_MEAT) || s.is(Tags.Items.FOODS_RAW_MEAT) ? Optional.of(Fare.MEAT)
+                : s.is(Tags.Items.FOODS_COOKED_FISH) || s.is(Tags.Items.FOODS_RAW_FISH) ? Optional.of(Fare.FISH)
+                : s.is(Tags.Items.FOODS_FRUIT) || s.is(Tags.Items.FOODS_VEGETABLE) || s.is(Tags.Items.FOODS_BERRY) ? Optional.of(Fare.GREENS)
+                : s.is(Tags.Items.FOODS_COOKIE) || s.is(Tags.Items.FOODS_PIE) || s.is(Tags.Items.FOODS_CANDY) ? Optional.of(Fare.SWEETS) : Optional.empty();
+    }
+
+    /** The kinds of food a party has enough of beside its rations: what is among its leader's goods while they are on. */
+    public static Set<Fare> fare(MinecraftServer server, Party x) {
+        ServerPlayer p = x.leader().kind() == Party.Leader.Kind.PLAYER ? Armies.player(server, x) : null;
+        Map<Fare, Long> all = new java.util.EnumMap<>(Fare.class);
+        if (p != null && party(p).filter(o -> o.id().equals(x.id())).isPresent()) for (GoodsStore.Row r : of(p).rows()) fare(r).ifPresent(f -> all.merge(f, r.count(), Long::sum));
+        int enough = Fare.helping(x.roster().size());
+        all.values().removeIf(n -> n < enough);
+        return all.keySet();
+    }
+
+    /** At dawn a party eats a helping of each kind of food its leader's goods have enough of, the plainest of each, and fills up with the rest if its rations don't last the day. */
     static Party fed(MinecraftServer server, Party x, int eats) {
         ServerPlayer p = x.leader().kind() == Party.Leader.Kind.PLAYER ? Armies.player(server, x) : null;
-        if (x.food() >= eats || p == null || party(p).filter(o -> o.id().equals(x.id())).isEmpty()) return x;
+        if (p == null || party(p).filter(o -> o.id().equals(x.id())).isEmpty()) return x;
         int have = x.food();
+        for (Fare f : List.copyOf(fare(server, x))) {
+            int left = Fare.helping(x.roster().size());
+            for (GoodsStore.Row r : of(p).rows().stream().filter(o -> fare(o).filter(f::equals).isPresent()).sorted(Comparator.comparingInt(PartyGoods::feeds)).toList()) {
+                if (left <= 0) break;
+                int took = (int) of(p).take(r, left);
+                left -= took;
+                have += took * feeds(r); // what is left over goes to the rations
+            }
+        }
         for (GoodsStore.Row r : of(p).rows().stream().filter(r -> feeds(r) > 0).sorted(Comparator.comparingInt(PartyGoods::feeds)).toList()) {
             if (have >= eats) break;
             int each = feeds(r);

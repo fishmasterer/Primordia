@@ -132,13 +132,13 @@ public final class RosterRules {
 
     /** What makes up a party's morale; those that do nothing aren't listed. */
     public static List<Reason> reasons(Roster r, int most, int hungry, double spirit) {
-        return reasons(r, most, hungry, spirit, 0);
+        return reasons(r, most, hungry, spirit, 0, 0);
     }
 
-    /** The same with what a hero who goes with them adds. */
-    public static List<Reason> reasons(Roster r, int most, int hungry, double spirit, int heroes) {
+    /** The same with what a hero who goes with them adds, and for how many kinds of food they have with them ({@link Fare}). */
+    public static List<Reason> reasons(Roster r, int most, int hungry, double spirit, int heroes, int fare) {
         List<Reason> out = new ArrayList<>(List.of(new Reason("base", MORALE)));
-        for (Reason x : List.of(new Reason("spirit", (int) Math.round(spirit)), new Reason("heroes", heroes), new Reason("unpaid", (int) -Math.round(UNPAID * unpaid(r))),
+        for (Reason x : List.of(new Reason("spirit", (int) Math.round(spirit)), new Reason("heroes", heroes), new Reason("fare", Fare.morale(fare, hungry)), new Reason("unpaid", (int) -Math.round(UNPAID * unpaid(r))),
                 new Reason("hungry", hungry > 0 ? -HUNGRY : 0), new Reason("crowded", (int) -Math.round(Math.sqrt(Math.max(0, r.size() - most)))))) if (x.amount() != 0) out.add(x);
         return out;
     }

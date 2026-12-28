@@ -116,6 +116,37 @@ public final class PartyGoodsGameTests {
     }
 
     @GameTest(template = "floor", batch = "party_goods_eat", timeoutTicks = 100)
+    public static void aVariedTableLiftsMorale(GameTestHelper helper) {
+        var at = out(helper, "Feastford", 40);
+        ServerPlayer p = at.p();
+        java.util.function.IntSupplier morale = () -> dev.primordia.core.civ.war.RosterRules.sum(Armies.morale(p.server, Armies.of(p).orElseThrow()));
+        int was = morale.getAsInt();
+        put(p, new ItemStack(Items.BREAD, 4));
+        helper.assertTrue(morale.getAsInt() == was, "Four loaves for forty are no treat");
+        put(p, new ItemStack(Items.BREAD, 3));
+        put(p, new ItemStack(Items.COOKED_COD, 5));
+        put(p, new ItemStack(Items.SALMON, 5));
+        put(p, new ItemStack(Items.COOKIE, 5));
+        put(p, new ItemStack(Items.GOLDEN_APPLE, 5));
+        put(p, new ItemStack(Items.ROTTEN_FLESH, 5));
+        put(p, new ItemStack(Items.APPLE, 5));
+        helper.assertTrue(morale.getAsInt() == was + 8, "Bread, fish, sweets and fruit: " + was + " to " + morale.getAsInt());
+        PartyGoods.of(p).keep(row(p, Items.APPLE), true);
+        helper.assertTrue(morale.getAsInt() == was + 6, "What is kept is nobody's treat");
+        double knew = dev.primordia.neoforge.skill.Skills.of(p.server, p.getUUID()).value(dev.primordia.core.skill.Skill.PROVIDING);
+        int rations = Armies.of(p).orElseThrow().food();
+        Party home = Armies.of(p).orElseThrow();
+        Armies.forTestsPut(p.server, home.at(home.x() + 200, home.z()));
+        Garrisons.dawn(p.server, at.town());
+        helper.assertTrue(has(p, Items.BREAD) == 2 && has(p, Items.COOKIE) == 0 && has(p, Items.SALMON) == 0 && has(p, Items.COOKED_COD) == 5, "They eat one for every eight of them, the plainest first");
+        helper.assertTrue(has(p, Items.APPLE) == 5 && has(p, Items.GOLDEN_APPLE) == 5 && has(p, Items.ROTTEN_FLESH) == 5, "and of nothing else");
+        helper.assertTrue(Armies.of(p).orElseThrow().food() >= rations, "What was more than enough is kept with the rations");
+        dev.primordia.neoforge.skill.Learning.learn(p);
+        helper.assertTrue(dev.primordia.neoforge.skill.Skills.of(p.server, p.getUUID()).value(dev.primordia.core.skill.Skill.PROVIDING) > knew, "and it teaches Providing");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goods_eat", timeoutTicks = 100)
     public static void troopsEatWhatIsNotKept(GameTestHelper helper) {
         var at = out(helper, "Breadford", 40);
         ServerPlayer p = at.p();
@@ -128,6 +159,7 @@ public final class PartyGoodsGameTests {
         helper.assertTrue(has(p, Items.BREAD) < 20 && has(p, Items.COOKED_BEEF) == 20 && has(p, Items.COBBLESTONE) == 20, "They eat the bread and leave what is kept: " + has(p, Items.BREAD));
         helper.assertTrue(Armies.of(p).orElseThrow().hungry() == 0, "Nobody is hungry");
         PartyGoods.take(p, row(p, Items.BREAD), 64);
+        Armies.forTestsPut(p.server, Armies.of(p).orElseThrow().withFood(0, 0)); // what was left of the bread
         for (int i = 0; i < 3; i++) Garrisons.dawn(p.server, at.town());
         helper.assertTrue(has(p, Items.COOKED_BEEF) == 20 && Armies.of(p).map(x -> x.hungry() > 0).orElse(true), "They go hungry before they touch it");
 

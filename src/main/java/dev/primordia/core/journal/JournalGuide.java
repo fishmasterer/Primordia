@@ -732,7 +732,7 @@ public final class JournalGuide {
                     "Shift-click a thing of yours to hand it over, or press Store all I carry to give everything but your hotbar. Your party has no slots: it counts what it has, and you can search it.",
                     "Each healthy troop carries one stack, a Hauler five. Horses and camels carry one and donkeys, mules and llamas with a chest five: lead them near and press Bring animals along. Point at the bar to see who carries what.",
                     "A party that carries too much is slower on the road, and at twice its limit nothing more goes in. You are never slowed yourself.",
-                    "Markets, bargains and people in cities take what they need from your party too. When the food they packed runs out, your troops eat from it. Press Keep on what nobody may use.",
+                    "Markets, bargains and people in cities take what they need from your party too, and troops eat from it. Press Keep on what nobody may use. Bread, meat, fish, plants and sweets each lift morale by 2, if there is one for every 8 troops.",
                     "Your party keeps everything when you die or it loses. Sent home, it leaves it all at your Hall for you or your next party.")),
             new Page("meeting", "Meeting an army", List.of(
                     "Rival armies walk the world. A city that means to raid you sends one on the day of the raid. While your own army is with you, you are told of a hostile one within 96 blocks. Look for its banner bearer.",

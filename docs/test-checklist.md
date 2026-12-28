@@ -1267,9 +1267,9 @@ Troops and animals carry goods for you, counted by kind, as in Bannerlord.
 - [ ] Shift-click a stack of yours, then press Store all I carry.
   - **Should happen:** They show on the right as one row for each kind, with a number. Your hotbar stays as it was.
 - [ ] Click a row and press Take 1, Take a stack, then Keep.
-  - **Should happen:** Each comes back to you, and the row is marked as kept.
-- [ ] Point at the bar.
-  - **Should happen:** A list says who carries how many stacks.
+  - **Should happen:** Each comes back to you, and the row is marked as kept. Point at the bar: a list says who carries how many stacks.
+- [ ] Have bread, cooked beef and cookies in the party, press O and point at Morale.
+  - **Should happen:** One line says how much different kinds of food add: 6 for three kinds.
 - [ ] Close it, press O and send the party home. Open Party again.
   - **Should happen:** Everything lies at your Hall. You can take things out and put nothing in.
 

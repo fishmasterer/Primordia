@@ -196,8 +196,8 @@ public final class CivTests {
                 case "party" -> party(p);
                 case "party_goods" -> {
                     String at = party(p);
-                    for (var x : List.of(net.minecraft.world.item.Items.COBBLESTONE, net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.BREAD)) p.getInventory().add(new net.minecraft.world.item.ItemStack(x, 64));
-                    yield at + ". You have stone, iron and bread to hand over";
+                    for (var x : List.of(net.minecraft.world.item.Items.COBBLESTONE, net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.COOKED_BEEF, net.minecraft.world.item.Items.COOKIE)) p.getInventory().add(new net.minecraft.world.item.ItemStack(x, 64));
+                    yield at + ". You have stone, iron, bread, cooked beef and cookies to hand over";
                 }
                 case "arm_troops" -> {
                     String at = party(p);

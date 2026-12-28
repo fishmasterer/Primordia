@@ -41,7 +41,7 @@ public final class PartyHud {
         if (led.isEmpty() || led.get().roster().isEmpty()) return PartyHudPayload.NONE;
         Party x = led.get();
         int most = Armies.most(p, x.town());
-        int morale = RosterRules.morale(RosterRules.reasons(x.roster(), most, x.hungry(), x.spirit(), (int) PartySkills.gift(p.server, x, Boon.MORALE)));
+        int morale = RosterRules.morale(Armies.morale(p.server, x));
         return new PartyHudPayload(x.roster().size(), x.roster().fit(Garrisons.day(p.server, x.town())), most, RosterRules.days(PartyGoods.food(p.server, x), x.mouths()), morale, Armies.with(p).isPresent());
     }
 }

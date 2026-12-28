@@ -5,6 +5,7 @@ import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.Captives;
+import dev.primordia.core.civ.war.Fare;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Party.State;
@@ -212,7 +213,7 @@ public final class Armies {
 
     /** What makes up a party's morale. */
     public static List<RosterRules.Reason> morale(MinecraftServer server, Party p) {
-        return RosterRules.reasons(p.roster(), most(server, p), p.hungry(), p.spirit(), (int) PartySkills.gift(server, p, Boon.MORALE));
+        return RosterRules.reasons(p.roster(), most(server, p), p.hungry(), p.spirit(), (int) PartySkills.gift(server, p, Boon.MORALE), PartyGoods.fare(server, p).size());
     }
 
     // ---- setting out and coming home --------------------------------------------------------------------------------
@@ -279,13 +280,13 @@ public final class Armies {
         long day = Garrisons.day(server, t.id());
         for (Party out : all(server)) {
             if (!out.town().equals(t.id())) continue;
-            int needs = needs(server, out);
+            int needs = needs(server, out), lesson = Fare.lesson(PartyGoods.fare(server, out).size(), out.roster().size(), !Captains.athome(out, t));
             Party p = PartyGoods.fed(server, out, needs);
             int eats = needs, hungry = p.food() >= eats ? 0 : p.hungry() + 1, before = p.roster().size();
             int most = most(server, p);
             java.util.Random luck = new java.util.Random(server.overworld().getRandom().nextLong());
             Heroes.partyDawn(server, p, before - p.roster().fit(day));
-            PartySkills.partyDawn(server, p, before - p.roster().fit(day));
+            PartySkills.partyDawn(server, p, before - p.roster().fit(day), hungry > 0 ? 0 : lesson);
             Roster r = hungry > 0 ? RosterRules.starved(p.roster(), RosterRules.STARVED, RosterRules.ROAD)
                     : RosterRules.mended(p.roster(), day, RosterRules.mends(healer(server, p), PartySkills.gift(server, p, Boon.MEND)), luck);
             // A captain's troops sleep at home as the garrison does.
