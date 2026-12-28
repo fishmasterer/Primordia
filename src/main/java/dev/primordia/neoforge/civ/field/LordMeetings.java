@@ -19,6 +19,7 @@ import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.RealmWars;
+import dev.primordia.neoforge.civ.war.Ransoms;
 import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.TownSides;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -51,7 +52,8 @@ import java.util.UUID;
 public final class LordMeetings {
     private LordMeetings() {}
 
-    private static final String ABOUT = "lord:about", BACK = "lord:back", FIGHT = "lord:fight" + CityTalkPayload.CLOSES, SEND = "lord:send" + CityTalkPayload.CLOSES, YIELD = "lord:yield" + CityTalkPayload.CLOSES;
+    private static final String ABOUT = "lord:about", BACK = "lord:back", FIGHT = "lord:fight" + CityTalkPayload.CLOSES, SEND = "lord:send" + CityTalkPayload.CLOSES, YIELD = "lord:yield" + CityTalkPayload.CLOSES,
+            PART = "lord:part" + CityTalkPayload.CLOSES, PASSAGE = "lord:passage" + CityTalkPayload.CLOSES, BARGAIN = "lord:bargain", RANSOM = "lord:ransom";
     /** How long a party waits for the next word, and at the most for a fight to end, in ticks. */
     static final int WAITS = 30 * 20, FIGHTS = 20 * 60 * 20;
     /** For how long at the most a talk keeps a party from its road, so that nobody talks a lord out of a siege. After it the party listens as it goes, until {@link MeetingRules#PARTED} has passed. */
@@ -64,6 +66,10 @@ public final class LordMeetings {
         final UUID party;
         final int speaker;
         boolean fighting, formed, fought;
+        /** The lord came after the player: they attack if no answer comes, and turning away is not for the asking. */
+        boolean caught;
+        /** When the lord called out. */
+        long since;
         /** The lords who stand with it in the fight. */
         List<UUID> beside = List.of();
 
@@ -74,6 +80,9 @@ public final class LordMeetings {
     }
 
     private static final ServerScoped<Map<UUID, Long>> kept = ServerScoped.of(HashMap::new); // memory-only: since when each party has been kept from its road by talk; a restart lets it be kept anew
+    private record Pair(UUID player, UUID other) {}
+
+    private static final ServerScoped<Map<Pair, Long>> parted = ServerScoped.of(HashMap::new); // memory-only: until when a party, or a side that was paid, leaves a player alone; a restart forgets it
     private static final ServerScoped<Map<UUID, Met>> met = ServerScoped.of(HashMap::new); // memory-only: a talk ends with the server, and a fight's fallen are written down as they fall
 
     static void register() {
@@ -90,12 +99,27 @@ public final class LordMeetings {
 
     /** A player turns to a lord's bearer. False if nobody can speak for the party. */
     public static boolean open(ServerPlayer p, Roamer r, CreatureEntity bearer) {
-        if (!r.lord() || Meetings.busy(p.getUUID())) return false;
+        if (!r.lord() || Roamers.leaderless(p.server, r) || Meetings.busy(p.getUUID()) || met.get().containsKey(p.getUUID()) && met.get().get(p.getUUID()).caught) return false;
         RivalCity c = RivalCityData.get(p.server).get(r.city()).orElse(null);
         if (c == null) return false;
         met.get().put(p.getUUID(), new Met(r.id(), bearer.getId()));
         page(p, r, c, bearer.getId(), Notify.text("civ.lord_talk.said." + stance(p, c), RivalCities.townOf(p.server, p.getUUID()).map(Town::name).orElse("")));
         return true;
+    }
+
+    /** The city whose lord a player is speaking to now through this bearer, for a screen the talk opened. */
+    public static Optional<RivalCity> speaks(ServerPlayer p, net.minecraft.world.entity.Entity e) {
+        Met m = met.get().get(p.getUUID());
+        if (m == null || m.fighting || m.speaker != e.getId() || e.distanceTo(p) > HEARS) return Optional.empty();
+        return Roamers.get(p.server, m.party).flatMap(r -> RivalCityData.get(p.server).get(r.city()));
+    }
+
+    /** The lord's page again, opening with what they say to something done on another screen. */
+    public static void answered(ServerPlayer p, net.minecraft.world.entity.Entity e, String said) {
+        Met m = met.get().get(p.getUUID());
+        Roamer r = m == null || m.speaker != e.getId() ? null : Roamers.get(p.server, m.party).orElse(null);
+        RivalCity c = r == null ? null : RivalCityData.get(p.server).get(r.city()).orElse(null);
+        if (c != null) page(p, r, c, m.speaker, Component.literal(said));
     }
 
     /** Where a player stands with a lord: at war, at peace, or of no town at all. */
@@ -115,12 +139,14 @@ public final class LordMeetings {
 
     private static void page(ServerPlayer p, Roamer r, RivalCity c, int speaker, Component said) {
         MinecraftServer server = p.server;
-        listen(server, r.id());
+        Met m = met.get().get(p.getUUID());
+        boolean caught = m != null && m.caught;
+        if (!caught) listen(server, r.id());
         Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
         List<Component> notes = new ArrayList<>();
         List<CityTalkPayload.Action> acts = new ArrayList<>();
         notes.add(Notify.text("civ.lord_talk.with", Roamers.number(server, r)));
-        acts.add(new CityTalkPayload.Action(ABOUT, Notify.text("civ.lord_talk.act.about").getString(), Notify.text("civ.lord_talk.act.about.hint").getString(), true));
+        if (!caught) acts.add(new CityTalkPayload.Action(ABOUT, Notify.text("civ.lord_talk.act.about").getString(), Notify.text("civ.lord_talk.act.about.hint").getString(), true));
         boolean war = t != null && atWar(server, c, t);
         if (war) {
             Party own = Meetings.ready(p).orElse(null);
@@ -139,7 +165,19 @@ public final class LordMeetings {
             acts.add(act(FIGHT, "fight", can, can ? "" : inTown ? "_town" : foes == null ? "_none" : "_no"));
             FieldForce ours = can ? ours(p, foes) : null;
             acts.add(new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours != null ? SentTroops.hint(p, ours, foes).getString() : Notify.text("civ.lord_talk.act.fight.hint" + (inTown ? "_town" : foes == null ? "_none" : "_no")).getString(), ours != null));
-            acts.add(act(YIELD, "yield", yields, yields ? "" : own == null ? "_none" : "_no"));
+            if (!caught) acts.add(act(YIELD, "yield", yields, yields ? "" : own == null ? "_none" : "_no"));
+            else {
+                int price = MeetingRules.passage(us, them, dev.primordia.neoforge.money.Money.balance(p));
+                boolean has = dev.primordia.neoforge.money.Money.balance(p) >= price, faster = own != null && away(p, own, r, c);
+                acts.add(new CityTalkPayload.Action(PASSAGE, Notify.text("civ.lord_talk.act.passage", dev.primordia.neoforge.money.Money.number(price)).getString(),
+                        Notify.text("civ.lord_talk.act.passage.hint" + (has ? "" : "_no"), Civilizations.label(server, c)).getString(), has));
+                acts.add(act(PART, "part", faster, faster ? "" : "_no"));
+                notes.add(Notify.text("civ.meeting.answer", MeetingRules.ANSWER / 20));
+            }
+        }
+        if (t != null && !caught) {
+            if (Ransoms.has(p)) acts.add(act(RANSOM, "ransom", true, ""));
+            if (!war && dev.primordia.neoforge.civ.rival.Bargains.open(p, c, t)) acts.add(act(BARGAIN, "bargain", true, ""));
         }
         if (t != null && speaksForSide(server, c)) {
             acts.addAll(WarTalk.peace(p, c, t));
@@ -169,8 +207,8 @@ public final class LordMeetings {
         RivalCity c = r == null ? null : RivalCityData.get(server).get(r.city()).orElse(null);
         CreatureEntity bearer = Roamers.bearer(m.party).orElse(null);
         if (m.fighting) return true;
-        if (c == null || bearer == null || bearer.distanceTo(p) > HEARS) { // they have gone on
-            end(p.getUUID(), m);
+        if (c == null || bearer == null || bearer.distanceTo(p) > (m.caught ? MeetingRules.AWAY : HEARS)) { // they have gone on
+            end(server, p.getUUID(), m);
             return true;
         }
         Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
@@ -200,11 +238,38 @@ public final class LordMeetings {
                 m.fighting = true; // the party's ledger finds whose fight it was by this
                 m.beside = Roamers.beside(server, r).stream().map(Roamer::id).toList();
                 SentTroops.fight(p, ours, foes);
-                end(p.getUUID(), m);
+                end(server, p.getUUID(), m);
+            }
+            case BARGAIN -> {
+                if (t != null && !m.caught && !atWar(server, c, t) && dev.primordia.neoforge.civ.rival.Bargains.open(p, c, t)) {
+                    listen(server, r.id());
+                    dev.primordia.neoforge.civ.rival.Bargains.show(p, c, t, bearer);
+                }
+            }
+            case RANSOM -> {
+                if (!m.caught && Ransoms.has(p)) {
+                    listen(server, r.id());
+                    Ransoms.open(p, c, bearer);
+                }
+            }
+            case PASSAGE -> {
+                Party own = Meetings.ready(p).orElse(null);
+                if (!m.caught || own == null) return true;
+                int price = MeetingRules.passage(Meetings.ours(p, own), strength(server, r), dev.primordia.neoforge.money.Money.balance(p));
+                if (!dev.primordia.neoforge.money.Money.pay(p, price, dev.primordia.core.money.MoneyRules.PASSAGE)) return true;
+                parted.get().put(new Pair(p.getUUID(), RealmWars.side(server, c.id())), WorldClock.now(server) + MeetingRules.PASSAGE_LASTS);
+                Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.passed", dev.primordia.neoforge.money.Money.number(price), Civilizations.label(server, c));
+                end(server, p.getUUID(), m);
+            }
+            case PART -> {
+                Party own = Meetings.ready(p).orElse(null);
+                if (!m.caught || own == null || !away(p, own, r, c)) return true;
+                Notify.bar(p, Notify.Tone.NOTE, "civ.lord_talk.parted", Roamers.who(server, r));
+                end(server, p.getUUID(), m);
             }
             case YIELD -> {
                 Party own = Meetings.ready(p).orElse(null);
-                if (t == null || own == null || !atWar(server, c, t) || !MeetingRules.yields(Meetings.ours(p, own), strength(server, r), c.trait() == RivalTrait.MARTIAL)) return true;
+                if (m.caught || t == null || own == null || !atWar(server, c, t) || !MeetingRules.yields(Meetings.ours(p, own), strength(server, r), c.trait() == RivalTrait.MARTIAL)) return true;
                 Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.yielded", Roamers.who(server, r));
                 met.get().remove(p.getUUID());
                 for (Roamer o : with(server, r)) Roamers.sentHome(server, o.id());
@@ -214,8 +279,11 @@ public final class LordMeetings {
         return true;
     }
 
-    private static void end(UUID player, Met m) {
+    /** The talk or the fight is over. A lord who came after a player, or fought them, leaves them alone for a while. */
+    private static void end(MinecraftServer server, UUID player, Met m) {
         met.get().remove(player);
+        if (m.caught || m.fighting) parted.get().put(new Pair(player, m.party), WorldClock.now(server) + MeetingRules.PARTED);
+
         if (met.get().values().stream().anyMatch(o -> o.party.equals(m.party))) return;
         Roamers.hold(m.party, 0);
         for (UUID o : m.beside) Roamers.hold(o, 0);
@@ -256,12 +324,77 @@ public final class LordMeetings {
     }
 
     private static void tick(MinecraftServer server) {
+        long now = WorldClock.now(server);
+        parted.get().values().removeIf(until -> until <= now);
         for (var e : List.copyOf(met.get().entrySet())) {
             Met m = e.getValue();
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
             if (m.fighting) fighting(server, e.getKey(), m, p);
-            else if (p == null || Roamers.bearer(m.party).filter(b -> b.level() == p.level() && b.distanceTo(p) <= HEARS).isEmpty()) end(e.getKey(), m);
+            else if (p == null || Roamers.bearer(m.party).filter(b -> b.level() == p.level() && b.distanceTo(p) <= (m.caught ? MeetingRules.AWAY : HEARS)).isEmpty()) {
+                if (p != null && m.caught) p.closeContainer();
+                end(server, e.getKey(), m);
+            } else if (m.caught && now - m.since >= MeetingRules.ANSWER) attack(p, m);
         }
+        if (TownSides.enabled()) for (ServerPlayer p : server.getPlayerList().getPlayers()) look(p, now);
+    }
+
+    /**
+     * A lord at war with a player's town, out for more than the way home, comes on a player's army that is no stronger than their own and calls out to it,
+     * as a city's army does ({@link Meetings}). The player answers, pays for safe passage, gets away if faster, or is attacked.
+     */
+    private static void look(ServerPlayer p, long now) {
+        MinecraftServer server = p.server;
+        if (Meetings.busy(p.getUUID()) || met.get().containsKey(p.getUUID()) || !p.serverLevel().canSeeSky(p.blockPosition().above())) return;
+        Party own = Meetings.ready(p).orElse(null);
+        Town t = own == null ? null : RivalCities.townOf(server, p.getUUID()).orElse(null);
+        if (t == null) return;
+        String dim = p.level().dimension().location().toString();
+        double us = -1;
+        for (Roamer r : Roamers.all(server)) {
+            if (!r.lord() || !r.dim().equals(dim) || r.inside(now) || r.from(p.getX(), p.getZ()) > MeetingRules.CALL || !comesAfter(r.purpose().goal()) || Roamers.leaderless(server, r)) continue;
+            RivalCity c = RivalCityData.get(server).get(r.city()).orElse(null);
+            if (c == null || !atWar(server, c, t) || parted.get().containsKey(new Pair(p.getUUID(), r.id())) || parted.get().containsKey(new Pair(p.getUUID(), RealmWars.side(server, c.id())))) continue;
+            if (met.get().values().stream().anyMatch(m -> m.party.equals(r.id())) || dev.primordia.neoforge.civ.war.TownRaids.lordAt(t.id(), r.id())) continue;
+            CreatureEntity bearer = Roamers.bearer(r.id()).orElse(null);
+            if (bearer == null || foes(server, r).isEmpty()) continue;
+            if (us < 0) us = Meetings.ours(p, own);
+            if (!MeetingRules.wants(us, strength(server, r), c.trait() == RivalTrait.MARTIAL)) continue;
+            Met m = new Met(r.id(), bearer.getId());
+            m.caught = true;
+            m.since = now;
+            met.get().put(p.getUUID(), m);
+            Roamers.hold(r.id(), now + MeetingRules.ANSWER + 2 * SmallFight.LOOK);
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.RAID_HORN.value(), SoundSource.NEUTRAL, 32, 0.9f);
+            page(p, r, c, bearer.getId(), Notify.text("civ.lord_talk.said.caught" + (c.trait() == RivalTrait.MARTIAL ? "_martial" : ""), t.name()));
+            return;
+        }
+    }
+
+    /** Whether a lord about this would turn aside for a player's army: not one who runs, goes home or for food or troops, or stands before a city. */
+    private static boolean comesAfter(Roamer.Goal goal) {
+        return switch (goal) {
+            case FLEE, HOME, RECRUIT, SUPPLY, BESIEGE -> false;
+            default -> true;
+        };
+    }
+
+    /** No answer came: they attack. */
+    private static void attack(ServerPlayer p, Met m) {
+        MinecraftServer server = p.server;
+        Roamer r = Roamers.get(server, m.party).orElse(null);
+        RivalCity c = r == null ? null : RivalCityData.get(server).get(r.city()).orElse(null);
+        p.closeContainer(); // the talk, if it is still open
+        if (c != null) {
+            Notify.news(p, Notify.Tone.DANGER, "civ.lord_talk.they_attack", Roamers.who(server, r));
+            start(p, r, c, m);
+        }
+        if (!m.fighting) end(server, p.getUUID(), m);
+    }
+
+    /** Whether a player's army gets away from a lord by turning round: if it is faster, or the lord would not follow. */
+    private static boolean away(ServerPlayer p, Party own, Roamer r, RivalCity c) {
+        return MeetingRules.getsAway(dev.primordia.core.civ.war.PartyRules.pace(Armies.units(p.server, own).stream().map(Armies.Unit::squad).toList()), Roamers.pace(r),
+                Meetings.ours(p, own), strength(p.server, r), c.trait() == RivalTrait.MARTIAL);
     }
 
     /** One look at a fight that is on: where it got to, and whether it is over. */
@@ -284,7 +417,7 @@ public final class LordMeetings {
                 return;
             }
         }
-        end(player, m); // over: who won is written down by the party's own ledger
+        end(server, player, m); // over: who won is written down by the party's own ledger
     }
 
     // ---- the lord's party as a side -----------------------------------------------------------------------------------
@@ -409,6 +542,18 @@ public final class LordMeetings {
 
     public static Optional<Integer> forTestsSpeaker(ServerPlayer p) {
         return Optional.ofNullable(met.get().get(p.getUUID())).map(m -> m.speaker);
+    }
+
+    /** One look round a player for a lord who would come after them. Returns whether one called out. */
+    public static boolean forTestsLook(ServerPlayer p) {
+        look(p, WorldClock.now(p.server));
+        Met m = met.get().get(p.getUUID());
+        return m != null && m.caught;
+    }
+
+    /** Whether a lord's party leaves a player alone for now. */
+    public static boolean forTestsParted(ServerPlayer p, UUID partyOrSide) {
+        return parted.get().containsKey(new Pair(p.getUUID(), partyOrSide));
     }
 
     public static Optional<FieldForce> forTestsFoes(MinecraftServer server, UUID party) {

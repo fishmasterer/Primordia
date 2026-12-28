@@ -54,6 +54,17 @@ public final class MeetingRules {
         return pace > foesPace || !wants(own, foes, martial);
     }
 
+    /** What a lord asks of a weaker army's leader to let it pass: this share of their purse at least, so much more the weaker they are, and half as much again because it is a lord who asks. */
+    public static final double PASSAGE = 0.05, PASSAGE_WEAK = 0.20, PASSAGE_LORD = 1.5;
+    /** The least a lord takes for it, on the money scale of whoever pays, and for how long their side then leaves that leader alone. */
+    public static final int PASSAGE_LEAST = 50, PASSAGE_LASTS = 24000;
+
+    /** What safe passage costs a leader with so much in their purse, before so much strength. */
+    public static int passage(double own, double foes, int purse) {
+        double weaker = foes <= 0 ? 0 : 1 - Math.max(0, Math.min(1, own / foes));
+        return (int) Math.max(PASSAGE_LEAST, Math.round(Math.max(0, purse) * (PASSAGE + PASSAGE_WEAK * weaker) * PASSAGE_LORD));
+    }
+
     /** One soldier's worth, a Guard being 1. */
     public static double worth(int tier) {
         return Squad.Rank.at(tier).strength();
