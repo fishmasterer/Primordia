@@ -1767,6 +1767,9 @@ public class JournalScreen extends Screen {
         };
     }
 
+    /** They read that joining the team's tribe closes the crown, and pressed all the same. */
+    private boolean joinSure;
+
     /** King of creatures: the twelve lands by how hard their apex is, what became of each, and the map a press asks the Nest for. */
     private void headCrown(Head h) {
         var page = ClientJournal.crown();
@@ -1793,6 +1796,23 @@ public class JournalScreen extends Screen {
                     l.go(() -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.CrownAskPayload(r.land().ordinal())));
                 }
                 l.tip(tip.toArray(String[]::new));
+            }
+        }
+        if (!page.tribe().isEmpty()) {
+            var team = h.right("team", Tidepool.tr("journal.crown.team"));
+            team.words(Tidepool.tr("journal.crown.team.closes", page.done(), page.rows().size())).colour(BAD);
+            team.line(Tidepool.tr(joinSure ? "journal.crown.team.sure" : "journal.crown.team.join", page.tribe())).colour(BRIGHT).go(() -> {
+                if (joinSure) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.CrownAskPayload(dev.primordia.neoforge.network.CrownAskPayload.JOIN));
+                joinSure = !joinSure;
+            });
+        }
+        if (!page.roll().isEmpty()) {
+            var roll = h.right("roll", Tidepool.tr("journal.crown.roll")).value(String.valueOf(page.roll().size())).brief(4);
+            for (int i = 0; i < page.roll().size(); i++) {
+                var king = page.roll().get(i);
+                String kind = Tidepool.tr("journal.crown.kind." + king.route().toLowerCase(java.util.Locale.ROOT));
+                roll.line(king.name()).colour(i == 0 ? GOLD : CREAM).value(i == 0 ? Tidepool.tr("journal.crown.roll.first") : kind, i == 0 ? GOLD : DIM)
+                        .tip(king.name(), kind, Tidepool.tr("journal.crown.roll.day", king.day()));
             }
         }
         // What this body lacks for a land still to come, and the parts that give it: those found first.

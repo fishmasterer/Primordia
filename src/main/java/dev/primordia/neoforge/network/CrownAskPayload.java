@@ -11,10 +11,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-/** Client → server from the journal's crown page: the map to a land's lair ({@link Crown.Land} by number), or {@link #PART}. The server checks both. */
+/** Client → server from the journal's crown page: the map to a land's lair ({@link Crown.Land} by number), {@link #PART} or {@link #JOIN}. The server checks each. */
 public record CrownAskPayload(int what) implements CustomPacketPayload {
     /** The part the Nest offers. */
     public static final int PART = -1;
+    /** To the Tribe stage with the team's tribe, which closes the crown. */
+    public static final int JOIN = -2;
     public static final Type<CrownAskPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "crown_ask"));
     public static final StreamCodec<ByteBuf, CrownAskPayload> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.INT, CrownAskPayload::what, CrownAskPayload::new);
 
@@ -26,6 +28,7 @@ public record CrownAskPayload(int what) implements CustomPacketPayload {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             var lands = Crown.Land.values();
             if (msg.what() == PART) Crowns.askPart(p);
+            else if (msg.what() == JOIN) Crowns.join(p);
             else if (msg.what() >= 0 && msg.what() < lands.length) Crowns.askMap(p, lands[msg.what()]);
         });
     }
