@@ -113,8 +113,9 @@ public final class OutfitGameTests {
         var swap = new SmithingRecipeInput(new ItemStack(Outfits.beadItem(Stat.GATHERING)), out, new ItemStack(Items.EMERALD));
         helper.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, swap, level).map(r -> Outfits.bead(r.value().assemble(swap, level.registryAccess())))
                 .flatMap(b -> b).equals(java.util.Optional.of(new Outfits.Bead(Stat.GATHERING, 3))), "Another bead replaces it");
-        var iron = new SmithingRecipeInput(new ItemStack(Outfits.beadItem(Stat.PROWESS)), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.GOLD_INGOT));
-        helper.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, iron, level).isEmpty(), "Only outfit pieces take beads");
+        for (var no : List.of(Items.IRON_SWORD, Items.WOLF_ARMOR, Items.DIAMOND_HORSE_ARMOR, Items.ELYTRA))
+            helper.assertTrue(level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, new SmithingRecipeInput(new ItemStack(Outfits.beadItem(Stat.PROWESS)), new ItemStack(no), new ItemStack(Items.GOLD_INGOT)), level).isEmpty(),
+                    "Only armour someone wears takes beads, not " + no);
         helper.assertTrue(new ItemStack(Outfits.HEADDRESS.get()).is(net.minecraft.tags.ItemTags.DYEABLE), "Outfits take dye like leather");
         helper.assertTrue(new ItemStack(Outfits.WRAPS.get()).is(net.minecraft.tags.ItemTags.FOOT_ARMOR), "and enchant as armour");
         helper.succeed();
@@ -181,6 +182,34 @@ public final class OutfitGameTests {
         float before = chief.getMaxHealth();
         for (var piece : Outfits.pieces()) wear(chief, beaded(new ItemStack(piece.get()), Stat.HARDINESS, 3));
         helper.assertTrue(Math.abs(chief.getMaxHealth() - before * 1.3f) < 0.01f, "12 Hardiness is 30% more health: " + before + " to " + chief.getMaxHealth());
+        helper.succeed();
+    }
+
+    /** Any armour takes a bead: it stays the armour it was, keeps the bead when it is made netherite, and counts in a matched outfit. */
+    @GameTest(template = "floor", batch = "outfits")
+    public static void anyArmourTakesABead(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ItemStack plate = new ItemStack(Items.DIAMOND_CHESTPLATE);
+        plate.setDamageValue(7);
+        var in = new SmithingRecipeInput(new ItemStack(Outfits.beadItem(Stat.HARDINESS)), plate, new ItemStack(Items.EMERALD));
+        ItemStack out = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, in, level).orElseThrow().value().assemble(in, level.registryAccess());
+        helper.assertTrue(out.is(Items.DIAMOND_CHESTPLATE) && out.getDamageValue() == 7 && Outfits.bead(out).equals(java.util.Optional.of(new Outfits.Bead(Stat.HARDINESS, 3))), "The same chestplate, beaded: " + out);
+        List<String> mods = new ArrayList<>();
+        out.forEachModifier(EquipmentSlot.CHEST, (attr, mod) -> mods.add(attr.getRegisteredName() + "=" + mod.amount()));
+        helper.assertTrue(mods.contains("primordia:hardiness=3.0") && mods.contains("minecraft:generic.armor=8.0") && mods.contains("minecraft:generic.armor_toughness=2.0"), "Its own armour and the bead's points: " + mods);
+
+        var up = new SmithingRecipeInput(new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE), out, new ItemStack(Items.NETHERITE_INGOT));
+        ItemStack netherite = level.getRecipeManager().getRecipeFor(RecipeType.SMITHING, up, level).orElseThrow().value().assemble(up, level.registryAccess());
+        helper.assertTrue(netherite.is(Items.NETHERITE_CHESTPLATE) && Outfits.bead(netherite).isPresent(), "Netherite keeps the bead");
+
+        ServerPlayer p = TestPlayers.mock(helper);
+        float before = p.getMaxHealth();
+        wear(p, netherite);
+        wear(p, beaded(new ItemStack(Items.IRON_HELMET), Stat.HARDINESS, 3));
+        wear(p, beaded(new ItemStack(Outfits.KILT.get()), Stat.HARDINESS, 3));
+        wear(p, beaded(new ItemStack(Items.GOLDEN_BOOTS), Stat.HARDINESS, 3));
+        helper.assertTrue(Outfits.points(p, Stat.HARDINESS) == 12 && Math.abs(p.getMaxHealth() - before * 1.3f) < 0.01f, "Worth what Hide's are: " + p.getMaxHealth());
+        helper.assertTrue(Outfits.matched(p).equals(java.util.Optional.of(Stat.HARDINESS)), "and four alike match, whatever they are made of");
         helper.succeed();
     }
 

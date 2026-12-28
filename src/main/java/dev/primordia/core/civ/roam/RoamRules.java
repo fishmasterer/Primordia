@@ -295,21 +295,6 @@ public final class RoamRules {
     /** It has come to a place this near. */
     public static final int THERE = 10;
 
-    /**
-     * Where to walk towards next on the way from one place to another: along this road if it serves, and otherwise straight there.
-     * From beside the road, it comes back to it further on.
-     */
-    public static double[] next(RouteLine road, double x, double z, double tx, double tz) {
-        if (!road.usable()) return new double[]{tx, tz};
-        var here = road.project(x, z);
-        var there = road.project(tx, tz);
-        double len = road.length(), from = Math.max(0, Math.min(len, here.t())), to = Math.max(0, Math.min(len, there.t()));
-        if (here.off() > ROAD || there.off() > ROAD || Math.abs(to - from) <= AHEAD) return new double[]{tx, tz};
-        double go = Math.min(Math.abs(to - from), AHEAD + Math.min(here.off(), AHEAD));
-        RouteLine.Point p = road.at(from + Math.signum(to - from) * go);
-        return new double[]{p.x(), p.z()};
-    }
-
     /** A step away from something, as far as {@code go}. */
     public static double[] away(double x, double z, double fx, double fz, double go) {
         double dx = x - fx, dz = z - fz, l = Math.hypot(dx, dz);

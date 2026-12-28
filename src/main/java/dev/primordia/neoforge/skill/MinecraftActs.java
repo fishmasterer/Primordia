@@ -116,7 +116,7 @@ public final class MinecraftActs {
     private static void placed(BlockEvent.EntityPlaceEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.isCreative() || !(e.getLevel() instanceof ServerLevel level) || !Learning.open(p, Skill.BUILDING)) return;
         if (!own(p, level, e.getPos())) return;
-        long day = WorldClock.day(p.server);
+        long day = WorldClock.playedDay(p.server);
         Laid laid = LAID.get().compute(p.getUUID(), (k, was) -> was == null || was.day != day ? new Laid(day, new HashSet<>()) : was);
         if (laid.at.size() < SkillRules.DAY && laid.at.add(e.getPos().asLong())) teach(p, Skill.BUILDING, SkillRules.PLACED);
     }

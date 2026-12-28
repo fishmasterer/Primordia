@@ -11,13 +11,15 @@ dye, vanilla's dye recipe), and in `#minecraft:head_armor` etc. so armour enchan
 draws them like any armour (`client/ArmourRenderer`): a dyed hide layer and an undyed beads layer.
 
 ## Beads (the Smithing Table)
-A Fang, Feather, Seed or Stone Bead goes in the template slot, an outfit piece in the base slot, and copper, gold or an
+Any armour worn on a head, chest, legs or feet takes a bead (`Outfits.takesBead`), Minecraft's, ours or another mod's, the way
+armour trims do; Hide is the cheap early piece. A trim and a bead can share one piece, and a netherite upgrade keeps the bead.
+A Fang, Feather, Seed or Stone Bead goes in the template slot, the armour in the base slot, and copper, gold or an
 emerald (`#primordia:bead_grade_1..3`) in the addition slot. The result is the same piece (dye, enchantments and
 damage kept) with an `primordia:outfit_bead` component: its stat and grade. One recipe, `primordia:outfit_bead`.
 
 ## Stats
 Four attributes of our own, `primordia:prowess`, `primordia:charisma`, `primordia:gathering`, `primordia:hardiness`, on players and
-creatures. A beaded piece adds its grade as points while worn (`OutfitItem.getDefaultAttributeModifiers`), so the
+creatures. A beaded piece adds its grade as points while worn (`Outfits.points`, on `ItemAttributeModifierEvent`), so the
 tooltip shows them like armour. Each point is 2.5%.
 
 | Stat | Bead | Path | Effect |
@@ -28,11 +30,12 @@ tooltip shows them like armour. Each point is 2.5%.
 | Hardiness | Stone | none | Most health: a beaded piece also carries a max health modifier of its points' share. No job skill. |
 
 ## Dressing members and companions
+Only Hide pieces go on kin and companions; a town's guards wear a helmet and chestplate (`GuardGearing`), and a bead on those counts too.
 Use a piece on a tribe member you may command, or your own companion, to put it on (a piece in that slot comes back).
 Shears take every outfit piece off. Dressed pieces always drop when the creature dies.
 
 Captain's gear (`docs/captains-gear.md`) is worn beside all of this, in three slots of its own.
 
 ## Matched outfit
-Four pieces with the same bead: the kin following the wearer (`Party.of`) get half its points, as a transient
+Four pieces with the same bead, whatever each is made of: the kin following the wearer (`Party.of`) get half its points, as a transient
 modifier refreshed every 2 s.

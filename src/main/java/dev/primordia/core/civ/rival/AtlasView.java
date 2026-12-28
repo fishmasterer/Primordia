@@ -70,7 +70,7 @@ public final class AtlasView {
     public static List<String> feeling(int relation, int meter, List<RivalCityRules.Modifier> standing) {
         List<String> out = new ArrayList<>();
         int own = RivalCityRules.relation(meter, standing);
-        out.add("Relation: " + Reputation.band(relation).displayName + " (" + signed(relation) + ")");
+        out.add("Standing: " + Reputation.band(relation).displayName + " (" + signed(relation) + ")");
         for (RivalCityRules.Modifier m : standing) out.add(signed(m.amount()) + " " + m.text());
         if (meter != 0) out.add(signed(meter) + " gifts, deliveries and deeds (fades 1 a day)");
         if (relation != own) out.add(signed(relation - own) + " a grand act, while it lasts");

@@ -417,6 +417,7 @@ public final class Fields {
                 from = p.position();
             }
             p.stopFallFlying();
+            boolean behind = s.battle != null && dev.primordia.neoforge.nest.CreatureMoves.leavesBehind(p);
             FieldTrip.start(p, from);
             moving.get().add(id);
             try {
@@ -430,6 +431,7 @@ public final class Fields {
                 continue;
             }
             s.arrived.add(id);
+            if (behind) Notify.chat(p, Notify.Tone.HINT, "civ.battlefield.companions");
             if (s.battle == null) s.bar.addPlayer(p); // a battle has a screen of its own (client/BattleHud)
             if (s.battle == null) Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.form_up");
             else Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.form_up_lead", net.minecraft.network.chat.Component.keybind("key.primordia.orders"));

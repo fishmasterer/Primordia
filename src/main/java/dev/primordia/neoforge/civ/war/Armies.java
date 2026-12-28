@@ -53,7 +53,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -401,13 +400,21 @@ public final class Armies {
         return PartyRules.pace(p.roster().stacks()) * (1 + PartySkills.gift(server, p, Boon.PACE));
     }
 
+    /** The next place on a long way, along a road where that serves. */
+    @Nullable
+    private static Vec3 byRoad(MinecraftServer server, Party p, @Nullable Vec3 to) {
+        if (to == null || p.from(to.x, to.z) <= dev.primordia.neoforge.civ.road.Grounds.AHEAD) return to;
+        double[] on = dev.primordia.neoforge.civ.road.Grounds.next(server, p.x(), p.z(), to.x, to.z, dev.primordia.neoforge.civ.road.Grounds.AHEAD);
+        return on[0] == to.x && on[1] == to.z ? to : new Vec3(on[0], 0, on[1]);
+    }
+
     /** Where a party is going, or null while it stays: one in another dimension than its leader waits, and so does one whose leader is in a battle. */
     @Nullable
     private static Vec3 heads(MinecraftServer server, Party p, Town t, @Nullable ServerPlayer leader) {
-        if (p.state() == State.MARCH && p.leader().kind() == Party.Leader.Kind.COMPANION) return Captains.heads(server, p, t);
+        if (p.state() == State.MARCH && p.leader().kind() == Party.Leader.Kind.COMPANION) return byRoad(server, p, Captains.heads(server, p, t));
         return switch (p.state()) {
             case CAMP -> null;
-            case HOME -> new Vec3(t.hall().x(), 0, t.hall().z());
+            case HOME -> byRoad(server, p, new Vec3(t.hall().x(), 0, t.hall().z()));
             case MARCH -> leader == null || dev.primordia.neoforge.civ.field.Fields.phase(leader).isPresent() || dev.primordia.neoforge.civ.field.Meetings.fightsHere(leader.getUUID()) || !leader.isAlive() || leader.isSpectator() || !p.dim().equals(dim(leader.level())) ? null : leader.position();
         };
     }
@@ -436,7 +443,7 @@ public final class Armies {
         Bearer(UUID party, CreatureEntity creature) {
             this.party = party;
             this.creature = creature;
-            this.walk = new ArmyWalk(creature);
+            this.walk = new ArmyWalk(creature, creature.getServer() == null || get(creature.getServer(), party).filter(p -> p.leader().kind() == Party.Leader.Kind.PLAYER).isPresent());
         }
 
         void walk() {
@@ -478,7 +485,7 @@ public final class Armies {
                 set(level, c, creature.blockPosition().below());
                 if (!level.addFreshEntity(c)) continue;
                 c.addTag(Raids.RAIDER_TAG);
-                column.add(new Walker(s, c, new ArmyWalk(c)));
+                column.add(new Walker(s, c, new ArmyWalk(c, true)));
             }
         }
     }
@@ -515,7 +522,7 @@ public final class Armies {
         if (near > SHOW) return;
         BlockPos at = BlockPos.containing(p.x(), 0, p.z());
         if (!level.isPositionEntityTicking(at)) return;
-        at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at);
+        at = dev.primordia.neoforge.civ.road.Grounds.stand(level, p.x(), p.z(), p.x(), p.z());
         // Under a roof or in a cave it comes to where its leader stands, not on top of it.
         if (leader != null && leader.level() == level && p.from(leader.getX(), leader.getZ()) <= PartyRules.BEHIND) at = leader.blockPosition();
         Unit first = units(server, p).stream().filter(u -> u.fit() > 0).findFirst().orElse(null);

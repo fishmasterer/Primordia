@@ -1,6 +1,10 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.road.Footing;
+import dev.primordia.core.civ.road.Headway;
 import dev.primordia.core.civ.road.RouteLine;
+import dev.primordia.core.civ.road.Trails;
+import dev.primordia.core.civ.road.WayPlan;
 import dev.primordia.core.civ.roam.LeaderRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.RoamRules.Want;
@@ -32,6 +36,88 @@ final class RoamTests {
         ways();
         war();
         leaders();
+        footing();
+        headway();
+        plans();
+    }
+
+    /** Land by its heights, dry unless it is below zero. */
+    private static Footing.Ground land(java.util.function.IntBinaryOperator y) {
+        return new Footing.Ground() {
+            @Override public int y(int x, int z) { return y.applyAsInt(x, z); }
+            @Override public boolean wet(int x, int z) { return y(x, z) < 0; }
+        };
+    }
+
+    private static void footing() {
+        Footing.Ground ravine = land((x, z) -> Math.abs(x) <= 4 ? 20 : 64), valley = land((x, z) -> 64 + Math.min(40, Math.abs(x))), flat = land((x, z) -> 64);
+        Footing.Ground cliff = land((x, z) -> 64 - 4 * Math.max(0, Math.min(10, x))), wood = land((x, z) -> Math.floorMod(x, 5) == 0 && Math.floorMod(z, 5) == 0 && (x != 0 || z != 0) ? 80 : 64);
+        check("the floor of a ravine is a hole, its rim, a valley, a wood and open land are none", Footing.hole(ravine, 0, 0) && Footing.hole(ravine, 4, 9) && !Footing.hole(ravine, 6, 0) && !Footing.hole(valley, 0, 0) && !Footing.hole(wood, 0, 0) && !Footing.hole(flat, 0, 0));
+        var over = Footing.along(ravine, -10, 0.5, 100, 0.5, 6, 64).orElseThrow();
+        check("one who is helped over a ravine comes down past it", over.x() > 4 && over.x() < 12);
+        var out = Footing.near(ravine, 0.5, 0.5, 48).orElseThrow();
+        check("and one at the bottom comes out beside it", Math.abs(out.x()) > 4 && Math.abs(out.x()) < 16);
+        check("nobody is put on a cliff or on water", !Footing.firm(cliff, 5, 0) && Footing.firm(cliff, -3, 0) && !Footing.firm(land((x, z) -> -1), 0, 0));
+        check("what nobody has loaded is no place to stand", !Footing.firm(land((x, z) -> Footing.Ground.UNKNOWN), 0, 0));
+        double[] runs = Footing.run(cliff, -3, 0, 29, 0), free = Footing.run(flat, -3, 0, 29, 0);
+        check("one who runs doesn't run down a cliff, and runs straight where it can", runs[0] < 0 && Math.abs(Math.hypot(runs[0] + 3, runs[1]) - 32) < 1e-6 && free[0] == 29 && free[1] == 0);
+    }
+
+    /** Walks a plan with fresh ones as they fall due, in steps of 2 blocks. Returns where it went, or nothing if a step was no way to walk. */
+    private static List<double[]> walk(Footing.Ground g, java.util.function.BiPredicate<Integer, Integer> road, double x, double z, double tx, double tz) {
+        List<double[]> went = new ArrayList<>();
+        WayPlan plan = null;
+        for (int i = 0; i < 400 && Math.hypot(tx - x, tz - z) > 6; i++) {
+            if (plan == null || plan.ends(x, z, tx, tz)) plan = WayPlan.of(g, road, x, z, tx, tz);
+            if (plan == null) return List.of();
+            var to = plan.next(g, x, z);
+            double far = Math.max(2, Math.hypot(to.x() - x, to.z() - z));
+            x += (to.x() - x) * 2 / far;
+            z += (to.z() - z) * 2 / far;
+            went.add(new double[]{x, z});
+        }
+        return went;
+    }
+
+    private static void plans() {
+        java.util.function.BiPredicate<Integer, Integer> none = (x, z) -> false;
+        // A ravine 160 blocks long across the way, with a way round its near end 40 blocks off.
+        Footing.Ground ravine = land((x, z) -> x >= 40 && x <= 52 && z <= 40 && z >= -120 ? 20 : 64);
+        var round = walk(ravine, none, 0, 0, 200, 0);
+        double[] end = round.isEmpty() ? new double[]{0, 0} : round.get(round.size() - 1);
+        check("a party plans its way round a ravine, a stretch at a time", Math.hypot(end[0] - 200, end[1]) <= 8 && round.stream().noneMatch(p -> p[0] > 41 && p[0] < 52 && p[1] < 39));
+        Footing.Ground flat = land((x, z) -> 64);
+        var by = walk(flat, (x, z) -> z >= 12 && z < 16, 0, 0, 200, 0);
+        Footing.Ground pocket = land((x, z) -> Math.abs(z) <= 28 && x >= 20 && x <= 22 || Math.abs(z) >= 26 && Math.abs(z) <= 28 && x >= 0 && x <= 22 ? 76 : 64);
+        check("and out of a pocket with walls on three sides", walk(pocket, none, 0, 0, 200, 0).stream().anyMatch(p -> p[0] > 190) && walk(pocket, none, 0, 0, 200, 0).stream().noneMatch(p -> pocket.y((int) Math.floor(p[0]), (int) Math.floor(p[1])) > 64));
+        check("it goes by a road beside its way", by.stream().filter(p -> p[1] > 9 && p[1] < 19).count() > by.size() / 2);
+        check("and in open country straight on", walk(flat, none, 0, 0, 200, 0).stream().allMatch(p -> Math.abs(p[1]) < 6));
+        check("shut in on every side there is no way", WayPlan.of(land((x, z) -> Math.max(Math.abs(x), Math.abs(z)) < 10 ? 20 : 64), none, 0, 0, 200, 0) == null);
+        check("and none over what nobody has loaded", WayPlan.of(land((x, z) -> Footing.Ground.UNKNOWN), none, 0, 0, 200, 0) == null);
+        Footing.Ground rough = land((x, z) -> 64 + Math.floorMod(x * 31 + z * 17, 3));
+        for (int i = 0; i < 200; i++) WayPlan.of(rough, none, 0, 0, 200, 0);
+        long from = System.nanoTime();
+        for (int i = 0; i < 200; i++) WayPlan.of(rough, none, 0, 0, 200, 0);
+        System.out.printf("a stretch over rough ground takes %.2f ms%n", (System.nanoTime() - from) / 200e6);
+        long wide = System.nanoTime();
+        for (int i = 0; i < 200; i++) WayPlan.of(ravine, none, 0, -40, 200, -40);
+        System.out.printf("one with a ravine across it %.2f ms%n", (System.nanoTime() - wide) / 200e6);
+    }
+
+    private static void headway() {
+        Headway walks = new Headway(), stands = new Headway(), paces = new Headway(), behind = new Headway(), waits = new Headway();
+        boolean moved = true;
+        int stood = 0, paced = 0;
+        for (int i = 1; i <= 400; i++) {
+            moved &= walks.look(i * 1.5, 0, 1000, 0) == 0 && behind.look(i * 1.5, 0, i * 1.5 + 24, 0) == 0;
+            if (stands.look(0, 0, 100, 0) > 0 && stood == 0) stood = i;
+            if (paces.look(i % 4 < 2 ? 0 : 2, 0, 100, 0) > 0 && paced == 0) paced = i;
+        }
+        check("one who walks is not stuck, towards a place or after something that moves", moved);
+        check("one who stands still is after 6 seconds, and one who paces after half a minute", stood > 10 && stood < 15 && paced > 55 && paced < 65);
+        for (int i = 0; i < 30; i++) waits.look(0, 0, 100, 0);
+        waits.reset();
+        check("one who has been helped along begins anew", waits.look(0, 0, 100, 0) == 0);
     }
 
     private static void leaders() {
@@ -176,18 +262,21 @@ final class RoamTests {
 
     private static void ways() {
         RouteLine road = new RouteLine(List.of(new RouteLine.Point(0, 0), new RouteLine.Point(200, 0), new RouteLine.Point(200, 200)));
-        double[] on = RoamRules.next(road, 20, 0, 200, 200);
+        double[] on = Trails.next(List.of(road), 20, 0, 200, 200, RoamRules.AHEAD);
         check("a party keeps to the road, round its bend", on[0] > 20 && on[0] <= 60 && on[1] == 0);
-        double[] bend = RoamRules.next(road, 195, 3, 200, 200);
+        double[] bend = Trails.next(List.of(road), 195, 3, 200, 200, RoamRules.AHEAD);
         check("and turns where the road turns", bend[1] > 3 && Math.abs(bend[0] - 200) <= 6);
-        double[] back = RoamRules.next(road, 200, 150, 0, 0);
+        double[] back = Trails.next(List.of(road), 200, 150, 0, 0, RoamRules.AHEAD);
         check("either way", back[0] == 200 && back[1] < 150);
-        double[] off = RoamRules.next(road, 20, 30, 200, 200);
-        check("from beside it, it comes back to it further on", off[1] == 0 && off[0] > 50);
-        double[] wild = RoamRules.next(road, 20, 300, 400, 300);
+        double[] off = Trails.next(List.of(road), 20, 10, 200, 200, RoamRules.AHEAD);
+        check("from beside it, it comes back to it further on", off[1] == 0 && off[0] > 25);
+        double[] wild = Trails.next(List.of(road), 20, 300, 400, 300, RoamRules.AHEAD);
         check("where no road serves it goes straight", wild[0] == 400 && wild[1] == 300);
-        double[] end = RoamRules.next(road, 200, 190, 200, 200);
+        double[] end = Trails.next(List.of(road), 200, 190, 200, 200, RoamRules.AHEAD);
         check("the last stretch is straight to the place", end[0] == 200 && end[1] == 200);
+        RouteLine first = new RouteLine(List.of(new RouteLine.Point(0, 30), new RouteLine.Point(200, 30), new RouteLine.Point(400, 30))), second = new RouteLine(List.of(new RouteLine.Point(420, 40), new RouteLine.Point(600, 40), new RouteLine.Point(800, 40)));
+        double[] over = Trails.next(List.of(first, second), 400, 30, 800, 0, 24), out = Trails.next(List.of(first, second), 0, 0, 800, 0, 24);
+        check("a road a little aside is taken, and at its end the next one", out[1] == 30 && over[1] == 40 && over[0] >= 420);
         double[] away = RoamRules.away(10, 0, 0, 0, 5);
         check("running is straight away from whoever comes", away[0] == 15 && away[1] == 0);
     }

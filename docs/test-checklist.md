@@ -654,7 +654,7 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
 - [ ] Right-click the bearer.
   - **Should happen:** A line above your hotbar says who leads, how many they are and what they are about.
 - [ ] Walk beside them for a while.
-  - **Should happen:** They keep to their way towards the city they named, and go round your town's land.
+  - **Should happen:** They keep to their way towards the city they named, and go round your town's land and ravines.
 - [ ] Press Robbers here, a little ahead of the lord.
   - **Should happen:** Robbers with a dark red name stand by the road. When the lord comes near they run, or are scattered and gone.
 - [ ] Fly 100 blocks away and come back.

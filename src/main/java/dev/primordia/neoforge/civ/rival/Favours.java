@@ -66,7 +66,7 @@ public final class Favours {
     /** Why not, in words for the button. */
     static String words(ChiefFavours.Refusal r, MinecraftServer server, RivalCity c, Town t) {
         return switch (r) {
-            case NOT_WARM -> c.name() + " grants favours only to towns it thinks well of: relation " + ChiefTalk.WARM + " or more. It's at " + RivalCities.relation(server, c, t) + ".";
+            case NOT_WARM -> c.name() + " grants favours only to towns it thinks well of: standing " + ChiefTalk.WARM + " or more. It's at " + RivalCities.relation(server, c, t) + ".";
             case RESTING -> {
                 long days = ChiefFavours.rest(Dealings.get(server, c.id(), t.id(), ChiefFavours.DAY), Dealings.online(server, t.id()));
                 yield "It gave a favour lately. Ask again in " + days + " day" + (days == 1 ? "" : "s") + ".";
@@ -79,7 +79,7 @@ public final class Favours {
     static String effect(MinecraftServer server, RivalCity c, Town t) {
         boolean large = large(server, c, t);
         String line = ChiefFavours.effect(ChiefFavours.kind(c.trait()), large, Money.number(ChiefFavours.purse(c.level(), large)) + " [money]");
-        return held(server, c, t) ? line + " Your own city asks nothing for it." : line + " Relation -" + ChiefFavours.COST + ".";
+        return held(server, c, t) ? line + " Your own city asks nothing for it." : line + " Standing -" + ChiefFavours.COST + ".";
     }
 
     /** A member asks the chief for its favour. Returns whether it was granted. */

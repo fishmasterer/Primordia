@@ -185,7 +185,7 @@ public final class MarketGameTests {
         // Clay bought and sold back makes no profit, and wheat from home counts for a sixth of what it brought.
         Learning.learn(p);
         double knows = Skills.value(server, p.getUUID(), Skill.TRADING);
-        int made = Skills.of(server, p.getUUID()).today().of(Skill.TRADING, dev.primordia.neoforge.clock.WorldClock.day(server));
+        int made = Skills.of(server, p.getUUID()).today().of(Skill.TRADING, dev.primordia.neoforge.clock.WorldClock.playedDay(server));
         helper.assertTrue(made > 0 && made <= TradeRank.TEACHES * offer.gets() / 6.0 + 1e-6, "Profit: " + made);
         MarketPayload look = MarketDesk.forTestsLook(p, city, town, keeper.getId());
         var row = look.rows().stream().filter(r -> r.item().equals(WHEAT)).findFirst().orElseThrow();

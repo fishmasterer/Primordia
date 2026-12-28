@@ -144,7 +144,7 @@ public final class HeroGameTests {
         helper.assertTrue(Heroes.name(p, c), "A hero");
         UUID id = c.getUUID();
         for (int i = 0; i < 5; i++) Heroes.learn(p.server, id, Skill.LEADING, 1_000);
-        helper.assertTrue(Heroes.get(p.server, id).orElseThrow().sheet().today().of(Skill.LEADING, dev.primordia.neoforge.clock.WorldClock.day(p.server)) == SkillRules.DAY, "No more than a day teaches");
+        helper.assertTrue(Heroes.get(p.server, id).orElseThrow().sheet().today().of(Skill.LEADING, dev.primordia.neoforge.clock.WorldClock.playedDay(p.server)) == SkillRules.DAY, "No more than a day teaches");
         Growth g = Heroes.get(p.server, id).orElseThrow().sheet().growth();
         helper.assertTrue(g.spareFocus() == 0 && g.spareAttributes() == 0 && g.focus(Skill.LEADING) >= 2 && g.level() > 1, "They place their points themselves: " + g);
         HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.POINTS, id, ""));

@@ -19,6 +19,7 @@ import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.WorkPips;
 import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.network.HeroActionPayload;
 import dev.primordia.neoforge.network.CreatureMovePayload;
 import dev.primordia.neoforge.network.NestActionPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload;
@@ -73,7 +74,7 @@ public class CreaturesScreen extends Screen {
     private final FinePress[] lists = new FinePress[3];
     private final FinePress[] moveTo = new FinePress[3];
     private final List<FinePress> pages = new ArrayList<>();
-    private FinePress main, release, makeHome;
+    private FinePress main, release, makeHome, hero;
     /** When Release was first pressed, and for which creature: a second press within {@link #CONFIRM_MS} lets it go. */
     private long releaseArmedAt;
     @Nullable private UUID releaseArmedFor;
@@ -254,6 +255,9 @@ public class CreaturesScreen extends Screen {
         }
         release = addRenderableWidget(FinePress.word("", this::pressRelease));
         makeHome = addRenderableWidget(FinePress.word(Tidepool.tr("nest.make_home"), () -> PacketDistributor.sendToServer(new NestActionPayload(view.pos(), NestActionPayload.MAKE_HOME))));
+        hero = addRenderableWidget(FinePress.word("", () -> {
+            if (picked() != null) PacketDistributor.sendToServer(new HeroActionPayload(HeroActionPayload.Action.ASK, selected, ""));
+        }));
         for (int p = 0; p < 3; p++) {
             int to = p;
             lists[p] = addRenderableWidget(FinePress.word("", () -> show(to)).on(() -> place == to));
@@ -287,6 +291,12 @@ public class CreaturesScreen extends Screen {
             b.at(w - EDGE - b.wide(), y);
             y += 13;
         }
+        hero.visible = inTown(r);
+        if (hero.visible) {
+            hero.setMessage(Component.literal(Tidepool.tr(r.hero() ? "creatures.hero" : "hero.name")));
+            hero.at(w - EDGE - hero.wide(), y);
+            y += 13;
+        }
         release.visible = canRelease();
         if (release.visible) {
             release.setMessage(Component.literal(Tidepool.tr(releaseArmed() ? "creatures.release.confirm" : "creatures.release.word")));
@@ -302,6 +312,11 @@ public class CreaturesScreen extends Screen {
             lists[p].at(x, listsY());
             x += lists[p].wide() + 11;
         }
+    }
+
+    /** Whether this one goes with a player who has a town: only heroes go with them to a battlefield, and any companion could be one. */
+    private boolean inTown(@Nullable Row r) {
+        return r != null && r.place() == PACK && r.here() && view.shell().town();
     }
 
     private int columns() {
@@ -555,7 +570,8 @@ public class CreaturesScreen extends Screen {
         if (r.genome().isEmpty()) return;
         BodyReading in = read.computeIfAbsent(r.id(), id -> BodyReading.companion(StatCalculator.profile(r.genome().get(), PartDataLoader.INSTANCE).stats()));
         y = fact(f, "attack", in.kills() > 99 ? Tidepool.tr("editor.plays.harmless") : Tidepool.tr(in.kills() == 1 ? "creatures.kills_one" : "creatures.kills", in.kills()), y);
-        fact(f, "health", Tidepool.tr(in.survives() == 1 ? "creatures.survives_one" : "creatures.survives", in.survives()), y);
+        y = fact(f, "health", Tidepool.tr(in.survives() == 1 ? "creatures.survives_one" : "creatures.survives", in.survives()), y);
+        if (inTown(r)) fact(f, "role_guard", Tidepool.tr(r.hero() ? "creatures.fields" : "creatures.stays"), y);
     }
 
     private double fact(Fine f, String icon, String text, double y) {

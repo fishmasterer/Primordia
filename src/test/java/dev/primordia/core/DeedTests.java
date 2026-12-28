@@ -2,7 +2,13 @@ package dev.primordia.core;
 
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.lineage.LineageRules;
+import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.lineage.LineageRules;
+import dev.primordia.core.lineage.LineageRules.Mark;
 import dev.primordia.core.lineage.Path;
+import dev.primordia.core.lineage.YourPast;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.StageGoals.Style;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.voyage.Badges.Badge;
@@ -13,6 +19,7 @@ import java.nio.file.Files;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /** Dependency-free checks for philosophies, badges and ranks (Galaxy phase 8). Run with {@code ./gradlew deedTests}. */
@@ -22,6 +29,7 @@ public final class DeedTests {
     public static void main(String[] args) throws Exception {
         everyLineage();
         lineageMarks();
+        yourPast();
         powers();
         badges();
         ranks();
@@ -72,7 +80,34 @@ public final class DeedTests {
         check("befriended cities are the peaceful path", Philosophy.civilization(List.of(HeldKind.KINDRED, HeldKind.KINDRED, HeldKind.OCCUPIED)) == Path.PEACEFUL);
         check("as many of each is no path", Philosophy.civilization(List.of(HeldKind.KINDRED, HeldKind.OCCUPIED)) == Path.NONE);
         check("occupied cities are the aggressive path", Philosophy.civilization(List.of(HeldKind.OCCUPIED)) == Path.AGGRESSIVE);
+        for (Path p : Path.values()) {
+            Mark m = LineageRules.civilization(p);
+            check("Civilization's mark for " + p + " keeps its path", m.stage.equals(Stage.CIVILIZATION) && Path.of(m) == p);
+            check("and is the path from then on, whatever the cities do after", Philosophy.paths(List.of(new LineageRules.Row(Stage.CIVILIZATION, m, "", 1, 1)),
+                    List.of(p == Path.PEACEFUL ? HeldKind.OCCUPIED : HeldKind.KINDRED)).get(3) == p);
+        }
+        check("its row says how the cities were won", LineageRules.civilizationDetail(9, Path.MIDDLE).equals("9 cities, most won by trade")
+                && LineageRules.civilizationDetail(1, Path.AGGRESSIVE).equals("1 city, won by force") && LineageRules.civilizationDetail(0, Path.NONE).equals("No other city won"));
         check("the four stages are the ones before Voyage", Philosophy.STAGES.equals(List.of(Stage.TIDE_POOL, Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION)));
+    }
+
+    /** What the Your past page lists for each finished stage. */
+    static void yourPast() {
+        var tribe = new YourPast.Now(Stage.TRIBE, Style.HUNTER, Optional.empty(), Diet.OMNIVORE, true, false);
+        var space = new YourPast.Now(Stage.VOYAGE, Style.HUNTER, Optional.of(TownStyle.MARTIAL), Diet.OMNIVORE, false, true);
+        check("a chief's Creature stage: roar and points to keep, its mark and the pots at work, a ship power to come", said(Stage.CREATURE, Mark.HUNTER, tribe)
+                .equals(List.of("ABILITY HUNTER KEPT", "POINTS strength KEPT", "MARK HUNTER NOW", "CHIEF_POWER ember_pots NOW", "STAGE_POWER prime_specimen LATER")));
+        check("the same from Space", said(Stage.CREATURE, Mark.HUNTER, space)
+                .equals(List.of("ABILITY HUNTER KEPT", "POINTS strength KEPT", "MARK HUNTER OVER", "CHIEF_POWER ember_pots OVER", "STAGE_POWER prime_specimen KEPT")));
+        check("Tribe left the town its style", said(Stage.TRIBE, Mark.AGGRESSIVE, space).contains("TOWN_STYLE MARTIAL KEPT"));
+        check("one who hatched on land places the points and has no stage power", said(Stage.TIDE_POOL, Mark.LANDBORN, space)
+                .equals(List.of("POINTS  KEPT", "MARK LANDBORN OVER", "CHIEF_POWER seas_bounty OVER")));
+        check("Civilization's mark isn't told twice", said(Stage.CIVILIZATION, Mark.BROKER, space).equals(List.of("POINTS charm KEPT", "STAGE_POWER spice_savant KEPT")));
+        check("the Kindler keeps the Starseed", said(Stage.VOYAGE, Mark.KINDLER, space).equals(List.of("MARK KINDLER KEPT")));
+    }
+
+    private static List<String> said(String stage, Mark mark, YourPast.Now now) {
+        return YourPast.gifts(stage, mark, dev.primordia.core.skill.Skill.CLAWS, now).stream().map(g -> g.kind() + " " + g.id() + " " + g.when()).toList();
     }
 
     static void powers() {
