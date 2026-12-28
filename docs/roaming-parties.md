@@ -122,6 +122,9 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
 - **The way** (`Trails`, `WayPlan`). The long way counts a block of road as 0.6 of one of open country, so a party goes a little aside for a road
   and from one road to the next. In view it plans 64 blocks of ground at a time, round walls, drops and water, a road counting half, and plans the next
   stretch before this one ends. One party plans in any tick. Cities' armies and players' parties on their way home or under a captain walk the same way.
+  A block of water counts as 1.6 of dry land: a wide river is swum unless a ford or a bridge is near. Everybody in a party swims 3 blocks a second
+  (a land animal by itself makes half a block), and a leader who has to wait for someone gets out of the water first.
+- Nobody who belongs to a city or a town hunts animals, though they count as wild: leaders, soldiers, robbers and armies alike.
   Carts keep to the long way too, but drive round what is in front of them as before (`RoadDriver`).
 - On the game test server nobody sets out by themselves; a test sends its own (`Roamers.forTestsLord`, `forTestsBand`, `forTestsCaravan`).
 

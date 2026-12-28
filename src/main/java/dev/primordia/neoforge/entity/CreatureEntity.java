@@ -931,6 +931,12 @@ public class CreatureEntity extends TamableAnimal {
         setPathfindingMalus(PathType.WALKABLE, isAquatic() && !elements.canStay(dev.primordia.core.dwell.Dwelling.LAND) ? 8.0f : 0.0f);
     }
 
+    /** Blocks a second it swims at when it is going somewhere, or 0 for as fast as a land animal does, well under one. Not saved. */
+    private double swimPace;
+
+    /** For one on the march, which would take half a minute over a river. */
+    public void setSwimPace(double blocksPerSecond) { swimPace = blocksPerSecond; }
+
     /** In water an amphibious body swims freely (no sinking), as an axolotl does. */
     @Override
     public void travel(net.minecraft.world.phys.Vec3 input) {
@@ -940,6 +946,9 @@ public class CreatureEntity extends TamableAnimal {
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
             setDeltaMovement(getDeltaMovement().scale(0.9));
         } else {
+            // What it falls short of its pace: water keeps four fifths of a push each tick, so that a steady one carries it five times as far.
+            if (swimPace > 0 && input.z > 0 && isControlledByLocalInstance() && isInWater())
+                moveRelative((float) Math.max(0, swimPace / 20 / 5 - 0.02 * Math.min(1, input.length())), new net.minecraft.world.phys.Vec3(0, 0, 1));
             super.travel(input);
         }
     }
@@ -1223,10 +1232,10 @@ public class CreatureEntity extends TamableAnimal {
         // Hunt order: go after hostile mobs nearby (not creepers, like a wolf). The Nest order guards its Nest from them.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
                 e -> (isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper)) || NestKeeping.guards(this, e)));
-        // Wild meat-eaters sometimes hunt animals.
+        // Wild meat-eaters sometimes hunt animals; a city's people and soldiers, wild by that name too, don't.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> (!isTame() && !roams && (isGiant() ? !isAquatic() : diet().eatsMeat()) && !(e instanceof CreatureEntity)
+                e -> (!isTame() && groupOwner == null && !roams && (isGiant() ? !isAquatic() : diet().eatsMeat()) && !(e instanceof CreatureEntity)
                         && dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null)
                         || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
     }
