@@ -215,20 +215,34 @@ def nose(c):
 GUMMY = lambda c: ramp(GUM, 1.4 + (0.8 if c.fx in (0, c.fw - 1) else 0)) if c.n[1] > 0.5 else (c.tone + 0.5, A)
 
 
+def muzzled(base, corner=-2.5, climb=0.45):
+    """The hide of a whole snout with its mouth painted on, so that one line runs right round it whatever boxes it is made of: dark
+    lip at the foot of the upper jaw, a pale band over it, and at the corner the line climbs back along the cheek. Under the line the
+    cheek is the colour of the jaw that closes against it."""
+    def m(c):
+        if c.tag != "lip": return base(c)
+        if c.n[1] < -0.5: return ramp(DARK, 3.4)
+        if abs(c.n[1]) > 0.5: return base(c)
+        up = c.y - (max(0, c.z - corner) * climb if abs(c.n[0]) > 0.5 else 0)
+        if up < 0: return (c.tone + 0.3, A)
+        if up < 0.7: return ramp(DARK, 3.4)
+        if up < 2.2: return (c.tone + 0.2, A)
+        return base(c)
+    return m
+
+
 def mouth_basic():
-    """The eater of everything: a short soft muzzle, shut, with a dark lip line that turns up at the corner and a wet nose."""
-    s = Sculpt("mouth_basic", lipped(limb("fur")))
-    s.box("socket", (-4.5, 0, -3), (9, 6, 6))
-    s.box("socket", (-3, 0, -8), (6, 4, 8), "lip")
-    s.box("socket", (-2, 2.4, -8.4), (4, 3, 10), rot=(-14, 0, 0), pivot=(0, 5, -8.4))
-    for x in (1, -1):
-        s.box("socket", (x * 2.4 - 1.5, -1, -7.4), (3, 4, 6), "lip", rot=(0, -x * 6, x * 6), pivot=(x * 2.5, 1, -2))
-        s.box("socket", (x * 3.9 - 1, -0.6, -2.6), (2, 3, 4), "lip", rot=(-20, 0, 0), pivot=(x * 4, 0, -2))           # the corner of the mouth
-    s.box("socket", (-1.5, 3, -9.6), (3, 2, 2), mat=nose)
-    s.box("socket", (-0.5, -0.4, -8.6), (1, 3, 1), mat=lambda c: ramp(DARK, 3.4))
-    j = s.bone("jaw", "socket", pivot=(0, 0, 2))
-    s.box(j, (-2.5, -2.6, -7), (5, 3, 9), mat=lambda c: ramp(GUM, 1.6) if c.n[1] > 0.5 else (c.tone + 0.3, A))
-    s.box(j, (-1.5, -3, -6.4), (3, 1, 5), "belly")
+    """The eater of everything: a short soft muzzle that grows out of the face, shut, with one dark lip line that turns up at the
+    corner, a jaw as wide as the lip it closes on, and a wet nose."""
+    s = Sculpt("mouth_basic", muzzled(limb("fur")))
+    s.box("socket", (-4.5, 0, -3.4), (9, 5, 7), "lip"); s.box("socket", (-4, 0.02, -4.8), (8, 4, 3), "lip")
+    s.box("socket", (-3.5, 0.04, -8.6), (7, 4, 6), "lip")
+    s.box("socket", (-2.5, 2, -8.4), (5, 3, 11), rot=(-10, 0, 0), pivot=(0, 5, -8.4))
+    s.box("socket", (-1.5, 2.8, -9.6), (3, 2, 2), mat=nose)
+    s.box("socket", (-0.5, 0.06, -8.9), (1, 3, 1), mat=lambda c: ramp(DARK, 3.4))
+    j = s.bone("jaw", "socket", pivot=(0, 0, 2)); chin = lambda c: ramp(GUM, 1.6) if c.n[1] > 0.5 else (c.tone + 0.3, A)
+    s.box(j, (-3, -2, -8), (6, 2, 6), mat=chin); s.box(j, (-4, -2.5, -3.6), (8, 3, 7), mat=chin)
+    s.box(j, (-2, -2.8, -6.6), (4, 1, 6), "belly")
     s.clip("bite", 1.0, {"jaw": BITE})
     finish(s.p, "MOUTH", 0.3, "mouths", view="mouth", diet="OMNIVORE"); grain("mouth_basic")
 
@@ -236,24 +250,22 @@ def mouth_basic():
 def mouth_fangs():
     """The hunter: a long wedge of a snout with a ridge down it, lips drawn off a saw of teeth, two sabres that pass outside
     the jaw, and the jaw hung open."""
-    base = lipped(limb("scales", 3))
-    s = Sculpt("mouth_fangs", base)
-    s.box("socket", (-5, 0, -4), (10, 6, 7))
-    s.box("socket", (-3.5, 0.6, -10), (7, 4, 8))
-    s.box("socket", (-2.5, 0.8, -15), (5, 3, 6))
-    s.box("socket", (-2, 3, -15), (4, 3, 17), rot=(-9, 0, 0), pivot=(0, 5, -15))
+    s = Sculpt("mouth_fangs", muzzled(limb("scales", 3), corner=-1, climb=0.5))
+    s.box("socket", (-5, 0, -4), (10, 6, 7), "lip")
+    s.box("socket", (-4, 0.02, -10.4), (8, 5, 8), "lip")
+    s.box("socket", (-3, 0.04, -15.4), (6, 4, 6), "lip")
+    s.box("socket", (-2, 2, -15), (4, 4, 17), rot=(-9, 0, 0), pivot=(0, 5, -15))
     s.box("socket", (-1, 5.4, -11), (2, 1, 12), "mark", rot=(-9, 0, 0), pivot=(0, 5, -15))
-    s.box("socket", (-2, 2, -16), (4, 3, 3), mat=nose, rot=(8, 0, 0), pivot=(0, 3, -14))
+    s.box("socket", (-2.5, 2, -16.2), (5, 3, 3), mat=nose, rot=(8, 0, 0), pivot=(0, 3, -14))
     saw = ["tttttttttttt", "tutututut.tu", "u.t.u.t...u."]
     for x in (1, -1):
-        s.box("socket", (x * 3.4 - 1, 0, -10.6), (2, 3, 13), "lip", rot=(4, -x * 6, x * 6), pivot=(x * 3.6, 1, 2))
-        s.box("socket", (x * 2.2 - 1, 0.3, -15.4), (2, 3, 5), "lip", rot=(0, -x * 5, 0), pivot=(x * 2.4, 1, -10))
-        s.plane("socket", (x * 3.3, -2.4, -11), (0, 3, 12), saw, TEETH, rot=(4, -x * 6, 0), pivot=(x * 3.6, 1, 2))
+        s.box("socket", (x * 4.4 - 1, -2.4, -2.6), (2, 5, 5), "lip")                                                         # the cheek, over the hinge of the jaw
+        s.plane("socket", (x * 3.4, -2.6, -12), (0, 3, 12), saw, TEETH, rot=(0, -x * 4, 0), pivot=(x * 3.4, 1, -4))
         b, at = "socket", (x * 3, 0.8, -13)
         for i, (l, w, rx) in enumerate(((3, 2, 14), (4, 2, -14), (3, 1, -16))):                                       # the sabre
             b = s.bone(f"fang{i}{'lr'[x > 0]}", b, pivot=at, rot=(rx, 0, -x * 5 if i == 0 else 0))
-            s.box(b, (at[0] - w / 2, at[1] - l, at[2] - w / 2), (w, l + (i > 0), w), "tooth"); at = (at[0], at[1] - l, at[2])
-    s.box("socket", (-3, 0.2, -12), (6, 1, 13), "gum")
+            s.box(b, (at[0] - w / 2 + 0.04 * i, at[1] - l, at[2] - w / 2), (w, l + (i > 0), w), "tooth"); at = (at[0], at[1] - l, at[2])
+    s.box("socket", (-2.5, -0.1, -12), (5, 1, 13), "gum")
     j = s.bone("jaw", "socket", pivot=(0, -0.4, 2), rot=(-17, 0, 0))
     s.box(j, (-3.5, -3, -7), (7, 3, 10), mat=GUMMY)
     s.box(j, (-2.5, -2.6, -13), (5, 2, 7), mat=GUMMY)
