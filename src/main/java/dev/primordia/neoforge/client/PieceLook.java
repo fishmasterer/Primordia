@@ -28,7 +28,7 @@ final class PieceLook {
         if (state.getBlock() instanceof Interiors.WallBlock && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult on && TrophyClient.line(on) instanceof Optional<Component> trophy && trophy.isPresent()) return trophy;
         if (state.getBlock() instanceof Interiors.WallBlock) // a locker or a screen, seen from its own room
             return !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit) || hit.getDirection() != state.getValue(Interiors.PanelBlock.FACING) ? Optional.empty()
-                    : PieceHints.use(state.getValue(Interiors.STYLE), state.getValue(Interiors.WallBlock.DETAIL)).map(k -> Component.translatable(k, mc.options.keyUse.getTranslatedKeyMessage()));
+                    : PieceHints.use(Interiors.WallBlock.fixed(mc.level, at, state)).map(k -> Component.translatable(k, mc.options.keyUse.getTranslatedKeyMessage()));
         if (state.getBlock() instanceof dev.primordia.neoforge.voyage.AddOns.AddOnBlock a) return Optional.of(Component.translatable("primordia.ui.voyage.look.addon." + a.what.id));
         if (state.getBlock() instanceof Interiors.LampBlock)
             return mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit && Interiors.LampBlock.used(mc.player, hit) ? Optional.of(Component.translatable("primordia.ui.voyage.look.lamps." + state.getValue(Interiors.LampBlock.LAMPS).next().name().toLowerCase(java.util.Locale.ROOT), mc.options.keyUse.getTranslatedKeyMessage())) : Optional.empty();

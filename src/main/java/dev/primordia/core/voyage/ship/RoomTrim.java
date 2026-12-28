@@ -43,6 +43,11 @@ public final class RoomTrim {
         /** Whether what a wall has to a side leaves no room for a niche: a screen, or a locker. A panel that burst is mended soon, so it doesn't count. */
         boolean taken(int x, int y, int z, Side side);
 
+        /** Whether the block of a wall at eye height has a locker to a side, which is drawn over it and the one below. */
+        default boolean locker(int x, int y, int z, Side side) {
+            return false;
+        }
+
         /** The Greenhouse's bed that the block at a place holds, or null. */
         default GrowBeds.Bed bed(int x, int y, int z) {
             return null;
@@ -60,7 +65,7 @@ public final class RoomTrim {
 
     /** The name of every part there is. */
     public static List<String> models() {
-        List<String> all = new ArrayList<>(List.of("strip", "foot", "kerb", "post_left", "post_right", "beam", "beam_switches", "rail", "lintel", "panel_mid_bridge_switches", "photo", "notes", "jacket", "rug", "plant", "niche", "pennant", "plates", "azalea", "grow_lamp", "grow_lamp_shifted"));
+        List<String> all = new ArrayList<>(List.of("strip", "foot", "kerb", "post_left", "post_right", "beam", "beam_switches", "rail", "lintel", "panel_mid_bridge_switches", "photo", "notes", "jacket", "rug", "plant", "niche", "pennant", "plates", "locker_low_wood", "locker_mid_wood", "locker_low_steel", "locker_mid_steel", "locker_low_pale", "locker_mid_pale", "azalea", "grow_lamp", "grow_lamp_shifted"));
         for (int i = 0; i < Trophies.EACH; i++) all.add("plate_" + i);
         for (int i = 0; i < FindShelf.EACH; i++) all.add("niche_stand_" + i);
         for (Zone.Look k : Zone.Look.values()) all.addAll(List.of("panel_low_" + k.id, "panel_mid_" + k.id, "panel_high_" + k.id, "tray_" + k.id));
@@ -107,9 +112,11 @@ public final class RoomTrim {
             boolean own = plain.test(s), flat = v.at(x + s.x, y, z + s.z) == What.LADDER || v.at(x + s.x, y, z + s.z) == What.WINDOW;
             if (own) out.add(new Part("panel_" + HEIGHT[up] + "_" + zone.look.id + (up == MID && zone.look == Zone.Look.BRIDGE && Math.floorMod(x + z, 2) == 0 ? "_switches" : ""), s, zone));
             if (flat) continue; // a ladder is climbed right against the wall, and glass fills its block
-            if (own && up == MID && !v.shows(x, y, z, s) && !out.getLast().model().endsWith("_switches") && kept(zone, x * 3 + z * 5 + s.ordinal() * 7) instanceof String thing) out.add(new Part(thing, s, zone));
+            boolean locker = own && up != HIGH && v.locker(x, up == LOW ? y + 1 : y, z, s);
+            if (locker) out.add(new Part("locker_" + HEIGHT[up] + "_" + door(zone.look), s, zone));
+            if (own && !locker && up == MID && !v.shows(x, y, z, s) && !out.getLast().model().endsWith("_switches") && kept(zone, x * 3 + z * 5 + s.ordinal() * 7) instanceof String thing) out.add(new Part(thing, s, zone));
             if (own && up == HIGH) out.add(new Part("tray_" + zone.look.id, s, zone));
-            if (own && up == LOW) out.add(new Part(zone.look == Zone.Look.BRIDGE ? "kerb" : "foot", s, zone));
+            if (own && !locker && up == LOW) out.add(new Part(zone.look == Zone.Look.BRIDGE ? "kerb" : "foot", s, zone));
             if (up == HIGH) out.add(new Part("strip", s, zone));
             // As one looks at the wall: a post where it ends with the room going on round it.
             if (own) for (int turn : new int[]{1, -1}) {
@@ -118,6 +125,15 @@ public final class RoomTrim {
             }
         }
         return out;
+    }
+
+    /** What a room's lockers are made of. */
+    private static String door(Zone.Look look) {
+        return switch (look) {
+            case HALL, QUARTERS, BUNKS -> "wood";
+            case GALLEY, CLEAN, LEAF -> "pale";
+            case ENGINE, STORES, BRIDGE -> "steel";
+        };
     }
 
     /** What is on a block of a plain window: a beam over it and, on the bridge, a kerb with small lamps and a rail to hold. */

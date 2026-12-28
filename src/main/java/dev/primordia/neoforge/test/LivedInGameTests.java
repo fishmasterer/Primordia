@@ -111,6 +111,36 @@ public class LivedInGameTests {
         throw new IllegalStateException("Nowhere for a " + module);
     }
 
+    /** A plain room's locker is two blocks high, and either opens the hold. The wall beside it is only a wall. */
+    @GameTest(template = "floor", batch = "lived_plain_lockers", timeoutTicks = 100, skyAccess = true)
+    public static void plainRoomsHaveLockersToo(GameTestHelper helper) {
+        Home h = new Home(helper, "hold", "bunk_room");
+        ServerPlayer p = h.p;
+        try {
+            h.ship.bay().setItem(0, new ItemStack(Items.IRON_INGOT, 30));
+            int whole = 0;
+            for (var e : h.shell.looks().entrySet()) {
+                BlockPos at = h.at(e.getKey());
+                var s = h.in.getBlockState(at);
+                if (!s.is(Interiors.WALL.get()) || s.getValue(Interiors.STYLE) != Inside.PLAIN || !h.in.getBlockState(at.below()).is(Interiors.WALL_LOW.get())) continue;
+                Direction face = s.getValue(Interiors.PanelBlock.FACING);
+                boolean locker = s.getValue(Interiors.WallBlock.DETAIL) == Inside.Detail.LOCKER;
+                if (!locker && s.getValue(Interiors.WallBlock.DETAIL) != Inside.Detail.NONE) continue;
+                for (BlockPos b : new BlockPos[]{at, at.below()}) {
+                    h.use(p, b, face);
+                    helper.assertTrue(p.containerMenu != p.inventoryMenu == locker, "The wall at " + e.getKey() + " opens the hold if it has a locker: " + locker);
+                    if (locker) helper.assertTrue(p.containerMenu.slots.get(0).getItem().is(Items.IRON_INGOT), "All of the hold");
+                    p.closeContainer();
+                }
+                if (locker) whole++;
+            }
+            helper.assertTrue(whole > 0, "There is a locker in the rooms of a plain ship");
+        } finally {
+            h.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Every locker is a door to the one hold: the Galley's shows its food, others all of it, and it is the owner's to share. */
     @GameTest(template = "floor", batch = "lived_lockers", timeoutTicks = 100, skyAccess = true)
     public static void lockersOpenTheHoldAsTheirRoomSeesIt(GameTestHelper helper) {

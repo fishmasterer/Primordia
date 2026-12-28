@@ -2314,7 +2314,13 @@ public final class ShipyardTests {
 
                 @Override
                 public boolean taken(int x, int y, int z, Side side) {
-                    return shows(x, y, z, side);
+                    return shows(x, y, z, side) || locker(x, y, z, side);
+                }
+
+                @Override
+                public boolean locker(int x, int y, int z, Side side) {
+                    Rooms.Spot s = new Rooms.Spot(x, y, z);
+                    return shell.at(x, y, z) == Rooms.Piece.WALL && shell.looks().get(s) instanceof Inside.Look k && k.facing() == side && k.detail() == Inside.Detail.LOCKER;
                 }
             };
             shelf(h, shell, v);
@@ -2336,6 +2342,15 @@ public final class ShipyardTests {
                 if (wall) for (Side side : new Side[]{Side.FRONT, Side.RIGHT, Side.BACK, Side.LEFT})
                     if (shell.at(s.x() + side.x, s.y(), s.z() + side.z) == Rooms.Piece.FREE)
                         check(h + "'s wall at " + s + " has a panel to the " + side, on.stream().anyMatch(p -> p.side() == side && p.model().startsWith("panel_")));
+                // A locker is two blocks high, and has its wall to itself.
+                for (RoomTrim.Part p : on) if (p.model().startsWith("locker_")) {
+                    boolean low = p.model().startsWith("locker_low_");
+                    String other = p.model().replace(low ? "_low_" : "_mid_", low ? "_mid_" : "_low_");
+                    int dy = low ? 1 : -1;
+                    check(h + "'s locker at " + s + " is whole", up == (low ? RoomTrim.LOW : RoomTrim.MID) && (shell.at(s.x() + p.side().x, s.y() + dy, s.z() + p.side().z) != Rooms.Piece.FREE
+                            || RoomTrim.wall(v, s.x(), s.y() + dy, s.z(), up + dy, side -> true).stream().anyMatch(o -> o.side() == p.side() && o.model().equals(other))));
+                    check(h + "'s locker has nothing hung on it", on.stream().noneMatch(o -> o.side() == p.side() && (RoomTrim.KEPT.contains(o.model()) || o.model().equals("foot") || o.model().equals("kerb"))));
+                }
                 // A doorway's two halves each say their half of the word, one to each side.
                 for (RoomTrim.Part p : on) if (p.model().startsWith("sign_")) {
                     boolean left = p.model().endsWith("_left");
@@ -2349,6 +2364,7 @@ public final class ShipyardTests {
         }
         check("the starters' rooms are told apart: " + seen, seen.size() >= 4 && !seen.contains(Zone.NONE));
         check("with signs, posts and lights: " + used, used.stream().anyMatch(m -> m.startsWith("sign_")) && used.containsAll(Set.of("post_left", "post_right", "strip", "lintel", "kerb", "plant")));
+        check("and with lockers: " + used, used.stream().anyMatch(m -> m.startsWith("locker_low_")) && used.stream().anyMatch(m -> m.startsWith("locker_mid_")));
     }
 
     /** The centrepieces: one to a room, round its first lamp, and only where nothing is built under the ceiling. */
