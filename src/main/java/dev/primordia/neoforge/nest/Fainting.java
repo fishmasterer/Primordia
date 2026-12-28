@@ -120,7 +120,7 @@ public final class Fainting {
 
     /** Whether this creature faints instead of dying: a player's own, and not a tribe's or a town's. A hero always does ({@link Heroes#dies} aside), wherever it lives. */
     public static boolean faints(CreatureEntity c) {
-        if (Heroes.of(c).isPresent()) return true;
+        if (c.arenaCopy() || Heroes.of(c).isPresent()) return true;
         return c.level() instanceof ServerLevel level && c.isTame() && c.getOwnerUUID() != null && c.groupOwner().isEmpty() && !permanentDeath(level.getServer());
     }
 

@@ -16,6 +16,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.IntValue DOWNED_SECONDS;
     public static final ModConfigSpec.DoubleValue WILD_PLAYER_DESIGNS;
     public static final ModConfigSpec.IntValue FIELD_PLACES;
+    public static final ModConfigSpec.IntValue ARENAS;
     public static final ModConfigSpec.DoubleValue WILD_DENSITY;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends Double>> WILD_BUCKET_ODDS;
     public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
@@ -117,6 +118,8 @@ public final class PrimordiaConfig {
         FIELD_PLACES = b.comment("Most troops on one battlefield at once, both armies together. The rest wait, and come in as others fall.",
                         "All battlefields of a server together never hold more than 400.")
                 .defineInRange("battlefieldTroops", dev.primordia.core.field.FieldPlaces.USUAL, dev.primordia.core.field.FieldPlaces.LEAST, dev.primordia.core.field.FieldPlaces.MOST);
+        ARENAS = b.comment("Most challenges of apexes at once on this server, each in an arena of its own. Others wait their turn.")
+                .defineInRange("apexArenas", dev.primordia.core.crown.ArenaRules.USUAL, 1, dev.primordia.core.crown.ArenaRules.MOST);
         WILD_DENSITY = b.comment("How much wildlife Primordia's spawner keeps around each player: scales the herd caps.",
                 "1 is normal, 0 turns wild spawning off, up to 3.").defineInRange("wildDensity", 1.0, 0.0, 3.0);
         WILD_BUCKET_ODDS = b.comment("Chance, in percent, of a new herd coming from each rarity bucket: common, uncommon, rare, very rare.")

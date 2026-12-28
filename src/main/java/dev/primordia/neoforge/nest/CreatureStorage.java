@@ -156,6 +156,7 @@ public final class CreatureStorage extends SavedData {
     }
 
     public static boolean store(MinecraftServer server, UUID owner, CreatureEntity c, boolean force) {
+        if (c.arenaCopy()) return false; // the one it stands in for is kept already
         CreatureStorage s = get(server);
         if (!force && !s.hasRoom(owner)) return false;
         if (c.order() == dev.primordia.core.companion.Order.NEST) c.setOrder(dev.primordia.core.companion.Order.FOLLOW); // frees its Nest place

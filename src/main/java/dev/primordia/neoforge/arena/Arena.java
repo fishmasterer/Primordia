@@ -1,0 +1,175 @@
+package dev.primordia.neoforge.arena;
+
+import dev.primordia.core.arena.ArenaLand;
+import dev.primordia.core.arena.ArenaPlan;
+import dev.primordia.core.crown.ArenaRules;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+/** One challenge in an arena of its own (docs/crowns.md). {@link Arenas} runs it; {@link ArenaHandler} sees it. */
+public final class Arena {
+    public enum Phase { MAKING, LOADING, READY, FIGHT, OVER }
+
+    final UUID id = UUID.randomUUID();
+    final ArenaLand land;
+    final CompletableFuture<ArenaChunks.Ground> making;
+    final ArenaHandler handler;
+    /** Everyone in it, those still to arrive too, and the companions each brings. */
+    final Map<UUID, List<UUID>> players = new LinkedHashMap<>();
+    final Set<UUID> arrived = new HashSet<>();
+    /** Each one's place in the row they start in. */
+    final Map<UUID, Integer> places = new HashMap<>();
+    final Map<UUID, Integer> outside = new HashMap<>();
+    final long asked = Util.getMillis();
+    Phase phase = Phase.MAKING;
+    @Nullable ArenaWorld.Spot spot;
+    @Nullable ArenaPlan plan;
+    /** Ticks since the phase began. */
+    int ticks;
+    /** How many came. It stays when somebody leaves. */
+    int group;
+    boolean started;
+    @Nullable CreatureEntity apex;
+    /** They came to befriend it. A blow of theirs turns it into a fight. */
+    boolean befriending;
+    /** How much of the apex's health the arena's things have taken. */
+    private double byThings;
+
+    Arena(ArenaLand land, CompletableFuture<ArenaChunks.Ground> making, ArenaHandler handler) {
+        this.land = land;
+        this.making = making;
+        this.handler = handler;
+    }
+
+    void to(Phase next) {
+        phase = next;
+        ticks = 0;
+    }
+
+    int middle() {
+        return ArenaRules.middle(spot.slot());
+    }
+
+    ChunkPos centre() {
+        return new ChunkPos(middle() >> 4, 0);
+    }
+
+    // ---- what a handler works with --------------------------------------------------------------------------------
+
+    public ArenaLand land() { return land; }
+
+    public ArenaPlan plan() { return plan; }
+
+    public ServerLevel level() { return spot.level(); }
+
+    /** Ticks since the fight began; 0 before. */
+    public int time() { return phase == Phase.FIGHT ? ticks : 0; }
+
+    /** Whether they have come to befriend the apex, and nobody has struck it yet. */
+    public boolean befriending() { return befriending; }
+
+    /** How many players came. A smaller group finds some things spent ({@code ArenaThing.ready}); it stays when somebody leaves. */
+    public int group() { return group; }
+
+    /** Where a block of the plan is in the world. */
+    public BlockPos at(int x, int y, int z) { return new BlockPos(middle() + x, ArenaRules.FLOOR + y, z); }
+
+    /** Where a spot of the plan is in the world. */
+    public Vec3 at(double x, double y, double z) { return new Vec3(middle() + x, ArenaRules.FLOOR + y, z); }
+
+    /** A place in the world as the plan counts it. */
+    public Vec3 inPlan(Vec3 world) { return world.subtract(middle(), ArenaRules.FLOOR, 0); }
+
+    public BlockPos inPlan(BlockPos world) { return world.offset(-middle(), -ArenaRules.FLOOR, 0); }
+
+    /** Whether a place in the world is one of this arena's. */
+    public boolean holds(BlockPos world) { return ArenaRules.slot(world.getX(), world.getZ()) == spot.slot(); }
+
+    /** Changes a block. Nothing beside it takes notice: water doesn't flow, and sand doesn't fall. False if it couldn't be. */
+    public boolean change(BlockPos at, BlockState state) {
+        return holds(at) && spot.level().change(at, state);
+    }
+
+    /** The same, by its name as the plan writes it. */
+    public boolean change(BlockPos at, String block) {
+        return change(at, ArenaChunks.state(block));
+    }
+
+    /** Puts something in: a falling block, a cloud, a swarm. It goes with the arena. */
+    public boolean place(Entity e) {
+        return holds(e.blockPosition()) && spot.level().place(e);
+    }
+
+    /** The players who are there now. */
+    public List<ServerPlayer> players() {
+        List<ServerPlayer> out = new ArrayList<>();
+        for (UUID id : arrived) if (spot.level().getPlayerByUUID(id) instanceof ServerPlayer p) out.add(p);
+        return out;
+    }
+
+    /** The companions who are there now, of everyone. */
+    public List<CreatureEntity> packs() {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (ServerPlayer p : players()) out.addAll(ArenaPacks.here(p, spot.level()));
+        return out;
+    }
+
+    /** The apex, or null while there is none. */
+    @Nullable
+    public CreatureEntity apex() { return apex != null && apex.isAlive() ? apex : null; }
+
+    /**
+     * One of the arena's things hurts the apex. It does nothing while the apex is being befriended.
+     *
+     * @param share how much, as a share of the health it would have against one player alone; about 0.08 is usual
+     * @param by    who set the thing off, a player or a companion: the blow counts as theirs. Null for nobody
+     * @return what it did, in health. All things together take only {@link ArenaRules#THINGS_CAP} of it in one challenge
+     */
+    public double hurtApex(double share, @Nullable LivingEntity by) {
+        CreatureEntity a = apex();
+        if (a == null || phase != Phase.FIGHT || befriending) return 0;
+        double blow = ArenaRules.things(share * soloHealth(), byThings, a.getMaxHealth());
+        if (blow <= 0) return 0;
+        float before = a.getHealth();
+        var from = by instanceof ServerPlayer p ? a.damageSources().playerAttack(p) : by != null ? a.damageSources().mobAttack(by) : a.damageSources().generic();
+        a.invulnerableTime = 0;
+        a.hurt(from, (float) blow);
+        double did = Math.max(0, before - a.getHealth());
+        byThings += did;
+        return did;
+    }
+
+    /** The apex can do nothing for so many ticks, and lies open. Nothing while it is being befriended. */
+    public void dazeApex(int ticks) {
+        CreatureEntity a = apex();
+        if (a != null && phase == Phase.FIGHT && !befriending) a.stunned(ticks);
+    }
+
+    /** The apex gets some health back, as a share of what it would have against one player. */
+    public void healApex(double share) {
+        CreatureEntity a = apex();
+        if (a != null && phase == Phase.FIGHT) a.heal((float) (share * soloHealth()));
+    }
+
+    /** The health the apex would have against one player. Group sizes come with the difficulty of each land. */
+    private double soloHealth() { return apex.getMaxHealth(); }
+}

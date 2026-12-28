@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.field;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.arena.ArenaLevel;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.voyage.Planets;
@@ -27,7 +28,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * Where someone on a battlefield goes back to: the dimension, by id, the spot, and the way they faced. It is kept on the
+ * Where someone on a battlefield or in an apex's arena goes back to: the dimension, by id, the spot, and the way they faced. It is kept on the
  * player, so it is always saved together with the place it leads away from.
  */
 public record FieldTrip(String dim, double x, double y, double z, float turn) {
@@ -46,17 +47,22 @@ public record FieldTrip(String dim, double x, double y, double z, float turn) {
         ATTACHMENTS.register(bus);
     }
 
+    /** Whether a dimension is one that people are only brought to for a fight: a battle world or the apexes' arenas. */
+    static boolean apart(ResourceLocation dimension) {
+        return FieldLevel.is(dimension.toString()) || dimension.equals(ArenaLevel.KEY.location());
+    }
+
     public static Optional<FieldTrip> of(ServerPlayer p) {
         return p.getExistingData(TRIP);
     }
 
     /** Keeps a spot in the world a player is in as the place to go back to. */
-    static void start(ServerPlayer p, Vec3 at) {
+    public static void start(ServerPlayer p, Vec3 at) {
         p.setData(TRIP, new FieldTrip(p.level().dimension().location().toString(), at.x, at.y, at.z, p.getYRot()));
     }
 
     /** The ground or water right below someone in mid-air. Empty over lava, fire or nothing at all. */
-    static Optional<Vec3> below(ServerPlayer p) {
+    public static Optional<Vec3> below(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         BlockPos.MutableBlockPos at = p.blockPosition().mutable();
         for (; at.getY() > level.getMinBuildHeight(); at.move(0, -1, 0)) {
@@ -68,18 +74,18 @@ public record FieldTrip(String dim, double x, double y, double z, float turn) {
         return Optional.empty();
     }
 
-    static void forget(ServerPlayer p) {
+    public static void forget(ServerPlayer p) {
         p.removeData(TRIP);
     }
 
     /** The world it leads to, opened if it is a planet's. Empty if there is no such world any more. */
-    Optional<ServerLevel> level(ServerPlayer p) {
+    public Optional<ServerLevel> level(ServerPlayer p) {
         ResourceLocation id = ResourceLocation.tryParse(dim);
-        return id == null || FieldLevel.is(dim) ? Optional.empty() : Optional.ofNullable(RuntimePlanets.level(p.server, ResourceKey.create(Registries.DIMENSION, id)));
+        return id == null || apart(id) ? Optional.empty() : Optional.ofNullable(RuntimePlanets.level(p.server, ResourceKey.create(Registries.DIMENSION, id)));
     }
 
-    /** Takes a player off the battlefield, to where they came from, or home if that is gone or they came from nowhere. False if they could not be moved. */
-    static boolean back(ServerPlayer p) {
+    /** Takes a player off the battlefield or out of the arena, to where they came from, or home if that is gone or they came from nowhere. False if they could not be moved. */
+    public static boolean back(ServerPlayer p) {
         Optional<FieldTrip> trip = of(p);
         ServerLevel to = trip.flatMap(t -> t.level(p)).orElse(null);
         p.resetFallDistance();
@@ -92,7 +98,7 @@ public record FieldTrip(String dim, double x, double y, double z, float turn) {
             for (int up = 1; up <= 16 && !to.noCollision(p.getDimensions(p.getPose()).makeBoundingBox(t.x, y, t.z)); up++) y = Math.floor(t.y) + up;
             p.teleportTo(to, t.x, y, t.z, t.turn, 0);
         }
-        if (p.level() instanceof FieldLevel) return false;
+        if (apart(p.level().dimension().location())) return false;
         forget(p);
         return true;
     }

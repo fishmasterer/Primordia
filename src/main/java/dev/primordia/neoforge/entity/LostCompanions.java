@@ -51,7 +51,7 @@ public final class LostCompanions {
         Map<UUID, Integer> now = new HashMap<>();
         List<CreatureEntity> home = new ArrayList<>();
         for (ServerLevel level : server.getAllLevels()) {
-            if (dev.primordia.neoforge.voyage.Interiors.is(level)) continue;
+            if (dev.primordia.neoforge.voyage.Interiors.is(level) || dev.primordia.neoforge.arena.ArenaLevel.is(level)) continue;
             for (CreatureEntity c : level.getEntities(EntityTypeTest.forClass(CreatureEntity.class), c -> c.isAlive() && c.travelsWithOwner())) {
                 ServerPlayer p = c.getOwnerUUID() == null ? null : server.getPlayerList().getPlayer(c.getOwnerUUID());
                 if (!mayBeLost(c, p)) continue;

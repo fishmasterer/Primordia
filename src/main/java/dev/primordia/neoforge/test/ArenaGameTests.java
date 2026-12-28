@@ -1,256 +1,250 @@
 package dev.primordia.neoforge.test;
 
-import dev.primordia.core.companion.ArenaRules;
-import dev.primordia.core.companion.MoveRules;
-import dev.primordia.core.progress.StageGoals.Rank;
+import dev.primordia.core.arena.ArenaLand;
+import dev.primordia.core.arena.ArenaPlan;
+import dev.primordia.core.crown.ArenaRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.arena.Arena;
+import dev.primordia.neoforge.arena.ArenaHandler;
+import dev.primordia.neoforge.arena.ArenaLevel;
+import dev.primordia.neoforge.arena.ArenaPacks;
+import dev.primordia.neoforge.arena.ArenaWorld;
+import dev.primordia.neoforge.arena.Arenas;
+import dev.primordia.neoforge.civ.field.FieldTrip;
 import dev.primordia.neoforge.entity.CreatureEntity;
-import dev.primordia.neoforge.progress.ApexDesigns;
-import dev.primordia.neoforge.progress.Arenas;
-import dev.primordia.neoforge.progress.Goals;
-import dev.primordia.neoforge.progress.LairSites;
-import dev.primordia.neoforge.test.BossStuckGameTests.Arena;
-import dev.primordia.neoforge.voyage.PlanetLife;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.team.Teams;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Apex lairs as arenas: how they are built ({@code Arenas}), and the fight kept inside them ({@code LairRing}). */
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Going to an apex's arena with a pack, and coming back (docs/crowns.md). */
 @GameTestHolder(Primordia.MODID)
 @PrefixGameTestTemplate(false)
 public final class ArenaGameTests {
     private ArenaGameTests() {}
 
-    private static final int R = ArenaRules.RADIUS;
+    /** The ground is made on other threads while test ticks race on. No test waits it out unless it fails. */
+    private static final int PATIENCE = 60000;
 
-    /** A hill, a hollow, a tree and somebody's hut: the floor comes out level, and the hut is still there. */
-    @GameTest(template = "floor", batch = "arenaBadlands", timeoutTicks = 200)
-    public static void arenasAreLevelledRoundWhatPeopleBuilt(GameTestHelper helper) {
-        Arena a = Arena.make(helper);
-        a.fill(-20, 0, 6, 20, 3, 20, Blocks.TERRACOTTA);
-        a.fill(-12, -5, -12, -5, -1, -5, Blocks.AIR);
-        a.fill(-3, 0, -6, -3, 7, -6, Blocks.OAK_LOG);
-        a.fill(-5, 6, -8, -1, 8, -4, Blocks.OAK_LEAVES);
-        a.fill(9, 0, -3, 9, 2, -3, Blocks.OAK_PLANKS);
-        a.fill(9, 0, -2, 9, 0, -2, Blocks.CHEST);
-        a.fill(9, 0, -1, 9, 2, -1, Blocks.OAK_LOG);
-        a.level().setBlock(a.at(10, 0, -4), Blocks.TORCH.defaultBlockState(), 2);
-        BlockPos middle = Arenas.build(a.level(), a.mid(), ApexDesigns.Lair.BADLANDS);
-        helper.assertTrue(middle.equals(a.mid()), "Most of the land is at this height, so the floor is too: " + middle.subtract(a.mid()));
-        helper.assertTrue(is(a, 9, 0, -3, Blocks.OAK_PLANKS) && is(a, 9, 2, -3, Blocks.OAK_PLANKS) && is(a, 9, 0, -2, Blocks.CHEST)
-                && is(a, 9, 2, -1, Blocks.OAK_LOG) && is(a, 10, 0, -4, Blocks.TORCH), "The hut still stands, log wall and all");
-        int pillars = 0, ring = 0;
-        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
-            double d = Math.hypot(x, z);
-            if (d > R + 0.5 || x >= 7 && x <= 13 && z >= -7 && z <= 2) continue; // the hut, and what is spared round it
-            String at = " at " + x + " " + z;
-            helper.assertTrue(a.level().getBlockState(a.at(x, -1, z)).isCollisionShapeFullBlock(a.level(), a.at(x, -1, z)), "A floor to stand on" + at);
-            boolean wall = d > R - 1 && Math.abs(x) > 2 && Math.abs(z) > 2, pillar = ArenaRules.pillar(x, z);
-            int tall = wall ? ArenaRules.RING_HEIGHT : pillar ? ArenaRules.PILLAR_HEIGHT : 0;
-            for (int y = 0; y < 9; y++)
-                helper.assertTrue(a.level().getBlockState(a.at(x, y, z)).isAir() == y >= tall, "Stands " + tall + " high" + at + ", not at " + y);
-            if (pillar) pillars++;
-            if (wall) ring++;
-        }
-        helper.assertTrue(pillars == 5 * 4 && ring > 40, "Five whole pillars (the hut is where the sixth would be) and a ring: " + pillars + ", " + ring);
-        for (int z = R + 1; z < R + 5; z++) {
-            int step = top(a, 0, z + 1) - top(a, 0, z);
-            helper.assertTrue(step >= 0 && step <= 1, "The hill is stepped down to the floor: " + step + " at " + z);
-        }
-        var found = Goals.lair(a.level(), a.mid().getX(), a.mid().getZ());
-        helper.assertTrue(found.centre().equals(middle) && found.ring() == R, "It is found again, not built twice: " + found);
-        CreatureEntity apex = a.boss(Rank.APEX, 0, 0, 0);
-        LairSites.settle(a.level(), apex, middle, middle, middle, R);
-        helper.assertTrue(apex.bossUnstick().ring().ring() == R && apex.bossUnstick().canWalkAwayFrom(apex.blockPosition()), "It can walk out of its ring");
-        a.done(apex);
+    private static ServerPlayer visitor(GameTestHelper helper, int x) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        BlockPos b = helper.absolutePos(new BlockPos(x, 2, 1));
+        p.moveTo(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, 30, 0);
+        p.setOnGround(true);
+        Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        return p;
     }
 
-    /** In the desert there are fallen pillars to step up on, and a floor of sand that holds over a hole. */
-    @GameTest(template = "floor", batch = "arenaSand", timeoutTicks = 200)
-    public static void theDesertsFloorIsSandWithRockToStandOn(GameTestHelper helper) {
-        Arena a = Arena.make(helper);
-        a.fill(-20, -2, -20, 20, -1, 20, Blocks.SAND);
-        a.fill(-12, -5, -12, -5, -1, -5, Blocks.AIR);
-        Arenas.build(a.level(), a.mid(), ApexDesigns.Lair.DESERT);
-        helper.runAfterDelay(40, () -> {
-            int rock = 0;
-            for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
-                if (Math.hypot(x, z) > R - 1) continue;
-                helper.assertTrue(is(a, x, -1, z, Blocks.SAND), "Sand to dig in at " + x + " " + z + ": " + a.level().getBlockState(a.at(x, -1, z)));
-                if (!is(a, x, 0, z, Blocks.CUT_SANDSTONE)) continue;
-                rock++;
-                helper.assertTrue(a.level().getBlockState(a.at(x, 1, z)).isAir(), "One step up at " + x + " " + z);
+    private static CreatureEntity companion(GameTestHelper helper, ServerPlayer p) {
+        CreatureEntity c = Primordia.CREATURE.get().create(helper.getLevel());
+        c.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        c.moveTo(p.getX(), p.getY(), p.getZ());
+        c.tame(p);
+        c.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+        helper.getLevel().addFreshEntity(c);
+        c.pouch.addItem(new ItemStack(Items.EMERALD, 2));
+        return c;
+    }
+
+    private static CreatureEntity copy(Arena a, CreatureEntity of) {
+        return a.packs().stream().filter(c -> c.knownAs().equals(of.getUUID())).findFirst().orElse(null);
+    }
+
+    /** What a handler was told. */
+    private static final class Heard implements ArenaHandler {
+        int started, ended, ticks, used, struck;
+
+        @Override
+        public void start(Arena arena) { started++; }
+
+        @Override
+        public void tick(Arena arena) { ticks++; }
+
+        @Override
+        public void end(Arena arena) { ended++; }
+
+        @Override
+        public boolean used(Arena arena, ServerPlayer by, BlockPos at) {
+            used++;
+            return true;
+        }
+
+        @Override
+        public void struck(Arena arena, Entity by, BlockPos at) { struck++; }
+    }
+
+    /** One goes with a companion. Nothing there can be changed, lost or die; the companion's own self never leaves home, and is as hurt as the one that fought. */
+    @GameTest(template = "floor", batch = "arenaAlone", timeoutTicks = PATIENCE)
+    public static void anArenaAndBack(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper, 1);
+        Vec3 from = p.position();
+        CreatureEntity pet = companion(helper, p);
+        Heard heard = new Heard();
+        helper.assertTrue(ArenaPacks.near(p).contains(pet), "It may come");
+        helper.assertTrue(Arenas.begin(ArenaLand.GROVE, Map.of(p, List.of(pet.getUUID())), heard) == Arenas.Answer.COMING, "They may go");
+        helper.assertTrue(Arenas.visit(p, ArenaLand.GROVE) == Arenas.Answer.ALREADY && p.level() == helper.getLevel(), "But only once, and they wait where they are");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()), "Brought to the arena")).thenExecute(() -> {
+            Arena a = Arenas.forTestsArena(p);
+            ArenaLevel arena = (ArenaLevel) p.level();
+            BlockPos under = p.blockPosition().below();
+            helper.assertTrue(heard.started == 1 && a.group() == 1 && arena.getBlockState(under).isSolid(), "On solid ground: " + arena.getBlockState(under));
+            helper.assertTrue(arena.getBiome(under).unwrapKey().orElseThrow().location().getPath().equals(ArenaLand.GROVE.biome()), "under its own sky");
+            helper.assertTrue(!arena.setBlock(under, Blocks.GOLD_BLOCK.defaultBlockState(), 3) && !arena.getBlockState(under).is(Blocks.GOLD_BLOCK), "The ground can't be changed");
+            BlockPos high = under.above(4);
+            helper.assertTrue(a.change(high, "sand") && arena.getBlockState(high).is(Blocks.SAND) && a.change(high.above(), Blocks.WATER.defaultBlockState()), "but by the arena itself");
+            helper.assertTrue(!a.change(high.offset(ArenaRules.APART, 0, 0), "sand"), "and only its own");
+            CreatureEntity there = copy(a, pet);
+            helper.assertTrue(there != null && there.pouch.isEmpty() && there.isOwnedBy(p) && there.position().distanceTo(p.position()) < 12, "The companion stands with them, and its things stayed home");
+            helper.assertTrue(pet.away() && pet.level() == helper.getLevel() && pet.isAlive() && !pet.travelsWithOwner() && !pet.hurt(pet.damageSources().generic(), 5) && !pet.canBeSeenAsEnemy(), "Its own self waits at home, where nothing reaches it");
+            p.hasChangedDimension(); // a real client says so, and until then nothing can hurt them
+            helper.assertTrue(!p.hurt(p.damageSources().generic(), 5), "Nobody is hurt before the fight begins");
+            helper.assertTrue(!arena.addFreshEntity(EntityType.PIG.create(arena)), "Nothing else gets in");
+        }).thenExecuteAfter(ArenaRules.READY + 5, () -> {
+            Arena a = Arenas.forTestsArena(p);
+            helper.assertTrue(Arenas.phase(p).orElseThrow() == Arena.Phase.FIGHT && heard.ticks > 0 && a.time() > 0, "The fight is on");
+            BlockPos high = null;
+            for (BlockPos at : BlockPos.betweenClosed(p.blockPosition().offset(-3, 0, -3), p.blockPosition().offset(3, 5, 3))) if (a.level().getBlockState(at).is(Blocks.SAND)) high = at.immutable();
+            helper.assertTrue(high != null && a.level().getBlockState(high.east()).getFluidState().isEmpty() && a.level().getFluidState(high.above().east()).isEmpty(), "Sand hangs where it was put, and water doesn't flow");
+            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock(p, high, net.minecraft.core.Direction.UP, net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START));
+            helper.assertTrue(heard.struck == 1, "Its things hear of a blow");
+            p.getInventory().clearContent();
+            p.drop(new ItemStack(Items.DIAMOND, 3), false);
+            helper.assertTrue(p.getInventory().countItem(Items.DIAMOND) == 3, "What is thrown away is back in the pack");
+            helper.assertTrue(!a.level().addFreshEntity(new ItemEntity(a.level(), p.getX(), p.getY(), p.getZ(), new ItemStack(Items.DIRT))) && p.getInventory().countItem(Items.DIRT) == 1, "Nothing lies on the ground");
+            CreatureEntity there = copy(a, pet);
+            there.pouch.addItem(new ItemStack(Items.STICK, 4));
+            there.setHealth(there.getMaxHealth() / 2);
+            there.carryTo(helper.getLevel(), from);
+            helper.assertTrue(!there.isRemoved() && there.level() == a.level(), "One that only stands in can't come home itself");
+            p.invulnerableTime = 0;
+            p.hurt(p.damageSources().fellOutOfWorld(), 10000);
+            helper.assertTrue(p.isAlive(), "Nobody dies there");
+        }).thenWaitUntil(() -> helper.assertTrue(p.level() == helper.getLevel(), "They are taken home")).thenExecute(() -> {
+            helper.assertTrue(p.position().distanceTo(from) < 0.1 && FieldTrip.of(p).isEmpty() && Arenas.phase(p).isEmpty(), "to the very spot: " + p.position());
+            helper.assertTrue(p.getInventory().countItem(Items.DIAMOND) == 3 && p.getInventory().countItem(Items.STICK) == 4, "with everything they had, and what their companion was given: " + p.getInventory().countItem(Items.DIAMOND) + " " + p.getInventory().countItem(Items.STICK));
+            helper.assertTrue(p.isAlive() && p.getHealth() > 1 && Arenas.rest(p) > 0, "and have to rest before the next");
+            helper.assertTrue(ArenaPacks.near(p).equals(List.of(pet)), "There is still one companion");
+            helper.assertTrue(!pet.away() && pet.travelsWithOwner() && Math.abs(pet.getHealth() / pet.getMaxHealth() - 0.5) < 0.05 && pet.pouch.countItem(Items.EMERALD) == 2, "The companion is itself again, as hurt as it got: " + pet.getHealth());
+            pet.discard();
+        }).thenExecuteAfter(2, () -> helper.assertTrue(heard.ended == 1, "The things have ended once: " + heard.ended)).thenWaitUntil(() -> {
+            ArenaWorld.forTestsEmpty();
+            helper.assertTrue(ArenaWorld.level().isEmpty() && p.server.getLevel(ArenaLevel.KEY) == null, "The empty world closes");
+        }).thenSucceed();
+    }
+
+    /** Logging out, or a server that stopped, costs nothing: they are where they came from, and so is their companion. */
+    @GameTest(template = "floor", batch = "arenaLogout", timeoutTicks = PATIENCE)
+    public static void leavingTheGameLeavesTheArena(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper, 1);
+        Vec3 from = p.position();
+        CreatureEntity pet = companion(helper, p);
+        UUID id = pet.getUUID();
+        helper.assertTrue(Arenas.visit(p, ArenaLand.CITY) == Arenas.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()), "Brought to the arena")).thenExecute(() -> {
+            helper.assertTrue(p.level().getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), "The drowned city is under water");
+            CompoundTag saved = new CompoundTag();
+            helper.assertTrue(pet.away() && pet.saveAsPassenger(saved) && !saved.toString().contains("way\":"), "Its own self is saved at home as ever");
+            CreatureEntity there = copy(Arenas.forTestsArena(p), pet);
+            helper.assertTrue(!there.shouldBeSaved(), "and the one there never is");
+            CreatureEntity again = Primordia.CREATURE.get().create(helper.getLevel());
+            again.load(saved);
+            helper.assertTrue(!again.away(), "So after a crash it is simply itself");
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(p));
+            helper.assertTrue(Arenas.phase(p).isEmpty() && FieldTrip.of(p).isPresent() && !pet.away() && there.isRemoved(), "Logging out leaves the fight, and the way back is kept");
+            Path players;
+            try {
+                players = Files.createTempDirectory("primordia-players");
+                CompoundTag tag = new CompoundTag();
+                tag.putString("Dimension", ArenaLevel.KEY.location().toString());
+                NbtIo.writeCompressed(tag, players.resolve(p.getStringUUID() + ".dat"));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
             }
-            helper.assertTrue(rock == 60, "Six fallen pillars: " + rock);
-            helper.succeed();
-        });
+            NeoForge.EVENT_BUS.post(new PlayerEvent.LoadFromFile(p, players.toFile(), p.getStringUUID()));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(p));
+            helper.assertTrue(p.level() == helper.getLevel() && p.position().distanceTo(from) < 0.1 && FieldTrip.of(p).isEmpty(), "They log in where they came from: " + p.position());
+            helper.assertTrue(helper.getLevel().getEntity(id) == pet && pet.isAlive(), "beside their companion");
+            p.teleportTo(ArenaWorld.level().orElseThrow(), 0.5, 90, 0.5, 0, 0);
+            helper.assertTrue(p.level() == helper.getLevel(), "An arena is only reached by a challenge");
+            pet.discard();
+        }).thenSucceed();
     }
 
-    private static boolean is(Arena a, int x, int y, int z, Block b) { return a.level().getBlockState(a.at(x, y, z)).is(b); }
-
-    private static int top(Arena a, int x, int z) {
-        for (int y = 10; y > -10; y--) if (!a.level().getBlockState(a.at(x, y, z)).isAir()) return y;
-        return -10;
+    /** Two come: the first to fall lies downed, and when nobody is left to help, both are taken home alive. */
+    @GameTest(template = "floor", batch = "arenaTogether", timeoutTicks = PATIENCE)
+    public static void aGroupIsBeatenTogether(GameTestHelper helper) {
+        ServerPlayer a = visitor(helper, 1), b = visitor(helper, 4);
+        Teams.offer(a, b);
+        Teams.offer(b, a);
+        Map<ServerPlayer, List<UUID>> both = new LinkedHashMap<>();
+        both.put(a, List.of());
+        both.put(b, List.of());
+        CreatureEntity[] pets = {companion(helper, a), companion(helper, a), companion(helper, a)};
+        both.put(a, List.of(pets[0].getUUID(), pets[1].getUUID(), pets[2].getUUID()));
+        Heard heard = new Heard();
+        helper.assertTrue(Arenas.begin(ArenaLand.SAVANNA, both, heard) == Arenas.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(a.level()) && ArenaLevel.is(b.level()), "Both are there"))
+                .thenExecuteAfter(ArenaRules.READY + 5, () -> {
+                    Arena arena = Arenas.forTestsArena(a);
+                    helper.assertTrue(arena == Arenas.forTestsArena(b) && arena.group() == 2 && arena.players().size() == 2, "in the same arena");
+                    helper.assertTrue(arena.packs().size() == 2 && !pets[2].away(), "Each of two brings two companions at most: " + arena.packs().size());
+                    for (ServerPlayer p : List.of(a, b)) p.hasChangedDimension();
+                    CreatureEntity out = copy(arena, pets[0]);
+                    out.hurt(out.damageSources().genericKill(), Float.MAX_VALUE);
+                    helper.assertTrue(out.isRemoved() && pets[0].isAlive(), "A companion that falls for good is only out of the fight");
+                    a.invulnerableTime = b.invulnerableTime = 0;
+                    arena.packs().forEach(Entity::discard); // or one might stand over them
+                    a.hurt(a.damageSources().generic(), 1000);
+                    helper.assertTrue(Forms.isDowned(a) && a.isAlive(), "The first goes down: the other can still help");
+                }).thenExecuteAfter(5, () -> {
+                    helper.assertTrue(ArenaLevel.is(a.level()) && heard.ended == 0, "The fight goes on");
+                    b.hurt(b.damageSources().generic(), 1000);
+                }).thenWaitUntil(() -> helper.assertTrue(a.level() == helper.getLevel() && b.level() == helper.getLevel(), "Both are taken home")).thenExecute(() -> {
+                    helper.assertTrue(a.isAlive() && b.isAlive() && !Forms.isDowned(a) && !Forms.isDowned(b) && heard.ended == 1, "alive and on their feet");
+                    helper.assertTrue(Math.abs(pets[0].getHealth() / pets[0].getMaxHealth() - ArenaRules.FELL) < 0.05, "The one that fell is badly hurt: " + pets[0].getHealth());
+                    for (CreatureEntity c : pets) {
+                        helper.assertTrue(!c.away(), "and all of the pack is itself again");
+                        c.discard();
+                    }
+                    Teams.leave(a);
+                }).thenSucceed();
     }
 
-    /** The jungle's trunks hide a fighter; the snow's ridges stop a stomp. */
-    @GameTest(template = "floor", batch = "arenaCover", timeoutTicks = 200)
-    public static void trunksHideAndRidgesStopStomps(GameTestHelper helper) {
-        Arena a = Arena.make(helper);
-        Arenas.build(a.level(), a.mid(), ApexDesigns.Lair.JUNGLE);
-        int[] trunk = ArenaRules.PILLARS.get(1);
-        CreatureEntity apex = a.boss(Rank.APEX, 0, 0, 0);
-        ServerPlayer p = a.player(trunk[0], 0, trunk[1] + 3);
-        apex.moveTo(Vec3.atBottomCenterOf(a.at(trunk[0], 0, trunk[1] - 5)));
-        helper.assertFalse(apex.hasLineOfSight(p), "A trunk hides whoever is behind it: eyes " + apex.getEyeHeight() + ", trunk " + is(a, trunk[0], 5, trunk[1], Blocks.JUNGLE_LOG) + ", " + a.where(apex));
-        int ferns = count(a, s -> s.is(Blocks.LARGE_FERN));
-        helper.assertTrue(ferns > 100, "Tall ferns all over: " + ferns);
-
-        a.fill(-20, 0, -20, 20, 11, 20, Blocks.AIR);
-        Arenas.build(a.level(), a.mid(), ApexDesigns.Lair.SNOWY);
-        helper.assertTrue(is(a, 6, 0, 6, Blocks.PACKED_ICE) && is(a, 6, 1, 6, Blocks.PACKED_ICE) && !is(a, 6, 2, 6, Blocks.PACKED_ICE), "An ice ridge two high");
-        apex.setNoAi(true);
-        apex.moveTo(Vec3.atBottomCenterOf(a.at(4, 0, 4)).add(0.5, 0, 0.5)); // as close to the ridge as any of them stands
-        CreatureEntity hidden = a.prey(a.player(7, 0, 7)), open = a.prey(a.player(1, 0, 4));
-        for (var c : new CreatureEntity[]{hidden, open}) {
-            c.setInvulnerable(false);
-            c.setOnGround(true);
-            c.setHealth(c.getMaxHealth());
+    /** Every land's ground is written in blocks and biomes the game has. */
+    @GameTest(template = "floor", batch = "arenaGround", timeoutTicks = 200)
+    public static void everyArenaCanBeBuilt(GameTestHelper helper) {
+        for (ArenaLand land : ArenaLand.values()) {
+            String wrong = Arenas.forTestsBuild(land, helper.getLevel().registryAccess());
+            helper.assertTrue(wrong.isEmpty(), land + ": " + wrong);
+            helper.assertTrue(ArenaPlan.of(land, 1).starts().size() == ArenaPlan.PLAYERS, "with room for four in " + land);
         }
-        helper.assertTrue(apex.distanceTo(hidden) < apex.getBbWidth() / 2 + MoveRules.shape(MoveRules.Kind.STOMP).reach() + hidden.getBbWidth() / 2, "Setup: in a stomp's reach");
-        apex.setTarget(open);
-        apex.landForTest(MoveRules.Kind.STOMP);
-        helper.assertTrue(hidden.getHealth() == hidden.getMaxHealth(), "The ridge stops the stomp");
-        helper.assertTrue(open.getHealth() < open.getMaxHealth(), "In the open it lands");
-        hidden.discard();
-        open.discard();
-        a.done(apex);
-    }
-
-    private static int count(Arena a, java.util.function.Predicate<BlockState> what) {
-        int n = 0;
-        for (BlockPos p : BlockPos.betweenClosed(a.at(-R, 0, -R), a.at(R, 3, R))) if (what.test(a.level().getBlockState(p))) n++;
-        return n;
-    }
-
-    /** A ring somebody already found is left as it is. */
-    @GameTest(template = "floor", batch = "arenaFound", timeoutTicks = 200)
-    public static void lairsAlreadyFoundKeepTheirRing(GameTestHelper helper) {
-        Arena a = Arena.make(helper);
-        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
-            double d = Math.sqrt(x * x + z * z);
-            if (d <= 6 || d > 7.5 || Math.abs(x) <= 2 || Math.abs(z) <= 2) continue;
-            a.fill(x, 0, z, x, 0, z, Math.floorMod(x * 7 + z * 3, 4) == 0 ? Blocks.BONE_BLOCK : Blocks.RED_TERRACOTTA);
-        }
-        int before = count(a, s -> !s.isAir());
-        var lair = Goals.lair(a.level(), a.mid().getX(), a.mid().getZ());
-        helper.assertTrue(lair.centre().equals(a.mid()) && lair.ring() == 7, "The old ring is the lair: " + lair);
-        helper.assertTrue(count(a, s -> !s.isAir()) == before && before > 20, "Nothing is built over it");
-        a.done();
-    }
-
-    /** A new Waymark's floor is as wide as an arena, and goes round what people built. */
-    @GameTest(template = "floor", batch = "arenaWaymark", timeoutTicks = 200)
-    public static void newWaymarksHaveRoomToFight(GameTestHelper helper) {
-        Arena a = Arena.make(helper);
-        a.fill(8, 0, 8, 8, 2, 8, Blocks.OAK_PLANKS);
-        int ring = PlanetLife.forTestsBuild(a.level(), a.at(0, 1, 0));
-        helper.assertTrue(ring == R, "Its stones stand an arena's width out: " + ring);
-        helper.assertTrue(is(a, 12, 0, 0, Blocks.SMOOTH_BASALT) && is(a, 0, 0, -13, Blocks.SMOOTH_BASALT) && is(a, 7, 1, 0, Blocks.AIR), "On a wide clear floor");
-        helper.assertTrue(is(a, 8, 0, 8, Blocks.OAK_PLANKS) && is(a, 8, 2, 8, Blocks.OAK_PLANKS), "Round what somebody built");
-        a.done();
-    }
-
-    /** With a ring of 6 the fight ends 12 out: no blow lands from past it, the apex won't follow, and it walks back. */
-    @GameTest(template = "floor", batch = "arenaEdge", timeoutTicks = 700)
-    public static void theFightStaysInTheRing(GameTestHelper helper) {
-        Arena a = Arena.make(helper);
-        int ring = 6, edge = ring + ArenaRules.PAST_RING;
-        CreatureEntity apex = a.boss(Rank.APEX, 0, 0, 0);
-        LairSites.settle(a.level(), apex, a.mid(), a.mid(), a.mid(), ring);
-        ServerPlayer p = a.player(edge + 3, 0, 0);
-        CreatureEntity prey = a.prey(p);
-        float full = apex.getMaxHealth();
-        helper.assertFalse(apex.hurt(a.level().damageSources().playerAttack(p), 40), "Turned away from outside");
-        helper.assertTrue(apex.getHealth() == full && !apex.recovery().fighting(), "No harm, and no fight");
-        p.moveTo(Vec3.atBottomCenterOf(a.at(edge - 3, 0, 0)));
-        apex.hurt(a.level().damageSources().playerAttack(p), 40);
-        helper.assertTrue(apex.getHealth() < full && apex.recovery().fighting(), "Inside it, the blow lands");
-        p.moveTo(Vec3.atBottomCenterOf(a.at(edge + 3, 0, 0)));
-        helper.assertFalse(apex.canAttack(prey), "It leaves whoever is outside alone");
-        apex.moveTo(Vec3.atBottomCenterOf(a.at(edge - 2, 0, 0)));
-        boolean[] home = {false};
-        double[] far = {0};
-        helper.onEachTick(() -> {
-            far[0] = Math.max(far[0], flat(a, apex));
-            if (helper.getTick() < 60) { // pushed at the edge, chasing
-                apex.setTarget(prey);
-                apex.setDeltaMovement(0.4, apex.getDeltaMovement().y, 0.1);
-            }
-            home[0] |= helper.getTick() > 60 && flat(a, apex) <= ring;
-        });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(far[0] <= edge + 0.6, "Never past the edge: " + far[0]);
-            helper.assertTrue(home[0], "It walks back inside its ring: " + a.where(apex));
-            helper.assertTrue(!apex.recovery().fighting() && apex.getHealth() == full, "And the fight is over: " + apex.getHealth());
-            prey.discard();
-            a.done(apex);
-        });
-    }
-
-    private static double flat(Arena a, CreatureEntity c) {
-        return Math.hypot(c.getX() - a.mid().getX() - 0.5, c.getZ() - a.mid().getZ() - 0.5);
-    }
-
-    /** The Ravager's charge into a pillar brings its top down beside it: the same blocks, moved. */
-    @GameTest(template = "floor", batch = "arenaRubble", timeoutTicks = 300)
-    public static void theRavagerBringsAPillarDown(GameTestHelper helper) {
-        Arena a = Arena.make(helper);
-        var middle = Arenas.build(a.level(), a.mid(), ApexDesigns.Lair.BADLANDS);
-        int[] pillar = ArenaRules.PILLARS.get(1);
-        CreatureEntity apex = a.boss(Rank.APEX, pillar[0] + 1, 0, pillar[1] - 9);
-        apex.setGenome(ApexDesigns.load(a.level(), ApexDesigns.BADLANDS));
-        LairSites.settle(a.level(), apex, apex.blockPosition(), middle, middle, R);
-        CreatureEntity prey = a.prey(a.player(pillar[0] + 1, 0, pillar[1] + 4));
-        apex.chargeForTest(prey);
-        BlockPos low = middle.offset(pillar[0], 0, pillar[1]);
-        helper.succeedWhen(() -> {
-            int inPillar = 0, beside = 0;
-            for (BlockPos p : BlockPos.betweenClosed(low.offset(-1, 0, -1), low.offset(2, ArenaRules.PILLAR_HEIGHT - 1, 2))) {
-                if (!a.level().getBlockState(p).is(net.minecraft.world.level.block.Blocks.RED_TERRACOTTA)) continue;
-                int x = p.getX() - low.getX(), z = p.getZ() - low.getZ();
-                if (x >= 0 && x <= 1 && z >= 0 && z <= 1) inPillar++;
-                else beside++;
-            }
-            helper.assertTrue(inPillar == 4 * (ArenaRules.PILLAR_HEIGHT - 1) && beside == 4, inPillar + " left standing and " + beside + " beside it, " + a.where(apex));
-            prey.discard();
-            a.done(apex);
-        });
-    }
-
-    /** A charge into a pillar stuns the apex. */
-    @GameTest(template = "floor", batch = "arenaCrash", timeoutTicks = 300)
-    public static void aChargeCrashesIntoAPillar(GameTestHelper helper) {
-        Arena a = Arena.make(helper);
-        Arenas.build(a.level(), a.mid(), ApexDesigns.Lair.BADLANDS);
-        int[] pillar = ArenaRules.PILLARS.get(1);
-        CreatureEntity apex = a.boss(Rank.APEX, pillar[0] + 1, 0, pillar[1] - 9);
-        LairSites.settle(a.level(), apex, apex.blockPosition(), a.mid(), a.mid(), R);
-        CreatureEntity prey = a.prey(a.player(pillar[0] + 1, 0, pillar[1] + 4));
-        apex.chargeForTest(prey);
-        boolean[] stunned = {false};
-        helper.onEachTick(() -> stunned[0] |= apex.combatPhase() == MoveRules.Phase.STUNNED);
-        helper.succeedWhen(() -> {
-            helper.assertTrue(stunned[0], "It crashes and is stunned: " + a.where(apex) + ", " + apex.combatPhase());
-            prey.discard();
-            a.done(apex);
-        });
+        helper.succeed();
     }
 }

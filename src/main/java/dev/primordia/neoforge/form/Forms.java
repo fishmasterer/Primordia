@@ -638,21 +638,32 @@ public final class Forms {
         sync(p);
     }
 
+    /** Whether nobody can get this downed player up again: no teammate on their feet, and no companion over them. */
+    public static boolean pastHelp(ServerPlayer p) { return isDowned(p) && !helpNearby(p) && !recovering(p); }
+
+    /** Out of a fight that kills nobody: whoever was downed there stands up. */
+    public static void standUp(ServerPlayer p) {
+        if (isDowned(p)) getUp(p, CompanionRules.REVIVE_HEALTH);
+    }
+
     /** A downed player held the give up key: they die now instead of waiting for the clock. */
     public static void giveUp(ServerPlayer p) {
         if (isDowned(p) && p.isAlive()) dieDowned(p);
     }
 
     private static void death(LivingDeathEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || !isEvolved(p) || isDowned(p)) return;
-        if (e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (e.getEntity() instanceof ServerPlayer p && goesDown(p, e.getSource())) e.setCanceled(true);
+    }
+
+    /** What would kill this player only downs them, if anyone can still get them up. False if it kills them. */
+    public static boolean goesDown(ServerPlayer p, net.minecraft.world.damagesource.DamageSource source) {
+        if (!isEvolved(p) || isDowned(p) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         // Going down needs someone who can get you up. The last one standing dies, and the downed ones with them (see fell).
         // By a Nest they go down with the others instead, since the Nest gets them back up to help.
         boolean team = helpNearby(p) || !downedTeammates(p).isEmpty() && atNest(p);
         // Alone: a Loyal pack creature close by may stand over you instead (once per in-game day).
         var guardian = team ? java.util.Optional.<CreatureEntity>empty() : dev.primordia.neoforge.entity.BondFights.standOver(p);
-        if (!team && guardian.isEmpty()) return;
-        e.setCanceled(true);
+        if (!team && guardian.isEmpty()) return false;
         p.setHealth(1);
         int ticks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
         guardian.ifPresent(c -> c.standOver(p));
@@ -660,12 +671,13 @@ public final class Forms {
         downed.get().put(p.getUUID(), Math.max(ticks, dev.primordia.core.companion.BondPerks.STAND_OVER_REVIVE_TICKS + 20));
         dev.primordia.neoforge.progress.Prompts.meet(p, "downed");
         sync(p);
-        if (!team) return;
+        if (!team) return true;
         for (ServerPlayer o : p.serverLevel().players()) {
             if (o != p && dev.primordia.neoforge.team.Teams.allied(p, o)) o.sendSystemMessage(Component.literal(p.getName().getString()
                     + (dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p) ? " is down! Swim up to them within " : " is down! Feed them within ")
                     + ticks / 20 + " seconds to revive them.").withStyle(ChatFormatting.RED));
         }
+        return true;
     }
 
     /** Right-click a downed teammate with food they can eat to revive them. */

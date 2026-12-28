@@ -640,13 +640,43 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     @Override
-    public boolean isPushable() { return aboard == null && super.isPushable(); }
+    public boolean isPushable() { return aboard == null && !away && super.isPushable(); }
 
     @Override
     public boolean canBeLeashed() { return aboard == null && super.canBeLeashed(); }
 
     @Override
     public boolean startRiding(net.minecraft.world.entity.Entity on, boolean force) { return aboard == null && super.startRiding(on, force); }
+
+    /** In an apex's arena a copy fights for a companion, which waits unseen at the lair itself ({@link dev.primordia.neoforge.arena.ArenaPacks}). Known on the server only, and never saved. */
+    private boolean away;
+
+    /** Whether this is a companion's copy, there for a fight in an arena. */
+    public boolean arenaCopy() { return standsFor != null && dev.primordia.neoforge.arena.ArenaLevel.is(level()); }
+
+    /** Whether another stands in for this one. Then nobody sees, hurts or moves it, and it does nothing. */
+    public boolean away() { return away; }
+
+    public void setAway(boolean on) {
+        if (away == on) return;
+        away = on;
+        if (on) {
+            setTarget(null);
+            getNavigation().stop();
+            setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        }
+        // Whoever watches it now is told that it is gone, or back.
+        if (level() instanceof ServerLevel level && level.getEntity(getId()) == this) {
+            level.getChunkSource().removeEntity(this);
+            level.getChunkSource().addEntity(this);
+        }
+    }
+
+    @Override
+    public boolean broadcastToPlayer(ServerPlayer p) { return !away && super.broadcastToPlayer(p); }
+
+    @Override
+    public boolean canBeSeenAsEnemy() { return !away && super.canBeSeenAsEnemy(); }
 
     /** Walks a generated planet's round (see voyage.PlanetGiants): there while somebody is near, and never saved. Known on the server only. */
     private boolean roams;
@@ -656,7 +686,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setRoams() { roams = true; }
 
     @Override
-    public boolean shouldBeSaved() { return !roams && aboard == null && !dev.primordia.neoforge.civ.war.Armies.madeHere(this) && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
+    public boolean shouldBeSaved() { return !roams && standsFor == null && aboard == null && !dev.primordia.neoforge.civ.war.Armies.madeHere(this) && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
 
     /** A rider who leaves the game leaves it here, rather than taking it along in their own file. */
     @Override
@@ -1864,7 +1894,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public void tick() {
-        if (crowd != null && crowd.rests()) return;
+        if (away || crowd != null && crowd.rests()) return;
         super.tick();
         if (level().isClientSide) {
             if (genomeKey() != resolvedKey) resolveClientGenome();
@@ -3095,6 +3125,10 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
         brain.kit().gone();
+        if (arenaCopy() && (isDowned() || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY))) {
+            dev.primordia.neoforge.arena.ArenaPacks.fell(this); // the one it stands in for lives
+            return;
+        }
         if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.hero.Heroes.of(this).isPresent() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned() && !isBattling()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
@@ -3136,7 +3170,7 @@ public class CreatureEntity extends TamableAnimal {
      */
     @Override
     public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
-        if (aboard != null) return true;
+        if (aboard != null || away) return true;
         if (livesInWater() && source.is(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR)) return true; // a warm vent is their hearth
         if ((isApex() || isGiant()) && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return true;
         if (recovery.applies() && BossWeakness.shrugsOff(source)) return true;
@@ -3256,7 +3290,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** True if this companion goes with its owner: tame, following or hunting (not staying or living at a Nest), and not on a job or a group's. */
     public boolean travelsWithOwner() {
-        return isTame() && groupOwner == null && order != Order.STAY && order.inPack() && work.job() == dev.primordia.core.work.Job.NONE;
+        return !away && isTame() && groupOwner == null && order != Order.STAY && order.inPack() && work.job() == dev.primordia.core.work.Job.NONE;
     }
 
     /** How far from where its owner died a companion still hears them come back. */
@@ -3290,11 +3324,17 @@ public class CreatureEntity extends TamableAnimal {
         else teleportTo(owner.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
     }
 
-    /** No creature follows its owner onto a battlefield: only what a battle brings there itself is on it. */
+    /** No creature follows its owner onto a battlefield or into an arena: only what the fight brings there itself is on it. */
     @Override
     public boolean teleportTo(ServerLevel level, double x, double y, double z, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative, float turn, float tilt) {
-        if (level != level() && level instanceof dev.primordia.neoforge.civ.field.FieldLevel) return false;
+        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.is(level))) return false;
         return super.teleportTo(level, x, y, z, relative, turn, tilt);
+    }
+
+    /** A copy of a companion never leaves its arena, by any way, or there would be two of it. */
+    @Override
+    public net.minecraft.world.entity.Entity changeDimension(net.minecraft.world.level.portal.DimensionTransition to) {
+        return arenaCopy() && to.newLevel() != level() ? null : super.changeDimension(to);
     }
 
     /** Moves to solid ground near a point, in any world, as it is: a downed creature stays downed. */
@@ -3351,12 +3391,25 @@ public class CreatureEntity extends TamableAnimal {
      * faints and recovers at the Nest, anything else (or with permanent death on) dies for real.
      */
     private void downedUnrescued() {
+        if (arenaCopy()) {
+            dev.primordia.neoforge.arena.ArenaPacks.fell(this);
+            return;
+        }
         if (dev.primordia.neoforge.nest.Fainting.faints(this) && !dev.primordia.neoforge.civ.hero.Heroes.dies(this)) {
             dev.primordia.neoforge.nest.Fainting.faint(this);
             return;
         }
         entityData.set(DOWNED, false);
         hurt(damageSources().genericKill(), Float.MAX_VALUE);
+    }
+
+    /** Home from an apex's arena, where another stood in for it: as much of its health as that one had left, and the bond they made there. */
+    public void backFromArena(float health, long bondValue) {
+        setHealth(Math.max(1, health * getMaxHealth()));
+        long[] times = bond.saveTimes();
+        times[0] = bondValue;
+        bond.load(times, bond.wantId(), bond.favourite());
+        applyBond();
     }
 
     /** Whether the boss fight near it gets it up again by itself: only where it would otherwise die for good. */
