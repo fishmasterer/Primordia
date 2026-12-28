@@ -57,9 +57,10 @@ public final class TownDrafts {
         ).apply(i, (purpose, q, ex, ez, fill, named) -> Map.entry(new CityPlan.Plot(q, ex, ez), new WardPlan.Ward(purpose, fill, named))));
         private static final Codec<WardPlan> WARDS = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(WARD), "Wards", List.<Map.Entry<CityPlan.Plot, WardPlan.Ward>>of()).forGetter(w -> List.copyOf(w.wards().entrySet())),
-                WorldCodecs.field(Codec.INT, "Reserve", WardPlan.NONE.reserve()).forGetter(WardPlan::reserve)
-        ).apply(i, (wards, reserve) -> {
-            WardPlan p = WardPlan.NONE.reserve(reserve);
+                WorldCodecs.field(Codec.INT, "Reserve", WardPlan.NONE.reserve()).forGetter(WardPlan::reserve),
+                WorldCodecs.flag("Asks").forGetter(w -> !w.own()) // only where the citizens may not choose wards, so older files stay as they are
+        ).apply(i, (wards, reserve, asks) -> {
+            WardPlan p = WardPlan.NONE.reserve(reserve).own(!asks);
             for (var w : wards) p = p.with(w.getKey(), w.getValue());
             return p;
         }));
