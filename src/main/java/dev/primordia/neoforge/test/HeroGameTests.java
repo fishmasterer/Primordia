@@ -164,7 +164,7 @@ public final class HeroGameTests {
         helper.assertTrue(Heroes.choose(p, id, Talent.MORE_TENTS) && !Heroes.choose(p, id, Talent.FIRST_IN_LINE), "One of the two");
         helper.assertTrue(Armies.most(p, t.id()) == alone + 45, "and eight for the talent: " + Armies.most(p, t.id()));
         float was = c.getMaxHealth();
-        helper.assertTrue(Heroes.choose(p, id, Talent.THICK_HIDE) && Math.abs(c.getMaxHealth() / was - 1.15) < 0.02, "A tougher body: " + was + " to " + c.getMaxHealth());
+        helper.assertTrue(Heroes.choose(p, id, Talent.THICK_HIDE) && Math.abs(c.getMaxHealth() / was - 1.10) < 0.02, "A tougher body: " + was + " to " + c.getMaxHealth());
         c.moveTo(p.position().add(200, 0, 0));
         helper.assertTrue(Armies.most(p, t.id()) == alone, "Nothing from one who is far off");
         // The player's own talents count as a hero's do, and a town that nobody was given is its leader's to govern.

@@ -34,12 +34,12 @@ import java.util.function.Supplier;
 
 /**
  * One hero (docs/heroes.md): a single panel over the screen it was opened from, with who they are, what they do and wear, and
- * their six skills. A skill that offers a talent is gold, and clicking it asks which of the two. The same panel shows somebody who
+ * their skills. A skill that offers a talent is gold, and clicking it asks which of the two. The same panel shows somebody who
  * could become a hero, with the button that makes them one.
  */
 public final class HeroScreen extends Screen implements CampView.Shown {
     private static final Theme T = Theme.CIV;
-    private static final int W = 304, H = 192, SKILL = 20;
+    private static final int W = 304, H = 232, SKILL = 16;
 
     private HeroPayload view;
     /** What it was opened over, and goes back to. */
@@ -139,14 +139,14 @@ public final class HeroScreen extends Screen implements CampView.Shown {
         return view.knows().level(s);
     }
 
-    /** One row each: the six they can learn, with their own way of fighting. */
+    /** One row each: those they can learn, with their own way of fighting. */
     private List<Skill> skills() {
         return HeroRules.SKILLS.stream().map(s -> s.fights() ? view.fights() : s).toList();
     }
 
     @Nullable
     private Talent had(Skill s, int at) {
-        return Talent.offers(s, at).stream().filter(view.knows().talents()::contains).findFirst().orElse(null);
+        return view.knows().talents().stream().filter(t -> TalentRules.chosen(s, at, true, java.util.Set.of(t))).findFirst().orElse(null);
     }
 
     /** The levels at which a skill has talents. */
@@ -155,7 +155,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     /** The lowest level at which a skill offers a talent that isn't chosen yet, or 0. */
     private int open(Skill s) {
         if (view.about() != About.HERO) return 0;
-        return TalentRules.open(s, level(s), view.knows().talents()).stream().findFirst().map(o -> o.getFirst().at).orElse(0);
+        return TalentRules.open(s, level(s), true, view.knows().talents()).stream().findFirst().map(o -> o.getFirst().at).orElse(0);
     }
 
     @Override
@@ -316,19 +316,19 @@ public final class HeroScreen extends Screen implements CampView.Shown {
         if (lit && open > 0) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
         else T.card(g, r.x(), r.y(), r.w(), r.h());
         if (open > 0) g.fill(r.x() + 2, r.y() + 2, r.right() - 2, r.bottom() - 2, lit ? 0xFFFFDF8E : PartyKit.BRASS);
-        g.drawString(font, Tidepool.fit(font, name(s), 78), r.x() + 5, r.y() + 5, T.cardHead(), false);
-        Tidepool.right(g, font, String.valueOf(level), r.x() + 102, r.y() + 5, T.text(), false);
+        g.drawString(font, Tidepool.fit(font, name(s), 78), r.x() + 5, r.y() + 3, T.cardHead(), false);
+        Tidepool.right(g, font, String.valueOf(level), r.x() + 102, r.y() + 3, T.text(), false);
         int right = r.right() - 5;
         if (open > 0) {
             String say = Tidepool.tr("hero.choose");
-            Tidepool.right(g, font, say, right, r.y() + 5, T.cardHead(), false);
+            Tidepool.right(g, font, say, right, r.y() + 3, T.cardHead(), false);
             right -= font.width(say) + 5;
         } else for (int at : levels(s).reversed()) {
-            PartyKit.pip(g, right - 2, r.y() + 9, had(s, at) != null ? PartyKit.BRASS : 0xFFCBB98F);
+            PartyKit.pip(g, right - 2, r.y() + 7, had(s, at) != null ? PartyKit.BRASS : 0xFFCBB98F);
             right -= 7;
         }
         double next = level >= Skill.TOP ? 1 : Math.max(0, view.knows().value(s) - level);
-        if (right - r.x() - 110 > 8) T.bar(g, r.x() + 107, r.y() + 6, right - r.x() - 110, next, PartyKit.ADDED);
+        if (right - r.x() - 110 > 8) T.bar(g, r.x() + 107, r.y() + 4, right - r.x() - 110, next, PartyKit.ADDED);
         hovers.add(new Hover(r, () -> about(s, level)));
     }
 
@@ -346,6 +346,10 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     static String amount(Skill s, int level) {
         java.util.function.ToDoubleFunction<Skill> of = x -> x == s ? level : 0;
         return switch (s) {
+            case TACTICS -> SkillScreen.percent(HeroRules.points(of, Boon.BLOWS));
+            case LOOTING -> SkillScreen.percent(HeroRules.points(of, Boon.LOOT));
+            case BEFRIENDING -> SkillScreen.percent(HeroRules.points(of, Boon.STANDING));
+            case BUILDING -> SkillScreen.percent(dev.primordia.core.skill.SkillRules.town(level));
             case LEADING -> String.valueOf((int) HeroRules.points(of, Boon.TROOPS));
             case TRADING -> Math.round(100 * (1 - TradeRank.cut(1, level))) + "%";
             case PROVIDING -> String.format(java.util.Locale.ROOT, "%.1f", HeroRules.points(of, Boon.LOYALTY));

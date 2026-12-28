@@ -18,8 +18,9 @@ import java.util.function.ToDoubleFunction;
 public final class HeroRules {
     private HeroRules() {}
 
-    /** What a hero can be good at so far, in the order their page shows it, with {@link Skill#CLAWS} for whichever way they fight. */
-    public static final List<Skill> SKILLS = List.of(Skill.LEADING, Skill.CLAWS, Skill.TRADING, Skill.PROVIDING, Skill.HEALING, Skill.SCOUTING);
+    /** What a hero can be good at, in the order their page shows it, with {@link Skill#CLAWS} for whichever way they fight. */
+    public static final List<Skill> SKILLS = List.of(Skill.LEADING, Skill.CLAWS, Skill.TRADING, Skill.PROVIDING, Skill.HEALING, Skill.SCOUTING,
+            Skill.TACTICS, Skill.LOOTING, Skill.BEFRIENDING, Skill.BUILDING);
     /** What a day of steady use teaches, in raw experience. */
     public static final int DAY = 2_400;
     /** What a hero was before they had a name, each of which gave them an attribute and a focus point, as a player's stages do: the body they were born with first. */
@@ -125,14 +126,14 @@ public final class HeroRules {
 
     // ---- choices ----------------------------------------------------------------------------------------------------
 
-    /** What a hero may choose from now, the lowest level first: each entry the talents of which one can be had. */
-    public static List<List<Talent>> open(Hero h) {
-        return TalentRules.open(SKILLS, h::level, h.sheet().talents());
+    /** What a hero who fights like this may choose from now, the lowest level first: each entry the talents of which one can be had. */
+    public static List<List<Talent>> open(Hero h, Skill fights) {
+        return TalentRules.open(skills(fights), h::level, true, h.sheet().talents());
     }
 
     /** The hero with a talent, or empty if it isn't theirs to choose. */
-    public static Optional<Hero> choose(Hero h, Talent talent) {
-        return TalentRules.choose(h.sheet(), SKILLS, h::level, talent).map(h::with);
+    public static Optional<Hero> choose(Hero h, Skill fights, Talent talent) {
+        return TalentRules.choose(h.sheet(), skills(fights), h::level, true, talent).map(h::with);
     }
 
     // ---- how many ---------------------------------------------------------------------------------------------------
@@ -155,6 +156,9 @@ public final class HeroRules {
             case TROOPS -> Math.floor(of.applyAsDouble(Skill.LEADING) / 4);
             case MORALE -> 0.1 * of.applyAsDouble(Skill.LEADING);
             case DAMAGE -> Skill.FIGHTING.stream().mapToDouble(s -> SkillRules.damage(s, of.applyAsDouble(s))).max().orElse(0);
+            case BLOWS -> SkillRules.blow(of.applyAsDouble(Skill.TACTICS));
+            case LOOT -> SkillRules.loot(of.applyAsDouble(Skill.LOOTING));
+            case STANDING -> SkillRules.standing(of.applyAsDouble(Skill.BEFRIENDING));
             case MEND -> 0.01 * of.applyAsDouble(Skill.HEALING);
             case RECOVER -> 0.005 * of.applyAsDouble(Skill.HEALING);
             case LOYALTY -> 2 * of.applyAsDouble(Skill.PROVIDING) / Skill.TOP;

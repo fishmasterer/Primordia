@@ -10,29 +10,32 @@ import java.util.function.ToIntFunction;
 public final class TalentRules {
     private TalentRules() {}
 
-    /** Whether a player is offered this skill's talents yet: those of a hero's one way of fighting are theirs alone. */
-    public static boolean mayHave(Skill s) {
-        return !s.fights();
+    /**
+     * Whether what a skill offers at a level was chosen from. A hero has one way of fighting where a player has three ({@code one}), so what
+     * they chose of another way, before their body changed, stands for this one's.
+     */
+    public static boolean chosen(Skill s, int at, boolean one, Collection<Talent> has) {
+        return has.stream().anyMatch(t -> t.at == at && (t.skill == s || one && s.fights() && t.skill.fights()));
     }
 
     /** What of a skill's is waiting to be chosen, the lowest level first: each entry the talents of which one can be had. */
-    public static List<List<Talent>> open(Skill s, int level, Collection<Talent> has) {
+    public static List<List<Talent>> open(Skill s, int level, boolean one, Collection<Talent> has) {
         List<List<Talent>> out = new ArrayList<>();
         for (int at : Talent.LEVELS) {
             List<Talent> offered = Talent.offers(s, at);
-            if (level >= at && !offered.isEmpty() && offered.stream().noneMatch(has::contains)) out.add(offered);
+            if (level >= at && !offered.isEmpty() && !chosen(s, at, one, has)) out.add(offered);
         }
         return out;
     }
 
     /** The same for all of these skills, the lowest level first. */
-    public static List<List<Talent>> open(Collection<Skill> skills, ToIntFunction<Skill> level, Collection<Talent> has) {
-        return skills.stream().flatMap(s -> open(s, level.applyAsInt(s), has).stream()).sorted(java.util.Comparator.comparingInt(o -> o.getFirst().at)).toList();
+    public static List<List<Talent>> open(Collection<Skill> skills, ToIntFunction<Skill> level, boolean one, Collection<Talent> has) {
+        return skills.stream().flatMap(s -> open(s, level.applyAsInt(s), one, has).stream()).sorted(java.util.Comparator.comparingInt(o -> o.getFirst().at)).toList();
     }
 
     /** The sheet with a talent, or empty if it isn't theirs to choose. */
-    public static Optional<Sheet> choose(Sheet of, Collection<Skill> skills, ToIntFunction<Skill> level, Talent t) {
-        return open(skills, level, of.talents()).stream().anyMatch(o -> o.contains(t)) ? Optional.of(of.with(t)) : Optional.empty();
+    public static Optional<Sheet> choose(Sheet of, Collection<Skill> skills, ToIntFunction<Skill> level, boolean one, Talent t) {
+        return open(skills, level, one, of.talents()).stream().anyMatch(o -> o.contains(t)) ? Optional.of(of.with(t)) : Optional.empty();
     }
 
     /** What somebody's talents add to something. */

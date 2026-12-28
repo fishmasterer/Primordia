@@ -11,7 +11,7 @@ changing what anybody knows. Beside it is what today taught, for the most a day 
 
 - A player's is in the world data `primordia_skills` (`SkillsData`, `SaveFormats.SKILLS`), by player. `Skills` is the only way to it: `value` reads,
   `change` is the one that changes it, and tells the player, who alone gets it, of each whole point (`SkillsPayload`, `ClientSkills`). It is never pooled with a team.
-- A hero's is in their own record in `primordia_heroes`, as `Sheet`. Heroes learn six so far, and the three ways of fighting count as one: the
+- A hero's is in their own record in `primordia_heroes`, as `Sheet`. Heroes learn ten (all but Running, Evading and Carving), and the three ways of fighting count as one: the
   best of them (`Hero.value`). They learn the one their body is made for (`SkillParts`): tail, horns or tusks, a shot, or else claws and jaws.
 
 | Skill | What counts on it now |
@@ -24,7 +24,7 @@ changing what anybody knows. Beside it is what today taught, for the most a day 
 | Befriending | 0.5% more standing from each deed that pleases a species, a tribe or a city |
 | Leading | 0.1 morale a point, and one more troop for each 4 points, 170 at most |
 | Scouting | Their party sees 0.48 blocks further a point, finds tracks and reads more from them ([scouting](scouting.md)) |
-| Tactics | A party led by a hero does 0.1% better in a fight nobody sees |
+| Tactics | A party's troops hit 0.03% harder on a battlefield, and a party led by a hero does 0.13% better in a fight nobody sees |
 | Looting | 0.25% more money, food and goods after a won fight |
 | Providing | Food goes 0.1% further on the road; loyalty and income in the place a hero governs, or in a player's own town while nobody else governs it |
 | Healing | 1% more of a party's hurt mend each dawn, and heroes recover 0.5% faster |
@@ -76,10 +76,12 @@ everything of theirs, so that friends can't train on each other. The last does c
 
 `core/skill/Growth`, kept on the sheet: raw experience, attributes, focus, and what of somebody's past has given its points. The sums are Bannerlord's, for players and heroes alike.
 
-- **How fast** a skill is learnt is 1.25 x (1 + 0.4 x attribute + focus): 2.25 at first, 12.5 at the most. **The limit** is 10 for each attribute point over the first and 30 for each
+- **How fast** a skill is learnt is 3.5 x (1 + 0.4 x attribute + focus): 6.3 at first, 35 at the most. The 3.5 (`Growth.PACE`) is ours, Bannerlord has 1.25. **The limit** is 10 for each attribute point over the first and 30 for each
   of focus. Past it that sum loses 1, and 0.1 more with each point, until it is nothing. With 2 and no focus a skill stops at 18; only 10 and 5 comes to 300.
-- **Level.** All raw experience counts, also of a skill that stands still. Level 2 takes 1,000, and each step a fifth and 1,000 more than the last. Ours: it counts 6 times (`COUNTS`),
-  and 50 is the top, for a level near 30 at the end of Civilization. The bench that proves the pace is still to come.
+- **Level.** All raw experience counts, also of a skill that stands still. Level 2 takes 1,000, and each step a fifth and 1,000 more than the last. Ours: it counts 15 times (`COUNTS`),
+  and 50 is the top, for a level near 30 at the end of Civilization. 
+- **The pace is tested** (`SkillPaceSim`, by `civTests`): three people who care for different things play 51 days, 24 of Creature, 9 of Tribe and 18 of Civilization (`ROADMAP.md`). They end near level 29 with
+  their best two or three skills between 160 and 245 and four to six more near 100, and choose their first talent within the first days. What they do on a day is a guess, not a measurement.
 - **Points.** Everybody starts with 2 in each attribute and one focus to place. Each level brings a focus point and every fourth an attribute point; 10 and 5 are the most. What is left to
   place is never saved, only worked out, so it can't come apart from the level.
 - **The past** (`skill/Past`): each stage behind a player gives an attribute point and a focus point by the path they took in it (`Growth.past`), the way Bannerlord asks about a childhood. A
@@ -103,13 +105,23 @@ everything of theirs, so that friends can't train on each other. The last does c
 `Boon` and one number, and never code of its own; `Boon` has the most each may ever add up to. They are kept on the sheet, so a player and a hero have the same. Numbers follow Bannerlord's where a talent has
 its like there; names and the rest are ours, and none has been playtested.
 
-- **In the game now**: Leading, Healing, Trading, Providing and Building, eleven each. Scouting and a hero's way of fighting have the four they had. The rest come in two more steps. Players get none for fighting until then (`TalentRules.mayHave`).
+- **In the game**: eleven for each of the fifteen skills, 165 in all.
+- **Ways of fighting**: more damage counts only for blows of the skill it is a talent of; all the rest counts whole. A hero has one way where a player has three, so what they chose of one way
+  stands for another when their body changes (`TalentRules.chosen`).
+- **Your own creatures** (`PACK`, `COVER`): those that follow you, within 64 blocks. They hit no harder at another player or what is theirs.
 - **Whom it counts for** (`Boon.Reach`): `BODY` only whoever has it; `PARTY` the player and their party, the best of the player and the heroes beside them and never the sum, so a hero with Green fingers helps with your harvest;
   `LED` the tribe or town its leader leads; `GOVERNED` the place a hero governs. A town given to nobody is its leader's own to govern, so it still has one Providing and no more. A held city needs somebody there.
 - **Where it acts**: each boon is asked for in one place, mostly where the skill of the same thing is, by `PartySkills.gift`. Those of a player's own body and hands are in `neoforge/skill/Talents`.
 - "With your troops near" is a battlefield, or a party on the road within 64 blocks (`Talents.led`).
 - Against other players talents and skill together stay under the same 20%, or 40% in a war. No talent does anything only to another player.
 - A talent of a skill that is closed for now, such as after starting over as a Spawnling, waits with it.
+
+## With others
+
+- A sheet is one player's own and never adds to another's. Two friends side by side are two parties, and a town has only its governor's Providing and its leader's Building.
+- Skill and talents together: at most 20% more damage against another player and what is theirs, 40% in a declared war (`BodySkills.more`). A carved weapon's talent counts for nothing there.
+- The team menu tells teammates somebody's level and three best skills, on hover (`TeamInfoPayload`). Nobody else sees any of a sheet.
+- `learningSpeed` in the server's settings makes everything teach faster or slower.
 
 ## The page
 
@@ -131,7 +143,7 @@ Pictures: `./gradlew runClient -Pshots=skills`.
 Everybody keeps what they had, on the new scale.
 
 - **Heroes** (`heroes` v3): 0 to 100 is 0 to 300. Governing is Providing. Fighting waits as `Fought` until the hero's body is seen and then goes to the
-  way they fight (`Heroes.settle`); until then it counts as it did. Talents stay, those of 50 and 100 being those of 150 and 250, and move from `Perks` onto the sheet as it is read. Drillmaster is offered at 200 now, so whoever has it may choose at 150 again.
+  way they fight (`Heroes.settle`); until then it counts as it did. Talents stay, those of 50 and 100 being those of 150 and 250, and move from `Perks` onto the sheet in `heroes` v4. Hard hitter, Champion, Thick hide and Unbroken give 10 and 15 in a hundred where they gave 15 and 25, now that players have them too. Drillmaster is offered at 200 now, so whoever has it may choose at 150 again.
 - **Trade rank** (`city_markets` v3): the profit made is Trading, with the ranks at 75, 150, 225 and 300. What is over 12,000 no longer counts.
 - **Carving** (`weapons` v2): 20 to 100 is 0 to 300, so everybody starts at 0 with the hand they had (`CarvingRules.hand`).
 

@@ -51,7 +51,7 @@ public record AfterBattlePayload(String town, List<Line> lines, Numbers numbers,
      * @param mouths   who eats of the party's food each day, before anything is taken, and {@code food} what it has
      * @param colour   the town's colour, and {@code theirs} the foes'
      */
-    public record Numbers(int fallen, int money, int room, int along, int most, int carried, int mouths, int food, int colour, int theirs) {}
+    public record Numbers(int fallen, int money, int room, int along, int most, int carried, int mouths, int food, int colour, int theirs, int ransom) {}
 
     public static final Type<AfterBattlePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "after_battle"));
     public static final StreamCodec<FriendlyByteBuf, AfterBattlePayload> STREAM_CODEC = StreamCodec.of(AfterBattlePayload::write, AfterBattlePayload::read);
@@ -65,7 +65,7 @@ public record AfterBattlePayload(String town, List<Line> lines, Numbers numbers,
         b.writeNbt(t);
         for (Line l : m.lines) for (int i : new int[] {l.dead, l.hurt, l.ready}) b.writeVarInt(i);
         Numbers n = m.numbers;
-        for (int i : new int[] {n.fallen, n.money, n.room, n.along, n.most, n.carried, n.mouths, n.food, n.colour, n.theirs}) b.writeInt(i);
+        for (int i : new int[] {n.fallen, n.money, n.room, n.along, n.most, n.carried, n.mouths, n.food, n.colour, n.theirs, n.ransom}) b.writeInt(i);
         b.writeCollection(m.held, FriendlyByteBuf::writeVarInt);
         b.writeCollection(m.spoils.weapons(), (o, w) -> {
             o.writeUtf(w.design().code());
@@ -83,7 +83,7 @@ public record AfterBattlePayload(String town, List<Line> lines, Numbers numbers,
         if (t == null) t = new CompoundTag();
         List<Line> lines = new ArrayList<>();
         for (Squad s : SquadNbt.readAll(t, "Lines")) lines.add(new Line(s, b.readVarInt(), b.readVarInt(), b.readVarInt()));
-        Numbers n = new Numbers(b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt());
+        Numbers n = new Numbers(b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt());
         List<Integer> held = b.readList(FriendlyByteBuf::readVarInt);
         List<Prize> weapons = b.readList(i -> new Prize(Design.parse(i.readUtf()).orElse(Design.FIRST), i.readEnum(Quality.class)));
         FieldSpoils spoils = new FieldSpoils(weapons, b.readUtf(), b.readVarInt(), b.readVarInt());

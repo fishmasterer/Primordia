@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.weapon;
 
+import dev.primordia.neoforge.skill.Talents;
+import dev.primordia.neoforge.skill.BodySkills;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.weapon.Piece;
@@ -132,7 +135,7 @@ public final class WeaponBlows {
             if (worn == null) return;
             ServerPlayer p = (ServerPlayer) s.getEntity();
             w = worn.stats();
-            by = w.over(raw(p)) * (held ? w.playerShare(raw(p), worn.heldStats()) : 1);
+            by = w.over(raw(p)) * (held ? w.playerShare(raw(p), worn.heldStats()) : BodySkills.player(e.getEntity()).isPresent() ? 1 : 1 + Talents.own(p, Boon.BLADE)); // the skill alone comes to the most there is against another player
             READY.get().put(p.getUUID(), p.level().getGameTime() + Math.round((held ? Math.max(w.dodgeAfter(), worn.heldStats().dodgeAfter()) : w.dodgeAfter()) * 20));
         }
         e.setAmount((float) (e.getAmount() * by));
