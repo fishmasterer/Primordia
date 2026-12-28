@@ -1,0 +1,15 @@
+{
+    DataVersion: 1,
+    Cities: {
+        3e62493c-03df-4d76-8609-3449209b8c88: {
+            Beaten: 10.0d,
+            Day: 0L,
+            Robbed: 0.0d
+        },
+        7f359321-e11e-4f5a-a120-cd2727978da2: {
+            Beaten: 10.0d,
+            Day: 0L,
+            Robbed: 0.0d
+        }
+    }
+}

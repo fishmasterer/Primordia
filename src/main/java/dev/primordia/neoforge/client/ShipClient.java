@@ -156,7 +156,7 @@ public final class ShipClient {
             Minecraft.getInstance().setScreen(new DockScreen(msg));
             return;
         }
-        ShipEditorScreen next = new ShipEditorScreen(msg);
+        ShipBuilderScreen next = new ShipBuilderScreen(msg);
         if (open instanceof ShipEditorScreen old) next.like(old); // brought up to date
         Minecraft.getInstance().setScreen(next);
     }

@@ -1,0 +1,10 @@
+{
+    DataVersion: 1,
+    Cities: [
+        {
+            City: [I; -2038048507, 947253613, 1150094340, 2027190794],
+            Pair: "low:underground"
+        }
+    ],
+    Pairs: []
+}

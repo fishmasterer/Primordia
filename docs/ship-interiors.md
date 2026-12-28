@@ -174,7 +174,7 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 | Chart room | 1 | rank 4 | Chart Table | anyone aboard reads at the table where there is work and what a post paid when they were last there ("The Chart table", below), and from there the galaxy map; only the pilot, at the helm, sets a course |
 | Greenhouse | 1 | rank 4 | three beds | one plant from the hold becomes 8 in a day, wherever the ship is ("The Greenhouse", below) |
 
-Bunks stand two high, one over the other. "What do you want?" in the Shipyard has **Live aboard**, which offers Quarters, a
+Bunks stand two high, one over the other. "Help me choose" in the Shipyard has **Live aboard**, which offers Quarters, a
 Galley, a Bunk room and a Workshop in that order, each put where it can be walked to.
 
 | Spore | Ours | Differences |
@@ -433,6 +433,12 @@ turn a slow, dim red until all power is back.
   - **The plain door.** `shipDoors` in the client's config: `AUTO` (see-through, and plain when Iris or Oculus is installed),
     `SEE_THROUGH`, `SIMPLE`. Plain shows the door shut; walking into it takes you through with the dark screen. If drawing
     ever fails, the view turns itself off for the session and says so in the log.
+  - **The same light on both sides.** Blocks, people and things over there are lit by a light map of their own
+    (`DoorView.lightmap`, `DoorLightMixin`), worked out as the game does for whoever stands there: the rooms by `RideSky.lamps`,
+    the land by its own world's effects. Change how the rooms are lit in `RideSky.lamps` and both follow. Whoever comes in is
+    told what is outside at once (`Rides.tell`), so the first picture has the right day.
+  - **Behind the doorway is only the ship.** The other side fills the whole picture only for an eye right in the doorway or for
+    someone who walked through and waits (`ShipDoor.fills`). Anyone else behind it stands on the roof and sees the roof.
   - **Left out for now.** Your own body is not seen through the doorway in third person; other ships and the ship's own hull
     are not drawn through it from inside; things beyond 32 blocks are not shown; land past the sent chunks can fill in a
     moment after you step out; with nobody outside, creatures more than a chunk from the ship stand still in the doorway.

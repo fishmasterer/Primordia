@@ -1,0 +1,59 @@
+{
+    DataVersion: 1,
+    AllyGifts: [],
+    Beaten: {},
+    CordonDay: {},
+    CordonFirsts: [],
+    FirstSales: {},
+    Glut: {},
+    LastDawn: 3L,
+    News: [
+        {
+            A: "primordia:realm_1",
+            B: "town:90f52546-56a2-4df7-87ed-09b7b880486d",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#264"
+        },
+        {
+            A: "primordia:realm_1",
+            B: "primordia:lumen",
+            Day: 0L,
+            Kind: "WAR",
+            Planet: ""
+        },
+        {
+            A: "primordia:realm_1",
+            B: "primordia:lumen",
+            Day: 0L,
+            Kind: "RAID",
+            Planet: "#162"
+        },
+        {
+            A: "primordia:realm_1",
+            B: "town:53a70d05-6d6e-41b8-ba98-0d043ae94b2c",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#264"
+        }
+    ],
+    Owners: {
+        "primordia:brumal": "primordia:korrund",
+        "primordia:hush": "primordia:vashti",
+        "primordia:loft": "primordia:vashti",
+        "primordia:scald": "primordia:korrund",
+        "primordia:selke": "primordia:lumen",
+        "primordia:verdance": "primordia:tessellate"
+    },
+    PartyDay: {},
+    Sites: {
+        "primordia:hush": {
+            Dim: "minecraft:the_nether",
+            Pos: -264475423460704127L
+        }
+    },
+    Stock: {},
+    Stores: {
+        "a981c9b4-e638-4821-98e6-c27a450ce2bc|primordia:galaxy/gametest-sanctuary3450/0": [L; 0L, 0L]
+    }
+}

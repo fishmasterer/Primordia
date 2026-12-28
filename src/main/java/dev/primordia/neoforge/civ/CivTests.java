@@ -375,6 +375,7 @@ public final class CivTests {
         TownGroundLayer.finish(server, t); // the wall stands on it
         TownWallLayer.finish(server, t);
         TownDressLayer.finish(server, t);
+        TownLeaves.finish(server, t);
         return t;
     }
 
@@ -464,7 +465,9 @@ public final class CivTests {
         load(level, hall, CityPlan.edge(Towns.size(server, t).rings) + 16);
         Set<CityPlan.Plot> taken = new HashSet<>();
         TownSavedData.get(server).buildings(t.id()).forEach(b -> taken.addAll(b.plots()));
-        return CityPlan.plots(Towns.size(server, t).rings).stream().filter(q -> !taken.contains(q) && level(level, t, q)).findFirst()
+        Optional<CityPlan.Plot> open = CityPlan.plots(Towns.size(server, t).rings).stream().filter(q -> !taken.contains(q) && level(level, t, q)).findFirst();
+        TownLeaves.finish(server, t); // a trunk dug away with the plot leaves the crown that hung past it
+        return open
                 .map(q -> hall.offset(q.minX() + CityPlan.PLOT / 2, 0, q.minZ() + CityPlan.PLOT / 2));
     }
 
@@ -1253,12 +1256,14 @@ public final class CivTests {
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
         if (what.equals("cart")) return dev.primordia.neoforge.civ.war.TribeCarts.forTestsNear(p).map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString())
                 .orElse(NO + "no rival city here has a tribe yet. They are looked for one city at a time, so wait a minute");
+        if (what.equals("patrol")) return dev.primordia.neoforge.civ.war.Roamers.forTestsPatrolNear(p).map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + r.roster().size() + " strong")
+                .orElse(NO + "no rival city here has troops to spare. Go to a large one first");
         return (what.equals("caravan") ? dev.primordia.neoforge.civ.war.Roamers.forTestsCaravanNear(p) : dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, what.equals("lord")))
                 .map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong")
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared", "trouble", "deserters");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "patrol", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared", "trouble", "deserters");
 
     /** A town whose leader stands in a city it has met, with nothing agreed between them. */
     private static String conquest(ServerPlayer p) {

@@ -1,0 +1,216 @@
+{
+    DataVersion: 4,
+    Begun: [
+        [I; -102145068, 400838626, -1842678226, 1298323350],
+        [I; 1351866794, -424591148, -1220995306, -289583196],
+        [I; -1370873316, -1738913973, -1282113494, 1598812083]
+    ],
+    Heroes: [
+        {
+            Id: [I; -470887004, 1302941463, -1276987371, 1707891770],
+            Kind: "COMPANION",
+            Name: "Boubram",
+            Owner: [I; 1351866794, -424591148, -1220995306, -289583196],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 0.0d
+                },
+                Skills: {}
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 640957453, 598231864, -1109228645, 427342441],
+            Kind: "COMPANION",
+            Name: "Poubrag",
+            Owner: [I; -1370873316, -1738913973, -1282113494, 1598812083],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 31.0d
+                },
+                Skills: {
+                    scouting: 4.06625d
+                },
+                Today: {
+                    Day: 0L,
+                    Learnt: {
+                        scouting: 31
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; -426362878, 1126187249, -1376291243, -585484357],
+            Kind: "COMPANION",
+            Name: "Papan",
+            Owner: [I; -102145068, 400838626, -1842678226, 1298323350],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        building: 1,
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        scouting: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 381.0d
+                },
+                Skills: {
+                    building: 17.570821529745043d,
+                    leading: 150.0d,
+                    scouting: 1.4463414634146343d
+                },
+                Today: {
+                    Day: 2L,
+                    Learnt: {
+                        building: 375,
+                        scouting: 6
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; 489800788, -175946878, -1365899192, -1252402193],
+            Kind: "COMPANION",
+            Name: "Dudup",
+            Owner: [I; -102145068, 400838626, -1842678226, 1298323350],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        building: 1,
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        scouting: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 382.0d
+                },
+                Skills: {
+                    building: 17.570821529745043d,
+                    scouting: 1.770731707317073d
+                },
+                Today: {
+                    Day: 2L,
+                    Learnt: {
+                        building: 375,
+                        scouting: 7
+                    }
+                }
+            },
+            Unpaid: 0
+        },
+        {
+            Id: [I; -615668993, 467223388, -1497478483, 87371276],
+            Kind: "COMPANION",
+            Name: "Rol",
+            Owner: [I; -102145068, 400838626, -1842678226, 1298323350],
+            Pay: 0,
+            Sheet: {
+                Growth: {
+                    Attributes: {
+                        charm: 1,
+                        strength: 2,
+                        wits: 1
+                    },
+                    Focus: {
+                        building: 1,
+                        claws: 1,
+                        healing: 1,
+                        leading: 1,
+                        providing: 1,
+                        scouting: 1,
+                        trading: 1
+                    },
+                    Gifts: [
+                        "body",
+                        "friend",
+                        "work",
+                        "young"
+                    ],
+                    Raw: 382.0d
+                },
+                Skills: {
+                    building: 17.570821529745043d,
+                    scouting: 1.6853658536585368d
+                },
+                Today: {
+                    Day: 2L,
+                    Learnt: {
+                        building: 375,
+                        scouting: 7
+                    }
+                }
+            },
+            Unpaid: 0
+        }
+    ],
+    Hired: {}
+}

@@ -1,0 +1,251 @@
+{
+    DataVersion: 1,
+    Stories: {
+        03a0094b-8e8d-4a02-a950-91473918eb4b: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        043ddfb9-cd91-4602-a1dc-febf702a31b8: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        04d0caab-4e2a-425f-bab3-30c04a930e68: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        052c67c8-5ec6-47a2-a0d7-3b9c46d3a230: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "became_hero"
+            }
+        ],
+        0689f147-f054-4189-a835-9a3b8d16beac: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        0942f6a6-2bfa-471e-a86a-e6c7d0497d76: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "became_hero"
+            },
+            {
+                About: "",
+                Day: 1L,
+                Kind: "joined"
+            }
+        ],
+        1488e332-ea93-454e-9235-ff6d04ffb80c: [
+            {
+                About: "",
+                Day: 2L,
+                Kind: "became_hero"
+            },
+            {
+                About: "Foeholm",
+                Day: 2L,
+                Kind: "governed"
+            }
+        ],
+        169dbb6c-b60a-459c-aa83-338affd944da: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        18f8f695-5895-4af2-b49c-06824cf47635: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        26343c0d-23a8-4b38-bde2-839b1978ba69: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "became_hero"
+            }
+        ],
+        2ada56e8-10e8-4803-a380-1974e3d30f65: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        31f53440-894a-45af-9b11-e3d4fe20f309: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        49261894-487b-455e-894a-b3f5f35c9318: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "joined"
+            }
+        ],
+        5d0c4047-5f88-4432-81d9-85d4e27c7028: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "became_hero"
+            }
+        ],
+        605d8b06-47d4-4882-b75e-abedb04c2412: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        7196b0bc-5372-4fd0-88fe-b4d40922d311: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        7a46eca0-de4d-4561-b3e7-ff5005198e18: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        8f479f47-3735-4dc0-b2a8-267a7f615c36: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        9224c4b4-c119-4edd-88a0-1c033e695db9: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "joined"
+            }
+        ],
+        a7c54595-db6d-4702-90af-88d2eb496607: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        a80f3cf8-56d2-49e6-a158-78330a919acb: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        a894a12b-22da-46f4-bb47-12c92f79b6e4: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        ab48aa62-6252-42c6-b102-dfff675304d7: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        b0a7d144-7650-498d-b861-1182012df561: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        b7f2fa3f-a590-4593-a829-d442057fe6e5: [
+            {
+                About: "",
+                Day: 2L,
+                Kind: "became_hero"
+            },
+            {
+                About: "Governton",
+                Day: 2L,
+                Kind: "governed"
+            }
+        ],
+        bb285826-d8ad-4b49-816e-736eb93e90a9: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        bd9ed6c8-3ed4-4410-960f-5f3a47fd4707: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        c980b651-050c-4c27-8cf7-9e31a469a668: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        daf261e0-e9be-41f5-87c7-933b37f5245a: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        db406f31-d731-4117-ae7c-5aac01fceee8: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        e3eed5a4-4da9-4f17-b3e2-b81565cc5c3a: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "became_hero"
+            }
+        ],
+        e7513f74-59c4-4fe3-8624-a5528037ee9a: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ],
+        f98a53be-db23-4210-94ab-5335d2da6201: [
+            {
+                About: "",
+                Day: 1L,
+                Kind: "hatched"
+            }
+        ]
+    }
+}

@@ -23,6 +23,8 @@ public final class WayPlan {
     private static final int MOST = 3;
     /** The next point it walks to is no farther on than this; further off its way than the second it has left it; with less than the third to go the next stretch is due. */
     private static final double AHEAD = 14, OFF = 14, LEFT = 24;
+    /** How near a point one may stop and count as there. */
+    private static final double THERE = 3;
 
     private final List<Footing.Spot> points;
     private final double goalX, goalZ;
@@ -54,6 +56,12 @@ public final class WayPlan {
         int to = Math.min(passed + 1, points.size() - 1);
         for (int i = to + 1; i < points.size() && far(points.get(i), x, z) <= AHEAD && Footing.walkable(g, x, z, points.get(i).x() + 0.5, points.get(i).z() + 0.5); i++) to = i;
         return points.get(to);
+    }
+
+    /** One has stopped here. If that is just before its next point, that one counts as passed: a wide body gets no nearer, and would stand there for ever. */
+    public void stopped(double x, double z) {
+        pass(x, z);
+        if (passed + 1 < points.size() - 1 && far(points.get(passed + 1), x, z) <= THERE) passed++;
     }
 
     /** Only the points just ahead count: the way may come back close by, on the other side of a wall. */

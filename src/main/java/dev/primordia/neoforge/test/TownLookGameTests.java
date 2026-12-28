@@ -1642,4 +1642,65 @@ public final class TownLookGameTests {
         });
         return n[1] / (double) n[0];
     }
+
+    /** A player saw a flat clump of leaves in the air over a town's hedge: the crown of a tree whose trunk went with a plot, by a wall whose posts are logs. */
+    @GameTest(template = "floor", batch = "town_look_leaves", timeoutTicks = 200)
+    public static void noLeavesHangWhereATreeWas(GameTestHelper helper) {
+        Place at = place(helper, 30000, 48);
+        ServerLevel level = at.level;
+        TownWallLayer.finish(at.server(), at.town);
+        // Leaves that grew against the hedge, on nothing but its posts.
+        int r = CityBuilder.VILLAGE_HALF;
+        BlockPos post = null;
+        for (int z = 5; z < r && post == null; z++) if (at.state(r, 2, z).is(net.minecraft.tags.BlockTags.LOGS) && at.state(r, 3, z).is(Blocks.LANTERN)) post = at.hall.offset(r, 1, z);
+        helper.assertTrue(post != null, "The hedge has a post");
+        BlockPos beside = post.offset(1, 0, 0), past = beside.offset(1, 0, 0);
+        for (BlockPos b : List.of(beside, past)) level.setBlock(b, Blocks.OAK_LEAVES.defaultBlockState(), 3);
+        // Oaks at the outer edge of every plot, one well outside, and what a player made of leaves.
+        for (int a = -8; a <= 8; a += 16) for (int[] c : new int[][] {{17, a}, {-17, a}, {a, 17}, {a, -17}}) oak(helper, level, at.hall.offset(c[0], 0, c[1]));
+        BlockPos whole = at.hall.offset(27, 0, -10), mine = at.hall.offset(20, 6, 0), hut = at.hall.offset(26, 0, 10);
+        oak(helper, level, whole);
+        level.setBlock(mine, Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), 3);
+        level.setBlock(hut, Blocks.OAK_LOG.defaultBlockState(), 3);
+        level.setBlock(hut.above(), Blocks.OAK_LEAVES.defaultBlockState(), 3);
+        long crown = grown(level, whole);
+
+        // Every plot has an oak at its outer edge, and one is levelled as the Test menu does for a pad.
+        BlockPos open = dev.primordia.neoforge.civ.CivTests.openPlot(at.server(), at.town).orElseThrow();
+        helper.assertTrue(level.getBlockState(open).isAir(), "The plot is level");
+        helper.assertTrue(BlockPos.betweenClosedStream(open.offset(-5, 0, -5), open.offset(5, 9, 5)).map(BlockPos::immutable).noneMatch(b -> loose(level, b)), "No crown is left in the air round it");
+        // A trunk on the line of a crown, dug away as a plot is: its leaves are left in the air till the town is looked over.
+        BlockPos cut = at.hall.offset(-17, 0, -8);
+        for (int y = 0; y < 12; y++) if (level.getBlockState(cut.above(y)).is(net.minecraft.tags.BlockTags.LOGS)) level.setBlock(cut.above(y), Blocks.AIR.defaultBlockState(), 2);
+        long left = grown(level, cut);
+        helper.assertTrue(left > 10, "Its crown hangs there: " + left);
+        int fell = dev.primordia.neoforge.civ.TownLeaves.finish(at.server(), at.town);
+        helper.assertTrue(fell >= left && grown(level, cut) == 0, "It falls: " + fell + " of " + left);
+        helper.assertTrue(level.getBlockState(beside).isAir() && level.getBlockState(past).isAir(), "The hedge's posts hold up no leaves but its own");
+        helper.assertTrue(crown > 10 && grown(level, whole) == crown, "A tree that stands keeps its crown");
+        helper.assertTrue(level.getBlockState(mine).is(Blocks.OAK_LEAVES), "Leaves somebody placed stay");
+        helper.assertTrue(level.getBlockState(hut.above()).is(Blocks.OAK_LEAVES), "and so do those on somebody's log");
+        helper.assertTrue(TownWallLayer.layFor(at.server(), at.town, 1000) == 0, "The hedge is whole");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownLeaves.finish(at.server(), at.town) == 0, "Nothing more falls");
+        done(helper, at);
+    }
+
+    /** A leaf that grew, with no log within its crown's reach. */
+    private static boolean loose(ServerLevel level, BlockPos b) {
+        BlockState s = level.getBlockState(b);
+        return s.is(Blocks.OAK_LEAVES) && !s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)
+                && BlockPos.betweenClosedStream(b.offset(-3, -3, -3), b.offset(3, 3, 3)).noneMatch(n -> level.getBlockState(n).is(Blocks.OAK_LOG));
+    }
+
+    private static void oak(GameTestHelper helper, ServerLevel level, BlockPos foot) {
+        level.setBlock(foot, Blocks.AIR.defaultBlockState(), 2);
+        var oak = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.CONFIGURED_FEATURE).getOrThrow(net.minecraft.data.worldgen.features.TreeFeatures.OAK);
+        helper.assertTrue(oak.place(level, level.getChunkSource().getGenerator(), net.minecraft.util.RandomSource.create(7), foot), "An oak grows at " + foot);
+    }
+
+    /** The leaves that grew round a trunk's place. */
+    private static long grown(ServerLevel level, BlockPos foot) {
+        return BlockPos.betweenClosedStream(foot.offset(-2, 0, -2), foot.offset(2, 9, 2)).map(level::getBlockState)
+                .filter(s -> s.is(Blocks.OAK_LEAVES) && !s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)).count();
+    }
 }
