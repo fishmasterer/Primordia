@@ -212,7 +212,7 @@ each other: what it stops of them all is in a troop's health.
 A shield is beaten down after about seven blows of its own tier, half as many from a club, and is no more use in that battle. Of two alike but for this, clubs beat
 shields (about 65 in 100), high tiers' shields beat blades, horns and jaws, and the rest are within ten of even at low tiers (`BoutSim`).
 
-A player's own blows and guard are theirs (`Fighter.played`). Whoever faces a player and has a hand free may turn their blow aside, as a quick one; nobody sees it wound up. A troop's blow they stop or step away from leaves the troop off balance. The game shows
+A player's own blows and guard are theirs (`Fighter.played`). A player [draws blows and braces by sides](championships.md#how-you-fight) (`Hand`): whoever faces them may see the side and guard there. From a saddle nobody sees the blow wound up, and they may turn it aside as a quick one. A troop's blow they stop or step away from leaves the troop off balance. The game shows
 a wind-up with an animation of its kind, and the glint before it lands on a player: white for one to guard, red for a heavy one or a shove.
 
 `Army.timed` makes a side fight as it did before any of this, for comparing. Troops have 2.5 times their health on a battlefield (`field_health` in `civ_tuning.json`), so that
