@@ -3,6 +3,7 @@ package dev.primordia.neoforge.skill;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.roam.Hideout;
 import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyRules;
@@ -14,6 +15,7 @@ import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.war.Hideouts;
 import dev.primordia.neoforge.civ.war.LordArmies;
 import dev.primordia.neoforge.civ.war.LordSieges;
 import dev.primordia.neoforge.civ.war.Roamers;
@@ -37,12 +39,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -63,8 +63,6 @@ public final class Tracks {
         /** Where each party was an hour ago. */
         final Map<UUID, double[]> were = new HashMap<>();
         final Map<UUID, Map<UUID, Read>> read = new HashMap<>();
-        /** The robbers whose hideout a player has spotted. */
-        final Map<UUID, Set<UUID>> hideouts = new HashMap<>();
         /** Where each player was an hour ago. */
         final Map<UUID, double[]> walked = new HashMap<>();
     }
@@ -131,7 +129,7 @@ public final class Tracks {
         }
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             travelled(road, p);
-            hideouts(road, p, luck);
+            hideouts(p, luck);
         }
     }
 
@@ -158,17 +156,13 @@ public final class Tracks {
         Learning.teach(p, Skill.SCOUTING, ScoutRules.travelled(pace, party.roster().size(), rough), false);
     }
 
-    private static void hideouts(Road road, ServerPlayer p, RandomSource luck) {
+    private static void hideouts(ServerPlayer p, RandomSource luck) {
         if (!scouts(p)) return;
         double sight = sight(p);
         String dim = dim(p);
-        for (Roamer r : Roamers.all(p.server)) {
-            if (!r.band() || !r.dim().equals(dim)) continue;
-            Set<UUID> known = road.hideouts.computeIfAbsent(p.getUUID(), k -> new HashSet<>());
-            if (known.contains(r.id()) || luck.nextDouble() >= ScoutRules.hideout(sight, Math.hypot(r.hx() - p.getX(), r.hz() - p.getZ()))) continue;
-            known.add(r.id());
-            Learning.teach(p, Skill.SCOUTING, ScoutRules.HIDEOUT, false);
-            Notify.event(p, "town", "skill.hideout", Roamers.who(p.server, r));
+        for (Hideout h : Hideouts.all(p.server)) {
+            if (!h.dim().equals(dim) || h.known().contains(p.getUUID()) || luck.nextDouble() >= ScoutRules.hideout(sight, h.from(p.getX(), p.getZ()))) continue;
+            if (Hideouts.spot(p, h)) Learning.teach(p, Skill.SCOUTING, ScoutRules.HIDEOUT, false);
         }
     }
 
@@ -260,7 +254,7 @@ public final class Tracks {
                 .map(x -> new TracksPayload.Print(x.track.x, x.track.z, x.track.yaw, x.track.size, x.colour, x.line)).toList()));
     }
 
-    /** What a player found, for their Atlas: tracks, and the hideouts of robbers who still use them. */
+    /** What a player found, for their Atlas: tracks, and robbers' hideouts that still stand. */
     public static List<WorldSight.Seen> found(ServerPlayer p, String dim) {
         Road road = ROAD.get();
         List<WorldSight.Seen> out = new ArrayList<>();
@@ -268,9 +262,8 @@ public final class Tracks {
             double yaw = Math.toRadians(x.track.yaw);
             out.add(new WorldSight.Seen(WorldSight.Kind.TRACKS, x.name, x.colour, (int) x.track.x, (int) x.track.z, (int) (x.track.x - 100 * Math.sin(yaw)), (int) (x.track.z + 100 * Math.cos(yaw)), 0, x.line));
         }
-        Set<UUID> known = road.hideouts.getOrDefault(p.getUUID(), Set.of());
-        for (Roamer r : Roamers.all(p.server)) if (known.contains(r.id()) && r.dim().equals(dim))
-            out.add(new WorldSight.Seen(WorldSight.Kind.HIDEOUT, word("hideout"), 0x4A4038, (int) r.hx(), (int) r.hz(), (int) r.hx(), (int) r.hz(), 0, Roamers.who(p.server, r).getString()));
+        for (Hideout h : Hideouts.all(p.server)) if (h.known().contains(p.getUUID()) && h.dim().equals(dim))
+            out.add(new WorldSight.Seen(WorldSight.Kind.HIDEOUT, word("hideout"), 0x4A4038, (int) h.x(), (int) h.z(), (int) h.x(), (int) h.z(), 0, Notify.text("civ.roam.band", h.name()).getString()));
         return out;
     }
 
@@ -292,6 +285,5 @@ public final class Tracks {
         road.tracks.clear();
         road.were.clear();
         road.read.clear();
-        road.hideouts.clear();
     }
 }

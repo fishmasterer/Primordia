@@ -69,6 +69,8 @@ public final class ShapeScreen extends Screen {
     private static final int[] QUALITY = {0xFF8A3B28, 0xFFB5623F, 0xFFD8C49A, 0xFF7AC8B4, 0xFFF0C860, 0xFFF08CD0};
     private static final Paint WOOD = new Paint(0x7A5230, 0xB08A4A, 0x8A3B28, "none");
 
+    /** The editor it was opened from, or null at a city's forge. */
+    @org.jetbrains.annotations.Nullable
     private final EditorScreen parent;
     private final Entity target;
     private final Genome body;
@@ -128,6 +130,12 @@ public final class ShapeScreen extends Screen {
         return last.family() == f && b.known().containsAll(last.pieces()) ? last : Design.first(f);
     }
 
+    /** At the forge of a rival city, for the player's own body. */
+    public static void atForge() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        dev.primordia.neoforge.client.ClientForms.self().ifPresent(f -> mc.setScreen(new ShapeScreen(null, mc.player, f.genome, null)));
+    }
+
     private static String tr(String key, Object... args) { return Tidepool.tr("shape." + key, args); }
 
     private static String pieceName(Piece p) { return tr("piece." + p.id()); }
@@ -150,7 +158,7 @@ public final class ShapeScreen extends Screen {
     private double[] numbers(Design d, Quality q) { return numbers.of(d, q); }
 
     /** What the target fights with now: the weapon of this family's way that is on it in the editor, or its own body. */
-    private double[] numbersNow(Family f) { return parent.madeOn(f.way).map(numbers::of).orElseGet(() -> numbers.bare(f)); }
+    private double[] numbersNow(Family f) { return (parent != null ? parent.madeOn(f.way) : book().wornBy(target.getUUID(), f.way)).map(numbers::of).orElseGet(() -> numbers.bare(f)); }
 
     private boolean four() { return numbers.four(shown().family()); }
 
@@ -368,6 +376,10 @@ public final class ShapeScreen extends Screen {
 
     /** Back to the editor with it on the body there: saving that puts it on for good. */
     private void putOn() {
+        if (parent == null) {
+            if (weapon() != null) ask(WeaponActPayload.weapon(WeaponActPayload.Act.WEAR, chosen, target.getUUID()));
+            return;
+        }
         if (weapon() != null) parent.putOn(weapon());
         toEditor();
     }
@@ -992,7 +1004,7 @@ public final class ShapeScreen extends Screen {
 
     private void toEditor() {
         back = true;
-        minecraft.setScreen(parent.again());
+        minecraft.setScreen(parent == null ? null : parent.again());
     }
 
     @Override
@@ -1001,11 +1013,11 @@ public final class ShapeScreen extends Screen {
         if (stage != null) stage.close();
         stage = null;
         // Closed by something else, a blow or another screen: the editor is over too.
-        if (!back && target == minecraft.player) PacketDistributor.sendToServer(new EditorClosedPayload());
+        if (!back && parent != null && target == minecraft.player) PacketDistributor.sendToServer(new EditorClosedPayload());
     }
 
     @Override
-    public boolean isPauseScreen() { return parent.isPauseScreen(); }
+    public boolean isPauseScreen() { return parent != null && parent.isPauseScreen(); }
 
     /** Development screenshots: a step, a tab and a design. */
     public void forTests(String to, int tab, String code) {

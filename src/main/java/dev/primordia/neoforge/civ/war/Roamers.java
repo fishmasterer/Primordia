@@ -826,7 +826,10 @@ public final class Roamers {
                 now = aimed(w, r, Goal.FLEE, lord.id(), to[0], to[1]);
             }
             case CARRY -> {
-                if (r.from(r.hx(), r.hz()) <= RoamRules.THERE) return null; // gone with what it took
+                if (r.from(r.hx(), r.hz()) <= RoamRules.THERE) { // what it took goes to the hideout
+                    Hideouts.stash(server, r);
+                    return null;
+                }
                 now = aimed(w, r, Goal.CARRY, r.city(), r.hx(), r.hz());
             }
             case AMBUSH -> {
@@ -1117,11 +1120,26 @@ public final class Roamers {
             RivalCity to = RivalActs.Data.get(server).partner(c.id()).flatMap(data::get).orElse(null);
             if (to == null || !stands(server, c) || !answers(server, to.id()) || !data.onMap(to) || !to.dim().equals(c.dim()) || w.walked.getOrDefault(road(c.id(), to.id()), -1L) == w.day) continue;
             if (w.out.values().stream().anyMatch(r -> r.band() && r.city().equals(c.id()) || r.lord() && (r.purpose().same(Goal.PATROL, to.id()) || r.purpose().same(Goal.ESCORT, c.id())))) continue;
-            double[] hide = RoamRules.hideout(line(server, c, to), server.overworld().getRandom().nextDouble());
+            if (!Hideouts.open(server, c.id(), to.id(), limits(server).bands())) continue;
+            double[] hide = Hideouts.on(server, c.id(), to.id()).map(h -> new double[]{h.x(), h.z()})
+                    .orElseGet(() -> RoamRules.hideout(line(server, c, to), server.overworld().getRandom().nextDouble()));
             if (dev.primordia.neoforge.civ.rival.Castles.watched(server, c.dim(), hide[0], hide[1])) continue; // nobody robs under a castle's walls
-            band(server, c, to, hide[0], hide[1], w.now).ifPresent(r -> w.out.put(r.id(), r));
+            band(server, c, to, hide[0], hide[1], w.now).ifPresent(r -> {
+                Hideouts.settle(server, c.id(), to.id(), r);
+                w.out.put(r.id(), r);
+            });
             return;
         }
+    }
+
+    /** Takes bands off the roads, back to their hideout or gone with it. Returns who they were. */
+    static List<Roamer> takeBands(MinecraftServer server, java.util.function.Predicate<Roamer> which) {
+        List<Roamer> took = all(server).stream().filter(Roamer::band).filter(which).toList();
+        if (took.isEmpty()) return took;
+        Set<UUID> ids = took.stream().map(Roamer::id).collect(Collectors.toSet());
+        ids.forEach(Roamers::putAway);
+        change(server, k -> new Kept(k.out().stream().filter(r -> !ids.contains(r.id())).toList(), k.rested(), k.trouble().stream().filter(t -> t.band().filter(ids::contains).isEmpty()).toList(), k.walked(), k.day()));
+        return took;
     }
 
     private static Roamer lord(MinecraftServer server, RivalCity c, double x, double z, long now, long day) {

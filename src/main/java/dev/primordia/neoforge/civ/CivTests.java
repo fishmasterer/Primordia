@@ -93,6 +93,7 @@ public final class CivTests {
     public static Optional<String> setUp(ServerPlayer p, String id) {
         // Every setup begins with empty roads and no war between rivals: a lord left at war by the setup before raids a city this one needs.
         dev.primordia.neoforge.civ.war.Roamers.forTestsClear(p.server);
+        dev.primordia.neoforge.civ.war.Hideouts.forTestsClear(p.server);
         dev.primordia.neoforge.civ.war.RealmWars.forTestsPeaceAll(p.server);
         try {
             return Optional.ofNullable(switch (id) {
@@ -165,6 +166,7 @@ public final class CivTests {
                 case "recruits" -> recruits(p);
                 case "captives" -> captives(p);
                 case "loot" -> loot(p);
+                case "hideouts" -> hideouts(p);
                 case "raid" -> raid(p);
                 case "battle" -> battle(p);
                 case "vehicles" -> vehicles(p);
@@ -1119,6 +1121,11 @@ public final class CivTests {
             else dev.primordia.neoforge.civ.war.RealmWars.forTestsPeace(server, two[0].id(), two[1].id());
             return two[0].name() + "'s side " + (begin ? "is at war with " : "has made peace with ") + two[1].name() + "'s";
         }
+        if (what.equals("hideout")) {
+            var way = net.minecraft.world.phys.Vec3.directionFromRotation(0, p.getYRot()).scale(25);
+            return dev.primordia.neoforge.civ.war.Hideouts.forTestsNear(p, p.getX() + way.x, p.getZ() + way.z).map(h -> "robbers from " + h.name() + " settle 25 blocks ahead, " + h.roster().size() + " strong, with " + h.crates() + " stolen crates")
+                    .orElse(NO + "no rival city with a neighbour is near. Go to one first");
+        }
         if (what.equals("fall")) {
             var lord = dev.primordia.neoforge.civ.war.Roamers.all(server).stream().filter(o -> o.lord() && !dev.primordia.neoforge.civ.war.Roamers.leaderless(server, o)).min(Comparator.comparingDouble(o -> o.from(p.getX(), p.getZ()))).orElse(null);
             if (lord == null) return NO + "no lord is on the roads. Press Lord here first";
@@ -1149,7 +1156,7 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout");
 
     /** A town whose leader stands in a city it has met, with nothing agreed between them. */
     private static String conquest(ServerPlayer p) {
@@ -1325,6 +1332,25 @@ public final class CivTests {
         return "An army of " + c.name() + " is 30 blocks east of you";
     }
 
+    private static String hideouts(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        byDay(server);
+        // Robbers live by a road between two cities that stand in the world.
+        for (RivalCity c : pair(server, t)) {
+            meet(server, t, c);
+            if (built(server, t, c, CitySize.TOWN).isEmpty()) throw new Refused(c.name() + " found no ground to stand on. Try Start as a new player");
+        }
+        toHall(p, t);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsParty(p, t, 16);
+        ServerLevel level = Towns.levelOf(server, t);
+        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(t.hall().x() + 110, 0, t.hall().z()));
+        to(p, level, at);
+        dev.primordia.neoforge.civ.war.Armies.of(p).ifPresent(a -> dev.primordia.neoforge.civ.war.Armies.forTestsPut(server, a.at(at.getX(), at.getZ())));
+        return dev.primordia.neoforge.civ.war.Hideouts.forTestsNear(p, at.getX() + 25, at.getZ()).map(h -> "Robbers from " + h.name() + " hide 25 blocks east of you")
+                .orElseThrow(() -> new Refused("no two cities near enough have a road to rob. Try Start as a new player"));
+    }
+
     private static String heroes(ServerPlayer p) {
         Town t = town(p, CitySize.TOWN);
         toHall(p, t);
@@ -1360,6 +1386,7 @@ public final class CivTests {
     public static void clear(ServerPlayer p) {
         Towns.ledBy(p).flatMap(t -> mySiege(p.server, t)).ifPresent(s -> Sieges.forTestsForget(p.server, s.city));
         dev.primordia.neoforge.civ.war.Roamers.forTestsClear(p.server);
+        dev.primordia.neoforge.civ.war.Hideouts.forTestsClear(p.server);
     }
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------

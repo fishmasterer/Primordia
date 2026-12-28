@@ -100,6 +100,7 @@ it first has something to act on:
 | `squads` | a Barracks stands |
 | `march` | a Barracks stands, after `squads` |
 | `meeting` | a raid is on its way and a Barracks stands |
+| `hideouts` | a Barracks stands and a second rival city is met |
 | `squad_upgrades` | a squad is ready for the next rank |
 | `wards` | the town is a Town |
 | `demands` | the town could demand tribute of a ruler it has met |
