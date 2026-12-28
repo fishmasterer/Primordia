@@ -2,8 +2,10 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
+import dev.primordia.core.civ.war.CampGround;
 import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.neoforge.civ.war.SiegeCamp;
+import dev.primordia.neoforge.network.CityTakenPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 
@@ -13,11 +15,19 @@ import java.util.List;
 final class SiegeShots {
     private SiegeShots() {}
 
+    /** The camp lies where the player stands, before a gate to the north of it. */
     static SiegeCamp.Open siege() {
         String catapult = made(CampWork.CATAPULT), ram = made(CampWork.RAM);
-        return new SiegeCamp.Open(BlockPos.ZERO, "Stonewick", "Frostgate", List.of(new SiegeCamp.Plot("Catapult", catapult, 0, 0, true), new SiegeCamp.Plot("Ram", ram, 0, 0, false),
-                new SiegeCamp.Plot("Ladders", "", 900, 2400, false)), 3, 4, List.of(made(CampWork.TOWER)), true, 140, "", 0, 160,
-                new SiegeCamp.State(2, true, 62, 35, 3, 6, 31, 15, 2, true, 44, 48, 6, 6, 68));
+        BlockPos banner = Minecraft.getInstance().player.blockPosition(), gate = banner.north(24);
+        double[] from = PlaceScreen.bottom(banner), dir = CampGround.dir(from, PlaceScreen.bottom(gate));
+        List<BlockPos> plots = java.util.stream.IntStream.range(0, 4).mapToObj(i -> CampGround.plot(from, dir, i, 4)).map(p -> BlockPos.containing(CampView.floor(p).add(0, 0.1, 0))).toList();
+        return new SiegeCamp.Open(banner, "Stonewick", "Frostgate", List.of(new SiegeCamp.Plot("Catapult", catapult, 0, 0, true, plots.get(0)), new SiegeCamp.Plot("Ram", ram, 0, 0, false, plots.get(1)),
+                new SiegeCamp.Plot("Ladders", "", 900, 2400, false, plots.get(2))), 3, 4, List.of(made(CampWork.TOWER)), true, 140, "", 0, 160,
+                new SiegeCamp.State(2, true, 62, 35, 3, 6, 31, 15, 2, true, 44, 48, 6, 6, 68), new SiegeCamp.Ground(gate, plots, List.of(3), List.of()));
+    }
+
+    private static CityTakenPayload taken() {
+        return new CityTakenPayload(java.util.UUID.randomUUID(), "Frostgate", 3, 340, List.of(620, 410, 95, 140), "Governor of Frostgate", ClientForms.self().map(f -> f.genome), List.of(), 0x3355AA, java.util.Optional.empty());
     }
 
     private static String made(CampWork w) {
@@ -44,11 +54,11 @@ final class SiegeShots {
             case 150 -> DevShots.shot(mc, "siege-4-small");
             case 152 -> SiegeCampScreen.forShots(siege(), true);
             case 170 -> DevShots.shot(mc, "siege-5-build-small");
-            case 175 -> CityTakenScreen.open(new dev.primordia.neoforge.network.CityTakenPayload(java.util.UUID.randomUUID(), "Frostgate", 3, 340, List.of(620, 410, 95, 140)));
+            case 175 -> CityTakenScreen.open(taken());
             case 195 -> DevShots.shot(mc, "siege-6-taken-small");
             case 197 -> {
                 PartyShots.size(mc, 1600, 960, 4);
-                CityTakenScreen.open(new dev.primordia.neoforge.network.CityTakenPayload(java.util.UUID.randomUUID(), "Frostgate", 3, 340, List.of(620, 410, 95, 140)));
+                CityTakenScreen.open(taken());
             }
             case 220 -> DevShots.shot(mc, "siege-7-taken");
             case 222 -> PartyScreen.forShots(PartyShots.held(true));
