@@ -101,6 +101,20 @@ After any of these that party leaves that player alone for five minutes.
 
 Not built yet: winning a lord over, serving a ruler, taking a beaten leader captive, and the leader's own body on the field.
 
+## Speaking to robbers
+
+Right-click a robber band's bearer and the same talk opens (`LordMeetings`). Alone, a player only hears what they are about. With an
+army along, whatever the town's wars:
+
+- **Fight** or **Send your troops**: as against a lord. Beaten robbers are gone from the road, and nobody looks for them any more.
+- **Give yourselves up.** By chance, the likelier the weaker they are beside the army: even odds at a tenth of its strength, almost
+  never past a quarter, never when they are as strong (`MeetingRules.gives`, Bannerlord's sum for bandits). If they do, all of them
+  are down unhurt: the army takes captives and loot as after a won fight (`SentTroops.yielded`), with what they carried off as the goods.
+- **Pay, and we leave you be.** The same chance with even odds at a fifth. They pay 15 for each of them, which is ours: Bannerlord's
+  robbers pay a share of a purse, and ours have none. Whoever took it can't fight them, send troops or ask again for a day.
+
+A no to either ends the asking for five minutes. Robbers don't come after a player by themselves.
+
 ## What robbers do
 
 - They come only by night, a 1 in 4 chance every 10 seconds while there is room, to a trade road no lord has walked today and none

@@ -5,7 +5,6 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.roam.Roamer;
-import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
@@ -53,7 +52,8 @@ public final class LordMeetings {
     private LordMeetings() {}
 
     private static final String ABOUT = "lord:about", BACK = "lord:back", FIGHT = "lord:fight" + CityTalkPayload.CLOSES, SEND = "lord:send" + CityTalkPayload.CLOSES, YIELD = "lord:yield" + CityTalkPayload.CLOSES,
-            PART = "lord:part" + CityTalkPayload.CLOSES, PASSAGE = "lord:passage" + CityTalkPayload.CLOSES, BARGAIN = "lord:bargain", RANSOM = "lord:ransom";
+            PART = "lord:part" + CityTalkPayload.CLOSES, PASSAGE = "lord:passage" + CityTalkPayload.CLOSES, BARGAIN = "lord:bargain", RANSOM = "lord:ransom",
+            GIVE_UP = "lord:give_up" + CityTalkPayload.CLOSES, BRIBE = "lord:bribe";
     /** How long a party waits for the next word, and at the most for a fight to end, in ticks. */
     static final int WAITS = 30 * 20, FIGHTS = 20 * 60 * 20;
     /** For how long at the most a talk keeps a party from its road, so that nobody talks a lord out of a siege. After it the party listens as it goes, until {@link MeetingRules#PARTED} has passed. */
@@ -83,6 +83,8 @@ public final class LordMeetings {
     private record Pair(UUID player, UUID other) {}
 
     private static final ServerScoped<Map<Pair, Long>> parted = ServerScoped.of(HashMap::new); // memory-only: until when a party, or a side that was paid, leaves a player alone; a restart forgets it
+    private static final ServerScoped<Map<Pair, Long>> asked = ServerScoped.of(HashMap::new); // memory-only: until when robbers who said no to a player hear no more of it; a restart lets them be asked again
+    private static final ServerScoped<Map<Pair, Long>> bribed = ServerScoped.of(HashMap::new); // memory-only: until when a player who took robbers' money leaves them be; a restart forgets the bargain
     private static final ServerScoped<Map<UUID, Met>> met = ServerScoped.of(HashMap::new); // memory-only: a talk ends with the server, and a fight's fallen are written down as they fall
 
     static void register() {
@@ -99,6 +101,12 @@ public final class LordMeetings {
 
     /** A player turns to a lord's bearer. False if nobody can speak for the party. */
     public static boolean open(ServerPlayer p, Roamer r, CreatureEntity bearer) {
+        if (r.band()) {
+            if (Meetings.busy(p.getUUID())) return false;
+            met.get().put(p.getUUID(), new Met(r.id(), bearer.getId()));
+            band(p, r, bearer.getId(), Notify.text("civ.band_talk.said." + (Meetings.ready(p).isPresent() ? "army" : "alone")));
+            return true;
+        }
         if (!r.lord() || Roamers.leaderless(p.server, r) || Meetings.busy(p.getUUID()) || met.get().containsKey(p.getUUID()) && met.get().get(p.getUUID()).caught) return false;
         RivalCity c = RivalCityData.get(p.server).get(r.city()).orElse(null);
         if (c == null) return false;
@@ -207,6 +215,11 @@ public final class LordMeetings {
         RivalCity c = r == null ? null : RivalCityData.get(server).get(r.city()).orElse(null);
         CreatureEntity bearer = Roamers.bearer(m.party).orElse(null);
         if (m.fighting) return true;
+        if (r != null && r.band()) {
+            if (bearer == null || bearer.distanceTo(p) > HEARS) end(server, p.getUUID(), m);
+            else bandAct(p, r, m, action);
+            return true;
+        }
         if (c == null || bearer == null || bearer.distanceTo(p) > (m.caught ? MeetingRules.AWAY : HEARS)) { // they have gone on
             end(server, p.getUUID(), m);
             return true;
@@ -279,6 +292,80 @@ public final class LordMeetings {
         return true;
     }
 
+    // ---- robbers ------------------------------------------------------------------------------------------------------
+
+    private static void band(ServerPlayer p, Roamer r, int speaker, Component said) {
+        MinecraftServer server = p.server;
+        listen(server, r.id());
+        Party own = Meetings.ready(p).orElse(null);
+        FieldForce foes = foes(server, r).orElse(null);
+        List<Component> notes = new ArrayList<>();
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        Pair pair = new Pair(p.getUUID(), r.id());
+        boolean paid = bribed.get().containsKey(pair), said_no = asked.get().containsKey(pair);
+        int here = own == null ? 0 : Armies.number(server, own), there = Roamers.number(server, r);
+        notes.add(Notify.text("civ.band_talk.doing", Roamers.doing(server, r)));
+        if (own != null) {
+            double us = Meetings.ours(p, own), them = strength(server, r);
+            notes.add(Notify.text("civ.meeting.numbers", here, there));
+            notes.add(Notify.text(us >= them * 1.5 ? "civ.meeting.stronger" : them >= us * 1.5 ? "civ.meeting.weaker" : "civ.meeting.even"));
+            notes.add(MeetingRules.battlefield(here, there) ? Notify.text("civ.meeting.field") : Notify.text("civ.meeting.here", MeetingRules.STEP_OUT));
+        } else notes.add(Notify.text("civ.lord_talk.with", there));
+        if (paid) notes.add(Notify.text("civ.band_talk.paid"));
+        boolean can = own != null && foes != null && !paid;
+        String why = paid ? "_paid" : own == null ? "_no" : "_none";
+        acts.add(new CityTalkPayload.Action(FIGHT, Notify.text("civ.lord_talk.act.fight").getString(), Notify.text(can ? "civ.band_talk.act.fight.hint" : "civ.band_talk.act.hint" + why).getString(), can));
+        FieldForce ours = can ? ours(p, foes) : null;
+        acts.add(new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours != null ? SentTroops.hint(p, ours, foes).getString() : Notify.text("civ.band_talk.act.hint" + why).getString(), ours != null));
+        boolean ask = can && !said_no;
+        acts.add(new CityTalkPayload.Action(GIVE_UP, Notify.text("civ.band_talk.act.give_up").getString(), Notify.text(ask ? "civ.band_talk.act.give_up.hint" : can ? "civ.band_talk.act.hint_asked" : "civ.band_talk.act.hint" + why).getString(), ask));
+        acts.add(new CityTalkPayload.Action(BRIBE, Notify.text("civ.band_talk.act.bribe").getString(), Notify.text(ask ? "civ.band_talk.act.bribe.hint" : can ? "civ.band_talk.act.hint_asked" : "civ.band_talk.act.hint" + why).getString(), ask));
+        Net.send(p, new CityTalkPayload(speaker, r.city().toString(), Roamers.who(server, r), said, notes, acts));
+    }
+
+    private static void bandAct(ServerPlayer p, Roamer r, Met m, String action) {
+        MinecraftServer server = p.server;
+        Pair pair = new Pair(p.getUUID(), r.id());
+        Party own = Meetings.ready(p).orElse(null);
+        FieldForce foes = own == null || bribed.get().containsKey(pair) ? null : foes(server, r).orElse(null), ours = foes == null ? null : ours(p, foes);
+        if (ours == null) return;
+        long now = WorldClock.now(server);
+        double us = Meetings.ours(p, own), them = strength(server, r), luck = server.overworld().getRandom().nextDouble();
+        switch (action) {
+            case FIGHT -> start(p, r, null, m);
+            case SEND -> {
+                m.fighting = true;
+                SentTroops.fight(p, ours, foes);
+                end(server, p.getUUID(), m);
+            }
+            case GIVE_UP -> {
+                if (asked.get().containsKey(pair)) return;
+                if (luck < MeetingRules.gives(us, them, MeetingRules.BAND_SURRENDERS)) {
+                    Notify.news(p, Notify.Tone.NEWS, "civ.band_talk.gave_up", Roamers.who(server, r));
+                    m.fighting = true; // the party's ledger finds whose it was by this
+                    SentTroops.yielded(p, ours, foes);
+                    end(server, p.getUUID(), m);
+                } else {
+                    asked.get().put(pair, now + MeetingRules.PARTED);
+                    band(p, r, m.speaker, Notify.text("civ.band_talk.said.never"));
+                }
+            }
+            case BRIBE -> {
+                if (asked.get().containsKey(pair)) return;
+                if (luck < MeetingRules.gives(us, them, MeetingRules.BAND_BRIBES)) {
+                    int sum = MeetingRules.BAND_BRIBE * r.roster().size();
+                    dev.primordia.neoforge.money.Money.earn(p, sum, dev.primordia.core.money.MoneyRules.PASSAGE);
+                    bribed.get().put(pair, now + MeetingRules.BRIBED);
+                    band(p, r, m.speaker, Notify.text("civ.band_talk.said.pays", dev.primordia.neoforge.money.Money.number(sum)));
+                } else {
+                    asked.get().put(pair, now + MeetingRules.PARTED);
+                    band(p, r, m.speaker, Notify.text("civ.band_talk.said.never"));
+                }
+            }
+            default -> {}
+        }
+    }
+
     /** The talk or the fight is over. A lord who came after a player, or fought them, leaves them alone for a while. */
     private static void end(MinecraftServer server, UUID player, Met m) {
         met.get().remove(player);
@@ -326,6 +413,8 @@ public final class LordMeetings {
     private static void tick(MinecraftServer server) {
         long now = WorldClock.now(server);
         parted.get().values().removeIf(until -> until <= now);
+        asked.get().values().removeIf(until -> until <= now);
+        bribed.get().values().removeIf(until -> until <= now);
         for (var e : List.copyOf(met.get().entrySet())) {
             Met m = e.getValue();
             ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
@@ -432,11 +521,13 @@ public final class LordMeetings {
 
     private static List<Roamer> with(MinecraftServer server, Roamer r) {
         List<Roamer> all = new ArrayList<>(List.of(r));
-        all.addAll(Roamers.beside(server, r));
+        if (r.lord()) all.addAll(Roamers.beside(server, r));
         return all;
     }
 
     private static Optional<Genome> body(MinecraftServer server, Roamer r) {
+        // Robbers are of no city: they look as the best of them does, as on the road.
+        if (!r.lord()) return r.roster().stacks().stream().max(java.util.Comparator.comparing(Squad::rank)).flatMap(q -> SpeciesRegistry.get(server).find(q.species())).map(s -> s.body());
         return RivalCityData.get(server).get(r.city()).flatMap(c -> SpeciesRegistry.get(server).find(c.species())).map(s -> s.body());
     }
 
@@ -444,7 +535,7 @@ public final class LordMeetings {
     static Optional<FieldForce> foes(MinecraftServer server, Roamer r) {
         RivalCity c = RivalCityData.get(server).get(r.city()).orElse(null);
         Genome body = body(server, r).orElse(null);
-        if (c == null || body == null) return Optional.empty();
+        if (r.lord() && c == null || body == null) return Optional.empty();
         long today = WorldClock.day(server);
         Map<UUID, Squad> squads = new HashMap<>();
         Map<UUID, UUID> of = new HashMap<>();
@@ -461,8 +552,8 @@ public final class LordMeetings {
                 units.add(new FieldForce.Unit(troop, fit, fit >= FieldForce.CAPTAINED, q.id()));
             }
         }
-        int colour = Civilizations.colour(server, c);
-        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.city(Math.min(5, c.level())), units, new Lord(r.id(), c.id(), body, colour, squads, of, had)));
+        int colour = r.lord() ? Civilizations.colour(server, c) : 0x3A3A3A;
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, r.lord() ? Plan.Nature.city(Math.min(5, c.level())) : Plan.Nature.RAIDERS, units, new Lord(r.id(), r.city(), body, colour, squads, of, had)));
     }
 
     /**
@@ -496,6 +587,7 @@ public final class LordMeetings {
 
         @Override
         public String goods(MinecraftServer server) {
+            if (Roamers.get(server, party).filter(Roamer::band).isPresent()) return Roamers.get(server, party).flatMap(Roamer::loot).map(Roamer.Loot::item).orElse(""); // what they carried off, if anything
             return RivalCityData.get(server).get(city).map(RivalCity::speciality).orElse("");
         }
 
@@ -511,7 +603,7 @@ public final class LordMeetings {
             if (s == null || whose == null || Roamers.get(server, whose).isEmpty()) return Optional.empty();
             Roamers.captured(server, whose, squad, n);
             Garrisons.look(server, body);
-            return Optional.of(new Squad(UUID.randomUUID(), s.rank(), s.troop(), n, List.of(), body.id(), new Claimant(Claimant.CITY, city), 0, 0));
+            return Optional.of(new Squad(UUID.randomUUID(), s.rank(), s.troop(), n, List.of(), body.id(), s.home(), 0, 0));
         }
 
         @Override
@@ -526,6 +618,13 @@ public final class LordMeetings {
             for (var e : had.entrySet()) {
                 Roamer r = Roamers.get(server, e.getKey()).orElse(null);
                 if (r == null) continue;
+                if (r.band()) { // robbers who are beaten are gone; any other go on as they were
+                    if (how == Armies.Outcome.LOST) {
+                        if (p != null) Notify.news(p, Notify.Tone.NEWS, "civ.band_talk.scattered", Roamers.who(server, r));
+                        Roamers.scattered(server, r.id());
+                    } else Roamers.hold(r.id(), 0);
+                    continue;
+                }
                 if (t != null) RealmWars.count(server, r.city(), t.id(), Math.max(0, e.getValue() - r.roster().size()), 0, 0);
                 if (how != Armies.Outcome.LOST) {
                     Roamers.hold(r.id(), 0);

@@ -376,7 +376,7 @@ public final class Roamers {
             if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !(e.getTarget() instanceof CreatureEntity c)) return;
             walksFor(c).flatMap(id -> get(p.server, id)).ifPresent(r -> {
                 // A lord is spoken to (LordMeetings); robbers and traders only say what they are about.
-                if (!r.lord() || !dev.primordia.neoforge.civ.field.LordMeetings.open(p, r, c)) Notify.bar(p, Notify.Tone.NOTE, "civ.roam.says", who(p.server, r), number(p.server, r), doing(p.server, r));
+                if (r.caravan() || !dev.primordia.neoforge.civ.field.LordMeetings.open(p, r, c)) Notify.bar(p, Notify.Tone.NOTE, "civ.roam.says", who(p.server, r), number(p.server, r), doing(p.server, r));
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
             });
@@ -397,7 +397,7 @@ public final class Roamers {
         if (w.fed != w.day) dawn(w);
         for (Roamer r : List.copyOf(w.out.values())) {
             if (!w.out.containsKey(r.id())) continue; // beaten by one that went before it
-            if (r.lord() && met(r.id(), w.now)) continue; // a player speaks to them, or fights them
+            if (!r.caravan() && met(r.id(), w.now)) continue; // a player speaks to them, or fights them
             Roamer next = r.lord() ? lord(w, r, looks(w, r)) : r.caravan() ? caravan(w, r) : band(w, r);
             if (next == null) w.out.remove(r.id());
             else w.out.put(r.id(), next);
@@ -1687,6 +1687,12 @@ public final class Roamers {
         });
         else sentHome(server, id);
         return fate;
+    }
+
+    /** Robbers a player's army beat, or who gave themselves up, are gone, and nobody looks for them any more. */
+    public static void scattered(MinecraftServer server, UUID id) {
+        MET.get().remove(id);
+        change(server, k -> new Kept(k.out().stream().filter(x -> !x.id().equals(id) || !x.band()).toList(), k.rested(), k.trouble().stream().filter(t -> t.band().filter(id::equals).isEmpty()).toList(), k.walked(), k.day()));
     }
 
     /** A lord's party turns for home and stays on that road: it has been out long enough, as far as it knows. */

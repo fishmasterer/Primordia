@@ -53,6 +53,20 @@ public final class SentTroops {
         return f.won();
     }
 
+    /** The other side gives itself up without a blow: all of them are down and unhurt, and the winners take what a won fight gives. */
+    public static void yielded(ServerPlayer p, FieldForce own, FieldForce foes) {
+        MinecraftServer server = p.server;
+        Map<FieldForce.Unit, Integer> all = new LinkedHashMap<>();
+        for (FieldForce.Unit u : foes.units()) {
+            for (int i = 0; i < u.count(); i++) foes.fell(server, u, false);
+            all.merge(u, u.count(), Integer::sum);
+        }
+        List<Captured.Down> down = down(foes, all);
+        AfterBattle.won(server, own, down, down);
+        own.fought(server, Outcome.WON, foes);
+        foes.fought(server, Outcome.LOST, own);
+    }
+
     /** The parties a player's side is made of: their own, and those of the captains who go along. */
     public static List<Party> parties(FieldForce own) {
         if (!(own.ledger() instanceof FieldLedger.Own o)) return List.of();

@@ -65,6 +65,20 @@ public final class MeetingRules {
         return (int) Math.max(PASSAGE_LEAST, Math.round(Math.max(0, purse) * (PASSAGE + PASSAGE_WEAK * weaker) * PASSAGE_LORD));
     }
 
+    /**
+     * Robbers before an army that speaks to them. They give themselves up, or pay to be left alone, by chance: even odds when their strength is this share of the
+     * army's (the first of each pair), falling off this steeply past it (the second), and never when they are as strong.
+     */
+    public static final double[] BAND_SURRENDERS = {0.10, 15}, BAND_BRIBES = {0.20, 15};
+    /** What robbers pay for each of them to be left alone, and for how long whoever took it leaves them be. Ours: robbers carry no purse to take a share of. */
+    public static final int BAND_BRIBE = 15, BRIBED = 24000;
+
+    /** The chance that the weaker side gives in to the stronger, by {@code how}: one of the pairs above. */
+    public static double gives(double own, double foes, double[] how) {
+        if (own <= 0 || foes >= own) return 0;
+        return 1 / (1 + Math.exp(how[1] * (foes / own - how[0])));
+    }
+
     /** One soldier's worth, a Guard being 1. */
     public static double worth(int tier) {
         return Squad.Rank.at(tier).strength();
