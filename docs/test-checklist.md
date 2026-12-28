@@ -862,7 +862,7 @@ Two or three tribes round each rival city feed it, send it goods and go with it.
 **Set it up:** A town that has met two cities. You stand outside one by day, and one of its tribes settles 40 blocks ahead. The city takes a while to build the first time.
 
 - [ ] Walk ahead to the camp and use its chief.
-  - **Should happen:** They say which city they answer to and what they bring it. You can ask for recruits, but not trade or play for them.
+  - **Should happen:** They say which city they answer to, what they bring it and how they do. You can ask for recruits, but not trade.
 - [ ] Open the Atlas and point at the camp.
   - **Should happen:** It has a tent in its city's colour, and says whom it belongs to and what it brings.
 - [ ] Come closer to the city on the Atlas and point at the line under its name.
@@ -870,7 +870,7 @@ Two or three tribes round each rival city feed it, send it goods and go with it.
 - [ ] Go back to the chief and press Raid them. Beat everyone in the camp.
   - **Should happen:** They fight back, and your party helps if it is near. A red bar says to beat them first.
 - [ ] Stay by the Totem for 8 minutes, then look at the city's food again.
-  - **Should happen:** The bar counts down and your troops loot. Two kinds of crates lie there, the camp smokes, and its tribes bring less.
+  - **Should happen:** The bar counts down. Crates lie there, the camp smokes, and its tribes bring less. Chat says how many left it.
 
 ### Raids at dawn
 

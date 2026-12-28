@@ -30,7 +30,31 @@ So the 7 cities round a first town have 16. The two early villages of a world ha
 
 Ordinary free tribes (`docs/early-peoples.md`): the owner is `RivalTribe.NOBODY`, so everything that skips free tribes skips them. Which city they belong
 to is kept apart, in `primordia_villages`. Nobody takes them on as one of a new tribe's five rivals, and robbers don't come from them: ask
-`Villages.onTheirOwn` for the tribes that belong to nobody. One more member joins every 3 days, up to 12, while nobody is missing.
+`Villages.onTheirOwn` for the tribes that belong to nobody.
+
+## They grow and shrink
+
+A tribe that is left in peace grows and sends more. One that is raided again and again shrinks and sends little (`VillageRules.level`, by how many it has when nobody is missing).
+
+| Members | | Food | Crates in a cart |
+| --- | --- | --- | --- |
+| 2 or 3 | small | half | 1 |
+| 4 to 9, 4 to 8 at the start | ordinary | all of its share | 2 |
+| 10 to 12 | large | half as much again | 2 |
+
+- **It grows** by one every 3 days up to 8, and every 6 from there up to 12, while nobody is missing and it has no raid to mend from. One of 4 is large after about 24 days, one of 12 that was raided after about 15.
+- **A raid**, by a player or a lord, drives two fifths of its people away for good, but never the last two. The news of the raid says how many. They are not killed: those who fell in the fight come back one a dusk, as after any fight.
+- **Somebody who helps** a raided tribe (`docs/city-troubles.md`) brings one of those who left back.
+- The food of a large tribe makes up for some of what another doesn't bring, but a city never gets more than all its tribes' share.
+- What a raid takes, and what lords and robbers take from a cart, is what the tribe would have sent: 1 crate or 2.
+- Its chief says how the tribe does, the Atlas how many it has. A tribe with more people also defends itself better and is worth more when its city is sold, as before.
+
+**From Bannerlord:** a village grows fast while it is small and slowly when it is large, sends a town 1, 2 or 3 times the food by its size, and more goods, and a raid drives about two fifths of its
+people away. **Ours:** the numbers of people, and that all start as ordinary ones, so that a new world plays as before; and that a large one sends no more goods, as most tribes are large in time and prices are set for what comes in now.
+
+**Not tried:** a player who raids all the tribes of a city again and again can halve its food. No 30-day run has a player in it.
+
+**Three pairs of 30-day runs of the full map** (`docs/realm-bench.md`, seeds 1 to 3, December 2026): cities went hungry on 306 days with this and 360 without, castles on 70 and 88. By day 28, 6 or 7 tribes in 10 are large, and 6 to 12 of 246 are small.
 
 ## What they give
 
@@ -39,7 +63,7 @@ A tribe gives while its Totem stands, at least half its people are there, and it
 | | How much |
 | --- | --- |
 | Food | A city's own land gives 0.4 of what it eats, and its tribes share out 0.7. With all of them that is 1.1, as every city had before |
-| Goods | One good of its land. A cart brings 2 crates to its city's market every 2 days ("On the road" below). None comes in while the city is besieged, by a town or by lords |
+| Goods | One good of its land. A cart brings 2 crates (1 from a small tribe) to its city's market every 2 days ("On the road" below). None comes in while the city is besieged, by a town or by lords |
 | Recruits | Its chief's three places (`docs/squads.md`). The garrison takes one a day at most and leaves the first place for others |
 
 What a city's people eat they partly buy: with too little food on its market's shelves up to 0.35 of what it eats doesn't come in (`docs/city-prices.md`). A castle has no market and
@@ -87,7 +111,8 @@ A player whose town isn't the city's friend may raid one (`neoforge/tribe/Villag
 - **Then it takes 45 / (square root of the raiders + 5) minutes** beside the Totem (32 blocks): 7.5 alone, 5 for 16, 3.5 for 64. Raiders are the players there and
   those of their parties who can fight. A message says when it starts and the bar how long is left. It waits while nobody is there, which the bar
   tells whoever is within 128 blocks, and is off after a minute. Up to 8 of the party carry things to the Totem meanwhile. Whoever beats the camp without a raid is told how to begin one. A server that stops ends it too.
-- **What they get:** 2 crates of its good and one of bread, by the Totem.
+- **What they get:** 2 crates of its good (1 from a small tribe) and one of bread, by the Totem.
+- **Two fifths of its people leave** for good ("They grow and shrink" above).
 - **For 8 days** it gives no food, goods or recruits and can't be raided again; smoke stands over the camp. Its people come back one a dusk, as after any fight.
   Its city loses 2 security for each of those days, all of it back at the end, and its people feel it (`docs/city-safety.md`).
 - **Not allowed:** a tribe of the town's own city; one of a city that paid to be left alone; one of another town's city, unless the two have been at war since
