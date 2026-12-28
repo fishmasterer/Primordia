@@ -37,6 +37,9 @@ a fence, 81 across. A town is the middle 141 of the same plan inside a palisade,
 it. Whatever the edge would cut in two is left out until the city grows over it, so growing adds houses and moves none.
 A plan whose water or cliff wasn't there (`CityGround.Open.WALLED`) has its wall all the way round instead.
 
+Each house, trade, place and tree keeps note of every block it is made of (`BigCityBuilder.Thing`), so what is left out goes
+whole, a shop with its awning, and takes nothing of its neighbours along.
+
 ## The ground a city stands on
 
 Each `RivalCity` has a `CityGround`: its plan, how many quarter turns it has, and what became of its open edge (a quay with
@@ -101,6 +104,12 @@ its strips, at most 4 ms a go.
 A big city there stands two over the land on a deck, as a square one does (docs/city-look.md): piles under its edge, steps at every
 gate it has at each size, and pools beside it (`Marsh.strip`, a strip at a time as its land is graded). Between the houses are ponds, and
 boards lie under its wall. Its quay is no higher over the water than anywhere else. Its steps don't count as somebody's building when it grows.
+
+### Mending
+
+`RivalCityLayout.BIG_PLAN_VERSION` is saved with each city on a plan. One that stands from an older version is gone over once, as if it
+took the look it has (`BigCityWorld.mend`): it goes from the plan it was built on (`BigCityBuilder.before3`) to today's, a strip at a
+time, once its ground is loaded and nobody fights over it. Gaps are filled only where they are still empty, so what players put there stays.
 
 ### When it changes hands
 

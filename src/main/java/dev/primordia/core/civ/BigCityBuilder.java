@@ -1,14 +1,17 @@
 package dev.primordia.core.civ;
 
 import dev.primordia.core.civ.rival.CityGround;
+import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.CityShape.Edge;
 import dev.primordia.core.civ.CityShape.Place;
 import dev.primordia.core.civ.CityShape.Rect;
 import dev.primordia.core.tribe.CampPlan;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.TreeSet;
 
 /**
@@ -44,8 +47,23 @@ public final class BigCityBuilder {
     private final boolean[][] taken;
     /** Ground the blocks of houses are cut round. */
     private final List<Rect> kept = new ArrayList<>();
-    /** The ground of each thing that is built whole or not at all, for {@link #stage}. */
-    private final List<Rect> things = new ArrayList<>();
+    /** Each thing that is built whole or not at all, for {@link #stage}. */
+    private final List<Thing> things = new ArrayList<>();
+
+    /**
+     * One such thing: how far it may reach, the ground that is all its own, and every block it is made of, with an awning
+     * over the street or a tree's leaves over somebody's roof.
+     */
+    private record Thing(Rect reach, Rect ground, Set<Long> blocks) {}
+
+    /** Builds a thing and keeps note of what it is made of. */
+    private void thing(Rect reach, Rect ground, Runnable build) {
+        Set<Long> blocks = new HashSet<>();
+        p.noted.add(blocks);
+        build.run();
+        p.noted.removeLast();
+        things.add(new Thing(reach, ground, blocks));
+    }
 
     private BigCityBuilder(CityShape shape, CityKit k, int seed, boolean open, int turn) {
         this.shape = shape;
@@ -71,9 +89,21 @@ public final class BigCityBuilder {
      * same plan. Its streets and houses are the ones it keeps, so growing adds round them and moves none.
      */
     public static CityBuilder.Plan build(CityGround on, CityKit k, int seed, CitySize size) {
+        return build(on, k, seed, size, false);
+    }
+
+    /**
+     * As a city was built before {@link RivalCityLayout#BIG_PLAN_VERSION} 3: a tree left out of a village or a town took the
+     * walls of the houses near it along, and a shop left out left its awning in the air. Only for mending those that stand.
+     */
+    public static CityBuilder.Plan before3(CityGround on, CityKit k, int seed, CitySize size) {
+        return build(on, k, seed, size, true);
+    }
+
+    private static CityBuilder.Plan build(CityGround on, CityKit k, int seed, CitySize size, boolean before3) {
         BigCityBuilder b = new BigCityBuilder(on.shape().orElseThrow(), k, seed, on.open() != CityGround.Open.WALLED, on.turn());
         CityBuilder.Plan p = b.build();
-        if (!size.atLeast(CitySize.CITY)) p = b.stage(p, size);
+        if (!size.atLeast(CitySize.CITY)) p = b.stage(p, size, before3);
         LowCity.dress(p, k);
         if (on.turn() == 0) return p;
         CityBuilder.Plan out = new CityBuilder.Plan(p.half);
@@ -88,25 +118,40 @@ public final class BigCityBuilder {
     public static final int FENCE = CityGround.VILLAGE - 2, PALISADE = CityGround.TOWN - 5;
 
     /** The middle of the whole plan inside a fence or a palisade, with a gate on each side. What its edge would cut in two is left out. */
-    private CityBuilder.Plan stage(CityBuilder.Plan whole, CitySize size) {
+    private CityBuilder.Plan stage(CityBuilder.Plan whole, CitySize size, boolean before3) {
         boolean village = size == CitySize.VILLAGE;
         int half = village ? CityGround.VILLAGE : CityGround.TOWN, ring = village ? FENCE : PALISADE, clear = village ? FENCE : PALISADE - 4, old = CityShape.OLD_TOWN;
         boolean[][] without = new boolean[2 * half + 1][2 * half + 1];
-        for (Rect r : things) {
+        List<Thing> out = new ArrayList<>(), in = new ArrayList<>();
+        for (Thing t : things) {
+            Rect r = t.reach();
             boolean inside = Math.min(r.x0(), r.z0()) > -clear && Math.max(r.x1(), r.z1()) < clear;
             boolean inWay = r.x0() <= CityGrid.VERGE && r.x1() >= -CityGrid.VERGE || r.z0() <= CityGrid.VERGE && r.z1() >= -CityGrid.VERGE;
-            if (inside && !inWay) continue;
+            (inside && !inWay ? in : out).add(t);
+        }
+        // What stands on a market or a parade ground goes with it.
+        List<Thing> places = List.copyOf(out);
+        if (!before3) in.removeIf(t -> places.stream().anyMatch(o -> o.ground().has(t.ground().x0(), t.ground().z0()) && o.ground().has(t.ground().x1(), t.ground().z1())) && out.add(t));
+        Set<Long> stays = new HashSet<>(), goes = new HashSet<>();
+        if (!before3) {
+            for (Thing t : in) stays.addAll(t.blocks());
+            for (Thing t : out) goes.addAll(t.blocks());
+        }
+        for (Thing t : out) {
+            Rect r = before3 ? t.reach() : t.ground();
             for (int x = Math.max(r.x0(), -half); x <= Math.min(r.x1(), half); x++)
                 for (int z = Math.max(r.z0(), -half); z <= Math.min(r.z1(), half); z++) without[x + half][z + half] = true;
         }
         CityBuilder.Plan p = new CityBuilder.Plan(half);
         CityKit.Mix street = k.street(size);
         whole.forEach((x, y, z, b) -> {
-            int out = Math.max(Math.abs(x), Math.abs(z));
-            if (out > half) return;
-            boolean avenue = out > old && Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE;
-            if (y == 0) p.set(x, 0, z, avenue ? street.at(x, 0, z) : out >= clear ? k.ground().at(x, 0, z) : without[x + half][z + half] ? CampPlan.h(x, 4, z, 2) < .2 ? "coarse_dirt" : "grass_block" : b);
-            else if (y > 0 && out < clear && !avenue && !without[x + half][z + half]) p.set(x, y, z, b);
+            int far = Math.max(Math.abs(x), Math.abs(z));
+            if (far > half) return;
+            long key = CityBuilder.Plan.keyOf(x, y, z);
+            boolean gone = !stays.contains(key) && (without[x + half][z + half] || goes.contains(key));
+            boolean avenue = far > old && Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE;
+            if (y == 0) p.set(x, 0, z, avenue ? street.at(x, 0, z) : far >= clear ? k.ground().at(x, 0, z) : gone ? CampPlan.h(x, 4, z, 2) < .2 ? "coarse_dirt" : "grass_block" : b);
+            else if (y > 0 && far < clear && !avenue && !gone) p.set(x, y, z, b);
         });
         if (village) {
             for (int i = -ring; i <= ring; i++)
@@ -298,9 +343,10 @@ public final class BigCityBuilder {
     }
 
     private void tree(int x, int z, int height, int s) {
-        p.set(x, 0, z, "grass_block");
-        CityBuilder.tree(p, k, x, 1, z, height, s, 2);
-        things.add(new Rect(x - 3, z - 3, x + 3, z + 3));
+        thing(new Rect(x - 3, z - 3, x + 3, z + 3), new Rect(x, z, x, z), () -> {
+            p.set(x, 0, z, "grass_block");
+            CityBuilder.tree(p, k, x, 1, z, height, s, 2);
+        });
     }
 
     // ---- blocks of houses ---------------------------------------------------------------------------------------------
@@ -421,9 +467,9 @@ public final class BigCityBuilder {
     }
 
     private void house(int x0, int z0, int turn, int storeys, boolean shop, int s) {
-        CityBuilder.house(p, new CityBuilder.Frame(x0, z0, CityGrid.LOT, turn), painted(s), storeys, shop, s % 3 == 0, s);
-        take(square(x0, z0, CityGrid.LOT));
-        things.add(square(x0, z0, CityGrid.LOT));
+        Rect lot = square(x0, z0, CityGrid.LOT);
+        thing(lot, lot, () -> CityBuilder.house(p, new CityBuilder.Frame(x0, z0, CityGrid.LOT, turn), painted(s), storeys, shop, s % 3 == 0, s));
+        take(lot);
     }
 
     /** A Merchant's houses on no land in particular aren't all of one plaster and tile. */
@@ -444,15 +490,15 @@ public final class BigCityBuilder {
     }
 
     private void kitchenPlot(int x0, int z0, int turn, int s) {
-        CityBuilder.garden(p, new CityBuilder.Frame(x0, z0, CityGrid.LOT, turn), k, s, false);
-        take(square(x0, z0, CityGrid.LOT));
-        things.add(square(x0, z0, CityGrid.LOT));
+        Rect lot = square(x0, z0, CityGrid.LOT);
+        thing(lot, lot, () -> CityBuilder.garden(p, new CityBuilder.Frame(x0, z0, CityGrid.LOT, turn), k, s, false));
+        take(lot);
     }
 
     private void ward(CityWards.Kind kind, int x0, int z0, int turn, int level, int s) {
-        CityWards.build(p, k, kind, x0, z0, turn, level, s);
-        take(square(x0, z0, CityGrid.WARD));
-        things.add(square(x0, z0, CityGrid.WARD));
+        Rect ground = square(x0, z0, CityGrid.WARD);
+        thing(ground, ground, () -> CityWards.build(p, k, kind, x0, z0, turn, level, s));
+        take(ground);
     }
 
     /** The ground no house took: a tree, stores, flowers. */
@@ -482,14 +528,15 @@ public final class BigCityBuilder {
     private void place(CityShape.Spot s) {
         Rect g = s.ground();
         kept.add(g);
-        things.add(g);
-        switch (s.kind()) {
-            case MARKET -> market(g);
-            case TEMPLE -> temple(g);
-            case PARADE -> parade(g);
-            case GREEN -> green(g);
-            case ARENA -> arena(g, s.front());
-        }
+        thing(g, g, () -> {
+            switch (s.kind()) {
+                case MARKET -> market(g);
+                case TEMPLE -> temple(g);
+                case PARADE -> parade(g);
+                case GREEN -> green(g);
+                case ARENA -> arena(g, s.front());
+            }
+        });
         for (int x : new int[] {g.x0(), g.x1()}) for (int z : new int[] {g.z0(), g.z1()}) if (free(x, z)) CityBuilder.lamp(p, k, x, z);
         take(g);
     }
@@ -732,8 +779,11 @@ public final class BigCityBuilder {
 
     /** The keep on its rise: a bank, a stair up from the town, a wall of its own, the lord's hall and four towers. */
     private void keep() {
+        thing(shape.keepGround(), shape.keepGround(), this::buildKeep);
+    }
+
+    private void buildKeep() {
         int cx = shape.keepX, cz = shape.keepZ, rise = shape.keepRise, r = CityShape.KEEP;
-        things.add(shape.keepGround());
         CityKit.Mix s = k.wallStone();
         for (int x = -r - 3; x <= r + 3; x++)
             for (int z = -r; z <= r + 3; z++) {
