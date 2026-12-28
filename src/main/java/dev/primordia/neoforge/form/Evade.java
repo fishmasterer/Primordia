@@ -11,6 +11,8 @@ import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.StaggerRules;
 import dev.primordia.core.companion.StealthRules;
 import dev.primordia.core.journal.InstinctPrompts.Prompt;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
@@ -23,6 +25,7 @@ import dev.primordia.neoforge.network.EvadePayload;
 import dev.primordia.neoforge.network.EvadeStatePayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.progress.Prompts;
+import dev.primordia.neoforge.skill.BodySkills;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.util.Notify;
@@ -218,7 +221,7 @@ public final class Evade {
         if (!allowed(p)) return false;
         boolean ground = p.onGround() || p.isInWater();
         if (!ground && step != Step.DASH && step != Step.BLINK && !build(p).winged()) return false;
-        double cost = EvadeRules.stepCost(step, p.getScale(), relaxed());
+        double cost = EvadeRules.stepCost(step, p.getScale(), relaxed()) * SkillRules.evade(BodySkills.value(p, Skill.EVADING));
         if (s.stamina.winded(now) || s.stamina.left() < cost) {
             show(s, now + 40); // so the bar says why, outside a fight too
             sound(p, PrimordiaSounds.WINDED.get(), 0.5f);
@@ -270,6 +273,7 @@ public final class Evade {
         if (now < s.untouchableUntil + (c != null ? s.help : 0) || over) {
             e.setCanceled(true);
             p.serverLevel().sendParticles(Motes.CLAW.type(), p.getX(), p.getY(0.5), p.getZ(), 1, 0, 0, 0, 0);
+            if (source.getEntity() instanceof LivingEntity by) BodySkills.evaded(p, by, SkillRules.SIDESTEPPED);
             if (c != null) {
                 fighting(p);
                 Prompts.done(p, Prompt.SIDESTEP);
@@ -313,6 +317,7 @@ public final class Evade {
         Vec3 away = new Vec3(dx, 0, dz).normalize();
         ServerLevel level = p.serverLevel();
         double x = p.getX() + away.x * 0.6, y = p.getY(0.6), z = p.getZ() + away.z * 0.6;
+        if (out.result() != Result.BROKEN) BodySkills.evaded(p, c, out.result() == Result.PARRIED ? SkillRules.PARRIED : SkillRules.BRACED);
         if (out.result() == Result.PARRIED) {
             s.parried = true;
             s.stamina.give(-out.cost(), EvadeRules.maxStamina(p.getScale()));
@@ -332,7 +337,7 @@ public final class Evade {
             return Result.PARRIED;
         }
         s.heldAt = now;
-        s.stamina.spend(out.cost(), now);
+        s.stamina.spend(out.cost() * (out.result() == Result.BROKEN ? 1 : SkillRules.evade(BodySkills.value(p, Skill.EVADING))), now);
         if (c instanceof CreatureEntity foe && !MoveRules.breaksGuard(kind)) foe.brain().braced(p);
         Prompts.done(p, Prompt.BRACE);
         boolean broken = out.result() == Result.BROKEN;

@@ -4,6 +4,7 @@ import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillBook;
 import dev.primordia.neoforge.civ.rival.Markets;
+import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.SkillsPayload;
 import dev.primordia.neoforge.weapon.Weapons;
@@ -13,7 +14,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
+import java.util.Arrays;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /** What players have learnt (docs/skills.md): their one {@link Sheet} each, which only they are told of. A hero's is in {@code Heroes}. */
 public final class Skills {
@@ -22,6 +25,7 @@ public final class Skills {
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> adopt(e.getServer()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) send(p); });
+        Learning.register();
     }
 
     public static Sheet of(MinecraftServer server, UUID player) {
@@ -33,13 +37,21 @@ public final class Skills {
         return of(server, player).value(skill);
     }
 
-    /** The one way a player's skill changes. They are told, if they are here. A sum that went wrong changes nothing. */
+    /** A skill of a player's is this now. A sum that went wrong changes nothing. */
     public static void set(MinecraftServer server, UUID player, Skill skill, double value) {
         if (!Double.isFinite(value)) return;
+        change(server, player, s -> s.with(skill, value));
+    }
+
+    /** The one way a player's sheet changes. If they are here, they are told of each whole point, and their body goes by it. */
+    static void change(MinecraftServer server, UUID player, UnaryOperator<Sheet> change) {
         Sheet was = of(server, player);
-        SkillsData.get(server).update(b -> b.with(player, s -> s.with(skill, value)));
+        SkillsData.get(server).update(b -> b.with(player, change));
+        Sheet now = of(server, player);
         ServerPlayer p = server.getPlayerList().getPlayer(player);
-        if (p != null && !of(server, player).equals(was)) send(p);
+        if (p == null || now == was || Arrays.stream(Skill.values()).allMatch(s -> was.level(s) == now.level(s))) return;
+        send(p);
+        if (was.level(Skill.CLAWS) != now.level(Skill.CLAWS) || was.level(Skill.RUNNING) != now.level(Skill.RUNNING)) Forms.applyStats(p);
     }
 
     private static void send(ServerPlayer p) {

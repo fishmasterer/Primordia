@@ -19,6 +19,7 @@ import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillBook;
+import dev.primordia.core.skill.SkillRules;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -36,6 +37,7 @@ final class HeroTests {
 
     static void run() {
         sheets();
+        points();
         learning();
         choices();
         howMany();
@@ -86,6 +88,24 @@ final class HeroTests {
         check("an older world's fighter is as good before their body is seen", old.level(Skill.SHOOTING) == 90 && old.level(Skill.CLAWS) == 90);
         check("and after, with what their body fights with", old.settled(Skill.TAIL).sheet().value(Skill.TAIL) == 90 && old.settled(Skill.TAIL).fought() == 0 && old.settled(Skill.TAIL).level(Skill.CLAWS) == 90 && old.settled(Skill.TAIL).fights(Skill.CLAWS) == Skill.TAIL);
         check("whoever never fought fights as their body does", hero(1).fights(Skill.SHOOTING) == Skill.SHOOTING);
+    }
+
+    /** What a point gives and what learning takes ({@link SkillRules}). */
+    private static void points() {
+        check("a point costs 30, then 10 and its number more", SkillRules.experience(1) == 30 && SkillRules.experience(2) == 71 && Math.abs(SkillRules.experience(100) - 219_150) < 1 && SkillRules.experience(300) > 4.9e6);
+        boolean back = true;
+        for (double v = 0; v <= 300; v += 0.25) back &= Math.abs(SkillRules.value(SkillRules.experience(v)) - v) < 1e-9;
+        check("experience and value go both ways", back && SkillRules.value(1e12) == 300 && SkillRules.value(-5) == 0);
+        Sheet s = SkillRules.learnt(Sheet.NONE, Skill.CLAWS, 100_000, true, 4);
+        check("Minecraft's ways fill half a day", s.today().of(Skill.CLAWS, 4) == SkillRules.DAY_MINECRAFT && SkillRules.learnt(s, Skill.CLAWS, 50, true, 4).equals(s));
+        Sheet full = SkillRules.learnt(s, Skill.CLAWS, 100_000, false, 4);
+        check("and the mod's own the rest", full.today().of(Skill.CLAWS, 4) == SkillRules.DAY && full.today().minecraft(Skill.CLAWS, 4) == SkillRules.DAY_MINECRAFT && full.value(Skill.CLAWS) > s.value(Skill.CLAWS));
+        Sheet own = SkillRules.learnt(Sheet.NONE, Skill.CLAWS, 100_000, false, 4);
+        check("a day the mod filled leaves nothing to Minecraft's", SkillRules.learnt(own, Skill.CLAWS, 50, true, 4).equals(own));
+        check("the next day teaches again, each skill by itself", SkillRules.learnt(full, Skill.CLAWS, 50, true, 5).today().of(Skill.CLAWS, 5) == 50 && SkillRules.learnt(full, Skill.TAIL, 50, false, 4).today().of(Skill.CLAWS, 4) == SkillRules.DAY);
+        check("the top is the top", SkillRules.learnt(Sheet.NONE.with(Skill.TAIL, 300), Skill.TAIL, 50, false, 1).today().of(Skill.TAIL, 1) == 0);
+        check("what 300 gives", Math.abs(SkillRules.damage(Skill.CLAWS, 300) - 0.45) < 1e-9 && Math.abs(SkillRules.damage(Skill.SHOOTING, 300) - 0.33) < 1e-9 && SkillRules.damage(Skill.RUNNING, 300) == 0 && SkillRules.pace(300) < 0.2 && Math.abs(SkillRules.evade(300) - 0.7) < 1e-9 && SkillRules.heavy(0) == 1);
+        check("more is learnt from afar and when hunted", SkillRules.blow(5, 32) > SkillRules.blow(5, 0) && SkillRules.ran(10, true) > SkillRules.ran(10, false));
     }
 
     private static long opens(String stage) {

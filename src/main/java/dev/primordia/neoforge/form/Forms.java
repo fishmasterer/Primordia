@@ -1,6 +1,9 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.Motes;
+import dev.primordia.neoforge.skill.BodySkills;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.anim.BodyFit;
@@ -275,16 +278,20 @@ public final class Forms {
         return fit(g).legReach();
     }
 
+    /** Every modifier a land body has, for one that has none. */
+    private static final String[] OF_THE_BODY = {"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb",
+            "weapon_rate", "weapon_reach", "running", "claws"};
+
     public static void applyStats(ServerPlayer p) {
         Optional<Genome> g = genome(p);
         if (g.isEmpty()) {
-            for (String n : new String[]{"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb", "weapon_rate", "weapon_reach"}) remove(p, n);
+            for (String n : OF_THE_BODY) remove(p, n);
             dev.primordia.neoforge.tidepool.TidePool.removeStats(p);
             return;
         }
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) {
             // A Spawnling's body follows its growth step, not its parts (see TidePool).
-            for (String n : new String[]{"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb", "weapon_rate", "weapon_reach"}) remove(p, n);
+            for (String n : OF_THE_BODY) remove(p, n);
             dev.primordia.neoforge.tidepool.TidePool.applyStats(p);
             return;
         }
@@ -300,6 +307,8 @@ public final class Forms {
         if (maxHealth != null) maxHealth.addOrReplacePermanentModifier(
                 new AttributeModifier(id("health"), clamp(s.health() + growth, 8, 60) - 20, AttributeModifier.Operation.ADD_VALUE));
         modifier(p, Attributes.MOVEMENT_SPEED, "speed", clamp(s.speed() * fit.speedMultiplier() / 0.22 - 1, -0.4, 0.6), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        double running = BodySkills.value(p, Skill.RUNNING);
+        modifier(p, Attributes.MOVEMENT_SPEED, "running", SkillRules.pace(running), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         applyGear(p, s);
         modifier(p, Attributes.JUMP_STRENGTH, "jump", clamp(s.jump() + fit.jumpBonus() - 0.42, -0.1, 0.5), AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.SCALE, "scale", fit.height() / 1.8 - 1, AttributeModifier.Operation.ADD_VALUE);
@@ -307,7 +316,7 @@ public final class Forms {
         // Size in a fight: big bodies reach further, push harder and resist pushes (see CombatRules).
         double scale = fit.height() / 1.8;
         modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "reach", CombatRules.reachBonus(scale), AttributeModifier.Operation.ADD_VALUE);
-        modifier(p, Attributes.KNOCKBACK_RESISTANCE, "kb_resist", CombatRules.knockbackResistance(scale), AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.KNOCKBACK_RESISTANCE, "kb_resist", CombatRules.knockbackResistance(scale) + SkillRules.footing(running), AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.ATTACK_KNOCKBACK, "kb", CombatRules.attackKnockback(scale), AttributeModifier.Operation.ADD_VALUE);
         boolean swim = profile.abilities().contains(Abilities.SWIM), glide = profile.abilities().contains(Abilities.GLIDE);
         if (swim) modifier(p, Attributes.WATER_MOVEMENT_EFFICIENCY, "swim", 1.0, AttributeModifier.Operation.ADD_VALUE); else remove(p, "swim");
@@ -322,6 +331,7 @@ public final class Forms {
 
     /** Body attack and defence, counted against the weapon held and armour worn (see CombatRules.bodyBonusWithGear). */
     static void applyGear(ServerPlayer p, Stats s) {
+        modifier(p, Attributes.ATTACK_SPEED, "claws", BodySkills.unarmed(p) ? SkillRules.blows(BodySkills.value(p, Skill.CLAWS)) : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         double weapon = gearBonus(p, Attributes.ATTACK_DAMAGE, "attack");
         double armour = gearBonus(p, Attributes.ARMOR, "armor");
         modifier(p, Attributes.ATTACK_DAMAGE, "attack", CombatRules.bodyBonusWithGear(CombatRules.playerBodyAttack(s.attack() - 1), weapon, CombatRules.WEAPON_OVERLAP),

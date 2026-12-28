@@ -222,6 +222,11 @@ public final class DefenceGameTests {
 
     private static final Map<GameTestHelper, List<Later>> LATER = new WeakHashMap<>(); // memory-only: running tests
 
+    /** They learn Evading as they go, which makes the next one cheaper. */
+    private static double learnt(ServerPlayer p) {
+        return dev.primordia.core.skill.SkillRules.evade(dev.primordia.neoforge.skill.BodySkills.value(p, dev.primordia.core.skill.Skill.EVADING));
+    }
+
     private static void near(GameTestHelper helper, double got, double want, String what) {
         helper.assertTrue(Math.abs(got - want) < 0.02, what + ": expected " + want + ", got " + got);
     }
@@ -233,10 +238,10 @@ public final class DefenceGameTests {
         after(helper, SETTLED, () -> braced(helper, p, () -> {
             double full = Evade.stamina(p);
             near(helper, share(p, c, Kind.SNAP), 0, "A braced bite");
-            near(helper, full - Evade.stamina(p), EvadeRules.BRACE_LIGHT, "What it costs");
+            near(helper, full - Evade.stamina(p), EvadeRules.BRACE_LIGHT * learnt(p), "What it costs");
             braced(helper, p, () -> {
                 near(helper, share(p, c, Kind.CRUNCH), 0.5, "A braced crunch");
-                near(helper, full - Evade.stamina(p), EvadeRules.BRACE_HEAVY, "What it costs");
+                near(helper, full - Evade.stamina(p), EvadeRules.BRACE_HEAVY * learnt(p), "What it costs");
                 braced(helper, p, () -> {
                     near(helper, share(p, c, Kind.STOMP), 1, "A stomp at a brace");
                     near(helper, full - Evade.stamina(p), 0, "What it costs");
@@ -260,7 +265,7 @@ public final class DefenceGameTests {
                 braced(helper, p, () -> {
                     double full = Evade.stamina(p);
                     near(helper, share(p, behind, Kind.CRUNCH), 0, "A crunch at a shell from behind");
-                    near(helper, full - Evade.stamina(p), EvadeRules.BRACE_HEAVY * EvadeRules.PLATED_COST, "What it costs");
+                    near(helper, full - Evade.stamina(p), EvadeRules.BRACE_HEAVY * EvadeRules.PLATED_COST * learnt(p), "What it costs");
                     helper.succeed();
                 });
             });
@@ -388,7 +393,7 @@ public final class DefenceGameTests {
             helper.assertTrue(hit(p, c, Kind.SNAP) > 0, "The bite should hurt to begin with");
             double before = Evade.stamina(p);
             helper.assertTrue(Evade.step(p, 1, 0), "It should sidestep");
-            near(helper, before - Evade.stamina(p), EvadeRules.stepCost(Step.SIDESTEP, p.getScale(), false), "What it costs");
+            near(helper, before - Evade.stamina(p), EvadeRules.stepCost(Step.SIDESTEP, p.getScale(), false) * learnt(p), "What it costs");
             helper.assertTrue(p.getDeltaMovement().x > 0.4 && Math.abs(p.getDeltaMovement().z) < 1e-6, "Sideways, got " + p.getDeltaMovement());
             near(helper, hit(p, c, Kind.CHARGE), 0, "A charge through a sidestep");
             p.invulnerableTime = 0;
@@ -492,7 +497,7 @@ public final class DefenceGameTests {
             Evade.hold(p);
             double full = Evade.stamina(p);
             near(helper, lost(p, src.mobAttack(husk)), 0, "A husk's blow");
-            near(helper, full - Evade.stamina(p), EvadeRules.BRACE_LIGHT, "What it costs, with no parry");
+            near(helper, full - Evade.stamina(p), EvadeRules.BRACE_LIGHT * learnt(p), "What it costs, with no parry");
             near(helper, lost(p, src.arrow(arrow, husk)), 0, "An arrow");
             near(helper, full - Evade.stamina(p), 2 * EvadeRules.BRACE_LIGHT, "What both cost");
             helper.assertTrue(lost(p, src.explosion(husk, husk)) > 0, "An explosion goes through");
