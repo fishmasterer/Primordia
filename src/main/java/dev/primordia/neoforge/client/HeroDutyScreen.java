@@ -102,10 +102,10 @@ public final class HeroDutyScreen extends HeroPickScreen {
         Set<Integer> out = new HashSet<>();
         double[] eye = look.shot().eye();
         if (hero != null) {
-            stand(cast, now, "hero", hero, look.feet(), new double[]{(eye[0] + look.you().x) / 2, 0, (eye[2] + look.you().z) / 2}, TroopYardScreen.whole(hero));
+            stand(cast, now, "hero", hero, look.feet(), look.to(), TroopYardScreen.whole(hero) * look.speaking());
             out.add(hero.getId());
         }
-        if (you != null) stand(cast, now, "you", you, look.you(), hero == null ? eye : at(look.feet()), TroopYardScreen.whole(you) * look.size());
+        if (you != null) stand(cast, now, "you", you, look.you(), hero == null ? eye : look.yours(), TroopYardScreen.whole(you) * look.size());
         clear(out, look.you(), 1.4);
         clear(out, look.feet(), 0.8);
         cast(cast, now, out, eye);
@@ -117,6 +117,6 @@ public final class HeroDutyScreen extends HeroPickScreen {
         title(f, text(getTitle()), false);
         f.say(Component.literal(text(view.under())), EDGE, titleY() + 15, SOFT, 0);
         does(f);
-        for (Standing s : standing) if (s.id().equals("hero")) tag(s.feet().add(0, s.tall() + 0.3, 0), who().name(), WHITE, "", SOFT, false, "");
+        for (Standing s : standing) if (s.id().equals("hero")) tag(s.feet().add(0, look.top() + 0.15, 0), who().name(), WHITE, "", SOFT, false, "");
     }
 }
