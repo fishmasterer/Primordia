@@ -474,6 +474,20 @@ public final class Markets {
         learned(p.server, p.getUUID(), made);
     }
 
+    /**
+     * A player bought lots of a spice at a Trade Post, above 0, or sold them there, below 0. Kept with the goods they bought in cities, by the spice's item.
+     *
+     * @return for a sale, what those lots had cost them: nothing for spice of a colony's own
+     */
+    public static long spice(ServerPlayer p, net.minecraft.world.item.Item spice, int lots, long credits) {
+        String item = BuiltInRegistries.ITEM.getKey(spice).toString();
+        Trader t = Data.get(p.server).traders.get(p.getUUID());
+        TradeRank.Lot had = t == null ? TradeRank.Lot.NONE : t.lots.getOrDefault(item, TradeRank.Lot.NONE);
+        double scale = CivTuning.money(1_000) / 1_000.0, cost = lots < 0 && had.crates() > 0 ? had.paid() * Math.min(had.crates(), -lots) / had.crates() : 0;
+        traded(p, Map.of(item, lots), Map.of(item, credits));
+        return (long) Math.ceil(cost * scale);
+    }
+
     /** This much profit, of their own deals or of a workshop, taught a player who is here something. A loss takes nothing away. */
     static void learned(MinecraftServer server, UUID player, double profit) {
         PartySkills.teach(server, player, Skill.TRADING, TradeRank.TEACHES * Data.clean(profit));

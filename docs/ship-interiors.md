@@ -331,6 +331,9 @@ storage. So a ship can't lose, hurt or double one, and an old save has no notes 
 One creature has each job. A creature is as good at it as at the same work at a Nest, long service there included (`docs/nest.md`).
 Each eats one plain meal from the Larder on a day someone is aboard, and one that has just come too. A hungry one works as if it had one pip, and nothing worse.
 
+**Leading** (`CrewWork.works`): the best of the players aboard, the heroes with them and the heroes who crew the ship counts. From 100 a hungry shipmate loses one pip instead of
+all but one; from 200 each who has eaten works one pip better, three at the most. Each shipmate who eats teaches everybody aboard 100 of Leading, and heroes among the crew half, 600 a day at the most.
+
 **What walks the rooms** is a likeness, there only while a player is inside. It is never saved, can't be hurt, led, pushed or carried, and Use
 says who it is. In the morning they stand at the stove, by day at their stations, in the evening by a bench, a table or a window, at night by
 their bunks. For 20 seconds after the ship is hit they run to their stations, and the engineer to a burst panel. `CrewPaths` finds

@@ -439,7 +439,8 @@ public final class Heroes {
     public static void townDawn(MinecraftServer server, UUID town) {
         HeroHearts.dawn(server, town);
         for (Hero h : List.copyOf(book(server).heroes().values()))
-            if (h.duty().kind() == Duty.Kind.GOVERN && RivalCities.townOf(server, h.owner()).filter(x -> x.id().equals(town)).isPresent()) learn(server, h.id(), Skill.PROVIDING, HeroRules.DAY);
+            if (h.duty().kind() == Duty.Kind.GOVERN && RivalCities.townOf(server, h.owner()).filter(x -> x.id().equals(town)).isPresent()
+                    && !dev.primordia.neoforge.voyage.ColonyGovernors.asleep(server, town, h.duty().of())) learn(server, h.id(), Skill.PROVIDING, HeroRules.DAY);
         Tribe t = TribeSavedData.get(server).get(town).orElse(null);
         if (t == null) return;
         Collection<UUID> leads = Crews.leaders(server, t).values();
@@ -517,6 +518,11 @@ public final class Heroes {
             Sheet s = dev.primordia.neoforge.skill.Skills.of(server, town.leader());
             return Math.min(b.most, HeroRules.points(s::level, b) + TalentRules.gives(s.talents(), b));
         });
+    }
+
+    /** A colony is gone: whoever governed it is free. */
+    public static void colonyGone(MinecraftServer server, UUID place, String dim, double x, double z) {
+        Governance.gone(server, place, dim, x, z);
     }
 
     /** The loyalty a day a place gains by whoever governs it. */

@@ -1205,6 +1205,7 @@ public final class GarrisonGameTests {
         var h = hideout(helper, at);
         var server = at.p.server;
         int fund = Money.fund(server, at.town.id()), liked = likes(at, h);
+        CreatureEntity[] alone = {null};
         helper.startSequence().thenWaitUntil(() -> chief(helper, h))
                 .thenExecute(() -> {
                     helper.assertTrue(dev.primordia.neoforge.civ.war.Hideouts.get(server, h.id()).orElseThrow().known().contains(at.p.getUUID()), "Whoever comes this near has seen it");
@@ -1222,9 +1223,14 @@ public final class GarrisonGameTests {
                     float health = chief.getHealth();
                     chief.hurt(helper.getLevel().damageSources().mobAttack(own), 5);
                     helper.assertTrue(chief.getHealth() == health, "Nobody else has a part in it");
-                    chief.invulnerableTime = 0;
-                    chief.hurt(helper.getLevel().damageSources().playerAttack(at.p), 10_000);
-                }).thenWaitUntil(() -> helper.assertTrue(!fightsHere(at), "It ends"))
+                    alone[0] = chief;
+                }).thenWaitUntil(() -> {
+                    if (alone[0].isAlive()) { // a chief may turn a blow aside, so one is not always enough
+                        alone[0].invulnerableTime = 0;
+                        alone[0].hurt(helper.getLevel().damageSources().playerAttack(at.p), 10_000);
+                    }
+                    helper.assertTrue(!fightsHere(at), "It ends");
+                })
                 .thenExecute(() -> {
                     fell(helper, at, h, fund, liked);
                     leaveHideout(helper, at, h);

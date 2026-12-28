@@ -166,6 +166,14 @@ public final class ColonyRules {
         return flooded ? WaterRules.flooded(cheered(o, more, out)) : cheered(o, more, out);
     }
 
+    /** The most of its spice again that a colony gains by its governor. */
+    public static final double GOVERNOR_MOST = 0.5;
+
+    /** The spice of a dawn with a governor whose skill adds this share: at least 1 for one who adds anything, as a young colony makes too little for a share of it to show. */
+    public static int governed(int made, double share) {
+        return made <= 0 || share <= 0 ? made : made + Math.max(1, (int) (made * Math.min(GOVERNOR_MOST, share) + 1e-9));
+    }
+
     /** Spice the colony's store holds. */
     public static int spiceRoom(Outpost o) {
         return SpiceRules.STORE * (1 + o.count(TownBuilding.WORKSHOP));

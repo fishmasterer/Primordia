@@ -138,10 +138,14 @@ A hero can also be sent to a rival city whose people ask for help, from the page
 Choose a governor on the town sheet shows all the player's heroes before the Hall, whoever governs now at the door between two banners (`client/HeroLineScreen`, places in
 `core/civ/hero/HeroLine`, `./gradlew yardTests`). Over each is what they would bring, or what stops them. A place given to a member of the town (`docs/castles.md`) is chosen the same way.
 
-`neoforge/civ/hero/Governance`. One for a town and one for each city it holds; a leader or steward decides. The town's has to live in it and stays
+`neoforge/civ/hero/Governance`. One for a town, one for each city it holds and one for each colony; a leader or steward decides. The town's has to live in it and stays
 there. A city's is away as a captain is. The place, and no other, gains by them: a city their loyalty each day, the town the same as mood
 (`TownMood.Source.GOVERNOR`), and either their share more income.
 A governor whose player leaves the team, or whose city is lost, gives up the place. What a governor gives counts at each dawn of the town, whether or not their player is on. Others read them by `Heroes.governorOf`, `loyalty` and `income`.
+
+**A colony** (`neoforge/voyage/ColonyGovernors`) is governed as a city is, and its governor needn't be flown there. Their loyalty is its cheer, and their income its spice: 15% more a dawn at Providing 300 and half
+again at the most, and always at least 1. Goods don't grow. They are chosen on the hero's own list or on the Outpost block's screen, learn only while the colony is awake, and are free when it is gone. A colony is
+known to them by where it stands, since a new one takes the number of one that is gone. A hero who crews a ship governs nowhere, and a governor crews no ship.
 
 ## On a battlefield
 

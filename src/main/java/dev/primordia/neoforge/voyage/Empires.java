@@ -621,6 +621,9 @@ public final class Empires {
                 }
                 if (sold == 0) { Notify.bar(p, Notify.Tone.NOTE, count(p, item(s)) >= SpiceRules.LOT ? "voyage.empire.load_hold" : "voyage.empire.no_lot_hold", SpiceRules.LOT); break; }
                 Cargo.take(hold, item(s), sold * SpiceRules.LOT);
+                // A talent for selling pays its share of the profit on top, never of what was bought to be sold again.
+                long cost = dev.primordia.neoforge.civ.rival.Markets.spice(p, item(s), -sold, paid);
+                paid += dev.primordia.core.civ.hero.HeroRules.bonus(paid, cost, dev.primordia.core.civ.rival.TradeRank.better(dev.primordia.neoforge.skill.PartySkills.gift(p, dev.primordia.core.skill.Boon.SELL)));
                 Money.earn(p, paid, MoneyRules.SPICE_SOLD);
                 d.setDirty();
                 p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.1f);
@@ -644,6 +647,7 @@ public final class Empires {
                 if (!Cargo.fits(hold, item(s), SpiceRules.LOT)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.hold_full"); break; }
                 if (!Money.pay(p, price, MoneyRules.SPICE_BOUGHT)) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(price)); break; }
                 Cargo.put(hold, item(s), SpiceRules.LOT);
+                dev.primordia.neoforge.civ.rival.Markets.spice(p, item(s), 1, price);
                 d.stock.put(key(town.id(), planetId), new long[]{WorldClock.day(server), SpiceRules.STOCK_PER_DAY - left + 1});
                 d.setDirty();
                 Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.bought", SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(price));

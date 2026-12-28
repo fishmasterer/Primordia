@@ -198,6 +198,11 @@ public class ShipmateGameTests {
             int plot = plot(p);
             UUID pip = stored(helper, p, "Pip"), moss = stored(helper, p, "Moss");
             helper.assertTrue(Berths.forTestsAdd(p, pip).isEmpty() && Berths.forTestsAdd(p, moss).isEmpty(), "Two aboard");
+            // One who has a duty elsewhere can't crew a ship as well.
+            UUID busy = stored(helper, p, "Busy");
+            var hero = dev.primordia.core.civ.hero.Hero.named(busy, p.getUUID(), dev.primordia.core.civ.hero.Hero.Kind.COMPANION, "Busy");
+            dev.primordia.neoforge.civ.hero.Heroes.forTestsPut(p.server, hero.on(dev.primordia.core.civ.hero.Duty.of(dev.primordia.core.civ.hero.Duty.Kind.GOVERN, UUID.randomUUID())));
+            helper.assertTrue(Berths.forTestsAdd(p, busy).orElse("").equals("voyage.mate.on_duty") && !Berths.aboard(p.server, busy) && Berths.aboard(p.server, pip), "A governor doesn't crew a ship");
             Berths.forTestsJob(p.server, plot, pip, "cook");
             Berths.forTestsJob(p.server, plot, moss, "medic");
             Berths.forTestsFed(p.server, plot, true);
@@ -210,6 +215,12 @@ public class ShipmateGameTests {
             // A new day with nothing to eat: each works as the least would, and nothing worse. Then the cook brings food from the hold.
             Berths.forTestsFed(p.server, plot, false);
             helper.assertTrue(Berths.pips(s, Job.COOK) == 1 && Berths.pips(s, Job.MEDIC) == 1, "Hungry, but at work");
+            Berths.forTestsSecond(p.server, plot); // nothing to eat yet
+            dev.primordia.neoforge.skill.Skills.set(p.server, p.getUUID(), dev.primordia.core.skill.Skill.LEADING, 150);
+            Berths.forTestsSecond(p.server, plot);
+            helper.assertTrue(Berths.pips(s, Job.COOK) == Math.max(1, cook - 1), "Well led, hunger costs them one pip: " + Berths.pips(s, Job.COOK) + " of " + cook);
+            dev.primordia.neoforge.skill.Skills.set(p.server, p.getUUID(), dev.primordia.core.skill.Skill.LEADING, 0);
+            Berths.forTestsSecond(p.server, plot);
             s.bay().setItem(0, new ItemStack(Items.GOLDEN_APPLE, 5));
             s.bay().setItem(1, new ItemStack(Items.BREAD, 40));
             Berths.forTestsSecond(p.server, plot);

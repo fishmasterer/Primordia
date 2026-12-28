@@ -1870,6 +1870,8 @@ public final class ShipyardTests {
                 && CrewWork.change(crew, 4, CrewWork.Job.LOADER, "a") == CrewWork.Change.MOVES);
         check("one from ashore needs a bunk", CrewWork.change(crew, 4, CrewWork.Job.COOK, "z") == CrewWork.Change.REPLACES && CrewWork.change(crew, 4, CrewWork.Job.LOADER, "z") == CrewWork.Change.FULL
                 && CrewWork.change(crew, 6, CrewWork.Job.COOK, "z") == CrewWork.Change.COMES_RESTS && CrewWork.change(crew, 6, CrewWork.Job.LOADER, "z") == CrewWork.Change.COMES);
+        check("a leader keeps a hungry crew at it, and drills one that has eaten", CrewWork.works(3, false, 99) == 1 && CrewWork.works(3, false, 100) == 2 && CrewWork.works(1, false, 300) == 1
+                && CrewWork.works(2, true, 199) == 2 && CrewWork.works(2, true, 200) == 3 && CrewWork.works(3, true, 300) == 3 && CrewWork.works(0, true, 300) == 0 && CrewWork.works(2, false, 200) == 1);
         check("hungry is one pip, never none", CrewWork.works(3, false) == 1 && CrewWork.works(3, true) == 3 && CrewWork.works(0, false) == 0);
         boolean more = true, none = CrewWork.mends(0) == 0 && CrewWork.volley(0) == 1 && CrewWork.carries(0) == 0 && CrewWork.fills(0) == 0 && CrewWork.sees(0) == 1 && CrewWork.calls(0) == 0 && CrewWork.heals(0) == 1;
         for (int p = 1; p < 3; p++) more &= CrewWork.mends(p + 1) > CrewWork.mends(p) && CrewWork.volley(p + 1) < CrewWork.volley(p) && CrewWork.carries(p + 1) > CrewWork.carries(p)
