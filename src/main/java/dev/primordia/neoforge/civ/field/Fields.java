@@ -576,7 +576,11 @@ public final class Fields {
 
     /** A player tells the groups they lead what to do. */
     public static void order(ServerPlayer p, FieldOrderPayload order) {
-        if (!order.sound() || !(p.level() instanceof FieldLevel)) return;
+        if (!order.sound()) return;
+        if (!(p.level() instanceof FieldLevel)) {
+            dev.primordia.neoforge.civ.war.Storm.order(p, order);
+            return;
+        }
         Stand s = stand(p.getUUID());
         if (order.say() == FieldCommand.Say.HORN) soundHorn(p);
         else if (s != null && s.decided > 0) {

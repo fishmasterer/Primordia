@@ -70,6 +70,11 @@ public final class BattleHud {
     private static final int AFTER = 4;
 
     @Nullable private static FieldGroupsPayload told;
+    private static long toldAt;
+    /** The server tells of a siege's troops once a second; after so long without a word it is over. */
+    private static final int SILENT = 3000;
+    /** How high a pennant hangs over troops nobody told the height of. */
+    private static final double TALL = 2.2;
     @Nullable private static FaceStills.Who ours, theirs;
     /** How high the two bodies stand. */
     private static double oursHigh, theirsHigh;
@@ -154,10 +159,11 @@ public final class BattleHud {
     static void accept(FieldGroupsPayload msg) {
         told = msg;
         long now = Util.getMillis();
+        toldAt = now;
         pennants.values().forEach(p -> p.here = false);
         for (int i = 0; i < msg.groups().size(); i++) {
             var r = msg.groups().get(i);
-            if (r.count() > 0) mark(-1 - i, true, r.sort(), FieldMapView.place(r), r.y() + oursHigh, r.count() / (double) Math.max(1, r.came()), r.mood(), now);
+            if (r.count() > 0) mark(-1 - i, true, r.sort(), FieldMapView.place(r), r.y() + (ours == null ? TALL : oursHigh), r.count() / (double) Math.max(1, r.came()), r.mood(), now);
         }
         for (var f : msg.foes())
             if (f.now()) mark(f.id(), false, f.sort(), FieldMapView.place(f), f.y() + theirsHigh, f.count() / (double) Math.max(1, f.came()), f.mood(), now);
@@ -206,7 +212,7 @@ public final class BattleHud {
 
     /** Whether the armies still form up, so that the horn can be sounded. */
     static boolean forming() {
-        return on() && told.horn() > 0;
+        return (on() || siege()) && told.horn() > 0;
     }
 
     /** Whether the battle is over, and the orders key means going home. */
@@ -231,6 +237,12 @@ public final class BattleHud {
         return told != null && ours != null && level != null && FieldLevel.is(level.dimension());
     }
 
+    /** Whether the player's troops storm a city now: the orders, the pennants and the horn are as in a battle, and the rest of the screen is the world's own. */
+    static boolean siege() {
+        var level = Minecraft.getInstance().level;
+        return told != null && !told.groups().isEmpty() && level != null && !FieldLevel.is(level.dimension()) && Util.getMillis() - toldAt < SILENT;
+    }
+
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
         var level = Minecraft.getInstance().level;
@@ -243,7 +255,7 @@ public final class BattleHud {
             }
             return;
         }
-        if (told == null && ours == null) return;
+        if (told == null && ours == null || siege()) return;
         told = null;
         ours = theirs = null;
         share = -1;
@@ -273,10 +285,21 @@ public final class BattleHud {
 
     private static void draw(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
-        if (!on() || mc.options.hideGui || mc.player == null) return;
+        if (!on() && !siege() || mc.options.hideGui || mc.player == null) return;
         long now = Util.getMillis(), began = System.nanoTime();
         double passed = Math.min(250, now - drawnAt);
         drawnAt = now;
+        if (!on()) {
+            try (Fine f = Fine.open(g)) {
+                BattleOrdersClient.shade(f);
+                if (!(mc.screen instanceof BattleWheelScreen)) pennants(f, now, passed);
+                if (told.horn() > 0 && mc.screen == null) {
+                    f.say(Component.literal(Tidepool.tr("battle.news.horn", told.horn())), f.w / 2, f.h / 2 - 48, Fine.NEWS, 0.5);
+                    keys(f, f.w / 2, f.h / 2 - 38, Tidepool.tr("battle.horn.how"), false, Tidepool.tr("battle.key.b"));
+                }
+            }
+            return;
+        }
         try (Fine f = Fine.open(g)) {
             BattleOrdersClient.shade(f);
             if (!(mc.screen instanceof BattleWheelScreen)) pennants(f, now, passed); // they would lie behind it

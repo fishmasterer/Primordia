@@ -14,7 +14,7 @@ of `data/primordia/civ_tuning.json`, before the money scale. Server setting: `gr
 | Good Word | Kindred | 2 | 4,000 | 3 days | For 2 days the city's opinion of you is 50 at least (a pact still goes by its true one) | |
 | Dark Sky | Welcoming | 4 | 16,000 | 5 days | For 2 days its mood is 20 at most, and nobody there drives preachers off | For 120 seconds guards and engines stop, and guards don't hold the square |
 | Dead Calm | Forager, Landborn | 1 | 2,000 | 3 days | For 1 day it earns, builds and sends nothing | Engines and vehicles stop for 120 seconds; guards fight on |
-| Fat Purse | Adaptive | 2 | 4,000 | 3 days | For 2 days it sends out no raiders, preachers or traders | For one night the war wagon and skiffs stay in and no relief comes |
+| Fat Purse | Adaptive | 2 | 4,000 | 3 days | For 2 days it sends out no raiders, preachers or traders | For one night the war wagon and skiffs stay in and no relief comes in a war between towns |
 | Golden Week | Industrious | 4 | 16,000 | 5 days | Fills the Trade bar (+100; a Hermit city: half) | |
 | The Last March | most cities won by Force | 6 | 12,000 a city | once ever | Takes every city left: Occupied, loyalty 50, wrecked | |
 | The Great Chorus | by Influence | 6 | 12,000 a city | once ever | Takes every city left: Befriended, loyalty 100 | |

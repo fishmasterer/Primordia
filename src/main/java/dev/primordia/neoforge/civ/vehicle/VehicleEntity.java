@@ -385,8 +385,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         }
         var hp = getAttribute(Attributes.MAX_HEALTH);
         if (hp != null) hp.setBaseValue(stats.hull());
-        var step = getAttribute(Attributes.STEP_HEIGHT);
-        if (step != null) step.setBaseValue(stats.stepHeight());
+        steps();
         if (fresh) setHealth(stats.hull());
         refreshDimensions();
     }
@@ -510,6 +509,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         trip = null;
         crewMode = mode;
         crewLeader = leader;
+        if (mode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.SORTIE) push(false);
     }
 
     /** Where the crew is sent, or null. */
@@ -545,7 +545,27 @@ public class VehicleEntity extends LivingEntity implements Decked {
         setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.SORTIE, null);
     }
 
-    /** Where a war wagon drives next; null stops it. */
+    /** Whether enough troops walk with it to push a heavy one that has no engine, whoever drives, and to lift it over a block. */
+    private boolean pushed;
+
+    private void push(boolean on) {
+        if (pushed == on) return;
+        pushed = on;
+        steps();
+    }
+
+    private void steps() {
+        var step = getAttribute(Attributes.STEP_HEIGHT);
+        if (step != null) step.setBaseValue(pushed ? Math.max(1, stats.stepHeight()) : stats.stepHeight());
+    }
+
+    /** Troops of its own side work it in an assault: it goes where {@link #driveAt} says, and {@code pushed} by several even when it is heavy. */
+    public void crewed(boolean pushed) {
+        push(pushed);
+        if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.SORTIE) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.SORTIE, null);
+    }
+
+    /** Where a war wagon or an engine with troops on it drives next; null stops it. */
     public void driveAt(@Nullable Vec3 at) {
         way = at;
     }
@@ -601,6 +621,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             level().broadcastEntityEvent(this, EVENT_THROW); // the bridge drops
             return InteractionResult.CONSUME;
         }
+        dev.primordia.neoforge.civ.war.Sieges.makeRoom(this);
         if (!canAddPassenger(player)) {
             sp.displayClientMessage(Notify.text("civ.vehicle_entity.no_free_seat"), true);
             return InteractionResult.CONSUME;
@@ -820,7 +841,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             else if (input.z > 0) target = perTick;
             else if (input.z < 0) target = -perTick * Handling.BACK;
         } else if (!level().isClientSide && crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE
-                && driver() instanceof LivingEntity d && !(d instanceof Player) && VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(d))) {
+                && driver() instanceof LivingEntity d && !(d instanceof Player) && (pushed || VehicleRules.canDrive(design, dev.primordia.neoforge.form.Movement.drawnHeight(d)))) {
             target = VehicleRules.speedOn(design, ground) / 20.0 * crewThrottle();
         }
         float yaw = getYRot() * Mth.DEG_TO_RAD;

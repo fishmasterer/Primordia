@@ -1609,7 +1609,7 @@ A tribe's goods go to its city by cart, and whoever takes the cart has them.
 
 ### Laying siege
 
-Take a city by force: camp, assault, square, governor.
+Take a city by force: camp, assault, Hall, governor.
 
 **Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
 
@@ -1623,6 +1623,23 @@ Take a city by force: camp, assault, square, governor.
   - **Should happen:** Some of both sides lose heart and run. If enough of theirs ran, a last fight at the Hall follows, with the governor.
 - [ ] Win, then go through Mercy, Pillage and Devastate.
   - **Should happen:** The governor stands before you, and crates show what each would take.
+
+### Leading an assault
+
+Order your troops in a siege and see them work the engines.
+
+**Set it up:** Your War Banner outside a walled city by day, with a party of 24, a ram and a siege tower. The city takes a while to build the first time.
+
+- [ ] Press Camp ready, then sound the assault at the War Banner.
+  - **Should happen:** Your troops stand in ranks before the wall and the guards on it. Nobody shoots for up to a minute.
+- [ ] Hold the orders key (H) and press B.
+  - **Should happen:** The horn sounds and the assault begins. Troops push the ram to the gate and the tower to the wall.
+- [ ] Hold the orders key and left click the ground, then R, E and Q.
+  - **Should happen:** They go there and stay, charge the city, and come to you.
+- [ ] Hold the orders key, press 1, and left click the gate or a ladder.
+  - **Should happen:** Only that kind of troop goes in there. G lets them think for themselves again.
+- [ ] Use the ram while a troop drives it, then get off.
+  - **Should happen:** They make room and you drive. When you leave, one of them takes over.
 
 ### A lord's castle
 
