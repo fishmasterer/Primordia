@@ -434,6 +434,13 @@ final class HeroTests {
         check("a promise keeps them, and the next deed breaks it", !goes.promised(4).leaves() && goes.promised(4).did(Deed.RAIDED_CITY, 5, true).leaves() && !goes.promised(4).did(Deed.RAIDED_CITY, 5, true).believes(6));
         check("what they like makes up for it, and wipes the warning", last.did(Deed.SPARED_CITY, 4, true).warned() == HeroHeart.NEVER && last.did(Deed.SPARED_CITY, 4, true).level() == -1);
 
+        HeroHeart poor = HeroHeart.of(Temper.GENEROUS);
+        int days = 0;
+        for (; poor.level() > -2; days++) poor = poor.dawn(days).did(Deed.UNPAID, days, true).did(Deed.HUNGRY, days, true).told(days);
+        check("a town without money and food has over a week before the warning", days >= 9 && days <= 11);
+        for (int i = 0; i < 20; i++) poor = poor.did(Deed.UNPAID, days + i, true).told(days + i);
+        check("and nobody leaves over that, but over what it chose to do", !poor.leaves() && poor.did(Deed.DEMANDED, days + 30, true).leaves());
+
         HeroHeart sworn = one.told(1).promised(1);
         check("a promise helps at once and is worse when broken", sworn.feels() == -6 && sworn.says().isEmpty() && sworn.did(Deed.RAIDED_TRIBE, 5, true).feels() == -38 && sworn.did(Deed.RAIDED_TRIBE, 1 + HeroHeart.HOLDS, true).feels() == -22);
         HeroHeart fooled = sworn.did(Deed.RAIDED_TRIBE, 5, true).told(5);

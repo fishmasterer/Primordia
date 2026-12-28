@@ -27,7 +27,8 @@ final class SiegeShots {
     }
 
     private static CityTakenPayload taken() {
-        return new CityTakenPayload(java.util.UUID.randomUUID(), "Frostgate", 3, 340, List.of(620, 410, 95, 140), "Governor of Frostgate", ClientForms.self().map(f -> f.genome), List.of(), 0x3355AA, java.util.Optional.empty());
+        return new CityTakenPayload(java.util.UUID.randomUUID(), "Frostgate", 3, 340, List.of(620, 410, 95, 140), "Governor of Frostgate", ClientForms.self().map(f -> f.genome), List.of(), 0x3355AA, java.util.Optional.empty(),
+                List.of(new CityTakenPayload.Minds(List.of(), List.of()), new CityTakenPayload.Minds(List.of("Vessa"), List.of()), new CityTakenPayload.Minds(List.of(), List.of("Vessa"))));
     }
 
     private static String made(CampWork w) {

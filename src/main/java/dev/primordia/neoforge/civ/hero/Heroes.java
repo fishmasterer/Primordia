@@ -109,7 +109,7 @@ public final class Heroes {
                 WorldCodecs.field(Codec.INT, "Unpaid", 0).forGetter(Hero::unpaid),
                 WorldCodecs.unless(DUTY, "Duty", Duty.NONE).forGetter(Hero::duty),
                 WorldCodecs.unless(Codec.INT, "SetOut", 0).forGetter(Hero::setOut),
-                WorldCodecs.field(HeroHearts.CODEC, "Heart", HeroHeart.NONE).forGetter(Hero::heart)
+                WorldCodecs.unless(HeroHearts.CODEC, "Heart", HeroHeart.NONE).forGetter(h -> h.heart().equals(HeroHeart.of(HeroHeart.Temper.of(h.id()))) ? HeroHeart.NONE : h.heart()) // nothing to say of one who feels nothing yet
         ).apply(i, Hero::new));
         private static final Codec<HeroBook> BOOK = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(HERO, () -> SaveBackups.unreadable(NAME)), "Heroes", List.of()).forGetter(b -> List.copyOf(b.heroes().values())),

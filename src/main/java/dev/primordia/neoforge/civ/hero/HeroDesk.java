@@ -176,7 +176,7 @@ public final class HeroDesk {
         CreatureEntity c = find(server, id);
         Hero h = own(p, id).orElse(null);
         if (h != null) return Optional.of(new HeroPayload(id, h.name(), h.kind() == Hero.Kind.KIN, HeroPayload.About.HERO, "", body(p.server, p.getUUID(), id, c), colour, task(p, id, c), place(p, t, h), hours(p, id),
-                Heroes.cost(h.pay()), 0, h.settled(Heroes.fights(server, h)).sheet(), Heroes.fights(server, h), outfit(c), KinStories.of(server, id).deeds(), Optional.empty(), heart(h, WorldClock.day(server))));
+                Heroes.cost(h.pay()), 0, h.settled(Heroes.fights(server, h)).sheet(), Heroes.fights(server, h), outfit(c), KinStories.of(server, id).deeds(), Optional.empty(), heart(h, HeroHearts.day(p))));
         if (c == null || Heroes.of(c).isPresent()) return Optional.empty();
         var member = Tribes.ledBy(p).flatMap(x -> x.find(id));
         boolean kin = member.filter(m -> m.kin()).isPresent();

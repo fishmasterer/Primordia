@@ -69,10 +69,15 @@ public record HeroHeart(Temper temper, int feels, Optional<Deed> says, long spok
             return of(id.getMostSignificantBits() * 31 + id.getLeastSignificantBits());
         }
 
-        /** What a deed is to them, 0 if they don't care. Nobody is hard enough to mind the small kindnesses of a day. */
+        /** What a deed is to them, 0 if they don't care. Nobody is hard enough to mind the small kindnesses of a day, and a {@link #plight} weighs no more than in the town's name. */
         public int minds(Deed d) {
-            return d.side != side || way < 0 && d.small ? 0 : d.by * way * WEIGHT;
+            return d.side != side || way < 0 && d.small ? 0 : d.by * way * (plight(d) ? 1 : WEIGHT);
         }
+    }
+
+    /** Something that goes on because a town is badly off, not a thing it chose to do. It can bring somebody to their last warning, but nobody leaves over it. */
+    static boolean plight(Deed d) {
+        return d == Deed.UNPAID || d == Deed.HUNGRY;
     }
 
     public HeroHeart {
@@ -113,7 +118,7 @@ public record HeroHeart(Temper temper, int feels, Optional<Deed> says, long spok
         if (by > 0) return new HeroHeart(temper, feels + by, says, spoke, until, doubts, warned, leaves, heard);
         boolean broken = day < until;
         int now = feels + (broken ? 2 * by : by);
-        boolean goes = leaves || hired && now <= LAST && warned != NEVER && day > warned;
+        boolean goes = leaves || hired && !plight(d) && now <= LAST && warned != NEVER && day > warned;
         boolean speaks = broken || goes && !leaves || feels > LAST && now <= LAST || spoke == NEVER || day >= spoke + QUIET;
         return new HeroHeart(temper, now, speaks ? Optional.of(d) : says, speaks ? day : spoke, broken ? NEVER : until, broken ? day + HOLDS : doubts, warned, goes, heard && !speaks);
     }

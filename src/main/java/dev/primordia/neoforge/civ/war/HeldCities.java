@@ -194,7 +194,7 @@ public final class HeldCities {
         RivalCity c = here(p, t).orElse(null);
         if (c == null || !says(p, c.id(), t) || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER)) return false;
         Net.send(p, new CityTakenPayload(c.id(), c.name(), c.level(), Markets.purse(p.server, c), java.util.Arrays.stream(Resource.values()).map(r -> hidden(c) ? 0 : (int) Math.min(Integer.MAX_VALUE, c.amount(r))).toList(),
-                dev.primordia.neoforge.civ.rival.Civilizations.chief(p.server, c), dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).find(c.species()).map(x -> x.body()), Armies.seen(p), Garrisons.colour(p.server, t), hall(c)));
+                dev.primordia.neoforge.civ.rival.Civilizations.chief(p.server, c), dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).find(c.species()).map(x -> x.body()), Armies.seen(p), Garrisons.colour(p.server, t), hall(c), minds(p.server, t)));
         return true;
     }
 
@@ -232,13 +232,24 @@ public final class HeldCities {
         return String.join(", ", out);
     }
 
-    private static void spoil(MinecraftServer server, RivalCity c, Town t, HeldRules.Spoils how) {
-        String loot = loot(server, c, t, how.share, how.purse ? 1 : 0);
-        dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), switch (how) {
+    /** What people say a town did. */
+    private static dev.primordia.core.civ.rival.TownName.Deed deed(HeldRules.Spoils how) {
+        return switch (how) {
             case MERCY -> dev.primordia.core.civ.rival.TownName.Deed.SPARED_CITY;
             case PILLAGE -> dev.primordia.core.civ.rival.TownName.Deed.PILLAGED;
             case DEVASTATE -> dev.primordia.core.civ.rival.TownName.Deed.DEVASTATED;
-        });
+        };
+    }
+
+    /** Which heroes of a town can't bear each of the choices, so that nobody is surprised after it. */
+    public static List<CityTakenPayload.Minds> minds(MinecraftServer server, Town t) {
+        return java.util.Arrays.stream(HeldRules.Spoils.values()).map(how -> new CityTakenPayload.Minds(dev.primordia.neoforge.civ.hero.HeroHearts.minds(server, t.id(), deed(how), false),
+                dev.primordia.neoforge.civ.hero.HeroHearts.minds(server, t.id(), deed(how), true))).toList();
+    }
+
+    private static void spoil(MinecraftServer server, RivalCity c, Town t, HeldRules.Spoils how) {
+        String loot = loot(server, c, t, how.share, how.purse ? 1 : 0);
+        dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), deed(how));
         RivalCityData data = RivalCityData.get(server);
         if (how.loyalty != 0) data.existing(c.id(), t.id()).ifPresent(s -> RivalCities.setLoyalty(server, c.id(), t.id(), s.loyalty() + how.loyalty, how == HeldRules.Spoils.PILLAGE ? "you pillaged it" : "you devastated it"));
         if (how.relation != 0) RivalCities.addRelation(server, c.id(), t.id(), how.relation, how == HeldRules.Spoils.PILLAGE ? "you pillaged us" : "you devastated us");

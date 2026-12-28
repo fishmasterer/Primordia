@@ -26,7 +26,8 @@ import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.TownNames;
 import dev.primordia.neoforge.civ.war.Armies;
-import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.HeldCities;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.entity.Nests;
@@ -406,6 +407,8 @@ public final class HeroGameTests {
         UUID a = hired.getUUID(), b = own.getUUID();
         Heroes.forTestsPut(p.server, Heroes.get(p.server, a).orElseThrow().withPay(HeroRules.PAY, 0).with(HeroHeart.of(HeroHeart.Temper.KIND)));
         HeroHearts.forTestsPut(p.server, b, HeroHeart.of(HeroHeart.Temper.KIND));
+        var minds = HeldCities.minds(p.server, t);
+        helper.assertTrue(minds.get(0).bear().isEmpty() && minds.get(1).bear().size() == 2 && minds.get(2).enough().size() == 2 && minds.get(2).bear().isEmpty(), "Whoever takes a city is told who can't bear what: " + minds);
         TownNames.did(p.server, t.id(), TownName.Deed.PILLAGED);
         helper.assertTrue(Heroes.get(p.server, a).orElseThrow().heart().feels() == -30, "They mind what the town did: " + Heroes.get(p.server, a));
         helper.assertTrue(HeroDesk.view(p, a).orElseThrow().heart().says().equals("pillaged"), "and their page says so");
@@ -419,7 +422,7 @@ public final class HeroGameTests {
         Heroes.forTestsStep(p);
         helper.assertTrue(Heroes.get(p.server, a).orElseThrow().heart().level() == -2 && !Heroes.get(p.server, a).orElseThrow().heart().leaves(), "Warned, and still here");
         helper.assertTrue(Heroes.with(p).stream().map(Hero::id).toList().equals(List.of(a)), "The other one stays and helps with nothing");
-        long tomorrow = WorldClock.day(p.server) + 1; // the deed that is too much, on another day than the warning
+        long tomorrow = Garrisons.day(p.server, t.id()) + 1; // the deed that is too much, on another day than the warning
         for (UUID id : List.of(a, b)) {
             Hero h = Heroes.get(p.server, id).orElseThrow();
             HeroHearts.forTestsPut(p.server, id, h.heart().did(TownName.Deed.RAIDED_TRIBE, tomorrow, h.hired()));

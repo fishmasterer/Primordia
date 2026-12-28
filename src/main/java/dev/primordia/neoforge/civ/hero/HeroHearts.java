@@ -9,7 +9,7 @@ import dev.primordia.core.civ.hero.HeroHeart;
 import dev.primordia.core.civ.hero.HeroHeart.Temper;
 import dev.primordia.core.civ.rival.TownName.Deed;
 import dev.primordia.neoforge.civ.rival.RivalCities;
-import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.MinecraftServer;
@@ -51,13 +51,24 @@ public final class HeroHearts {
         return Heroes.book(server).heroes().values().stream().filter(h -> RivalCities.townOf(server, h.owner()).filter(t -> t.id().equals(town)).isPresent()).toList();
     }
 
+    /** The day of a player's town. Only days on which one of its people is on count, for feelings, promises and warnings alike. */
+    static long day(ServerPlayer p) {
+        return RivalCities.townOf(p.server, p.getUUID()).map(t -> Garrisons.day(p.server, t.id())).orElse(0L);
+    }
+
+    /** Who of a town's heroes can't bear a deed, by name: those who will still have patience after it, or those who will have had enough. */
+    public static List<String> minds(MinecraftServer server, UUID town, Deed d, boolean enough) {
+        long day = Garrisons.day(server, town);
+        return of(server, town).stream().filter(h -> h.heart().temper().minds(d) < 0 && h.heart().did(d, day, h.hired()).level() == -2 == enough).map(Hero::name).toList();
+    }
+
     private static void change(MinecraftServer server, UUID id, UnaryOperator<HeroHeart> how) {
         Heroes.Data.get(server).update(b -> b.change(id, h -> h.with(how.apply(h.heart()))));
     }
 
     /** A town did something: the heroes of its people make of it what they will. */
     public static void did(MinecraftServer server, UUID town, Deed d) {
-        long day = WorldClock.day(server);
+        long day = Garrisons.day(server, town);
         for (Hero h : of(server, town)) {
             HeroHeart now = h.heart().did(d, day, h.hired());
             change(server, h.id(), x -> now);
@@ -73,7 +84,7 @@ public final class HeroHearts {
         e.says().ifPresent(d -> Notify.event(p, "town", "civ.heroes.says", h.name(), words(d)));
         if (e.leaves()) Notify.alert(p, "civ.heroes.goes", h.name());
         else if (e.level() == -2 && e.warned() == HeroHeart.NEVER) Notify.alert(p, h.hired() ? "civ.heroes.warns" : "civ.heroes.sulks", h.name());
-        change(p.server, h.id(), x -> x.told(WorldClock.day(p.server)));
+        change(p.server, h.id(), x -> x.told(day(p)));
     }
 
     /** What a hero says of a deed they mind. */
@@ -83,7 +94,7 @@ public final class HeroHearts {
 
     /** Dawn of a town's day: whoever has had enough goes, once their player has heard it and they are back from whatever they do, and feelings settle a little. */
     static void dawn(MinecraftServer server, UUID town) {
-        long day = WorldClock.day(server);
+        long day = Garrisons.day(server, town);
         for (Hero h : of(server, town)) {
             if (h.heart().leaves() && h.heart().heard() && (h.duty().kind() == Duty.Kind.NONE || h.duty().kind() == Duty.Kind.GOVERN)) {
                 Heroes.leave(server, h);
@@ -95,7 +106,7 @@ public final class HeroHearts {
 
     /** A player answers what one of theirs had to say: that it won't happen again, or that it had to be done. */
     static void answer(ServerPlayer p, UUID id, boolean promise) {
-        long day = WorldClock.day(p.server);
+        long day = day(p);
         if (Heroes.get(p.server, id).filter(h -> h.owner().equals(p.getUUID())).isEmpty()) return;
         change(p.server, id, x -> promise ? x.promised(day) : x.refused());
     }

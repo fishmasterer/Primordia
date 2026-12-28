@@ -994,6 +994,8 @@
   "primordia.ui.taken.says": "The city is yours. Spare my people.",
   "primordia.ui.taken.free": "Its people think no worse of you.",
   "primordia.ui.taken.cost": "Loyalty %s, standing %s.",
+  "primordia.ui.taken.bear": "Your heroes can't bear this: %s.",
+  "primordia.ui.taken.enough": "Your heroes will have had enough of you: %s.",
   "primordia.ui.taken.level": "It drops to level %s.",
   "primordia.ui.party.limit": "Wages %s of %s",
   "primordia.ui.party.limit.quiet": "%s or more keep it quiet",

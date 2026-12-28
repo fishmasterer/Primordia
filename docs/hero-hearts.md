@@ -22,21 +22,26 @@ The deeds are those that make a town's name (`docs/town-name.md`), and come from
 ## How they feel
 
 From -100 to 100, 0 at first. A deed weighs twice what it does in the town's name, so a raid is 16 and devastating a city 70, and feelings settle by 1 a day.
+Troops unpaid or hungry weigh 3 a day each, as in the town's name, and are a plight, not a choice: they can bring a hero to the last warning, but nobody leaves over them.
 
 | From | They are | What it does |
 | --- | --- | --- |
 | 50 | Proud to follow | They learn a quarter faster |
 | -14 | Content | Nothing |
 | -15 | Unhappy | Nothing yet |
-| -50 | Had enough | The last warning. After that a hired one leaves at the dawn after the next deed. Kin and companions of one's own never leave, but none of their skills help until it is made up |
+| -50 | Had enough | The last warning. After that a hired one leaves at the dawn after the next deed the town chose. Kin and companions of one's own never leave, but none of their skills help until it is made up |
 
 - **They speak up** at most every 4 days, and always for a warning, a broken promise or when they go. Chat has their words, and their page asks for an answer for 7 days.
-- **"Never again"** is worth 10 at once, and keeps whoever was about to go. It holds for 14 days. A deed they can't bear in that time weighs twice as much, and for 14 days more they believe no other.
+- **"Never again"** is worth 10 at once, and keeps whoever was about to go. It holds for 14 days. A deed they can't bear in that time weighs twice as much, and for 14 days more they believe no other. So nobody can be
+  promised something twice in 14 days: a promise only answers a complaint, and the deed that brings a new one has broken the last.
 - **"It had to be done"** changes nothing.
+- **A taken city's choice names them.** Mercy, Pillage and Devastate each say which heroes of the town can't bear it, and who will have had enough after it.
+- **Only the town's own days count**, those on which one of its people is on: for what a day costs, for settling, and for promises and warnings.
 - **Nobody goes without warning.** Their player has to have heard the warning on an earlier day, and to have heard that they go. One who is away leading, trading or helping goes once they are back.
 
 **From Bannerlord:** companions with a trait speak up about raided villages, hunger, late wages and battles run from, wait some days between two complaints, and mind it more when a settled matter comes up again.
 **Ours:** one thing each, chosen when they are hired, and shown; fierce ones, so that a town that lives by raids has heroes as well; good deeds count too; and they really leave, which Bannerlord's only do
 when they are sent away. **Left out:** quarrels between two heroes, and what they think of each other.
 
-Rival cities have no heroes with a heart, so a 30-day run without a player is the same with and without this.
+**Balance check, December 2026:** the sizes are right: devastating a city may leave a Kind friend no help for some 20 days, for it is the cruellest choice there is and good deeds mend it in under a week.
+Unpaid and hungry troops were halved, as they strike a town that is losing already. Rival cities have no heroes with a heart, so no run covers any of this: it is tested by its rules only.
