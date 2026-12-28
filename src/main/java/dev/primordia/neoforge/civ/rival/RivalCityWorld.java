@@ -543,7 +543,16 @@ public final class RivalCityWorld {
         int[] s = data.shown(c.id());
         CitySize size = c.size();
         boolean current = s[2] >= RivalCityLayout.PLAN_VERSION;
-        if (current && builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent()) return;
+        boolean stands = builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent();
+        if (current && stands) return;
+        if (stands && s[0] == 0 && s[2] >= RivalCityLayout.MENDABLE) {
+            if (CityLooks.mend(level, c, false)) {
+                data.setShown(c.id(), 0, s[1], RivalCityLayout.PLAN_VERSION);
+                plans.get().remove(c.id());
+                planned.get().remove(c.id());
+            }
+            return;
+        }
         var plan = plan(level, c, size);
         int rows = 2 * plan.half + 1, done = s[0], bank = RivalCityLayout.bank(plan.half), all = rows + rows + 2 * bank;
         if (done < rows) {
@@ -1418,6 +1427,11 @@ public final class RivalCityWorld {
         e.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, towards);
         e.yBodyRot = e.yBodyRotO = e.yHeadRotO = e.getYHeadRot();
         return e;
+    }
+
+    /** Whether this is one of the folk a rival city shows. */
+    public static boolean shows(Entity e) {
+        return ours.get().contains(e.getUUID());
     }
 
     /** Whether this is a city's performer, which is never saved. */

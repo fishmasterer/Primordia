@@ -27,6 +27,8 @@ public record BodyFit(double height, double width, double eyeHeight, double scal
     public static final double MIN_WIDTH = 0.3, MAX_WIDTH = 0.6, HITBOX_HEIGHT = 1.8;
     /** The widest hitbox of a creature that lives among buildings (a companion gets {@link #MAX_WIDTH}, like its player): slim enough for a one-block doorway or tunnel. */
     public static final double CREATURE_DOOR_WIDTH = 0.9;
+    /** The tallest hitbox of the same. A creature looks for ways higher than itself, so at a whole 2 blocks no doorway 2 high would do. */
+    public static final double CREATURE_DOOR_HEIGHT = 1.95;
     public static final double MIN_SPEED = 0.85, MAX_SPEED = 1.15;
     public static final double MIN_JUMP = -0.06, MAX_JUMP = 0.08;
 

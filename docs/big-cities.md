@@ -111,6 +111,14 @@ boards lie under its wall. Its quay is no higher over the water than anywhere el
 took the look it has (`BigCityWorld.mend`): it goes from the plan it was built on (`BigCityBuilder.before3`) to today's, a strip at a
 time, once its ground is loaded and nobody fights over it. Gaps are filled only where they are still empty, so what players put there stays.
 
+Every plan ends with a last look over what stands side by side in it (`PlanTidy`): a lamp or a bell under a hollow roof gets a beam, half a
+bed its other half, a ladder a post to lean on and an open top, a stall whole cloth instead of a carpet on air, a door over water a board,
+and a window onto a wall is bricked up. `CityBuilder.untidy` draws a city without that. The difference between the two is what a square city
+or an old town that stands is given, in the looks, wards and ruins it has (`CityLooks.mend`). A square city from version
+`RivalCityLayout.MENDABLE` on isn't stamped again for it. Players' own buildings are left as they are: a form never changes once a town may stand in it
+(`TownForms.blueprint`).
+`BigCityTests.sound` looks for each kind of fault in every look, land and size.
+
 ### When it changes hands
 
 `CityLooks` counts its old town in pieces as it does a square city, for the old town stands the same way round and block for block as one

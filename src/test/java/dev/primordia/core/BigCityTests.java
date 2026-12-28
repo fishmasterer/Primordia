@@ -52,6 +52,20 @@ public final class BigCityTests {
                     cities.add(() -> stage(shape, look, LANDS.get((shape.ordinal() + look.ordinal() + 3) % LANDS.size()), 7 + look.ordinal(), size, (shape.ordinal() + look.ordinal()) % 4));
         for (CityShape shape : List.of(CityShape.HILL, CityShape.HARBOUR_FORT, CityShape.RIVER)) cities.add(() -> walled(shape));
         cities.parallelStream().forEach(Runnable::run);
+        cities.clear();
+        for (CityKit.Look look : CityKit.Look.values())
+            for (String land : LANDS)
+                for (CitySize size : List.of(CitySize.VILLAGE, CitySize.TOWN, CitySize.CITY, CitySize.CASTLE))
+                    cities.add(() -> sound(size + " " + look + " in " + land, CityBuilder.build(kit(look, land), size, 11)));
+        for (CityShape shape : CityShape.values())
+            for (CityKit.Look look : List.of(CityKit.Look.BUILDER, CityKit.Look.MERCHANT, CityKit.Look.MARTIAL))
+                cities.add(() -> {
+                    String land = LANDS.get((shape.ordinal() * 2 + look.ordinal()) % LANDS.size());
+                    CitySize size = shape.ordinal() % 2 == 0 ? CitySize.CITY : CitySize.TOWN;
+                    sound(shape + " " + look + " in " + land + " as a " + size, BigCityBuilder.build(CityGround.on(shape, 0), kit(look, land), 11, size));
+                });
+        cities.parallelStream().forEach(Runnable::run);
+        corners();
         same();
         square();
         ground();
@@ -199,7 +213,7 @@ public final class BigCityTests {
         check("the square city's blocks have changed (" + sum + "): if that is meant, raise RivalCityLayout.PLAN_VERSION, so that cities being built start over, and put the new sum here", sum == SQUARE_SUM);
     }
 
-    private static final int SQUARE_SUM = -227417525;
+    private static final int SQUARE_SUM = -1980845761;
 
     /** The rings of a world whose cities are on plans, and what the rules make of the distances in it. */
     static void rings() {
@@ -386,6 +400,8 @@ public final class BigCityTests {
             if (Math.max(Math.abs(x), Math.abs(z)) < edge && !b.equals(whole.get(x, y, z))) moved.add(x + " " + z);
         });
         check(name + ": every door can be reached, not " + shut.size() + " of " + doors[0] + ": " + shut.stream().limit(6).toList(), shut.isEmpty() && doors[0] > 10);
+        for (int[] at : List.of(dev.primordia.core.civ.rival.RivalCityLayout.CHIEF_HALL, dev.primordia.core.civ.rival.RivalCityLayout.NIGHT_DESK))
+            check(name + ": the way into the Hall for the night at " + at[0] + " " + at[1] + " is open", walked.contains(CityBuilder.Plan.keyOf(at[0], 1, at[1])));
         check(name + ": it keeps its houses as it grows: " + moved, moved.isEmpty());
         check(name + ": nothing stands outside: " + out[0], out[0] == 0);
         List<String> hanging = floating(p), open = new ArrayList<>();
@@ -402,6 +418,71 @@ public final class BigCityTests {
         for (CityGround.Gate g : on.gates(size))
             check(name + ": the gate at " + g.dx() + " " + g.dz() + " can be reached", walked.contains(CityBuilder.Plan.keyOf(g.dx() + 3 * g.outX(), 1, g.dz() + 3 * g.outZ()))
                     && walked.contains(CityBuilder.Plan.keyOf(g.dx() - 8 * g.outX(), 1, g.dz() - 8 * g.outZ())));
+    }
+
+    /** What people saw in towns that no builder would leave (28 Dec): each kind of fault, wherever it is. */
+    static void sound(String name, CityBuilder.Plan p) {
+        java.util.Map<String, List<String>> found = new java.util.TreeMap<>();
+        p.forEach((x, y, z, b) -> {
+            if (y < 1) return;
+            String id = id(b), fault = null;
+            int[] f = facing(b);
+            if (id.endsWith("lantern") && b.contains("hanging=true") && air(p, x, y + 1, z) || id.equals("bell") && b.contains("ceiling") && air(p, x, y + 1, z)) fault = "a lamp or bell hung from nothing";
+            else if (id.endsWith("_carpet") && air(p, x, y - 1, z)) fault = "cloth lying on air";
+            else if (id.endsWith("_bed")) {
+                boolean head = b.contains("part=head");
+                int way = head ? -1 : 1;
+                String other = p.get(x + way * f[0], y, z + way * f[1]);
+                if (other == null || !id(other).equals(id) || other.contains("part=head") == head) fault = "half a bed";
+            } else if (id.equals("ladder")) {
+                String behind = p.get(x - f[0], y, z - f[1]), over = p.get(x, y + 1, z);
+                if (air(p, x - f[0], y, z - f[1]) || id(behind).endsWith("_fence")) fault = "a ladder on nothing it holds to";
+                else if (over != null && (id(over).endsWith("_fence") || over.equals("snow_block"))) fault = "a ladder shut at the top";
+            } else if (id.endsWith("_door") && y == 1 && b.contains("half=lower")) {
+                for (int way : new int[] {-1, 1}) if ("water".equals(p.get(x + way * f[0], 0, z + way * f[1]))) fault = "a door onto water";
+            } else if (id.equals("glass_pane") || id.equals("iron_bars")) {
+                boolean ns = bricks(p.get(x, y, z - 1)) || bricks(p.get(x, y, z + 1)), ew = bricks(p.get(x - 1, y, z)) || bricks(p.get(x + 1, y, z));
+                if (ns && ew) fault = "a window onto a wall";
+            }
+            if (fault != null) found.computeIfAbsent(fault, k -> new ArrayList<>()).add(x + " " + y + " " + z);
+        });
+        // The old town of a planned city is drawn like a square one's, before what stands round it: a window there may look onto a later wall.
+        found.forEach((fault, at) -> { if (fault.equals("a window onto a wall") && at.size() < 20 && p.half > CityBuilder.WALLED_HALF) at.clear(); });
+        found.values().removeIf(List::isEmpty);
+        check(name + ": built as a builder would: " + found.entrySet().stream().map(e -> e.getValue().size() + " times " + e.getKey() + ", as at " + e.getValue().get(0)).toList(), found.isEmpty());
+    }
+
+    /** The corner towers of a palisade, and the walk behind it, can be climbed onto; the Builder's corner houses can be walked to. */
+    static void corners() {
+        for (CityKit.Look look : List.of(CityKit.Look.HEARTH, CityKit.Look.MARTIAL)) {
+            CityBuilder.Plan p = CityBuilder.build(kit(look, ""), CitySize.TOWN, 11);
+            Set<Long> walked = walk(p, (x, z) -> Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - p.half), 0, p.half, true);
+            int c = CityGrid.WALL;
+            for (int sx : new int[] {-1, 1}) for (int sz : new int[] {-1, 1}) {
+                check(look + ": the corner tower at " + sx + " " + sz + " can be climbed", walked.contains(CityBuilder.Plan.keyOf(sx * (c - 1), 6, sz * (c - 1))));
+                check(look + ": and the walk beside it", walked.contains(CityBuilder.Plan.keyOf(sx * (c - 6), 4, sz * c)));
+            }
+        }
+        for (String land : LANDS) {
+            CityBuilder.Plan p = CityBuilder.build(kit(CityKit.Look.BUILDER, land), CitySize.CITY, 11);
+            Set<Long> walked = walk(p, (x, z) -> Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - p.half), 0, p.half);
+            List<String> shut = new ArrayList<>();
+            p.forEach((x, y, z, b) -> { if (y == 1 && b.contains("_door[") && b.contains("half=lower") && !walked.contains(CityBuilder.Plan.keyOf(x, y, z))) shut.add(x + " " + z); });
+            check("a Builder city" + (land.isEmpty() ? "" : " in " + land) + ": every door can be reached, not " + shut, shut.isEmpty());
+        }
+    }
+
+    private static String id(String b) {
+        return b == null ? "" : b.split("\\[")[0];
+    }
+
+    private static int[] facing(String b) {
+        return b.contains("facing=north") ? new int[] {0, -1} : b.contains("facing=south") ? new int[] {0, 1} : b.contains("facing=east") ? new int[] {1, 0} : new int[] {-1, 0};
+    }
+
+    /** The plainest of what walls are made of: enough to tell a window that looks onto one. */
+    private static boolean bricks(String b) {
+        return id(b).matches(".*(_planks|bricks|cobblestone|_log|bookshelf|sandstone|terracotta|andesite|deepslate|snow_block)");
     }
 
     /** The awnings with no shop behind them. */
@@ -449,12 +530,20 @@ public final class BigCityTests {
 
     /** Every spot a person can stand on foot from here: steps of one up and three down, two high. */
     static Set<Long> walk(CityBuilder.Plan p, java.util.function.IntBinaryOperator outside, int x0, int z0) {
+        return walk(p, outside, x0, z0, false);
+    }
+
+    /** @param climb whether up and down ladders too */
+    static Set<Long> walk(CityBuilder.Plan p, java.util.function.IntBinaryOperator outside, int x0, int z0, boolean climb) {
         Set<Long> seen = new HashSet<>();
         ArrayDeque<int[]> open = new ArrayDeque<>();
         open.add(new int[] {x0, 1, z0});
         seen.add(CityBuilder.Plan.keyOf(x0, 1, z0));
         while (!open.isEmpty()) {
             int[] c = open.poll();
+            if (climb) for (int y : new int[] {c[1] - 1, c[1] + 1})
+                if (("ladder".equals(id(p.get(c[0], Math.min(y, c[1]), c[2])))) && clear(p.get(c[0], y, c[2])) && clear(p.get(c[0], y + 1, c[2]))
+                        && seen.add(CityBuilder.Plan.keyOf(c[0], y, c[2]))) open.add(new int[] {c[0], y, c[2]});
             for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
                 int x = c[0] + d[0], z = c[2] + d[1];
                 if (outside.applyAsInt(x, z) > 8) continue;

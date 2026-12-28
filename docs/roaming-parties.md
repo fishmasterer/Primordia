@@ -86,10 +86,26 @@ loot are what any field battle gives. When it is over:
 
 A lord whose troops are inside the player's own town can't be fought on the road: they are fought there.
 
-**A lord comes after a player** (`LordMeetings.look`). A lord at war with a player's town who comes within 40 blocks of that player's
-army, under the open sky, calls out to it if their party (with the lords beside it) is at least as strong; a martial city's lord at
-three quarters (`MeetingRules.wants`). Not one who is running, going home, going for food or troops, or standing before a city, and
-not a party without its leader. The talk opens by itself and the party waits 30 seconds for an answer, then attacks. The player can:
+### Whom a lord goes for, and whom they run from
+
+At war, a lord weighs everybody they meet within 72 blocks at every step (`Roamers.weigh`), by the rules Bannerlord's lords go by and a player's
+captains here too (`PartyWits`, `docs/heroes.md`): enemy lords and players' armies alike, each with the friends beside it. This comes before
+the plan of the "What a lord does" table, which they take up again afterwards.
+
+- **They go for** one they can beat and catch, a bold city's lord a little sooner and a mild one's a little later (`PartyWits.nerve`).
+- **They run** from one who would beat them: to the nearest city or castle of their side that isn't besieged, or to a friend on the road who is stronger
+  than that enemy. Behind a wall they stay a while, and then go on with what they were about.
+- **They don't turn aside** when hungry, on the way home, for food or for troops, in an army, or at a siege or a raid, and hardly on the way to defend a place. They still run.
+- **A chase ends after 90 seconds.** That lord then leaves that enemy alone for five minutes.
+
+For a player's army there is more (`Roamers.mayHunt`, `LordMeetings.Army`):
+
+- It counts with its captains, on the same measure as a lord's troops. Under a roof, in a talk or in a fight nobody comes after it.
+- One lord hunts it at a time, with those beside them.
+- A lord begins only within one usual gap of a city or castle of their side, and never within 128 blocks of the army's own Hall (`RoamRules.HALL`).
+- Whoever is not at war with that town leaves it alone. A town with nobody on has no army out, so it is never hunted.
+
+**A lord comes after a player** (`LordMeetings.look`). A lord who goes for a player's army calls out to it within 40 blocks, under the open sky. The talk opens by itself and the party waits 30 seconds for an answer, then attacks. The player can:
 
 - **Fight**, or **Send their troops**.
 - **Pay for safe passage** from their own purse: 7.5% of it against an equal party, up to 37.5% against one far stronger, 50 at the
@@ -221,7 +237,8 @@ Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|ro
 Compared with the original's rules on 27 December 2026 (`bannerlord-rules/checks/pr-909-roaming-parties.md` in the project files).
 On purpose: a plan every 10 seconds, not every 5 minutes; lords look for robbers and escort traders, to have something to do before
 there is war; tours of 4 days with 7 days of food (Bannerlord's 30, for sieges a quarter as long), so that ten parties take turns; robbers wait by one road; no town patrols yet.
-Still to follow: lords running from what is stronger, which comes with war between civilizations; and recruits taken from the
+Whom lords go for and run from is Bannerlord's since 28 December 2026. Ours are the 90 seconds, the 128 blocks round a Hall, one hunter for an army, and hunting only near
+their own land. Still to follow: captains' parties that march without their player, which lords don't size up yet; and recruits taken from the
 city's own offers and garrison, which is the gate for letting players fight, capture or loot a lord.
 
 A side that gave up a siege begins none at that city for a day (`LordSiegeRules.AGAIN`, ours and not Bannerlord's). Without it a lord between two

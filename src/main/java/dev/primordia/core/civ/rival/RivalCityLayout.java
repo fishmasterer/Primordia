@@ -133,12 +133,18 @@ public final class RivalCityLayout {
      * to an older version is stamped again, a few rows a pass, so fixes reach cities already in a world (0.24.10
      * playtest: a shop still had its knocked-out front after the fix, because the city was built before it).
      */
-    public static final int PLAN_VERSION = 2;
+    public static final int PLAN_VERSION = 3;
+
+    /**
+     * A city built to this version or later isn't stamped again: only what {@code PlanTidy} does to its plan is done to it, and
+     * what players built or changed there stays. 3: lamps, beds, ladders and windows put right.
+     */
+    public static final int MENDABLE = 2;
 
     /**
      * The same for a city on a plan ({@code BigCityBuilder}), which isn't stamped again but goes from the plan it was built on to
      * the one there is now, block by block, so what players built there stays (docs/big-cities.md, "Mending"). 3: houses keep
-     * their walls and awnings in a village and a town.
+     * their walls and awnings in a village and a town, and what {@code PlanTidy} puts right.
      */
     public static final int BIG_PLAN_VERSION = 3;
 

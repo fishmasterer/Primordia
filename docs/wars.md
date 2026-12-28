@@ -71,7 +71,8 @@ A lord's list (`docs/roaming-parties.md`) has more in it while their side is at 
 | Raid a city | Only one that has no tribes, within 1,500 blocks, not beaten today, with three quarters of the strength of its garrison and the lords beside it: up to 5 | |
 | Besiege | An enemy city within 1,500 blocks, not beaten today, when the lord has twice what stands there with its walls counted: up to about 6, 1.3 times that on the way and 4 times once there, less as food runs out. Whoever dares to besiege a city doesn't raid the city itself; its tribes they still may (`docs/sieges.md`, "Lords who besiege") | |
 
-- A lord who sees (64 blocks) an enemy lord who would dare to fight them **runs for home**, whatever they were about, and goes in.
+- A lord goes for an enemy lord they can beat and catch, and **runs** from one who would beat them, to the nearest place of their side or a stronger friend
+  (`docs/roaming-parties.md`, "Whom a lord goes for, and whom they run from"). The same holds for a player's army when their side is at war with that town.
 - Two enemy lords within 12 blocks of each other fight if the stronger dares, by `UnseenFight`, friends counted. The fallen are counted
   for the war. The loser runs for home; with fewer than 6 left they are off the roads and their city sends nobody for a day. The
   towns that know either city hear who beat whom.
