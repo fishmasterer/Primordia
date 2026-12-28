@@ -235,6 +235,42 @@ public final class CreatureRig {
         return new Vec3(0, y, z);
     }
 
+    /**
+     * How far a body is stretched out level by its glide, 0 to 1. The wings lie in the plane of the back they grow on, so a body that
+     * stands upright lies down on the air to spread them level with the ground. It stands up again as its feet reach for the ground.
+     */
+    public double level(Motion m) { return flight(m) * m.glide() * (1 - m.descend()); }
+
+    /**
+     * The spine with every bend straightened by {@code level} (0 as at rest, 1 a level line), at 0 to {@link #STEPS} along it. Straight, its
+     * middle is over the feet, as high as the hips are at rest. A long neck is left as it is at rest, for {@link #neckPose} to level.
+     */
+    private Vec3[] stretched(double level) {
+        Vec3[] out = new Vec3[STEPS + 1];
+        double y = 0, z = 0, ds = genome.spineLength() / STEPS;
+        for (int i = 0; i <= STEPS; i++) {
+            out[i] = new Vec3(0, y, z);
+            double pitch = Math.toRadians(heading(pitchAt(genome.segments(), (double) i / STEPS))) * (1 - level);
+            z += Math.cos(pitch) * ds;
+            y += Math.sin(pitch) * ds;
+        }
+        // Between where its middle is at rest and where it is on the wings.
+        Vec3 middle = spinePoint(0.5).sub(neckRaise(0.5)), to = new Vec3(0, middle.y() + (bodyHeight - middle.y()) * level, middle.z() * (1 - level));
+        Vec3 shift = to.sub(out[STEPS / 2]);
+        for (int i = 0; i <= STEPS; i++) out[i] = out[i].add(shift).add(neckRaise((double) i / STEPS));
+        return out;
+    }
+
+    private static final int STEPS = 32;
+
+    /** A point at s in [0, 1] of a {@link #stretched} spine; null stands for the spine at rest. */
+    private Vec3 spineAt(Vec3[] stretched, double s) {
+        if (stretched == null) return spinePoint(s);
+        double at = Math.max(0, Math.min(1, s)) * STEPS;
+        int i = Math.min(STEPS - 1, (int) at);
+        return stretched[i].add(stretched[i + 1].sub(stretched[i]).scale(at - i));
+    }
+
     /** Bends up to this many degrees stay gentle: the spine turns a quarter of the bend. */
     static final double GENTLE_BEND = 75;
 
@@ -442,6 +478,9 @@ public final class CreatureRig {
         // Legless bodies slither, and every body undulates while swimming, harder when it swims forward.
         double waveAmp = WAVE * genome.spineLength() * Math.max(plan.legs().isEmpty() ? m.moving() : 0, m.swim() * (0.7 + 0.8 * m.moving()));
 
+        double level = level(m);
+        Vec3[] line = level > 1e-3 ? stretched(level) : null;
+
         // Pass 1: hips and foot targets at the fitted body height.
         int n = plan.legs().size();
         // In a fight the body leans about its hind legs, and goes forward over its feet as far as the legs allow; the rest is a step.
@@ -462,7 +501,7 @@ public final class CreatureRig {
         for (int i = 0; i < n; i++) {
             GaitPlanner.LegPhase lp = plan.legs().get(i);
             GaitPlanner.Leg leg = lp.leg();
-            attach[i] = shape(tipped(spinePoint(leg.seg()), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
+            attach[i] = shape(tipped(spineAt(line, leg.seg()), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
             double r = radiusAt(leg.seg());
             hip[i] = attach[i].add(new Vec3(leg.side() * r * 0.8, -r * HIP_DROP, 0));
 
@@ -553,7 +592,7 @@ public final class CreatureRig {
             // It lies on its belly: a dip, a nod or a breath may tip it, but never press any of it into the ground.
             double under = 0;
             for (int i = 0; i <= 16; i++) {
-                Vec3 p = shape(tipped(spinePoint(i / 16.0), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
+                Vec3 p = shape(tipped(spineAt(line, i / 16.0), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
                 under = Math.max(under, terrain.lift() + terrain.slope() * p.z() + radiusAt(i / 16.0) - p.y() - (hop - crouch));
             }
             rise += under * onGround;
@@ -564,7 +603,7 @@ public final class CreatureRig {
         for (int i = 0; i <= 8; i++) {
             // A long neck is added after the body is shaped, so a turn or a slope does not fling its far end about.
             Vec3 raise = neckRaise(i / 8.0);
-            spine.add(shape(tipped(spinePoint(i / 8.0).sub(raise), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead).add(raise).add(down));
+            spine.add(shape(tipped(spineAt(line, i / 8.0).sub(raise), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead).add(raise).add(down));
         }
 
         List<LegPose> legs = new ArrayList<>();
