@@ -13,7 +13,7 @@ and a castle has no people to be afraid.
 | Its guards | up to 20, for one to every 6 citizens (`Security.needed`); up to 10 more for a garrison past the half it fills by itself |
 | A robbery | -8, all of them together 20 at most |
 | Robbers beaten | +5, 20 at most |
-| Its raided tribes | what `VillageRules.unsafe` says until they have mended |
+| Its raided tribes | what `VillageRules.unsafe` says until they have mended, 30 at most |
 | Enemies at its gates | -15 while nothing gets in |
 
 A quiet city stands at 60, and there nothing is other than it was before there was such a number. Robbers alone bring a guarded city to 40 at worst, where
@@ -49,6 +49,7 @@ begins with every city at what its guards make. What has faded is dropped.
 **From Bannerlord:** robberies near a town lower its security and robbers beaten there raise it, raided villages 2 a day, all of it drifting back; its people,
 its taxes and its rulers' standing follow. **Ours:** the sizes, as our days are 20 minutes, and that nobody moves to a lawless city.
 
-**A 30-day run of the full map** (`docs/realm-bench.md`, December 2026, before tribes' carts were on the roads): 15 robberies near its 53 cities, Security 59 on average, 93 of 1,740 city days
-under 50, 58 under 40 and 5 under 25. Robbers alone can't bring a guarded city under 40, so
-those were short of guards, besieged, or had raided tribes. One robbery weighed 5 in that run, with the same most.
+**Two 30-day runs of the full map** (`docs/realm-bench.md`, December 2026, before tribes' carts were on the roads), with no town holding a city, so they say nothing of
+loyalty and rebellions. Security was 59 and 58 on average. In the first there were 15 robberies near 53 cities, and 63 of 1,740 city days were under 40. In the second there were
+no robberies, and 111 of 1,798 city days were under 40, every one with raided tribes: up to 16 for each took some cities to 0. That is why they take 30 at most now, which was not in either run.
+Run it again once robbers are out more, and with a town that holds a city.

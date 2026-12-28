@@ -523,6 +523,7 @@ public final class RivalCities {
         double safe = Safety.of(server, c);
         RealmBench.note("city safety", safe);
         if (safe < dev.primordia.core.civ.rival.CitySafety.UNEASY) RealmBench.note("city safety, " + dev.primordia.core.civ.rival.CitySafety.band(safe), safe);
+        if (RealmBench.asked() && safe < dev.primordia.core.civ.rival.CitySafety.UNSAFE) RealmBench.note("city safety under 40: " + Safety.why(server, c), safe);
         if (!next.equals(c)) data.put(next);
         data.evenOut(next, today);
         dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);

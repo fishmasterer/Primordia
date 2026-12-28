@@ -1849,6 +1849,7 @@ public final class CivTests {
         check("a city taken by force has some days to find its guards", CitySafety.loyalty(20, HeldKind.OCCUPIED, 2) == 0 && CitySafety.loyalty(20, HeldKind.OCCUPIED, 3) == -2 && CitySafety.loyalty(20, HeldKind.PARTNER, 0) == -2);
         check("all of it fades in time", often.on(9).robbed() < often.robbed() * 0.55 && often.on(60).quiet() && often.on(3).equals(often));
         check("a siege and raided tribes count too", CitySafety.parts(25, 25, 50, 40, quiet, 6, true).sum() == CitySafety.QUIET - 6 - CitySafety.SIEGE);
+        check("raided tribes alone never make a guarded city lawless", CitySafety.loyalty(CitySafety.parts(25, 25, 50, 40, quiet, 48, false).sum()) == -1);
         var id = java.util.UUID.randomUUID();
         var state = CitySafety.State.NONE.with(id, once);
         check("what is quiet again isn't kept", state.of(id, 4).equals(once) && state.with(java.util.UUID.randomUUID(), quiet.robbedOn(90)).roads().size() == 1 && state.without(id).roads().isEmpty());

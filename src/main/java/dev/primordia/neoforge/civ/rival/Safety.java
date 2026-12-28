@@ -64,6 +64,13 @@ public final class Safety {
         return CitySafety.parts(c.guards(day), c.resting(), c.guardsAtMost(), c.citizens(), Data.get(server).get().of(c.id(), day), Villages.unsafe(server, c.id(), later), Sieges.shut(server, c.id()));
     }
 
+    /** For the bench: everything that keeps a city from being quiet. */
+    static String why(MinecraftServer server, RivalCity c) {
+        CitySafety.Parts p = parts(server, c, 0);
+        String why = (p.guards() < CitySafety.QUIET ? " few guards" : "") + (p.robbed() < 0 ? " robbed" : "") + (p.tribes() < 0 ? " raided tribes" : "") + (p.siege() < 0 ? " besieged" : "");
+        return why.strip();
+    }
+
     // ---- what happens ------------------------------------------------------------------------------------------------
 
     /** Somebody was robbed here, by robbers or by a player. */

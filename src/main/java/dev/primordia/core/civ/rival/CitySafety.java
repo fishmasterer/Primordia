@@ -23,6 +23,8 @@ public final class CitySafety {
     public static final double KEEPS = 7 / 8.0;
     /** Less than this is forgotten. */
     static final double FORGOTTEN = 0.5;
+    /** The most its raided tribes take together: alone they never bring a guarded city under {@link #LAWLESS}. */
+    public static final double TRIBES_MOST = 30;
     /** While an enemy lies before its gates. */
     public static final double SIEGE = 15;
     /** A robbery troubles the nearest city, if it is this near. */
@@ -128,7 +130,7 @@ public final class CitySafety {
     public static Parts parts(int guards, int resting, int most, int citizens, Roads roads, int raided, boolean besieged) {
         double enough = Security.target(guards, 0, citizens) / 100;
         double more = most <= resting ? 0 : Math.max(0, Math.min(1, (double) (guards - resting) / (most - resting)));
-        return new Parts(BARE + GUARDS * enough + (enough < 1 ? 0 : STRONG * more), -roads.robbed(), roads.beaten(), -raided, besieged ? -SIEGE : 0);
+        return new Parts(BARE + GUARDS * enough + (enough < 1 ? 0 : STRONG * more), -roads.robbed(), roads.beaten(), -Math.min(TRIBES_MOST, raided), besieged ? -SIEGE : 0);
     }
 
     // ---- what it does -----------------------------------------------------------------------------------------------
