@@ -364,7 +364,8 @@ public final class Roamers {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !(e.getTarget() instanceof CreatureEntity c)) return;
             walksFor(c).flatMap(id -> get(p.server, id)).ifPresent(r -> {
-                Notify.bar(p, Notify.Tone.NOTE, "civ.roam.says", who(p.server, r), number(p.server, r), doing(p.server, r));
+                // A lord is spoken to (LordMeetings); robbers and traders only say what they are about.
+                if (!r.lord() || !dev.primordia.neoforge.civ.field.LordMeetings.open(p, r, c)) Notify.bar(p, Notify.Tone.NOTE, "civ.roam.says", who(p.server, r), number(p.server, r), doing(p.server, r));
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
             });
@@ -385,6 +386,7 @@ public final class Roamers {
         if (w.fed != w.day) dawn(w);
         for (Roamer r : List.copyOf(w.out.values())) {
             if (!w.out.containsKey(r.id())) continue; // beaten by one that went before it
+            if (r.lord() && met(r.id(), w.now)) continue; // a player speaks to them, or fights them
             Roamer next = r.lord() ? lord(w, r, looks(w, r)) : r.caravan() ? caravan(w, r) : band(w, r);
             if (next == null) w.out.remove(r.id());
             else w.out.put(r.id(), next);
@@ -1437,5 +1439,76 @@ public final class Roamers {
 
     public static Set<UUID> forTestsShown() {
         return Set.copyOf(SHOWN.get().keySet());
+    }
+
+    // ---- met by a player (LordMeetings) -------------------------------------------------------------------------------
+
+    private static final ServerScoped<Map<UUID, Long>> MET = ServerScoped.of(HashMap::new); // memory-only: until when a lord stands still for a player who speaks to them or fights them; a restart lets them go
+
+    /** A lord's party stands where it is until {@code until}, for a player who speaks to it or fights it; 0 lets it go. */
+    public static void hold(UUID id, long until) {
+        if (until <= 0) MET.get().remove(id);
+        else MET.get().put(id, until);
+    }
+
+    /** The lords who stand with a lord in a fight a player brings: those of the same ruler within twice {@link RoamRules#CATCH}, where a friend counts for half or more. */
+    public static List<Roamer> beside(MinecraftServer server, Roamer r) {
+        long now = WorldClock.now(server);
+        List<UUID> realm = realm(server, r.city());
+        return all(server).stream().filter(o -> o.lord() && !o.id().equals(r.id()) && o.dim().equals(r.dim()) && !o.inside(now) && realm.contains(o.city()) && o.from(r.x(), r.z()) <= 2 * RoamRules.CATCH).toList();
+    }
+
+    private static boolean met(UUID id, long now) {
+        Long until = MET.get().get(id);
+        if (until != null && until <= now) MET.get().remove(id);
+        return until != null && until > now;
+    }
+
+    private static void one(MinecraftServer server, UUID id, UnaryOperator<Roamer> how) {
+        change(server, k -> new Kept(k.out().stream().map(r -> r.id().equals(id) ? how.apply(r) : r).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+    }
+
+    /** One of a party's troops fell to a player's: lost for good, or hurt for a while. */
+    public static void fell(MinecraftServer server, UUID id, UUID squad, boolean killed) {
+        long today = WorldClock.day(server);
+        one(server, id, r -> r.with(r.roster().fell(squad, killed, today, today + RivalArmies.HEALED)));
+    }
+
+    /** Up to {@code n} of a squad's hurt are captives of whoever beat the party. */
+    public static void captured(MinecraftServer server, UUID id, UUID squad, int n) {
+        one(server, id, r -> r.with(r.roster().captured(squad, n, WorldClock.day(server))));
+    }
+
+    /**
+     * A player's army beat a lord's party that was {@code had} strong. Its leader may have gone down, and one who goes down may die (docs/leaders.md).
+     * A party that is broken, or whose leader went down, is off the roads; any other makes for home.
+     */
+    public static Leaders.Fate beaten(MinecraftServer server, UUID id, int had, Component by) {
+        Roamer r = get(server, id).filter(Roamer::lord).orElse(null);
+        if (r == null) return Leaders.Fate.UNHURT;
+        MET.get().remove(id);
+        var luck = server.overworld().getRandom();
+        int left = r.roster().size();
+        boolean broken = left < RoamRules.BROKEN;
+        Leaders.Fate fate = Leaders.fought(server, r, true, had, left, broken, by, luck::nextDouble);
+        if (broken || fate != Leaders.Fate.UNHURT) change(server, k -> {
+            Map<UUID, Long> rested = new HashMap<>(k.rested());
+            rested.put(r.city(), k.day());
+            return new Kept(k.out().stream().filter(x -> !x.id().equals(id)).toList(), rested, k.trouble(), k.walked(), k.day());
+        });
+        else sentHome(server, id);
+        return fate;
+    }
+
+    /** A lord's party turns for home and stays on that road: it has been out long enough, as far as it knows. */
+    public static void sentHome(MinecraftServer server, UUID id) {
+        MET.get().remove(id);
+        long now = WorldClock.now(server), day = WorldClock.day(server);
+        one(server, id, r -> {
+            RivalCity home = RivalCityData.get(server).get(r.city()).orElse(null);
+            if (home == null) return r;
+            double[] door = gate(home, r.x(), r.z());
+            return r.with(new Purpose(Goal.HOME, home.id(), door[0], door[1], now)).withSetOut(day - RoamRules.TOUR - 100);
+        });
     }
 }
