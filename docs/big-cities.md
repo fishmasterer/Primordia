@@ -119,6 +119,10 @@ boards lie under its wall. Its quay is no higher over the water than anywhere el
 took the look it has (`BigCityWorld.mend`): it goes from the plan it was built on (`BigCityBuilder.build` with that version) to today's, a strip at a
 time, once its ground is loaded and nobody fights over it. Gaps are filled only where they are still empty, so what players put there stays.
 
+Up to version 4 the rise under a keep was hollow, with a yard one block thick over it: gravel and red sand of it fell in (29 Dec playtest). Now it is
+solid, a paved way with a kerb leads from the gate to the door of the great hall, and a yard that fell in is filled where it is still empty.
+Whoever lies in the pit is put before the door first. `BigCityTests` finds sand or gravel over nothing in any plan.
+
 Every plan ends with a last look over what stands side by side in it (`PlanTidy`): a lamp or a bell under a hollow roof gets a beam, half a
 bed its other half, a ladder a post to lean on and an open top, a stall whole cloth instead of a carpet on air, a door over water a board,
 and a window onto a wall is bricked up, in the old town too where something was built up against it since. `CityBuilder.untidy` draws a city without that. The difference between the two is what a square city
