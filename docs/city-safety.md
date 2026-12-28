@@ -11,7 +11,7 @@ and a castle has no people to be afraid.
 | --- | --- |
 | Its walls and people | 40 |
 | Its guards | up to 20, for one to every 6 citizens (`Security.needed`); up to 10 more for a garrison past the half it fills by itself |
-| A robbery | -5, all of them together 20 at most |
+| A robbery | -8, all of them together 20 at most |
 | Robbers beaten | +5, 20 at most |
 | Its raided tribes | what `VillageRules.unsafe` says until they have mended |
 | Enemies at its gates | -15 while nothing gets in |
@@ -48,3 +48,6 @@ begins with every city at what its guards make. What has faded is dropped.
 
 **From Bannerlord:** robberies near a town lower its security and robbers beaten there raise it, raided villages 2 a day, all of it drifting back; its people,
 its taxes and its rulers' standing follow. **Ours:** the sizes, as our days are 20 minutes, and that nobody moves to a lawless city.
+
+**A 30-day run of the full map** (`docs/realm-bench.md`, December 2026, before tribes' carts were on the roads): 15 robberies near its 53 cities, Security 59 on average, 93 of 1,740 city days
+under 50, 58 under 40 and 5 under 25. Those under 40 were cities at war, with raided tribes or enemies at their gates.

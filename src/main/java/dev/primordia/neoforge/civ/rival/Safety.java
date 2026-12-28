@@ -70,6 +70,7 @@ public final class Safety {
     public static void robbed(MinecraftServer server, String dim, double x, double z) {
         near(server, dim, x, z).ifPresent(c -> {
             double was = of(server, c);
+            RealmBench.note("robbed near a city", was);
             change(server, c, CitySafety.Roads::robbedOn);
             if (was >= CitySafety.UNSAFE && of(server, c) < CitySafety.UNSAFE)
                 RivalActs.holder(server, c.id()).ifPresent(t -> Notify.alertAll(server, RivalCities.members(server, t), "civ.safety.unsafe", c.name()));
@@ -78,7 +79,10 @@ public final class Safety {
 
     /** Robbers were beaten here. */
     public static void beaten(MinecraftServer server, String dim, double x, double z) {
-        near(server, dim, x, z).ifPresent(c -> change(server, c, CitySafety.Roads::beatenOn));
+        near(server, dim, x, z).ifPresent(c -> {
+            RealmBench.note("robbers beaten near a city", of(server, c));
+            change(server, c, CitySafety.Roads::beatenOn);
+        });
     }
 
     /** The robbers' hideout by the road between two cities is gone: both are better off. */

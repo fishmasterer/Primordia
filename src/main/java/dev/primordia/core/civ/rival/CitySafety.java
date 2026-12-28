@@ -18,7 +18,7 @@ public final class CitySafety {
     public static final double BARE = 40, GUARDS = 20, STRONG = 10;
     public static final double QUIET = BARE + GUARDS;
     /** What one robbery takes, what robbers beaten give back, and the most of either that is remembered: robbers alone never bring a guarded city under {@link #UNSAFE}. */
-    public static final double ROBBED = 5, BEATEN = 5, HIDEOUT = 10, ROBBED_MOST = 20, BEATEN_MOST = 20;
+    public static final double ROBBED = 8, BEATEN = 5, HIDEOUT = 10, ROBBED_MOST = 20, BEATEN_MOST = 20;
     /** What is left of either after another day. */
     public static final double KEEPS = 7 / 8.0;
     /** Less than this is forgotten. */
