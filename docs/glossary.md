@@ -448,6 +448,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Lamp pillar | The find whose cold lamp, lit with a fire, shows a team the planet's other finds for a day | beacon (that is the Waymark's banned word) |
 | Champion (of a ring) | The creature a fighting ring wakes when a team steps in; beating it pays everyone in the ring | guardian (that is the Keeper's), boss |
 | Lair | Where an apex lives and is fought: a wide ring in the Overworld, a ribcage in the Nether, a spot the Survey Lens points to on a generated planet | den, boss arena |
+| Apex Lair Map | The painted hide that shows the way to an apex's lair (`docs/lair-maps.md`). Its totem only hints at the apex | boss map, treasure map |
 | Seen, charted | A seen star is in range of one your team has been to: dim, with no name. A charted one your team has hopped to; the first pilot there is credited to everyone | discovered, explored, scanned |
 | The Deep | The space ships fly in, between the planets and round every star | space dimension, void, outer space |
 | Course | The planet the pilot picked on the galaxy map; gold on the strip | waypoint, target, marker |

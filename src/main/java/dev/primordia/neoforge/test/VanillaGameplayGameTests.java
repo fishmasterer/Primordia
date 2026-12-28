@@ -114,6 +114,22 @@ public final class VanillaGameplayGameTests {
         helper.succeed();
     }
 
+    /** The map to a lair has it in the middle, with the land round it known at once, and tells the land but never the apex. */
+    @GameTest(template = "floor", batch = "vanilla_map")
+    public static void aLairMapIsPaintedAndKeepsItsSecret(GameTestHelper helper) {
+        BlockPos lair = helper.absolutePos(new BlockPos(2, 1, 2)).offset(777, 0, -333);
+        for (var land : dev.primordia.neoforge.progress.ApexDesigns.Lair.values()) {
+            net.minecraft.world.item.ItemStack map = dev.primordia.neoforge.progress.LairMaps.create(helper.getLevel(), lair, land);
+            var data = net.minecraft.world.item.MapItem.getSavedData(map, helper.getLevel());
+            helper.assertTrue(data != null && data.centerX == lair.getX() && data.centerZ == lair.getZ() && data.locked, "The lair is in the middle of " + land);
+            helper.assertTrue(dev.primordia.neoforge.progress.LairMaps.ground(data) != null, "All its ground is known: " + land);
+            helper.assertTrue(land.name().equals(map.get(Primordia.LAIR_MAP.get())), "It knows its land: " + land);
+            String apex = dev.primordia.neoforge.progress.ApexDesigns.load(helper.getLevel(), land.design).name();
+            helper.assertTrue(!map.getComponents().toString().contains(apex), "It doesn't name " + apex);
+        }
+        helper.succeed();
+    }
+
     /** A vanilla milestone pays its DNA once, and only to a creature in the Creature stage. */
     @GameTest(template = "floor", batch = "vanilla_milestones")
     public static void vanillaMilestonesPayOnce(GameTestHelper helper) {
