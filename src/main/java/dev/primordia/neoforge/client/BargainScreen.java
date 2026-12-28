@@ -45,6 +45,8 @@ public final class BargainScreen extends Screen {
     private final Map<String, Integer> gives = new LinkedHashMap<>(), gets = new LinkedHashMap<>();
     private Open open = Open.NONE;
     private int first;
+    /** Why the last offer came to nothing, until the table changes. */
+    private Component no;
 
     private BargainScreen(BargainPayload deal) {
         super(Component.literal(deal.city()));
@@ -58,13 +60,22 @@ public final class BargainScreen extends Screen {
         else mc.setScreen(new BargainScreen(deal));
     }
 
+    /** The server says why nothing came of an offer. */
+    public static void refused(Component why) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof BargainScreen s) s.no = why;
+        else mc.gui.setOverlayMessage(why, false);
+    }
+
     /** The table looks different now: what can't be had any more is taken off it. */
     private void again(BargainPayload now) {
         deal = now;
         gives.entrySet().removeIf(e -> e.getValue() > most(false, e.getKey()));
         gets.entrySet().removeIf(e -> e.getValue() > most(true, e.getKey()));
         start();
+        Component said = no;
         fill();
+        no = said;
     }
 
     /** Tribute is asked for at once, so the town's part starts as all of it, as far as it can pay. */
@@ -120,7 +131,17 @@ public final class BargainScreen extends Screen {
     }
 
     private boolean can(CityBargain.Deal d) {
-        return !empty() && (cities() == 0 || !gets.isEmpty()) && CityBargain.accepts(d) && d.asks() <= most(true, CREDITS) && (!d.gift() || deal.gift());
+        return !empty() && CityBargain.accepts(d) && stops(d).isEmpty();
+    }
+
+    /** What stands in the way of a deal, however fair it is: what the ruler says and the plain meaning. */
+    private Optional<String[]> stops(CityBargain.Deal d) {
+        if (deal.demands() > 0) return Optional.empty();
+        if (!gets.isEmpty() && !deal.asks()) return Optional.of(new String[]{tr("said.rested"), tr("note.rested")});
+        if (cities() > 0 && gets.isEmpty()) return Optional.of(new String[]{tr("said.for_what"), tr("note.for_what")});
+        if (d.asks() > most(true, CREDITS)) return Optional.of(new String[]{tr("said.purse"), tr("note.purse", Money.number(most(true, CREDITS)))});
+        if (d.gift() && !deal.gift()) return Optional.of(new String[]{tr("said.no_gift"), tr("note.no_gift")});
+        return Optional.empty();
     }
 
     /** Changes the credits until the deal is fair. */
@@ -161,6 +182,7 @@ public final class BargainScreen extends Screen {
 
     /** Lays out everything that can be pressed, again whenever the table changes. */
     private void fill() {
+        no = null;
         clearWidgets();
         for (boolean theirs : new boolean[]{false, true}) {
             Map<String, Integer> side = theirs ? gets : gives;
@@ -333,7 +355,9 @@ public final class BargainScreen extends Screen {
         boolean yes = CityBargain.accepts(d);
         if (deal.demands() > 0) return new String[]{tr(yes ? "said.paid" : "said.unpaid"), yes ? tr("note.spared") : tr("note.wants", Money.number(deal.demands()))};
         if (empty()) return new String[]{tr(deal.asks() ? "said.open" : "said.rested"), deal.asks() ? "" : tr("note.rested")};
-        if (d.gift()) return new String[]{tr(deal.gift() ? "said.gift" : "said.no_gift"), deal.gift() ? tr("note.gift", CityDealings.giftRelation(CityBargain.sum(d), deal.treaty())) : tr("note.no_gift")};
+        Optional<String[]> stops = stops(d);
+        if (stops.isPresent()) return stops.get();
+        if (d.gift()) return new String[]{tr("said.gift"), tr("note.gift", CityDealings.giftRelation(CityBargain.sum(d), deal.treaty()))};
         double b = CityBargain.balance(d);
         if (!yes) return new String[]{tr(b < -0.4 ? "said.far" : "said.near"), tr("note.refuses")};
         int thanks = CityBargain.thanks(d);
@@ -375,13 +399,14 @@ public final class BargainScreen extends Screen {
             double mid = f.w / 2, y = f.h - 46;
             f.say(Component.literal(says[0]), mid, y, BONE, 0.5);
             int half = 64;
-            boolean yes = CityBargain.accepts(d);
+            boolean yes = empty() ? CityBargain.accepts(d) : can(d);
             f.box(mid - half, y + 13, half * 2, 3, 0xC0120D0A);
             double to = mid + balance * half;
             if (!empty()) f.box(Math.min(mid, to), y + 13.5, Math.abs(to - mid), 2, yes ? GOOD : BAD);
             f.box(mid - 0.5, y + 11, 1, 7, GOLD);
             f.box(to - 1, y + 11.5, 2, 6, BONE);
-            f.say(Component.literal(says[1]), mid, y + 21, empty() ? SAND : yes ? GOOD : BAD, 0.5);
+            if (no != null) f.say(Component.literal(no.getString()), mid, y + 21, BAD, 0.5);
+            else f.say(Component.literal(says[1]), mid, y + 21, empty() ? SAND : yes ? GOOD : BAD, 0.5);
             if (d.pays() != d.asks()) f.say(Component.literal(tr("left", Money.number(deal.fund()), Money.number(deal.fund() - d.pays() + d.asks()))), 10, f.h - 34, SAND, 0);
             if (open != Open.NONE) {
                 List<Choice> all = choices();

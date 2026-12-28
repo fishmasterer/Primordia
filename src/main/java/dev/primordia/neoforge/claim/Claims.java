@@ -195,8 +195,9 @@ public final class Claims {
      * them without the team, is left as it is.
      */
     static ClaimRules.Decision guestDecision(MinecraftServer server, UUID player, ClaimAction action, ClaimRules.Decision d) {
-        if (d.relation() != Relation.MEMBER || d.owner().isEmpty() || !Claimant.SETTLEMENT.equals(d.owner().get().kind())
-                || !Teams.isGuest(server, player) || relation(server, player, d.owner().get()) == Relation.MEMBER) return d;
+        if (d.relation() != Relation.MEMBER || d.owner().isEmpty() || !Teams.isGuest(server, player)) return d;
+        Claimant owner = holder(server, d.owner().get());
+        if (!Claimant.SETTLEMENT.equals(owner.kind()) || relation(server, player, owner) == Relation.MEMBER) return d;
         return new ClaimRules.Decision(action == ClaimAction.USE, d.owner(), Relation.ALLY);
     }
 
@@ -207,10 +208,21 @@ public final class Claims {
      * civilization). Allies through the relations ledger and everyone else keep the owner's policy, and teammates
      * stay allies everywhere else (they can't unclaim, say).
      */
-    static Relation buildRelation(MinecraftServer server, UUID player, Claimant owner) {
+    public static Relation buildRelation(MinecraftServer server, UUID player, Claimant owner) {
+        Claimant holder = holder(server, owner);
+        if (!holder.equals(owner)) {
+            Relation there = relation(server, player, owner);
+            return there == Relation.MEMBER ? there : buildRelation(server, player, holder);
+        }
         Relation r = relation(server, player, owner);
         if (r == Relation.OUTSIDER && townAlly(server, player, owner)) return Relation.ALLY;
         return r == Relation.ALLY && (teammateOfLeader(server, player, owner) || resident(server, player, owner)) ? Relation.MEMBER : r;
+    }
+
+    /** Whose rules a rival city's land goes by: those of the town that holds it, else its own. Any other land has its owner's. */
+    static Claimant holder(MinecraftServer server, Claimant owner) {
+        if (!Claimant.CITY.equals(owner.kind())) return owner;
+        return dev.primordia.neoforge.civ.rival.RivalCities.holder(server, owner.id()).map(t -> new Claimant(Claimant.SETTLEMENT, t)).orElse(owner);
     }
 
     /** Whether the land is a town's and the player has a saved home in that town. */

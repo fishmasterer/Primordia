@@ -56,6 +56,8 @@ screen: `client/BargainScreen` over `client/editor/Hall`; numbers: the `bargain`
 - **Paying too much** adds 3 to the relation at most. **A gift**, with nothing asked for, goes by the rule for gifts: one a day.
 - **Rest.** A city that closed a deal bargains again after 3 online days. It still takes a gift.
 - **Tribute** it demands can be met at the table too, part of it in goods. Nothing can be asked for until it is.
+- **The governor listens.** From the first page of a talk they stand still and look at the player, until the player walks off or 10 minutes pass (`Listeners`). A lord on the road waits with their party.
+- **When it fails, the table says why:** the screen what stands in the way of a deal before it is offered, and the server (`BargainNoPayload`) why it refused one.
 - The server works every sum out again, and all of a deal happens or none of it. The last day is kept as progress (`bargained`), so the save format is unchanged.
 - **To try it:** the Test menu's The bargaining table. Pictures: `./gradlew runClient -Pshots=bargain`.
 

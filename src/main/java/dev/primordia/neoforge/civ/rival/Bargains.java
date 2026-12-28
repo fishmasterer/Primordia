@@ -20,12 +20,14 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.LordSieges;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.network.BargainNoPayload;
 import dev.primordia.neoforge.network.BargainOfferPayload;
 import dev.primordia.neoforge.network.BargainPayload;
 import dev.primordia.neoforge.network.BargainPayload.Kind;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.tribe.Villages;
 import dev.primordia.neoforge.util.Notify;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -140,23 +142,37 @@ public final class Bargains {
 
     /** Sits a player down with the chief. */
     public static void show(ServerPlayer p, RivalCity c, Town t, Entity chief) {
+        if (RivalCityWorld.CHIEF.equals(chief.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) Listeners.listen(p, chief);
         Net.send(p, look(p, c, t, chief.getId()));
     }
 
     /** What a player offers across the table. */
     public static void offer(ServerPlayer p, BargainOfferPayload msg) {
         Entity e = p.serverLevel().getEntity(msg.entity());
-        if (e == null) return;
         // A city's lord met on the road sits down as its chief does at the bell (LordMeetings).
-        Optional<RivalCity> lord = dev.primordia.neoforge.civ.field.LordMeetings.speaks(p, e);
-        if (lord.isEmpty() && (e.distanceTo(p) > CityTalk.REACH || !RivalCityWorld.CHIEF.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE)))) return;
+        Optional<RivalCity> lord = e == null ? Optional.empty() : dev.primordia.neoforge.civ.field.LordMeetings.speaks(p, e);
+        if (e == null || lord.isEmpty() && (e.distanceTo(p) > CityTalk.REACH || !RivalCityWorld.CHIEF.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE)))) {
+            refuse(p, "far");
+            return;
+        }
         Optional<RivalCity> c = lord.or(() -> RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id)));
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
-        if (c.isEmpty() || t.isEmpty() || lord.isEmpty() && RivalCityWorld.shut(p, c.get().id()) || !open(p, c.get(), t.get())) return;
+        Optional<Component> no = c.isEmpty() || t.isEmpty() ? Optional.of(why("far")) : closed(p, c.get(), t.get(), lord.isPresent());
+        if (no.isPresent()) {
+            tell(p, no.get());
+            return;
+        }
         Optional<ChiefTalk.Reply> said = deal(p, c.get(), t.get(), msg);
         if (said.isPresent() && lord.isPresent()) dev.primordia.neoforge.civ.field.LordMeetings.answered(p, e, ChiefTalk.reply(said.get(), c.get().trait(), c.get().name(), t.get().name(), with(p.server, msg)));
         else if (said.isPresent()) CityTalk.answered(p, c.get(), t.get(), e, said.get(), with(p.server, msg));
         else show(p, c.get(), t.get(), e);
+    }
+
+    /** Why this player can't sit down with the chief any more, or empty if they can ({@link #open}). */
+    private static Optional<Component> closed(ServerPlayer p, RivalCity c, Town t, boolean onTheRoad) {
+        if (!onTheRoad && Sieges.shut(p.server, c.id())) return Optional.of(Notify.text(Notify.Tone.NOTE, "civ.rival_city_world.market_shut", c.name()));
+        if (open(p, c, t)) return Optional.empty();
+        return Optional.of(!Dealings.may(p, t) ? Notify.text(Notify.Tone.NOTE, "civ.dealings.rank", t.name()) : Dealings.open(p.server, c, t) ? why("rested", c.name()) : why("closed", c.name()));
     }
 
     /** The city the first promise is about, for the chief's words. */
@@ -183,12 +199,14 @@ public final class Bargains {
             if (n > 0) wants += g.asksFor(n);
             else goods += g.paysFor(-n);
         }
-        if (goods != msg.goods() || wants != msg.wants() || msg.pays() < 0 || msg.asks() < 0 || msg.pays() > 0 && msg.asks() > 0) return refuse(p, "moved");
+        if (goods != msg.goods() || wants != msg.wants()) return refuse(p, "price");
+        if (msg.pays() < 0 || msg.asks() < 0 || msg.pays() > 0 && msg.asks() > 0) return refuse(p, "moved");
 
         List<BargainPayload.Promise> can = msg.promises().isEmpty() ? List.of() : promises(p, c, t), made = new ArrayList<>();
         for (String id : msg.promises()) {
             Optional<BargainPayload.Promise> x = can.stream().filter(o -> o.id().equals(id)).findFirst();
-            if (x.isEmpty() || made.stream().anyMatch(o -> o.id().equals(id) || !together(o.kind(), x.get().kind()))) return refuse(p, "moved");
+            if (x.isEmpty()) return refuse(p, "gone");
+            if (made.stream().anyMatch(o -> o.id().equals(id) || !together(o.kind(), x.get().kind()))) return refuse(p, "moved");
             made.add(x.get());
         }
         int promised = made.stream().filter(x -> x.kind() != Kind.OURS).mapToInt(BargainPayload.Promise::price).sum(), given = made.stream().filter(x -> x.kind() == Kind.OURS).mapToInt(BargainPayload.Promise::price).sum();
@@ -197,9 +215,11 @@ public final class Bargains {
         boolean asked = msg.asks() > 0 || wants > 0 || made.stream().anyMatch(x -> x.kind() != Kind.OURS), gift = !asked && demands <= 0;
         if (msg.pays() == 0 && goods == 0 && !asked) return Optional.empty();
         if (given > 0 && !asked) return refuse(p, "moved"); // a city is never given away by a slip
-        if (asked && !asks(server, c, t)) return demands > 0 ? refuse(p, "moved") : refuse(p, "rested", c.name());
-        if (gift && !gift(server, c, t)) return refuse(p, "moved");
-        if (!CityBargain.accepts(d) || msg.asks() > CityBargain.most(Markets.purse(server, c), promised)) return refuse(p, "moved");
+        if (asked && !asks(server, c, t)) return demands > 0 ? refuse(p, "tribute", c.name()) : refuse(p, "rested", c.name());
+        if (gift && !gift(server, c, t)) return refuse(p, "gifted", c.name());
+        if (!CityBargain.accepts(d)) return refuse(p, "price");
+        int most = CityBargain.most(Markets.purse(server, c), promised);
+        if (msg.asks() > most) return refuse(p, "purse", c.name(), Money.text(most));
 
         // Tried on copies first: what is given makes room for what is got.
         List<ItemStack> after = new ArrayList<>();
@@ -271,7 +291,17 @@ public final class Bargains {
     }
 
     private static Optional<ChiefTalk.Reply> refuse(ServerPlayer p, String why, Object... args) {
-        return Dealings.refuse(p, "civ.bargain." + why, args);
+        tell(p, why(why, args));
+        return Optional.empty();
+    }
+
+    private static Component why(String why, Object... args) {
+        return Notify.text(Notify.Tone.NOTE, "civ.bargain." + why, args);
+    }
+
+    /** Says on the table why nothing came of it: the action bar is behind the screen. */
+    private static void tell(ServerPlayer p, Component why) {
+        if (!Net.send(p, new BargainNoPayload(why))) Notify.bar(p, why);
     }
 
     // ---- tests ------------------------------------------------------------------------------------------------------
@@ -312,6 +342,11 @@ public final class Bargains {
     /** What this player's table would show. */
     public static BargainPayload forTestsLook(ServerPlayer p, RivalCity c, Town t) {
         return look(p, c, t, 0);
+    }
+
+    /** Presses Offer with nothing but credits and promises on the table. */
+    public static void forTestsOffer(ServerPlayer p, Entity chief, int pays, List<String> promises) {
+        offer(p, new BargainOfferPayload(chief.getId(), pays, 0, Map.of(), promises, 0, 0));
     }
 
     /** The offer a player's screen would send, with the goods priced as the market stands, and whether it was closed. */

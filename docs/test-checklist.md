@@ -670,6 +670,8 @@ At Trading 300 a ruler's cities can be bought at the bargaining table, or swappe
   - **Should happen:** The governor says that the city is yours. A message says that it joined your town, and the fund went down by the price.
 - [ ] Open the war map and find that city.
   - **Should happen:** It has your town's colour.
+- [ ] Go to that city. Break a block of a house, put down one of yours and open a door.
+  - **Should happen:** All of it works, as in your own town.
 
 ### Lords and robbers on the roads
 

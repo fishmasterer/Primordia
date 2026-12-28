@@ -1300,6 +1300,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_city_hands} (CityHands): where those who hold a city placed or broke blocks in it. */
+    public static final Migrations<CompoundTag> CITY_HANDS = Versioned.nbt("city_hands")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_civilizations} (Civilizations): which rival cities stand under which ruler. */
     public static final Migrations<CompoundTag> CIVILIZATIONS = Versioned.nbt("civilizations")
             .step(0, Versioned.introduced())

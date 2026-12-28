@@ -167,6 +167,7 @@ public final class CityTalk {
                     acts.stream().filter(a -> byLetter(a.id())).toList(), relation(p, c), feeling(p, c)));
             return;
         }
+        Listeners.listen(p, speaker);
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(Civilizations.chief(p.server, c)), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
     }
 

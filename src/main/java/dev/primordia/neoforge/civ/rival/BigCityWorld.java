@@ -418,7 +418,7 @@ public final class BigCityWorld {
         RivalCityWorld.Ground ground = RivalCityWorld.ground(level, c);
         List<Object[]> floor = new ArrayList<>(), up = new ArrayList<>();
         d.now().forEach(dx, dx + 1, (x, y, z, b) -> {
-            if (z >= z0 && z <= z1 && mine(ground, kept, x, z)) (y == 0 ? floor : up).add(new Object[] {y, z, b});
+            if (z >= z0 && z <= z1 && mine(ground, kept, x, z) && (stood(c, stands, x, z) || !CityHands.column(level.getServer(), c.id(), c.x() + x, c.z() + z))) (y == 0 ? floor : up).add(new Object[] {y, z, b});
         });
         List<AABB> here = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (!p.isSpectator() && Math.abs(p.getX() - c.x() - dx - .5) < 2) here.add(p.getBoundingBox());
@@ -502,6 +502,7 @@ public final class BigCityWorld {
     /** One block of a city that stands becomes another, unless somebody has put something else there since. */
     private static void change(ServerLevel level, RivalCity c, int dx, int y, int z, String from, String to) {
         BlockPos at = new BlockPos(c.x() + dx, c.y() + y, c.z() + z);
+        if (CityHands.touched(level.getServer(), c.id(), at)) return;
         BlockState is = level.getBlockState(at);
         boolean ours = from != null && Building.stateOf(from).filter(st -> is.is(st.getBlock())).isPresent();
         if (!ours && !is.isAir() && !RivalCityWorld.natural(is) || level.getBlockEntity(at) instanceof Container box && !box.isEmpty()) return;
@@ -532,7 +533,7 @@ public final class BigCityWorld {
     private static void slope(ServerLevel level, RivalCity c, @javax.annotation.Nullable LowGround.Cavern cavern, CityBuilder.Plan plan, CitySize size, Set<Long> kept, int dx, int z0, int z1, int bank, int foot) {
         Set<Integer> feet = new java.util.HashSet<>(); // of towers and jetties
         plan.forEach(dx, dx + 1, (x, y, z, b) -> feet.add(z));
-        RivalCityWorld.Ground g = RivalCityWorld.ground(level, c);
+        RivalCityWorld.Ground g = RivalCityWorld.untouched(level, c);
         for (int dz = z0; dz <= z1; dz++) {
             int d = (int) Math.ceil(c.ground().beyond(dx, dz, size));
             if (d <= 0 || d > bank || feet.contains(dz) || !mine(g, kept, dx, dz) || openSide(c, size, dx, dz)) continue;

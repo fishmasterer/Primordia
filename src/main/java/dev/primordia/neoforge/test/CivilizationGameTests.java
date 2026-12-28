@@ -422,6 +422,89 @@ public final class CivilizationGameTests {
         helper.succeed();
     }
 
+    /** However a town won a city, its people build there as at home, strangers don't, and what they change is remembered (playtest 28 Dec). */
+    @GameTest(template = "floor", batch = "civilizations_build_there")
+    public static void aTownBuildsInACityItHolds(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), other = TestPlayers.mock(helper);
+        var server = p.server;
+        var level = helper.getLevel();
+        Town t = town(helper, p.getUUID(), AWAY + 40_000), rival = town(helper, other.getUUID(), AWAY + 43_000);
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        var ref = dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), at);
+        var before = dev.primordia.neoforge.claim.Claims.ownerAt(server, level.dimension(), at);
+        helper.assertTrue(before.isEmpty(), "Free ground: " + before);
+        try {
+            for (HeldKind kind : HeldKind.values()) {
+                RivalCity c = city(helper, t, "Holt " + kind, 40_300 + 200 * kind.ordinal(), 10);
+                var land = RivalCityWorld.claimant(c.id());
+                dev.primordia.neoforge.claim.Claims.claim(server, ref, land, 0, null);
+                level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                p.gameMode.destroyBlock(at);
+                helper.assertTrue(level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.STONE) && !dev.primordia.neoforge.civ.rival.CityHands.touched(server, c.id(), at), kind + ": not theirs yet");
+                RivalCities.join(server, c.id(), t.id(), kind, 60);
+                for (var act : dev.primordia.core.claim.ClaimAction.values()) {
+                    helper.assertTrue(dev.primordia.neoforge.claim.Claims.may(p, level.dimension(), at, act), kind + ": its holder may " + act);
+                    helper.assertFalse(dev.primordia.neoforge.claim.Claims.may(other, level.dimension(), at, act), kind + ": another town may not " + act);
+                }
+                p.gameMode.destroyBlock(at);
+                helper.assertTrue(level.getBlockState(at).isAir(), kind + ": broken");
+                helper.assertTrue(dev.primordia.neoforge.civ.rival.CityHands.touched(server, c.id(), at) && dev.primordia.neoforge.civ.rival.CityHands.column(server, c.id(), at.getX(), at.getZ())
+                        && !dev.primordia.neoforge.civ.rival.CityHands.touched(server, c.id(), at.above()), kind + ": and remembered");
+                dev.primordia.neoforge.claim.Claims.unclaim(server, ref, land);
+            }
+        } finally {
+            dev.primordia.neoforge.claim.Claims.ownerAt(server, level.dimension(), at).ifPresent(o -> dev.primordia.neoforge.claim.Claims.unclaim(server, ref, o));
+            cleanUp(helper, t);
+            cleanUp(helper, rival);
+        }
+        helper.succeed();
+    }
+
+    /** A governor stands still while a player bargains, so that Offer is heard however long they think (playtest 28 Dec), and goes on once the player has. */
+    @GameTest(template = "floor", batch = "civilizations_listens", timeoutTicks = 400)
+    public static void aGovernorStaysWhileYouBargain(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY + 20_000); // clear of the other tests' cities: how near others are is part of a price
+        RivalCity a = city(helper, t, "Fernhaven", 20_000, 30), b = city(helper, t, "Holt", 20_300, 10);
+        Civilizations.ensure(server, List.of(a, b));
+        for (RivalCity c : List.of(a, b)) setRelation(helper, c, t, 0);
+        dev.primordia.neoforge.civ.rival.Markets.forTestsProfit(server, p.getUUID(), 12_000);
+        String holt = "city:" + b.id();
+        int price = sale(p, a, t).get(holt);
+        Money.earnFund(server, t.id(), price, "test");
+        BlockPos from = helper.absolutePos(new BlockPos(1, 1, 1)), to = helper.absolutePos(new BlockPos(4, 1, 4));
+        // Anyone who walks will do for the governor, whose city is far off.
+        var chief = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(1, 1, 1));
+        chief.getPersistentData().putUUID(RivalCityWorld.TAG_CITY, a.id());
+        chief.getPersistentData().putString(RivalCityWorld.TAG_ROLE, "chief");
+        p.teleportTo(helper.getLevel(), from.getX() + 0.5, from.getY(), from.getZ() + 2.5, 0, 0);
+        Bargains.show(p, a, t, chief);
+        var stood = new net.minecraft.world.phys.Vec3[1];
+        helper.runAfterDelay(20, () -> stood[0] = chief.position());
+        for (int i = 21; i < 120; i += 5) helper.runAfterDelay(i, () -> chief.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 1));
+        helper.runAfterDelay(125, () -> {
+            helper.assertTrue(chief.position().distanceTo(stood[0]) < 1, "They stay: " + stood[0] + " -> " + chief.position());
+            var here = chief.position();
+            chief.setPos(here.add(0, 0, 12));
+            Bargains.forTestsOffer(p, chief, price, List.of(holt));
+            helper.assertTrue(RivalCities.holder(server, b.id()).isEmpty() && Money.fund(server, t.id()) == price, "Nobody deals with someone out of earshot");
+            chief.setPos(here);
+            Bargains.forTestsOffer(p, chief, price, List.of(holt));
+            helper.assertTrue(RivalCities.holder(server, b.id()).filter(t.id()::equals).isPresent() && Money.fund(server, t.id()) == 0, "The offer is heard");
+            p.teleportTo(helper.getLevel(), p.getX(), p.getY(), p.getZ() + 5, 0, 0);
+        });
+        helper.runAfterDelay(130, () -> chief.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 1));
+        helper.runAfterDelay(133, () -> {
+            boolean goes = !chief.getNavigation().isDone();
+            chief.discard();
+            dev.primordia.neoforge.civ.rival.Markets.forTestsProfit(server, p.getUUID(), 0);
+            cleanUp(helper, t);
+            helper.assertTrue(goes, "And they go on once the player has left");
+            helper.succeed();
+        });
+    }
+
     /** The Journal's Rulers tab: only what the town has met, and the rest as a number. */
     @GameTest(template = "floor", batch = "civilizations_rulers")
     public static void theJournalTellsOfTheRulersATownHasMet(GameTestHelper helper) {
