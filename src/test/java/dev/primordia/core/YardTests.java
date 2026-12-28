@@ -12,10 +12,13 @@ import dev.primordia.core.civ.war.TroopPage;
 import dev.primordia.core.civ.war.TroopTree;
 import dev.primordia.core.civ.war.YardRanks;
 import dev.primordia.core.civ.war.YardRanks.Kind;
+import dev.primordia.core.civ.war.YardSearch;
 import dev.primordia.core.tribe.CampShots;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Where troops stand for the Party screen: nobody in anybody else, everybody in the picture, however many there are. */
 public final class YardTests {
@@ -58,6 +61,8 @@ public final class YardTests {
         // A Hall of nine by nine with a roof four blocks up, the speaker by its far wall.
         for (TalkShots.Body speaker : List.of(MAN, MOUSE, DOG, GIRAFFE)) for (TalkShots.Body player : bodies) for (double aspect : new double[] {4 / 3.0, 16 / 9.0, 32 / 9.0})
             talk(middle, dir, speaker, player, aspect, new Room(6, 64, -6, 15, 68, 3), false);
+        for (double[] window : WINDOWS) for (double half : new double[] {4, 6, 9, 12}) views(middle, dir, half, window[0] / window[1]);
+        for (double[] window : WINDOWS) for (double half : new double[] {4, 9}) hidden(half, window[0] / window[1]);
         for (double[] window : WINDOWS) stall(middle, dir, window[0], window[1]);
         for (double[] window : WINDOWS) for (int plots : new int[] {3, 4}) for (double away : new double[] {8, 14, 30, 64}) for (double rise : new double[] {-3, 0, 5}) siege(plots, away, rise, window[0], window[1]);
         for (double[] window : WINDOWS) taken(middle, dir, window[0], window[1]);
@@ -97,6 +102,71 @@ public final class YardTests {
                 check(ahead > 2 && Math.abs(p[0] - middle[0]) < ahead * Math.tan(Math.toRadians(s.fov() / 2)) * aspect, "In the picture at " + aspect + ": " + of + " " + o[1]);
             }
         }
+    }
+
+    /** Every view of a line-up shows all of it, from one end to the other; the last two are near ones, for where there is no room. */
+    private static void views(double[] middle, double[] dir, double half, double aspect) {
+        YardSearch.Views views = YardRanks.views(half, aspect);
+        for (int v = 0; v < views.count() - 2; v++) for (double deep : new double[] {2.4, -2.2}) for (double side : new double[] {0.5 - half, 0, half - 0.5}) for (double up : new double[] {0, 1.8}) {
+            double[] p = CampShots.spot(middle, dir, deep, side), at = on(views.at(middle, dir, v), p[0], p[1] + up, p[2], aspect);
+            check(Math.abs(at[0]) < 1.02 && Math.abs(at[1]) < 0.95, "In view " + v + ": " + half + " " + aspect + " " + deep + " " + side + " " + up + ": " + at[0] + " " + at[1]);
+        }
+    }
+
+    /** Flat ground with blocks on it. */
+    private static final class Blocks implements YardSearch.Ground {
+        private final Set<List<Integer>> all = new HashSet<>();
+
+        /** Fills all from one corner to the other. */
+        Blocks fill(int x, int y, int z, int toX, int toY, int toZ) {
+            for (int a = x; a <= toX; a++) for (int b = y; b <= toY; b++) for (int c = z; c <= toZ; c++) all.add(List.of(a, b, c));
+            return this;
+        }
+
+        private boolean full(double x, double y, double z) { return y < 64 || all.contains(List.of((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))); }
+
+        @Override
+        public double floor(double[] at) {
+            for (int y = (int) Math.floor(at[1] + 2.6); y > 64; y--) if (full(at[0], y - 1, at[2])) return y;
+            return 64;
+        }
+
+        @Override
+        public boolean stands(double[] at) { return !full(at[0], at[1] + 0.6, at[2]) && !full(at[0], at[1] + 1.6, at[2]); }
+
+        @Override
+        public boolean open(double[] a, double[] b) {
+            int n = (int) Math.ceil(Math.hypot(Math.hypot(b[0] - a[0], b[1] - a[1]), b[2] - a[2]) * 8);
+            for (int i = 0; i <= n; i++) if (full(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, a[2] + (b[2] - a[2]) * i / n)) return false;
+            return true;
+        }
+    }
+
+    /** Things in the way of a line-up: it stands, or is seen from, where none of them hides anybody. */
+    private static void hidden(double half, double aspect) {
+        double[] at = {0.5, 64, 0.5};
+        double[][] ways = new double[8][];
+        for (int i = 0; i < 8; i++) ways[i] = CampShots.turned(new double[] {0, 1}, i);
+        List<YardSearch.Try> here = List.of(new YardSearch.Try(at, 0)), round = new ArrayList<>(here);
+        for (double out : new double[] {5, 10, 20, 30}) for (double[] way : ways) round.add(new YardSearch.Try(CampShots.spot(at, way, out, 0), 0.008 * out));
+        double[] turns = {0, 0.01, 0.02, 0.03, 0.04, 0.03, 0.02, 0.01};
+        YardSearch.Views views = YardRanks.views(half, aspect);
+        String of = half + " " + aspect;
+        YardSearch.Found open = YardSearch.find(round, ways, turns, half, aspect, null, views, new Blocks());
+        // In a very wide window the plain view cuts off the ends of a long line.
+        check((open.view() == 0 || aspect > 3) && open.shown() == 1 && open.middle()[0] == at[0] && open.middle()[2] == at[2] && open.dir()[1] == 1, "On open ground they stand where the player is, in the plain view: " + of + " " + open);
+        int end = (int) half;
+        // The corner of a building before the right end, as the city had it, and a market's roof over the way to the viewer.
+        for (Blocks world : List.of(new Blocks().fill(end - 3, 64, 5, end + 8, 75, 16), new Blocks().fill(-6, 67, 5, 6, 67, 9), new Blocks().fill(-20, 64, 5, 20, 66, 5))) {
+            YardSearch.Found f = YardSearch.find(round, ways, turns, half, aspect, null, views, world);
+            check(f.shown() > 0.97 && YardSearch.clutter(views.at(f.middle(), f.dir(), f.view()), aspect, world) < 0.1, "Nobody is hidden: " + of + " " + f.shown());
+        }
+        // A low wall before the only place there is, on the only side: seen from higher up.
+        YardSearch.Found over = YardSearch.find(here, new double[][] {{0, 1}}, new double[] {0}, half, aspect, null, views, new Blocks().fill(-40, 64, 5, 40, 66, 5));
+        check(over.view() != 0 && over.shown() > 0.99, "Seen over a wall: " + of + " " + over.view() + " " + over.shown());
+        // A tunnel, where no view shows all of them: still one that shows somebody.
+        YardSearch.Found under = YardSearch.find(round, ways, turns, half, aspect, null, views, new Blocks().fill(-40, 64, -40, -4, 72, 40).fill(4, 64, -40, 40, 72, 40).fill(-4, 68, -40, 4, 72, 40));
+        check(under != null && under.shown() > 0.2, "In a tunnel: " + of + " " + (under == null ? "none" : under.shown()));
     }
 
     /** Where a spot is on the screen, from -1 to 1 each way, up and to the right. */
