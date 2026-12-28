@@ -39,7 +39,7 @@ public final class TestGuides {
     /** The headings of the menu's list. Entries that share one stand together, whatever their constant is called. */
     static final String TRIBE = "Tribe", TOWN = "Town", PEOPLE = "Town", CITIES = "Other cities", WAR = "War", BODY = "Your creature";
     /** The release being worked on. */
-    private static final String NEXT = "0.39.0", ARMIES = "0.41.0", SPOILS = "0.42.0", MADE = "0.43.0";
+    private static final String NEXT = "0.39.0", ARMIES = "0.41.0", SPOILS = "0.42.0", MADE = "0.43.0", ROBBED = "0.44.0";
 
     /** The release after it. */
     private static final String ELEMENTS = "0.41.0";
@@ -200,6 +200,7 @@ public final class TestGuides {
                     List.of(step("Use someone in the street with an empty hand. Press Ask the way.", "A talk like the governor's opens. The way to each trade is right."),
                             step("Find a soldier and press Recruits.", "The city's troops are shown, as at the governor."),
                             step("Use a stall-holder and press Open the market.", "The same goods and prices as at the market keeper."),
+                            step("Go to the smith and press Use the forge.", "Weapons are made there as at a Nest."),
                             step("Take a candle to a shrine keeper and press Light a candle.", "One candle is gone and you heal. It works once a day.")),
                     List.of(CITY, DAWN, HALL)),
             new Guide("tavern", "A city's tavern", CITIES, NEXT, "Every town and city has a Playhouse with a tavern in it, to hire people and sell captives.",
@@ -465,6 +466,15 @@ public final class TestGuides {
                             step("Press Troops, click one of the tree and press an arrow by the title.", "The card shows that troop's numbers, whom it is strong and weak against, and other lands' troops."),
                             step("Press Back and Cancel, press Next dawn and ask the governor again.", "Each of the four has found one new recruit.")),
                     List.of(CITY, DAWN, STOCK)),
+            new Guide("hideouts", "A robbers' hideout", WAR, ROBBED, "Go into a robbers' hideout with ten troops, face their chief and take back what they stole.",
+                    "Your party of 16 stands out in the open near your town, and a hideout with 4 stolen crates is 25 blocks away.",
+                    List.of(step("Walk up to the fire.", "Three tents, a fire with logs, two barrels and four robbers. The one with a flag is their chief."),
+                            step("Right-click the chief.", "The talk says how many they are, that 4 crates lie there, and that only your best 10 go in."),
+                            step("Choose Attack and fight until few are left.", "Your ten fight beside you. The chief comes out last with three others, and all of them stop."),
+                            step("Choose Fight the chief alone, and win.", "The offer shows both healths. Nobody else strikes or is hurt. When the chief falls the others give up."),
+                            step("Look at the fire and read the chat.", "The camp is gone, 64 leather lies there, and the chat names the chest's money and two glad cities.")),
+                    List.of(HALL, GOD, new Shortcut("Hideout here", "test roam hideout", "Robbers settle 25 blocks ahead, with 4 stolen crates"), new Shortcut("Open the Atlas", "test town atlas", "Opens your map of cities"),
+                            new Shortcut("Send them home", "test clear", "Takes every party and hideout off the map"))),
             new Guide("captives", "Captives", WAR, SPOILS, "Foes you beat are taken alive: keep them, take them in, or sell them.",
                     "A town with a level 2 Barracks. Your party stands at the Hall with 6 captives it has just taken, and the Jail holds 4 more.",
                     List.of(step("Press the Party key (O) and choose Captives.", "The Jail is on the left with 4 of 16, and those with you on the right with 6 of 8. Bars and a grey back mark them."),

@@ -106,6 +106,25 @@ public final class WeaponGameTests {
         return c;
     }
 
+    /** A city's smith lets a player work at their forge, for as long as they stand by it. */
+    @GameTest(template = "floor", batch = "weapon_forge")
+    public static void aSmithsForgeServesLikeANest(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        p.getInventory().add(new ItemStack(Items.BONE, 20));
+        p.getInventory().add(new ItemStack(Items.CHARCOAL, 2));
+        p.moveTo(p.getX(), p.getY() + 150, p.getZ()); // away from every Nest
+        String first = Design.FIRST.code();
+        helper.assertFalse(Weapons.act(p, Act.MAKE, Util.NIL_UUID, Util.NIL_UUID, first), "Not out here");
+        var smith = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(smith);
+        helper.assertTrue(Weapons.atForge(p, smith), "The smith makes room");
+        helper.assertTrue(Weapons.act(p, Act.MAKE, Util.NIL_UUID, Util.NIL_UUID, first), "Made at the forge");
+        helper.assertTrue(Weapons.act(p, Act.WEAR, book(p).weapons().getFirst().id(), p.getUUID(), ""), "and put on");
+        smith.discard();
+        helper.assertFalse(Weapons.act(p, Act.SALVAGE, book(p).weapons().getFirst().id(), Util.NIL_UUID, ""), "Not once the smith is gone");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "weapon_make")
     public static void makingTakesTheMaterialsAndGivesOneWeapon(GameTestHelper helper) {
         ServerPlayer p = carver(helper);
