@@ -64,8 +64,8 @@ anything. One place does this for a party once a day, and none under siege does.
 - **Where:** cities of their own side, and any city at peace that trades with theirs, which sells food and buys but gives no troops. A castle only sees to the hurt.
 - **Money.** A lord sets out with 200 and 10 for each troop. Their city brings them 100 a dawn for each of its levels.
 - **Selling.** The crates and captives they carry go to the city for its market's prices and the usual ransom, out of half the keeper's purse. Captives of its own serve it again.
-- **Food** is bought off the city's market, the cheapest first, and the price moves as for anyone. A crate feeds 100 troops for a dawn. They take no more than leaves half of what the city is used to
-  having, and a city with less than 5 days of food for its people sells them none. On their own side a lord without money takes it on their ruler's word.
+- **Food** is bought off the city's market, the cheapest first, and the price moves as for anyone. A crate feeds 100 troops for a dawn. They take only what the
+  city's own people don't need (`Markets.forArmies`), and a city with less than 5 days of food for its people sells them none. On their own side a lord without money takes it on their ruler's word.
 - **The hurt** are a day nearer to being well.
 - **Troops** come from the same places a player hires from (`docs/squads.md`), for the same price: up to 5 bands of 3 in a city, one at the camp of each tribe on their side. The first place of each voice is left.
 - **At home** food costs nothing, their purse is filled up to what they set out with, and levies join for nothing until there are 30. So nobody is beaten for good.

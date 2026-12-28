@@ -1930,7 +1930,7 @@ public final class Roamers {
     /** Robbers a player's army beat, or who gave themselves up, are gone, and nobody looks for them any more. */
     public static void scattered(MinecraftServer server, UUID id) {
         MET.get().remove(id);
-        change(server, k -> new Kept(k.out().stream().filter(x -> !x.id().equals(id) || !x.band()).toList(), k.rested(), k.trouble().stream().filter(t -> t.band().filter(id::equals).isEmpty()).toList(), k.walked(), k.day()));
+        change(server, k -> new Kept(k.out().stream().filter(x -> !x.id().equals(id) || !x.band()).toList(), k.rested(), k.trouble().stream().filter(t -> t.band().filter(id::equals).isEmpty()).toList(), k.walked(), k.day(), k.home()));
     }
 
     /** A lord's party turns for home and stays on that road: it has been out long enough, as far as it knows. */

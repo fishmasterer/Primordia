@@ -21,8 +21,6 @@ public final class StopRules {
     public static final double CAMP = 0.5;
     /** How many troops a crate of food feeds for a dawn. */
     public static final int CRATE = 100;
-    /** An army doesn't buy a food below this share of what the city is used to having of it. */
-    public static final double FLOOR = 0.5;
     /** What a lord sets out with: so much, and more for each troop. */
     public static final int PURSE = 200, PURSE_EACH = 10;
     /** What a lord's city brings them each dawn, for each of its levels. */

@@ -201,7 +201,7 @@ final class Stops {
     }
 
     /**
-     * Food is bought off the market, crate by crate, the cheapest first, down to half of what the city is used to having: ordinary stops don't starve it. On their own side a lord without money takes what
+     * Food is bought off the market, crate by crate, the cheapest first, and never what the city's own people need ({@link Markets#forArmies}). On their own side a lord without money takes what
      * is there on their ruler's word, and at home they pay nothing and are fed whatever there is.
      */
     private static Roamer fed(MinecraftServer server, Roamer r, RivalCity c, boolean ours, boolean atHome) {
@@ -212,7 +212,7 @@ final class Stops {
                 CityGoods.Good best = null;
                 for (String item : RivalCityRules.GOODS) {
                     CityGoods.Good g = foods(item) ? m.good(item) : null;
-                    if (g != null && g.stock() - 1 >= g.supply() * StopRules.FLOOR && (best == null || g.asks(0) < best.asks(0))) best = g;
+                    if (g != null && Markets.forArmies(server, c, item) > 0 && (best == null || g.asks(0) < best.asks(0))) best = g;
                 }
                 if (best == null) break;
                 boolean pays = !atHome && r.pack().money() - paid >= best.asks(0);
