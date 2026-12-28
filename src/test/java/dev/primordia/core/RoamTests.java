@@ -5,6 +5,7 @@ import dev.primordia.core.civ.road.Headway;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.road.Trails;
 import dev.primordia.core.civ.road.WayPlan;
+import dev.primordia.core.civ.roam.Deserters;
 import dev.primordia.core.civ.roam.Hideout;
 import dev.primordia.core.civ.roam.HideoutRules;
 import dev.primordia.core.civ.roam.LeaderRules;
@@ -36,6 +37,7 @@ final class RoamTests {
         patrols();
         robbers();
         hideouts();
+        deserters();
         ways();
         war();
         leaders();
@@ -286,6 +288,33 @@ final class RoamTests {
             beside &= h[0] >= 199 && h[0] <= 401 && Math.abs(Math.abs(h[1]) - RoamRules.BESIDE) < 1.5;
         }
         check("they hide beside the middle third of a road", beside);
+    }
+
+    private static void deserters() {
+        check("nobody runs from a small fight", Deserters.bands(Deserters.LOST - 1, true, 9, Deserters.FULL).isEmpty() && Deserters.bands(Deserters.LOST, true, 9, Deserters.FULL).equals(List.of(7)));
+        check("a big one leaves two bands, and three where armies met", Deserters.bands(200, false, 9, Deserters.FULL).equals(List.of(12, 12)) && Deserters.bands(200, true, 9, Deserters.FULL).equals(List.of(12, 12, 12)));
+        check("and never more than there is room for", Deserters.bands(200, true, 1, Deserters.FULL).size() == 1 && Deserters.bands(200, true, 0, Deserters.FULL).isEmpty() && Deserters.bands(200, true, -1, Deserters.FULL).isEmpty());
+        for (int lost = Deserters.LOST; lost < 300; lost++) {
+            var bands = Deserters.bands(lost, true, 9, Deserters.FULL);
+            check("at most half of the lost have run", bands.stream().mapToInt(n -> n).sum() * 2 <= lost && bands.stream().allMatch(n -> n >= Deserters.LEAST && n <= Deserters.FULL));
+        }
+        var one = dev.primordia.core.civ.war.Squad.trained(new UUID(1, 1), dev.primordia.core.civ.war.Squad.Rank.LEVY, Optional.empty(), 20, HOME, new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SPECIES, HOME));
+        var two = dev.primordia.core.civ.war.Squad.trained(new UUID(1, 2), dev.primordia.core.civ.war.Squad.Rank.VETERAN, Optional.empty(), 10, HOME, one.home());
+        Roster before = new Roster(List.of(one, two)), after = new Roster(List.of(one.withSize(5)));
+        var gone = Deserters.gone(before, after);
+        check("whom a roster has lost", gone.stream().mapToInt(dev.primordia.core.civ.war.Squad::size).sum() == 25 && gone.stream().filter(s -> s.rank() == two.rank()).findFirst().orElseThrow().size() == 10 && Deserters.gone(before, before).isEmpty());
+        Roster band = Deserters.band(gone, 12, new java.util.Random(4)::nextInt);
+        check("they are still the troops they were, and stacks of their own", band.size() == 12 && band.stacks().size() == 2 && band.stacks().stream().noneMatch(s -> before.stack(s.id()).isPresent()));
+        check("no more than there are", Deserters.band(gone, 99, n -> 0).size() == 25);
+        check("fewer in a band before a conquest", Deserters.early(RoamRules.STAGE) && !Deserters.early(RoamRules.CONQUEST) && Deserters.bands(200, false, 9, Deserters.FULL_EARLY).equals(List.of(8, 8)));
+        Roster mixed = Deserters.band(List.of(two, one.withSize(4)), 14, n -> 0), young = Deserters.early(mixed);
+        check("and none that a new town's few couldn't stand against: the best trained are left out first", mixed.strength(0) > Deserters.WORTH_EARLY && young.strength(0) <= Deserters.WORTH_EARLY && young.strength(0) > 6
+                && young.stacks().stream().filter(s -> s.rank() == one.rank()).mapToInt(dev.primordia.core.civ.war.Squad::size).sum() == 4 && Deserters.early(new Roster(List.of(one.withSize(8)))).size() == 8);
+        check("few at once", Deserters.room(RoamRules.STAGE) == 1 && Deserters.room(RoamRules.CONQUEST) == 3);
+        var run = new Roamer(BAND, Roamer.Kind.DESERTERS, HOME, "", band, new Roamer.Purpose(Goal.LURK, HOME, 0, 0, 0), "", 0, 0, 0, 0, 0, 0, 0, 0, Optional.empty());
+        check("they are robbers, and fewer others come while they are out", run.band() && RoamRules.room(List.of(run), Roamer.Kind.BAND, List.of()) && !RoamRules.room(List.of(run, run), Roamer.Kind.BAND, List.of())
+                && !RoamRules.room(List.of(run), Roamer.Kind.DESERTERS, List.of()));
+        check("but they keep no lord at home", RoamRules.room(java.util.Collections.nCopies(20, run), Roamer.Kind.LORD, List.of(HOME)));
     }
 
     private static void hideouts() {

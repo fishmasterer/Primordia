@@ -108,7 +108,7 @@ public final class LordMeetings {
         if (r.band()) {
             if (Meetings.busy(p.getUUID())) return false;
             met.get().put(p.getUUID(), new Met(r.id(), bearer.getId()));
-            band(p, r, bearer.getId(), Notify.text("civ.band_talk.said." + (Meetings.ready(p).isPresent() ? "army" : "alone")));
+            band(p, r, bearer.getId(), Notify.text("civ.band_talk.said." + (r.deserters() ? "deserters_" : "") + (Meetings.ready(p).isPresent() ? "army" : "alone")));
             return true;
         }
         if (r.caravan()) {
@@ -776,7 +776,7 @@ public final class LordMeetings {
             }
         }
         int colour = r.band() || c == null ? 0x3A3A3A : Civilizations.colour(server, c);
-        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, r.lord() ? Plan.Nature.city(Math.min(5, c.level())) : Plan.Nature.RAIDERS, units, new Lord(r.id(), r.city(), body, colour, squads, of, had)));
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, r.lord() ? Plan.Nature.city(Math.min(5, c.level())) : Plan.Nature.RAIDERS, units, new Lord(r.id(), r.city(), body, colour, squads, of, had, new HashMap<>())));
     }
 
     /**
@@ -784,8 +784,9 @@ public final class LordMeetings {
      *
      * @param of  whose each squad is
      * @param had how many each party was when the fight began, the one spoken to first
+     * @param dead how many of each squad were killed so far; whoever was only hurt may be a captive by the end
      */
-    private record Lord(UUID party, UUID city, Genome body, int colour, Map<UUID, Squad> squads, Map<UUID, UUID> of, Map<UUID, Integer> had) implements FieldLedger {
+    private record Lord(UUID party, UUID city, Genome body, int colour, Map<UUID, Squad> squads, Map<UUID, UUID> of, Map<UUID, Integer> had, Map<UUID, Integer> dead) implements FieldLedger {
         @Override
         public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit) {
             Squad s = squads.get(unit.squad());
@@ -800,6 +801,7 @@ public final class LordMeetings {
         @Override
         public void fell(MinecraftServer server, FieldForce.Unit unit, boolean killed) {
             UUID whose = of.get(unit.squad());
+            if (killed) dead.merge(unit.squad(), 1, Integer::sum);
             if (whose != null) Roamers.fell(server, whose, unit.squad(), killed);
         }
 
@@ -840,6 +842,8 @@ public final class LordMeetings {
             ServerPlayer p = player == null ? null : server.getPlayerList().getPlayer(player);
             boolean alone = player != null && met.get().get(player).alone;
             List<dev.primordia.core.civ.rival.Thanks.Saved> saves = player == null || how != Armies.Outcome.LOST ? List.of() : met.get().get(player).saves;
+            List<Roamer> lords = new ArrayList<>(); // the beaten, and whom they have lost
+            Map<UUID, List<Squad>> gone = new HashMap<>();
             for (var e : had.entrySet()) {
                 Roamer r = Roamers.get(server, e.getKey()).orElse(null);
                 if (r == null) continue;
@@ -852,6 +856,7 @@ public final class LordMeetings {
                     if (how == Armies.Outcome.LOST) {
                         if (p != null) Notify.news(p, Notify.Tone.NEWS, "civ.band_talk.scattered", Roamers.who(server, r));
                         Roamers.scattered(server, r.id());
+                        if (r.deserters() && t != null) dev.primordia.neoforge.civ.rival.Troubles.beaten(server, r, t, p == null ? t.name() : p.getGameProfile().getName());
                     } else {
                         Roamers.hold(r.id(), 0);
                         int took = how == Armies.Outcome.WON && alone ? MeetingRules.robbed(dev.primordia.neoforge.money.Money.balance(server, player)) : 0;
@@ -865,10 +870,13 @@ public final class LordMeetings {
                     continue;
                 }
                 Component who = Roamers.who(server, r);
+                lords.add(r);
+                gone.put(r.id(), squads.values().stream().filter(s -> r.id().equals(of.get(s.id())) && dead.containsKey(s.id())).map(s -> s.withHurt(List.of()).withSize(dead.get(s.id()))).toList());
                 Leaders.Fate fate = Roamers.beaten(server, r.id(), e.getValue(), Component.literal(t == null ? "" : t.name()));
                 if (fate == Leaders.Fate.DOWN && t != null) dev.primordia.neoforge.civ.war.LordCaptives.take(server, r.city(), t); // one who went down and lives is the town's captive
                 if (p != null && !(fate == Leaders.Fate.DOWN && t != null)) Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.beaten." + (fate == Leaders.Fate.FELL ? "fell" : fate == Leaders.Fate.DOWN ? "down" : Roamers.get(server, r.id()).isPresent() ? "home" : "broken"), who);
             }
+            if (!lords.isEmpty()) Roamers.deserted(server, lords, gone);
             if (t != null) dev.primordia.neoforge.civ.rival.Rescued.thank(server, t, p == null ? t.name() : p.getGameProfile().getName(), saves.stream().filter(x -> Roamers.safe(server, x)).toList());
         }
     }
