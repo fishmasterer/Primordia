@@ -44,14 +44,11 @@ public final class Clans {
 
     /** The family without a city that goes by this id. */
     public static Optional<Clan> of(MinecraftServer server, UUID id) {
-        for (Clan c : landless(server)) if (c.id().equals(id)) return Optional.of(c);
-        return Optional.empty();
+        return Leaders.Data.get(server).clan(id);
     }
 
     /** The capital a family without a city lives at. */
     public static Optional<UUID> livesAt(MinecraftServer server, UUID id) {
-        List<Clan> all = landless(server);
-        if (all.isEmpty()) return Optional.empty();
         return of(server, id).flatMap(c -> Civilizations.all(server).stream().filter(v -> v.id().equals(c.side()) && !v.fallen()).findFirst()).map(Civilization::capital);
     }
 

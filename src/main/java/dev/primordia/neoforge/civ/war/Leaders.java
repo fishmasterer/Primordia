@@ -148,6 +148,33 @@ public final class Leaders {
         static Data get(MinecraftServer server) {
             return KIND.get(server);
         }
+
+        /** Who goes by which id, worked out anew whenever what is kept has changed: this is asked thousands of times a second. */
+        private Kept indexed;
+        private Map<UUID, Leader> leaders = Map.of();
+        private Map<UUID, Clan> clans = Map.of();
+
+        private void index() {
+            Kept now = get();
+            if (indexed == now) return;
+            Map<UUID, Leader> byCity = new java.util.HashMap<>();
+            for (Leader l : now.all()) byCity.putIfAbsent(l.city(), l);
+            Map<UUID, Clan> byId = new java.util.HashMap<>();
+            for (Clan c : now.clans()) byId.putIfAbsent(c.id(), c);
+            leaders = byCity;
+            clans = byId;
+            indexed = now;
+        }
+
+        Optional<Leader> leader(UUID city) {
+            index();
+            return Optional.ofNullable(leaders.get(city));
+        }
+
+        Optional<Clan> clan(UUID id) {
+            index();
+            return Optional.ofNullable(clans.get(id));
+        }
     }
 
     /** What became of a leader in a fight. */
@@ -160,7 +187,7 @@ public final class Leaders {
 
     /** A city's leader. Its first is made here, as its id always named them. Nobody, for a city that is not there. */
     public static Optional<Leader> of(MinecraftServer server, UUID city) {
-        Optional<Leader> kept = Data.get(server).get().all().stream().filter(l -> l.city().equals(city)).findFirst();
+        Optional<Leader> kept = Data.get(server).leader(city);
         if (kept.isPresent()) return kept;
         RivalCity c = RivalCityData.get(server).get(city).orElse(null);
         if (c == null) return Optional.empty();
@@ -176,7 +203,7 @@ public final class Leaders {
 
     /** Whether a city's leader is in hiding, so that it has nobody to send out. */
     public static boolean hiding(MinecraftServer server, UUID city) {
-        return Data.get(server).get().all().stream().anyMatch(l -> l.city().equals(city) && l.hiding());
+        return Data.get(server).leader(city).filter(Leader::hiding).isPresent();
     }
 
     private static String sounds(MinecraftServer server, RivalCity c) {

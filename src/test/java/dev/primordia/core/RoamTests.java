@@ -429,8 +429,8 @@ final class RoamTests {
         check("a close one is backed for 20, and whoever can't pay has no vote: " + plain, plain.winner().equals(a) && plain.paid().equals(Map.of(c, 20.0)) && !plain.overruled());
         var liked = VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of(b, 2.0))), rich);
         check("liking counts, and more of it is worth more: " + liked, liked.winner().equals(b) && liked.best().equals(a) && liked.paid().equals(Map.of(c, 100.0)));
-        check("nobody spends more than half on more than the least vote", VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 130, Map.of(b, 2.0))), rich).paid().equals(Map.of(c, 60.0))
-                && VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 25, Map.of(b, 2.0))), rich).paid().equals(Map.of(c, 20.0)));
+        check("nobody gives more than the least vote if it leaves them too little for an army", VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 170, Map.of(b, 2.0))), rich).paid().equals(Map.of(c, 60.0))
+                && VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 150, Map.of(b, 2.0))), rich).paid().equals(Map.of(c, 20.0)));
         var against = VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of(b, 2.0))), new VoteRules.Voter(king, 500, Map.of(a, 2.0)));
         check("a ruler who thinks much more of another goes against it, and pays: " + against, against.winner().equals(a) && against.overruled() && against.paid().get(king) == 3 * VoteRules.POINT);
         check("but not without the sway for it", !VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of(b, 2.0))), new VoteRules.Voter(king, 50, Map.of(a, 2.0))).overruled());

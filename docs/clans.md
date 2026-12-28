@@ -57,7 +57,7 @@ who took it, or with their ruler if it is a castle and they have no city.
   or holds little has the better one.
 - **Every lord backs one**, by claim, by how they like them (a like temperament, and a little by luck that never changes), and themselves before others.
   A vote costs 20, 60 or 100 sway and counts 1, 2 or 3 points, by how far their choice is ahead of the next in their eyes. Nobody spends more
-  than half of their sway on more than the least, and who has under 20 has no vote.
+  than the least if it would leave them under 100, and who has under 20 has no vote.
 - **The ruler has the last word.** They follow the vote unless another is worth half as much again to them. That costs them 20 sway a point.
 - Whoever had the city and loses the vote waits for the next. With only one who may have it there is no vote.
 - The towns that know the place or its ruler's city hear how it went. A place that changed sides meanwhile is not voted on, and neither is

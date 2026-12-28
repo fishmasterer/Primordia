@@ -34,8 +34,8 @@ public final class VoteRules {
     public static final int STAND = 3;
     /** What a vote costs by how strongly it is meant, which is also how many points it counts. */
     private static final int[] COSTS = {0, 20, 60, 100};
-    /** A family spends no more than this share of its sway on one vote, or else only the least a vote can cost. */
-    private static final double SPENDS = 0.5;
+    /** A family that spends more than the least a vote can cost keeps enough to gather an army. */
+    private static final int KEEPS = ClanRules.NEEDS;
     /** How far ahead the one it backs has to be of the next, in its own eyes, for a vote to be meant, and to be meant fully. */
     private static final double MEANT = 1.15, FULLY = 1.6;
     /** What anyone sees in their own claim. */
@@ -87,7 +87,7 @@ public final class VoteRules {
     static int strength(Voter v, List<Stand> stand) {
         double first = sees(v, favourite(v, stand)), second = stand.stream().mapToDouble(s -> sees(v, s)).sorted().skip(Math.max(0, stand.size() - 2)).findFirst().orElse(0);
         int n = first < MEANT * second ? 1 : first < FULLY * second ? 2 : 3;
-        while (n > 1 && COSTS[n] > SPENDS * v.sway()) n--;
+        while (n > 1 && COSTS[n] > v.sway() - KEEPS) n--;
         return COSTS[n] > v.sway() ? 0 : n;
     }
 
@@ -137,7 +137,7 @@ public final class VoteRules {
                     .sorted(Comparator.comparingDouble(Stand::merit).reversed()).toList();
             double ahead = seen.size() < 2 ? 0 : seen.get(0).merit() - seen.get(1).merit();
             int n = ahead < 1 ? 1 : ahead < SCALE ? 2 : 3;
-            while (n > 1 && CROWN[n] > SPENDS * v.sway()) n--;
+            while (n > 1 && CROWN[n] > v.sway() - KEEPS) n--;
             if (seen.size() < 2 || CROWN[n] > v.sway()) continue;
             points.merge(seen.get(0).family(), n, Integer::sum);
             paid.put(v.family(), (double) CROWN[n]);
