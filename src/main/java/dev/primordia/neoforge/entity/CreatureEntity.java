@@ -982,6 +982,9 @@ public class CreatureEntity extends TamableAnimal {
             wildMark.rememberedUntil = level().getGameTime() + dev.primordia.core.wild.spawn.SpawnerRules.REMEMBER_TICKS;
     }
 
+    /** Whether any player has impressed it. */
+    public boolean impressedByAnyone() { return !impressedBy.isEmpty(); }
+
     @Nullable public BlockPos homeNest() { return homeNest; }
 
     /** Makes this wild creature a member of the herd at {@code nest}: it wanders no further than the home radius. */
@@ -2828,6 +2831,8 @@ public class CreatureEntity extends TamableAnimal {
     /** Spawner-made wild creatures follow the spawner's despawn rules; everything else keeps the vanilla ones. */
     @Override
     public void checkDespawn() {
+        if (homeNest != null && (tickCount + getId()) % 100 == 0 && level() instanceof net.minecraft.server.level.ServerLevel sl)
+            dev.primordia.neoforge.wild.Settled.leaveNest(this, sl);
         if (wildMark != null && level() instanceof net.minecraft.server.level.ServerLevel sl) {
             if (dev.primordia.neoforge.wild.spawn.WildSpawner.shouldDespawn(this, sl)) discard();
             return;
