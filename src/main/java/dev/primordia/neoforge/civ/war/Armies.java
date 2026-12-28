@@ -400,13 +400,21 @@ public final class Armies {
         return PartyRules.pace(p.roster().stacks()) * (1 + PartySkills.gift(server, p, Boon.PACE));
     }
 
+    /** The next place on a long way, along a road where that serves. */
+    @Nullable
+    private static Vec3 byRoad(MinecraftServer server, Party p, @Nullable Vec3 to) {
+        if (to == null || p.from(to.x, to.z) <= dev.primordia.neoforge.civ.road.Grounds.AHEAD) return to;
+        double[] on = dev.primordia.neoforge.civ.road.Grounds.next(server, p.x(), p.z(), to.x, to.z, dev.primordia.neoforge.civ.road.Grounds.AHEAD);
+        return on[0] == to.x && on[1] == to.z ? to : new Vec3(on[0], 0, on[1]);
+    }
+
     /** Where a party is going, or null while it stays: one in another dimension than its leader waits, and so does one whose leader is in a battle. */
     @Nullable
     private static Vec3 heads(MinecraftServer server, Party p, Town t, @Nullable ServerPlayer leader) {
-        if (p.state() == State.MARCH && p.leader().kind() == Party.Leader.Kind.COMPANION) return Captains.heads(server, p, t);
+        if (p.state() == State.MARCH && p.leader().kind() == Party.Leader.Kind.COMPANION) return byRoad(server, p, Captains.heads(server, p, t));
         return switch (p.state()) {
             case CAMP -> null;
-            case HOME -> new Vec3(t.hall().x(), 0, t.hall().z());
+            case HOME -> byRoad(server, p, new Vec3(t.hall().x(), 0, t.hall().z()));
             case MARCH -> leader == null || dev.primordia.neoforge.civ.field.Fields.phase(leader).isPresent() || dev.primordia.neoforge.civ.field.Meetings.fightsHere(leader.getUUID()) || !leader.isAlive() || leader.isSpectator() || !p.dim().equals(dim(leader.level())) ? null : leader.position();
         };
     }
@@ -435,7 +443,7 @@ public final class Armies {
         Bearer(UUID party, CreatureEntity creature) {
             this.party = party;
             this.creature = creature;
-            this.walk = new ArmyWalk(creature, true);
+            this.walk = new ArmyWalk(creature, creature.getServer() == null || get(creature.getServer(), party).filter(p -> p.leader().kind() == Party.Leader.Kind.PLAYER).isPresent());
         }
 
         void walk() {

@@ -381,6 +381,12 @@ public final class RivalArmies {
         }
         double far = a.from(tx, tz);
         if (far <= shortOf) return null;
+        double[] on = dev.primordia.neoforge.civ.road.Grounds.next(server, a.x(), a.z(), tx, tz, Math.max(go, dev.primordia.core.civ.roam.RoamRules.AHEAD));
+        if (on[0] != tx || on[1] != tz) { // by road
+            tx = on[0];
+            tz = on[1];
+            go = Math.min(go, a.from(tx, tz));
+        }
         // Round the land of every town but the one it is after, unless it stands on some already.
         boolean inside = foreign(server, level, a, a.x(), a.z());
         double[] at = PartyRules.round(a.x(), a.z(), tx, tz, Math.min(go, far - shortOf), (x, z) -> !inside && foreign(server, level, a, x, z));
@@ -416,7 +422,7 @@ public final class RivalArmies {
         RivalCity c = city(server, id).orElse(null);
         if (c == null || b.creature().isRemoved() || !(b.creature().level() instanceof ServerLevel level)) return;
         CityArmy a = c.roster().army().orElseThrow().at(b.creature().getX(), b.creature().getZ());
-        Vec3 to = HELD.get().contains(id) ? null : heads(server, level, c, a, TownSavedData.get(server).get(a.town()).orElse(null), 24);
+        Vec3 to = HELD.get().contains(id) ? null : heads(server, level, c, a, TownSavedData.get(server).get(a.town()).orElse(null), dev.primordia.neoforge.civ.road.Grounds.AHEAD);
         double own = b.creature().getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
         b.walk().to(to, false, Math.max(1, dev.primordia.core.companion.CompanionRules.catchUp(own) * 0.8));
     }

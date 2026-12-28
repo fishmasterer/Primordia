@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.war;
 
 import dev.primordia.core.civ.road.Footing;
 import dev.primordia.core.civ.road.Headway;
+import dev.primordia.core.civ.road.WayPlan;
 import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.neoforge.civ.road.Grounds;
 import dev.primordia.neoforge.civ.vehicle.RoadDriver;
@@ -29,6 +30,11 @@ final class ArmyWalk {
     /** A player's own, which has to keep up with them and doesn't wait to be out of sight. */
     private final boolean led;
     private final Headway headway = new Headway();
+    @Nullable
+    private WayPlan plan;
+    /** Looks before it plans again, after it found no way. */
+    private int unplanned;
+    private static final int AGAIN = 20;
 
     ArmyWalk(CreatureEntity creature, boolean led) {
         this.creature = creature;
@@ -52,12 +58,18 @@ final class ArmyWalk {
         if (far <= close || !(creature.level() instanceof ServerLevel l)) {
             creature.getNavigation().stop();
             headway.reset();
+            plan = null;
             return false;
         }
-        // A long way is walked a stretch at a time, and never down into a hole on the way.
+        // A long way is walked a stretch at a time, the next one planned before this one ends, and never down into a hole on the way.
         double stretch = Math.min(1, STRETCH / far);
         double x = creature.getX() + (to.x - creature.getX()) * stretch, z = creature.getZ() + (to.z - creature.getZ()) * stretch;
-        if (stretch < 1 && Grounds.hole(l, x, z)) {
+        plan(l, to, stretch < 1);
+        if (plan != null) {
+            Footing.Spot next = plan.next(Grounds.of(l), creature.getX(), creature.getZ());
+            x = next.x() + 0.5;
+            z = next.z() + 0.5;
+        } else if (stretch < 1 && Grounds.hole(l, x, z)) {
             Footing.Spot past = Footing.along(Grounds.of(l), creature.getX(), creature.getZ(), to.x, to.z, STRETCH, STRETCH + PAST_HOLE).orElse(null);
             if (past != null) {
                 x = past.x() + 0.5;
@@ -72,8 +84,21 @@ final class ArmyWalk {
         BlockPos on = further(l, to, far);
         if (on == null || !led && stuck < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, Vec3.atBottomCenterOf(on)))) return false;
         headway.reset();
+        plan = null;
+        unplanned = 0;
         Armies.set(l, creature, on.below());
         return true;
+    }
+
+    /** Keeps the stretch it is on up to date; none for a short way. While others plan it stays with the old one. */
+    private void plan(ServerLevel l, Vec3 to, boolean far) {
+        if (!far) {
+            plan = null;
+            return;
+        }
+        if (plan != null && !plan.ends(creature.getX(), creature.getZ(), to.x, to.z) || plan == null && unplanned-- > 0 || !Grounds.mayPlan(l)) return;
+        plan = Grounds.plan(l, creature.getX(), creature.getZ(), to.x, to.z);
+        unplanned = plan == null ? AGAIN : 0;
     }
 
     /** Where one that is stuck goes on from: firm ground further on, or out of the hole it is in. Null if it is best off where it is. */

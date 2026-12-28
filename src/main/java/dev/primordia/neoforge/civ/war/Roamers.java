@@ -1096,31 +1096,17 @@ public final class Roamers {
                 .orElseGet(() -> new RouteLine(RouteLine.straight(new RouteLine.Point(a.x(), a.z()), new RouteLine.Point(b.x(), b.z()))));
     }
 
-    /** The road that serves on the way to where a party is going: the one that comes nearest both ends. */
-    private static Optional<RouteLine> road(MinecraftServer server, Roamer r, double tx, double tz) {
-        RouteLine best = null;
-        double off = RoamRules.ROAD;
-        for (Roads.Road road : Roads.Data.get(server).all()) {
-            if (!road.line().usable()) continue;
-            double o = Math.max(road.line().project(r.x(), r.z()).off(), road.line().project(tx, tz).off());
-            if (o <= off) {
-                off = o;
-                best = road.line();
-            }
-        }
-        return Optional.ofNullable(best);
-    }
-
-    /** Where a party is going next on its way, for the step that nobody sees and for its bearer. */
-    private static double[] waypoint(MinecraftServer server, Roamer r) {
-        double tx = r.purpose().x(), tz = r.purpose().z();
-        return road(server, r, tx, tz).map(l -> RoamRules.next(l, r.x(), r.z(), tx, tz)).orElse(new double[]{tx, tz});
+    /** Where a party is going next on its way, this far ahead at most where it goes by road. */
+    private static double[] waypoint(MinecraftServer server, Roamer r, double ahead) {
+        return Grounds.next(server, r.x(), r.z(), r.purpose().x(), r.purpose().z(), ahead);
     }
 
     /** One step on its way. A party with bodies in the world is where its bearer is. */
     private static Roamer go(Work w, Roamer r) {
         MinecraftServer server = w.server;
-        double[] to = waypoint(server, r);
+        Shown s = SHOWN.get().get(r.id());
+        boolean seen = s != null && !s.bearer.isRemoved();
+        double[] to = waypoint(server, r, seen ? Grounds.AHEAD : RoamRules.AHEAD);
         double near = switch (r.purpose().goal()) {
             case ESCORT -> 6;
             case LURK, DEFEND, BESIEGE, MUSTER -> 2;
@@ -1130,8 +1116,7 @@ public final class Roamers {
         boolean stays = Math.hypot(to[0] - r.x(), to[1] - r.z()) <= near;
         HEADS.get().put(r.id(), stays ? null : new Vec3(to[0], 0, to[1]));
         if (stays) HEADS.get().remove(r.id());
-        Shown s = SHOWN.get().get(r.id());
-        if (s != null && !s.bearer.isRemoved()) return r.at(s.bearer.getX(), s.bearer.getZ());
+        if (seen) return r.at(s.bearer.getX(), s.bearer.getZ());
         if (stays) return r;
         ServerLevel level = RivalCities.level(server, r.dim()).orElse(null);
         if (level == null) return r;

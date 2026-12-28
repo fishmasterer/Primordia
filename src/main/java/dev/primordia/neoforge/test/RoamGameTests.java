@@ -418,6 +418,38 @@ public final class RoamGameTests {
         }).thenSucceed();
     }
 
+    /** Walls on three sides of its way, wider than Minecraft's own path finding sees round: a party walks round them all and is never put anywhere. */
+    @GameTest(template = "floor", batch = "roam_plan", timeoutTicks = 1200)
+    public static void aPartyPlansItsWayRound(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, 400, 0);
+        var level = helper.getLevel();
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2)).offset(32, 0, 0); // clear of the test's own box
+        List<net.minecraft.world.level.ChunkPos> held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(by.offset(32, 0, 0)), 5).toList();
+        held.forEach(c -> level.setChunkForced(c.x, c.z, true));
+        List<BlockPos> wall = new java.util.ArrayList<>();
+        for (int z = -28; z <= 28; z++) for (int x = 0; x <= 22; x++) if (x >= 20 || Math.abs(z) >= 26) for (int y = -1; y < 12; y++) wall.add(by.offset(x, y, z));
+        p.setNoGravity(true);
+        p.teleportTo(level, by.getX() + 24.5, by.getY() + 40, by.getZ() + 0.5, 0, 0);
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        double[] was = {Double.NaN, 0, 0};
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            wall.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+            Roamers.forTestsPut(at.server, lord.at(by.getX() - 8.5, by.getZ() + 0.5));
+            ticks(at, 1);
+            helper.onEachTick(() -> Roamers.bearer(lord.id()).ifPresent(c -> {
+                if (!Double.isNaN(was[0])) was[2] = Math.max(was[2], Math.hypot(c.getX() - was[0], c.getZ() - was[1]));
+                was[0] = c.getX();
+                was[1] = c.getZ();
+            }));
+        }).thenWaitUntil(() -> helper.assertTrue(was[0] > by.getX() + 26, "It gets past the wall: " + (was[0] - by.getX()) + ", " + (was[1] - by.getZ()))).thenExecute(() -> {
+            helper.assertTrue(was[2] < 4, "On its own feet: " + was[2]);
+            wall.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+            held.forEach(c -> level.setChunkForced(c.x, c.z, false));
+            at.leave();
+        }).thenSucceed();
+    }
+
     /** Two sides weigh each other at dawn: war when there is more to win than to risk, and no new war while a truce holds. */
     @GameTest(template = "floor", batch = "roam_war_dawn")
     public static void sidesGoToWarAndMakePeace(GameTestHelper helper) {
@@ -618,7 +650,11 @@ public final class RoamGameTests {
             helper.assertTrue(LordSieges.all(server).stream().noneMatch(x -> x.by().equals(at.a.id())), "Nor one of a city that is gone");
             Roamers.forTestsPut(server, there);
             LordSieges.forTestsCamp(server, new LordSieges.Camp(at.b.id(), at.a.id(), camp.plan(), camp.plan().size() + 1, 0, 48000, 1));
-            for (int i = 0; i < 300 && LordSieges.on(server, at.b.id()).isPresent(); i++) Roamers.forTestsLook(server);
+            for (int i = 0; i < 300 && LordSieges.on(server, at.b.id()).isPresent(); i++) {
+                // At full strength before every storm: one beaten back often enough is off the roads, whoever wins in the end.
+                Roamers.forTestsPut(server, at.get(lord).with(full.roster()));
+                Roamers.forTestsLook(server);
+            }
             helper.assertTrue(Civilizations.together(server, at.a.id(), at.b.id()) && !Civilizations.together(server, at.b.id(), far.id()), "The city is their side's now, and no longer the other's");
             var war = RealmWars.state(server).war(RealmWars.side(server, at.a.id()), RealmWars.side(server, far.id())).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The war goes on"));
             helper.assertTrue(war.tookA() + war.tookB() == 1 && war.losses() > 0, "What it cost is counted: " + war);
