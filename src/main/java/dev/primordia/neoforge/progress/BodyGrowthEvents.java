@@ -113,9 +113,12 @@ public final class BodyGrowthEvents {
     static void cityWon(MinecraftServer server, UUID city, UUID town) {
         Optional<Town> t = TownSavedData.get(server).get(town);
         if (t.isEmpty()) return;
+        var c = RivalCityData.get(server).get(city);
         for (UUID m : RivalCities.members(server, t.get())) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) tierFour(p, city);
+            if (p == null) continue;
+            if (c.isPresent() && !c.get().castle()) CivFirstEvents.city(p, city, c.get().name());
+            tierFour(p, city);
         }
     }
 

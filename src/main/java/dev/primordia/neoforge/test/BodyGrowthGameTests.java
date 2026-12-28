@@ -9,7 +9,9 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.EvolutionData;
 import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.core.progress.CivFirsts;
 import dev.primordia.neoforge.progress.BodyGrowthEvents;
+import dev.primordia.neoforge.progress.CivFirstEvents;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.voyage.PlanetLife;
 import dev.primordia.neoforge.voyage.Planets;
@@ -98,6 +100,24 @@ public final class BodyGrowthGameTests {
         var ops = net.minecraft.nbt.NbtOps.INSTANCE;
         EvolutionData back = EvolutionData.CODEC.parse(ops, EvolutionData.CODEC.encodeStart(ops, Evolution.get(p)).getOrThrow()).getOrThrow();
         helper.assertTrue(back.complexityCap() == 155 && back.shownLevel() == 8, "Saved and loaded");
+        helper.succeed();
+    }
+
+    /** Civilization's firsts pay DNA once each, and nothing to a friend of an earlier stage who is along. */
+    @GameTest(template = "floor")
+    public static void civilizationsFirstsPayDnaOnce(GameTestHelper helper) {
+        ServerPlayer p = grownUp(helper);
+        int before = Evolution.get(p).dna();
+        CivFirstEvents.lord(p);
+        helper.assertTrue(Evolution.get(p).dna() == before && Evolution.get(p).growth().stream().noneMatch(k -> k.startsWith("first:")), "Before Civilization it pays nothing, and is no first yet");
+        Stages.markCompleted(p, Stage.TRIBE);
+        Stages.markCompleted(p, Stage.CIVILIZATION);
+        for (int i = 0; i < 2; i++) {
+            CivFirstEvents.lord(p);
+            for (var land : dev.primordia.core.field.FieldLand.values()) CivFirstEvents.battle(p, land);
+        }
+        int want = CivFirsts.LORD_DNA + CivFirsts.LAND_DNA * dev.primordia.core.field.FieldLand.values().length;
+        helper.assertTrue(Evolution.get(p).dna() == before + want, "Each pays once: " + (Evolution.get(p).dna() - before) + " of " + want);
         helper.succeed();
     }
 }
