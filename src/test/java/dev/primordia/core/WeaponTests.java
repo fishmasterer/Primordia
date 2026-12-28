@@ -169,6 +169,9 @@ public final class WeaponTests {
         Weapon won = new Weapon(UUID.randomUUID(), IRON, Quality.PLAIN, "Ash tribe", true, Optional.empty());
         WeaponBook had = WeaponBook.EMPTY.with(won);
         WeaponBook.Done done = had.salvage(won.id(), 2, random);
+        java.util.function.ToDoubleFunction<WeaponBook> knows = b -> b.points().values().stream().mapToDouble(n -> n).sum();
+        check(had.salvage(won.id(), 2, 0.2, new java.util.Random(1)).learned() == had.salvage(won.id(), 2, new java.util.Random(1)).learned()
+                && knows.applyAsDouble(had.salvage(won.id(), 2, 0.2, new java.util.Random(1)).book()) >= knows.applyAsDouble(had.salvage(won.id(), 2, new java.util.Random(1)).book()), "a talent learns more of pieces, and no more of carving");
         WeaponBook after = done.book();
         check(after.weapons().isEmpty() && Math.abs(after.points().get(Piece.LONG_HOOK) - CarvingRules.pointsFromSalvage(won)) < 1e-9, "its blade is learned first: " + after.points());
         check(Math.abs(CarvingRules.pointsFromSalvage(won) - 19) < .6, "a won iron weapon teaches 19: " + CarvingRules.pointsFromSalvage(won));

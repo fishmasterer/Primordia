@@ -3,6 +3,7 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.companion.HeavyMoves;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
@@ -19,6 +20,7 @@ import dev.primordia.neoforge.form.PlayerHeavy;
 import dev.primordia.neoforge.network.HeroActionPayload;
 import dev.primordia.neoforge.skill.BodySkills;
 import dev.primordia.neoforge.skill.Learning;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.skill.Past;
 import dev.primordia.neoforge.skill.Skills;
 import dev.primordia.neoforge.skill.SkillsData;
@@ -123,6 +125,8 @@ public final class SkillGameTests {
         pet.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
         double tame = bitten(p, pet);
         helper.assertTrue(Math.abs(wild / tame - 1.45 / 1.2) < .01, "At most 20% more at what is another player's: " + wild + " and " + tame);
+        for (Talent t : List.of(Talent.CLEAN_KILL, Talent.CORNERED, Talent.HARD_HITTER, Talent.NO_ESCAPE, Talent.CHAMPION, Talent.LAST_ONE_UP).stream().filter(t -> t.skill == Skill.CLAWS).toList()) Talents.choose(p, t);
+        helper.assertTrue(Math.abs(bitten(p, pet) / tame - 1) < .01, "Nor with any talent: " + bitten(p, pet) / tame);
         Skills.set(p.server, p.getUUID(), Skill.TAIL, 300);
         helper.assertTrue(BodySkills.value(p, Skill.TAIL) == 0, "Without a tail its skill waits");
         helper.succeed();
@@ -322,5 +326,90 @@ public final class SkillGameTests {
         helper.assertTrue(Math.abs(p.getHealth() - 12.5) < 0.01, "15 in a hundred more of what heals: " + p.getHealth());
         helper.assertTrue(SkillsData.of(p.server).equals(SkillsData.again(p.server)), "A save keeps them");
         helper.succeedWhen(() -> helper.assertTrue(p.blockInteractionRange() == far + 0.5, "A longer reach: " + p.blockInteractionRange()));
+    }
+
+    /** The talents of the body: each for its own way of fighting, for a foe nearly beaten, on the feet, and for the pack. */
+    @GameTest(template = "floor", batch = "skill_talents_body", timeoutTicks = 100)
+    public static void talentsOfTheBodyDoTheirWork(GameTestHelper helper) {
+        ServerPlayer p = somebody(helper);
+        Mob cow = foe(helper, EntityType.COW, 6);
+        for (Skill s : List.of(Skill.CLAWS, Skill.TAIL, Skill.RUNNING, Skill.EVADING)) Skills.set(p.server, p.getUUID(), s, 300);
+        double plain = bitten(p, cow), low = bittenLow(p, cow), pace = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        helper.assertTrue(Math.abs(low - plain) < 0.01, "No matter how hurt it is: " + plain + " and " + low);
+        helper.assertTrue(Talents.choose(p, Talent.HEAVY_TAIL) && Math.abs(bitten(p, cow) - plain) < 0.01, "A tail's talent does nothing for claws");
+        helper.assertTrue(Talents.choose(p, Talent.HARD_HITTER) && !Talents.choose(p, Talent.THICK_HIDE) && Math.abs(bitten(p, cow) / plain - 1.55 / 1.45) < 0.01, "10% more: " + bitten(p, cow) / plain);
+        helper.assertTrue(Talents.choose(p, Talent.CLEAN_KILL) && Math.abs(bitten(p, cow) / plain - 1.55 / 1.45) < 0.01 && Math.abs(bittenLow(p, cow) / plain - 1.63 / 1.45) < 0.01,
+                "8% more at one nearly beaten: " + bittenLow(p, cow) / plain);
+        p.setHealth(1);
+        helper.assertTrue(Talents.choose(p, Talent.CORNERED) && Math.abs(bitten(p, cow) / plain - 1.65 / 1.45) < 0.01, "10% more with their back to the wall: " + bitten(p, cow) / plain);
+        p.setHealth(p.getMaxHealth());
+        helper.assertTrue(Talents.choose(p, Talent.LIGHT_FEET) && Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED) / pace - 1.17 / 1.15) < 0.002, "Faster feet");
+
+        p.setSprinting(true);
+        p.getFoodData().setExhaustion(1);
+        BodySkills.ran(p, 6);
+        double without = p.getFoodData().getExhaustionLevel();
+        helper.assertTrue(Talents.choose(p, Talent.LONG_WIND), "Open at 300");
+        BodySkills.ran(p, 6);
+        helper.assertTrue(without == 1 && Math.abs(p.getFoodData().getExhaustionLevel() - 0.85) < 1e-4, "A quarter of the hunger of six blocks: " + p.getFoodData().getExhaustionLevel());
+        p.setSprinting(false);
+
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), cow, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        double shot = struck(p, p.damageSources().arrow(arrow, cow));
+        helper.assertTrue(Talents.choose(p, Talent.DUCK) && Math.abs(struck(p, p.damageSources().arrow(arrow, cow)) / shot - 0.9) < 0.01, "A tenth off a shot");
+
+        var c = HeroGameTests.companion(helper, p);
+        c.setNoAi(true);
+        c.moveTo(p.position());
+        double pack = struck(cow, c.damageSources().mobAttack(c)), taken = struck(c, p.damageSources().mobAttack(cow));
+        helper.assertTrue(Talents.choose(p, Talent.LEAD_THE_HUNT) && Math.abs(struck(cow, c.damageSources().mobAttack(c)) / pack - 1.1) < 0.01, "The pack hits a tenth harder: " + struck(cow, c.damageSources().mobAttack(c)) / pack);
+        helper.assertTrue(Talents.choose(p, Talent.WATCH_OUT) && Math.abs(struck(c, p.damageSources().mobAttack(cow)) / taken - 0.95) < 0.01, "and takes a little less: " + struck(c, p.damageSources().mobAttack(cow)) / taken);
+        var pet = helper.spawnWithNoFreeWill(EntityType.WOLF, new BlockPos(4, 1, 6));
+        pet.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+        double wild = struck(pet, c.damageSources().mobAttack(c));
+        pet.setTame(true, false);
+        pet.setOwnerUUID(java.util.UUID.randomUUID());
+        pet.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+        helper.assertTrue(Math.abs(struck(pet, c.damageSources().mobAttack(c)) / wild - 1 / 1.1) < 0.01, "But no harder at what is another player's");
+        c.discard();
+        helper.succeed();
+    }
+
+    /** The talents for a party and for what stands around: standing, tracks, captives sold, and what others do for a player. */
+    @GameTest(template = "floor", batch = "skills")
+    public static void talentsOfTheRestDoTheirWork(GameTestHelper helper) {
+        ServerPlayer p = somebody(helper);
+        dev.primordia.neoforge.stage.Stages.markCompleted(p, Stage.CIVILIZATION);
+        for (Skill s : Skill.values()) Skills.set(p.server, p.getUUID(), s, 300);
+        int warm = 0;
+        for (int i = 0; i < 20; i++) warm += PartySkills.warmth(p, 10);
+        helper.assertTrue(warm == 500 && PartySkills.warmth(p, -10) == -10 && PartySkills.warmth(p, -1) == -1, "By skill alone: " + warm);
+        helper.assertTrue(Talents.choose(p, Talent.WARM_WORDS) && Talents.choose(p, Talent.SOFT_VOICE) && Talents.choose(p, Talent.MAKE_AMENDS) && Talents.choose(p, Talent.FRIEND_OF_ALL), "Open at 300");
+        warm = 0;
+        for (int i = 0; i < 20; i++) warm += PartySkills.warmth(p, 10);
+        helper.assertTrue(warm == 550 && PartySkills.warmth(p, -10) == -7 && PartySkills.warmth(p, -1) == -1, "More for what pleases, and less for what angers, but never nothing: " + warm + ", " + PartySkills.warmth(p, -10));
+        for (Talent t : List.of(Talent.WRITTEN_IN_MUD, Talent.OLD_TRAILS, Talent.HARD_BARGAIN, Talent.RICH_PRISONERS, Talent.KEEN_FINGERS, Talent.LEAVE_NOTHING, Talent.CLEAR_ORDERS, Talent.GRAND_PLAN, Talent.STAND_TOGETHER))
+            helper.assertTrue(Talents.choose(p, t), "Open at 300: " + t);
+        helper.assertTrue(near(PartySkills.gift(p, Boon.TRACKS), 0.5) && near(PartySkills.gift(p, Boon.LOOT), 1) && near(PartySkills.gift(p, Boon.BLOWS), 0.16) && near(PartySkills.gift(p, Boon.HOLD), 0.03), "Each adds to what the points give");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Ransoms.more(p) == 30, "Three tenths more for captives");
+        helper.succeed();
+    }
+
+    private static boolean near(double a, double b) { return Math.abs(a - b) < 1e-9; }
+
+    /** What a blow of 4 takes from somebody whole. */
+    private static double struck(LivingEntity e, net.minecraft.world.damagesource.DamageSource by) {
+        e.setHealth(e.getMaxHealth());
+        e.invulnerableTime = 0;
+        e.hurt(by, 4);
+        return e.getMaxHealth() - e.getHealth();
+    }
+
+    /** A bite at something with less than half of its health left. */
+    private static double bittenLow(ServerPlayer p, LivingEntity e) {
+        e.setHealth(40);
+        e.invulnerableTime = 0;
+        e.hurt(p.damageSources().playerAttack(p), 10);
+        return 40 - e.getHealth();
     }
 }

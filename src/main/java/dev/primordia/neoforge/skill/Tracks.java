@@ -1,14 +1,14 @@
 package dev.primordia.neoforge.skill;
 
 import dev.primordia.core.civ.Town;
-import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyRules;
-import dev.primordia.core.skill.ScoutRules;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.ScoutRules.Fact;
+import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -182,8 +182,8 @@ public final class Tracks {
     private static void look(ServerPlayer p) {
         Road road = ROAD.get();
         if (road.tracks.isEmpty() || !scouts(p)) return;
-        double scouting = PartySkills.best(p, Skill.SCOUTING), reach = ScoutRules.reach(scouting);
-        if (reach <= 0) return;
+        double scouting = PartySkills.best(p, Skill.SCOUTING), further = PartySkills.gift(p, Boon.TRACKS);
+        if (scouting <= 0) return;
         long now = WorldClock.now(p.server);
         boolean night = WorldClock.isNight(p.server);
         String dim = dim(p);
@@ -192,7 +192,7 @@ public final class Tracks {
         for (Track t : road.tracks.values()) {
             if (!t.dim.equals(dim) || t.until <= now || read.containsKey(t.id)) continue;
             double far = Math.hypot(t.x - p.getX(), t.z - p.getZ());
-            if (!ScoutRules.finds(scouting, now - t.made, far, t.size, night)) continue;
+            if (!ScoutRules.finds(scouting, further, now - t.made, far, t.size, night)) continue;
             last = read(p, t, scouting, now);
             read.put(t.id, last);
             Learning.teach(p, Skill.SCOUTING, ScoutRules.found(now - t.made, t.size, whose(p, t.who)), false);

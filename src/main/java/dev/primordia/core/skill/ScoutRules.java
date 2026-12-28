@@ -52,8 +52,11 @@ public final class ScoutRules {
     public static double reach(double scouting) { return 0.8 * scouting; }
 
     /** Whether somebody finds a track of so many, this old and this far off. */
-    public static boolean finds(double scouting, long age, double far, int size, boolean night) {
-        double reach = reach(scouting);
+    public static boolean finds(double scouting, long age, double far, int size, boolean night) { return finds(scouting, 0, age, far, size, night); }
+
+    /** The same for somebody whose talents let them look so much further. */
+    public static boolean finds(double scouting, double further, long age, double far, int size, boolean night) {
+        double reach = reach(scouting) * (1 + further);
         return reach > 0 && far <= reach && scouting > -75 + 100.0 * age / LONGEST + 100 * far / reach + Math.max(0, 100 - size) * (night ? 10 : 1);
     }
 

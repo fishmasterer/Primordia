@@ -137,7 +137,7 @@ So no price changes with the rings.
 A city's wants last 9 days (`RivalCityRules.WANTS_ROTATE`). Bannerlord has no wants that change, so this number is ours. It was 3: with a stock that moves this slowly a want was over
 before the city ran short of it, its price stayed at 1.08 of the usual one, and a road took 14 days to fill the bar.
 
-## Trade rank
+## Trade rank (on screen: Trading)
 
 A player's profit in cities' markets teaches them Trading, and each rank of it does something for them wherever they trade. Rules: `core/civ/rival/TradeRank`, tested by `./gradlew civTests`; kept as the Trading of their sheet ([skills](skills.md)), 75 points to a rank.
 The Market shows the rank under its title; point at it for what it gives and what the next one takes.

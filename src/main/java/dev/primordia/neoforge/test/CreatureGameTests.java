@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.part.CreatureProfile;
 import dev.primordia.core.part.GenomeValidator;
@@ -715,6 +716,14 @@ public final class CreatureGameTests {
             var info = dev.primordia.neoforge.team.Teams.info(a);
             helper.assertTrue(info.inTeam() && info.members().size() == 2 && info.members().get(0).self(), "Team screen lists both, you first: " + info);
             helper.assertTrue(info.maxSize() == 8, "Default team cap is 8");
+            int n = 0;
+            for (Skill s : List.of(Skill.HEALING, Skill.TAIL, Skill.LEADING, Skill.CARVING)) dev.primordia.neoforge.skill.Skills.set(b.server, b.getUUID(), s, 40 + 10 * n++);
+            var mate = dev.primordia.neoforge.team.Teams.info(a).members().get(1);
+            helper.assertTrue(mate.best().stream().map(l -> l.skill().id() + l.level()).toList().equals(List.of("carving70", "leading60", "tail50")) && mate.grown() == dev.primordia.neoforge.skill.Skills.of(b.server, b.getUUID()).growth().level(),
+                    "A teammate sees the three best skills and no more: " + mate);
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            dev.primordia.neoforge.network.TeamInfoPayload.Member.STREAM_CODEC.encode(buf, mate);
+            helper.assertTrue(dev.primordia.neoforge.network.TeamInfoPayload.Member.STREAM_CODEC.decode(buf).equals(mate) && !buf.isReadable(), "and is told so");
             // Creatures side with their owner's team.
             CreatureEntity c = starterFor(helper, a);
             helper.assertTrue(c.isAlliedTo(b), "A teammate's creature is an ally");

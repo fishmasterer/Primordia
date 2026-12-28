@@ -1,0 +1,12 @@
+{
+    Adopted: 1b,
+    Sheets: {
+        "00000015-0000-0016-0000-001700000018": {
+            Skills: {carving: 38.25d, trading: 112.5d},
+            Today: {Day: 44L, Learnt: {carving: 300}}
+        },
+        "0acea59d-dba2-4c8e-bcd6-f2e01b8e804e": {
+            Skills: {trading: 300.0d}
+        }
+    }
+}

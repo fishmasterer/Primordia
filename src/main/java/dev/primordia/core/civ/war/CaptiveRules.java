@@ -49,6 +49,9 @@ public final class CaptiveRules {
     }
 
     /** What a city pays for each of a stack, before the money scale. */
+    /** The same in credits, for whoever's talents bring so many hundredths more. */
+    public static int ransom(Squad s, int more) { return (int) Math.floor(dev.primordia.core.civ.CivTuning.money(ransom(s)) * (100 + more) / 100.0); }
+
     public static double ransom(Squad s) {
         return SquadTuning.now().price(s.rank().tier()) * RANSOM;
     }

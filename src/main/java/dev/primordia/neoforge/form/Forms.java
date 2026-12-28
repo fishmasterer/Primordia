@@ -308,7 +308,7 @@ public final class Forms {
                 new AttributeModifier(id("health"), clamp(s.health() + growth, 8, 60) - 20, AttributeModifier.Operation.ADD_VALUE));
         modifier(p, Attributes.MOVEMENT_SPEED, "speed", clamp(s.speed() * fit.speedMultiplier() / 0.22 - 1, -0.4, 0.6), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         double running = BodySkills.value(p, Skill.RUNNING);
-        modifier(p, Attributes.MOVEMENT_SPEED, "running", SkillRules.pace(running), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        modifier(p, Attributes.MOVEMENT_SPEED, "running", SkillRules.pace(running) + dev.primordia.neoforge.skill.Talents.own(p, dev.primordia.core.skill.Boon.SPEED), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         dev.primordia.neoforge.skill.Talents.toughen(p);
         applyGear(p, s);
         modifier(p, Attributes.JUMP_STRENGTH, "jump", clamp(s.jump() + fit.jumpBonus() - 0.42, -0.1, 0.5), AttributeModifier.Operation.ADD_VALUE);
@@ -317,7 +317,7 @@ public final class Forms {
         // Size in a fight: big bodies reach further, push harder and resist pushes (see CombatRules).
         double scale = fit.height() / 1.8;
         modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "reach", CombatRules.reachBonus(scale), AttributeModifier.Operation.ADD_VALUE);
-        modifier(p, Attributes.KNOCKBACK_RESISTANCE, "kb_resist", CombatRules.knockbackResistance(scale) + SkillRules.footing(running), AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.KNOCKBACK_RESISTANCE, "kb_resist", CombatRules.knockbackResistance(scale) + SkillRules.footing(running) + dev.primordia.neoforge.skill.Talents.own(p, dev.primordia.core.skill.Boon.FOOTING), AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.ATTACK_KNOCKBACK, "kb", CombatRules.attackKnockback(scale), AttributeModifier.Operation.ADD_VALUE);
         boolean swim = profile.abilities().contains(Abilities.SWIM), glide = profile.abilities().contains(Abilities.GLIDE);
         if (swim) modifier(p, Attributes.WATER_MOVEMENT_EFFICIENCY, "swim", 1.0, AttributeModifier.Operation.ADD_VALUE); else remove(p, "swim");
