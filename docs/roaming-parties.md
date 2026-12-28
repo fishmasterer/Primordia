@@ -196,6 +196,10 @@ A city's caravan carries goods to wherever they pay best (`CaravanRules`, `neofo
 - **Robbers** go for it only if they are the stronger, and its guards fight. It goes on its way and runs from nobody.
 - **Players** see it as a trade cart (`RivalRoads`), whose crew say where they are going. Stop the cart and its crates lie on the road, its city thinks 40 less of the town and the city it was going to 20 less.
 - A caravan of a town with nobody on waits where it is, and nobody can touch it.
+- **Its cart keeps out of ditches** (`RoadDriver`). Where the straight way to its place is over a drop, a wall or water it plans a way round
+  over the ground as parties on foot do (`WayPlan`), and waits rather than drive in. It is put down on firm ground only, there or a little
+  further on (`RoadDriver.firm`). One that falls into a ravine, under a roof or into water all the same is put back up after 15 seconds
+  held up, whoever looks on; otherwise a cart is moved only out of sight, as before.
 
 Ours, not Bannerlord's: it leaves half of a keeper's purse for players; its money isn't lost to whoever stops it, only its goods; the gap between two cities counts as 0.6 days however long it takes here,
 and each day away from home as 3, as trips are about that much shorter; its guards aren't paid; only the city its own trades with counts twice, not every city of a friendly civilization;

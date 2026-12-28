@@ -687,6 +687,52 @@ public final class RoamGameTests {
         }).thenSucceed();
     }
 
+    /**
+     * A cart that has fallen into a ravine gets itself out, with a player looking on (0.43.0 playtest: "this dude stuck in a ditch"), and none
+     * is put down in one: its place is on firm ground beside it.
+     */
+    @GameTest(template = "floor", batch = "roam_cart_ditch", timeoutTicks = 600)
+    public static void aCartInADitchGetsOut(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        BlockPos pit = helper.absolutePos(new BlockPos(2, 0, 2)).offset(44, 0, 0);
+        var held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(pit), 4).toList();
+        held.forEach(c -> level.setChunkForced(c.x, c.z, true));
+        List<BlockPos> walls = new java.util.ArrayList<>();
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) if (Math.max(Math.abs(x), Math.abs(z)) > 3) for (int y = 0; y < 14; y++) walls.add(pit.offset(x, y, z));
+        dev.primordia.neoforge.civ.vehicle.VehicleEntity[] cart = new dev.primordia.neoforge.civ.vehicle.VehicleEntity[1];
+        Runnable over = () -> {
+            if (cart[0] != null) cart[0].discard();
+            walls.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+            held.forEach(c -> level.setChunkForced(c.x, c.z, false));
+        };
+        helper.startSequence().thenExecuteAfter(20, () -> {
+            try {
+                walls.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+                var g = dev.primordia.neoforge.civ.road.Grounds.of(level);
+                net.minecraft.world.phys.Vec3 in = new net.minecraft.world.phys.Vec3(pit.getX() + 0.5, pit.getY(), pit.getZ() + 0.5), place = in.add(0, 0, 24);
+                helper.assertTrue(dev.primordia.neoforge.civ.road.Grounds.hole(level, in.x, in.z), "The pit is a hole");
+                net.minecraft.world.phys.Vec3 down = dev.primordia.neoforge.civ.vehicle.RoadDriver.firm(level, g, in, 0, 1);
+                helper.assertTrue(down != null && Math.abs(down.z - in.z) > 6 && !dev.primordia.neoforge.civ.road.Grounds.hole(level, down.x, down.z), "A cart whose place is in a hole is put down beside it: " + down);
+                var v = dev.primordia.neoforge.civ.vehicle.Vehicles.VEHICLE.get().create(level);
+                v.setDesign(dev.primordia.core.civ.rival.RoadParties.design(dev.primordia.core.civ.rival.RoadParties.Kind.TRADE, 0xC83A32), null, true);
+                v.moveTo(in.x, in.y, in.z, 0, 0);
+                level.addFreshEntity(v);
+                cart[0] = v;
+                p.setInvulnerable(true);
+                p.setNoGravity(true);
+                p.teleportTo(level, in.x, in.y + 12, in.z, 0, 90); // right above it, looking down at it
+                var driver = new dev.primordia.neoforge.civ.vehicle.RoadDriver();
+                for (int i = 0; i < dev.primordia.neoforge.civ.vehicle.RoadDriver.SUNK_AFTER - 1; i++) driver.drive(level, v, place, 0, 1);
+                helper.assertTrue(Math.abs(v.getZ() - in.z) < 4, "For a moment it tries by itself: " + v.position());
+                for (int i = 0; i < 3; i++) driver.drive(level, v, place, 0, 1);
+                helper.assertTrue(Math.abs(v.getZ() - in.z) > 6 && !dev.primordia.neoforge.civ.vehicle.RoadDriver.sunk(level, v), "Then it is out, on firm ground, whoever looks on: " + v.position());
+            } finally {
+                over.run();
+            }
+        }).thenSucceed();
+    }
+
     /** The 0.43.0 playtest: a party took forever over a river and was put across it. It swims over together, at a steady pace, and climbs out. */
     @GameTest(template = "floor", batch = "roam_river", timeoutTicks = 1200)
     public static void aPartySwimsAWideRiver(GameTestHelper helper) {

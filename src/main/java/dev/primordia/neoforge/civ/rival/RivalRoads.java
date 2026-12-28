@@ -309,9 +309,10 @@ public final class RivalRoads {
         int range = p.vehicle == null ? SHOW : HIDE;
         if (level.players().stream().noneMatch(pl -> !pl.isSpectator() && Math.hypot(pl.getX() - at.x(), pl.getZ() - at.z()) <= range)) return false;
         if (!level.isPositionEntityTicking(BlockPos.containing(at.x(), 64, at.z()))) return false;
-        Vec3 stand = ground(level, at);
         if (p.vehicle != null) return true; // at water it looks for a way round, until it can be over there unseen
-        if (!level.getFluidState(BlockPos.containing(stand.x, stand.y - 1, stand.z)).isEmpty() || Grounds.hole(level, stand.x, stand.z)) return false; // over a ravine it goes on unseen
+        // Over a ravine, a cliff or water it goes on unseen: it is put down on firm ground only, there or a little further on.
+        Vec3 stand = RoadDriver.firm(level, Grounds.of(level), ground(level, at), at.dx(), at.dz());
+        if (stand == null) return false;
         VehicleEntity v = Vehicles.VEHICLE.get().create(level);
         if (v == null) return false;
         float yaw = CrewOrders.yawTowards(at.dx(), at.dz());
