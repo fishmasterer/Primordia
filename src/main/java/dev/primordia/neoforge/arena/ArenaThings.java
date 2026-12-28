@@ -56,11 +56,13 @@ public final class ArenaThings implements ArenaHandler, ArenaWorks.Out {
     /** Faster than this over the ground, in blocks a tick, a creature rams what it runs into. */
     private static final double CHARGE = 0.42;
     /** How far a companion or the apex goes for a thing, and how long until it does so again, in ticks. */
-    private static final double HANDY = 6;
+    private static final double HANDY = 12, TOUCHES = 2;
     private static final int PACK_REST = 160, APEX_REST = 220;
     /** Blocks that are changed in a tick at the most, where a whole sea comes in. */
     private static final int A_TICK = 700;
     private static final DustParticleOptions WARN = new DustParticleOptions(new Vector3f(1, 0.25f, 0.1f), 1.6f);
+
+    private record Errand(int thing, int until) {}
 
     private record Change(BlockPos at, BlockState to) {}
 
@@ -92,6 +94,8 @@ public final class ArenaThings implements ArenaHandler, ArenaWorks.Out {
     private final Map<Integer, Cart> carts = new HashMap<>();
     /** Those the apex can't find, and those out of the sun, this tick. */
     private final Set<Integer> hidden = new HashSet<>(), shaded = new HashSet<>();
+    /** Who is on their way to which thing, and until when. */
+    private final Map<Integer, Errand> errands = new HashMap<>();
     private boolean apexDug;
 
     private static long key(int x, int y, int z) { return BlockPos.asLong(x, y, z); }
@@ -121,7 +125,7 @@ public final class ArenaThings implements ArenaHandler, ArenaWorks.Out {
         carts.forEach(this::ride);
         settle();
         change();
-        if (a.time() % 10 == 0) helpers(all);
+        helpers(all);
         if (a.time() % 4 == 0) warn();
         if (a.time() % 5 == 0) show();
         if (a.land() == ArenaLand.SAVANNA && a.time() % 40 == 0) heat(all);
@@ -210,21 +214,50 @@ public final class ArenaThings implements ArenaHandler, ArenaWorks.Out {
         return new Body(e.getId(), apex, at.x, at.y, at.z, e.getBbWidth() / 2, rams && fast > CHARGE && fast < 4, e.isCrouching(), apex && apexDug);
     }
 
-    /** Companions set off what would take the apex, and the apex what would take one of them. Neither does it to its own side. */
+    /**
+     * Companions set off what would take the apex, and the apex what would take one of them. Neither does it to its own side. They walk up to
+     * what is a little further off, and leave it when it would not help any more.
+     */
     private void helpers(List<Body> all) {
         if (arena.befriending()) return;
         int now = arena.time();
+        errands.values().removeIf(e -> e.until() < now);
         for (Body b : all) {
-            if (!(there.get(b.id()) instanceof CreatureEntity c) || rested.getOrDefault(b.id(), 0) > now) continue;
-            for (int i = 0; i < works.things().size(); i++) {
-                ArenaThing t = works.things().get(i);
-                if (off(b, t) > HANDY + b.wide() || Math.abs(b.y() - t.y()) > 9 || !worth(i, b, all)) continue;
-                if (!works.touch(Touch.STRUCK, i, b.id(), this) && !works.touch(Touch.USED, i, b.id(), this)) continue;
-                c.swing(InteractionHand.MAIN_HAND);
-                rested.put(b.id(), now + (b.apex() ? APEX_REST : PACK_REST));
-                break;
+            if (!(there.get(b.id()) instanceof CreatureEntity c)) continue;
+            Errand on = errands.get(b.id());
+            if (on == null && now % 10 == 0 && rested.getOrDefault(b.id(), 0) <= now && !c.midMove()) on = errand(b, all, now);
+            if (on == null) continue;
+            ArenaThing t = works.things().get(on.thing());
+            if (off(b, t) > t.reach() + b.wide() + TOUCHES) {
+                if (now % 5 != 0) continue;
+                Vec3 to = arena.at(t.x() + 0.5, t.y(), t.z() + 0.5);
+                c.getNavigation().moveTo(to.x, plan.ground(t.x(), t.z()) + to.y - t.y(), to.z, 1.25);
+                continue;
             }
+            errands.remove(b.id());
+            if (!worth(on.thing(), b, all) || !works.touch(Touch.STRUCK, on.thing(), b.id(), this) && !works.touch(Touch.USED, on.thing(), b.id(), this)) continue;
+            c.swing(InteractionHand.MAIN_HAND);
+            rested.put(b.id(), now + (b.apex() ? APEX_REST : PACK_REST));
         }
+    }
+
+    /** The nearest thing somebody would set off now, or null. */
+    @Nullable
+    private Errand errand(Body b, List<Body> all, int now) {
+        int best = -1;
+        double least = HANDY + b.wide();
+        for (int i = 0; i < works.things().size(); i++) {
+            ArenaThing t = works.things().get(i);
+            var by = ThingRule.of(t.kind()).by();
+            double far = off(b, t) - t.reach();
+            if (far >= least || Math.abs(b.y() - t.y()) > 9 || !by.contains(Touch.STRUCK) && !by.contains(Touch.USED) || !worth(i, b, all)) continue;
+            best = i;
+            least = far;
+        }
+        if (best < 0) return null;
+        Errand e = new Errand(best, now + 50);
+        errands.put(b.id(), e);
+        return e;
     }
 
     private static double off(Body b, ArenaThing t) { return Math.hypot(b.x() - t.x(), b.z() - t.z()); }

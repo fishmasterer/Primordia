@@ -33,6 +33,7 @@ final class ApexHits {
         var shape = MoveRules.shape(k);
         float damage = (float) (boss.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage());
         List<LivingEntity> hit = new ArrayList<>();
+        boss.partMoves().shakes(k, box.getCenter(), box.getXsize() / 2);
         for (LivingEntity e : boss.level().getEntitiesOfClass(LivingEntity.class, box, boss.partMoves()::isFoe)) {
             if (!in.test(e)) continue;
             if (shape.breaksShield() && e instanceof Player p && p.isBlocking()) p.disableShield();

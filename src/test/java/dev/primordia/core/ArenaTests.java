@@ -261,13 +261,30 @@ public final class ArenaTests {
         for (int i = 0; i < 900; i++) w.tick(all, log);
         check(w.state(0) == ArenaWorks.State.READY, "a log comes back");
 
-        // An apex that charges into a pillar breaks it. Walking past it does nothing.
-        w = new ArenaWorks(List.of(thing(ArenaThing.Kind.PILLAR, 0, 3, 0, 1)), 1);
+        // An apex that rolls into a stone fin is stopped by it. Walking past it does nothing.
+        w = new ArenaWorks(List.of(thing(ArenaThing.Kind.FIN, 0, 3, 0, 1)), 1);
         log = new Log();
         w.tick(List.of(at(9, 0, 4, false)), log);
-        check(w.state(0) == ArenaWorks.State.READY, "a pillar stands when somebody walks past");
+        check(w.state(0) == ArenaWorks.State.READY, "a fin does nothing when somebody walks past");
         w.tick(List.of(at(9, 0, 4, true)), log);
-        check(w.state(0) == ArenaWorks.State.SPENT && log.count("0 strikes 9 for 9") == 1, "and breaks on whoever charges into it, also from close by");
+        check(w.state(0) == ArenaWorks.State.RESTING && log.count("0 strikes 9 for 9") == 1, "and stops whoever charges into it, also from close by");
+
+        // A pillar comes down on whoever is beside it, after two blows or one charge.
+        for (boolean ram : new boolean[]{false, true}) {
+            w = new ArenaWorks(List.of(thing(ArenaThing.Kind.PILLAR, 0, 3, 0, 1)), 1);
+            log = new Log();
+            if (ram) {
+                w.tick(List.of(at(9, 0, 12, true)), log);
+                w.tick(List.of(at(9, 0, 3, true)), log);
+            } else {
+                w.touch(ThingRule.Touch.STRUCK, 0, 4, log);
+                check(w.state(0) == ArenaWorks.State.READY, "a pillar holds after one blow");
+                w.touch(ThingRule.Touch.STRUCK, 0, 4, log);
+            }
+            check(w.state(0) == ArenaWorks.State.WARNING, "a pillar gives way, charged: " + ram);
+            for (int k = 0; k < 20; k++) w.tick(List.of(at(9, 0, 3, false)), log);
+            check(w.state(0) == ArenaWorks.State.SPENT && log.count("0 strikes 9 for " + (ram ? 9 : 4)) == 1, "and comes down on whoever is beside it, charged: " + ram);
+        }
 
         // A snapjaw shuts on whoever is still there, and not on somebody who jumped away.
         w = new ArenaWorks(List.of(thing(ArenaThing.Kind.SNAPJAW, 0, 2, 0, 1)), 1);

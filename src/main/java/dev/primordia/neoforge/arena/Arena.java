@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -87,6 +88,9 @@ public final class Arena {
     public ArenaPlan plan() { return plan; }
 
     public ServerLevel level() { return spot.level(); }
+
+    /** What runs its things, for tests. */
+    public ArenaHandler handler() { return handler; }
 
     /** Ticks since the fight began; 0 before. */
     public int time() { return phase == Phase.FIGHT ? ticks : 0; }
@@ -172,7 +176,7 @@ public final class Arena {
     public void roared(Vec3 at, double reach) { if (phase == Phase.FIGHT) handler.roared(this, at, reach); }
 
     /** Fire comes down somewhere. */
-    void burned(Vec3 at) { if (phase == Phase.FIGHT) handler.burned(this, at); }
+    public void burned(Vec3 at) { if (phase == Phase.FIGHT) handler.burned(this, at); }
 
     /** Whether a player may befriend the apex: Allied with a species of its land when they came. */
     public boolean trusts(ServerPlayer p) { return challenge != null && challenge.allied().contains(p.getUUID()); }
@@ -196,7 +200,7 @@ public final class Arena {
         double blow = ArenaRules.things(share * soloHealth(), byThings, a.getMaxHealth());
         if (blow <= 0) return 0;
         float before = a.getHealth();
-        var from = by instanceof ServerPlayer p ? a.damageSources().playerAttack(p) : by != null ? a.damageSources().mobAttack(by) : a.damageSources().generic();
+        var from = new DamageSource(a.damageSources().generic().typeHolder(), null, by); // theirs, but from nowhere: a falling stone doesn't heed which side they stand on
         a.invulnerableTime = 0;
         a.hurt(from, (float) blow);
         double did = Math.max(0, before - a.getHealth());

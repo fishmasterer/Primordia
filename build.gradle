@@ -31,6 +31,12 @@ neoForge {
         server {
             server()
             programArgument '--nogui'
+            // ./gradlew runServer -PwarBench=1 times everything big at once, in a new world (WarBench, docs/war-bench.md).
+            if (project.hasProperty('warBench')) {
+                jvmArgument '-Xmx4G'
+                systemProperty 'primordia.warBench', project.property('warBench')
+                systemProperty 'primordia.warBench.to', file('build').absolutePath
+            }
         }
         // Headless server that runs the mod's in-game tests and exits: ./gradlew runGameTestServer
         gameTestServer {
