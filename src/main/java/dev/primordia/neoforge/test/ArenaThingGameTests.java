@@ -205,11 +205,14 @@ public final class ArenaThingGameTests {
             last = a.time();
             helper.assertTrue(Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT && it.isAlive(), land + ": the fight goes on: " + told);
             p.setHealth(p.getMaxHealth());
+            // Between two of them it may run into a third on its own, or burn a little longer: that counts toward the share too.
+            if (i < 0) all = a.byThings() / it.getMaxHealth();
             if (i < 0 && !next()) {
                 it.setHealth(it.getMaxHealth());
-                double most = a.hurtApex(0.9, p) / it.getMaxHealth();
+                // By nobody: its hide may be closed to the player, who was put where it has no way to, and a dash dodges anyone's blow.
+                double most = a.hurtApex(0.9, null) / it.getMaxHealth();
                 it.setHealth(it.getMaxHealth());
-                helper.assertTrue(Math.abs(all + most - ArenaRules.THINGS_CAP) < 0.006 && a.hurtApex(0.1, p) == 0, land + ": all things together take no more than their share: " + most + " after " + told);
+                helper.assertTrue(Math.abs(all + most - ArenaRules.THINGS_CAP) < 0.006 && a.hurtApex(0.1, null) == 0, land + ": all things together take no more than their share: " + most + " after " + told);
                 return true;
             }
             ArenaThing t = things.works().things().get(i);
@@ -243,7 +246,6 @@ public final class ArenaThingGameTests {
             helper.assertTrue(Math.abs(took - owed) < 0.006, land + ": it took what it should, " + owed + ": " + told);
             helper.assertTrue(dazed || r.daze() + r.hold() == 0, land + ": and it dazed: " + told);
             things.dug(a, false);
-            all += took;
             i = -1;
             return false;
         }

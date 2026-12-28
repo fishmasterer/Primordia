@@ -208,6 +208,9 @@ public final class Arena {
         return did;
     }
 
+    /** What the arena's things have done to the apex in this challenge, in health. */
+    public double byThings() { return byThings; }
+
     /** The apex can do nothing for so many ticks, and lies open. Nothing while it is being befriended. */
     public void dazeApex(int ticks) {
         CreatureEntity a = apex();
