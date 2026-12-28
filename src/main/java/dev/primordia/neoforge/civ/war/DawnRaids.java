@@ -101,6 +101,7 @@ public final class DawnRaids {
         Garrisons.raid(server, t, theirs);
         RivalCities.attacked(server, c.id(), t.id());
         RivalCities.addRelation(server, c.id(), t.id(), -DawnRaidRules.CITY, "you raided it");
+        dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), dev.primordia.core.civ.rival.TownName.Deed.RAIDED_CITY);
         for (RivalCity f : friends) RivalCities.addRelation(server, f.id(), t.id(), -DawnRaidRules.FRIENDS, "you raided " + c.name());
         if (odds == DawnRaidRules.Odds.BEATEN) {
             Notify.eventAll(server, members, "town", "civ.dawn_raid.beaten", t.name(), c.name());

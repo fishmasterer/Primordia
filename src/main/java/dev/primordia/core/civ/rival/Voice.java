@@ -8,8 +8,8 @@ import java.util.Optional;
 import java.util.Random;
 
 /**
- * One of the four people a rival city listens to (Bannerlord plan, "four voices in every city"). Saved with the city
- * since the city sheet; nothing reads them yet.
+ * One of the four people a rival city listens to (Bannerlord plan, "four voices in every city"). Saved with the city.
+ * Their tempers decide what they make of a town's name ({@link TownName}).
  *
  * <p>What a voice thinks of a town is not kept here, since it differs for each town: it is the city's relation to the
  * town plus the voice's own {@link #lean}, kept in the standing's progress under {@link #ROUTE}. A lean of 0, which is
@@ -36,7 +36,7 @@ public record Voice(Role role, List<Temper> tempers, int ofChief) {
         }
     }
 
-    /** What a town's name will be measured on; each runs both ways. */
+    /** What of a town's name they go by; each runs both ways. */
     public enum Mark { MERCY, FAITH, GIVING }
 
     /** What a person admires: one end of a {@link Mark}. Saved by {@link #id}. */

@@ -11,6 +11,7 @@ import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
@@ -127,6 +128,7 @@ public final class Demands {
         int asks = asks(c), sum = tribute(server, c);
         Dealings.put(server, c.id(), t.id(), CityDemands.ASKED, (int) day + 1);
         RivalCities.addRelation(server, c.id(), t.id(), CityDemands.thinks(), "you demanded tribute");
+        TownNames.did(server, t.id(), TownName.Deed.DEMANDED);
         if (!CityDemands.answers(t.id(), c.id(), day, chance)) {
             Dealings.put(server, c.id(), t.id(), CityDemands.GRUDGE, 1);
             Dealings.news(p, t, Notify.Tone.DANGER, "civ.dealings.tribute_no", Civilizations.label(server, c), -CityDemands.thinks());

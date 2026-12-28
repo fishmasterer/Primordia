@@ -277,6 +277,10 @@ public final class JournalScenes {
                     step("They feed their city.", "By cart, every two days.", kin(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("minecraft:bell", Spot.RIGHT)),
                     step("In peace a tribe grows.", "It sends more food.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("A raid drives people away.", "The city gets less food.", kin(Spot.LEFT), wild(Spot.RIGHT)))),
+            new Scene("town_name", List.of(
+                    step("Your deeds make you a name.", "You spare a city, or pillage it.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("People talk about it.", "They tell each other what you did.", wild(Spot.LEFT), kin(Spot.RIGHT)),
+                    step("They greet you by it.", "Some like it, some don't.", you(Spot.LEFT), glyph("display_dance", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("road_help", List.of(
                     step("Robbers near a cart.", "It is in danger.", item("minecraft:barrel", Spot.LEFT), wild(Spot.RIGHT)),
                     step("Beat them.", "Alone, or with your troops.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),

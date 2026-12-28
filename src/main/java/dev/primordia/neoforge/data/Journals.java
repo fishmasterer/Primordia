@@ -492,6 +492,7 @@ public final class Journals {
             int guards = tribe.map(tr -> (int) tr.members().stream().filter(m -> dev.primordia.core.sim.Roles.GUARD.equals(m.role())).count()).orElse(0);
             return new dev.primordia.core.journal.HomePage("town", t.name(), dev.primordia.neoforge.civ.Towns.size(p.server, t).displayName, List.of(
                     new dev.primordia.core.journal.HomePage.Fact("level", String.valueOf(t.level())),
+                    new dev.primordia.core.journal.HomePage.Fact("name", dev.primordia.neoforge.civ.rival.TownNames.known(p.server, t.id())),
                     new dev.primordia.core.journal.HomePage.Fact("citizens", String.valueOf(tribe.map(dev.primordia.core.tribe.Tribe::population).orElse(0))),
                     new dev.primordia.core.journal.HomePage.Fact("guards", String.valueOf(guards)),
                     new dev.primordia.core.journal.HomePage.Fact("food", String.valueOf(tribe.map(dev.primordia.core.tribe.Tribe::food).orElse(0))),

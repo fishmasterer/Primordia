@@ -13,6 +13,7 @@ import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.money.MoneyRules;
@@ -336,6 +337,7 @@ public final class Dealings {
         endPact(server, city, town);
         RivalCityData.get(server).put(standing(server, city, town).withTreaty(false));
         RivalCities.addRelation(server, city, town, RivalCityRules.BROKE_TREATY, "a broken deal");
+        TownNames.did(server, town, TownName.Deed.BROKE_TREATY);
     }
 
     public static void forTestsAttacked(MinecraftServer server, UUID city, UUID town) {

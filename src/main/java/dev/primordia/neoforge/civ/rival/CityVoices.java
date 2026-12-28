@@ -59,9 +59,9 @@ public final class CityVoices {
         return standing(server, city, town).map(s -> Voice.lean(s, r)).orElse(0);
     }
 
-    /** What one of them thinks of a town: what their city does, and what it did for them. */
+    /** What one of them thinks of a town: what their city does, what they make of its name ({@link TownNames}), and what it did for them. */
     public static int opinion(MinecraftServer server, RivalCity c, Town t, Voice.Role r) {
-        int relation = RivalCities.relation(server, c, t);
+        int relation = Math.max(-100, Math.min(100, RivalCities.relation(server, c, t) + TownNames.moves(server, c, t, r)));
         return standing(server, c.id(), t.id()).map(s -> Voice.opinion(s, r, relation)).orElse(relation);
     }
 
@@ -124,6 +124,7 @@ public final class CityVoices {
     /** What one of them has to say of themselves on their page: what they remember, and their job with its button. */
     static void page(ServerPlayer p, RivalCity c, Town t, Voice.Role r, List<Component> notes, List<CityTalkPayload.Action> acts) {
         MinecraftServer server = p.server;
+        TownNames.admires(c, r).ifPresent(notes::add);
         int times = times(server, c, t, r);
         if (times > 0) notes.add(times == 1 ? Notify.text("civ.voices.helped_once", t.name()) : Notify.text("civ.voices.helped", t.name(), times));
         Optional<CityTroubles.Trouble> trouble = Troubles.asked(server, c, t, r);

@@ -76,6 +76,7 @@ public final class CityTalk {
             acts.addAll(own(p, c, t));
         });
         if (deals) acts.addAll(dealings(p, c, town.get(), speaker));
+        town.flatMap(t -> TownNames.lord(p.server, c, t)).ifPresent(n -> notes.add(0, n));
         chief(p, c, speaker, lines.isEmpty() ? "" : lines.get(0), notes, acts);
     }
 
@@ -827,6 +828,8 @@ public final class CityTalk {
         Optional<Town> town = voice.isEmpty() ? Optional.empty() : RivalCities.townOf(p.server, p.getUUID());
         List<String> feeling = new ArrayList<>(feeling(p, c));
         int lean = town.map(t -> CityVoices.lean(p.server, c.id(), t.id(), voice.get())).orElse(0);
+        int name = town.map(t -> TownNames.moves(p.server, c, t, voice.get())).orElse(0);
+        if (name != 0) feeling.add(0, Notify.text("civ.name.feeling", (name > 0 ? "+" : "") + name).getString());
         if (lean != 0) feeling.add(0, Notify.text("civ.voices.lean", CityVoices.name(p.server, c, voice.get()), (lean > 0 ? "+" : "") + lean).getString());
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), title, said, notes, acts, town.map(t -> CityVoices.opinion(p.server, c, t, voice.get())).orElse(relation(p, c)), feeling));
     }

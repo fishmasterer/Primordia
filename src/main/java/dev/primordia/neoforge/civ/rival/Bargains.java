@@ -11,6 +11,7 @@ import dev.primordia.core.civ.rival.CityWorth;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -248,6 +249,7 @@ public final class Bargains {
             int by = CityDealings.giftRelation(CityBargain.sum(d), Dealings.treaty(server, c.id(), t.id()));
             Dealings.put(server, c.id(), t.id(), CityDealings.GIFT_DAY, day);
             by = RivalCities.warm(server, c.id(), t.id(), by, "a gift");
+            TownNames.did(server, t.id(), TownName.Deed.GAVE);
             Dealings.news(p, t, Notify.Tone.NEWS, "civ.bargain.gift", c.name(), Money.text(gave), by);
             return Optional.of(ChiefTalk.Reply.GIFT);
         }
