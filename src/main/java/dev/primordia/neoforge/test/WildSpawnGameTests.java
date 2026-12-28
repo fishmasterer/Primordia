@@ -713,6 +713,9 @@ public final class WildSpawnGameTests {
         item.setThrower(p);
         item.setDeltaMovement(Vec3.ZERO);
         helper.getLevel().addFreshEntity(item);
+        // It holds still until the food has lain long enough to be eaten, so it can't have strolled out of sight of it by its first look.
+        c.setNoAi(true);
+        helper.runAfterDelay(dev.primordia.neoforge.social.EatOfferingGoal.MIN_AGE + 5, () -> c.setNoAi(false));
         helper.succeedWhen(() -> {
             helper.assertTrue(item.getItem().getCount() == 1, "It should eat one of the two, left " + item.getItem().getCount() + running(c));
             helper.assertTrue(c.memoryOf(p) == dev.primordia.core.social.Memory.OFFERING, "It remembers who left it: " + c.memoryOf(p));
