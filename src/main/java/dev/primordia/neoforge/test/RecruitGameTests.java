@@ -382,4 +382,36 @@ public class RecruitGameTests {
         data.setShown(c.id(), 0, 0);
         done(helper, at, c.id());
     }
+
+    /** A city's jailer gives the town its people back for their price. */
+    @GameTest(template = "floor", batch = "city_jail", timeoutTicks = 100)
+    public static void aJailerSellsTheTownItsPeopleBack(GameTestHelper helper) {
+        Place at = place(helper, "Barwick");
+        ServerPlayer p = at.p();
+        var server = p.server;
+        RivalCity c = at.city(45, 20);
+        var data = RivalCityData.get(server);
+        data.setShown(c.id(), 0, dev.primordia.core.civ.CitySize.TOWN.ordinal() + 1);
+        dev.primordia.neoforge.civ.rival.CityPlanning.forTestsShow(server, c.id());
+        int ward = dev.primordia.neoforge.civ.rival.CityPlanning.shown(server, c.id(), dev.primordia.core.civ.CityWards.Kind.JAIL).orElseThrow();
+        String id = dev.primordia.core.civ.CityGrid.WARDS.get(ward).id();
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityWorld.jobs(server, c, dev.primordia.core.civ.CitySize.TOWN).contains(Map.entry(id, "Jailer")), "The jailer is there");
+        dev.primordia.neoforge.civ.rival.CityPlanning.forTestsShow(server, c.id());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityPlanning.shown(server, c.id(), dev.primordia.core.civ.CityWards.Kind.JAIL).orElseThrow() == ward, "And the jail stays where it is");
+        var jailer = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(jailer);
+        jailer.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, c.id());
+        jailer.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "worker:" + id);
+        Money.forget(server, p.getUUID(), at.town().id());
+        dev.primordia.neoforge.civ.war.CityCaptives.forTestsHold(server, c, at.town(), 6);
+        int price = dev.primordia.neoforge.civ.war.CityCaptives.price(server, c.id(), at.town().id());
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, jailer.getId(), "folk:free");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.CityCaptives.held(server, c.id(), at.town().id()) == 6, "Nobody for nothing");
+        Money.earnFund(server, at.town().id(), price, MoneyRules.WAGES);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, jailer.getId(), "folk:free");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.CityCaptives.held(server, c.id(), at.town().id()) == 0 && dev.primordia.neoforge.civ.war.Garrisons.of(server, at.town().id()).roster().size() == 6, "All six are home");
+        jailer.discard();
+        data.setShown(c.id(), 0, 0);
+        done(helper, at, c.id());
+    }
 }

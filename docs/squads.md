@@ -132,7 +132,7 @@ cost half of the difference between two tiers.
   a day. A city never does. That takes 15 from the standing
   with it, and 5 from that with the city its civilization is ruled from.
 
-**On the screen** (`RecruitsScreen`, a `TroopYardScreen` like the Party screen). They stand on the first open ground round the player (`MusterYard`): up to three who offer
+**On the screen** (`RecruitsScreen`, a `TroopYardScreen` like the Party screen). They stand on open ground round the player (`MusterYard`, below): up to three who offer
 troops at the back with their recruits beside them, a city's governor in front on the left, the player in front on the right (`core/civ/war/SquareRanks`, `./gradlew yardTests`).
 One body stands for three troops. A click chooses, a second click or the button takes them along, and they walk over. After Hire they stay there with the player until the
 screen closes. Those whose place is locked or empty aren't there: the name over who offers them says when there is more. Creatures who really are on that ground are left out of the picture.
@@ -148,8 +148,11 @@ tree of a land (`core/civ/war/TroopTree`), and of the picked troop its numbers, 
 `client/PartyScreen`, opened by its key, the action wheel or a troop of the column; `PartyPayload`, `PartyActionPayload`, `PartyOrders`.
 
 - It is a place, a `PlaceScreen` as the Totem's and the Nest's pages are (`docs/tribe-screens.md`): the town's yard, with the garrison on the left and
-  the party on the right. `PartyPayload.Yard` says what they stand before, the first Barracks or else the Hall, and `client/MusterYard` finds the
-  first flat, dry and open ground there. In a held city, beside a captain and on the road it is where the player is.
+  the party on the right. `PartyPayload.Yard` says what they stand before, the first Barracks or else the Hall. In a held city, beside a captain and
+  on the road it is where the player is.
+- **Where a line-up stands** (`client/MusterYard`, `core/civ/war/YardSearch`, `YardTests`): flat, dry ground for the whole width of the line, up to 30 blocks
+  off, and one of 13 views (`YardRanks.views`) from which everybody is seen. What is hidden at one end counts as much as the line as a whole, and leaves and
+  roofs that fill the picture count too. In a crowded city that can be outside the wall. Party, Recruits, Other towns, the hero line, a taken city and the market use it.
 - **Who stands there** (`core/civ/war/YardRanks`, `YardTests`): three kinds of a side at once, the best in front, and up to four with a name by the way
   between the sides. More have further pages. A kind has 8 bodies at most, and the number over it is how many there are. Large bodies are drawn two blocks large.
 - A click on a troop, its name, or the wheel chooses a kind. The buttons at the bottom are for it, and do it to 1, 5 or all. Those who change sides

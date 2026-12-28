@@ -20,6 +20,8 @@ public final class WildMark {
     public boolean amphibious;
     /** Ticks in a row with no player within the far range (not saved: a reload starts the count again). */
     public int farTicks;
+    /** Ticks in a row in somebody's city or camp (not saved either; see Settled). */
+    public int townTicks;
 
     public WildMark(long herd, String niche, Niche.Context context, long spawnedAt, Niche.Rhythm rhythm) {
         this(herd, niche, context, spawnedAt);
