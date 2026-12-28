@@ -6,6 +6,7 @@ import dev.primordia.core.civ.rival.CityPrices;
 import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.rival.WeaponOrders;
 import dev.primordia.core.civ.rival.WorkshopRules;
@@ -649,6 +650,7 @@ public final class Markets {
         RivalCities.townOf(server, by.getUUID()).ifPresent(t -> {
             RivalCities.addRelation(server, from, t.id(), ROBBED_FROM, "a robbed caravan");
             RivalCities.addRelation(server, to, t.id(), ROBBED_TO, "a robbed caravan");
+            TownNames.did(server, t.id(), TownName.Deed.ROBBED);
             Notify.news(by, Notify.Tone.DANGER, "civ.market.you_robbed", sent, ROBBED_FROM, waits, ROBBED_TO);
         });
     }

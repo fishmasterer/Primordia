@@ -11,6 +11,7 @@ import dev.primordia.core.civ.rival.Garrisons;
 import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RequestRules;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.core.civ.rival.Voice;
@@ -207,6 +208,7 @@ public final class Troubles {
         over(server, c.id(), x, Optional.of(t.id()), t.name());
         boolean deals = CityRequests.deals(server, c, t), held = CityRequests.holds(server, c, t);
         if (!deals) return; // they won't thank an enemy
+        TownNames.did(server, t.id(), TownName.Deed.SOLVED_TROUBLE);
         int pay = paid && !held ? pay(server) : 0;
         Money.earnFund(server, t.id(), pay, MoneyRules.MISSION);
         CityVoices.helped(server, c, t, x.kind().who);

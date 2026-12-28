@@ -16,6 +16,7 @@ import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RequestRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.civ.vehicle.PreachRules;
 import dev.primordia.core.money.MoneyRules;
@@ -265,6 +266,7 @@ public final class CityAsks {
         if (!m.active() || !swap(server, t.id(), m, m.ended(State.DONE))) return;
         String city = cityName(server, m.giver().toString());
         String by = who.isEmpty() ? t.name() : who;
+        TownNames.did(server, t.id(), TownName.Deed.KEPT_WORD);
         CityVoices.lean(server, m.giver(), t.id(), dev.primordia.core.civ.rival.Voice.Role.CHIEF, CityMissions.now().whole("voice_lean"));
         if (Dealings.standing(server, m.giver(), t.id()).holds()) {
             int got = RivalCities.addLoyalty(server, m.giver(), t.id(), RequestRules.LOYALTY, LoyaltySource.REQUEST, false);
@@ -279,6 +281,7 @@ public final class CityAsks {
 
     static void failed(MinecraftServer server, Town t, Mission m, String why) {
         if (!m.active() || !swap(server, t.id(), m, m.ended(State.FAILED))) return;
+        TownNames.did(server, t.id(), TownName.Deed.LET_DOWN);
         if (!Dealings.standing(server, m.giver(), t.id()).holds()) relation(server, m.giver(), t, "relation_failed", "let it down");
         tell(server, t, why, t.name(), cityName(server, m.giver().toString()));
     }

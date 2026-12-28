@@ -141,6 +141,11 @@ public final class CivTests {
                         p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(i, 16));
                     yield crowds(p);
                 }
+                case "town_name" -> {
+                    String at = crowds(p);
+                    dev.primordia.neoforge.civ.rival.TownNames.forTestsPut(p.server, town(p, CitySize.TOWN).id(), dev.primordia.core.civ.rival.TownName.NONE);
+                    yield at;
+                }
                 case "city_folk" -> {
                     p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CANDLE, 4));
                     yield crowds(p) + ", and you have 4 candles";
@@ -1533,7 +1538,7 @@ public final class CivTests {
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
-    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley", "ship", "empire"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
+    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley", "ship", "empire"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp", "good_name", "bad_name");
     public static final List<String> SIZES = CitySize.TOWNS.stream().map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
@@ -1622,6 +1627,13 @@ public final class CivTests {
                 if (Townsfolk.of(server, t.id()).waiting().isEmpty()) Arrivals.expect(server, t, Optional.empty(), Arrivals.expected(server, t));
                 int came = Arrivals.tick(server, t);
                 return came == 0 ? NO + "nobody comes: the town needs an empty House, food and a fair mood" : came + " citizens moved in";
+            }
+            case "good_name", "bad_name" -> {
+                int way = what.equals("good_name") ? 1 : -1;
+                java.util.Map<dev.primordia.core.civ.rival.TownName.Side, Integer> points = new java.util.EnumMap<>(dev.primordia.core.civ.rival.TownName.Side.class);
+                for (var s : dev.primordia.core.civ.rival.TownName.Side.values()) points.put(s, way * (s == dev.primordia.core.civ.rival.TownName.Side.MERCY || s == dev.primordia.core.civ.rival.TownName.Side.FAITH ? 80 : 40));
+                dev.primordia.neoforge.civ.rival.TownNames.forTestsPut(server, t.id(), new dev.primordia.core.civ.rival.TownName(points, java.util.Map.of()));
+                return "People call " + t.name() + " " + dev.primordia.neoforge.civ.rival.TownNames.known(server, t.id());
             }
             case "war_map" -> {
                 Atlas.open(p, true);

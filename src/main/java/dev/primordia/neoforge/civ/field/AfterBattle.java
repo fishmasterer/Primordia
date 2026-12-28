@@ -107,6 +107,10 @@ public final class AfterBattle {
             if (good.isEmpty()) good = d.force().ledger().goods(server);
             if (from.isEmpty()) from = d.force().ledger().from(server);
         }
+        double foes = 0;
+        for (Captured.Down d : fallen) if (d.force().ledger() != null && !(d.force().ledger() instanceof FieldLedger.Own)) foes += d.n() * Squad.Rank.at(d.unit().troop().tier()).strength();
+        double ours = own.party().roster().strength(Garrisons.day(server, had.town()));
+        if (ours > 0 && foes >= ours * dev.primordia.core.civ.rival.TownName.ODDS) dev.primordia.neoforge.civ.rival.TownNames.did(server, had.town(), dev.primordia.core.civ.rival.TownName.Deed.BEAT_THE_ODDS);
         // What the beaten carried besides (a lord's pack): their money with the rest, their goods on the field with the others, and those they held are free.
         boolean leads = had.leader().kind() == Party.Leader.Kind.PLAYER;
         int purse = 0;

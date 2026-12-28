@@ -492,6 +492,13 @@ public final class JournalGuide {
                     "A tribe left in peace grows, up to 12 people and their chief. A large tribe sends more food. A small one sends little, and its carts are half empty. Use the chief to hear how they are doing.",
                     "A raid drives two in five of its people away for good, and the tribe sends nothing for 8 days. Raid it again and again and hardly anyone is left, and its city goes hungry.",
                     "Look after the tribes of a city you hold. Keep lords and robbers away from them, and help one that was raided when the city's priest asks. It recovers in half the time, and one of those who left comes back.")),
+            new Page("town_name", "What people say of you", List.of(
+                    "People talk about what your town does. In time it gets a name for being merciful or harsh, honest or faithless, generous or greedy, brave or cowardly. Your Journal's Town tab shows what you are known for.",
+                    "Spare a city you took, let a captured leader go or save people from robbers, and you are merciful. Pillage a city, or raid tribes and cities, and you are harsh.",
+                    "Do what governors ask and you are honest. Break a treaty, a trade agreement or a promise and you are not. Give gifts and deal with a city's troubles, and you are generous. Demand tribute or leave troops unpaid, and you are greedy.",
+                    "Beat an army much stronger than yours or take a city, and you are brave. Call off an assault or pay a lord to let you pass, and you are not.",
+                    "Governors and lords each care about one of these. Martial ones like the brave, Merchants the honest, Devout ones the merciful, Builders the generous. Hermits don't listen to talk. They greet you by it, and it changes their standing.",
+                    "A city's market keeper, captain and priest each like two things in a town, and not always the good ones. Talk to them to learn which. A name doesn't fade. Only deeds of the other kind change it.")),
             new Page("road_help", "Help on the road", List.of(
                     "People remember help they did not ask for. Beat robbers who are near a caravan or a tribe's cart, and the city it belongs to likes your town more. So does the tribe.",
                     "Drive off a lord who has come to raid a tribe or to besiege a city, and they thank you too. If several lords came, all of them have to go first. They thank you once a day.",
@@ -1214,7 +1221,7 @@ public final class JournalGuide {
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "party_goods", "orders", "war_map"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
                     new Group("sieges", "siege", "siege_orders", "siege_ends", "city_taken", "unrest", "siege_vehicles", "last_stand"),
-                    new Group("towns", "allies", "town_wars", "conquest"),
+                    new Group("towns", "town_name", "allies", "town_wars", "conquest"),
                     new Group("end", "spire", "grand_acts")),
             new Chapter("voyage",
                     new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),

@@ -7,6 +7,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.civ.rival.TradePacts;
 import dev.primordia.core.civ.rival.TradePacts.Land;
 import dev.primordia.core.civ.rival.TradePacts.Pact;
@@ -255,6 +256,7 @@ public final class TradeAgreements {
         if (state(server).between(town, side).isEmpty()) return;
         Data.get(server).update(s -> s.war(town, side, WorldClock.day(server), false));
         seat(server, side).ifPresent(c -> RivalCities.addRelation(server, c.id(), town, TradePacts.BROKEN, "a broken trade agreement"));
+        TownNames.did(server, town, TownName.Deed.BROKE_AGREEMENT);
         told(server, town, side, "civ.trade_pact.broken", ChatFormatting.RED);
     }
 

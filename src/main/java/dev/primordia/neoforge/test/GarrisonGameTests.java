@@ -818,7 +818,9 @@ public final class GarrisonGameTests {
             List<Captured.Down> down = new ArrayList<>();
             for (FieldForce.Unit u : theirs.units()) down.add(new Captured.Down(theirs, u, u.count()));
             int fund = Money.fund(server, at.town.id()), crate = dev.primordia.core.civ.rival.TradeRoute.CRATE, willing = Armies.of(at.p).orElseThrow().captives().willing().size();
+            dev.primordia.neoforge.civ.rival.TownNames.forTestsPut(server, at.town.id(), dev.primordia.core.civ.rival.TownName.NONE);
             AfterBattle.forTestsWon(server, ours, down);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.TownNames.of(server, at.town.id()).points(dev.primordia.core.civ.rival.TownName.Side.COURAGE) == 0, "Beating two of his is nothing to speak of");
             var field = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow();
             var left = dev.primordia.neoforge.civ.war.Roamers.get(server, rich.id()).orElseThrow().pack();
             var spoils = field.spoils();
@@ -839,6 +841,8 @@ public final class GarrisonGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.war.PartyGoods.count(at.p, s -> s.is(net.minecraft.world.item.Items.CLAY_BALL)) == clay0 + 3 && dev.primordia.neoforge.civ.war.PartyGoods.count(at.p, s -> s.is(net.minecraft.world.item.Items.BRICK)) == brick0 + 2,
                     "Three clay and two bricks are taken: " + (dev.primordia.neoforge.civ.war.PartyGoods.count(at.p, s -> s.is(net.minecraft.world.item.Items.CLAY_BALL)) - clay0) + ", " + (dev.primordia.neoforge.civ.war.PartyGoods.count(at.p, s -> s.is(net.minecraft.world.item.Items.BRICK)) - brick0));
             helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isEmpty(), "And that settles it");
+            AfterBattle.forTestsWon(server, ours, down.stream().map(d -> new Captured.Down(d.force(), d.unit(), 500)).toList());
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.TownNames.of(server, at.town.id()).points(dev.primordia.core.civ.rival.TownName.Side.COURAGE) == dev.primordia.core.civ.rival.TownName.Deed.BEAT_THE_ODDS.by, "Beating many more than their own is");
             dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
         }
         var lord = sets.apply(2);

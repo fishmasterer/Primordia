@@ -1680,6 +1680,7 @@ public final class SiegeGameTests {
             HeldCities.forTestsLed(f.server, f.city, f.town.id(), f.p.getUUID());
             helper.assertTrue(HeldCities.forTestsDecide(f.p, f.city, f.town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.MERCY)
                     && data.existing(f.city, f.town.id()).orElseThrow().loyalty() == 50, "Mercy costs nothing");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.TownNames.of(f.server, f.town.id()).points(dev.primordia.core.civ.rival.TownName.Side.MERCY) == dev.primordia.core.civ.rival.TownName.Deed.SPARED_CITY.by, "And people hear of it");
 
             var view = PartyOrders.view(f.p, f.town, false);
             helper.assertTrue(view.apart().isEmpty() && view.post().beaten() && view.garrison().size() == all && view.post().needs() == 4, "The Party screen shows them beside the party: " + view.post());
@@ -1942,6 +1943,7 @@ public final class SiegeGameTests {
             f.night();
             helper.assertTrue(f.siege().fighting() && Storm.forTestsRan(f.city)[1] == 0, "and nothing has come of it yet");
             helper.assertTrue(Storm.forTestsRetreat(f.p, f.banner), "Meant");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.TownNames.of(f.server, f.town.id()).points(dev.primordia.core.civ.rival.TownName.Side.COURAGE) == dev.primordia.core.civ.rival.TownName.Deed.CALLED_OFF.by, "And people hear of it");
             for (int i = 0; i < 21 && f.siege().fighting(); i++) f.night();
             helper.assertTrue(!f.siege().fighting() && Sieges.forTestsStormers(f.city).isEmpty(), "It is over, and the camp stands");
             helper.assertTrue(Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == 12, "Nobody is lost");
