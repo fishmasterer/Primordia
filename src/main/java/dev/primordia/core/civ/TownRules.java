@@ -14,6 +14,14 @@ public final class TownRules {
     public static final int CLAIM_RADIUS = 3;
     /** A Great City's land: 9x9 chunks round its Hall, so its wall (59 blocks out) stands on its own ground wherever in its chunk the Hall is. */
     public static final int GREAT_CLAIM_RADIUS = 4;
+    /** A Capital's: 13x13, for a wall that ends 93 blocks out. */
+    public static final int CAPITAL_CLAIM_RADIUS = 6;
+
+    /** Chunks a size's land goes out from its middle. */
+    public static int claimRadius(CitySize size) {
+        return size == CitySize.CAPITAL ? CAPITAL_CLAIM_RADIUS : size == CitySize.GREAT_CITY ? GREAT_CLAIM_RADIUS : CLAIM_RADIUS;
+    }
+
     /** Longest town name, as tribe names. */
     public static final int MAX_NAME = 32;
     /** Players and their citizens must be within this many blocks of the Hall to use it, as with the Totem. */

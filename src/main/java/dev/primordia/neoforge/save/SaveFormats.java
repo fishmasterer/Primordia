@@ -1344,6 +1344,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_town_places} (TownPlaceLayer): how high the places of each Capital stand. */
+    public static final Migrations<CompoundTag> TOWN_PLACES = Versioned.nbt("town_places")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_town_ground} (TownGroundLayer): whether each town's citizens may level it, the land at its gates, and how far they are. */
     public static final Migrations<CompoundTag> TOWN_GROUND = Versioned.nbt("town_ground")
             .step(0, Versioned.introduced())

@@ -78,9 +78,9 @@ public final class TownFounding {
         return free(s, claimChunks(dim, totemX, totemZ, TownRules.CLAIM_RADIUS));
     }
 
-    /** The chunks a town adds as it becomes a Great City: the 9x9 round its Hall, by the same rules. */
-    public static List<ChunkRef> greatGrowth(Site s, String dim, int hallX, int hallZ) {
-        return free(s, claimChunks(dim, hallX, hallZ, TownRules.GREAT_CLAIM_RADIUS));
+    /** The chunks a town adds as it becomes a Great City or a Capital: those round its Hall ({@link TownRules#claimRadius}), by the same rules. */
+    public static List<ChunkRef> greatGrowth(Site s, String dim, int hallX, int hallZ, CitySize to) {
+        return free(s, claimChunks(dim, hallX, hallZ, TownRules.claimRadius(to)));
     }
 
     private static List<ChunkRef> free(Site s, List<ChunkRef> chunks) {

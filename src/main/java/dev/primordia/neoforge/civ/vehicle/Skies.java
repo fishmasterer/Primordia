@@ -50,7 +50,7 @@ final class Skies {
         for (RivalCity c : SiegeGround.near(level, x, z, SiegeLock.MARGIN + AirRules.LOOK))
             out.addAll(AirRules.over(c.x() + 0.5, c.z() + 0.5, c.ground().covers(c.size()), SiegeLock.MARGIN));
         String dim = level.dimension().location().toString();
-        int far = reach(CitySize.GREAT_CITY) + AirRules.BY_WALL + AirRules.LOOK;
+        int far = reach(CitySize.CAPITAL) + AirRules.BY_WALL + AirRules.LOOK;
         for (Town t : TownSavedData.get(server).all()) {
             var h = t.hall();
             if (t.id().equals(town) || h == null || !h.dim().equals(dim) || Math.abs(x - h.x()) > far || Math.abs(z - h.z()) > far) continue;

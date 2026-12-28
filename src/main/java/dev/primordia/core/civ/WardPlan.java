@@ -167,12 +167,22 @@ public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve, boolean own)
         return at(p).filter(w -> w.purpose() == purpose).isPresent() && helping(purpose, placed).contains(key(p).orElseThrow());
     }
 
+    /** The words of a Capital's outer wards. */
+    static final List<String> OUTER_WORDS = List.of("acorn", "aspen", "badger", "barley", "basalt", "beech", "bluebell", "bracken", "burdock", "chalk", "cedar", "chestnut", "cinder",
+            "clover", "copper", "cornel", "cricket", "crocus", "curlew", "daisy", "elder", "elm", "falcon", "finch", "foxglove", "garnet",
+            "gorse", "granite", "hawthorn", "heron", "holly", "hornbeam", "iris", "ivy", "jasper", "kestrel", "larch", "lark", "laurel",
+            "linden", "magpie", "mallow", "marigold", "mint", "nettle", "oak", "onyx", "opal", "osprey", "pine", "plover", "poplar",
+            "primrose", "rook", "rush", "saffron", "sage", "slate", "sparrow", "spruce", "swift", "teal", "thistle", "walnut");
+
     /**
-     * The word in a ward's name, one of {@link dev.primordia.core.civ.crew.HouseNames#WORDS}: each of the city plan's wards has
-     * its own, so no two in a town are alike.
+     * The word in a ward's name, one of {@link dev.primordia.core.civ.crew.HouseNames#WORDS} or for a Capital's outer wards of
+     * {@link #OUTER_WORDS}: each of the city plan's wards has its own, so no two in a town are alike.
      */
     public static String word(CityPlan.Plot key) {
-        int cell = key.ez() / 2 * (CityPlan.MAX_RINGS / 2) + key.ex() / 2 - 1; // the one at the square is no ward
+        int x = key.ex() / 2, z = key.ez() / 2;
+        if (x > 2 || z > 2) // sixteen to a quarter
+            return OUTER_WORDS.get(key.quarter().ordinal() * 16 + (x > 2 ? (x - 3) * 5 + z : 10 + (z - 3) * 3 + x));
+        int cell = z * 3 + x - 1; // the one at the square is no ward
         List<String> words = dev.primordia.core.civ.crew.HouseNames.WORDS;
         return words.get(Math.floorMod((key.quarter().ordinal() * 8 + cell) * 13 + 5, words.size()));
     }

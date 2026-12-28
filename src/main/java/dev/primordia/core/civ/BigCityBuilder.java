@@ -547,6 +547,21 @@ public final class BigCityBuilder {
         take(g);
     }
 
+    /** One of a Capital's places in a kit, its north-west corner at 0, 0 and open to the north. */
+    static CityBuilder.Plan place(CapitalPlaces what, CityKit k) {
+        BigCityBuilder b = new BigCityBuilder(CityShape.GREAT, k, 5, true, 0, false);
+        b.p = new CityBuilder.Plan(CapitalPlaces.SIDE + CityBuilder.WALLED_HALF);
+        Rect g = square(0, 0, CapitalPlaces.SIDE);
+        switch (what) {
+            case MARKET -> b.market(g);
+            case PARK -> b.green(g);
+            case TEMPLE -> b.temple(g);
+        }
+        PlanTidy.tidy(b.p, k, (x, z) -> true);
+        LandShapes.cover(b.p, k);
+        return b.p;
+    }
+
     private void pave(Rect g) {
         for (int x = g.x0(); x <= g.x1(); x++) for (int z = g.z0(); z <= g.z1(); z++) p.set(x, 0, z, k.square().at(x, 0, z));
     }
@@ -606,7 +621,7 @@ public final class BigCityBuilder {
                 if (d >= 7.5 && !path && CampPlan.h(x, 8, z, 4) < .13) flower(x, z);
             }
         for (int[] t : new int[][] {{3, 3}, {9, 2}, {25, 3}, {30, 7}, {2, 11}, {3, 24}, {8, 30}, {24, 30}, {30, 25}, {31, 13}, {2, 30}, {30, 31}})
-            tree(g.x0() + t[0], g.z0() + t[1], 5, t[0]);
+            tree(Math.min(g.x0() + t[0], g.x1() - 2), Math.min(g.z0() + t[1], g.z1() - 2), 5, t[0]);
         for (int[] l : new int[][] {{6, 16}, {27, 17}, {16, 27}}) CityBuilder.lamp(p, k, g.x0() + l[0], g.z0() + l[1]);
     }
 

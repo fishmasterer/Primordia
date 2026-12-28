@@ -158,7 +158,7 @@ public final class TownWallLayer {
             CityBuilder.Plan plan = TownWall.plan(kit, size, lands.get(size));
             List<CityBuilder.Plan> before = TownWall.before(kit, size, kits, lands);
             List<CityBuilder.Plan> down = before;
-            if (size == CitySize.GREAT_CITY) { // the old wall stays till this one is up (openUp)
+            if (size.ownOnly()) { // the old wall stays till this one is up (openUp)
                 Map<CitySize, TownWall.Ground> here = new EnumMap<>(CitySize.class);
                 here.put(size, lands.get(size));
                 down = TownWall.before(kit, size, kits, here);
@@ -212,7 +212,7 @@ public final class TownWallLayer {
             if (done >= budget) break;
             if (layIfOurs(server, level, hall, c, w, town, land)) done++;
         }
-        if (size == CitySize.GREAT_CITY && done == 0 && budget > 0 && loaded(level, hall, TownWall.farthest(size))) done = openUp(server, level, town, hall, land);
+        if (size.ownOnly() && done == 0 && budget > 0 && loaded(level, hall, TownWall.farthest(size))) done = openUp(server, level, town, hall, land, size);
         return done;
     }
 
@@ -240,23 +240,23 @@ public final class TownWallLayer {
     }
 
     /**
-     * Takes down a Great City's old wall, all at once, when the new one round its outer wards is up, and mends the ground
+     * Takes down the old wall of a Great City or a Capital, all at once, when the new one round its outer wards is up, and mends the ground
      * it stood in. Its survey is then dropped, so nothing built there later is ever taken for the old wall. Returns the
      * blocks changed.
      */
-    private static int openUp(MinecraftServer server, ServerLevel level, Town town, BlockPos hall, Claimant land) {
+    private static int openUp(MinecraftServer server, ServerLevel level, Town town, BlockPos hall, Claimant land, CitySize size) {
         Data data = Data.get(server);
         Survey survey = data.of(town.id(), hall);
-        if (!survey.hasOthers(CitySize.GREAT_CITY)) return 0;
+        if (!survey.hasOthers(size)) return 0;
         Map<CitySize, TownWall.Ground> lands = lands(survey);
-        lands.remove(CitySize.GREAT_CITY);
+        lands.remove(size);
         int[] done = {0};
         List<CityKit> kits = TownWall.kits(TownBuildings.palette(server, town, level, hall), TownDressLayer.looks(level, town, hall), town.level());
         CityKit own = TownWall.kit(TownBuildings.palette(server, town, level, hall));
         for (Map.Entry<CitySize, TownWall.Ground> e : lands.entrySet()) if (e.getKey() != CitySize.VILLAGE) for (CityKit kit : kits)
             TownWall.plan(kit, e.getKey(), e.getValue()).forEach((x, y, z, b) -> {
                 if (Math.max(Math.abs(x), Math.abs(z)) < CityGrid.WALL_STREET) return; // a Builder's inner wall stays
-                TownWall.Mend mend = TownWall.mend(x, y, z, b, e.getValue().at(x, z));
+                TownWall.Mend mend = TownWall.mend(x, y, z, b, e.getValue().at(x, z), TownWall.ring(e.getKey()));
                 BlockPos at = hall.offset(x, y - 1, z);
                 if (mend == TownWall.Mend.LEAVE || !ours(server, level, at, land) || TownRefits.holdsSomething(level, at)) return;
                 BlockState have = level.getBlockState(at);
@@ -264,7 +264,7 @@ public final class TownWallLayer {
                 level.setBlock(at, mend == TownWall.Mend.AIR ? Blocks.AIR.defaultBlockState() : earth(level, at, own, x, z), Block.UPDATE_CLIENTS);
                 done[0]++;
             });
-        Survey next = survey.only(CitySize.GREAT_CITY);
+        Survey next = survey.only(size);
         data.update(m -> WorldCodecs.with(m, town.id(), next));
         return done[0];
     }
@@ -339,7 +339,7 @@ public final class TownWallLayer {
     }
 
     /** The land's height at an offset, from the Hall's ground: the top block of natural ground, street or water, whatever is built or grows on it. */
-    private static int landAt(ServerLevel level, BlockPos hall, int x, int z, Map<Long, List<String>> known) {
+    static int landAt(ServerLevel level, BlockPos hall, int x, int z, Map<Long, List<String>> known) {
         int ground = hall.getY() - 1, wx = hall.getX() + x, wz = hall.getZ() + z;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int y = Math.min(level.getHeight(Heightmap.Types.WORLD_SURFACE, wx, wz) - 1 - ground, TownWall.REACH); y > -TownWall.REACH; y--) {
@@ -395,9 +395,10 @@ public final class TownWallLayer {
         ServerLevel level = Towns.levelOf(server, town);
         BlockPos hall = Towns.hallOf(town);
         if (level == null || !level.hasChunkAt(hall)) return before;
-        // While a Great City's new wall goes up its old one stands, and counts.
-        if (town.great() && Data.get(server).of(town.id(), hall).hasOthers(CitySize.GREAT_CITY)) return before;
-        Work w = work(server, level, town, Towns.size(server, town)).orElse(null);
+        // While the new wall of a Great City or a Capital goes up its old one stands, and counts.
+        CitySize size = Towns.size(server, town);
+        if (town.great() && Data.get(server).of(town.id(), hall).hasOthers(size)) return before;
+        Work w = work(server, level, town, size).orElse(null);
         if (w == null) return before;
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         int may = 0, up = 0;
