@@ -1,0 +1,100 @@
+{
+    DataVersion: 4,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "workshop",
+            Level: 1,
+            Order: [I; -1461068415, -898350356, -1525644300, 781374218],
+            Quarter: "NORTH_EAST",
+            Town: [I; 443041177, 85872083, -1519305562, 72923822]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: 0L,
+            Materials: 0L,
+            MaterialsOver: 0,
+            MaterialsToday: 30,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; -790430501, -73577149, -1344692579, -640063373],
+            Wealth: 0L
+        }
+    ],
+    Looks: {},
+    Moods: [],
+    OnlineDays: {},
+    Posts: [
+        {
+            Dim: "minecraft:overworld",
+            Id: [I; 1741638435, 523978017, -1185441622, -1172841515],
+            Kind: "crossing",
+            LastVisit: 0L,
+            OwnChunk: 0b,
+            Pos: [I; -7697519, -54, 7759216],
+            Town: [I; 443041177, 85872083, -1519305562, 72923822]
+        }
+    ],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697495, -59, 7758982],
+            Id: [I; -382503114, -670480662, -1811475805, -418517582],
+            Leader: [I; -2070658842, -179875884, -1552254410, 2085869691],
+            Level: 0,
+            Name: "Hearth",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697435, -59, 7759060],
+            Id: [I; -790430501, -73577149, -1344692579, -640063373],
+            Leader: [I; 2124542569, -1170521713, -1773138971, -1986813299],
+            Level: 0,
+            Name: "Farhand",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697507, -59, 7759073],
+            Id: [I; -743114670, -1099936306, -1601854993, -2100001026],
+            Leader: [I; 1248559593, -2047261983, -1758281466, 242831964],
+            Level: 0,
+            Name: "Homebound",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697471, -59, 7759138],
+            Id: [I; -971778502, -1755099344, -1313402451, 2109122902],
+            Leader: [I; -1217011476, 1569148278, -1618989700, 737200189],
+            Level: 0,
+            Name: "Golemford",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 14,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7759216],
+            Id: [I; 443041177, 85872083, -1519305562, 72923822],
+            Leader: [I; -234815922, 39469767, -1499490889, 1126014325],
+            Level: 0,
+            Name: "Wheelby",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

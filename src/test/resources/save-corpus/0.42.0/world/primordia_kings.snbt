@@ -1,0 +1,11 @@
+{
+    DataVersion: 1,
+    Kings: [
+        {
+            Day: 41L,
+            Id: [I; 91889950, -113686885, -1631712451, 885804295],
+            Name: "Fern",
+            Route: "KINDRED"
+        }
+    ]
+}

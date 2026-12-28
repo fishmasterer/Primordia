@@ -242,6 +242,9 @@ public class StatusScreen extends Screen {
                 for (var st : steps) lines.add(st.need() > 0 ? st.text() + " " + st.have() + "/" + st.need() : st.text());
                 tip = lines;
             }
+            // While a crown is still to be won, that comes first: it ends with the Totem.
+            var crown = ClientJournal.crown();
+            if (crown.atStake()) goal = Tidepool.tr("status.goal.crown", crown.done(), crown.rows().size());
         } else {
             goal = Tidepool.tr("status.goal", DnaRewards.MAX_LEVEL + (lv >= DnaRewards.MAX_LEVEL ? " ✔" : ""),
                     ClientState.apexDealt() ? " ✔" : "");

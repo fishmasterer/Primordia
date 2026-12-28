@@ -1,0 +1,164 @@
+{
+    DataVersion: 1,
+    Beaten: [],
+    Called: [],
+    Places: [
+        {
+            Day: 0L,
+            Forced: -1L,
+            Place: [I; -1338168488, 1429160205, -1712767909, 236557724],
+            Voices: [
+                {
+                    Id: "chief",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "meadow_levy"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "domehead"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "domehead"
+                        }
+                    ]
+                },
+                {
+                    Id: "captain",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "shellbacks"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "platebearers"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "platebearers"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            Day: 0L,
+            Forced: 0L,
+            Place: [I; -834492943, -1697102387, -1514293865, 977501999],
+            Voices: [
+                {
+                    Id: "chief",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        }
+                    ]
+                },
+                {
+                    Id: "captain",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            Day: 0L,
+            Forced: -1L,
+            Place: [I; -83914475, -774289721, -1643917502, 564791003],
+            Voices: [
+                {
+                    Id: "chief",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "shellbacks"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "platebearers"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "platebearers"
+                        }
+                    ]
+                },
+                {
+                    Id: "captain",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "shellbacks"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "platebearers"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "platebearers"
+                        }
+                    ]
+                },
+                {
+                    Id: "keeper",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "meadow_levy"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "domehead"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "domehead"
+                        }
+                    ]
+                },
+                {
+                    Id: "speaker",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "meadow_levy"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "domehead"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "domehead"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

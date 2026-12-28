@@ -39,11 +39,12 @@ public final class ThingBody {
             case LILY_PAD -> find(p, t, t.reach(), 0, 0, "lime_terracotta", "lime_concrete", "green_concrete");
             case DAM -> find(p, t, 8, -16, 8, "dark_oak_planks", "iron_block", "chain", "dark_oak_log");
             case DRY_GRASS -> find(p, t, t.reach(), -1, 5, "tall_grass");
+            case GAS -> find(p, t, 1, -9, 0, "slime_block"); // its vent
             case PEN -> find(p, t, 6, 0, 6, "stripped_spruce_log", "spruce_log", "cobblestone", "stone");
             case BRIDGE -> find(p, t, t.reach(), -4, 0, "spruce_planks", "stripped_spruce_log", "spruce_fence");
             case CLAM -> find(p, t, 7, 0, 6, "purpur_block", "purpur_pillar").stream().filter(s -> s.z() <= t.z() - 2).toList(); // its lid
             case COLUMN -> find(p, t, 3, 0, 20, "prismarine_bricks", "dark_prismarine");
-            case HOT_POOL, WIND, TIDE, STONE_FLOOR, QUICKSAND, MUSHROOM, WHEAT, WINDMILL, GAS, WATERHOLE, SHADE, FIN, SCREE, CURRENT, AIR -> List.of();
+            case HOT_POOL, WIND, TIDE, STONE_FLOOR, QUICKSAND, MUSHROOM, WHEAT, WINDMILL, WATERHOLE, SHADE, FIN, SCREE, CURRENT, AIR -> List.of();
         };
     }
 

@@ -32,6 +32,7 @@ final class BellowMoves {
     boolean strikes(Kind k) {
         if (k != Kind.SNUFF) return false;
         Voices.say(boss, Voice.Utterance.ROAR);
+        if (boss.arena() != null) boss.arena().roared(boss.position(), ApexMoves.SNUFF_RANGE);
         if (boss.level() instanceof ServerLevel level) {
             darkUntil = level.getGameTime() + ApexMoves.SNUFF_TICKS;
             double r = boss.getBbWidth() / 2;

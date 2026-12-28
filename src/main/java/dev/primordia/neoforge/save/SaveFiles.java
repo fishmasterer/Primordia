@@ -55,6 +55,7 @@ public final class SaveFiles {
     static {
         ENTITY.put("creatures", new EntityFile("creatures", SaveFormats.CREATURE));
         world(dev.primordia.neoforge.work.WorkData.NAME, SaveFormats.WORK, dev.primordia.neoforge.work.WorkData.FACTORY);
+        world(dev.primordia.neoforge.progress.KingsData.NAME, SaveFormats.KINGS, dev.primordia.neoforge.progress.KingsData.FACTORY);
         world(dev.primordia.neoforge.team.TeamSavedData.NAME, SaveFormats.TEAMS, dev.primordia.neoforge.team.TeamSavedData.FACTORY);
         world(dev.primordia.neoforge.species.SpeciesRegistry.NAME, SaveFormats.SPECIES, dev.primordia.neoforge.species.SpeciesRegistry.FACTORY);
         world(dev.primordia.neoforge.faction.RelationsData.NAME, SaveFormats.RELATIONS, dev.primordia.neoforge.faction.RelationsData.FACTORY);

@@ -1,0 +1,252 @@
+{
+    DataVersion: 4,
+    peoples: {
+        "primordia:galaxy/191/0": {
+            allies: [],
+            bonds: [],
+            camps: [],
+            cities: {
+                calm: 0,
+                cities: [
+                    {
+                        book: {},
+                        engines: 4,
+                        founder: 0,
+                        garrison: 12,
+                        index: 0,
+                        memories: {},
+                        name: "Vogim",
+                        nation: 0,
+                        rows: 0,
+                        seen: [],
+                        size: "CITY",
+                        wall: 100,
+                        wealth: 22,
+                        x: 294,
+                        y: -2147483648,
+                        z: -90
+                    },
+                    {
+                        book: {},
+                        engines: 4,
+                        founder: 0,
+                        garrison: 8,
+                        index: 1,
+                        memories: {},
+                        name: "Kroush",
+                        nation: 0,
+                        rows: 0,
+                        seen: [],
+                        size: "TOWN",
+                        wall: 100,
+                        wealth: 50,
+                        x: 461,
+                        y: -2147483648,
+                        z: -513
+                    }
+                ],
+                marches: [],
+                nations: [
+                    {
+                        colour: "yellow",
+                        index: 0,
+                        trait: "DEVOUT"
+                    }
+                ],
+                pacts: [],
+                program: {
+                    dawns: 0,
+                    stage: "SPACE"
+                },
+                united: 0
+            },
+            day: 3L,
+            planet: "primordia:galaxy/191/0",
+            seed: -5278393320438352663L,
+            uplift: {
+                away: 0,
+                camp: -1,
+                city: -1,
+                dawns: 0,
+                done: 0b,
+                lapsed: "",
+                team: "",
+                x: 0,
+                y: 0,
+                z: 0
+            }
+        },
+        "primordia:galaxy/gametest-city-built/0": {
+            allies: [],
+            bonds: [],
+            camps: [],
+            cities: {
+                calm: 0,
+                cities: [
+                    {
+                        book: {},
+                        engines: 4,
+                        founder: 0,
+                        garrison: 12,
+                        index: 0,
+                        memories: {},
+                        name: "Zir",
+                        nation: 0,
+                        rows: 0,
+                        seen: [],
+                        size: "CITY",
+                        wall: 100,
+                        wealth: 45,
+                        x: 250,
+                        y: -2147483648,
+                        z: 0
+                    },
+                    {
+                        book: {},
+                        engines: 4,
+                        founder: 1,
+                        garrison: 12,
+                        index: 1,
+                        memories: {},
+                        name: "Rouz",
+                        nation: 1,
+                        rows: 0,
+                        seen: [],
+                        size: "CITY",
+                        wall: 100,
+                        wealth: 38,
+                        x: 250,
+                        y: -2147483648,
+                        z: 300
+                    }
+                ],
+                marches: [],
+                nations: [
+                    {
+                        colour: "yellow",
+                        index: 0,
+                        trait: "BUILDER"
+                    },
+                    {
+                        colour: "red",
+                        index: 1,
+                        trait: "DEVOUT"
+                    }
+                ],
+                pacts: [
+                    {
+                        a: 0,
+                        b: 1,
+                        state: "WAR"
+                    }
+                ],
+                program: {
+                    dawns: 0,
+                    stage: "NONE"
+                },
+                united: -1
+            },
+            day: -1L,
+            planet: "primordia:galaxy/gametest-city-built/0",
+            seed: 79L,
+            uplift: {
+                away: 0,
+                camp: -1,
+                city: -1,
+                dawns: 0,
+                done: 0b,
+                lapsed: "",
+                team: "",
+                x: 0,
+                y: 0,
+                z: 0
+            }
+        },
+        "primordia:galaxy/gametest-city-lives/0": {
+            allies: [],
+            bonds: [],
+            camps: [],
+            cities: {
+                calm: 0,
+                cities: [
+                    {
+                        book: {},
+                        engines: 4,
+                        founder: 0,
+                        garrison: 12,
+                        index: 0,
+                        memories: {},
+                        name: "Choug",
+                        nation: 0,
+                        rows: 0,
+                        seen: [],
+                        size: "CITY",
+                        wall: 100,
+                        wealth: 45,
+                        x: 250,
+                        y: -2147483648,
+                        z: 0
+                    },
+                    {
+                        book: {},
+                        engines: 4,
+                        founder: 1,
+                        garrison: 12,
+                        index: 1,
+                        memories: {},
+                        name: "Thuth",
+                        nation: 1,
+                        rows: 0,
+                        seen: [],
+                        size: "CITY",
+                        wall: 100,
+                        wealth: 38,
+                        x: 250,
+                        y: -2147483648,
+                        z: 300
+                    }
+                ],
+                marches: [],
+                nations: [
+                    {
+                        colour: "yellow",
+                        index: 0,
+                        trait: "BUILDER"
+                    },
+                    {
+                        colour: "red",
+                        index: 1,
+                        trait: "DEVOUT"
+                    }
+                ],
+                pacts: [
+                    {
+                        a: 0,
+                        b: 1,
+                        state: "WAR"
+                    }
+                ],
+                program: {
+                    dawns: 0,
+                    stage: "NONE"
+                },
+                united: -1
+            },
+            day: -1L,
+            planet: "primordia:galaxy/gametest-city-lives/0",
+            seed: 79L,
+            uplift: {
+                away: 0,
+                camp: -1,
+                city: -1,
+                dawns: 0,
+                done: 0b,
+                lapsed: "",
+                team: "",
+                x: 0,
+                y: 0,
+                z: 0
+            }
+        }
+    }
+}

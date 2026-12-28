@@ -5,6 +5,7 @@ import dev.primordia.core.crown.Crown;
 import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.dwell.Elements;
 import dev.primordia.core.stage.Stage;
+import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.EvolutionData;
@@ -16,13 +17,18 @@ import dev.primordia.neoforge.network.SyncCrownPayload;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.stage.CreatureProgress.Goals.Hunts;
 import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** King of creatures, on the server (docs/crowns.md): each player's tally of the twelve lands, and the maps their Nest gives. */
 public final class Crowns {
@@ -38,6 +44,22 @@ public final class Crowns {
 
     /** Whether this player may still win it: a Creature with no Totem of their own. A friend's tribe closes nothing. */
     public static boolean open(ServerPlayer p) { return Stage.CREATURE.equals(Stages.current(p)); }
+
+    /** Whether a step into the Tribe stage would close a crown this player has begun and not won. */
+    public static boolean atStake(ServerPlayer p) {
+        var g = Evolution.get(p).goals();
+        return open(p) && g.apexDealt() && g.hunts().crown().isEmpty();
+    }
+
+    /** The team's tribe that waits while they go for the crown ({@link dev.primordia.neoforge.stage.TeamStages}). */
+    private static Optional<Tribe> waiting(ServerPlayer p) {
+        return atStake(p) && Stages.readyToEnter(p) ? Tribes.teamTribe(p) : Optional.empty();
+    }
+
+    /** Asked for on the page, which has warned them: they go on with their team's tribe, and the crown is closed. */
+    public static void join(ServerPlayer p) {
+        if (waiting(p).isPresent() && Stages.enter(p, Stage.TRIBE)) send(p);
+    }
 
     /** What this player has dealt with, with the land a save from before the lands were kept only tells by its map. */
     public static Hunts hunts(ServerPlayer p) {
@@ -61,6 +83,41 @@ public final class Crowns {
         Evolution.set(p, d.withGoals(d.goals().withHunts(h.withCrown(kind.name()))));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         Notify.event(p, "creature", "progress.crown.king");
+        if (enroll(p)) for (ServerPlayer other : p.server.getPlayerList().getPlayers())
+            if (other != p) Notify.news(other, Notify.Tone.NEWS, "progress.crown.other", p.getGameProfile().getName());
+        named(p);
+    }
+
+    /** Puts a king on the world's roll. Somebody crowned before there was one is added when they are next seen. */
+    private static boolean enroll(ServerPlayer p) {
+        String kind = Evolution.get(p).goals().hunts().crown();
+        return !kind.isEmpty() && KingsData.get(p.server).add(p.getUUID(), new Crown.King(p.getGameProfile().getName(), kind, WorldClock.day(p.server)));
+    }
+
+    // ---- the title -----------------------------------------------------------------------------------------------
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.NameFormat e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && isKing(p)) e.setDisplayname(Component.translatable("primordia.name.king", e.getDisplayname()));
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.TabListNameFormat e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && isKing(p))
+                e.setDisplayName(Component.translatable("primordia.name.king.long", e.getDisplayName() != null ? e.getDisplayName() : p.getName()));
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (!(e.getEntity() instanceof ServerPlayer p)) return;
+            enroll(p);
+            if (isKing(p)) named(p);
+            send(p);
+        });
+    }
+
+    /** Whether they won the crown, in whatever stage they are now. */
+    public static boolean isKing(ServerPlayer p) { return !Evolution.get(p).goals().hunts().crown().isEmpty(); }
+
+    private static void named(ServerPlayer p) {
+        p.refreshDisplayName();
+        p.refreshTabListName();
     }
 
     // ---- the Journal's page --------------------------------------------------------------------------------------
@@ -74,7 +131,8 @@ public final class Crowns {
         for (Crown.Land l : Crown.Land.values())
             rows.add(new Crown.Row(l, Crown.state(l, h.befriended(), h.defeated(), h.dealt()), ApexDesigns.Lair.valueOf(l.name()).open(body), h.on() && h.land().equals(l.name())));
         boolean offered = open(p) && !knowsWater(p) && !h.dealt().contains(Crown.Land.REEF.name());
-        return new Crown.Page(rows, open(p), h.crown(), atNest(p), offered ? GILLS : "", Crown.OFFER_DNA);
+        return new Crown.Page(rows, open(p), h.crown(), atNest(p), offered ? GILLS : "", Crown.OFFER_DNA,
+                waiting(p).map(Tribe::name).orElse(""), KingsData.get(p.server).roll());
     }
 
     /** Whether this body, or a part they know, lets them stay under water. */

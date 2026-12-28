@@ -425,6 +425,13 @@ public final class ApexMoves {
         };
     }
 
+    /** The blows that go into the ground, which are felt round them. */
+    private static final Set<Kind> SHAKES = EnumSet.of(Kind.STOMP, Kind.QUAKE, Kind.HEAVY_STOMP, Kind.TAIL_SLAM, Kind.AVALANCHE, Kind.DROP, Kind.ROOT_ROWS, Kind.FLOP, Kind.CROAK,
+            Kind.PRIDE, Kind.SHELL_DROP, Kind.STILTS, Kind.HAMMERS, Kind.EMBERS, Kind.ERUPT, Kind.LANDSLIDE, Kind.ANCHOR);
+
+    /** Whether the ground shakes where this lands: loose stone, ice and snow come down (docs/arenas.md). */
+    public static boolean shakes(Kind k) { return SHAKES.contains(k); }
+
     private static List<Kind> with(List<Kind> body, Set<Kind> not, Kind... own) {
         List<Kind> all = new ArrayList<>(List.of(own));
         for (Kind k : body) if (!not.contains(k)) all.add(k);

@@ -1,0 +1,222 @@
+{
+    DataVersion: 2,
+    Nests: [
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Living: [],
+            Owner: [I; 232604217, 1529105060, -1190409750, -1711467983],
+            Pos: -2115867709119332411L,
+            ResidentCap: 2,
+            Yard: {
+                Closed: 1b,
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Forage: "minecraft:cod",
+                MealDay: 0L,
+                Visitors: [
+                    [I; 918755951, 1824605554, -1756052923, 165273156]
+                ]
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Living: [],
+            Owner: [I; 1870546594, 765611578, -1142343703, 846939220],
+            Pos: -2115864410584449083L,
+            ResidentCap: 2,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Forage: "minecraft:cod",
+                Land: {
+                    builder: {
+                        "minecraft:cobblestone": 8
+                    }
+                },
+                MealDay: 0L
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 91,
+            Form: "nest",
+            Level: 5,
+            Living: [
+                {
+                    Body: {
+                        author: "5961fcb7-5871-4c7e-ac8d-66ea34f359a3",
+                        format: 1,
+                        id: "6facf346-f808-4bdf-9bea-45e2a853d769",
+                        name: "Starter",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:arm_grasper",
+                                seg: 0.8d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    Id: [I; 295864852, 1592018661, -1158344937, -599519149],
+                    Name: "Brouth",
+                    Pinned: 1b,
+                    Role: "healer",
+                    Working: "healer"
+                }
+            ],
+            Owner: [I; 1499593911, 1483820158, -1400019222, 888363427],
+            Pos: -2115854514979639355L,
+            ResidentCap: 6,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Forage: "minecraft:cod",
+                Land: {
+                    builder: {
+                        "minecraft:cobblestone": 112
+                    }
+                },
+                MealDay: 0L,
+                Owed: 1b,
+                Served: {
+                    11a28a14-5ee4-46e5-baf5-0f17dc441053: {
+                        healer: 1
+                    }
+                }
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Living: [],
+            Owner: [I; -1265820290, -107263070, -1782519583, -951667713],
+            Pos: -2115867983996973115L,
+            ResidentCap: 2,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Land: {
+                    builder: {
+                        "minecraft:cobblestone": 4
+                    }
+                },
+                MealDay: 0L
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "camp",
+            Level: 1,
+            Living: [],
+            Owner: [I; 2144429790, 43927119, -1261147158, 1076325977],
+            Pos: -2115864960339574843L,
+            ResidentCap: 2,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 1,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Followed: 1b,
+                Lead: "FOSSIL|-7697472|-59|7758908|",
+                MealDay: 0L,
+                Morning: {
+                    "minecraft:oak_log": 4
+                },
+                Seen: [
+                    "FOSSIL|-7697472|-59|7758908|"
+                ],
+                Told: [
+                    "FOSSIL|-7697472|-59|7758908|"
+                ]
+            }
+        }
+    ]
+}

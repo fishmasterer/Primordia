@@ -1,0 +1,183 @@
+{
+    DataVersion: 4,
+    peoples: {
+        "primordia:galaxy/211/0": {
+            allies: [],
+            bonds: [],
+            camps: [],
+            cities: {
+                calm: 0,
+                cities: [
+                    {
+                        book: {},
+                        engines: 4,
+                        founder: 0,
+                        garrison: 12,
+                        index: 0,
+                        memories: {},
+                        name: "Kojou",
+                        nation: 0,
+                        rows: 0,
+                        seen: [],
+                        size: "CITY",
+                        wall: 100,
+                        wealth: 22,
+                        x: 294,
+                        y: -2147483648,
+                        z: -90
+                    },
+                    {
+                        book: {},
+                        engines: 4,
+                        founder: 0,
+                        garrison: 8,
+                        index: 1,
+                        memories: {},
+                        name: "Herr",
+                        nation: 0,
+                        rows: 0,
+                        seen: [],
+                        size: "TOWN",
+                        wall: 100,
+                        wealth: 50,
+                        x: 461,
+                        y: -2147483648,
+                        z: -513
+                    }
+                ],
+                marches: [],
+                nations: [
+                    {
+                        colour: "light_blue",
+                        index: 0,
+                        trait: "BUILDER"
+                    }
+                ],
+                pacts: [],
+                program: {
+                    dawns: 0,
+                    stage: "SPACE"
+                },
+                united: 0
+            },
+            day: 0L,
+            planet: "primordia:galaxy/211/0",
+            seed: -5278393320438352663L,
+            uplift: {
+                away: 0,
+                camp: -1,
+                city: -1,
+                dawns: 0,
+                done: 0b,
+                lapsed: "",
+                team: "",
+                x: 0,
+                y: 0,
+                z: 0
+            }
+        },
+        "primordia:galaxy/gametest-people-members/0": {
+            allies: [],
+            bonds: [
+                {
+                    a: 0,
+                    b: 1,
+                    tie: "FRIENDS"
+                }
+            ],
+            camps: [
+                {
+                    built: 0b,
+                    chief_down_until: 0L,
+                    food: 18,
+                    hungry: 0,
+                    huts: 5,
+                    index: 0,
+                    life: {
+                        harm: 0,
+                        need: {
+                            item: "",
+                            kind: "NONE",
+                            met_day: -1L,
+                            other: -1,
+                            paid: [],
+                            progress: 0,
+                            since: 0L
+                        },
+                        young: 0
+                    },
+                    name: "Deg",
+                    population: 9,
+                    room: 9,
+                    teams: {
+                        crew: [],
+                        feared: [],
+                        lifted: [],
+                        memories: {},
+                        met: {},
+                        rewarded: {},
+                        seen: []
+                    },
+                    tools: 1,
+                    trait: "PROUD",
+                    turn: 1,
+                    x: 200,
+                    z: 0
+                },
+                {
+                    built: 0b,
+                    chief_down_until: 0L,
+                    food: 20,
+                    hungry: 0,
+                    huts: 5,
+                    index: 1,
+                    life: {
+                        harm: 0,
+                        need: {
+                            item: "",
+                            kind: "NONE",
+                            met_day: -1L,
+                            other: -1,
+                            paid: [],
+                            progress: 0,
+                            since: 0L
+                        },
+                        young: 0
+                    },
+                    name: "Paibeg",
+                    population: 10,
+                    room: 10,
+                    teams: {
+                        crew: [],
+                        feared: [],
+                        lifted: [],
+                        memories: {},
+                        met: {},
+                        rewarded: {},
+                        seen: []
+                    },
+                    tools: 1,
+                    trait: "CAUTIOUS",
+                    turn: 0,
+                    x: 200,
+                    z: 260
+                }
+            ],
+            day: -1L,
+            planet: "primordia:galaxy/gametest-people-members/0",
+            seed: 77L,
+            uplift: {
+                away: 0,
+                camp: -1,
+                city: -1,
+                dawns: 0,
+                done: 0b,
+                lapsed: "",
+                team: "",
+                x: 0,
+                y: 0,
+                z: 0
+            }
+        }
+    }
+}

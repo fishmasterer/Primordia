@@ -119,6 +119,7 @@ public final class Goals {
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         Notify.event(player, "creature", "progress.goals.apex", how);
         checkComplete(player);
+        Crowns.send(player);
     }
 
     private static void pays(ServerPlayer player, CreatureEntity apex, String how, int dna, int samples) {
@@ -136,6 +137,7 @@ public final class Goals {
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         Notify.event(player, "creature", "progress.goals.hunt_done", how, land.where, hunts.dealt().size(), ApexDesigns.Lair.values().length);
         Crowns.check(player);
+        Crowns.send(player);
     }
 
     /**

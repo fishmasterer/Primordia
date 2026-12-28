@@ -117,6 +117,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_kings}: the roll of kings (docs/crowns.md). */
+    public static final Migrations<CompoundTag> KINGS = Versioned.nbt("kings")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_teams}. */
     public static final Migrations<CompoundTag> TEAMS = Versioned.nbt("teams")
             .step(0, Versioned.introduced())

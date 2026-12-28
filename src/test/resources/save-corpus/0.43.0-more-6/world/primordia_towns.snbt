@@ -1,0 +1,115 @@
+{
+    DataVersion: 4,
+    Buildings: [
+        {
+            Done: 0b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "house",
+            Level: 1,
+            Order: [I; 1726870145, 887966994, -1933166824, -1332205921],
+            Quarter: "SOUTH_EAST",
+            Repairing: 1b,
+            Town: [I; -571454391, 953699351, -1526977851, 1332362258]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: 0L,
+            Materials: 0L,
+            MaterialsOver: 0,
+            MaterialsToday: 30,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; -571454391, 953699351, -1526977851, 1332362258],
+            Wealth: 0L
+        }
+    ],
+    Looks: {},
+    Moods: [
+        {
+            Angry: 0,
+            Civic: 0,
+            CivicCount: 0,
+            Low: 0,
+            Mood: 38.839999999999996d,
+            Timed: {
+                FestivalDay: -1L,
+                FestivalStars: 0,
+                PartyDay: -1L,
+                RaidBeaten: 0b,
+                RaidDay: -1L
+            },
+            Town: [I; -582364735, 1330069952, -1552466463, 447153394],
+            Unrest: {
+                Cause: "FOOD",
+                Days: 0,
+                Held: 0b,
+                Kind: "CALM",
+                Since: -1L,
+                Value: 0
+            },
+            Walls: 0b
+        }
+    ],
+    OnlineDays: {
+        dd49d1c1-4f47-41c0-a377-3de11aa704f2: 1L
+    },
+    Posts: [],
+    Sheets: [
+        {
+            Food: {},
+            Security: 20.0d,
+            Town: [I; -582364735, 1330069952, -1552466463, 447153394],
+            Work: "fields"
+        }
+    ],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697507, -59, 7758774],
+            Id: [I; -582364735, 1330069952, -1552466463, 447153394],
+            Leader: [I; 2136370296, -399425002, -2066852639, 1006264326],
+            Level: 0,
+            Name: "Truehold",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697483, -59, 7758839],
+            Id: [I; -879586474, 1989562349, -1974747656, 1362904300],
+            Leader: [I; -2115306304, 776684150, -1668052716, -776159259],
+            Level: 0,
+            Name: "Bedwick",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7758930],
+            Id: [I; -481395981, -1514845229, -1843616912, -1289245966],
+            Leader: [I; -2034702728, 1320898360, -1758574854, 2009491727],
+            Level: 0,
+            Name: "Hearth",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697507, -59, 7758956],
+            Id: [I; -571454391, 953699351, -1526977851, 1332362258],
+            Leader: [I; 2038062831, 1336361190, -1236598132, -168144305],
+            Level: 0,
+            Name: "Moveley",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

@@ -43,6 +43,7 @@ final class BurningGround {
     void lights(ServerLevel level, Vec3 at) {
         Vec3 on = StalkerMoves.ground(level, at);
         spots.add(new Spot(on, boss.tickCount + lasts));
+        if (boss.arena() != null) boss.arena().burned(on);
         if (lit++ % SEEN_EVERY == 0) ApexShow.once(boss, ApexFx.PATCH, Dye.FIRE, on, half, lasts);
     }
 

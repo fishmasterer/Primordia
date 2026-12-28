@@ -323,6 +323,7 @@ public final class Primordia {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, PrimordiaClientConfig.SPEC);
         modBus.addListener(Primordia::spawnPlacements);
         dev.primordia.neoforge.util.ServerScoped.register();
+        dev.primordia.neoforge.progress.Crowns.register();
         dev.primordia.neoforge.util.Notices.register();
         dev.primordia.neoforge.clock.WorldClock.register();
         dev.primordia.neoforge.test.SaveCorpusWriter.registerIfAsked(); // development only: -PwriteSaveCorpus
@@ -332,6 +333,7 @@ public final class Primordia {
         dev.primordia.neoforge.test.PlanetProbe.registerIfAsked(); // development only: -PplanetProbe
         dev.primordia.neoforge.civ.rival.RealmBench.registerIfAsked(); // development only: -PrealmBench
         dev.primordia.neoforge.test.FieldBench.registerIfAsked(); // development only: -PfieldBench
+        dev.primordia.neoforge.test.WarBench.registerIfAsked(); // development only: -PwarBench
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
         dev.primordia.neoforge.progress.BodyGrowthEvents.register();

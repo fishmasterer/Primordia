@@ -20,6 +20,8 @@ public final class ArenaWorks {
     public static final double LINE = 24, HALF_WIDE = 2.2, SWING = 8;
     /** How far a blow may land from a thing's middle and still be one to it, past its {@link #grip}. */
     private static final double NEAR = 1.5;
+    /** How many blows running into something is worth. */
+    private static final int RAM = 3;
     /** How far bees go for somebody. */
     private static final double BEES = 18;
     /** How far the flash of a crystal blinds. */
@@ -178,6 +180,7 @@ public final class ArenaWorks {
             boolean came = !in.get(i).contains(b.id());
             boolean rams = r.by().contains(Touch.RAMMED) && b.charging() && !ran.get(i).contains(b.id());
             boolean steps = came && !b.dug() && (r.by().contains(Touch.ENTERED) || b.apex() && r.by().contains(Touch.WEIGHT));
+            if (rams) hits[i] += RAM - 1; // a run at it is worth more than a bite
             if (rams || steps) set(i, b.id(), out);
         }
     }
