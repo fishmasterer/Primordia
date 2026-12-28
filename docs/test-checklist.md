@@ -946,14 +946,10 @@ Two armies on a field of their own, with you in the middle.
 
 - [ ] Look about behind the gold line until the horn sounds.
   - **Should happen:** Your army forms up by kinds. Nobody crosses the line before the horn.
-- [ ] Hold the order wheel's key, press a number and left click a spot.
-  - **Should happen:** That kind of troop goes there, and the others stay.
-- [ ] Still holding it, press E.
-  - **Should happen:** They charge. The fight looks and sounds heavy, with no stutter.
-- [ ] Send a group round the side of a group that is fighting.
-  - **Should happen:** The one that is struck from the side loses heart and may run.
-- [ ] Order a line to face another way, and watch it.
-  - **Should happen:** Each soldier walks to its new place on its own. The line doesn't swing round like a board.
+- [ ] Hold the order wheel's key, press a number and left click a spot. Still holding it, press E.
+  - **Should happen:** That kind of troop goes there and the others stay, then they charge.
+- [ ] Order a line to face another way, then send a group round the side of one that is fighting.
+  - **Should happen:** Each soldier walks to its new place on its own. The group that is struck from the side loses heart and may run.
 - [ ] Watch some that carry a horn, a club and a shield fight.
   - **Should happen:** They strike with it, from above, below and both sides. Horns strike from furthest off, clubs are slow, and shields go up.
 - [ ] Win, lose or press Leave.
