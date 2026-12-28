@@ -257,6 +257,7 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientForms.clear();
+            ClientSkills.clear();
             ClientWeapons.clear();
             ClientContest.clear();
             ClientState.downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;

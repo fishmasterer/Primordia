@@ -6,10 +6,12 @@ import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
-import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.skill.Sheet;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillParts;
 import dev.primordia.core.species.GivenNames;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Crews;
@@ -20,6 +22,7 @@ import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.Recruits;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.GenomeCodecs;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.CreatureRecord;
 import dev.primordia.neoforge.money.Money;
@@ -128,7 +131,7 @@ public final class HeroDesk {
         CreatureEntity c = find(server, id);
         Hero h = own(p, id).orElse(null);
         if (h != null) return Optional.of(new HeroPayload(id, h.name(), h.kind() == Hero.Kind.KIN, HeroPayload.About.HERO, "", body(p.server, p.getUUID(), id, c), colour, task(p, id, c), place(p, t, h), hours(p, id),
-                Heroes.cost(h.pay()), 0, points(h.points()), h.perks().stream().map(HeroPerk::id).toList(), outfit(c), KinStories.of(server, id).deeds()));
+                Heroes.cost(h.pay()), 0, h.settled(Heroes.fights(server, h)).sheet(), Heroes.fights(server, h), h.perks().stream().map(HeroPerk::id).toList(), outfit(c), KinStories.of(server, id).deeds()));
         if (c == null || Heroes.of(c).isPresent()) return Optional.empty();
         var member = Tribes.ledBy(p).flatMap(x -> x.find(id));
         boolean kin = member.filter(m -> m.kin()).isPresent();
@@ -136,7 +139,7 @@ public final class HeroDesk {
         String why = t == null ? "no_town" : c.isBaby() ? "young" : kin && member.get().newcomer() ? "newcomer"
                 : Heroes.room(server, p.getUUID(), kin ? Hero.Kind.KIN : Hero.Kind.COMPANION) == 0 ? kin ? "full.kin" : "full.companion" : "";
         return Optional.of(new HeroPayload(id, c.getName().getString(), kin, kin ? HeroPayload.About.RAISE : HeroPayload.About.NAME, why, c.genome(), colour, task(p, id, c), "", 0, 0, 0,
-                points(Map.of()), List.of(), outfit(c), KinStories.of(server, id).deeds()));
+                Sheet.NONE, SkillParts.fights(c.genome(), PartDataLoader.INSTANCE), List.of(), outfit(c), KinStories.of(server, id).deeds()));
     }
 
     /** A player's heroes for the Party screen: those who go with them first. One nobody knows the whereabouts of isn't shown. */
@@ -144,16 +147,12 @@ public final class HeroDesk {
         List<PartyPayload.Hero> out = new ArrayList<>();
         for (Hero h : Heroes.owned(p.server, p.getUUID())) {
             CreatureEntity c = find(p.server, h.id());
-            HeroSkill best = Arrays.stream(HeroSkill.values()).max(Comparator.comparingInt(h::points)).orElseThrow();
+            Skill best = HeroRules.SKILLS.stream().max(Comparator.comparingDouble(h::value)).map(s -> s.fights() ? Heroes.fights(p.server, h) : s).orElseThrow();
             body(p.server, p.getUUID(), h.id(), c).ifPresent(b -> out.add(new PartyPayload.Hero(h.id(), h.name(), b, 1, h.kind() == Hero.Kind.KIN ? "kin" : "companion", task(p, h.id(), c),
                     h.level(best) == 0 ? "" : best.id(), h.level(best), !HeroRules.open(h).isEmpty())));
         }
         out.sort(Comparator.comparing(h -> !h.task().equals("with")));
         return out;
-    }
-
-    private static List<Integer> points(Map<HeroSkill, Integer> of) {
-        return Arrays.stream(HeroSkill.values()).map(s -> of.getOrDefault(s, 0)).toList();
     }
 
     private static List<ItemStack> outfit(@Nullable CreatureEntity c) {
@@ -195,7 +194,7 @@ public final class HeroDesk {
     // ---- at a city's Playhouse --------------------------------------------------------------------------------------
 
     /** Somebody who waits at a city's Playhouse to be hired. */
-    private record Wanderer(RivalCity city, long time, String name, Genome body, Map<HeroSkill, Integer> knows, int price) {}
+    private record Wanderer(RivalCity city, long time, String name, Genome body, Sheet knows, int price) {}
 
     /** Who waits in the city a player hires in: somebody of another people, for a week, unless they were hired. No village has a Playhouse. */
     private static Optional<Wanderer> waits(ServerPlayer p) {
@@ -207,7 +206,7 @@ public final class HeroDesk {
         List<Genome> peoples = RivalCityData.get(server).all().stream().map(RivalCity::species).distinct().sorted().flatMap(s -> SpeciesRegistry.get(server).find(s).stream()).map(s -> s.body()).toList();
         if (peoples.isEmpty()) return Optional.empty();
         Genome body = peoples.get((int) Math.floorMod(seed >>> 7, (long) peoples.size()));
-        Map<HeroSkill, Integer> knows = HeroRules.wanderer(seed);
+        Sheet knows = HeroRules.wanderer(seed, SkillParts.fights(Optional.of(body), PartDataLoader.INSTANCE));
         int price = Heroes.cost(HeroRules.price(knows));
         return Optional.of(new Wanderer(city, time, GivenNames.pick(body.name(), seed, List.of()), body, knows, price));
     }
@@ -228,7 +227,7 @@ public final class HeroDesk {
             return;
         }
         Net.send(p, new HeroPayload(HeroActionPayload.NOBODY, w.name(), false, HeroPayload.About.HIRE, stop(p, t, w), Optional.of(w.body()), Garrisons.colour(p.server, t), "playhouse", "", 0,
-                Heroes.cost(HeroRules.PAY), w.price(), points(w.knows()), List.of(), outfit(null), List.of()));
+                Heroes.cost(HeroRules.PAY), w.price(), w.knows(), SkillParts.fights(Optional.of(w.body()), PartDataLoader.INSTANCE), List.of(), outfit(null), List.of()));
     }
 
     /** Hires whoever waits: the town's fund pays, and they go with the player from then on. */

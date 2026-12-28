@@ -7,7 +7,6 @@ import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroGift;
 import dev.primordia.core.civ.hero.HeroRules;
-import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.rival.CityMissions;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RobberyRules;
@@ -23,6 +22,7 @@ import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.WoundTuning;
 import dev.primordia.core.civ.war.UnseenFight;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.field.Fields;
@@ -416,7 +416,7 @@ public final class Captains {
         }
         for (Party p : ours) {
             Hero h = of(server, p).orElseThrow();
-            Heroes.learn(server, h.id(), HeroSkill.FIGHTING, HeroRules.DAY / 2);
+            Heroes.fought(server, h.id(), HeroRules.DAY / 2);
             ServerPlayer owner = player(server, p);
             if (owner != null) Notify.event(owner, "town", f.won() ? "civ.heroes.captain_won" : "civ.heroes.captain_lost", h.name(), city, fell.getOrDefault(p.id(), 0));
         }
@@ -505,7 +505,7 @@ public final class Captains {
             if (h == null || player(server, p) == null || at != null && p.from(at.getX(), at.getZ()) > PartyRules.WITH) continue;
             if (!SquadRules.holdsUnseen(SquadRules.strength(p.roster().stacks(), Garrisons.day(server, t.id())), many)) continue;
             lesson(server, p, many, 1);
-            Heroes.learn(server, h.id(), HeroSkill.FIGHTING, HeroRules.DAY / 4);
+            Heroes.fought(server, h.id(), HeroRules.DAY / 4);
             Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.heroes.robbers", h.name());
             return true;
         }
@@ -532,7 +532,7 @@ public final class Captains {
         double all = WALKED.get().merge(h.id(), blocks, Double::sum);
         if (all < 100) return;
         WALKED.get().remove(h.id());
-        Heroes.learn(server, h.id(), HeroSkill.SCOUTING, HeroRules.walked(all));
+        Heroes.learn(server, h.id(), Skill.SCOUTING, HeroRules.walked(all));
     }
 
     private static final ServerScoped<Map<UUID, Double>> WALKED = ServerScoped.of(HashMap::new); // memory-only: under 100 blocks that aren't counted yet

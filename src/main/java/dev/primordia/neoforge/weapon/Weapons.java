@@ -2,6 +2,7 @@ package dev.primordia.neoforge.weapon;
 
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.WeaponLook;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
@@ -23,6 +24,7 @@ import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.WeaponActPayload;
 import dev.primordia.neoforge.network.WeaponBookPayload;
+import dev.primordia.neoforge.skill.Skills;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -81,6 +83,20 @@ public final class Weapons {
         if (p != null && (!event.isEmpty() || !book(server, player).equals(was))) send(p, event, about);
     }
 
+    /** The same for what teaches carving as well. */
+    private static void learn(MinecraftServer server, UUID player, WeaponBook.Done done, UnaryOperator<WeaponBook> also, String event, UUID about) {
+        if (done.learned() > 0) Skills.set(server, player, Skill.CARVING, CarvingRules.learnt(Skills.value(server, player, Skill.CARVING), done.learned()));
+        change(server, player, b -> also.apply(done.book()), event, about); // last, so that whoever is told has the skill already
+    }
+
+    /** How sure a player's hand is ({@link CarvingRules#hand}). */
+    private static double hand(MinecraftServer server, UUID player) { return CarvingRules.hand(Skills.value(server, player, Skill.CARVING)); }
+
+    /** What a world from before the sheets kept of their skill, by player. */
+    public static Map<UUID, Double> oldSkill(MinecraftServer server) { return WeaponsData.get(server).get().carving(); }
+
+    public static void forgetOldSkill(MinecraftServer server) { WeaponsData.get(server).update(dev.primordia.core.weapon.Armoury::withoutCarving); }
+
     /** What a player may learn and make by now: nothing before they can lead a tribe, tier III in a town, and tier IV when that town has won a city. */
     public static int openTier(ServerPlayer p) {
         if (!Stages.allows(p, StageRules.Feature.TRIBE_COMMAND) || Stages.isSpawnling(p)) return 0;
@@ -107,8 +123,9 @@ public final class Weapons {
 
     private static void rest(ServerPlayer p) {
         WeaponBook b = book(p.server, p.getUUID());
-        if (b.stamina() >= CarvingRules.maxStamina(b.skill()) || !NestBlock.nestNear(p.level(), p.blockPosition())) return;
-        change(p.server, p.getUUID(), x -> x.rested(REST_EVERY), "", null);
+        double hand = hand(p.server, p.getUUID());
+        if (b.stamina() >= CarvingRules.maxStamina(hand) || !NestBlock.nestNear(p.level(), p.blockPosition())) return;
+        change(p.server, p.getUUID(), x -> x.rested(REST_EVERY, hand), "", null);
     }
 
     // ---- who wears what -------------------------------------------------------------------------------------
@@ -211,7 +228,8 @@ public final class Weapons {
             take(p, Items.CHARCOAL, CarvingRules.CHARCOAL);
         }
         UUID id = UUID.randomUUID();
-        change(p.server, p.getUUID(), b -> b.make(id, d, p.getGameProfile().getName(), openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")).book().keep(d), "made", id);
+        learn(p.server, p.getUUID(), book(p.server, p.getUUID()).make(id, d, p.getGameProfile().getName(), openTier(p), hand(p.server, p.getUUID()), java.util.random.RandomGenerator.of("L64X128MixRandom")),
+                b -> b.keep(d), "made", id);
         return "";
     }
 
@@ -221,7 +239,7 @@ public final class Weapons {
         String bar = bar(book(p.server, p.getUUID()).canSalvage(weapon));
         if (!bar.isEmpty()) return bar;
         Weapon w = book(p.server, p.getUUID()).weapon(weapon).orElseThrow();
-        change(p.server, p.getUUID(), b -> b.salvage(weapon, openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")).book(), "salvaged", weapon);
+        learn(p.server, p.getUUID(), book(p.server, p.getUUID()).salvage(weapon, openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")), b -> b, "salvaged", weapon);
         CarvingRules.remains(w.design()).forEach((m, n) -> p.getInventory().placeItemBackInInventory(new ItemStack(item(m), n)));
         return "";
     }
@@ -305,7 +323,7 @@ public final class Weapons {
     public static Weapon win(MinecraftServer server, UUID player, Design d, Quality q, String from) {
         Weapon w = new Weapon(UUID.randomUUID(), d, q, from, true, Optional.empty());
         ServerPlayer p = server.getPlayerList().getPlayer(player);
-        change(server, player, b -> b.won(w, p == null ? d.topTier() : openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")), "won", w.id());
+        learn(server, player, book(server, player).won(w, p == null ? d.topTier() : openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")), b -> b, "won", w.id());
         if (p != null) Notify.event(p, "tribe", book(server, player).weapon(w.id()).isPresent() ? "weapon.won" : "weapon.won_full", w.title(), from);
         return w;
     }
@@ -314,7 +332,7 @@ public final class Weapons {
     public static void take(MinecraftServer server, UUID player, CarvingRules.Prize prize, String from) {
         Weapon w = new Weapon(UUID.randomUUID(), prize.design(), prize.quality(), from, true, Optional.empty());
         ServerPlayer p = server.getPlayerList().getPlayer(player);
-        change(server, player, b -> b.won(w, p == null ? prize.design().topTier() : openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")), "won", w.id());
+        learn(server, player, book(server, player).won(w, p == null ? prize.design().topTier() : openTier(p), java.util.random.RandomGenerator.of("L64X128MixRandom")), b -> b, "won", w.id());
         if (p != null && book(server, player).weapon(w.id()).isEmpty()) Notify.event(p, "tribe", "weapon.won_full", w.title(), from);
     }
 

@@ -2,9 +2,9 @@ package dev.primordia.neoforge.civ.hero;
 
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroRules;
-import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.field.FieldForce;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -56,7 +56,7 @@ public final class HeroFights {
     }
 
     private static FieldForce.Lead lead(Hero h, CompoundTag as, Party with) {
-        return new FieldForce.Lead(h.id(), h.owner(), as, HeroRules.tier(h.level(HeroSkill.FIGHTING)), with.roster().stacks().stream().map(Squad::id).collect(Collectors.toSet()));
+        return new FieldForce.Lead(h.id(), h.owner(), as, HeroRules.tier(h.level(Skill.CLAWS)), with.roster().stacks().stream().map(Squad::id).collect(Collectors.toSet()));
     }
 
     /** The heroes who came to a battle with a player and are still on their feet. */

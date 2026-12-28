@@ -10,6 +10,7 @@ import dev.primordia.core.civ.rival.CityMissions;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.WarMap;
 import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.TownTrade;
@@ -109,7 +110,7 @@ public final class Duties {
         String stop = Governance.stop(p, t, h, place);
         int mood = (int) HeroRules.gives(h, HeroGift.LOYALTY), income = (int) Math.round(100 * HeroRules.gives(h, HeroGift.INCOME));
         boolean nothing = mood == 0 && income == 0, town = place.equals(t.id());
-        Component more = !stop.isEmpty() ? Notify.text("civ.heroes.duty.stop." + stop) : nothing ? Notify.text("civ.heroes.duty.governs_nothing.more") : Notify.text(town ? "civ.heroes.duty.governs_town.more" : "civ.heroes.duty.governs.more", mood, income),
+        Component more = !stop.isEmpty() ? Notify.text("civ.heroes.duty.stop." + stop) : nothing ? Notify.text("civ.heroes.duty.governs_nothing.more") : Notify.text(town ? "civ.heroes.duty.governs_town.more" : "civ.heroes.duty.governs.more", h.level(Skill.PROVIDING), mood, income),
                 brief = named ? Component.literal(Governance.name(p.server, t, place)) : !stop.isEmpty() ? more : nothing ? Notify.text("civ.heroes.duty.governs_nothing") : Notify.text(town ? "civ.heroes.duty.governs_town" : "civ.heroes.duty.governs", mood, income);
         return new Row(h.id(), d.asked(), Duty.Kind.GOVERN.id(), label, brief, more, stop.isEmpty(), h.duty().equals(d));
     }

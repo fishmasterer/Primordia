@@ -1278,7 +1278,7 @@ public final class CivTests {
             String made = dev.primordia.neoforge.civ.hero.HeroTools.make(p);
             if (made.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO)) return made;
         }
-        dev.primordia.neoforge.civ.hero.HeroTools.skill(p, dev.primordia.core.civ.hero.HeroSkill.LEADING, 50);
+        dev.primordia.neoforge.civ.hero.HeroTools.skill(p, dev.primordia.core.skill.Skill.LEADING, 150);
         dev.primordia.neoforge.tribe.Tribes.migrant(p.server, t.id());
         return ready(p, t) + ". A hero is beside you, and your kin are under People";
     }

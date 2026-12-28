@@ -1027,7 +1027,7 @@ The garrison and your party stand in your town's yard.
 
 Kin and companions with a name learn six skills and are never troops.
 
-**Set it up:** A town with a hero beside you, whose Leading is at 50, and one of your kin to raise. You stand at its Hall.
+**Set it up:** A town with a hero beside you, whose Leading is at 150, and one of your kin to raise. You stand at its Hall.
 
 - [ ] Press the Party key (O), click the hero and press Meet.
   - **Should happen:** One panel opens over the Party screen, with their skills, task and outfit. There are no tabs.
