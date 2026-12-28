@@ -59,6 +59,12 @@ public final class Grounds {
     /** The next stretch over the ground that is loaded, or null if there is no way. */
     @Nullable
     public static WayPlan plan(ServerLevel level, double x, double z, double tx, double tz) {
+        return plan(level, of(level), x, z, tx, tz);
+    }
+
+    /** As {@link #plan(ServerLevel, double, double, double, double)}, over the ground as somebody else sees it, such as one who is {@link #wide}. */
+    @Nullable
+    public static WayPlan plan(ServerLevel level, Footing.Ground g, double x, double z, double tx, double tz) {
         Set<Long> road = new HashSet<>();
         for (Roads.Road r : Roads.Data.get(level.getServer()).all()) {
             List<RouteLine.Point> p = r.line().points();
@@ -67,7 +73,7 @@ public final class Grounds {
                 if (r.line().usable() && Math.hypot(a.x() - x, a.z() - z) <= 2 * WayPlan.REACH) RouteLine.segment(a, b).forEach(c -> road.add(square(c.x(), c.z())));
             }
         }
-        return WayPlan.of(of(level), (cx, cz) -> road.contains(square(cx, cz)), x, z, tx, tz);
+        return WayPlan.of(g, (cx, cz) -> road.contains(square(cx, cz)), x, z, tx, tz);
     }
 
     private static long square(int x, int z) {
@@ -84,6 +90,24 @@ public final class Grounds {
             @Override
             public boolean wet(int x, int z) {
                 return !level.getFluidState(new BlockPos(x, y(x, z) - 1, z)).isEmpty();
+            }
+        };
+    }
+
+    /** The ground under something that reaches so many blocks to each side: as high as the highest of it, so that it keeps that far from a cliff. */
+    public static Footing.Ground wide(ServerLevel level, int reach) {
+        Footing.Ground g = of(level);
+        return new Footing.Ground() {
+            @Override
+            public int y(int x, int z) {
+                int y = g.y(x, z);
+                if (y != UNKNOWN) for (int dx = -reach; dx <= reach; dx++) for (int dz = -reach; dz <= reach; dz++) y = Math.max(y, g.y(x + dx, z + dz));
+                return y;
+            }
+
+            @Override
+            public boolean wet(int x, int z) {
+                return g.wet(x, z);
             }
         };
     }
