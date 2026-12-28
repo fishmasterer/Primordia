@@ -20,6 +20,7 @@ import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.field.FieldFeed;
 import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldMap;
 import dev.primordia.core.field.FieldPlaces;
@@ -44,6 +45,7 @@ import dev.primordia.neoforge.network.BlowPayload;
 import dev.primordia.neoforge.network.FieldBlowPayload;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
 import dev.primordia.neoforge.network.FieldMapPayload;
+import dev.primordia.neoforge.network.FieldFeedPayload;
 import dev.primordia.neoforge.network.FieldNewsPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.network.FieldSidesPayload;
@@ -990,10 +992,19 @@ final class FieldBattle {
         fell.add(f);
         if (by != null && by.leader() && by.army != f.army && f.group() != null && bodies.get(by) instanceof ServerPlayer p)
             Net.send(p, new FieldNewsPayload(FieldNewsPayload.What.FELLED, f.group().type, felled.merge(by, 1, Integer::sum)));
+        for (Army a : battle.armies()) if (a.leader() != null && a.leader() != f && (by == null || by != a.leader() || by.army == f.army) && f.group() != null && bodies.get(a.leader()) instanceof ServerPlayer p) // their own are told under the bar
+            Net.send(p, new FieldFeedPayload(Optional.ofNullable(by).filter(x -> x.group() != null).map(x -> who(x, a)), who(f, a)));
         if (by != null && by.army != f.army) teach(by, f, 0, true);
         Soldier s = soldiers.get(f);
         if (s != null && s.hero() != null) HeroFights.fell(level.getServer(), s.hero().id());
         else if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), !lives);
+    }
+
+    /** Somebody in the words of the feed of who leads this army: a player or hero by name, anybody else by their sort. */
+    private FieldFeed.Who who(Fighter f, Army of) {
+        Soldier s = soldiers.get(f);
+        String name = bodies.get(f) instanceof LivingEntity b && (f.leader() || s != null && s.hero() != null) ? b.getName().getString() : "";
+        return new FieldFeed.Who(name, f.group().type, f.army == of);
     }
 
     /** A squad learns from the blows its own land. */

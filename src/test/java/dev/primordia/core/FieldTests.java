@@ -8,6 +8,7 @@ import dev.primordia.core.field.FieldMap;
 import dev.primordia.core.field.FieldPlace;
 import dev.primordia.core.field.FieldPlaces;
 import dev.primordia.core.field.FieldPlan;
+import dev.primordia.core.field.FieldFeed;
 import dev.primordia.core.field.FieldNews;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldTally;
@@ -40,6 +41,7 @@ public final class FieldTests {
         map();
         moods();
         news();
+        feed();
         pennants();
         zones();
         tally();
@@ -47,6 +49,28 @@ public final class FieldTests {
         places();
         System.out.println("Field tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
+    }
+
+    /** The lines that say who fell. */
+    private static void feed() {
+        FieldFeed feed = new FieldFeed();
+        var ours = new FieldFeed.Who("", Troop.Group.LINE, true);
+        var theirs = new FieldFeed.Who("", Troop.Group.RIDERS, false);
+        var hero = new FieldFeed.Who("Rook", Troop.Group.SHOCK, true);
+        for (int i = 0; i < 5; i++) feed.told(ours, theirs, i * 100);
+        check(feed.now(500).size() == 1 && feed.now(500).getFirst().count() == 5, "one group felling another is one line with a count");
+        feed.told(theirs, hero, 600);
+        for (Troop.Group g : Troop.Group.values()) feed.told(null, new FieldFeed.Who("", g, true), 700);
+        check(feed.now(800).size() == FieldFeed.MOST, "no more than " + FieldFeed.MOST + " lines");
+        check(feed.now(800).stream().anyMatch(l -> l.fell.equals(hero)), "a hero who fell keeps their line");
+        check(feed.now(800).getLast().fell.sort() == Troop.Group.values()[Troop.Group.values().length - 1], "the newest is last");
+        FieldFeed names = new FieldFeed();
+        for (int i = 0; i < FieldFeed.MOST; i++) names.told(theirs, new FieldFeed.Who("H" + i, Troop.Group.LINE, true), i);
+        names.told(ours, theirs, 50);
+        check(names.now(60).stream().allMatch(l -> l.fell.named()), "a crowd pushes no name out");
+        names.told(ours, new FieldFeed.Who("Lord", Troop.Group.LINE, false), 70);
+        check(names.now(80).getLast().fell.name().equals("Lord") && names.now(80).size() == FieldFeed.MOST, "a name takes the place of the oldest");
+        check(names.now(70 + FieldFeed.STAYS + 1).isEmpty(), "lines go");
     }
 
     /** Who stands on the field and who waits. */

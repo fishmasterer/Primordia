@@ -122,6 +122,9 @@ public final class BattleOrdersClient {
         return !groups.isEmpty() && mc.player != null && mc.level != null && FieldLevel.is(mc.level.dimension());
     }
 
+    /** Whether the cards and the map are up. */
+    static boolean showsOrders() { return held() && heldFor > TAP; }
+
     private static boolean held() {
         return down && on();
     }

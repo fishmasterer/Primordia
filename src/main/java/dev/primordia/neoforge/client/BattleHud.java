@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldCommand;
+import dev.primordia.core.field.FieldFeed;
 import dev.primordia.core.field.FieldNews;
 import dev.primordia.core.field.FieldTally;
 import dev.primordia.core.field.GroupMood;
@@ -14,6 +15,7 @@ import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.HudAnim;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.network.FieldBlowPayload;
+import dev.primordia.neoforge.network.FieldFeedPayload;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
 import dev.primordia.neoforge.network.FieldNewsPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
@@ -72,6 +74,7 @@ public final class BattleHud {
     /** How high the two bodies stand. */
     private static double oursHigh, theirsHigh;
     private static final FieldNews news = new FieldNews();
+    private static final FieldFeed feed = new FieldFeed();
     private static final Map<Integer, Pennant> pennants = new HashMap<>();
     private static final List<Blow> blows = new ArrayList<>();
     private static double share = -1;
@@ -190,6 +193,10 @@ public final class BattleHud {
         wordAt = Util.getMillis();
     }
 
+    static void accept(FieldFeedPayload msg) {
+        feed.told(msg.by().orElse(null), msg.fell(), Util.getMillis());
+    }
+
     static void accept(FieldTallyPayload msg) {
         tally = msg.tally();
         tallyAt = Util.getMillis();
@@ -243,6 +250,7 @@ public final class BattleHud {
         here = 0;
         looked = false;
         news.clear();
+        feed.clear();
         pennants.clear();
         blows.clear();
     }
@@ -274,6 +282,7 @@ public final class BattleHud {
             blows(f, mc, dt.getGameTimeDeltaPartialTick(false));
             tally(f, now);
             top(f, now, passed);
+            if (!BattleOrdersClient.showsOrders() && mc.screen == null) feed(f, now);
             if (!BattleOrdersClient.overHealth(f)) you(f, mc);
         }
         if (BattleOrdersClient.pictures) {
@@ -322,6 +331,41 @@ public final class BattleHud {
             f.say(Component.literal(words(line)), c, y + 11, Fine.NEWS, 0.5);
             f.alpha(1);
         });
+    }
+
+    /** Who fell lately, at the right edge under the bar's height: the map has that corner while orders are given. */
+    private static void feed(Fine f, long now) {
+        List<FieldFeed.Line> lines = feed.now(now);
+        double right = f.w - 6, y = small(f) ? 46 : 60;
+        for (FieldFeed.Line l : lines.subList(small(f) ? Math.max(0, lines.size() - 3) : 0, lines.size())) {
+            String by = l.by == null ? "" : who(l.by, 0), does = Tidepool.tr(l.by != null ? "battle.feed.felled" : l.fell.named() ? "battle.feed.down" : l.count() > 1 ? "battle.feed.fell.many" : "battle.feed.fell.one"),
+                    fell = who(l.fell, l.count());
+            // "Rook felled 3 Runners", or with nobody known to have done it "3 Runners fell".
+            String[] says = l.by != null ? new String[]{by, does, fell} : new String[]{fell, does};
+            int[] inks = l.by != null ? new int[]{ink(l.by), QUIET, ink(l.fell)} : new int[]{ink(l.fell), l.fell.named() ? DEAD : QUIET};
+            int wide = -4;
+            for (String s : says) wide += Tidepool.font().width(s) + 4;
+            f.alpha(Math.min(1, (FieldFeed.STAYS - l.age(now)) / 800.0));
+            f.fade(right - wide - 30, y - 2, wide + 36, 12, 0x90100E10, false);
+            double x = right - wide;
+            for (int i = 0; i < says.length; i++) {
+                f.say(Component.literal(says[i]), x, y, inks[i], 0);
+                x += Tidepool.font().width(says[i]) + 4;
+            }
+            y += 13;
+        }
+        f.alpha(1);
+    }
+
+    private static int ink(FieldFeed.Who w) {
+        return w.ours() ? w.named() ? Fine.NEWS : Fine.US_TEXT : Fine.THEM_TEXT;
+    }
+
+    /** A name, "Your Line", or so many of a sort ({@code count} over 0): "a Runner", "3 Runners". */
+    private static String who(FieldFeed.Who w, int count) {
+        String sort = w.sort().name().toLowerCase(Locale.ROOT);
+        return w.named() ? Tidepool.fit(Tidepool.font(), w.name(), 80) : count == 0 ? Tidepool.tr("battle.whose." + (w.ours() ? "ours." : "theirs.") + sort)
+                : count == 1 ? Tidepool.tr("battle.feed.one." + sort) : Tidepool.tr("battle.feed.many." + sort, count);
     }
 
     /** The orders key, any that is pressed with it held, and what that does, side by side round a middle. */

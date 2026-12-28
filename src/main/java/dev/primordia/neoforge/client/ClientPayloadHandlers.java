@@ -328,6 +328,10 @@ public final class ClientPayloadHandlers {
 
     public static void fieldNews(dev.primordia.neoforge.network.FieldNewsPayload msg) { BattleHud.accept(msg); }
 
+    public static void fieldFeed(dev.primordia.neoforge.network.FieldFeedPayload msg) { BattleHud.accept(msg); }
+
+    public static void partyHud(dev.primordia.neoforge.network.PartyHudPayload msg) { ClientState.party = msg; }
+
     public static void fieldTally(dev.primordia.neoforge.network.FieldTallyPayload msg) { BattleHud.accept(msg); }
 
     public static void fieldFall() { BattleView.fell(); }

@@ -276,6 +276,8 @@ public final class PlayerFormClient {
             dev.primordia.neoforge.client.ui.Toasts.clear();
             dev.primordia.neoforge.client.ui.SideBody.clear();
             ClientNews.clear();
+            ClientState.party = dev.primordia.neoforge.network.PartyHudPayload.NONE;
+            ClientState.tribe = dev.primordia.neoforge.network.TribeHudPayload.NONE;
             PoolMeetings.clear();
             JournalCatalogue.forget();
             MoneyClient.clear();
@@ -320,7 +322,8 @@ public final class PlayerFormClient {
     }
 
     static void openJournal() {
-        PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
+        if (!ClientNews.waiting().isEmpty()) JournalScreen.requestNews(); // what waits at the edge of the screen says it opens there
+        else PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
     }
 
     static void openTeam() {

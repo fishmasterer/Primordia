@@ -363,6 +363,7 @@ public final class Primordia {
         dev.primordia.neoforge.team.Teams.register();
         dev.primordia.neoforge.faction.Relations.register();
         dev.primordia.neoforge.hud.HudSync.register();
+        dev.primordia.neoforge.hud.PartyHud.register();
         dev.primordia.neoforge.hud.DownedAllies.register();
         dev.primordia.neoforge.content.BuiltinContent.register();
         dev.primordia.neoforge.wild.spawn.WildSpawning.register();
@@ -543,6 +544,11 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldBlow(msg)));
         r.playToClient(dev.primordia.neoforge.network.FieldNewsPayload.TYPE, dev.primordia.neoforge.network.FieldNewsPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldNews(msg)));
+        r.playToClient(dev.primordia.neoforge.network.FieldFeedPayload.TYPE, dev.primordia.neoforge.network.FieldFeedPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldFeed(msg)));
+        r.playToClient(dev.primordia.neoforge.network.PartyHudPayload.TYPE, dev.primordia.neoforge.network.PartyHudPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.partyHud(msg)));
+        r.playToServer(dev.primordia.neoforge.network.ShortcutPayload.TYPE, dev.primordia.neoforge.network.ShortcutPayload.STREAM_CODEC, dev.primordia.neoforge.network.ShortcutPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.FieldTallyPayload.TYPE, dev.primordia.neoforge.network.FieldTallyPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldTally(msg)));
         r.playToClient(dev.primordia.neoforge.network.FieldFallPayload.TYPE, dev.primordia.neoforge.network.FieldFallPayload.STREAM_CODEC,
