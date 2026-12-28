@@ -435,6 +435,7 @@ public final class ShipPowers {
     /** Conqueror, Spore's Warrior (Raider Rally): raiders of their own species drop in below the ship and fight for a minute. */
     private static boolean callRaiders(ServerPlayer p, ServerLevel level, ShipEntity ship) {
         if (otherTownHere(p)) return refuse(p, "voyage.power.another_town");
+        if (HomeLimits.siege(level, ship.position())) return refuse(p, "voyage.power.siege");
         Genome body = Forms.genome(p).orElse(null);
         int made = 0;
         for (int i = 0; body != null && i < Philosophy.RAIDERS; i++) {

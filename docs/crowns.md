@@ -59,3 +59,13 @@ The apex of a lair in the Overworld is a presence (`CreatureEntity.presence`): i
 ## Tests
 
 `CreatureGameTests` (`everyLandsApexMakesAKing`, `everyApexHasKinThatLiveThere`), `PlanetArenaGameTests` (`lairMapsSuitTheBody`). `ArenaGameTests` goes to an arena and back alone, by logging out, and as a group of two. `ApexGateGameTests`: the presence, who gathers, a fight for two, and befriending. `crownTests` checks the numbers.
+
+## Ships on the home world
+
+Others there may still play the stages before space, so a ship leaves their contests alone (`voyage/HomeLimits`). The home world is the Overworld, the Nether and the End.
+
+- Its weapons hurt only monsters and Corsairs (`ShipTools.mayHurt`): no wild creature, animal, tribe, city, troop, vehicle or player's ship.
+- Its bombs never break a block there, whatever `shipWeaponsBreakBlocks` says.
+- It brings nobody to a siege: nothing is set down on the ground a siege is on over, and no raiders are called there (`Sieges.over`).
+- A creature of another planet can only be set down on land of your own team, unless it is a companion of yours.
+- As before the crowns: a ship can't change the home world's climate, shape land there that isn't its town's, or enlarge, alter or end its creatures, and the Lift beam takes no apex.

@@ -1757,6 +1757,15 @@ public final class Sieges {
         return false;
     }
 
+    /** Whether anybody's siege is on over this ground, by day or by night. */
+    public static boolean over(ServerLevel level, Vec3 at) {
+        String dim = level.dimension().location().toString();
+        for (Siege s : Data.get(level.getServer()).all())
+            if (s.dim.equals(dim) && RivalCityData.get(level.getServer()).get(s.city)
+                    .filter(c -> Geo.of(level.getServer(), c).area().inflate(SiegeRules.BANNER_RANGE, 64, SiegeRules.BANNER_RANGE).contains(at)).isPresent()) return true;
+        return false;
+    }
+
     /** Whether a point is on the ground a siege is fought over: the city, and as far out as a banner may stand. */
     static boolean ground(MinecraftServer server, Siege s, Entity e) {
         return s.dim.equals(e.level().dimension().location().toString()) && RivalCityData.get(server).get(s.city)
