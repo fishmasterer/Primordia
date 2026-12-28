@@ -166,6 +166,9 @@ public class NestScreen extends NestSceneScreen {
             onClose();
         }));
         makeHome(nest.mine(), nest.home());
+        // The maps to the other apexes, from the first one dealt with until the Creature stage is left.
+        if (nest.mine() && !nest.camp() && ClientState.apexDealt() && dev.primordia.core.stage.Stage.CREATURE.equals(dev.primordia.neoforge.form.Forms.get(minecraft.player).stage()))
+            down(tip(FinePress.word(Tidepool.tr("nest.crown"), () -> JournalScreen.request(JournalScreen.Tab.CROWN)), Component.literal(Tidepool.tr("nest.crown.tip"))));
         // A new generation can't be undone until it grows up: the first press only arms it.
         boolean free = nest.seaBlocked().isEmpty();
         sea = down(tip(FinePress.word(Tidepool.tr(armed() ? "nest.sea.confirm" : "nest.sea"), () -> {

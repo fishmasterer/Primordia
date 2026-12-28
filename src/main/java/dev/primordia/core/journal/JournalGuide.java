@@ -224,7 +224,7 @@ public final class JournalGuide {
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
                     "Its lair is a ring with four gaps. Pillars stun a charge, boulders crack a roll, trunks stop roots, ridges stop a stomp, rock stops a digger, and a dry mound stops a croak. In the caves, its roar snuffs your glow and Echo for 5 seconds.",
                     "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
-                    "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. After that a fossil may hold a map to another land's apex, an optional hunt. The Tribe stage opens now: see Founding a tribe.")),
+                    "Either way it pays 300 DNA and two parts, and the Tribe stage opens: see Founding a tribe. Every land has an apex. Deal with all twelve first and you are King of creatures. Your Nest gives the maps, and your own Totem ends the chase.")),
             new Page("nether", "The Nether", List.of(
                     "The Nether is optional and never needed for a goal, but it holds life and parts found nowhere else. Any body can go through a portal, and pack members within 16 blocks come with you.",
                     "Each Nether biome has its own species: tougher than surface life, and fire and lava don't hurt them. Nether Fossils hold heat-adapted parts: Cinder Hide, Fungal Maw, Warp Gland, Hollow Bones and Magma Treads.",
