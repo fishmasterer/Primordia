@@ -151,7 +151,7 @@ public final class JournalGuide {
             new Page("elements", "Sea, land and deep", List.of(
                     "Every body is born to a place: land, sea or caves. There it breathes and sees well. Elsewhere it is hard pressed, until it grows the right part. The editor says where your body is at home.",
                     "Under water you hold your breath for 30 seconds. Fins and paddles make you fast and give you 2 minutes. With Gill slits you stay under for as long as you like, and still live on land.",
-                    "In the dark the screen closes in, names are hidden past 6 blocks, your shots spread and a hunter that sees you gets the first blow. A torch, night eyes, or a Lure light on you or beside you lifts it.",
+                    "In the dark the screen closes in, names are hidden past 6 blocks, your shots spread and a hunter that sees you gets the first blow. A torch, night eyes, or a Lure light on you or beside you lifts it. Fins and gills see in dark water.",
                     "A body of the sea dries out ashore in 30 seconds unless it has a Lung sac, and Slime skin gives it 2 minutes. One of the caves is dazzled by day unless it has Lidded eyes. Feet in water or a roof put it right.",
                     "Your companions have the same clocks. When its time is up, one waits for you at the edge. Tell it to follow and it comes in regardless. Wild hunters let you go once you are where they can't live.",
                     "Look for Gill slits in the ocean, a Lung sac on beaches and rivers, Slime skin in swamps, Lidded eyes under open sky at dawn, and a Lure light in caves below y 0. Antennae let you sense creatures through rock.")),
