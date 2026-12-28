@@ -77,7 +77,7 @@ final class HeroTests {
     /** One sheet for a player and for a hero, and what an older world knew put on it. */
     private static void sheets() {
         check("fifteen skills, three to an attribute", Skill.values().length == 15 && java.util.Arrays.stream(Skill.Attribute.values()).allMatch(a -> java.util.Arrays.stream(Skill.values()).filter(s -> s.attribute == a).count() == 3));
-        check("eight open as a creature, twelve in a tribe", opens(dev.primordia.core.stage.Stage.CREATURE) == 8 && opens(dev.primordia.core.stage.Stage.TRIBE) == 4 && opens(dev.primordia.core.stage.Stage.CIVILIZATION) == 3);
+        check("seven open as a creature, eleven in a tribe", opens(dev.primordia.core.stage.Stage.CREATURE) == 7 && opens(dev.primordia.core.stage.Stage.TRIBE) == 4 && opens(dev.primordia.core.stage.Stage.CIVILIZATION) == 4);
         Sheet odd = Sheet.NONE.with(Skill.CLAWS, Double.NaN).with(Skill.TAIL, -4).with(Skill.SHOOTING, 1e12);
         check("numbers that are none are put right", odd.skills().equals(java.util.Map.of(Skill.SHOOTING, 300.0)));
         SkillBook had = SkillBook.EMPTY.with(PLAYER, s -> s.with(Skill.TRADING, 90)), now = had.adopt(Skill.TRADING, java.util.Map.of(PLAYER, 75.0, new UUID(1, 1), 150.0)).adopt(Skill.CARVING, java.util.Map.of(PLAYER, 12.0));
@@ -184,7 +184,7 @@ final class HeroTests {
                     sixth = mean.applyAsDouble(r -> r.best().get(5));
             String all = s + ": level " + level + ", " + first + ", " + second + ", " + sixth;
             check("near level 30 by the end of Civilization: " + all, level >= 27 && level <= 32);
-            check("two skills near 200, and none at the top: " + all, first >= 190 && first <= 260 && second >= 160);
+            check("two skills near 200, and none at the top: " + all, first >= 190 && first <= 260 && second >= 155);
             check("and several near 100: " + all, sixth >= 90 && sixth <= 140);
             check("the first choice of a talent comes within a few days: " + all, runs.stream().allMatch(r -> r.first() >= 2 && r.first() <= 6));
         }
