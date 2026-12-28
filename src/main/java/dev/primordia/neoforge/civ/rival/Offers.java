@@ -12,6 +12,7 @@ import dev.primordia.core.civ.rival.OfferTuning;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.war.Sieges;
@@ -342,6 +343,7 @@ public final class Offers {
         for (RivalCity c : promisedTo(server, x, t)) {
             RivalCities.putProgress(server, c.id(), t.id(), CityOffers.PROMISED, x.id().toString(), 0);
             RivalCities.addRelation(server, c.id(), t.id(), CityOffers.broken(), "a broken promise");
+            TownNames.did(server, t.id(), TownName.Deed.BROKE_PROMISE);
             Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.DANGER, "civ.dealings.offer_broken", c.name(), x.name(), -CityOffers.broken());
         }
     }

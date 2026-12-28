@@ -234,6 +234,11 @@ public final class HeldCities {
 
     private static void spoil(MinecraftServer server, RivalCity c, Town t, HeldRules.Spoils how) {
         String loot = loot(server, c, t, how.share, how.purse ? 1 : 0);
+        dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), switch (how) {
+            case MERCY -> dev.primordia.core.civ.rival.TownName.Deed.SPARED_CITY;
+            case PILLAGE -> dev.primordia.core.civ.rival.TownName.Deed.PILLAGED;
+            case DEVASTATE -> dev.primordia.core.civ.rival.TownName.Deed.DEVASTATED;
+        });
         RivalCityData data = RivalCityData.get(server);
         if (how.loyalty != 0) data.existing(c.id(), t.id()).ifPresent(s -> RivalCities.setLoyalty(server, c.id(), t.id(), s.loyalty() + how.loyalty, how == HeldRules.Spoils.PILLAGE ? "you pillaged it" : "you devastated it"));
         if (how.relation != 0) RivalCities.addRelation(server, c.id(), t.id(), how.relation, how == HeldRules.Spoils.PILLAGE ? "you pillaged us" : "you devastated us");

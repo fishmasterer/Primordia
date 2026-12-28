@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import dev.primordia.core.contest.RingSide;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.MeshLod;
@@ -124,7 +125,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      * The name over a creature you point at, in the mod's own look (tribe playtest, Dec 2026: "better design for
      * hovering names"): the body face on a dark plate with a coloured rule under it, in place of vanilla's grey box.
      * The colour says whose it is: teal for yours, sand for another's companion or kin, coral for a rival tribe's, cream for the wild,
-     * red when downed. A hurt creature shows its health as a thin bar under the rule.
+     * red when downed, and a colosseum's fighter has its side's colour, with an arrow over the player's own. A hurt creature shows its health as a thin bar under the rule.
      */
     @Override
     protected boolean shouldShowName(CreatureEntity e) {
@@ -142,7 +143,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         var viewer = net.minecraft.client.Minecraft.getInstance().player;
         boolean mine = viewer != null && e.isTame() && viewer.getUUID().equals(e.getOwnerUUID());
         var belongs = e.belonging();
-        int ink = e.isDowned() ? dev.primordia.neoforge.client.ui.Tidepool.BAD_LIGHT : mine ? dev.primordia.neoforge.client.ui.Tidepool.DNA
+        RingSide side = e.ringSide();
+        int ink = e.isDowned() ? dev.primordia.neoforge.client.ui.Tidepool.BAD_LIGHT : side != RingSide.NONE ? 0xFF000000 | side.rgb : mine ? dev.primordia.neoforge.client.ui.Tidepool.DNA
                 : belongs == dev.primordia.core.tribe.Belonging.RIVAL ? dev.primordia.neoforge.client.ui.Tidepool.ATTACK
                 : e.isTame() || belongs == dev.primordia.core.tribe.Belonging.KIN ? dev.primordia.neoforge.client.ui.Tidepool.SAND
                 : dev.primordia.neoforge.client.ui.Tidepool.TEXT;
@@ -170,6 +172,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             int bar = frac < 0.34f ? dev.primordia.neoforge.client.ui.Tidepool.BAD : dev.primordia.neoforge.client.ui.Tidepool.GOOD;
             if (fill > 0) plate(plate, m, -half + 1, 12, -half + 1 + fill, 13, (bar & 0xFFFFFF) | 0xE0000000, light);
         }
+        if (side.ours()) for (int i = 0; i < 6; i++) plate(plate, m, i - 6, 2 * i - 17, 6 - i, 2 * i - 15, ink, light);
         float x = -w / 2f + left;
         if (seeThrough) font.drawInBatch(text, x, 0, (ink & 0xFFFFFF) | 0x30000000, false, m, buffers, net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, light);
         font.drawInBatch(text, x, 0, ink, false, m, buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
@@ -478,6 +481,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
                 for (OrientedBox box : dev.primordia.core.anim.SquadMarks.boxes(c.squadMarks(), rig, pose))
                     drawBox(marks, last, box, dev.primordia.core.anim.SquadMarks.colour(c.squadMarks(), box.paint()), packedLight, overlay);
+            }
+            if (entity instanceof CreatureEntity c && c.ringSide() != RingSide.NONE) { // not red with the rest of it when it is hurt, so its side can always be told
+                VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+                for (OrientedBox box : dev.primordia.core.anim.SquadMarks.ringCloth(rig, pose, boxes.subList(0, Math.clamp(posed.bodyBoxes(), 0, boxes.size()))))
+                    drawBox(marks, last, box, 0xFF000000 | (box.paint() == OrientedBox.Paint.BASE ? c.ringSide().rgb : 0xF4EFE2), packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
             }
             boolean cloaked = entity instanceof CreatureEntity c && cloak(c, genome, rig, pose, motion, tier, look, scale, last, buffers, packedLight, overlay);
             if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.armyFlag() > 0) armyFlag(c, genome, rig, look, pose, scale, cloaked, last, buffers, packedLight);

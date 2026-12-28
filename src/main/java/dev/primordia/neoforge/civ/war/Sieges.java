@@ -1498,6 +1498,7 @@ public final class Sieges {
         RivalCities.beaten(server, c.id());
         tell(server, t, Notify.text("civ.sieges.falls", c.name(), t.name(), (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days. Its people will rebuild what fell, a building a day." : " Another town holds it, so it does not join."), joined ? " Until the next dawn you can say what becomes of it: open your party there." : "")
                 .withStyle(ChatFormatting.GOLD));
+        dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), dev.primordia.core.civ.rival.TownName.Deed.TOOK_CITY);
         after(server, s);
         endAndClear(server, level, s);
         if (joined) RivalCityData.get(server).get(c.id()).ifPresent(x -> HeldCities.taken(server, x, t, s.led));

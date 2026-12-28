@@ -3,6 +3,7 @@ package dev.primordia.neoforge.form;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.WingRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.arena.ArenaLevel;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -77,7 +78,7 @@ public final class Wings {
     public static boolean free(Player p) {
         return !p.onGround() && !p.isShiftKeyDown() && !p.getAbilities().flying && !p.isInWater() && !p.isInLava() && !p.onClimbable()
                 && !p.isPassenger() && !p.isFallFlying() && !p.isSpectator() && !p.isSleeping() && p.isAlive() && !Forms.downedHere(p)
-                && Forms.has(p, Abilities.GLIDE);
+                && Forms.has(p, Abilities.GLIDE) && !ArenaLevel.colosseum(p.level()); // where nobody may get out of the others' reach
     }
 
     /** Whether a player's wings are out, on either side. */
@@ -85,6 +86,17 @@ public final class Wings {
         if (p.level().isClientSide) return SEEN.contains(p.getId());
         State s = STATES.get().get(p.getUUID());
         return s != null && s.open;
+    }
+
+    /** What is left of a flight after its tick's move: no faster than what it flew into let it go. It always falls on past that. */
+    public static WingRules.Flight met(Player p, WingRules.Flight f) {
+        if (!p.horizontalCollision && !p.verticalCollision) return f;
+        return f.stopped(p.horizontalCollision ? Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) : f.fore(), p.verticalCollision && !p.onGround());
+    }
+
+    /** Whether the wings rest, and wingbeats come back: on the ground, in water, on a ladder, riding, or flying as in creative. */
+    public static boolean rests(Player p) {
+        return p.onGround() || p.isInWater() || p.onClimbable() || p.isPassenger() || p.getAbilities().flying;
     }
 
     /** Server: gliding now, or down again for no longer than {@code ticks}. */
@@ -106,7 +118,7 @@ public final class Wings {
             fold(p, s);
             return;
         }
-        if (what != OPEN && what != FLAP || !Forms.has(p, Abilities.GLIDE) || p.isPassenger() || p.isSpectator() || Forms.isDowned(p)) return;
+        if (what != OPEN && what != FLAP || !Forms.has(p, Abilities.GLIDE) || ArenaLevel.colosseum(p.level()) || p.isPassenger() || p.isSpectator() || Forms.isDowned(p)) return;
         if (what == FLAP) {
             if (s.left <= 0) return;
             s.left--;
@@ -130,7 +142,7 @@ public final class Wings {
     public static void tick(ServerPlayer p) {
         State s = STATES.get().get(p.getUUID());
         if (s == null) return;
-        if (p.onGround() || p.isInWater() || p.onClimbable() || p.isPassenger()) {
+        if (rests(p)) {
             // Word of a wingbeat can come just before the player's feet have left the ground here.
             if (++s.rested >= 3) fold(p, s);
             if (s.rested % WingRules.REST_TICKS == 0) s.left = Math.min(WingRules.FLAPS, s.left + 1);

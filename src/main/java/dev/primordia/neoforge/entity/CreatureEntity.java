@@ -317,6 +317,8 @@ public class CreatureEntity extends TamableAnimal {
     private static final EntityDataAccessor<Integer> SQUAD_MARKS = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** What a tribe's kin or a rival's people wear ({@link dev.primordia.core.look.Dress#pack}), 0 for nothing: only a look. */
     private static final EntityDataAccessor<Integer> DRESS = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
+    /** The number of the {@link dev.primordia.core.contest.RingSide} it fights on in a colosseum. Not saved: no fighter is. */
+    private static final EntityDataAccessor<Byte> RING_SIDE = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
     /** How many march behind the flag it carries; 0 for no flag. */
     private static final EntityDataAccessor<Integer> ARMY_FLAG = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /**
@@ -380,6 +382,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(SQUAD_MARKS, 0);
         builder.define(DRESS, 0);
         builder.define(ARMY_FLAG, 0);
+        builder.define(RING_SIDE, (byte) 0);
         builder.define(GIVEN_NAME, "");
         builder.define(BELONGS, (byte) 0);
     }
@@ -461,6 +464,18 @@ public class CreatureEntity extends TamableAnimal {
 
     public void setTraining(int tier) {
         if (tier != training()) entityData.set(TRAINING, Math.max(0, tier));
+    }
+
+    /** The side it fights on in a colosseum, for its colours. */
+    public dev.primordia.core.contest.RingSide ringSide() { return dev.primordia.core.contest.RingSide.of(entityData.get(RING_SIDE)); }
+
+    public void setRingSide(dev.primordia.core.contest.RingSide side) { entityData.set(RING_SIDE, (byte) side.number()); }
+
+    /** An outline is in the colour of its side, where it has one. */
+    @Override
+    public int getTeamColor() {
+        var side = ringSide();
+        return side == dev.primordia.core.contest.RingSide.NONE ? super.getTeamColor() : side.rgb;
     }
 
     public int armyFlag() { return entityData.get(ARMY_FLAG); }
@@ -1302,7 +1317,10 @@ public class CreatureEntity extends TamableAnimal {
         Genome g = dev.primordia.neoforge.species.ClientGenomes.get(key);
         if (g == null) return;
         resolvedKey = key;
+        // A title given before it joined the world comes before its design, and its species' name must not take that one's place: a colosseum's fighters were all called Belarsa.
+        Component told = getCustomName();
         applyGenome(g);
+        if (told != null) setCustomName(told);
     }
 
     private void applyGenome(Genome g) {
@@ -1430,7 +1448,7 @@ public class CreatureEntity extends TamableAnimal {
             refreshDimensions(); // tamed, made chief, joined a settlement or a squad, or turned wild: the hitbox changes
         if (COMBAT.equals(key)) combatSince = tickCount;
         if (TALK.equals(key)) talkSince = tickCount;
-        if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
+        if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null && !hasCustomName()) showName(); // the server says what it is called
     }
 
     /** A rival tribe's, a tribe's kin, or neither: synced, so the client never has to guess "Wild". */

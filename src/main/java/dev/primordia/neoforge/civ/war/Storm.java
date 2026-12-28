@@ -137,6 +137,7 @@ public final class Storm {
             return true;
         }
         n.fight.retreat();
+        dev.primordia.neoforge.civ.rival.TownNames.did(p.server, t.id(), dev.primordia.core.civ.rival.TownName.Deed.CALLED_OFF);
         Sieges.tell(p.server, t, Notify.text("civ.storm.retreat", p.getName(), RivalCityData.get(p.server).get(s.city).map(RivalCity::name).orElse("?")).withStyle(ChatFormatting.YELLOW));
         return true;
     }

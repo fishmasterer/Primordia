@@ -67,6 +67,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** Player attachment {@code primordia:party_goods}: what the player's party carries. */
+    public static final Migrations<Dynamic<?>> PARTY_GOODS = Versioned.dynamic("party_goods")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:captain_gear}: the gear worn, and the tiers badges have given. */
     public static final Migrations<Dynamic<?>> CAPTAIN_GEAR = Versioned.dynamic("captain_gear")
             .step(0, Versioned.introduced())
@@ -1120,6 +1125,10 @@ public final class SaveFormats {
             .build();
     /** World data {@code primordia_lord_captives} (LordCaptives): the leaders of rival cities whom a town holds (docs/leaders.md). */
     public static final Migrations<CompoundTag> LORD_CAPTIVES = Versioned.nbt("lord_captives")
+            .step(0, Versioned.introduced())
+            .build();
+    /** World data {@code primordia_town_names} (TownNames): what each town is known for by its deeds (docs/town-name.md). */
+    public static final Migrations<CompoundTag> TOWN_NAMES = Versioned.nbt("town_names")
             .step(0, Versioned.introduced())
             .build();
     /** World data {@code primordia_city_captives} (CityCaptives): a town's troops whom a rival city holds (docs/town-wars.md). */

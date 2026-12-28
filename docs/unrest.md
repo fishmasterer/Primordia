@@ -7,9 +7,9 @@ Rules: `core/civ/rival/CityUnrest`, tested by `RoamTests` in `./gradlew civTests
 The Journal has a page "Cities that rise", the Test menu a guide "A city rises against its ruler".
 
 - **Which cities.** Every one that is ruled from another: not a capital, a city that stands alone, a castle, or one that sleeps before a town has come.
-- **Loyalty**, 0 to 100, begins at 60, and at 40 for a city that lords have just conquered. At each dawn it goes a tenth of the way to the mood of its people, which is made of their food, homes,
-  leisure, a late defeat and how safe the city is (`docs/city-safety.md`). Being conquered takes 45 off that mood at first, a little less each day, and nothing after 30 days.
-- **So** a conquered city whose people are at 55 or more settles, one at 50 is ready to rise after 8 days and for 9, one at 40 after 5 days and for three weeks. Any other city is only after
+- **Loyalty**, 0 to 100, begins at 60, also for a city that lords have just conquered and spared. It is 40 if they plundered it, and 34 if they wrecked it, which makes its people restless at once. At each dawn it goes a tenth of the way to the mood of its people, which is made of their food, homes,
+  leisure, a late defeat and how safe the city is (`docs/city-safety.md`). Being conquered takes 35 off that mood at first, a little less each day, and nothing after 30 days.
+- **So** a plundered city whose people are at 50 or more settles, one at 45 is ready to rise after 12 days and for 2, one at 40 after a week and for 16. A spared one settles from 40, and a wrecked one is ready after 5 days at 40 and settles from 50. Any other city is only after
   long misery, with its people under 25.
 - **From 35 down it is restless.** Chat tells the towns that have met it, people in the street speak of it, and the Atlas has a line for it.
 - **Below 25 it rises** one day in four, the same numbers as for a city a town holds. Not while it is besieged, nor while a lord of its ruler's stands within 160 blocks of it.
@@ -28,8 +28,8 @@ its people calms them. Beating the ruler's lords near by takes away what keeps i
 
 World data `primordia_city_unrest`: the loyalty of each city that is ruled from another, by which side, and from whom and when it was conquered, and for 30 days which cities rose. An older world begins with every city at 60.
 
-**How it goes** (30 days on the full map, `docs/realm-bench.md`, with 35 in place of 45): three cities were conquered, two of them in the last days, and none rose, so a rising is seen in the tests only. Cities ruled from another stood at 53 on
-average, and nowhere but in a conquered one were people restless. So the map doesn't fall apart by itself. Such a city is on the edge, and what lords and players do near it decides.
+**How it goes** (30 days on five full maps, `docs/realm-bench.md`): 33 cities were conquered, 12 spared, 19 plundered and 2 wrecked. 3, 3 and 1 of them rose, most after three weeks. Cities ruled from another without a
+conquest stay calm, so the map doesn't fall apart by itself. A conquered one is on the edge, and what lords and players do near it decides.
 
 **From Bannerlord:** loyalty that drifts, what a foreign ruler, hunger and low security take from it, one day in four, at war with the old ruler at once, and lords near by who keep a city down.
 **Ours:** it drifts to the people's mood, resentment ends after a month, and a city goes home if it can.

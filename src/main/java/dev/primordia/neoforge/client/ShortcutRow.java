@@ -97,7 +97,7 @@ final class ShortcutRow {
     }
 
     /** Whether this player has a town's life to look at. */
-    private static boolean shows() {
+    static boolean shows() {
         var p = Minecraft.getInstance().player;
         if (p == null) return false;
         String stage = dev.primordia.neoforge.form.Forms.get(p).stage();

@@ -119,9 +119,12 @@ final class PartyShots {
             case 525 -> DevShots.shot(mc, "hero-2");
             case 530 -> HeroScreen.forShots(hero(HeroPayload.About.HERO), Skill.LEADING);
             case 550 -> DevShots.shot(mc, "hero-3-talents");
-            case 555 -> HeroScreen.forShots(hero(HeroPayload.About.HIRE), null);
+            case 555 -> hire(mc, true);
             case 575 -> DevShots.shot(mc, "hero-4-hire");
-            case 580 -> HeroScreen.forShotsStory(hero(HeroPayload.About.HERO));
+            case 580 -> {
+                PartyScreen.forShots(party("", true));
+                HeroScreen.forShotsStory(hero(HeroPayload.About.HERO));
+            }
             case 600 -> DevShots.shot(mc, "hero-5-story");
             case 605 -> arm(mc);
             case 625 -> DevShots.shot(mc, "party-6-weapons");
@@ -141,9 +144,42 @@ final class PartyShots {
             case 770 -> DevShots.shot(mc, "pick-3-governor");
             case 775 -> pick(mc, true);
             case 810 -> DevShots.shot(mc, "pick-4-duty");
+            case 815 -> PartyGoodsScreen.forShots(goods(false), false);
+            case 845 -> DevShots.shot(mc, "goods-1");
+            case 850 -> PartyGoodsScreen.forShots(goods(false), true);
+            case 851 -> hover(mc, 0.95, 0.09);
+            case 870 -> DevShots.shot(mc, "goods-2-carriers");
+            case 875 -> {
+                size(mc, 1280, 960, 4);
+                PartyGoodsScreen.forShots(goods(true), false);
+            }
+            case 895 -> DevShots.shot(mc, "goods-3-small-too-much");
+            case 900 -> hire(mc, false);
+            case 935 -> DevShots.shot(mc, "hero-6-hire-small");
             default -> {}
         }
-        return tick > 825;
+        return tick > 950;
+    }
+
+    /** A party's goods, with more than it can carry or a little less. */
+    private static dev.primordia.neoforge.network.PartyGoodsPayload goods(boolean over) {
+        var what = new Object[][]{{"cobblestone", 704, 64}, {"oak_log", 320, 64}, {"wheat", 320, 64}, {"raw_copper", 288, 64}, {"iron_ingot", over ? 2256 : 256, 64}, {"coal", 192, 64}, {"brick", 160, 64}, {"cooked_beef", 128, 64},
+                {"arrow", 128, 64}, {"white_wool", 96, 64}, {"leather", 64, 64}, {"glass", 64, 64}, {"amethyst_shard", 48, 64}, {"string", 40, 64}, {"emerald", 22, 64}, {"torch", 12, 64}, {"diamond", 9, 64}, {"ender_pearl", 5, 16}, {"iron_pickaxe", 1, 1}, {"bow", 1, 1}};
+        List<dev.primordia.neoforge.network.PartyGoodsPayload.Row> rows = new ArrayList<>();
+        long load = 0;
+        for (Object[] w : what) {
+            long n = (int) w[1], each = dev.primordia.core.civ.war.CarryRules.weight(1, (int) w[2]);
+            load += n * each;
+            rows.add(new dev.primordia.neoforge.network.PartyGoodsPayload.Row(rows.size() + 1, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    net.minecraft.resources.ResourceLocation.withDefaultNamespace((String) w[0]))), n, rows.size() % 5 == 4, each, 0));
+        }
+        long one = dev.primordia.core.civ.war.CarryRules.STACK;
+        var lines = List.of(new dev.primordia.neoforge.civ.war.PartyGoods.Line("troops", "", 38, false, 38 * one, 0), new dev.primordia.neoforge.civ.war.PartyGoods.Line("minecraft:donkey", "", 2, true, 10 * one, 0),
+                new dev.primordia.neoforge.civ.war.PartyGoods.Line("hero", "Grum", 1, true, 5 * one, 0), new dev.primordia.neoforge.civ.war.PartyGoods.Line("hero", "Vessa", 1, false, one, 0),
+                new dev.primordia.neoforge.civ.war.PartyGoods.Line("you", "", 1, false, one, 0));
+        double pace = dev.primordia.core.civ.war.CarryRules.pace(load, 55 * one, 0);
+        return new dev.primordia.neoforge.network.PartyGoodsPayload(0, true, rows, List.of(), new dev.primordia.neoforge.network.PartyGoodsPayload.Head(dev.primordia.neoforge.civ.war.PartyGoods.Where.WITH,
+                load, 55 * one, 112, (int) Math.round(1000 * pace), lines, 1), bodies);
     }
 
     /** A duty for a hero, with several roads to patrol, or who governs the town: one does, one can't and two could. */
@@ -230,13 +266,20 @@ final class PartyShots {
                 dev.primordia.neoforge.network.PartyActionPayload.GARRISON, java.util.Optional.empty());
     }
 
+    /** Somebody for hire: with room in Storage only, or for more than the fund holds. */
+    private static void hire(Minecraft mc, boolean can) {
+        mc.setScreen(null);
+        Sheet knows = new Sheet(java.util.Map.of(Skill.HEALING, 64.0, Skill.LEADING, 41.0), Sheet.Today.NONE);
+        mc.setScreen(new HireScreen(new HeroPayload(new UUID(0, 0), "Vessa", false, HeroPayload.About.HIRE, can ? "" : "poor", java.util.Optional.of(bodies.get(3)), 0xC4622D, "", "Redcrag", 0, 20, 375, knows, Skill.CLAWS,
+                List.of(), List.of(), java.util.Optional.of(new HeroPayload.Offer(4, can ? 1240 : 210, can))), null));
+    }
+
     private static HeroPayload hero(HeroPayload.About about) {
-        boolean hire = about == HeroPayload.About.HIRE;
         Sheet knows = new Sheet(java.util.Map.of(Skill.LEADING, 156.4, Skill.CLAWS, 102.3, Skill.TRADING, 24.8, Skill.HEALING, 183.2, Skill.SCOUTING, 123.6), Sheet.Today.NONE);
-        if (!hire) knows = knows.with(java.util.Set.of(dev.primordia.core.skill.Talent.CLEAN_BANDAGES, dev.primordia.core.skill.Talent.WOUND_BINDER));
-        return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, hire ? "poor" : "", java.util.Optional.of(bodies.get(3)), 0xC4622D, hire ? "playhouse" : "with", "", 0, 20, hire ? 470 : 0, knows, Skill.CLAWS,
+        knows = knows.with(java.util.Set.of(dev.primordia.core.skill.Talent.CLEAN_BANDAGES, dev.primordia.core.skill.Talent.WOUND_BINDER));
+        return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, "", java.util.Optional.of(bodies.get(3)), 0xC4622D, "with", "", 0, 20, 0, knows, Skill.CLAWS,
                 List.of(net.minecraft.world.item.ItemStack.EMPTY, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_CHESTPLATE), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY),
-                hire ? List.of() : List.of(new KinStory.Deed(KinStory.Kind.BEAT_CHIEF, "Ashen Loox Tribe", 41), new KinStory.Deed(KinStory.Kind.WON_BATTLE, "", 58), new KinStory.Deed(KinStory.Kind.GOVERNED, "Saltmere", 63)));
+                List.of(new KinStory.Deed(KinStory.Kind.BEAT_CHIEF, "Ashen Loox Tribe", 41), new KinStory.Deed(KinStory.Kind.WON_BATTLE, "", 58), new KinStory.Deed(KinStory.Kind.GOVERNED, "Saltmere", 63)), java.util.Optional.empty());
     }
 
     private static RecruitsPayload recruits() {

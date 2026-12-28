@@ -63,9 +63,9 @@ The limit and what became of the city are kept in the holder's standing progress
 ## Voices
 
 Four people speak for each city: its chief, market keeper, captain and speaker. Each has two tempers, on two of the three marks
-a town's name will be measured on, and an opinion of its own chief, 0 at first.
+they judge a town's name by (`docs/town-name.md`), and an opinion of its own chief, 0 at first.
 
-What a voice thinks of a town is the city's relation to it plus the voice's lean, which is kept per town in the standing's
+What a voice thinks of a town is the city's relation to it, what the voice makes of its name, and the voice's lean, which is kept per town in the standing's
 progress under `voices`. It moves by up to 60 either way, by what the town does for that person: `docs/city-folk.md`.
 
 ## Saving

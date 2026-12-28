@@ -110,6 +110,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.Leaders.Data.NAME, SaveFormats.LEADERS, dev.primordia.neoforge.civ.war.Leaders.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.RealmWars.Data.NAME, SaveFormats.REALM_WARS, dev.primordia.neoforge.civ.war.RealmWars.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.LordCaptives.Data.NAME, SaveFormats.LORD_CAPTIVES, dev.primordia.neoforge.civ.war.LordCaptives.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.TownNames.Data.NAME, SaveFormats.TOWN_NAMES, dev.primordia.neoforge.civ.rival.TownNames.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.CityCaptives.Data.NAME, SaveFormats.CITY_CAPTIVES, dev.primordia.neoforge.civ.war.CityCaptives.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.WarPayments.Data.NAME, SaveFormats.WAR_PAYMENTS, dev.primordia.neoforge.civ.war.WarPayments.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.HeldTowns.Data.NAME, SaveFormats.HELD_TOWNS, dev.primordia.neoforge.civ.war.HeldTowns.Data.FACTORY);
@@ -179,6 +180,7 @@ public final class SaveFiles {
         player("nest_progress", SaveFormats.NEST_PROGRESS, dev.primordia.neoforge.nest.NestProgress.CODEC);
         player("tide_pool", SaveFormats.TIDE_POOL, dev.primordia.neoforge.tidepool.SpawnlingData.CODEC);
         player("left_things", SaveFormats.LEFT_THINGS, dev.primordia.neoforge.moment.LeftThings.CODEC);
+        player("party_goods", SaveFormats.PARTY_GOODS, dev.primordia.neoforge.civ.war.GoodsStore.CODEC);
         player("eaten", SaveFormats.EATEN, dev.primordia.neoforge.voyage.Galleys.EATEN);
         player("captain_gear", SaveFormats.CAPTAIN_GEAR, dev.primordia.neoforge.voyage.CaptainGear.WORN_CODEC);
         player("elements", SaveFormats.ELEMENTS, dev.primordia.neoforge.dwell.ElementsData.CODEC);

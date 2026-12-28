@@ -16,9 +16,11 @@ import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RequestRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.civ.vehicle.PreachRules;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.civ.war.PartyGoods;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.SellBack;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -219,9 +221,7 @@ public final class CityAsks {
 
     /** How many of the delivery's item the player carries. */
     static int carried(ServerPlayer p, Mission m) {
-        int n = 0;
-        for (ItemStack s : p.getInventory().items) if (is(s, m)) n += s.getCount();
-        return n;
+        return PartyGoods.count(p, s -> is(s, m));
     }
 
     private static boolean is(ItemStack s, Mission m) {
@@ -232,14 +232,7 @@ public final class CityAsks {
     public static boolean handOver(ServerPlayer p, RivalCity c, Town t) {
         Optional<Mission> m = doing(p.server, c, t).filter(x -> x.kind() == Kind.DELIVER);
         if (m.isEmpty() || carried(p, m.get()) < TradeRoute.CRATE) return false;
-        int left = TradeRoute.CRATE;
-        for (ItemStack s : p.getInventory().items) {
-            if (left == 0) break;
-            if (!is(s, m.get())) continue;
-            int take = Math.min(left, s.getCount());
-            s.shrink(take);
-            left -= take;
-        }
+        PartyGoods.spend(p, s -> is(s, m.get()), TradeRoute.CRATE);
         done(p.server, t, m.get(), p.getGameProfile().getName());
         p.level().playSound(null, p.blockPosition(), PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.7f, 1);
         return true;
@@ -273,6 +266,7 @@ public final class CityAsks {
         if (!m.active() || !swap(server, t.id(), m, m.ended(State.DONE))) return;
         String city = cityName(server, m.giver().toString());
         String by = who.isEmpty() ? t.name() : who;
+        TownNames.did(server, t.id(), TownName.Deed.KEPT_WORD);
         CityVoices.lean(server, m.giver(), t.id(), dev.primordia.core.civ.rival.Voice.Role.CHIEF, CityMissions.now().whole("voice_lean"));
         if (Dealings.standing(server, m.giver(), t.id()).holds()) {
             int got = RivalCities.addLoyalty(server, m.giver(), t.id(), RequestRules.LOYALTY, LoyaltySource.REQUEST, false);
@@ -287,6 +281,7 @@ public final class CityAsks {
 
     static void failed(MinecraftServer server, Town t, Mission m, String why) {
         if (!m.active() || !swap(server, t.id(), m, m.ended(State.FAILED))) return;
+        TownNames.did(server, t.id(), TownName.Deed.LET_DOWN);
         if (!Dealings.standing(server, m.giver(), t.id()).holds()) relation(server, m.giver(), t, "relation_failed", "let it down");
         tell(server, t, why, t.name(), cityName(server, m.giver().toString()));
     }

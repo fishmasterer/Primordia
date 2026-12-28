@@ -23,6 +23,7 @@ A city's market keeper, captain and priest are people with a name, like Bannerlo
 The captain is the city's first soldier at work and the priest its first shrine keeper; where there is none, another worker is. Their names are gold.
 
 - **They remember.** Each thinks of a town as their city does, plus a lean of their own of up to 60 either way. The face on their page is theirs.
+- **They have tempers**, two each, which their page names. They like or mind what the town is known for, and say so: `docs/town-name.md`.
 - **They offer troops** by what they think themselves: their second place opens at 10 and the third at 30 (`docs/squads.md`).
 - **They have jobs**, one each in 3 online days, for as long as those last: bring some of an item (a market keeper asks for a crate of what the city wants), or
   take a message to the market keeper of the nearest other city the town has met. A message can be taken as long as it needs. A job pays the town's fund 250, by the difficulty,
