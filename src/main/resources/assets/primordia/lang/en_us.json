@@ -795,6 +795,8 @@
   "primordia.ui.recruits.take": "Take these %s",
   "primordia.ui.recruits.stay": "Send these %s back",
   "primordia.ui.recruits.each": "%s to hire",
+  "primordia.ui.recruits.offers": "Offers these troops",
+  "primordia.ui.recruits.stays": "Offers troops and can't be hired.",
   "primordia.ui.recruits.next": "More at standing %s",
   "primordia.ui.recruits.next.dawn": "More at dawn",
   "primordia.ui.recruits.you": "You",

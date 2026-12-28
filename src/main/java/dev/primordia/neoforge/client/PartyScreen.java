@@ -28,7 +28,6 @@ import dev.primordia.neoforge.network.PartyPayload.Up;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -425,7 +424,7 @@ public final class PartyScreen extends TroopYardScreen {
         Set<Integer> out = new HashSet<>();
         bodies().values().forEach(c -> out.add(c.getId()));
         // The town's own watch would stand among them a second time.
-        for (Entity e : minecraft.level.entitiesForRendering()) if (e instanceof CreatureEntity c && c.squadMarks() != 0) out.add(e.getId());
+        out.addAll(others(new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]), 0));
         cast(cast, now, out, shot.eye());
         CampView.ghost(List.of());
         if (much() != said) rebuildWidgets(); // Shift or Control was pressed, or let go

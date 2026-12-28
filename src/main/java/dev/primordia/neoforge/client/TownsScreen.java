@@ -16,14 +16,12 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -218,11 +216,7 @@ public class TownsScreen extends WordsScreen {
             put(cast, now, e.id(), e.body() < 0 ? null : made("envoy:" + e.id(), towns.bodies().get(e.body())), spots.get(i), shot.eye());
         }
         put(cast, now, "", made("towns:you", ClientForms.self().map(f -> f.genome).orElse(null)), EnvoySquare.YOU, yard.middle());
-        // Whoever walks about there would stand in the middle of them.
-        Set<Integer> out = new HashSet<>();
-        Vec3 middle = new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]);
-        for (Entity e : minecraft.level.entitiesForRendering()) if (e instanceof CreatureEntity && e.position().closerThan(middle, half + 2)) out.add(e.getId());
-        cast(cast, now, out, shot.eye());
+        cast(cast, now, others(new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]), half + 2), shot.eye());
         CampView.ghost(List.of());
         CampView.more(this::banners);
     }

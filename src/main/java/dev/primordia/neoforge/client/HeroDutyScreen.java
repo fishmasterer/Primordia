@@ -90,7 +90,7 @@ public final class HeroDutyScreen extends HeroPickScreen {
         // The same body for as long as it is open, also if the real one walks out of sight.
         if (hero == null && who() != null) hero = body(who());
         if (look == null) {
-            Vec3 me = minecraft.player.position();
+            Vec3 me = CampView.under();
             boolean here = hero != null && bodies().containsValue(hero) && hero.position().closerThan(me, NEAR);
             double[] ahead = CampShots.dir(0, 0, 0, 0, minecraft.player.getYRot() + 180);
             look = hero == null ? TalkLook.alone(me, dir -> CampShots.close(at(me), dir, 1.6))

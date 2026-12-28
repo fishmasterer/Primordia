@@ -510,4 +510,17 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         minecraft.getBlockRenderer().renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
         pose.popPose();
     }
+
+    /**
+     * The real creatures that a line-up leaves out, with their names: whoever walks about where it stands, and wherever they are everybody
+     * with a name, a chief or a governor, and the player's own companions and troops with their flag. They may be in the line-up, and would be there twice.
+     */
+    static Set<Integer> others(Vec3 middle, double within) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        Set<Integer> out = new HashSet<>();
+        for (Entity e : mc.level.entitiesForRendering())
+            if (e instanceof CreatureEntity c && (c.position().closerThan(middle, within) || c.hasCustomName() || c.isChief() || c.squadMarks() != 0 || c.armyFlag() > 0
+                    || mc.player.getUUID().equals(c.getOwnerUUID()))) out.add(c.getId());
+        return out;
+    }
 }

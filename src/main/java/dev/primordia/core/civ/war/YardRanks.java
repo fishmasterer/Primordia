@@ -98,14 +98,14 @@ public final class YardRanks {
         double[] o = OTHERS[view - 1];
         double tall = Math.tan(Math.toRadians(o[0] / 2)), down = Math.toRadians(o[1]);
         // The heads of the front row are nearest to the viewer, and have to fit the width as well.
-        double far = o[2] * Math.clamp((half + 0.8) / (tall * aspect) + FRONT * Math.cos(down) + 1.6 * Math.sin(down), 3.6 / tall, 26);
+        double far = o[2] * Math.clamp((half + 0.8) / (tall * aspect) + FRONT * Math.cos(down) + 1.6 * Math.sin(down), 3.6 / tall, 34);
         double[] eye = CampShots.spot(middle, dir, 0.6 + far * Math.cos(down), 0), at = CampShots.spot(middle, dir, 0.6, 0);
         return new CampShots.Shot(new double[]{eye[0], eye[1] + 0.4 + far * Math.sin(down), eye[2]}, new double[]{at[0], at[1] + 0.4, at[2]}, o[0]);
     }
 
     /** The view of the yard from before it, far enough off for {@code half} its width to fit a window {@code aspect} times as wide as it is high. */
     public static CampShots.Shot shot(double[] middle, double[] dir, double half, double aspect) {
-        double fov = 46, far = Math.clamp((half + 0.8) / (Math.tan(Math.toRadians(fov / 2)) * aspect), 6.5, 24);
+        double fov = 46, far = Math.clamp((half + 0.8) / (Math.tan(Math.toRadians(fov / 2)) * aspect), 6.5, 32);
         double[] eye = CampShots.spot(middle, dir, FRONT + far * 0.86, 0), at = CampShots.spot(middle, dir, 0.9, 0);
         return new CampShots.Shot(new double[]{eye[0], eye[1] + far * 0.51, eye[2]}, new double[]{at[0], at[1] + 0.2, at[2]}, fov);
     }

@@ -6,6 +6,7 @@ import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.network.PartyPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -45,13 +46,13 @@ final class MusterYard {
             first = CampShots.dir(in[0], in[2], at[0], at[2], 0);
         } else first = CampShots.dir(0, 0, 0, 0, Minecraft.getInstance().player.getYRot());
         for (int i = 0; i < 8; i++) ways[i] = CampShots.turned(first, i);
-        if (home) for (double out : OUT) for (double side : ASIDE) tries.add(new YardSearch.Try(CampShots.spot(at, first, out, side), 0.008 * (out + Math.abs(side))));
-        else for (double out : ROUND) for (int i = 0; i < (out == 0 ? 1 : 8); i++) tries.add(new YardSearch.Try(CampShots.spot(at, ways[i], out, 0), 0.008 * out));
+        if (home) for (double out : OUT) for (double side : ASIDE) add(tries, CampShots.spot(at, first, out, side), 0.008 * (out + Math.abs(side)));
+        else for (double out : ROUND) for (int i = 0; i < (out == 0 ? 1 : 8); i++) add(tries, CampShots.spot(at, ways[i], out, 0), 0.008 * out);
         // The same floor is asked for from many places.
         Map<BlockPos, Double> floors = new HashMap<>();
         YardSearch.Ground ground = new YardSearch.Ground() {
             @Override
-            public double floor(double[] spot) { return floors.computeIfAbsent(BlockPos.containing(spot[0], spot[1], spot[2]), p -> CampView.GROUND.floor(PlaceScreen.bottom(p))); }
+            public double floor(double[] spot) { return floors.computeIfAbsent(BlockPos.containing(spot[0], spot[1] + 0.2, spot[2]), p -> CampView.GROUND.floor(PlaceScreen.bottom(p))); }
 
             @Override
             public boolean stands(double[] spot) { return CampView.GROUND.stands(spot); }
@@ -61,5 +62,12 @@ final class MusterYard {
         };
         YardSearch.Found f = YardSearch.find(tries, ways, home ? FROM_HOME : FROM_ROAD, half, aspect, home ? new double[]{at[0], at[1] + 2, at[2]} : null, views, ground);
         return f == null ? new Yard(at, first, 0, home) : new Yard(f.middle(), f.dir(), f.view(), home);
+    }
+
+    /** A place to try at the height it is laid out at, and where that is in the air, as beside a roof, the ground under it as well. */
+    private static void add(List<YardSearch.Try> tries, double[] at, double cost) {
+        tries.add(new YardSearch.Try(at, cost));
+        Vec3 down = CampView.drop(at);
+        if (down != null && at[1] - down.y > 2) tries.add(new YardSearch.Try(new double[]{at[0], down.y + 0.2, at[2]}, cost + 0.004 * (at[1] - down.y)));
     }
 }

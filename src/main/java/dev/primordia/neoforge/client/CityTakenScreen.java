@@ -17,7 +17,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -144,7 +143,7 @@ public final class CityTakenScreen extends WordsScreen {
         }
         // Whoever walks about there would stand in the middle of them.
         Vec3 middle = new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]);
-        for (Entity e : minecraft.level.entitiesForRendering()) if (e instanceof CreatureEntity && e.position().closerThan(middle, TakenSquare.HALF + 2)) out.add(e.getId());
+        out.addAll(others(middle, TakenSquare.HALF + 2));
         cast(cast, now, out, shot.eye());
         CampView.ghost(List.of());
         CampView.more(this::things);

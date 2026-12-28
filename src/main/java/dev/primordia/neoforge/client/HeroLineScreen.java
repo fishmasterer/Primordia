@@ -109,7 +109,7 @@ public final class HeroLineScreen extends HeroPickScreen {
             stand(cast, now, r.hero().toString(), c, floor(r.now() ? HeroLine.DOOR : spots.get(next++)), shot.eye(), TroopYardScreen.whole(c) * (float) Math.min(1, HeroLine.LARGEST / TroopYardScreen.tall(c)));
             out.add(c.getId());
         }
-        clear(out, new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]), half + 2);
+        out.addAll(others(new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]), half + 2));
         cast(cast, now, out, shot.eye());
         CampView.ghost(List.of());
         CampView.more(this::banners);
