@@ -297,7 +297,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Energy cell, Light cell, Long cell | The modules that hold energy. Never just "cell" where the grid is meant too | tank, battery |
 | Dry dock | What builds a ship at the Launch Pad, one module at a time, from the chests beside it | builder, assembler, queue |
 | First ship | The guide in the Shipyard that teaches it, one thing to do at a time | tutorial, onboarding |
-| What do you want? | The Shipyard's row of goals: Faster, Tougher, More cargo, Farther, More crew, Fight | upgrades tab, presets |
+| Help me choose | The Shipyard's list of goals: Faster, Tougher, More cargo, Farther, More crew, Fight, Live aboard | What do you want? (its button's name before), upgrades tab, presets |
 | Overview | The Shipyard's screen, looking at the whole ship from outside | editor view, build menu |
 | Walk mode | Building the ship on the pad in first person, hovering round it | first-person mode, build mode, fly mode |
 | The plan | What the Shipyard or Walk mode would change on a ship, before Build. One for each ship, shared by all who may rebuild it. Not a Ship Plan | draft, blueprint, pending changes |

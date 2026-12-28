@@ -189,7 +189,7 @@ siege tower, or the ladders on one side of the city. Each is worth something to 
 
 **Your troops**
 
-- A party that begins with more than 25 takes up to three ways in, the best first, in equal groups. A smaller one takes the best. Where the wall is broken nobody climbs a ladder.
+- A party that begins with more than 25 takes up to three ways in, the best first, in equal groups. A smaller one takes the best of those that are open, a ladder that stands among them, and while none is, the best that will be. Where the wall is broken nobody climbs a ladder.
 - They wait 20 blocks out, and those who can shoot do, while a ram or tower with somebody on it is on its way. When the first is at the wall, a ladder stands or a gate is open, all go in at once. With nothing on its way they go at once.
 - On the way in they fight only who stands in it. They climb ladders one behind another, and ride a tower that has docked over the wall. Inside they open the gate at its winch, then keep up with their leader.
 - With nobody to lead them for a minute they may give up as a whole. They do when their strength against the defenders' has fallen too far from what it was: under 1 - (groups inside + 0.7 for each other way that is open + 0.4 for each that is shut) / the most ways they had. So 60% with every way shut, and never with a group inside by each. The militia counts from the start, and guards who get up again or come from an ally don't count against them. While a player of the town is there they never do: each runs only when their own courage is gone.

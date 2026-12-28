@@ -10,6 +10,7 @@ import dev.primordia.core.voyage.ship.FirstShip;
 import dev.primordia.core.voyage.ship.ShipGoals;
 import dev.primordia.core.voyage.ship.DeckRules;
 import com.google.gson.JsonParser;
+import dev.primordia.core.civ.vehicle.PadCamera;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipDesign;
@@ -31,6 +32,7 @@ import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.FlightCheck.Aboard;
 import dev.primordia.core.voyage.ship.FlightCheck.Code;
 import dev.primordia.core.voyage.ship.FlightCheck.Issue;
+import dev.primordia.core.voyage.ship.HangarBay;
 import dev.primordia.core.voyage.ship.HangarRules;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.ship.Lines;
@@ -133,6 +135,7 @@ public final class ShipyardTests {
             fixes();
             groups();
             onAController();
+            inTheHangar();
             collars();
             bigModules();
             makersRooms();
@@ -3555,6 +3558,62 @@ public final class ShipyardTests {
                 && faces.stream().allMatch(c -> DART.at(c.x() + c.side().x, c.y() + c.side().y, c.z() + c.side().z).isPresent()) && new HashSet<>(faces).size() == faces.size());
     }
 
+    /** The hall the Shipyard's screen shows a ship in: it can be seen from where the eye stands, and the ship keeps clear of whatever panel is open. */
+    static void inTheHangar() {
+        for (ShipClass c : ShipClass.values()) {
+            var all = HangarBay.of(c);
+            double a = HangarBay.across(c), b = HangarBay.along(c);
+            check("a class " + c + " hall has room for the whole build space on its painted floor", a * 2 >= c.wide * ShipLayout.ACROSS && b * 2 >= c.length * ShipLayout.ACROSS);
+            check("and a floor under all of it", floored(all, a, b));
+            check("each of its faces has its four corners, a picture and colours", all.stream().allMatch(q -> q.at().length == 12 && q.uv().length == 8 && q.tint().length == 4 && !q.block().isEmpty()));
+        }
+        double[] none = HangarBay.shift(new HangarBay.Free(0, 0, 1, 1)), panel = HangarBay.shift(new HangarBay.Free(0, 0, 0.8, 1));
+        check("the ship stands in the middle, and moves left for a panel at the right", none[0] == 0 && none[1] == 0 && panel[0] < 0 && panel[1] == 0);
+        for (ShipLayout l : List.of(DART, ShipLayout.starter(Hull.ARK))) for (double[] f : new double[][]{{0, 0.05, 1, 0.9}, {0, 0.05, 0.78, 0.9}, {0.2, 0.05, 1, 0.9}, {0, 0.1, 0.45, 0.8}}) for (double aspect : new double[]{16 / 9.0, 4 / 3.0, 1.0}) {
+            var free = new HangarBay.Free(f[0], f[1], f[2], f[3]);
+            check(l.name() + " fits the free part of a screen " + aspect + " from every side", fitsFree(l, free, aspect));
+        }
+    }
+
+    private static float up(HangarBay.Quad q) {
+        float[] p = q.at();
+        return (p[5] - p[2]) * (p[6] - p[3]) - (p[3] - p[0]) * (p[8] - p[5]);
+    }
+
+    private static boolean spans(HangarBay.Quad q, double x, double z) {
+        float[] p = q.at();
+        return Math.min(p[0], p[6]) <= x && Math.max(p[0], p[6]) >= x && Math.min(p[2], p[8]) <= z && Math.max(p[2], p[8]) >= z;
+    }
+
+    private static boolean floored(List<HangarBay.Quad> all, double a, double b) {
+        var floor = all.stream().filter(q -> up(q) > 0 && q.at()[1] == 0 && q.at()[4] == 0 && q.at()[7] == 0).toList();
+        for (double x = 0.5 - a; x < a; x++) for (double z = 0.5 - b; z < b; z++) {
+            double px = x, pz = z;
+            if (floor.stream().noneMatch(q -> spans(q, px, pz))) return false;
+        }
+        return true;
+    }
+
+    private static boolean fitsFree(ShipLayout l, HangarBay.Free f, double aspect) {
+        ShipMesh.Frame m = ShipMesh.model(l).frame();
+        double half = Math.max(4, Math.hypot(m.hl(), m.hw())), tall = m.high(), t = Math.tan(Math.toRadians(HangarBay.FOV / 2));
+        double away = HangarBay.away(half, tall, aspect, f, 1);
+        double[] over = HangarBay.shift(f);
+        for (int yaw = 0; yaw < 360; yaw += 15) {
+            double[] out = new PadCamera(0, 0, 0, 0).out(yaw, 20);
+            double n = Math.hypot(out[0], out[2]);
+            double[] right = {out[2] / n, 0, -out[0] / n}, up = {out[1] * right[2] - out[2] * right[1], out[2] * right[0] - out[0] * right[2], out[0] * right[1] - out[1] * right[0]};
+            for (int i = 0; i < 8; i++) {
+                double[] p = {(i & 1) == 0 ? -m.hw() : m.hw(), (i & 2) == 0 ? -tall / 2 : tall / 2, (i & 4) == 0 ? -m.hl() : m.hl()};
+                double depth = away - (p[0] * out[0] + p[1] * out[1] + p[2] * out[2]);
+                double x = (p[0] * right[0] + p[2] * right[2]) / (depth * t * aspect) + over[0], y = (p[0] * up[0] + p[1] * up[1] + p[2] * up[2]) / (depth * t) + over[1];
+                double sx = (x + 1) / 2, sy = (1 - y) / 2;
+                if (sx < f.left() - 0.02 || sx > f.right() + 0.02 || sy < f.top() - 0.04 || sy > f.bottom() + 0.04) return false;
+            }
+        }
+        return true;
+    }
+
     /** The Shipyard needs no pointer on a controller: what each button does stays wired. */
     static void onAController() throws Exception {
         String pad = Files.readString(Path.of("src/main/resources/assets/controlify/controllers/default_bind/default.json")), at = "src/main/java/dev/primordia/neoforge/";
@@ -3562,8 +3621,8 @@ public final class ShipyardTests {
         String lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
         check("the d-pad goes up and down the decks", pad.contains("\"primordia:ship_deck_up\": { \"button\": \"controlify:button/dpad_up\"") && pad.contains("\"primordia:ship_deck_down\": { \"button\": \"controlify:button/dpad_down\""));
         check("each is named in the settings", lang.contains("\"controlify.binding.primordia.ship_deck_up\"") && lang.contains("\"controlify.binding.primordia.ship_deck_down\""));
-        check("the Shipyard has its own controls", bridge.contains("registerProvider(ShipEditorScreen.class, ShipEditorScreenProcessor::new)"));
-        for (String call : new String[]{"padMove", "padPlace", "padLetGo", "padOrbit", "padZoom", "padGroup", "padDeck", "padUndo"}) check("a button is wired to " + call, does.contains("screen." + call + "("));
+        check("the Shipyard has its own controls", bridge.contains("registerProvider(ShipBuilderScreen.class, ShipEditorScreenProcessor::new)"));
+        for (String call : new String[]{"padMove", "padPlace", "padLetGo", "padOrbit", "padZoom", "padGroup", "padMark", "padDeck", "padUndo"}) check("a button is wired to " + call, does.contains("screen." + call + "("));
     }
 
     static void check(String name, boolean ok) {
