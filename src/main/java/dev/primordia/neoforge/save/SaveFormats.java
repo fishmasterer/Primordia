@@ -1095,6 +1095,8 @@ public final class SaveFormats {
             .step(2, SaveFormats::heroSheets)
             // v4 (talents): what each chose is in their {@code Sheet} too, as a player's is.
             .step(3, SaveFormats::heroTalents)
+            // v5 (hearts): optional {@code Heart} of each: what they care for and how they feel. One without it gets theirs by their id ({@code Hero}).
+            .step(4, tag -> tag)
             .build();
 
     /** World data {@code primordia_skills} (SkillsData): what each player has learnt. */

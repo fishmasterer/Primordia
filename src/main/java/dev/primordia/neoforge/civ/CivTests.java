@@ -181,6 +181,13 @@ public final class CivTests {
                 case "dawn_raid" -> dawnRaid(p);
                 case "city_taken" -> cityTaken(p);
                 case "heroes" -> heroes(p);
+                case "hero_hearts" -> {
+                    String at = heroes(p);
+                    if (at.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO)) yield at;
+                    Money.earnFund(p.server, town(p, CitySize.TOWN).id(), MONEY, MoneyRules.DEBUG);
+                    dev.primordia.neoforge.civ.hero.HeroTools.kind(p);
+                    yield at + ". That hero is Kind and hired";
+                }
                 case "skills" -> heroes(p);
                 case "captains" -> {
                     String had = heroes(p);

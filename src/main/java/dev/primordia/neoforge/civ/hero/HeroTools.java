@@ -16,7 +16,7 @@ import java.util.List;
 public final class HeroTools {
     private HeroTools() {}
 
-    public static final List<String> WHAT = List.of("make", "skill 150", "skill 300", "down", "heal");
+    public static final List<String> WHAT = List.of("make", "skill 150", "skill 300", "down", "heal", "raid", "fed_up");
 
     public static String act(ServerPlayer p, String what) {
         if (what.equals("make")) return make(p);
@@ -33,6 +33,16 @@ public final class HeroTools {
             case "heal" -> {
                 Fainting.well(p);
                 yield "Your hurt companions are well. They stand at your Nest or Totem, or wait in Storage";
+            }
+            case "raid" -> {
+                HeroHearts.did(p.server, dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).orElseThrow().id(), dev.primordia.core.civ.rival.TownName.Deed.RAIDED_TRIBE);
+                Hero now = Heroes.get(p.server, h.id()).orElse(h);
+                HeroHearts.look(p, now);
+                yield now.name() + " feels " + now.heart().feels() + " about following you";
+            }
+            case "fed_up" -> {
+                HeroHearts.forTestsPut(p.server, h.id(), new dev.primordia.core.civ.hero.HeroHeart(h.heart().temper(), -45, java.util.Optional.empty(), -1, -1, -1, -1, false, true));
+                yield h.name() + " feels -45 about following you";
             }
             default -> SpaceTests.NO + "use one of: " + String.join(", ", WHAT);
         };
@@ -64,5 +74,11 @@ public final class HeroTools {
     /** One skill of the first hero at a level, for the Heroes guide. */
     public static void skill(ServerPlayer p, Skill s, int level) {
         Heroes.owned(p.server, p.getUUID()).stream().findFirst().ifPresent(h -> Heroes.forTestsPut(p.server, h.withSkill(s, level)));
+    }
+
+    /** The first hero as one who came for pay and can't bear raids, with nothing against anybody yet. */
+    public static void kind(ServerPlayer p) {
+        Heroes.owned(p.server, p.getUUID()).stream().findFirst().ifPresent(h -> Heroes.forTestsPut(p.server, h.withPay(HeroRules.PAY, 0)
+                .with(dev.primordia.core.civ.hero.HeroHeart.of(dev.primordia.core.civ.hero.HeroHeart.Temper.KIND))));
     }
 }

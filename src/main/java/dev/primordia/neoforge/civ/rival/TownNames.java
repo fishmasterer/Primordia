@@ -67,6 +67,7 @@ public final class TownNames {
     public static void did(MinecraftServer server, UUID town, Deed d) {
         Town t = TownSavedData.get(server).get(town).orElse(null);
         if (t == null) return;
+        dev.primordia.neoforge.civ.hero.HeroHearts.did(server, town, d);
         TownName was = of(server, town), now = was.did(d, WorldClock.day(server));
         if (now.equals(was)) return;
         put(server, town, now);

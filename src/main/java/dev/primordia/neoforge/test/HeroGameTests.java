@@ -3,7 +3,9 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.skill.Talent;
+import dev.primordia.core.civ.hero.HeroHeart;
 import dev.primordia.core.civ.hero.HeroRules;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.Recovery;
@@ -19,9 +21,12 @@ import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.hero.ForHire;
 import dev.primordia.neoforge.civ.hero.HeroDesk;
+import dev.primordia.neoforge.civ.hero.HeroHearts;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.TownNames;
 import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.entity.Nests;
@@ -388,5 +393,43 @@ public final class HeroGameTests {
         back.load(away);
         helper.assertTrue(helper.getLevel().addFreshEntity(back) && back.isOwnedBy(p) && back.getMaxHealth() == plain, "Back as an ordinary companion: " + plain + " and " + back.getMaxHealth());
         done(helper, p, back);
+    }
+
+    /** Deeds of the town upset whoever can't bear them: they say so, warn, and a hired one leaves at dawn. One's own stay and help with nothing. */
+    @GameTest(template = "floor", batch = "hero_hearts", timeoutTicks = 100)
+    public static void aHeroLeavesATownTheyCantBear(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        Town t = town(helper, p, "Hearton");
+        CreatureEntity hired = companion(helper, p), own = companion(helper, p);
+        helper.assertTrue(Heroes.name(p, hired) && Heroes.name(p, own), "Two heroes");
+        UUID a = hired.getUUID(), b = own.getUUID();
+        Heroes.forTestsPut(p.server, Heroes.get(p.server, a).orElseThrow().withPay(HeroRules.PAY, 0).with(HeroHeart.of(HeroHeart.Temper.KIND)));
+        HeroHearts.forTestsPut(p.server, b, HeroHeart.of(HeroHeart.Temper.KIND));
+        TownNames.did(p.server, t.id(), TownName.Deed.PILLAGED);
+        helper.assertTrue(Heroes.get(p.server, a).orElseThrow().heart().feels() == -30, "They mind what the town did: " + Heroes.get(p.server, a));
+        helper.assertTrue(HeroDesk.view(p, a).orElseThrow().heart().says().equals("pillaged"), "and their page says so");
+        helper.assertTrue(Heroes.forTestsAgain(p.server).equals(Heroes.book(p.server)), "Kept by a save");
+        Heroes.forTestsStep(p);
+        HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.PROMISE, a, ""));
+        HeroHeart sworn = Heroes.get(p.server, a).orElseThrow().heart();
+        helper.assertTrue(sworn.heard() && sworn.says().isEmpty() && sworn.feels() == -20, "Promised: " + sworn);
+        TownNames.did(p.server, t.id(), TownName.Deed.PILLAGED);
+        TownNames.did(p.server, t.id(), TownName.Deed.PILLAGED);
+        Heroes.forTestsStep(p);
+        helper.assertTrue(Heroes.get(p.server, a).orElseThrow().heart().level() == -2 && !Heroes.get(p.server, a).orElseThrow().heart().leaves(), "Warned, and still here");
+        helper.assertTrue(Heroes.with(p).stream().map(Hero::id).toList().equals(List.of(a)), "The other one stays and helps with nothing");
+        long tomorrow = WorldClock.day(p.server) + 1; // the deed that is too much, on another day than the warning
+        for (UUID id : List.of(a, b)) {
+            Hero h = Heroes.get(p.server, id).orElseThrow();
+            HeroHearts.forTestsPut(p.server, id, h.heart().did(TownName.Deed.RAIDED_TRIBE, tomorrow, h.hired()));
+        }
+        Heroes.townDawn(p.server, t.id());
+        helper.assertTrue(Heroes.get(p.server, a).isPresent(), "Nobody goes before their player has heard it");
+        Heroes.forTestsStep(p);
+        Heroes.townDawn(p.server, t.id());
+        helper.assertTrue(Heroes.get(p.server, a).isEmpty() && hired.isRemoved(), "Gone at dawn");
+        helper.assertTrue(Heroes.get(p.server, b).isPresent() && own.isAlive(), "One of your own stays");
+        done(helper, p, own);
     }
 }

@@ -18,8 +18,9 @@ public record HeroActionPayload(Action action, UUID id, String perk) implements 
      * {@code GOVERNORS} who could govern the place {@code id}, {@code FIEFS} which member could be given it, and {@code DUTY} gives one of what was offered.
      * {@code SKILLS} asks for the skill page of the player and all their heroes. On it, for either, {@code FOCUS} and {@code ATTRIBUTE} place a point in the one {@code perk}
      * names, {@code TALENT} takes one, and {@code POINTS} hands the placing of a hero's to the player or back.
+     * {@code PROMISE} and {@code REFUSE} answer what a hero had to say of the town's deeds.
      */
-    public enum Action { ASK, PLAYHOUSE, NAME, RAISE, HIRE, DISMISS, PERK, DUTIES, GOVERNORS, DUTY, FIEFS, SKILLS, FOCUS, ATTRIBUTE, POINTS, TALENT }
+    public enum Action { ASK, PLAYHOUSE, NAME, RAISE, HIRE, DISMISS, PERK, DUTIES, GOVERNORS, DUTY, FIEFS, SKILLS, FOCUS, ATTRIBUTE, POINTS, TALENT, PROMISE, REFUSE }
 
     /** The longest {@code perk}. */
     static final int TEXT = 64;

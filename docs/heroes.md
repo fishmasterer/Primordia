@@ -30,6 +30,10 @@ they chose. None of the numbers is playtested.
   next look (every 5 seconds) and goes with their player again. Visiting is no membership, so it moves nobody.
 - So a player who leaves a team keeps their heroes: one who lived in the team's town goes with them.
 
+## What they think of you
+
+Each cares for one thing, and says so when the town does what they can't bear. A hired one leaves if it goes on ([hero hearts](hero-hearts.md)).
+
 ## Skills
 
 Ten, 0 to 300, all but Running, Evading and Carving, which only help whoever has them; they are on a sheet like a player's ([skills](skills.md)), and each grows only by doing it. They have levels, attributes

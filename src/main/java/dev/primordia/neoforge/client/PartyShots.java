@@ -271,7 +271,7 @@ final class PartyShots {
         mc.setScreen(null);
         Sheet knows = new Sheet(java.util.Map.of(Skill.HEALING, 64.0, Skill.LEADING, 41.0), Sheet.Today.NONE);
         mc.setScreen(new HireScreen(new HeroPayload(new UUID(0, 0), "Vessa", false, HeroPayload.About.HIRE, can ? "" : "poor", java.util.Optional.of(bodies.get(3)), 0xC4622D, "", "Redcrag", 0, 20, 375, knows, Skill.CLAWS,
-                List.of(), List.of(), java.util.Optional.of(new HeroPayload.Offer(4, can ? 1240 : 210, can))), null));
+                List.of(), List.of(), java.util.Optional.of(new HeroPayload.Offer(4, can ? 1240 : 210, can)), new HeroPayload.Heart("kind", 0, "", false)), null));
     }
 
     private static HeroPayload hero(HeroPayload.About about) {
@@ -279,7 +279,7 @@ final class PartyShots {
         knows = knows.with(java.util.Set.of(dev.primordia.core.skill.Talent.CLEAN_BANDAGES, dev.primordia.core.skill.Talent.WOUND_BINDER));
         return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, "", java.util.Optional.of(bodies.get(3)), 0xC4622D, "with", "", 0, 20, 0, knows, Skill.CLAWS,
                 List.of(net.minecraft.world.item.ItemStack.EMPTY, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_CHESTPLATE), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY),
-                List.of(new KinStory.Deed(KinStory.Kind.BEAT_CHIEF, "Ashen Loox Tribe", 41), new KinStory.Deed(KinStory.Kind.WON_BATTLE, "", 58), new KinStory.Deed(KinStory.Kind.GOVERNED, "Saltmere", 63)), java.util.Optional.empty());
+                List.of(new KinStory.Deed(KinStory.Kind.BEAT_CHIEF, "Ashen Loox Tribe", 41), new KinStory.Deed(KinStory.Kind.WON_BATTLE, "", 58), new KinStory.Deed(KinStory.Kind.GOVERNED, "Saltmere", 63)), java.util.Optional.empty(), about == HeroPayload.About.HERO ? new HeroPayload.Heart("kind", -22, "", false) : HeroPayload.Heart.NONE);
     }
 
     private static RecruitsPayload recruits() {

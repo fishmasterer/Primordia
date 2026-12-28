@@ -5,6 +5,7 @@ import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.skill.Talent;
+import dev.primordia.core.civ.hero.HeroHeart;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.genome.Genome;
@@ -99,6 +100,10 @@ public final class HeroDesk {
                 Talent.byId(m.perk()).ifPresent(k -> Heroes.choose(p, m.id(), k));
                 yield true;
             }
+            case PROMISE, REFUSE -> {
+                HeroHearts.answer(p, m.id(), m.action() == HeroActionPayload.Action.PROMISE);
+                yield true;
+            }
             case DUTIES -> {
                 Duties.show(p, m.id());
                 yield false;
@@ -171,7 +176,7 @@ public final class HeroDesk {
         CreatureEntity c = find(server, id);
         Hero h = own(p, id).orElse(null);
         if (h != null) return Optional.of(new HeroPayload(id, h.name(), h.kind() == Hero.Kind.KIN, HeroPayload.About.HERO, "", body(p.server, p.getUUID(), id, c), colour, task(p, id, c), place(p, t, h), hours(p, id),
-                Heroes.cost(h.pay()), 0, h.settled(Heroes.fights(server, h)).sheet(), Heroes.fights(server, h), outfit(c), KinStories.of(server, id).deeds(), Optional.empty()));
+                Heroes.cost(h.pay()), 0, h.settled(Heroes.fights(server, h)).sheet(), Heroes.fights(server, h), outfit(c), KinStories.of(server, id).deeds(), Optional.empty(), heart(h, WorldClock.day(server))));
         if (c == null || Heroes.of(c).isPresent()) return Optional.empty();
         var member = Tribes.ledBy(p).flatMap(x -> x.find(id));
         boolean kin = member.filter(m -> m.kin()).isPresent();
@@ -179,7 +184,12 @@ public final class HeroDesk {
         String why = t == null ? "no_town" : c.isBaby() ? "young" : kin && member.get().newcomer() ? "newcomer"
                 : Heroes.room(server, p.getUUID(), kin ? Hero.Kind.KIN : Hero.Kind.COMPANION) == 0 ? kin ? "full.kin" : "full.companion" : "";
         return Optional.of(new HeroPayload(id, c.getName().getString(), kin, kin ? HeroPayload.About.RAISE : HeroPayload.About.NAME, why, c.genome(), colour, task(p, id, c), "", 0, 0, 0,
-                Sheet.NONE, SkillParts.fights(c.genome(), PartDataLoader.INSTANCE), outfit(c), KinStories.of(server, id).deeds(), Optional.empty()));
+                Sheet.NONE, SkillParts.fights(c.genome(), PartDataLoader.INSTANCE), outfit(c), KinStories.of(server, id).deeds(), Optional.empty(), HeroPayload.Heart.NONE));
+    }
+
+    private static HeroPayload.Heart heart(Hero h, long day) {
+        HeroHeart e = h.heart();
+        return new HeroPayload.Heart(e.temper().id(), e.feels(), e.says().map(d -> d.id()).orElse(""), e.believes(day));
     }
 
     /** The skill page: the player's own sheet and those of their heroes, or nobody before there is a body to learn with. */
@@ -250,7 +260,7 @@ public final class HeroDesk {
     // ---- at a city's Playhouse --------------------------------------------------------------------------------------
 
     /** Somebody who waits at a city's Playhouse to be hired. */
-    private record Wanderer(RivalCity city, long time, String name, Genome body, Sheet knows, int price) {}
+    private record Wanderer(RivalCity city, long time, String name, Genome body, Sheet knows, HeroHeart.Temper temper, int price) {}
 
     /** Who waits in the city a player hires in: somebody of another people, for a week, unless they were hired. No village has a Playhouse. */
     private static Optional<Wanderer> waits(ServerPlayer p) {
@@ -264,7 +274,7 @@ public final class HeroDesk {
         Genome body = peoples.get((int) Math.floorMod(seed >>> 7, (long) peoples.size()));
         Sheet knows = HeroRules.wanderer(seed, SkillParts.fights(Optional.of(body), PartDataLoader.INSTANCE));
         int price = Heroes.cost(HeroRules.price(knows));
-        return Optional.of(new Wanderer(city, time, GivenNames.pick(body.name(), seed, List.of()), body, knows, price));
+        return Optional.of(new Wanderer(city, time, GivenNames.pick(body.name(), seed, List.of()), body, knows, HeroHeart.Temper.of(seed), price));
     }
 
     private static String stop(ServerPlayer p, Town t, Wanderer w) {
@@ -305,7 +315,7 @@ public final class HeroDesk {
         int left = HeroRules.left(WorldClock.day(p.server));
         return new HeroPayload(HeroActionPayload.NOBODY, w.name(), false, HeroPayload.About.HIRE, stop(p, t, w), Optional.of(w.body()), Garrisons.colour(p.server, t), "", w.city().name(), 0,
                 Heroes.cost(HeroRules.PAY), w.price(), w.knows(), SkillParts.fights(Optional.of(w.body()), PartDataLoader.INSTANCE), outfit(null), List.of(),
-                Optional.of(new HeroPayload.Offer(left, Money.fund(p.server, t.id()), stored(p))));
+                Optional.of(new HeroPayload.Offer(left, Money.fund(p.server, t.id()), stored(p))), new HeroPayload.Heart(w.temper().id(), 0, "", false));
     }
 
     /** Hires whoever waits: the town's fund pays, and they go with the player from then on, or to their Storage while the pack is full. */
@@ -323,7 +333,7 @@ public final class HeroDesk {
         c.setGivenName(w.name());
         c.setHealth(c.getMaxHealth());
         p.serverLevel().addFreshEntity(c);
-        Heroes.hired(p.server, p.getUUID(), c, w.knows(), w.city().id(), w.time());
+        Heroes.hired(p.server, p.getUUID(), c, w.knows(), w.temper(), w.city().id(), w.time());
         if (stored) Nests.sendHome(p, c);
         else Notify.event(p, "town", "civ.heroes.hired", w.name());
         return Optional.of(c);
