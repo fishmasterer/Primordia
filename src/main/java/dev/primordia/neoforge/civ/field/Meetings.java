@@ -112,6 +112,16 @@ public final class Meetings {
         return fights.get().containsKey(player);
     }
 
+    /** A player's fight begins where they stand. It is looked after here until it is over. */
+    static void fight(UUID player, SmallFight f) {
+        fights.get().put(player, f);
+    }
+
+    /** The fight a player is in where they stand. */
+    static Optional<SmallFight> fightOf(UUID player) {
+        return Optional.ofNullable(fights.get().get(player));
+    }
+
     /** Whether a player's army faces another now, or fights it where it stands. */
     public static boolean busy(UUID player) {
         return meetings.get().containsKey(player) || fights.get().containsKey(player);

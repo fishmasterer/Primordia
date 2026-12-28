@@ -25,8 +25,8 @@ troops' tier and the name. Numbers are given from and to, ten wide at first and 
 
 ## Hideouts
 
-Each hour a player may spot a robbers' hideout inside 1.2 times their sight, with odds of 1 - (how far / that)^2. It stays on their Atlas while the band is about, until
-a restart.
+Each hour a player may spot a robbers' hideout inside 1.2 times their sight, with odds of 1 - (how far / that)^2. Anybody of a town who comes within 40 blocks sees it too.
+It stays on their Atlas until it is cleared or left ([roaming parties](roaming-parties.md#hideouts)).
 
 ## What teaches
 

@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 
 /**
  * A fight too small for a battlefield (docs/battlefields.md, "Where they stand"): eight a side step out of their armies'
@@ -37,6 +38,8 @@ final class SmallFight {
     /** Ticks between looks, and how many step out on each side at one. */
     static final int LOOK = 10;
     private static final int A_LOOK = 2;
+    /** How far above or below their banner they step out at most. */
+    private static final int STEP = 3;
     /** How far one looks for somebody to fight. */
     private static final double SIGHT = 48;
 
@@ -53,6 +56,20 @@ final class SmallFight {
         }
     }
 
+    /**
+     * One who leads the foes and comes last, with a few about them, once all the others have fallen. They ask the player whether to settle it
+     * between the two of them (docs/roaming-parties.md, "Hideouts").
+     *
+     * @param squad  the squad they are, of one
+     * @param about  how many come with them
+     * @param answer ticks they wait for an answer before all of them fight
+     * @param asks   puts the question
+     */
+    record Chief(UUID squad, int about, int answer, BiConsumer<ServerPlayer, CreatureEntity> asks) {}
+
+    /** How far it is with the chief: not come yet, come and asking, fighting the player alone, or fighting beside the others. */
+    private enum Last { WAITS, ASKS, ALONE, ALL }
+
     final UUID player;
     private final ServerLevel level;
     /** The player's side is NORTH. */
@@ -65,8 +82,20 @@ final class SmallFight {
     private final Map<FieldSide, Map<FieldForce.Unit, Integer>> knocked = new EnumMap<>(FieldSide.class);
     /** Ticks since anybody fell, and since it was over. */
     private int quiet, over;
+    @Nullable private final Chief chief;
+    /** The chief, who is the last of these, and those who come with them. */
+    private final List<Fighter> held = new ArrayList<>();
+    private Last last = Last.WAITS;
+    private int asking;
+    /** Who fights the chief alone: another after they died. */
+    @Nullable private ServerPlayer opponent;
 
     SmallFight(ServerPlayer p, FieldForce own, Vec3 ownBanner, FieldForce foes, Vec3 foesBanner) {
+        this(p, own, ownBanner, foes, foesBanner, null);
+    }
+
+    SmallFight(ServerPlayer p, FieldForce own, Vec3 ownBanner, FieldForce foes, Vec3 foesBanner, @Nullable Chief chief) {
+        this.chief = chief;
         player = p.getUUID();
         level = p.serverLevel();
         forces.put(FieldSide.NORTH, own);
@@ -74,6 +103,11 @@ final class SmallFight {
         banners.put(FieldSide.NORTH, ownBanner);
         banners.put(FieldSide.SOUTH, foesBanner);
         forces.forEach((side, force) -> fighters.addAll(pick(side, force)));
+        if (chief != null) {
+            List<Fighter> theirs = fighters.stream().filter(f -> f.side == FieldSide.SOUTH && !chief.squad.equals(f.unit.squad())).toList();
+            held.addAll(theirs.subList(theirs.size() - Math.min(chief.about, theirs.size()), theirs.size()));
+            fighters.stream().filter(f -> f.side == FieldSide.SOUTH && chief.squad.equals(f.unit.squad())).findFirst().ifPresentOrElse(held::add, held::clear); // hurt, they are not there
+        }
     }
 
     /** All of them in the order they step out: one of each squad in turn, the best squads first. */
@@ -98,10 +132,19 @@ final class SmallFight {
             clear();
             return false;
         }
+        if (!held.isEmpty() && last == Last.WAITS && fighters.stream().allMatch(f -> f.side == FieldSide.NORTH || f.down || held.contains(f))) last = Last.ASKS;
         for (FieldSide side : forces.keySet()) stepOut(side);
         for (Fighter f : List.copyOf(fighters)) if (f.body != null && !f.down && (f.body.isRemoved() || !f.body.isAlive())) down(f, false); // gone some other way
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(player);
         boolean here = p != null && p.level() == level && p.position().distanceTo(banners.get(FieldSide.NORTH)) <= MeetingRules.LEFT;
+        if (last == Last.ASKS) ask(p);
+        if (last == Last.ALONE) {
+            if (held.getLast().down) for (Fighter f : held) if (!f.down) down(f, false); // the others give themselves up
+            if (!held.getLast().down && (p != opponent || !p.isAlive())) {
+                end(FieldSide.SOUTH);
+                return true;
+            }
+        }
         boolean own = beaten(FieldSide.NORTH), foes = beaten(FieldSide.SOUTH);
         if (own || foes) end(own && foes ? null : own ? FieldSide.SOUTH : FieldSide.NORTH);
         else if (!here) end(FieldSide.SOUTH); // whoever leaves their own in the middle of a fight has lost it
@@ -110,7 +153,43 @@ final class SmallFight {
         return true;
     }
 
+    /** The chief and those with them have come, and stand there until the player has answered. */
+    private void ask(@Nullable ServerPlayer p) {
+        CreatureEntity c = held.getLast().body;
+        if (c == null || p == null) return;
+        if (asking == 0) chief.asks.accept(p, c);
+        asking += LOOK;
+        quiet = 0;
+        if (asking > chief.answer) {
+            p.closeContainer(); // the question, if it is still open
+            answer(p, false);
+        }
+    }
+
+    /** What the player says to the chief: the two of them alone, or everybody. */
+    void answer(ServerPlayer p, boolean alone) {
+        if (last != Last.ASKS || over > 0) return;
+        last = alone ? Last.ALONE : Last.ALL;
+        opponent = p;
+        for (Fighter f : held) if (f.body != null && (!alone || f == held.getLast())) stand(f.body, false);
+        for (Fighter f : fighters) if (f.body != null) f.body.setTarget(null);
+    }
+
+    /** Has one stand and wait, out of the fight, or lets them go on. */
+    private static void stand(CreatureEntity c, boolean waits) {
+        c.setNoAi(waits);
+        c.setInvulnerable(waits);
+    }
+
+    /** Whether a player would die by the chief they fight alone. They don't, but the fight is lost. */
+    boolean spares(ServerPlayer p, @Nullable Entity by) {
+        if (last != Last.ALONE || over > 0 || p != opponent || by == null || by != held.getLast().body) return false;
+        end(FieldSide.SOUTH);
+        return true;
+    }
+
     private boolean beaten(FieldSide side) {
+        if (side == FieldSide.SOUTH && !held.isEmpty()) return held.stream().allMatch(f -> f.down) && fighters.stream().allMatch(f -> f.side == FieldSide.NORTH || f.down); // to the last
         return MeetingRules.beaten(forces.get(side).count(), (int) fighters.stream().filter(f -> f.side == side && f.down).count());
     }
 
@@ -118,7 +197,7 @@ final class SmallFight {
         int left = Math.min(A_LOOK, MeetingRules.STEP_OUT - (int) fighters.stream().filter(f -> f.side == side && f.body != null && !f.down).count());
         for (Fighter f : fighters) {
             if (left <= 0) return;
-            if (f.side != side || f.body != null || f.down) continue;
+            if (f.side != side || f.body != null || f.down || last == Last.WAITS && held.contains(f)) continue;
             left--;
             FieldForce force = forces.get(side);
             CreatureEntity c = force.made(level, f.unit).orElse(null);
@@ -131,10 +210,12 @@ final class SmallFight {
             double turn = n * Math.PI * 2 / MeetingRules.STEP_OUT;
             BlockPos spot = BlockPos.containing(at.x + Math.cos(turn) * 3, at.y, at.z + Math.sin(turn) * 3);
             Vec3 to = banners.get(side == FieldSide.NORTH ? FieldSide.SOUTH : FieldSide.NORTH);
-            Armies.set(level, c, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spot).below());
+            BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spot);
+            if (Math.abs(ground.getY() - at.y) > STEP) ground = BlockPos.containing(at); // a roof or a pit, where nobody would reach them
+            Armies.set(level, c, ground.below());
             c.setYRot((float) Math.toDegrees(Math.atan2(at.x - to.x, to.z - at.z)));
             c.enterBattle(f.unit.troop().tier(), force.healer(level.getServer()), true);
-            c.setNoAi(false);
+            stand(c, last == Last.ASKS && held.contains(f));
             f.body = c;
             bodies.put(c.getUUID(), f);
             if (level.addFreshEntity(c)) c.addTag(Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
@@ -150,6 +231,11 @@ final class SmallFight {
     private void aim(Fighter f, ServerPlayer p) {
         CreatureEntity c = f.body;
         if (c == null || f.down || !c.isAlive()) return;
+        if (last == Last.ASKS || last == Last.ALONE && f != held.getLast()) { // everybody looks on
+            c.setTarget(null);
+            c.getNavigation().stop();
+            return;
+        }
         if (c.getTarget() != null && c.getTarget().isAlive() && foe(f.side, c.getTarget())) return;
         LivingEntity best = null;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(SIGHT), e -> e.isAlive() && foe(f.side, e)))
@@ -163,6 +249,7 @@ final class SmallFight {
 
     /** Whether somebody of a side may fight this one: the other side's, and for the player's foes the player and their own creatures. */
     private boolean foe(FieldSide side, LivingEntity e) {
+        if (last == Last.ALONE && (side == FieldSide.NORTH || !e.getUUID().equals(player))) return false;
         Fighter f = bodies.get(e.getUUID());
         if (f != null) return f.side != side && !f.down;
         return side == FieldSide.SOUTH && ours(e) && !(e instanceof ServerPlayer p && (p.isCreative() || p.isSpectator())) && !(e instanceof CreatureEntity c && c.isDowned());
@@ -177,6 +264,10 @@ final class SmallFight {
         if (by == null || by == to) return false;
         Fighter a = bodies.get(by.getUUID()), b = bodies.get(to.getUUID());
         if (a == null && b == null) return false;
+        if (last == Last.ALONE && over == 0) { // nobody else has a part in it
+            Fighter c = held.getLast();
+            return !(b == c && by.getUUID().equals(player) || a == c && to.getUUID().equals(player));
+        }
         FieldSide x = a != null ? a.side : ours(by) ? FieldSide.NORTH : null, y = b != null ? b.side : ours(to) ? FieldSide.NORTH : null;
         return over > 0 || x != null && x == y;
     }

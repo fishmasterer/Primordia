@@ -499,6 +499,11 @@ public final class JournalScenes {
                     step("Look for the banner.", "The flag says how many they are.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:red_banner", Spot.ABOVE_RIGHT)),
                     step("Its bearer speaks.", "Fight, scare them off or turn away.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_MID)),
                     step("Win, and there is no raid.", "Their city is weaker for days.", you(Spot.LEFT), kin(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
+            new Scene("hideouts", List.of(
+                    step("Find their hideout.", "By a road, or on your Atlas.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), wild(Spot.RIGHT)),
+                    step("Ten go in with you.", "Right-click one of them to attack.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Face their chief.", "Alone, or all together.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_RIGHT)),
+                    step("Take back what they stole.", "The road is quiet for 5 days.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("captives", List.of(
                     step("Win a fight.", "The foes knocked out are yours.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Put them in the Jail.", "A level 2 Barracks has one.", item("minecraft:iron_bars", Spot.LEFT), wild(Spot.MID), kin(Spot.RIGHT)),

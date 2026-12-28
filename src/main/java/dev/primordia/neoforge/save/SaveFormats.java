@@ -1080,6 +1080,10 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> ROAMERS = Versioned.nbt("roamers")
             .step(0, Versioned.introduced())
             .build();
+    /** World data {@code primordia_hideouts} (Hideouts): the robbers' hideouts by the roads, who and what is in each, and the roads kept quiet where one fell. */
+    public static final Migrations<CompoundTag> HIDEOUTS = Versioned.nbt("hideouts")
+            .step(0, Versioned.introduced())
+            .build();
     /** The leader of each rival city (docs/leaders.md). */
     public static final Migrations<CompoundTag> LEADERS = Versioned.nbt("leaders")
             .step(0, Versioned.introduced())

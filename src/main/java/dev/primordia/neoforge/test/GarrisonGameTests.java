@@ -597,6 +597,186 @@ public final class GarrisonGameTests {
                 }).thenSucceed();
     }
 
+    /** A town's party of Veterans stands a few steps from the fire of a hideout with three crates, by the road between two cities. */
+    private static dev.primordia.core.civ.roam.Hideout hideout(GameTestHelper helper, Place at) {
+        meet(helper, at, 12, 4, 4000);
+        var server = at.p.server;
+        var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var a = rivals.all().stream().filter(c -> c.name().equals("Foeholm")).findFirst().orElseThrow();
+        Armies.of(at.p).ifPresent(p -> Armies.forTestsPut(server, p.with(p.roster().each(s -> Squad.trained(s.id(), Squad.Rank.CHAMPION, java.util.Optional.empty(), s.size(), s.species(), s.home())))));
+        var b = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Foeholm", a.species(), 0xC83A32, a.trait(), a.dim(), a.x() + 400, a.y(), a.z(), 1, 1, 4, List.of(TownBuilding.HOUSE),
+                dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+        rivals.put(b);
+        double x = at.p.getX() + 7, z = at.p.getZ();
+        var one = Squad.levies(UUID.randomUUID(), 5, a.species(), new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SPECIES, a.species()));
+        var band = new dev.primordia.core.civ.roam.Roamer(UUID.randomUUID(), dev.primordia.core.civ.roam.Roamer.Kind.BAND, a.id(), "Foeholm", new dev.primordia.core.civ.war.Roster(List.of(one)),
+                new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.LURK, b.id(), x, z, 0), a.dim(), x, z, x, z, 0, 0, 0, 0, java.util.Optional.empty());
+        var h = dev.primordia.neoforge.civ.war.Hideouts.forTestsSettle(server, a.id(), b.id(), band);
+        dev.primordia.neoforge.civ.war.Hideouts.change(server, h.id(), o -> o.stashed("minecraft:sand", 3));
+        at.p.setInvulnerable(true);
+        return h;
+    }
+
+    private static CreatureEntity chief(GameTestHelper helper, dev.primordia.core.civ.roam.Hideout h) {
+        return dev.primordia.neoforge.civ.war.Hideouts.chief(h.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Nobody stands at the fire"));
+    }
+
+    /** The player steps up to the chief at the fire and goes in. */
+    private static void raid(GameTestHelper helper, Place at, dev.primordia.core.civ.roam.Hideout h) {
+        step(helper, at, h, "raid!");
+    }
+
+    /** The player steps up to the chief at the fire and says something. */
+    private static void step(GameTestHelper helper, Place at, dev.primordia.core.civ.roam.Hideout h, String says) {
+        CreatureEntity chief = chief(helper, h);
+        at.p.moveTo(chief.getX() - 3, chief.getY(), chief.getZ());
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, chief.getId(), says);
+    }
+
+    private static boolean fightsHere(Place at) {
+        return dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p);
+    }
+
+    private static int asked(Place at) {
+        return dev.primordia.neoforge.civ.field.HideoutRaid.forTestsAsked(at.p).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Their chief has not come yet"));
+    }
+
+    private static void leaveHideout(GameTestHelper helper, Place at, dev.primordia.core.civ.roam.Hideout h) {
+        dev.primordia.neoforge.civ.war.Hideouts.forTestsForget(at.p.server, h.id());
+        unmeet(helper, at);
+    }
+
+    private static int likes(Place at, dev.primordia.core.civ.roam.Hideout h) {
+        var server = at.p.server;
+        return dev.primordia.neoforge.civ.rival.RivalCities.relation(server, dev.primordia.neoforge.civ.rival.RivalCityData.get(server).get(h.a()).orElseThrow(), at.town);
+    }
+
+    /** What is left where a hideout fell: nothing of it but its crates, and two cities that are glad. */
+    private static void fell(GameTestHelper helper, Place at, dev.primordia.core.civ.roam.Hideout h, int fund, int liked) {
+        var server = at.p.server;
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Hideouts.get(server, h.id()).isEmpty(), "The hideout is gone");
+        helper.assertTrue(!dev.primordia.neoforge.civ.war.Hideouts.forTestsOpen(server, h.a(), h.b(), 9), "And no robbers come to its road for a while");
+        int sand = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, at.p.getBoundingBox().inflate(40), i -> i.getItem().is(net.minecraft.world.item.Items.SAND)).stream().mapToInt(i -> i.getItem().getCount()).sum()
+                + at.p.getInventory().countItem(net.minecraft.world.item.Items.SAND);
+        helper.assertTrue(sand == 48, "Its three crates lie there: " + sand);
+        helper.assertTrue(Money.fund(server, at.town.id()) > fund, "The chest is the town's");
+        helper.assertTrue(likes(at, h) > liked, "Its cities are glad of it: " + liked + ", now " + likes(at, h));
+    }
+
+    /** Ten go into a hideout. Their chief comes last and offers to fight the player alone, and with the chief the others give up. */
+    @GameTest(template = "floor", batch = "hideout_alone", timeoutTicks = 6000)
+    public static void aHideoutFallsWithItsChief(GameTestHelper helper) {
+        Place at = place(helper, "Lonewall", 0, 0);
+        var h = hideout(helper, at);
+        var server = at.p.server;
+        int fund = Money.fund(server, at.town.id()), liked = likes(at, h);
+        helper.startSequence().thenWaitUntil(() -> chief(helper, h))
+                .thenExecute(() -> {
+                    helper.assertTrue(dev.primordia.neoforge.civ.war.Hideouts.get(server, h.id()).orElseThrow().known().contains(at.p.getUUID()), "Whoever comes this near has seen it");
+                    raid(helper, at, h);
+                    helper.assertTrue(fightsHere(at) && dev.primordia.neoforge.civ.war.Hideouts.busy(h.id()), "They fight");
+                }).thenWaitUntil(() -> asked(at))
+                .thenExecute(() -> {
+                    var chief = (CreatureEntity) helper.getLevel().getEntity(asked(at));
+                    helper.assertTrue(chief.isInvulnerable(), "Nobody strikes while the chief talks");
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, chief.getId(), "alone!");
+                    helper.assertTrue(!chief.isInvulnerable(), "The two of them fight");
+                    var own = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, at.p.getBoundingBox().inflate(60), c -> c.isBattling() && !c.isInvulnerable() && c != chief).getFirst();
+                    float health = chief.getHealth();
+                    chief.hurt(helper.getLevel().damageSources().mobAttack(own), 5);
+                    helper.assertTrue(chief.getHealth() == health, "Nobody else has a part in it");
+                    chief.invulnerableTime = 0;
+                    chief.hurt(helper.getLevel().damageSources().playerAttack(at.p), 10_000);
+                }).thenWaitUntil(() -> helper.assertTrue(!fightsHere(at), "It ends"))
+                .thenExecute(() -> {
+                    fell(helper, at, h, fund, liked);
+                    leaveHideout(helper, at, h);
+                }).thenSucceed();
+    }
+
+    /** If the player won't fight the chief alone everybody fights to the last. */
+    @GameTest(template = "floor", batch = "hideout_all", timeoutTicks = 6000)
+    public static void aHideoutIsFoughtToTheLast(GameTestHelper helper) {
+        Place at = place(helper, "Lastwall", 0, 0);
+        var h = hideout(helper, at);
+        int fund = Money.fund(at.p.server, at.town.id()), liked = likes(at, h);
+        helper.startSequence().thenWaitUntil(() -> chief(helper, h))
+                .thenExecute(() -> raid(helper, at, h))
+                .thenWaitUntil(() -> asked(at))
+                .thenExecute(() -> dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, asked(at), "all!"))
+                .thenWaitUntil(() -> helper.assertTrue(!fightsHere(at), "It ends"))
+                .thenExecute(() -> {
+                    fell(helper, at, h, fund, liked);
+                    leaveHideout(helper, at, h);
+                }).thenSucceed();
+    }
+
+    /** Ten of many may be sent in without the player, and count for ten. A hideout they win falls as a fought one does. */
+    @GameTest(template = "floor", batch = "hideout_sent", timeoutTicks = 1200)
+    public static void aHideoutFallsToTroopsSentIn(GameTestHelper helper) {
+        Place at = place(helper, "Sentfold", 0, 0);
+        var h = hideout(helper, at);
+        var server = at.p.server;
+        int fund = Money.fund(server, at.town.id()), liked = likes(at, h), before = Armies.number(server, Armies.of(at.p).orElseThrow());
+        FieldForce all = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0).orElseThrow();
+        FieldForce.Unit first = all.units().getFirst();
+        FieldForce half = new FieldForce(all.body(), 0, all.nature(), List.of(new FieldForce.Unit(first.troop(), first.count() / 2, false, first.squad())), all.ledger(), List.of());
+        double whole = dev.primordia.neoforge.civ.field.SentTroops.forTestsStrength(server, all), part = dev.primordia.neoforge.civ.field.SentTroops.forTestsStrength(server, half);
+        helper.assertTrue(whole > 0 && Math.abs(part / whole - half.strength() / all.strength()) < 0.01, "Only those who go count: " + part + " of " + whole);
+        helper.startSequence().thenWaitUntil(() -> chief(helper, h))
+                .thenExecute(() -> {
+                    step(helper, at, h, "send!");
+                    helper.assertTrue(!fightsHere(at), "It is over at once");
+                    helper.assertTrue(Armies.of(at.p).map(a -> Armies.number(server, a)).orElse(0) >= before - 10, "No more than ten went in");
+                    fell(helper, at, h, fund, liked);
+                    AfterBattle.forTestsLeft(at.p);
+                    leaveHideout(helper, at, h);
+                }).thenSucceed();
+    }
+
+    /** Whoever the chief beats alone lives, and has lost. */
+    @GameTest(template = "floor", batch = "hideout_beaten", timeoutTicks = 6000)
+    public static void whoTheChiefBeatsAloneLives(GameTestHelper helper) {
+        Place at = place(helper, "Fallwall", 0, 0);
+        var h = hideout(helper, at);
+        helper.startSequence().thenWaitUntil(() -> chief(helper, h))
+                .thenExecute(() -> raid(helper, at, h))
+                .thenWaitUntil(() -> asked(at))
+                .thenExecute(() -> {
+                    var chief = (CreatureEntity) helper.getLevel().getEntity(asked(at));
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, chief.getId(), "alone!");
+                    at.p.setInvulnerable(false);
+                    at.p.invulnerableTime = 0;
+                    at.p.hurt(helper.getLevel().damageSources().mobAttack(chief), 10_000);
+                    helper.assertTrue(at.p.isAlive() && at.p.getHealth() >= 1, "They live: " + at.p.getHealth());
+                    at.p.setInvulnerable(true);
+                }).thenWaitUntil(() -> helper.assertTrue(!fightsHere(at), "It ends"))
+                .thenExecute(() -> {
+                    helper.assertTrue(dev.primordia.neoforge.civ.war.Hideouts.get(at.p.server, h.id()).isPresent() && !dev.primordia.neoforge.civ.war.Hideouts.busy(h.id()), "The robbers keep their hideout");
+                    leaveHideout(helper, at, h);
+                }).thenSucceed();
+    }
+
+    /** Whoever leaves has lost: the robbers keep their hideout, and others make up for the fallen. */
+    @GameTest(template = "floor", batch = "hideout_left", timeoutTicks = 2400)
+    public static void aHideoutIsKeptAgainstWhoLeaves(GameTestHelper helper) {
+        Place at = place(helper, "Turnwall", 0, 0);
+        var h = hideout(helper, at);
+        var server = at.p.server;
+        int full = h.roster().size();
+        helper.startSequence().thenWaitUntil(() -> chief(helper, h))
+                .thenExecute(() -> raid(helper, at, h))
+                .thenWaitUntil(() -> helper.assertTrue(dev.primordia.neoforge.civ.war.Hideouts.get(server, h.id()).orElseThrow().roster().fit(dev.primordia.neoforge.clock.WorldClock.day(server)) < full, "One of them falls"))
+                .thenExecute(() -> at.p.moveTo(at.p.getX(), at.p.getY(), at.p.getZ() + 120))
+                .thenWaitUntil(() -> helper.assertTrue(!fightsHere(at), "It ends"))
+                .thenExecute(() -> {
+                    var left = dev.primordia.neoforge.civ.war.Hideouts.get(server, h.id()).orElseThrow();
+                    helper.assertTrue(!dev.primordia.neoforge.civ.war.Hideouts.busy(h.id()) && left.crates() == 3, "They keep it and what they have");
+                    helper.assertTrue(Armies.of(at.p).map(a -> a.state() == Party.State.HOME).orElse(true), "The player's army goes home");
+                    leaveHideout(helper, at, h);
+                }).thenSucceed();
+    }
+
     /** Troops sent to fight do it without their leader and at once. It costs both sides, a won one leaves a field to choose from, and the beaten army's raid is off. */
     @GameTest(template = "floor", batch = "meeting_sent", timeoutTicks = 1200)
     public static void troopsFightWithoutTheirLeader(GameTestHelper helper) {
