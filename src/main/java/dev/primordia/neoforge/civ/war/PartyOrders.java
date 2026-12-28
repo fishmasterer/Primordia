@@ -142,7 +142,7 @@ public final class PartyOrders {
             if (d.other().size() > Math.max(town.size(), post != null ? HeldCities.most(post) : Garrisons.most(server, t.id()))) return "garrison_full";
             if (buyer.isEmpty() && post == null && d.other().size() > town.size() && HeldTowns.is(server, t.id())) return "garrison_full"; // troops come out of a held town, none go in
             if (buyer.isEmpty() && post == null && d.jail().size() > Math.max(jail.size(), Garrisons.jail(server, t.id()))) return "jail_full";
-            if (buyer.isPresent() && Ransoms.price(d.jail()) > Markets.purse(server, buyer.get())) return "city_poor";
+            if (buyer.isPresent() && Ransoms.price(p, d.jail()) > Markets.purse(server, buyer.get())) return "city_poor";
             return guards(d, held);
         }).orElse(null);
         if (draft == null) return false;
@@ -282,7 +282,7 @@ public final class PartyOrders {
         Map<UUID, Genome> bodies = new LinkedHashMap<>();
         ups(p, t, List.of(v.party(), theirs), ups, bodies);
         PartyPayload.Numbers n = v.numbers();
-        var now = new PartyPayload.Numbers(n.most(), Captains.most(server, t.id(), h), n.day(), n.food(), n.hungry(), n.spirit(), 0, 0, n.citizens(), n.fund(), 0, n.colour(), n.marshal(), n.barracks(), n.heroTroops(), n.heroMorale(), 0, 0, n.cheaper());
+        var now = new PartyPayload.Numbers(n.most(), Captains.most(server, t.id(), h), n.day(), n.food(), n.hungry(), n.spirit(), 0, 0, n.citizens(), n.fund(), 0, n.colour(), n.marshal(), n.barracks(), n.heroTroops(), n.heroMorale(), 0, 0, n.cheaper(), 0);
         List<PartyPayload.Hero> lead = v.heroes().stream().filter(x -> x.id().equals(h.id())).toList(), rest = v.heroes().stream().filter(x -> !x.id().equals(h.id())).toList();
         return new PartyPayload(true, t.name(), "", v.party(), theirs, v.state(), now, true, v.spends(), ups, List.copyOf(bodies.values()), rest, lead, v.held(), Captives.NONE, "", PartyPayload.Post.NONE, h.id(), Optional.empty());
     }
@@ -338,7 +338,7 @@ public final class PartyOrders {
                 party.map(Party::hungry).orElse(0), party.map(x -> (int) Math.round(x.spirit())).orElse(0), g.hungry(), tribe == null ? 0 : tribe.food(), tribe == null ? 0 : tribe.population(),
                 Money.fund(server, t.id()), tribe == null || !apart.isEmpty() || post != null ? 0 : Garrisons.callable(server, tribe), Garrisons.colour(server, t), Armies.marshal(server, t.id()), Garrisons.level(server, t.id()),
                 Armies.most(p, t.id()) - Armies.most(server, t.id()), party.map(x -> (int) PartySkills.gift(server, x, Boon.MORALE)).orElse(0), post != null ? 0 : Garrisons.jail(server, t.id()), buyer.map(c -> Markets.purse(server, c)).orElse(0),
-                party.map(x -> (int) Math.round(100 * PartySkills.gift(server, x, Boon.WAGES))).orElse(0));
+                party.map(x -> (int) Math.round(100 * PartySkills.gift(server, x, Boon.WAGES))).orElse(0), Ransoms.more(p));
         return new PartyPayload(open, t.name(), apart, mine, other, party.map(x -> x.state().name()).orElse(""), n,
                 dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.WAR_BANNER), dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.FUND),
                 ups, List.copyOf(bodies.values()), heroes, leaders, held, jail, buyer.map(RivalCity::name).orElse(""),

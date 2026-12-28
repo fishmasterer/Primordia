@@ -1,10 +1,10 @@
 package dev.primordia.neoforge.skill;
 
 import dev.primordia.core.civ.hero.Hero;
-import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.tribe.Tribe;
@@ -88,6 +88,23 @@ public final class PartySkills {
         if (p != null) Learning.teach(p, s, experience, false);
     }
 
+    /** Whoever leads a party learns all of what it does, and the heroes who ride along half. */
+    private static void heroes(MinecraftServer server, Party party, Skill s, double experience) {
+        for (Hero h : Heroes.with(server, party)) Heroes.learn(server, h.id(), s, (int) Math.round(h.id().equals(party.leader().id()) ? experience : experience / 2));
+    }
+
+    /** The heroes with a player learn half of what the player's own deed teaches. */
+    private static void beside(ServerPlayer p, Skill s, double experience) {
+        for (Hero h : Heroes.with(p)) Heroes.learn(p.server, h.id(), s, (int) Math.round(experience / 2));
+    }
+
+    /** What a player does with their own hands, in which the heroes with them have a part. */
+    public static void together(MinecraftServer server, UUID player, Skill s, double experience) {
+        teach(server, player, s, experience);
+        ServerPlayer p = server.getPlayerList().getPlayer(player);
+        if (p != null) beside(p, s, experience);
+    }
+
     /** Dawn on the road, with so many hurt. */
     public static void partyDawn(MinecraftServer server, Party party, int hurt) {
         teach(server, party, Skill.LEADING, HeroRules.led(party.roster().size()));
@@ -98,42 +115,47 @@ public final class PartySkills {
     public static void fought(MinecraftServer server, Party party, boolean won) {
         teach(server, party, Skill.TACTICS, won ? SkillRules.WON : SkillRules.FOUGHT);
         if (won) teach(server, party, Skill.LEADING, SkillRules.FOUGHT);
+        heroes(server, party, Skill.TACTICS, won ? SkillRules.WON : SkillRules.FOUGHT);
     }
 
     /** What is left of a share of good will, by player. */
     private static final ServerScoped<Map<UUID, Double>> REST = ServerScoped.perPlayer(HashMap::new); // memory-only: less than a point
 
-    /** Standing that a player's own deed wins: more with Befriending, which it teaches. A deed that angers stays as it is. */
+    /** Standing that a player's own deed wins: more with Befriending, which it teaches. A deed that angers costs less by talents alone, and never nothing. */
     public static int warmth(@Nullable ServerPlayer p, int delta) {
-        if (p == null || delta <= 0) return delta;
-        double all = delta * (1 + SkillRules.standing(best(p, Skill.BEFRIENDING))) + REST.get().getOrDefault(p.getUUID(), 0.0);
+        if (p == null || delta == 0) return delta;
+        if (delta < 0) return Math.min(-1, (int) Math.round(delta * (1 - gift(p, Boon.ANGER))));
+        double all = delta * (1 + gift(p, Boon.STANDING)) + REST.get().getOrDefault(p.getUUID(), 0.0);
         int whole = (int) (all + 1e-9);
         REST.get().put(p.getUUID(), all - whole);
         Learning.teach(p, Skill.BEFRIENDING, delta * (double) SkillRules.STANDING, false);
+        beside(p, Skill.BEFRIENDING, delta * SkillRules.STANDING);
         return whole;
     }
 
     /** What is found after a fight, with whoever is best at Looting there. */
     public static int loot(MinecraftServer server, Party party, int found) {
-        return (int) (found * (1 + SkillRules.loot(best(server, party, Skill.LOOTING))));
+        return (int) (found * (1 + gift(server, party, Boon.LOOT)));
     }
 
     /** What a player took: money, before the world's scale, and captives. */
     public static void looted(MinecraftServer server, Party party, double money, int captives) {
         teach(server, party, Skill.LOOTING, money * SkillRules.LOOT_MONEY + captives * SkillRules.CAPTIVE);
+        heroes(server, party, Skill.LOOTING, money * SkillRules.LOOT_MONEY + captives * SkillRules.CAPTIVE);
     }
 
     // ---- a tribe or town ----------------------------------------------------------------------------------------------
 
-    /** How much faster a builder works, by the Building and the talents of whoever leads their tribe or town, or keeps them. */
+    /** How much faster a builder works, by the Building and the talents of whoever leads their tribe or town, or keeps them, or of the best of that one's heroes. */
     public static double building(CreatureEntity c) {
         Optional<UUID> leads = Ownership.owner(c).flatMap(o -> leader(c.getServer(), o));
-        return leads.map(l -> SkillRules.town(Skills.value(c.getServer(), l, Skill.BUILDING)) + Talents.of(c.getServer(), l, Boon.BUILD)).orElse(0.0);
+        return leads.map(l -> Math.max(SkillRules.town(Skills.value(c.getServer(), l, Skill.BUILDING)) + Talents.of(c.getServer(), l, Boon.BUILD),
+                Heroes.owned(c.getServer(), l).stream().mapToDouble(h -> SkillRules.town(h.value(Skill.BUILDING)) + HeroRules.gives(h, Boon.BUILD)).max().orElse(0))).orElse(0.0);
     }
 
     /** A building stands. */
     public static void built(MinecraftServer server, Owner o) {
-        leader(server, o).ifPresent(l -> teach(server, l, Skill.BUILDING, SkillRules.BUILT));
+        leader(server, o).ifPresent(l -> together(server, l, Skill.BUILDING, SkillRules.BUILT));
     }
 
     private static Optional<UUID> leader(MinecraftServer server, Owner o) {

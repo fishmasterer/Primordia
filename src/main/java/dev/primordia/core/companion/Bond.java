@@ -96,6 +96,9 @@ public final class Bond {
     private String favourite = "";
     /** Its keeper has yet to be told its favourite food. Not saved. */
     public boolean tellFavourite;
+    /** How much faster it grows fond of them, by their talents. Not saved. */
+    public double warmer;
+    private double rest;
 
     public int value() { return value; }
 
@@ -111,6 +114,11 @@ public final class Bond {
     /** Adds bond, clamped; returns true when this crosses into a new tier. */
     public boolean add(int amount) {
         Tier before = tier();
+        if (amount > 0 && warmer > 0) {
+            double all = amount * (1 + warmer) + rest;
+            amount = (int) (all + 1e-9);
+            rest = all - amount;
+        }
         value = Math.max(0, Math.min(MAX, value + amount));
         return tier() != before;
     }

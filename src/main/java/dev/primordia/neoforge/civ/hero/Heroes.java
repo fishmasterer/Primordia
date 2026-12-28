@@ -415,7 +415,7 @@ public final class Heroes {
 
     /** A hero takes a talent they are offered. */
     public static boolean choose(ServerPlayer p, UUID id, Talent talent) {
-        Optional<Hero> now = get(p.server, id).filter(h -> h.owner().equals(p.getUUID())).flatMap(h -> HeroRules.choose(h, talent));
+        Optional<Hero> now = get(p.server, id).filter(h -> h.owner().equals(p.getUUID())).flatMap(h -> HeroRules.choose(h, fights(p.server, h), talent));
         now.ifPresent(h -> {
             Data.get(p.server).update(b -> b.with(h));
             if (p.serverLevel().getEntity(id) instanceof CreatureEntity c) toughen(c, HeroRules.gives(h, Boon.HEALTH));
@@ -568,7 +568,7 @@ public final class Heroes {
 
     private static void strikes(LivingIncomingDamageEvent e) {
         if (e.getEntity().level().isClientSide || !(e.getSource().getEntity() instanceof CreatureEntity c) || c == e.getEntity()) return;
-        known(c).ifPresent(h -> e.setAmount((float) (e.getAmount() * (1 + HeroRules.damage(HeroRules.gives(h, Boon.DAMAGE) + Talents.edge(c), players(e.getEntity()) && !PrimordiaConfig.townWar())))));
+        known(c).ifPresent(h -> e.setAmount((float) (e.getAmount() * (1 + HeroRules.damage(HeroRules.gives(h, Boon.DAMAGE) + Talents.edge(c, e.getEntity()), players(e.getEntity()) && !PrimordiaConfig.townWar())))));
     }
 
     /** A blow teaches to fight if it was struck at something that fights: nobody learns from cattle. */

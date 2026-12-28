@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.network;
 
+import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.Primordia;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
@@ -17,30 +18,34 @@ import java.util.UUID;
  */
 public record TeamInfoPayload(String name, List<Member> members, int maxSize, boolean scoreboard, boolean youLead) implements CustomPacketPayload {
     public static final Type<TeamInfoPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "team_info"));
+    /** How many of a member's skills the team sees. */
+    public static final int MOST = 3;
     public static final TeamInfoPayload NONE = new TeamInfoPayload("", List.of(), 8, false, false);
 
     /**
      * One row: who, evolution level, a short state ("Down!", "12 blocks NE", "Away"), whether downed, whether it is you,
      * whether they lead, whether they are still a guest on the team's land, and what leaving the team (or being
-     * removed) would cost them, a line each, for the menu to show before it is done.
+     * removed) would cost them, a line each, for the menu to show before it is done. {@code grown} is their level in skills, and
+     * {@code best} their best skills: all of their sheet that anybody else ever sees (docs/skills.md).
      */
     public record Member(UUID id, String name, int level, String state, boolean downed, boolean self, boolean leader, boolean guest, String loses,
-                         String move) {
+                         String move, int grown, List<Learnt> best) {
+        public record Learnt(Skill skill, int level) {}
+
         public Member(UUID id, String name, int level, String state, boolean downed, boolean self, boolean leader) {
-            this(id, name, level, state, downed, self, leader, false, "", "");
+            this(id, name, level, state, downed, self, leader, false, "", "", 1, List.of());
         }
 
-        /** Without {@code move}: the name of the town this member leads, when the viewer may make it their home, else "". */
-        public Member(UUID id, String name, int level, String state, boolean downed, boolean self, boolean leader, boolean guest, String loses) {
-            this(id, name, level, state, downed, self, leader, guest, loses, "");
-        }
+        private static final StreamCodec<ByteBuf, List<Learnt>> LEARNT = StreamCodec.composite(
+                ByteBufCodecs.idMapper(i -> Skill.values()[Math.clamp(i, 0, Skill.values().length - 1)], Skill::ordinal), Learnt::skill,
+                ByteBufCodecs.VAR_INT, Learnt::level, Learnt::new).apply(ByteBufCodecs.list(MOST));
 
         public static final StreamCodec<ByteBuf, Member> STREAM_CODEC = new StreamCodec<>() {
             @Override
             public Member decode(ByteBuf b) {
                 return new Member(UUIDUtil.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b), ByteBufCodecs.VAR_INT.decode(b),
                         ByteBufCodecs.STRING_UTF8.decode(b), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(b),
-                        ByteBufCodecs.STRING_UTF8.decode(b));
+                        ByteBufCodecs.STRING_UTF8.decode(b), ByteBufCodecs.VAR_INT.decode(b), LEARNT.decode(b));
             }
 
             @Override
@@ -55,6 +60,8 @@ public record TeamInfoPayload(String name, List<Member> members, int maxSize, bo
                 b.writeBoolean(m.guest);
                 ByteBufCodecs.STRING_UTF8.encode(b, m.loses);
                 ByteBufCodecs.STRING_UTF8.encode(b, m.move);
+                ByteBufCodecs.VAR_INT.encode(b, m.grown);
+                LEARNT.encode(b, m.best);
             }
         };
     }

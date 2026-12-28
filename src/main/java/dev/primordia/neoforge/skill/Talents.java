@@ -1,5 +1,10 @@
 package dev.primordia.neoforge.skill;
 
+import org.jetbrains.annotations.Nullable;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.core.skill.SkillParts;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.skill.Boon;
@@ -56,21 +61,27 @@ public final class Talents {
 
     /** The skills a player may choose talents of now. */
     static List<Skill> offers(ServerPlayer p) {
-        return Arrays.stream(Skill.values()).filter(s -> TalentRules.mayHave(s) && Learning.open(p, s)).toList();
+        return Arrays.stream(Skill.values()).filter(s -> Learning.open(p, s)).toList();
     }
 
     /** A player takes a talent they are offered. */
     public static boolean choose(ServerPlayer p, Talent t) {
-        var with = TalentRules.choose(Skills.of(p.server, p.getUUID()), offers(p), s -> Skills.of(p.server, p.getUUID()).level(s), t);
+        var with = TalentRules.choose(Skills.of(p.server, p.getUUID()), offers(p), s -> Skills.of(p.server, p.getUUID()).level(s), false, t);
         with.ifPresent(s -> Skills.change(p.server, p.getUUID(), x -> x.with(t)));
         return with.isPresent();
     }
 
     // ---- what a body has ---------------------------------------------------------------------------------------------
 
-    /** What a player who is on has of something by their own talents. Those of a skill that is closed to them now wait. */
-    static double own(ServerPlayer p, Boon b) {
-        return TalentRules.gives(Skills.of(p.server, p.getUUID()).talents().stream().filter(t -> Learning.open(p, t.skill)).toList(), b);
+    /** What a player who is on has of something by their own talents. Those of a skill that is closed to them now wait, and so do those for a body without its part. */
+    public static double own(ServerPlayer p, Boon b) {
+        return TalentRules.gives(Skills.of(p.server, p.getUUID()).talents().stream().filter(t -> t.gives == b && Learning.open(p, t.skill)
+                && (b.reach != Boon.Reach.BODY || SkillParts.has(t.skill, Forms.fight(p)))).toList(), b);
+    }
+
+    /** What the talents of one way of fighting add to all of its blows. */
+    static double blows(ServerPlayer p, Skill way) {
+        return TalentRules.gives(Skills.of(p.server, p.getUUID()).talents().stream().filter(t -> t.skill == way).toList(), Boon.DAMAGE);
     }
 
     /** What a player, whether they are on or not, chose of something. */
@@ -84,16 +95,32 @@ public final class Talents {
         return e instanceof CreatureEntity c ? Heroes.own(c, b) : 0;
     }
 
-    /** What their own blows gain from having their troops beside them. */
-    public static double edge(LivingEntity by) {
+    /** What their own blow at this one gains from how things stand: their troops beside them, and either of the two nearly beaten. */
+    public static double edge(LivingEntity by, LivingEntity struck) {
         double n = own(by, Boon.EDGE);
-        return n > 0 && led(by) ? n : 0;
+        return (n > 0 && led(by) ? n : 0) + (half(struck) ? own(by, Boon.FINISH) : 0) + (half(by) ? own(by, Boon.CORNERED) : 0);
+    }
+
+    private static boolean half(LivingEntity e) { return e.getHealth() < e.getMaxHealth() / 2; }
+
+    /** The player who leads this creature as one of their own, if they are near it. Troops of a town's are none of these. */
+    @Nullable
+    private static ServerPlayer leads(LivingEntity e) {
+        if (!(e instanceof CreatureEntity c) || c.standsFor().isPresent()) return null;
+        return Ownership.owner(c).filter(o -> o.kind() == Owner.Kind.PLAYER && c.getServer().getPlayerList().getPlayer(o.id()) instanceof ServerPlayer p
+                && p.level() == c.level() && p.distanceTo(c) <= PartyRules.WITH).map(o -> c.getServer().getPlayerList().getPlayer(o.id())).orElse(null);
     }
 
     private static void struck(LivingIncomingDamageEvent e) {
         if (e.getEntity().level().isClientSide || e.getSource().getEntity() == null) return;
         double n = own(e.getEntity(), Boon.GUARD);
-        if (n > 0 && led(e.getEntity())) e.setAmount((float) (e.getAmount() * (1 - n)));
+        double off = n > 0 && led(e.getEntity()) ? n : 0;
+        if (e.getSource().getDirectEntity() != e.getSource().getEntity()) off += own(e.getEntity(), Boon.SHELL);
+        ServerPlayer covers = leads(e.getEntity()), sends = e.getSource().getEntity() instanceof LivingEntity by ? leads(by) : null;
+        if (covers != null) off += PartySkills.gift(covers, Boon.COVER);
+        // Never against a player or what is theirs, whatever their own talents say.
+        double more = sends != null && BodySkills.player(e.getEntity()).isEmpty() ? PartySkills.gift(sends, Boon.PACK) : 0;
+        if (off > 0 || more > 0) e.setAmount((float) (e.getAmount() * (1 - off) * (1 + more)));
     }
 
     /** Whether a player, or the one a hero follows, has troops beside them: on a battlefield, or on the road with a party that has caught up. */

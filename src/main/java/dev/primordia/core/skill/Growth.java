@@ -35,7 +35,9 @@ public record Growth(double raw, Map<Attribute, Integer> attributes, Map<Skill, 
     /** Focus to place before the first level. */
     private static final int FREE_FOCUS = 1;
     /** How often raw experience counts toward the level, for the levels to come as fast as the plan has them: ours. */
-    public static final int COUNTS = 6;
+    public static final int COUNTS = 15;
+    /** How much each raw experience is worth at least. Bannerlord has 1.25; ours is set so that two or three skills come near 200 by the end of Civilization. */
+    public static final double PACE = 3.5;
 
     public Growth {
         raw = raw > 0 && Double.isFinite(raw) ? raw : 0;
@@ -122,7 +124,7 @@ public record Growth(double raw, Map<Attribute, Integer> attributes, Map<Skill, 
     /** How much of a skill each raw experience is, for somebody who has come so far in it. */
     public double rate(Skill s, int level) {
         int tenths = 4 * attribute(s.attribute) + 10 * focus(s), over = level - limit(s);
-        return 1.25 * Math.max(0, over > 0 ? tenths - over : 10 + tenths) / 10;
+        return PACE * Math.max(0, over > 0 ? tenths - over : 10 + tenths) / 10;
     }
 
     // ---- the past ----------------------------------------------------------------------------------------------------
