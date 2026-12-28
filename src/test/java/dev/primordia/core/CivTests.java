@@ -193,6 +193,7 @@ public final class CivTests {
         TownGroundTests.run();
         WarTests.run();
         TradePactTests.run();
+        hallGate();
         ownPlans();
         handBuilt();
         roadParties();
@@ -4863,6 +4864,18 @@ public final class CivTests {
     }
 
     /** How many lords find a place in a plan's Hall. */
+    /** Who the guards of a great hall let in. */
+    static void hallGate() {
+        var gate = new Object() { dev.primordia.core.civ.rival.HallGate.Access at(boolean town, boolean war, int relation) { return dev.primordia.core.civ.rival.HallGate.access(town, war, relation); } };
+        check("friends walk into a lord's hall", gate.at(true, false, 20) == dev.primordia.core.civ.rival.HallGate.Access.FREE);
+        check("strangers pay", gate.at(true, false, 19) == dev.primordia.core.civ.rival.HallGate.Access.BRIBE && gate.at(false, false, 0) == dev.primordia.core.civ.rival.HallGate.Access.BRIBE);
+        check("enemies are kept out, however well they were liked", gate.at(true, true, 90) == dev.primordia.core.civ.rival.HallGate.Access.SHUT && gate.at(true, false, -50) == dev.primordia.core.civ.rival.HallGate.Access.SHUT);
+        check("a bribe grows with the place", dev.primordia.core.civ.rival.HallGate.bribe(1) == 100 && dev.primordia.core.civ.rival.HallGate.bribe(5) == 300);
+        check("it is easier to slip in by night", dev.primordia.core.civ.rival.HallGate.unseen(true, false) > dev.primordia.core.civ.rival.HallGate.unseen(false, false)
+                && dev.primordia.core.civ.rival.HallGate.unseen(false, true) < 0.5);
+        check("leave ends with its day", dev.primordia.core.civ.rival.HallGate.holds(5, 5) && !dev.primordia.core.civ.rival.HallGate.holds(4, 5));
+    }
+
     static int hallSeats(dev.primordia.core.civ.CityBuilder.Plan plan) {
         java.util.function.Predicate<String> air = b -> b == null || b.equals("air");
         return dev.primordia.core.civ.HallSeats.find((x, z) -> !air.test(plan.get(x, 0, z)) && air.test(plan.get(x, 1, z)) && air.test(plan.get(x, 2, z))
@@ -5031,6 +5044,9 @@ public final class CivTests {
             var held = java.util.Map.of(jail.orElseThrow(), dev.primordia.core.civ.CityWards.Kind.JAIL);
             var jailer = dev.primordia.core.civ.CityWards.job(look, size, dev.primordia.core.civ.CityGrid.WARDS.get(jail.get()), held).orElseThrow();
             check("its jailer has room to stand", jailer.name().equals("Jailer") && open(CityBuilder.build(CityKit.of(look, null, null), size, 7, held), jailer.dx(), jailer.dz()));
+            var cells = dev.primordia.core.civ.CityWards.cells(look, size, dev.primordia.core.civ.CityGrid.WARDS.get(jail.get()), held);
+            var jailed = CityBuilder.build(CityKit.of(look, null, null), size, 7, held);
+            check("a prisoner has room in each of its cells", cells.size() == 5 && cells.stream().allMatch(s -> open(jailed, s[0], s[2])));
             for (int[] at : dev.primordia.core.civ.CityBackStreet.yard(w)) check("thugs have room in the yard", open(plan, at[0], at[1]));
         }
         java.util.Set<dev.primordia.core.civ.rival.GangRules.Kind> jobs = new java.util.HashSet<>();
