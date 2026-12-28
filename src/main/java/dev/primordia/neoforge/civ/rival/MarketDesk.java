@@ -11,6 +11,7 @@ import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.civ.rival.WeaponOrders;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.civ.Cheer;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
@@ -18,6 +19,7 @@ import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.MarketPayload;
 import dev.primordia.neoforge.network.MarketTradePayload;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.skill.Skills;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.weapon.Weapons;
@@ -66,8 +68,8 @@ public final class MarketDesk {
         int free = 0;
         for (Slot s : slots) if (s.get().isEmpty()) free += Item.DEFAULT_MAX_STACK_SIZE / TradeRoute.CRATE;
         List<MarketPayload.Row> rows = new ArrayList<>();
-        double markUp = 0, profit = Markets.profit(p.server, p.getUUID());
-        int rank = TradeRank.rank(profit);
+        double markUp = 0;
+        int trading = Skills.of(p.server, p.getUUID()).level(Skill.TRADING), rank = TradeRank.of(trading);
         Map<RivalCity, CityMarket> news = Markets.news(p, c, t.id());
         for (String id : RivalCityRules.GOODS) {
             CityGoods.Good g = m.good(id);
@@ -78,7 +80,7 @@ public final class MarketDesk {
                     best.map(Markets.Place::city).orElse(""), best.map(Markets.Place::pays).orElse(0), best.map(Markets.Place::blocks).orElse(0), best.map(Markets.Place::daysAgo).orElse(0),
                     then.stock(), then.supply()));
         }
-        return new MarketPayload(keeper, c.name(), t.name(), markUp, Markets.purse(p.server, c), Money.balance(p), free, deliveries(p, c, t), (int) profit, rows, Markets.orders(p.server, c));
+        return new MarketPayload(keeper, c.name(), t.name(), markUp, Markets.purse(p.server, c), Money.balance(p), free, deliveries(p, c, t), trading, rows, Markets.orders(p.server, c));
     }
 
     /** The player has now seen what this city pays. */

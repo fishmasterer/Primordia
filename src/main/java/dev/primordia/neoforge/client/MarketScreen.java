@@ -685,11 +685,11 @@ public class MarketScreen extends TroopYardScreen {
 
     /** The keeper's cut, in words: the market's own is already this player's, and with more Trading it is less. */
     private String cut(double trading) {
-        double now = TradeRank.skill(market.profit());
+        double now = market.trading();
         return String.format(java.util.Locale.ROOT, "%.1f%%", 100 * TradeRank.cut(market.markUp() * (1 + TradeRank.SKILL * now), Math.max(now, trading)));
     }
 
-    private int rank() { return TradeRank.rank(market.profit()); }
+    private int rank() { return TradeRank.of(market.trading()); }
 
     /** What your trade rank does for you, and what the next one takes. */
     private List<String> rankLines() {
@@ -697,9 +697,8 @@ public class MarketScreen extends TroopYardScreen {
         for (int r = 1; r <= Math.min(rank(), TradeRank.NEWS); r++) out.add("+ " + Tidepool.tr("market.rank." + r));
         if (rank() >= TradeRank.BEST) out.add("+ " + Tidepool.tr("market.rank." + TradeRank.BEST));
         if (rank() > 0) out.add("+ " + Tidepool.tr("market.rank.each", cut(0), WorkshopRules.most(rank())));
-        int next = TradeRank.next(rank());
-        if (next > 0) {
-            out.add(Tidepool.tr("market.rank.next", Tidepool.number(market.profit()), Tidepool.number(next), rank() + 1));
+        if (rank() < TradeRank.BEST) {
+            out.add(Tidepool.tr("market.rank.next", market.trading(), TradeRank.STEP * (rank() + 1), rank() + 1));
             if (rank() < TradeRank.NEWS || rank() + 1 == TradeRank.BEST) out.add(Tidepool.tr("market.rank." + (rank() + 1)));
             out.add(Tidepool.tr("market.rank.each", cut(TradeRank.STEP * (rank() + 1)), WorkshopRules.most(rank() + 1)));
         }

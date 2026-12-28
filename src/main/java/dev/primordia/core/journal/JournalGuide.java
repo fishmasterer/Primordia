@@ -536,6 +536,12 @@ public final class JournalGuide {
                     "Minecraft's own ways teach too: mining ore, harvesting, cooking, taming, trading in villages and walking new land. Each day teaches only so much of one skill.",
                     "New skills open with each stage. Your heroes have skills of their own, and for your party only the best of you counts.",
                     "Try this: press [key:skills], pick a skill and read how it trains.")),
+            new Page("levels", "Levels and focus", List.of(
+                    "All you do counts toward your level as well. Each level gives you a focus point to place, and every fourth an attribute point. Press [key:skills]: the top right says how many wait.",
+                    "A focus point goes into one skill, up to five. You learn that skill faster, and its knot moves further along. Past the knot you learn slowly, and soon nothing.",
+                    "An attribute point goes into Strength, Toughness, Cunning, Charm or Wits. It does the same for all three skills that hang from it, but less for each.",
+                    "There are never enough for everything, so choose what you want to be good at. The stages behind you gave you your first points, by the way you played them.",
+                    "Heroes have levels too. They place their own points, unless you say on their page that you will.")),
             new Page("tracks", "Tracks", List.of(
                     "Lords, robbers and traders leave tracks on their way. A party with a good scout finds them, and only you see what yours has found.",
                     "They show as footprints on the ground, and on the Atlas. Stand by them to read what they tell: more with every 25 points.",
@@ -1129,7 +1135,7 @@ public final class JournalGuide {
                     new Group("first", "nest", "editor", "diet", "growing"),
                     new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
-                    new Group("body", "skills", "elements", "sea", "caves", "abilities", "style", "stealth"),
+                    new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),

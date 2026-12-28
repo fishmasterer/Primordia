@@ -28,7 +28,10 @@ import dev.primordia.neoforge.network.MarketTradePayload;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.weapon.Weapons;
 import dev.primordia.core.civ.rival.WeaponOrders;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.weapon.Quality;
+import dev.primordia.neoforge.skill.Learning;
+import dev.primordia.neoforge.skill.Skills;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -180,8 +183,10 @@ public final class MarketGameTests {
         // The screen: what the player has at hand, and the best price seen elsewhere, only once it was seen.
         RivalCity other = city(server, ring.get(1), at.offset(900, 0, 0));
         // Clay bought and sold back makes no profit, and wheat from home counts for a sixth of what it brought.
-        double made = Markets.profit(server, p.getUUID());
-        helper.assertTrue(made > 0 && made <= offer.gets() / 6.0 + 1e-6, "Profit: " + made);
+        Learning.learn(p);
+        double knows = Skills.value(server, p.getUUID(), Skill.TRADING);
+        int made = Skills.of(server, p.getUUID()).today().of(Skill.TRADING, dev.primordia.neoforge.clock.WorldClock.day(server));
+        helper.assertTrue(made > 0 && made <= TradeRank.TEACHES * offer.gets() / 6.0 + 1e-6, "Profit: " + made);
         MarketPayload look = MarketDesk.forTestsLook(p, city, town, keeper.getId());
         var row = look.rows().stream().filter(r -> r.item().equals(WHEAT)).findFirst().orElseThrow();
         helper.assertTrue(row.mine() == 2 && row.place().isEmpty(), "Two crates of wheat, and no other price known: " + row);
@@ -198,7 +203,7 @@ public final class MarketGameTests {
         helper.assertTrue(row.tomorrow() > 0 && row.pays() >= CityMarket.of(server, other, town.id()).pays(WHEAT), "The second rank knows both: " + row);
         // Each rank lowers the keeper's cut: from 6% to 3.75% at the top.
         Markets.forTestsProfit(server, p.getUUID(), 12_000);
-        helper.assertTrue(Math.abs(MarketDesk.forTestsLook(p, city, town, keeper.getId()).markUp() - look.markUp() * (1 + TradeRank.SKILL * TradeRank.skill(made)) / 1.6) < 1e-9 && Heroes.sold(p, other.id(), 1_000, 0) == 0, "Rank 4 pays a smaller cut, and nothing on top");
+        helper.assertTrue(Math.abs(MarketDesk.forTestsLook(p, city, town, keeper.getId()).markUp() - look.markUp() * (1 + TradeRank.SKILL * knows) / 1.6) < 1e-9 && Heroes.sold(p, other.id(), 1_000, 0) == 0, "Rank 4 pays a smaller cut, and nothing on top");
         var buf = new RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
         MarketPayload.STREAM_CODEC.encode(buf, look);
         helper.assertTrue(MarketPayload.STREAM_CODEC.decode(buf).equals(look) && buf.readableBytes() == 0, "The screen's numbers arrive whole");
@@ -240,11 +245,13 @@ public final class MarketGameTests {
         helper.assertTrue(!Workshops.buy(p, other, town, tannery), "A trader without a rank owns one");
 
         int purse = Markets.purse(server, city), had = Money.balance(p);
-        double learned = Markets.profit(server, p.getUUID());
+        Learning.learn(p);
+        double learned = Skills.value(server, p.getUUID(), Skill.TRADING);
         Workshops.forTestsDawn(server);
+        Learning.learn(p);
         Workshops.Shop shop = Workshops.of(server, p.getUUID(), city.id()).orElseThrow();
         helper.assertTrue(Math.abs(Markets.stock(server, city, WHEAT) - 19) < 1e-6 && Math.abs(Markets.stock(server, city, LEATHER) - 4) < 1e-6, "A crate of wheat became two of leather: " + shop);
-        helper.assertTrue(shop.made() > 0 && Markets.purse(server, city) < purse && Money.balance(p) > had && shop.capital() > WorkshopRules.CAPITAL && Markets.profit(server, p.getUUID()) > learned,
+        helper.assertTrue(shop.made() > 0 && Markets.purse(server, city) < purse && Money.balance(p) > had && shop.capital() > WorkshopRules.CAPITAL && Skills.value(server, p.getUUID(), Skill.TRADING) > learned,
                 "The keeper paid, and a share came to the owner, who learned from it: " + shop);
         // With nothing to work with it stands still, and still costs.
         Markets.forTestsStock(server, city, WHEAT, 0);

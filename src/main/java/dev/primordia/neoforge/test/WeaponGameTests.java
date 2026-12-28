@@ -82,8 +82,8 @@ public final class WeaponGameTests {
         done.add(Stage.CREATURE);
         Evolution.set(p, d.withStages(d.stages().withCompleted(done)));
         p.getInventory().clearContent(); // the hand is empty
-        p.setData(Primordia.FORM, Forms.get(p).withStage(Stage.TRIBE));
         Forms.set(p, Optional.of(armed()));
+        p.setData(Primordia.FORM, Forms.get(p).withStage(Stage.TRIBE));
         helper.assertTrue(Weapons.openTier(p) == CarvingRules.TRIBE_TIER, "May carve");
         return p;
     }

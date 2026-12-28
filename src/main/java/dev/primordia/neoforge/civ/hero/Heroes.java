@@ -16,6 +16,7 @@ import dev.primordia.core.civ.war.PartyRules;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillParts;
@@ -73,6 +74,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * The heroes of a world (docs/heroes.md): who they are, what they learn by doing, and what they give the player they follow. A
@@ -175,7 +177,7 @@ public final class Heroes {
     private static void step(ServerPlayer p) {
         begin(p);
         for (Hero h : owned(p.server, p.getUUID())) {
-            settle(p.server, h);
+            grow(p.server, settle(p.server, h));
             Captains.look(p.server, h);
             HeroFights.look(p, h);
             Governance.look(p.server, h);
@@ -239,7 +241,7 @@ public final class Heroes {
         Hero h = Hero.named(c.getUUID(), owner, kind, c.getName().getString());
         Data.get(server).update(b -> b.with(h));
         KinStories.tell(server, h.id(), KinStory.Kind.BECAME_HERO, "");
-        return h;
+        return grow(server, h);
     }
 
     /** How many more of a kind may follow a player. Nobody has a name yet that adds to it. */
@@ -374,6 +376,22 @@ public final class Heroes {
         return now;
     }
 
+    /** The points their past and their level gave a hero, placed by themselves unless their player does that. */
+    private static Hero grow(MinecraftServer server, Hero h) {
+        if (!HeroRules.grows(h)) return h;
+        Hero now = HeroRules.grown(h, fights(server, h));
+        if (now != h) Data.get(server).update(b -> b.with(now));
+        return now;
+    }
+
+    /** What a player decides about a hero's points: one of a skill's focus or of an attribute, or who places them. */
+    static void place(ServerPlayer p, UUID id, UnaryOperator<Growth> change) {
+        get(p.server, id).filter(h -> h.owner().equals(p.getUUID())).map(h -> settle(p.server, h)).ifPresent(h -> {
+            Data.get(p.server).update(b -> b.with(h.with(h.sheet().with(change.apply(h.sheet().growth())))));
+            get(p.server, id).ifPresent(x -> grow(p.server, x));
+        });
+    }
+
     /** A hero fought: that teaches the one of the three they fight with. */
     public static void fought(MinecraftServer server, UUID id, int experience) {
         get(server, id).map(h -> settle(server, h)).filter(h -> h.fought() == 0).ifPresent(h -> learn(server, id, fights(server, h), experience));
@@ -381,14 +399,18 @@ public final class Heroes {
 
     /** A hero did something that teaches a skill. Tells its player when that opens a choice. */
     public static void learn(MinecraftServer server, UUID id, Skill skill, int experience) {
-        Hero h = get(server, id).orElse(null);
-        if (h == null || experience <= 0) return;
-        Hero now = HeroRules.learnt(h, skill, experience, WorldClock.day(server));
-        if (now == h) return;
-        Data.get(server).update(b -> b.with(now));
+        if (experience <= 0) return;
+        Hero h = get(server, id).map(x -> grow(server, x)).orElse(null);
+        if (h == null) return;
+        Hero taught = HeroRules.learnt(h, skill, experience, WorldClock.day(server), dev.primordia.neoforge.skill.Skills.speed());
+        if (taught == h) return;
+        Data.get(server).update(b -> b.with(taught));
+        Hero now = grow(server, taught);
         ServerPlayer p = server.getPlayerList().getPlayer(h.owner());
         if (p != null && HeroRules.CHOICES.stream().anyMatch(at -> h.level(skill) < at && now.level(skill) >= at))
             Notify.event(p, "town", "civ.heroes.choice", h.name(), Notify.text("civ.heroes.skill." + skill.id()), now.level(skill));
+        if (p != null && now.sheet().growth().byHand() && now.sheet().growth().level() > h.sheet().growth().level())
+            Notify.event(p, "town", "civ.heroes.level", h.name(), now.sheet().growth().level());
     }
 
     /** A hero takes a perk it is offered. */
