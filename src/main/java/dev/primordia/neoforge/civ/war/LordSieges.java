@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.util.Ids;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.util.ServerScoped;
 import java.util.Map;
@@ -356,7 +357,7 @@ public final class LordSieges {
         for (Squad s : r.roster().stacks()) {
             int gone = s.size() - left.stack(s.id()).map(Squad::size).orElse(0);
             // Its garrison is of its own people: those who stay settle there.
-            if (gone > 0) stay.add(RivalArmies.trooped(server, c, Squad.trained(UUID.randomUUID(), s.rank(), Optional.empty(), gone, c.species(), RivalCityWorld.claimant(c.id()))));
+            if (gone > 0) stay.add(RivalArmies.trooped(server, c, Squad.trained(Ids.next(), s.rank(), Optional.empty(), gone, c.species(), RivalCityWorld.claimant(c.id()))));
         }
         data.put(c.withGarrison(Garrisons.with(c, stay)));
         return r.with(left);
@@ -390,7 +391,7 @@ public final class LordSieges {
         LIFTED.get().keySet().removeIf(l -> l.city().equals(c.id()));
         Roamer r = Roamers.forTestsLord(server, by.id(), p.getX() + p.getLookAngle().x * 10, p.getZ() + p.getLookAngle().z * 10);
         int many = Math.max(RoamRules.FULL, (int) Math.ceil(5 * inside(server, c)));
-        Squad all = RivalArmies.trooped(server, by, Squad.trained(UUID.randomUUID(), Squad.Rank.GUARD, Optional.empty(), many, by.species(), RivalCityWorld.claimant(by.id())));
+        Squad all = RivalArmies.trooped(server, by, Squad.trained(Ids.next(), Squad.Rank.GUARD, Optional.empty(), many, by.species(), RivalCityWorld.claimant(by.id())));
         Roamers.forTestsPut(server, r.with(new Roster(List.of(all))).with(new Purpose(Goal.BESIEGE, c.id(), r.x(), r.z(), 0)));
         return Optional.of(Roamers.who(server, r).getString() + " goes to besiege " + c.name() + " with " + many + " troops");
     }

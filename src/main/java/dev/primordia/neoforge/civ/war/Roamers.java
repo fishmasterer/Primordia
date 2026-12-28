@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.util.Ids;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -39,6 +40,7 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.rival.Safety;
 import dev.primordia.neoforge.civ.road.Grounds;
 import dev.primordia.neoforge.civ.road.Roads;
 import dev.primordia.neoforge.claim.Claims;
@@ -229,6 +231,14 @@ public final class Roamers {
         void keep() {
             Kept next = new Kept(List.copyOf(out.values()), rested, trouble, walked, fed);
             change(server, k -> k.equals(next) ? k : next);
+        }
+
+        private List<LordMeetings.Army> travellers;
+
+        /** The players robbers could go for, with an army or alone, looked up once in a step, and only if there are robbers. */
+        List<LordMeetings.Army> travellers() {
+            if (travellers == null) travellers = LordMeetings.travellers(server);
+            return travellers;
         }
 
         /** The armies players have with them, looked up once in a step, and only if a lord asks. */
@@ -892,12 +902,12 @@ public final class Roamers {
         Roster r = Roster.NONE;
         int[] tiers = RoamRules.tiers(n, c.level());
         for (int t = 0; t < tiers.length; t++)
-            if (tiers[t] > 0) r = r.with(RivalArmies.trooped(server, c, Squad.trained(UUID.randomUUID(), Squad.Rank.at(t + 1), Optional.empty(), tiers[t], c.species(), RivalCityWorld.claimant(c.id()))));
+            if (tiers[t] > 0) r = r.with(RivalArmies.trooped(server, c, Squad.trained(Ids.next(), Squad.Rank.at(t + 1), Optional.empty(), tiers[t], c.species(), RivalCityWorld.claimant(c.id()))));
         return r;
     }
 
     static Roster recruited(MinecraftServer server, RivalCity c, Roster r, int n) {
-        return n <= 0 ? r : r.with(RivalArmies.trooped(server, c, Squad.trained(UUID.randomUUID(), Squad.Rank.LEVY, Optional.empty(), n, c.species(), RivalCityWorld.claimant(c.id()))));
+        return n <= 0 ? r : r.with(RivalArmies.trooped(server, c, Squad.trained(Ids.next(), Squad.Rank.LEVY, Optional.empty(), n, c.species(), RivalCityWorld.claimant(c.id()))));
     }
 
     // ---- robbers ----------------------------------------------------------------------------------------------------
@@ -918,6 +928,8 @@ public final class Roamers {
                 .min(Comparator.comparingDouble(o -> Math.hypot(o.at().x() - r.hx(), o.at().z() - r.hz()))).orElse(null);
         Goal goal = RoamRules.band(r.loot().isPresent(), lord == null ? Double.MAX_VALUE : lord.from(r.x(), r.z()), traders == null ? Double.MAX_VALUE : 0);
         Roamer now = r;
+        Roamer turned = goal == Goal.FLEE || goal == Goal.CARRY ? null : wary(w, r); // a lord comes first, and what it took goes home
+        if (turned != null) return go(w, turned);
         switch (goal) {
             case FLEE -> {
                 double[] to = RoamRules.away(r.x(), r.z(), lord.x(), lord.z(), 32);
@@ -939,6 +951,7 @@ public final class Roamers {
                     if (guards != null) return rob(w, r, guards);
                     Optional<Roamer.Loot> took = Markets.carriedOff(server, traders.from(), traders.to()).map(l -> new Roamer.Loot(l.from(), l.to(), l.item(), l.crates()));
                     RivalRoads.robbed(server, traders.from());
+                    Safety.robbed(server, r.dim(), r.x(), r.z());
                     return aimed(w, r.with(took), took.isPresent() ? Goal.CARRY : Goal.LURK, r.city(), r.hx(), r.hz());
                 }
                 now = aimed(w, r, Goal.AMBUSH, traders.from(), traders.at().x(), traders.at().z());
@@ -948,6 +961,37 @@ public final class Roamers {
         return go(w, now);
     }
 
+    /**
+     * What robbers make of the players near them, as lords do of their enemies ({@link PartyWits}, with the same sight and the same limit on a
+     * chase): they go for one they think they can beat who is near where they hide, with an army or alone, and run from a stronger one. Null if
+     * they carry on. Nobody is gone for by their own Hall, under a roof, or while they are left alone ({@link LordMeetings#spared}).
+     */
+    @Nullable
+    private static Roamer wary(Work w, Roamer r) {
+        MinecraftServer server = w.server;
+        List<PartyWits.Other> foes = new ArrayList<>();
+        Map<UUID, LordMeetings.Army> players = new HashMap<>();
+        for (LordMeetings.Army a : w.travellers()) {
+            double far = r.from(a.x(), a.z());
+            if (!a.dim().equals(r.dim()) || far > 2 * PartyWits.SEES) continue;
+            players.put(a.party(), a);
+            foes.add(new PartyWits.Other(a.party(), a.x(), a.z(), a.strength() / LordMeetings.scale(server, r), a.pace(), far <= MeetingRules.CALL));
+        }
+        if (foes.isEmpty()) return null;
+        Purpose was = r.purpose();
+        if (was.goal() == Goal.HUNT && w.now - was.since() > RoamRules.CHASE && players.containsKey(was.target())) GAVE_UP.get().put(new Chase(r.id(), was.target()), w.now + MeetingRules.PARTED); // nobody is chased for ever
+        PartyWits.Act act = PartyWits.decide(other(server, r), List.of(), List.of(), foes, r.hx(), r.hz(), RoamRules.SPIES, true, was.goal() == Goal.FLEE, 1, f -> {
+            LordMeetings.Army a = players.get(f.id());
+            if (!a.open() || gaveUp(r.id(), f.id(), w.now) || LordMeetings.spared(a.player(), r)) return false;
+            return was.same(Goal.HUNT, f.id()) || a.town() == null || !a.town().hall().dim().equals(a.dim()) || Math.hypot(a.town().hall().x() - a.x(), a.town().hall().z() - a.z()) >= RoamRules.HALL;
+        });
+        if (act.what() == PartyWits.What.CARRY_ON) return null;
+        PartyWits.Other foe = act.foe().orElseThrow();
+        if (act.what() == PartyWits.What.ATTACK) return aimed(w, r, Goal.HUNT, foe.id(), foe.x(), foe.z());
+        double[] to = PartyWits.away(other(server, r), List.of(foe), List.of(new double[]{r.hx(), r.hz()}));
+        return aimed(w, r, Goal.FLEE, foe.id(), to[0], to[1]);
+    }
+
     /** Robbers and a caravan's guards ({@link UnseenFight}, the robbers beginning it). Null if too few robbers are left. */
     @Nullable
     private static Roamer rob(Work w, Roamer r, Roamer caravan) {
@@ -955,13 +999,16 @@ public final class Roamers {
         Roamer left = r.with(fewer(r.roster(), fight.own()));
         if (!fight.won()) {
             w.out.put(caravan.id(), caravan.with(fewer(caravan.roster(), fight.foes())));
-            return left.roster().size() < RoamRules.BAND_LEAST ? null : aimed(w, left, Goal.LURK, r.city(), r.hx(), r.hz());
+            if (left.roster().size() >= RoamRules.BAND_LEAST) return aimed(w, left, Goal.LURK, r.city(), r.hx(), r.hz());
+            Safety.beaten(w.server, r.dim(), r.x(), r.z());
+            return null;
         }
         w.out.remove(caravan.id());
         if (caravan.cart()) {
             TribeCarts.taken(w.server, caravan, "civ.tribe_cart.robbers", r.name());
             return aimed(w, left.with(caravan.loot()), Goal.CARRY, r.city(), r.hx(), r.hz());
         }
+        Safety.robbed(w.server, r.dim(), r.x(), r.z());
         Caravans.Trade took = Caravans.carriedOff(w.server, caravan);
         return aimed(w, left.with(took.most().map(item -> new Roamer.Loot(caravan.city(), caravan.purpose().target(), item, took.crates().get(item)))), took.most().isPresent() ? Goal.CARRY : Goal.LURK, r.city(), r.hx(), r.hz());
     }
@@ -1054,7 +1101,7 @@ public final class Roamers {
     /** A new caravan, in its own city and about to buy. */
     private static Roamer caravan(Work w, RivalCity c) {
         double x = c.x() + 0.5, z = c.z() + 0.5;
-        return new Roamer(UUID.randomUUID(), Roamer.Kind.CARAVAN, c.id(), "", recruited(w.server, c, Roster.NONE, CaravanRules.guards(c.level())), new Purpose(Goal.TRADE, c.id(), x, z, w.now),
+        return new Roamer(Ids.next(), Roamer.Kind.CARAVAN, c.id(), "", recruited(w.server, c, Roster.NONE, CaravanRules.guards(c.level())), new Purpose(Goal.TRADE, c.id(), x, z, w.now),
                 c.dim(), x, z, x, z, 0, w.day, w.now, 0, Optional.empty());
     }
 
@@ -1105,6 +1152,7 @@ public final class Roamers {
                 if (fight.won() || left.size() < RoamRules.BAND_LEAST) {
                     w.out.remove(band.id());
                     w.trouble.removeIf(t -> t.band().filter(band.id()::equals).isPresent());
+                    Safety.beaten(w.server, band.dim(), band.x(), band.z());
                     w.city(l.city()).ifPresent(c -> {
                         for (var t : RivalActs.townsKnowing(w.server, c.id()))
                             RivalActs.tell(w.server, t, Notify.text("civ.roam.scattered", who(w.server, l), band.name()).withStyle(ChatFormatting.GRAY));
@@ -1246,7 +1294,7 @@ public final class Roamers {
     private static Roamer lord(MinecraftServer server, RivalCity c, double x, double z, long now, long day) {
         boolean ruler = Civilizations.isSeat(server, c.id()) && realm(server, c.id()).size() > 1;
         String name = Leaders.name(server, c.id());
-        return new Roamer(UUID.randomUUID(), Roamer.Kind.LORD, c.id(), name, troops(server, c, RoamRules.troops(c.level(), ruler)), new Purpose(Goal.HOME, c.id(), x, z, now),
+        return new Roamer(Ids.next(), Roamer.Kind.LORD, c.id(), name, troops(server, c, RoamRules.troops(c.level(), ruler)), new Purpose(Goal.HOME, c.id(), x, z, now),
                 c.dim(), x, z, c.x() + 0.5, c.z() + 0.5, RoamRules.FOOD, day, 0, 0, Optional.empty());
     }
 
@@ -1256,8 +1304,8 @@ public final class Roamers {
                 .min(Comparator.comparingDouble(t -> Math.hypot(t.camp().x() - x, t.camp().z() - z)));
         UUID species = tribe.map(RivalTribe::species).orElse(c.species());
         if (SpeciesRegistry.get(server).find(species).isEmpty()) return Optional.empty();
-        UUID id = UUID.randomUUID();
-        Roster roster = new Roster(List.of(Squad.trained(UUID.randomUUID(), Squad.Rank.LEVY, Optional.empty(), RoamRules.band(id.getLeastSignificantBits()), species, new Claimant(Claimant.SPECIES, species))));
+        UUID id = Ids.next();
+        Roster roster = new Roster(List.of(Squad.trained(Ids.next(), Squad.Rank.LEVY, Optional.empty(), RoamRules.band(id.getLeastSignificantBits()), species, new Claimant(Claimant.SPECIES, species))));
         return Optional.of(new Roamer(id, Roamer.Kind.BAND, c.id(), tribe.map(RivalTribe::name).orElse(c.name()), roster, new Purpose(Goal.LURK, to.id(), x, z, now),
                 c.dim(), x, z, x, z, 0, WorldClock.day(server), 0, now + RoamRules.WAITS, Optional.empty()));
     }
@@ -1585,6 +1633,8 @@ public final class Roamers {
         if (leaderless(server, r)) return Notify.text("civ.roam.doing.leaderless");
         Optional<String> army = r.purpose().goal() == Goal.HUNT || r.purpose().goal() == Goal.FLEE ? Armies.get(server, r.purpose().target()).flatMap(a -> dev.primordia.neoforge.civ.TownSavedData.get(server).get(a.town())).map(t -> t.name()) : Optional.empty();
         if (army.isPresent()) return Notify.text(r.purpose().goal() == Goal.HUNT ? "civ.roam.doing.hunt_army" : "civ.roam.doing.flee_army", army.get());
+        ServerPlayer one = r.band() && (r.purpose().goal() == Goal.HUNT || r.purpose().goal() == Goal.FLEE) ? server.getPlayerList().getPlayer(r.purpose().target()) : null;
+        if (one != null) return Notify.text(r.purpose().goal() == Goal.HUNT ? "civ.roam.doing.hunt_one" : "civ.roam.doing.flee_one", one.getGameProfile().getName());
         Optional<Roamer> lord = r.purpose().goal() == Goal.HUNT ? get(server, r.purpose().target()).filter(Roamer::lord) : Optional.empty();
         if (lord.isPresent()) return Notify.text("civ.roam.doing.hunt_lord", who(server, lord.get()));
         if (r.purpose().goal() == Goal.FOLLOW) return Notify.text("civ.roam.doing.follow", get(server, r.purpose().target()).map(o -> who(server, o).getString()).orElse("?"));
@@ -1847,6 +1897,7 @@ public final class Roamers {
     /** Robbers a player's army beat, or who gave themselves up, are gone, and nobody looks for them any more. */
     public static void scattered(MinecraftServer server, UUID id) {
         MET.get().remove(id);
+        get(server, id).filter(Roamer::band).ifPresent(r -> Safety.beaten(server, r.dim(), r.x(), r.z()));
         change(server, k -> new Kept(k.out().stream().filter(x -> !x.id().equals(id) || !x.band()).toList(), k.rested(), k.trouble().stream().filter(t -> t.band().filter(id::equals).isEmpty()).toList(), k.walked(), k.day()));
     }
 

@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.CitySafety;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.RoadParties;
@@ -26,6 +27,7 @@ import dev.primordia.neoforge.tribe.Villages;
 import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.rival.Safety;
 import dev.primordia.neoforge.civ.war.Hideouts;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordArmies;
@@ -357,6 +359,41 @@ public final class RoamGameTests {
         helper.succeed();
     }
 
+    /** A robbery makes the nearest city less safe, which its sheet, its people and its holder's loyalty show; robbers beaten make up for it. */
+    @GameTest(template = "floor", batch = "roam_city_safety")
+    public static void aRobberyIsFeltInTheCity(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 7);
+        try {
+            double quiet = Safety.of(at.server, at.a), other = Safety.of(at.server, at.b);
+            Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), at.a.x() + 90, at.a.z(), Map.of(LEATHER, 6));
+            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 95, at.a.z() + 6);
+            Roamers.forTestsPut(at.server, band.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 30, at.a.species(), band.roster().stacks().get(0).home())))));
+            for (int i = 0; i < 10 && at.out(caravan); i++) ticks(at, 1);
+            double robbed = Safety.of(at.server, at.a);
+            helper.assertTrue(!at.out(caravan) && robbed == quiet - CitySafety.ROBBED && Safety.of(at.server, at.b) == other, "Its city is less safe, and the other as before: " + quiet + ", " + robbed);
+            helper.assertTrue(Safety.parts(at.server, at.a, 3).sum() > robbed, "It is forgotten in time");
+            helper.assertTrue(Safety.forTestsReadsBack(at.server), "And it is saved");
+
+            for (int i = 0; i < 6; i++) Safety.robbed(at.server, at.a.dim(), at.a.x() + 100, at.a.z());
+            double lawless = Safety.of(at.server, at.a);
+            long day = dev.primordia.neoforge.clock.WorldClock.day(at.server);
+            helper.assertTrue(lawless == quiet - CitySafety.ROBBED_MOST && dev.primordia.core.civ.vehicle.PreachRules.mood(at.a, day, lawless) < dev.primordia.core.civ.vehicle.PreachRules.mood(at.a, day), "Its people are afraid: " + lawless);
+            Roamers.scattered(at.server, Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 100, at.a.z()).id()); // as a player's army leaves them
+            helper.assertTrue(Safety.of(at.server, at.a) == lawless + CitySafety.BEATEN, "Robbers beaten there make up for some of it");
+            double b = Safety.of(at.server, at.b);
+            Hideouts.fallen(at.server, Hideouts.forTestsSettle(at.server, at.a.id(), at.b.id(), Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 200, at.a.z())).id());
+            helper.assertTrue(Safety.of(at.server, at.a) == lawless + CitySafety.BEATEN + CitySafety.HIDEOUT && Safety.of(at.server, at.b) == b + CitySafety.HIDEOUT, "A hideout gone is good for both cities of its road");
+            lawless += CitySafety.HIDEOUT;
+            Safety.robbed(at.server, at.a.dim(), at.a.x() + 9 * CitySafety.REACH, at.a.z() + 90 * CitySafety.REACH);
+            helper.assertTrue(Safety.of(at.server, at.a) == lawless + CitySafety.BEATEN, "What happens far away is nothing to it");
+        } finally {
+            at.leave();
+        }
+        helper.assertTrue(Safety.parts(at.server, at.a, 0).robbed() == 0, "A city that is gone is forgotten");
+        helper.succeed();
+    }
+
     /** Near a player a caravan is a cart with its crew. Stopped, its goods lie on the road. */
     @GameTest(template = "floor", batch = "roam_caravan_seen", timeoutTicks = 200)
     public static void aCaravansCartCanBeStopped(GameTestHelper helper) {
@@ -366,15 +403,24 @@ public final class RoamGameTests {
         BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
         p.teleportTo(helper.getLevel(), by.getX() + 0.5, by.getY() + 3, by.getZ() + 8.5, 0, 0);
         Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), by.getX() + 0.5, by.getZ() + 0.5, Map.of(LEATHER, 3));
+        List<CreatureEntity> guards = new java.util.ArrayList<>();
         helper.startSequence().thenExecute(() -> {
             RivalRoads.forTestsTick(at.server);
             var cart = RivalRoads.forTestsVehicle(RoadParties.Kind.TRADE, at.a.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A caravan near a player is there to be seen"));
             helper.assertTrue(cart.getPassengers().size() == 2 && cart.getFirstPassenger().getName().getString().contains(at.b.name()), "Its crew say where it is going: " + cart.getFirstPassenger().getName().getString());
+            // It is a party: its master rides under a flag with the count of all its guards, and some of them walk beside the cart.
+            CreatureEntity master = (CreatureEntity) cart.getFirstPassenger();
+            int all = Roamers.number(at.server, caravan);
+            var party = dev.primordia.neoforge.civ.war.CartGuards.of(master).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A caravan has guards"));
+            helper.assertTrue(master.getName().getString().startsWith("Caravan master") && master.armyFlag() == all && all >= 5, "Its master's flag counts them all: " + master.getName().getString() + ", " + master.armyFlag() + " of " + all);
+            guards.addAll(party.walking());
+            helper.assertTrue(guards.size() == Math.min(dev.primordia.neoforge.civ.war.CartGuards.WALK, all - 2) && guards.stream().allMatch(g -> g.isAlive() && g.distanceTo(cart) < 12), "Guards walk beside the cart: " + guards.size());
             cart.invulnerableTime = 0;
             cart.hurt(helper.getLevel().damageSources().playerAttack(p), 10_000);
         }).thenIdle(25).thenExecute(() -> {
             RivalRoads.forTestsTick(at.server);
             helper.assertTrue(!at.out(caravan) && !RivalRoads.forTestsOut(RoadParties.Kind.TRADE, at.a.id()), "Stopped, it is off the roads");
+            helper.assertTrue(guards.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "And its guards are gone with it");
             int hides = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(by).inflate(24)).stream()
                     .filter(i -> i.getItem().is(net.minecraft.world.item.Items.LEATHER)).mapToInt(i -> i.getItem().getCount()).sum();
             helper.assertTrue(hides == 48, "And its three crates lie there: " + hides);
@@ -399,10 +445,12 @@ public final class RoamGameTests {
             for (int i = 0; i < 40 && at.out(cart); i++) ticks(at, 1);
             helper.assertTrue(!at.out(cart) && Math.abs(Markets.stock(server, at.a, LEATHER) - had - VillageRules.CRATES) < 1e-6, "It has brought them in: " + had + " to " + Markets.stock(server, at.a, LEATHER));
 
+            double calm = Safety.of(server, at.a);
             cart = TribeCarts.send(server, tribe, at.a, LEATHER);
             Roamer band = Roamers.forTestsBand(server, at.a.id(), at.b.id(), at.a.x() - 110, at.a.z() + 5);
             for (int i = 0; i < 20 && at.out(cart); i++) ticks(at, 1);
             helper.assertTrue(!at.out(cart) && at.get(band).loot().filter(l -> l.item().equals(LEATHER) && l.crates() == VillageRules.CRATES).isPresent(), "Robbers take one: " + at.get(band));
+            helper.assertTrue(Safety.of(server, at.a) == calm - CitySafety.ROBBED, "And its city is less safe, once: " + calm + ", " + Safety.of(server, at.a));
             helper.assertTrue(Math.abs(Markets.stock(server, at.a, LEATHER) - had - VillageRules.CRATES) < 1e-6 && Villages.share(server, at.a.id()) == 0 && Villages.gives(server, tribe), "Neither its goods nor its food reach the city");
             helper.assertTrue(Villages.forTestsReadsBack(server), "Kept as written");
             Roamers.forTestsForget(server, Set.of(at.a.id()));
@@ -684,6 +732,52 @@ public final class RoamGameTests {
         }).thenIdle(60).thenExecute(() -> {
             pit.together(many[0]);
             pit.leave();
+        }).thenSucceed();
+    }
+
+    /**
+     * A cart that has fallen into a ravine gets itself out, with a player looking on (0.43.0 playtest: "this dude stuck in a ditch"), and none
+     * is put down in one: its place is on firm ground beside it.
+     */
+    @GameTest(template = "floor", batch = "roam_cart_ditch", timeoutTicks = 600)
+    public static void aCartInADitchGetsOut(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        BlockPos pit = helper.absolutePos(new BlockPos(2, 0, 2)).offset(44, 0, 0);
+        var held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(pit), 4).toList();
+        held.forEach(c -> level.setChunkForced(c.x, c.z, true));
+        List<BlockPos> walls = new java.util.ArrayList<>();
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) if (Math.max(Math.abs(x), Math.abs(z)) > 3) for (int y = 0; y < 14; y++) walls.add(pit.offset(x, y, z));
+        dev.primordia.neoforge.civ.vehicle.VehicleEntity[] cart = new dev.primordia.neoforge.civ.vehicle.VehicleEntity[1];
+        Runnable over = () -> {
+            if (cart[0] != null) cart[0].discard();
+            walls.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+            held.forEach(c -> level.setChunkForced(c.x, c.z, false));
+        };
+        helper.startSequence().thenExecuteAfter(20, () -> {
+            try {
+                walls.forEach(w -> level.setBlockAndUpdate(w, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+                var g = dev.primordia.neoforge.civ.road.Grounds.of(level);
+                net.minecraft.world.phys.Vec3 in = new net.minecraft.world.phys.Vec3(pit.getX() + 0.5, pit.getY(), pit.getZ() + 0.5), place = in.add(0, 0, 24);
+                helper.assertTrue(dev.primordia.neoforge.civ.road.Grounds.hole(level, in.x, in.z), "The pit is a hole");
+                net.minecraft.world.phys.Vec3 down = dev.primordia.neoforge.civ.vehicle.RoadDriver.firm(level, g, in, 0, 1);
+                helper.assertTrue(down != null && Math.abs(down.z - in.z) > 6 && !dev.primordia.neoforge.civ.road.Grounds.hole(level, down.x, down.z), "A cart whose place is in a hole is put down beside it: " + down);
+                var v = dev.primordia.neoforge.civ.vehicle.Vehicles.VEHICLE.get().create(level);
+                v.setDesign(dev.primordia.core.civ.rival.RoadParties.design(dev.primordia.core.civ.rival.RoadParties.Kind.TRADE, 0xC83A32), null, true);
+                v.moveTo(in.x, in.y, in.z, 0, 0);
+                level.addFreshEntity(v);
+                cart[0] = v;
+                p.setInvulnerable(true);
+                p.setNoGravity(true);
+                p.teleportTo(level, in.x, in.y + 12, in.z, 0, 90); // right above it, looking down at it
+                var driver = new dev.primordia.neoforge.civ.vehicle.RoadDriver();
+                for (int i = 0; i < dev.primordia.neoforge.civ.vehicle.RoadDriver.SUNK_AFTER - 1; i++) driver.drive(level, v, place, 0, 1);
+                helper.assertTrue(Math.abs(v.getZ() - in.z) < 4, "For a moment it tries by itself: " + v.position());
+                for (int i = 0; i < 3; i++) driver.drive(level, v, place, 0, 1);
+                helper.assertTrue(Math.abs(v.getZ() - in.z) > 6 && !dev.primordia.neoforge.civ.vehicle.RoadDriver.sunk(level, v), "Then it is out, on firm ground, whoever looks on: " + v.position());
+            } finally {
+                over.run();
+            }
         }).thenSucceed();
     }
 

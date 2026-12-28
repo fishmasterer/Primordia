@@ -473,7 +473,7 @@ public final class CityLooks {
         int quiet = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
         for (CityDress.Change ch : work) {
             BlockPos at = new BlockPos(c.x() + ch.x(), c.y() + ch.y(), c.z() + ch.z());
-            if (!RivalCityWorld.ours(level, c, at.getX(), at.getZ())) continue;
+            if (!RivalCityWorld.ours(level, c, at.getX(), at.getZ()) || CityHands.touched(level.getServer(), c.id(), at)) continue;
             BlockState have = level.getBlockState(at);
             String id = BuiltInRegistries.BLOCK.getKey(have.getBlock()).toString();
             boolean theirs = ch.was() != null && TownWall.sameButColour(TownWall.id(ch.was()), id);

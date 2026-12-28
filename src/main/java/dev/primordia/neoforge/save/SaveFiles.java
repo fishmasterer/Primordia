@@ -65,6 +65,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.worldgen.PlanetDays.Data.NAME, SaveFormats.PLANET_DAYS, dev.primordia.neoforge.worldgen.PlanetDays.Data.FACTORY);
         world(dev.primordia.neoforge.home.HomeFindsData.NAME, SaveFormats.HOME_FINDS, dev.primordia.neoforge.home.HomeFindsData.FACTORY);
         world(dev.primordia.neoforge.tribe.EarlyPeoples.Data.NAME, SaveFormats.EARLY_PEOPLES, dev.primordia.neoforge.tribe.EarlyPeoples.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.Safety.Data.NAME, SaveFormats.CITY_SAFETY, dev.primordia.neoforge.civ.rival.Safety.Data.FACTORY);
         world(dev.primordia.neoforge.tribe.Villages.Data.NAME, SaveFormats.VILLAGES, dev.primordia.neoforge.tribe.Villages.Data.FACTORY);
         world(dev.primordia.neoforge.start.StartWorld.Data.NAME, SaveFormats.START, dev.primordia.neoforge.start.StartWorld.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
@@ -137,6 +138,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.rival.Conquest.Data.NAME, SaveFormats.CONQUEST, dev.primordia.neoforge.civ.rival.Conquest.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.WarMaps.Data.NAME, SaveFormats.WAR_MAPS, dev.primordia.neoforge.civ.rival.WarMaps.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.CityLooks.Data.NAME, SaveFormats.CITY_LOOKS, dev.primordia.neoforge.civ.rival.CityLooks.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.CityHands.Data.NAME, SaveFormats.CITY_HANDS, dev.primordia.neoforge.civ.rival.CityHands.Data.FACTORY);
         world(dev.primordia.neoforge.civ.TownWallLayer.Data.NAME, SaveFormats.TOWN_WALLS, dev.primordia.neoforge.civ.TownWallLayer.Data.FACTORY);
         world(dev.primordia.neoforge.civ.TownGroundLayer.Data.NAME, SaveFormats.TOWN_GROUND, dev.primordia.neoforge.civ.TownGroundLayer.Data.FACTORY);
         world(dev.primordia.neoforge.civ.OwnPlans.Data.NAME, SaveFormats.OWN_PLANS, dev.primordia.neoforge.civ.OwnPlans.Data.FACTORY);

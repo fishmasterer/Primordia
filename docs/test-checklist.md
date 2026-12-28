@@ -97,6 +97,21 @@ Cities have a colosseum outside a gate. Fight four rounds there for a weapon tha
 - [ ] Walk out of the gate.
   - **Should happen:** The practice ends. A message says how many you beat.
 
+### A city whose roads aren't safe
+
+Robberies near a rival city make it less safe, and its people feel it.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Go in, talk to three of its people, then use the Hall and press Its numbers in Towns.
+  - **Should happen:** Security says Calm, and lists its walls and its guards.
+- [ ] Press Rob its road four times and look at its numbers again.
+  - **Should happen:** Security is 20 lower and says Uneasy, with a line for the robberies. Its people are less happy.
+- [ ] Talk to its people again.
+  - **Should happen:** One of them is afraid of the robbers.
+- [ ] Press Beat the robbers and look once more.
+  - **Should happen:** A line for robbers beaten gives 5 back.
+
 ### Rival lords besiege a city
 
 A strong lord besieges an enemy city, takes it, and it belongs to their side.
@@ -687,6 +702,8 @@ At Trading 300 a ruler's cities can be bought at the bargaining table, or swappe
   - **Should happen:** The governor says that the city is yours. A message says that it joined your town, and the fund went down by the price.
 - [ ] Open the war map and find that city.
   - **Should happen:** Yours stands under its name.
+- [ ] Go to that city. Break a block of a house, put down one of yours and open a door.
+  - **Should happen:** All of it works, as in your own town.
 
 ### Lords and robbers on the roads
 
@@ -1079,7 +1096,7 @@ The garrison and your party stand in your town's yard.
 - [ ] Click some of the garrison and press Take with you, then try it with 5 and All, or with Shift and Ctrl held.
   - **Should happen:** They walk across, and the numbers over both sides change.
 - [ ] Click some whose name says they can be upgraded, press the button with the better troop's name, then Done.
-  - **Should happen:** One of them becomes the better troop, and the fund pays for it. A banner bearer and some of the troops walk behind you.
+  - **Should happen:** One of them becomes the better troop, and the fund pays for it. A banner bearer walks behind you.
 - [ ] Walk 100 blocks away and use one of those troops.
   - **Should happen:** Your party stands round where you are, with the orders at the top left: follow, camp or go home.
 - [ ] Press Next dawn.
@@ -1109,7 +1126,7 @@ A hero leads a second party with a duty from the war map, or governs.
 **Set it up:** A town with a dozen troops in its garrison, a hero beside you, and one of your kin to raise. You stand at its Hall.
 
 - [ ] Press the Party key (O), move all troops to your party and press Done.
-  - **Should happen:** A banner bearer and some of the troops walk behind you.
+  - **Should happen:** A banner bearer walks behind you.
 - [ ] Press O, click the hero's card, then Give a duty, Lead a party. Move 6 over and press Done.
   - **Should happen:** The hero leaves your side, and a second banner with their troops follows you.
 - [ ] On the war map click their tent, press Give a duty and Guard a place, then click the map.
