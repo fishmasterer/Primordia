@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.war;
 import dev.primordia.core.util.Ids;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.civ.clan.Clan;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.roam.Leader;
@@ -39,8 +40,41 @@ import java.util.function.DoubleSupplier;
 public final class Leaders {
     private Leaders() {}
 
-    public record Kept(List<Leader> all) {
-        static final Kept NONE = new Kept(List.of());
+    /** @param clans the families that have no city ({@link Clans}): their heads are among the others, under the family's id */
+    public record Kept(List<Leader> all, List<Clan> clans) {
+        static final Kept NONE = new Kept(List.of(), List.of());
+
+        public Kept {
+            all = List.copyOf(all);
+            clans = List.copyOf(clans);
+        }
+
+        Kept with(Leader l) {
+            List<Leader> next = new ArrayList<>(all);
+            next.removeIf(o -> o.city().equals(l.city()));
+            next.add(l);
+            return new Kept(next, clans);
+        }
+
+        Kept with(Clan c) {
+            List<Clan> next = new ArrayList<>(clans);
+            next.removeIf(o -> o.id().equals(c.id()));
+            next.add(c);
+            return new Kept(all, next);
+        }
+
+        Kept without(UUID clan) {
+            return new Kept(all, clans.stream().filter(c -> !c.id().equals(clan)).toList());
+        }
+
+        /** Who went by one id goes by another, in the place of whoever did. */
+        Kept renamed(UUID was, UUID now) {
+            return new Kept(all.stream().filter(l -> !l.city().equals(now)).map(l -> l.city().equals(was) ? l.leading(now) : l).toList(), clans);
+        }
+
+        Kept unled(UUID id) {
+            return new Kept(all.stream().filter(l -> !l.city().equals(id)).toList(), clans);
+        }
     }
 
     public static final class Data extends WorldStore<Kept> {
@@ -56,8 +90,16 @@ public final class Leaders {
                 WorldCodecs.field(Codec.LONG, "Since", 0L).forGetter(Leader::since),
                 WorldCodecs.field(Codec.BOOL, "Hiding", false).forGetter(Leader::hiding)
         ).apply(i, Leader::new));
+        private static final Codec<Clan> CLAN = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID.fieldOf("Id").forGetter(Clan::id),
+                WorldCodecs.UUID.fieldOf("Side").forGetter(Clan::side),
+                WorldCodecs.optional(WorldCodecs.UUID, "Lost").forGetter(Clan::lost),
+                WorldCodecs.field(Codec.INT, "Level", 1).forGetter(Clan::level),
+                WorldCodecs.field(Codec.LONG, "Since", 0L).forGetter(Clan::since)
+        ).apply(i, Clan::new));
         static final Codec<Kept> CODEC = RecordCodecBuilder.create(i -> i.group(
-                WorldCodecs.field(WorldCodecs.list(LEADER, () -> SaveBackups.unreadable(NAME)), "Leaders", List.<Leader>of()).forGetter(Kept::all)
+                WorldCodecs.field(WorldCodecs.list(LEADER, () -> SaveBackups.unreadable(NAME)), "Leaders", List.<Leader>of()).forGetter(Kept::all),
+                WorldCodecs.field(WorldCodecs.list(CLAN, () -> SaveBackups.unreadable(NAME)), "Clans", List.<Clan>of()).forGetter(Kept::clans)
         ).apply(i, Kept::new));
         public static final Kind<Kept, Data> KIND = WorldStore.kind(NAME, SaveFormats.LEADERS, CODEC, () -> Kept.NONE, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
@@ -104,13 +146,21 @@ public final class Leaders {
         return SpeciesRegistry.get(server).find(c.species()).map(s -> s.name()).orElse(c.name());
     }
 
+    /** Whether whoever goes by this id is nobody's captive and not in hiding. */
+    static boolean free(MinecraftServer server, UUID id) {
+        return !hiding(server, id) && !LordCaptives.captive(server, id);
+    }
+
+    /** Somebody new leads a city whose lord has left it: nobody's kin, with a temperament of their own. */
+    static void stranger(MinecraftServer server, RivalCity c) {
+        var luck = server.overworld().getRandom();
+        long seed = luck.nextLong();
+        List<RivalTrait> all = java.util.Arrays.stream(RivalTrait.values()).filter(t -> t != RivalTrait.HERMIT).toList();
+        put(server, new Leader(Ids.next(), c.id(), GivenNames.pick(sounds(server, c), seed, List.of()), seed == 0 ? 1 : seed, 0, all.get(luck.nextInt(all.size())), WorldClock.day(server), false));
+    }
+
     private static void put(MinecraftServer server, Leader l) {
-        Data.get(server).update(k -> {
-            List<Leader> all = new ArrayList<>(k.all());
-            all.removeIf(o -> o.city().equals(l.city()));
-            all.add(l);
-            return new Kept(List.copyOf(all));
-        });
+        Data.get(server).update(k -> k.with(l));
     }
 
     /** A leader is somebody's captive, or free again: held, their city has nobody to send out, as while they hide ({@link LordCaptives}). */
@@ -136,9 +186,9 @@ public final class Leaders {
      */
     public static Fate fought(MinecraftServer server, Roamer lord, boolean lost, int had, int left, boolean broken, net.minecraft.network.chat.Component by, DoubleSupplier luck) {
         Leader l = lord.lord() && !Roamers.leaderless(server, lord) ? of(server, lord.city()).orElse(null) : null;
-        RivalCity c = l == null ? null : RivalCityData.get(server).get(lord.city()).orElse(null);
+        RivalCity c = l == null ? null : Clans.home(server, lord.city()).orElse(null);
         if (c == null || !LeaderRules.down(had, left, broken && lost, luck.getAsDouble())) return Fate.UNHURT;
-        if (canFall() && luck.getAsDouble() < LeaderRules.dies(c.level())) {
+        if (canFall() && luck.getAsDouble() < LeaderRules.dies(Clans.of(server, c.id()).map(Clan::level).orElse(c.level()))) {
             fall(server, c, l, by, luck);
             return Fate.FELL;
         }
@@ -148,6 +198,12 @@ public final class Leaders {
 
     /** A leader is dead. Whoever follows leads at once, from home, while the party of the dead one goes back without a leader; towns keep most of what they thought of the city, and an heir who isn't kin brings their own temperament. */
     private static void fall(MinecraftServer server, RivalCity c, Leader fallen, net.minecraft.network.chat.Component by, DoubleSupplier luck) {
+        if (Clans.of(server, c.id()).isPresent()) { // nobody follows them where there is nothing to have
+            Roamers.leaderFalls(server, c.id());
+            for (var t : RivalActs.townsKnowing(server, c.id())) RivalActs.tell(server, t, Notify.text("civ.clan.ends", fallen.name(), Civilizations.label(server, c), by).withStyle(ChatFormatting.GOLD));
+            Clans.ends(server, c.id());
+            return;
+        }
         long seed = server.overworld().getRandom().nextLong();
         Leader heir = LeaderRules.heir(fallen, Ids.next(), GivenNames.pick(sounds(server, c), seed, List.of(fallen.name())), seed, WorldClock.day(server), luck.getAsDouble(), luck.getAsDouble());
         boolean ruler = Civilizations.isSeat(server, c.id()) && Civilizations.of(server, c.id()).filter(x -> x.cities().size() > 1).isPresent();
@@ -168,7 +224,7 @@ public final class Leaders {
 
     /** The Test menu: a city's leader falls now, whatever the setting, and who follows is returned. */
     public static Optional<Leader> forTestsFall(MinecraftServer server, UUID city) {
-        RivalCity c = RivalCityData.get(server).get(city).orElse(null);
+        RivalCity c = Clans.home(server, city).orElse(null);
         Leader l = c == null ? null : of(server, city).orElse(null);
         if (l == null) return Optional.empty();
         var luck = server.overworld().getRandom();
@@ -177,7 +233,7 @@ public final class Leaders {
     }
 
     public static void forTestsForget(MinecraftServer server, java.util.Set<UUID> cities) {
-        Data.get(server).update(k -> new Kept(k.all().stream().filter(l -> !cities.contains(l.city())).toList()));
+        Data.get(server).update(k -> new Kept(k.all().stream().filter(l -> !cities.contains(l.city())).toList(), k.clans()));
     }
 
     public static boolean forTestsReadsBack(MinecraftServer server) {

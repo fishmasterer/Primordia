@@ -42,6 +42,7 @@ import dev.primordia.neoforge.civ.rival.RivalRoads;
 import dev.primordia.neoforge.civ.rival.Safety;
 import dev.primordia.neoforge.civ.rival.Troubles;
 import dev.primordia.neoforge.civ.rival.Unrest;
+import dev.primordia.neoforge.civ.war.Clans;
 import dev.primordia.neoforge.civ.war.Hideouts;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordArmies;
@@ -1838,6 +1839,70 @@ public final class RoamGameTests {
         } finally {
             RealmWars.forTestsForget(server, all);
             Roamers.forTestsForget(server, all);
+            at.leave();
+            RivalCityWorld.forget(server, far.id());
+            RivalActs.Data.get(server).forget(far.id());
+            RivalCityData.get(server).forgetCity(far.id());
+        }
+        helper.succeed();
+    }
+
+    /** A lord whose city is taken rides on for their side, is a lord like any other, and has the city again once it is back. */
+    @GameTest(template = "floor", batch = "roam_clan")
+    public static void aLordOutlivesTheirCity(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 14);
+        MinecraftServer server = at.server;
+        RivalCity far = city(helper, "Greenholt", AWAY + 600, 14 * 3000, at.b.species());
+        Set<UUID> all = Set.of(at.a.id(), at.b.id(), far.id());
+        try {
+            Civilizations.ensure(server, List.of(at.a));
+            Civilizations.ensure(server, List.of(at.b, far));
+            boolean seat = Civilizations.isSeat(server, at.b.id());
+            RivalCity b = seat ? far : at.b, rest = seat ? at.b : far; // the one that is ruled, and the one it is ruled from
+            UUID own = RealmWars.side(server, b.id());
+            RealmWars.forTestsWar(server, at.a.id(), b.id());
+            String name = Leaders.name(server, b.id());
+            UUID who = Leaders.of(server, b.id()).orElseThrow().id();
+            Roamer lord = Roamers.forTestsLord(server, b.id(), b.x() + 200, b.z());
+
+            LordSieges.forTestsTake(server, b.id(), at.a.id());
+            Roamer now = at.get(lord);
+            var clan = Clans.of(server, now.city()).orElseThrow();
+            helper.assertTrue(clan.side().equals(own) && clan.lost().filter(b.id()::equals).isPresent() && clan.level() == b.level(), "Their family has none now, and knows what it lost: " + clan);
+            helper.assertTrue(Leaders.of(server, clan.id()).orElseThrow().id().equals(who) && Roamers.who(server, now).getString().equals(name + " of " + Civilizations.label(server, rest)) && !Roamers.leaderless(server, now),
+                    "The same lord, of their side: " + Roamers.who(server, now).getString());
+            helper.assertTrue(!Leaders.of(server, b.id()).orElseThrow().id().equals(who), "Somebody else leads the city");
+            helper.assertTrue(Civilizations.together(server, clan.id(), rest.id()) && RealmWars.atWar(server, clan.id(), at.a.id()) && !Civilizations.isSeat(server, clan.id()), "Still theirs, at war with the others, and no ruler");
+            helper.assertTrue(Clans.home(server, clan.id()).orElseThrow().x() == rest.x() && RivalCityData.get(server).get(clan.id()).isEmpty(), "They live at their ruler's, and it is no city of its own");
+            helper.assertTrue(Leaders.forTestsReadsBack(server), "Kept as written");
+            Roamers.forTestsLook(server);
+            helper.assertTrue(at.out(lord) && !Roamers.forTestsWants(server, clan.id()).isEmpty(), "They ride on and find things to do: " + at.get(lord).purpose());
+            Roamer friend = Roamers.forTestsLord(server, rest.id(), rest.x() + 60, rest.z());
+            Roamers.forTestsPut(server, at.get(lord).at(friend.x() + 4, friend.z()));
+            helper.assertTrue(Roamers.beside(server, friend).stream().anyMatch(o -> o.id().equals(lord.id())), "One beside the other fights with them");
+
+            // The city is back with its side: its old lord has it.
+            helper.assertTrue(Unrest.forTestsRise(server, b.id()) && Civilizations.together(server, b.id(), rest.id()), "It threw them out and went home");
+            Clans.forTestsDawn(server);
+            helper.assertTrue(Leaders.of(server, b.id()).orElseThrow().id().equals(who) && Clans.of(server, clan.id()).isEmpty() && at.get(lord).city().equals(b.id()), "The lord it had leads it again");
+
+            // Without a city there is nobody to follow a lord who falls.
+            LordSieges.forTestsTake(server, b.id(), at.a.id());
+            UUID id = at.get(lord).city();
+            helper.assertTrue(Clans.of(server, id).isPresent(), "Out of it once more");
+            Leaders.forTestsFall(server, id);
+            Roamers.forTestsLook(server);
+            helper.assertTrue(Clans.of(server, id).isEmpty() && !at.out(lord), "Their family ends with them");
+            UUID last = Leaders.of(server, rest.id()).orElseThrow().id();
+            LordSieges.forTestsTake(server, rest.id(), at.a.id());
+            helper.assertTrue(Leaders.of(server, rest.id()).orElseThrow().id().equals(last), "With nobody left to ride for they bend the knee");
+        } finally {
+            Clans.forTestsForget(server, all);
+            LordSieges.forTestsForget(server, all);
+            RealmWars.forTestsForget(server, all);
+            Roamers.forTestsForget(server, all);
+            Leaders.forTestsForget(server, all);
             at.leave();
             RivalCityWorld.forget(server, far.id());
             RivalActs.Data.get(server).forget(far.id());

@@ -99,7 +99,7 @@ public final class LordArmies {
 
     /** How many troops a lord sets out with. */
     private static int full(MinecraftServer server, RivalCity home) {
-        return RoamRules.troops(home.level(), Civilizations.isSeat(server, home.id()) && Roamers.realm(server, home.id()).size() > 1);
+        return Roamers.full(server, home);
     }
 
     // ---- what a lord in an army does --------------------------------------------------------------------------------
@@ -200,7 +200,7 @@ public final class LordArmies {
         LordArmy a = was;
         for (UUID city : was.called()) {
             Roamer r = lord(w, city).orElse(null);
-            if (r == null || !Roamers.realm(server, was.leader()).contains(city)) a = a.without(city);
+            if (r == null || !Civilizations.together(server, was.leader(), city)) a = a.without(city);
             else if (!a.isJoined(city) && !r.inside(w.now) && !leader.inside(w.now) && r.dim().equals(leader.dim()) && r.from(leader.x(), leader.z()) <= 2 * RoamRules.CATCH) a = a.join(city);
         }
         if (a.called().isEmpty()) return null;
@@ -246,7 +246,7 @@ public final class LordArmies {
     /** An army is over: the towns that know its side hear, its lords think for themselves again, and its leader gathers no other for a while. */
     private static void ended(Roamers.Work w, LordArmy a) {
         RESTS.get().put(a.leader(), w.day);
-        tell(w.server, List.of(a.leader()), "civ.lord_army.ended", ChatFormatting.GRAY, Leaders.name(w.server, a.leader()), w.city(a.leader()).map(RivalCity::name).orElse("?"));
+        tell(w.server, List.of(a.leader()), "civ.lord_army.ended", ChatFormatting.GRAY, Leaders.name(w.server, a.leader()), w.city(a.leader()).map(c -> Clans.of(w.server, c)).orElse("?"));
     }
 
     /**
@@ -287,7 +287,7 @@ public final class LordArmies {
     private static List<Roamer> callable(Roamers.Work w, Roamer r, RivalCity home, List<LordArmy> armies) {
         MinecraftServer server = w.server;
         List<UUID> realm = Roamers.realm(server, home.id());
-        List<Roamer> lords = w.out.values().stream().filter(o -> o.lord() && !Roamers.leaderless(server, o) && realm.contains(o.city())).toList();
+        List<Roamer> lords = w.out.values().stream().filter(o -> o.lord() && !Roamers.leaderless(server, o) && Roamers.ours(server, realm, o)).toList();
         int inArmies = (int) lords.stream().filter(o -> armies.stream().anyMatch(a -> a.has(o.city()))).count();
         // Ours: with three lords or more, one stays behind while an enemy lord is making for a city of theirs.
         boolean threatened = lords.size() >= 3 && w.out.values().stream().anyMatch(o -> o.lord() && (o.purpose().goal() == Goal.RAID || o.purpose().goal() == Goal.BESIEGE) && Roamers.lands(server, home.id()).contains(o.purpose().target()));
@@ -306,6 +306,11 @@ public final class LordArmies {
                 .min(Comparator.comparingDouble(c -> c.distanceTo(target.x(), target.z()))).orElse(home);
         tell(server, List.of(home.id(), target.id()), "civ.lord_army.gathers", ChatFormatting.RED, Roamers.who(server, r), place.name(), target.name());
         return new LordArmy(home.id(), called.stream().map(Roamer::city).toList(), List.of(), target.id(), place.id(), w.now, 0, false, ArmyRules.COHESION, w.day);
+    }
+
+    /** Whoever went by one id goes by another ({@link Clans}). */
+    static void renamed(MinecraftServer server, UUID was, UUID now) {
+        Data.get(server).update(l -> l.stream().noneMatch(a -> a.has(was)) ? l : l.stream().map(a -> a.renamed(was, now)).toList());
     }
 
     /** News for the towns that have met any of these cities, once each. */

@@ -106,9 +106,11 @@ public final class Civilizations {
         return Data.get(server).of(lordly(server, place));
     }
 
-    /** For a castle the city of the lord who holds it, whose side it is on; itself for a city, and for a castle that is nobody's. */
+    /** For a castle the city of the lord who holds it, whose side it is on; for a lord without a city the capital they live at; itself for a city, and for a castle that is nobody's. */
     public static UUID lordly(MinecraftServer server, UUID place) {
-        return RivalCityData.get(server).lord(place).orElse(place);
+        RivalCityData data = RivalCityData.get(server);
+        if (data.get(place).isEmpty()) return dev.primordia.neoforge.civ.war.Clans.livesAt(server, place).orElse(place);
+        return data.lord(place).orElse(place);
     }
 
     /** The city whose chief settles war, peace, pacts and tribute for this one: its capital, or itself. */

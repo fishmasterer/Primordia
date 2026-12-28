@@ -83,7 +83,7 @@ public final class LordCaptives {
 
     /** What their side pays for them today. */
     public static int price(MinecraftServer server, CaptiveLord c) {
-        int level = RivalCityData.get(server).get(c.city()).map(RivalCity::level).orElse(1);
+        int level = Clans.of(server, c.city()).map(dev.primordia.core.civ.clan.Clan::level).orElseGet(() -> RivalCityData.get(server).get(c.city()).map(RivalCity::level).orElse(1));
         return CaptiveLord.ransom(level, ruler(server, c.city()), WorldClock.day(server) - c.since());
     }
 
@@ -97,7 +97,7 @@ public final class LordCaptives {
             return List.copyOf(next);
         });
         Leaders.held(server, city, true);
-        RivalActs.tell(server, town, Notify.text("civ.lord_captive.taken", l.name(), RivalCityData.get(server).get(city).map(RivalCity::name).orElse("?")).withStyle(ChatFormatting.GOLD));
+        RivalActs.tell(server, town, Notify.text("civ.lord_captive.taken", l.name(), Clans.home(server, city).map(x -> Clans.of(server, x)).orElse("?")).withStyle(ChatFormatting.GOLD));
     }
 
     private static Optional<CaptiveLord> remove(MinecraftServer server, UUID city) {
@@ -139,11 +139,20 @@ public final class LordCaptives {
     public static void newDay(MinecraftServer server) {
         for (CaptiveLord c : List.copyOf(Data.get(server).get())) {
             Town t = TownSavedData.get(server).get(c.holder()).orElse(null);
-            RivalCity city = RivalCityData.get(server).get(c.city()).orElse(null);
+            RivalCity city = Clans.home(server, c.city()).orElse(null);
             boolean same = Leaders.of(server, c.city()).filter(l -> l.id().equals(c.leader())).isPresent();
             if (t == null || city == null || !same) Data.get(server).update(all -> all.stream().filter(o -> !o.city().equals(c.city())).toList());
             else if (!(TownSides.enabled() && TownSides.war(server, city, t).isPresent())) release(server, c.city(), false);
         }
+    }
+
+    /** Whoever went by one id goes by another ({@link Clans}). */
+    static void renamed(MinecraftServer server, UUID was, UUID now) {
+        Data.get(server).update(all -> all.stream().noneMatch(c -> c.city().equals(was)) ? all : all.stream().map(c -> c.city().equals(was) ? new CaptiveLord(now, c.leader(), c.holder(), c.since()) : c).toList());
+    }
+
+    static void forget(MinecraftServer server, UUID city) {
+        Data.get(server).update(all -> all.stream().noneMatch(c -> c.city().equals(city)) ? all : all.stream().filter(c -> !c.city().equals(city)).toList());
     }
 
     public static void forTestsForget(MinecraftServer server, java.util.Set<UUID> cities) {

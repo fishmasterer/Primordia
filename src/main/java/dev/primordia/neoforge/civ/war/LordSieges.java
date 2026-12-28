@@ -89,6 +89,11 @@ public final class LordSieges {
             return new Camp(city, by, plan, done ? built + 1 : built, done || all == 0 ? 0 : work + ticks, stood + ticks, walls);
         }
 
+        /** The same, by whoever goes by another id since. */
+        Camp renamed(java.util.Map<UUID, UUID> now) {
+            return now.containsKey(by) ? new Camp(city, now.get(by), plan, built, work, stood, walls) : this;
+        }
+
         Camp withWalls(double lost) {
             return new Camp(city, by, plan, built, work, stood, lost);
         }
@@ -192,7 +197,7 @@ public final class LordSieges {
 
     private static List<Roamer> near(Roamers.Work w, RivalCity c) {
         List<UUID> realm = Roamers.realm(w.server, c.id());
-        return w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.dim().equals(c.dim()) && realm.contains(o.city()) && o.from(c.x(), c.z()) <= c.reach() + RoamRules.DEFENDS).toList();
+        return w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.dim().equals(c.dim()) && Roamers.ours(w.server, realm, o) && o.from(c.x(), c.z()) <= c.reach() + RoamRules.DEFENDS).toList();
     }
 
     private static int wall(MinecraftServer server, RivalCity c) {
@@ -232,10 +237,11 @@ public final class LordSieges {
         }
         for (Camp camp : List.copyOf(camps)) {
             camps.remove(camp);
-            Camp next = step(w, camp, look);
+            Camp next = step(w, camp.renamed(w.renamed), look);
             if (next != null) camps.add(next);
             else Sieges.fed(server, camp.city(), w.day); // its gates are open, and there is food again
         }
+        camps.replaceAll(c -> c.renamed(w.renamed));
         Data.get(server).update(l -> l.equals(camps) ? l : List.copyOf(camps));
     }
 
@@ -391,16 +397,16 @@ public final class LordSieges {
         MinecraftServer server = w.server;
         RivalCityData data = RivalCityData.get(server);
         RealmWars.count(server, c.id(), by.id(), 0, 1, 0);
+        RivalCity theirs = Clans.real(server, by); // what they take goes to their ruler, if their lord has no city
+        Optional<UUID> from = dev.primordia.neoforge.civ.rival.Civilizations.of(server, c.id()).map(dev.primordia.core.civ.rival.Civilization::id);
         HeldRules.Spoils how = LordSiegeRules.spoils(c.species().equals(by.species()), dev.primordia.core.civ.roam.TargetRules.mercy(by.trait()), server.overworld().getRandom().nextDouble());
         for (Resource r : Resource.values()) {
             long n = RivalCities.takeStock(server, c.id(), r, how.of(c.amount(r)));
-            if (n > 0) RivalCities.payStock(server, by.id(), r, n);
+            if (n > 0) RivalCities.payStock(server, theirs.id(), r, n);
         }
-        // The lord of a city that is lost has no home any more.
-        w.out.values().removeIf(o -> (o.lord() || o.guards()) && o.city().equals(c.id()));
+        w.out.values().removeIf(o -> o.guards() && o.city().equals(c.id()));
         w.rested.put(c.id(), w.day);
         Optional<UUID> held = RivalActs.holder(server, c.id()).map(dev.primordia.core.civ.Town::id);
-        w.home.remove(c.id());
         // A city players held is theirs no more.
         RivalActs.holder(server, c.id()).ifPresent(t -> {
             // Those of its garrison who are left are the lord's city's to keep, until they are bought back or let go.
@@ -414,13 +420,16 @@ public final class LordSieges {
         data.put(now);
         for (Roamer o : lords) w.out.put(o.id(), leave(server, o, c.id(), o.roster().size()).with(new Purpose(Goal.HOME, by.id(), by.x() + 0.5, by.z() + 0.5, w.now)));
         if (c.castle()) {
-            RivalCity lord = dev.primordia.neoforge.civ.rival.Castles.award(server, now, by.id(), Optional.of(by.id())).orElse(by);
+            RivalCity lord = dev.primordia.neoforge.civ.rival.Castles.award(server, now, theirs.id(), Optional.of(theirs.id())).orElse(theirs);
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.castle", ChatFormatting.RED, RealmWars.name(server, RealmWars.side(server, by.id())), c.name(), lord.name());
             return;
         }
         List<UUID> heard = List.of(c.id(), by.id());
         UUID was = RealmWars.side(server, by.id());
-        RivalActs.takenByLords(server, by, now, held, how);
+        RivalActs.takenByLords(server, theirs, now, held, how);
+        if (held.isEmpty()) Clans.taken(w, c.id(), from);
+        // The lord of a city that is lost and who leads it no more has nobody to go home to.
+        w.out.values().removeIf(o -> o.lord() && o.city().equals(c.id()) && Roamers.leaderless(server, o));
         RealmWars.renamed(server, was, RealmWars.side(server, by.id()));
         String side = RealmWars.name(server, RealmWars.side(server, by.id()));
         tell(server, heard, "civ.lord_siege.taken." + how.key(), ChatFormatting.RED, side, c.name());
@@ -512,6 +521,13 @@ public final class LordSieges {
 
     /** Cities that are not stormed before a test says so: the chance of it is there from the first engine on. */
     private static final ServerScoped<Set<UUID>> HELD = ServerScoped.of(HashSet::new); // memory-only: for tests
+
+    /** Lords of {@code by} have won a city, whoever stands before it. */
+    public static void forTestsTake(MinecraftServer server, UUID city, UUID by) {
+        Roamers.Work w = new Roamers.Work(server);
+        take(w, w.city(city).orElseThrow(), w.city(by).orElseThrow(), List.of());
+        w.keep();
+    }
 
     public static boolean forTestsStorms(UUID city) {
         return STORMS.get().containsKey(city);

@@ -5,6 +5,8 @@ import dev.primordia.core.civ.road.Headway;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.road.Trails;
 import dev.primordia.core.civ.road.WayPlan;
+import dev.primordia.core.civ.clan.Clan;
+import dev.primordia.core.civ.clan.ClanRules;
 import dev.primordia.core.civ.rival.CityUnrest;
 import dev.primordia.core.civ.war.HeldRules;
 import dev.primordia.core.civ.rival.RivalTrait;
@@ -25,6 +27,7 @@ import dev.primordia.core.civ.war.Roster;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -378,6 +381,19 @@ final class RoamTests {
         check("a month after it rose it may again", !new CityUnrest.Rose(3, by, Optional.empty(), false).over(32) && new CityUnrest.Rose(3, by, Optional.empty(), false).over(33));
         CityUnrest.City angry = new CityUnrest.City(10, by, Optional.empty(), false, -1);
         check("it rises some day, unless it is kept", CityUnrest.rises(angry, false, 0.1) && !CityUnrest.rises(angry, false, 0.9) && !CityUnrest.rises(angry, true, 0) && !CityUnrest.rises(own, false, 0));
+        clans();
+    }
+
+    private static void clans() {
+        // Families of lords (docs/clans.md).
+        UUID one = new UUID(1, 1), two = new UUID(1, 2), city = new UUID(2, 1);
+        check("a lord goes on for a side that still has a city, and can feed one more", ClanRules.goesOn(1, 0, false) && !ClanRules.goesOn(0, 0, false) && !ClanRules.goesOn(4, ClanRules.STAGE, false)
+                && ClanRules.goesOn(4, ClanRules.STAGE, true) && !ClanRules.goesOn(4, ClanRules.CONQUEST, true));
+        Clan small = new Clan(new UUID(3, 1), one, Optional.of(city), 1, 5), great = new Clan(new UUID(3, 2), one, Optional.empty(), 4, 9), older = new Clan(new UUID(3, 3), one, Optional.empty(), 4, 2);
+        check("a city goes back to the family that had it", ClanRules.gets(List.of(great, small, older), city).equals(Optional.of(small)));
+        check("else to the greatest, and of two to the one that waits longer", ClanRules.gets(List.of(great, small, older), two).equals(Optional.of(older)) && ClanRules.gets(List.of(), two).isEmpty());
+        check("a family whose side is gone goes to the smallest", ClanRules.takesIn(Map.of(one, 3, two, 2, city, 0)).equals(Optional.of(two)) && ClanRules.takesIn(Map.of()).isEmpty());
+        check("which it serves from then", great.serving(two).side().equals(two) && great.serving(two).id().equals(great.id()));
     }
 
     private static void deserters() {

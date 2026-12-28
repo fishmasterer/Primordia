@@ -14,6 +14,7 @@ import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.WarTalk;
+import dev.primordia.neoforge.civ.war.Clans;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.Leaders;
@@ -119,7 +120,7 @@ public final class LordMeetings {
             return true;
         }
         if (!r.lord() || Roamers.leaderless(p.server, r) || Meetings.busy(p.getUUID()) || met.get().containsKey(p.getUUID()) && met.get().get(p.getUUID()).caught) return false;
-        RivalCity c = RivalCityData.get(p.server).get(r.city()).orElse(null);
+        RivalCity c = Clans.home(p.server, r.city()).orElse(null);
         if (c == null) return false;
         met.get().put(p.getUUID(), new Met(r.id(), bearer.getId()));
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
@@ -132,14 +133,14 @@ public final class LordMeetings {
     public static Optional<RivalCity> speaks(ServerPlayer p, net.minecraft.world.entity.Entity e) {
         Met m = met.get().get(p.getUUID());
         if (m == null || m.fighting || m.speaker != e.getId() || e.distanceTo(p) > HEARS) return Optional.empty();
-        return Roamers.get(p.server, m.party).flatMap(r -> RivalCityData.get(p.server).get(r.city()));
+        return Roamers.get(p.server, m.party).flatMap(r -> Clans.home(p.server, r.city()));
     }
 
     /** The lord's page again, opening with what they say to something done on another screen. */
     public static void answered(ServerPlayer p, net.minecraft.world.entity.Entity e, String said) {
         Met m = met.get().get(p.getUUID());
         Roamer r = m == null || m.speaker != e.getId() ? null : Roamers.get(p.server, m.party).orElse(null);
-        RivalCity c = r == null ? null : RivalCityData.get(p.server).get(r.city()).orElse(null);
+        RivalCity c = r == null ? null : Clans.home(p.server, r.city()).orElse(null);
         if (c != null) page(p, r, c, m.speaker, Component.literal(said));
     }
 
@@ -225,7 +226,7 @@ public final class LordMeetings {
         if (m == null || m.speaker != entity) return false;
         MinecraftServer server = p.server;
         Roamer r = Roamers.get(server, m.party).orElse(null);
-        RivalCity c = r == null ? null : RivalCityData.get(server).get(r.city()).orElse(null);
+        RivalCity c = r == null ? null : Clans.home(server, r.city()).orElse(null);
         CreatureEntity bearer = Roamers.bearer(m.party).orElse(null);
         if (m.fighting) return true;
         if (r != null && (r.band() || r.caravan())) {
@@ -353,7 +354,7 @@ public final class LordMeetings {
 
     private static boolean atWar(ServerPlayer p, Roamer r) {
         Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
-        RivalCity c = RivalCityData.get(p.server).get(r.city()).orElse(null);
+        RivalCity c = Clans.home(p.server, r.city()).orElse(null);
         return t != null && c != null && atWar(p.server, c, t);
     }
 
@@ -638,7 +639,7 @@ public final class LordMeetings {
         String dim = p.level().dimension().location().toString();
         for (Roamer r : Roamers.all(server)) {
             if (!r.lord() || !r.dim().equals(dim) || r.inside(now) || r.from(p.getX(), p.getZ()) > MeetingRules.CALL || !r.purpose().same(Roamer.Goal.HUNT, own.id()) || Roamers.leaderless(server, r)) continue;
-            RivalCity c = RivalCityData.get(server).get(r.city()).orElse(null);
+            RivalCity c = Clans.home(server, r.city()).orElse(null);
             if (c == null || !atWar(server, c, t) || parted.get().containsKey(new Pair(p.getUUID(), r.id())) || parted.get().containsKey(new Pair(p.getUUID(), RealmWars.side(server, c.id())))) continue;
             if (met.get().values().stream().anyMatch(m -> m.party.equals(r.id())) || dev.primordia.neoforge.civ.war.TownRaids.lordAt(t.id(), r.id())) continue;
             CreatureEntity bearer = Roamers.bearer(r.id()).orElse(null);
@@ -692,7 +693,7 @@ public final class LordMeetings {
     private static void attack(ServerPlayer p, Met m) {
         MinecraftServer server = p.server;
         Roamer r = Roamers.get(server, m.party).orElse(null);
-        RivalCity c = r == null ? null : RivalCityData.get(server).get(r.city()).orElse(null);
+        RivalCity c = r == null ? null : Clans.home(server, r.city()).orElse(null);
         p.closeContainer(); // the talk, if it is still open
         if (r != null && r.band()) {
             FieldForce foes = foes(server, r).orElse(null);
@@ -754,12 +755,12 @@ public final class LordMeetings {
     private static Optional<Genome> body(MinecraftServer server, Roamer r) {
         // Robbers are of no city: they look as the best of them does, as on the road.
         if (!r.lord()) return r.roster().stacks().stream().max(java.util.Comparator.comparing(Squad::rank)).flatMap(q -> SpeciesRegistry.get(server).find(q.species())).map(s -> s.body());
-        return RivalCityData.get(server).get(r.city()).flatMap(c -> SpeciesRegistry.get(server).find(c.species())).map(s -> s.body());
+        return Clans.home(server, r.city()).flatMap(c -> SpeciesRegistry.get(server).find(c.species())).map(s -> s.body());
     }
 
     /** A lord's party as a side of a battle: every one of its troops who can fight, and those of the lords who stand beside it. They all fight in the look of the one spoken to. */
     static Optional<FieldForce> foes(MinecraftServer server, Roamer r) {
-        RivalCity c = RivalCityData.get(server).get(r.city()).orElse(null);
+        RivalCity c = Clans.home(server, r.city()).orElse(null);
         Genome body = body(server, r).orElse(null);
         if (r.lord() && c == null || body == null) return Optional.empty();
         long today = WorldClock.day(server);

@@ -1118,6 +1118,8 @@ public final class SaveFormats {
     /** The leader of each rival city (docs/leaders.md). */
     public static final Migrations<CompoundTag> LEADERS = Versioned.nbt("leaders")
             .step(0, Versioned.introduced())
+            // v2 (docs/clans.md): the families whose lord has no city. A save from before has none, and every lord of its keeps their city.
+            .step(1, tag -> tag)
             .build();
     /** War and peace between rival civilizations (docs/wars.md). */
     public static final Migrations<CompoundTag> REALM_WARS = Versioned.nbt("realm_wars")

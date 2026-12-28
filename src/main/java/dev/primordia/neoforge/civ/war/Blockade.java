@@ -144,7 +144,7 @@ final class Blockade {
     /** The lords of the city's side near the camp, who come to break the siege as they would a rival lord's ({@link Roamers}). */
     private static java.util.List<dev.primordia.core.civ.roam.Roamer> lords(ServerLevel level, Sieges.Siege s, RivalCity c) {
         java.util.List<UUID> realm = Roamers.realm(level.getServer(), c.id());
-        return Roamers.all(level.getServer()).stream().filter(r -> r.lord() && !r.inside(WorldClock.now(level.getServer())) && r.dim().equals(s.dim) && realm.contains(r.city())
+        return Roamers.all(level.getServer()).stream().filter(r -> r.lord() && !r.inside(WorldClock.now(level.getServer())) && r.dim().equals(s.dim) && Roamers.ours(level.getServer(), realm, r)
                 && r.from(s.banner.getX(), s.banner.getZ()) <= FRIENDS).toList();
     }
 

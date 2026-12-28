@@ -54,9 +54,9 @@ public final class WorldSight {
 
         List<Siege> sieges = new ArrayList<>();
         for (LordSieges.Camp c : LordSieges.all(server)) {
-            Optional<RivalCity> city = data.get(c.city()).filter(x -> x.dim().equals(dim) && knows(data, x.id(), t)), by = data.get(c.by());
+            Optional<RivalCity> city = data.get(c.city()).filter(x -> x.dim().equals(dim) && knows(data, x.id(), t)), by = Clans.home(server, c.by());
             if (city.isEmpty() || by.isEmpty()) continue;
-            String who = knows(data, by.get().id(), t) ? Notify.text("civ.sight.siege", Leaders.name(server, c.by()), by.get().name(), city.get().name()).getString()
+            String who = knows(data, Clans.place(server, by.get().id()), t) ? Notify.text("civ.sight.siege", Leaders.name(server, c.by()), by.get().name(), city.get().name()).getString()
                     : Notify.text("civ.sight.siege.unknown", city.get().name()).getString();
             sieges.add(new Siege(city.get().x(), city.get().z(), Civilizations.colour(server, by.get()), who + " " + Notify.text("civ.sight.stage." + (c.built() == 0 ? "camp" : c.built() > c.plan().size() ? "ready" : "engines")).getString()));
         }
@@ -73,9 +73,9 @@ public final class WorldSight {
             int troops = Roamers.number(server, r);
             if (leads) for (Roamer o : Roamers.all(server)) if (o.lord() && army.get().isJoined(o.city())) troops += Roamers.number(server, o);
             Kind kind = r.caravan() ? Kind.CARAVAN : r.guards() ? Kind.PATROL : !r.lord() ? Kind.ROBBERS : leads ? Kind.ARMY : Kind.LORD;
-            Optional<RivalCity> home = data.get(r.city());
+            Optional<RivalCity> home = Clans.home(server, r.city());
             String key = "civ.sight." + kind.name().toLowerCase(java.util.Locale.ROOT);
-            boolean known = knows(data, r.city(), t) || r.caravan() && Caravans.trade(server, r.id()).owner().isPresent();
+            boolean known = knows(data, Clans.place(server, r.city()), t) || r.caravan() && Caravans.trade(server, r.id()).owner().isPresent();
             // Robbers are called after a free tribe, or after the city they are outcasts of.
             String name = known || kind == Kind.ROBBERS && home.filter(c -> c.name().equals(r.name())).isEmpty() ? Roamers.who(server, r).getString() : Notify.text(key).getString();
             String about = toldOf(server, data, r, t) ? Roamers.doing(server, r).getString() : Notify.text("civ.sight.road").getString();
@@ -111,7 +111,7 @@ public final class WorldSight {
     private static boolean toldOf(MinecraftServer server, RivalCityData data, Roamer r, Town t) {
         UUID target = r.purpose().target();
         if (data.get(target).isPresent()) return knows(data, target, t);
-        return Roamers.get(server, target).filter(Roamer::lord).map(o -> knows(data, o.city(), t)).orElse(true);
+        return Roamers.get(server, target).filter(Roamer::lord).map(o -> knows(data, Clans.place(server, o.city()), t)).orElse(true);
     }
 
     private static boolean knows(RivalCityData data, UUID city, Town t) {
