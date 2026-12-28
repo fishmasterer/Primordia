@@ -26,18 +26,16 @@ def older(i, n):
 def mouth_crusher():
     """A bone breaker: a short stubborn face over an underjaw deeper and wider than itself that juts past it, blunt pegs
     standing up outside the lip, and jaw muscle that swells right back to the cheek."""
-    s = Sculpt("mouth_crusher", lipped(limb("scales", 12)))
-    s.box("socket", (-6, 0.4, -3), (12, 7, 6)); s.box("socket", (-5.5, 0.6, -7), (11, 5, 6), "lip")
+    s = Sculpt("mouth_crusher", muzzled(limb("scales", 12), corner=-3))
+    s.box("socket", (-6, 0, -3), (12, 7, 6), "lip"); s.box("socket", (-5.5, 0.02, -7), (11, 5, 6), "lip")
     s.box("socket", (-3, 3.6, -7.6), (6, 4, 9), rot=(-16, 0, 0), pivot=(0, 6, -7.6)); s.box("socket", (-2.5, 3, -8.6), (5, 3, 2), mat=nose)
-    for x in (1, -1): s.box("socket", (x * 4 - 1, 4.4, -5.6), (2, 2, 6), rot=(-12, x * 8, -x * 14), pivot=(x * 4, 5, -5))          # wrinkles of a pushed-up lip
-    s.box("socket", (-4.5, 0, -6.4), (9, 1, 7), "gum")
+    s.box("socket", (-4.5, -0.1, -6.4), (9, 1, 7), "gum")
     j = s.bone("jaw", "socket", pivot=(0, 0, 2), rot=(-4, 0, 0))
     s.box(j, (-7.5, -5, -7), (15, 5, 9), mat=GUMMY); s.box(j, (-6.5, -4.6, -10), (13, 5, 5), mat=GUMMY)
     s.box(j, (-6, -7, -8), (12, 3, 9), "belly"); s.box(j, (-2.5, -6, -10.6), (5, 4, 4), "belly", rot=(10, 0, 0), pivot=(0, -3, -8))
     s.box(j, (-2.5, -0.4, -7), (5, 1, 8), mat=lambda c: ramp(GUM, 0.4))
     for x in (1, -1):
-        s.box(j, (x * 7.4 - 1.5, -5, -3.4), (3, 8, 6), rot=(-8, 0, x * 8), pivot=(x * 6, -2, 0))
-        s.box(j, (x * 8.4 - 1, -4, -2.4), (2, 5, 4), rot=(-8, 0, x * 8), pivot=(x * 6, -2, 0))
+        s.box(j, (x * 6.8 - 1.5, -4.6, -3), (3, 7, 7), rot=(-8, 0, x * 8), pivot=(x * 6, -2, 0))
         s.box(j, (x * 5.6 - 1.5, -1, -10.3), (3, 4, 3), mat=tooth, rot=(6, 0, -x * 9), pivot=(x * 5, -1, -9))                              # corner pegs, over the lip
         s.box(j, (x * 5.6 - 1, 2.6, -9.9), (2, 3, 2), mat=tooth, rot=(6, 0, -x * 9), pivot=(x * 5, -1, -9))
         s.box(j, (x * 2 - 1, -1, -10.4), (2, 4, 2), mat=tooth, rot=(4, 0, -x * 4), pivot=(x * 2, -1, -9))
@@ -77,21 +75,22 @@ def mouth_beak():
 def mouth_filter():
     """A sifter: a wide flat bill of a lip, a comb of baleen hanging from it, a pleated pouch of a jaw below and two long
     feelers trailing from the corners."""
-    base = lipped(limb("smooth", 14))
+    base = muzzled(limb("smooth", 14), corner=-2)
     s = Sculpt("mouth_filter", base)
 
     def pleats(c):
         if c.n[1] > 0.5: return ramp(GUM, 2)
         k = c.fx if abs(c.n[0]) < 0.5 else c.fy
         return (c.tone + (1.1 if k % 3 == 2 else 0), A)
-    s.box("socket", (-5.5, 0.6, -3), (11, 5, 6)); s.box("socket", (-6, 0.8, -7), (12, 3, 5), "lip"); s.box("socket", (-5, 1, -10), (10, 2, 4), "lip")
-    s.box("socket", (-3.5, 2.6, -8), (7, 2, 9), rot=(-13, 0, 0), pivot=(0, 4, -8))
+    s.box("socket", (-5.5, 0.04, -3), (11, 5, 6), "lip"); s.box("socket", (-5.8, 0, -7), (12, 4, 5), "lip"); s.box("socket", (-5, 0.02, -10), (10, 3, 4), "lip")
+    s.box("socket", (-3.5, 2.8, -8), (7, 2, 9), rot=(-13, 0, 0), pivot=(0, 4, -8))
     for x in (1, -1): s.box("socket", (x * 1.6 - 0.5, 3.4, -7.6), (1, 1, 2), mat=lambda c: ramp(DARK, 3.6), rot=(-13, 0, 0), pivot=(0, 4, -8))
     comb = lambda w, n: ["".join("uvt"[(i * 7) % 3] if i % 2 == 0 or r == 0 else "." for i in range(w)) if r < 2 else "".join("v" if i % 4 == 0 or i % 4 == 2 and r < n - 1 else "." for i in range(w)) for r in range(n)]
     s.plane("socket", (-4.5, -2.4, -9.4), (9, 4, 0), comb(9, 4), TEETH)
     for x in (1, -1): s.plane("socket", (x * 5.2, -2.4, -9), (0, 4, 10), comb(10, 4), TEETH, rot=(0, x * 3, 0), pivot=(x * 5, 0, -4))
     j = s.bone("jaw", "socket", pivot=(0, 0, 2), rot=(-15, 0, 0))
-    s.box(j, (-5, -2.4, -8.4), (10, 2, 10), mat=pleats); s.box(j, (-4.5, -5.2, -7), (9, 3, 8), mat=pleats); s.box(j, (-3.5, -7.4, -4.4), (7, 3, 6), mat=pleats)
+    s.box(j, (-5, -2.4, -8.4), (10, 2, 12), mat=pleats); s.box(j, (-4.5, -5.2, -7), (9, 3, 11), mat=pleats); s.box(j, (-3.5, -7, -4.4), (7, 3, 8), mat=pleats)
+    for x in (1, -1): s.box("socket", (x * 4.8 - 1, -3, -2), (2, 5, 5), "lip")                                               # the cheek, over the hinge of the jaw
     for x in (1, -1):
         curve(s, "feeler" + ("r" if x > 0 else "l"), "socket", (x * 5.6, 2, -7), [(4, 2, (-24, 0, x * 34)), (4, 1, (-20, 0, -x * 14)), (4, 1, (-26, 0, -x * 14))],
               lambda i, n: lambda c: (c.tone + 0.5 * i, B if i == 0 else D))
