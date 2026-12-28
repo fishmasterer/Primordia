@@ -9980,7 +9980,7 @@
   "primordia.msg.voyage.inside.has_station": "%s is at the engine station.",
   "primordia.msg.voyage.inside.has_guns": "%s is at the guns.",
   "primordia.msg.voyage.inside.no_gun_seat": "There is no gunner's seat free on this ship.",
-  "primordia.msg.voyage.inside.sick_bay": "Everyone aboard mends here, crew and creatures, once they have gone %s seconds unhurt and the ship %s seconds unhit.",
+  "primordia.msg.voyage.inside.sick_bay": "Everyone aboard mends here, crew and creatures, once they have gone %s seconds unhurt and the ship %s seconds unhit. Your fainted creatures get well in half the time.",
   "primordia.msg.voyage.inside.engine_room": "Knocked-out systems mend %sx as fast with this room, and faster again with crew at the engine station.",
   "primordia.msg.voyage.inside.room_cut": "This room can't be walked to from the bay door, so it does nothing. Join it to the other rooms in the Shipyard.",
   "primordia.msg.voyage.lab.none": "No creatures aboard to study. Lift one with the beam, and surveys you make while this is your ship pay %s%% more DNA.",

@@ -139,6 +139,7 @@ public final class RoomDress {
             rooms.put(Direction.DOWN, v.zone(x, y - Rooms.UP, z));
             List<RoomTrim.Part> all = new ArrayList<>(RoomTrim.under(v, x, y, z));
             if (s.getValue(Interiors.STYLE) == Inside.PLAIN) all.addAll(RoomTrim.over(v, x, y, z));
+            if (s.getBlock() instanceof Interiors.LampBlock && s.getValue(Interiors.STYLE) == Inside.PLAIN) all.addAll(RoomTrim.centre(v, x, y, z));
             lamps.put(Direction.UP, v.lamps(x, y, z));
             lamps.put(Direction.DOWN, v.lamps(x, y - Rooms.UP, z));
             return new On(all, rooms, lamps);

@@ -86,7 +86,17 @@ public final class PlanetToolGameTests {
         final ShipToolsGameTests.Rig rig;
 
         Over(GameTestHelper helper, String star, long seed, ShipPart... belt) {
-            this(helper, TestPlanets.moon(new PlanetId("gametest-" + star + helper.getLevel().getGameTime(), 0), seed), belt);
+            this(helper, noVent(helper.getLevel().getServer(), star, helper.getLevel().getGameTime(), seed), belt);
+        }
+
+        /** A moon with no spice vent near the ship. Where vents are goes by a planet's name, and round one no tool shapes or paints. */
+        private static PlanetRecipe noVent(MinecraftServer server, String star, long name, long seed) {
+            for (long n = name; ; n++) {
+                PlanetRecipe made = TestPlanets.moon(new PlanetId("gametest-" + star + n, 0), seed);
+                RuntimePlanets.make(server, made);
+                if (!dev.primordia.core.voyage.Vents.reaches(Climates.vents(server, made.id().dimension()), OVER.getX(), OVER.getZ())) return made;
+                RuntimePlanets.drop(server, made.id());
+            }
         }
 
         Over(GameTestHelper helper, PlanetRecipe made, ShipPart... belt) {
