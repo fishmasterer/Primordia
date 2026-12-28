@@ -76,7 +76,9 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         var viewer = net.minecraft.client.Minecraft.getInstance().player;
         if (viewer != null && entity.isInvisibleTo(viewer) || CampView.without(entity)) return;
         packedLight = PoolMeetings.light(entity, packedLight);
-        super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
+        // Its name's plate is tested against nothing, so a body drawn after it would be over it: if bodies wait, the name waits behind them.
+        int nameLight = packedLight;
+        BodyQueue.after(poseStack, buffers, stack -> super.render(entity, entityYaw, partialTick, stack, buffers, nameLight));
         TroopLooks.Look look = TroopLooks.of(entity);
         if (look == null || look.rig() == null) return;
         Genome genome = look.genome();
@@ -415,9 +417,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             }
             // Rig +x is the creature's right, which is -x in Minecraft's frame: mirror. The render type has no
             // back-face culling, so the flipped winding is harmless. What is held is drawn before the mirror, so the stack goes back to there.
+            // A copy: with Sodium a stack hands out a popped pose again at its next push, which would be what the body holds.
             poseStack.pushPose();
             poseStack.scale(-1, 1, 1);
-            last = poseStack.last();
+            last = poseStack.last().copy();
             poseStack.popPose();
             wear = dev.primordia.neoforge.client.ground.Grounding.wear(entity, pt);
             int morph = entity instanceof dev.primordia.neoforge.entity.CreatureEntity ce ? dev.primordia.core.genome.ColourMorph.tint(ce.colourVariant()) : 0xFFFFFFFF;

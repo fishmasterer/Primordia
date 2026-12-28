@@ -56,6 +56,9 @@ public final class CreatureLook {
     /**
      * How many boxes at the start of every {@link #mesh} are the body kit (spine, head, neck and coats), before
      * the parts. The same for every pose; 0 until the first mesh.
+     *
+     * <p>It answers for the last mesh the calling thread built. Whoever has the {@link Mesh} asks that ({@code Mesh.bodyBoxes()}),
+     * which is right whatever thread built it.
      */
     public int bodyBoxes() {
         return posedAt.get()[0];

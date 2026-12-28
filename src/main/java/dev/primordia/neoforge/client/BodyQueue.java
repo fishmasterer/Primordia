@@ -63,7 +63,7 @@ public final class BodyQueue {
     /** A frame begins. Bodies still here were never drawn: whoever draws the world doesn't tell us where its entities end, so none waits again. */
     static void frame() {
         open = false;
-        if (BODIES.isEmpty()) return;
+        if (BODIES.isEmpty() && AFTER.isEmpty()) return;
         BODIES.clear();
         AFTER.clear();
         if (!broken) LOG.warn("Creatures waited to be drawn and the end of the world's entities never came: they are drawn one by one from now on.");
@@ -71,7 +71,12 @@ public final class BodyQueue {
     }
 
     static boolean takes(CreatureRenderer.Body b) {
-        return open && !broken && b.given == null && b.buffers == Minecraft.getInstance().renderBuffers().bufferSource()
+        return b.given == null && waits(b.buffers);
+    }
+
+    /** Whether what is drawn into these buffers now is of the world's own picture, whose bodies wait. */
+    private static boolean waits(MultiBufferSource buffers) {
+        return open && !broken && buffers == Minecraft.getInstance().renderBuffers().bufferSource()
                 && PrimordiaConfig.get(PrimordiaClientConfig.BODY_QUEUE) && !ShaderPack.on();
     }
 
@@ -82,7 +87,7 @@ public final class BodyQueue {
      * drawn after the body it belongs to; else it is drawn now. The stack is as it was when this was called.
      */
     static void after(PoseStack stack, MultiBufferSource buffers, Consumer<PoseStack> draw) {
-        if (BODIES.isEmpty() || !open || buffers != Minecraft.getInstance().renderBuffers().bufferSource()) {
+        if (!waits(buffers)) {
             draw.accept(stack);
             return;
         }
@@ -95,7 +100,7 @@ public final class BodyQueue {
     /** The world's entities have all come: the bodies that waited are drawn. */
     static void flush() {
         open = false; // whatever draws a body from here on, or from within these, is drawn at once
-        if (BODIES.isEmpty()) return;
+        if (BODIES.isEmpty() && AFTER.isEmpty()) return;
         List<CreatureRenderer.Body> all = new ArrayList<>(BODIES);
         BODIES.clear();
         build(all);
@@ -119,7 +124,7 @@ public final class BodyQueue {
         List<CreatureRenderer.Body> need = new ArrayList<>();
         for (CreatureRenderer.Body b : all) if (b.posed == null) need.add(b);
         int n = need.size(), threads = Math.min(helpers(), n / 2);
-        if (n < WORTH_SHARING || threads < 1 || failed >= 3) {
+        if (n < WORTH_SHARING || threads < 1 || failed >= 3 || !PrimordiaConfig.get(PrimordiaClientConfig.BODY_THREADS)) {
             for (CreatureRenderer.Body b : need) b.posed = b.build();
             return;
         }
@@ -129,7 +134,7 @@ public final class BodyQueue {
             for (int i = next.getAndIncrement(); i < n; i = next.getAndIncrement()) {
                 try {
                     built[i] = need.get(i).build();
-                } catch (RuntimeException e) {
+                } catch (Throwable e) { // an Error too: the pose is built again where it can be seen to fail
                     if (wrong.getAndIncrement() == 0) LOG.warn("A creature's pose could not be built beside the others, and is built again by itself", e);
                 }
             }
@@ -153,7 +158,7 @@ public final class BodyQueue {
             }
         }
         if (waited) Thread.currentThread().interrupt();
-        if (wrong.get() > 0) failed++;
+        if (wrong.get() > 0 && ++failed == 3) LOG.warn("Creatures' poses failed beside one another in three frames: they are built one after another from now on.");
         for (int i = 0; i < n; i++) need.get(i).posed = built[i] != null ? built[i] : need.get(i).build();
     }
 
