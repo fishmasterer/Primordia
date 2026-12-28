@@ -50,6 +50,51 @@ public final class BoutSim {
         return f;
     }
 
+    /**
+     * How somebody at the keys fights, in short: they go for the nearest, swing whenever they can, and get out of the way or guard now and then.
+     *
+     * @param rate  blows a second
+     * @param lands the share of those that meet the foe they are aimed at
+     * @param hit   the share of blows at them that they don't avoid
+     * @param blow  what one does to this foe, armour and all, if nobody turns it aside
+     */
+    public record Hands(double rate, double lands, double hit, java.util.function.ToDoubleFunction<Fighter> blow) {}
+
+    private final Map<Fighter, Hands> hands = new java.util.HashMap<>();
+    /** What a blow does to one after their armour. */
+    public final Map<Fighter, java.util.function.DoubleUnaryOperator> armour = new java.util.HashMap<>();
+    private final java.util.Random at = new java.util.Random(3);
+
+    /** A player comes in. */
+    public Fighter play(int side, double health, Hands how, double x, double z) {
+        Fighter f = add(side, 1, new Battle.Body(health, 1, 0.2, 2.5, 0.6), java.util.Set.of(), Arms.NONE, x, z);
+        f.played = true;
+        hands.put(f, how);
+        return f;
+    }
+
+    private void play(Fighter f, Hands how) {
+        Fighter to = bout.fighters().stream().filter(o -> o.up() && Bout.foes(o, f)).min(java.util.Comparator.comparingDouble(f::off)).orElse(null);
+        if (to == null) return;
+        double dx = to.x - f.x, dz = to.z - f.z, d = Math.max(1e-6, Math.hypot(dx, dz)), near = 1.8 + to.half(f.x, f.z);
+        f.faceX = dx / d;
+        f.faceZ = dz / d;
+        if (d > near) {
+            f.x += dx / d * Math.min(f.speed, d - near);
+            f.z += dz / d * Math.min(f.speed, d - near);
+        }
+        if (d > near + 0.8 || at.nextDouble() >= how.rate / 20 || at.nextDouble() >= how.lands || !bout.mayStrike(f)) return;
+        Battle.Blow b = bout.played(f, to);
+        met.merge("player " + b.met(), 1, Integer::sum);
+        if (b.met() == Battle.Met.HIT) takes(f, to, how.blow.applyAsDouble(to) * b.times());
+    }
+
+    private void takes(Fighter by, Fighter to, double damage) {
+        to.health -= damage;
+        bout.struck(by, to, damage);
+        if (to.health <= to.whole * YIELD) bout.out(to);
+    }
+
     /** Whether only one side is left. */
     public boolean over() {
         return bout.fighters().stream().filter(Fighter::up).map(f -> f.army).distinct().count() < 2;
@@ -61,6 +106,10 @@ public final class BoutSim {
         int now = bout.now();
         for (Fighter f : bout.fighters()) {
             if (!f.up()) continue;
+            if (f.played) {
+                play(f, hands.get(f));
+                continue;
+            }
             double go = now < f.downUntil ? 0 : f.pace * f.speed;
             vx[f.id] = vx[f.id] * DRIFT + f.goX * go * (1 - DRIFT);
             vz[f.id] = vz[f.id] * DRIFT + f.goZ * go * (1 - DRIFT);
@@ -93,12 +142,14 @@ public final class BoutSim {
             hits.add(new Hit(f, to, Impact.of(f, to, Impact.Kind.GUARDED, f.damage)));
         }
         if (b.met() == Battle.Met.HIT || b.met() == Battle.Met.BROKEN) {
-            double damage = f.damage * b.times() * Bout.TELLS;
-            to.health -= damage;
+            if (to.played && at.nextDouble() >= hands.get(to).hit) {
+                bout.foiled(f);
+                return;
+            }
+            double damage = armour.getOrDefault(to, x -> x).applyAsDouble(f.damage * b.times() * Bout.TELLS);
             hitAt[to.id] = bout.now();
             hits.add(new Hit(f, to, Impact.of(f, to, b.met() == Battle.Met.BROKEN ? Impact.Kind.BROKEN : Impact.Kind.HIT, damage)));
-            bout.struck(f, to, damage);
-            if (to.health <= to.whole * YIELD) bout.out(to);
+            takes(f, to, damage);
         }
     }
 

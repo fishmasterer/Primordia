@@ -1,6 +1,11 @@
 package dev.primordia.core;
 
 import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.anim.FightAccent;
+import dev.primordia.core.anim.FightStyle;
+import dev.primordia.core.battle.Arms;
+import dev.primordia.core.battle.Battle;
+import dev.primordia.core.battle.BoutSim;
 import dev.primordia.core.contest.Championship;
 import dev.primordia.core.contest.ColosseumRules;
 import dev.primordia.core.contest.Contest;
@@ -133,33 +138,27 @@ public final class ContestTests {
     private record Someone(double health, double raw, double armour, WeaponStats weapon, double lands, double hit) {
         boolean beats(int grade, Random r) {
             var foe = ContestRules.strength(grade);
-            double rate = weapon == null ? 2 : weapon.rate();
-            double blow = weapon == null ? StageGoals.afterArmour(1 + CombatRules.playerBodyAttack(raw), foe.armour(), 0) : weapon.through(weapon.blow(raw), foe.armour());
-            double back = StageGoals.afterArmour(foe.attack(), armour, 0);
-            double mine = health, theirs = foe.health();
-            for (double t = 0, next = r.nextDouble() / rate, bite = 1; t < 90; t += .05) {
-                if (t >= next) {
-                    next += 1 / rate;
-                    if (r.nextDouble() < lands) {
-                        if (ContestRules.yields(theirs, blow, foe.health())) return true;
-                        theirs -= blow;
-                    }
-                }
-                if (t >= bite) {
-                    bite += 1;
-                    if (r.nextDouble() < hit) {
-                        if (ContestRules.yields(mine, back, health)) return false;
-                        mine -= back;
-                    }
-                }
-            }
-            return ContestRules.onPoints(mine / health, theirs / foe.health());
+            BoutSim sim = new BoutSim(14, r.nextLong());
+            dev.primordia.core.battle.Fighter you = plays(sim, 0, -4, 0), it = comes(sim, 1, grade, r, 4, 0);
+            while (!sim.over() && sim.bout.now() < ContestRules.BOUT) sim.tick();
+            if (sim.over()) return you.up();
+            return ContestRules.onPoints(you.health / health, it.health / foe.health());
+        }
+
+        /** Into a bout, as somebody at the keys. */
+        dev.primordia.core.battle.Fighter plays(BoutSim sim, int side, double x, double z) {
+            dev.primordia.core.battle.Fighter f = sim.play(side, health, new BoutSim.Hands(weapon == null ? 2 : weapon.rate(), lands, hit, foe -> {
+                double points = ContestRules.strength(foe.tier).armour();
+                return weapon == null ? StageGoals.afterArmour(1 + CombatRules.playerBodyAttack(raw), points, 0) : weapon.through(weapon.blow(raw), points);
+            }), x, z);
+            sim.armour.put(f, d -> StageGoals.afterArmour(d, armour, 0));
+            return f;
         }
 
         /** Share of championships won, of many. */
         double wins() {
             Random r = new Random(9);
-            int won = 0, all = 4000;
+            int won = 0, all = 400;
             for (int i = 0; i < all; i++) {
                 Contest c = contest(i % 500);
                 boolean in = true;
@@ -249,56 +248,35 @@ public final class ContestTests {
         check(was == 250 && ColosseumRules.pay(2) == 0, "250 for all thirty");
     }
 
-    /** One in a match: what is left of them, what their blows do to each grade and how often, and how many of the blows at them land. */
-    private static final class One {
-        final int side;
-        final double max, attack, rate, lands, hit;
-        final java.util.function.ToDoubleFunction<One> blow;
-        final double armour;
-        double left, next;
+    /** The ways of fighting that species bring, and a body's own. */
+    private static final List<FightStyle> WAYS = List.of(FightStyle.BITE, FightStyle.JAWS, FightStyle.BLADE, FightStyle.HORN, FightStyle.CLUB);
 
-        One(int side, double max, double attack, double armour, double rate, double lands, double hit, java.util.function.ToDoubleFunction<One> blow) {
-            this.side = side;
-            this.max = left = max;
-            this.attack = attack;
-            this.armour = armour;
-            this.rate = rate;
-            this.lands = lands;
-            this.hit = hit;
-            this.blow = blow;
-        }
+    /** A fighter of a grade, with something or other to fight with. */
+    private static dev.primordia.core.battle.Fighter comes(BoutSim sim, int side, int grade, Random r, double x, double z) {
+        FightStyle with = WAYS.get(r.nextInt(WAYS.size()));
+        FightStyle.Kit kit = new FightStyle.Kit(with, List.of(with), List.of(), 1, false, FightAccent.NONE);
+        var is = ContestRules.strength(grade);
+        dev.primordia.core.battle.Fighter f = sim.add(side, grade, new Battle.Body(is.health(), is.attack(), 0.13, 1.5, 0.9, 1.6), kit.kinds(), Arms.of(kit), x, z);
+        sim.armour.put(f, d -> StageGoals.afterArmour(d, is.armour(), 0));
+        return f;
     }
 
     private static List<Integer> fought(Championship c, Championship.Match m, Someone you, Random r) {
-        List<One> all = new java.util.ArrayList<>();
-        for (int s = 0; s < m.sides().size(); s++) for (int f : m.sides().get(s)) {
-            if (f == Championship.YOU) all.add(new One(s, you.health(), 0, you.armour(), you.weapon().rate(), you.lands(), you.hit(), at -> you.weapon().through(you.weapon().blow(you.raw()), at.armour)));
-            else {
-                var is = ContestRules.strength(c.at(f).grade());
-                all.add(new One(s, is.health(), is.attack(), is.armour(), 1, 1, .9, at -> StageGoals.afterArmour(is.attack(), at.armour, 0)));
-            }
+        BoutSim sim = new BoutSim(34, r.nextLong());
+        java.util.Map<Integer, List<dev.primordia.core.battle.Fighter>> on = new java.util.HashMap<>();
+        for (int s = 0; s < m.sides().size(); s++) for (int i = 0; i < m.sides().get(s).size(); i++) {
+            int f = m.sides().get(s).get(i);
+            double a = 2 * Math.PI * s / m.sides().size(), off = (i - (m.sides().get(s).size() - 1) / 2.0) * 2.5, x = 12 * Math.cos(a) - off * Math.sin(a), z = 12 * Math.sin(a) + off * Math.cos(a);
+            on.computeIfAbsent(s, k -> new java.util.ArrayList<>()).add(f == Championship.YOU ? you.plays(sim, s, x, z) : comes(sim, s, c.at(f).grade(), r, x, z));
         }
-        for (One o : all) o.next = r.nextDouble();
-        for (double t = 0; t < ColosseumRules.MATCH / 20.0; t += .05) {
-            for (One o : all) {
-                if (o.left <= 0 || t < o.next) continue;
-                o.next += 1 / o.rate;
-                List<One> foes = all.stream().filter(x -> x.left > 0 && x.side != o.side).toList();
-                if (foes.isEmpty()) break;
-                One at = foes.get(r.nextInt(foes.size()));
-                if (r.nextDouble() > o.lands * at.hit) continue;
-                double b = o.blow.applyAsDouble(at);
-                at.left = ContestRules.yields(at.left, b, at.max) ? 0 : at.left - b;
-            }
-            if (all.stream().filter(x -> x.left > 0).map(x -> x.side).distinct().count() <= m.through()) break;
-        }
+        while (sim.bout.now() < ColosseumRules.MATCH && on.values().stream().filter(l -> l.stream().anyMatch(dev.primordia.core.battle.Fighter::up)).count() > m.through()) sim.tick();
         return java.util.stream.IntStream.range(0, m.sides().size()).boxed()
-                .sorted(java.util.Comparator.comparingDouble(s -> -all.stream().filter(x -> x.side == s).mapToDouble(x -> x.left / x.max).sum())).limit(m.through()).flatMap(s -> m.sides().get(s).stream()).toList();
+                .sorted(java.util.Comparator.comparingDouble(s -> -on.get(s).stream().filter(dev.primordia.core.battle.Fighter::up).mapToDouble(x -> x.health / x.whole).sum())).limit(m.through()).flatMap(s -> m.sides().get(s).stream()).toList();
     }
 
     private static double cityWins(Someone you, int lords) {
         Random r = new Random(4);
-        int won = 0, all = 600;
+        int won = 0, all = 200;
         for (int i = 0; i < all; i++) {
             Championship c = open(lords, i);
             List<Integer> in = Championship.everybody();

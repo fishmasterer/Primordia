@@ -19,7 +19,7 @@ public final class Bout {
     /** The least ticks between two blows that land on one player. */
     static final int APART = 10;
     /** What a blow's damage is multiplied by in a bout: there are fewer than there were of a plain one a second, and many come to nothing. */
-    public static final double TELLS = 1.8;
+    public static final double TELLS = 1.5;
     /** The most who strike at one foe in turn; the others wait around them. */
     static final int AT_ONCE = 2;
 
