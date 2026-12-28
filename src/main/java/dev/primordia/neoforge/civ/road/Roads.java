@@ -59,7 +59,8 @@ public final class Roads {
 
     static void register() {
         WorldClock.everyPlayer(20, Roads::flagStep);
-        WorldClock.every(100, RoadLayer::pass);
+        WorldClock.every(RoadLayer.SLICE, RoadLayer::pass);
+        WorldClock.every(100, RoadLayer::crews);
         WorldClock.every(5, RoadLayer::pave);
         WorldClock.every(20, RoadCaravans::tick);
         WorldClock.every(100, Outposts::pass);
@@ -96,9 +97,20 @@ public final class Roads {
         final java.util.TreeMap<Integer, Integer> hanging = new java.util.TreeMap<>();
         /** Stretches laid before 0.39.1, whose blocks aren't booked as the crew's yet ({@link CrewWork}). */
         final java.util.TreeSet<Integer> unbooked = new java.util.TreeSet<>();
+        /** A dirt path to a tribe, narrower than a road. */
+        boolean path;
+        /** Drawn by a civilization ({@link RealmRoads}): nobody rode it, so it is no way before it is paved. */
+        boolean drawn;
+        /** Stretches of {@link RoadLayer#LOOK_SPAN} columns left out, as somebody has built there: by their number from the start. */
+        final Set<Integer> left = new HashSet<>();
+        /** The stretch last looked at and found free (memory-only). */
+        transient int free = -1;
         transient List<RouteLine.Point> cols;
         transient RoadRules.Plan plan;
         private transient Map<Long, Integer> index;
+        private transient int[] box;
+        private transient RouteLine trodden;
+        private transient int troddenTo;
         /** The day each stretch was last looked over for holes, by its first column (memory-only). */
         final transient Map<Integer, Long> repaired = new HashMap<>();
 
@@ -124,6 +136,46 @@ public final class Roads {
             return finished;
         }
 
+        public boolean path() {
+            return path;
+        }
+
+        /** As much of its line as is paved, for those who travel by it: all of a line that a player rode, as it was a way before. */
+        RouteLine trodden() {
+            if (!drawn || finished) return line;
+            if (trodden == null || troddenTo != progress) {
+                List<RouteLine.Point> p = line.points();
+                int n = 0, columns = 0;
+                while (n < p.size() && columns <= progress) {
+                    if (n + 1 < p.size()) columns += Math.max(Math.abs(p.get(n + 1).x() - p.get(n).x()), Math.abs(p.get(n + 1).z() - p.get(n).z()));
+                    n++;
+                }
+                trodden = new RouteLine(p.subList(0, n));
+                troddenTo = progress;
+            }
+            return trodden;
+        }
+
+        /** The box round its line: west, north, east, south. */
+        private int[] box() {
+            if (box == null) {
+                box = new int[]{Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+                for (RouteLine.Point p : line.points()) {
+                    box[0] = Math.min(box[0], p.x());
+                    box[1] = Math.min(box[1], p.z());
+                    box[2] = Math.max(box[2], p.x());
+                    box[3] = Math.max(box[3], p.z());
+                }
+            }
+            return box;
+        }
+
+        /** How far a spot lies outside the box round the road; 0 within it. A road is never nearer than this. */
+        double outside(double x, double z) {
+            int[] b = box();
+            return line.points().isEmpty() ? Double.MAX_VALUE : Math.hypot(Math.max(0, Math.max(b[0] - x, x - b[2])), Math.max(0, Math.max(b[1] - z, z - b[3])));
+        }
+
         public List<RouteLine.Point> columns() {
             if (cols == null) cols = line.columns();
             return cols;
@@ -135,6 +187,7 @@ public final class Roads {
 
         /** Where a column lies along the road, or past its end when it isn't on it. */
         int at(long key) {
+            if (outside((int) (key >> 32), (int) key) > 0) return Integer.MAX_VALUE;
             if (index == null) {
                 index = new HashMap<>();
                 List<RouteLine.Point> c = columns();
@@ -178,6 +231,9 @@ public final class Roads {
             cols = null;
             plan = null;
             index = null;
+            box = null;
+            trodden = null;
+            free = -1;
             repaired.clear();
         }
 
@@ -202,6 +258,11 @@ public final class Roads {
             List<Road> out = new ArrayList<>();
             for (Road r : roads.values()) if (r.builder.equals(builder)) out.add(r);
             return out;
+        }
+
+        /** The same without a copy, for whoever only looks. */
+        java.util.Collection<Road> every() {
+            return java.util.Collections.unmodifiableCollection(roads.values());
         }
 
         public List<Road> all() {
@@ -245,11 +306,14 @@ public final class Roads {
                 e.putLong("Marker", r.marker);
                 e.putBoolean("Finished", r.finished);
                 e.putLong("RepairDay", r.repairDay);
-                r.plan(); // an old road's bridges are looked at before they are written
+                if (r.asBuilt < 0) r.plan(); // an old road's bridges are looked at before they are written
                 e.putInt("AsBuilt", r.asBuilt);
                 e.putIntArray("HangingAt", r.hanging.keySet().stream().mapToInt(Integer::intValue).toArray());
                 e.putIntArray("HangingY", r.hanging.values().stream().mapToInt(Integer::intValue).toArray());
                 e.putIntArray("Unbooked", r.unbooked.stream().mapToInt(Integer::intValue).toArray());
+                if (r.path) e.putBoolean("Path", true);
+                if (r.drawn) e.putBoolean("Drawn", true);
+                if (!r.left.isEmpty()) e.putIntArray("Left", r.left.stream().mapToInt(Integer::intValue).toArray());
                 list.add(e);
             }
             tag.put("Roads", list);
@@ -282,6 +346,9 @@ public final class Roads {
                 for (int i = 0; i < Math.min(hangs.length, high.length); i++) r.hanging.put(hangs[i], high[i]);
                 if (e.contains("Unbooked")) for (int i : e.getIntArray("Unbooked")) r.unbooked.add(i);
                 else r.unbookAll();
+                r.path = e.getBoolean("Path");
+                r.drawn = e.getBoolean("Drawn");
+                for (int i : e.getIntArray("Left")) r.left.add(i);
                 d.roads.put(r.key(), r);
             }
             return d;
@@ -601,6 +668,7 @@ public final class Roads {
 
     /** The surface a road's builder lays: its town's, or a rival city's by its size. */
     static int tier(MinecraftServer server, Road r) {
+        if (r.path) return 0;
         Optional<Town> t = TownSavedData.get(server).get(r.builder);
         if (t.isPresent()) return tier(server, t.get());
         return RivalCityData.get(server).get(r.builder).map(c -> dev.primordia.core.civ.TownStreets.tier(c.size())).orElse(0);

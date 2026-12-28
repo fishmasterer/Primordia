@@ -322,6 +322,29 @@ final class HeroTests {
         check("two who are weaker each, but not together", wits(own, none, true, other(20, 80, 4.3, true), other(30, 80, 4.3, true)).what() == PartyWits.What.FLEE);
         check("a friend beside them tips it", wits(own, List.of(other(-10, 150, 4.3, false)), true, other(20, 200, 4.3, true)).what() == PartyWits.What.ATTACK);
         check("one too far to help doesn't", wits(own, List.of(other(-90, 150, 4.3, false)), true, other(20, 200, 4.3, true)).what() == PartyWits.What.FLEE);
+        var prey = other(20, 60, 4.3, true);
+        check("one they may not go for is let be, and still run from when stronger", PartyWits.decide(own, none, none, List.of(prey), 0, 0, 72, true, false, 1, f -> false).what() == PartyWits.What.CARRY_ON
+                && PartyWits.decide(own, none, none, List.of(other(40, 200, 4.3, false)), 0, 0, 72, true, false, 1, f -> false).what() == PartyWits.What.FLEE);
+        check("without nerve nobody is gone for", PartyWits.decide(own, none, none, List.of(prey), 0, 0, 72, true, false, 0, f -> true).what() == PartyWits.What.CARRY_ON);
+        check("valour makes bolder, mercy milder, and both only a little", PartyWits.nerve(1, 0) > PartyWits.nerve(0, 0) && PartyWits.nerve(0, 1) < PartyWits.nerve(0, 0) && PartyWits.nerve(1, 0) - PartyWits.nerve(0, 1) < 0.2);
+        // Two parties, step by step: whoever the odds and paces, a chase ends or is a fight, and nobody goes to and fro.
+        int turns = 0;
+        for (double odds = 0.3; odds < 3.5; odds += 0.1) for (double pace = 3; pace < 5.6; pace += 0.2) {
+            double a = 0, b = 60;
+            PartyWits.What was = PartyWits.What.CARRY_ON;
+            int turned = 0;
+            for (int i = 0; i < 45 && Math.abs(b - a) > 12; i++) {
+                var us = other(a, 100 * odds, 4.3, false);
+                var act = PartyWits.decide(us, none, none, List.of(other(b, 100, pace, false)), a, 0, 72, true, was == PartyWits.What.FLEE);
+                if (act.what() != PartyWits.What.CARRY_ON && was != PartyWits.What.CARRY_ON && act.what() != was) turned++;
+                if (act.what() != PartyWits.What.CARRY_ON) was = act.what();
+                double d = Math.signum(b - a);
+                a += act.what() == PartyWits.What.ATTACK ? d * 8.6 : act.what() == PartyWits.What.FLEE ? -d * 8.6 : 0;
+                b += odds > 1.1 ? d * 2 * pace : odds < 0.9 ? -d * 2 * pace : 0;
+            }
+            turns = Math.max(turns, turned);
+        }
+        check("nobody goes to and fro between a chase and a flight: " + turns, turns == 0);
         check("strength fades with the way", PartyWits.beside(PartyWits.TOGETHER) == 1 && PartyWits.beside(PartyWits.SEES) == 0 && Math.abs(PartyWits.beside(48) - 0.5) < 1e-9);
 
         var foe = other(40, 200, 4.3, false);

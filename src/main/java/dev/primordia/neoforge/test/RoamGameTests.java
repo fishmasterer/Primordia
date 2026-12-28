@@ -980,6 +980,16 @@ public final class RoamGameTests {
             Roamers.forTestsLook(at.server);
             helper.assertTrue(at.get(strong).purpose().same(Goal.HUNT, weak.id()), "The stronger goes for the enemy lord in sight: " + at.get(strong).purpose());
             helper.assertTrue(at.get(weak).purpose().same(Goal.FLEE, strong.id()) && at.get(weak).x() > weak.x(), "The weaker runs for home: " + at.get(weak).purpose());
+            // Behind a wall of their own side's they are safe, and afterwards they are about what they were before.
+            Roamers.forTestsPut(at.server, at.get(weak).at(at.b.x() + 0.5 - Roamers.forTestsOut(at.b), at.b.z() + 0.5));
+            Roamers.forTestsPut(at.server, at.get(strong).at(at.b.x() - 60, at.b.z()));
+            ticks(at, 1);
+            helper.assertTrue(at.get(weak).inside() > 0, "They go in at the gate: " + at.get(weak));
+            Roamers.forTestsPut(at.server, at.get(strong).at(at.a.x() + 150, at.a.z()));
+            Roamers.forTestsPut(at.server, at.get(weak).withInside(1));
+            ticks(at, 1);
+            helper.assertTrue(at.get(weak).purpose().goal() != Goal.FLEE, "and come out again when nobody is there: " + at.get(weak).purpose());
+            Roamers.forTestsPut(at.server, at.get(weak).with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 12, at.b.species(), weak.roster().stacks().get(0).home())))));
             // Caught, they fight; the loser is off the roads or on the run, and the fallen are counted.
             Roamers.forTestsPut(at.server, at.get(weak).at(at.get(strong).x() + 6, at.get(strong).z()));
             Roamers.forTestsLook(at.server);

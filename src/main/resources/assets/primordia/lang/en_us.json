@@ -6500,6 +6500,8 @@
   "primordia.msg.civ.lord_siege.taken.pillage": "%s took %s and pillaged it. It is one of theirs now.",
   "primordia.msg.civ.lord_siege.taken.devastate": "%s took %s and devastated it. It is one of theirs now, and a level smaller.",
   "primordia.msg.civ.roam.doing.hunt_lord": "after %s",
+  "primordia.msg.civ.roam.doing.hunt_army": "after the army of %s",
+  "primordia.msg.civ.roam.doing.flee_army": "running from the army of %s",
   "primordia.msg.civ.leader.fell": "%s of %s has fallen in battle against %s.",
   "primordia.msg.civ.leader.ruler_fell": "%s, ruler of %s, has fallen in battle against %s.",
   "primordia.msg.civ.leader.heir_family": "%s, of %s's family, leads in their place.",

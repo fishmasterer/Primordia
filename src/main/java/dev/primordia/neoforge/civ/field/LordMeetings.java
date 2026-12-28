@@ -339,7 +339,7 @@ public final class LordMeetings {
     }
 
     /**
-     * A lord at war with a player's town, out for more than the way home, comes on a player's army that is no stronger than their own and calls out to it,
+     * A lord who goes for a player's army ({@link Roamers} weighs that) has come up to it and calls out to it,
      * as a city's army does ({@link Meetings}). The player answers, pays for safe passage, gets away if faster, or is attacked.
      */
     private static void look(ServerPlayer p, long now) {
@@ -349,16 +349,13 @@ public final class LordMeetings {
         Town t = own == null ? null : RivalCities.townOf(server, p.getUUID()).orElse(null);
         if (t == null) return;
         String dim = p.level().dimension().location().toString();
-        double us = -1;
         for (Roamer r : Roamers.all(server)) {
-            if (!r.lord() || !r.dim().equals(dim) || r.inside(now) || r.from(p.getX(), p.getZ()) > MeetingRules.CALL || !comesAfter(r.purpose().goal()) || Roamers.leaderless(server, r)) continue;
+            if (!r.lord() || !r.dim().equals(dim) || r.inside(now) || r.from(p.getX(), p.getZ()) > MeetingRules.CALL || !r.purpose().same(Roamer.Goal.HUNT, own.id()) || Roamers.leaderless(server, r)) continue;
             RivalCity c = RivalCityData.get(server).get(r.city()).orElse(null);
             if (c == null || !atWar(server, c, t) || parted.get().containsKey(new Pair(p.getUUID(), r.id())) || parted.get().containsKey(new Pair(p.getUUID(), RealmWars.side(server, c.id())))) continue;
             if (met.get().values().stream().anyMatch(m -> m.party.equals(r.id())) || dev.primordia.neoforge.civ.war.TownRaids.lordAt(t.id(), r.id())) continue;
             CreatureEntity bearer = Roamers.bearer(r.id()).orElse(null);
             if (bearer == null || foes(server, r).isEmpty()) continue;
-            if (us < 0) us = Meetings.ours(p, own);
-            if (!MeetingRules.wants(us, strength(server, r), c.trait() == RivalTrait.MARTIAL)) continue;
             Met m = new Met(r.id(), bearer.getId());
             m.caught = true;
             m.since = now;
@@ -370,12 +367,38 @@ public final class LordMeetings {
         }
     }
 
-    /** Whether a lord about this would turn aside for a player's army: not one who runs, goes home or for food or troops, or stands before a city. */
-    private static boolean comesAfter(Roamer.Goal goal) {
-        return switch (goal) {
-            case FLEE, HOME, RECRUIT, SUPPLY, BESIEGE -> false;
-            default -> true;
-        };
+    /**
+     * A player's army as the lords near it see it ({@link Roamers}).
+     *
+     * @param strength with the captains who go along, and with what its troops' bodies bring; {@link #scale} makes it a lord's own measure
+     * @param pace     blocks a second
+     * @param open     whether anybody could come after it now: it is under the open sky, and neither speaks nor fights
+     */
+    public record Army(UUID player, UUID party, Town town, String dim, double x, double z, double strength, double pace, boolean open) {}
+
+    /** The armies players have with them now. */
+    public static List<Army> armies(MinecraftServer server) {
+        if (!TownSides.enabled()) return List.of();
+        List<Army> out = new ArrayList<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            Party own = Meetings.ready(p).orElse(null);
+            Town t = own == null ? null : RivalCities.townOf(server, p.getUUID()).orElse(null);
+            if (t == null) continue;
+            boolean open = !Meetings.busy(p.getUUID()) && !met.get().containsKey(p.getUUID()) && p.serverLevel().canSeeSky(p.blockPosition().above());
+            out.add(new Army(p.getUUID(), own.id(), t, p.level().dimension().location().toString(), p.getX(), p.getZ(), Meetings.ours(p, own),
+                    dev.primordia.core.civ.war.PartyRules.WALK * Armies.pace(server, own), open));
+        }
+        return out;
+    }
+
+    /** What one of a lord's troops brings by their body: a player's army over this is on the measure lords weigh each other by. */
+    public static double scale(MinecraftServer server, Roamer r) {
+        return Math.max(1e-6, Meetings.worth(body(server, r).orElse(null)));
+    }
+
+    /** Whether a lord leaves a player alone for now: they parted not long ago, or the player paid that lord's side. */
+    public static boolean leaves(MinecraftServer server, UUID player, Roamer r) {
+        return parted.get().containsKey(new Pair(player, r.id())) || parted.get().containsKey(new Pair(player, RealmWars.side(server, r.city())));
     }
 
     /** No answer came: they attack. */
