@@ -18,7 +18,7 @@ public final class Pacts {
     private Pacts() {}
 
     /** Dawns an alliance lasts before it is weighed anew. */
-    public static final int LASTS = 21;
+    public static final int LASTS = 10;
     /** The first days of a world, in which nobody looks for an ally. */
     public static final int QUIET = 5;
     /** The chance each dawn that a side without an ally looks for one. */
@@ -58,6 +58,11 @@ public final class Pacts {
         /** The ally a side has. It never has two. */
         public Optional<UUID> ally(UUID side) {
             return alliances.stream().filter(p -> p.has(side)).findFirst().map(p -> p.other(side));
+        }
+
+        /** The calls whose cause is gone: the one they came for is not at war with that enemy any more, or is no more itself. */
+        public List<Call> idle(BiPredicate<UUID, UUID> war) {
+            return calls.stream().filter(c -> !war.test(c.ally(), c.on())).toList();
         }
 
         public boolean allies(UUID a, UUID b) {
@@ -105,8 +110,16 @@ public final class Pacts {
         }
     }
 
-    /** A side as another weighs it. */
-    public record Side(UUID id, double strength) {}
+    /**
+     * A side as another weighs it.
+     *
+     * @param looks whether it may be an ally. A side of players may not, but others may fear it
+     */
+    public record Side(UUID id, double strength, boolean looks) {
+        public Side(UUID id, double strength) {
+            this(id, strength, true);
+        }
+    }
 
     public record Threat(UUID by, double size) {}
 
@@ -166,9 +179,9 @@ public final class Pacts {
             else events.add(new Event(false, p.a(), p.b()));
         }
         for (Side us : sides) {
-            if (day < QUIET || luck.getAsDouble() >= LOOKS || now.ally(us.id()).isPresent()) continue;
+            if (!us.looks() || day < QUIET || luck.getAsDouble() >= LOOKS || now.ally(us.id()).isPresent()) continue;
             State at = now;
-            List<Side> near = sides.stream().filter(o -> !o.id().equals(us.id()) && at.ally(o.id()).isEmpty() && w.border(us.id(), o.id()) > 0 && !w.war(us.id(), o.id())).toList();
+            List<Side> near = sides.stream().filter(o -> o.looks() && !o.id().equals(us.id()) && at.ally(o.id()).isEmpty() && w.border(us.id(), o.id()) > 0 && !w.war(us.id(), o.id())).toList();
             if (near.isEmpty()) continue;
             Side them = near.get(Math.min(near.size() - 1, (int) (luck.getAsDouble() * near.size())));
             if (worth(us, them, sides, w) < ENOUGH) continue;

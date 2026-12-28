@@ -276,15 +276,18 @@ public final class RealmWars {
     private static void dawn(MinecraftServer server, View v, java.util.function.DoubleSupplier luck) {
         long day = WorldClock.day(server);
         Map<UUID, List<RivalCity>> sides = v.sides();
+        RealmPacts.settle(server, sides.keySet());
         List<Wars.Realm> realms = v.realms(server);
         Wars.State was = state(server), kept = was;
         for (Wars.War w : was.wars()) for (UUID s : List.of(w.a(), w.b())) if (!sides.containsKey(s) && !SharedTestWorld.is(server)) kept = kept.without(s, day);
         // A day a war stood still for players who were away is no day of it.
         for (Wars.War w : kept.wars()) if (day > w.began() && TownSides.still(server, w)) kept = kept.with(w.later());
         // The conquest and everything else are two worlds to it: neither counts the other's cities, nor wars on it.
-        List<Pacts.Side> rivals = realms.stream().filter(r -> r.cities() > 0 && !v.towns().containsKey(r.id())).map(r -> new Pacts.Side(r.id(), r.strength())).toList();
+        // A side of players may be feared like any other, unless it serves a ruler: he is the one to fear then.
+        List<Pacts.Side> feared = realms.stream().filter(r -> v.towns().containsKey(r.id()) ? !Oaths.sworn(server, r.id()) : r.cities() > 0)
+                .map(r -> new Pacts.Side(r.id(), r.strength(), !v.towns().containsKey(r.id()))).toList();
         Wars.State before = kept;
-        RealmPacts.dawn(server, sides, rivals, v.pacts(server, before), day, luck);
+        RealmPacts.dawn(server, sides, feared, v.pacts(server, before), day, luck);
         Wars.Dawn d = new Wars.Dawn(kept, List.of());
         for (boolean conquest : new boolean[]{false, true}) {
             List<Wars.Realm> of = realms.stream().filter(r -> Conquest.in(server, r.id()) == conquest).toList();
@@ -387,7 +390,7 @@ public final class RealmWars {
     static void attackedBy(MinecraftServer server, UUID town, UUID on) {
         View v = view(server);
         Wars.Towns players = v.players(server);
-        RealmPacts.attacked(server, town, on, v.sides(), v.realms(server), a -> players.open(a, town), WorldClock.day(server) + TownWarRules.WARNING);
+        RealmPacts.attacked(server, town, on, v.sides(), v.realms(server), a -> players.open(a, town) && v.seat(server, a).filter(s -> !TownSides.friends(server, s, v.towns().get(town))).isPresent(), WorldClock.day(server) + TownWarRules.WARNING);
     }
 
     /** Whether a side grants the peace players ask it for. */

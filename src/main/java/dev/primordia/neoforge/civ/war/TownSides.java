@@ -229,6 +229,11 @@ public final class TownSides {
         return met && TownWarRules.open(on(server, s), stood, spared);
     }
 
+    /** Whether a ruler is on good terms with every town of a side: they go to war with none of them for an ally. */
+    static boolean friends(MinecraftServer server, RivalCity seat, Side s) {
+        return s.towns().stream().allMatch(t -> RivalCities.relation(server, seat, t) >= dev.primordia.core.social.Reputation.Band.FRIENDLY.floor());
+    }
+
     /** How far under 0 a ruler thinks of the players' towns, with what being its nemesis adds. */
     static double dislike(MinecraftServer server, RivalCity seat, Side s) {
         double worst = s.towns().stream().mapToDouble(t -> -RivalCities.relation(server, seat, t)).max().orElse(0);

@@ -302,6 +302,47 @@ public final class RivalAimGameTests {
         }).thenSucceed();
     }
 
+    /** A town that attacks a side meets its ally from the next dawn, is told so before, and has peace with both at once (docs/alliances.md). */
+    @GameTest(template = "floor", batch = "rival_aims_allies")
+    public static void aTownThatAttacksMeetsTheAlly(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        long today = WorldClock.day(server);
+        BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2)).offset(AWAY + 150, 0, 18000);
+        Town t = new Town(UUID.randomUUID(), p.getUUID(), "Boldby", new Town.Hall(helper.getLevel().dimension().location().toString(), hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, today - 10);
+        TownSavedData.get(server).put(t);
+        java.util.Set<UUID> all = new java.util.HashSet<>(List.of(t.id()));
+        TownRaids.forTestsSummon = true; // the test world is Peaceful
+        try {
+            var foe = city(helper, t, "Palehaven", RivalTrait.MARTIAL, AWAY, 18000, UUID.randomUUID(), 40, 900);
+            var ally = city(helper, t, "Oathmoor", RivalTrait.MARTIAL, AWAY + 300, 18000, UUID.randomUUID(), 40, 900);
+            all.add(foe.id());
+            all.add(ally.id());
+            UUID us = TownSides.id(server, t.id()), theirs = RealmWars.side(server, foe.id()), its = RealmWars.side(server, ally.id());
+            for (var c : List.of(foe, ally)) RivalCities.addRelation(server, c.id(), t.id(), -RivalCities.relation(server, c, t) - 50, "test");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.RealmPacts.forTestsAlly(server, foe.id(), ally.id()), "Two sides are allies");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.RealmPacts.warns(server, foe.id()).orElseThrow().getString().contains(RealmWars.name(server, its)), "Whoever would attack one is told who else they will meet");
+            for (int i = 0; i < 2 && RealmWars.state(server).war(us, theirs).isEmpty(); i++) TownSides.declare(p, foe, t); // the first may only ask whether they are sure
+            helper.assertTrue(RealmWars.state(server).war(us, theirs).isPresent(), "The town declares war: " + TownSides.declareRefusal(p, foe, t));
+            var war = RealmWars.state(server).war(us, its).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The ally stays out of it"));
+            helper.assertTrue(war.a().equals(its) && war.began() == today + dev.primordia.core.civ.rival.TownWarRules.WARNING, "The ally goes to war with the town, from the next dawn: " + war);
+            RealmWars.forTestsPeace(server, foe.id(), t.id());
+            helper.assertTrue(RealmWars.state(server).war(us, theirs).isEmpty() && RealmWars.state(server).war(us, its).isEmpty(), "One peace ends both");
+            // A town they think well of is left alone by the ally.
+            RealmWars.forTestsForget(server, all);
+            RivalCities.addRelation(server, ally.id(), t.id(), 150, "test");
+            dev.primordia.neoforge.civ.war.RealmPacts.forTestsAlly(server, foe.id(), ally.id());
+            for (int i = 0; i < 2 && RealmWars.state(server).war(us, theirs).isEmpty(); i++) TownSides.declare(p, foe, t);
+            helper.assertTrue(RealmWars.state(server).war(us, theirs).isPresent() && RealmWars.state(server).war(us, its).isEmpty(), "Nobody goes to war with a town they think well of");
+        } finally {
+            TownRaids.forTestsSummon = false;
+            RealmWars.forTestsForget(server, all);
+            TownSides.forTestsForget(server, all);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
     /** A town swears to a ruler: his wars and his peace are its own, it is paid, and leaving costs it (docs/serving-a-ruler.md). */
     @GameTest(template = "floor", batch = "rival_aims_oath")
     public static void aTownServesARuler(GameTestHelper helper) {

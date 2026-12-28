@@ -71,6 +71,11 @@ final class PactTests {
         State called = two.with(new Call(C, B, A));
         check("a call is kept once", called.with(new Call(C, B, A)).calls().size() == 1);
         check("the peace of the one they came for is theirs", called.after(A, B).equals(List.of(new Call(C, B, A))) && called.after(B, A).size() == 1 && called.after(A, C).isEmpty());
+        Side town = new Side(A, 3, false);
+        d = Pacts.dawn(State.NONE, List.of(town, b, c), w, Pacts.QUIET, () -> 0);
+        check("two may ally for fear of players, who are nobody's ally themselves", d.state().allies(B, C) && d.state().ally(A).isEmpty());
+        check("and not with them", Pacts.dawn(State.NONE, List.of(town, b, new Side(D, 9)), w, Pacts.QUIET, () -> 0).events().isEmpty());
+        check("a call is idle once its cause is gone", called.idle((x, y) -> true).isEmpty() && called.idle((x, y) -> !x.equals(B)).equals(called.calls()));
         check("a war that is over needs no call", called.still((x, y) -> true).equals(called) && called.still((x, y) -> false).calls().isEmpty() && called.still((x, y) -> false).allies(B, C));
         check("a side that is no more is nobody's ally", called.only(Set.of(A, B)).equals(State.NONE) && called.only(Set.of(A, B, C)).equals(called));
         check("a side that goes by another id keeps its ally", called.renamed(x -> x.equals(C) ? D : x).allies(B, D) && called.renamed(x -> x.equals(C) ? D : x).calls().equals(List.of(new Call(D, B, A))));

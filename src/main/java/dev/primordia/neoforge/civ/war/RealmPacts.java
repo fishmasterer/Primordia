@@ -81,7 +81,17 @@ public final class RealmPacts {
 
     // ---- the dawn ---------------------------------------------------------------------------------------------------
 
-    /** A dawn, before the wars of the day are weighed: {@code sides} are the rival sides only. */
+    /** The wars allies fight for a side that has none any more, however it ended, are over. */
+    static void settle(MinecraftServer server, Set<UUID> cities) {
+        Wars.State wars = RealmWars.state(server);
+        boolean shared = dev.primordia.neoforge.util.SharedTestWorld.is(server);
+        for (Pacts.Call c : state(server).idle((x, y) -> wars.war(x, y).isPresent() && (shared || cities.contains(x)))) {
+            update(server, s -> new Pacts.State(s.alliances(), s.calls().stream().filter(o -> !o.equals(c)).toList()));
+            if (wars.war(c.by(), c.on()).isPresent()) RealmWars.peace(server, c.by(), c.on());
+        }
+    }
+
+    /** A dawn, before the wars of the day are weighed: {@code sides} are the rival sides, and those of players for them to fear. */
     static void dawn(MinecraftServer server, Map<UUID, List<RivalCity>> cities, List<Pacts.Side> sides, Pacts.World w, long day, java.util.function.DoubleSupplier luck) {
         Pacts.State was = state(server);
         if (!dev.primordia.neoforge.util.SharedTestWorld.is(server)) {
@@ -92,7 +102,12 @@ public final class RealmPacts {
         update(server, s -> d.state());
         for (Pacts.Event e : d.events()) {
             told(server, cities, List.of(e.a(), e.b()), Notify.text(e.made() ? "civ.alliance.made" : "civ.alliance.over", RealmWars.name(server, e.a()), RealmWars.name(server, e.b())).withStyle(ChatFormatting.GRAY));
-            if (e.made()) RealmBench.note("alliances made", 1);
+            if (!e.made()) continue;
+            RealmBench.note("alliances made", 1);
+            Set<UUID> feared = new HashSet<>();
+            for (Pacts.Side s : sides) if (s.id().equals(e.a()) || s.id().equals(e.b())) Pacts.feared(s, sides, w::border).ifPresent(f -> feared.add(f.by()));
+            for (UUID f : feared) TownSides.of(server, f).ifPresent(s -> s.towns().forEach(t ->
+                    RivalActs.tell(server, t, Notify.text("civ.alliance.fear", RealmWars.name(server, e.a()), RealmWars.name(server, e.b()), t.name()).withStyle(ChatFormatting.RED))));
         }
     }
 
