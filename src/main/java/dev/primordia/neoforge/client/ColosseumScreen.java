@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.contest.Championship;
 import dev.primordia.core.contest.ColosseumRules;
+import dev.primordia.core.contest.RingSide;
 import dev.primordia.core.contest.Fighter;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.client.editor.WeaponDrawing;
@@ -143,6 +144,7 @@ public final class ColosseumScreen extends Screen {
         for (int s = 0; s < sides.size(); s++) {
             int sx = x + s % 2 * (each + 6), sy = y + s / 2 * (tall + 4), row = Math.min(14, (tall - 6) / on), top = sy + (tall - row * on) / 2;
             Hide.hollow(g, sx, sy, each, tall, false, s == 0);
+            g.fill(sx + 2, sy + 3, sx + 5, sy + tall - 3, 0xFF000000 | RingSide.of(s, 0).rgb); // the colour they wear on the sand
             for (int i = 0; i < on; i++) {
                 int who = sides.get(s).get(i), ty = top + i * row + (row - 7) / 2;
                 boolean mine = ours(who);

@@ -90,6 +90,46 @@ public final class SquadMarks {
         return out;
     }
 
+    /**
+     * The cloth a colosseum's fighter wears in the colour of its side, large enough to be told from any way round: over most of the back and down
+     * both flanks, close to the body as it is drawn. All of it is {@code BASE}, but for the hem.
+     *
+     * @param body the boxes of the body itself
+     */
+    public static List<OrientedBox> ringCloth(CreatureRig rig, CreatureRig.Pose pose, List<OrientedBox> body) {
+        List<OrientedBox> out = new ArrayList<>();
+        List<Vec3> spine = pose.spine();
+        int n = spine.size() - 1;
+        for (int i = (int) (n * 0.3); i < Math.max(1, Math.ceil(n * 0.75)) && i < n; i++) {
+            double[] fits = fit(on(spine, rig, i, n, (r, len) -> new double[]{0, 0, 0, r, r, len}, OrientedBox.Paint.BASE), body);
+            double wide = fits[0] + 0.02, top = fits[1] + 0.02;
+            out.add(on(spine, rig, i, n, (r, len) -> new double[]{0, top, 0, wide + 0.02, 0.02, len}, OrientedBox.Paint.BASE));
+            for (int side = -1; side <= 1; side += 2) {
+                final int s = side;
+                out.add(on(spine, rig, i, n, (r, len) -> new double[]{s * wide, (top - 0.4 * r) / 2, 0, 0.02, (top + 0.4 * r) / 2, len}, OrientedBox.Paint.BASE));
+                out.add(on(spine, rig, i, n, (r, len) -> new double[]{s * wide, -0.4 * r, 0, 0.025, 0.035, len + 0.01}, OrientedBox.Paint.WHITE));
+            }
+        }
+        return out;
+    }
+
+    /** How far a stretch of the trunk really reaches to its side and up, as it is drawn: no further than its rig says, and no less than half of that. */
+    private static double[] fit(OrientedBox part, List<OrientedBox> body) {
+        double wide = 0, top = 0;
+        for (OrientedBox b : body) {
+            Vec3 d = b.center().sub(part.center());
+            double x = Math.abs(d.dot(part.ax())), y = d.dot(part.ay());
+            if (Math.abs(d.dot(part.az())) > part.hz() + reach(b, part.az()) || x > 0.8 * part.hx() || Math.abs(y) > part.hy()) continue;
+            wide = Math.max(wide, x + reach(b, part.ax()));
+            top = Math.max(top, y + reach(b, part.ay()));
+        }
+        return new double[]{Math.clamp(wide, part.hx() * 0.5, part.hx() * 1.1), Math.clamp(top, part.hy() * 0.5, part.hy() * 1.25)};
+    }
+
+    private static double reach(OrientedBox b, Vec3 way) {
+        return Math.abs(b.ax().dot(way)) * b.hx() + Math.abs(b.ay().dot(way)) * b.hy() + Math.abs(b.az().dot(way)) * b.hz();
+    }
+
     private static OrientedBox on(List<Vec3> spine, CreatureRig rig, int i, int n, TrainingMarks.Shape shape, OrientedBox.Paint paint) {
         return TrainingMarks.onSection(spine, rig, i, n, shape, paint);
     }

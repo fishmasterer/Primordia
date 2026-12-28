@@ -29,6 +29,7 @@ public final class ColosseumPlan {
         land.lay.accept(blocks, bowl);
         seats = bowl.seats.stream().filter(s -> blocks.get(s.x, s.y - 1, s.z).contains("_stairs") && clear(s.x, s.y, s.z) && clear(s.x, s.y + 1, s.z)).toList();
         throne = bowl.throne;
+        ColosseumLid.close(blocks, bowl);
     }
 
     private boolean clear(int x, int y, int z) {
@@ -127,6 +128,12 @@ public final class ColosseumPlan {
     public boolean open(int x, int z) {
         int y = bowl.floor(x, z);
         return onSand(x, z, 1) && clear(x, y, z) && clear(x, y + 1, z);
+    }
+
+    /** The lowest height over the ground here that is closed off, because nobody could follow there; far over everything where nothing is. */
+    public int lid(int x, int z) {
+        for (int y = bowl.floor(x, z); y <= ArenaPlan.HIGH; y++) if (blocks.get(x, y, z).startsWith("barrier")) return y;
+        return ArenaPlan.HIGH + 1;
     }
 
     /** Whether a spot is on the sand, {@code in} blocks or more from its edge. */

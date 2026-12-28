@@ -147,6 +147,7 @@ public final class ColosseumGameTests {
             ColosseumFights.forTestsShow(p.server);
             if (rounds[0] == 0) {
                 if (ColosseumFights.forTestsShown(s.city.id()).size() < 7) return; // the keeper and some of the people
+                helper.assertTrue(RivalCityWorld.lookAt(p, ColosseumFights.forTestsShown(s.city.id()).getFirst()).orElseThrow()[1].equals("colosseum_keeper"), "A label says who the keeper is");
                 helper.assertTrue(ColosseumFights.forTestsShown(s.city.id()).stream().allMatch(e -> s.arena.spot().outside(e.getBlockX(), e.getBlockZ()) <= 1), "The colosseum keeper and the crowd are there");
                 helper.assertTrue(ColosseumFights.fight(p, s.city.id(), 100) && !ColosseumFights.fight(p, s.city.id(), 0), "Entered, once");
                 helper.assertTrue(Money.balance(p) == had - 100, "The bet is paid");
@@ -162,7 +163,13 @@ public final class ColosseumGameTests {
             }
             ColosseumFights.forTestsHurry(p);
             List<CreatureEntity> foes = ColosseumFights.foes(p);
-            if (!foes.isEmpty()) strike(p, foes.getFirst());
+            if (!foes.isEmpty()) {
+                helper.assertTrue(foes.stream().noneMatch(f -> f.ringSide().ours() || f.ringSide() == dev.primordia.core.contest.RingSide.NONE), "Every foe wears another side's colour");
+                List<CreatureEntity> all = p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(100), f -> f.ringSide() != dev.primordia.core.contest.RingSide.NONE);
+                helper.assertTrue(all.stream().map(f -> f.getName().getString()).distinct().count() == all.size(), "Each has a name of their own");
+                helper.assertTrue(all.stream().filter(f -> !foes.contains(f)).allMatch(f -> f.ringSide().ours()), "And the player's side is blue");
+                strike(p, foes.getFirst());
+            }
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(rounds[0] == Championship.ROUNDS && ColosseumFights.round(p) < 0 && !ColosseumFights.fought(p), "Four rounds: " + rounds[0]);

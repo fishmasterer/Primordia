@@ -6,6 +6,7 @@ import dev.primordia.core.contest.ColosseumRules;
 import dev.primordia.core.contest.Contest;
 import dev.primordia.core.contest.ContestRules;
 import dev.primordia.core.contest.Contests;
+import dev.primordia.core.contest.RingSide;
 import dev.primordia.core.contest.Fighter;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.weapon.Design;
@@ -35,6 +36,7 @@ public final class ContestTests {
         balance();
         championships();
         rounds();
+        sides();
         bets();
         cityBalance();
         System.out.println("Contest tests: " + passed + " passed, " + failed + " failed");
@@ -42,6 +44,28 @@ public final class ContestTests {
     }
 
     private static Contest contest(long seed) { return ContestRules.tribe(GUESTS, Set.of(), WeaponBook.EMPTY.known(), seed); }
+
+    /** Which side somebody is on can be told by one look: the player's is always the same, and no two in a match are alike. */
+    private static void sides() {
+        for (int sides : new int[]{2, 4}) for (int mine = 0; mine < sides; mine++) {
+            Set<RingSide> seen = new HashSet<>();
+            for (int side = 0; side < sides; side++) {
+                RingSide is = RingSide.of(side, mine);
+                check(is.ours() == (side == mine) && is != RingSide.NONE && is != RingSide.ALONE && seen.add(is), "side " + side + " of " + sides + " for " + mine + ": " + is);
+            }
+        }
+        String lang = "";
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check(false, "the texts can't be read: " + e);
+        }
+        for (RingSide r : RingSide.values()) {
+            check(RingSide.of(r.number()) == r, r + " is told by its number");
+            check(r == RingSide.NONE || lang.contains("\"primordia.look.ring." + r.key() + "\""), "a label can say " + r);
+        }
+        check(RingSide.of(-1) == RingSide.NONE && RingSide.of(99) == RingSide.NONE, "and by no other");
+    }
 
     private static void draws() {
         int[] wins = new int[ContestRules.GRADES + 1];

@@ -420,7 +420,7 @@ public final class JournalGuide {
                     "Every city has a colosseum, inside the walls of the largest and by a gatehouse outside the others. Villages and towns have none. Its keeper stands by the front gate, and takes you to a far larger one of that land for each fight.",
                     "Now and then a city opens a championship for a weapon that is on show from the start. The more lords are in the city, the more often, and with three or more the prize is better. It stays open for 15 days.",
                     "Sixteen enter and fight in four rounds. Sides of up to four are drawn anew each round, half of them go on, and the last round is one against one. Up to three of your heroes who are beside you enter too.",
-                    "You fight in your own body with your own weapons. Nobody dies: whoever is nearly beaten yields, and their side can still win the round for them. You have one try.",
+                    "You have one try, in your own body with your own weapons. Your side is blue, with an arrow over each. Whoever is nearly beaten yields, and their side can still win for them. Wings, gliders and jump packs don't work there.",
                     "You can bet up to 150 on yourself before each round. The bets are paid only if you win it all, and early ones pay more. The champion also gains Influence with the city.",
                     "While no championship is open you can practise against thirty of the garrison. You are paid once a day for how many you beat. Others can watch a fight from the seats: speak to the keeper while one is on.")),
             new Page("war_map", "The war map", List.of(
