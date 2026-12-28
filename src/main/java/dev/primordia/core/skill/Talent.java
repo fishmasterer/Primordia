@@ -23,10 +23,65 @@ public enum Talent {
     GREAT_CAMP(Skill.LEADING, 250, Boon.TROOPS, 16),
     BORN_LEADER(Skill.LEADING, 300, Boon.TROOPS, 30),
 
-    HARD_HITTER(Skill.CLAWS, 150, Boon.DAMAGE, 0.15),
-    THICK_HIDE(Skill.CLAWS, 150, Boon.HEALTH, 0.15),
-    CHAMPION(Skill.CLAWS, 250, Boon.DAMAGE, 0.25),
-    UNBROKEN(Skill.CLAWS, 250, Boon.HEALTH, 0.25),
+    CLEAN_KILL(Skill.CLAWS, 50, Boon.FINISH, 0.08),
+    PACK_HUNTER(Skill.CLAWS, 50, Boon.PACK, 0.05),
+    CORNERED(Skill.CLAWS, 100, Boon.CORNERED, 0.10),
+    SHOW_THEM_HOW(Skill.CLAWS, 100, Boon.LEARN, 0.05),
+    HARD_HITTER(Skill.CLAWS, 150, Boon.DAMAGE, 0.10),
+    THICK_HIDE(Skill.CLAWS, 150, Boon.HEALTH, 0.10),
+    NO_ESCAPE(Skill.CLAWS, 200, Boon.FINISH, 0.12),
+    LEAD_THE_HUNT(Skill.CLAWS, 200, Boon.PACK, 0.10),
+    CHAMPION(Skill.CLAWS, 250, Boon.DAMAGE, 0.15),
+    UNBROKEN(Skill.CLAWS, 250, Boon.HEALTH, 0.15),
+    LAST_ONE_UP(Skill.CLAWS, 300, Boon.CORNERED, 0.15),
+
+    BROAD_BACK(Skill.TAIL, 50, Boon.HEALTH, 0.04),
+    CLOSE_RANKS(Skill.TAIL, 50, Boon.COVER, 0.05),
+    FOLLOW_THROUGH(Skill.TAIL, 100, Boon.FINISH, 0.08),
+    GROUND_SHAKER(Skill.TAIL, 100, Boon.MORALE, 5),
+    HEAVY_TAIL(Skill.TAIL, 150, Boon.DAMAGE, 0.10),
+    BIG_NAME(Skill.TAIL, 150, Boon.TROOPS, 5),
+    HARD_TO_MOVE(Skill.TAIL, 200, Boon.GUARD, 0.05),
+    RAM_THE_GATE(Skill.TAIL, 200, Boon.WALLS, 0.20),
+    BONE_CRUSHER(Skill.TAIL, 250, Boon.DAMAGE, 0.15),
+    ALL_WANT_TO_JOIN(Skill.TAIL, 250, Boon.HIRE, 0.10),
+    EARTHQUAKE(Skill.TAIL, 300, Boon.FINISH, 0.12),
+
+    WEAK_POINTS(Skill.SHOOTING, 50, Boon.FINISH, 0.08),
+    LOOKOUT(Skill.SHOOTING, 50, Boon.SIGHT, 8),
+    SHOT_FOR_SHOT(Skill.SHOOTING, 100, Boon.SHELL, 0.08),
+    TARGET_PRACTICE(Skill.SHOOTING, 100, Boon.LEARN, 0.05),
+    HARD_SPIT(Skill.SHOOTING, 150, Boon.DAMAGE, 0.10),
+    GOOD_COMPANY(Skill.SHOOTING, 150, Boon.TROOPS, 5),
+    FROM_THE_BACK(Skill.SHOOTING, 200, Boon.EDGE, 0.08),
+    COVERING_FIRE(Skill.SHOOTING, 200, Boon.COVER, 0.05),
+    PIERCING_SHOTS(Skill.SHOOTING, 250, Boon.DAMAGE, 0.15),
+    FAMOUS_AIM(Skill.SHOOTING, 250, Boon.HIRE, 0.10),
+    NEVER_MISSES(Skill.SHOOTING, 300, Boon.FINISH, 0.12),
+
+    LIGHT_FEET(Skill.RUNNING, 50, Boon.SPEED, 0.02),
+    RUN_TOGETHER(Skill.RUNNING, 50, Boon.PACK, 0.05),
+    LONG_WIND(Skill.RUNNING, 100, Boon.TIRELESS, 0.25),
+    SMALL_MEALS(Skill.RUNNING, 100, Boon.FOOD, 0.05),
+    FIRM_STEP(Skill.RUNNING, 150, Boon.FOOTING, 0.15),
+    WALK_IT_AWAY(Skill.RUNNING, 150, Boon.MEND, 0.10),
+    SOFT_LANDING(Skill.RUNNING, 200, Boon.FALL, 0.25),
+    WORTH_FOLLOWING(Skill.RUNNING, 200, Boon.TROOPS, 5),
+    NEVER_TIRED(Skill.RUNNING, 250, Boon.TIRELESS, 0.25),
+    LIGHT_PACKS(Skill.RUNNING, 250, Boon.FOOD, 0.10),
+    LIKE_THE_WIND(Skill.RUNNING, 300, Boon.SPEED, 0.02),
+
+    EASY_STEPS(Skill.EVADING, 50, Boon.EVADE, 0.05),
+    WATCH_OUT(Skill.EVADING, 50, Boon.COVER, 0.05),
+    DUCK(Skill.EVADING, 100, Boon.SHELL, 0.10),
+    KEEP_YOUR_HEAD(Skill.EVADING, 100, Boon.SPARE, 0.05),
+    SECOND_BREATH(Skill.EVADING, 150, Boon.PARRY, 0.25),
+    CALM_NERVES(Skill.EVADING, 150, Boon.MORALE, 5),
+    SLIPPERY(Skill.EVADING, 200, Boon.EVADE, 0.08),
+    STAY_LOW(Skill.EVADING, 200, Boon.SPARE, 0.10),
+    TURN_THE_BLOW(Skill.EVADING, 250, Boon.PARRY, 0.50),
+    GUARDIAN(Skill.EVADING, 250, Boon.COVER, 0.10),
+    HARD_TO_HIT(Skill.EVADING, 300, Boon.EVADE, 0.12),
 
     GOOD_CUSTOMER(Skill.TRADING, 50, Boon.BUY, 0.10),
     FAIR_WAGES(Skill.TRADING, 50, Boon.WAGES, 0.05),
@@ -76,15 +131,70 @@ public enum Talent {
     ENGINE_MAKER(Skill.BUILDING, 250, Boon.ENGINES, 0.25),
     MASTER_BUILDER(Skill.BUILDING, 300, Boon.BUILD, 0.30),
 
+    WRITTEN_IN_MUD(Skill.SCOUTING, 50, Boon.TRACKS, 0.20),
+    LONG_MARCHES(Skill.SCOUTING, 50, Boon.DRILL, 2),
+    HIGH_GROUND(Skill.SCOUTING, 100, Boon.SIGHT, 8),
+    KNOWN_ROADS(Skill.SCOUTING, 100, Boon.TROOPS, 5),
     PATHFINDER(Skill.SCOUTING, 150, Boon.PACE, 0.05),
     KEEN_EYES(Skill.SCOUTING, 150, Boon.SIGHT, 16),
+    OLD_TRAILS(Skill.SCOUTING, 200, Boon.TRACKS, 0.30),
+    LIVE_OFF_THE_LAND(Skill.SCOUTING, 200, Boon.FOOD, 0.10),
     TRAILBLAZER(Skill.SCOUTING, 250, Boon.PACE, 0.10),
-    FAR_SIGHT(Skill.SCOUTING, 250, Boon.SIGHT, 16);
+    FAR_SIGHT(Skill.SCOUTING, 250, Boon.SIGHT, 16),
+    NOTHING_HIDDEN(Skill.SCOUTING, 300, Boon.SIGHT, 32),
+
+    FIRST_STRIKE(Skill.TACTICS, 50, Boon.EDGE, 0.05),
+    CLEAR_ORDERS(Skill.TACTICS, 50, Boon.BLOWS, 0.02),
+    GOOD_GROUND(Skill.TACTICS, 100, Boon.UNSEEN, 0.05),
+    MORE_BANNERS(Skill.TACTICS, 100, Boon.TROOPS, 5),
+    COOL_HEAD(Skill.TACTICS, 150, Boon.GUARD, 0.05),
+    STAND_TOGETHER(Skill.TACTICS, 150, Boon.HOLD, 0.03),
+    THINK_AHEAD(Skill.TACTICS, 200, Boon.UNSEEN, 0.10),
+    TRUST_THE_PLAN(Skill.TACTICS, 200, Boon.MORALE, 5),
+    AT_THE_FRONT(Skill.TACTICS, 250, Boon.EDGE, 0.07),
+    LEAVE_NOBODY(Skill.TACTICS, 250, Boon.SPARE, 0.10),
+    GRAND_PLAN(Skill.TACTICS, 300, Boon.BLOWS, 0.05),
+
+    KEEN_FINGERS(Skill.LOOTING, 50, Boon.LOOT, 0.05),
+    KIND_OFFER(Skill.LOOTING, 50, Boon.WILLING, 0.20),
+    HARD_BARGAIN(Skill.LOOTING, 100, Boon.RANSOM, 0.10),
+    FULL_BAGS(Skill.LOOTING, 100, Boon.FOOD, 0.05),
+    DEEP_BAGS(Skill.LOOTING, 150, Boon.LOOT, 0.10),
+    SHARE_THE_SPOILS(Skill.LOOTING, 150, Boon.TROOPS, 5),
+    QUICK_SALE(Skill.LOOTING, 200, Boon.SELL, 0.05),
+    PAID_IN_LOOT(Skill.LOOTING, 200, Boon.WAGES, 0.05),
+    RICH_PRISONERS(Skill.LOOTING, 250, Boon.RANSOM, 0.20),
+    A_NEW_LIFE(Skill.LOOTING, 250, Boon.WILLING, 0.30),
+    LEAVE_NOTHING(Skill.LOOTING, 300, Boon.LOOT, 0.20),
+
+    WARM_WORDS(Skill.BEFRIENDING, 50, Boon.STANDING, 0.05),
+    GOOD_FRIENDS(Skill.BEFRIENDING, 50, Boon.BOND, 0.20),
+    SOFT_VOICE(Skill.BEFRIENDING, 100, Boon.ANGER, 0.10),
+    LOOK_AFTER_THEM(Skill.BEFRIENDING, 100, Boon.COVER, 0.05),
+    GIFT_GIVER(Skill.BEFRIENDING, 150, Boon.STANDING, 0.10),
+    TOWN_FRIEND(Skill.BEFRIENDING, 150, Boon.LOYALTY, 1),
+    MAKE_AMENDS(Skill.BEFRIENDING, 200, Boon.ANGER, 0.20),
+    TRUE_FRIENDS(Skill.BEFRIENDING, 200, Boon.BOND, 0.30),
+    KNOWN_FACE(Skill.BEFRIENDING, 250, Boon.STANDING, 0.15),
+    HAPPY_CAMP(Skill.BEFRIENDING, 250, Boon.MORALE, 5),
+    FRIEND_OF_ALL(Skill.BEFRIENDING, 300, Boon.STANDING, 0.20),
+
+    SECOND_WIND(Skill.CARVING, 50, Boon.STAMINA, 0.25),
+    TOUGH_STRAPS(Skill.CARVING, 50, Boon.HOLD, 0.02),
+    QUICK_STUDY(Skill.CARVING, 100, Boon.PIECES, 0.20),
+    SHARP_FOR_ALL(Skill.CARVING, 100, Boon.BLOWS, 0.02),
+    SURE_CUTS(Skill.CARVING, 150, Boon.CRAFT, 5),
+    CARVED_GIFTS(Skill.CARVING, 150, Boon.STANDING, 0.05),
+    WASTE_NOTHING(Skill.CARVING, 200, Boon.SALVAGE, 0.25),
+    FITTED_PLATES(Skill.CARVING, 200, Boon.HOLD, 0.03),
+    KEEN_EDGES(Skill.CARVING, 250, Boon.BLADE, 0.05),
+    SHAPED_STONES(Skill.CARVING, 250, Boon.WALLS, 0.10),
+    MASTER_CARVER(Skill.CARVING, 300, Boon.CRAFT, 10);
 
     /** The levels of a skill at which there is something to choose. */
     public static final List<Integer> LEVELS = List.of(50, 100, 150, 200, 250, 300);
 
-    /** What it is a talent of. A hero who is good at any of the three ways of fighting may have those of {@link Skill#CLAWS}. */
+    /** What it is a talent of. */
     public final Skill skill;
     /** The level of the skill it is offered at. */
     public final int at;
@@ -110,7 +220,6 @@ public enum Talent {
 
     /** What a skill offers at a level: two, or one at the top, or none where it has none yet. */
     public static List<Talent> offers(Skill skill, int at) {
-        Skill of = skill.fights() ? Skill.CLAWS : skill;
-        return Arrays.stream(values()).filter(p -> p.skill == of && p.at == at).toList();
+        return Arrays.stream(values()).filter(p -> p.skill == skill && p.at == at).toList();
     }
 }

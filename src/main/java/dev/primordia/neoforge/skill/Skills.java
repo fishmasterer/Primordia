@@ -64,7 +64,7 @@ public final class Skills {
             Notify.Toast.of("skill_level").title("skill.level", level).detail(Notify.text("skill.level.place", now.growth().spareFocus(), now.growth().spareAttributes())).send(p);
             p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.2f);
         }
-        for (Skill s : Skill.values()) if (TalentRules.mayHave(s) && Learning.open(p, s) && TalentRules.opens(s, was.level(s), now.level(s)))
+        for (Skill s : Skill.values()) if (Learning.open(p, s) && TalentRules.opens(s, was.level(s), now.level(s)))
             Notify.Toast.of("skill_talent").title("skill.talent", Notify.text("skill." + s.id()), now.level(s)).detail(Notify.text("skill.talent.choose")).send(p);
         Markets.ranked(p, was.value(Skill.TRADING), now.value(Skill.TRADING));
         if (was.level(Skill.CLAWS) != now.level(Skill.CLAWS) || was.level(Skill.RUNNING) != now.level(Skill.RUNNING) || !now.talents().equals(was.talents())) Forms.applyStats(p);

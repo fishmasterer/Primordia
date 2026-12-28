@@ -205,7 +205,7 @@ public final class HeroDesk {
             CreatureEntity c = find(p.server, h.id());
             Skill best = HeroRules.SKILLS.stream().max(Comparator.comparingDouble(h::value)).map(s -> s.fights() ? Heroes.fights(p.server, h) : s).orElseThrow();
             body(p.server, p.getUUID(), h.id(), c).ifPresent(b -> out.add(new PartyPayload.Hero(h.id(), h.name(), b, 1, h.kind() == Hero.Kind.KIN ? "kin" : "companion", task(p, h.id(), c),
-                    h.level(best) == 0 ? "" : best.id(), h.level(best), !HeroRules.open(h).isEmpty())));
+                    h.level(best) == 0 ? "" : best.id(), h.level(best), !HeroRules.open(h, Heroes.fights(p.server, h)).isEmpty())));
         }
         out.sort(Comparator.comparing(h -> !h.task().equals("with")));
         return out;

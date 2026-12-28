@@ -106,11 +106,14 @@ public record WeaponBook(Map<Piece, Double> points, double stamina, List<Weapon>
     }
 
     /** Only after {@link #canMake}. {@code hand} is how sure its maker's is ({@link CarvingRules#hand}). */
-    public Done make(UUID id, Design d, String maker, int openTier, double hand, RandomGenerator random) {
+    public Done make(UUID id, Design d, String maker, int openTier, double hand, RandomGenerator random) { return make(id, d, maker, openTier, hand, 0, random); }
+
+    /** The same for somebody who learns so much more of pieces. {@link Done#learned} stays what it is for everyone. */
+    public Done make(UUID id, Design d, String maker, int openTier, double hand, double more, RandomGenerator random) {
         if (canMake(d, openTier) != Bar.NONE) throw new IllegalStateException("Can't make " + d.code());
         Weapon w = new Weapon(id, d, Quality.roll(hand, d, random), maker, false, Optional.empty());
         double gained = CarvingRules.pointsFromMaking(d);
-        return new Done(tired(CarvingRules.makeStamina(d)).learn(gained, d, openTier, random).with(w), w, gained);
+        return new Done(tired(CarvingRules.makeStamina(d)).learn(gained * (1 + more), d, openTier, random).with(w), w, gained);
     }
 
     public Bar canSalvage(UUID id) {
@@ -121,11 +124,13 @@ public record WeaponBook(Map<Piece, Double> points, double stamina, List<Weapon>
     }
 
     /** Only after {@link #canSalvage}. */
-    public Done salvage(UUID id, int openTier, RandomGenerator random) {
+    public Done salvage(UUID id, int openTier, RandomGenerator random) { return salvage(id, openTier, 0, random); }
+
+    public Done salvage(UUID id, int openTier, double more, RandomGenerator random) {
         if (canSalvage(id) != Bar.NONE) throw new IllegalStateException("Can't take apart " + id);
         Weapon w = weapon(id).orElseThrow();
         double gained = CarvingRules.pointsFromSalvage(w);
-        return new Done(without(id).tired(CarvingRules.SALVAGE_STAMINA).learn(gained, w.design(), openTier, random), w, gained);
+        return new Done(without(id).tired(CarvingRules.SALVAGE_STAMINA).learn(gained * (1 + more), w.design(), openTier, random), w, gained);
     }
 
     /** With a weapon that was won. When there is no room for it, only what it teaches is kept. */

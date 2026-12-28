@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.skill;
 
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillParts;
@@ -53,6 +54,9 @@ public final class BodySkills {
     /** Nobody runs further than this in a second: more is a jump through the air. */
     private static final double FASTEST = 40;
 
+    /** What a block's sprint adds to Minecraft's hunger. */
+    private static final double SPRINTED = 0.1;
+
     static void register() {
         NeoForge.EVENT_BUS.addListener(BodySkills::strikes);
         NeoForge.EVENT_BUS.addListener(BodySkills::landed);
@@ -85,7 +89,7 @@ public final class BodySkills {
     }
 
     /** The player this is, or whose pack, hero, tribe or troops it belongs to; empty for all that is nobody's. */
-    private static Optional<UUID> player(LivingEntity e) {
+    public static Optional<UUID> player(LivingEntity e) {
         if (e instanceof Player) return Optional.of(e.getUUID());
         if (e instanceof CreatureEntity c) {
             if (c.standsFor().isPresent()) return c.standsFor().map(CreatureEntity.StandsFor::owner);
@@ -102,7 +106,7 @@ public final class BodySkills {
 
     /** What a player's skill adds to a hit on this one, held back against other players and theirs. */
     private static double more(ServerPlayer p, Skill s, LivingEntity struck) {
-        double all = SkillRules.damage(s, value(p, s)) + Talents.edge(p);
+        double all = Math.min(Boon.DAMAGE.most, SkillRules.damage(s, value(p, s)) + Talents.blows(p, s)) + Talents.edge(p, struck);
         return player(struck).map(o -> Math.min(all, towns(p.server, p.getUUID(), o, (a, b) -> TownWars.between(p.server, a, b).isPresent())
                 ? SkillRules.MOST_AT_WAR : SkillRules.MOST_AT_PLAYERS)).orElse(all);
     }
@@ -149,6 +153,7 @@ public final class BodySkills {
     /** So many blocks in the last second. Also called by tests, whose mock players don't move by themselves. */
     public static void ran(ServerPlayer p, double blocks) {
         if (blocks < 1 || blocks > FASTEST || p.isPassenger() || p.getAbilities().flying || !(p.isSprinting() || p.isSwimming() || p.onClimbable() || p.isFallFlying())) return;
+        if (p.isSprinting()) p.causeFoodExhaustion((float) (-SPRINTED * blocks * Talents.own(p, Boon.TIRELESS)));
         boolean chased = !p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(CHASED), m -> m.getTarget() == p && teaches(p, m)).isEmpty();
         Learning.teach(p, Skill.RUNNING, SkillRules.ran(blocks, chased), !chased);
     }

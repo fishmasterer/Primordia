@@ -263,11 +263,21 @@ public class TeamScreen extends Screen {
             Tidepool.right(g, font, more, f.right() - 12, listBottom() - 2, T.muted(), false);
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+        if (!armedLeave && armedKick == null) for (int i = scroll, at = listTop(); i < members.size() && i < scroll + visibleRows(); i++, at += ROW)
+            if (mouseY >= at && mouseY < at + CARD && mouseX >= x && mouseX < x + w - (controls(members.get(i)) ? 100 : 0) - (members.get(i).move().isEmpty() ? 0 : 58))
+                T.tooltip(g, font, knows(members.get(i)), mouseX, mouseY, width, height);
         // Before leaving or removing: what it costs, by the pointer.
         if (armedLeave) members.stream().filter(TeamInfoPayload.Member::self).findFirst()
                 .ifPresent(m -> loses(g, Tidepool.tr("team.leave_loses"), m.loses(), mouseX, mouseY));
         else if (armedKick != null) members.stream().filter(m -> m.id().equals(armedKick)).findFirst()
                 .ifPresent(m -> loses(g, Tidepool.tr("team.remove_loses", m.name()), m.loses(), mouseX, mouseY));
+    }
+
+    /** What the team sees of somebody's skills: how far they have come in all, and what they are best at. */
+    private static java.util.List<String> knows(TeamInfoPayload.Member m) {
+        java.util.List<String> out = new java.util.ArrayList<>(java.util.List.of(m.name(), Tidepool.tr("status.level", m.level()), Tidepool.tr("team.skill_level", m.grown())));
+        for (var s : m.best()) out.add(Tidepool.tr("skill." + s.skill().id()) + " " + s.level());
+        return out;
     }
 
     /** A tooltip with a heading and what a teammate loses, a wrapped line each. */

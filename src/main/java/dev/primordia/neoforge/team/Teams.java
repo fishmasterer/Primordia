@@ -461,12 +461,14 @@ public final class Teams {
             if (!home.isEmpty()) state += " · " + home;
             int guest = scoreboardMode() ? 0 : d.guests.getOrDefault(id, 0);
             if (guest > 0) state += " · Guest for " + Math.max(1, guest / 1200) + " min";
+            var sheet = dev.primordia.neoforge.skill.Skills.of(p.server, id);
             members.add(new TeamInfoPayload.Member(id, d.names.getOrDefault(id, "?"), d.levels.getOrDefault(id, 1), state,
                     o != null && Forms.isDowned(o), id.equals(p.getUUID()), id.equals(leader), guest > 0,
                     scoreboardMode() || ids.size() < 2 ? "" : String.join("\n", loses(p.server, id, id.equals(p.getUUID()))),
                     // A town this player could make their home: the row of a teammate who leads one they don't live in.
                     id.equals(p.getUUID()) || dev.primordia.neoforge.civ.Residents.moveRefusal(p.server, p.getUUID(), id).isPresent() ? ""
-                            : dev.primordia.neoforge.civ.TownSavedData.get(p.server).ledBy(id).map(dev.primordia.core.civ.Town::name).orElse("")));
+                            : dev.primordia.neoforge.civ.TownSavedData.get(p.server).ledBy(id).map(dev.primordia.core.civ.Town::name).orElse(""),
+                    sheet.growth().level(), sheet.best(TeamInfoPayload.MOST).stream().map(s -> new TeamInfoPayload.Member.Learnt(s, sheet.level(s))).toList()));
         }
         return new TeamInfoPayload(name, members, maxSize(), scoreboardMode(), p.getUUID().equals(leader));
     }
