@@ -12,6 +12,7 @@ import dev.primordia.neoforge.data.EvolutionData;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.dwell.PlayerElements;
 import dev.primordia.neoforge.nest.NestLedger;
+import dev.primordia.neoforge.network.CrestPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.SyncCrownPayload;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -110,6 +111,11 @@ public final class Crowns {
             if (isKing(p)) named(p);
             send(p);
         });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) showCrest(p); });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) showCrest(p); });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.StartTracking e) -> {
+            if (e.getTarget() instanceof ServerPlayer of && e.getEntity() instanceof ServerPlayer to && isKing(of)) Net.send(to, crestOf(of));
+        });
     }
 
     /** Whether they won the crown, in whatever stage they are now. */
@@ -118,6 +124,29 @@ public final class Crowns {
     private static void named(ServerPlayer p) {
         p.refreshDisplayName();
         p.refreshTabListName();
+        showCrest(p);
+    }
+
+    private static CrestPayload crestOf(ServerPlayer p) {
+        Hunts h = Evolution.get(p).goals().hunts();
+        return new CrestPayload(p.getId(), h.crown(), !h.bare());
+    }
+
+    /** Tells a king and everyone who sees them of their crest. */
+    private static void showCrest(ServerPlayer p) {
+        if (!isKing(p)) return;
+        Net.send(p, crestOf(p));
+        Net.watching(p, crestOf(p));
+    }
+
+    /** Asked for on the page: the crest goes on, or comes off. */
+    public static void crest(ServerPlayer p) {
+        if (!isKing(p)) return;
+        EvolutionData d = Evolution.get(p);
+        Hunts h = d.goals().hunts();
+        Evolution.set(p, d.withGoals(d.goals().withHunts(h.withBare(!h.bare()))));
+        showCrest(p);
+        send(p);
     }
 
     // ---- the Journal's page --------------------------------------------------------------------------------------
@@ -132,7 +161,7 @@ public final class Crowns {
             rows.add(new Crown.Row(l, Crown.state(l, h.befriended(), h.defeated(), h.dealt()), ApexDesigns.Lair.valueOf(l.name()).open(body), h.on() && h.land().equals(l.name())));
         boolean offered = open(p) && !knowsWater(p) && !h.dealt().contains(Crown.Land.REEF.name());
         return new Crown.Page(rows, open(p), h.crown(), atNest(p), offered ? GILLS : "", Crown.OFFER_DNA,
-                waiting(p).map(Tribe::name).orElse(""), KingsData.get(p.server).roll());
+                waiting(p).map(Tribe::name).orElse(""), KingsData.get(p.server).roll(), !h.bare());
     }
 
     /** Whether this body, or a part they know, lets them stay under water. */

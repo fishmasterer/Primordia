@@ -31,12 +31,13 @@ public record SyncCrownPayload(Crown.Page page) implements CustomPacketPayload {
             bb.writeUtf(k.route());
             bb.writeVarLong(k.day());
         });
+        b.writeBoolean(p.crest());
     }
 
     static SyncCrownPayload read(FriendlyByteBuf b) {
         var rows = b.readList(bb -> new Crown.Row(bb.readEnum(Crown.Land.class), bb.readEnum(Crown.State.class), bb.readBoolean(), bb.readBoolean()));
         return new SyncCrownPayload(new Crown.Page(rows, b.readBoolean(), b.readUtf(), b.readBoolean(), b.readUtf(), b.readVarInt(), b.readUtf(),
-                b.readList(bb -> new Crown.King(bb.readUtf(), bb.readUtf(), bb.readVarLong()))));
+                b.readList(bb -> new Crown.King(bb.readUtf(), bb.readUtf(), bb.readVarLong())), b.readBoolean()));
     }
 
     @Override

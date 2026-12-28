@@ -1,10 +1,14 @@
 package dev.primordia.core;
 
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.CrownMesh;
 import dev.primordia.core.crown.ArenaRules;
 import dev.primordia.core.crown.Crown;
 import dev.primordia.core.crown.Crown.Land;
 import dev.primordia.core.crown.Crown.State;
 import dev.primordia.core.crown.Crown.Step;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.progress.StageGoals.Style;
 
 import java.util.Arrays;
@@ -19,6 +23,7 @@ public final class CrownTests {
         tally();
         kinds();
         arenas();
+        crests();
         System.out.println("Crown tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -51,6 +56,22 @@ public final class CrownTests {
         check(ArenaRules.things(8, 0, 100) == 8 && ArenaRules.things(8, 25, 100) == 5 && ArenaRules.things(8, 30, 100) == 0, "the arena's things stop at their share");
         check(ArenaRules.health(1) == 1 && ArenaRules.health(2) == 1.55 && ArenaRules.health(9) == ArenaRules.health(4), "an apex has more health for more of them");
         check(ArenaRules.shared(13, 100, 2) && !ArenaRules.shared(12, 100, 2) && !ArenaRules.shared(0, 0, 1), "a real part is a quarter of an even share");
+    }
+
+    /** Every crest sits on top of the head, of any size of body, with or without parts. */
+    private static void crests() {
+        Genome g = LookPreview.starter(dev.primordia.core.genome.Paint.DEFAULT);
+        Genome small = GenomeEdits.reshape(g, GenomeEdits.MIN_LENGTH, GenomeEdits.MIN_RADIUS), large = GenomeEdits.reshape(g, GenomeEdits.MAX_LENGTH, GenomeEdits.MAX_RADIUS);
+        for (Genome body : java.util.List.of(small, large, small.withParts(java.util.List.of()), large.withParts(java.util.List.of()))) {
+            CreatureRig rig = new CreatureRig(body, CoreTests.PARTS);
+            var pose = rig.pose(0, CreatureRig.FLAT);
+            var head = pose.spine().get(pose.spine().size() - 1);
+            for (Style s : java.util.List.of(Style.KINDRED, Style.ADAPTIVE, Style.HUNTER)) {
+                var made = CrownMesh.boxes(s, rig, pose, java.util.List.of(), 0);
+                check(made.size() >= 12 && made.stream().allMatch(p -> p.box().hx() > 0 && p.box().hy() > 0 && p.box().hz() > 0 && p.box().center().y() > head.y()
+                        && p.box().center().distanceTo(head) < 0.6 + 4 * body.maxRadius()), s + " sits on the head of a body " + body.spineLength() + " long");
+            }
+        }
     }
 
     private static void check(boolean ok, String what) {

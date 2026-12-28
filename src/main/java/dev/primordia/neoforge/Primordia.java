@@ -630,6 +630,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.GatheringAnswerPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.LeaveArenaPayload.TYPE, dev.primordia.neoforge.network.LeaveArenaPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.LeaveArenaPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.CrestPayload.TYPE, dev.primordia.neoforge.network.CrestPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.CrestClient.receive(msg)));
         r.playToClient(dev.primordia.neoforge.network.SyncCrownPayload.TYPE, dev.primordia.neoforge.network.SyncCrownPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receiveCrown(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.CrownAskPayload.TYPE, dev.primordia.neoforge.network.CrownAskPayload.STREAM_CODEC,

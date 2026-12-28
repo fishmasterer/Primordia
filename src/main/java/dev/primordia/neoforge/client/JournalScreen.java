@@ -1806,6 +1806,12 @@ public class JournalScreen extends Screen {
                 joinSure = !joinSure;
             });
         }
+        if (!page.route().isEmpty()) {
+            var crest = h.right("crest", Tidepool.tr("journal.crown.crest"));
+            crest.line(Tidepool.tr("journal.crown.kind." + page.route().toLowerCase(java.util.Locale.ROOT))).colour(BRIGHT).value(Tidepool.tr(page.crest() ? "journal.crown.crest.on" : "journal.crown.crest.off"), page.crest() ? GOLD : DIM)
+                    .tip(Tidepool.tr(page.crest() ? "journal.crown.crest.take_off" : "journal.crown.crest.put_on"))
+                    .go(() -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.CrownAskPayload(dev.primordia.neoforge.network.CrownAskPayload.CREST)));
+        }
         if (!page.roll().isEmpty()) {
             var roll = h.right("roll", Tidepool.tr("journal.crown.roll")).value(String.valueOf(page.roll().size())).brief(4);
             for (int i = 0; i < page.roll().size(); i++) {
