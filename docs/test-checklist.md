@@ -171,13 +171,13 @@ A colosseum's keeper takes you to a far larger one, made for the city's land. Fi
 **Set it up:** You by the keeper of a friendly city's colosseum, with a championship open, a hero beside you, claws and money. The ground is made first, which takes a moment.
 
 - [ ] Use the keeper, bet on yourself with + and press Enter.
-  - **Should happen:** The prize, the sides and your hero in gold are shown first. A moment later you are there, on the sand before a crowd.
-- [ ] Win the round, with God mode if you like.
-  - **Should happen:** Beaten fighters yield and are gone. The sides of the next round are shown.
-- [ ] Win the other three.
-  - **Should happen:** The prize is under Yours in the Shape view, and your bet is paid. Soon after you are back by the keeper.
+  - **Should happen:** The prize and the sides are shown, each side with its colour. A moment later you are on the sand before a crowd.
+- [ ] Look at the fighters, then try to stand on the highest things.
+  - **Should happen:** Your side is blue, with an arrow over each and an outline. Nothing high can be stood on.
+- [ ] Win four rounds, with God mode if you like.
+  - **Should happen:** Beaten fighters yield and are gone. The prize is under Yours in the Shape view, and your bet is paid.
 - [ ] Use the keeper again and press Practise.
-  - **Should happen:** Six come at a time and fight one another too.
+  - **Should happen:** Six come at a time, all in orange, and fight one another too.
 - [ ] Hold Backspace to leave.
   - **Should happen:** The practice ends, and you are back where you stood. A message says how many you beat.
 
@@ -1203,7 +1203,7 @@ Kin and companions with a name learn six skills and are never troops.
 - [ ] Press Knock out, then Heal.
   - **Should happen:** The hero disappears, is shown as hurt on the Party screen, then comes back.
 - [ ] Go to the nearest city, ask the governor for Recruits and press Playhouse.
-  - **Should happen:** Somebody waits there with two skills. Hire takes money from the fund and they join you.
+  - **Should happen:** You face somebody with legs and two skills. Hire takes money from the fund and they join you.
 
 ### Captains and governors
 

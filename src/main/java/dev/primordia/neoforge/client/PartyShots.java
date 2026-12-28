@@ -119,9 +119,12 @@ final class PartyShots {
             case 525 -> DevShots.shot(mc, "hero-2");
             case 530 -> HeroScreen.forShots(hero(HeroPayload.About.HERO), Skill.LEADING);
             case 550 -> DevShots.shot(mc, "hero-3-talents");
-            case 555 -> HeroScreen.forShots(hero(HeroPayload.About.HIRE), null);
+            case 555 -> hire(mc, true);
             case 575 -> DevShots.shot(mc, "hero-4-hire");
-            case 580 -> HeroScreen.forShotsStory(hero(HeroPayload.About.HERO));
+            case 580 -> {
+                PartyScreen.forShots(party("", true));
+                HeroScreen.forShotsStory(hero(HeroPayload.About.HERO));
+            }
             case 600 -> DevShots.shot(mc, "hero-5-story");
             case 605 -> arm(mc);
             case 625 -> DevShots.shot(mc, "party-6-weapons");
@@ -141,9 +144,14 @@ final class PartyShots {
             case 770 -> DevShots.shot(mc, "pick-3-governor");
             case 775 -> pick(mc, true);
             case 810 -> DevShots.shot(mc, "pick-4-duty");
+            case 815 -> {
+                size(mc, 1280, 960, 4);
+                hire(mc, false);
+            }
+            case 850 -> DevShots.shot(mc, "hero-6-hire-small");
             default -> {}
         }
-        return tick > 825;
+        return tick > 865;
     }
 
     /** A duty for a hero, with several roads to patrol, or who governs the town: one does, one can't and two could. */
@@ -230,13 +238,20 @@ final class PartyShots {
                 dev.primordia.neoforge.network.PartyActionPayload.GARRISON, java.util.Optional.empty());
     }
 
+    /** Somebody for hire: with room in Storage only, or for more than the fund holds. */
+    private static void hire(Minecraft mc, boolean can) {
+        mc.setScreen(null);
+        Sheet knows = new Sheet(java.util.Map.of(Skill.HEALING, 64.0, Skill.LEADING, 41.0), Sheet.Today.NONE);
+        mc.setScreen(new HireScreen(new HeroPayload(new UUID(0, 0), "Vessa", false, HeroPayload.About.HIRE, can ? "" : "poor", java.util.Optional.of(bodies.get(3)), 0xC4622D, "", "Redcrag", 0, 20, 375, knows, Skill.CLAWS,
+                List.of(), List.of(), java.util.Optional.of(new HeroPayload.Offer(4, can ? 1240 : 210, can))), null));
+    }
+
     private static HeroPayload hero(HeroPayload.About about) {
-        boolean hire = about == HeroPayload.About.HIRE;
         Sheet knows = new Sheet(java.util.Map.of(Skill.LEADING, 156.4, Skill.CLAWS, 102.3, Skill.TRADING, 24.8, Skill.HEALING, 183.2, Skill.SCOUTING, 123.6), Sheet.Today.NONE);
-        if (!hire) knows = knows.with(java.util.Set.of(dev.primordia.core.skill.Talent.CLEAN_BANDAGES, dev.primordia.core.skill.Talent.WOUND_BINDER));
-        return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, hire ? "poor" : "", java.util.Optional.of(bodies.get(3)), 0xC4622D, hire ? "playhouse" : "with", "", 0, 20, hire ? 470 : 0, knows, Skill.CLAWS,
+        knows = knows.with(java.util.Set.of(dev.primordia.core.skill.Talent.CLEAN_BANDAGES, dev.primordia.core.skill.Talent.WOUND_BINDER));
+        return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, "", java.util.Optional.of(bodies.get(3)), 0xC4622D, "with", "", 0, 20, 0, knows, Skill.CLAWS,
                 List.of(net.minecraft.world.item.ItemStack.EMPTY, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_CHESTPLATE), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY),
-                hire ? List.of() : List.of(new KinStory.Deed(KinStory.Kind.BEAT_CHIEF, "Ashen Loox Tribe", 41), new KinStory.Deed(KinStory.Kind.WON_BATTLE, "", 58), new KinStory.Deed(KinStory.Kind.GOVERNED, "Saltmere", 63)));
+                List.of(new KinStory.Deed(KinStory.Kind.BEAT_CHIEF, "Ashen Loox Tribe", 41), new KinStory.Deed(KinStory.Kind.WON_BATTLE, "", 58), new KinStory.Deed(KinStory.Kind.GOVERNED, "Saltmere", 63)), java.util.Optional.empty());
     }
 
     private static RecruitsPayload recruits() {

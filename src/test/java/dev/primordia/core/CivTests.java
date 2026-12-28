@@ -1037,6 +1037,8 @@ public final class CivTests {
             check("lang file readable", false);
             return;
         }
+        for (String role : dev.primordia.core.civ.rival.CityFolkLook.ROLES) check("a label can say " + role, lang.contains("\"primordia.look.city_role." + role + "\""));
+        check("a role without words is a citizen", dev.primordia.core.civ.rival.CityFolkLook.known("nobody").equals("citizen") && dev.primordia.core.civ.rival.CityFolkLook.known("colosseum_keeper").equals("colosseum_keeper"));
         for (var h : dev.primordia.core.civ.CivGuide.Hint.values()) check("lang has hint " + h.id, lang.contains("\"primordia.msg.civ.hints." + h.id + "\""));
         for (String id : dev.primordia.core.civ.CivTopics.pages()) check("lang has the hint and title of " + id, lang.contains("\"primordia.msg.civ.hints." + id + "\"")
                 && lang.contains("\"primordia.msg.civ.hints." + id + ".title\""));

@@ -48,6 +48,12 @@ public final class PlanTidy {
         fill(p, panes);
     }
 
+    /** Whether a block drops when nothing is under it. */
+    public static boolean falls(String b) {
+        String id = id(b);
+        return id.equals("gravel") || id.equals("sand") || id.equals("red_sand") || id.endsWith("_concrete_powder") || id.endsWith("anvil");
+    }
+
     /** Whether a block is a window's. */
     public static boolean window(String b) {
         String id = id(b);
