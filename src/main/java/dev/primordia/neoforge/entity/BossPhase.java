@@ -78,6 +78,12 @@ public final class BossPhase {
 
     Signature signature() { return boss.genome().map(g -> SIGNATURES.get(g.id())).orElse(Signature.HEAVIEST); }
 
+    /** How it fights in its arena, by its land; as every apex does anywhere else. */
+    BossPhases.Temper temper() {
+        var step = boss.arena() == null ? null : boss.arena().step();
+        return step == null ? BossPhases.Temper.USUAL : step.temper;
+    }
+
     /** Whether a new phase waits for its roar, which comes before any other move. */
     boolean due() { return due; }
 
@@ -85,7 +91,7 @@ public final class BossPhase {
     public boolean called() { return called; }
 
     /** Whether it has its {@link #signature} yet: an apex in its last phase, a champion once it has rallied or changed. */
-    boolean signs() { return plan() == Plan.APEX && phase >= 3 || plan() == Plan.CITY_CHAMPION && phase >= 2 || plan() == Plan.TRIBE_CHAMPION && called; }
+    boolean signs() { return plan() == Plan.APEX && phase >= temper().signsFrom() || plan() == Plan.CITY_CHAMPION && phase >= 2 || plan() == Plan.TRIBE_CHAMPION && called; }
 
     /** Whole again. */
     void reset() {

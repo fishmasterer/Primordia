@@ -1,5 +1,6 @@
 package dev.primordia.core.crown;
 
+import dev.primordia.core.companion.BossPhases.Temper;
 import dev.primordia.core.progress.StageGoals;
 
 import java.util.Arrays;
@@ -16,14 +17,24 @@ public final class Crown {
     private static final int ALL = Integer.MAX_VALUE;
 
     /** How hard a land's apex is, fixed by the land. */
-    public enum Step { HOME(1, 1), HARD(2, 1.3), FAR(ALL, 1.6), DEEP(ALL, 1.6);
+    public enum Step { HOME(1, 1, 1, 7, new Temper(1, 9, 3, 1.1, 0)),
+        HARD(2, 1.3, 1.25, 8.5, new Temper(2, 1, 3, 1, 0)),
+        FAR(ALL, 1.6, 1.5, 10.5, new Temper(3, 1, 3, 0.9, 10)),
+        DEEP(ALL, 1.6, 1.8, 12.5, new Temper(3, 1, 2, 0.85, 10));
+
         private final int allies;
         /** How much more trust it takes to befriend its apex than any other creature. */
         public final double trust;
+        /** Its apex's health in its arena, times {@code StageGoals.APEX_HEALTH}, and its attack there: set for a grown body with nothing on it and three companions. */
+        public final double health, attack;
+        public final Temper temper;
 
-        Step(int allies, double trust) {
+        Step(int allies, double trust, double health, double attack, Temper temper) {
             this.allies = allies;
             this.trust = trust;
+            this.health = health;
+            this.attack = attack;
+            this.temper = temper;
         }
 
         /** With how many of the {@code live} species its apex answers for you must be Allied to befriend it. */
@@ -55,8 +66,9 @@ public final class Crown {
      *
      * @param fits whether the player's body can stay there
      * @param map  whether their lair map leads there
+     * @param clawed whether they beat it with neither armour nor weapon
      */
-    public record Row(Land land, State state, boolean fits, boolean map) {}
+    public record Row(Land land, State state, boolean fits, boolean map, boolean clawed) {}
 
     /** One of the world's kings: the kind of crown, by {@link StageGoals.Style} name, and the world's day they won it. */
     public record King(String name, String route, long day) {}

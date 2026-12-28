@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.core.companion.BossPhases;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
@@ -148,7 +149,8 @@ final class CombatState {
         strike = onStrike;
         lockedYaw = c.getYRot();
         tempo = MoveRules.Tempo.of(c.isTame(), c.fightsAsBoss());
-        set(Phase.TELL, MoveRules.duration(k, Phase.TELL, tempo, PrimordiaConfig.get(PrimordiaConfig.RELAXED_FIGHTS)));
+        int held = c.isApex() && BossPhases.holds(k) && c.getRandom().nextInt(BossPhases.HOLDS_ONE_IN) == 0 ? c.phase().temper().holds() : 0;
+        set(Phase.TELL, MoveRules.duration(k, Phase.TELL, tempo, PrimordiaConfig.get(PrimordiaConfig.RELAXED_FIGHTS)) + held);
         c.getNavigation().stop();
         PackFight.windUp(c);
         if (tempo != MoveRules.Tempo.TAME && aimedAt instanceof net.minecraft.server.level.ServerPlayer p)
