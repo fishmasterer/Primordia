@@ -268,8 +268,11 @@ public final class ShipyardGameTests {
                     dev.primordia.core.progress.Diet.HERBIVORE, 0xFFFFFF, new Tribe.Totem(y.level.dimension().location().toString(), at.getX(), at.getY(), at.getZ()), 3, 3, 10, true, 0, 0, null, null, null, null));
             helper.assertTrue(dev.primordia.neoforge.voyage.Charted.seen(y.p, y.ship).stream().noneMatch(x -> x.name().equals("Rookers")), "Not before a scan");
             helper.assertTrue(dev.primordia.neoforge.voyage.Charted.scan(y.p, y.ship) > 0, "The scanner finds it");
+            // Camps that earlier tests left standing take some of a scan too.
+            for (int i = 0; i < 20 && dev.primordia.neoforge.voyage.Charted.scan(y.p, y.ship) > 0; i++);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Charted.scan(y.p, y.ship) == 0, "Until there is nothing new");
             var all = dev.primordia.neoforge.voyage.Charted.seen(y.p, y.ship);
-            helper.assertTrue(all.stream().anyMatch(x -> x.name().equals("Rookers")) && dev.primordia.neoforge.voyage.Charted.scan(y.p, y.ship) == 0, "And it stays, found once: " + all);
+            helper.assertTrue(all.stream().filter(x -> x.name().equals("Rookers")).count() == 1, "And it stays, found once: " + all);
         } finally {
             dev.primordia.neoforge.tribe.Rivals.forget(y.p.server, y.tribe.id());
             y.cleanUp();
