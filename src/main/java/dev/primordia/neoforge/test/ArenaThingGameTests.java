@@ -316,11 +316,13 @@ public final class ArenaThingGameTests {
     @GameTest(template = "floor", batch = "apexInSavanna", timeoutTicks = PATIENCE)
     public static void theSovereignSetsTheDryGrassAlight(GameTestHelper helper) {
         ServerPlayer p = goes(helper, ArenaLand.SAVANNA);
-        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()) && Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "The fight is on")).thenExecuteAfter(ArenaRules.READY + 5, () -> {
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()) && Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "The fight is on")).thenExecute(() -> {
             p.hasChangedDimension();
-            p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
-        }).thenWaitUntil(() -> {
+            p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); // from the first moment, or it may be beaten before the grass is tried
+            p.setHealth(p.getMaxHealth());
+        }).thenExecuteAfter(ArenaRules.READY + 5, () -> {}).thenWaitUntil(() -> {
             Arena a = Arenas.forTestsArena(p);
+            helper.assertTrue(a != null && a.apex() != null, "The fight ended before the grass was alight");
             CreatureEntity it = a.apex();
             ArenaWorks w = ((ArenaThings) a.handler()).works();
             int grass = 0;
