@@ -402,9 +402,9 @@ public final class Roamers {
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !(e.getTarget() instanceof CreatureEntity c)) return;
-            walksFor(c).flatMap(id -> get(p.server, id)).ifPresent(r -> {
-                // A lord is spoken to (LordMeetings); robbers and traders only say what they are about.
-                if (r.caravan() || !dev.primordia.neoforge.civ.field.LordMeetings.open(p, r, c)) Notify.bar(p, Notify.Tone.NOTE, "civ.roam.says", who(p.server, r), number(p.server, r), doing(p.server, r));
+            walksFor(c).or(() -> CartGuards.of(c).map(CartGuards::caravan)).flatMap(id -> get(p.server, id)).ifPresent(r -> {
+                // Lords, robbers and caravans are spoken to (LordMeetings); whoever can't be only says what they are about.
+                if (!dev.primordia.neoforge.civ.field.LordMeetings.open(p, r, r.caravan() ? bearer(r.id()).orElse(c) : c)) Notify.bar(p, Notify.Tone.NOTE, "civ.roam.says", who(p.server, r), number(p.server, r), doing(p.server, r));
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
             });
@@ -425,7 +425,7 @@ public final class Roamers {
         if (w.fed != w.day) dawn(w);
         for (Roamer r : List.copyOf(w.out.values())) {
             if (!w.out.containsKey(r.id())) continue; // beaten by one that went before it
-            if (!r.caravan() && met(r.id(), w.now)) continue; // a player speaks to them, or fights them
+            if (met(r.id(), w.now)) continue; // a player speaks to them, or fights them
             Roamer next = next(w, r, r.lord() && looks(w, r));
             if (next == null) w.out.remove(r.id());
             else w.out.put(r.id(), next);
@@ -1470,7 +1470,7 @@ public final class Roamers {
 
     /** Its bearer, if it stands in the world now. */
     public static Optional<CreatureEntity> bearer(UUID id) {
-        return Optional.ofNullable(SHOWN.get().get(id)).map(s -> s.bearer).filter(c -> !c.isRemoved());
+        return Optional.ofNullable(SHOWN.get().get(id)).map(s -> s.bearer).filter(c -> !c.isRemoved()).or(() -> CartGuards.leader(id)); // a caravan's master speaks for it
     }
 
     /** Every party with bodies in the world. */
