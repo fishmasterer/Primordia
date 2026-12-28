@@ -151,6 +151,9 @@ final class HeroTests {
         check("no more than five and ten", most().place(Skill.CLAWS).equals(most()) && most().place(Skill.Attribute.STRENGTH).equals(most()));
         boolean all = true;
         for (String s : dev.primordia.core.voyage.Philosophy.STAGES) for (Path p : Path.values()) all &= Growth.past(s, p, Skill.TAIL).isPresent() == (p != Path.NONE);
+        check("the Tide Pool's attribute has a skill open in Creature, on each path", java.util.stream.Stream.of(Path.PEACEFUL, Path.MIDDLE, Path.AGGRESSIVE)
+                .map(x -> Growth.past(dev.primordia.core.stage.Stage.TIDE_POOL, x, Skill.CLAWS).orElseThrow().attribute())
+                .allMatch(a -> java.util.Arrays.stream(Skill.values()).anyMatch(k -> k.attribute == a && k.opens.equals(dev.primordia.core.stage.Stage.CREATURE))));
         check("each stage gives something on each path, and a skipped one what you like", all && Growth.past(dev.primordia.core.stage.Stage.CREATURE, Path.AGGRESSIVE, Skill.TAIL).orElseThrow().focus() == Skill.TAIL);
         Growth gift = none.given("x", java.util.Optional.of(new Growth.Gift(Skill.Attribute.WITS, Skill.HEALING)));
         check("a gift comes once, and is no point to place", gift.focus(Skill.HEALING) == 1 && gift.attribute(Skill.Attribute.WITS) == 3 && gift.spareFocus() == 1 && gift.spareAttributes() == 0 && gift.given("x", java.util.Optional.empty()).equals(gift));

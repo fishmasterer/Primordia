@@ -93,10 +93,13 @@ everything of theirs, so that friends can't train on each other. The last does c
 
 | Stage | Peaceful | Middle | Aggressive |
 | --- | --- | --- | --- |
-| Tide Pool | Wits, Providing | Cunning, Scouting | Strength, Claws and jaws |
+| Tide Pool | Wits, Providing | Charm, Scouting | Strength, Claws and jaws |
 | Creature | Charm, Befriending | Toughness, Running | Strength, the way your body fights |
 | Tribe | Wits, Healing | Toughness, Carving | Charm, Leading |
 | Civilization | Charm, Befriending | Charm, Trading | Cunning, Tactics |
+
+The Tide Pool's attribute helps a Creature on every path: Wits with Building, Charm with Befriending, Strength with fighting. The focus in Providing waits for Tribe and that in
+Scouting for Civilization. Up to 0.43.0 the middle path gave Cunning, which has no skill open before Civilization; whoever got it keeps it.
 
 - **Heroes** have four points of each from before they had a name, the first in Strength and the way they fight. They place all of theirs themselves, toward what they know best but not all in
   one skill (`Growth.placed`). Their player can take that over on the page, and hand it back.
