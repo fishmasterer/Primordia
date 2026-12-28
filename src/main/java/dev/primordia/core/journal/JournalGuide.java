@@ -300,7 +300,7 @@ public final class JournalGuide {
                     "They fill dips of up to 8 blocks there and cut rises of up to 5. If the ground is steeper, level it by hand. The building has one floor in a village, two in a town, three in a city and four in a Great City.")),
             new Page("town_sheet", "The town sheet", List.of(
                     "Use the Hall for the town sheet: People, Food, Loyalty, Security and Militia. Beside each is what the next dawn does to it. Click one to see why.",
-                    "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns: you see as much as you have learned.",
+                    "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns. Robberies nearby lower its Security. Below 50 it earns less.",
                     "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
                     "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
@@ -714,7 +714,7 @@ public final class JournalGuide {
                     "Take troops along, walk up to their fire and right-click one of them. You see how many they are and what they hold. Attack leads your troops in. Send your troops lets them fight without you, which costs more of them.",
                     "Only 10 of your troops go in with you, the best first: more would be heard. Your companions fight too. Go 80 blocks from the fight and you have lost.",
                     "The chief comes out last with up to 3 others and offers to fight you alone, and is much tougher then: compare your health. Win and the others give up. Lose and you live, but the fight is lost. Say no and everybody fights.",
-                    "When the hideout falls, the stolen crates lie at the fire, the chest goes to your town's fund and you may take captives. Both cities on that road like you 5 more, and no robbers come there for 5 days.",
+                    "When the hideout falls, the stolen crates lie at the fire, the chest goes to your town's fund and you may take captives. Both cities on that road are safer and like you 5 more, and no robbers come there for 5 days.",
                     "Lose, and your party goes home. Those you beat are missing there until others join, 2 each dawn. A hideout nobody clears is left after 8 days.")),
             new Page("captives", "Captives", List.of(
                     "Win a fight with your party, and the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin, governors and chiefs always get away.",

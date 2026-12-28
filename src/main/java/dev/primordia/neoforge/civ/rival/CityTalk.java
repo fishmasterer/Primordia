@@ -372,7 +372,7 @@ public final class CityTalk {
         int relation = RivalCities.relation(server, c, t);
         long online = TownSavedData.get(server).onlineDays(t.id());
         notes.add(Notify.text("civ.dawn_raid.troops", Garrisons.guards(server, t.id()), worth(Garrisons.strength(server, t.id()))));
-        CitySheet sheet = CitySheet.of(c, dev.primordia.neoforge.clock.WorldClock.day(server));
+        CitySheet sheet = CitySheet.of(c, dev.primordia.neoforge.clock.WorldClock.day(server), Safety.of(server, c));
         if (CitySheet.known(RivalCityData.get(server).standing(c.id(), t.id(), online), relation, online))
             notes.add(Notify.text("civ.dawn_raid.guards", sheet.garrison(), worth(DawnRaids.guards(server, c)))
                     .append(" ").append(Notify.text("civ.dawn_raid.odds." + DawnRaids.odds(server, c, t).name().toLowerCase(java.util.Locale.ROOT))));

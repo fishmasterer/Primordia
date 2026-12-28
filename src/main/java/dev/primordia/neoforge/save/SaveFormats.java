@@ -225,6 +225,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_city_safety} (Safety.Data): what robberies, and robbers beaten, did to each rival city, and the day it was so. */
+    public static final Migrations<CompoundTag> CITY_SAFETY = Versioned.nbt("city_safety")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_start} (StartWorld.Data): the valley a new world began in, and whether its first herd came. */
     public static final Migrations<CompoundTag> START = Versioned.nbt("start")
             .step(0, Versioned.introduced())

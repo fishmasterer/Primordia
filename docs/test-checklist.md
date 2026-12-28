@@ -80,6 +80,21 @@ Cities have a colosseum outside a gate. Fight four rounds there for a weapon tha
 - [ ] Walk out of the gate.
   - **Should happen:** The practice ends. A message says how many you beat.
 
+### A city whose roads aren't safe
+
+Robberies near a rival city make it less safe, and its people feel it.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Go in, talk to three of its people, then use the Hall and press Its numbers in Towns.
+  - **Should happen:** Security says Calm, and lists its walls and its guards.
+- [ ] Press Rob its road four times and look at its numbers again.
+  - **Should happen:** Security is 20 lower and says Uneasy, with a line for the robberies. Its people are less happy.
+- [ ] Talk to its people again.
+  - **Should happen:** One of them is afraid of the robbers.
+- [ ] Press Beat the robbers and look once more.
+  - **Should happen:** A line for robbers beaten gives 5 back.
+
 ### Rival lords besiege a city
 
 A strong lord besieges an enemy city, takes it, and it belongs to their side.
