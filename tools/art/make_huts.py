@@ -36,9 +36,6 @@ def roof_paint():
     paint('bark_roof', grain(make_camp.BARK, 3))
     paint('thatch_dark', lambda x, y: mix(straw(x, y), (52, 44, 30), .45))
     paint('hide_pale', lambda x, y, f=speck([rgb(c) for c in ('b7ab92', 'c9bea6', 'd8cfba', 'e6dfcd')], 156, 8, .35): f(x, y))
-    # The painted edge of a roof: the tribe's colour, with its second one in points. The lower half block shows it.
-    art('eave', [' ' * 16] * 13 + ['aaaaaaaaaaaaaaaa', 'aAbbAaaAbbAaaAba', 'AbBBbAAbBBbAAbBb'], half=False)
-    art('hide_stripe', [' ' * 16] * 3 + ['aaaaaaaaaaaaaaaa', 'aAaAaAaAaAaAaAaA'] + [' ' * 16] * 6 + ['bbbbbbbbbbbbbbbb', 'BbBbBbBbBbBbBbBb'] + [' ' * 16] * 3, half=False)
 
 
 def roof(corner, look):
@@ -46,10 +43,6 @@ def roof(corner, look):
     m, stuff = Model(), COVER[look]
     low, high = (0, 0, 0, 16, 8, 16), (0, 8, 8, 8 if corner else 16, 16, 16)
     m.box(*low, stuff).box(*high, stuff)
-    sides = 'north east' if corner else 'north'
-    m.carved('eave', sides, low)
-    if look == 'hide':
-        m.carved('hide_stripe', sides, high)
     return m
 
 
@@ -65,15 +58,14 @@ def peak(look):
 
 
 def post():
-    """A log with the tribe's colours painted round it."""
-    return Model().box(0, 0, 0, 16, 16, 16, 'bark', end='log_end', along='y').carved('post_bands', 'north east south west')
+    """A plain log. Paint on each block of it would stripe the whole camp: the tribe's colours are on its walls, cloths and Totem."""
+    return Model().box(0, 0, 0, 16, 16, 16, 'bark', end='log_end', along='y')
 
 
 # ---- walls ------------------------------------------------------------------------------------------------------------
 def pictures():
     paint('wall', speck([rgb(c) for c in ('8a6240', 'a37850', 'b98d62', 'cba378')], 21, 8, .22))
     paint('wall_pale', speck([rgb(c) for c in ('c9bb95', 'd6caa8', 'e2d8bb', 'efe6cc')], 24, 8, .22))
-    art('post_bands', [' ' * 16] * 6 + ['bBbBbBbBbBbBbBbB', 'aaaaaaaaaaaaaaaa', 'aAaAaAaAaAaAaAaA', 'bBbBbBbBbBbBbBbB'] + [' ' * 16] * 6, half=False)
     frame = lambda mid: ['KKKKKKKK', 'KMMMMMMM', 'Kk......'] + mid + ['Kk......', 'KMMMMMMM', 'KKKKKKKK']
     art('wall_0', frame(['Ky......', 'Kk..aaaa', 'Ky.aaAAA', 'Kk.aAbbb', 'Ky.aAbBk', 'Ky.aAbBk', 'Kk.aAbbb', 'Ky.aaAAA', 'Kk..aaaa', 'Ky......']))
     art('wall_1', frame(['Ky......', 'Kk......', 'Ky.a..a.', 'Kk.a..a.', 'Kyaaaaaa', 'KkAAAAAA', 'Kybbbbbb', 'KkBBBBBB', 'Kyaaaaaa', 'KkAAAAAA']))

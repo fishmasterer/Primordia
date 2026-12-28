@@ -79,7 +79,7 @@ and the rival its colour. The fire, the Totem behind it and the gap in the fence
 | --- | --- |
 | Hungry | Thatched huts on stilts over a pond, a jetty, three bare drying racks, a fence with rails gone. No pond in the Nether |
 | Proud | You walk in through a fighting ring. Tall painted huts under hides, a palisade with skulls, trophy poles, a champion's stand |
-| Musical | Two great drums and two small, open huts hung with chimes, painted posts long and short as a flute's pipes |
+| Musical | Two great drums and two small, open huts hung with chimes, posts long and short as a flute's pipes |
 | Frightened | Two hedges of thorns, a bend in the way in, a lookout, low mossy huts, and the place where a beast broke through |
 | Warlike | A skull for a gate, four watchfires on towers, sharpened trunks, log huts under bark, hung with weapons |
 

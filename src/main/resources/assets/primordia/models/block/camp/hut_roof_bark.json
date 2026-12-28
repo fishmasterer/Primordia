@@ -4,10 +4,7 @@
  "ambientocclusion": true,
  "textures": {
   "particle": "primordia:block/camp/bark_roof",
-  "bark_roof": "primordia:block/camp/bark_roof",
-  "eave": "primordia:block/camp/eave",
-  "eave_a": "primordia:block/camp/eave_a",
-  "eave_b": "primordia:block/camp/eave_b"
+  "bark_roof": "primordia:block/camp/bark_roof"
  },
  "elements": [
   {
@@ -160,80 +157,6 @@
       16
      ],
      "rotation": 90
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    0,
-    0
-   ],
-   "to": [
-    16,
-    8,
-    16
-   ],
-   "faces": {
-    "north": {
-     "texture": "#eave",
-     "uv": [
-      0,
-      8,
-      16,
-      16
-     ],
-     "cullface": "north"
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    0,
-    0
-   ],
-   "to": [
-    16,
-    8,
-    16
-   ],
-   "faces": {
-    "north": {
-     "texture": "#eave_a",
-     "uv": [
-      0,
-      8,
-      16,
-      16
-     ],
-     "cullface": "north",
-     "tintindex": 0
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    0,
-    0
-   ],
-   "to": [
-    16,
-    8,
-    16
-   ],
-   "faces": {
-    "north": {
-     "texture": "#eave_b",
-     "uv": [
-      0,
-      8,
-      16,
-      16
-     ],
-     "cullface": "north",
-     "tintindex": 1
     }
    }
   }
