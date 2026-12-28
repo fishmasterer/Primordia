@@ -74,6 +74,8 @@ public final class LordMeetings {
         boolean alone;
         /** The lords who stand with it in the fight. */
         List<UUID> beside = List.of();
+        /** Whom the party was a danger to when the fight began: they thank whoever wins it. */
+        List<dev.primordia.core.civ.rival.Thanks.Saved> saves = List.of();
 
         Met(UUID party, int speaker) {
             this.party = party;
@@ -258,7 +260,7 @@ public final class LordMeetings {
                 if (t == null || !atWar(server, c, t) || dev.primordia.neoforge.civ.war.TownRaids.lordAt(t.id(), r.id())) return true;
                 FieldForce foes = Meetings.ready(p).flatMap(own -> foes(server, r)).orElse(null), ours = foes == null ? null : ours(p, foes);
                 if (ours == null) return true;
-                m.fighting = true; // the party's ledger finds whose fight it was by this
+                begins(server, m, r); // the party's ledger finds whose fight it was by this
                 m.beside = Roamers.beside(server, r).stream().map(Roamer::id).toList();
                 SentTroops.fight(p, ours, foes);
                 end(server, p.getUUID(), m);
@@ -456,7 +458,7 @@ public final class LordMeetings {
         switch (action) {
             case FIGHT -> start(p, r, null, m);
             case SEND -> {
-                m.fighting = true;
+                begins(server, m, r);
                 SentTroops.fight(p, ours, foes);
                 end(server, p.getUUID(), m);
             }
@@ -464,7 +466,7 @@ public final class LordMeetings {
                 if (asked.get().containsKey(pair)) return;
                 if (luck < MeetingRules.gives(us, them, MeetingRules.BAND_SURRENDERS)) {
                     Notify.news(p, Notify.Tone.NEWS, "civ.band_talk.gave_up", Roamers.who(server, r));
-                    m.fighting = true; // the party's ledger finds whose it was by this
+                    begins(server, m, r); // the party's ledger finds whose it was by this
                     SentTroops.yielded(p, ours, foes);
                     end(server, p.getUUID(), m);
                 } else {
@@ -500,13 +502,19 @@ public final class LordMeetings {
 
     // ---- the fight ----------------------------------------------------------------------------------------------------
 
+    /** They fight, and whoever was in danger from them is written down before anybody has gone on. */
+    private static void begins(MinecraftServer server, Met m, Roamer r) {
+        m.fighting = true;
+        m.saves = with(server, r).stream().flatMap(o -> Roamers.threatens(server, o).stream()).distinct().toList();
+    }
+
     private static void start(ServerPlayer p, Roamer r, RivalCity c, Met m) {
         MinecraftServer server = p.server;
         Party party = Meetings.ready(p).orElse(null);
         FieldForce foes = party == null ? null : foes(server, r).orElse(null);
         FieldForce own = foes == null ? null : ours(p, foes);
         if (own == null) return;
-        m.fighting = true;
+        begins(server, m, r);
         m.beside = Roamers.beside(server, r).stream().map(Roamer::id).toList();
         Roamers.hold(r.id(), WorldClock.now(server) + FIGHTS);
         for (UUID o : m.beside) Roamers.hold(o, WorldClock.now(server) + FIGHTS);
@@ -520,7 +528,8 @@ public final class LordMeetings {
 
     /** One with nobody beside them fights robbers where they stand: lost if they die, and nobody's if they get away. */
     private static void alone(ServerPlayer p, Roamer r, Met m, FieldForce foes) {
-        m.fighting = m.formed = m.fought = m.alone = true;
+        begins(p.server, m, r);
+        m.formed = m.fought = m.alone = true;
         Roamers.hold(r.id(), WorldClock.now(p.server) + FIGHTS);
         Vec3 theirs = Roamers.bearer(r.id()).map(CreatureEntity::position).orElseGet(() -> Meetings.ground(p.serverLevel(), r.x(), r.z()));
         Meetings.fight(p.getUUID(), new SmallFight(p, new FieldForce(foes.body(), 0x3F6FD8, foes.nature(), List.of(), null), p.position(), foes, theirs));
@@ -830,6 +839,7 @@ public final class LordMeetings {
             Town t = player == null ? null : RivalCities.townOf(server, player).orElse(null);
             ServerPlayer p = player == null ? null : server.getPlayerList().getPlayer(player);
             boolean alone = player != null && met.get().get(player).alone;
+            List<dev.primordia.core.civ.rival.Thanks.Saved> saves = player == null || how != Armies.Outcome.LOST ? List.of() : met.get().get(player).saves;
             for (var e : had.entrySet()) {
                 Roamer r = Roamers.get(server, e.getKey()).orElse(null);
                 if (r == null) continue;
@@ -859,6 +869,7 @@ public final class LordMeetings {
                 if (fate == Leaders.Fate.DOWN && t != null) dev.primordia.neoforge.civ.war.LordCaptives.take(server, r.city(), t); // one who went down and lives is the town's captive
                 if (p != null && !(fate == Leaders.Fate.DOWN && t != null)) Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.beaten." + (fate == Leaders.Fate.FELL ? "fell" : fate == Leaders.Fate.DOWN ? "down" : Roamers.get(server, r.id()).isPresent() ? "home" : "broken"), who);
             }
+            if (t != null) dev.primordia.neoforge.civ.rival.Rescued.thank(server, t, p == null ? t.name() : p.getGameProfile().getName(), saves.stream().filter(x -> Roamers.safe(server, x)).toList());
         }
     }
 
