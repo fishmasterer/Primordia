@@ -2084,15 +2084,32 @@ public final class VehicleGameTests {
 
     /**
      * Runs once the light over the field is the open sky's. The field reaches past the test's own floor, where an earlier test may have
-     * left something standing, and light is worked out on another thread: in the tick the field is cleared it can still be the old shade.
-     * A crop in the shade pops off as soon as the one beside it is cut, so the reaper test failed whenever that thread was behind.
+     * left something standing, and light is worked out on another thread. When that thread is behind, the field can still go dark a moment
+     * after a look that found it light, for the engine doesn't count the changes that wait in its line as work. A crop in the dark pops
+     * off as soon as the one beside it is cut. So this waits until every change so far has been worked out, and covers and uncovers
+     * what is dark even then, which has its light worked out again.
      */
     private static void lit(GameTestHelper helper, Runnable then) {
         ServerLevel level = helper.getLevel();
-        boolean dark = level.getLightEngine().hasLightWork()
-                || BlockPos.betweenClosedStream(-3, 1, -3, 11, 1, 11).anyMatch(b -> level.getRawBrightness(helper.absolutePos(b), 0) < 8);
-        if (dark) helper.runAfterDelay(1, () -> lit(helper, then));
-        else then.run();
+        BlockPos in = helper.absolutePos(BlockPos.ZERO);
+        whenDone(helper, level.getChunkSource().getLightEngine().waitForPendingTasks(in.getX() >> 4, in.getZ() >> 4), () -> {
+            List<BlockPos> dark = BlockPos.betweenClosedStream(-3, 9, -3, 11, 9, 11)
+                    .filter(b -> level.getRawBrightness(helper.absolutePos(b.atY(1)), 0) < 8).map(BlockPos::immutable).toList();
+            if (dark.isEmpty()) {
+                then.run();
+                return;
+            }
+            for (BlockPos b : dark) helper.setBlock(b, net.minecraft.world.level.block.Blocks.STONE);
+            whenDone(helper, level.getChunkSource().getLightEngine().waitForPendingTasks(in.getX() >> 4, in.getZ() >> 4), () -> {
+                for (BlockPos b : dark) helper.setBlock(b, net.minecraft.world.level.block.Blocks.AIR);
+                lit(helper, then);
+            });
+        });
+    }
+
+    private static void whenDone(GameTestHelper helper, java.util.concurrent.CompletableFuture<?> work, Runnable then) {
+        if (work.isDone()) then.run();
+        else helper.runAfterDelay(1, () -> whenDone(helper, work, then));
     }
 
     private static void reaperWorks(GameTestHelper helper) {
