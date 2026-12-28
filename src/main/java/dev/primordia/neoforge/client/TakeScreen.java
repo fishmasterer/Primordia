@@ -377,7 +377,7 @@ public final class TakeScreen extends Screen {
         if (minecraft.font.width(Tidepool.title(name)) <= w - 18) g.drawString(minecraft.font, Tidepool.title(name), x + 9, y + 9, Hide.GOLD, true);
         else for (Line l : lines(name, w - 18, x + 9, font.width(name) > w - 18 ? y + 4 : y + 9)) g.drawString(font, l.text, l.x, l.y, Hide.GOLD, true);
         Squad s = told().caught().get(picked.i);
-        int pays = CivTuning.money(CaptiveRules.ransom(s));
+        int pays = CaptiveRules.ransom(s, told().numbers().ransom());
         String each = tr("each", Money.text(pays).getString());
         fact(g, 0, "pays", font.width(each + tr("pays")) > card() - 20 ? tr("each", Tidepool.number(pays)) : each);
         fact(g, 1, "joins", tr("percent", Math.round(CaptiveRules.agrees(s.rank()) * 100)));

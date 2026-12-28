@@ -100,6 +100,7 @@ public final class Bonds {
         }
         int before = c.bond.value();
         Bond.Tier tier = c.bond.tier();
+        if (owner != null) c.bond.warmer = dev.primordia.neoforge.skill.PartySkills.gift(owner, dev.primordia.core.skill.Boon.BOND);
         c.bond.passTime(now, ticks, near);
         if (c.bond.value() != before) changed(c, owner, tier);
         Bond.Want wanted = c.bond.want();

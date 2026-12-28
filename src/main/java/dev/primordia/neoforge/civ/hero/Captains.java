@@ -5,7 +5,6 @@ import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.hero.CaptainRules;
 import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
-import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.CityMissions;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -20,8 +19,9 @@ import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
-import dev.primordia.core.civ.war.WoundTuning;
 import dev.primordia.core.civ.war.UnseenFight;
+import dev.primordia.core.civ.war.WoundTuning;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.civ.Roles;
@@ -383,7 +383,8 @@ public final class Captains {
         Map<UUID, Double> share = new HashMap<>();
         for (Party p : ours) {
             for (Armies.Unit u : Armies.units(server, p)) own.addAll(Collections.nCopies(u.fit(), Map.entry(p, u.squad().id())));
-            share.put(p.id(), strength(server, p) * (1 + SkillRules.unseen(PartySkills.best(server, p, Skill.TACTICS))));
+            share.put(p.id(), strength(server, p) * (1 + SkillRules.unseen(PartySkills.best(server, p, Skill.TACTICS)) + PartySkills.gift(server, p, Boon.UNSEEN)
+                    + PartySkills.gift(server, p, Boon.BLOWS) + PartySkills.gift(server, p, Boon.HOLD)));
         }
         for (RivalArmies.Army a : theirs) for (RivalArmies.Unit u : RivalArmies.units(server, a.id())) foes.addAll(Collections.nCopies(u.fit(), Map.entry(a, u)));
         double all = share.values().stream().mapToDouble(v -> v).sum(), against = theirs.stream().mapToDouble(a -> Meetings.strength(server, a)).sum();

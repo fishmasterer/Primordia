@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.skill.Talents;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.companion.EvadeRules;
 import dev.primordia.core.companion.EvadeRules.Build;
 import dev.primordia.core.companion.EvadeRules.Result;
@@ -215,13 +217,18 @@ public final class Evade {
         return step == Step.BLINK ? go(p, step, p.getLookAngle()) : go(p, Step.DASH, Vec3.directionFromRotation(0, p.getYRot()));
     }
 
+    /** What a sidestep or a brace costs a player, as a share of what it does without Evading. */
+    private static double eased(ServerPlayer p) {
+        return SkillRules.evade(BodySkills.value(p, Skill.EVADING)) * (1 - Talents.own(p, Boon.EVADE));
+    }
+
     private static boolean go(ServerPlayer p, Step step, Vec3 dir) {
         State s = state(p);
         long now = now(p);
         if (!allowed(p)) return false;
         boolean ground = p.onGround() || p.isInWater();
         if (!ground && step != Step.DASH && step != Step.BLINK && !build(p).winged()) return false;
-        double cost = EvadeRules.stepCost(step, p.getScale(), relaxed()) * SkillRules.evade(BodySkills.value(p, Skill.EVADING));
+        double cost = EvadeRules.stepCost(step, p.getScale(), relaxed()) * eased(p);
         if (s.stamina.winded(now) || s.stamina.left() < cost) {
             show(s, now + 40); // so the bar says why, outside a fight too
             sound(p, PrimordiaSounds.WINDED.get(), 0.5f);
@@ -320,7 +327,7 @@ public final class Evade {
         if (out.result() != Result.BROKEN) BodySkills.evaded(p, c, out.result() == Result.PARRIED ? SkillRules.PARRIED : SkillRules.BRACED);
         if (out.result() == Result.PARRIED) {
             s.parried = true;
-            s.stamina.give(-out.cost(), EvadeRules.maxStamina(p.getScale()));
+            s.stamina.give(-out.cost() * (1 + Talents.own(p, Boon.PARRY)), EvadeRules.maxStamina(p.getScale()));
             sound(p, PrimordiaSounds.PARRY.get(), 1);
             level.sendParticles(ParticleTypes.CRIT, x, y, z, 16, 0.2, 0.2, 0.2, 0.4);
             level.sendParticles(ParticleTypes.END_ROD, x, y, z, 6, 0.1, 0.1, 0.1, 0.12);
@@ -337,7 +344,7 @@ public final class Evade {
             return Result.PARRIED;
         }
         s.heldAt = now;
-        s.stamina.spend(out.cost() * (out.result() == Result.BROKEN ? 1 : SkillRules.evade(BodySkills.value(p, Skill.EVADING))), now);
+        s.stamina.spend(out.cost() * (out.result() == Result.BROKEN ? 1 : eased(p)), now);
         if (c instanceof CreatureEntity foe && !MoveRules.breaksGuard(kind)) foe.brain().braced(p);
         Prompts.done(p, Prompt.BRACE);
         boolean broken = out.result() == Result.BROKEN;

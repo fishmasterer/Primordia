@@ -1,19 +1,15 @@
 package dev.primordia.neoforge.test;
 
-import dev.primordia.core.skill.Skill;
-import dev.primordia.neoforge.civ.field.FieldForce;
-import dev.primordia.neoforge.civ.field.FieldLevel;
-import dev.primordia.neoforge.civ.field.Fields;
-import dev.primordia.neoforge.Primordia;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
-import dev.primordia.core.skill.Talent;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.roam.CaravanRules;
+import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.PartyDraft;
 import dev.primordia.core.civ.war.Roster;
@@ -22,30 +18,36 @@ import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.UnseenFight;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.sim.Stockpile;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.field.FieldForce;
+import dev.primordia.neoforge.civ.field.FieldLevel;
+import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.civ.hero.Captains;
 import dev.primordia.neoforge.civ.hero.Duties;
 import dev.primordia.neoforge.civ.hero.HeroDesk;
 import dev.primordia.neoforge.civ.hero.HeroFights;
 import dev.primordia.neoforge.civ.hero.Heroes;
+import dev.primordia.neoforge.civ.rival.Caravans;
+import dev.primordia.neoforge.civ.rival.Markets;
+import dev.primordia.neoforge.civ.rival.PlayerCaravans;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.PartyOrders;
 import dev.primordia.neoforge.civ.war.RivalArmies;
+import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.nest.Fainting;
+import dev.primordia.neoforge.skill.Skills;
+import dev.primordia.neoforge.skill.Talents;
 import dev.primordia.neoforge.species.SpeciesRegistry;
-import dev.primordia.core.civ.roam.CaravanRules;
-import dev.primordia.core.civ.roam.Roamer;
-import dev.primordia.neoforge.civ.rival.Caravans;
-import dev.primordia.neoforge.civ.rival.Markets;
-import dev.primordia.neoforge.civ.rival.PlayerCaravans;
-import dev.primordia.neoforge.civ.war.Roamers;
-import dev.primordia.neoforge.money.Money;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
@@ -291,6 +293,8 @@ public final class CaptainGameTests {
         at.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         at.p.setOnGround(true);
         var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        Skills.set(server, at.p.getUUID(), Skill.TACTICS, 300);
+        for (Talent t : List.of(Talent.CLEAR_ORDERS, Talent.STAND_TOGETHER, Talent.GRAND_PLAN)) helper.assertTrue(Talents.choose(at.p, t), "Theirs to choose: " + t);
         FieldForce own = FieldForce.of(at.p, body, 0x3F6FD8).orElseThrow();
         helper.assertTrue(own.count() == 6 && own.heroes().size() == 1 && own.heroes().getFirst().id().equals(at.id()), "Six, and a hero who is none of them");
         helper.assertTrue(Fields.fight(at.p, dev.primordia.core.field.FieldLand.SNOW, own,
@@ -303,6 +307,15 @@ public final class CaptainGameTests {
             helper.assertTrue(Heroes.with(at.p).stream().anyMatch(h -> h.id().equals(at.id())), "The hero's talents count there");
             helper.assertTrue(at.hero.isAlive() && !at.hero.isRemoved() || at.hero.isRemoved() && at.hero.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK, "The hero's own creature is where it was");
             Fields.soundHorn(at.p);
+        }).thenExecuteAfter(2, () -> {
+            CreatureEntity mine = null, theirs = null;
+            for (var e : ((FieldLevel) at.p.level()).getAllEntities()) if (e instanceof CreatureEntity c && !c.knownAs().equals(at.id())) {
+                if (Armies.madeHere(c)) mine = c;
+                else theirs = c;
+            }
+            helper.assertTrue(mine != null && theirs != null, "Both sides stand there");
+            double given = asked(theirs, mine), taken = asked(mine, theirs);
+            helper.assertTrue(Math.abs(given - 116) < 0.1 && Math.abs(taken - 97) < 0.1, "Their troops hit harder and take less by the player's Tactics: " + given + ", " + taken);
         }).thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecuteAfter(20, () -> {
             helper.assertTrue(at.now().value(Skill.CLAWS) > 0, "The hero learnt from it");
             boolean fell = HeroFights.forTestsFell(at.id()) || Fainting.recovers(server, at.p.getUUID(), at.id());
@@ -311,6 +324,13 @@ public final class CaptainGameTests {
             helper.assertTrue(here != Fainting.recovers(server, at.p.getUUID(), at.id()) && here != fell, "Knocked out they are hurt for a day, and beside their player otherwise: " + fell + ", " + here);
             HeroGameTests.done(helper, at.p, at.hero);
         });
+    }
+
+    /** What is left of a blow of 100 once everything that has a say in it was asked. */
+    private static double asked(CreatureEntity to, CreatureEntity by) {
+        var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(to, new net.neoforged.neoforge.common.damagesource.DamageContainer(by.damageSources().mobAttack(by), 100));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
+        return e.isCanceled() ? 0 : e.getAmount();
     }
 
     /** A stronger army that comes near a captain catches them, but not while their player is off, and then it doesn't make them go anywhere either. */
