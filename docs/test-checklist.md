@@ -1357,6 +1357,19 @@ Every town and city has a back street, where a gang's leader has jobs for you.
 - [ ] Talk to the leader again.
   - **Should happen:** They know your town now, and have nothing more for a few days.
 
+### A city's jail
+
+Every town and city has a jail, where its jailer buys your captives and sells your people back.
+
+**Set it up:** You at the bell of a big city that holds 6 of your town's troops, with money in your town's fund. The city takes a while to build the first time.
+
+- [ ] Ask anybody at work the way, and go to the jailer.
+  - **Should happen:** A stone house with cells behind bars. The jailer stands by the door, also at night.
+- [ ] Press Buy your people back.
+  - **Should happen:** The money leaves your town's fund, and 6 troops are in your town's garrison.
+- [ ] Look round the cells.
+  - **Should happen:** Nothing floats or blocks the way.
+
 ### Cities below
 
 One city in the caves and one on the sea floor, for you to visit and trade with.

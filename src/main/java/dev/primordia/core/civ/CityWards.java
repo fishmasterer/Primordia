@@ -24,7 +24,9 @@ public final class CityWards {
         /** A rival city's Playhouse: the same house with a tavern in the back of it ({@link dev.primordia.core.civ.rival.TavernRules}). */
         TAVERN,
         /** A rival city's back street, with its gang ({@link dev.primordia.core.civ.rival.GangRules}). */
-        BACK_STREET
+        BACK_STREET,
+        /** A rival city's jail, with its jailer (docs/city-folk.md). */
+        JAIL
     }
 
     private static final Map<String, Kind[]> LAYOUT = new HashMap<>();
@@ -116,6 +118,7 @@ public final class CityWards {
             case PLAYHOUSE -> playhouse(b);
             case TAVERN -> CityTavern.build(b);
             case BACK_STREET -> CityBackStreet.build(b);
+            case JAIL -> CityJail.build(b);
             case WORKS -> works(b);
         }
     }
@@ -144,6 +147,7 @@ public final class CityWards {
             case SITE -> new int[] {6, 1, 11};
             case TAVERN -> CityTavern.KEEPER;
             case BACK_STREET -> CityBackStreet.LEADER;
+            case JAIL -> CityJail.JAILER;
             default -> null;
         };
         if (at == null) return java.util.Optional.empty();
@@ -156,6 +160,7 @@ public final class CityWards {
             case MARKET_YARD, MARKET_HALL -> "Stall-holder";
             case TAVERN -> "Tavern keeper";
             case BACK_STREET -> "Gang leader";
+            case JAIL -> "Jailer";
             default -> "Mason";
         };
         Box b = Box.of(null, null, w.x0(), w.z0(), CityGrid.WARD, w.turn());

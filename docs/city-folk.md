@@ -64,6 +64,16 @@ leader's buttons and the fight: `neoforge/civ/rival/CityGang`.
 
 **Not as in Bannerlord:** there is no crime rating, no smuggling and no bribing, and gangs don't own a street the player can take over.
 
+## The jail
+
+Every town and city has a jail (`core/civ/CityJail`): a stone house with cells, and a jailer day and night. It is put up as the back street is, in the last ward that is left. The jailer's
+buttons: `neoforge/civ/rival/CityJailDesk`.
+
+- **Your people** whom the city took when it stormed a city of yours (`docs/town-wars.md`) are bought back here, for what the governor asks. It works in a war too.
+- **Captives** you bring are bought as the governor buys them (`docs/captives.md`).
+
+**Not as in Bannerlord:** nobody breaks out or bribes a guard. Lords aren't held yet.
+
 ## The rest
 
 - **News** comes from `CrowdTalk`. Three different people in a day and the town knows the city's numbers for 10 online days; people at work count.

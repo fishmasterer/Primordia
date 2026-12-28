@@ -4854,13 +4854,18 @@ public final class CivTests {
         for (CityKit.Look look : CityKit.Look.values()) for (CitySize size : List.of(CitySize.TOWN, CitySize.CITY)) {
             List<dev.primordia.core.civ.CityWards.Kind> own = dev.primordia.core.civ.CityGrid.WARDS.stream().map(w -> dev.primordia.core.civ.CityWards.kindOf(look, size, w)).toList();
             int tavern = dev.primordia.core.civ.rival.TavernRules.ward(own, java.util.Map.of()).orElseThrow();
-            var gang = dev.primordia.core.civ.rival.GangRules.ward(own, java.util.Map.of(tavern, dev.primordia.core.civ.CityWards.Kind.TAVERN));
+            var gang = dev.primordia.core.civ.rival.CityPlans.spare(own, java.util.Map.of(tavern, dev.primordia.core.civ.CityWards.Kind.TAVERN));
             check("a " + look + " " + size + " has a back street, and its tavern", gang.isPresent() && gang.get() != tavern);
             var w = dev.primordia.core.civ.CityGrid.WARDS.get(gang.orElseThrow());
             var placed = java.util.Map.of(gang.get(), dev.primordia.core.civ.CityWards.Kind.BACK_STREET);
             var plan = CityBuilder.build(CityKit.of(look, null, null), size, 7, placed);
             var leader = dev.primordia.core.civ.CityWards.job(look, size, w, placed).orElseThrow();
             check("its leader is there, with room to stand", leader.name().equals("Gang leader") && open(plan, leader.dx(), leader.dz()));
+            var jail = dev.primordia.core.civ.rival.CityPlans.spare(own, java.util.Map.of(tavern, dev.primordia.core.civ.CityWards.Kind.TAVERN, gang.get(), dev.primordia.core.civ.CityWards.Kind.BACK_STREET));
+            check("and a jail beside them", jail.isPresent());
+            var held = java.util.Map.of(jail.orElseThrow(), dev.primordia.core.civ.CityWards.Kind.JAIL);
+            var jailer = dev.primordia.core.civ.CityWards.job(look, size, dev.primordia.core.civ.CityGrid.WARDS.get(jail.get()), held).orElseThrow();
+            check("its jailer has room to stand", jailer.name().equals("Jailer") && open(CityBuilder.build(CityKit.of(look, null, null), size, 7, held), jailer.dx(), jailer.dz()));
             for (int[] at : dev.primordia.core.civ.CityBackStreet.yard(w)) check("thugs have room in the yard", open(plan, at[0], at[1]));
         }
         java.util.Set<dev.primordia.core.civ.rival.GangRules.Kind> jobs = new java.util.HashSet<>();
