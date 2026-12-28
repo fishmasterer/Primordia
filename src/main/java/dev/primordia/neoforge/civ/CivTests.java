@@ -1186,6 +1186,8 @@ public final class CivTests {
         throw new Refused(c.name() + " has water before all its gates");
     }
 
+    public static final String NO_CAVERN = "no ground near takes a city in the caves. Try Start as a new player";
+
     /** The city of the caves, seen from the gatehouse over it. */
     private static String lowCity(ServerPlayer p) {
         MinecraftServer server = p.server;
@@ -1193,7 +1195,7 @@ public final class CivTests {
         byDay(server);
         ServerLevel level = Towns.levelOf(server, t);
         RivalCity c = dev.primordia.neoforge.civ.rival.LowCities.buildNow(level, dev.primordia.core.dwell.Dwelling.UNDERGROUND, Towns.hallOf(t))
-                .orElseThrow(() -> new Refused("no ground near takes a city in the caves. Try Start as a new player"));
+                .orElseThrow(() -> new Refused(NO_CAVERN));
         relation(server, t, c, 40);
         to(p, level, dev.primordia.neoforge.civ.rival.LowCities.landing(level, c));
         p.setYRot(180);
