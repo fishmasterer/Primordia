@@ -2287,75 +2287,97 @@ public final class SiegeGameTests {
         Sieges.forTestsStormers(f.city).forEach(e -> e.setInvulnerable(true));
     }
 
-    /** By now a city in loaded chunks has been built, with its ground laid. */
-    private static final int BUILT = 120;
+    /** The most ticks a city takes to be built to the end when every tick lays some of it. */
+    private static final int BUILT = 600;
+
+    /**
+     * Builds the city to the end, the bank round it last, and then runs {@code each} every tick from 0. By itself it takes some 600 ticks, row by row,
+     * and an engine that stands where the bank is laid is stuck in it.
+     */
+    private static void onceBuilt(GameTestHelper helper, Field f, java.util.function.IntConsumer each) {
+        int[] at = {-1};
+        helper.onEachTick(() -> {
+            if (at[0] >= 0) {
+                each.accept(at[0]++);
+                return;
+            }
+            var data = RivalCityData.get(f.server);
+            RivalCityWorld.grow(f.level, data.get(f.city).orElseThrow());
+            if (data.shown(f.city)[2] >= RivalCityLayout.version(false)) at[0] = 0;
+            else helper.assertTrue(helper.getTick() < BUILT, "The city is built: " + java.util.Arrays.toString(data.shown(f.city)));
+        });
+    }
 
     /** Troops bring a ram to the gate with one of them at the front, and get off for a player who wants to drive. */
-    @GameTest(template = "floor", batch = "siege_crews", timeoutTicks = 1000)
+    @GameTest(template = "floor", batch = "siege_crews", timeoutTicks = 1500)
     public static void troopsWorkTheRam(GameTestHelper helper) {
         Field f = Field.of(helper, 48600);
         VehicleEntity[] rams = new VehicleEntity[1];
-        helper.runAfterDelay(BUILT, () -> {
-            wall(f, true);
-            at(f, f.before(24));
-            party(f, 12);
-            VehicleEntity ram = f.vehicle(f.before(22).offset(5, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
-            helper.assertTrue(Sieges.inParty(f.level, ram), "It belongs to the siege");
-            f.night();
-            unhurt(f);
-            rams[0] = ram;
-        });
-        for (int i = 1; i <= 34; i++) helper.runAfterDelay(BUILT + 20 * i, () -> {
-            if (f.siege().fighting()) f.night();
-            unhurt(f);
-        });
-        helper.runAfterDelay(BUILT + 130, () -> helper.assertTrue(Sieges.forTestsStormers(f.city).contains(rams[0].getFirstPassenger()), "One of the troops drives it: " + rams[0].getFirstPassenger() + rams[0].blockPosition().subtract(f.before(0)) + Sieges.forTestsStormers(f.city).stream().map(e -> e.blockPosition().subtract(rams[0].blockPosition()).toShortString()).toList()));
         net.minecraft.world.entity.Entity[] first = new net.minecraft.world.entity.Entity[1];
-        helper.runAfterDelay(BUILT + 170, () -> {
-            first[0] = rams[0].getFirstPassenger();
-            first[0].discard();
-        });
-        helper.runAfterDelay(BUILT + 260, () -> helper.assertTrue(rams[0].getFirstPassenger() instanceof CreatureEntity next && next != first[0], "Another took over from the driver who fell: " + rams[0].getFirstPassenger()));
-        helper.runAfterDelay(BUILT + 700, () -> {
-            VehicleEntity ram = rams[0];
-            helper.assertTrue(ram.position().distanceTo(Vec3.atBottomCenterOf(f.before(0))) < 8, "It is at the gate: " + ram.blockPosition().subtract(f.before(0)));
-            helper.assertTrue(Sieges.forTestsGate(f.server, f.city, SiegeRules.Gate.NORTH) > 0, "and works on it");
-            Sieges.makeRoom(ram);
-            helper.assertTrue(ram.getPassengers().isEmpty(), "They get off for a player");
-            ram.discard();
-            f.done();
-            helper.succeed();
+        onceBuilt(helper, f, t -> {
+            if (t == 0) {
+                wall(f, true);
+                at(f, f.before(24));
+                party(f, 12);
+                VehicleEntity ram = f.vehicle(f.before(22).offset(5, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
+                helper.assertTrue(Sieges.inParty(f.level, ram), "It belongs to the siege");
+                f.night();
+                unhurt(f);
+                rams[0] = ram;
+            }
+            if (t > 0 && t % 20 == 0 && t <= 680) {
+                if (f.siege().fighting()) f.night();
+                unhurt(f);
+            }
+            if (t == 130) helper.assertTrue(Sieges.forTestsStormers(f.city).contains(rams[0].getFirstPassenger()), "One of the troops drives it: " + rams[0].getFirstPassenger() + rams[0].blockPosition().subtract(f.before(0)) + Sieges.forTestsStormers(f.city).stream().map(e -> e.blockPosition().subtract(rams[0].blockPosition()).toShortString()).toList());
+            if (t == 170) {
+                first[0] = rams[0].getFirstPassenger();
+                first[0].discard();
+            }
+            if (t == 260) helper.assertTrue(rams[0].getFirstPassenger() instanceof CreatureEntity next && next != first[0], "Another took over from the driver who fell: " + rams[0].getFirstPassenger());
+            if (t == 700) {
+                VehicleEntity ram = rams[0];
+                helper.assertTrue(ram.position().distanceTo(Vec3.atBottomCenterOf(f.before(0))) < 8, "It is at the gate: " + ram.blockPosition().subtract(f.before(0)));
+                helper.assertTrue(Sieges.forTestsGate(f.server, f.city, SiegeRules.Gate.NORTH) > 0, "and works on it");
+                Sieges.makeRoom(ram);
+                helper.assertTrue(ram.getPassengers().isEmpty(), "They get off for a player");
+                ram.discard();
+                f.done();
+                helper.succeed();
+            }
         });
     }
 
     /** Troops bring a siege tower to the wall beside a gate and go over it, and a leader who points at a way in sends them there. */
-    @GameTest(template = "floor", batch = "siege_tower_crew", timeoutTicks = 1000)
+    @GameTest(template = "floor", batch = "siege_tower_crew", timeoutTicks = 1500)
     public static void troopsWorkTheTower(GameTestHelper helper) {
         Field f = Field.of(helper, 49400);
         VehicleEntity[] towers = new VehicleEntity[1];
-        helper.runAfterDelay(BUILT, () -> {
-            at(f, f.before(24));
-            party(f, 12);
-            towers[0] = f.vehicle(f.before(22).offset(9, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.SIEGE_TOWER);
-            helper.assertTrue(Sieges.inParty(f.level, towers[0]), "It belongs to the siege");
-            f.night();
-        });
-        for (int i = 1; i <= 34; i++) helper.runAfterDelay(BUILT + 20 * i, () -> {
-            if (f.siege().fighting()) f.night();
-            unhurt(f);
-        });
-        helper.runAfterDelay(BUILT + 500, () -> {
-            VehicleEntity tower = towers[0];
-            helper.assertTrue(Sieges.forTestsLine(f.server, f.city).towerDocks(tower.getX() - f.centre.getX() - 0.5, tower.getZ() - f.centre.getZ() - 0.5).isPresent(), "It stands at the wall: " + tower.blockPosition().subtract(f.before(0)));
-            order(f, dev.primordia.core.field.FieldCommand.Say.GO, tower.blockPosition());
-        });
-        helper.runAfterDelay(BUILT + 700, () -> {
-            int ring = f.centre.getZ() - RING;
-            var with = Sieges.forTestsStormers(f.city);
-            helper.assertTrue(with.stream().filter(e -> e.getZ() > ring).count() >= 3, "They go in over it: " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
-            towers[0].discard();
-            f.done();
-            helper.succeed();
+        onceBuilt(helper, f, t -> {
+            if (t == 0) {
+                at(f, f.before(24));
+                party(f, 12);
+                towers[0] = f.vehicle(f.before(22).offset(9, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.SIEGE_TOWER);
+                helper.assertTrue(Sieges.inParty(f.level, towers[0]), "It belongs to the siege");
+                f.night();
+            }
+            if (t > 0 && t % 20 == 0 && t <= 680) {
+                if (f.siege().fighting()) f.night();
+                unhurt(f);
+            }
+            if (t == 500) {
+                VehicleEntity tower = towers[0];
+                helper.assertTrue(Sieges.forTestsLine(f.server, f.city).towerDocks(tower.getX() - f.centre.getX() - 0.5, tower.getZ() - f.centre.getZ() - 0.5).isPresent(), "It stands at the wall: " + tower.blockPosition().subtract(f.before(0)));
+                order(f, dev.primordia.core.field.FieldCommand.Say.GO, tower.blockPosition());
+            }
+            if (t == 700) {
+                int ring = f.centre.getZ() - RING;
+                var with = Sieges.forTestsStormers(f.city);
+                helper.assertTrue(with.stream().filter(e -> e.getZ() > ring).count() >= 3, "They go in over it: " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString()).toList());
+                towers[0].discard();
+                f.done();
+                helper.succeed();
+            }
         });
     }
 }
