@@ -7,6 +7,7 @@ import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.PlanTidy;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.GreatHall;
 import dev.primordia.core.civ.LandShapes;
 import dev.primordia.core.civ.LowGround;
 import dev.primordia.core.civ.TownForms;
@@ -333,6 +334,7 @@ public final class BigCityWorld {
         CityBuilder.Plan was = drawn.get().before().orElseThrow(), now = drawn.get().now();
         RivalCityWorld.Ground ground = RivalCityWorld.ground(level, c), wild = RivalCityWorld.untouched(level, c);
         if (inTheWay(level, c, was, now, dx, z0, z1)) return;
+        if (s[2] < 5) liftOut(level, c, was, now, dx, z0, z1);
         for (int z = z0; z <= z1; z++) {
             if (!mine(ground, w.kept(), dx, z)) continue;
             if (land) RivalCityWorld.strays(level, wild, c.x() + dx, c.z() + z);
@@ -377,7 +379,7 @@ public final class BigCityWorld {
         if (!RivalCityWorld.ask(level, c.x() + dx, c.x() + dx, c.z() + z0, c.z() + z1)) return;
         Set<Long> kept = new java.util.HashSet<>(w.kept());
         for (int z = c.z() + z0 >> 4; z <= c.z() + z1 >> 4; z++) if (settled(level, c, size, c.x() + dx >> 4, z)) kept.add(net.minecraft.world.level.ChunkPos.asLong(c.x() + dx >> 4, z));
-        if (neverGraded(level, c, size)) {
+        if (s[2] < 4 && neverGraded(level, c, size)) {
             slope(level, c, null, plan, size, kept, dx, z0, z1, bank, c.y());
             foundations(level, c, plan, size, kept, dx, z0, z1);
         }
@@ -438,16 +440,37 @@ public final class BigCityWorld {
     private static boolean inTheWay(ServerLevel level, RivalCity c, CityBuilder.Plan was, CityBuilder.Plan now, int dx, int z0, int z1) {
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator()) continue;
-            AABB box = p.getBoundingBox();
-            int x = c.x() + dx;
-            if (box.maxX <= x || box.minX >= x + 1) continue;
-            for (int z = Math.max(z0, (int) Math.floor(box.minZ) - c.z()); z <= Math.min(z1, (int) Math.floor(box.maxZ) - c.z()); z++)
-                for (int y = (int) Math.floor(box.minY) - c.y(); y <= (int) Math.floor(box.maxY) - c.y(); y++) {
-                    String to = now.get(dx, y, z);
-                    if (to != null && !to.equals("air") && was.get(dx, y, z) == null) return true;
-                }
+            if (walledIn(c, was, now, dx, z0, z1, p.getBoundingBox())) return true;
         }
         return false;
+    }
+
+    private static boolean walledIn(RivalCity c, CityBuilder.Plan was, CityBuilder.Plan now, int dx, int z0, int z1, AABB box) {
+        int x = c.x() + dx;
+        if (box.maxX <= x || box.minX >= x + 1) return false;
+        for (int z = Math.max(z0, (int) Math.floor(box.minZ) - c.z()); z <= Math.min(z1, (int) Math.floor(box.maxZ) - c.z()); z++)
+            for (int y = (int) Math.floor(box.minY) - c.y(); y <= (int) Math.floor(box.maxY) - c.y(); y++) {
+                String to = now.get(dx, y, z);
+                if (to != null && !to.equals("air") && was.get(dx, y, z) == null) return true;
+            }
+        return false;
+    }
+
+    /** Whoever fell through the yard of a keep that was hollow stands on it again before the hollow is filled: a companion, or one of the city's own. */
+    private static void liftOut(ServerLevel level, RivalCity c, CityBuilder.Plan was, CityBuilder.Plan now, int dx, int z0, int z1) {
+        CityShape s = c.ground().shape().orElseThrow();
+        CityShape.Rect keep = CityGround.turned(s.keepGround(), c.ground().turn());
+        int from = Math.max(z0, keep.z0()), to = Math.min(z1, keep.z1());
+        if (dx < keep.x0() || dx > keep.x1() || from > to) return;
+        AABB hollow = new AABB(c.x() + dx, c.y(), c.z() + from, c.x() + dx + 1, c.y() + s.keepRise, c.z() + to + 1);
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, hollow, e -> !(e instanceof ServerPlayer) && walledIn(c, was, now, dx, from, to, e.getBoundingBox()))) {
+            // Before the great hall's door: over the hollow there may be a wall, or the hall.
+            GreatHall.place(c.ground(), CitySize.CITY, RivalCityLayout.BIG_PLAN_VERSION).ifPresent(hall -> {
+                int[] at = hall.of(GreatHall.DOORSTEP);
+                e.teleportTo(c.x() + at[0] + .5, c.y() + at[1], c.z() + at[2] + .5);
+                e.resetFallDistance();
+            });
+        }
     }
 
     /**
@@ -591,7 +614,9 @@ public final class BigCityWorld {
         for (int y = HIGH; y >= -8; y--) if (was.get(dx, y, z) != null && now.get(dx, y, z) == null) change(level, c, dx, y, z, was.get(dx, y, z), "air");
         for (int y = -8; y <= HIGH; y++) {
             String to = now.get(dx, y, z), from = was.get(dx, y, z);
-            if (to != null && !to.equals(from)) change(level, c, dx, y, z, from, to);
+            // What was put over nothing has fallen since, though the plan has the same there now.
+            boolean fell = to != null && y > 0 && PlanTidy.falls(to) && was.get(dx, y - 1, z) == null && level.getBlockState(new BlockPos(c.x() + dx, c.y() + y, c.z() + z)).isAir();
+            if (to != null && (fell || !to.equals(from))) change(level, c, dx, y, z, from, to);
         }
     }
 

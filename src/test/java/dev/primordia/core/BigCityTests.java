@@ -7,6 +7,7 @@ import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.GreatHall;
+import dev.primordia.core.civ.PlanTidy;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.rival.CityGround;
@@ -418,8 +419,22 @@ public final class BigCityTests {
         for (CityShape.SideGate g : s.sideGates())
             check(name + ": the side gate at " + g.x() + " can", walked.contains(CityBuilder.Plan.keyOf(g.x() + (g.east() ? 5 : -5), 1, g.z())));
         check(name + ": nothing stands outside but the tops of its towers: " + out[0] + far.stream().limit(5).toList(), out[0] == 0);
+        yard(name, p, s);
         check(name + ": no bare ground 16 across: " + bare(p, s), bare(p, s).isEmpty());
         check(name + ": within its cost: " + blocks[0], blocks[0] > 120_000 && blocks[0] < 480_000);
+    }
+
+    /** The yard before the great hall: nothing of it can fall in, and one walks from the gate to the door on paving, on the level (29 Dec playtest: "whats with the ground in front of the castle?"). */
+    private static void yard(String name, CityBuilder.Plan p, CityShape s) {
+        List<String> loose = new ArrayList<>(), hollow = new ArrayList<>(), rough = new ArrayList<>();
+        p.forEach((x, y, z, b) -> { if (y > 0 && PlanTidy.falls(b) && air(p, x, y - 1, z)) loose.add(x + " " + y + " " + z + " " + b); });
+        int r = CityShape.KEEP, top = s.keepRise;
+        for (int x = s.keepX - r; x <= s.keepX + r; x++) for (int z = s.keepZ - r; z <= s.keepZ + r; z++) for (int y = 1; y <= top; y++) if (air(p, x, y, z)) hollow.add(x + " " + y + " " + z);
+        GreatHall.Place at = GreatHall.place(CityGround.on(s, 0), CitySize.CITY, RivalCityLayout.BIG_PLAN_VERSION).orElseThrow();
+        for (int x = -2; x <= 2; x++) for (int z = at.z() + 2; z <= s.keepZ + r; z++) if (air(p, at.x() + x, top, z) || !air(p, at.x() + x, top + 1, z) || id(p.get(at.x() + x, top, z)).matches("gravel|.*sand|.*dirt|dirt_path|grass_block")) rough.add(at.x() + x + " " + z);
+        check(name + ": nothing of it falls in: " + loose.size() + " " + loose.stream().limit(4).toList(), loose.isEmpty());
+        check(name + ": the keep stands on solid ground: " + hollow.size() + " " + hollow.stream().limit(4).toList(), hollow.isEmpty());
+        check(name + ": the way to the great hall is level and clear: " + rough.stream().limit(4).toList(), rough.isEmpty());
     }
 
     /** A city that isn't one yet: the middle of its plan inside its own edge. */
@@ -478,6 +493,7 @@ public final class BigCityTests {
         p.forEach((x, y, z, b) -> {
             if (y < 1) return;
             String id = id(b), fault = null;
+            if (PlanTidy.falls(b) && air(p, x, y - 1, z)) found.computeIfAbsent("sand or gravel over a hollow", k -> new ArrayList<>()).add(x + " " + y + " " + z);
             int[] f = facing(b);
             if (id.endsWith("lantern") && b.contains("hanging=true") && air(p, x, y + 1, z) || id.equals("bell") && b.contains("ceiling") && air(p, x, y + 1, z)) fault = "a lamp or bell hung from nothing";
             else if (id.endsWith("_carpet") && air(p, x, y - 1, z)) fault = "cloth lying on air";

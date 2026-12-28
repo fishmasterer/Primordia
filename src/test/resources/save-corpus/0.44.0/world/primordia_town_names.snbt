@@ -1,0 +1,17 @@
+{
+    DataVersion: 1,
+    Towns: {
+        "2bee0156-eb6e-1fc7-9656-7ce93ac4f6dd": {
+            Last: {
+                gave: 12L,
+                kept_word: 11L
+            },
+            Points: {
+                courage: 10,
+                faith: -31,
+                giving: 9,
+                mercy: 65
+            }
+        }
+    }
+}

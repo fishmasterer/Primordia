@@ -248,6 +248,8 @@ public final class CivilizationGameTests {
             // The day and the ids, new each run, decide the answer, so ask until each has been heard: 60 days were at times too few.
             boolean paid = false, refused = false;
             for (int i = 0; i < 400 && !(paid && refused); i++) {
+                // From the fourth demand on people call the town stingy, which its ruler minds besides: each demand is looked at alone.
+                dev.primordia.neoforge.civ.rival.TownNames.forTestsPut(server, t.id(), dev.primordia.core.civ.rival.TownName.NONE);
                 setRelation(helper, a, t, 0);
                 setRelation(helper, b, t, 0);
                 int fund = Money.fund(server, t.id()), sum = Demands.tribute(server, a), ofB = relation(helper, b, t);

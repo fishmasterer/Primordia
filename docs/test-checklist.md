@@ -18,6 +18,23 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### What people say of your town
+
+Your deeds give your town a name, and people like you for it or don't.
+
+**Set it up:** You at the bell of a big city, in the morning. The city takes a while to build the first time.
+
+- [ ] Use a stall-holder, a soldier or a shrine keeper with a gold name.
+  - **Should happen:** A line says what two things they like in a town.
+- [ ] Press Good name, then use the same one again.
+  - **Should happen:** Chat says what people call your town now. They speak of it, and the face's list has a line for what is said of you.
+- [ ] Use the governor, and point at the face.
+  - **Should happen:** Unless it is a Hermit's city, they say what they think of your name, and the list says what you are known as.
+- [ ] Press Bad name and use them again.
+  - **Should happen:** Whoever liked your name minds it now, and the other way round.
+- [ ] Open the Journal's Town tab.
+  - **Should happen:** Known as says cruel and faithless.
+
 ### A city rises against its ruler
 
 A city that has had enough of its ruler throws them out.
@@ -1221,6 +1238,23 @@ A hero leads a second party with a duty from the war map, or governs.
   - **Should happen:** They walk home, their troops join the garrison, and the hero is free again.
 - [ ] Raise your kin under People, then Give a duty, Govern.
   - **Should happen:** Their page says that they govern your town.
+
+### What your party carries
+
+Troops and animals carry goods for you, counted by kind, as in Bannerlord.
+
+**Set it up:** A town with a dozen troops in its garrison and some goods on you. You stand at its Hall.
+
+- [ ] Press the Party key (O), move all troops to your party and press Done. Open your inventory and click Party.
+  - **Should happen:** Your own things are on the left and the party's on the right. The bar shows its load.
+- [ ] Shift-click a stack of yours, then press Store all I carry.
+  - **Should happen:** They show on the right as one row for each kind, with a number. Your hotbar stays as it was.
+- [ ] Click a row and press Take 1, Take a stack, then Keep.
+  - **Should happen:** Each comes back to you, and the row is marked as kept.
+- [ ] Point at the bar.
+  - **Should happen:** A list says who carries how many stacks.
+- [ ] Close it, press O and send the party home. Open Party again.
+  - **Should happen:** Everything lies at your Hall. You can take things out and put nothing in.
 
 ### Recruiting
 

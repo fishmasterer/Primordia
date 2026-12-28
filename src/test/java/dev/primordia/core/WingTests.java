@@ -212,6 +212,39 @@ public final class WingTests {
         double[] right = WingRules.beside(0, 0), left = WingRules.beside(0, 1);
         check("two companions fly either side and behind", right[0] * left[0] < 0 && right[2] < 0 && left[2] < 0);
 
+        // Creative: the game counts 7 ticks from a press, and a second press in them switches flying.
+        for (int apart = 1; apart <= 10; apart++) {
+            int count = 0;
+            boolean flew = false;
+            for (int t = 0; t < 60; t++) {
+                if (count > 0) count--;
+                if (t % (apart + 1) != 0) continue;
+                flew |= WingRules.switchesFlying(true, true, count);
+                count = 7;
+            }
+            check("wingbeats " + apart + " ticks apart never switch creative flying on", !flew);
+        }
+        check("two presses off the wings do", WingRules.switchesFlying(true, false, 5) && !WingRules.switchesFlying(true, false, 0));
+        check("in survival none do", !WingRules.switchesFlying(false, false, 5));
+
+        // Under a flat ceiling, whatever the wings, the speed and the look: down and away from it, with a wall in front or without.
+        int longest = 0;
+        for (int level = 1; level <= 4; level++) for (int pitch = -80; pitch <= 80; pitch += 10) for (double fore = 0; fore <= WingRules.FASTEST; fore += 0.2)
+            for (boolean wall : new boolean[]{false, true}) {
+                WingRules.Wings on = new WingRules.Wings(level, 0);
+                WingRules.Flight fl = new WingRules.Flight(0, fore, 0, 0).flap(on);
+                double y = 0;
+                int t = 0;
+                for (; t < 200 && y > -1; t++) {
+                    fl = WingRules.step(fl, 0, pitch, false, on);
+                    y += fl.up();
+                    if (y >= 0 || wall) fl = fl.stopped(wall ? 0 : fl.fore(), y >= 0);
+                    y = Math.min(0, y);
+                }
+                longest = Math.max(longest, t);
+            }
+        check("a ceiling holds no glider: a block below it after " + longest + " ticks at most", longest <= 60);
+
         body();
         level();
         joints();

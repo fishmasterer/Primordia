@@ -88,6 +88,17 @@ public final class Wings {
         return s != null && s.open;
     }
 
+    /** What is left of a flight after its tick's move: no faster than what it flew into let it go. It always falls on past that. */
+    public static WingRules.Flight met(Player p, WingRules.Flight f) {
+        if (!p.horizontalCollision && !p.verticalCollision) return f;
+        return f.stopped(p.horizontalCollision ? Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) : f.fore(), p.verticalCollision && !p.onGround());
+    }
+
+    /** Whether the wings rest, and wingbeats come back: on the ground, in water, on a ladder, riding, or flying as in creative. */
+    public static boolean rests(Player p) {
+        return p.onGround() || p.isInWater() || p.onClimbable() || p.isPassenger() || p.getAbilities().flying;
+    }
+
     /** Server: gliding now, or down again for no longer than {@code ticks}. */
     public static boolean flewLately(ServerPlayer p, int ticks) {
         State s = STATES.get().get(p.getUUID());
@@ -131,7 +142,7 @@ public final class Wings {
     public static void tick(ServerPlayer p) {
         State s = STATES.get().get(p.getUUID());
         if (s == null) return;
-        if (p.onGround() || p.isInWater() || p.onClimbable() || p.isPassenger()) {
+        if (rests(p)) {
             // Word of a wingbeat can come just before the player's feet have left the ground here.
             if (++s.rested >= 3) fold(p, s);
             if (s.rested % WingRules.REST_TICKS == 0) s.left = Math.min(WingRules.FLAPS, s.left + 1);

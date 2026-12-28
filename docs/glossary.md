@@ -168,7 +168,10 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Captive | A beaten foe held by a party or in a Jail (`docs/captives.md`). Never somebody with a name | prisoner, slave, hostage |
 | Jail | Where captives are held: in a town's Barracks of level 2 or more, and in a rival town or city a house of its own, with a jailer | prison, dungeon |
 | Won field; Spoils | The scene after a won battle, and the weapons, food and goods that lie there (`docs/loot.md`) | after-battle screen, loot, drops |
-| Load | What one healthy troop carries off a won field: a weapon, 8 food or one of a good | weight, slot, inventory space |
+| Load | What a party carries, counted in stacks, and what it can carry (`docs/party-goods.md`) | weight, burden, encumbrance |
+| Goods (of a party) | What your troops carry for you. The screen has two sides, Personal and Party | party inventory, stash, storage |
+| Rations | The food a party packed at its town, eaten before anything else | supplies |
+| Keep | To mark goods that are never eaten, sold or handed over | lock, favourite |
 | Party | The troops and companions who travel with a player | army, warband |
 | Recruit | A troop on offer in a city, village or tribe, and to hire one | mercenary, draft |
 | Lord | Whoever leads a rival city's troops on the roads; a ruler's own is named Ruler | warlord, marshal |
@@ -275,6 +278,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Town sheet; Security; standing work | The screen the Hall opens, with People, Food, Loyalty, Security and Militia. Security is how well its guards watch a town, 0 to 100. Standing work (Feast, Drill, Fields, Coin) is what builders do with nothing to build | overview, stats; safety, order; daily default |
 | City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats |
 | Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
+| Name | What people say of a town because of its deeds: merciful or harsh, honest or faithless, generous or greedy, brave or cowardly (`docs/town-name.md`). Not "reputation" or "renown" |
 | Tribe of a city | One of the two or three tribes round a rival city that feed it, and go with it when it changes hands (`docs/villages.md`) | village (that is a small city) |
 | Civilization (rival); capital; ruler | Two or three rival cities under one ruler, named in its own right ("Aurmark"); the city its ruler sits in; who leads them all from there, and on the roads. What a ruler agrees holds for every city of its civilization | kingdom, empire (that is Voyage's), king, seat (a word of the code) |
 | War map; plan | The Atlas with War chosen, opened at the Hall; a short note a member pins on it for the town | battle map; marker, waypoint |

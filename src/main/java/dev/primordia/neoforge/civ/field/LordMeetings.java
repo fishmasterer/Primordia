@@ -122,7 +122,9 @@ public final class LordMeetings {
         RivalCity c = RivalCityData.get(p.server).get(r.city()).orElse(null);
         if (c == null) return false;
         met.get().put(p.getUUID(), new Met(r.id(), bearer.getId()));
-        page(p, r, c, bearer.getId(), Notify.text("civ.lord_talk.said." + stance(p, c), RivalCities.townOf(p.server, p.getUUID()).map(Town::name).orElse("")));
+        Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
+        page(p, r, c, bearer.getId(), dev.primordia.neoforge.civ.rival.TownNames.said(Notify.text("civ.lord_talk.said." + stance(p, c), town.map(Town::name).orElse("")),
+                town.flatMap(t -> dev.primordia.neoforge.civ.rival.TownNames.lord(p.server, c, t))));
         return true;
     }
 
@@ -283,6 +285,7 @@ public final class LordMeetings {
                 int price = MeetingRules.passage(Meetings.ours(p, own), strength(server, r), dev.primordia.neoforge.money.Money.balance(p));
                 if (!dev.primordia.neoforge.money.Money.pay(p, price, dev.primordia.core.money.MoneyRules.PASSAGE)) return true;
                 parted.get().put(new Pair(p.getUUID(), RealmWars.side(server, c.id())), WorldClock.now(server) + MeetingRules.PASSAGE_LASTS);
+                if (t != null) dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), dev.primordia.core.civ.rival.TownName.Deed.PAID_TO_PASS);
                 Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.passed", dev.primordia.neoforge.money.Money.number(price), Civilizations.label(server, c));
                 end(server, p.getUUID(), m);
             }

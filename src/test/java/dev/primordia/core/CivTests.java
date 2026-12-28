@@ -191,8 +191,10 @@ public final class CivTests {
         RoamTests.run();
         RoadNetTests.run();
         VillageTests.run();
+        TownNameTests.run();
         TownGroundTests.run();
         WarTests.run();
+        CarryTests.run();
         TradePactTests.run();
         hallGate();
         ownPlans();

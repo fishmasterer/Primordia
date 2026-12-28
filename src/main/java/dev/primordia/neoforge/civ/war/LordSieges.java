@@ -420,7 +420,7 @@ public final class LordSieges {
         }
         List<UUID> heard = List.of(c.id(), by.id());
         UUID was = RealmWars.side(server, by.id());
-        RivalActs.takenByLords(server, by, now, held);
+        RivalActs.takenByLords(server, by, now, held, how);
         RealmWars.renamed(server, was, RealmWars.side(server, by.id()));
         String side = RealmWars.name(server, RealmWars.side(server, by.id()));
         tell(server, heard, "civ.lord_siege.taken." + how.key(), ChatFormatting.RED, side, c.name());

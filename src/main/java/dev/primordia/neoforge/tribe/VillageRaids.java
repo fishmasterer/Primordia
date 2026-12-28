@@ -174,6 +174,7 @@ public final class VillageRaids {
         raid.bar.setProgress((float) Math.min(1, raid.done));
         if (raid.done < 1) return false;
         int left = done(level, r, c);
+        dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), dev.primordia.core.civ.rival.TownName.Deed.RAIDED_TRIBE);
         Notify.eventAll(server, members, "town", "tribe.raid.done", t.name(), r.name(), c.name(), VillageRules.MENDS);
         if (left > 0) Notify.eventAll(server, members, "town", "tribe.raid.left", left);
         return true;

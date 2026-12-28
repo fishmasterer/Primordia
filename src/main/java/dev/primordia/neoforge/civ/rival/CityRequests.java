@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.civ.war.PartyGoods;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.civ.CitySize;
@@ -17,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -88,7 +88,7 @@ public final class CityRequests {
 
     /** How many of what is asked for the player carries. */
     static int carried(ServerPlayer p, Today d) {
-        return ContainerHelper.clearOrCountMatchingItems(p.getInventory(), (ItemStack s) -> is(s, d), 0, true);
+        return PartyGoods.count(p, s -> is(s, d));
     }
 
     /** What filling it wins, for the button. */
@@ -101,7 +101,7 @@ public final class CityRequests {
     static boolean give(ServerPlayer p, RivalCity c, Town t, Today d) {
         int count = d.request().ask().count();
         if (carried(p, d) < count) return false;
-        ContainerHelper.clearOrCountMatchingItems(p.getInventory(), (ItemStack s) -> is(s, d), count, false);
+        PartyGoods.spend(p, s -> is(s, d), count);
         thank(p, c, t, d);
         return true;
     }

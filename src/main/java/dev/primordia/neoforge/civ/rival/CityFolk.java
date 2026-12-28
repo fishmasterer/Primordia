@@ -112,7 +112,8 @@ public final class CityFolk {
         if (x.voice().isPresent() && relation > RivalCityRules.HOSTILE) {
             Optional<Town> t = town(p);
             String id = x.voice().get().id();
-            return t.isPresent() && CityVoices.times(p.server, x.city(), t.get(), x.voice().get()) > 0 ? Notify.text("civ.voices.hello.known", t.get().name()) : Notify.text("civ.voices.hello." + id, x.city().name());
+            Component said = t.isPresent() && CityVoices.times(p.server, x.city(), t.get(), x.voice().get()) > 0 ? Notify.text("civ.voices.hello.known", t.get().name()) : Notify.text("civ.voices.hello." + id, x.city().name());
+            return TownNames.said(said, t.flatMap(mine -> TownNames.remark(p.server, x.city(), mine, x.voice().get())));
         }
         if (x.folk() == Folk.GANG && town(p).filter(t -> CityGang.times(p.server, x.city(), t) > 0).isPresent()) return Notify.text("civ.gang.hello.known", town(p).get().name());
         return Notify.text("civ.folk_talk." + FolkTalk.hello(x.folk(), relation, x.who(), WorldClock.day(p.server)), x.city().name());
