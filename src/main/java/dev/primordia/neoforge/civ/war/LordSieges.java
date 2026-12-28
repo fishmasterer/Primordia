@@ -7,6 +7,7 @@ import java.util.Map;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.Garrisons;
+import dev.primordia.core.civ.clan.ClanRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.roam.Deserters;
 import dev.primordia.core.civ.roam.RoamRules;
@@ -354,6 +355,10 @@ public final class LordSieges {
         LordCamps.taken(c.id());
         List<Roamer> won = lords.stream().map(o -> w.out.get(o.id())).filter(java.util.Objects::nonNull).toList();
         int stand = won.stream().mapToInt(o -> o.roster().size()).sum(), able = won.stream().mapToInt(o -> Roamers.number(server, o)).sum();
+        // Whoever stormed it is known for it.
+        double held = s.troops() + 0.5 * s.militia();
+        int tribes = dev.primordia.neoforge.tribe.Villages.of(server, c.id()).size();
+        Clans.won(server, won, ClanRules.Fight.ASSAULT, held * s.advantage(), Math.max(1, s.many()), (c.castle() ? ClanRules.CASTLE : ClanRules.CITY) + ClanRules.TRIBE * tribes);
         take(w, c, by, won);
         int go = won.stream().map(o -> w.out.get(o.id())).filter(java.util.Objects::nonNull).mapToInt(o -> o.roster().size()).sum();
         tell(server, List.of(c.id(), by.id()), "civ.lord_siege.cost", ChatFormatting.GRAY, Math.max(0, s.many() - able), s.many(), c.name(), Math.max(0, stand - go));

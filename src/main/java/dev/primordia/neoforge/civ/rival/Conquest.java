@@ -391,6 +391,7 @@ public final class Conquest {
             } else ids.add(known == null ? new UUID(0, e) : known); // it keeps its number
         }
         Civilizations.founded(server, all);
+        dev.primordia.neoforge.civ.war.Clans.found(server, 1);
         update(server, x -> x.under(ids));
     }
 

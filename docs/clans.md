@@ -17,7 +17,36 @@ kept with the leaders in `primordia_leaders`, tested by `RoamGameTests.aLordOutl
 - **A family ends** when its lord dies without a city. One whose side is gone serves the side with the fewest cities on its world from then.
 - The towns that know the city hear of each of these.
 
-In Bannerlord a clan without a place waits for a vote on the next one. Votes, renown and influence are not built yet.
+In Bannerlord a clan without a place waits for a vote on the next one. Votes are not built yet.
+
+**Some never had one.** A side of two cities or more keeps one such family, and in the conquest of the world its share of 20 in all, by its
+cities, up to 3. A new map of the conquest starts with them; elsewhere, and when one ends, a side that is short finds another with a chance of
+1 in 10 each dawn. Their lord leads troops as the lord of a city of level 2.
+
+## Renown
+
+A family is known by the battles its lord has won: against another lord or robbers, at a tribe's camp, or on a city's wall. Renown is never lost.
+
+- A battle is worth `0.75 × kind × enemy^0.75 × odds^0.45`: kind is 0.7 on a wall, 0.6 at a camp and 0.5 in the open, enemy their strength, and
+  odds theirs over ours, 10 at most. Lords who fought side by side share it by the strength each brought.
+- **Tiers** begin at 50, 150, 350, 900, 2,350 and 6,150. A lord leads as many troops as that of a city of their tier, 5 at most, or of
+  their own city's level if that is higher.
+- A lord begins with just the renown of their city's level, so nobody's troops changed when this came.
+- It goes with the family: out of a city, into another, and to the lord's heir.
+
+## Sway
+
+What Bannerlord calls influence: what a lord's word weighs on their own side. It may fall below 0 and is never above 1,000.
+
+| Earned by | |
+| --- | --- |
+| A battle won | `0.6 × enemy^0.75 × odds^0.15`, shared like renown |
+| Taking a city or castle by storm | 30 or 10 more, and 10 for each of its tribes, shared by those who stormed it |
+| Ruling a side | 3 a day |
+| Marching in another's army | (troop strength + 20) / 200 a day |
+
+It is spent on **armies** (`docs/lord-armies.md`). A lord begins with 100 to 200, by their own luck. The Journal's Rulers pages show a lord's
+renown and sway, and the lords without a city of the sides whose ruler's city your town knows.
 
 ## For code
 

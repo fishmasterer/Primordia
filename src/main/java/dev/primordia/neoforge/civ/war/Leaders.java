@@ -4,6 +4,7 @@ import dev.primordia.core.util.Ids;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.clan.Clan;
+import dev.primordia.core.civ.clan.Standing;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.roam.Leader;
@@ -28,6 +29,7 @@ import net.minecraft.server.MinecraftServer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.DoubleSupplier;
@@ -40,40 +42,56 @@ import java.util.function.DoubleSupplier;
 public final class Leaders {
     private Leaders() {}
 
-    /** @param clans the families that have no city ({@link Clans}): their heads are among the others, under the family's id */
-    public record Kept(List<Leader> all, List<Clan> clans) {
-        static final Kept NONE = new Kept(List.of(), List.of());
+    /**
+     * @param clans     the families that have no city ({@link Clans}): their heads are among the others, under the family's id
+     * @param standings the renown and sway of each family that has won or spent any, by what its lord goes by
+     */
+    public record Kept(List<Leader> all, List<Clan> clans, Map<UUID, Standing> standings) {
+        static final Kept NONE = new Kept(List.of(), List.of(), Map.of());
 
         public Kept {
             all = List.copyOf(all);
             clans = List.copyOf(clans);
+            standings = Map.copyOf(standings);
+        }
+
+        Kept with(Map<UUID, Standing> more) {
+            Map<UUID, Standing> next = new java.util.HashMap<>(standings);
+            next.putAll(more);
+            return new Kept(all, clans, next);
         }
 
         Kept with(Leader l) {
             List<Leader> next = new ArrayList<>(all);
             next.removeIf(o -> o.city().equals(l.city()));
             next.add(l);
-            return new Kept(next, clans);
+            return new Kept(next, clans, standings);
         }
 
         Kept with(Clan c) {
             List<Clan> next = new ArrayList<>(clans);
             next.removeIf(o -> o.id().equals(c.id()));
             next.add(c);
-            return new Kept(all, next);
+            return new Kept(all, next, standings);
         }
 
         Kept without(UUID clan) {
-            return new Kept(all, clans.stream().filter(c -> !c.id().equals(clan)).toList());
+            return new Kept(all, clans.stream().filter(c -> !c.id().equals(clan)).toList(), standings);
         }
 
         /** Who went by one id goes by another, in the place of whoever did. */
         Kept renamed(UUID was, UUID now) {
-            return new Kept(all.stream().filter(l -> !l.city().equals(now)).map(l -> l.city().equals(was) ? l.leading(now) : l).toList(), clans);
+            Map<UUID, Standing> next = new java.util.HashMap<>(standings);
+            Standing its = next.remove(was);
+            if (its == null) next.remove(now);
+            else next.put(now, its);
+            return new Kept(all.stream().filter(l -> !l.city().equals(now)).map(l -> l.city().equals(was) ? l.leading(now) : l).toList(), clans, next);
         }
 
         Kept unled(UUID id) {
-            return new Kept(all.stream().filter(l -> !l.city().equals(id)).toList(), clans);
+            Map<UUID, Standing> next = new java.util.HashMap<>(standings);
+            next.remove(id);
+            return new Kept(all.stream().filter(l -> !l.city().equals(id)).toList(), clans, next);
         }
     }
 
@@ -97,9 +115,14 @@ public final class Leaders {
                 WorldCodecs.field(Codec.INT, "Level", 1).forGetter(Clan::level),
                 WorldCodecs.field(Codec.LONG, "Since", 0L).forGetter(Clan::since)
         ).apply(i, Clan::new));
+        private static final Codec<Standing> STANDING = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(Codec.DOUBLE, "Renown", 0.0).forGetter(Standing::renown),
+                WorldCodecs.field(Codec.DOUBLE, "Sway", 0.0).forGetter(Standing::sway)
+        ).apply(i, Standing::new));
         static final Codec<Kept> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(LEADER, () -> SaveBackups.unreadable(NAME)), "Leaders", List.<Leader>of()).forGetter(Kept::all),
-                WorldCodecs.field(WorldCodecs.list(CLAN, () -> SaveBackups.unreadable(NAME)), "Clans", List.<Clan>of()).forGetter(Kept::clans)
+                WorldCodecs.field(WorldCodecs.list(CLAN, () -> SaveBackups.unreadable(NAME)), "Clans", List.<Clan>of()).forGetter(Kept::clans),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, STANDING), "Standings", Map.<UUID, Standing>of()).forGetter(Kept::standings)
         ).apply(i, Kept::new));
         public static final Kind<Kept, Data> KIND = WorldStore.kind(NAME, SaveFormats.LEADERS, CODEC, () -> Kept.NONE, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
@@ -233,7 +256,7 @@ public final class Leaders {
     }
 
     public static void forTestsForget(MinecraftServer server, java.util.Set<UUID> cities) {
-        Data.get(server).update(k -> new Kept(k.all().stream().filter(l -> !cities.contains(l.city())).toList(), k.clans()));
+        Data.get(server).update(k -> new Kept(k.all().stream().filter(l -> !cities.contains(l.city())).toList(), k.clans(), k.standings().entrySet().stream().filter(e -> !cities.contains(e.getKey())).collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue))));
     }
 
     public static boolean forTestsReadsBack(MinecraftServer server) {

@@ -394,6 +394,24 @@ final class RoamTests {
         check("else to the greatest, and of two to the one that waits longer", ClanRules.gets(List.of(great, small, older), two).equals(Optional.of(older)) && ClanRules.gets(List.of(), two).isEmpty());
         check("a family whose side is gone goes to the smallest", ClanRules.takesIn(Map.of(one, 3, two, 2, city, 0)).equals(Optional.of(two)) && ClanRules.takesIn(Map.of()).isEmpty());
         check("which it serves from then", great.serving(two).side().equals(two) && great.serving(two).id().equals(great.id()));
+        check("a side of one city has no family without one, any other on the map one", ClanRules.due(1, 8, false) == 0 && ClanRules.due(5, 8, false) == 1);
+        check("in the conquest some twenty in all, the big sides more and none past what it feeds", ClanRules.due(1, 53, true) == 0 && ClanRules.due(4, 53, true) == 2 && ClanRules.due(8, 53, true) == 3
+                && ClanRules.due(30, 53, true) == ClanRules.CONQUEST);
+        // Renown and sway, by the battles worked through in the notes.
+        for (int level = 1; level <= 5; level++) check("a lord begins with the renown of their city's level " + level, ClanRules.tier(ClanRules.begins(level)) == level);
+        check("tiers", ClanRules.tier(0) == 0 && ClanRules.tier(49.9) == 0 && ClanRules.tier(6150) == 6 && ClanRules.tier(1e9) == 6);
+        double even = ClanRules.renown(ClanRules.Fight.FIELD, 60, 60), hard = ClanRules.renown(ClanRules.Fight.FIELD, 60, 30);
+        check("a harder fight is worth more, and a wall more than a field", hard > even * 1.3 && ClanRules.renown(ClanRules.Fight.ASSAULT, 60, 60) > ClanRules.renown(ClanRules.Fight.CAMP, 60, 60)
+                && ClanRules.renown(ClanRules.Fight.CAMP, 60, 60) > even && ClanRules.renown(ClanRules.Fight.FIELD, 0, 60) == 0);
+        check("no odds are worth more than ten to one", ClanRules.renown(ClanRules.Fight.FIELD, 100, 10) == ClanRules.renown(ClanRules.Fight.FIELD, 100, 1));
+        check("sway for an even fight of sixty", Math.abs(ClanRules.sway(60, 60) - 0.6 * Math.pow(60, 0.75)) < 1e-9 && ClanRules.sway(0, 5) == 0);
+        int near = ClanRules.calls(60, 1, 0, 0.5), far = ClanRules.calls(60, 1, 1, 0.5), worn = ClanRules.calls(60, 0.6, 0, 0.5), big = ClanRules.calls(160, 1, 0, 0.5);
+        check("calling one costs more from afar, worn down or with many troops: " + near + " " + far + " " + worn + " " + big, near > 0 && far > near && worn > near && big > near);
+        check("nobody gathers with less than an army costs, and all begin with enough", ClanRules.begins(0.0) >= ClanRules.NEEDS && 3 * near < ClanRules.NEEDS);
+        check("holding an army costs a quarter of calling it", ClanRules.holds(80, 0) == 20 && ClanRules.holds(80, 100) == 0);
+        check("which nobody pays who can't", ClanRules.pays(5, 5, true) == 0 && ClanRules.pays(-3, 0, true) == 0 && ClanRules.pays(400, 4, true) == 1 && ClanRules.pays(16, 4, false) == 0.5);
+        var poor = new dev.primordia.core.civ.clan.Standing(10, 20).plus(5, -50);
+        check("renown is never lost, sway may fall below nothing", poor.renown() == 15 && poor.sway() == -30 && new dev.primordia.core.civ.clan.Standing(-4, 9999).equals(new dev.primordia.core.civ.clan.Standing(0, dev.primordia.core.civ.clan.Standing.MOST)));
     }
 
     private static void deserters() {

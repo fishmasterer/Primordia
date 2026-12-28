@@ -1882,10 +1882,17 @@ public final class RoamGameTests {
             Roamers.forTestsPut(server, at.get(lord).at(friend.x() + 4, friend.z()));
             helper.assertTrue(Roamers.beside(server, friend).stream().anyMatch(o -> o.id().equals(lord.id())), "One beside the other fights with them");
 
+            // What their family has won goes with them, and more renown leads more troops.
+            int led = Roamers.full(server, Clans.home(server, clan.id()).orElseThrow());
+            var had = new dev.primordia.core.civ.clan.Standing(6200, 70);
+            Clans.forTestsStanding(server, clan.id(), had);
+            helper.assertTrue(clan.level() >= 5 || Roamers.full(server, Clans.home(server, clan.id()).orElseThrow()) > led, "More troops follow a name like that: " + led);
+
             // The city is back with its side: its old lord has it.
             helper.assertTrue(Unrest.forTestsRise(server, b.id()) && Civilizations.together(server, b.id(), rest.id()), "It threw them out and went home");
             Clans.forTestsDawn(server);
             helper.assertTrue(Leaders.of(server, b.id()).orElseThrow().id().equals(who) && Clans.of(server, clan.id()).isEmpty() && at.get(lord).city().equals(b.id()), "The lord it had leads it again");
+            helper.assertTrue(Clans.standing(server, b.id()).renown() == had.renown() && Clans.standing(server, clan.id()).renown() != had.renown(), "And is known for what they did: " + Clans.standing(server, b.id()));
 
             // Without a city there is nobody to follow a lord who falls.
             LordSieges.forTestsTake(server, b.id(), at.a.id());
@@ -2037,7 +2044,13 @@ public final class RoamGameTests {
             Roamer leader = Roamers.forTestsLord(server, at.a.id(), at.a.x() + 40, at.a.z());
             helper.assertTrue(LordArmies.forTestsGather(server, at.a.id(), foe.id()).isEmpty(), "Nobody gathers an army alone");
             Roamer called = Roamers.forTestsLord(server, at.b.id(), at.a.x() + 150, at.a.z());
+            // It takes sway to be listened to.
+            Clans.forTestsStanding(server, at.a.id(), new dev.primordia.core.civ.clan.Standing(200, 100));
+            helper.assertTrue(!LordArmies.heard(server, at.a.id()), "Nobody comes for a lord with too little sway");
+            Clans.forTestsStanding(server, at.a.id(), new dev.primordia.core.civ.clan.Standing(200, 150));
+            helper.assertTrue(LordArmies.heard(server, at.a.id()), "They do for one with more");
             var army = LordArmies.forTestsGather(server, at.a.id(), foe.id()).orElseThrow();
+            helper.assertTrue(Clans.standing(server, at.a.id()).sway() < 150 && Clans.standing(server, at.a.id()).renown() == 200 && Leaders.forTestsReadsBack(server), "Calling them cost some: " + Clans.standing(server, at.a.id()));
             helper.assertTrue(army.called().equals(List.of(at.b.id())) && army.joined().isEmpty() && !army.marching() && LordArmies.forTestsReadsBack(server), "The other lord of their side is called: " + army);
             Roamers.forTestsLook(server);
             helper.assertTrue(at.get(leader).purpose().same(Goal.MUSTER, army.place()) && at.get(called).purpose().same(Goal.FOLLOW, leader.id()),

@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.war;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.civ.clan.ClanRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.RoamRules.Want;
@@ -212,6 +213,15 @@ public final class LordArmies {
             int starving = (int) with.stream().skip(1).filter(r -> r.food() <= 0).count(), handfuls = (int) with.stream().skip(1).filter(r -> r.roster().size() <= ArmyRules.HANDFUL).count();
             a = a.cohesion(a.cohesion() - ArmyRules.fall(a.joined().size(), starving, handfuls), w.day);
         }
+        // Once it has fallen to half, sway holds it together.
+        if (look && a.cohesion() < ClanRules.HALF && w.now / ArmyRules.HOUR != (w.now - RoamRules.LOOK) / ArmyRules.HOUR) {
+            double cost = ClanRules.holds(with.stream().skip(1).mapToDouble(r -> calls(w, leader, r)).sum(), a.cohesion());
+            if (server.overworld().getRandom().nextDouble() < ClanRules.pays(Clans.standing(server, a.leader()).sway(), cost, leader.purpose().goal() == Goal.BESIEGE)) {
+                Clans.gains(server, Map.of(a.leader(), new dev.primordia.core.civ.clan.Standing(0, -cost)));
+                dev.primordia.neoforge.civ.rival.RealmBench.note("an army is held together, for sway", cost);
+                a = a.cohesion(ArmyRules.COHESION, w.day);
+            }
+        }
         if (ArmyRules.starves((int) with.stream().filter(r -> r.food() <= 0).count(), with.size())) return null;
         boolean besieging = leader.purpose().goal() == Goal.BESIEGE && w.city(leader.purpose().target()).filter(c -> LordSieges.before(server, leader, c)).isPresent();
         if (ArmyRules.breaks(a.cohesion(), besieging)) return null;
@@ -262,6 +272,9 @@ public final class LordArmies {
                 || !ArmyRules.fit(r.roster().size(), full(server, home), r.food(), ArmyRules.FED)) return Optional.empty();
         List<Roamer> could = callable(w, r, home, armies);
         if (could.isEmpty()) return Optional.empty();
+        double sway = Clans.standing(server, r.city()).sway();
+        dev.primordia.neoforge.civ.rival.RealmBench.note(heard(server, r.city()) ? "a lord could gather an army" : "a lord has too little sway for an army", sway);
+        if (!heard(server, r.city())) return Optional.empty();
         double own = Roamers.strength(server, r), all = own;
         for (Roamer o : could) all += Roamers.strength(server, o);
         RivalCity best = null;
@@ -283,7 +296,21 @@ public final class LordArmies {
         return Optional.of(gather(w, r, home, best, could));
     }
 
-    /** The lords of their side a lord could call, the strongest first: in no army, not fighting or besieging, full and fed enough, and near enough. */
+    /** Whether a lord has sway enough to call others. */
+    public static boolean heard(MinecraftServer server, UUID lord) {
+        return Clans.standing(server, lord).sway() > ClanRules.NEEDS;
+    }
+
+    /** What calling a lord costs whoever calls. */
+    private static double calls(Roamers.Work w, Roamer r, Roamer o) {
+        int full = w.city(o.city()).map(c -> full(w.server, c)).orElse(1);
+        return ClanRules.calls(Roamers.strength(w.server, o), (double) o.roster().size() / Math.max(1, full), o.from(r.x(), r.z()) / (ACROSS * w.gap), Clans.luck(o.city()));
+    }
+
+    /** The map is about so many gaps between cities from corner to corner. */
+    private static final double ACROSS = 10;
+
+    /** The lords of their side a lord could call, those worth most for their price first: in no army, not fighting or besieging, full and fed enough, and near enough. */
     private static List<Roamer> callable(Roamers.Work w, Roamer r, RivalCity home, List<LordArmy> armies) {
         MinecraftServer server = w.server;
         List<UUID> realm = Roamers.realm(server, home.id());
@@ -295,12 +322,15 @@ public final class LordArmies {
         return lords.stream().filter(o -> !o.id().equals(r.id()) && !o.inside(w.now) && o.dim().equals(r.dim()) && armies.stream().noneMatch(a -> a.has(o.city())) && !Leaders.hiding(server, o.city())
                         && o.purpose().goal() != Goal.BESIEGE && o.purpose().goal() != Goal.FLEE && o.from(r.x(), r.z()) <= ArmyRules.REACH * w.gap
                         && w.city(o.city()).filter(c -> ArmyRules.fit(o.roster().size(), full(server, c), o.food(), ArmyRules.FED)).isPresent())
-                .sorted(Comparator.comparingDouble((Roamer o) -> Roamers.strength(server, o)).reversed()).limit(Math.max(0, room)).toList();
+                .sorted(Comparator.comparingDouble((Roamer o) -> Roamers.strength(server, o) * o.roster().fit(w.day) / Math.max(1, o.roster().size()) / (calls(w, r, o) + 0.1)).reversed()).limit(Math.max(0, room)).toList();
     }
 
     /** The army is called: it gathers at the city of their side nearest the target that is far enough from it, or at the leader's own. */
     private static LordArmy gather(Roamers.Work w, Roamer r, RivalCity home, RivalCity target, List<Roamer> called) {
         MinecraftServer server = w.server;
+        double cost = called.stream().mapToDouble(o -> calls(w, r, o)).sum();
+        Clans.gains(server, Map.of(r.city(), new dev.primordia.core.civ.clan.Standing(0, -cost)));
+        dev.primordia.neoforge.civ.rival.RealmBench.note("an army is called, for sway", cost);
         RivalCity place = Roamers.realm(server, home.id()).stream().map(w::city).flatMap(Optional::stream)
                 .filter(c -> Roamers.stands(server, c) && c.dim().equals(target.dim()) && LordSieges.on(server, c.id()).isEmpty() && c.distanceTo(target.x(), target.z()) >= ArmyRules.APART * w.gap)
                 .min(Comparator.comparingDouble(c -> c.distanceTo(target.x(), target.z()))).orElse(home);
@@ -328,7 +358,7 @@ public final class LordArmies {
         Roamer r = lord(w, leader).orElse(null);
         RivalCity home = w.city(leader).orElse(null), aim = w.city(target).orElse(null);
         if (r == null || home == null || aim == null) return Optional.empty();
-        List<Roamer> called = w.out.values().stream().filter(o -> o.lord() && !o.id().equals(r.id()) && Roamers.realm(server, leader).contains(o.city())).toList();
+        List<Roamer> called = w.out.values().stream().filter(o -> o.lord() && !o.id().equals(r.id()) && Roamers.ours(server, Roamers.realm(server, leader), o)).toList();
         if (called.isEmpty()) return Optional.empty();
         LordArmy a = gather(w, r, home, aim, called);
         Data.get(server).update(l -> {

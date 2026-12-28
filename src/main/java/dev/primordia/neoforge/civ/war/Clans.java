@@ -2,10 +2,12 @@ package dev.primordia.neoforge.civ.war;
 
 import dev.primordia.core.civ.clan.Clan;
 import dev.primordia.core.civ.clan.ClanRules;
+import dev.primordia.core.civ.clan.Standing;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.roam.Leader;
+import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.util.Ids;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalActs;
@@ -74,6 +76,54 @@ public final class Clans {
     /** What a lord's party is of: their city, or their side. */
     static String of(MinecraftServer server, RivalCity home) {
         return of(server, home.id()).isPresent() ? Civilizations.label(server, home) : home.name();
+    }
+
+    /** What a lord's family has made of itself: as any of a lord of such a city, until it has won or spent something. */
+    public static Standing standing(MinecraftServer server, UUID id) {
+        Standing s = Leaders.Data.get(server).get().standings().get(id);
+        if (s != null) return s;
+        int level = of(server, id).map(Clan::level).orElseGet(() -> RivalCityData.get(server).get(id).map(RivalCity::level).orElse(1));
+        return new Standing(ClanRules.begins(level), ClanRules.begins(luck(id)));
+    }
+
+    /** A number from 0 to 1 that is always the same for a family. */
+    static double luck(UUID id) {
+        return new java.util.Random(id.getMostSignificantBits() ^ id.getLeastSignificantBits()).nextDouble();
+    }
+
+    /** The level a lord leads troops as: their city's, or their family's tier if that is higher. */
+    static int leads(MinecraftServer server, RivalCity home) {
+        return Math.max(of(server, home.id()).map(Clan::level).orElse(home.level()), Math.min(5, ClanRules.tier(standing(server, home.id()).renown())));
+    }
+
+    // ---- renown and sway --------------------------------------------------------------------------------------------
+
+    /** Sway given or taken, and renown given, by what each lord goes by. */
+    static void gains(MinecraftServer server, Map<UUID, Standing> more) {
+        Map<UUID, Standing> next = new HashMap<>();
+        more.forEach((id, s) -> next.put(id, standing(server, id).plus(s.renown(), s.sway())));
+        if (!next.isEmpty()) Leaders.Data.get(server).update(k -> k.with(next));
+    }
+
+    /** A battle is won: renown and sway for the lords who won it, by the strength each brought. */
+    static void won(MinecraftServer server, List<Roamer> lords, ClanRules.Fight kind, double foes, double own, double andSway) {
+        List<Roamer> who = lords.stream().filter(Roamer::lord).toList();
+        double all = who.stream().mapToDouble(o -> Roamers.strength(server, o)).sum();
+        if (all <= 0) return;
+        double renown = ClanRules.renown(kind, foes, own), sway = ClanRules.sway(foes, own) + andSway;
+        Map<UUID, Standing> more = new HashMap<>();
+        for (Roamer o : who) more.put(o.city(), new Standing(renown * Roamers.strength(server, o) / all, sway * Roamers.strength(server, o) / all));
+        gains(server, more);
+        dev.primordia.neoforge.civ.rival.RealmBench.note("renown for a battle", renown);
+        dev.primordia.neoforge.civ.rival.RealmBench.note("sway for a battle", sway);
+    }
+
+    /** A day of ruling, and of marching with another's army, is worth some sway. */
+    private static void days(MinecraftServer server) {
+        Map<UUID, Standing> more = new HashMap<>();
+        for (Civilization v : Civilizations.all(server)) if (!v.fallen() && !v.alone()) more.put(v.capital(), new Standing(0, ClanRules.RULES));
+        for (var a : LordArmies.all(server)) for (UUID id : a.joined()) more.merge(id, new Standing(0, ClanRules.marches(Roamers.leads(server, id))), (x, y) -> x.plus(0, y.sway()));
+        gains(server, more);
     }
 
     // ---- a city changes hands ---------------------------------------------------------------------------------------
@@ -145,9 +195,31 @@ public final class Clans {
 
     /** A city that is back with the side it was taken from has its old lord again, and a family whose side is gone serves another. */
     public static void newDay(MinecraftServer server) {
-        if (SharedTestWorld.is(server) || landless(server).isEmpty()) return;
+        if (SharedTestWorld.is(server)) return;
         joins(server);
         returns(server);
+        days(server);
+        found(server, ClanRules.FOUND);
+        if (dev.primordia.neoforge.civ.rival.RealmBench.asked()) for (Leader l : Leaders.Data.get(server).get().all()) dev.primordia.neoforge.civ.rival.RealmBench.note("sway a lord has", standing(server, l.city()).sway());
+    }
+
+    /** A side with too few families without a city finds one, by this chance. */
+    public static void found(MinecraftServer server, double chance) {
+        boolean conquest = Roamers.limits(server) == dev.primordia.core.civ.roam.RoamRules.CONQUEST;
+        List<Civilization> sides = Civilizations.all(server).stream().filter(v -> !v.fallen() && !v.alone()).toList();
+        int all = sides.stream().mapToInt(v -> v.cities().size()).sum();
+        for (Civilization v : sides) {
+            int have = (int) landless(server).stream().filter(c -> c.side().equals(v.id())).count(), due = ClanRules.due(v.cities().size(), all, conquest);
+            RivalCity capital = RivalCityData.get(server).get(v.capital()).filter(c -> Roamers.stands(server, c)).orElse(null);
+            if (capital == null) continue;
+            for (int i = have; i < due; i++) {
+                if (server.overworld().getRandom().nextDouble() >= chance) continue;
+                Clan clan = new Clan(Ids.next(), v.id(), Optional.empty(), ClanRules.NEW_LEVEL, WorldClock.day(server));
+                Leaders.Data.get(server).update(k -> k.with(clan));
+                Leaders.stranger(server, capital.as(clan.id(), capital.trait()));
+                dev.primordia.neoforge.civ.rival.RealmBench.note("a family without a city begins", v.cities().size());
+            }
+        }
     }
 
     private static void returns(MinecraftServer server) {
@@ -188,6 +260,10 @@ public final class Clans {
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------------
+
+    public static void forTestsStanding(MinecraftServer server, UUID id, Standing s) {
+        Leaders.Data.get(server).update(k -> k.with(Map.of(id, s)));
+    }
 
     public static void forTestsDawn(MinecraftServer server) {
         joins(server);

@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.clan.ClanRules;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.Wars;
@@ -11,6 +12,7 @@ import dev.primordia.core.journal.RulersPage.Kind;
 import dev.primordia.core.journal.RulersPage.Place;
 import dev.primordia.core.journal.RulersPage.Whereabouts;
 import dev.primordia.core.look.Dress;
+import dev.primordia.neoforge.civ.war.Clans;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.RealmWars;
 import dev.primordia.neoforge.civ.war.Roamers;
@@ -42,7 +44,11 @@ public final class Rulers {
         List<RivalCity> led = WarMaps.known(data, data.atlas(t.id()), t).stream().filter(c -> leads(server, c)).toList();
         List<RulersPage.Realm> realms = new ArrayList<>();
         for (Civilization v : Civilizations.all(server)) if (met(data, v, t)) realms.add(realm(server, t, v, led));
-        return new RulersPage(realms, led.stream().map(c -> leader(server, t, c)).toList());
+        // A lord without a city is known with the city they live at.
+        List<RulersPage.Leader> leaders = new ArrayList<>(led.stream().map(c -> leader(server, t, c)).toList());
+        for (var clan : Clans.landless(server))
+            if (led.stream().anyMatch(c -> c.id().equals(Clans.place(server, clan.id())))) Clans.home(server, clan.id()).ifPresent(c -> leaders.add(leader(server, t, c)));
+        return new RulersPage(realms, leaders);
     }
 
     /** Whether a city has a lord or ruler of its own: not while a town holds it or another city took it in. */
@@ -78,6 +84,8 @@ public final class Rulers {
 
     private static RulersPage.Leader leader(MinecraftServer server, Town t, RivalCity c) {
         Leader l = Leaders.of(server, c.id()).orElseThrow();
+        boolean landless = Clans.of(server, c.id()).isPresent();
+        var standing = Clans.standing(server, c.id());
         Optional<Civilization> in = Civilizations.of(server, c.id()).filter(v -> v.members().size() + v.lost().size() > 1);
         String rules = in.filter(v -> v.capital().equals(c.id())).flatMap(Civilization::title).orElse("");
         var kind = SpeciesRegistry.get(server).find(c.species());
@@ -86,8 +94,9 @@ public final class Rulers {
         Civilizations.line(server, c, t).ifPresent(line -> agreed.remove(line + "."));
         return new RulersPage.Leader(c.id().toString(), l.name(), rules, c.name(), in.map(v -> v.id().toString()).orElse(""), l.trait().displayName, l.trait().description,
                 kind.map(s -> s.name()).orElse(""), kind.map(s -> s.body()), Dress.pack(rules.isEmpty() ? Dress.Job.LORD : Dress.Job.RULER, Civilizations.colour(server, c), Civilizations.look(server, c.id())),
-                RivalCities.relation(server, c, t), why.subList(1, why.size()), agreed, places(server, c, !rules.isEmpty(), ""), wars(server, t, RealmWars.side(server, c.id())),
-                l.hiding() ? Whereabouts.HIDING : Roamers.away(server, c.id()) ? Whereabouts.ROADS : Whereabouts.HOME, l.since() == 0 ? -1 : l.since(), l.family());
+                RivalCities.relation(server, c, t), why.subList(1, why.size()), agreed, landless ? List.of() : places(server, c, !rules.isEmpty(), ""), wars(server, t, RealmWars.side(server, c.id())),
+                l.hiding() ? Whereabouts.HIDING : Roamers.away(server, c.id()) ? Whereabouts.ROADS : Whereabouts.HOME, l.since() == 0 ? -1 : l.since(), l.family(),
+                new RulersPage.House(landless, ClanRules.tier(standing.renown()), (int) standing.sway()));
     }
 
     // ---- wars -------------------------------------------------------------------------------------------------------

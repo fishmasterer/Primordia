@@ -436,11 +436,16 @@ public final class Roamers {
         return realm.contains(r.city()) || r.lord() && realm.contains(Clans.place(server, r.city()));
     }
 
+    /** What every lord of a side goes by: its cities, and its families without one. */
+    private static List<UUID> side(MinecraftServer server, UUID city) {
+        List<UUID> out = new ArrayList<>(realm(server, city));
+        for (var c : Clans.landless(server)) if (out.contains(Clans.place(server, c.id()))) out.add(c.id());
+        return out;
+    }
+
     /** How many troops the lord of a city should have, or one without a city. */
-    static int full(MinecraftServer server, RivalCity c) {
-        Optional<dev.primordia.core.civ.clan.Clan> clan = Clans.of(server, c.id());
-        if (clan.isPresent()) return RoamRules.troops(clan.get().level(), false);
-        return RoamRules.troops(c.level(), Civilizations.isSeat(server, c.id()) && realm(server, c.id()).size() > 1);
+    public static int full(MinecraftServer server, RivalCity c) {
+        return RoamRules.troops(Clans.leads(server, c), Civilizations.isSeat(server, c.id()) && realm(server, c.id()).size() > 1);
     }
 
     /** Whether a city is one a lord rides from or to: it stands, acts for itself, and its people walk on dry land. */
@@ -902,7 +907,7 @@ public final class Roamers {
         List<Want> out = new ArrayList<>();
         List<UUID> realm = realm(server, home.id()), lands = lands(server, home.id());
         boolean ruler = Civilizations.isSeat(server, home.id()) && realm.size() > 1;
-        int troops = r.roster().size(), full = RoamRules.troops(home.level(), ruler);
+        int troops = r.roster().size(), full = full(server, home);
         double own = strength(server, r), pace = pace(r);
         Stops.wants(w, r, home, realm, troops, full, out);
         double[] door = gate(home, r.x(), r.z());
@@ -1416,6 +1421,7 @@ public final class Roamers {
                 double own = strength(w.server, l) + friends(w, l, false), theirs = strength(w.server, band) + RoamRules.THEIR_FRIENDS * friends(w, band, true);
                 if (!UnseenFight.dares(own, theirs) || passesBy(w.server, l, band, own, theirs)) continue; // too few to try it: they pass each other by
                 UnseenFight fight = UnseenFight.of(own, theirs, l.roster().fit(w.day), band.roster().size(), w.server.overworld().getRandom().nextDouble());
+                if (fight.won()) Clans.won(w.server, together(w, l), dev.primordia.core.civ.clan.ClanRules.Fight.FIELD, theirs, own, 0);
                 Roamer after = l.with(fall(w.server, l.roster(), fight.own(), w.day));
                 boolean over = fight.won() || band.roster().size() - fight.foes() < RoamRules.BAND_LEAST;
                 w.out.put(l.id(), over && band.loot().isPresent() ? after.with(after.pack().with(band.loot().get().item(), band.loot().get().crates())) : after);
@@ -1463,6 +1469,7 @@ public final class Roamers {
                 RealmWars.count(server, won.city(), lost.city(), wonFell, 0, 0);
                 RealmWars.count(server, lost.city(), won.city(), lostFell, 0, 0);
                 Pack took = won.pack().with(lost.pack());
+                Clans.won(server, together(w, won), dev.primordia.core.civ.clan.ClanRules.Fight.FIELD, won == a ? sb : sa, won == a ? sa : sb, 0);
                 w.out.put(won.id(), won.with(wonLeft).with(took.with(took.captives().with(caught.captives().stacks()))));
                 // Either leader may have gone down in it, and one who goes down may die (docs/leaders.md). The beaten one who went down is off the roads.
                 var luck = server.overworld().getRandom();
@@ -1497,6 +1504,15 @@ public final class Roamers {
             sum += strength(w.server, o) * (band ? RoamRules.beside(far) : PartyWits.beside(far)); // lords count each other as they do when they weigh going for somebody
         }
         return sum;
+    }
+
+    /** A party and the lords of its side who stand near enough to fight beside it: they share what a win is worth. */
+    private static List<Roamer> together(Work w, Roamer r) {
+        List<UUID> realm = realm(w.server, r.city());
+        List<Roamer> out = new ArrayList<>(List.of(r));
+        for (Roamer o : w.out.values())
+            if (!o.id().equals(r.id()) && o.lord() && o.dim().equals(r.dim()) && !o.inside(w.now) && ours(w.server, realm, o) && PartyWits.beside(o.from(r.x(), r.z())) > 0) out.add(o);
+        return out;
     }
 
     /**
@@ -1575,7 +1591,7 @@ public final class Roamers {
         // Whoever has no city sets out from their ruler's.
         Optional<RivalCity> next = java.util.stream.Stream.concat(data.all().stream(), Clans.landless(server).stream().map(c -> w.city(c.id())).flatMap(Optional::stream)).filter(c -> stands(server, c) && RivalCities.level(server, c.dim()).isPresent() && !Sieges.shut(server, Clans.place(server, c.id()))
                         && w.out.values().stream().noneMatch(r -> r.lord() && r.city().equals(c.id())) && !Leaders.hiding(server, c.id()) && w.day - w.rested.getOrDefault(c.id(), -100L) > RoamRules.REST
-                        && RoamRules.room(w.out.values(), Roamer.Kind.LORD, realm(server, c.id()), limits(server)) && !neighbours(server, c).isEmpty())
+                        && RoamRules.room(w.out.values(), Roamer.Kind.LORD, side(server, c.id()), limits(server)) && !neighbours(server, c).isEmpty())
                 .min(Comparator.comparingLong((RivalCity c) -> w.rested.getOrDefault(c.id(), -100L)).thenComparing(RivalCity::id));
         if (next.isPresent()) {
             Roamer r = again(w, next.get(), next.get().x() + 0.5 + out(next.get(), 1, 0), next.get().z() + 0.5);
