@@ -131,7 +131,10 @@ public final class RivalCityGameTests {
         }
         helper.assertTrue(theirs[0] != null, "Somebody built in a gap");
         data.setShown(c.id(), 0, size.ordinal() + 1, 2);
-        helper.onEachTick(() -> data.get(c.id()).ifPresent(now -> RivalCityWorld.grow(level, now)));
+        helper.onEachTick(() -> data.get(c.id()).ifPresent(now -> {
+            RivalCityWorld.grow(level, now);
+            dev.primordia.neoforge.civ.rival.CityLooks.forTestsDrawn(c.id());
+        }));
         helper.succeedWhen(() -> {
             helper.assertTrue(data.shown(c.id())[2] == RivalCityLayout.PLAN_VERSION, "It is gone over");
             for (var f : faults) {
