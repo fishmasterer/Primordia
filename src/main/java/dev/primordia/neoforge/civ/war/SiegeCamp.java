@@ -377,7 +377,7 @@ public final class SiegeCamp {
                 continue;
             }
             BlockPos at = spot(level, s, b.plot());
-            if (storm) CampFrames.show(level, s.city, b.plot(), at, b.ready() ? CampFrames.RACK : (int) (CampFrames.STEPS * AssaultRules.built(b.done(), now, b.whole())));
+            if (storm) frame(level, s, b, at, b.ready() ? SiegeLadders.lie(level, at) ? CampFrames.RACK : CampFrames.BARE : (int) (CampFrames.STEPS * AssaultRules.built(b.done(), now, b.whole())));
             if (b.ready() || (storm ? turn == null || b.plot() != turn.plot() : b.work() != null && !manned)) continue;
             level.sendParticles(ParticleTypes.CRIT, at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5, 5, 0.7, 0.4, 0.7, 0.05);
             if (now / Sieges.SECOND % 3 == 0) level.playSound(null, at, PrimordiaSounds.VEHICLE_REFIT.get(), SoundSource.BLOCKS, 0.4f, 1f);
@@ -451,6 +451,11 @@ public final class SiegeCamp {
         return CityGuards.ground(level, new net.minecraft.world.phys.Vec3(at[0], 0, at[2]));
     }
 
+    private static void frame(ServerLevel level, Sieges.Siege s, Build b, BlockPos at, int step) {
+        double[] dir = RivalCityData.get(level.getServer()).get(s.city).map(c -> CampGround.dir(middle(s.banner), middle(gate(level, s, c)))).orElse(new double[]{0, 1});
+        CampFrames.show(level, s.city, b.plot(), at, step, b.design() == null ? CampWork.LADDERS : b.work(), new double[]{-dir[0], -dir[1]}); // that way is from the gate to the camp
+    }
+
     private static double[] middle(BlockPos p) {
         return new double[]{p.getX() + 0.5, p.getY(), p.getZ() + 0.5};
     }
@@ -461,7 +466,7 @@ public final class SiegeCamp {
         if (b.design() == null) {
             BlockPos rack = spot(level, s, b.plot());
             put(level, s, new Build(b.work(), null, b.by(), b.done(), b.paid(), b.plot(), true));
-            CampFrames.show(level, s.city, b.plot(), rack, CampFrames.RACK);
+            frame(level, s, b, rack, CampFrames.RACK);
             SiegeLadders.lay(level, net.minecraft.world.phys.Vec3.atBottomCenterOf(rack), SiegeTuning.now().laddersMade());
             done(level, s, b, rack, SiegeTuning.now().laddersMade() + " ladders");
             return;
@@ -724,7 +729,7 @@ public final class SiegeCamp {
         Sieges.on(level.getServer(), city).ifPresent(s -> struck(level, s, plot));
     }
 
-    /** What stands on a plot in the world: 0 to 6 as the frame grows, 7 for a rack of ladders, -1 for nothing. */
+    /** What stands on a plot in the world: 0 to 6 as the frame grows, 7 for a rack of ladders, 8 once they are taken, -1 for nothing. */
     public static int forTestsFrame(UUID city, int plot) {
         return CampFrames.step(city, plot);
     }

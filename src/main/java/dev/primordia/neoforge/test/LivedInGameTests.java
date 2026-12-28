@@ -291,6 +291,49 @@ public class LivedInGameTests {
         });
     }
 
+    /** A Greenhouse over another room once had a bed on top of the ladder: the way up is clear again, and what grew in that bed goes on growing in another. */
+    @GameTest(template = "floor", batch = "lived_ladder", timeoutTicks = 100, skyAccess = true)
+    public static void aLadderLeadsUpIntoTheGreenhouse(GameTestHelper helper) {
+        Home h = new Home(helper);
+        ServerPlayer p = h.p;
+        try {
+            ShipLayout l = ShipLayout.empty("Verdant").place(new ShipLayout.Placed("cabin", 1, 1, 2)).place(new ShipLayout.Placed("bay_door", 2, 1, 2)).place(new ShipLayout.Placed("greenhouse", 1, 2, 2));
+            Rooms.Shell shell = Rooms.of(l);
+            Interiors.forTestsRoom(p, h.plot, l);
+            Rooms.Spot top = shell.all(Rooms.Piece.LADDER).stream().max(java.util.Comparator.comparingInt(Rooms.Spot::y)).orElseThrow();
+            BlockPos over = h.at(top).above();
+            java.util.function.Supplier<List<dev.primordia.neoforge.voyage.Beds.BedEntity>> full = () -> shell.all(Rooms.Piece.PLANTER).stream().map(s -> h.in.getBlockEntity(h.at(s)))
+                    .map(e -> (dev.primordia.neoforge.voyage.Beds.BedEntity) e).filter(e -> !e.item().isEmpty()).toList();
+            // As 0.43.0 drew it, with a poppy halfway grown.
+            net.minecraft.world.level.block.state.BlockState bed = h.in.getBlockState(h.at(shell.all(Rooms.Piece.PLANTER).getFirst()));
+            for (boolean room : new boolean[]{true, false}) {
+                h.in.setBlockAndUpdate(over, bed);
+                var tag = new net.minecraft.nbt.CompoundTag();
+                tag.put("Item", new ItemStack(room ? Items.POPPY : Items.POTATO).save(p.registryAccess()));
+                tag.putLong("Planted", h.in.getGameTime() - 12000);
+                h.in.getBlockEntity(over).loadWithComponents(tag, p.registryAccess());
+                if (!room) shell.all(Rooms.Piece.PLANTER).forEach(s -> {
+                    if (h.in.getBlockEntity(h.at(s)) instanceof dev.primordia.neoforge.voyage.Beds.BedEntity e && e.item().isEmpty()) e.loadWithComponents(tag, p.registryAccess());
+                });
+                helper.assertTrue(Interiors.forTestsLeftInside(p.server, h.plot).isPresent(), "A ship with something in the old bed isn't scrapped");
+                Interiors.forTestsRedraw(p.server, h.plot, l);
+                helper.assertTrue(h.in.getBlockState(over).isAir(), "Nothing stands on the ladder");
+                if (room) helper.assertTrue(full.get().size() == 1 && full.get().getFirst().item().is(Items.POPPY) && Math.abs(full.get().getFirst().grown() - 0.5) < 0.01, "The poppy goes on growing in another bed: " + full.get().stream().map(e -> e.item() + " " + e.grown()).toList());
+                else helper.assertTrue(full.get().size() == 3 && h.in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40)).stream().anyMatch(i -> i.getItem().is(Items.POTATO)), "With no bed free it lies by the door");
+            }
+            // The biggest body climbs from the lower floor until it stands on the upper one, and steps off.
+            Vec3 foot = Vec3.atBottomCenterOf(over.below(Rooms.UP));
+            AABB body = new AABB(foot.x - 0.45, foot.y, foot.z - 0.45, foot.x + 0.45, foot.y + 2.5, foot.z + 0.45);
+            helper.assertTrue(h.in.noBlockCollision(null, body.expandTowards(0, Rooms.UP, 0)), "Nothing is in the way up");
+            AABB up = body.move(0, Rooms.UP, 0);
+            helper.assertTrue(Direction.Plane.HORIZONTAL.stream().anyMatch(d -> h.in.noBlockCollision(null, up.minmax(up.move(d.getStepX(), 0, d.getStepZ())))), "There is a side to step off to");
+            h.in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+        } finally {
+            h.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** What grows aboard: a plant in hand goes into the bed, a ship with one isn't scrapped, and a refit without the Greenhouse leaves one that grew and eight that were ripe in its crate. */
     @GameTest(template = "floor", batch = "lived_beds", timeoutTicks = 100, skyAccess = true)
     public static void whatGrowsOutlivesARefit(GameTestHelper helper) {

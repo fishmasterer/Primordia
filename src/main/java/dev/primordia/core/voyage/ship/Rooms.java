@@ -396,7 +396,7 @@ public final class Rooms {
 
     /**
      * Puts what a module's file has where it says, but for what would stand in a way through to another module or before a
-     * ladder. Returns where those who sit there are seen, whoever is at the helm first.
+     * ladder. A ladder of its own stands in nobody's way: it may go on from one that comes up from below. Returns where those who sit there are seen, whoever is at the helm first.
      */
     private static List<Entry> fit(Map<Spot, Piece> out, Map<Spot, Side> facing, Map<Spot, Cell> all, Cell heart) {
         Set<Spot> ways = new java.util.HashSet<>();
@@ -426,7 +426,7 @@ public final class Rooms {
             if (heart.room != null && heart.room.pieces.contains(f.piece()) && moved.get(foot(at)) instanceof Spot to) at = new Spot(to.x, at.y, to.z);
             if (given.contains(at) && !heart.room.pieces.contains(f.piece())) continue;
             boolean deck = f.y() % UP == 0;
-            if (!out.containsKey(at) || !deck && (out.get(at) != Piece.FREE && f.piece() != Piece.HELM || ways.contains(at) && f.piece() != Piece.HELM)) continue;
+            if (!out.containsKey(at) || !deck && (out.get(at) != Piece.FREE && f.piece() != Piece.HELM || ways.contains(at) && f.piece() != Piece.HELM && f.piece() != Piece.LADDER)) continue;
             Side to = f.to(heart.module);
             out.put(at, f.piece());
             if (f.piece() == Piece.FREE || f.piece() == Piece.LADDER) continue;
@@ -479,7 +479,8 @@ public final class Rooms {
 
     /**
      * A room's pieces, at the middle of its back wall (a wall with no way through), facing in: the first where the Helm would
-     * be, the rest beside it. Bunks go two high. With every wall open they go in the corners, clear of the doorways.
+     * be, the rest beside it. Bunks go two high. With every wall open they go in the corners, clear of the doorways. Nothing
+     * goes on top of a ladder that comes up from the room below.
      */
     private static void furnish(Map<Spot, Piece> out, Map<Spot, Side> facing, Map<Spot, Cell> all, Cell c) {
         Side wall = bare(all, c);
@@ -490,6 +491,7 @@ public final class Rooms {
             spots.add(new int[]{along, 2});
         }
         Side to = wall == null ? Side.LEFT : wall;
+        Spot ladder = joined(all, c, Side.DOWN) == null ? null : c.at(4, 1, 4);
         int next = 0;
         if (wall == null && c.room == RoomKind.GREENHOUSE) {
             // Its third bed goes across from the first two, where no four blocks in a row are free.
@@ -508,7 +510,7 @@ public final class Rooms {
                 boolean high = at[1] == 2;
                 if (high && (piece != Piece.BUNK || out.get(c.by(to, 1, at[0], 1)) != Piece.BUNK)) continue;
                 if (!high && out.get(c.by(to, 1, at[0], 2)) != Piece.FREE) continue;
-                if (out.get(s) != Piece.FREE) continue;
+                if (out.get(s) != Piece.FREE || foot(s).equals(ladder)) continue;
                 out.put(s, piece);
                 facing.put(s, to);
                 break;

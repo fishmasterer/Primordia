@@ -28,7 +28,7 @@ go from round someone has a line in the table below and a check in `InteriorGame
 - Cockpits, cabins, bay doors, holds, pens, reactors, engine stations and docking collars are rooms. Every other module is
   solid, unless it is the only way between two of them.
 - A cell is 5 by 4 by 5 blocks and shares its walls with its neighbours, so 4 by 3 by 4 are free. Neighbours of one kind are
-  one open room. Others have a doorway two wide and three high, and a ladder leads to a room above. Players
+  one open room. Others have a doorway two wide and three high, and a ladder leads to a room above. Nothing the ship puts in a room stands on top of a ladder (`ShipyardTests.ladders`). Players
   are creatures of 0.5 to 2.5 blocks, so every way through has to fit the tallest: a game test walks both.
 - A room joined to the rest only by a truss, a tank, an engine or the like has a passage through that, two wide, by the shortest
   way (`Rooms.walked`); one that goes up is a shaft with a ladder. So nobody is shut out of their cockpit.

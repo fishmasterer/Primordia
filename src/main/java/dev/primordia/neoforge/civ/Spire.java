@@ -310,7 +310,7 @@ public final class Spire {
         return out + " still out. Nearest: " + best.name() + ", " + (int) bestD + " blocks " + compass(best.x() - from.getX(), best.z() - from.getZ()) + ".";
     }
 
-    static String compass(double dx, double dz) {
+    public static String compass(double dx, double dz) {
         String[] names = {"south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"};
         double a = Math.toDegrees(Math.atan2(-dx, dz));
         return names[Math.floorMod((int) Math.round(a / 45), 8)];

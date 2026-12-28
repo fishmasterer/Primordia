@@ -16,6 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -105,6 +106,17 @@ public final class Beds {
             return was.isEmpty() ? was : was.copyWithCount(n);
         }
 
+        /** Goes on growing in another bed, as far along as it is. */
+        void moveTo(BedEntity to) {
+            to.put(item(), planted);
+            super.take();
+        }
+
+        private void put(ItemStack st, long since) {
+            planted = since;
+            super.put(st);
+        }
+
         void ripen() {
             planted -= GrowBeds.DAY;
             super.put(item());
@@ -157,6 +169,24 @@ public final class Beds {
         protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos at, Player player, BlockHitResult hit) {
             if (player instanceof ServerPlayer p && Interiors.is(level)) open(p, at);
             return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+    }
+
+    /**
+     * Beds that an update of the game moved: a bed with something in it that is one no longer gives that to an empty one in the same
+     * room. The rooms are drawn already but for the old beds, which still stand. What finds no bed is taken up with the block.
+     */
+    static void rehouse(ServerLevel level, int plot, Rooms.Shell now) {
+        for (Rooms.Spot s : now.kinds().entrySet().stream().filter(e -> e.getValue() == RoomKind.GREENHOUSE).map(Map.Entry::getKey).toList()) {
+            List<BedEntity> free = new ArrayList<>(), left = new ArrayList<>();
+            for (int x = 1; x < Rooms.ACROSS; x++) for (int z = 1; z < Rooms.ACROSS; z++) {
+                Rooms.Spot at = new Rooms.Spot(s.x() + x, s.y() + 1, s.z() + z);
+                if (!(level.getBlockEntity(Interiors.place(plot, at)) instanceof BedEntity e)) continue;
+                boolean holds = GrowBeds.bed(now, at).map(b -> b.at().equals(at)).orElse(false);
+                if (holds && e.item().isEmpty()) free.add(e);
+                else if (!holds && !e.item().isEmpty()) left.add(e);
+            }
+            for (BedEntity e : left) if (!free.isEmpty()) e.moveTo(free.removeFirst());
         }
     }
 

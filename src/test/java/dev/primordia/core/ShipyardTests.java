@@ -2189,6 +2189,45 @@ public final class ShipyardTests {
         check("how long yet", GrowBeds.left(0).equals("day") && GrowBeds.left(0.5).equals("half") && GrowBeds.left(0.8).equals("hours") && GrowBeds.left(0.95).equals("soon") && GrowBeds.left(1).equals("ripe"));
     }
 
+    /**
+     * Every ladder between two modules leads somewhere: whatever room is over it or under it, however it is turned and wherever
+     * other rooms join it, the biggest body can climb up into it and step off.
+     */
+    static void ladders() {
+        Side[] flat = {Side.FRONT, Side.BACK, Side.LEFT, Side.RIGHT};
+        Set<String> shut = new java.util.TreeSet<>();
+        Set<String> climbed = new HashSet<>();
+        for (String id : Modules.ids()) for (int turn = 0; turn < 4; turn++) for (int mask = 0; mask < 16; mask++) for (boolean over : new boolean[]{true, false}) {
+            ShipLayout l = ShipLayout.empty(id).place(new Placed("cabin", 1, over ? 1 : 3, 2));
+            Placed room = new Placed(id, 1, 2, 2, turn, false);
+            if (!room.joins(over ? Side.DOWN : Side.UP) || l.at(1, 2, 2).isPresent()) continue;
+            l = l.place(room);
+            // The way in is on the plain cabin's own deck.
+            l = l.place(new Placed("bay_door", 2, over ? 1 : 3, 2));
+            for (int i = 0; i < 4; i++) if ((mask & 1 << i) != 0 && l.at(1 + flat[i].x, 2, 2 + flat[i].z).isEmpty()) l = l.place(new Placed("cabin", 1 + flat[i].x, 2, 2 + flat[i].z));
+            Rooms.Shell r = Rooms.of(l);
+            Set<Rooms.Spot> on = walkable(r);
+            for (Rooms.Spot s : r.all(Rooms.Piece.LADDER)) {
+                Rooms.Spot up = new Rooms.Spot(s.x(), s.y() + 1, s.z());
+                if (Math.floorMod(s.y(), Rooms.UP) != 0 || r.at(up.x(), up.y(), up.z()) == Rooms.Piece.LADDER) continue;
+                climbed.add(id);
+                boolean clear = true, off = false;
+                for (int h = 0; h < 3; h++) clear &= r.at(up.x(), up.y() + h, up.z()) == Rooms.Piece.FREE;
+                for (Side o : flat) {
+                    boolean free = true;
+                    for (int h = 0; h < 3; h++) free &= r.at(up.x() + o.x, up.y() + h, up.z() + o.z) == Rooms.Piece.FREE;
+                    off |= free;
+                }
+                if (!clear || !off || !on.contains(up)) shut.add(id + (over ? " over" : " under") + " a ladder: clear " + clear + ", off " + off + ", reached " + on.contains(up) + " at " + up + " of " + room + " mask " + mask);
+            }
+        }
+        for (var k : dev.primordia.core.voyage.ship.RoomKind.values()) check(k + " is climbed to and from", climbed.contains(k.id()) || climbed.stream().anyMatch(c -> Modules.get(c).orElseThrow().room() == k));
+        check("nothing stands on top of a ladder: " + shut, shut.isEmpty());
+        // A Greenhouse over a ladder still has its three beds.
+        Rooms.Shell green = Rooms.of(ShipLayout.empty("Green").place(new Placed("cabin", 1, 1, 2)).place(new Placed("bay_door", 2, 1, 2)).place(new Placed("greenhouse", 1, 2, 2)));
+        check("three beds beside a ladder", green.all(Rooms.Piece.PLANTER).stream().map(s -> GrowBeds.bed(green, s).orElseThrow()).distinct().count() == 3);
+    }
+
     static ShipLayout withRoom(ShipLayout l, String id) {
         for (Placed p : Rooms.walked(l, true)) for (Side s : Side.values()) {
             int x = p.x() + s.x, y = p.y() + s.y, z = p.z() + s.z;
@@ -2708,6 +2747,7 @@ public final class ShipyardTests {
             }
         }
         greenhouse();
+        ladders();
         // The Lab pays a quarter more for what the lens records, and nothing more for what is fought or made.
         check("a Lab pays a quarter more, rounded down", dev.primordia.core.voyage.SurveyRules.labMore(25, false) == 6 && dev.primordia.core.voyage.SurveyRules.labMore(60, false) == 15 && dev.primordia.core.voyage.SurveyRules.labMore(60, true) == 21);
         check("for surveys", dev.primordia.core.voyage.SurveyRules.scan("species:x") && dev.primordia.core.voyage.SurveyRules.scan("site:3") && dev.primordia.core.voyage.SurveyRules.scan("apex_seen"));
