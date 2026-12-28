@@ -70,7 +70,8 @@ move back in after. The server setting `heroDeath` (off) lets one in ten of them
 ## Duties
 
 What a hero does away from their player is their `Duty`, saved with them: lead a party (follow, guard, patrol, escort), govern, or lead a caravan. Give a
-duty on their page opens a list (`client/HeroPickScreen`, `neoforge/civ/hero/Duties`) of what they could do, and why not for the rest.
+duty on their page has the player face them (`client/HeroDutyScreen`, `neoforge/civ/hero/Duties`). What they could do is a row of words, a duty that can be done at
+several places has those in a second row, and what can't be done says why. A hero who is far away is seen before the player all the same.
 Meanwhile their creature is in its player's Storage, so that it is in one place only. Taking it out ends the duty: a captain's
 party then walks home by itself and joins the garrison, more than it has room for if need be. Nobody is lost by it.
 
@@ -114,6 +115,9 @@ party then walks home by itself and joins the garrison, more than it has room fo
 - One who leaves the team, is given away or is dismissed leads no more, and the party goes home to the town that pays it.
 
 ## Governors
+
+Choose a governor on the town sheet shows all the player's heroes before the Hall, whoever governs now at the door between two banners (`client/HeroLineScreen`, places in
+`core/civ/hero/HeroLine`, `./gradlew yardTests`). Over each is what they would bring, or what stops them. A place given to a member of the town (`docs/castles.md`) is chosen the same way.
 
 `neoforge/civ/hero/Governance`. One for a town and one for each city it holds; a leader or steward decides. The town's has to live in it and stays
 there. A city's is away as a captain is. The place, and no other, gains by them: a city their loyalty each day, the town the same as mood
