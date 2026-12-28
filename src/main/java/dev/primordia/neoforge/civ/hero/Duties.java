@@ -106,11 +106,11 @@ public final class Duties {
     /** What a hero would do for a place. {@code named} is whether the place is what is chosen, and not the hero. */
     private static Row govern(ServerPlayer p, Town t, Hero h, UUID place, Component label, boolean named) {
         Duty d = Duty.of(Duty.Kind.GOVERN, place);
-        String stop = Governance.stop(p, t, h, place), feels = place.equals(t.id()) ? "civ.heroes.duty.governs_town" : "civ.heroes.duty.governs";
+        String stop = Governance.stop(p, t, h, place);
         int mood = (int) HeroRules.gives(h, HeroGift.LOYALTY), income = (int) Math.round(100 * HeroRules.gives(h, HeroGift.INCOME));
-        boolean nothing = mood == 0 && income == 0;
-        Component more = !stop.isEmpty() ? Notify.text("civ.heroes.duty.stop." + stop) : nothing ? Notify.text("civ.heroes.duty.governs_nothing.more") : Notify.text(feels + ".more", mood, income),
-                brief = named ? Component.literal(Governance.name(p.server, t, place)) : !stop.isEmpty() ? more : nothing ? Notify.text("civ.heroes.duty.governs_nothing") : Notify.text(feels, mood, income);
+        boolean nothing = mood == 0 && income == 0, town = place.equals(t.id());
+        Component more = !stop.isEmpty() ? Notify.text("civ.heroes.duty.stop." + stop) : nothing ? Notify.text("civ.heroes.duty.governs_nothing.more") : Notify.text(town ? "civ.heroes.duty.governs_town.more" : "civ.heroes.duty.governs.more", mood, income),
+                brief = named ? Component.literal(Governance.name(p.server, t, place)) : !stop.isEmpty() ? more : nothing ? Notify.text("civ.heroes.duty.governs_nothing") : Notify.text(town ? "civ.heroes.duty.governs_town" : "civ.heroes.duty.governs", mood, income);
         return new Row(h.id(), d.asked(), Duty.Kind.GOVERN.id(), label, brief, more, stop.isEmpty(), h.duty().equals(d));
     }
 
