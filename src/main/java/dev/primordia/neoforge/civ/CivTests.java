@@ -162,7 +162,7 @@ public final class CivTests {
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
                 case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
-                case "leaders", "city_security", "city_troubles", "road_thanks" -> lords(p);
+                case "leaders", "city_security", "city_troubles", "road_thanks", "deserters" -> lords(p);
                 case "town_wars" -> townWars(p);
                 case "conquest" -> conquest(p);
                 case "caravans" -> caravans(p);
@@ -1223,6 +1223,8 @@ public final class CivTests {
             dev.primordia.neoforge.civ.rival.Troubles.forTestsPut(server, near.id(), all);
             return near.name() + "'s market keeper and captain ask for help";
         }
+        if (what.equals("deserters")) return dev.primordia.neoforge.civ.war.Roamers.forTestsDesertersNear(p).map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong")
+                .orElse(NO + "no rival city with a neighbour is near. Go to one first");
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
         if (what.equals("cart")) return dev.primordia.neoforge.civ.war.TribeCarts.forTestsNear(p).map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString())
                 .orElse(NO + "no rival city here has a tribe yet. They are looked for one city at a time, so wait a minute");
@@ -1231,7 +1233,7 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared", "trouble");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared", "trouble", "deserters");
 
     /** A town whose leader stands in a city it has met, with nothing agreed between them. */
     private static String conquest(ServerPlayer p) {

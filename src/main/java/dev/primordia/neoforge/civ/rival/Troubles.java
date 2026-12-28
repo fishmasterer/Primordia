@@ -113,7 +113,11 @@ public final class Troubles {
         Markets.Short food = Markets.shortOf(server, c);
         // Under siege nobody carts anything in, and who could help is outside: that is the siege's doing, and no trouble of its own.
         boolean shut = Sieges.shut(server, c.id());
-        return new CityTroubles.Facts(Hideouts.all(server).stream().filter(h -> h.a().equals(c.id()) || h.b().equals(c.id())).map(Hideout::id).toList(),
+        // A town that has just been paid for driving some off isn't asked again at once: the same days as with any trouble goods put right.
+        long day = WorldClock.day(server);
+        boolean rests = of(server, c.id()).solved().stream().anyMatch(s -> s.kind() == Kind.ROBBERS && day - s.day() < CityTroubles.REST);
+        return new CityTroubles.Facts(java.util.stream.Stream.concat(Hideouts.all(server).stream().filter(h -> h.a().equals(c.id()) || h.b().equals(c.id())).map(Hideout::id),
+                        Roamers.all(server).stream().filter(r -> r.deserters() && r.city().equals(c.id()) && !rests).map(Roamer::id)).toList(),
                 c.roster().size(), shut ? 0 : c.resting(), shut ? 1 : fed, food.item(), food.crates(),
                 Villages.of(server, c.id()).stream().filter(r -> Villages.mends(server, r.id()) > VillageRules.HELPED).map(RivalTribe::id).toList());
     }
@@ -128,7 +132,7 @@ public final class Troubles {
         for (Trouble t : now.open()) {
             RealmBench.note("city trouble: " + t.kind().id(), t.days());
             if (was.of(t.kind()).filter(x -> x.about().equals(t.about())).isEmpty())
-                RivalActs.holder(server, city).ifPresent(own -> Notify.eventAll(server, RivalCities.members(server, own), "town", "civ.troubles.new." + t.kind().id(), CityVoices.title(server, c, t.kind().who)));
+                RivalActs.holder(server, city).ifPresent(own -> Notify.eventAll(server, RivalCities.members(server, own), "town", "civ.troubles.new." + words(server, t), CityVoices.title(server, c, t.kind().who)));
             else lord(server, c, t).ifPresent(l -> byLord(server, c, t, l));
         }
     }
@@ -181,6 +185,22 @@ public final class Troubles {
                 of(server, id).of(Kind.ROBBERS).filter(x -> x.about().equals(h.id())).ifPresent(x -> done(server, c, t, x, by, true)));
     }
 
+    /** A town beat deserters: whoever was troubled by them in the city whose road they were on thanks it. */
+    public static void beaten(MinecraftServer server, Roamer band, Town t, String by) {
+        RivalCityData.get(server).get(band.city()).ifPresent(c ->
+                of(server, c.id()).of(Kind.ROBBERS).filter(x -> x.about().equals(band.id())).ifPresent(x -> done(server, c, t, x, by, true)));
+    }
+
+    /** The deserters a trouble is about, if it is about any and they are still there. */
+    private static Optional<Roamer> deserters(MinecraftServer server, Trouble x) {
+        return x.kind() == Kind.ROBBERS ? Roamers.get(server, x.about()).filter(Roamer::deserters) : Optional.empty();
+    }
+
+    /** The end of the lang line for a trouble. */
+    private static String words(MinecraftServer server, Trouble x) {
+        return deserters(server, x).isPresent() ? "deserters" : x.kind().id();
+    }
+
     /** A town put it right: the city pays its fund, unless a hero went for it, and it and whoever asked think better of the town. */
     private static void done(MinecraftServer server, RivalCity c, Town t, Trouble x, String by, boolean paid) {
         over(server, c.id(), x, Optional.of(t.id()), t.name());
@@ -220,9 +240,12 @@ public final class Troubles {
         String about = about(server, x);
         if (x.kind() == Kind.ROBBERS) {
             Hideout h = Hideouts.get(server, x.about()).orElse(null);
-            if (h == null) return;
-            Hideouts.spot(p, h);
-            notes.add(Notify.text("civ.troubles.robbers", c.name(), about, Where.describe(p, h.dim(), (int) h.x(), p.getBlockY(), (int) h.z())));
+            Roamer some = deserters(server, x).orElse(null);
+            if (h != null) {
+                Hideouts.spot(p, h);
+                notes.add(Notify.text("civ.troubles.robbers", c.name(), about, Where.describe(p, h.dim(), (int) h.x(), p.getBlockY(), (int) h.z())));
+            } else if (some != null) notes.add(Notify.text("civ.troubles.deserters", some.roster().size(), some.name(), Where.describe(p, some.dim(), (int) some.hx(), p.getBlockY(), (int) some.hz())));
+            else return;
         } else notes.add(Notify.text("civ.troubles." + x.kind().id(), c.name(), about, x.count(), RivalCityWorld.itemName(x.item())));
         if (x.drag(0) > 0) notes.add(Notify.text("civ.troubles.drag", c.name(), x.drag(0)));
         if (!x.kind().goods()) return;

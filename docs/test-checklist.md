@@ -1547,6 +1547,19 @@ Whoever you save from robbers or a raiding lord thinks better of your town, thou
 - [ ] Press Robbers here again with no caravan near, and beat them.
   - **Should happen:** They are gone, and nobody thanks you.
 
+### Deserters after a battle
+
+Troops of a beaten lord run for good and rob a road near by.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Deserters here and read the name above their bearer.
+  - **Should happen:** It says they are deserters of the nearest city.
+- [ ] Press Next dawn, then find that city's captain and talk to them.
+  - **Should happen:** The captain says how many deserters rob a road and where they wait, and what it costs the city.
+- [ ] Go back, right-click the bearer, choose Fight and beat them.
+  - **Should happen:** Chat says they are gone from the road, that the city's captain is grateful, and what your town's fund gets.
+
 ### Lords raid tribes
 
 In a war a lord raids the tribes of the enemy's cities, and another comes to help if one is near.

@@ -721,6 +721,10 @@ public final class JournalGuide {
                     "The chief comes out last with up to 3 others and offers to fight you alone, and is much tougher then: compare your health. Win and the others give up. Lose and you live, but the fight is lost. Say no and everybody fights.",
                     "When the hideout falls, the stolen crates lie at the fire, the chest goes to your town's fund and you may take captives. Both cities on that road are safer and like you 5 more, and no robbers come there for 5 days.",
                     "Lose, and your party goes home. Those you beat are missing there until others join, 2 each dawn. A hideout nobody clears is left after 8 days.")),
+            new Page("deserters", "Deserters", List.of(
+                    "Beat a big army and some of its troops run for good. Those deserters hide by a road near by and rob whoever passes. They are trained troops and stronger than most robbers.",
+                    "Your chat says which road they are on, and the captain of the city there asks for help and knows where they hide. Lords who are strong enough hunt them too. After three days they give up and are gone.",
+                    "Right-click one of them to talk or fight, as with any robbers. Whoever gives up is your captive, and may join you as the troop they were.")),
             new Page("captives", "Captives", List.of(
                     "Win a fight with your party, and the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin, governors and chiefs always get away.",
                     "Your troops guard them: one captive for every 2 troops. Those beyond that get away at dawn. If your party is beaten, all of them go free.",
@@ -1180,7 +1184,7 @@ public final class JournalGuide {
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "low_cities", "charters"),
-                    new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "road_help", "demands", "favours"),
+                    new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "road_help", "deserters", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
                     new Group("sieges", "siege", "siege_ends", "city_taken", "siege_vehicles", "last_stand"),
