@@ -77,6 +77,7 @@ public final class FarHerdSender {
         // From a little nearer than they are drawn, so that a step back doesn't wait for news.
         for (FarHerds.Spot s : FarHerds.around(world, p.getX(), p.getZ(), FarHerds.NEAREST - 24, sees + 16, level.getGameTime())) {
             if (out.size() >= FarHerds.MOST) break;
+            if (!shows(level, s)) continue;
             LevelChunk chunk = level.getChunkSource().getChunkNow(s.x() >> 4, s.z() >> 4); // never waits for land to be made
             if (chunk == null) continue;
             BlockPos at = new BlockPos(s.x(), chunk.getHeight(Heightmap.Types.WORLD_SURFACE, s.x() & 15, s.z() & 15) + 1, s.z());
@@ -91,6 +92,11 @@ public final class FarHerdSender {
             if (d.key != 0) out.add(new FarHerdsPayload.Herd(d.key, s));
         }
         return out;
+    }
+
+    /** Whether a herd has open country round it: figures stand on whatever is highest, which in a city is the roofs. */
+    public static boolean shows(ServerLevel level, FarHerds.Spot s) {
+        return !Settled.near(level, s.x(), s.z(), FarHerds.REACH);
     }
 
     private static Design design(ServerLevel level, Holder<Biome> biome, int slot) {
