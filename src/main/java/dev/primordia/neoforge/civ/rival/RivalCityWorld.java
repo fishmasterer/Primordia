@@ -138,10 +138,10 @@ public final class RivalCityWorld {
                 e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && e.getTarget().getPersistentData().getString(TAG_ROLE).startsWith(WORKER)) {
-                String role = e.getTarget().getPersistentData().getString(TAG_ROLE);
-                cityOf(e.getTarget()).filter(id -> !shut(p, id)).ifPresent(id -> CityRequests.workerUsed(p, id, role.substring(WORKER.length()), p.getItemInHand(e.getHand())));
+            if (e.getEntity() instanceof ServerPlayer p && works(e.getTarget().getPersistentData().getString(TAG_ROLE))) {
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) CityFolk.use(p, e.getTarget());
                 e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 return;
             }
             if (e.getEntity() instanceof ServerPlayer p && CHIEF.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))
@@ -192,6 +192,11 @@ public final class RivalCityWorld {
                     ? "hostile" : relation >= 0 ? "friendly" : "wary";
         }
         return Optional.of(new String[] {c.get().name(), role, mood});
+    }
+
+    /** Whether folk in this role talk whatever you hold: those at work, and the guards at its door. */
+    private static boolean works(String role) {
+        return role.startsWith(WORKER) || role.equals(Doors.GUARD);
     }
 
     /** Whether folk in this role trade for their city: its market keeper, or the keeper of its door. */
@@ -1275,11 +1280,16 @@ public final class RivalCityWorld {
 
     /** A city's working citizens in ward order, as {@link #workers} shows them: ward id and trade. */
     public static List<Map.Entry<String, String>> jobs(MinecraftServer server, RivalCity c, CitySize stands) {
+        return workplaces(server, c, stands).stream().map(w -> Map.entry(w.getKey(), w.getValue().name())).toList();
+    }
+
+    /** The same with where each of them works. */
+    static List<Map.Entry<String, dev.primordia.core.civ.CityWards.Job>> workplaces(MinecraftServer server, RivalCity c, CitySize stands) {
         CitySize size = CityLooks.old(c, stands);
-        List<Map.Entry<String, String>> out = new ArrayList<>();
+        List<Map.Entry<String, dev.primordia.core.civ.CityWards.Job>> out = new ArrayList<>();
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             if (out.size() >= WORKERS) break;
-            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(server, c.id())).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
+            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(server, c.id())).ifPresent(j -> out.add(Map.entry(w.id(), j)));
         }
         return out;
     }
