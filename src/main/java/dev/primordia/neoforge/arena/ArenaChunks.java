@@ -3,6 +3,7 @@ package dev.primordia.neoforge.arena;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.MapCodec;
 import dev.primordia.core.arena.ArenaPlan;
+import dev.primordia.core.arena.ColosseumPlan;
 import dev.primordia.core.crown.ArenaRules;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
@@ -40,7 +41,7 @@ import java.util.function.IntFunction;
 import java.util.stream.Stream;
 
 /**
- * Makes the ground of the arena world from {@link ArenaPlan}s: a row of arenas, {@link ArenaRules#APART} blocks apart, with
+ * Makes the ground of the arena world from {@link ArenaPlan}s or {@link ColosseumPlan}s: a row of them, {@link ArenaRules#APART} blocks apart, with
  * nothing between them. Chunks are made off the server thread, so the ground it is given must be safe to ask for from any.
  */
 final class ArenaChunks extends ChunkGenerator {
@@ -48,18 +49,34 @@ final class ArenaChunks extends ChunkGenerator {
 
     /** An arena's plan with the game's own blocks and its biome. It never changes once made. */
     static final class Ground {
-        final ArenaPlan plan;
+        /** Null for a colosseum's. */
+        @Nullable final ArenaPlan plan;
+        /** Null for an arena's. */
+        @Nullable final ColosseumPlan colosseum;
         private final BlockState[] states;
         private final Holder<Biome> biome;
 
         /** @throws IllegalArgumentException if the plan names a block or biome the game doesn't have */
         Ground(ArenaPlan plan, RegistryAccess access) {
+            this(plan, null, plan.palette(), ResourceLocation.fromNamespaceAndPath(Primordia.MODID, plan.land().biome()), access);
+        }
+
+        /** @throws IllegalArgumentException if the plan names a block or biome the game doesn't have */
+        Ground(ColosseumPlan plan, ResourceLocation biome, RegistryAccess access) {
+            this(null, plan, plan.palette(), biome, access);
+        }
+
+        private Ground(@Nullable ArenaPlan plan, @Nullable ColosseumPlan colosseum, List<String> names, ResourceLocation biome, RegistryAccess access) {
             this.plan = plan;
-            List<String> names = plan.palette();
+            this.colosseum = colosseum;
             states = new BlockState[names.size()];
             for (int i = 0; i < states.length; i++) states[i] = state(names.get(i));
-            biome = access.lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, plan.land().biome())));
+            this.biome = access.lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, biome));
         }
+
+        int half() { return plan != null ? ArenaPlan.HALF : ColosseumPlan.HALF; }
+
+        BlockState at(int x, int y, int z) { return states[plan != null ? plan.number(x, y, z) : colosseum.number(x, y, z)]; }
     }
 
     /** A block as a command writes it. */
@@ -130,14 +147,14 @@ final class ArenaChunks extends ChunkGenerator {
     }
 
     private void fill(Ground g, ChunkAccess chunk) {
-        int fromX = chunk.getPos().getMinBlockX(), fromZ = chunk.getPos().getMinBlockZ(), middle = ArenaRules.middle(ArenaRules.slot(fromX, fromZ));
+        int fromX = chunk.getPos().getMinBlockX(), fromZ = chunk.getPos().getMinBlockZ(), middle = ArenaRules.middle(ArenaRules.slot(fromX, fromZ)), half = g.half();
         Heightmap floor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG), surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
             int px = fromX + x - middle, pz = fromZ + z;
-            if (px < -ArenaPlan.HALF || px >= ArenaPlan.HALF || pz < -ArenaPlan.HALF || pz >= ArenaPlan.HALF) continue;
+            if (px < -half || px >= half || pz < -half || pz >= half) continue;
             for (int y = ArenaPlan.LOW; y <= ArenaPlan.HIGH; y++) {
-                BlockState b = g.states[g.plan.number(px, y, pz)];
+                BlockState b = g.at(px, y, pz);
                 if (b.isAir()) continue;
                 int h = y + ArenaRules.FLOOR;
                 chunk.setBlockState(at.set(fromX + x, h, fromZ + z), b, false);

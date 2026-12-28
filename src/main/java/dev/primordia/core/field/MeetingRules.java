@@ -65,6 +65,18 @@ public final class MeetingRules {
         return (int) Math.max(PASSAGE_LEAST, Math.round(Math.max(0, purse) * (PASSAGE + PASSAGE_WEAK * weaker) * PASSAGE_LORD));
     }
 
+    /**
+     * A caravan before an army that threatens it, by the same chance as robbers ({@link #gives}): it hands its goods over at even odds when it is
+     * three tenths of the army's strength, and pays to go on at half. It pays this share of what it has in money and goods, and no more than the most.
+     */
+    public static final double[] CARAVAN_SURRENDERS = {0.30, 10}, CARAVAN_BRIBES = {0.52, 10};
+    public static final double CARAVAN_BRIBE = 0.05;
+    public static final int CARAVAN_BRIBE_MOST = 2000;
+
+    public static int caravanPays(double worth) {
+        return (int) Math.min(CARAVAN_BRIBE_MOST, Math.round(Math.max(0, worth) * CARAVAN_BRIBE));
+    }
+
     /** Robbers who have come after somebody ask an eighth of what a lord would for letting them go, and this at least. */
     public static final int TOLL_LEAST = 10;
 

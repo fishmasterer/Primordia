@@ -73,7 +73,7 @@ public final class CityCrowd {
 
     /** Everything its people could say to this player now. */
     static List<CrowdTalk.Line> lines(ServerPlayer p, RivalCity c) {
-        return CrowdTalk.lines(c, CitySheet.of(c, WorldClock.day(p.server), Safety.of(p.server, c)), Safety.parts(p.server, c, 0), RivalCities.townOf(p.server, p.getUUID()).map(t -> RivalCities.relation(p.server, c, t)).orElse(0));
+        return CrowdTalk.lines(c, CitySheet.of(c, WorldClock.day(p.server), Safety.of(p.server, c)), Safety.parts(p.server, c, 0), Troubles.of(p.server, c.id()), WorldClock.day(p.server), RivalCities.townOf(p.server, p.getUUID()).map(t -> RivalCities.relation(p.server, c, t)).orElse(0));
     }
 
     static Component words(RivalCity c, CrowdTalk.Line line) {

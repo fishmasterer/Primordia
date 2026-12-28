@@ -267,7 +267,7 @@ public final class Captains {
                 if (with != null) yield fights(with) || !with.isAlive() || with.isSpectator() || !p.dim().equals(with.level().dimension().location().toString()) ? null : with.position();
                 yield trader(server, t, d.of()).map(Vec3::atCenterOf).orElse(null);
             }
-            case NONE, GOVERN, CARAVAN -> null;
+            case NONE, GOVERN, CARAVAN, HELP -> null;
         };
     }
 
@@ -318,9 +318,10 @@ public final class Captains {
         double x = guards ? h.duty().x() : p.x(), z = guards ? h.duty().z() : p.z();
         double reach = behind ? 0 : keeps(h) ? CaptainRules.KEEPS : CaptainRules.BESIDE;
         List<PartyWits.Other> with = new ArrayList<>(), shields = new ArrayList<>(), foes = new ArrayList<>();
+        UUID side = dev.primordia.neoforge.civ.war.TownSides.id(server, p.town());
         for (Party o : Armies.all(server)) {
-            if (o.id().equals(p.id()) || !o.dim().equals(p.dim()) || p.from(o.x(), o.z()) > PartyWits.REFUGE || o.state() == Party.State.HOME || !o.town().equals(p.town()) || player(server, o) == null) continue;
-            if (o.leader().kind() == Party.Leader.Kind.COMPANION) with.add(other(server, o));
+            if (o.id().equals(p.id()) || !o.dim().equals(p.dim()) || p.from(o.x(), o.z()) > PartyWits.REFUGE || o.state() == Party.State.HOME || !dev.primordia.neoforge.civ.war.TownSides.id(server, o.town()).equals(side) || player(server, o) == null) continue;
+            if (o.town().equals(p.town()) && o.leader().kind() == Party.Leader.Kind.COMPANION) with.add(other(server, o)); // an ally's army is only shelter: nobody spends its troops for it
             shields.add(other(server, o));
         }
         double look = Math.max(reach, PartyWits.SEES) + PartyWits.SEES;

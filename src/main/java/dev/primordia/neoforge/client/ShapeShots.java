@@ -140,7 +140,7 @@ final class ShapeShots {
             }
             boolean quiet = m % 3 == 2;
             mc.setScreen(new ColosseumScreen(new ColosseumPayload(c.city(), "Redcrag", quiet ? Optional.empty() : Optional.of(c), new ColosseumPayload.Standing(quiet ? 0 : m % 3, in, m % 3 == 1, 0, m % 3 * 200, 640, false),
-                    List.of(Championship.FIGHTERS - 1), java.util.Map.of(g.id(), g), quiet ? List.of("Mossback holds a championship, 840 blocks to the north. The prize: Fine Long Hook.") : List.of())));
+                    List.of(Championship.FIGHTERS - 1), java.util.Map.of(g.id(), g), quiet ? List.of("Mossback holds a championship, 840 blocks to the north. The prize: Fine Long Hook.") : List.of(), m % 3 == 0)));
         }
         if (m >= 0 && at == STEP - 2) DevShots.shot(mc, "colosseum-" + SIZES[m / 3][0] + "-" + (m % 3 + 1));
         if (m == 3 * SIZES.length - 1 && at == STEP - 1) {

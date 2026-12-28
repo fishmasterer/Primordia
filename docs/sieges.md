@@ -95,7 +95,7 @@ The rules are in `core/civ/war/AssaultEnd`, as in Bannerlord. Nobody holds a squ
 - **The hall.** 10 seconds after the walls are won up to 11 of you go in: players and companions first, then the best of your troops. Against you stand those who ran, up to 16
   with the governor, up to 12 of them shooting. The governor yields when beaten. Beat all of them and the city is yours. With all of you down, or no blow for a minute, the assault is lost.
   Until the great hall is built the fight is before the city's Hall, or its keep in a castle.
-- **Nobody is left out.** A defender who has struck nobody for a minute while you are inside goes to look for you. If he can't get to you he gives up his place and counts as one who ran.
+- **Nobody is left out.** A defender who has struck nobody for a minute while you are inside goes to look for you. One who can't get to you gives up their place and counts as having run.
 - **A Devout city** rings its second bell once a third of its defenders are gone: all who stand take heart. A **Merchant city** offers to pay you off at half.
 - The bar at the top says how many on each side still fight, those who wait counted.
 - All of this is for the time it is fought. If the world closes during an assault, it is called off.
@@ -278,7 +278,7 @@ Not built: tents and engines to see at the camp, lords who gather for one siege 
 
 ## Where the numbers come from
 
-Spore's cities are taken by vehicles alone, and have no gates, ladders or waves. The siege follows Mount & Blade II: Bannerlord, by its source
+Spore's cities are taken by vehicles alone, and have no gates or ladders. The siege follows Mount & Blade II: Bannerlord, by its source
 (`bannerlord-rules/2-garrisons-and-sieges.md` in the project's files). None of it has been playtested.
 
 **Taken as they are:** when a garrison comes out and that all of it does, how often it looks, a tenth a day lost to hunger and gates that stay shut, camp first and one engine at a time, the square root
@@ -294,9 +294,9 @@ of the troops, the shares of a ram's work to a tower's and a catapult's (12, 16,
 | Whoever falls at tier 3 dies 7 times in 10 | 1 in 4 | our garrisons are at most 200, and one that is beaten has to come back |
 | Several breaches, one for each section of wall | one | a city block has one plain stretch a side of each gate, and what falls has to be put back |
 | A lane is held in force from 30 attackers and lost to 15, and 15 are set aside for a quiet one | 8, 4 and 4 | 40 of yours are out at a time |
-| Defenders with 3 times the strength go out and fight before the gate | they stay in | the garrison has had its chance to come out against the camp, and the square's guards are the waves |
-| Everybody defends the ways in | a third do, a third hold the square and a third shoot | a player who gets in alone still finds the three waves and the chief |
-| With enemies inside, the strongest free group hunts them | the guards of the square do, as the waves | they are there for it |
+| Defenders with 3 times the strength go out and fight before the gate | they stay in | the garrison has had its chance to come out against the camp, and the guards inside are for those who get in |
+| Everybody defends the ways in | a third do, a third hold the square and a third shoot | a player who gets in alone still finds somebody there |
+| With enemies inside, the strongest free group hunts them | the guards inside do, and once 8 are in the largest group at a quiet way does too | nothing is held back for later |
 | Beaten attackers end the assault | the players may go on | a player decides that |
 | A destroyed engine costs its side 2 men | its crew mends it in a minute between assaults | a siege here is short, and the engines are part of how a city looks |
 
@@ -306,7 +306,7 @@ of the troops, the shares of a ram's work to a tower's and a catapult's (12, 16,
 health, so an old siege keeps the same share. v3 adds `Walls`, `Stood`, `Food` (days left, and how many it began with), `Empty`, `Bombard`, `SallyDay`, `Sally` and `Led`. v4 adds `Breach` (its gate, its middle and every block that stood there) and,
 beside the sieges, `Worn`: what a city's walls lacked as its last siege ended, and the day. `SallyDay` is gone.
 `primordia_lord_sieges` (`SaveFormats.LORD_SIEGES` v1) keeps the camps of rival lords: `City`, `By`, `Plan`, `Built`, `Work`, `Stood`, `Walls`.
-A siege from before begins with whole walls and full food. A siege saved in the middle of its night goes on as an assault with 15 minutes left.
+A siege from before begins with whole walls and full food. A siege saved in the middle of its night goes back to its camp.
 
 ## Not built yet
 

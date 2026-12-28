@@ -606,6 +606,46 @@ public final class GarrisonGameTests {
                 }).thenSucceed();
     }
 
+    /** A city's caravan is spoken to through its master. An army that attacks it fights its guards where they stand, and a beaten caravan is off the road with its crates lying there. */
+    @GameTest(template = "floor", batch = "meeting_caravan", timeoutTicks = 4800)
+    public static void aCaravanOnTheRoadIsSpokenToAndTaken(GameTestHelper helper) {
+        Place at = place(helper, "Cartwall", 0, 0);
+        var city = foeholm(helper, at, 8, 4);
+        var server = at.p.server;
+        var level = helper.getLevel();
+        java.util.Set<UUID> all = java.util.Set.of(city.id(), at.town.id());
+        var some = dev.primordia.neoforge.civ.war.Roamers.forTestsCaravan(server, city.id(), city.id(), at.p.getX() + 6, at.p.getZ(), java.util.Map.of("minecraft:leather", 3));
+        var caravan = some.with(new Roster(List.of(some.roster().stacks().getFirst().withSize(3)))); // few enough to beat
+        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, caravan);
+        Runnable over = () -> {
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at.p.blockPosition()).inflate(32)).forEach(net.minecraft.world.entity.Entity::discard);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+            dev.primordia.neoforge.civ.rival.RivalRoads.forTestsTick(server);
+            unmeet(helper, at);
+        };
+        try {
+            dev.primordia.neoforge.civ.rival.RivalRoads.forTestsTick(server);
+            var master = dev.primordia.neoforge.civ.war.Roamers.bearer(caravan.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A caravan near a player is there, with its master"));
+            helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, caravan, master), "Its master speaks for it");
+            dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).orElse(-1), "lord:fight!");
+            helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p), "Attacked, its guards fight where they stand");
+        } catch (RuntimeException e) {
+            over.run();
+            throw e;
+        }
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.busy(at.p.getUUID()), "It ends"))
+                .thenExecuteAfter(20, () -> {
+                    try {
+                        helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, caravan.id()).isEmpty() && dev.primordia.neoforge.civ.war.Roamers.bearer(caravan.id()).isEmpty(), "Eight beat three guards, and the caravan is off the road");
+                        int hides = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at.p.blockPosition()).inflate(32)).stream()
+                                .filter(i -> i.getItem().is(net.minecraft.world.item.Items.LEATHER)).mapToInt(i -> i.getItem().getCount()).sum();
+                        helper.assertTrue(hides == 48, "Its three crates lie on the road: " + hides);
+                    } finally {
+                        over.run();
+                    }
+                }).thenSucceed();
+    }
+
     /**
      * Robbers go for one who travels alone near where they hide: they come up and want money, and whoever pays is left be. Others who get no
      * answer in money are fought by the traveller alone, and take a tenth of the purse of one they bring down.
@@ -726,6 +766,24 @@ public final class GarrisonGameTests {
         rivals.put(rivals.get(city.id()).orElseThrow().at((int) at.p.getX() + 140, hall.y(), (int) at.p.getZ()));
         helper.assertTrue(!calls.getAsBoolean(), "By their Hall he leaves them be, near his land too");
         towns.put(town.withHall(new dev.primordia.core.civ.Town.Hall(hall.dim(), hall.x() - 1000, hall.y(), hall.z())));
+        // Out of sight, 110 blocks off, he still sets out against an army in his side's land, and against one that besieges its city.
+        var weighs = (java.util.function.Function<dev.primordia.core.civ.roam.Roamer.Goal, dev.primordia.core.civ.roam.Roamer.Purpose>) goal -> {
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, strong.at(at.p.getX() + 110, at.p.getZ()).with(new dev.primordia.core.civ.roam.Roamer.Purpose(goal, city.id(), strong.x(), strong.z(), 0)));
+            dev.primordia.neoforge.civ.war.Roamers.forTestsLook(server);
+            return dev.primordia.neoforge.civ.war.Roamers.get(server, strong.id()).orElseThrow().purpose();
+        };
+        UUID army = Armies.of(at.p).orElseThrow().id();
+        var sets110 = weighs.apply(dev.primordia.core.civ.roam.Roamer.Goal.PATROL);
+        helper.assertTrue(sets110.same(dev.primordia.core.civ.roam.Roamer.Goal.HUNT, army), "He sets out against an army in his land: " + sets110);
+        rivals.put(rivals.get(city.id()).orElseThrow().at((int) at.p.getX() + 90, hall.y(), (int) at.p.getZ()));
+        dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, city.id(), at.town.id(), hall.dim(), at.p.blockPosition());
+        towns.put(town); // by their Hall he hunts nobody, so this is for the city
+        var relief = weighs.apply(dev.primordia.core.civ.roam.Roamer.Goal.PATROL);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, city.id());
+        towns.put(town.withHall(new dev.primordia.core.civ.Town.Hall(hall.dim(), hall.x() - 1000, hall.y(), hall.z())));
+        helper.assertTrue(relief.same(dev.primordia.core.civ.roam.Roamer.Goal.DEFEND, city.id()), "and comes to the help of a city they besiege: " + relief);
+        rivals.put(rivals.get(city.id()).orElseThrow().at((int) at.p.getX() + 140, hall.y(), (int) at.p.getZ()));
+        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, strong);
         boolean called = calls.getAsBoolean();
         towns.put(town);
         rivals.put(rivals.get(city.id()).orElseThrow().at(city.x(), city.y(), city.z()));

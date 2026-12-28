@@ -2070,6 +2070,11 @@ public final class VehicleGameTests {
         for (BlockPos b : BlockPos.betweenClosed(-3, 1, -3, 11, 9, 11)) helper.setBlock(b, net.minecraft.world.level.block.Blocks.AIR);
     }
 
+    /** Plants without a look at the light, which is still the old one in the tick a block above was cleared: a crop would pop off in the shade of what is gone. */
+    private static void crop(GameTestHelper helper, BlockPos at, net.minecraft.world.level.block.state.BlockState crop) {
+        helper.getLevel().setBlock(helper.absolutePos(at), crop, net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+    }
+
     @GameTest(template = "floor", batch = "vehicle_farm")
     public static void aReaperCutsRipeCropsAndADrillSows(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -2079,7 +2084,7 @@ public final class VehicleGameTests {
         VehicleEntity v = driven(helper, p, starter(dev.primordia.core.civ.vehicle.VehicleStarter.FARM_WAGON));
         try {
             helper.assertTrue(v.works().size() == 2, "Both are on it: " + v.works());
-            for (int x = -3; x <= 11; x++) for (int z = 5; z <= 11; z++) helper.setBlock(new BlockPos(x, 1, z), wheat.getStateForAge(z % 2 == 0 ? 7 : 3));
+            for (int x = -3; x <= 11; x++) for (int z = 5; z <= 11; z++) crop(helper, new BlockPos(x, 1, z), wheat.getStateForAge(z % 2 == 0 ? 7 : 3));
             for (int i = 0; i < 4; i++) { // up the field
                 Works.forTestsStrip(level, v, p);
                 v.setPos(v.getX(), v.getY(), v.getZ() + 1);
@@ -2106,7 +2111,7 @@ public final class VehicleGameTests {
 
             // A full hold stops it, and nothing is lost.
             ground(helper, net.minecraft.world.level.block.Blocks.FARMLAND);
-            for (BlockPos b : BlockPos.betweenClosed(-3, 1, -3, 11, 1, 11)) helper.setBlock(b, wheat.getStateForAge(7));
+            for (BlockPos b : BlockPos.betweenClosed(-3, 1, -3, 11, 1, 11)) crop(helper, b, wheat.getStateForAge(7));
             for (int i = 0; i < v.holdSlots(); i++) v.hold().setItem(i, new ItemStack(Items.STONE, 64));
             Works.forTestsStrip(level, v, p);
             helper.assertTrue(!Works.forTestsOn(v) && BlockPos.betweenClosedStream(-3, 1, -3, 11, 1, 11).allMatch(b -> wheat.isMaxAge(helper.getBlockState(b))), "With a full hold it stops and cuts nothing");

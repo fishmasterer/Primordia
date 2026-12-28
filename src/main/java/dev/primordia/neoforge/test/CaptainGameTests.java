@@ -6,6 +6,7 @@ import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.CityTroubles;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.roam.CaravanRules;
@@ -35,6 +36,7 @@ import dev.primordia.neoforge.civ.rival.Caravans;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.PlayerCaravans;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.Troubles;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.PartyOrders;
@@ -54,6 +56,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import net.minecraft.world.item.ItemStack;
+
+import net.minecraft.world.item.Items;
 
 import java.util.List;
 import java.util.Optional;
@@ -502,5 +508,60 @@ public final class CaptainGameTests {
         for (int i = 0; i < 40; i++) Armies.forTestsTick(server);
         helper.assertTrue(TownSavedData.get(server).get(at.town.id()).isPresent() && at.party().orElseThrow().x() != before, "They walk it");
         at.done(one.id(), two.id());
+    }
+
+    /** A city's market keeper is out of food: a player who brings some is thanked, and a hero who is sent does it for them. */
+    @GameTest(template = "floor", batch = "captain_help", timeoutTicks = 200)
+    public static void aCityInTroubleIsHelped(GameTestHelper helper) {
+        Place at = place(helper, "Helpford", 0);
+        MinecraftServer server = at.server();
+        RivalCity c = at.foes(12);
+        var data = RivalCityData.get(server);
+        var hungry = new CityTroubles.Trouble(CityTroubles.Kind.HUNGER, CityTroubles.ITSELF, "minecraft:wheat", 32, 2);
+        var thin = new CityTroubles.Trouble(CityTroubles.Kind.GUARDS, CityTroubles.ITSELF, "minecraft:iron_ingot", 12, 0);
+        UUID town = at.town.id();
+        var keeper = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), at.p.getX(), at.p.getY(), at.p.getZ());
+        helper.getLevel().addFreshEntity(keeper);
+        try {
+            keeper.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, dev.primordia.neoforge.civ.rival.RivalCityWorld.KEEPER);
+            keeper.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, c.id());
+            Troubles.forTestsPut(server, c.id(), List.of(hungry, thin));
+            double safe = dev.primordia.neoforge.civ.rival.Safety.of(server, c), stock = dev.primordia.neoforge.civ.rival.Markets.stock(server, c, "minecraft:wheat");
+            int fund = Money.fund(server, town), likes = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c, at.town);
+            at.p.getInventory().clearContent();
+            at.p.getInventory().add(new ItemStack(Items.WHEAT, 31));
+            dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, keeper.getId(), Troubles.GIVE);
+            helper.assertTrue(Troubles.of(server, c.id()).open().size() == 2 && at.p.getInventory().countItem(Items.WHEAT) == 31, "One short is not enough");
+            at.p.getInventory().add(new ItemStack(Items.WHEAT, 9));
+            dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, keeper.getId(), Troubles.GIVE);
+            var now = Troubles.of(server, c.id());
+            helper.assertTrue(now.open().equals(List.of(thin)) && now.thanks(dev.primordia.neoforge.clock.WorldClock.day(server)).orElseThrow().town().orElseThrow().equals(town), "The market keeper is helped: " + now);
+            helper.assertTrue(at.p.getInventory().countItem(Items.WHEAT) == 8 && dev.primordia.neoforge.civ.rival.Markets.stock(server, c, "minecraft:wheat") == stock + 2, "What was brought is on the shelves");
+            helper.assertTrue(Money.fund(server, town) > fund && dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c, at.town) > likes && dev.primordia.neoforge.civ.rival.Safety.of(server, c) == safe + hungry.drag(0),
+                    "It pays, likes the town more and is safer");
+
+            // Its captain needs iron. A hero takes some there.
+            data.put(data.get(c.id()).orElseThrow().withGarrison(List.of(Squad.levies(UUID.randomUUID(), 1, c.species(), new Claimant(Claimant.CITY, c.id())))));
+            String asked = Duty.help(c.id(), CityTroubles.Kind.GUARDS, 0).asked();
+            Money.charge(server, town, Money.fund(server, town), "debug");
+            helper.assertTrue(!Duties.give(at.p, at.id(), asked) && at.now().duty().equals(Duty.NONE), "Somebody has to pay for the iron");
+            Money.earnFund(server, town, 5_000, "debug");
+            helper.assertTrue(!Duties.give(at.p, at.id(), Duty.help(c.id(), CityTroubles.Kind.RAID, 0).asked()), "Nothing they weren't asked for");
+            Heroes.forTestsPut(server, at.now().withSkill(dev.primordia.core.skill.Skill.LEADING, 100));
+            helper.assertTrue(Duties.give(at.p, at.id(), asked) && at.hero.isRemoved() && Money.fund(server, town) == 5_000 - Troubles.price(server), "They set out with it");
+            Heroes.forTestsStep(at.p);
+            Duty away = at.now().duty();
+            helper.assertTrue(away.kind() == Duty.Kind.HELP && away.z() == dev.primordia.neoforge.clock.WorldClock.day(server) + CityTroubles.days(100), "They are away for some days: " + away);
+            helper.assertTrue(!Duties.give(at.p, at.id(), asked), "One thing at a time");
+            Heroes.forTestsPut(server, at.now().on(Duty.help(c.id(), CityTroubles.Kind.GUARDS, 0)));
+            Heroes.forTestsStep(at.p);
+            RivalCity after = data.get(c.id()).orElseThrow();
+            helper.assertTrue(at.now().duty().equals(Duty.NONE) && Troubles.of(server, c.id()).open().isEmpty() && after.roster().size() == 1 + CityTroubles.recruits(after.resting()), "The city has new guards: " + after.roster().size());
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.CityVoices.lean(server, c.id(), town, dev.primordia.core.civ.rival.Voice.Role.CAPTAIN) > 0, "and its captain remembers whose hero it was");
+        } finally {
+            keeper.discard();
+            at.done(c.id());
+        }
+        helper.succeed();
     }
 }

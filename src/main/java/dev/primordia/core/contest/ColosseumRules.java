@@ -17,6 +17,15 @@ import java.util.UUID;
 public final class ColosseumRules {
     private ColosseumRules() {}
 
+    // ---- the fights ------------------------------------------------------------------------------------------------
+
+    /** How many fights a server runs at once, each in a colosseum of its own, unless its settings say otherwise. */
+    public static final int USUAL_FIGHTS = 2, MOST_FIGHTS = 8;
+    /** How many players may watch one, and how many of the city's people do. */
+    public static final int WATCHERS = 8, CROWD = 80;
+    /** Ticks everybody may stay to look round when it is over. */
+    public static final int AFTER = 160;
+
     // ---- championships --------------------------------------------------------------------------------------------
 
     /** Days one stays open for somebody to enter it. */
