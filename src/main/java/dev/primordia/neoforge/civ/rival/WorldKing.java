@@ -40,8 +40,8 @@ public final class WorldKing {
             BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(3f, 1200f).sound(SoundType.STONE).lightLevel(s -> 10).noOcclusion()));
     public static final DeferredItem<BlockItem> MONUMENT_ITEM = ITEMS.register("world_monument", () -> new BlockItem(MONUMENT.get(), new Item.Properties().stacksTo(1)));
 
-    /** Who was shown as King of the world when last looked. Memory-only: they are named again as they log in. */
-    private static final ServerScoped<Set<UUID>> SHOWN = ServerScoped.perPlayer(ConcurrentHashMap::newKeySet);
+    /** Who was shown as King of the world when last looked. */
+    private static final ServerScoped<Set<UUID>> SHOWN = ServerScoped.perPlayer(ConcurrentHashMap::newKeySet); // memory-only: they are named again as they log in
 
     public static void registerBlocks(IEventBus modBus) {
         BLOCKS.register(modBus);
