@@ -3140,8 +3140,6 @@ public class CreatureEntity extends TamableAnimal {
         if (livesInWater() && source.is(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR)) return true; // a warm vent is their hearth
         if ((isApex() || isGiant()) && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return true;
         if (recovery.applies() && BossWeakness.shrugsOff(source)) return true;
-        // Those of the sea swim over warm vents unharmed: a sea tribe has one for its fire (SeaCamp).
-        if (source.is(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR) && isInWater() && livesInWater()) return true;
         return super.isInvulnerableTo(source);
     }
 
