@@ -8,6 +8,7 @@ import dev.primordia.core.civ.rival.GangRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.civ.war.PartyGoods;
 import dev.primordia.neoforge.civ.SellBack;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.TownRaids;
@@ -29,7 +30,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -84,8 +84,11 @@ public final class CityGang {
         return SellBack.difficulty(server).pays((int) Math.round(GangRules.pay(CityMissions.now().whole("pay_gang"), times(server, c, t))));
     }
 
+    /** How many of what is asked for the player has at hand, with their party beside them. Hands {@code take} of it over, if that isn't 0. */
     private static int carried(ServerPlayer p, GangRules.Job j, int take) {
-        return ContainerHelper.clearOrCountMatchingItems(p.getInventory(), (ItemStack s) -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(j.item()), take, take == 0);
+        java.util.function.Predicate<ItemStack> is = s -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(j.item());
+        if (take > 0) PartyGoods.spend(p, is, take);
+        return PartyGoods.count(p, is);
     }
 
     static void page(ServerPlayer p, RivalCity c, Optional<Town> town, List<Component> notes, List<CityTalkPayload.Action> acts) {

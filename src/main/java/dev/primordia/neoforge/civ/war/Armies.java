@@ -269,12 +269,19 @@ public final class Armies {
         return true;
     }
 
+    /** What a party eats at dawn, with what its best at Providing spares. */
+    private static int needs(MinecraftServer server, Party p) {
+        return (int) Math.ceil(RosterRules.eats(p.mouths()) / (1 + SkillRules.food(PartySkills.best(server, p, Skill.PROVIDING)) + PartySkills.gift(server, p, Boon.FOOD)));
+    }
+
     /** Dawn of a town's online day for those of its troops who are out: they are paid, eat, mend, and some leave a party that is hungry or too big. */
     static void dawn(MinecraftServer server, Town t, java.util.function.BiFunction<Party, Squad, Squad> pay) {
         long day = Garrisons.day(server, t.id());
-        for (Party p : all(server)) {
-            if (!p.town().equals(t.id())) continue;
-            int eats = (int) Math.ceil(RosterRules.eats(p.mouths()) / (1 + SkillRules.food(PartySkills.best(server, p, Skill.PROVIDING)) + PartySkills.gift(server, p, Boon.FOOD))), hungry = p.food() >= eats ? 0 : p.hungry() + 1, before = p.roster().size();
+        for (Party out : all(server)) {
+            if (!out.town().equals(t.id())) continue;
+            int needs = needs(server, out);
+            Party p = PartyGoods.fed(server, out, needs);
+            int eats = needs, hungry = p.food() >= eats ? 0 : p.hungry() + 1, before = p.roster().size();
             int most = most(server, p);
             java.util.Random luck = new java.util.Random(server.overworld().getRandom().nextLong());
             Heroes.partyDawn(server, p, before - p.roster().fit(day));
@@ -360,6 +367,7 @@ public final class Armies {
     }
 
     static void tick(MinecraftServer server) {
+        BURDENED.get().keySet().removeIf(id -> get(server, id).isEmpty());
         for (Party p : all(server)) step(server, p);
     }
 
@@ -379,6 +387,7 @@ public final class Armies {
                 ALONE.get().remove(p.id());
             }
         }
+        burden(now, leader);
         boolean captain = now.leader().kind() == Party.Leader.Kind.COMPANION;
         if (captain && now.state() != State.HOME) now = Captains.step(server, now, t.get());
         Bearer b = BEARERS.get().get(p.id());
@@ -397,7 +406,21 @@ public final class Armies {
 
     /** How fast a party goes, a plain troop's walk being 1, with what the heroes with it add. */
     public static double pace(MinecraftServer server, Party p) {
-        return PartyRules.pace(p.roster().stacks()) * (1 + PartySkills.gift(server, p, Boon.PACE));
+        return PartyRules.pace(p.roster().stacks()) * (1 + PartySkills.gift(server, p, Boon.PACE)) * burdened(p);
+    }
+
+    /** What is left of a party's pace with the goods it carries, by party. */
+    private static final ServerScoped<Map<UUID, Double>> BURDENED = ServerScoped.of(HashMap::new); // memory-only: worked out at every step
+
+    /** The same as it was worked out last. */
+    private static double burdened(Party p) {
+        return BURDENED.get().getOrDefault(p.id(), 1.0);
+    }
+
+    /** Works out anew how much a player's party is slowed. */
+    private static void burden(Party p, @Nullable ServerPlayer leader) {
+        if (leader != null && p.leader().kind() == Party.Leader.Kind.PLAYER) BURDENED.get().put(p.id(), PartyGoods.pace(leader, p));
+        else BURDENED.get().remove(p.id());
     }
 
     /** The next place on a long way, along a road where that serves. */
@@ -453,7 +476,7 @@ public final class Armies {
             if (t == null || creature.isRemoved()) return;
             Vec3 to = heads(server, p, t, player(server, p));
             if (to != null && walk.led() && p.state() == State.MARCH) to = below(to);
-            double hurry = 1 + PartySkills.gift(server, p, Boon.PACE), walk = hurry * CompanionRules.catchUp(creature.getAttributeValue(Attributes.MOVEMENT_SPEED));
+            double hurry = (1 + PartySkills.gift(server, p, Boon.PACE)) * burdened(p), walk = hurry * CompanionRules.catchUp(creature.getAttributeValue(Attributes.MOVEMENT_SPEED));
             boolean behind = to != null && Math.hypot(to.x - creature.getX(), to.z - creature.getZ()) > PartyRules.BEHIND;
             if (this.walk.to(to, p.state() == State.MARCH, behind ? walk : Math.max(1, walk * 0.8))) trail.clear(); // everybody came along
             if (trail.isEmpty() || trail.peekFirst().distanceToSqr(creature.position()) >= BEHIND_EACH * BEHIND_EACH) trail.addFirst(creature.position());

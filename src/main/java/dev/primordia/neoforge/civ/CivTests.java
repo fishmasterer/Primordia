@@ -182,6 +182,11 @@ public final class CivTests {
                     yield had.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO) ? had : party(p) + ", and a hero is beside you";
                 }
                 case "party" -> party(p);
+                case "party_goods" -> {
+                    String at = party(p);
+                    for (var x : List.of(net.minecraft.world.item.Items.COBBLESTONE, net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.BREAD)) p.getInventory().add(new net.minecraft.world.item.ItemStack(x, 64));
+                    yield at + ". You have stone, iron and bread to hand over";
+                }
                 case "arm_troops" -> {
                     String at = party(p);
                     for (int tier : new int[] {1, 1, 2, 2, 3}) dev.primordia.neoforge.weapon.Weapons.win(p.server, p.getUUID(), tier, "Redcrag");

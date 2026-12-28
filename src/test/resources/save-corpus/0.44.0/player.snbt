@@ -668,6 +668,49 @@
         site_x: -7697716,
         site_z: 7758458
     },
+    "primordia:party_goods": {
+        beasts: [
+            {
+                entity: {
+                    ChestedHorse: 1b,
+                    Tame: 1b,
+                    id: "minecraft:donkey"
+                },
+                mc: 3955,
+                pack: 1b
+            }
+        ],
+        data_version: 1,
+        party: [I; 1, 2, 3, 4],
+        rows: [
+            {
+                count: 704L,
+                item: {
+                    id: "minecraft:cobblestone"
+                },
+                kept: 1b,
+                mc: 3955
+            },
+            {
+                count: 1L,
+                item: {
+                    components: {
+                        "minecraft:damage": 12
+                    },
+                    id: "minecraft:iron_pickaxe"
+                },
+                mc: 3955
+            },
+            {
+                count: 9L,
+                item: {
+                    id: "othermod:gone"
+                },
+                mc: 3955
+            }
+        ],
+        town: [I; 5, 6, 7, 8]
+    },
     "primordia:tide_pool": {
         data_version: 2,
         parent: {

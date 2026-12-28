@@ -100,7 +100,8 @@ cost half of the difference between two tiers.
 
 - **A party is a record** with a `Roster` of its own. Troops are in it or in the garrison, never in both.
 - **Size.** 30 in a town of level 1, 25 more for each level above that, and 20 more with a Marshal in the town; with a hero who leads, 170 at most. More may come along: morale falls by the square root of how many are over, and a quarter of those, one at least, leave each dawn.
-- **Food.** It packs 3 days' food from the store as it sets out, and every 20 of them eat one a day.
+- **Goods.** What its leader gives it to carry, and what too much of it does to its pace: `docs/party-goods.md`.
+- **Food.** It packs 3 days' food from the store as it sets out, and every 20 of them eat one a day. When that is gone they eat from its goods what isn't marked Kept.
 - **Morale** (`RosterRules.reasons`) begins at 50, by Bannerlord's sums. Recent events (`Party.spirit`) add to it, and a tenth of them wears off each dawn:
   a loss takes 20, a win gives half its renown (1 or 2 for an even fight of 16, more against the odds, and a fifth more at a town that is raided or raids), a dawn unpaid takes 3 and 3 more as it begins, a dawn hungry 5 from the second on.
   While unpaid it is 20 lower, for a part of their wages a part of that, and while hungry 30, when a quarter of the healthy fall ill each dawn. Under 10 some leave each dawn, tier I soonest (`RosterRules.leaves`), from the last stack on.

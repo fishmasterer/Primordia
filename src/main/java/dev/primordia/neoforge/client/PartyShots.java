@@ -144,14 +144,42 @@ final class PartyShots {
             case 770 -> DevShots.shot(mc, "pick-3-governor");
             case 775 -> pick(mc, true);
             case 810 -> DevShots.shot(mc, "pick-4-duty");
-            case 815 -> {
+            case 815 -> PartyGoodsScreen.forShots(goods(false), false);
+            case 845 -> DevShots.shot(mc, "goods-1");
+            case 850 -> PartyGoodsScreen.forShots(goods(false), true);
+            case 851 -> hover(mc, 0.95, 0.09);
+            case 870 -> DevShots.shot(mc, "goods-2-carriers");
+            case 875 -> {
                 size(mc, 1280, 960, 4);
-                hire(mc, false);
+                PartyGoodsScreen.forShots(goods(true), false);
             }
-            case 850 -> DevShots.shot(mc, "hero-6-hire-small");
+            case 895 -> DevShots.shot(mc, "goods-3-small-too-much");
+            case 900 -> hire(mc, false);
+            case 935 -> DevShots.shot(mc, "hero-6-hire-small");
             default -> {}
         }
-        return tick > 865;
+        return tick > 950;
+    }
+
+    /** A party's goods, with more than it can carry or a little less. */
+    private static dev.primordia.neoforge.network.PartyGoodsPayload goods(boolean over) {
+        var what = new Object[][]{{"cobblestone", 704, 64}, {"oak_log", 320, 64}, {"wheat", 320, 64}, {"raw_copper", 288, 64}, {"iron_ingot", over ? 2256 : 256, 64}, {"coal", 192, 64}, {"brick", 160, 64}, {"cooked_beef", 128, 64},
+                {"arrow", 128, 64}, {"white_wool", 96, 64}, {"leather", 64, 64}, {"glass", 64, 64}, {"amethyst_shard", 48, 64}, {"string", 40, 64}, {"emerald", 22, 64}, {"torch", 12, 64}, {"diamond", 9, 64}, {"ender_pearl", 5, 16}, {"iron_pickaxe", 1, 1}, {"bow", 1, 1}};
+        List<dev.primordia.neoforge.network.PartyGoodsPayload.Row> rows = new ArrayList<>();
+        long load = 0;
+        for (Object[] w : what) {
+            long n = (int) w[1], each = dev.primordia.core.civ.war.CarryRules.weight(1, (int) w[2]);
+            load += n * each;
+            rows.add(new dev.primordia.neoforge.network.PartyGoodsPayload.Row(rows.size() + 1, new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    net.minecraft.resources.ResourceLocation.withDefaultNamespace((String) w[0]))), n, rows.size() % 5 == 4, each, 0));
+        }
+        long one = dev.primordia.core.civ.war.CarryRules.STACK;
+        var lines = List.of(new dev.primordia.neoforge.civ.war.PartyGoods.Line("troops", "", 38, false, 38 * one, 0), new dev.primordia.neoforge.civ.war.PartyGoods.Line("minecraft:donkey", "", 2, true, 10 * one, 0),
+                new dev.primordia.neoforge.civ.war.PartyGoods.Line("hero", "Grum", 1, true, 5 * one, 0), new dev.primordia.neoforge.civ.war.PartyGoods.Line("hero", "Vessa", 1, false, one, 0),
+                new dev.primordia.neoforge.civ.war.PartyGoods.Line("you", "", 1, false, one, 0));
+        double pace = dev.primordia.core.civ.war.CarryRules.pace(load, 55 * one, 0);
+        return new dev.primordia.neoforge.network.PartyGoodsPayload(0, true, rows, List.of(), new dev.primordia.neoforge.network.PartyGoodsPayload.Head(dev.primordia.neoforge.civ.war.PartyGoods.Where.WITH,
+                load, 55 * one, 112, (int) Math.round(1000 * pace), lines, 1), bodies);
     }
 
     /** A duty for a hero, with several roads to patrol, or who governs the town: one does, one can't and two could. */
