@@ -8,6 +8,7 @@ tint 1: the game colours it as the room's own light (RoomDress.java).
 """
 import random
 
+import make_ship_centres
 from make_ship_insides import box as _box
 
 CHAR, CREAM = 0x343944, 0xD6CEBE
@@ -177,11 +178,12 @@ def make(r):
     r.Tile(0x4C7A32, 14, 71).save("ship_trim_leaf")
     leaf = lambda *a: {"from": list(a[:3]), "to": list(a[3:]), "faces": {k: {"texture": "#face", "uv": [0, 0, 8, 8]} for k in ("up", "down", "north", "south", "east", "west")}}
     part("plant", [box(4.5, 16, 4.5, 11.5, 21, 11.5, "RUST"), box(4, 20, 4, 12, 22, 12, "RUST"), box(5, 21.8, 5, 11, 22.1, 11, "WOOD"), box(7.5, 22, 7.5, 8.5, 26, 8.5, "WOOD"),
-                   leaf(4.5, 25, 5, 11.5, 30, 11), leaf(6, 29, 6, 10.5, 32.5, 10), leaf(3, 23.5, 7, 6, 27, 10.5), leaf(9.5, 24, 3.5, 12.5, 28, 7.5)], face="ship_trim_leaf")
+                   leaf(4.5, 25, 5, 11.5, 30, 11), leaf(6, 29, 6, 10.5, 32, 10), leaf(3, 23.5, 7, 6, 27, 10.5), leaf(9.5, 24, 3.5, 12.5, 28, 7.5)], face="ship_trim_leaf")
     # It hangs from the ceiling over a doorway: this is the half of it that is seen from the north.
     part("lintel", [box(0, -6, -2, 16, 0, 8, "CHAR", True), box(0, -6.6, -1.2, 16, -6, -0.2, "LAMP")])
     for n in SIGNS:
         for side in ("left", "right"): part(f"sign_{n}_{side}", [{"from": [0, -7, -2.05], "to": [16, 1, -2.05], "shade": False, "neoforge_data": {"block_light": 14}, "faces": {"north": {"texture": "#face", "uv": [0, 0, 16, 16]}}}], face=f"ship_trim_sign_{n}_{side}")
+    make_ship_centres.make(part, box)
     r.write("models/block", "ship_lamp_plain", {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"all": r.tex("ship_ceiling"), "kit": r.tex("ship_trim_kit"), "particle": r.tex("ship_ceiling")}, "elements": [
         {"from": [0, 0, 0], "to": [16, 16, 16], "faces": {"down": {"texture": "#all", "cullface": "down"}}}, box(3, -0.6, 3, 13, 0, 13, "LAMP")]
         + [box(*a, "METAL") for a in ((2, -1, 2, 14, 0, 3), (2, -1, 13, 14, 0, 14), (2, -1, 3, 3, 0, 13), (13, -1, 3, 14, 0, 13))]})

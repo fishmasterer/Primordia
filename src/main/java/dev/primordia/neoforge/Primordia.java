@@ -123,6 +123,9 @@ public final class Primordia {
     /** The Town Chest: three rows that take only what the town can use, and a panel of what that is. */
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.civ.TownChestMenu>> TOWN_CHEST_MENU =
             MENUS.register("town_chest", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(dev.primordia.neoforge.civ.TownChestMenu::new));
+    /** The Fitter's Bench of a ship's Workshop: a crafting table that knows what is in the hold. */
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.CraftingMenu>> BENCH_MENU =
+            MENUS.register("ship_bench", () -> new net.minecraft.world.inventory.MenuType<>(dev.primordia.neoforge.voyage.BenchMenu::new, net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
     /** The Nest's Stores tab. */
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.nest.NestStoresMenu>> NEST_STORES_MENU =
             MENUS.register("nest_stores", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(dev.primordia.neoforge.nest.NestStoresMenu::new));

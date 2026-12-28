@@ -463,7 +463,7 @@ public final class JournalScenes {
                     step("Or have them govern.", "Your town, or a city it holds.", item("primordia:town_hall", Spot.LEFT), kin(Spot.MID)))),
             new Scene("recruits", List.of(
                     step("Speak to a governor or a chief.", "Choose Recruits.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
-                    step("Put some in the cart.", "The better they know you, the better the troops.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Choose some.", "The better they know you, the better the troops.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("They join you at once.", "The town's fund pays.", you(Spot.LEFT), wild(Spot.MID), item("primordia:war_banner", Spot.ABOVE_MID)))),
             new Scene("squad_upgrades", List.of(
                     step("Fight or drill.", "Troops learn from both.", kin(Spot.LEFT), bar(0.8, Spot.ABOVE_MID), wild(Spot.RIGHT)),

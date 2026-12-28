@@ -18,7 +18,6 @@ import dev.primordia.core.tribe.CampShots;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
-import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.PartyActionPayload;
@@ -29,7 +28,6 @@ import dev.primordia.neoforge.network.PartyPayload.Up;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -45,7 +43,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -55,15 +52,12 @@ import java.util.stream.Stream;
  * Nothing is settled until Done; the captives of both sides stand in the same places, and a city they are sold to has the left side instead.
  * The numbers are the server's own rules ({@link PartyDraft}) applied to what it sent, and each says on hover what it is made of.
  */
-public final class PartyScreen extends PlaceScreen {
+public final class PartyScreen extends TroopYardScreen {
     /** What one click does: to one, to five, or to all of them. */
     private static final int[] AMOUNTS = {1, 5, Integer.MAX_VALUE};
     private static final String HERO = "hero:";
-    /** The colour captives wear, the line height at the top, and how many walk over to those of their kind who stand there already. */
-    private static final int GREY = 0x8A8274, LINE = 13, WALKERS = 3;
-    /** Under this width the lines about who is chosen are above the row of words, as the buttons need the bottom for themselves. */
-    private static final int NARROW = 560;
-
+    /** The colour captives wear, and how many walk over to those of their kind who stand there already. */
+    private static final int GREY = 0x8A8274, WALKERS = 3;
     private static PartyPayload view = PartyPayload.NONE;
     /** Which of {@link #AMOUNTS} a click does without a key held; kept while the game runs. */
     private static int amount;
@@ -336,11 +330,8 @@ public final class PartyScreen extends PlaceScreen {
 
     // ---- the yard ----------------------------------------------------------------------------------------------------
 
-    /** The yard they stand in, and what it was found from. */
-    @Nullable private MusterYard.Yard yard;
+    /** What the yard was found from. */
     @Nullable private Optional<PartyPayload.Yard> found;
-    /** The floor at each place already looked for. */
-    private final Map<Long, Vec3> floors = new HashMap<>();
     /** Where each body stood last, by who it is of and which of them, who is still walking, and some more who are only on their way. */
     private final Map<String, Vec3> stood = new HashMap<>();
     private final Map<String, CampView.Walk> walks = new HashMap<>();
@@ -353,12 +344,6 @@ public final class PartyScreen extends PlaceScreen {
         walks.clear();
         over.clear();
     }
-
-    @Override
-    int tiles() { return 0; }
-
-    @Override
-    Theme theme() { return Theme.CIV; }
 
     @Override
     BlockPos place() { return view.yard().filter(y -> minecraft.level.hasChunkAt(y.door())).map(PartyPayload.Yard::door).orElse(feet); }
@@ -379,14 +364,6 @@ public final class PartyScreen extends PlaceScreen {
         CreatureEntity c = bodies().get(h.id());
         return c != null ? c : made(h.id().toString(), h.body());
     }
-
-    private static float whole(CreatureEntity c) {
-        TroopLooks.Look look = TroopLooks.of(c);
-        return c.getScale() * c.getAgeScale() * (look == null ? 1 : (float) look.body().size());
-    }
-
-    /** How large somebody is as they are drawn here. */
-    private static double tall(CreatureEntity c) { return size(c) * whole(c) / Math.max(0.1f, c.getScale()); }
 
     /** Everybody on a side by who they are, with their body, and where they stand. */
     private record Ranks(Map<String, CreatureEntity> bodies, YardRanks.Side at) {}
@@ -454,19 +431,7 @@ public final class PartyScreen extends PlaceScreen {
         if (much() != said) rebuildWidgets(); // Shift or Control was pressed, or let go
     }
 
-    private Vec3 floor(double[] at) {
-        return floors.computeIfAbsent(Math.round(at[0] * 20) * 31_000_003L ^ Math.round(at[2] * 20), z -> CampView.free(at, yard.dir()));
-    }
-
     // ---- the buttons -------------------------------------------------------------------------------------------------
-
-    private boolean narrow() { return w < NARROW; }
-
-    /** Where the two lines about who is chosen are. */
-    private double textY() { return narrow() ? wordsY() - 30 : factsY(); }
-
-    @Override
-    double low() { return Math.min(super.low(), textY()); }
 
     @Override
     void buttons() {
@@ -502,8 +467,6 @@ public final class PartyScreen extends PlaceScreen {
         if (p.hero() != null) heroButtons(p.mine(), p.hero());
         else squadButtons(p.mine(), p.squad());
     }
-
-    private static FinePress tip(FinePress b, String key, Object... args) { return tip(b, Component.literal(Tidepool.tr(key, args))); }
 
     private static void send(Action a) { PacketDistributor.sendToServer(PartyActionPayload.of(a)); }
 
@@ -653,30 +616,6 @@ public final class PartyScreen extends PlaceScreen {
 
     // ---- what is said ------------------------------------------------------------------------------------------------
 
-    /** The most room the lines at the top of a side have. */
-    private double half() { return Math.min(230, w / 2 - EDGE - 6); }
-
-    private List<String> said(String text) {
-        return font.getSplitter().splitLines(text, (int) half(), Style.EMPTY).stream().map(q -> q.getString().strip()).toList();
-    }
-
-    /** A line at the top, on the left or against the right edge, that says more about itself under the mouse. Where it ends. */
-    private double say(Fine f, String text, double x, double y, boolean right, int colour, Supplier<List<String>> more) {
-        int wide = font.width(text);
-        if (right) x -= wide;
-        f.say(Component.literal(text), x, y, colour, 0);
-        if (mx >= x && mx < x + wide && my >= y - 1 && my < y + 10) tip = more.get().stream().filter(s -> !s.isEmpty()).toList();
-        return right ? x - 10 : x + wide + 10;
-    }
-
-    private void title(Fine f, String text, boolean right) {
-        f.say(Tidepool.title(Tidepool.fitTitle(font, text, (int) half())), right ? w - EDGE : EDGE, titleY(), WHITE, right ? 1 : 0);
-    }
-
-    /** Names in the yard keep off the lines at the top. */
-    @Override
-    boolean words(double x, double y, double wide) { return y < titleY() + 15 + 4 * LINE && (x < Math.min(EDGE + 130, w * 0.3) || x + wide > w - Math.min(EDGE + 130, w * 0.3)) || y < titleY() + 10; }
-
     private String wages() { return Tidepool.tr("party.limit", Tidepool.number(wage(draft.other())), Tidepool.number(view.post().limit())); }
 
     @Override
@@ -796,19 +735,6 @@ public final class PartyScreen extends PlaceScreen {
             }
             tag(id(side.mine(), s), name(s) + " " + s.size(), under, colour);
         }
-    }
-
-    private void tag(String id, String line, String under, int colour) {
-        List<Standing> all = standing.stream().filter(s -> s.id().equals(id)).toList();
-        if (all.isEmpty()) return;
-        Vec3 sum = Vec3.ZERO;
-        double top = 0;
-        for (Standing s : all) {
-            sum = sum.add(s.feet());
-            top = Math.max(top, s.feet().y + s.tall());
-        }
-        Vec3 at = sum.scale(1.0 / all.size());
-        tag(new Vec3(at.x, top + 0.3, at.z), line, WHITE, under, colour, picked.equals(id), id);
     }
 
     /** Two lines about who is chosen, or what is wrong. */

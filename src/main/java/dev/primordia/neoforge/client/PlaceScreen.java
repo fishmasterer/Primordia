@@ -219,7 +219,7 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
     @Nullable static double[] pointer;
 
     @Nullable
-    private String under() {
+    String under() {
         for (Spot s : pressable) if (s.has(mx, my)) return s.id();
         return nearest() == null ? null : nearest().id();
     }

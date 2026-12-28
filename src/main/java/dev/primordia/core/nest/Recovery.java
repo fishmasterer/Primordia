@@ -2,16 +2,23 @@ package dev.primordia.core.nest;
 
 /**
  * A fainted companion getting well (Nest system design, "Fainting instead of death"): one day at a Nest on its food,
- * taken as the time goes, twice as fast with a fed Healer there; or two days in Storage with no Nest, for nothing.
+ * taken as the time goes, or two days in Storage with no Nest, for nothing. It goes twice as fast with a fed Healer at the Nest, or
+ * wherever it is while the Sick bay of its owner's ship works. The two together are no faster than one.
  */
 public final class Recovery {
     private Recovery() {}
 
     public static final int TICKS = 24_000, FOOD = 20, STORAGE_TICKS = 48_000;
-    /** How much faster a fed Healer makes it, and the share of its health a creature wakes with. */
-    public static final int HEALER_SPEED = 2;
+    /** How much faster a fed Healer or a Sick bay makes it. */
+    public static final int CARED_SPEED = 2;
+    /** The share of its health a creature wakes with. */
     public static final float WAKES_AT = 0.5f;
     private static final int TICKS_PER_FOOD = TICKS / FOOD;
+
+    /** How fast it goes: by a fed Healer at its Nest, or the Sick bay of its owner's ship. */
+    public static int speed(boolean healer, boolean sickBay) {
+        return healer || sickBay ? CARED_SPEED : 1;
+    }
 
     /** Where it stands: ticks left, food eaten so far, food taken in this step, and whether it now waits for food. */
     public record State(int left, int eaten, int took, boolean waits) {

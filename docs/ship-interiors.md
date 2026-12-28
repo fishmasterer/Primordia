@@ -108,6 +108,10 @@ time someone goes in.
 - **At the ship's night the lamps go down** by 1.8 levels more, between 12800 and 14000, and come up from 22500. Only how it looks.
 - **The light lies in pools.** `RideSky` draws the lamps as if they were 3.5 levels dimmer. The lamps still give 15 to the game, so crops grow as
   they did. Below that a room is a quarter darker at most when it is night outside.
+- **One centrepiece to a room** (`RoomTrim.centre`): what the room is known by hangs round its first lamp: pots in the Galley, a hoist in the Stores and the Bay,
+  a glowing heart in the engine room, a ring lamp in the Sick Bay, lanterns in the Bunks, a hay rack in the Pens, a bell in the Dock, and so on. The bridge has its
+  windows and the Quarters their shelf. It is only drawn, no lower than two blocks over the floor, and gives way when a player builds under the ceiling round
+  the lamp. `tools/art/make_ship_centres.py` draws them. Plain ships only: a maker's rooms have their own look.
 - `tools/art/make_ship_trim.py` draws the parts. A big class C ship has about 7,000 faces more than bare walls, drawn up once with the walls.
   Look at the rooms with `-Pshots=dress`.
 
@@ -159,9 +163,9 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 | Quarters | 1 | rank 2 | Ship's Nest, two bunks | 2 bunks for shipmates. The Ship's Nest opens their screen ("Shipmates", below) |
 | Bunk room | 2 | the pad | two bunks | 2 bunks for shipmates each |
 | Galley | 1 | the pad | Larder, Stove | food a player eats aboard fills 20% more saturation, and the stove cooks meals ("Meals", below) |
-| Workshop | 1 | rank 2 | Fitter's Bench | a crafting grid; near the bench the hull mends from iron in the hold (`docs/shipyard.md`, "Mending") |
+| Workshop | 1 | rank 2 | Fitter's Bench | a crafting table whose recipe book counts what is in the hold too, and takes from it what you don't carry (`BenchMenu`), for whoever may open the hold; near the bench the hull mends from iron in the hold (`docs/shipyard.md`, "Mending") |
 | Gunnery | 1 | rank 3 | Gunner's Desk | adds a seat; use the desk to take the gunner's seat, which fires the belt's weapons and points the turrets at a monster or Corsair it looks at (`docs/shipyard.md`, "Fighting") |
-| Sick bay | 1 | rank 3 | Medic's Station | everyone aboard, players in its rooms or seats and creatures in its rooms, mends 1 health every 2 seconds once they have gone 10 seconds unhurt and the ship 30 seconds unhit (`SickBay`). Never the hull. Its screen shows the health of everyone aboard and the rule |
+| Sick bay | 1 | rank 3 | Medic's Station | everyone aboard, players in its rooms or seats and creatures in its rooms, mends 1 health every 2 seconds once they have gone 10 seconds unhurt and the ship 30 seconds unhit (`SickBay`). Never the hull. While the ship is the one its owner has out and isn't crippled, its owner's fainted creatures get well in half the time, wherever they recover; a Healer at the Nest adds nothing to that (`Recovery.speed`). Its screen shows the health of everyone aboard and the rule |
 | Engine room | 1 | rank 3 | Engine Board | knocked-out systems mend twice as fast (five times with crew at the engine station too). Its screen is a plan of the ship: a system without power is red, and named, and the hull is beside it. It makes no energy and adds no reach |
 | Lab | 1 | rank 4 | Study Bench | surveys a player makes while this is their ship (riding it, inside it, or within 64 blocks) pay 25% more DNA, rounded down and paid with the first, so never twice (`SurveyRules.labMore`). Its screen shows which species of the world outside you have surveyed and how many are left. The bench tells, for each creature aboard, how the survey of its world stands. It never surveys for you |
 | Chart room | 1 | rank 4 | Chart Table | anyone aboard opens the galaxy map at the table to read, with the empires and the town's hunts; only the pilot, at the helm, sets a course |
