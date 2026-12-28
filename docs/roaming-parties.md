@@ -25,6 +25,9 @@ rival city's army is (`docs/garrisons.md`). They are never saved, and nobody can
 - Only cities whose people walk on dry land send a lord: water, underground and air cities have none yet.
 - Parties keep to a road where one leads their way, walk straight where none does, and go round every town's land.
 
+- **Carts** of a city's tribes (`Kind.CART`, `Goal.DELIVER`, `TribeCarts`) are parties too, moved by the same steps, and don't count towards the most there may be.
+  Robbers and enemy lords stop them as they stop traders. What they carry and what a stopped one costs: "On the road" in `docs/villages.md`.
+
 ## What a lord does
 
 Every 10 seconds, and whenever they arrive, a lord scores everything they could do (`Roamers.wants`, `RoamRules`). Each score falls with

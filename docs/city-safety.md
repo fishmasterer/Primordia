@@ -19,7 +19,7 @@ and a castle has no people to be afraid.
 A quiet city stands at 60, and there nothing is other than it was before there was such a number. Robbers alone bring a guarded city to 40 at worst, where
 no loyalty is lost: that takes a second thing, such as too few guards, a raided tribe or a siege.
 
-- **A robbery** is a trader or caravan that robbers beat, or that a player stops. It counts for the nearest city within 1,000 blocks of the spot, whosever cart it was.
+- **A robbery** is a trader, a caravan or a tribe's cart that robbers beat, or that a player stops, or a tribe's cart that an enemy lord takes. It counts for the nearest city within 1,000 blocks of the spot, whosever cart it was.
 - **Robbers are beaten** by a lord who scatters them or by a caravan's guards, if too few are left to rob anyone.
 - **A hideout that falls** (`docs/roaming-parties.md`) gives both cities of its road 10, whoever took it.
 - An eighth of what is left of either fades each day, so half is forgotten in five days.

@@ -86,6 +86,11 @@ public final class RivalCities {
      * town of the team has them. Read through {@link Teams#membersWith}, so a server on scoreboard teams gets the same.
      */
     /** Tells every town that holds a city something about it. */
+    /** Tells the town that holds a city, if any does. */
+    public static void tellHolderOf(MinecraftServer server, UUID city, String key, Object... args) {
+        RivalCityData.get(server).get(city).ifPresent(c -> tellHolder(server, c, key, args));
+    }
+
     static void tellHolder(MinecraftServer server, RivalCity c, String key, Object... args) {
         for (CityStanding s : RivalCityData.get(server).standingsOf(c.id()))
             if (s.holds()) TownSavedData.get(server).get(s.town()).ifPresent(t -> Notify.eventAll(server, members(server, t), "town", key, args));

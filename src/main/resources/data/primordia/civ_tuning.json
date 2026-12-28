@@ -166,6 +166,7 @@
     "relation_refused": -1,
     "escort_blocks": 1500,
     "pay_voice": 250,
+    "pay_gang": 300,
     "voice_lean": 10,
     "voice_letter": 3
   },

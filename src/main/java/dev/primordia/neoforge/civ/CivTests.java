@@ -118,6 +118,11 @@ public final class CivTests {
                     Money.earnFund(p.server, town(p, CitySize.TOWN).id(), MONEY, MoneyRules.DEBUG);
                     yield at;
                 }
+                case "gang" -> {
+                    for (var i : java.util.List.of(net.minecraft.world.item.Items.LEATHER, net.minecraft.world.item.Items.GUNPOWDER, net.minecraft.world.item.Items.COOKED_BEEF, net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.EMERALD))
+                        p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(i, 16));
+                    yield crowds(p);
+                }
                 case "city_folk" -> {
                     p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CANDLE, 4));
                     yield crowds(p) + ", and you have 4 candles";
@@ -145,6 +150,7 @@ public final class CivTests {
                 case "conquest" -> conquest(p);
                 case "caravans" -> caravans(p);
                 case "city_tribes" -> cityTribes(p);
+                case "tribe_carts" -> tribeCarts(p);
                 case "siege" -> siege(p);
                 case "castle" -> castle(p);
                 case "low_cities" -> lowCity(p);
@@ -1092,6 +1098,12 @@ public final class CivTests {
         return "the " + r.name() + " of " + c.name() + " settle about 40 blocks ahead. Give them a few seconds to build";
     }
 
+    /** A tribe of the nearest rival city settles before the player, and its cart goes by. */
+    private static String tribeCarts(ServerPlayer p) {
+        String tribe = cityTribes(p);
+        return dev.primordia.neoforge.civ.war.TribeCarts.forTestsNear(p).map(r -> dev.primordia.neoforge.civ.war.Roamers.who(p.server, r).getString() + " goes by beside you, " + dev.primordia.neoforge.civ.war.Roamers.doing(p.server, r).getString()).orElse(tribe);
+    }
+
     /** {@code test roam}: a lord of the nearest city, its caravan, or robbers by its road, a few steps before the player. */
     public static String roam(ServerPlayer p, String what) {
         if (!ROAMS.contains(what)) return NO + "use one of " + String.join(", ", ROAMS);
@@ -1149,12 +1161,14 @@ public final class CivTests {
             return near.name() + "'s Security is " + Math.round(dev.primordia.neoforge.civ.rival.Safety.of(server, near));
         }
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
+        if (what.equals("cart")) return dev.primordia.neoforge.civ.war.TribeCarts.forTestsNear(p).map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString())
+                .orElse(NO + "no rival city here has a tribe yet. They are looked for one city at a time, so wait a minute");
         return (what.equals("caravan") ? dev.primordia.neoforge.civ.war.Roamers.forTestsCaravanNear(p) : dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, what.equals("lord")))
                 .map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong")
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared");
 
     /** A town whose leader stands in a city it has met, with nothing agreed between them. */
     private static String conquest(ServerPlayer p) {
