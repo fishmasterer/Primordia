@@ -220,7 +220,7 @@ final class PartyShots {
         List<PartyPayload.Up> ups = new ArrayList<>();
         for (Roster r : List.of(mine, town)) for (Squad s : r.stacks()) for (Troop to : s.troop().orElseThrow().next())
             ups.add(new PartyPayload.Up(s.species(), s.troop().orElseThrow().id(), to.id(), 50 * to.tier(), to == other ? List.of("barracks") : List.of()));
-        var n = new PartyPayload.Numbers(marshal ? 24 : 16, 48, 0, 12, 0, 12, 0, 140, 31, 1240, 5, 0xC4622D, marshal, 2, 0, 0, 16, 1200);
+        var n = new PartyPayload.Numbers(marshal ? 24 : 16, 48, 0, 12, 0, 12, 0, 140, 31, 1240, 5, 0xC4622D, marshal, 2, 0, 0, 16, 1200, 0);
         Captives held = new Captives(new Roster(List.of(foes(2, "grass_levy", 4), foes(1, "spitter", 2))), new Roster(List.of(foes(2, "grass_levy", 2)))),
                 jail = new Captives(new Roster(List.of(foes(1, "marsh_levy", 5))), new Roster(List.of(foes(1, "marsh_levy", 1))));
         boolean sells = apart.equals("ransom");
@@ -233,8 +233,9 @@ final class PartyShots {
     private static HeroPayload hero(HeroPayload.About about) {
         boolean hire = about == HeroPayload.About.HIRE;
         Sheet knows = new Sheet(java.util.Map.of(Skill.LEADING, 156.4, Skill.CLAWS, 102.3, Skill.TRADING, 24.8, Skill.HEALING, 183.2, Skill.SCOUTING, 123.6), Sheet.Today.NONE);
+        if (!hire) knows = knows.with(java.util.Set.of(dev.primordia.core.skill.Talent.CLEAN_BANDAGES, dev.primordia.core.skill.Talent.WOUND_BINDER));
         return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, hire ? "poor" : "", java.util.Optional.of(bodies.get(3)), 0xC4622D, hire ? "playhouse" : "with", "", 0, 20, hire ? 470 : 0, knows, Skill.CLAWS,
-                hire ? List.of() : List.of("wound_binder"), List.of(net.minecraft.world.item.ItemStack.EMPTY, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_CHESTPLATE), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY),
+                List.of(net.minecraft.world.item.ItemStack.EMPTY, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_CHESTPLATE), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY),
                 hire ? List.of() : List.of(new KinStory.Deed(KinStory.Kind.BEAT_CHIEF, "Ashen Loox Tribe", 41), new KinStory.Deed(KinStory.Kind.WON_BATTLE, "", 58), new KinStory.Deed(KinStory.Kind.GOVERNED, "Saltmere", 63)));
     }
 

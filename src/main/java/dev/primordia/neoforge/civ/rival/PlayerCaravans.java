@@ -11,6 +11,7 @@ import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.neoforge.civ.hero.CaravanLeaders;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.war.Roamers;
@@ -18,6 +19,7 @@ import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.CityTalkPayload;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -77,7 +79,7 @@ public final class PlayerCaravans {
         if (r == null || !on(server, o)) return t;
         CaravanRules.Morning m = CaravanRules.morning(t.money(), wages(r), server.getPlayerList().getPlayer(o.player()) != null);
         double earned = CaravanRules.earned(t.money(), o.own(), m.pays());
-        Money.earn(server, o.player(), money(m.pays()), MoneyRules.CARAVAN);
+        Money.earn(server, o.player(), money(m.pays() * (1 + PartySkills.gift(server, o.player(), Boon.CARAVAN))), MoneyRules.CARAVAN);
         if (earned > 0) { // their own money coming back teaches nobody anything
             Markets.learned(server, o.player(), earned);
             CaravanLeaders.paid(server, o.hero(), earned);

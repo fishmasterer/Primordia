@@ -2,7 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.hero.Hero;
-import dev.primordia.core.civ.hero.HeroPerk;
+import dev.primordia.core.skill.Talent;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.Recovery;
@@ -155,18 +155,25 @@ public final class HeroGameTests {
         helper.assertTrue(Heroes.get(p.server, id).orElseThrow().sheet().growth().spareFocus() == 1, "and no stranger");
         HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.FOCUS, id, "healing"));
         helper.assertTrue(Heroes.get(p.server, id).orElseThrow().sheet().growth().focus(Skill.HEALING) == g.focus(Skill.HEALING) + 1, "The player placed it");
-        helper.assertTrue(!Heroes.choose(p, id, HeroPerk.MORE_TENTS), "Nothing to choose yet");
+        helper.assertTrue(!Heroes.choose(p, id, Talent.MORE_TENTS), "Nothing to choose yet");
         int alone = Armies.most(p.server, t.id());
         Heroes.forTestsPut(p.server, Heroes.get(p.server, id).orElseThrow().withSkill(Skill.LEADING, 150).withSkill(Skill.CLAWS, 150));
-        helper.assertTrue(!Heroes.choose(TestPlayers.mock(helper), id, HeroPerk.MORE_TENTS), "Not a stranger's to choose");
+        helper.assertTrue(!Heroes.choose(TestPlayers.mock(helper), id, Talent.MORE_TENTS), "Not a stranger's to choose");
         c.moveTo(p.position());
         helper.assertTrue(Armies.most(p, t.id()) == alone + 37, "Leading 150 is a troop more for each 4 points: " + Armies.most(p, t.id()));
-        helper.assertTrue(Heroes.choose(p, id, HeroPerk.MORE_TENTS) && !Heroes.choose(p, id, HeroPerk.DRILLMASTER), "One of the two");
-        helper.assertTrue(Armies.most(p, t.id()) == alone + 45, "and eight for the perk: " + Armies.most(p, t.id()));
+        helper.assertTrue(Heroes.choose(p, id, Talent.MORE_TENTS) && !Heroes.choose(p, id, Talent.FIRST_IN_LINE), "One of the two");
+        helper.assertTrue(Armies.most(p, t.id()) == alone + 45, "and eight for the talent: " + Armies.most(p, t.id()));
         float was = c.getMaxHealth();
-        helper.assertTrue(Heroes.choose(p, id, HeroPerk.THICK_HIDE) && Math.abs(c.getMaxHealth() / was - 1.15) < 0.02, "A tougher body: " + was + " to " + c.getMaxHealth());
+        helper.assertTrue(Heroes.choose(p, id, Talent.THICK_HIDE) && Math.abs(c.getMaxHealth() / was - 1.15) < 0.02, "A tougher body: " + was + " to " + c.getMaxHealth());
         c.moveTo(p.position().add(200, 0, 0));
         helper.assertTrue(Armies.most(p, t.id()) == alone, "Nothing from one who is far off");
+        // The player's own talents count as a hero's do, and a town that nobody was given is its leader's to govern.
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        dev.primordia.neoforge.stage.Stages.markCompleted(p, dev.primordia.core.stage.Stage.CIVILIZATION);
+        for (Skill s : List.of(Skill.LEADING, Skill.PROVIDING)) dev.primordia.neoforge.skill.Skills.set(p.server, p.getUUID(), s, 150);
+        double before = Heroes.income(p.server, t, t.id());
+        helper.assertTrue(dev.primordia.neoforge.skill.Talents.choose(p, Talent.MORE_TENTS) && Armies.most(p, t.id()) == alone + 45, "Their own Leading and tents: " + Armies.most(p, t.id()));
+        helper.assertTrue(dev.primordia.neoforge.skill.Talents.choose(p, Talent.BOOKKEEPER) && Math.abs(Heroes.income(p.server, t, t.id()) - before - 0.10) < 1e-9 && before > 0, "and their own town: " + before);
         done(helper, p, c);
     }
 
@@ -305,7 +312,7 @@ public final class HeroGameTests {
         float plain = c.getMaxHealth();
         helper.assertTrue(Heroes.name(p, c), "A hero");
         Heroes.forTestsPut(p.server, Heroes.of(c).orElseThrow().withSkill(Skill.CLAWS, 150));
-        helper.assertTrue(Heroes.choose(p, c.getUUID(), HeroPerk.THICK_HIDE) && c.getMaxHealth() > plain, "Tougher");
+        helper.assertTrue(Heroes.choose(p, c.getUUID(), Talent.THICK_HIDE) && c.getMaxHealth() > plain, "Tougher");
         var away = new net.minecraft.nbt.CompoundTag();
         c.saveWithoutId(away);
         c.discard();

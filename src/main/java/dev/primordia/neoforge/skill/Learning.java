@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.skill;
 
 import dev.primordia.api.event.CityEvent;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
@@ -49,6 +50,7 @@ public final class Learning {
             LESSONS.get().remove(p.getUUID());
         });
         BodySkills.register();
+        Talents.register();
         MinecraftActs.register();
         Tracks.register();
         NeoForge.EVENT_BUS.addListener((CityEvent.Met e) -> TownSavedData.get(e.getServer()).get(e.getTown())
@@ -72,15 +74,16 @@ public final class Learning {
         Lesson l = LESSONS.get().get(p.getUUID());
         if (l == null) return;
         long day = WorldClock.day(p.server);
-        Skills.change(p.server, p.getUUID(), s -> put(put(s, l.own, false, day), l.minecraft, true, day));
+        double speed = Skills.speed() * (1 + Talents.own(p, Boon.LESSONS));
+        Skills.change(p.server, p.getUUID(), s -> put(put(s, l.own, false, day, speed), l.minecraft, true, day, speed));
     }
 
     /** What is less than one of experience waits for the next second. */
-    private static Sheet put(Sheet on, Map<Skill, Double> taught, boolean minecraft, long day) {
+    private static Sheet put(Sheet on, Map<Skill, Double> taught, boolean minecraft, long day, double speed) {
         for (var e : taught.entrySet()) {
             int whole = (int) Math.min(Integer.MAX_VALUE, e.getValue());
             if (whole == 0) continue;
-            on = SkillRules.learnt(on, e.getKey(), whole, minecraft, day, Skills.speed());
+            on = SkillRules.learnt(on, e.getKey(), whole, minecraft, day, speed);
             e.setValue(e.getValue() - whole);
         }
         return on;

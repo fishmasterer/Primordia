@@ -39,7 +39,7 @@ and focus by the same sums as a player, and place their points themselves unless
 | Healing | Being a town's Healer, and hurt troops in the party at dawn | 1% more of the hurt mend each dawn a point, and heroes recover 0.5% faster |
 | Scouting | The way they walk with the player | The party sees 144 blocks further ([scouting](scouting.md)) |
 
-At 150 and at 250 a skill offers two talents (`HeroPerk` in code; players never read "perk"), of which one can be had, for good.
+At 50, 100, 150, 200 and 250 a skill offers two talents, and at 300 a last one ([skills](skills.md), "Talents"; the way they fight and Scouting only at 150 and 250 so far), of which one can be had, for good.
 
 ## Limits
 
@@ -47,13 +47,13 @@ At 150 and at 250 a skill offers two talents (`HeroPerk` in code; players never 
 - Their own damage: at most 60% more, and 20% against another player's side unless the server's war between players is on.
 - Recruits: at most 25% off. Pace: at most 15% more. A party never has more than 170 troops, whatever adds to it.
 - What Providing gives counts only for the place that hero governs.
-- A perk that spares troops counts only in the fights that hero is in.
+- A talent that spares troops counts only in the fights that hero is in.
 
 ## The page
 
 `client/HeroScreen`, one panel over the screen it was opened from: click them on the Party screen and press Meet, Hero on a citizen's page, or
-Playhouse on the Recruits screen. It has their skills, what they do and what they wear, and no tabs. A gold skill opens a pop-up of its
-two talents, and Story one of the deeds told of them (`KinStories`, the same as on the page of a kin). The same page makes a companion a hero, raises kin and hires. The server's side is `HeroDesk`. Pictures:
+Playhouse on the Recruits screen. It has their skills, what they do and what they wear, and no tabs. A gold skill opens a pop-up of the
+two talents to choose from, and Story one of the deeds told of them (`KinStories`, the same as on the page of a kin). The same page makes a companion a hero, raises kin and hires. The server's side is `HeroDesk`. Pictures:
 `./gradlew runClient -Pshots=party`.
 
 ## Trading

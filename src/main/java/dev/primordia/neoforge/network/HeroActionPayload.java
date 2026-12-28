@@ -17,9 +17,9 @@ public record HeroActionPayload(Action action, UUID id, String perk) implements 
      * Ask for a page, or for the one who waits at the Playhouse of the city the player hires in; then what the page's buttons do. {@code DUTIES} asks what a hero could do,
      * {@code GOVERNORS} who could govern the place {@code id}, {@code FIEFS} which member could be given it, and {@code DUTY} gives one of what was offered.
      * {@code SKILLS} asks for the skill page of the player and all their heroes. On it, for either, {@code FOCUS} and {@code ATTRIBUTE} place a point in the one {@code perk}
-     * names, and {@code POINTS} hands the placing of a hero's to the player or back.
+     * names, {@code TALENT} takes one, and {@code POINTS} hands the placing of a hero's to the player or back.
      */
-    public enum Action { ASK, PLAYHOUSE, NAME, RAISE, HIRE, DISMISS, PERK, DUTIES, GOVERNORS, DUTY, FIEFS, SKILLS, FOCUS, ATTRIBUTE, POINTS }
+    public enum Action { ASK, PLAYHOUSE, NAME, RAISE, HIRE, DISMISS, PERK, DUTIES, GOVERNORS, DUTY, FIEFS, SKILLS, FOCUS, ATTRIBUTE, POINTS, TALENT }
 
     /** The longest {@code perk}. */
     static final int TEXT = 64;

@@ -2,6 +2,7 @@ package dev.primordia.neoforge.skill;
 
 import dev.primordia.core.claim.Relation;
 import dev.primordia.core.skill.ScoutRules;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.claim.Claims;
@@ -62,8 +63,8 @@ public final class MinecraftActs {
         bus.addListener(MinecraftActs::smelted);
         bus.addListener(MinecraftActs::brewed);
         bus.addListener((PlayerEvent.BreakSpeed e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) e.setNewSpeed((float) (e.getNewSpeed() * (1 + SkillRules.mining(PartySkills.best(p, Skill.BUILDING)))));
-            else if (e.getEntity().level().isClientSide) e.setNewSpeed((float) (e.getNewSpeed() * (1 + SkillRules.mining(clientBuilding))));
+            if (e.getEntity() instanceof ServerPlayer p) e.setNewSpeed((float) (e.getNewSpeed() * (1 + SkillRules.mining(PartySkills.best(p, Skill.BUILDING)) + PartySkills.gift(p, Boon.DIG))));
+            else if (e.getEntity().level().isClientSide) e.setNewSpeed((float) (e.getNewSpeed() * (1 + clientDigs)));
         });
         bus.addListener(EventPriority.LOWEST, (PlayerInteractEvent.RightClickItem e) -> {
             if (e.getEntity() instanceof ServerPlayer p && !e.isCanceled() && e.getItemStack().is(Items.MAP)) teach(p, Skill.SCOUTING, ScoutRules.MAP);
@@ -79,9 +80,10 @@ public final class MinecraftActs {
     }
 
     /** What the server said of this player's Building: a client works out for itself how fast it digs. */
-    private static volatile double clientBuilding;
+    private static volatile double clientDigs;
 
-    public static void onClient(double building) { clientBuilding = building; }
+    /** How much faster the player of this client digs, by their own sheet. */
+    public static void onClient(double faster) { clientDigs = faster; }
 
     private static void teach(ServerPlayer p, Skill s, double experience) {
         Learning.teach(p, s, experience, true);
@@ -89,10 +91,14 @@ public final class MinecraftActs {
 
     // ---- blocks -----------------------------------------------------------------------------------------------------
 
+    static boolean ripe(BlockState s) {
+        return s.getBlock() instanceof CropBlock c ? c.isMaxAge(s) : s.getBlock() instanceof NetherWartBlock && s.getValue(NetherWartBlock.AGE) == NetherWartBlock.MAX_AGE;
+    }
+
     private static void broke(BlockEvent.BreakEvent e) {
         if (!(e.getPlayer() instanceof ServerPlayer p) || p.isCreative() || !(e.getLevel() instanceof ServerLevel level)) return;
         BlockState s = e.getState();
-        if (s.getBlock() instanceof CropBlock c ? c.isMaxAge(s) : s.getBlock() instanceof NetherWartBlock && s.getValue(NetherWartBlock.AGE) == NetherWartBlock.MAX_AGE) {
+        if (ripe(s)) {
             teach(p, Skill.PROVIDING, SkillRules.HARVESTED);
             return;
         }

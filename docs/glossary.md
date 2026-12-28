@@ -129,7 +129,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Level | How far you or a hero have come in all, 1 to 50. Not the evolution level, which is called that in full | XP level, rank |
 | Tracks | What lords, robbers and traders leave on the ground; a scout reads them | trail, footprints (for the thing you read) |
 | Skill | One of fifteen things you or a hero learn by doing, 0 to 300: Claws and jaws, Tail and horns, Shooting, Running, Evading, Carving, Scouting, Tactics, Looting, Befriending, Leading, Trading, Building, Providing, Healing. A hero learns six so far | level, stat, XP |
-| Talent | One of two things a hero can choose at 150 and at 250 in a skill, for good. The code calls it a perk (`HeroPerk`) | perk, trait |
+| Talent | One of two things you or a hero can choose at every 50 points of a skill, for good, and one more at 300 | perk, trait |
 | Captain (hero) | A hero who leads a party of their own | lieutenant, commander |
 | Duty (of a hero) | What a hero does away from you: lead a party (follow, guard, patrol, go along) or govern | order, mission, task |
 | Governor (hero) | A hero who governs your town or a city it holds | mayor, steward (that is a role) |

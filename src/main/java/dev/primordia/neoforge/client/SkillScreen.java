@@ -1,6 +1,6 @@
 package dev.primordia.neoforge.client;
 
-import dev.primordia.core.civ.hero.HeroGift;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.diorama.Daylight;
@@ -12,6 +12,8 @@ import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.Skill.Attribute;
 import dev.primordia.core.skill.SkillRules;
+import dev.primordia.core.skill.Talent;
+import dev.primordia.core.skill.TalentRules;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.neoforge.client.editor.EditorStage;
 import dev.primordia.neoforge.client.ui.Fine;
@@ -37,7 +39,7 @@ import java.util.Locale;
 
 /**
  * What a player and their heroes have learnt (docs/skills.md, "The page"): the creature stands where its stage is at home, the skills of its
- * body are tied to the parts they use, and the others hang as cords from the bones of what they come from, with a bead for every 25 points.
+ * body are tied to the parts they use, and the others hang as cords from the bones of what they come from, with a bead for every 25 points. A skill's talents have a view of their own: one cord, with the two of each level to its sides.
  */
 public final class SkillScreen extends Screen {
     private static final int WHITE = 0xFFFFFAEA, SOFT = 0xFFCDBF9F, GOLD = 0xFFF0C766, DIM = 0xFF9A8B6E;
@@ -61,7 +63,10 @@ public final class SkillScreen extends Screen {
     private double unit = 1, w, h;
     private final List<Place> places = new ArrayList<>();
     private final List<Bone> bones = new ArrayList<>();
-    private Press focus, point, byHand;
+    private Press focus, point, byHand, talents, take;
+    /** Whether the chosen skill's talents are shown instead of all skills, and the one of them that is told about. */
+    private boolean tree;
+    @Nullable private Talent looked;
 
     /** Where a skill is drawn: the box that can be clicked. */
     private record Place(Skill skill, double x, double y, double w, double h) {}
@@ -103,6 +108,13 @@ public final class SkillScreen extends Screen {
 
     void dev(Attribute a) { bone = a; }
 
+    /** Shows the talents of the chosen skill. */
+    void devTalents() {
+        tree = true;
+        looked = first();
+        rebuildWidgets();
+    }
+
     private Person person() { return page.people().get(who); }
 
     private Growth growth() { return sheet().growth(); }
@@ -118,6 +130,13 @@ public final class SkillScreen extends Screen {
 
     private boolean you() { return who == 0; }
 
+    /** From a skill's talents back to all skills, and from there back to the game. */
+    @Override
+    public void onClose() {
+        if (tree) show(false);
+        else super.onClose();
+    }
+
     @Override
     public boolean isPauseScreen() { return false; }
 
@@ -131,8 +150,102 @@ public final class SkillScreen extends Screen {
     public boolean keyPressed(int key, int scan, int mods) {
         if (super.keyPressed(key, scan, mods)) return true;
         if (!PlayerFormClient.SKILLS.matches(key, scan) && !minecraft.options.keyInventory.matches(key, scan)) return false;
-        onClose();
+        super.onClose();
         return true;
+    }
+
+    // ---- talents -----------------------------------------------------------------------------------------------------
+
+    /** Whether a skill has talents for this person at all. */
+    private boolean has(Skill s) { return (!you() || TalentRules.mayHave(s)) && Talent.LEVELS.stream().anyMatch(at -> !Talent.offers(s, at).isEmpty()); }
+
+    /** Whether a level of a skill has a talent waiting to be chosen. */
+    private boolean waits(Skill s, int at) { return has(s) && sheet().level(s) >= at && !Talent.offers(s, at).isEmpty() && Talent.offers(s, at).stream().noneMatch(sheet().talents()::contains); }
+
+    private boolean waits(Skill s) { return Talent.LEVELS.stream().anyMatch(at -> waits(s, at)); }
+
+    private boolean took(Skill s, int at) { return has(s) && Talent.offers(s, at).stream().anyMatch(sheet().talents()::contains); }
+
+    /** What the talents view tells about at first: what waits, else what was chosen last, else what comes first. */
+    private Talent first() {
+        List<Talent> all = Talent.LEVELS.stream().flatMap(at -> Talent.offers(chosen, at).stream()).toList();
+        return all.stream().filter(t -> waits(chosen, t.at)).findFirst().or(() -> all.stream().filter(sheet().talents()::contains).reduce((a, b) -> b)).orElse(all.getFirst());
+    }
+
+    private void show(boolean talents) {
+        tree = talents;
+        if (talents) looked = first();
+        rebuildWidgets();
+    }
+
+    /** Where the cord of a skill's talents hangs, and how far down it a level is. */
+    private double middle() { return Math.round(w * (small() ? 0.66 : 0.74)); }
+
+    private double down(int points) { return Math.round((small() ? 12 : 50) + points / 300.0 * (h - (small() ? 100 : 150))); }
+
+    /** Where a talent's name stands: the first of two at the left, the other at the right, and the last one on the cord. */
+    private Place tag(Talent t) {
+        List<Talent> row = Talent.offers(chosen, t.at);
+        double wide = font.width(HeroScreen.name(t)) + 16, y = down(t.at) - 7;
+        return new Place(chosen, row.size() == 1 ? middle() - Math.round(wide / 2) : t == row.getFirst() ? middle() - 26 - wide : middle() + 26, y, wide, 17);
+    }
+
+    private static String take(Talent t) { return Tidepool.tr("skills.take", HeroScreen.name(t)); }
+
+    private double wide(Talent t) { return Math.max(92, font.width(take(t)) + 14); }
+
+    private void talents(Fine f) {
+        Skill s = chosen;
+        int level = sheet().level(s), limit = growth().limit(s);
+        double x = middle();
+        f.fade(w * 0.45, 0, w * 1.1, h, 0xC0100B08, true);
+        f.say(Tidepool.title(name(s)), 9, 9, WHITE, 0);
+        f.say(Component.literal(Tidepool.tr("skills.of", person().name(), level, Skill.TOP)), 9, 23, SOFT, 0);
+        if (!small()) {
+            bone(f, x - 66, 14, 132, s.attribute);
+            f.say(Component.literal(Tidepool.tr(you() ? "skills.talents.you" : "skills.talents.them")), x - 34, 38, SOFT, 1);
+            f.say(Component.literal(Tidepool.tr("skills.talents.people")), x + 34, 38, SOFT, 0);
+        }
+        double top = small() ? 8 : 28;
+        f.box(x - 1, top, 3, down(300) - top, CORD);
+        f.box(x + 2, top, 1, down(300) - top, EDGE_DARK);
+        for (int i = 12; i <= level; i += 12) {
+            int at = i;
+            if (Talent.LEVELS.stream().allMatch(l -> Math.abs(l - at) > (small() ? 13 : 8)) && down(i) > top + 6) bead(f, x, down(i) - 2, colour(s.attribute), Bead.PLAIN);
+        }
+        if (limit < Skill.TOP) {
+            knot(f, x, down(limit) + 3);
+            if (!small()) f.say(Component.literal(Tidepool.tr("skills.talents.knot", limit)), x + 10, down(limit) + (Talent.LEVELS.stream().anyMatch(l -> Math.abs(l - limit) < 18) ? 12 : 1), SOFT, 0);
+        }
+        for (int at : Talent.LEVELS) {
+            List<Talent> row = Talent.offers(s, at);
+            boolean waits = waits(s, at), took = took(s, at);
+            for (Talent t : row) {
+                Place p = tag(t);
+                boolean on = sheet().talents().contains(t), dim = took && !on, look = t == looked;
+                if (row.size() > 1) f.box(p.x < x ? p.x + p.w : x + 3, p.y + 8, 24, 1, dim ? CORD_DIM : CORD);
+                f.box(p.x, p.y, p.w, p.h, 0xC8140D0B);
+                outline(f, p.x, p.y, p.w, p.h, look || waits ? GOLD : on ? BONE : CORD_DIM);
+                if (look && waits) {
+                    f.box(p.x + 1, p.y + 1, p.w - 2, p.h - 2, GOLD);
+                    f.ink(Component.literal(HeroScreen.name(t)), p.x + p.w / 2, p.y + 5, 0.5);
+                } else f.say(Component.literal(HeroScreen.name(t)), p.x + p.w / 2, p.y + 5, waits ? GOLD : on ? WHITE : dim ? 0xFF857659 : SOFT, 0.5);
+            }
+            if (row.size() > 1) {
+                bead(f, x, down(at) - 2, 0xFF5A4A34, took ? Bead.CARVED : waits ? Bead.WAITS : Bead.PLAIN);
+                f.say(Component.literal(String.valueOf(at)), x - 10, down(at) + (small() ? 5 : 11), SOFT, 1);
+            } else if (!row.isEmpty()) f.say(Component.literal(String.valueOf(at)), tag(row.getFirst()).x - 6, down(at) - 2, SOFT, 1);
+        }
+        about(f, looked);
+    }
+
+    private void about(Fine f, Talent t) {
+        List<String> lines = new ArrayList<>(List.of(HeroScreen.does(t) + "."));
+        Talent.offers(chosen, t.at).stream().filter(o -> o != t).forEach(o -> lines.add(Tidepool.tr("skills.talents.other", HeroScreen.name(o), HeroScreen.does(o))));
+        boolean one = lines.size() == 1;
+        lines.add(sheet().talents().contains(t) ? Tidepool.tr("skills.talents.yours") : took(chosen, t.at) ? Tidepool.tr("skills.talents.passed")
+                : waits(chosen, t.at) ? Tidepool.tr(one ? "skills.talents.last" : "skills.talents.one") : Tidepool.tr("skills.talents.at", name(chosen), t.at));
+        tell(f, Tidepool.title(HeroScreen.name(t)), lines);
     }
 
     // ---- laying it out -----------------------------------------------------------------------------------------------
@@ -147,7 +260,9 @@ public final class SkillScreen extends Screen {
         unit = dots / window.getGuiScale();
         w = width / unit;
         h = height / unit;
-        lay();
+        places.clear();
+        bones.clear();
+        if (!tree) lay();
         if (chosen == null || !person().open().contains(chosen)) chosen = person().open().stream().max(java.util.Comparator.comparingDouble(s -> sheet().value(s))).orElse(null);
         if (page.people().size() > 1) {
             double x = 9;
@@ -161,6 +276,21 @@ public final class SkillScreen extends Screen {
                 x += font.width(name) + 13;
             }
         }
+        if (tree && (chosen == null || !has(chosen))) tree = false;
+        if (tree) {
+            clearWidgets();
+            for (int at : Talent.LEVELS) for (Talent t : Talent.offers(chosen, at)) {
+                Place p = tag(t);
+                addRenderableWidget(new Press(HeroScreen.name(t), p.x, p.y, p.w, p.h, () -> {
+                    looked = t;
+                    rebuildWidgets();
+                }));
+            }
+            take = addRenderableWidget(new Press(take(looked), w - 9 - wide(looked), h - 34, wide(looked), 15, () -> send(HeroActionPayload.Action.TALENT, looked.id())));
+            take.visible = waits(chosen, looked.at);
+            talents = addRenderableWidget(new Press(Tidepool.tr("skills.back"), w - 9 - (take.visible && !small() ? wide(looked) + 8 : 0) - 60, h - (take.visible && small() ? 53 : 34), 60, 15, () -> show(false)));
+            return;
+        }
         for (Place p : places) addRenderableWidget(new Press(name(p.skill), p.x, p.y, p.w, p.h, () -> {
             chosen = p.skill;
             bone = null;
@@ -169,6 +299,7 @@ public final class SkillScreen extends Screen {
         for (Bone b : bones) addRenderableWidget(new Press(name(b.attribute), b.x, b.y, b.w, b.h, () -> bone = b.attribute));
         focus = addRenderableWidget(new Press(Tidepool.tr("skills.add.focus"), w - 101, h - 34, 92, 15, () -> { if (chosen != null) send(HeroActionPayload.Action.FOCUS, chosen.id()); }));
         point = addRenderableWidget(new Press(Tidepool.tr("skills.add.point"), w - 101, h - 34, 92, 15, () -> { if (bone != null) send(HeroActionPayload.Action.ATTRIBUTE, bone.id()); }));
+        talents = addRenderableWidget(new Press(Tidepool.tr("skills.talents"), w - 201, h - 34, 92, 15, () -> show(true)));
         String whose = whose();
         byHand = addRenderableWidget(new Press(whose, w - 12 - font.width(whose), h - 53, font.width(whose) + 6, 13, () -> send(HeroActionPayload.Action.POINTS, "")));
     }
@@ -253,13 +384,22 @@ public final class SkillScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float pt) {
-        double mx = mouseX / unit, my = mouseY / unit, tall = small() ? height * 0.6 : Math.min((w - 408) * 0.78 * unit, height * 0.72);
+        double mx = mouseX / unit, my = mouseY / unit, tall = tree ? height * (small() ? 0.6 : 0.85) : small() ? height * 0.6 : Math.min((w - 408) * 0.78 * unit, height * 0.72);
         Person p = person();
         float yaw = SIDE + (float) Math.sin(net.minecraft.Util.getMillis() / 2600.0) * 2;
         var face = new FaceInput(Math.max(-0.6, Math.min(0.6, (mouseX - width / 2.0) / (width / 2.0))), 0, p.body().name().hashCode(), false, false);
-        scene.draw(g, width, height, place(), new JournalScene.Who(p.body(), false, ""), width / 2.0, height * (small() ? 0.8 : 0.67), tall, yaw, face);
+        scene.draw(g, width, height, place(), new JournalScene.Who(p.body(), false, ""), width * (tree ? small() ? 0.2 : 0.3 : 0.5), height * (small() || tree ? 0.8 : 0.67), tall, yaw, face);
         Skill over = places.stream().filter(q -> mx >= q.x && mx < q.x + q.w && my >= q.y && my < q.y + q.h).map(Place::skill).findFirst().orElse(chosen);
+        if (!tree) buttons();
         try (Fine f = Fine.open(g, unit)) {
+            if (tree) {
+                f.shade(0, h - 110, w, 110, 0xD0100B08, true);
+                talents(f);
+                button(f, talents, Tidepool.tr("skills.back"), false);
+                if (take.visible) button(f, take, take(looked), true);
+                for (var r : renderables) r.render(g, mouseX, mouseY, pt);
+                return;
+            }
             shades(f);
             people(f);
             if (small()) rows(f, over);
@@ -271,10 +411,19 @@ public final class SkillScreen extends Screen {
             else if (over != null) about(f, over);
             buttons(f);
         }
+        for (var r : renderables) r.render(g, mouseX, mouseY, pt);
+    }
+
+    /** Which of the buttons there are now, and where. */
+    private void buttons() {
         focus.visible = bone == null && chosen != null && canAdd(chosen);
         point.visible = bone != null && canAdd(bone);
         byHand.visible = !you();
-        for (var r : renderables) r.render(g, mouseX, mouseY, pt);
+        talents.visible = bone == null && chosen != null && has(chosen);
+        // Side by side, or one over the other where the words need the room.
+        talents.setX((int) Math.floor((w - (focus.visible && !small() ? 201 : 101)) * unit));
+        talents.setY((int) Math.floor((h - (focus.visible && small() ? 53 : 34)) * unit));
+        byHand.setY((int) Math.floor((h - (small() && focus.visible && talents.visible ? 72 : 53)) * unit));
     }
 
     private void shades(Fine f) {
@@ -312,15 +461,21 @@ public final class SkillScreen extends Screen {
         f.say(Component.literal(String.join(", ", spare)), w - 9, 20, GOLD, 1);
     }
 
+    /** One plate of bone, or of gold for what waits. */
+    private void button(Fine f, Press b, String text, boolean gold) {
+        double x = Math.round(b.getX() / unit), y = Math.round(b.getY() / unit), wide = Math.round(b.getWidth() / unit);
+        f.box(x - 1, y - 1, wide + 2, 17, EDGE_DARK);
+        f.box(x, y, wide, 15, gold != b.isHovered() ? GOLD : BONE);
+        f.box(x, y + 13, wide, 2, gold ? 0xFFB98A35 : BONE_LOW);
+        f.ink(Component.literal(text), x + wide / 2, y + 3, 0.5);
+    }
+
     /** The buttons at the bottom right, where there is something to do with them. */
     private void buttons(Fine f) {
-        if (focus.visible || point.visible) {
-            f.box(w - 102, h - 35, 94, 17, EDGE_DARK);
-            f.box(w - 101, h - 34, 92, 15, focus.isHovered() || point.isHovered() ? GOLD : BONE);
-            f.box(w - 101, h - 21, 92, 2, BONE_LOW);
-            f.ink(Component.literal(Tidepool.tr(focus.visible ? "skills.add.focus" : "skills.add.point")), w - 55, h - 31, 0.5);
-        }
-        if (byHand.visible) f.say(Component.literal(whose()), w - 9, h - 50, byHand.isHovered() ? GOLD : SOFT, 1);
+        if (focus.visible) button(f, focus, Tidepool.tr("skills.add.focus"), false);
+        if (point.visible) button(f, point, Tidepool.tr("skills.add.point"), false);
+        if (talents.visible) button(f, talents, Tidepool.tr(waits(chosen) ? "skills.talents.choose" : "skills.talents"), waits(chosen));
+        if (byHand.visible) f.say(Component.literal(whose()), w - 9, Math.round(byHand.getY() / unit) + 3, byHand.isHovered() ? GOLD : SOFT, 1);
     }
 
     // ---- the cords ---------------------------------------------------------------------------------------------------
@@ -337,7 +492,7 @@ public final class SkillScreen extends Screen {
                     double cx = Math.round(x + each * (i + 0.5));
                     if (s == lit) f.box(cx - 30, y + 13, 60, foot + UNDER - y - 13, 0x80140D0B);
                     if (s == chosen && bone == null) outline(f, cx - 30, y + 13, 60, foot + UNDER - y - 13);
-                    cord(f, cx, y + 11, colour(a), sheet().level(s), growth().limit(s), i % 2 == 0 ? 1 : -1);
+                    cord(f, cx, y + 11, s, growth().limit(s), i % 2 == 0 ? 1 : -1);
                     f.say(Component.literal(name(s)), cx, foot + 11, s == lit ? GOLD : WHITE, 0.5);
                     f.say(Component.literal(String.valueOf(sheet().level(s))), cx, foot + 22, WHITE, 0.5);
                     pips(f, cx, foot + 35, growth().focus(s));
@@ -348,15 +503,16 @@ public final class SkillScreen extends Screen {
         }
     }
 
-    private void cord(Fine f, double x, double y, int colour, int level, int limit, int sway) {
+    private void cord(Fine f, double x, double y, Skill s, int limit, int sway) {
         double step = step();
+        int level = sheet().level(s);
         for (double i = 0; i < 12.4; i += 0.5) {
             double at = hang(x, i, sway), top = Math.round(y + i * step), low = Math.round(y + (i + 0.5) * step);
             f.box(at - 1, top, 2, low - top, CORD);
             f.box(at + 1, top, 1, low - top, EDGE_DARK);
         }
         if (limit < Skill.TOP) knot(f, hang(x, limit / (double) BEAD + 0.25, sway), Math.round(y + (limit / (double) BEAD + 0.25) * step));
-        for (int i = 1; i <= level / BEAD; i++) bead(f, hang(x, i - 0.7, sway), Math.round(y + (i - 0.7) * step), colour, i % 2 == 0);
+        for (int i = 1; i <= level / BEAD; i++) bead(f, hang(x, i - 0.7, sway), Math.round(y + (i - 0.7) * step), colour(s.attribute), at(s, i));
         double end = hang(x, 12.4, sway), low = Math.round(y + 12.4 * step);
         f.box(end - 2, low, 4, 2, CORD);
         f.box(end - 2, low + 2, 1, 5, CORD);
@@ -383,13 +539,24 @@ public final class SkillScreen extends Screen {
         }
     }
 
-    /** A plain bead, or a carved one of bone for every 50 points. */
-    private static void bead(Fine f, double x, double y, int colour, boolean carved) {
-        if (carved) {
+    /** A plain bead; a carved one of bone where a talent was chosen; and one of gold that glows where one waits. */
+    private enum Bead { PLAIN, CARVED, WAITS }
+
+    /** What the bead of this place on a cord is, one for each 25 points. */
+    private Bead at(Skill s, int bead) { return took(s, bead * BEAD) ? Bead.CARVED : waits(s, bead * BEAD) ? Bead.WAITS : Bead.PLAIN; }
+
+    private static void bead(Fine f, double x, double y, int colour, Bead kind) {
+        if (kind == Bead.WAITS) for (int r = 14; r >= 8; r -= 3) {
+            f.box(x - r, y + 2.5 - r / 2.0, 2 * r, r, 0x30FFCD60);
+            f.box(x - r / 2.0, y + 2.5 - r, r, 2 * r, 0x30FFCD60);
+            f.box(x - r * 0.8, y + 2.5 - r * 0.8, r * 1.6, r * 1.6, 0x30FFCD60);
+        }
+        if (kind != Bead.PLAIN) {
+            int bone = kind == Bead.WAITS ? GOLD : BONE;
             f.box(x - 6, y - 1, 12, 7, EDGE_DARK);
             f.box(x - 4, y - 2, 8, 9, EDGE_DARK);
-            f.box(x - 5, y, 10, 5, BONE);
-            f.box(x - 3, y - 1, 6, 7, BONE);
+            f.box(x - 5, y, 10, 5, bone);
+            f.box(x - 3, y - 1, 6, 7, bone);
             f.box(x - 1, y + 1, 2, 3, 0xFF7A4A22);
             f.box(x - 3, y + 2, 6, 1, 0xFF7A4A22);
             return;
@@ -436,11 +603,13 @@ public final class SkillScreen extends Screen {
         f.box(plus + 3.5, y + 4.5, 2, 5, 0xFF3A2414);
     }
 
-    private static void outline(Fine f, double x, double y, double wide, double high) {
-        f.box(x, y, wide, 1, GOLD);
-        f.box(x, y + high - 1, wide, 1, GOLD);
-        f.box(x, y, 1, high, GOLD);
-        f.box(x + wide - 1, y, 1, high, GOLD);
+    private static void outline(Fine f, double x, double y, double wide, double high) { outline(f, x, y, wide, high, GOLD); }
+
+    private static void outline(Fine f, double x, double y, double wide, double high, int colour) {
+        f.box(x, y, wide, 1, colour);
+        f.box(x, y + high - 1, wide, 1, colour);
+        f.box(x, y, 1, high, colour);
+        f.box(x + wide - 1, y, 1, high, colour);
     }
 
     // ---- the skills of the body --------------------------------------------------------------------------------------
@@ -475,15 +644,16 @@ public final class SkillScreen extends Screen {
             }
             f.say(Component.literal(name(p.skill)), p.x + 4, p.y + 4, p.skill == lit ? GOLD : WHITE, 0);
             f.say(Component.literal(String.valueOf(level)), p.x + p.w - 4, p.y + 4, WHITE, 1);
-            laid(f, p.x + 6, p.y + 18, 84, colour(p.skill.attribute), level, growth().limit(p.skill));
+            laid(f, p.x + 6, p.y + 18, 84, p.skill, growth().limit(p.skill));
             pips(f, p.x + 48, p.y + 33, growth().focus(p.skill));
         }
         if (ties.stream().anyMatch(p -> p.skill.fights())) bone(f, cx - 66, 34, 132, Attribute.STRENGTH);
     }
 
     /** A short cord that hangs between two ends, with the same beads. */
-    private void laid(Fine f, double x, double y, double wide, int colour, int level, int limit) {
+    private void laid(Fine f, double x, double y, double wide, Skill s, int limit) {
         double step = wide / 12;
+        int level = sheet().level(s);
         for (int i = 0; i < 24; i++) {
             double low = Math.round(y + 4 * Math.sin(i / 24.0 * Math.PI));
             f.box(x + i * step / 2, low + 2, step / 2 + 0.5, 2, CORD);
@@ -491,7 +661,7 @@ public final class SkillScreen extends Screen {
         }
         double end = limit / (double) BEAD + 0.25;
         if (limit < Skill.TOP) knot(f, Math.round(x + end * step), Math.round(y + 1 + 4 * Math.sin(end / 12 * Math.PI)));
-        for (int i = 1; i <= level / BEAD; i++) bead(f, Math.round(x + (i - 0.5) * step), Math.round(y + 4 * Math.sin((i - 0.5) / 12 * Math.PI)), colour, i % 2 == 0);
+        for (int i = 1; i <= level / BEAD; i++) bead(f, Math.round(x + (i - 0.5) * step), Math.round(y + 4 * Math.sin((i - 0.5) / 12 * Math.PI)), colour(s.attribute), at(s, i));
     }
 
     private static void string(Fine f, double x0, double y0, double x1, double y1, boolean dim) {
@@ -513,7 +683,7 @@ public final class SkillScreen extends Screen {
             if (p.skill.attribute != was) f.say(Component.literal(name(was = p.skill.attribute) + " " + growth().attribute(was) + (canAdd(was) ? " +" : "")), p.x + 3, p.y - 12, was == bone ? GOLD : mix(colour(was), 0xFFFFFF, 0.35), 0);
             boolean lacks = person().lacks().contains(p.skill);
             if (p.skill == lit) f.box(p.x, p.y, p.w, p.h, 0x90140D0B);
-            f.say(Component.literal(Tidepool.fit(font, name(p.skill), (int) p.w - 26)), p.x + 3, p.y + 2, lacks ? DIM : p.skill == lit ? GOLD : WHITE, 0);
+            f.say(Component.literal(Tidepool.fit(font, name(p.skill), (int) p.w - 26)), p.x + 3, p.y + 2, lacks ? DIM : p.skill == lit || waits(p.skill) ? GOLD : WHITE, 0);
             f.say(Component.literal(String.valueOf(sheet().level(p.skill))), p.x + p.w - 3, p.y + 2, lacks ? DIM : WHITE, 1);
         }
     }
@@ -550,9 +720,10 @@ public final class SkillScreen extends Screen {
 
     /** Writes a title and lines at the bottom left, and says how high up the lines begin. */
     private double tell(Fine f, Component title, List<String> lines) {
+        double room = tree && take.visible ? wide(looked) + 27 : 128;
         List<String> laid = new ArrayList<>();
         List<Integer> colours = new ArrayList<>();
-        for (int i = 0; i < lines.size(); i++) for (var part : font.getSplitter().splitLines(lines.get(i), (int) Math.min(520, w - 128), Style.EMPTY)) {
+        for (int i = 0; i < lines.size(); i++) for (var part : font.getSplitter().splitLines(lines.get(i), (int) Math.min(520, w - room), Style.EMPTY)) {
             laid.add(part.getString().strip());
             colours.add(i == 0 ? WHITE : SOFT);
         }
@@ -575,11 +746,11 @@ public final class SkillScreen extends Screen {
             case TACTICS -> of(SkillRules.unseen(level));
             case LOOTING -> of(SkillRules.loot(level));
             case BEFRIENDING -> of(SkillRules.standing(level));
-            case LEADING -> new String[]{String.valueOf((int) HeroRules.points(x -> x == s ? level : 0, HeroGift.MORALE)), String.valueOf((int) HeroRules.points(x -> x == s ? level : 0, HeroGift.TROOPS))};
+            case LEADING -> new String[]{String.valueOf((int) HeroRules.points(x -> x == s ? level : 0, Boon.MORALE)), String.valueOf((int) HeroRules.points(x -> x == s ? level : 0, Boon.TROOPS))};
             case TRADING -> of(1 - TradeRank.cut(1, level));
             case BUILDING -> of(SkillRules.mining(level), SkillRules.town(level), SkillRules.engines(level));
-            case PROVIDING -> of(SkillRules.food(level));
-            case HEALING -> of(HeroRules.points(x -> x == s ? level : 0, HeroGift.MEND), HeroRules.points(x -> x == s ? level : 0, HeroGift.RECOVER));
+            case PROVIDING -> of(SkillRules.food(level), HeroRules.points(x -> x == s ? level : 0, Boon.INCOME));
+            case HEALING -> of(HeroRules.points(x -> x == s ? level : 0, Boon.MEND), HeroRules.points(x -> x == s ? level : 0, Boon.RECOVER));
         };
     }
 

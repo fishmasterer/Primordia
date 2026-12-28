@@ -1060,6 +1060,8 @@ public final class SaveFormats {
             // square of 0 to 100. Governing is Providing. Fighting is one of three skills by the body they have, which a step can't
             // see, so it waits at {@code Fought}; {@code Heroes.settle} puts it where it belongs. What the day taught is forgotten.
             .step(2, SaveFormats::heroSheets)
+            // v4 (talents): what each chose is in their {@code Sheet} too, as a player's is.
+            .step(3, SaveFormats::heroTalents)
             .build();
 
     /** World data {@code primordia_skills} (SkillsData): what each player has learnt. */
@@ -1818,6 +1820,18 @@ public final class SaveFormats {
             trading.putDouble(player, rank == 4 ? 300 : 75 * (rank + (profit - RANKS_V2[rank]) / (RANKS_V2[rank + 1] - RANKS_V2[rank])));
         }
         if (!trading.isEmpty()) in.put("Trading", trading);
+        return in;
+    }
+
+    private static CompoundTag heroTalents(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            CompoundTag hero = (CompoundTag) t, sheet = hero.getCompound("Sheet");
+            net.minecraft.nbt.Tag chosen = hero.get("Perks");
+            hero.remove("Perks");
+            if (!(chosen instanceof net.minecraft.nbt.ListTag list) || list.isEmpty()) continue;
+            sheet.put("Talents", list);
+            hero.put("Sheet", sheet);
+        }
         return in;
     }
 
