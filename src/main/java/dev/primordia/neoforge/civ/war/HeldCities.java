@@ -174,6 +174,12 @@ public final class HeldCities {
         return RivalCities.progress(server, city, town, ROUTE, TAKEN) == WorldClock.day(server) + 1;
     }
 
+    /** What somebody who governs a town or a city it holds stands before: its Hall. */
+    public static Optional<dev.primordia.neoforge.network.PartyPayload.Yard> before(MinecraftServer server, Town t, UUID place) {
+        net.minecraft.core.BlockPos own = TownRaids.hall(t);
+        return place.equals(t.id()) ? Optional.of(new dev.primordia.neoforge.network.PartyPayload.Yard(own, own.offset(0, 0, 4))) : RivalCityData.get(server).get(place).flatMap(HeldCities::hall);
+    }
+
     private static Optional<dev.primordia.neoforge.network.PartyPayload.Yard> hall(RivalCity c) {
         if (c.castle()) return Optional.empty();
         net.minecraft.core.BlockPos in = new net.minecraft.core.BlockPos(c.x() + RivalCityLayout.CHIEF_HALL[0], c.y() + 1, c.z() + RivalCityLayout.CHIEF_HALL[1]);

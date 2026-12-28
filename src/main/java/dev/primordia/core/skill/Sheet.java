@@ -16,23 +16,32 @@ import java.util.Map;
 public record Sheet(Map<Skill, Double> skills, Today today) {
     public static final Sheet NONE = new Sheet(Map.of(), Today.NONE);
 
-    /** What was learnt on one day of the world, by skill. */
-    public record Today(long day, Map<Skill, Integer> learnt) {
-        public static final Today NONE = new Today(-1, Map.of());
+    /** What was learnt on one day of the world, by skill, and how much of that by Minecraft's own ways, which may teach less. */
+    public record Today(long day, Map<Skill, Integer> learnt, Map<Skill, Integer> minecraft) {
+        public static final Today NONE = new Today(-1, Map.of(), Map.of());
 
         public Today {
             learnt = learnt.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(learnt));
+            minecraft = minecraft.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(minecraft));
         }
 
         public int of(Skill s, long on) {
             return on == day ? learnt.getOrDefault(s, 0) : 0;
         }
 
-        private Today with(Skill s, int n, long on) {
-            Map<Skill, Integer> now = new EnumMap<>(Skill.class);
-            if (on == day) now.putAll(learnt);
+        public int minecraft(Skill s, long on) {
+            return on == day ? minecraft.getOrDefault(s, 0) : 0;
+        }
+
+        private Today with(Skill s, int n, int ofMinecraft, long on) {
+            Map<Skill, Integer> now = new EnumMap<>(Skill.class), vanilla = new EnumMap<>(Skill.class);
+            if (on == day) {
+                now.putAll(learnt);
+                vanilla.putAll(minecraft);
+            }
             now.merge(s, n, Integer::sum);
-            return new Today(on, now);
+            if (ofMinecraft > 0) vanilla.merge(s, ofMinecraft, Integer::sum);
+            return new Today(on, now, vanilla);
         }
     }
 
@@ -66,7 +75,12 @@ public record Sheet(Map<Skill, Double> skills, Today today) {
 
     /** After something brought a skill to {@code value} and counted for {@code n} of what this day may teach. */
     public Sheet learnt(Skill s, double value, int n, long day) {
-        return new Sheet(with(s, value).skills, today.with(s, n, day));
+        return learnt(s, value, n, 0, day);
+    }
+
+    /** The same, with {@code ofMinecraft} of it learnt in one of Minecraft's own ways. */
+    public Sheet learnt(Skill s, double value, int n, int ofMinecraft, long day) {
+        return new Sheet(with(s, value).skills, today.with(s, n, ofMinecraft, day));
     }
 
     /** The better of the two in each skill. */

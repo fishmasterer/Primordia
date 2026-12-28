@@ -1,10 +1,15 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.hero.HeroLine;
+import dev.primordia.core.civ.rival.EnvoySquare;
 import dev.primordia.core.civ.rival.StallShots;
 import dev.primordia.core.civ.rival.TalkShots;
 import dev.primordia.core.civ.war.CampGround;
 import dev.primordia.core.civ.war.SquareRanks;
 import dev.primordia.core.civ.war.TakenSquare;
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.civ.war.TroopPage;
+import dev.primordia.core.civ.war.TroopTree;
 import dev.primordia.core.civ.war.YardRanks;
 import dev.primordia.core.civ.war.YardRanks.Kind;
 import dev.primordia.core.tribe.CampShots;
@@ -52,6 +57,13 @@ public final class YardTests {
         for (double[] window : WINDOWS) stall(middle, dir, window[0], window[1]);
         for (double[] window : WINDOWS) for (int plots : new int[] {3, 4}) for (double away : new double[] {8, 14, 30, 64}) for (double rise : new double[] {-3, 0, 5}) siege(plots, away, rise, window[0], window[1]);
         for (double[] window : WINDOWS) taken(middle, dir, window[0], window[1]);
+        for (double[] window : WINDOWS) for (int n = 0; n <= 14; n++) heroes(middle, dir, n, window[0], window[1]);
+        for (double[] window : WINDOWS) {
+            for (String land : TroopTree.lands()) tree(TroopTree.of(land), window[0], window[1]);
+            for (double size : new double[] {0.4, 1, 2, 4, 9}) one(middle, dir, size, window[0], window[1]);
+        }
+        for (double[] window : WINDOWS) for (int n = 1; n <= EnvoySquare.MOST; n++) envoys(middle, dir, n, window[0], window[1]);
+        check(EnvoySquare.first(7, 20) == 0 && EnvoySquare.first(8, 20) == 8 && EnvoySquare.first(19, 20) == 16 && EnvoySquare.first(0, 0) == 0, "They come in turns");
         System.out.println("YardTests: " + checks + " checks passed");
     }
 
@@ -179,5 +191,62 @@ public final class YardTests {
         double[] you = CampShots.spot(middle, dir, TakenSquare.YOU[0], TakenSquare.YOU[1]), governor = CampShots.spot(middle, dir, TakenSquare.GOVERNOR[0], TakenSquare.GOVERNOR[1]);
         check(on(s, governor[0], governor[1], governor[2], aspect)[0] - on(s, you[0], you[1], you[2], aspect)[0] > 0.25, "You don't hide the governor");
         check(TakenSquare.crates(0).isEmpty() && TakenSquare.crates(0.2).size() < TakenSquare.crates(0.4).size(), "More crates for more loot");
+    }
+
+    /** Somebody to be chosen among so many: all of them can be seen, and nobody stands before who has the place now. */
+    private static void heroes(double[] middle, double[] dir, int n, double wide, double high) {
+        double aspect = wide / high;
+        List<double[]> all = new ArrayList<>(HeroLine.spots(n));
+        check(all.size() == n, "A place for each hero: " + n);
+        for (double[] at : all) check(Math.abs(at[1]) > 1.3, "Nobody hides the door: " + n);
+        all.add(HeroLine.DOOR);
+        CampShots.Shot s = YardRanks.shot(middle, dir, HeroLine.half(n), aspect);
+        for (int a = 0; a < all.size(); a++) {
+            for (int b = 0; b < a; b++) check(Math.hypot(all.get(a)[0] - all.get(b)[0], all.get(a)[1] - all.get(b)[1]) > 1.3, "Nobody stands in anybody: " + n);
+            double[] p = CampShots.spot(middle, dir, all.get(a)[0], all.get(a)[1]), foot = on(s, p[0], p[1], p[2], aspect), top = on(s, p[0], p[1] + HeroLine.LARGEST, p[2], aspect);
+            check(Math.abs(foot[0]) < 0.95 && foot[1] > -0.35 && top[1] < 0.75, "Each hero is in the picture: " + n + ", " + wide + " by " + high + ": " + foot[0] + " " + foot[1] + " " + top[1]);
+        }
+    }
+
+    /** A land's tree of troops: all portraits right of the troop itself, between the words, none over another, and large enough to be told apart. */
+    private static void tree(TroopTree tree, double wide, double high) {
+        double top = 42, bottom = high - (wide < 560 ? 100 : 80);
+        for (boolean named : new boolean[] {false, true}) {
+            TroopPage page = TroopPage.of(wide, top, bottom, 9, tree.depth(), named);
+            String of = "the tree of " + tree.land() + ", " + wide + " by " + high + ": " + page;
+            if (!named) check(page.size() >= 13, "Large enough: " + of);
+            List<double[]> all = new ArrayList<>();
+            for (var e : tree.rows().entrySet()) all.add(new double[] {page.left(e.getKey().tier()), page.up(e.getValue())});
+            for (int a = 0; a < all.size(); a++) {
+                double[] at = all.get(a);
+                check(at[0] >= wide * TroopPage.OWN && at[0] + page.size() <= wide - 9 && at[1] >= top - 0.01 && at[1] + page.size() + (named ? TroopPage.NAME : 0) <= bottom + 0.01, "In its place: " + of);
+                for (int b = 0; b < a; b++) check(Math.abs(at[0] - all.get(b)[0]) >= page.size() + 5 || Math.abs(at[1] - all.get(b)[1]) >= page.size() + 2, "None over another: " + of);
+            }
+        }
+    }
+
+    /** The troop whose page it is: all of it at the left, over the words. */
+    private static void one(double[] middle, double[] dir, double size, double wide, double high) {
+        double aspect = wide / high, low = 1 - 2 * (high - (wide < 560 ? 100 : 80)) / high, top = 1 - 2 * 45 / high;
+        CampShots.Shot s = TroopPage.shot(middle, dir, size, aspect, low, top);
+        double[] foot = on(s, middle[0], middle[1], middle[2], aspect), head = on(s, middle[0], middle[1] + size, middle[2], aspect), end = on(s, middle[0] + size / 2, middle[1], middle[2], aspect), start = on(s, middle[0] - size / 2, middle[1], middle[2], aspect);
+        check(foot[1] >= Math.min(low, -0.1) - 0.001 && head[1] <= top && head[1] > foot[1] + 0.2 && start[0] > -1 && end[0] < 2 * TroopPage.OWN - 1 + 0.02, "The troop at the left: " + size + ", " + wide + " by " + high + ": " + foot[1] + " " + head[1] + " " + start[0] + " " + end[0]);
+    }
+
+    /** Those whom other towns sent: all in the picture beside their banners, and nobody before anybody else. */
+    private static void envoys(double[] middle, double[] dir, int n, double wide, double high) {
+        double aspect = wide / high;
+        CampShots.Shot s = YardRanks.shot(middle, dir, EnvoySquare.half(n), aspect);
+        String of = n + " envoys, " + wide + " by " + high;
+        List<double[]> all = EnvoySquare.spots(n), seen = new ArrayList<>();
+        for (double[] at : all) {
+            double[] p = CampShots.spot(middle, dir, at[0], at[1]), foot = on(s, p[0], p[1], p[2], aspect), top = on(s, p[0], p[1] + EnvoySquare.LARGEST, p[2], aspect);
+            double[] b = EnvoySquare.banner(at), q = CampShots.spot(middle, dir, b[0], b[1]), cloth = on(s, q[0], q[1] + 2.7, q[2], aspect);
+            check(Math.abs(foot[0]) < 0.95 && foot[1] > -0.4 && top[1] < 0.75 && Math.abs(cloth[0]) < 1, "In the picture: " + of + " " + foot[0] + " " + foot[1] + " " + top[1] + " " + cloth[0]);
+            check(Math.hypot(at[0] - EnvoySquare.YOU[0], at[1] - EnvoySquare.YOU[1]) > 2, "Not where you stand: " + of);
+            double[] one = CampShots.spot(middle, dir, at[0], at[1] + 1);
+            seen.add(new double[] {foot[0], on(s, one[0], one[1], one[2], aspect)[0] - foot[0]});
+        }
+        for (int a = 0; a < n; a++) for (int b = 0; b < a; b++) check(Math.abs(seen.get(a)[0] - seen.get(b)[0]) > 0.9 * Math.max(seen.get(a)[1], seen.get(b)[1]), "Nobody hides anybody: " + of + " " + a + " " + b + " " + seen.get(a)[0] + " " + seen.get(b)[0]);
     }
 }

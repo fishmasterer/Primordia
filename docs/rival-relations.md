@@ -212,6 +212,13 @@ half again the health and attack, who joins the town's citizens if there is room
 days under the Offers button. The leader or a steward accepts or declines; every member is told when one arrives and
 how it was answered, and can read it there.
 
+## The Other towns menu
+
+`civ/TownsMenu`, `client/TownsScreen`. Every city and town yours has met has sent somebody to your square, who stands by its banner in its colour (`core/civ/rival/EnvoySquare`,
+`./gradlew yardTests`). Eight stand there at once; where there are more, they come in turns. A click or the wheel chooses one, what can be done about it is a row of words, and the
+gold button does it. What you know tells the rest. What concerns your own town (Peaceful or Open, grand acts, the conquest, a union) is under Your own town. After an act nothing
+else takes its place under the mouse, so that a second click does nothing by mistake.
+
 ## A won city's ways
 
 Each city your town holds does something for you by its trait: a Merchant city sends a quarter more money, a

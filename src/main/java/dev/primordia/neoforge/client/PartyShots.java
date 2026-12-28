@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.neoforge.network.HeroPickPayload;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.network.chat.Component;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.war.Captives;
@@ -127,9 +130,48 @@ final class PartyShots {
                 arm(mc);
             }
             case 650 -> DevShots.shot(mc, "party-7-weapons-small");
+            case 655 -> pick(mc, false);
+            case 690 -> DevShots.shot(mc, "pick-1-governor-small");
+            case 695 -> pick(mc, true);
+            case 730 -> DevShots.shot(mc, "pick-2-duty-small");
+            case 735 -> {
+                size(mc, 1600, 960, 4);
+                pick(mc, false);
+            }
+            case 770 -> DevShots.shot(mc, "pick-3-governor");
+            case 775 -> pick(mc, true);
+            case 810 -> DevShots.shot(mc, "pick-4-duty");
             default -> {}
         }
-        return tick > 665;
+        return tick > 825;
+    }
+
+    /** A duty for a hero, with several roads to patrol, or who governs the town: one does, one can't and two could. */
+    private static void pick(Minecraft mc, boolean talk) {
+        mc.setScreen(null);
+        List<HeroPickPayload.Who> who = new ArrayList<>();
+        List<HeroPickPayload.Row> rows = new ArrayList<>();
+        String[] names = {"Vessa", "Loox", "Yuk", "Dop"};
+        for (int i = 0; i < (talk ? 1 : 4); i++) who.add(new HeroPickPayload.Who(new UUID(7, i), names[i], java.util.Optional.of(bodies.get(i + 1)), true));
+        UUID hero = who.getFirst().id();
+        if (talk) {
+            rows.add(row(hero, "follow", "follow", "follow", "", "follow.more", true, true));
+            rows.add(row(hero, "place", "place", "place", "", "place.more", true, false));
+            for (String town : List.of("Redcrag", "Brabo", "Dunhollow")) rows.add(row(hero, "patrol:" + town, "patrol", "patrol", town, "patrol.more", true, false));
+            rows.add(row(hero, "troops", "troops", "troops", "", "stop.too_far", false, false));
+            rows.add(row(hero, "home", "home", "home", "", "home.more", true, false));
+        } else for (int i = 0; i < 4; i++) {
+            Component name = Component.literal(names[i]), stop = Notify.text("civ.heroes.duty.stop.caravan");
+            rows.add(i == 1 ? new HeroPickPayload.Row(who.get(i).id(), "relieve", "relieve", name, Notify.text("civ.heroes.duty.governs_now"), Notify.text("civ.heroes.duty.relieve"), true, true)
+                    : new HeroPickPayload.Row(who.get(i).id(), "govern", "govern", name, i == 2 ? stop : Notify.text("civ.heroes.duty.governs_town", 3 + i, 12), i == 2 ? stop : Notify.text("civ.heroes.duty.governs_town.more", 170, 3 + i, 12), i != 2, false));
+        }
+        HeroPickScreen.forShots(new HeroPickPayload(talk, talk ? Notify.text("civ.heroes.duty.title", names[0]) : Notify.text("civ.heroes.duty.governor", "Mossback"),
+                talk ? Component.translatable("primordia.ui.hero.task.with") : Notify.text("civ.heroes.duty.governor.how"), rows, who, java.util.Optional.empty(), 0xC4622D));
+        if (talk && mc.screen instanceof HeroDutyScreen s) s.press("patrol:Brabo");
+    }
+
+    private static HeroPickPayload.Row row(UUID hero, String duty, String group, String label, String place, String more, boolean can, boolean now) {
+        return new HeroPickPayload.Row(hero, duty, group, Notify.text("civ.heroes.duty." + label, place), Component.literal(place), Notify.text("civ.heroes.duty." + more), can, now);
     }
 
     /** What to give a stack to learn from: a weapon of each kind, and more than fit. */

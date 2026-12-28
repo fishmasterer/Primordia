@@ -88,11 +88,11 @@ A town that has finished its Civilization stage opens a far map of about 46 citi
 
 **Set it up:** You lead a town whose Civilization stage is over, and stand at its Town Hall. Use a new world: the far map stays in it for good.
 
-- [ ] Use the Hall, press Your town, then Towns. Press Conquer the world.
+- [ ] Use the Hall, press Your town, then Towns, then Your own town. Pick Conquer the world and press it.
   - **Should happen:** Chat says your people are looking for land. The button now says how many cities and castles they have found.
 - [ ] Wait about two minutes, then press Stop looking.
   - **Should happen:** Chat says there is land for the conquest, with the numbers.
-- [ ] On the Towns page press Open the conquest, twice.
+- [ ] On the Towns page, under Your own town, press Open the conquest, twice.
   - **Should happen:** Chat says your town has opened the conquest, with its cities, castles and eight empires.
 - [ ] Open the Atlas.
   - **Should happen:** Many rumoured cities lie far outside the ones you know.
@@ -986,7 +986,7 @@ Five numbers for your town, why each moves, and work for idle builders.
   - **Should happen:** Security moved a fifth of the way to where it was heading.
 - [ ] Press > by the town's name.
   - **Should happen:** The city you hold, with the same five numbers, its governor and what it works for.
-- [ ] Go back, press Your town, then Towns. Pick the city you don't hold and press Its numbers.
+- [ ] Go back, press Your town, then Towns. Click who stands for the city you don't hold and press Its numbers.
   - **Should happen:** Words such as Looks well fed, and no numbers.
 
 ### The bargaining table

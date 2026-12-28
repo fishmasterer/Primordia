@@ -10,15 +10,43 @@ has come, with the way to the next point as the fraction, and **not** as the exp
 changing what anybody knows. Beside it is what today taught, for the most a day may teach.
 
 - A player's is in the world data `primordia_skills` (`SkillsData`, `SaveFormats.SKILLS`), by player. `Skills` is the only way to it: `value` reads,
-  `set` changes and tells the player, who alone gets it (`SkillsPayload`, `ClientSkills`). It is never pooled with a team.
+  `change` is the one that changes it, and tells the player, who alone gets it, of each whole point (`SkillsPayload`, `ClientSkills`). It is never pooled with a team.
 - A hero's is in their own record in `primordia_heroes`, as `Sheet`. Heroes learn six so far, and the three ways of fighting count as one: the
   best of them (`Hero.value`). They learn the one their body is made for (`SkillParts`): tail, horns or tusks, a shot, or else claws and jaws.
 
 | Skill | What counts on it now |
 | --- | --- |
+| Claws and jaws (player) | 0.15% more damage and 0.07% faster plain blows a point |
+| Tail and horns (player) | 0.16% more damage, and Heavy moves that wind up and recharge 0.06% faster |
+| Shooting (player) | 0.11% more damage and 0.09% less stray |
+| Running (player) | 0.05% faster on foot, and 0.05% of a push stood up to |
+| Evading (player) | A step, hop or brace costs 0.1% less stamina |
 | Trading (player) | Their trade rank, one for each 75 points ([city prices](city-prices.md)) |
 | Carving (player) | The odds of good work and the stamina for it ([weapons](weapon-parts.md)) |
 | Leading, a way of fighting, Trading, Providing, Healing, Scouting (heroes) | [Heroes](heroes.md), "Skills" |
+
+## Learning by doing
+
+`core/skill/SkillRules` has the numbers and `neoforge/skill/Learning` does it: whatever teaches calls `Learning.teach`, and once a second all of it goes on the
+sheet as one change. The numbers are Bannerlord's where it has them; the rest are ours, and none has been playtested.
+
+- The first point takes 30 experience, and each after it 10 and its number more than the last: 219,000 in all for 100, 4.97 million for 300. Until
+  attributes and focus are in, everything counts 5.25 times.
+- A day of the world teaches 3,000 of a skill before that, and what anybody can do in Minecraft without the mod fills at most half of it (`Sheet.Today`).
+- A skill that is not open yet learns and gives nothing (`Learning.open`), and neither does one whose part the body lacks (`SkillParts.has`): Tail and horns
+  needs a tail slam, a charge or a gore, and Shooting a shot. What was learnt waits for the next body that can use it.
+- The client compares each sheet with the last and shows a line for each point on the HUD (`ClientSkills`). Nothing else interrupts.
+
+| Skill | Learnt by the mod's own acts | By Minecraft's |
+| --- | --- | --- |
+| The three ways of fighting | 4 for each point of health taken; a shot from 64 blocks counts double | The same, on Minecraft's mobs |
+| Running | 2 a block run, swum, climbed or glided with something after you | 0.5 a block without |
+| Evading | A sidestep that a blow missed by 40, a brace 25, a parry 60 | The same, against Minecraft's mobs |
+
+**What is no lesson** (`BodySkills.teaches`): cattle and all else that doesn't fight back, whatever a spawner made, a blow with a sword or bow, and any player with
+everything of theirs, so that friends can't train on each other. The last does count in the Colosseum and in a siege between their two towns.
+
+**Against other players**, their packs, heroes, tribes and troops, a skill adds at most 20% damage, and 40% while their towns are at war (`TownWars.between`).
 
 ## Worlds from before the sheet
 

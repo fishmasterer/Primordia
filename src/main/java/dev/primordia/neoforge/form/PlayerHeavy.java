@@ -1,6 +1,10 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillParts;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.Motes;
+import dev.primordia.neoforge.skill.BodySkills;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.companion.HeavyMoves;
@@ -85,11 +89,12 @@ public final class PlayerHeavy {
             }
             PlayerShots.slammed(p);
         }
-        int recharge = tail == null ? HeavyMoves.COOLDOWN_TICKS : tail.tail().recharge();
+        double quicker = SkillParts.TAIL.contains(k) ? SkillRules.heavy(BodySkills.value(p, Skill.TAIL)) : 1;
+        int recharge = (int) Math.round(quicker * (tail == null ? HeavyMoves.COOLDOWN_TICKS : tail.tail().recharge())), windup = (int) Math.round(quicker * HeavyMoves.WINDUP_TICKS);
         readyAt.get().put(id, now + recharge);
         Net.send(p, new CombatFeedbackPayload(0, SLOT, recharge));
-        windups.get().put(id, new Windup(k, p.getYRot(), now + HeavyMoves.WINDUP_TICKS, tail));
-        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, HeavyMoves.WINDUP_TICKS, 3, false, false));
+        windups.get().put(id, new Windup(k, p.getYRot(), now + windup, tail));
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, windup, 3, false, false));
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.GROWL);
         Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
         return true;

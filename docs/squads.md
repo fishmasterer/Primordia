@@ -139,7 +139,8 @@ screen closes. Those whose place is locked or empty aren't there: the name over 
 
 ## A troop's page
 
-`client/TroopScreen`, from About them on the Party screen, Troops or a right-click on the Recruits screen, and the Journal's pages about troops. It shows the
+`client/TroopScreen`, from About them on the Party screen, Troops or a right-click on the Recruits screen, and the Journal's pages about troops. It is laid out as Bannerlord's
+is: the troop itself large at the left, where the player stands, and beside it the tree as portraits joined by lines (`core/civ/war/TroopPage`, `./gradlew yardTests`). It shows the
 tree of a land (`core/civ/war/TroopTree`), and of the picked troop its numbers, traits, and the groups it does more to and that do more to it (`SquadRules.edge`).
 
 ## The Party screen

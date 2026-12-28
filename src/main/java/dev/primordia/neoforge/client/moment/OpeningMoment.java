@@ -78,6 +78,9 @@ final class OpeningMoment implements Moment {
     }
 
     @Override
+    public boolean alone(double seconds) { return Opening.title(show.cut.film(seconds)) > 0; }
+
+    @Override
     public boolean canSkip(double seconds) { return show.cut.film(seconds) < Opening.SPLASH - 0.5; }
 
     @Override
