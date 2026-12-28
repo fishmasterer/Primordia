@@ -40,7 +40,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     private static final dev.primordia.core.anim.DetailBudget BUDGET = new dev.primordia.core.anim.DetailBudget();
 
     /** A new frame begins. */
-    static void frame() { BUDGET.frame(); }
+    static void frame() {
+        BUDGET.frame();
+        BodyQueue.frame();
+    }
 
     public CreatureRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -100,7 +103,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 entity.isDowned() && !entity.fallsDead(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, overlay(entity, entity.paleness(partialTick)));
         poseStack.popPose();
-        if (entity.rapport() >= 0 && ClientState.hud.impressId() != entity.getId() && entity.talk() == dev.primordia.core.anim.BodyTalk.NONE && !entity.wishIcon().isEmpty()) renderWish(entity, poseStack, buffers, packedLight);
+        if (entity.rapport() >= 0 && ClientState.hud.impressId() != entity.getId() && entity.talk() == dev.primordia.core.anim.BodyTalk.NONE && !entity.wishIcon().isEmpty()) {
+            int light = packedLight;
+            BodyQueue.after(poseStack, buffers, stack -> renderWish(entity, stack, buffers, light));
+        }
     }
 
     /**
@@ -228,122 +234,238 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /**
      * As above. {@code still}: the body never moves (Remains), so its mesh is built once per detail tier and kept in
      * {@code cache} instead of being rebuilt every frame.
+     *
+     * <p>A body among the world's own is not drawn here and now but kept for {@link #flush} ({@link Body}); any other is drawn at once.
      */
     public static void renderBody(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig,
                                   CreatureMeshes.Species species, MeshLod.TickCache cache, boolean still, CreatureRig.Motion motion,
                                   double stepOffset, double pitch, float bodyYaw, boolean downed, float scale, double x, double y, double z,
                                   net.minecraft.world.phys.Vec3 camera, boolean hitboxes,
                                   PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
-        double distSq = entity.distanceToSqr(camera);
-        MeshLod.Tier tier = species != null ? BUDGET.tier(distSq, scale) : MeshLod.tier(distSq, scale);
-        float pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
-        var seated = VehicleFeel.seated(entity, rig, motion, scale);
-        if (seated != null) { // whatever it was doing on its feet, it sits
-            motion = dev.primordia.core.anim.Seated.still(motion);
-            scale *= (float) seated.size();
-            stepOffset = pitch = 0;
-            bodyYaw = VehicleFeel.faces(entity, pt);
+        Body b = new Body(entity, genome, rig, species, cache, still, motion, stepOffset, pitch, bodyYaw, downed, scale, x, y, z, camera, hitboxes, buffers, packedLight, overlay);
+        if (BodyQueue.takes(b)) {
+            // The stack goes on to the next body: this one keeps where it stood.
+            PoseStack own = new PoseStack();
+            own.mulPose(poseStack.last().pose());
+            own.last().normal().set(poseStack.last().normal());
+            b.stack = own;
+            BodyQueue.add(b);
+            return;
         }
-        if ((species == null || seated != null) && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
-        if (!downed) bodyYaw += (float) CreatureRig.spin(motion); // a troop that whirls round with its club, or turns its flank
-        double attack = entity instanceof net.minecraft.world.entity.LivingEntity l ? l.getAttackAnim(pt) : 0;
-        var look = species != null ? species.look() : dev.primordia.neoforge.client.look.CreatureLooks.get(genome, rig);
-        MeshLod.Posed posed = null;
-        if (tier == MeshLod.Tier.KEYFRAME) {
-            posed = species.keyframes.get(motion);
-            attack = 0;
-        } else if (still && cache != null) {
-            posed = cache.still(tier);
-        } else if (tier == MeshLod.Tier.REDUCED && cache != null) {
-            posed = cache.get(entity.tickCount);
-        }
-        if (posed == null) {
+        if (b.posed == null) b.posed = b.build();
+        b.stack = poseStack;
+        poseStack.pushPose();
+        b.place();
+        b.items();
+        b.plain();
+        b.skinned();
+        b.glow();
+        b.rest();
+        poseStack.popPose();
+    }
+
+    /**
+     * One body on its way to the screen, in the steps {@link #renderBody} always took: what is known as it comes ({@code new}), its boxes
+     * ({@link #build}, the only step that may run off the game's thread), where it stands ({@link #place}), and then what is drawn of it.
+     * Drawn at once, the steps follow each other. Kept for {@link BodyQueue}, each step is taken for every body before the next, so that
+     * boxes drawn alike go to the graphics card together. Nothing that is drawn hides or shows through another by the order it came in:
+     * all of it is tested against depth.
+     */
+    static final class Body {
+        final net.minecraft.world.entity.Entity entity;
+        final Genome genome;
+        final CreatureRig rig;
+        final CreatureMeshes.Species species;
+        final MeshLod.TickCache cache;
+        final boolean still, downed, hitboxes;
+        CreatureRig.Motion motion;
+        double stepOffset, pitch, attack;
+        float bodyYaw, scale;
+        final double x, y, z;
+        final net.minecraft.world.phys.Vec3 camera;
+        final MultiBufferSource buffers;
+        final int packedLight, overlay;
+        final MeshLod.Tier tier;
+        final float pt;
+        final dev.primordia.core.anim.Seated.Sitting seated;
+        final dev.primordia.neoforge.client.look.CreatureLooks.Entry look;
+        /** The ground a caller gave ({@link #renderStill}, {@link #renderOn}), as it was when this body came. */
+        final CreatureRig.GroundHeight given;
+        final boolean near;
+        /** Its face, for a pose that has to be built: read from the entity on the game's thread. */
+        final dev.primordia.core.look.FaceInput face;
+        MeshLod.Posed posed;
+        PoseStack stack;
+        // From place() on.
+        CreatureRig.Pose pose;
+        List<OrientedBox> boxes;
+        PoseStack.Pose last;
+        dev.primordia.neoforge.client.ground.Grounding.Wear wear;
+        int tint, glowing;
+
+        Body(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig, CreatureMeshes.Species species, MeshLod.TickCache cache, boolean still,
+             CreatureRig.Motion motion, double stepOffset, double pitch, float bodyYaw, boolean downed, float scale, double x, double y, double z,
+             net.minecraft.world.phys.Vec3 camera, boolean hitboxes, MultiBufferSource buffers, int packedLight, int overlay) {
+            this.entity = entity;
+            this.genome = genome;
+            this.rig = rig;
+            this.species = species;
+            this.cache = cache;
+            this.still = still;
+            this.downed = downed;
+            this.hitboxes = hitboxes;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.camera = camera;
+            this.buffers = buffers;
+            this.packedLight = packedLight;
+            this.overlay = overlay;
+            this.given = CreatureRenderer.given;
+            double distSq = entity.distanceToSqr(camera);
+            MeshLod.Tier tier = species != null ? BUDGET.tier(distSq, scale) : MeshLod.tier(distSq, scale);
+            pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+            seated = VehicleFeel.seated(entity, rig, motion, scale);
+            if (seated != null) { // whatever it was doing on its feet, it sits
+                motion = dev.primordia.core.anim.Seated.still(motion);
+                scale *= (float) seated.size();
+                stepOffset = pitch = 0;
+                bodyYaw = VehicleFeel.faces(entity, pt);
+            }
+            if ((species == null || seated != null) && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
+            if (!downed) bodyYaw += (float) CreatureRig.spin(motion); // a troop that whirls round with its club, or turns its flank
+            double attack = entity instanceof net.minecraft.world.entity.LivingEntity l ? l.getAttackAnim(pt) : 0;
+            look = species != null ? species.look() : dev.primordia.neoforge.client.look.CreatureLooks.get(genome, rig);
+            MeshLod.Posed posed = null;
+            if (tier == MeshLod.Tier.KEYFRAME) {
+                posed = species.keyframes.get(motion);
+                attack = 0;
+            } else if (still && cache != null) {
+                posed = cache.still(tier);
+            } else if (tier == MeshLod.Tier.REDUCED && cache != null) {
+                posed = cache.get(entity.tickCount);
+            }
+            this.tier = tier;
+            this.motion = motion;
+            this.stepOffset = stepOffset;
+            this.pitch = pitch;
+            this.bodyYaw = bodyYaw;
+            this.scale = scale;
+            this.attack = attack;
+            this.posed = posed;
             // Feet follow the ground at any body size: the raycasts work in world blocks and convert to rig units.
-            boolean near = given == null && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
+            near = posed == null && given == null && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
+            face = posed != null ? null : CreatureRenderer.face(entity, bodyYaw - (downed ? 0 : (float) CreatureRig.spin(motion)), downed || entity instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying() && !(l instanceof CreatureEntity c && c.fallsDead()))
+                    .watching(near && entity.isAlive() ? seenFrom(x, y, z, bodyYaw, scale) : null);
+        }
+
+        /**
+         * Its boxes in the pose it has now. Reads only: the body's design, which nothing changes once it is made, and, under a near body's
+         * feet, the blocks of the world. So several may be built at once while the game's own thread waits for them and changes nothing.
+         */
+        MeshLod.Posed build() {
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : given != null ? given : CreatureRig.FLAT;
             CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground, look == null ? 0 : look.lift());
-            List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw - (downed ? 0 : (float) CreatureRig.spin(motion)), downed || entity instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying() && !(l instanceof CreatureEntity c && c.fallsDead()))
-                    .watching(near && entity.isAlive() ? seenFrom(x, y, z, bodyYaw, scale) : null));
-            posed = MeshLod.posed(p, built, look != null && look.look() != null ? look.look().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
-            if (still && cache != null) cache.putStill(tier, posed);
-            else if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
-        }
-        CreatureRig.Pose pose = rig.neckPose(posed.pose(), motion, attack, downed);
-        List<OrientedBox> boxes = posed.boxes();
-
-        poseStack.pushPose();
-        poseStack.translate(0, stepOffset, 0);
-        if (seated != null) { // a rider's own place may be under the seat, by as much as its feet would be
-            var up = entity.getVehicleAttachmentPoint(entity.getVehicle());
-            double over = scale * dev.primordia.core.anim.Seated.over(boxes, posed.bodyBoxes(), VehicleFeel.edge(entity) / scale);
-            poseStack.translate(up.x, up.y - over, up.z);
-        }
-        // Rig space has +z forward; Minecraft yaw 0 faces +z, so rotate by -yaw.
-        poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
-        if (entity instanceof CreatureEntity c && c.isHanging()) { // head down, its feet to the roof
-            poseStack.translate(0, entity.getBbHeight(), 0);
-            poseStack.mulPose(Axis.ZP.rotationDegrees(180));
-        }
-        double[] over = downed && entity instanceof CreatureEntity c ? c.tumble(pt) : null;
-        if (over != null) { // a troop that is knocked down goes over in its own way
-            poseStack.mulPose(Axis.YP.rotationDegrees((float) -over[1]));
-            poseStack.mulPose(Axis.ZP.rotationDegrees((float) over[0]));
-        } else if (downed) poseStack.mulPose(Axis.ZP.rotationDegrees(80)); // knocked down: lies on its side
-        else if (CreatureRig.keel(motion) != 0) { // it falls over, and comes to lie on its flank and not in the ground
-            poseStack.translate(0, scale * rig.flank(motion), 0);
-            poseStack.mulPose(Axis.ZP.rotationDegrees((float) CreatureRig.keel(motion)));
-        }
-        if (scale != 1.0f) poseStack.scale(scale, scale, scale);
-        // Winged bodies ride their wingbeats in flight (nose up on each downstroke, a flare to land) and bank into turns.
-        pitch += rig.flightPitch(motion);
-        double roll = rig.flightRoll(motion);
-        if (Math.abs(pitch) > 1e-3 || Math.abs(roll) > 1e-3) {
-            // Swimmers and gliders tip nose up or down about the body's middle.
-            double mid = pose.bodyHeight();
-            poseStack.translate(0, mid, 0);
-            // Rig +x (the creature's right) is Minecraft -x here, so a positive roll dips the right side.
-            if (Math.abs(roll) > 1e-3) poseStack.mulPose(Axis.ZP.rotation((float) roll));
-            poseStack.mulPose(Axis.XP.rotation((float) -pitch));
-            poseStack.translate(0, -mid, 0);
-        }
-        if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
-        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !toolShown(c).isEmpty())
-            renderTribeTool(c, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
-        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c) renderGot(c, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
-        // Rig +x is the creature's right, which is -x in Minecraft's frame: mirror. The render type has no
-        // back-face culling, so the flipped winding is harmless.
-        poseStack.scale(-1, 1, 1);
-        PoseStack.Pose last = poseStack.last();
-
-        var wear = dev.primordia.neoforge.client.ground.Grounding.wear(entity, pt);
-        int morph = entity instanceof dev.primordia.neoforge.entity.CreatureEntity ce ? dev.primordia.core.genome.ColourMorph.tint(ce.colourVariant()) : 0xFFFFFFFF;
-        drawLook(boxes, genome, look, last, buffers, packedLight, overlay, net.minecraft.util.FastColor.ARGB32.multiply(morph, wear.tint()), net.minecraft.util.FastColor.ARGB32.multiply(wear.glow(), alight(entity, pt)), wear.light());
-        if ((alight(entity, pt) & 255) > 128) GlowLightClient.drawn(entity, boxes, look, last, scale, bodyYaw, x, y, z, camera);
-        dev.primordia.neoforge.client.ground.Grounding.body(entity, genome, rig, pose, boxes, posed.bodyBoxes(), tier, look, last, buffers, packedLight, overlay,
-                scale, bodyYaw, x, y, z, camera);
-        // Kin training's marks: a crest, then war paint (the larger build is the entity's own scale).
-        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.training() > 0 && c.dress() == 0) { // in clothes, it is told by the marks of skill
-            VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
-            for (OrientedBox box : dev.primordia.core.anim.TrainingMarks.boxes(c.training(), rig, pose))
-                drawBox(marks, last, box, colour(genome, box.paint()), packedLight, overlay);
-            for (var band : dev.primordia.core.anim.TrainingMarks.warPaint(c.training(), pose, boxes, posed.bodyBoxes()))
-                drawFace(marks, last, band.box(), band.face(), dev.primordia.core.anim.TrainingMarks.paint(genome.paint().base()), packedLight, overlay);
-        }
-        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.squadMarks() != 0 && !dev.primordia.core.look.Dress.unpack(c.dress(), 0).noble()) {
-            VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
-            for (OrientedBox box : dev.primordia.core.anim.SquadMarks.boxes(c.squadMarks(), rig, pose))
-                drawBox(marks, last, box, dev.primordia.core.anim.SquadMarks.colour(c.squadMarks(), box.paint()), packedLight, overlay);
-        }
-        boolean cloaked = entity instanceof CreatureEntity c && cloak(c, genome, rig, pose, motion, tier, look, scale, last, buffers, packedLight, overlay);
-        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.armyFlag() > 0) armyFlag(c, genome, rig, look, pose, scale, cloaked, last, buffers, packedLight);
-        if (entity instanceof net.minecraft.world.entity.LivingEntity living && !cloaked) {
-            ArmourRenderer.render(living, rig, pose, boxes, posed.bodyBoxes(), last, buffers, packedLight, overlay);
-            if (living instanceof net.minecraft.world.entity.player.Player pl) GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
+            BodyMesher.Built built = BodyMesher.built(genome, PARTS, rig, p, motion, attack, look.look(), face);
+            return MeshLod.posed(p, built.boxes(), built.mesh() != null ? built.mesh().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
         }
 
-        WingTrails.drawn(entity, motion, boxes, last, camera);
-        if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
-        poseStack.popPose();
+        /** Stands the body on {@link #stack}, which is left where things in its hands are drawn; {@link #last} is where its boxes are. */
+        void place() {
+            if (face != null) { // it was built for this frame
+                if (still && cache != null) cache.putStill(tier, posed);
+                else if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
+            }
+            pose = rig.neckPose(posed.pose(), motion, attack, downed);
+            boxes = posed.boxes();
+            PoseStack poseStack = stack;
+            poseStack.translate(0, stepOffset, 0);
+            if (seated != null) { // a rider's own place may be under the seat, by as much as its feet would be
+                var up = entity.getVehicleAttachmentPoint(entity.getVehicle());
+                double over = scale * dev.primordia.core.anim.Seated.over(boxes, posed.bodyBoxes(), VehicleFeel.edge(entity) / scale);
+                poseStack.translate(up.x, up.y - over, up.z);
+            }
+            // Rig space has +z forward; Minecraft yaw 0 faces +z, so rotate by -yaw.
+            poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+            if (entity instanceof CreatureEntity c && c.isHanging()) { // head down, its feet to the roof
+                poseStack.translate(0, entity.getBbHeight(), 0);
+                poseStack.mulPose(Axis.ZP.rotationDegrees(180));
+            }
+            double[] over = downed && entity instanceof CreatureEntity c ? c.tumble(pt) : null;
+            if (over != null) { // a troop that is knocked down goes over in its own way
+                poseStack.mulPose(Axis.YP.rotationDegrees((float) -over[1]));
+                poseStack.mulPose(Axis.ZP.rotationDegrees((float) over[0]));
+            } else if (downed) poseStack.mulPose(Axis.ZP.rotationDegrees(80)); // knocked down: lies on its side
+            else if (CreatureRig.keel(motion) != 0) { // it falls over, and comes to lie on its flank and not in the ground
+                poseStack.translate(0, scale * rig.flank(motion), 0);
+                poseStack.mulPose(Axis.ZP.rotationDegrees((float) CreatureRig.keel(motion)));
+            }
+            if (scale != 1.0f) poseStack.scale(scale, scale, scale);
+            // Winged bodies ride their wingbeats in flight (nose up on each downstroke, a flare to land) and bank into turns.
+            double pitch = this.pitch + rig.flightPitch(motion);
+            double roll = rig.flightRoll(motion);
+            if (Math.abs(pitch) > 1e-3 || Math.abs(roll) > 1e-3) {
+                // Swimmers and gliders tip nose up or down about the body's middle.
+                double mid = pose.bodyHeight();
+                poseStack.translate(0, mid, 0);
+                // Rig +x (the creature's right) is Minecraft -x here, so a positive roll dips the right side.
+                if (Math.abs(roll) > 1e-3) poseStack.mulPose(Axis.ZP.rotation((float) roll));
+                poseStack.mulPose(Axis.XP.rotation((float) -pitch));
+                poseStack.translate(0, -mid, 0);
+            }
+            // Rig +x is the creature's right, which is -x in Minecraft's frame: mirror. The render type has no
+            // back-face culling, so the flipped winding is harmless. What is held is drawn before the mirror, so the stack goes back to there.
+            poseStack.pushPose();
+            poseStack.scale(-1, 1, 1);
+            last = poseStack.last();
+            poseStack.popPose();
+            wear = dev.primordia.neoforge.client.ground.Grounding.wear(entity, pt);
+            int morph = entity instanceof dev.primordia.neoforge.entity.CreatureEntity ce ? dev.primordia.core.genome.ColourMorph.tint(ce.colourVariant()) : 0xFFFFFFFF;
+            tint = net.minecraft.util.FastColor.ARGB32.multiply(morph, wear.tint());
+            glowing = net.minecraft.util.FastColor.ARGB32.multiply(wear.glow(), alight(entity, pt));
+        }
+
+        /** What it holds, carries and has just got. */
+        void items() {
+            if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, pose, motion, attack, stack, buffers, packedLight);
+            if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !toolShown(c).isEmpty())
+                renderTribeTool(c, genome, rig, pose, motion, attack, stack, buffers, packedLight);
+            if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c) renderGot(c, genome, rig, pose, motion, attack, stack, buffers, packedLight);
+        }
+
+        void plain() { drawPlain(boxes, genome, last, buffers, packedLight, overlay, tint); }
+
+        void skinned() { drawSkin(boxes, look, last, buffers, packedLight, overlay, tint, wear.light()); }
+
+        void glow() { drawGlow(boxes, look, last, buffers, overlay, glowing); }
+
+        /** All that is drawn on and about its boxes. */
+        void rest() {
+            if ((alight(entity, pt) & 255) > 128) GlowLightClient.drawn(entity, boxes, look, last, scale, bodyYaw, x, y, z, camera);
+            dev.primordia.neoforge.client.ground.Grounding.body(entity, genome, rig, pose, boxes, posed.bodyBoxes(), tier, look, last, buffers, packedLight, overlay,
+                    scale, bodyYaw, x, y, z, camera);
+            // Kin training's marks: a crest, then war paint (the larger build is the entity's own scale).
+            if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.training() > 0 && c.dress() == 0) { // in clothes, it is told by the marks of skill
+                VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+                for (OrientedBox box : dev.primordia.core.anim.TrainingMarks.boxes(c.training(), rig, pose))
+                    drawBox(marks, last, box, colour(genome, box.paint()), packedLight, overlay);
+                for (var band : dev.primordia.core.anim.TrainingMarks.warPaint(c.training(), pose, boxes, posed.bodyBoxes()))
+                    drawFace(marks, last, band.box(), band.face(), dev.primordia.core.anim.TrainingMarks.paint(genome.paint().base()), packedLight, overlay);
+            }
+            if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.squadMarks() != 0 && !dev.primordia.core.look.Dress.unpack(c.dress(), 0).noble()) {
+                VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+                for (OrientedBox box : dev.primordia.core.anim.SquadMarks.boxes(c.squadMarks(), rig, pose))
+                    drawBox(marks, last, box, dev.primordia.core.anim.SquadMarks.colour(c.squadMarks(), box.paint()), packedLight, overlay);
+            }
+            boolean cloaked = entity instanceof CreatureEntity c && cloak(c, genome, rig, pose, motion, tier, look, scale, last, buffers, packedLight, overlay);
+            if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.armyFlag() > 0) armyFlag(c, genome, rig, look, pose, scale, cloaked, last, buffers, packedLight);
+            if (entity instanceof net.minecraft.world.entity.LivingEntity living && !cloaked) {
+                ArmourRenderer.render(living, rig, pose, boxes, posed.bodyBoxes(), last, buffers, packedLight, overlay);
+                if (living instanceof net.minecraft.world.entity.player.Player pl) GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
+            }
+            WingTrails.drawn(entity, motion, boxes, last, camera);
+            if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
+        }
     }
 
     /** The cloth of a {@link dev.primordia.core.anim.Cloak}, grey, to be tinted. */
@@ -455,19 +577,37 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /** As above. {@code sun}: the way to the light that shows in the eyes, in the space it is drawn in, or null: from ahead and above on one side. */
     public static void drawLook(List<OrientedBox> boxes, Genome genome, dev.primordia.neoforge.client.look.CreatureLooks.Entry look,
                                 PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay, int tint, int glowing, @javax.annotation.Nullable org.joml.Vector3f sun) {
-        VertexConsumer plain = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
-        for (OrientedBox box : boxes) if (box.skin() == null) drawBox(plain, last, box,
-                box.paint() == OrientedBox.Paint.WHITE ? colour(genome, box.paint()) : dev.primordia.core.genome.ColourMorph.apply(colour(genome, box.paint()), tint), light, overlay);
+        drawPlain(boxes, genome, last, buffers, light, overlay, tint);
+        drawSkin(boxes, look, last, buffers, light, overlay, tint, sun);
+        drawGlow(boxes, look, last, buffers, overlay, glowing);
+    }
+
+    /** The boxes of a body that have no art of their own, tinted over the plain skin. */
+    static void drawPlain(List<OrientedBox> boxes, Genome genome, PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay, int tint) {
+        VertexConsumer plain = null;
+        for (OrientedBox box : boxes) if (box.skin() == null) {
+            if (plain == null) plain = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+            drawBox(plain, last, box, box.paint() == OrientedBox.Paint.WHITE ? colour(genome, box.paint()) : dev.primordia.core.genome.ColourMorph.apply(colour(genome, box.paint()), tint), light, overlay);
+        }
+    }
+
+    /** The boxes that are cut from its look's atlas, and the light in its eyes. */
+    static void drawSkin(List<OrientedBox> boxes, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, PoseStack.Pose last, MultiBufferSource buffers,
+                         int light, int overlay, int tint, @javax.annotation.Nullable org.joml.Vector3f sun) {
         VertexConsumer skinned = buffers.getBuffer(RenderType.entityCutoutNoCull(look.atlas()));
         for (OrientedBox box : boxes) if (box.skin() != null) drawSkinned(skinned, last, box, look.width(), look.height(), light, overlay, tint);
         if (look.skin() != null) for (var g : look.skin().glints(boxes, sun == null ? SIDE_LIGHT : within(last, sun)))
             eyePixel(skinned, last, g.eye(), g.at(), dev.primordia.core.look.LivingSkin.WHITE_U / look.width(), (look.height() - 0.5f) / look.height(), light, overlay, -1);
-        if (look.glow() != null) {
-            VertexConsumer glow = buffers.getBuffer(RenderType.eyes(look.glow()));
-            for (OrientedBox box : boxes) {
-                if (box.skin() != null && box.skin().glow()) {
-                    drawSkinned(glow, last, box, look.width(), look.height(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, overlay, glowing);
-                }
+    }
+
+    /** What glows of it, a second time and full-bright. */
+    static void drawGlow(List<OrientedBox> boxes, dev.primordia.neoforge.client.look.CreatureLooks.Entry look, PoseStack.Pose last, MultiBufferSource buffers, int overlay, int glowing) {
+        if (look.glow() == null) return;
+        VertexConsumer glow = null;
+        for (OrientedBox box : boxes) {
+            if (box.skin() != null && box.skin().glow()) {
+                if (glow == null) glow = buffers.getBuffer(RenderType.eyes(look.glow()));
+                drawSkinned(glow, last, box, look.width(), look.height(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, overlay, glowing);
             }
         }
     }

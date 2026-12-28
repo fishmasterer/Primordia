@@ -35,6 +35,8 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue PLANET_COMPASS;
 
     public static final ModConfigSpec.EnumValue<CreatureGraphics> CREATURE_GRAPHICS;
+    /** Whether the world's bodies are posed on several threads and drawn together ({@code BodyQueue}). */
+    public static final ModConfigSpec.BooleanValue BODY_QUEUE;
     public static final ModConfigSpec.ConfigValue<Integer> TIMING_HELP;
     public static final ModConfigSpec.EnumValue<FaceAttacker> FACE_ATTACKER;
     /** See a battle from behind your own body. */
@@ -119,6 +121,8 @@ public final class PrimordiaClientConfig {
         CREATURE_GRAPHICS = b.comment("RICH: creatures have shadows of their own shape, leave footprints, raise dust, push plants aside and get wet, muddy and snowy.",
                 "PLAIN: round shadows and none of that, for a slow computer. It changes at once.")
                 .defineEnum("creatureGraphics", CreatureGraphics.RICH);
+        BODY_QUEUE = b.comment("Creatures in the world are posed on spare processor cores and drawn in batches, which is faster in towns and battles and looks the same.",
+                "Turn it off if creatures flicker or go missing. It changes at once.").define("bodyQueue", true);
         KEY_NAMES_SHOWN = b.comment("How many times each ability and display slot has shown its name on a key press (it stops at 3). Clear it to see the names again.")
                 .define("keyNamesShown", "");
         LOOK_MORE_KNOWN = b.comment("Whether you have held Shift on what you look at. Until then its label says that there is more.")

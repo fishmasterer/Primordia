@@ -58,11 +58,11 @@ public final class CreatureLook {
      * the parts. The same for every pose; 0 until the first mesh.
      */
     public int bodyBoxes() {
-        return bodyBoxes;
+        return posedAt.get()[0];
     }
 
     public record Mesh(List<OrientedBox> boxes, Frame head, double headHalfW, double headHalfH, double headHalfL,
-                       Set<Integer> drawnPlacements, List<Integer> owners, int headFrom, int headTo, Map<Integer, List<Mount>> mounts) {
+                       Set<Integer> drawnPlacements, List<Integer> owners, int headFrom, int headTo, Map<Integer, List<Mount>> mounts, int bodyBoxes) {
         /** The plain head box, on whose surface {@link #headSurface} places what rides the head. */
         public OrientedBox headBox() {
             return new OrientedBox(head.o(), head.x(), head.y(), head.z(), headHalfW, headHalfH, headHalfL, OrientedBox.Paint.BASE);
@@ -357,15 +357,22 @@ public final class CreatureLook {
     }
 
     private final Genome genome;
-    private int bodyBoxes;
+    /**
+     * Where the pose this thread built last put its boxes: how many are the body's, and from which to which a sculpted body's hide runs.
+     * Each thread has its own, as a look in use is posed by several at once ({@code BodyQueue}) and each asks about the pose it built itself.
+     */
+    private final ThreadLocal<int[]> posedAt = ThreadLocal.withInitial(() -> new int[3]);
     private final List<Piece> pieces;
     private final Map<String, int[]> sheetAt = new HashMap<>();
     private final Map<String, PartArt> arts = new HashMap<>();
     private Img atlas, glow;
     /** What it wears, once it is dressed ({@link #dress}). */
     private DressPainter.Dressed dressed;
-    /** Which part of the body each box of a sculpted one is, as last posed. */
-    private final List<DressPainter.Region> bodyGroups = new ArrayList<>();
+    /**
+     * Which part of the body each box of a sculpted one is, as posed for {@link #dress}, which alone asks for it; null at any other time.
+     * A look is posed by several threads at once once it is in use ({@code BodyQueue}), so a pose must write nothing that they share.
+     */
+    private List<DressPainter.Region> bodyGroups;
     private final int pupilRow;
     private final long seed;
     private final int headRaisePx;
@@ -655,6 +662,7 @@ public final class CreatureLook {
     private void dress(PartLookup parts, CreatureRig rig) {
         CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);
         CreatureRig.Pose stands = rig.pose(rest, CreatureRig.FLAT);
+        bodyGroups = new ArrayList<>();
         Mesh m = mesh(parts, rig, stands, rest, 0, FaceInput.NONE);
         List<DressPainter.Region> regions = new ArrayList<>();
         Vec3 eye = Vec3.ZERO;
@@ -669,7 +677,7 @@ public final class CreatureLook {
                 eyes++;
             }
             if (i >= m.headFrom() && i < m.headTo()) regions.add(DressPainter.Region.HEAD);
-            else if (i < bodyBoxes) {
+            else if (i < posedAt.get()[0]) {
                 double s = BodyMesher.spineParam(stands.spine(), m.boxes().get(i).center());
                 regions.add(bodyGroups.size() > i && bodyGroups.get(i) != null ? bodyGroups.get(i)
                         : s < 0.13 ? DressPainter.Region.TAIL : s < 0.435 ? DressPainter.Region.HIPS : s < 0.72 ? DressPainter.Region.CHEST : DressPainter.Region.NECK);
@@ -679,6 +687,7 @@ public final class CreatureLook {
         dressed = DressPainter.paint(troop.dress(), atlas, glow, m.boxes(), regions, hard, eyes == 0 ? null : eye.scale(1.0 / eyes));
         atlas = dressed.atlas();
         glow = dressed.glow();
+        bodyGroups = null;
         settled.clear();
     }
 
@@ -754,7 +763,7 @@ public final class CreatureLook {
     /** How big each part of a troop's line is drawn on this body ({@link #fitWorn}). */
     private final Map<String, Double> fits = new HashMap<>();
     /** Where the sculpted body's boxes sit in the last posed frame. */
-    private int hideFrom, hideTo;
+
 
     /** The sculpted body this creature wears in place of the plain kit, or null ({@link BodyKit}). */
     public BodyKit kit() { return kit; }
@@ -975,9 +984,12 @@ public final class CreatureLook {
                 Vec3 ear = new Vec3(30 * life.hurt() + 20 * life.rest() - 10 * life.celebrate() + 8 * moving, 0, 18 * flick);
                 for (GeoModel.Bone b : kit.art().geo().bones()) if (b.name().startsWith("ear")) bp.merge(b.name(), ear, Vec3::add);
             }
-            hideFrom = out.size();
-            bodyGroups.clear();
-            while (bodyGroups.size() < hideFrom) bodyGroups.add(null);
+            posedAt.get()[1] = out.size();
+            List<DressPainter.Region> groups = bodyGroups;
+            if (groups != null) {
+                groups.clear();
+                while (groups.size() < posedAt.get()[1]) groups.add(null);
+            }
             for (Sculpted s : sculpted) {
                 groupAt.put(s.group(), s.at());
                 if (s.group().equals("head")) headFrom = headTo = out.size();
@@ -988,9 +1000,9 @@ public final class CreatureLook {
                 pose(out, kit.art(), s.at(), bp, 0, 0, b -> kit.has(b.name()) && kit.art().geo().under(b, s.group()) && !(fight.get(FightPose.Ch.BARE) > 0 && ApexParts.shell(kit.art(), b)), st);
                 if (s.group().equals("head")) headTo = out.size();
                 DressPainter.Region r = DressPainter.region(s.group());
-                while (bodyGroups.size() < out.size()) bodyGroups.add(r);
+                if (groups != null) while (groups.size() < out.size()) groups.add(r);
             }
-            hideTo = out.size();
+            posedAt.get()[2] = out.size();
         } else {
             headFrom = out.size();
             out.add(OrientedBox.skinned(headCentre, hRight, hy, hz, head.w * PX / 2, head.h * PX / 2, head.d * PX / 2,
@@ -1000,7 +1012,7 @@ public final class CreatureLook {
             // Neck bridges the chest and the back of the head.
             spineBox(out, neck, neckBase.add(flatFwd.scale(-PX)), headBack, 0);
         }
-        bodyBoxes = out.size();
+        posedAt.get()[0] = out.size();
         List<Integer> owners = new ArrayList<>();
         own(owners, out, -1);
         Map<Integer, List<Mount>> mounts = new HashMap<>();
@@ -1116,7 +1128,7 @@ public final class CreatureLook {
                 List<Double> pads = new ArrayList<>();
                 if (p.seg() < 0.8) {
                     // On the body: flat on the hide and looking out of it, or standing up on a stalk.
-                    int from = kit == null ? 0 : hideFrom, to = kit == null ? bodyBoxes : hideTo;
+                    int from = kit == null ? 0 : posedAt.get()[1], to = kit == null ? posedAt.get()[0] : posedAt.get()[2];
                     double grow = LocomotionLook.size(p.scale());
                     List<Mount> held = new ArrayList<>();
                     for (double side : p.mirror() && Math.abs(sin) > 0.05 ? new double[]{1, -1} : new double[]{1}) {
@@ -1149,7 +1161,7 @@ public final class CreatureLook {
                         double[] sides = eyeSides(p, Math.abs(o.x()) < 0.01);
                         if (p.inHand() && !p.mirror() && Math.abs(sin) < 0.2) { // one eye, in the middle of the brow
                             List<OrientedBox> front = new ArrayList<>(out.subList(headFrom, headTo));
-                            front.addAll(out.subList(bodyBoxes, mouthTo));
+                            front.addAll(out.subList(posedAt.get()[0], mouthTo));
                             Frame brow = forehead(front, 0, front.size(), headFrame, o, eyeHalf(art, p)[1] * es.x() / PX), rest = new Frame(brow.o(), hRight, hy, hz);
                             Frame f = p.moved() ? onFace(out, headFrom, headTo, shifted(rest, p.offset(), 1, kit.headSize()), headFrame, true) : brow;
                             if (stalked(art)) f = new Frame(f.o(), hRight, hy, hz);
@@ -1319,7 +1331,7 @@ public final class CreatureLook {
             if (troop.worn().containsKey(p.partId())) seated.put(p.partId(), new int[]{partFrom, out.size()});
             if (p.mirror()) {
                 Frame m = onHead ? headSurface(headFrame, head, p.seg(), 360 - p.angleDeg()) : surface(spine, p.seg(), 360 - p.angleDeg());
-                if (kit != null) m = onHead ? onSkull(out, headFrom, headTo, m, headFrame) : onHide(out, hideFrom, hideTo, m);
+                if (kit != null) m = onHead ? onSkull(out, headFrom, headTo, m, headFrame) : onHide(out, posedAt.get()[1], posedAt.get()[2], m);
                 held.add(new Mount(Hold.SURFACE, m, -1, 1, m.o()));
                 pose(out, art, turned(m, p.shape().mirrored()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
             }
@@ -1406,13 +1418,14 @@ public final class CreatureLook {
             clothe(out);
             own(owners, out, -1);
         }
-        return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts);
+        return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0]);
     }
 
     /** How a part of a troop's line was settled on this body: moved by so much along its root's own axes, and drawn so much smaller about its root. */
     private record Settled(Vec3 by, double size) {}
 
-    private final Map<String, Settled> settled = new HashMap<>();
+    /** Found the first time a pose needs it. Poses are built on several threads at once ({@code BodyQueue}). */
+    private final Map<String, Settled> settled = new java.util.concurrent.ConcurrentHashMap<>();
     /** The sizes a part is tried at until it hides no eye, and the views an eye must be seen from: degrees round from ahead, and how far above level. */
     private static final double[] SIZES = {1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4}, ROUND = {0, 45, -45, 90, -90}, ABOVE = {0, 0.25};
 
@@ -1476,7 +1489,8 @@ public final class CreatureLook {
                     if (hidden == 0) break search;
                 }
                 how = new Settled(new Vec3(move.dot(root.ax()), move.dot(root.ay()), move.dot(root.az())), size);
-                settled.put(e.getKey(), how);
+                Settled first = settled.putIfAbsent(e.getKey(), how); // another thread may have found one for its own pose meanwhile: all go by the first
+                if (first != null) how = first;
             }
             Vec3 move = root.ax().scale(how.by.x()).add(root.ay().scale(how.by.y())).add(root.az().scale(how.by.z())), at = root.center().add(move);
             if (how.size == 1 && move.length() < 1e-9) continue;
@@ -1865,7 +1879,7 @@ public final class CreatureLook {
 
     /** Is this point inside the body's solid hide? */
     private boolean inHide(List<OrientedBox> out, Vec3 p) {
-        for (int i = hideFrom; i < hideTo && i < out.size(); i++) {
+        for (int i = posedAt.get()[1]; i < posedAt.get()[2] && i < out.size(); i++) {
             OrientedBox b = out.get(i);
             if (Math.min(b.hx(), Math.min(b.hy(), b.hz())) < THIN) continue;
             Vec3 at = p.sub(b.center());
@@ -1877,8 +1891,8 @@ public final class CreatureLook {
     /** The same for what stands on the back. On a wild creature it doesn't perch on a ridge or a hump narrower than it: it goes down to the back under it, if there is room. */
     private Frame onBack(List<OrientedBox> out, Frame f, String partId) {
         boolean wild = dev.primordia.core.wild.WildDesigns.WILD.equals(genome.author()) && !TroopParts.is(partId);
-        Frame on = wild ? onHide(out, hideFrom, hideTo, f, 0.25 * across("chest")) : f;
-        Frame top = onHide(out, hideFrom, hideTo, f, seated(partId));
+        Frame on = wild ? onHide(out, posedAt.get()[1], posedAt.get()[2], f, 0.25 * across("chest")) : f;
+        Frame top = onHide(out, posedAt.get()[1], posedAt.get()[2], f, seated(partId));
         if (on == f || on.o().distanceTo(top.o()) < PX) return top;
         int buried = 0; // a thin ridge over the seat is fine; a hump that would swallow the part isn't
         for (int up = 1; up <= 6; up++) if (inHide(out, on.o().add(f.y().scale(up * PX)))) buried++;
@@ -1888,7 +1902,7 @@ public final class CreatureLook {
 
     /** The same for what rides the head. A line that misses the whole body, past the end of a short skull, comes down on the nearest of the head instead. */
     private Frame onSkull(List<OrientedBox> out, int headFrom, int headTo, Frame f, Frame head) {
-        Frame on = onHide(out, hideFrom, hideTo, f);
+        Frame on = onHide(out, posedAt.get()[1], posedAt.get()[2], f);
         return on != f || headTo <= headFrom ? on : new Frame(onFace(out, headFrom, headTo, f.o(), head).o(), f.x(), f.y(), f.z());
     }
 

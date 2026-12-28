@@ -138,6 +138,13 @@ tasks.register('apexFlush', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.ApexFlush'
 }
+tasks.register('poseThreadsTests', JavaExec) {
+    group = 'verification'
+    description = 'Builds bodies\' poses on several threads at once and checks they come out as they do one after another.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.PoseThreadsTests'
+}
+tasks.named('check') { dependsOn 'poseThreadsTests' }
 tasks.register('groundTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of shadows, footprints, bending plants and what bodies carry on them.'
