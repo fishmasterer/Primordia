@@ -15,6 +15,7 @@ import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.roam.CaravanRules;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.roam.LeaderRules;
+import dev.primordia.core.civ.roam.Hideout;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.RoamRules.Want;
 import dev.primordia.core.civ.roam.Roamer;
@@ -318,7 +319,7 @@ public final class Roamers {
     }
 
     /** The cities that stand under one ruler with this one, itself among them. */
-    static List<UUID> realm(MinecraftServer server, UUID city) {
+    public static List<UUID> realm(MinecraftServer server, UUID city) {
         if (RivalActs.holder(server, city).isPresent()) return List.of(city); // a city players hold has no lords, and none comes to help it
         return Civilizations.of(server, city).map(Civilization::cities).orElse(List.of(city));
     }
@@ -1193,6 +1194,23 @@ public final class Roamers {
         for (var t : RivalActs.townsKnowing(server, victim.id()))
             RivalActs.tell(server, t, Notify.text("civ.roam.beat_off", who(server, lord), raider.name(), victim.name()).withStyle(ChatFormatting.GRAY));
         return true;
+    }
+
+    /** Whether a lord would dare to go for a hideout, with all who are at home there. */
+    public static boolean dares(MinecraftServer server, Roamer lord, Hideout h) {
+        return UnseenFight.dares(strength(server, lord), SquadRules.strength(Hideouts.withBand(server, h).roster().stacks(), WorldClock.day(server)));
+    }
+
+    /** A lord goes for a hideout, as any fight nobody sees. True if it has fallen; else those who are left hold it. */
+    public static boolean clears(MinecraftServer server, Roamer lord, Hideout camp) {
+        Hideout h = Hideouts.attacked(server, camp.id()).orElse(null);
+        if (h == null) return false;
+        UnseenFight fight = UnseenFight.of(strength(server, lord), SquadRules.strength(h.roster().stacks(), WorldClock.day(server)), lord.roster().size(), h.roster().size(), server.overworld().getRandom().nextDouble());
+        change(server, k -> new Kept(k.out().stream().map(r -> r.id().equals(lord.id()) ? r.with(fewer(r.roster(), fight.own())) : r).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+        if (fight.won()) return Hideouts.fallen(server, h.id()).isPresent();
+        Hideouts.change(server, h.id(), x -> x.with(fewer(x.roster(), fight.foes())));
+        Hideouts.kept(h.id());
+        return false;
     }
 
     // ---- setting out ------------------------------------------------------------------------------------------------

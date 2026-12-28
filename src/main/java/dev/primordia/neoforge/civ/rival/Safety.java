@@ -61,13 +61,13 @@ public final class Safety {
     /** What makes it, as it will be {@code later} days from now if nothing else happens. */
     public static CitySafety.Parts parts(MinecraftServer server, RivalCity c, int later) {
         long day = WorldClock.day(server) + later;
-        return CitySafety.parts(c.guards(day), c.resting(), c.guardsAtMost(), c.citizens(), Data.get(server).get().of(c.id(), day), Villages.unsafe(server, c.id(), later), Sieges.shut(server, c.id()));
+        return CitySafety.parts(c.guards(day), c.resting(), c.guardsAtMost(), c.citizens(), Data.get(server).get().of(c.id(), day), Villages.unsafe(server, c.id(), later), Sieges.shut(server, c.id()), Troubles.drag(server, c.id(), later));
     }
 
     /** For the bench: everything that keeps a city from being quiet. */
     static String why(MinecraftServer server, RivalCity c) {
         CitySafety.Parts p = parts(server, c, 0);
-        String why = (p.guards() < CitySafety.QUIET ? " few guards" : "") + (p.robbed() < 0 ? " robbed" : "") + (p.tribes() < 0 ? " raided tribes" : "") + (p.siege() < 0 ? " besieged" : "");
+        String why = (p.guards() < CitySafety.QUIET ? " few guards" : "") + (p.robbed() < 0 ? " robbed" : "") + (p.tribes() < 0 ? " raided tribes" : "") + (p.siege() < 0 ? " besieged" : "") + (p.troubles() < 0 ? " troubles" : "");
         return why.strip();
     }
 
@@ -110,7 +110,7 @@ public final class Safety {
                 .filter(c -> counts(server, c));
     }
 
-    private static boolean counts(MinecraftServer server, RivalCity c) {
+    static boolean counts(MinecraftServer server, RivalCity c) {
         return !EarlyCities.asleep(server, c.id()) && RivalActs.holder(server, c.id()).map((Town t) -> RivalMinds.on(server, t)).orElse(true);
     }
 

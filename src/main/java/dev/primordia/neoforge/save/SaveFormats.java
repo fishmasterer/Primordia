@@ -230,6 +230,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_city_troubles} (Troubles.Data): what is wrong in each rival city, for how many days, and who put the last ones right. */
+    public static final Migrations<CompoundTag> CITY_TROUBLES = Versioned.nbt("city_troubles")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_start} (StartWorld.Data): the valley a new world began in, and whether its first herd came. */
     public static final Migrations<CompoundTag> START = Versioned.nbt("start")
             .step(0, Versioned.introduced())

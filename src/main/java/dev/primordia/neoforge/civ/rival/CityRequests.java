@@ -42,7 +42,7 @@ public final class CityRequests {
         return holds(server, c, t) ? wanted(server, c, t) : Optional.empty();
     }
 
-    private static boolean holds(MinecraftServer server, RivalCity c, Town t) {
+    static boolean holds(MinecraftServer server, RivalCity c, Town t) {
         return RivalCityData.get(server).existing(c.id(), t.id()).filter(CityStanding::holds).isPresent();
     }
 

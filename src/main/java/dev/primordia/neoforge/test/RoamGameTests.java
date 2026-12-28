@@ -2,6 +2,8 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.rival.CitySafety;
+import dev.primordia.core.civ.rival.CityTroubles;
+import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.RoadParties;
@@ -28,6 +30,7 @@ import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
 import dev.primordia.neoforge.civ.rival.Safety;
+import dev.primordia.neoforge.civ.rival.Troubles;
 import dev.primordia.neoforge.civ.war.Hideouts;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordArmies;
@@ -391,6 +394,43 @@ public final class RoamGameTests {
             at.leave();
         }
         helper.assertTrue(Safety.parts(at.server, at.a, 0).robbed() == 0, "A city that is gone is forgotten");
+        helper.succeed();
+    }
+
+    /** A hideout by its road, or a garrison half gone, troubles a city until it is seen to, by a town or by a lord of its own. */
+    @GameTest(template = "floor", batch = "roam_troubles")
+    public static void whatIsWrongInACityHasACause(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 8);
+        try {
+            helper.assertTrue(Troubles.forTestsDawn(at.server, at.a.id()).of(Voice.Role.CAPTAIN).isEmpty(), "Its captain has nothing to ask");
+            double quiet = Safety.of(at.server, at.a);
+            var camp = Hideouts.forTestsSettle(at.server, at.a.id(), at.b.id(), Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 150, at.a.z()));
+            var robbers = Troubles.forTestsDawn(at.server, at.a.id()).of(CityTroubles.Kind.ROBBERS).orElseThrow();
+            helper.assertTrue(robbers.about().equals(camp.id()) && Safety.of(at.server, at.a) == quiet - CityTroubles.FIRST, "The robbers' hideout troubles it: " + robbers);
+            helper.assertTrue(Troubles.forTestsDawn(at.server, at.b.id()).of(CityTroubles.Kind.ROBBERS).isPresent(), "and the city at the other end of the road");
+            for (int i = 0; i < 2; i++) Troubles.forTestsDawn(at.server, at.a.id());
+            helper.assertTrue(Troubles.of(at.server, at.a.id()).drag(0) == CityTroubles.FIRST + 2 && Troubles.forTestsReadsBack(at.server), "It weighs more each day, and is saved");
+
+            // A lord of its own who passes by with troops enough sees to it, sooner or later.
+            Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 160, at.a.z());
+            Roamers.forTestsPut(at.server, lord.with(new Roster(List.of(Squad.trained(UUID.randomUUID(), Squad.Rank.at(3), java.util.Optional.empty(), 150, at.a.species(), lord.roster().stacks().getFirst().home())))));
+            for (int i = 0; i < 80 && Hideouts.get(at.server, camp.id()).isPresent(); i++) Troubles.forTestsDawn(at.server, at.a.id());
+            helper.assertTrue(Hideouts.get(at.server, camp.id()).isEmpty() && Troubles.of(at.server, at.a.id()).open().isEmpty(), "Their lord cleared it out");
+            var thanks = Troubles.of(at.server, at.a.id()).thanks(dev.primordia.neoforge.clock.WorldClock.day(at.server)).orElseThrow();
+            helper.assertTrue(thanks.kind() == CityTroubles.Kind.ROBBERS && thanks.town().isEmpty() && !thanks.by().isEmpty(), "and people say who did: " + thanks);
+            helper.assertTrue(Troubles.forTestsDawn(at.server, at.b.id()).open().isEmpty(), "The other city has peace too");
+
+            // Raiders at a tribe of its.
+            var tribe = dev.primordia.neoforge.tribe.Villages.forTests(helper.getLevel(), at.b, helper.absolutePos(new BlockPos(2, 1, 2)));
+            dev.primordia.neoforge.tribe.Villages.raided(at.server, tribe.id());
+            helper.assertTrue(Troubles.forTestsDawn(at.server, at.b.id()).of(Voice.Role.SPEAKER).orElseThrow().about().equals(tribe.id()), "Its priest asks for a raided tribe");
+            dev.primordia.neoforge.tribe.Villages.mended(at.server, tribe.id());
+            helper.assertTrue(dev.primordia.neoforge.tribe.Villages.mends(at.server, tribe.id()) <= 1 && Troubles.forTestsDawn(at.server, at.b.id()).of(Voice.Role.SPEAKER).isEmpty(), "Helped, it has mended by tomorrow");
+        } finally {
+            at.leave();
+        }
+        helper.assertTrue(Troubles.of(at.server, at.a.id()).equals(CityTroubles.City.NONE), "A city that is gone is forgotten");
         helper.succeed();
     }
 

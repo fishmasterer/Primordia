@@ -491,7 +491,8 @@ public final class JournalGuide {
                     "It may want 16 of a good, a festival with it as guest of honour, a third city taken by force, or its trader seen safely to your Hall. Any member can take an ask on and do it. It is listed with your goals, with the days left.",
                     "Doing it pays your town's fund and the city thinks better of you. Letting it down costs more standing than turning it down. If things change so that it can't be done, it ends and costs nothing.",
                     "A trader walks after you and waits if you leave it behind. A city that is hostile to you may send robbers after it on the way, so don't go alone.",
-                    "A city you hold asks for what it lacks when it is unhappy, for loyalty. Your own citizens do too: put right what they ask for, and your town's mood goes up at once.")),
+                    "A city you hold asks for what it lacks when it is unhappy, for loyalty. Your own citizens do too: put right what they ask for, and your town's mood goes up at once.",
+                    "A captain, market keeper or priest may have a real trouble: robbers near by, few guards, an empty market, a raided tribe. It costs the city Security until it is over. Bring what they ask for, send a hero, or clear out the robbers' hideout.")),
             new Page("winning", "Winning a city", List.of(
                     "Fill a city's bar to win it, by Trade (blue), Influence (green) or Force (red). They don't add up: your best one fills the bar and the others are marks on it. Each trait likes some ways and resists others, so look at it on your Atlas first.",
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",

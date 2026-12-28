@@ -36,6 +36,7 @@ import dev.primordia.core.civ.rival.CityDemands;
 import dev.primordia.core.civ.rival.BargainTuning;
 import dev.primordia.core.civ.rival.CityBargain;
 import dev.primordia.core.civ.rival.CityWorth;
+import dev.primordia.core.civ.rival.CityTroubles;
 import dev.primordia.core.civ.rival.DemandTuning;
 import dev.primordia.core.civ.rival.CityOffers;
 import dev.primordia.core.civ.rival.OfferTuning;
@@ -1868,6 +1869,7 @@ public final class CivTests {
         voiceJobs();
         tavern();
         safety();
+        troubles();
         check("three talks make them known for ten days", CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 14)
                 && !CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 15));
         check("people leave a hungry or a weary city, not one that only grumbles", dev.primordia.core.civ.rival.CrowdTalk.needy(empty)
@@ -1876,7 +1878,7 @@ public final class CivTests {
             String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
             boolean words = true, differ = true;
             for (RivalTrait trait : RivalTrait.values()) for (int food : new int[]{0, 1, 2, 9}) for (int order : new int[]{-1, 5, 25, 45, 65, 95}) for (int guards : new int[]{2, 50, 120}) for (int rel : new int[]{-90, 0, 60}) {
-                var lines = dev.primordia.core.civ.rival.CrowdTalk.lines(city(2, trait), new CitySheet(food * 0.5, order, guards, 1, 0, 1), dev.primordia.core.civ.rival.CitySafety.parts(guards, 50, 100, 30, new dev.primordia.core.civ.rival.CitySafety.Roads(food == 0 ? 40 : food == 1 ? 8 : 0, food == 2 ? 5 : 0, 0), 0, false), rel);
+                var lines = dev.primordia.core.civ.rival.CrowdTalk.lines(city(2, trait), new CitySheet(food * 0.5, order, guards, 1, 0, 1), dev.primordia.core.civ.rival.CitySafety.parts(guards, 50, 100, 30, new dev.primordia.core.civ.rival.CitySafety.Roads(food == 0 ? 40 : food == 1 ? 8 : 0, food == 2 ? 5 : 0, 0), 0, false, 0), CityTroubles.City.NONE, 0, rel);
                 for (var l : lines) words &= lang.contains("\"primordia.msg.civ.crowd." + l.key() + "\"");
                 for (int i = 0; i < 6; i++) differ &= !dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i, 4).equals(dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i + 1, 4));
             }
@@ -1888,10 +1890,54 @@ public final class CivTests {
                 && CitySheet.known(s.won(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true), 50), -80, 50));
     }
 
+    /** What is wrong in a city: it has a cause, weighs more each day, is over with its cause or by somebody's help, and is spoken of. */
+    static void troubles() {
+        var hideout = java.util.UUID.randomUUID();
+        var tribe = java.util.UUID.randomUUID();
+        var none = java.util.List.<java.util.UUID>of();
+        var well = new CityTroubles.Facts(none, 20, 25, 1, "minecraft:wheat", 0, none);
+        check("a city that lacks nothing asks nothing", CityTroubles.dawn(CityTroubles.City.NONE, well, 5).equals(CityTroubles.City.NONE));
+        var bad = new CityTroubles.Facts(java.util.List.of(hideout), 5, 25, 0.3, "minecraft:wheat", 2.4, java.util.List.of(tribe));
+        var c = CityTroubles.dawn(CityTroubles.City.NONE, bad, 5);
+        check("everybody has one thing on their mind, robbers before too few guards: " + c.open(), c.open().size() == 3 && c.of(Voice.Role.CAPTAIN).orElseThrow().kind() == CityTroubles.Kind.ROBBERS
+                && c.of(Voice.Role.KEEPER).orElseThrow().count() == 48 && c.of(Voice.Role.SPEAKER).orElseThrow().about().equals(tribe) && c.of(Voice.Role.CHIEF).isEmpty());
+        check("one takes a little Security at first", c.of(CityTroubles.Kind.ROBBERS).orElseThrow().drag(0) == CityTroubles.FIRST && c.drag(0) == 6 && c.drag(1) == 9);
+        var later = c;
+        for (int d = 6; d < 30; d++) later = CityTroubles.dawn(later, bad, d);
+        check("more each day, to an end, and all together to an end", later.of(CityTroubles.Kind.ROBBERS).orElseThrow().drag(0) == 8 && later.of(CityTroubles.Kind.RAID).orElseThrow().drag(0) == 4 && later.drag(0) == CityTroubles.MOST);
+        check("troubles alone never cost a guarded city its loyalty", CitySafety.loyalty(CitySafety.parts(25, 25, 50, 40, CitySafety.Roads.NONE, 0, false, later.drag(0)).sum()) == 0);
+        check("it is over when its cause is, and nobody is thanked", CityTroubles.dawn(later, well, 30).equals(CityTroubles.City.NONE));
+        check("a market has to be full again before nobody speaks of it", CityTroubles.dawn(c, new CityTroubles.Facts(none, 20, 25, 0.8, "", 0, none), 6).open().size() == 1
+                && CityTroubles.dawn(CityTroubles.City.NONE, new CityTroubles.Facts(none, 20, 25, 0.8, "", 0, none), 6).open().isEmpty());
+        var town = java.util.UUID.randomUUID();
+        var helped = c.solved(c.of(CityTroubles.Kind.HUNGER).orElseThrow(), 5, java.util.Optional.of(town), "Oakmere");
+        check("who helped is spoken of for a while", helped.open().size() == 2 && helped.thanks(18).orElseThrow().by().equals("Oakmere") && helped.thanks(19).isEmpty());
+        check("and the same isn't asked again at once", CityTroubles.dawn(helped, bad, 6).of(CityTroubles.Kind.HUNGER).isEmpty() && CityTroubles.dawn(helped, bad, 13).of(CityTroubles.Kind.HUNGER).isPresent());
+        var cleared = c.solved(c.of(CityTroubles.Kind.ROBBERS).orElseThrow(), 5, java.util.Optional.empty(), "Lord Vess");
+        check("with the robbers gone the captain has time for the garrison", CityTroubles.dawn(cleared, new CityTroubles.Facts(none, 5, 25, 1, "", 0, none), 6).of(Voice.Role.CAPTAIN).orElseThrow().kind() == CityTroubles.Kind.GUARDS);
+        check("lords wait some days, and don't always help", !CityTroubles.lordHelps(c.open().get(0), 0) && CityTroubles.lordHelps(later.open().get(0), 0.3) && !CityTroubles.lordHelps(later.open().get(0), 0.4));
+        check("a better hero is sooner back and surer", CityTroubles.days(0) == 4 && CityTroubles.days(150) == 1 && CityTroubles.fails(0) == 0.5 && CityTroubles.fails(45) == 0.2 && CityTroubles.fails(CityTroubles.SURE) == 0);
+        var state = CityTroubles.State.NONE.with(town, helped);
+        check("a city without any isn't kept", state.of(town).equals(helped) && state.with(town, CityTroubles.City.NONE).cities().isEmpty());
+        var duty = dev.primordia.core.civ.hero.Duty.help(town, CityTroubles.Kind.RAID, 0);
+        check("a hero is asked by the city and what is wrong there", dev.primordia.core.civ.hero.Duty.asked(duty.asked()).orElseThrow().equals(duty) && duty.trouble().orElseThrow() == CityTroubles.Kind.RAID
+                && dev.primordia.core.civ.hero.Duty.asked("help:" + town + ",9").isEmpty() && dev.primordia.core.civ.hero.Duty.asked("help:" + town).isEmpty());
+        var shrunk = city(3, RivalTrait.BUILDER);
+        shrunk = shrunk.withGarrison(shrunk.roster().garrison().stream().limit(1).map(q -> q.withSize(2)).toList());
+        var armed = Garrisons.armed(shrunk, CityTroubles.recruits(shrunk.resting()));
+        check("iron arms some recruits, never more than it keeps by itself", armed.roster().size() == 2 + CityTroubles.recruits(shrunk.resting()) && Garrisons.armed(armed, 999).roster().size() == shrunk.resting());
+        try {
+            String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            boolean words = true;
+            for (var k : CityTroubles.Kind.values()) for (String key : new String[]{"troubles.", "troubles.done.", "troubles.lord.", "troubles.new.", "crowd.trouble.", "crowd.helped."}) words &= lang.contains("\"primordia.msg.civ." + key + k.id() + "\"");
+            check("each has its words", words);
+        } catch (java.io.IOException e) { check("the lang file reads: " + e, false); }
+    }
+
     /** How safe a city is: what the roads do to it, and what that does to its people, its income and who moves in. */
     static void safety() {
         var quiet = CitySafety.Roads.NONE;
-        java.util.function.BiFunction<Integer, CitySafety.Roads, Double> of = (guards, roads) -> CitySafety.parts(guards, 25, 50, 40, roads, 0, false).sum();
+        java.util.function.BiFunction<Integer, CitySafety.Roads, Double> of = (guards, roads) -> CitySafety.parts(guards, 25, 50, 40, roads, 0, false, 0).sum();
         check("a quiet city with its usual guards is as it always was", of.apply(25, quiet) == CitySafety.QUIET && CitySafety.mood(CitySafety.QUIET) == 0
                 && CitySafety.income(CitySafety.QUIET) == 1 && CitySafety.loyalty(CitySafety.QUIET) == 0 && CitySafety.asTown(CitySafety.QUIET) == 100);
         check("more guards help a little, and none at all leaves it uneasy", of.apply(50, quiet) == CitySafety.QUIET + CitySafety.STRONG && of.apply(0, quiet) == CitySafety.BARE);
@@ -1907,8 +1953,8 @@ public final class CivTests {
         check("a hideout gone gives more, and there is an end to that too", quiet.clearedOn(1).beaten() == CitySafety.HIDEOUT && quiet.clearedOn(1).clearedOn(1).clearedOn(1).beaten() == CitySafety.BEATEN_MOST);
         check("a city taken by force has some days to find its guards", CitySafety.loyalty(20, HeldKind.OCCUPIED, 2) == 0 && CitySafety.loyalty(20, HeldKind.OCCUPIED, 3) == -2 && CitySafety.loyalty(20, HeldKind.PARTNER, 0) == -2);
         check("all of it fades in time", often.on(9).robbed() < often.robbed() * 0.55 && often.on(60).quiet() && often.on(3).equals(often));
-        check("a siege and raided tribes count too", CitySafety.parts(25, 25, 50, 40, quiet, 6, true).sum() == CitySafety.QUIET - 6 - CitySafety.SIEGE);
-        check("raided tribes alone never make a guarded city lawless", CitySafety.loyalty(CitySafety.parts(25, 25, 50, 40, quiet, 48, false).sum()) == -1);
+        check("a siege and raided tribes count too", CitySafety.parts(25, 25, 50, 40, quiet, 6, true, 0).sum() == CitySafety.QUIET - 6 - CitySafety.SIEGE);
+        check("raided tribes alone never make a guarded city lawless", CitySafety.loyalty(CitySafety.parts(25, 25, 50, 40, quiet, 48, false, 0).sum()) == -1);
         var id = java.util.UUID.randomUUID();
         var state = CitySafety.State.NONE.with(id, once);
         check("what is quiet again isn't kept", state.of(id, 4).equals(once) && state.with(java.util.UUID.randomUUID(), quiet.robbedOn(90)).roads().size() == 1 && state.without(id).roads().isEmpty());

@@ -114,10 +114,11 @@ public final class CitySafety {
      * @param beaten  0 or more: robbers beaten near it
      * @param tribes  0 or less: its tribes that were raided and haven't mended
      * @param siege   0 or less: an enemy before its gates
+     * @param troubles 0 or less: what its people wait for somebody to put right ({@link CityTroubles})
      */
-    public record Parts(double guards, double robbed, double beaten, double tribes, double siege) {
+    public record Parts(double guards, double robbed, double beaten, double tribes, double siege, double troubles) {
         public double sum() {
-            return Math.max(0, Math.min(100, guards + robbed + beaten + tribes + siege));
+            return Math.max(0, Math.min(100, guards + robbed + beaten + tribes + siege + troubles));
         }
     }
 
@@ -126,11 +127,12 @@ public final class CitySafety {
      * @param resting the garrison it fills by itself
      * @param most    the most it has room for
      * @param raided  what its raided tribes take ({@link VillageRules#unsafe})
+     * @param troubled what its people's troubles take ({@link CityTroubles.City#drag})
      */
-    public static Parts parts(int guards, int resting, int most, int citizens, Roads roads, int raided, boolean besieged) {
+    public static Parts parts(int guards, int resting, int most, int citizens, Roads roads, int raided, boolean besieged, int troubled) {
         double enough = Security.target(guards, 0, citizens) / 100;
         double more = most <= resting ? 0 : Math.max(0, Math.min(1, (double) (guards - resting) / (most - resting)));
-        return new Parts(BARE + GUARDS * enough + (enough < 1 ? 0 : STRONG * more), -roads.robbed(), roads.beaten(), -Math.min(TRIBES_MOST, raided), besieged ? -SIEGE : 0);
+        return new Parts(BARE + GUARDS * enough + (enough < 1 ? 0 : STRONG * more), -roads.robbed(), roads.beaten(), -Math.min(TRIBES_MOST, raided), besieged ? -SIEGE : 0, -troubled);
     }
 
     // ---- what it does -----------------------------------------------------------------------------------------------

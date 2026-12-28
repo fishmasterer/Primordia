@@ -15,6 +15,7 @@ and a castle has no people to be afraid.
 | Robbers beaten | +5, 20 at most |
 | Its raided tribes | what `VillageRules.unsafe` says until they have mended, 30 at most |
 | Enemies at its gates | -15 while nothing gets in |
+| Troubles nobody deals with | -10 at most (`docs/city-troubles.md`) |
 
 A quiet city stands at 60, and there nothing is other than it was before there was such a number. Robbers alone bring a guarded city to 40 at worst, where
 no loyalty is lost: that takes a second thing, such as too few guards, a raided tribe or a siege.

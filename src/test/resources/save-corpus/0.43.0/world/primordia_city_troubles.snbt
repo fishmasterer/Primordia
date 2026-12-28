@@ -1,0 +1,23 @@
+{
+    Cities: {
+        a7abadf7-e95a-8da7-8337-ed1ba60562cc: {
+            Open: [
+                {
+                    Count: 32,
+                    Days: 3,
+                    Item: "minecraft:wheat",
+                    Kind: "HUNGER"
+                }
+            ],
+            Solved: [
+                {
+                    By: "Oakmere",
+                    Day: 3L,
+                    Kind: "GUARDS",
+                    Town: "0c6f3c1e-93b7-4d0e-8f0a-2b7f5c1d9e11"
+                }
+            ]
+        }
+    },
+    DataVersion: 1
+}

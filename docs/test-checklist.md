@@ -1434,6 +1434,23 @@ Rival cities stand in groups of two or three under one ruler.
 - [ ] Place a War Banner near a gate of the other city, by day.
   - **Should happen:** It warns you that the city is under treaty. Placing it again breaks the treaty with the ruler.
 
+### People who need help
+
+A city's captain, priest and market keeper ask for help with what is really wrong there.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Cause trouble, then use the Hall and press Its numbers in Towns.
+  - **Should happen:** Security has a line for troubles nobody deals with, 8 lower in all.
+- [ ] Go to the market keeper.
+  - **Should happen:** They say the shelves are empty and ask for 32 Wheat. Below it says what it costs the city.
+- [ ] Give yourself 32 Wheat and press Hand over.
+  - **Should happen:** The town's fund is paid, a line in chat says they are grateful, and the wheat is on the market's shelves.
+- [ ] Find the captain, press Send a hero and pick one.
+  - **Should happen:** Each hero shows the days they need and how sure they are. The one you send is gone and their page says they help the city.
+- [ ] Talk to people in the street.
+  - **Should happen:** One of them says who filled the market.
+
 ### The war map
 
 The Hall's map of who holds what, where fights are due and what your town plans.
