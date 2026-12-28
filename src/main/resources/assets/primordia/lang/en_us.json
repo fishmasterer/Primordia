@@ -8820,6 +8820,7 @@
   "primordia.msg.civ.band_talk.act.give_up.hint": "The weaker they are beside your army, the likelier they do. Then they are your captives, and what they carry is yours.",
   "primordia.msg.civ.band_talk.act.bribe": "Pay, and we leave you be",
   "primordia.msg.civ.band_talk.act.bribe.hint": "The weaker they are beside your army, the likelier they pay. You then leave them be for a day.",
+  "primordia.msg.civ.band_talk.act.hint": "Not now.",
   "primordia.msg.civ.band_talk.act.hint_no": "You have no army with you that can fight.",
   "primordia.msg.civ.band_talk.act.hint_none": "None of them can fight now.",
   "primordia.msg.civ.band_talk.act.hint_paid": "You took their money.",
