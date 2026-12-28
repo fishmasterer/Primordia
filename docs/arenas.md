@@ -39,6 +39,16 @@ The windmill's sails are not blocks, because they turn: whoever runs the arena d
 which way it swings, and from how many players it is ready (`from`). Everything is there for a small group too, but spent
 or shut. One player alone always has at least one of each kind.
 
+### How they work
+
+`ThingRule.of(kind)` is what a kind does: what sets it off, how long it warns, whom it takes, what it costs them, and when it can be used again.
+No rule takes more than a tenth of the health the apex has for one player. The numbers have not been played with yet.
+
+`ArenaWorks` runs the things of one arena with no world running. Whoever runs the arena tells it every tick who is where (`tick`), passes on
+blows, shots and hands (`touch`) and roars, stamps and fire (`over`), and does what `Out` asks for: change a thing's blocks, strike somebody,
+or do to somebody what a place does (`ThingRule.Zone`). The cap on what an apex can lose to things belongs to the arena, and so does sparing it
+while it is being befriended.
+
 ## Before the fight
 
 `GateScreen` is the screen at the lair: everyone who goes in stands round a fire with the creatures they bring, before a gate of tusks with

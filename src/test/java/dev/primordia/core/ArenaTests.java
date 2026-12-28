@@ -3,6 +3,8 @@ package dev.primordia.core;
 import dev.primordia.core.arena.ArenaLand;
 import dev.primordia.core.arena.ArenaPlan;
 import dev.primordia.core.arena.ArenaThing;
+import dev.primordia.core.arena.ArenaWorks;
+import dev.primordia.core.arena.ThingRule;
 import dev.primordia.core.arena.Gathering;
 import dev.primordia.core.arena.LairGround;
 import dev.primordia.core.tribe.CampShots;
@@ -24,6 +26,8 @@ public final class ArenaTests {
         same();
         lair();
         gathering();
+        rules();
+        works();
         System.out.println("Arena tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -192,6 +196,129 @@ public final class ArenaTests {
             check(g.swap(in).act() == Gathering.Act.LEAVE_BEHIND, "one who comes can be left behind");
             check((g.swap(out) == null) == (each == 1), "another can come only while there is room, with " + each + " each");
             check(g.swap(hurt) == null, "one who is hurt can't come");
+        }
+    }
+
+    /** Every kind has a rule, whatever hurts gives time to get away, and nothing takes more than a tenth of an apex. */
+    private static void rules() {
+        for (ArenaThing.Kind k : ArenaThing.Kind.values()) {
+            ThingRule r = ThingRule.of(k);
+            check(r != null, k + " has a rule");
+            if (r == null) continue;
+            check(r.apex() <= 10 && r.others() <= 40, k + " never decides a fight by itself");
+            check(r.others() <= 5 || r.warn() >= 6, k + " gives time to get away");
+            check(!r.by().isEmpty() || r.zone() != null, k + " does something");
+            check(r.zone() != null || r.shape() != ThingRule.Shape.NONE, k + " does something to somebody");
+        }
+    }
+
+    /** Writes down what the things of an arena do. */
+    private static final class Log implements ArenaWorks.Out {
+        final List<String> all = new ArrayList<>();
+
+        @Override
+        public void state(int thing, ArenaThing what, ArenaWorks.State now) { all.add(thing + " " + now); }
+
+        @Override
+        public void strike(int thing, ArenaThing what, ArenaWorks.Body who, int by) { all.add(thing + " strikes " + who.id() + " for " + by); }
+
+        @Override
+        public void zone(int thing, ArenaThing what, ThingRule.Zone zone, ArenaWorks.Body who) { all.add(zone + " " + who.id()); }
+
+        int count(String s) { return (int) all.stream().filter(s::equals).count(); }
+    }
+
+    private static ArenaWorks.Body at(int id, double x, double z, boolean charging) { return new ArenaWorks.Body(id, id == 9, x, 0, z, id == 9 ? 2 : 0.5, charging, false, false); }
+
+    private static ArenaThing thing(ArenaThing.Kind k, int y, int reach, int turn, int from) { return new ArenaThing(k, 0, y, 0, reach, turn, from); }
+
+    private static void works() {
+        // A log is cut, swings after its warning at whoever is in its way, and comes back.
+        ArenaWorks w = new ArenaWorks(List.of(thing(ArenaThing.Kind.LOG, 3, 3, 0, 1)), 1);
+        Log log = new Log();
+        List<ArenaWorks.Body> all = List.of(at(9, 1, 7, false), at(1, 6, 0, false));
+        check(!w.touch(ThingRule.Touch.USED, 0, 3, 0, 1, log), "nobody swings a log by hand");
+        check(!w.touch(ThingRule.Touch.STRUCK, 20, 3, 0, 1, log), "nor from far away");
+        check(w.touch(ThingRule.Touch.STRUCK, 1, 3, 0, 1, log), "a blow cuts it loose");
+        check(!w.touch(ThingRule.Touch.STRUCK, 1, 3, 0, 1, log), "but only once");
+        for (int i = 0; i < 5; i++) w.tick(all, log);
+        check(log.count("0 strikes 9 for 1") == 0, "it warns first");
+        for (int i = 0; i < 20; i++) w.tick(all, log);
+        check(log.count("0 strikes 9 for 1") == 1, "then it hits the apex, once, and says whose it was");
+        check(log.count("0 strikes 1 for 1") == 0, "and nobody beside its way");
+        for (int i = 0; i < 900; i++) w.tick(all, log);
+        check(w.state(0) == ArenaWorks.State.READY, "a log comes back");
+
+        // An apex that charges into a pillar breaks it. Walking past it does nothing.
+        w = new ArenaWorks(List.of(thing(ArenaThing.Kind.PILLAR, 0, 3, 0, 1)), 1);
+        log = new Log();
+        w.tick(List.of(at(9, 0, 4, false)), log);
+        check(w.state(0) == ArenaWorks.State.READY, "a pillar stands when somebody walks past");
+        w.tick(List.of(at(9, 0, 4, true)), log);
+        check(w.state(0) == ArenaWorks.State.SPENT && log.count("0 strikes 9 for 9") == 1, "and breaks on whoever charges into it, also from close by");
+
+        // A snapjaw shuts on whoever is still there, and not on somebody who jumped away.
+        w = new ArenaWorks(List.of(thing(ArenaThing.Kind.SNAPJAW, 0, 2, 0, 1)), 1);
+        log = new Log();
+        w.tick(List.of(at(1, 0, 1, false)), log);
+        for (int i = 0; i < 20; i++) w.tick(List.of(at(1, 0, 9, false)), log);
+        check(log.all.stream().noneMatch(s -> s.contains("strikes")) && w.state(0) == ArenaWorks.State.RESTING, "a snapjaw can be tricked into shutting on nothing");
+
+        // Things for a larger group are used up for a smaller one.
+        List<ArenaThing> two = List.of(thing(ArenaThing.Kind.TOOTH, 20, 3, 0, 1), thing(ArenaThing.Kind.TOOTH, 20, 3, 0, 3));
+        log = new Log();
+        w = new ArenaWorks(two, 2);
+        w.tick(List.of(), log);
+        check(w.state(0) == ArenaWorks.State.READY && w.state(1) == ArenaWorks.State.SPENT && log.count("1 SPENT") == 1, "two players find what is for three used up");
+        check(new ArenaWorks(two, 3).state(1) == ArenaWorks.State.READY, "three find it ready");
+        check(w.over(ThingRule.Touch.SHAKEN, 5, 0, 10, 9, log) == 1, "a roar shakes loose what is left");
+        for (int i = 0; i < 30; i++) w.tick(List.of(at(1, 0, 0, false), at(2, 9, 0, false)), log);
+        check(log.count("0 strikes 1 for 9") == 1 && log.count("0 strikes 2 for 9") == 0, "a tooth falls on whoever is under it, however high it hung");
+
+        // The tide comes and goes by itself. Places only work on those in them.
+        w = new ArenaWorks(List.of(thing(ArenaThing.Kind.TIDE, -2, 50, 0, 1), thing(ArenaThing.Kind.HOT_POOL, -1, 3, 0, 1)), 1);
+        log = new Log();
+        for (int i = 0; i < 1000; i++) w.tick(List.of(at(1, 30, 0, false), at(2, 0, 0, false)), log);
+        check(log.count("FLOOD 1") == 0, "the beach is dry at first");
+        for (int i = 0; i < 3000; i++) w.tick(List.of(at(1, 30, 0, false), at(2, 0, 0, false)), log);
+        check(log.count("0 ACTING") == 2 && log.count("FLOOD 1") > 400, "the tide comes in, and then comes again");
+        check(log.count("WARM 1") == 0 && log.count("WARM 2") == 4000, "a pool warms whoever stands in it");
+
+        // The heart root heals the apex until it is broken, wherever the apex is.
+        w = new ArenaWorks(List.of(thing(ArenaThing.Kind.HEART_ROOT, 3, 3, 0, 1)), 1);
+        log = new Log();
+        w.tick(List.of(at(9, 30, 0, false)), log);
+        check(log.count("HEAL 9") == 1, "the heart root heals the apex");
+        for (int i = 0; i < 12; i++) w.touch(ThingRule.Touch.STRUCK, 0, 3, 0, 1, log);
+        for (int i = 0; i < 5; i++) w.tick(List.of(at(9, 30, 0, false)), log);
+        check(log.count("HEAL 9") == 1 && log.count("0 strikes 9 for 1") == 1 && w.state(0) == ArenaWorks.State.SPENT, "until twelve blows break it");
+
+        // A gong only counts while the apex is under the sand.
+        for (boolean dug : new boolean[]{false, true}) {
+            w = new ArenaWorks(List.of(thing(ArenaThing.Kind.GONG, 0, 3, 0, 1)), 1);
+            log = new Log();
+            w.touch(ThingRule.Touch.USED, 0, 0, 0, 1, log);
+            for (int i = 0; i < 10; i++) w.tick(List.of(new ArenaWorks.Body(9, true, 30, -3, 0, 2, false, false, dug)), log);
+            check(log.count("0 strikes 9 for 1") == (dug ? 1 : 0), "a gong drives out what is under the sand, and nothing else");
+        }
+
+        // In every real arena each thing that can be set off reaches somebody who stands where it strikes.
+        for (ArenaLand land : ArenaLand.values()) {
+            List<ArenaThing> things = ArenaPlan.of(land, 1).things();
+            for (int i = 0; i < things.size(); i++) {
+                ArenaThing t = things.get(i);
+                ThingRule r = ThingRule.of(t.kind());
+                if (r.shape() == ThingRule.Shape.NONE || r.shape() == ThingRule.Shape.WHO || r.shape() == ThingRule.Shape.DUG_IN || r.by().isEmpty()) continue;
+                w = new ArenaWorks(things, 4);
+                log = new Log();
+                ThingRule.Touch how = r.by().iterator().next();
+                for (int n = 0; n < r.hits(); n++) w.touch(how, t.x(), t.y(), t.z(), 1, log);
+                double[] way = ArenaWorks.way(t);
+                double far = r.shape() == ThingRule.Shape.LINE ? 5 : 0, floor = t.kind() == ArenaThing.Kind.TOOTH || r.shape() == ThingRule.Shape.LINE || r.shape() == ThingRule.Shape.NEAREST ? 0 : t.y();
+                List<ArenaWorks.Body> there = List.of(new ArenaWorks.Body(9, true, t.x() + way[0] * far, floor, t.z() + way[1] * far, 2, false, false, false));
+                for (int n = 0; n < r.warn() + 2; n++) w.tick(there, log);
+                check(log.count(i + " strikes 9 for 1") >= 1, land + ": thing " + i + " " + t + " strikes whoever is in its way");
+            }
         }
     }
 }
