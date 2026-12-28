@@ -33,7 +33,7 @@ import java.util.UUID;
  * The dock: what the Launch Pad and its Dock Panel open (docs/shipyard.md, "The dock"). The ship fills the screen where it stands,
  * and along the foot are the pictures of all your ships. One from the hangar is shown see-through in its place, to be taken out. The bone
  * button is the likeliest thing to do with the one that is picked, and the words under it are the rest. To change a ship it opens the
- * Shipyard ({@link ShipEditorScreen}). While the dry dock is at work the same page shows how far it has got.
+ * Shipyard ({@link ShipBuilderScreen}). While the dry dock is at work the same page shows how far it has got.
  */
 public class DockScreen extends Screen implements YardView.Over {
     private enum Kind { OUT, AWAY, NEW }
@@ -191,9 +191,9 @@ public class DockScreen extends Screen implements YardView.Over {
             case NEW -> "draw";
         }), () -> {
             switch (i.kind()) {
-                case OUT -> minecraft.setScreen(new ShipEditorScreen(msg));
+                case OUT -> minecraft.setScreen(new ShipBuilderScreen(msg));
                 case AWAY -> act("swap", i.of().getString("Design"), i.row());
-                case NEW -> minecraft.setScreen(new ShipEditorScreen(msg).anew());
+                case NEW -> minecraft.setScreen(new ShipBuilderScreen(msg).anew());
             }
         }));
         if (!mine() || i.kind() == Kind.NEW) return;

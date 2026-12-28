@@ -42,7 +42,7 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /**
- * What stands on a pad as the screens over it show it: a Workshop's vehicle, or a ship at its berth ({@link DockScreen}, {@link ShipEditorScreen}). The Workshop's pad as its two screens show it (docs/vehicles.md, "The two screens"): while one of them is open the view
+ * What stands on a pad as the screens over it show it: a Workshop's vehicle, or a ship at its berth ({@link DockScreen}). The Workshop's pad as its two screens show it (docs/vehicles.md, "The two screens"): while one of them is open the view
  * stands beside the pad in the world, and the vehicle on the screen is drawn on it. The player stays where they are. A pad
  * that isn't loaded, as when the Planner opens a Workshop far off, has no such view, and the screens draw their own.
  */
