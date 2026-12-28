@@ -971,6 +971,10 @@ public final class GarrisonGameTests {
         UUID foes = meet(helper, at, 5, 4, 14);
         var server = at.p.server;
         int before = Armies.number(server, Armies.of(at.p).orElseThrow()), there = foesLeft(server, foes);
+        java.util.Set<dev.primordia.core.battle.Side> sides = java.util.EnumSet.noneOf(dev.primordia.core.battle.Side.class);
+        helper.onEachTick(() -> {
+            if (dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p)) helper.getLevel().getEntitiesOfClass(CreatureEntity.class, at.p.getBoundingBox().inflate(60), CreatureEntity::isBattling).stream().map(CreatureEntity::combatSide).filter(java.util.Objects::nonNull).forEach(sides::add);
+        });
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).isPresent(), "They talk"))
                 .thenExecute(() -> {
                     helper.assertTrue(before == 5 && there >= 1, before + " against " + there);
@@ -981,6 +985,7 @@ public final class GarrisonGameTests {
                     int now = Armies.of(at.p).map(a -> Armies.number(server, a)).orElse(0), left = foesLeft(server, foes);
                     helper.assertTrue(now < before || left < there, "Somebody fell: " + now + " of " + before + ", " + left + " of " + there);
                     helper.assertTrue(at.p.level() == helper.getLevel(), "Nobody went anywhere");
+                    helper.assertTrue(sides.size() > 1, "They strike and guard by sides: " + sides);
                     helper.assertTrue(helper.getLevel().getEntitiesOfClass(CreatureEntity.class, at.p.getBoundingBox().inflate(60), CreatureEntity::isBattling).isEmpty(), "All are put away again");
                 }).thenExecuteAfter(60, () -> {
                     helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p), "They fight only once");

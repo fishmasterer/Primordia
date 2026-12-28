@@ -202,6 +202,7 @@ field, even before the horn, is losing.
 **Where they stand** (`SmallFight`): with fewer, or with no room for another battlefield, eight a side step out at the two banners, the best of
 each squad in turn, two every half second, and the next when one falls. They fight with a creature's own mind beside the player and their companions. A side of up to eight has lost when
 all have fallen, a larger one when half have. A leader who goes 80 blocks away has lost. After 3 minutes with nobody falling nobody has. Ten seconds later all are a record again. A skirmish teaches a quarter.
+They fight hand to hand as [in the colosseum](championships.md#how-they-fight) (`RingFight`), and so does the player. Shooters and the player's companions have minds of their own, and the others go for them as for anybody.
 
 **Sending your troops** (`SentTroops`), as in Bannerlord: the party, and the captains who go along, fight while their leader stays where they are. It goes by
 `UnseenFight`, as a captain's fight does (`docs/heroes.md`): both sides' strength, with the party's morale, Tactics and its talents, and up to 15% of luck for
