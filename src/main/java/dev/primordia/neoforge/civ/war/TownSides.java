@@ -314,11 +314,18 @@ public final class TownSides {
         UUID us = id(server, t.id()), them = RealmWars.side(server, c.id());
         Optional<Component> no = ConquestTowns.refusal(server, t.id(), c.id());
         if (no.isPresent()) return no;
+        Optional<Component> sworn = sworn(server, t);
+        if (sworn.isPresent()) return sworn;
         if (RealmWars.state(server).truce(us, them, WorldClock.day(server))) return Optional.of(Notify.text("civ.town_war.truce", RealmWars.name(server, them)));
         RivalCity seat = RivalCityData.get(server).get(Civilizations.seat(server, c.id())).orElse(c);
         if (of(server, us).map(s -> s.towns().stream().anyMatch(x -> Dealings.treaty(server, seat.id(), x.id()) || Dealings.treaty(server, c.id(), x.id()))).orElse(false))
             return Optional.of(Notify.text("civ.town_war.treaty", RealmWars.name(server, them)));
         return Optional.empty();
+    }
+
+    /** What a town in a ruler's service is told when it would decide a war or a peace for itself, or empty if it serves nobody. */
+    public static Optional<Component> sworn(MinecraftServer server, Town t) {
+        return Oaths.ruler(server, t.id()).map(r -> Notify.text("civ.oath.ruler_decides", t.name(), r));
     }
 
     /** Whether a leader can be offered war with a city's side at all: it acts for itself, and they are not at war. */
@@ -346,6 +353,11 @@ public final class TownSides {
         MinecraftServer server = p.server;
         if (!mayDeclare(server, c, t)) return true; // at war already, or no side of its own
         UUID them = RealmWars.side(server, c.id());
+        Optional<Component> sworn = sworn(server, t);
+        if (sworn.isPresent()) {
+            Notify.bar(p, sworn.get().copy().withStyle(ChatFormatting.RED));
+            return false;
+        }
         if (RealmWars.state(server).truce(id(server, t.id()), them, WorldClock.day(server))) {
             Notify.bar(p, Notify.text("civ.town_war.truce", RealmWars.name(server, them)).withStyle(ChatFormatting.RED));
             return false;
@@ -377,7 +389,7 @@ public final class TownSides {
     /** The leader takes the peace offered, or turns it down. */
     public static boolean answer(ServerPlayer p, RivalCity c, Town t, boolean yes) {
         MinecraftServer server = p.server;
-        if (!t.leader().equals(p.getUUID()) || !offered(server, c, t)) return false;
+        if (!t.leader().equals(p.getUUID()) || !offered(server, c, t) || sworn(server, t).isPresent()) return false;
         UUID us = id(server, t.id()), them = RealmWars.side(server, c.id());
         if (yes) {
             // A side that asks while it is behind pays for its peace, out of its markets.
@@ -394,6 +406,8 @@ public final class TownSides {
     public static Optional<Component> askRefusal(ServerPlayer p, RivalCity c, Town t) {
         MinecraftServer server = p.server;
         if (!t.leader().equals(p.getUUID())) return Optional.of(Notify.text("civ.town_war.leader", t.name()));
+        Optional<Component> sworn = sworn(server, t);
+        if (sworn.isPresent()) return sworn;
         long refused = note(server, RealmWars.side(server, c.id()), id(server, t.id())).map(Note::refused).orElse(-1L);
         if (!TownWarRules.mayAsk(WorldClock.day(server), refused))
             return Optional.of(Notify.text("civ.town_war.asked", RealmWars.name(server, RealmWars.side(server, c.id())), refused + TownWarRules.ASK_AGAIN - WorldClock.day(server)));
@@ -416,7 +430,7 @@ public final class TownSides {
      * 0 if no peace is for sale, because the side would grant it anyway or the town is not behind.
      */
     public static int price(MinecraftServer server, RivalCity c, Town t) {
-        if (war(server, c, t).isEmpty() || offered(server, c, t)) return 0;
+        if (war(server, c, t).isEmpty() || offered(server, c, t) || sworn(server, t).isPresent()) return 0;
         UUID us = id(server, t.id()), them = RealmWars.side(server, c.id());
         return RealmWars.grants(server, us, them) ? 0 : WarPayments.owes(server, t, them);
     }

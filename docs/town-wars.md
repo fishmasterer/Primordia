@@ -128,3 +128,8 @@ Bannerlord, so it is fought as a raid on the town with the lord's own troops.
   left. A lord who walks with bodies near players and his raiders in the town are two things for now.
 
 The ruler of a side, the lord of its seat, does more than raid: he camps a day and his assault can take the town. See `docs/held-towns.md`.
+
+## A town in a ruler's service
+
+A town that has sworn to a ruler decides none of this for itself: it is at war with whomever he is, and at peace when he is
+(`docs/serving-a-ruler.md`).

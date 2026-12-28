@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.rival.OathRules;
 import dev.primordia.core.civ.rival.TownWarRules;
 import dev.primordia.core.civ.rival.WarRules;
 import dev.primordia.core.civ.war.ArmyRules;
@@ -70,6 +71,7 @@ final class WarTests {
         walls();
         armies();
         towns();
+        oaths();
         payments();
         heldTowns();
         lordRaids();
@@ -103,6 +105,39 @@ final class WarTests {
         check("the rest is the sum for the dawns left", p.rest() == 40 * WarPayRules.DAYS && p.paid().left() == WarPayRules.DAYS - 1 && p.paid().rest() == 40 * (WarPayRules.DAYS - 1));
         check("a missed dawn is still owed", p.miss().left() == p.left() && !WarPayRules.broken(p.miss()) && WarPayRules.broken(p.miss().miss()));
         check("it runs between its two, either way", p.between(B, A) && !p.between(A, C));
+    }
+
+    /** A town in a ruler's service ({@code OathRules}). */
+    private static void oaths() {
+        UUID town = new UUID(9, 1), other = new UUID(9, 2);
+        OathRules.Oath o = new OathRules.Oath(town, A, 3, 3, 0);
+        java.util.function.Predicate<UUID> players = x -> x.equals(town) || x.equals(other);
+        Wars.State wars = Wars.State.NONE.with(new Wars.War(B, A, 2, 100, 0, 0, 0, 0, 0, 0)).with(new Wars.War(A, other, 2, 100, 0, 0, 0, 0, 0, 0)).with(new Wars.War(town, C, 1, 100, 0, 0, 0, 0, 0, 0));
+        OathRules.Follow f = OathRules.follow(wars, o, players, 5);
+        check("a sworn town joins its ruler's war on his side, from today", f.join().size() == 1 && f.join().get(0).a().equals(B) && f.join().get(0).b().equals(town) && f.join().get(0).began() == 5);
+        check("it is never set against another town of players", f.join().stream().noneMatch(w -> w.has(other)));
+        check("a war its ruler does not have is over for it", f.leave().equals(List.of(C)));
+        Wars.State joined = wars.with(f.join().get(0)).peace(town, C, 5);
+        OathRules.Follow done = OathRules.follow(joined, o, players, 5);
+        check("then there is nothing more to do", done.join().isEmpty() && done.leave().isEmpty());
+        OathRules.Follow peace = OathRules.follow(joined.peace(A, B, 6), o, players, 6);
+        check("his peace is its peace", peace.join().isEmpty() && peace.leave().equals(List.of(B)));
+        check("a ruler who thinks well of a town at peace with everybody takes its oath", OathRules.refusal(true, false, false, false, 0, OathRules.STANDING).isEmpty());
+        check("not one who rules nothing", OathRules.refusal(false, false, false, false, 0, 50).orElseThrow() == OathRules.No.NOT_RULER);
+        check("not from a town at war", OathRules.refusal(true, false, true, false, 0, 50).orElseThrow() == OathRules.No.AT_WAR);
+        check("not from one with allies", OathRules.refusal(true, false, false, true, 0, 50).orElseThrow() == OathRules.No.ALLIES);
+        check("not from one he thinks little of", OathRules.refusal(true, false, false, false, 0, OathRules.STANDING - 1).orElseThrow() == OathRules.No.STANDING);
+        OathRules.Sworn s = OathRules.Sworn.NONE.with(o);
+        check("an oath is kept by the town", s.of(town).isPresent() && s.of(other).isEmpty());
+        OathRules.Sworn left = s.without(town, 10);
+        check("a town that broke its oath waits before it swears again", left.of(town).isEmpty() && left.wait(town, 10) == OathRules.WAIT && left.wait(town, 10 + OathRules.WAIT) == 0
+                && OathRules.refusal(true, false, false, false, left.wait(town, 12), 50).orElseThrow() == OathRules.No.WAIT);
+        check("one whose ruler is gone does not", s.without(town, -1).wait(town, 10) == 0);
+        check("the wait is forgotten when it is over", left.tidy(10 + OathRules.WAIT).left().isEmpty() && left.tidy(11).left().size() == 1);
+        check("a side that goes by another name is still served", s.renamed(A, C).of(town).orElseThrow().ruler().equals(C));
+        check("the pay is half the wages", OathRules.pay(100) == 50 && OathRules.pay(0) == 0);
+        check("pay for enemies struck down stops at the day's most", OathRules.heads(3, 0) == 3 * OathRules.HEAD && OathRules.heads(1000, 0) == OathRules.HEADS_A_DAY && OathRules.heads(5, OathRules.HEADS_A_DAY) == 0);
+        check("and starts again the next day", o.paid(3, 50).paid(3, 20).heads() == 70 && o.paid(3, 50).paid(4, 20).heads() == 20);
     }
 
     private static void towns() {
