@@ -22,12 +22,14 @@ import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.Voyage;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -218,11 +220,46 @@ public final class TownWars {
                 towns.get(b).map(Town::name).orElse("?"), TownDiplomacy.TRUCE_DAYS);
     }
 
-    /** A town's Launch Pad stands: its wars with towns that have none are over. */
-    public static void padPlaced(MinecraftServer server, UUID town) {
+    /** Whose Launch Pad would end a war was told so, and at which game time. Memory-only: a restart only asks again. */
+    private static final ServerScoped<Map<UUID, Long>> PAD_WARNED = ServerScoped.of(HashMap::new);
+    /** A second try within this many ticks accepts, as for leaving the conquest. */
+    private static final int PAD_CONFIRM_TICKS = 600;
+
+    /** The towns without a Launch Pad this one is at war with: placing one ends those wars. */
+    private static List<UUID> groundFoes(MinecraftServer server, UUID town) {
+        List<UUID> out = new ArrayList<>();
         for (War w : wars(server)) {
-            UUID other = w.attacker().equals(town) ? w.defender() : w.defender().equals(town) ? w.attacker() : null;
-            if (other != null && !Voyage.hasPad(server, other)) end(server, w.attacker(), w.defender());
+            if (!w.involves(town)) continue;
+            UUID other = w.attacker().equals(town) ? w.defender() : w.attacker();
+            if (!Voyage.hasPad(server, other)) out.add(other);
+        }
+        return out;
+    }
+
+    /** What a leader is told once before a Launch Pad that ends a war, as it costs their town the price of a beaten siege. */
+    public static Optional<Component> padWarning(ServerPlayer p, Town t) {
+        List<UUID> foes = switchOn() ? groundFoes(p.server, t.id()) : List.of();
+        if (foes.isEmpty()) return Optional.empty();
+        long now = p.server.overworld().getGameTime();
+        Long asked = PAD_WARNED.get().get(p.getUUID());
+        // It stays until it runs out: the conquest may ask after this, and that takes one more try.
+        if (asked != null && now - asked <= PAD_CONFIRM_TICKS) return Optional.empty();
+        PAD_WARNED.get().put(p.getUUID(), now);
+        TownSavedData towns = TownSavedData.get(p.server);
+        String names = String.join(", ", foes.stream().map(id -> towns.get(id).map(Town::name).orElse("?")).toList());
+        return Optional.of(Notify.text("civ.town_war.sure_pad", names));
+    }
+
+    /** A town's Launch Pad stands: its wars with towns that have none are over, and it pays each of them as if beaten off, so it is no free way out. */
+    public static void padPlaced(MinecraftServer server, UUID town) {
+        for (UUID other : groundFoes(server, town)) {
+            if (switchOn()) {
+                String paid = PlayerSieges.repulsed(server, town, other, false);
+                TownSavedData towns = TownSavedData.get(server);
+                PlayerSieges.tellBoth(server, town, other, Notify.Tone.NEWS, "civ.town_war.pad", towns.get(town).map(Town::name).orElse("?"),
+                        towns.get(other).map(Town::name).orElse("?"), paid);
+            }
+            end(server, town, other);
         }
     }
 

@@ -1019,7 +1019,14 @@ public final class Voyage {
                     Notify.bar(p, Notify.Tone.DANGER, refusalKey(no.get()));
                     return null;
                 }
-                var conquest = dev.primordia.neoforge.civ.rival.ConquestTowns.padRefusal(p, town(p).orElseThrow());
+                Town t = town(p).orElseThrow();
+                if (!dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.LEAD)) return null; // it is for the whole town
+                var war = dev.primordia.neoforge.civ.war.TownWars.padWarning(p, t);
+                if (war.isPresent()) {
+                    Notify.alert(p, war.get());
+                    return null;
+                }
+                var conquest = dev.primordia.neoforge.civ.rival.ConquestTowns.padRefusal(p, t);
                 if (conquest.isPresent()) {
                     Notify.alert(p, conquest.get());
                     return null;

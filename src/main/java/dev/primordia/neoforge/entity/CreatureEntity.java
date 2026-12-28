@@ -1897,10 +1897,10 @@ public class CreatureEntity extends TamableAnimal {
 
     public BossPhase phase() { return phase; }
 
-    BossCoop coop() { return coop; }
+    public BossCoop coop() { return coop; }
 
-    /** A player hurt this wild event creature: it grows tougher for each one after the first, as a boss does. */
-    public void struckByPlayer(net.minecraft.world.entity.player.Player p) { coop.struck(p); }
+    /** A player hurts this wild event creature by about so much: it grows tougher for each one after the first who does it real harm, as a boss does. */
+    public void struckByPlayer(net.minecraft.world.entity.player.Player p, float amount) { coop.struck(p, amount); }
 
     private final BossSides bossSides = new BossSides(this);
 

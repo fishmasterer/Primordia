@@ -1832,16 +1832,19 @@ public final class BossPhaseGameTests {
         boss.setHealth(450);
         ServerPlayer one = a.player(3, 0, 0), two = a.player(-3, 0, 0), three = a.player(0, 0, 3);
         BossBrainGameTests.hit(boss, one, 5);
-        helper.assertTrue(boss.getMaxHealth() == 500, "One player changes nothing");
+        boss.coop().struck(one, 25); // the rest of a real part, without staggering it
+        helper.assertTrue(boss.coop().fought(one) && boss.getMaxHealth() == 500, "One player changes nothing");
+        BossBrainGameTests.hit(boss, two, 5);
+        helper.assertTrue(boss.getMaxHealth() == 500, "Nor does one stray blow of a passer-by: " + boss.getMaxHealth());
         boss.addStagger(boss.staggerCapacity() * 0.4);
         double stagger = boss.staggerFill(), share = boss.getHealth() / 500;
-        BossBrainGameTests.hit(boss, two, 5);
+        boss.coop().struck(two, 24);
         BossBrainGameTests.hit(boss, two, 5);
         helper.assertTrue(near(boss.getMaxHealth(), 900, 0.1), "Two make it 80% tougher: " + boss.getMaxHealth());
         helper.assertTrue(near(boss.getHealth() / boss.getMaxHealth(), share, 0.05), "Its share of health stays: " + share + ", " + boss.getHealth());
         helper.assertTrue(near(boss.staggerFill(), stagger, 0.06), "And of stagger: " + stagger + ", " + boss.staggerFill());
         double took = BossBrainGameTests.hit(boss, one, 5);
-        BossBrainGameTests.hit(boss, three, 5);
+        boss.coop().struck(three, 45); // 5% of what it has now
         helper.assertTrue(near(boss.getMaxHealth(), 1300, 0.1), "Three make it 1300, past vanilla's limit of 1024: " + boss.getMaxHealth());
         double less = BossBrainGameTests.hit(boss, one, 5);
         helper.assertTrue(near(less, took, 0.01), "So a hit still takes as much: " + took + ", " + less);
@@ -1866,8 +1869,7 @@ public final class BossPhaseGameTests {
         ServerPlayer one = a.player(3, 0, 0), two = a.player(3, 0, 1);
         CreatureEntity pet = BossBrainGameTests.ally(a, two, 3, 2);
         // Both have fought it already, so its health doesn't grow in between.
-        BossBrainGameTests.hit(boss, one, 5);
-        BossBrainGameTests.hit(boss, two, 5);
+        for (ServerPlayer p : List.of(one, two)) boss.coop().struck(p, boss.getMaxHealth());
         boss.invulnerableTime = 0;
         double first = blow(boss, one, 10), again = blow(boss, one, 10), friend = blow(boss, two, 10);
         helper.assertTrue(first > 0 && again == 0, "One player has to wait half a second: " + first + ", " + again);

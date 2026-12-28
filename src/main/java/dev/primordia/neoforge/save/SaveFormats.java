@@ -1493,6 +1493,11 @@ public final class SaveFormats {
                 if (!t.contains("Offices")) t.put("Offices", new net.minecraft.nbt.ListTag());
                 return t;
             })
+            // Version 4: who has come to Civilization (RivalCities.grown). They are noted as they come on; an Atlas never gets shorter meanwhile.
+            .step(3, t -> {
+                if (!t.contains("Grown")) t.put("Grown", new net.minecraft.nbt.ListTag());
+                return t;
+            })
             .build();
 
     /** World data {@code primordia_town_diplomacy} (Diplomacy): rivals, alliance offers, Peaceful or Open, truces. */

@@ -23,7 +23,7 @@ Save: `primordia_wild_events` (`WildEventData`, format `WILD_EVENTS`).
 - **Warning.** Each event gives a 10 second lead-in (sounds, particles; a quarter longer on relaxed worlds) and a
   news line to everyone near before it begins.
 - **More players, tougher.** A fighting event creature uses the boss co-op toughness (`BossPhases.PLAYER_ADDS`, now
-  0.8 more for each extra player who hurts it; the brief's 60% was the boss figure then). Rewards go to everyone who hurt it, never split.
+  0.8 more for each extra player who takes 5% of its health; the brief's 60% was the boss figure then). Rewards go to everyone who hurt it, never split.
 - **Who they hunt.** A hunting event's creature goes only for players whose stage the event lists, or who struck
   it first. A Tribe-stage player can watch a Night Lurker, or join in by hitting it.
 - **What a blow may hurt.** A falling star or a lunge never hurts a villager or a tribe's or town's member, and hurts

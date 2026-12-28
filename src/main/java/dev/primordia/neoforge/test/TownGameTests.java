@@ -1199,6 +1199,16 @@ public final class TownGameTests {
             helper.assertTrue(a == b || Math.hypot(a.x() - b.x(), a.z() - b.z()) >= dev.primordia.core.civ.rival.RivalCityRules.CITY_SPACING, "Cities keep apart");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).equals(ring), "The ring is made once");
 
+        // A friend who lives here adds two more, but not before they have come to Civilization themselves.
+        UUID friend = UUID.randomUUID();
+        var roles = dev.primordia.neoforge.civ.Roles.Data.get(server);
+        roles.forTestsSettle(friend, town.id());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.members(server, town).contains(friend) && dev.primordia.neoforge.civ.rival.RivalCities.forTestsGrown(server, town) == 1, "A friend in an earlier stage lives here and doesn't count");
+        roles.grew(friend);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.forTestsGrown(server, town) == 2, "In Civilization they do");
+        helper.assertTrue(dev.primordia.neoforge.civ.Roles.Data.FACTORY.deserializer().apply(roles.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess()).grown(friend), "And that is saved");
+        roles.forTestsUnsettle(friend);
+
         // Meeting: a member near a city meets it.
         var near = cities.get(0);
         Vec3 home = p.position();
@@ -4798,6 +4808,14 @@ public final class TownGameTests {
             dev.primordia.neoforge.civ.war.TownWars.forTestsWar(server, a.id(), b.id(), null, today - dev.primordia.core.civ.TownDiplomacy.QUIET_WAR_DAYS);
             dev.primordia.neoforge.civ.war.TownWars.newDay(server);
             helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, a.id()) == 450 && dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isEmpty(), "Barred from fighting, it ends free");
+
+            // Going to space ends it too, and is no free way out: the leader is told once, and the town pays a tenth, though it was the one attacked.
+            dev.primordia.neoforge.civ.war.TownWars.forTestsWar(server, b.id(), a.id(), null, today - 1);
+            long theirs = dev.primordia.neoforge.money.Money.fund(server, b.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.padWarning(p, a).isPresent() && dev.primordia.neoforge.civ.war.TownWars.padWarning(p, a).isEmpty(), "Its leader is warned once");
+            dev.primordia.neoforge.civ.war.TownWars.padPlaced(server, a.id());
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, a.id()) == 405 && dev.primordia.neoforge.money.Money.fund(server, b.id()) == theirs + 45
+                    && dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isEmpty(), "A Launch Pad ends the war and pays for it");
         } finally {
             dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = null;
             dev.primordia.neoforge.civ.war.TownWars.forTestsForget(server, a.id());
