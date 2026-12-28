@@ -1135,6 +1135,10 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> OATHS = Versioned.nbt("oaths")
             .step(0, Versioned.introduced())
             .build();
+    /** World data {@code primordia_won_over} (WonOver): when each lord last refused a town, and which heroes were lords (docs/winning-a-lord-over.md). */
+    public static final Migrations<CompoundTag> WON_OVER = Versioned.nbt("won_over")
+            .step(0, Versioned.introduced())
+            .build();
     /** World data {@code primordia_town_names} (TownNames): what each town is known for by its deeds (docs/town-name.md). */
     public static final Migrations<CompoundTag> TOWN_NAMES = Versioned.nbt("town_names")
             .step(0, Versioned.introduced())

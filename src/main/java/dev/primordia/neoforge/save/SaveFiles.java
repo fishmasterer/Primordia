@@ -111,6 +111,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.RealmWars.Data.NAME, SaveFormats.REALM_WARS, dev.primordia.neoforge.civ.war.RealmWars.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.LordCaptives.Data.NAME, SaveFormats.LORD_CAPTIVES, dev.primordia.neoforge.civ.war.LordCaptives.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.Oaths.Data.NAME, SaveFormats.OATHS, dev.primordia.neoforge.civ.war.Oaths.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.WonOver.Data.NAME, SaveFormats.WON_OVER, dev.primordia.neoforge.civ.war.WonOver.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.TownNames.Data.NAME, SaveFormats.TOWN_NAMES, dev.primordia.neoforge.civ.rival.TownNames.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.MarchTalk.Data.NAME, SaveFormats.MARCH_EVENTS, dev.primordia.neoforge.civ.war.MarchTalk.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.CityCaptives.Data.NAME, SaveFormats.CITY_CAPTIVES, dev.primordia.neoforge.civ.war.CityCaptives.Data.FACTORY);

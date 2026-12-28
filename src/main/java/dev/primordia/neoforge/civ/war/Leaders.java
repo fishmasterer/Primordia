@@ -235,6 +235,7 @@ public final class Leaders {
     /** Each dawn a leader in hiding may be back. Not one who is held. */
     public static void newDay(MinecraftServer server) {
         if (SharedTestWorld.is(server)) return;
+        WonOver.newDay(server);
         for (Leader l : Data.get(server).get().all())
             if (l.hiding() && !LordCaptives.captive(server, l.city()) && server.overworld().getRandom().nextDouble() < LeaderRules.BACK) put(server, l.hiding(false));
     }
@@ -283,6 +284,36 @@ public final class Leaders {
             RivalActs.tell(server, t, Notify.text(ruler ? "civ.leader.ruler_fell" : "civ.leader.fell", fallen.name(), of, by).withStyle(ChatFormatting.GOLD));
             RivalActs.tell(server, t, Notify.text(heir.family() ? "civ.leader.heir_family" : "civ.leader.heir", heir.name(), fallen.name()).withStyle(ChatFormatting.GOLD));
         }
+    }
+
+    /**
+     * A leader has left their side for good and follows a town ({@link WonOver}). As when one falls, somebody else leads their city
+     * from now and their party is no more, but nobody is dead: there is no hiding, and the family of one without a city ends.
+     *
+     * @param c the city they rode from, seen under their id ({@link Clans#home})
+     */
+    static void leaves(MinecraftServer server, RivalCity c, Leader gone, String to) {
+        var luck = server.overworld().getRandom();
+        if (Clans.of(server, c.id()).isPresent()) {
+            for (var t : RivalActs.townsKnowing(server, c.id())) RivalActs.tell(server, t, Notify.text("civ.won_over.left", gone.name(), Civilizations.label(server, c), to).withStyle(ChatFormatting.GOLD));
+            Clans.ends(server, c.id());
+            return;
+        }
+        long seed = luck.nextLong();
+        Leader heir = LeaderRules.heir(gone, Ids.next(), GivenNames.pick(sounds(server, c), seed, List.of(gone.name())), seed, Math.max(1, WorldClock.day(server)), luck.nextDouble(), luck.nextDouble()); // never 0, which is a city's first
+        Roamers.gone(server, c.id());
+        put(server, heir);
+        dev.primordia.neoforge.civ.rival.RivalCityWorld.titleChief(server, c.id());
+        if (heir.trait() != c.trait()) RivalCityData.get(server).put(c.withTrait(heir.trait()));
+        for (var t : RivalActs.townsKnowing(server, c.id())) {
+            RivalActs.tell(server, t, Notify.text("civ.won_over.left", gone.name(), c.name(), to).withStyle(ChatFormatting.GOLD));
+            RivalActs.tell(server, t, Notify.text(heir.family() ? "civ.leader.heir_family" : "civ.leader.heir", heir.name(), gone.name()).withStyle(ChatFormatting.GOLD));
+        }
+    }
+
+    /** Everybody who leads anything. */
+    static List<Leader> all(MinecraftServer server) {
+        return List.copyOf(Data.get(server).get().all());
     }
 
     // ---- for tests and the Test menu --------------------------------------------------------------------------------
