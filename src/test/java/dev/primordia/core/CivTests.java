@@ -3683,6 +3683,14 @@ public final class CivTests {
         var close = dev.primordia.core.civ.rival.DryLand.flattest(0, 0, java.util.List.of(), (x, z) -> true, hills, 14, 32, 20);
         check("a wide place goes to flat ground if any is near, else to the flattest, never to a cliff", flat.orElseThrow()[0] > 300 && close.orElseThrow()[0] > 100
                 && dev.primordia.core.civ.rival.DryLand.flattest(0, 0, java.util.List.of(), (x, z) -> true, (x, z) -> 40, 14, 32, 20).isEmpty());
+        // The same search with the ground read elsewhere: the same answer, and an end where nothing fits.
+        var slow = new dev.primordia.core.civ.rival.DryLand.Search(0, 0, java.util.List.of(), (x, z) -> true, 14, 32, 400);
+        while (!slow.over()) slow.next().ifPresent(at -> slow.saw(at, hills.at(at[0], at[1])));
+        check("a search whose ground is read elsewhere finds the same", java.util.Arrays.equals(slow.found().orElseThrow(), flat.orElseThrow()));
+        var none = new dev.primordia.core.civ.rival.DryLand.Search(0, 0, java.util.List.of(), (x, z) -> true, 14, 32, 3);
+        int steps = 0;
+        for (; !none.over(); steps++) none.next().ifPresent(at -> none.saw(at, dev.primordia.core.civ.rival.DryLand.WET));
+        check("water is no look, and a search that finds nothing ends", none.found().isEmpty() && steps == dev.primordia.core.civ.rival.DryLand.SPOTS);
         check("two wide places keep their banks apart, two cities what they always kept", RivalCityRules.apart(43, 43) == 256 && RivalCityRules.apart(140, 140) == 390
                 && !RivalCityRules.spaced(0, 0, 77, java.util.List.of(new int[] {320, 0, 140}), java.util.List.of(), java.util.List.of())
                 && RivalCityRules.spaced(0, 0, 77, java.util.List.of(new int[] {330, 0, 140}), java.util.List.of(), java.util.List.of()));
