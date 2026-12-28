@@ -330,24 +330,39 @@ public final class Forms {
         if (inst != null) inst.addOrUpdateTransientModifier(new AttributeModifier(id(name), amount, op));
     }
 
-    /** Body attack and defence, counted against the weapon held and armour worn (see CombatRules.bodyBonusWithGear). */
+    /** Whether a player strikes with a creature's body, so that what they hold only adds to it: not before they have one, nor as a Spawnling. */
+    public static boolean strikesWithBody(ServerPlayer p) { return genome(p).isPresent() && !dev.primordia.neoforge.stage.Stages.isSpawnling(p); }
+
+    /** What the thing in hand adds to a plain attribute. */
+    private static double held(ServerPlayer p, Holder<Attribute> attr) {
+        double[] sum = {0};
+        p.getMainHandItem().forEachModifier(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (a, m) -> {
+            if (a.is(attr) && m.operation() == AttributeModifier.Operation.ADD_VALUE) sum[0] += m.amount();
+        });
+        return sum[0];
+    }
+
+    /** What the thing in hand would add to a bare hand's blow, but for what depends on whom it strikes. */
+    public static double heldAttack(ServerPlayer p) { return held(p, Attributes.ATTACK_DAMAGE); }
+
+    /**
+     * The body's attack and pace in place of the held thing's ({@link CombatRules#held}), and its defence counted against the armour worn
+     * ({@link CombatRules#bodyBonusWithGear}).
+     */
     static void applyGear(ServerPlayer p, Stats s) {
-        modifier(p, Attributes.ATTACK_SPEED, "claws", BodySkills.unarmed(p) ? SkillRules.blows(BodySkills.value(p, Skill.CLAWS)) : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-        double weapon = gearBonus(p, Attributes.ATTACK_DAMAGE, "attack");
+        modifier(p, Attributes.ATTACK_SPEED, "claws", SkillRules.blows(BodySkills.value(p, Skill.CLAWS)), AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        // What it does to the damage is in WeaponBlows: the attribute is what the body's other moves go by too.
+        var worn = dev.primordia.neoforge.weapon.Weapons.inUse(p).map(dev.primordia.core.weapon.Weapon::stats).orElse(null);
+        double held = heldAttack(p);
         double armour = gearBonus(p, Attributes.ARMOR, "armor");
-        modifier(p, Attributes.ATTACK_DAMAGE, "attack", CombatRules.bodyBonusWithGear(CombatRules.playerBodyAttack(s.attack() - 1), weapon, CombatRules.WEAPON_OVERLAP),
+        modifier(p, Attributes.ATTACK_DAMAGE, "attack", CombatRules.playerBodyAttack(s.attack() - 1) + CombatRules.held(held, worn != null) - held,
                 AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.ARMOR, "armor", CombatRules.bodyBonusWithGear(s.defence(), armour, CombatRules.ARMOUR_OVERLAP),
                 AttributeModifier.Operation.ADD_VALUE);
-        // What it does to the damage is in WeaponBlows: the attribute is what the body's other moves go by too.
-        var worn = dev.primordia.neoforge.weapon.Weapons.inUse(p).map(dev.primordia.core.weapon.Weapon::stats).orElse(null);
-        if (worn == null) {
-            remove(p, "weapon_rate");
-            remove(p, "weapon_reach");
-            return;
-        }
-        modifier(p, Attributes.ATTACK_SPEED, "weapon_rate", worn.rate() - p.getAttributeBaseValue(Attributes.ATTACK_SPEED), AttributeModifier.Operation.ADD_VALUE);
-        modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "weapon_reach", worn.reach(), AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.ATTACK_SPEED, "weapon_rate", (worn == null ? 0 : worn.rate() - p.getAttributeBaseValue(Attributes.ATTACK_SPEED)) - held(p, Attributes.ATTACK_SPEED),
+                AttributeModifier.Operation.ADD_VALUE);
+        if (worn == null) remove(p, "weapon_reach");
+        else modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "weapon_reach", worn.reach(), AttributeModifier.Operation.ADD_VALUE);
     }
 
     /** What gear adds to an attribute: its value without the base and without the body's own modifier. */
@@ -362,7 +377,10 @@ public final class Forms {
     private static void equipmentChanged(net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return;
         // The event fires before vanilla swaps the item's own modifiers, so re-weigh once that has happened.
-        p.server.execute(() -> genome(p).ifPresent(g -> applyGear(p, StatCalculator.profile(g, PartDataLoader.INSTANCE).stats())));
+        p.server.execute(() -> genome(p).ifPresent(g -> {
+            applyGear(p, StatCalculator.profile(g, PartDataLoader.INSTANCE).stats());
+            dev.primordia.neoforge.weapon.HeldThings.changed(p);
+        }));
     }
 
     private static void remove(ServerPlayer p, String name) {

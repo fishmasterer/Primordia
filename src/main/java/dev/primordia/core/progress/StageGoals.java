@@ -56,10 +56,10 @@ public final class StageGoals {
     // ---- the apex ------------------------------------------------------------------------------------------
 
     /**
-     * Apex stats: a 60 to 120 second fight for a level-4 player in diamond with a pack of three, by {@code FightModel} in
+     * Apex stats: a 60 to 120 second fight for a level-4 player with a bone weapon and a pack of three, by {@code FightModel} in
      * the tests, which knows its hide, phases and stagger bar. One heavy hit takes about a third of that player's health.
      */
-    public static final double APEX_HEALTH = 310, APEX_ARMOUR = 20, APEX_TOUGHNESS = 12, APEX_ATTACK = 15;
+    public static final double APEX_HEALTH = 370, APEX_ARMOUR = 20, APEX_TOUGHNESS = 12, APEX_ATTACK = 15;
     /** The charge: every few seconds it rushes a target in range, hitting harder and knocking back. */
     public static final int CHARGE_COOLDOWN_TICKS = 160, CHARGE_TICKS = 20;
     public static final double CHARGE_MIN = 4, CHARGE_MAX = 14, CHARGE_SPEED = 1.1, CHARGE_DAMAGE = 1.4, CHARGE_KNOCKBACK = 2.0;

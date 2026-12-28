@@ -36,6 +36,13 @@ public final class RelationTests {
     static void sidesRoundTrip() {
         check("key round-trips", Side.parse(S.key()).equals(java.util.Optional.of(S)));
         check("ids may contain colons", Side.parse("town:a:b").map(Side::id).orElse("").equals("a:b"));
+        String[] kinds = {"town", "town2", "tow", "to-n", "empire", "a", "é"}, ids = {"a", "b", "a:b", "ab", "0"};
+        boolean ordered = true;
+        for (String k : kinds) for (String i : ids) for (String l : kinds) for (String j : ids) {
+            Side x = new Side(k, i), y = new Side(l, j);
+            ordered &= Integer.signum(x.compareTo(y)) == Integer.signum(x.key().compareTo(y.key()));
+        }
+        check("sides are in the order of their keys", ordered);
         check("junk doesn't parse", Side.parse("nokind").isEmpty() && Side.parse(":x").isEmpty() && Side.parse("x:").isEmpty());
         boolean threw = false;
         try { new Side("a:b", "c"); } catch (IllegalArgumentException e) { threw = true; }

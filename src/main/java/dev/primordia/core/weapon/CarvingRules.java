@@ -15,13 +15,16 @@ import java.util.random.RandomGenerator;
 public final class CarvingRules {
     private CarvingRules() {}
 
-    public static final int TRIBE_TIER = 2, TOWN_TIER = 3, CITY_WON_TIER = 4;
+    public static final int CREATURE_TIER = 1, TRIBE_TIER = 2, TOWN_TIER = 3, CITY_WON_TIER = 4;
 
     /** What a player who leads a tribe or is past it may learn and make. Whoever has learned a piece keeps its tier, whatever becomes of their town. */
     public static int openTier(boolean town, boolean cityWon, Set<Piece> known) {
         int now = town ? cityWon ? CITY_WON_TIER : TOWN_TIER : TRIBE_TIER;
         return Math.max(now, known.stream().mapToInt(p -> p.tier).max().orElse(0));
     }
+
+    /** The lang key of what opens a tier that is closed. */
+    public static String closed(int tier) { return tier >= CITY_WON_TIER ? "tier_closed_4" : tier <= TRIBE_TIER ? "tier_closed_2" : "tier_closed"; }
 
     // ---- skill and stamina --------------------------------------------------------------------------------------
 

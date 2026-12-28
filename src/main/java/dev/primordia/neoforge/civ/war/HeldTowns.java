@@ -13,18 +13,25 @@ import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalActs;
+import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.save.SaveBackups;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
+import dev.primordia.neoforge.util.Notices;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 
+import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -67,6 +74,26 @@ public final class HeldTowns {
     /** Whether rulers take towns at all (config {@code townsCanBeTaken}). Off: a ruler at a town only raids it, and none is held. */
     public static boolean enabled() {
         return TownSides.enabled() && PrimordiaConfig.get(PrimordiaConfig.TOWNS_TAKEN);
+    }
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> warn(e.getServer(),
+                Files.exists(e.getServer().getWorldPath(LevelResource.ROOT).resolve("data").resolve(Data.NAME + ".dat"))));
+    }
+
+    /**
+     * A world from before rulers took towns: the people of every town that stands in it are told once, at their next login, that one can.
+     * The file of this store marks that they were ({@code known}), so it is written even while nobody holds anything.
+     */
+    static void warn(MinecraftServer server, boolean known) {
+        if (known || !enabled()) return;
+        for (Town t : TownSavedData.get(server).all())
+            Notices.later(server, RivalCities.members(server, t), Notify.text("civ.held_town.can_now", t.name(), dev.primordia.core.civ.war.TownRaidRules.HOLD / 20 / 60).withStyle(ChatFormatting.GOLD));
+        Data.get(server).update(ArrayList::new); // the same towns in a new list, so that the store is saved
+    }
+
+    public static void forTestsWarn(MinecraftServer server, boolean known) {
+        warn(server, known);
     }
 
     public static List<HeldTown> all(MinecraftServer server) {

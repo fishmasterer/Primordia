@@ -73,19 +73,19 @@ public final class BodySkills {
 
     // ---- fighting ---------------------------------------------------------------------------------------------------
 
-    /** Whether a plain blow is the body's own: nothing held that is made to hit with. */
-    public static boolean unarmed(ServerPlayer p) {
-        return p.getMainHandItem().getAttributeModifiers().modifiers().stream().noneMatch(m -> m.attribute().is(Attributes.ATTACK_DAMAGE));
+    /** Whether a plain blow is the body's own: any of a creature's body's, and without one only with nothing held that is made to hit with. */
+    private static boolean bodys(ServerPlayer p) {
+        return Forms.strikesWithBody(p) || p.getMainHandItem().getAttributeModifiers().modifiers().stream().noneMatch(m -> m.attribute().is(Attributes.ATTACK_DAMAGE));
     }
 
-    /** The way of fighting a hit was struck with, or empty for one that is no skill of the body's: a sword, an arrow, a power. */
+    /** The way of fighting a hit was struck with, or empty for one that is no skill of the body's: an arrow, a power. */
     private static Optional<Skill> way(DamageSource s) {
         if (!(s.getEntity() instanceof ServerPlayer p) || s instanceof WeaponBlows.ByOtherMeans || s.is(DamageTypes.THORNS)) return Optional.empty();
         if (s.getDirectEntity() instanceof SpitGlob) return Optional.of(Skill.SHOOTING);
         if (s.getDirectEntity() != p) return Optional.empty();
         if (s instanceof Stuns.Slam) return Optional.of(Skill.TAIL);
         if (Stuns.isMove(s)) return Optional.of(Stuns.move(s).filter(SkillParts.TAIL::contains).isPresent() ? Skill.TAIL : Skill.CLAWS);
-        return s.is(DamageTypes.PLAYER_ATTACK) && unarmed(p) ? Optional.of(Skill.CLAWS) : Optional.empty();
+        return s.is(DamageTypes.PLAYER_ATTACK) && bodys(p) ? Optional.of(Skill.CLAWS) : Optional.empty();
     }
 
     /** The player this is, or whose pack, hero, tribe or troops it belongs to; empty for all that is nobody's. */
@@ -113,7 +113,7 @@ public final class BodySkills {
 
     private static void strikes(LivingIncomingDamageEvent e) {
         if (e.getEntity().level().isClientSide || e.getSource().getEntity() == e.getEntity()) return;
-        way(e.getSource()).ifPresent(s -> e.setAmount((float) (e.getAmount() * (1 + more((ServerPlayer) e.getSource().getEntity(), s, e.getEntity())))));
+        way(e.getSource()).ifPresent(s -> Learnt.raise(e, 1 + more((ServerPlayer) e.getSource().getEntity(), s, e.getEntity())));
     }
 
     private static void landed(LivingDamageEvent.Post e) {

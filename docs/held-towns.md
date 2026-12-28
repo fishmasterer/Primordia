@@ -16,6 +16,9 @@ rules in `HeldTownRules`, the fight in `TownRaids`, world data `primordia_held_t
 - Beaten off, or held till dawn: the siege is over, he goes home, and his side stays away 7 days played.
 - If every member leaves during the assault it is lost as a raid is lost, with a raid's takings. The town is **not** taken.
 
+The people of a town from before 0.43.0 are told once, at their next login, that a ruler can take it (`HeldTowns.warn`). The world
+knows it has told them by the file `primordia_held_towns`, which is written even while nobody holds anything.
+
 ## While it is held
 
 Whoever of the ruler's troops is left stands in the town, up to as many as the town could post itself. Nothing is carried off at the
@@ -46,4 +49,4 @@ No lord comes to a held town and no city raids it, so no third side ever takes i
 A deal for it at the bargaining table, the holder's banner and troops to be seen in the town between fights, and anything between two
 towns of players.
 
-Tests: `RivalAimGameTests.aRulerTakesATownAndItComesBack`, `aLordFallsOnTheTown`; `WarTests.heldTowns`.
+Tests: `RivalAimGameTests.aRulerTakesATownAndItComesBack`, `aLordFallsOnTheTown`, `anOldTownIsToldThatItCanBeTaken`; `WarTests.heldTowns`.

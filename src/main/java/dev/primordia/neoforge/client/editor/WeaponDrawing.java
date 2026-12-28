@@ -100,6 +100,12 @@ public final class WeaponDrawing {
         return tr("name", tr("material." + Material.of(d.topTier()).name().toLowerCase(Locale.ROOT)), tr("piece." + d.blade().id()).toLowerCase(Locale.ROOT));
     }
 
+    /** The books on a weapon, by Minecraft's names for them, or nothing. */
+    static String books(Weapon w) {
+        return w.enchants().entrySet().stream().map(e -> net.minecraft.client.resources.language.I18n.get("enchantment.minecraft." + e.getKey().id())
+                + (e.getKey().most == 1 ? "" : " " + net.minecraft.client.resources.language.I18n.get("enchantment.level." + e.getValue()))).collect(java.util.stream.Collectors.joining(", "));
+    }
+
     public static String title(Weapon w) { return title(w.design(), w.quality()); }
 
     public static String title(Design d, Quality q) { return q == Quality.PLAIN ? title(d) : tr("name", tr("quality." + q.id()), title(d).toLowerCase(Locale.ROOT)); }

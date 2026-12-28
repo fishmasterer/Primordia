@@ -1428,7 +1428,8 @@ public class CreatureEntity extends TamableAnimal {
                 groupOwner().filter(o -> o.kind() == dev.primordia.core.ownership.Owner.Kind.SETTLEMENT && getServer() != null
                         && dev.primordia.neoforge.tribe.TribeSavedData.get(getServer()).get(o.id()).isPresent()).isPresent());
         if (b.ordinal() != entityData.get(BELONGS)) entityData.set(BELONGS, (byte) b.ordinal());
-        if (b == dev.primordia.core.tribe.Belonging.NONE) setDress(0); // it left its clothes with its tribe
+        // It left its clothes with its tribe. A lord and a ruler belong to a city, not a tribe, and keep theirs.
+        if (b == dev.primordia.core.tribe.Belonging.NONE && dress() != 0 && !dev.primordia.core.look.Dress.unpack(dress(), 0).noble()) setDress(0);
     }
 
     /** The creature's own name, or "" if it has none (wild creatures, and anything not yet named). */
@@ -3272,7 +3273,9 @@ public class CreatureEntity extends TamableAnimal {
         // No opening bonus for a player's shot or a Space weapon's bolt from far off, nor after the first of a burst.
         if (hit == dev.primordia.core.companion.MoveRules.HitKind.OPEN && source.getDirectEntity() instanceof dev.primordia.neoforge.form.SpitGlob bolt && (source instanceof Stuns.Weapon || bolt.rapid())
                 && (bolt.follows() || bolt.flown() > dev.primordia.core.companion.WeaponRules.OPENING_RANGE)) hit = dev.primordia.core.companion.MoveRules.HitKind.PLAIN;
-        double takes = hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
+        boolean arrowAtChief = !level().isClientSide && champion.on() && BossWeakness.isArrow(source);
+        double takes = arrowAtChief ? dev.primordia.core.companion.BossHide.arrow(null, hit == null ? dev.primordia.core.companion.MoveRules.HitKind.PLAIN : hit, false)
+                : hit == null ? 1 : toughHide ? weakness.takes(hit, source) : hit.multiplier;
         if (takes <= 0) {
             weakness.bounce(source);
             return false;
@@ -3298,7 +3301,7 @@ public class CreatureEntity extends TamableAnimal {
             combat.hurt(amount);
             brain.kit().hurt(source, amount);
         }
-        if (hurt && hit != null && isAlive()) {
+        if (hurt && hit != null && isAlive() && !arrowAtChief) {
             addStagger(toughHide ? weakness.stagger(amount, hit, source) : dev.primordia.core.companion.StaggerRules.fill(amount, hit)
                     * (BossWeakness.isShot(source) ? dev.primordia.core.companion.BossHide.SHOT_STAGGER : 1)); // from afar it is safe, so it topples less
             if (toughHide) weakness.struck();

@@ -67,8 +67,8 @@ public final class MightTests {
         double strong = wild.get(wild.size() * 9 / 10);
         double apex = Might.hidden(Might.of(StageGoals.APEX_HEALTH, StageGoals.APEX_ATTACK, StageGoals.APEX_ARMOUR, StageGoals.APEX_TOUGHNESS, 0.25, 1, Set.of()));
         double giant = Might.hidden(Might.of(GiantRules.HEALTH, GiantRules.ATTACK, GiantRules.ARMOUR, GiantRules.TOUGHNESS, 0.25, 1, Set.of()));
-        double diamond = Might.of(30, 8.25, 20, 8, 0.2, 1.6, Set.of()) + 3 * strong * (1 + Might.ownerBonus(4));
-        double iron = Might.of(24, 7, 15, 0, 0.2, 1.6, Set.of()) + 2 * strong * (1 + Might.ownerBonus(3));
+        double diamond = Might.of(30, FightModel.grown().hit(), 20, 8, 0.2, 1 / FightModel.grown().interval(), Set.of()) + 3 * strong * (1 + Might.ownerBonus(4));
+        double iron = Might.of(24, FightModel.young().hit(), 15, 0, 0.2, 1 / FightModel.young().interval(), Set.of()) + 2 * strong * (1 + Might.ownerBonus(3));
         if (args.length > 0) System.out.printf("apex %.0f against %.0f, giant %.0f against %.0f%n", apex, diamond, giant, iron);
         check("the apex is even for diamond, level 4 and three good companions: " + diamond / apex, Might.odds(diamond, apex) == Might.Odds.EVEN);
         check("a giant for iron, level 3 and two: " + iron / giant, Might.odds(iron, giant) == Might.Odds.EVEN);

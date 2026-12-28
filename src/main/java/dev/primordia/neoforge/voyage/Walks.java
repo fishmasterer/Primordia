@@ -27,7 +27,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.HashMap;
@@ -471,7 +470,7 @@ public final class Walks {
         Voyage.Data d = Voyage.Data.get(server);
         d.ship(owner).flatMap(r -> Voyage.findBody(server, r)).ifPresent(s -> {
             Plan msg = message(d, owner, s, false);
-            PacketDistributor.sendToPlayersTrackingEntity(s, msg);
+            Net.watching(s, msg);
             // A builder far round the other side may not have the ship in sight for a moment: they are told all the same.
             for (Map.Entry<UUID, Walker> e : WALKERS.get().entrySet())
                 if (e.getValue().owner().equals(owner) && server.getPlayerList().getPlayer(e.getKey()) instanceof ServerPlayer p) Net.send(p, msg);

@@ -195,7 +195,7 @@ final class EditorStageTests {
         BodyFit fit = new BodyFit(1.8, 0.6, 1.6, 1, 0.5, 1, 0);
         BodyReading r = BodyReading.player(new Stats(20, 0.22, 1, 0, 16, 0.42), fit, 0);
         check("ten hearts live through six zombie hits, as in the game", r.survives() == 6);
-        check("bare hands take 22 hits: a zombie's armour blunts each", r.kills() == CombatRules.hitsToKill(1, 20, 2) && r.kills() >= 20);
+        check("the plainest body takes 7 hits: a zombie's armour blunts each", r.kills() == CombatRules.hitsToKill(3, 20, 2) && r.kills() >= 7);
         check("the plain body walks as a player does", Math.abs(r.runs() - 4.317) < 0.01);
         check("a plain jump clears a block and a quarter", Math.abs(r.jumps() - 1.25) < 0.02);
         BodyReading grown = BodyReading.player(new Stats(20, 0.22, 1, 0, 16, 0.42), fit, 4);
