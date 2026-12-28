@@ -680,7 +680,8 @@ public final class RoamGameTests {
         held.forEach(c -> level.setChunkForced(c.x, c.z, true));
         p.setNoGravity(true);
         p.teleportTo(level, by.getX() + 0.5, by.getY(), by.getZ() + 0.5, -90, 0);
-        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        // Out for so long that it goes home, whatever else a lord with troubled neighbours would do.
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z()).withSetOut(dev.primordia.neoforge.clock.WorldClock.day(at.server) - dev.primordia.core.civ.roam.RoamRules.TOUR - 100);
         java.util.function.IntConsumer stands = x -> Roamers.forTestsPutUnseen(at.server, lord.with(new dev.primordia.core.civ.roam.Roamer.Purpose(Goal.HOME, at.a.id(), by.getX() - 300, by.getZ() + 0.5, 0)).at(by.getX() + x + 0.5, by.getZ() + 0.5));
         List<BlockPos> wall = new java.util.ArrayList<>();
         for (int z = -8; z <= 8; z++) for (int y = 0; y < 7; y++) wall.add(by.offset(35, y, z));
