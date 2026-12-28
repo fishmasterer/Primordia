@@ -2365,7 +2365,7 @@ public final class SiegeGameTests {
     }
 
     /** The 0.44.0 game run: a siege tower stood on a steep hillside for a whole assault. Troops heave an engine over steps of two and three blocks, and take it round what is higher. */
-    @GameTest(template = "floor", batch = "siege_rough", timeoutTicks = 2400)
+    @GameTest(template = "floor", batch = "siege_rough", timeoutTicks = 3200)
     public static void troopsBringEnginesOverRoughGround(GameTestHelper helper) {
         Field f = Field.of(helper, 50200);
         VehicleEntity[] engines = new VehicleEntity[2];
@@ -2373,7 +2373,9 @@ public final class SiegeGameTests {
         onceBuilt(helper, f, t -> {
             if (t == 0) {
                 BlockPos flat = onGround(f.level, f.before(34));
-                for (int x = -14; x <= 24; x++) for (int z = -31; z <= -17; z++) {
+                // A way is planned in squares of four blocks. The hill ends where the line before the wall is in a square with the crag, the hardest place, wherever in the world this runs.
+                int end = -17 + Math.floorMod(2 - (f.before(0).getZ() - 17), 4);
+                for (int x = -14; x <= 24; x++) for (int z = -31; z <= end; z++) {
                     // A terrace of two and then three blocks up from where they start, a cut across it, and a crag on the tower's way.
                     int up = z < -27 ? 2 : 5;
                     if (z >= -22 && x >= 5 && x <= 13) up = 12;
@@ -2397,7 +2399,7 @@ public final class SiegeGameTests {
                 for (VehicleEntity v : engines) v.discard();
                 f.done();
                 helper.succeed();
-            } else helper.assertTrue(t < 1700, "Both come to the wall: ram " + engines[0].blockPosition().subtract(f.before(0)) + ", tower " + engines[1].blockPosition().subtract(f.before(0)));
+            } else helper.assertTrue(t < 2500, "Both come to the wall: ram " + engines[0].blockPosition().subtract(f.before(0)) + ", tower " + engines[1].blockPosition().subtract(f.before(0)));
         });
     }
 

@@ -66,7 +66,8 @@ public final class DetailMotion {
                 int k = n.startsWith("whip") ? digit(n, 4) : digit(n, n.length() - 1);
                 int strand = n.startsWith("barbel") ? digit(n, 6) : 0;
                 double lag = 0.9 * k + 0.7 * strand;
-                double sway = (4 + 3 * k) * Math.sin(2 * Math.PI * (0.45 + 0.5 * d.moving()) * d.t() + off - lag) * calm;
+                // A slow swing goes over into a quicker one. One swing whose pace changed would race through all the time that has passed at every start and stop.
+                double sway = (4 + 3 * k) * calm * ((1 - d.moving()) * Math.sin(2 * Math.PI * 0.45 * d.t() + off - lag) + d.moving() * Math.sin(2 * Math.PI * 0.95 * d.t() + off - lag));
                 double trail = (8 * d.moving() + 22 * d.fly()) * (k == 0 ? 1 : 0.5);
                 double bob = (3 + 2 * k) * d.moving() * Math.sin(2 * Math.PI * 2 * d.t() + off - lag);
                 r = new Vec3(trail + bob, 0, sway);
@@ -77,6 +78,17 @@ public final class DetailMotion {
             }
         }
         return any;
+    }
+
+    /** How far a sail leans on its own when it stands and when it goes, degrees, and against a turn, degrees for each radian the back is bent. */
+    private static final double SAIL_STILL = 0.8, SAIL_GOING = 2.2, SAIL_TURN = 5;
+
+    /** A sail follows the back it stands on, and leans a little to each side of it: slowly, a little more on the move and outward in a turn, and hardly at rest. */
+    static void sail(Map<String, Vec3> pose, Iterable<GeoModel.Bone> bones, double t, double moving, double bend, double rest, long seed) {
+        for (GeoModel.Bone b : bones) if (b.name().equals("sail")) {
+            double swing = Math.sin(2 * Math.PI * 0.4 * t + (seed & 0xFFFF) / 65536.0 * 2 * Math.PI);
+            pose.merge("sail", new Vec3(0, 0, (SAIL_STILL + (SAIL_GOING - SAIL_STILL) * moving) * swing * (1 - 0.7 * rest) + SAIL_TURN * bend), Vec3::add);
+        }
     }
 
     /** Bones that are the base of a spine in a row (they bristle). */
