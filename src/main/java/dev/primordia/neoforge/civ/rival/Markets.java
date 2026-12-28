@@ -10,10 +10,12 @@ import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.rival.WeaponOrders;
 import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.civ.road.RoadRules;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.neoforge.skill.Skills;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -84,9 +86,8 @@ public final class Markets {
     /** What a city paid for each good when a player last looked. */
     public record Seen(long day, Map<String, Integer> pays) {}
 
-    /** What a player has made by trading, before the money scale, and the goods they bought and still have to sell, by item. */
+    /** The goods a player bought and still has to sell, by item. What they learnt by it is on their sheet. */
     private static final class Trader {
-        double profit;
         final Map<String, TradeRank.Lot> lots = new TreeMap<>();
     }
 
@@ -98,6 +99,8 @@ public final class Markets {
         private final List<Load> loads = new ArrayList<>();
         private final Map<UUID, Map<UUID, Seen>> seen = new HashMap<>();
         private final Map<UUID, Trader> traders = new HashMap<>();
+        /** How good each player was at trading in a world from before that was on their sheet, until the sheets have it for sure. */
+        private final Map<UUID, Double> trading = new HashMap<>();
         private final Map<UUID, Caravans.Trade> caravans = new HashMap<>();
 
         private final List<Workshops.Shop> workshops = new ArrayList<>();
@@ -164,7 +167,6 @@ public final class Markets {
             CompoundTag tr = new CompoundTag();
             traders.forEach((player, t) -> {
                 CompoundTag c = new CompoundTag(), lots = new CompoundTag();
-                c.putDouble("Profit", t.profit);
                 t.lots.forEach((item, l) -> {
                     CompoundTag x = new CompoundTag();
                     x.putInt("Crates", l.crates());
@@ -175,6 +177,9 @@ public final class Markets {
                 tr.put(player.toString(), c);
             });
             if (!tr.isEmpty()) tag.put("Traders", tr); // since trade rank; a world without it has traders who haven't begun
+            CompoundTag old = new CompoundTag();
+            trading.forEach((player, v) -> old.putDouble(player.toString(), v));
+            if (!old.isEmpty()) tag.put("Trading", old);
             CompoundTag ca = new CompoundTag();
             caravans.forEach((id, t) -> {
                 CompoundTag c = new CompoundTag(), goods = new CompoundTag();
@@ -225,7 +230,6 @@ public final class Markets {
             for (String player : tr.getAllKeys()) each("trader " + player, () -> {
                 CompoundTag c = tr.getCompound(player), lots = c.getCompound("Lots");
                 Trader t = new Trader();
-                t.profit = clean(c.getDouble("Profit"));
                 for (String item : lots.getAllKeys()) {
                     CompoundTag x = lots.getCompound(item);
                     ResourceLocation known = ResourceLocation.tryParse(item);
@@ -233,6 +237,8 @@ public final class Markets {
                 }
                 d.traders.put(UUID.fromString(player), t);
             });
+            CompoundTag old = tag.getCompound("Trading");
+            for (String player : old.getAllKeys()) each("trading of " + player, () -> d.trading.put(UUID.fromString(player), clean(old.getDouble(player))));
             CompoundTag ca = tag.getCompound("Caravans");
             for (String id : ca.getAllKeys()) each("goods of caravan " + id, () -> {
                 CompoundTag c = ca.getCompound(id), goods = c.getCompound("Crates");
@@ -390,10 +396,21 @@ public final class Markets {
 
     // ---- trade rank -----------------------------------------------------------------------------------------------------
 
-    /** What a player has made by trading, before the money scale. */
+    /** What a player has made by trading, before the money scale, as far as it still taught them something. */
     public static double profit(MinecraftServer server, UUID player) {
-        Trader t = Data.get(server).traders.get(player);
-        return t == null ? 0 : t.profit;
+        return TradeRank.profit(Skills.value(server, player, Skill.TRADING));
+    }
+
+    /** What a world from before the sheets kept of their skill, by player. */
+    public static Map<UUID, Double> oldSkill(MinecraftServer server) {
+        return Map.copyOf(Data.get(server).trading);
+    }
+
+    public static void forgetOldSkill(MinecraftServer server) {
+        Data d = Data.get(server);
+        if (d.trading.isEmpty()) return;
+        d.trading.clear();
+        d.setDirty();
     }
 
     public static int rank(MinecraftServer server, UUID player) {
@@ -420,21 +437,17 @@ public final class Markets {
             if (had.crates() == 0) t.lots.remove(x.getKey());
             else t.lots.put(x.getKey(), had);
         }
-        int was = TradeRank.rank(t.profit);
-        t.profit = Data.clean(t.profit + Math.max(0, made));
         d.setDirty();
-        int now = TradeRank.rank(t.profit);
-        if (now > was) Notify.news(p, Notify.Tone.NEWS, "civ.market.rank." + now);
+        learned(p.server, p.getUUID(), made);
     }
 
-    /** A player's workshop taught them something. */
+    /** This much profit, of their own deals or of a workshop, taught a player something. A loss takes nothing away. */
     static void learned(MinecraftServer server, UUID player, double profit) {
-        Trader t = Data.get(server).traders.computeIfAbsent(player, k -> new Trader());
-        int was = TradeRank.rank(t.profit);
-        t.profit = Data.clean(t.profit + Math.max(0, profit));
-        Data.get(server).setDirty();
+        int was = rank(server, player);
+        Skills.set(server, player, Skill.TRADING, TradeRank.skill(profit(server, player) + Math.max(0, Data.clean(profit))));
+        int now = rank(server, player);
         ServerPlayer p = server.getPlayerList().getPlayer(player);
-        if (p != null && TradeRank.rank(t.profit) > was) Notify.news(p, Notify.Tone.NEWS, "civ.market.rank." + TradeRank.rank(t.profit));
+        if (p != null && now > was) Notify.news(p, Notify.Tone.NEWS, "civ.market.rank." + now);
     }
 
     // ---- the keeper's purse ---------------------------------------------------------------------------------------------
@@ -643,7 +656,7 @@ public final class Markets {
     }
 
     public static void forTestsProfit(MinecraftServer server, UUID player, double profit) {
-        Data.get(server).traders.computeIfAbsent(player, k -> new Trader()).profit = profit;
+        Skills.set(server, player, Skill.TRADING, TradeRank.skill(profit));
     }
 
     public static void forTestsPurse(MinecraftServer server, RivalCity c, int left) {

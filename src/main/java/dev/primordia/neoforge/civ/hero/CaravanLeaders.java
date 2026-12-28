@@ -3,7 +3,7 @@ package dev.primordia.neoforge.civ.hero;
 import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroRules;
-import dev.primordia.core.civ.hero.HeroSkill;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.rival.PlayerCaravans;
 import dev.primordia.neoforge.nest.CreatureStorage;
 import net.minecraft.server.MinecraftServer;
@@ -32,7 +32,7 @@ public final class CaravanLeaders {
 
     /** What a caravan pays its owner teaches who leads it. */
     public static void paid(MinecraftServer server, UUID hero, double money) {
-        Heroes.learn(server, hero, HeroSkill.TRADING, HeroRules.traded(money));
+        Heroes.learn(server, hero, Skill.TRADING, HeroRules.traded(money));
     }
 
     /** The caravan is no more, at a place its hero is safe in. */

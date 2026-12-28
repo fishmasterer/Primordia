@@ -161,7 +161,7 @@ final class TownSheetShots {
         int heroes = 0;
         for (var c : p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(48))) if (heroes < 2 && dev.primordia.neoforge.civ.hero.Heroes.name(p, c)) heroes++;
         for (var h : dev.primordia.neoforge.civ.hero.Heroes.owned(p.server, p.getUUID()))
-            dev.primordia.neoforge.civ.hero.Heroes.forTestsPut(p.server, h.withPoints(dev.primordia.core.civ.hero.HeroSkill.GOVERNING, dev.primordia.core.civ.hero.HeroRules.pointsFor(100)));
+            dev.primordia.neoforge.civ.hero.Heroes.forTestsPut(p.server, h.withSkill(dev.primordia.core.skill.Skill.PROVIDING, 300));
         TownSavedData.get(p.server).tickOnlineDay(t.id());
         // As if they came to know it four days ago: what a visit tells is forgotten.
         for (int i = 0; i < 4; i++) TownSavedData.get(p.server).tickOnlineDay(t.id());

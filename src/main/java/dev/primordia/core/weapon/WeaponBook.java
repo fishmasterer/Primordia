@@ -18,20 +18,19 @@ import java.util.function.UnaryOperator;
 import java.util.random.RandomGenerator;
 
 /**
- * One player's weapons and what they know of carving. Never changed in place: each act gives the book after it, so what is paid out
+ * One player's weapons and the pieces they know. How good they are at carving is a skill of theirs ({@code Skill.CARVING}). Never changed in place: each act gives the book after it, so what is paid out
  * and the weapon that goes are always one step.
  *
  * @param points  learned so far of each piece that isn't free ({@link CarvingRules#needed})
  * @param designs saved to make later, newest last
  */
-public record WeaponBook(Map<Piece, Double> points, double skill, double stamina, List<Weapon> weapons, List<Design> designs) {
-    public static final WeaponBook EMPTY = new WeaponBook(Map.of(), CarvingRules.FIRST_SKILL, CarvingRules.maxStamina(CarvingRules.FIRST_SKILL), List.of(), List.of());
+public record WeaponBook(Map<Piece, Double> points, double stamina, List<Weapon> weapons, List<Design> designs) {
+    public static final WeaponBook EMPTY = new WeaponBook(Map.of(), CarvingRules.maxStamina(CarvingRules.FIRST_HAND), List.of(), List.of());
     public static final int MOST_DESIGNS = 24, MOST_WEAPONS = 60;
 
     public WeaponBook {
         // A damaged save may hold anything.
-        skill = Double.isFinite(skill) ? Math.max(0, Math.min(CarvingRules.MAX_SKILL, skill)) : CarvingRules.FIRST_SKILL;
-        stamina = Double.isFinite(stamina) ? Math.max(0, Math.min(CarvingRules.maxStamina(skill), stamina)) : CarvingRules.maxStamina(skill);
+        stamina = Double.isFinite(stamina) ? Math.max(0, Math.min(CarvingRules.maxStamina(CarvingRules.BEST_HAND), stamina)) : CarvingRules.maxStamina(CarvingRules.FIRST_HAND);
         if (points.values().stream().anyMatch(d -> !Double.isFinite(d))) points = points.entrySet().stream().filter(e -> Double.isFinite(e.getValue()))
                 .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         points = points.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(points));
@@ -78,7 +77,7 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
             now.put(p, takes < left ? needs : had + takes);
             left -= takes;
         }
-        return new WeaponBook(now, CarvingRules.skillAfter(skill, gained), stamina, weapons, designs);
+        return new WeaponBook(now, stamina, weapons, designs);
     }
 
     private static Piece next(Map<Piece, Double> points, Design from, int openTier, RandomGenerator random) {
@@ -96,8 +95,8 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
     /** Why something can't be done, or {@link #NONE}. The game checks the materials. */
     public enum Bar { NONE, UNKNOWN_PIECE, TIER_CLOSED, TIRED, GONE, WORN, FULL }
 
-    /** The book after, and what came of it: the weapon made, or the one taken apart. */
-    public record Done(WeaponBook book, Weapon weapon) {}
+    /** The book after, and what came of it: the weapon made, won or taken apart, and the points learned, which teach Carving as well ({@link CarvingRules#learnt}). */
+    public record Done(WeaponBook book, Weapon weapon, double learned) {}
 
     public Bar canMake(Design d, int openTier) {
         if (d.topTier() > openTier) return Bar.TIER_CLOSED;
@@ -106,11 +105,12 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
         return stamina < CarvingRules.makeStamina(d) ? Bar.TIRED : Bar.NONE;
     }
 
-    /** Only after {@link #canMake}. */
-    public Done make(UUID id, Design d, String maker, int openTier, RandomGenerator random) {
+    /** Only after {@link #canMake}. {@code hand} is how sure its maker's is ({@link CarvingRules#hand}). */
+    public Done make(UUID id, Design d, String maker, int openTier, double hand, RandomGenerator random) {
         if (canMake(d, openTier) != Bar.NONE) throw new IllegalStateException("Can't make " + d.code());
-        Weapon w = new Weapon(id, d, Quality.roll(skill, d, random), maker, false, Optional.empty());
-        return new Done(tired(CarvingRules.makeStamina(d)).learn(CarvingRules.pointsFromMaking(d), d, openTier, random).with(w), w);
+        Weapon w = new Weapon(id, d, Quality.roll(hand, d, random), maker, false, Optional.empty());
+        double gained = CarvingRules.pointsFromMaking(d);
+        return new Done(tired(CarvingRules.makeStamina(d)).learn(gained, d, openTier, random).with(w), w, gained);
     }
 
     public Bar canSalvage(UUID id) {
@@ -124,23 +124,26 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
     public Done salvage(UUID id, int openTier, RandomGenerator random) {
         if (canSalvage(id) != Bar.NONE) throw new IllegalStateException("Can't take apart " + id);
         Weapon w = weapon(id).orElseThrow();
-        return new Done(without(id).tired(CarvingRules.SALVAGE_STAMINA).learn(CarvingRules.pointsFromSalvage(w), w.design(), openTier, random), w);
+        double gained = CarvingRules.pointsFromSalvage(w);
+        return new Done(without(id).tired(CarvingRules.SALVAGE_STAMINA).learn(gained, w.design(), openTier, random), w, gained);
     }
 
     /** With a weapon that was won. When there is no room for it, only what it teaches is kept. */
-    public WeaponBook won(Weapon w, int openTier, RandomGenerator random) {
-        return weapons.size() < MOST_WEAPONS ? with(w) : learn(CarvingRules.pointsFromSalvage(w), w.design(), openTier, random);
+    public Done won(Weapon w, int openTier, RandomGenerator random) {
+        if (weapons.size() < MOST_WEAPONS) return new Done(with(w), w, 0);
+        double gained = CarvingRules.pointsFromSalvage(w);
+        return new Done(learn(gained, w.design(), openTier, random), w, gained);
     }
 
     private WeaponBook tired(double by) { return withStamina(stamina - by); }
 
-    public WeaponBook rested(long ticks) {
-        return stamina >= CarvingRules.maxStamina(skill) ? this : withStamina(stamina + CarvingRules.rest(skill, ticks));
+    /** After so long at home, for somebody whose hand is this sure. */
+    public WeaponBook rested(long ticks, double hand) {
+        double most = CarvingRules.maxStamina(hand);
+        return stamina >= most ? this : withStamina(Math.min(most, stamina + CarvingRules.rest(hand, ticks)));
     }
 
-    private WeaponBook withStamina(double to) {
-        return new WeaponBook(points, skill, Math.max(0, Math.min(CarvingRules.maxStamina(skill), to)), weapons, designs);
-    }
+    private WeaponBook withStamina(double to) { return new WeaponBook(points, to, weapons, designs); }
 
     // ---- the weapons --------------------------------------------------------------------------------------------
 
@@ -177,7 +180,7 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
 
     private WeaponBook each(UnaryOperator<Weapon> change) { return withWeapons(weapons.stream().map(change).toList()); }
 
-    private WeaponBook withWeapons(List<Weapon> now) { return new WeaponBook(points, skill, stamina, now, designs); }
+    private WeaponBook withWeapons(List<Weapon> now) { return new WeaponBook(points, stamina, now, designs); }
 
     // ---- designs ------------------------------------------------------------------------------------------------
 
@@ -186,8 +189,8 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
         List<Design> now = new ArrayList<>(designs);
         now.remove(d);
         now.add(d);
-        return new WeaponBook(points, skill, stamina, weapons, now.subList(Math.max(0, now.size() - MOST_DESIGNS), now.size()));
+        return new WeaponBook(points, stamina, weapons, now.subList(Math.max(0, now.size() - MOST_DESIGNS), now.size()));
     }
 
-    public WeaponBook forget(Design d) { return new WeaponBook(points, skill, stamina, weapons, designs.stream().filter(x -> !x.equals(d)).toList()); }
+    public WeaponBook forget(Design d) { return new WeaponBook(points, stamina, weapons, designs.stream().filter(x -> !x.equals(d)).toList()); }
 }

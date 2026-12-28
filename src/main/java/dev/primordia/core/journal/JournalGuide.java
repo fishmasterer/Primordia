@@ -637,16 +637,16 @@ public final class JournalGuide {
             new Page("heroes", "Heroes", List.of(
                     "A hero is one of your kin or a companion with a name and skills of their own. They follow you, never a troop's orders. You can have 1 of your kin and 3 companions.",
                     "To raise one of your kin, open People at your Hall, pick someone you hatched and press Hero. It costs nothing. In a city, speak to the governor, choose Recruits and press Playhouse to see who waits there for hire.",
-                    "Leading, Fighting and Scouting grow on the road: with days beside your party, blows struck and the way walked. Leading makes room for more troops.",
-                    "Trading grows when you trade with them beside you, Governing when they lead a crew or the garrison, and Healing when they work as a Healer or troops are hurt.",
-                    "At 50 and at 100 a skill offers two talents. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
+                    "Leading, Scouting and the way they fight grow on the road: with days beside your party, blows struck and the way walked. Leading makes room for more troops.",
+                    "Trading grows when you trade with them beside you, Providing when they lead a crew or the garrison, and Healing when they work as a Healer or troops are hurt.",
+                    "At 150 and at 250 a skill offers two talents. Choose one, for good. Press [key:party] and click a hero to see their page: a gold skill has a choice waiting.",
                     "A hero who is knocked out and gets no help is hurt for a day, then comes back to your Nest, your town or Storage. A hired one wants pay each dawn and leaves after 3 without.")),
             new Page("captains", "Captains and governors", List.of(
                     "One of your heroes can lead a party of their own. Press [key:party], click them, press Give a duty and choose Lead a party. Then move some of your troops over to them. How many they can lead grows with their Leading.",
                     "Open the war map to see their banner. Click it in the list of parties to give a duty: follow you, guard a place, patrol a road, or go with a townsmate or a city's trader. They go there by themselves, but wait while you are off.",
                     "They fight weaker armies that come near, bring home captives and send you what they find. They run from stronger ones. On a road they patrol they drive off robbers. When they are with you they join your battles.",
                     "With many hurt, little food or all the captives they can hold they go home by themselves, and come back once all are well. One who loses is hurt for a day and their troops go home. To end the duty, choose Go home.",
-                    "A hero can govern too: one who lives in your town can govern it, and one who is with you can govern a city your town holds. The better their Governing, the more loyal the city or the happier your town. Some talents raise its income.",
+                    "A hero can govern too: one who lives in your town can govern it, and one who is with you can govern a city your town holds. The better their Providing, the more loyal the city or the happier your town. Some talents raise its income.",
                     "Try this: give a hero eight troops and have them guard your town while you travel.")),
             new Page("recruits", "Recruiting", List.of(
                     "Hire troops from other peoples. In a city or village speak to its governor, or to the chief of a tribe, and choose Recruits. Your town's fund pays, and whoever you hire joins your party at once with food for 3 days.",

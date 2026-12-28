@@ -36,16 +36,16 @@ public final class WeaponsData extends WorldStore<Armoury> {
 
     public static final Codec<WeaponBook> BOOK = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.field(WorldCodecs.map(WorldCodecs.byId(Piece::byId, Piece::id, "weapon piece"), Codec.DOUBLE, WeaponsData::backUp), "Points", Map.of()).forGetter(WeaponBook::points),
-            WorldCodecs.field(Codec.DOUBLE, "Skill", CarvingRules.FIRST_SKILL).forGetter(WeaponBook::skill),
-            WorldCodecs.field(Codec.DOUBLE, "Stamina", CarvingRules.maxStamina(CarvingRules.FIRST_SKILL)).forGetter(WeaponBook::stamina),
+            WorldCodecs.field(Codec.DOUBLE, "Stamina", CarvingRules.maxStamina(CarvingRules.FIRST_HAND)).forGetter(WeaponBook::stamina),
             WorldCodecs.field(WorldCodecs.list(WEAPON, WeaponsData::backUp), "Weapons", List.of()).forGetter(WeaponBook::weapons),
             WorldCodecs.field(WorldCodecs.list(DESIGN, WeaponsData::backUp), "Designs", List.of()).forGetter(WeaponBook::designs)
     ).apply(i, WeaponBook::new));
 
     public static final Codec<Armoury> CODEC = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, BOOK, WeaponsData::backUp), "Books", Map.of()).forGetter(Armoury::books),
-            WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID_TEXT), "Chiefs", List.of()).forGetter(a -> List.copyOf(a.chiefs()))
-    ).apply(i, (books, chiefs) -> new Armoury(books, Set.copyOf(chiefs))));
+            WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID_TEXT), "Chiefs", List.of()).forGetter(a -> List.copyOf(a.chiefs())),
+            WorldCodecs.unless(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.DOUBLE), "Carving", Map.of()).forGetter(Armoury::carving)
+    ).apply(i, (books, chiefs, carving) -> new Armoury(books, Set.copyOf(chiefs), carving)));
 
     public static final Kind<Armoury, WeaponsData> KIND = WorldStore.kind(NAME, SaveFormats.WEAPONS, CODEC, () -> Armoury.EMPTY, WeaponsData::new);
     public static final Factory<WeaponsData> FACTORY = KIND.factory();
@@ -56,6 +56,10 @@ public final class WeaponsData extends WorldStore<Armoury> {
 
     /** Something in the file couldn't be read, and the next save will be without it. */
     private static void backUp() { SaveBackups.skipped(NAME); }
+
+    public static void forTestsOldSkill(MinecraftServer server, Map<java.util.UUID, Double> carving) {
+        get(server).update(a -> new Armoury(a.books(), a.chiefs(), carving));
+    }
 
     static WeaponsData get(MinecraftServer server) {
         return KIND.get(server);
