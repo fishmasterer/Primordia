@@ -332,7 +332,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             this.packedLight = packedLight;
             this.overlay = overlay;
             this.given = CreatureRenderer.given;
-            double distSq = entity.distanceToSqr(camera);
+            double distSq = camera.distanceToSqr(x, y, z); // where it is drawn: a page's stand-in for a creature is itself somewhere else
             MeshLod.Tier tier = species != null ? BUDGET.tier(distSq, scale) : MeshLod.tier(distSq, scale);
             pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             seated = VehicleFeel.seated(entity, rig, motion, scale);

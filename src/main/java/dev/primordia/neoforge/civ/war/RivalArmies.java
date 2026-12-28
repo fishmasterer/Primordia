@@ -453,7 +453,7 @@ public final class RivalArmies {
         Armies.set(level, e, dev.primordia.neoforge.civ.road.Grounds.stand(level, a.x(), a.z(), to == null ? a.x() : to.x, to == null ? a.z() : to.z).below());
         if (!level.addFreshEntity(e)) return;
         e.addTag(Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
-        BEARERS.get().put(a.id(), new Bearer(e, new ArmyWalk(e, false)));
+        BEARERS.get().put(a.id(), new Bearer(e, new ArmyWalk(e, false, List::of)));
     }
 
     private static void putAway(UUID army) {

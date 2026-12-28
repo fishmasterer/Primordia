@@ -36,17 +36,32 @@ public final class FarHerds {
      */
     public record Spot(int x, int z, int slot, int count, int seed) {}
 
-    /** The slot of a shoal: it breaks the surface of the sea far out, a back here and a leap there. */
+    /** The slot of a shoal: it lives down in the sea far out, and only now and then a back breaks the surface or one leaps. */
     public static final int SHOAL = 16;
 
-    /** How high a member's feet are over the water: under it but for its back, and now and then up in a leap. */
-    public static double overWater(Spot s, int i, double time) {
-        double t = time / 90 + new SplittableRandom(s.seed * 53L + i).nextDouble() * 5;
+    /** How often a member of a shoal may come up, in ticks, the share of those times it does, and the share of these it leaps. */
+    static final int BREATH = 500;
+    static final double COMES_UP = 0.6, LEAPS = 0.2;
+    /** How long it takes to come up and go down again, in ticks: to show its back, and to leap. */
+    static final int ROLL = 110, LEAP = 45;
+    /** How much of its height is out of the water when it shows its back, and how far its feet clear the water in a leap. */
+    static final double BACK = 0.3, CLEARS = 0.7;
+
+    /**
+     * How high a member's feet are over the water, at its own size, or NaN while it is down out of sight, which is most of the time.
+     *
+     * @param tall how high its body is
+     */
+    public static double overWater(Spot s, int i, double time, double tall) {
+        double t = time / BREATH + new SplittableRandom(s.seed * 53L + i).nextDouble() * 5;
         long round = (long) Math.floor(t);
-        double k = t - round;
-        boolean leaps = new SplittableRandom(s.seed * 53L + i * 977L + round).nextInt(5) == 0;
-        if (leaps && k < 0.3) return -0.6 + 1.9 * Math.sin(Math.PI * k / 0.3);
-        return -0.6 + 0.15 * Math.sin(2 * Math.PI * k);
+        SplittableRandom r = new SplittableRandom(s.seed * 53L + i * 977L + round);
+        if (r.nextDouble() >= COMES_UP) return Double.NaN;
+        boolean leaps = r.nextDouble() < LEAPS;
+        double k = (t - round) * BREATH / (leaps ? LEAP : ROLL);
+        if (k >= 1) return Double.NaN;
+        double down = -tall - 0.3, top = leaps ? CLEARS : -tall * (1 - BACK); // from wholly under, so that none appears or goes in plain sight
+        return down + (top - down) * Math.sin(Math.PI * k);
     }
 
     /** Where one member is, which way it faces (degrees, as a body's yaw) and how far it is through a step, or less than 0: it stands. */

@@ -332,7 +332,9 @@ public final class ArenaThingGameTests {
             Vec3 middle = a.at(t.x() + 0.5, a.plan().ground(t.x(), t.z()), t.z() + 0.5);
             p.moveTo(middle.x, middle.y, middle.z);
             p.setOnGround(true);
-            if (it.distanceTo(p) > 14) it.moveTo(middle.x + 5, middle.y, middle.z);
+            // Its leap can land in reach of them. Held here, they are never shoved clear, and it would only snap and shove until time is up.
+            boolean stuck = it.distanceTo(p) < 4 && (it.brain().lastMove() == MoveRules.Kind.SNAP || it.brain().lastMove() == MoveRules.Kind.SHOVE);
+            if (it.distanceTo(p) > 14 || stuck) it.moveTo(middle.x + 5, middle.y, middle.z);
             helper.assertTrue(w.state(grass) == ArenaWorks.State.ACTING, "Not alight yet, last move " + it.brain().lastMove());
         }).thenExecute(() -> Arenas.leaves(p)).thenSucceed();
     }

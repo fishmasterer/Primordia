@@ -1166,17 +1166,13 @@ public final class Roamers {
 
         Shown(CreatureEntity bearer) {
             this.bearer = bearer;
-            this.walk = new ArmyWalk(bearer, false);
+            this.walk = new ArmyWalk(bearer, false, () -> column);
         }
 
         void walk(@Nullable Vec3 to) {
             if (bearer.isRemoved()) return;
             double own = bearer.getAttributeValue(Attributes.MOVEMENT_SPEED);
-            if (walk.to(to, false, Math.max(1, CompanionRules.catchUp(own) * 0.8), 2) && bearer.level() instanceof ServerLevel level) {
-                // Those behind it come along, and don't look for the way it never walked.
-                trail.clear();
-                for (CreatureEntity c : column) if (!c.isRemoved()) Armies.set(level, c, bearer.blockPosition().below());
-            }
+            if (walk.to(to, false, Math.max(1, CompanionRules.catchUp(own) * 0.8), 2)) trail.clear(); // those behind it came along, and don't look for the way it never walked
             if (trail.isEmpty() || trail.peekFirst().distanceToSqr(bearer.position()) >= BEHIND_EACH * BEHIND_EACH) trail.addFirst(bearer.position());
             while (trail.size() > COLUMN + 1) trail.removeLast();
             List<Vec3> way = List.copyOf(trail);
@@ -1236,7 +1232,7 @@ public final class Roamers {
             CreatureEntity c = make(level, r, stacks.get(i % stacks.size()), body, colour, ground);
             if (c == null) break;
             made.column.add(c);
-            made.walks.add(new ArmyWalk(c, false));
+            made.walks.add(new ArmyWalk(c, false, bearer));
         }
         SHOWN.get().put(r.id(), made);
         name(server, r, made);

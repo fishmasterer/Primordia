@@ -13,9 +13,14 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+import java.util.function.Supplier;
+
 /**
  * How the banner bearer of an army walks, a player's ({@link Armies}), a rival's ({@link RivalArmies}) or a party's on the roads
  * ({@link Roamers}): asked every 10 ticks. One that gets nowhere is helped along, out of a ravine too, and while it can only if nobody sees it.
+ * A party keeps together: its bearer waits for whoever has fallen far behind, takes everybody along when it is moved, and is moved only while nobody
+ * sees any of them. One who can't follow is put beside it.
  */
 final class ArmyWalk {
     /** Looks a stuck one waits for a moment when nobody sees it go or come: as long as a cart. After that there is no other way left. */
@@ -25,6 +30,10 @@ final class ArmyWalk {
     /** How far ahead one that is stuck is put at least and at most, and how far to any side out of a hole. */
     private static final double HELP = 12, HELP_MOST = 64;
     private static final int OUT = 48;
+    /** Farther from its bearer than this, up and down too, one has been left behind; one nearer than the second is no trouble wherever it stands. */
+    private static final double LEFT = 16, BESIDE = 6;
+    /** Looks one that has been left behind has to catch up on its own feet. */
+    private static final int LATE = 40;
 
     private final CreatureEntity creature;
     /** A player's own, which has to keep up with them and doesn't wait to be out of sight. */
@@ -36,9 +45,49 @@ final class ArmyWalk {
     private int unplanned;
     private static final int AGAIN = 20;
 
-    ArmyWalk(CreatureEntity creature, boolean led) {
+    /** Those who walk behind it, for a bearer. */
+    private final Supplier<List<CreatureEntity>> behind;
+    /** Whom it walks behind, for all others. */
+    @Nullable
+    private final CreatureEntity bearer;
+    /** Looks since it was left behind. */
+    private int late;
+
+    /** A bearer and those behind it. */
+    ArmyWalk(CreatureEntity creature, boolean led, Supplier<List<CreatureEntity>> behind) {
+        this(creature, led, behind, null);
+    }
+
+    /** One who walks behind a bearer. */
+    ArmyWalk(CreatureEntity creature, boolean led, CreatureEntity bearer) {
+        this(creature, led, List::of, bearer);
+    }
+
+    private ArmyWalk(CreatureEntity creature, boolean led, Supplier<List<CreatureEntity>> behind, @Nullable CreatureEntity bearer) {
         this.creature = creature;
         this.led = led;
+        this.behind = behind;
+        this.bearer = bearer;
+    }
+
+    /** Whether one is so far from its bearer that it has been left behind. */
+    private static boolean left(CreatureEntity c, CreatureEntity bearer) {
+        return !c.isRemoved() && c.distanceToSqr(bearer) > LEFT * LEFT;
+    }
+
+    /** Puts one who can't follow beside its bearer. Returns whether it did. */
+    private boolean join(ServerLevel l, int waited) {
+        if (creature.distanceToSqr(bearer) <= BESIDE * BESIDE || !led && waited < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, bearer.position()))) return false;
+        // Not down into a hole its bearer is about to be helped out of.
+        if (waited < SEEN && Grounds.hole(l, bearer.getX(), bearer.getZ()) && !Grounds.hole(l, creature.getX(), creature.getZ())) return false;
+        headway.reset();
+        late = 0;
+        Armies.set(l, creature, bearer.blockPosition().below());
+        return true;
+    }
+
+    boolean led() {
+        return led;
     }
 
     /**
@@ -46,13 +95,17 @@ final class ArmyWalk {
      *
      * @param level whether the place's height is known; if not it goes to the ground there
      */
-    void to(@Nullable Vec3 to, boolean level, double speed) {
-        to(to, level, speed, PartyRules.CLOSE);
+    boolean to(@Nullable Vec3 to, boolean level, double speed) {
+        return to(to, level, speed, PartyRules.CLOSE);
     }
 
-    /** The same, to within {@code close} blocks of it. Returns whether it was stuck and has been put further on. */
+    /** The same, to within {@code close} blocks of it. Returns whether it was stuck and has been put further on, those behind it with it. */
     boolean to(@Nullable Vec3 to, boolean level, double speed, double close) {
         creature.setTarget(null);
+        if (bearer != null) {
+            late = left(creature, bearer) ? late + 1 : 0;
+            if (late >= LATE && creature.level() instanceof ServerLevel l && join(l, late)) return true;
+        } else if (!led && behind.get().stream().anyMatch(c -> left(c, creature)) && !(creature.level() instanceof ServerLevel l && Grounds.hole(l, creature.getX(), creature.getZ()))) to = null; // it waits for them, unless it is the one who can't get to them
         double far = to == null ? 0 : Math.hypot(to.x - creature.getX(), to.z - creature.getZ());
         creature.restrictTo(to == null || far <= close ? creature.blockPosition() : BlockPos.containing(to.x, creature.getY(), to.z), 2);
         if (far <= close || !(creature.level() instanceof ServerLevel l)) {
@@ -80,13 +133,16 @@ final class ArmyWalk {
         creature.getNavigation().moveTo(x, y, z, speed);
         int stuck = headway.look(creature.getX(), creature.getZ(), to.x, to.z);
         if (stuck == 0) return false;
+        if (bearer != null) return join(l, stuck);
         // Water, a wall or a ravine: it finds its own way round.
         BlockPos on = further(l, to, far);
-        if (on == null || !led && stuck < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, Vec3.atBottomCenterOf(on)))) return false;
+        List<CreatureEntity> along = behind.get().stream().filter(c -> !c.isRemoved()).toList();
+        if (on == null || !led && stuck < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, Vec3.atBottomCenterOf(on)) || along.stream().anyMatch(c -> RoadDriver.inSight(l, c.position())))) return false;
         headway.reset();
         plan = null;
         unplanned = 0;
         Armies.set(l, creature, on.below());
+        for (CreatureEntity c : along) Armies.set(l, c, creature.blockPosition().below());
         return true;
     }
 

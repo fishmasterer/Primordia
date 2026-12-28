@@ -185,6 +185,7 @@ rival army (`civ/war/RivalArmies`) within 96 blocks: how strong, how far, which 
 Within 40 blocks it stops and its bearer talks (the chiefs' talk screen): both sides' numbers, where it would be fought, and
 
 - **Fight.**
+- **Send your troops:** they fight without you, and it is over at once (below).
 - **Tell them to go home:** with three times their strength. A martial city's army never does. It turns back and its raid is off.
 - **Turn away:** if you are the faster, or they don't want the fight. They leave each other alone for 5 minutes. So does walking 72 blocks away.
 
@@ -198,6 +199,14 @@ field, even before the horn, is losing.
 **Where they stand** (`SmallFight`): with fewer, or with no room for another battlefield, eight a side step out at the two banners, the best of
 each squad in turn, two every half second, and the next when one falls. They fight with a creature's own mind beside the player and their companions. A side of up to eight has lost when
 all have fallen, a larger one when half have. A leader who goes 80 blocks away has lost. After 3 minutes with nobody falling nobody has. Ten seconds later all are a record again. A skirmish teaches a quarter.
+
+**Sending your troops** (`SentTroops`), as in Bannerlord: the party, and the captains who go along, fight while their leader stays where they are. It goes by
+`UnseenFight`, as a captain's fight does (`docs/heroes.md`): both sides' strength, with the party's morale, Tactics and its talents, and up to 15% of luck for
+the player's side, who begin it. The button says how it would go. The player's own blows and companions don't count, and heroes beside the player count by their
+Tactics alone and can't be hurt. The fallen die as in any fight nobody sees (`docs/knock-outs.md`). All else is as after a fought one: loot and captives
+to choose from, morale, lessons as a captain's troops have them, and a beaten party goes home. A fight they are forced into, after 30 seconds without an answer, is always fought in person.
+A sent fight always costs more troops than the same one fought: of the winner's 60% fall against 45% between equals, 30% against 20% at 1.5 times the strength and 18% against 8% at twice (battles by the model, 48 each).
+For another kind of foe, make its side a `FieldForce` with a `FieldLedger` and call `SentTroops.fight`.
 
 A player's captains never leave the field by themselves.
 

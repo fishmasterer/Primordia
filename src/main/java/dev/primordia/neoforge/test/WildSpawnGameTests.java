@@ -897,6 +897,35 @@ public final class WildSpawnGameTests {
         });
     }
 
+    /** A school in deep water lives under the surface, not at it, and goes up and down. */
+    @GameTest(template = "floor", timeoutTicks = 1000)
+    public static void aSchoolLivesBelowTheSurface(GameTestHelper helper) {
+        int top = 7;
+        for (int y = 2; y <= top; y++)
+            for (int x = 0; x <= 6; x++)
+                for (int z = 0; z <= 6; z++)
+                    helper.setBlock(new BlockPos(x, y, z), x == 0 || x == 6 || z == 0 || z == 6
+                            ? net.minecraft.world.level.block.Blocks.GLASS : net.minecraft.world.level.block.Blocks.WATER);
+        var school = schoolIn(helper, 3, 9191);
+        double surface = helper.absoluteVec(new Vec3(0, top + 0.9, 0)).y;
+        int[] seen = new int[2]; // looks, and those with a back out of the water
+        double[] range = {Double.MAX_VALUE, -Double.MAX_VALUE};
+        helper.onEachTick(() -> {
+            for (var c : school) {
+                seen[0]++;
+                if (c.getBoundingBox().maxY > surface) seen[1]++;
+                range[0] = Math.min(range[0], c.getY());
+                range[1] = Math.max(range[1], c.getY());
+            }
+        });
+        helper.runAfterDelay(900, () -> {
+            String how = seen[1] + " of " + seen[0] + " looks at the surface, over " + (range[1] - range[0]) + " blocks";
+            helper.assertTrue(seen[1] < seen[0] / 3, "A school keeps under the surface: " + how);
+            helper.assertTrue(range[1] - range[0] > 1.5, "It goes up and down: " + how);
+            helper.succeed();
+        });
+    }
+
     /** A swimmer washed onto the bank goes back in. */
     @GameTest(template = "floor", timeoutTicks = 300)
     public static void beachedSwimmerReturns(GameTestHelper helper) {
