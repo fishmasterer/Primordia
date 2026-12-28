@@ -7,6 +7,34 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.44.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### A robbers' hideout
+
+Go into a robbers' hideout with ten troops, face their chief and take back what they stole.
+
+**Set it up:** Your party of 16 stands out in the open near your town, and a hideout with 4 stolen crates is 25 blocks away.
+
+- [ ] Walk up to the fire.
+  - **Should happen:** Three tents, a fire with logs, two barrels and four robbers. The one with a flag is their chief.
+- [ ] Right-click the chief.
+  - **Should happen:** The talk says how many they are, that 4 crates lie there, and that only your best 10 go in.
+- [ ] Choose Attack and fight until few are left.
+  - **Should happen:** Your ten fight beside you. The chief comes out last with three others, and all of them stop.
+- [ ] Choose Fight the chief alone, and win.
+  - **Should happen:** The offer shows both healths. Nobody else strikes or is hurt. When the chief falls the others give up.
+- [ ] Look at the fire and read the chat.
+  - **Should happen:** The camp is gone, 64 leather lies there, and the chat names the chest's money and two glad cities.
+
 ## 0.43.0
 
 ### Every time
@@ -1296,8 +1324,25 @@ Everybody in a rival city can be talked to, and those at work do something for y
   - **Should happen:** The city's troops are shown, as at the governor.
 - [ ] Use a stall-holder and press Open the market.
   - **Should happen:** The same goods and prices as at the market keeper.
+- [ ] Go to the smith and press Use the forge.
+  - **Should happen:** Weapons are made there as at a Nest.
 - [ ] Take a candle to a shrine keeper and press Light a candle.
   - **Should happen:** One candle is gone and you heal. It works once a day.
+
+### A city's tavern
+
+Every town and city has a Playhouse with a tavern in it, to hire people and sell captives.
+
+**Set it up:** You at the bell of a big city, with money in your town's fund. The city takes a while to build the first time.
+
+- [ ] Ask anybody at work the way, and go to the tavern keeper.
+  - **Should happen:** The Playhouse stands there. The keeper is behind the counter, also at night.
+- [ ] Press What's new?
+  - **Should happen:** You hear which city pays best for what this one makes.
+- [ ] Hire the soldiers.
+  - **Should happen:** They are in your party at once and your town's fund has paid.
+- [ ] Press Meet, and look at who it is.
+  - **Should happen:** Somebody with two skills, a price and a wage.
 
 ### Cities below
 

@@ -4,7 +4,9 @@ import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.civ.rival.CityMissions;
 import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.TavernRules;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
@@ -354,6 +356,55 @@ public final class Recruits {
         return "";
     }
 
+    // ---- a band for hire (docs/city-folk.md, "The tavern") --------------------------------------------------------------
+
+    /**
+     * Soldiers who wait in a city's tavern.
+     *
+     * @param people the body of their species
+     * @param price  what all of them cost this player
+     */
+    public record Hired(Troop troop, int count, Genome people, int price) {}
+
+    /** The band in a city's tavern now, unless this town has hired it. */
+    public static Optional<Hired> band(ServerPlayer p, RivalCity c, Town t) {
+        MinecraftServer server = p.server;
+        long window = CityMissions.window(WorldClock.day(server)), seed = TavernRules.seed(c.id().getLeastSignificantBits(), window);
+        if (RivalCities.progress(server, c.id(), t.id(), TavernRules.ROUTE, TavernRules.HIRED) == window + 1) return Optional.empty();
+        List<RivalCity> from = RivalCityData.get(server).all().stream().filter(x -> !x.species().equals(c.species()) && x.dwelling() == c.dwelling() && people(server, x.species()).isPresent())
+                .sorted(java.util.Comparator.comparing(RivalCity::id)).toList();
+        RivalCity home = from.isEmpty() ? c : from.get((int) Math.floorMod(seed >>> 9, (long) from.size()));
+        Genome people = people(server, home.species()).orElse(null);
+        if (people == null) return Optional.empty();
+        TroopTypes.Fit fit = Garrisons.fit(people, land(server, home));
+        return TavernRules.band(seed, fit.lines(), fit::next)
+                .map(b -> new Hired(b.troop(), b.count(), people, (int) Math.ceil(CivTuning.money(TavernRules.price(b)) * (1 - PartySkills.gift(p, Boon.HIRE)) - 1e-9)));
+    }
+
+    /** Why a player can't hire the band, a key under {@code civ.recruits}, or "". */
+    public static String stop(ServerPlayer p, Town t, RivalCity c, Hired b) {
+        String no = stop(p, t, c);
+        if (!no.isEmpty()) return no;
+        return room(p, t) < b.count() ? "full" : Money.fund(p.server, t.id()) < b.price() ? "poor" : "";
+    }
+
+    /** Hires the whole band: the town's fund pays, and they join the player's party at once. */
+    public static boolean hireBand(ServerPlayer p, RivalCity c, Town t) {
+        Hired b = band(p, c, t).orElse(null);
+        if (b == null) return no(p, t, "gone");
+        String no = stop(p, t, c, b);
+        if (!no.isEmpty()) return no(p, t, no);
+        if (!Money.charge(p.server, t.id(), b.price(), MoneyRules.RECRUITS)) return no(p, t, "poor");
+        RivalCities.putProgress(p.server, c.id(), t.id(), TavernRules.ROUTE, TavernRules.HIRED, (int) CityMissions.window(WorldClock.day(p.server)) + 1);
+        join(p, t, b.people(), new Claimant(Claimant.CITY, c.id()), java.util.Collections.nCopies(b.count() / Offers.BAND, b.troop()));
+        return true;
+    }
+
+    /** A player speaks to somebody who can hire for a city, whatever screen that opens. */
+    public static void speak(ServerPlayer p, RivalCity c, Entity speaker) {
+        VISITS.get().put(p.getUUID(), new Visit(c.id(), false, speaker.getId()));
+    }
+
     /** The city a player is hiring in, while they stand by whoever they spoke to there. */
     public static Optional<RivalCity> cityOf(ServerPlayer p) {
         Visit v = VISITS.get().get(p.getUUID());
@@ -436,9 +487,13 @@ public final class Recruits {
     }
 
     private static void join(ServerPlayer p, Town t, Place at, List<Troop> who) {
-        Garrisons.look(p.server, at.people());
+        join(p, t, at.people(), at.home(), who);
+    }
+
+    private static void join(ServerPlayer p, Town t, Genome people, Claimant home, List<Troop> who) {
+        Garrisons.look(p.server, people);
         Roster more = Armies.of(p).map(Party::roster).orElse(Roster.NONE);
-        for (Troop x : who) more = more.with(new Squad(UUID.randomUUID(), Squad.Rank.at(x.tier()), Optional.of(x), Offers.BAND, List.of(), at.people().id(), at.home(), 0, 0));
+        for (Troop x : who) more = more.with(new Squad(UUID.randomUUID(), Squad.Rank.at(x.tier()), Optional.of(x), Offers.BAND, List.of(), people.id(), home, 0, 0));
         Armies.join(p, t, more, who.size() * Offers.BAND);
         Learning.teach(p, Skill.LEADING, who.size() * Offers.BAND * (double) SkillRules.RECRUITED, false);
         Notify.bar(p, Notify.Tone.NEWS, "civ.recruits.joined", who.size() * Offers.BAND);

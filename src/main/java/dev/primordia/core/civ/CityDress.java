@@ -68,8 +68,17 @@ public final class CityDress {
 
     /** As above, with what its holder has had put in some of its wards. */
     public static CityBuilder.Plan plan(List<String> pieces, CitySize size, int seed, Map<Integer, CityWards.Kind> placed) {
+        return plan(pieces, k -> CityBuilder.build(k, size, seed, placed), size);
+    }
+
+    /** The same as it was built before {@link PlanTidy}: only for mending the cities that stand. */
+    public static CityBuilder.Plan untidy(List<String> pieces, CitySize size, int seed, Map<Integer, CityWards.Kind> placed) {
+        return plan(pieces, k -> CityBuilder.untidy(k, size, seed, placed), size);
+    }
+
+    private static CityBuilder.Plan plan(List<String> pieces, java.util.function.Function<CityKit, CityBuilder.Plan> build, CitySize size) {
         Map<String, CityBuilder.Plan> whole = new HashMap<>();
-        for (String p : pieces) whole.computeIfAbsent(p, k -> CityBuilder.build(TownForms.kit(k), size, seed, placed));
+        for (String p : pieces) whole.computeIfAbsent(p, k -> build.apply(TownForms.kit(k)));
         if (whole.size() == 1) return whole.values().iterator().next();
         CityBuilder.Plan out = new CityBuilder.Plan(whole.values().iterator().next().half);
         whole.forEach((palette, plan) -> plan.forEach((x, y, z, b) -> {

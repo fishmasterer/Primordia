@@ -143,6 +143,7 @@ public final class CivHints {
             case SQUADS -> net.minecraft.world.item.Items.SHIELD;
             case MARCH -> net.minecraft.world.item.Items.RED_BANNER;
             case MEETING -> net.minecraft.world.item.Items.GOAT_HORN;
+            case HIDEOUTS -> net.minecraft.world.item.Items.CAMPFIRE;
             case SQUAD_UPGRADES -> net.minecraft.world.item.Items.ANVIL;
             case DEMANDS -> net.minecraft.world.item.Items.EMERALD;
             case OFFICES -> net.minecraft.world.item.Items.WRITABLE_BOOK;

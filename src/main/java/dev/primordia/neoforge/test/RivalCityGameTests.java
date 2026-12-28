@@ -104,6 +104,46 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** A city from before plans were gone over (PlanTidy) has its faults put right where it stands, and what somebody built there since stays. */
+    @GameTest(template = "floor", batch = "rival_city_tidy", timeoutTicks = 1200)
+    public static void aStandingCityIsPutRight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        RivalCity c = city(helper, 6000);
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "Laid on dry, flat ground");
+        RivalCity laid = data.get(c.id()).orElseThrow();
+        for (int i = 0; i < 20 && RivalCityWorld.builtSize(data.shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        var size = RivalCityWorld.builtSize(data.shown(c.id())).orElseThrow();
+        int seed = (int) c.id().getLeastSignificantBits();
+        var looks = dev.primordia.neoforge.civ.rival.CityLooks.pieces(level, laid);
+        var faults = dev.primordia.core.civ.CityDress.changes(dev.primordia.core.civ.CityDress.untidy(looks, size, seed, java.util.Map.of()), dev.primordia.core.civ.CityDress.plan(looks, size, seed));
+        helper.assertTrue(faults.size() > 10, "Its first plan had faults: " + faults.size());
+        BlockPos[] theirs = new BlockPos[1];
+        for (var f : faults) {
+            BlockPos at = new BlockPos(laid.x() + f.x(), laid.y() + f.y(), laid.z() + f.z());
+            var was = f.was() == null ? Blocks.AIR.defaultBlockState() : dev.primordia.neoforge.work.Building.stateOf(f.was()).orElseThrow();
+            if (theirs[0] == null && was.isAir()) {
+                theirs[0] = at;
+                was = Blocks.BRICKS.defaultBlockState();
+            }
+            level.setBlock(at, was, 2 | 16 | 32);
+        }
+        helper.assertTrue(theirs[0] != null, "Somebody built in a gap");
+        data.setShown(c.id(), 0, size.ordinal() + 1, 2);
+        helper.onEachTick(() -> data.get(c.id()).ifPresent(now -> RivalCityWorld.grow(level, now)));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(data.shown(c.id())[2] == RivalCityLayout.PLAN_VERSION, "It is gone over");
+            for (var f : faults) {
+                BlockPos at = new BlockPos(laid.x() + f.x(), laid.y() + f.y(), laid.z() + f.z());
+                var is = level.getBlockState(at);
+                if (at.equals(theirs[0])) helper.assertTrue(is.is(Blocks.BRICKS), "What somebody built stays");
+                else helper.assertTrue(f.now() == null || f.now().equals("air") ? is.isAir() : is.is(dev.primordia.neoforge.work.Building.stateOf(f.now()).orElseThrow().getBlock()), "Put right: " + f + ", not " + is);
+            }
+            RivalCityWorld.forget(server, c.id());
+        });
+    }
+
     /** Every block a rival city is built from, in every look and size, is a real block with real states. */
     @GameTest(template = "floor", batch = "rival_city_blocks")
     public static void everyCityBlockIsARealBlock(GameTestHelper helper) {

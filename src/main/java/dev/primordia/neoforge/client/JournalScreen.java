@@ -6,6 +6,7 @@ import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.crown.Crown;
 import dev.primordia.core.journal.JournalGuide;
 import dev.primordia.core.journal.JournalPages;
+import dev.primordia.core.journal.RulersPage;
 import dev.primordia.core.social.Reputation;
 import dev.primordia.core.lineage.YourPast;
 import dev.primordia.core.stage.Stage;
@@ -40,7 +41,7 @@ import java.util.Set;
 public class JournalScreen extends Screen {
     public enum Tab {
         YOU("you"), HOME("home"), PACK("pack"), SPECIES("species"), PARTS("parts"), GUIDE("guide"), LINEAGE("lineage"), PLANETS("planets"), RELICS("relics"),
-        CATALOGUE("catalogue"), DEEDS("deeds"), NEWS("news"), CROWN("crown"), SEARCH("search");
+        CATALOGUE("catalogue"), DEEDS("deeds"), NEWS("news"), CROWN("crown"), RULERS("rulers"), SEARCH("search");
 
         final String key;
 
@@ -49,7 +50,7 @@ public class JournalScreen extends Screen {
 
     /** The one row of words, each with the kinds of things on its shelf. */
     enum Word {
-        YOU(Tab.YOU, Tab.CROWN, Tab.PACK), SPECIES(Tab.SPECIES), PARTS(Tab.PARTS), GUIDE(Tab.GUIDE), STORY(Tab.LINEAGE, Tab.NEWS, Tab.CATALOGUE), HOME(Tab.HOME),
+        YOU(Tab.YOU, Tab.CROWN, Tab.PACK), SPECIES(Tab.SPECIES), PARTS(Tab.PARTS), GUIDE(Tab.GUIDE), STORY(Tab.LINEAGE, Tab.NEWS, Tab.CATALOGUE), HOME(Tab.HOME), RULERS(Tab.RULERS),
         SPACE(Tab.PLANETS, Tab.RELICS, Tab.DEEDS);
 
         final List<Tab> tabs;
@@ -70,6 +71,7 @@ public class JournalScreen extends Screen {
     private static List<Tab> tabs() {
         List<Tab> out = new java.util.ArrayList<>(List.of(Tab.values()));
         if (ClientJournal.home().isEmpty()) out.remove(Tab.HOME);
+        if (ClientJournal.rulers().isEmpty()) out.remove(Tab.RULERS); // shown once your town has met a rival city
         if (ClientJournal.crown().isEmpty()) out.remove(Tab.CROWN); // shown from your first apex
         if (ShipClient.planets().isEmpty()) out.remove(Tab.PLANETS); // shown from your first landing
         if (ShipClient.relics().isEmpty()) out.remove(Tab.RELICS); // shown from your first relic
@@ -198,6 +200,7 @@ public class JournalScreen extends Screen {
         scene.close();
         faces.close();
         partPictures.close();
+        JournalRulers.forget();
     }
 
     @Override
@@ -503,6 +506,17 @@ public class JournalScreen extends Screen {
                     out.add(new Tile(Tab.HOME, i + 1, 1, r.name(), sign(r.won() ? "icon_crown" : "icon_" + dev.primordia.core.social.Feeling.of(r.relation()).icon)));
                 }
             }
+            case RULERS -> {
+                var all = ClientJournal.rulers().shelf();
+                int group = 0;
+                for (int i = 0; i < all.size(); i++) {
+                    if (all.get(i) instanceof RulersPage.Realm r) out.add(new Tile(Tab.RULERS, i, ++group, r.name(), (g, x, y) -> JournalRulers.banner(g, x + TILE / 2, y + TILE / 2, 14, r.colour())));
+                    else if (all.get(i) instanceof RulersPage.Leader l) {
+                        if (l.realm().isEmpty() && i > 0 && all.get(i - 1) instanceof RulersPage.Leader b && !b.realm().isEmpty()) group++;
+                        out.add(new Tile(Tab.RULERS, i, group, leaderTitle(l), l.body().map(b -> creature(b, false)).orElse(sign(l.ruler() ? "icon_crown" : "icon_banner"))));
+                    }
+                }
+            }
             case SPACE -> {
                 if (open.contains(Tab.PLANETS)) {
                     var all = ShipClient.planets().planets();
@@ -531,6 +545,7 @@ public class JournalScreen extends Screen {
             case SPECIES -> shownSpecies().size();
             case PARTS -> parts().size();
             case HOME -> 1 + ClientJournal.home().rivals().size();
+            case RULERS -> ClientJournal.rulers().realms().size() + ClientJournal.rulers().leaders().size();
             case LINEAGE -> recordsRow() + 1;
             case PACK -> packItems().size();
             case CATALOGUE -> Math.max(1, JournalCatalogue.shown().size());
@@ -837,6 +852,7 @@ public class JournalScreen extends Screen {
             case NEWS -> headNews(h);
             case CATALOGUE -> headBuilt(h);
             case HOME -> headHome(h);
+            case RULERS -> headRulers(h);
             case PLANETS -> headPlanet(h);
             case RELICS -> headRelics(h);
             case DEEDS -> headDeeds(h);
@@ -1688,6 +1704,7 @@ public class JournalScreen extends Screen {
             h.sub = Tidepool.tr("journal.home.rival." + home.kind());
             relation(h, r.won() ? homeState(r.state()) : Tidepool.bandName(r.relation()), r.relation());
             h.then(r.note());
+            if (home.kind().equals("town")) ClientJournal.rulers().of(r.name()).ifPresent(l -> h.act = new Act(Tidepool.tr("journal.rulers.led_by", l.name()), () -> showRuler(l.id())));
             return;
         }
         h.name = home.name();
@@ -1710,6 +1727,91 @@ public class JournalScreen extends Screen {
                     .go(() -> select(Tab.HOME, row)).valueColour = r.won() ? GOOD : standing(Reputation.band(r.relation()));
         }
         if (!snap.goal().lesson().isEmpty()) h.act = new Act(Tidepool.tr("journal.goal.how"), () -> showLesson(snap.goal().lesson()));
+    }
+
+    // ---- who leads whom ----------------------------------------------------------------------------------------------------
+
+    /** "Wainee, Ruler of Loreth". */
+    private static String leaderTitle(RulersPage.Leader l) { return l.name() + ", " + leads(l); }
+
+    private static String leads(RulersPage.Leader l) { return l.ruler() ? Tidepool.tr("journal.rulers.ruler", l.rules()) : Tidepool.tr("journal.rulers.lord", l.city()); }
+
+    /** Opens the page of a civilization or a leader. */
+    private void showRuler(String id) {
+        int row = ClientJournal.rulers().row(id);
+        if (row >= 0) select(Tab.RULERS, row);
+    }
+
+    private void headRulers(Head h) {
+        var all = ClientJournal.rulers().shelf();
+        h.body = null;
+        if (selected >= all.size()) return;
+        if (all.get(selected) instanceof RulersPage.Realm r) headRealm(h, r);
+        else if (all.get(selected) instanceof RulersPage.Leader l) headLeader(h, l);
+    }
+
+    /** A civilization: who rules it, what of it your town knows, and its wars. */
+    private void headRealm(Head h, RulersPage.Realm r) {
+        var page = ClientJournal.rulers();
+        var ruler = page.leader(r.ruler());
+        h.name = r.name();
+        h.sub = Tidepool.tr(r.fallen() ? "journal.rulers.fallen" : "journal.rulers.realm");
+        if (ruler.isPresent() && ruler.get().body().isPresent()) h.hero = (g, cx, feet, size, by) -> JournalRulers.draw(g, ruler.get(), cx, feet, size, by);
+        else h.hero = (g, cx, feet, size, by) -> JournalRulers.banner(g, cx, feet - size / 2, size * 2 / 3, r.colour());
+        if (ruler.isPresent()) {
+            relation(h, Tidepool.bandName(ruler.get().relation()), ruler.get().relation());
+            h.then(Tidepool.tr("journal.rulers.ruled_by", ruler.get().name())).icon("crown").go(() -> showRuler(r.ruler()));
+        } else if (!r.fallen()) h.then(Tidepool.tr("journal.rulers.unmet_ruler")).colour(DIM);
+        h.then(r.agreed()).colour(GOLD);
+        var holds = h.left("holds", Tidepool.tr("journal.rulers.holds")).brief(8);
+        places(holds, r.places());
+        if (r.unmet() > 0) holds.words(Tidepool.tr("journal.rulers.unmet", r.unmet())).colour(DIM);
+        var lost = h.left("lost", Tidepool.tr("journal.rulers.lost")).brief(3);
+        for (String c : r.lost()) lost.line(c);
+        if (!r.fallen()) wars(h, r.wars());
+        var friends = h.right("friends", Tidepool.tr("journal.rulers.friends")).brief(4);
+        for (String f : r.friends()) friends.line("coin", f, "");
+    }
+
+    /** A lord or ruler: who they are, what they hold, whom they fight and what they think of your town. */
+    private void headLeader(Head h, RulersPage.Leader l) {
+        h.name = l.name();
+        h.sub = leads(l);
+        if (l.body().isPresent()) h.hero = (g, cx, feet, size, by) -> JournalRulers.draw(g, l, cx, feet, size, by);
+        relation(h, Tidepool.bandName(l.relation()), l.relation());
+        h.then(Tidepool.tr("journal.rulers.at." + l.at().name().toLowerCase(java.util.Locale.ROOT), l.city()));
+        var who = h.left("who", Tidepool.tr("journal.rulers.who")).brief(4);
+        ClientJournal.rulers().realm(l.realm()).ifPresent(r -> who.line(Tidepool.tr("journal.rulers.realm")).value(r.name()).go(() -> showRuler(r.id())));
+        if (!l.species().isEmpty()) who.line(Tidepool.tr("journal.rulers.people")).value(l.species());
+        who.line(Tidepool.tr("journal.rulers.temper")).value(l.temper()).tip(l.temper(), l.likes());
+        if (l.since() >= 0) who.line(Tidepool.tr("journal.rulers.since")).value(Tidepool.tr("journal.rulers.day", l.since() + 1));
+        who.words(l.likes());
+        if (l.family()) who.words(Tidepool.tr("journal.rulers.family"));
+        places(h.left("holds", Tidepool.tr("journal.rulers.holds")).brief(4), l.places());
+        var why = h.right("why", Tidepool.tr("journal.rulers.why")).brief(4);
+        for (String s : l.why()) why.words(s);
+        var agreed = h.right("agreed", Tidepool.tr("journal.rulers.agreed")).brief(3);
+        for (String s : l.agreed()) agreed.words(s);
+        wars(h, l.wars());
+    }
+
+    private void places(JournalGroup q, List<RulersPage.Place> all) {
+        for (var p : all) {
+            var leader = ClientJournal.rulers().leader(p.leader());
+            var line = q.line(switch (p.kind()) { case CAPITAL -> "crown"; case CITY -> "role_builder"; case CASTLE -> "role_guard"; }, p.name(),
+                    leader.map(RulersPage.Leader::name).orElseGet(() -> Tidepool.tr("journal.rulers.kind." + p.kind().name().toLowerCase(java.util.Locale.ROOT))));
+            leader.ifPresent(l -> line.tip(p.name(), Tidepool.tr("journal.rulers.kind." + p.kind().name().toLowerCase(java.util.Locale.ROOT)) + ", " + leaderTitle(l)).go(() -> showRuler(l.id())));
+        }
+    }
+
+    private void wars(Head h, RulersPage.Wars wars) {
+        var q = h.right("wars", Tidepool.tr("journal.rulers.wars")).brief(4);
+        if (wars.isEmpty()) q.words(Tidepool.tr("journal.rulers.wars.none")).colour(DIM);
+        for (var f : wars.foes()) {
+            var line = q.line("attack", f.name(), f.you() ? Tidepool.tr("journal.rulers.wars.you") : "").all(f.you() ? BAD : CREAM);
+            if (ClientJournal.rulers().row(f.id()) >= 0) line.go(() -> showRuler(f.id()));
+        }
+        if (wars.unmet() > 0) q.words(Tidepool.tr("journal.rulers.wars.unmet", wars.unmet())).colour(DIM);
     }
 
     /** A planet: what it is, how your body stands up to it, and its firsts with what each paid or will pay. */
@@ -2418,6 +2520,7 @@ public class JournalScreen extends Screen {
         var words = words();
         for (Word w : words) all += font.width(w.label());
         if (all + gap * (words.size() - 1) > width - 2 * EDGE - 16) gap = 6;
+        if (all + gap * (words.size() - 1) > width - 2 * EDGE - 16) gap = 4;
         int x = EDGE;
         for (Word w : words) {
             String s = w.label();
@@ -3352,6 +3455,13 @@ public class JournalScreen extends Screen {
                 add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.RIVAL, String.valueOf(row), r.name(),
                         (r.won() ? homeState(r.state()) : Tidepool.bandName(r.relation())) + ". " + r.note()), () -> select(Tab.HOME, row));
             }
+        }
+        for (var e : tabs().contains(Tab.RULERS) ? ClientJournal.rulers().shelf() : List.<RulersPage.Entry>of()) {
+            String id = e.id();
+            if (e instanceof RulersPage.Realm r) add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.REALM, id, r.name(),
+                    r.places().stream().map(RulersPage.Place::name).collect(java.util.stream.Collectors.joining(", "))), () -> showRuler(id));
+            else if (e instanceof RulersPage.Leader l) add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.LEADER, id, l.name(),
+                    leads(l) + ", " + l.city() + ". " + l.species() + ", " + l.temper() + ". " + Tidepool.bandName(l.relation())), () -> showRuler(id));
         }
         var cards = JournalCatalogue.all();
         for (var c : cards) add.accept(new dev.primordia.core.journal.JournalSearch.Item(dev.primordia.core.journal.JournalSearch.Kind.BUILT, c.id(), JournalCatalogue.name(c), JournalCatalogue.sub(c)),

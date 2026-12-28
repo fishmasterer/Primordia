@@ -752,6 +752,7 @@ public final class CityTalk {
             return;
         }
         if (dev.primordia.neoforge.civ.field.Meetings.act(p, entityId, action)) return; // two armies talk from further off
+        if (dev.primordia.neoforge.civ.field.HideoutRaid.act(p, entityId, action)) return;
         if (dev.primordia.neoforge.civ.field.LordMeetings.act(p, entityId, action)) return; // a lord on the road
         Entity e = p.serverLevel().getEntity(entityId);
         if (e == null || e.distanceTo(p) > REACH) return;

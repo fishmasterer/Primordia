@@ -36,7 +36,7 @@ public final class CityPlans {
     public static CityWards.Kind ward(TownBuilding kind) {
         return switch (kind) {
             case WORKS -> CityWards.Kind.WORKS;
-            case PLAYHOUSE -> CityWards.Kind.PLAYHOUSE;
+            case PLAYHOUSE -> CityWards.Kind.TAVERN;
             case BARRACKS -> CityWards.Kind.BARRACKS;
             default -> CityWards.Kind.HOMES;
         };
@@ -58,7 +58,7 @@ public final class CityPlans {
             case BARRACKS, DRILL -> TownBuilding.BARRACKS;
             case GRANARY -> TownBuilding.GRANARY;
             case WORKSHOP -> TownBuilding.WORKSHOP;
-            case PLAYHOUSE -> TownBuilding.PLAYHOUSE;
+            case PLAYHOUSE, TAVERN -> TownBuilding.PLAYHOUSE;
             case WORKS -> TownBuilding.WORKS;
             default -> null;
         });

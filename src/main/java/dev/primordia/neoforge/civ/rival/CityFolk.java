@@ -52,7 +52,7 @@ public final class CityFolk {
     private CityFolk() {}
 
     /** The buttons. A trade's own opens what the governor or the market keeper would. */
-    public static final String MARKET = "folk:market", HIRE = "folk:hire", CRATE = "folk:crate", CANDLE = "folk:candle", GIVE = "folk:give",
+    public static final String MARKET = "folk:market", HIRE = "folk:hire", CRATE = "folk:crate", CANDLE = "folk:candle", FORGE = "folk:forge", GIVE = "folk:give",
             NEWS = "folk:news", WAY = "folk:way", JOIN = "folk:join", BACK = "folk:back";
     /** People at work and guards are counted among those a town has asked, after every citizen. */
     private static final int WORKERS = 10_000, GUARDS = 20_000;
@@ -128,6 +128,7 @@ public final class CityFolk {
     /** Their page, opening with {@code said}. */
     private static void first(ServerPlayer p, Entity e, Person x, Component said) {
         RivalCity c = x.city();
+        if (x.folk() == Folk.TAVERN) Recruits.speak(p, c, e);
         Optional<Town> town = town(p);
         List<Component> notes = new ArrayList<>();
         List<CityTalkPayload.Action> acts = new ArrayList<>();
@@ -163,6 +164,9 @@ public final class CityFolk {
             notes.add(Notify.text("civ.folk_talk.order", Component.translatable("primordia.ui.shape.family." + o.blade().family.id()), Money.text(o.pays(o.likely(), Quality.PLAIN)), o.days()));
         if (f == Folk.MASON) notes.add(Notify.text("civ.folk_talk.site", c.name(), c.level()));
         if (f.trades()) acts.add(action(MARKET, Notify.text("civ.folk_talk.market"), Notify.text("civ.folk_talk.market.does"), none.or(() -> MarketDesk.closed(p, c, town.get()).map(Component::literal))));
+        if (f == Folk.SMITH) acts.add(action(FORGE, Notify.text("civ.folk_talk.forge"), Notify.text("civ.folk_talk.forge.does"),
+                none.or(() -> RivalCities.relation(p.server, c, town.get()) <= RivalCityRules.HOSTILE && !holds(p.server, c, town.get()) ? Optional.of(Notify.text("civ.folk_talk.forge.hostile", c.name())) : Optional.empty())));
+        if (f == Folk.TAVERN) CityTavernDesk.page(p, c, town, notes, acts);
         if (f.hires() || x.voice().isPresent()) acts.add(action(HIRE, Notify.text("civ.recruits.ask"), Notify.text("civ.recruits.ask.city", c.name()), none));
         if (f == Folk.PORTER) acts.add(crate(p, c, town, none));
         if (f == Folk.SHRINE) acts.add(action(CANDLE, Notify.text("civ.folk_talk.candle"), Notify.text("civ.folk_talk.candle.does", FolkTalk.BLESSED, FolkTalk.GOODWILL), none.or(() -> dark(p, c, town.get()))));
@@ -192,7 +196,7 @@ public final class CityFolk {
         return RivalCityData.get(server).existing(c.id(), t.id()).filter(CityStanding::holds).isPresent();
     }
 
-    private static CityTalkPayload.Action action(String id, Component label, Component hint, Optional<Component> no) {
+    static CityTalkPayload.Action action(String id, Component label, Component hint, Optional<Component> no) {
         return new CityTalkPayload.Action(id, label.getString(), no.orElse(hint).getString(), no.isEmpty());
     }
 
@@ -213,7 +217,7 @@ public final class CityFolk {
         switch (action) {
             case NEWS -> {
                 Component heard = CityCrowd.hear(p, c, x.who(), e);
-                first(p, e, x, x.folk() == Folk.CITIZEN ? more(p, x) : heard);
+                first(p, e, x, x.folk() == Folk.TAVERN ? CityTavernDesk.rumour(p, c, town(p)).orElse(heard) : x.folk() == Folk.CITIZEN ? more(p, x) : heard);
                 return true;
             }
             case WAY -> {
@@ -255,6 +259,12 @@ public final class CityFolk {
                         first(p, e, x, Notify.text("civ.folk_talk.give.said"));
                         return true;
                     }
+                }
+                case FORGE -> {
+                    if (x.folk() == Folk.SMITH && (RivalCities.relation(p.server, c, t) > RivalCityRules.HOSTILE || holds(p.server, c, t)) && dev.primordia.neoforge.weapon.Weapons.atForge(p, e)) return true;
+                }
+                case CityTavernDesk.HERO, CityTavernDesk.BAND, CityTavernDesk.CAPTIVES -> {
+                    if (x.folk() == Folk.TAVERN && CityTavernDesk.act(p, c, t, e, action)) return true;
                 }
                 case JOIN -> CityCrowd.join(p, c, t, e);
                 case CityVoices.GIVE, CityVoices.TAKE -> {

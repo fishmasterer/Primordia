@@ -339,7 +339,7 @@ public final class Markets {
         } else if (s.day != today) {
             long days = today - s.day;
             if (days > 0) {
-                boolean shut = Sieges.on(server, c.id()).isPresent();
+                boolean shut = Sieges.shut(server, c.id());
                 s.land = RivalCities.landGoods(server, c);
                 List<String> land = s.land;
                 double need = CityGoods.need(c.citizens());
@@ -391,7 +391,7 @@ public final class Markets {
 
     /** What a city will have of a good tomorrow if nobody trades there. */
     static CityGoods.Held tomorrow(MinecraftServer server, RivalCity c, String item) {
-        double makes = Sieges.on(server, c.id()).isPresent() ? 0 : CityGoods.makes(c, item, shelves(server, c).land);
+        double makes = Sieges.shut(server, c.id()) ? 0 : CityGoods.makes(c, item, shelves(server, c).land);
         return CityGoods.after(stock(server, c, item), supply(server, c, item), CityGoods.need(c.citizens()), makes, 1);
     }
 
@@ -552,7 +552,7 @@ public final class Markets {
 
     /** A day's load sets out from a city that has no caravans of its own on the roads ({@link Caravans#serves}), with whatever makes the most where it goes. The crates leave its own stock now and reach the other's by dusk. */
     static Optional<Load> send(MinecraftServer server, RivalCity from, RivalCity to) {
-        if (load(server, from.id(), to.id()).isPresent() || Sieges.on(server, to.id()).isPresent()) return Optional.empty();
+        if (load(server, from.id(), to.id()).isPresent() || Sieges.shut(server, from.id()) || Sieges.shut(server, to.id())) return Optional.empty();
         CityMarket a = CityMarket.of(server, from, null), b = CityMarket.of(server, to, null);
         String best = null;
         int crates = 0;
@@ -586,7 +586,7 @@ public final class Markets {
             if (l.day() == today && !in) continue;
             i.remove();
             d.setDirty();
-            Optional<RivalCity> to = cities.get(l.to()).filter(c -> Sieges.on(server, c.id()).isEmpty());
+            Optional<RivalCity> to = cities.get(l.to()).filter(c -> !Sieges.shut(server, c.id()));
             to.or(() -> cities.get(l.from())).ifPresent(c -> move(server, c, l.item(), l.crates()));
         }
     }

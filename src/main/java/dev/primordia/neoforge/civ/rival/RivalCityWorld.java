@@ -91,7 +91,7 @@ public final class RivalCityWorld {
     public static final String KEEPER = "keeper";
     static final String CHIEF = "chief", CITIZEN = "citizen", WORKER = "worker:", PERFORMER = "performer";
     /** Working citizens shown at most, one per ward building with a trade (living-won-cities-design.md part 2). */
-    public static final int WORKERS = 8;
+    public static final int WORKERS = 9;
     /** A city's folk are shown while a player is this near its bell stone, and hidden past the second. */
     public static final int SHOW_RANGE = 80, HIDE_RANGE = 104;
     /** Ticks before a city whose ground didn't fit tries another spot nearby: soon, while the player is still there. */
@@ -543,7 +543,16 @@ public final class RivalCityWorld {
         int[] s = data.shown(c.id());
         CitySize size = c.size();
         boolean current = s[2] >= RivalCityLayout.PLAN_VERSION;
-        if (current && builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent()) return;
+        boolean stands = builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent();
+        if (current && stands) return;
+        if (stands && s[0] == 0 && s[2] >= RivalCityLayout.MENDABLE) {
+            if (CityLooks.mend(level, c, false)) {
+                data.setShown(c.id(), 0, s[1], RivalCityLayout.PLAN_VERSION);
+                plans.get().remove(c.id());
+                planned.get().remove(c.id());
+            }
+            return;
+        }
         var plan = plan(level, c, size);
         int rows = 2 * plan.half + 1, done = s[0], bank = RivalCityLayout.bank(plan.half), all = rows + rows + 2 * bank;
         if (done < rows) {
@@ -1240,6 +1249,7 @@ public final class RivalCityWorld {
             }
             var phase = dev.primordia.core.civ.rival.CityRoutine.phase(time, index);
             if (rained(level, c) && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
+            if (job.get().name().equals(dev.primordia.core.civ.rival.FolkTalk.Folk.TAVERN.job)) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.OUT; // a tavern is open all night
             switch (phase) {
                 case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
                 case GOING_HOME -> {
@@ -1497,7 +1507,7 @@ public final class RivalCityWorld {
 
     /** Whether a city trades with nobody because it is besieged; tells the player so (playtest 23 Dec: its keeper went on selling). */
     static boolean shut(ServerPlayer p, UUID city) {
-        if (dev.primordia.neoforge.civ.war.Sieges.on(p.server, city).isEmpty()) return false;
+        if (!dev.primordia.neoforge.civ.war.Sieges.shut(p.server, city)) return false;
         Notify.bar(p, Notify.Tone.NOTE, "civ.rival_city_world.market_shut", RivalCityData.get(p.server).get(city).map(RivalCity::name).orElse("?"));
         return true;
     }

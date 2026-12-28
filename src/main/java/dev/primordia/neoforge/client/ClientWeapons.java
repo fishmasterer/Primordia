@@ -33,6 +33,10 @@ public final class ClientWeapons {
         book = msg.book();
         openTier = msg.openTier();
         changes++;
+        if (msg.event().equals("forge")) {
+            dev.primordia.neoforge.client.editor.ShapeScreen.atForge();
+            return;
+        }
         if (msg.event().isEmpty() || msg.event().equals("won")) return;
         event = msg.event();
         about = msg.about();

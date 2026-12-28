@@ -39,6 +39,8 @@ public final class BigCityBuilder {
     private final int turn;
     /** Whether the plan's quay or drop is there; without it the wall goes all the way round. */
     private final boolean open;
+    /** Drawn as it was before plans were gone over ({@link #before3}). */
+    private final boolean before3;
     private final Random random;
     private CityBuilder.Plan p;
     private final Rect all;
@@ -65,7 +67,8 @@ public final class BigCityBuilder {
         things.add(new Thing(reach, ground, blocks));
     }
 
-    private BigCityBuilder(CityShape shape, CityKit k, int seed, boolean open, int turn) {
+    private BigCityBuilder(CityShape shape, CityKit k, int seed, boolean open, int turn, boolean before3) {
+        this.before3 = before3;
         this.shape = shape;
         this.turn = turn;
         this.k = k;
@@ -81,7 +84,14 @@ public final class BigCityBuilder {
 
     /** The whole city. */
     public static CityBuilder.Plan build(CityShape shape, CityKit k, int seed) {
-        return LowCity.dress(new BigCityBuilder(shape, k, seed, true, 0).build(), k);
+        CityBuilder.Plan p = new BigCityBuilder(shape, k, seed, true, 0, false).build();
+        tidy(p, k);
+        return LowCity.dress(p, k);
+    }
+
+    /** The old town comes tidied, as a square city is, and stays the same as one. */
+    private static void tidy(CityBuilder.Plan p, CityKit k) {
+        PlanTidy.tidy(p, k, (x, z) -> Math.max(Math.abs(x), Math.abs(z)) > CityShape.OLD_TOWN);
     }
 
     /**
@@ -101,9 +111,10 @@ public final class BigCityBuilder {
     }
 
     private static CityBuilder.Plan build(CityGround on, CityKit k, int seed, CitySize size, boolean before3) {
-        BigCityBuilder b = new BigCityBuilder(on.shape().orElseThrow(), k, seed, on.open() != CityGround.Open.WALLED, on.turn());
+        BigCityBuilder b = new BigCityBuilder(on.shape().orElseThrow(), k, seed, on.open() != CityGround.Open.WALLED, on.turn(), before3);
         CityBuilder.Plan p = b.build();
         if (!size.atLeast(CitySize.CITY)) p = b.stage(p, size, before3);
+        if (!before3) tidy(p, k);
         LowCity.dress(p, k);
         if (on.turn() == 0) return p;
         CityBuilder.Plan out = new CityBuilder.Plan(p.half);
@@ -286,7 +297,7 @@ public final class BigCityBuilder {
     }
 
     private void oldTown() {
-        oldTown(CityBuilder.build(k, CitySize.CITY, seed), (x, z) -> k.look()).forEach((x, y, z, b) -> {
+        oldTown(before3 ? CityBuilder.untidy(k, CitySize.CITY, seed, java.util.Map.of()) : CityBuilder.build(k, CitySize.CITY, seed), (x, z) -> k.look()).forEach((x, y, z, b) -> {
             int[] at = CityGround.turned(x, z, 4 - turn);
             p.set(at[0], y, at[1], CityBuilder.turn(b, 4 - turn));
         });
@@ -300,10 +311,7 @@ public final class BigCityBuilder {
     public static CityBuilder.Plan oldTown(CityBuilder.Plan square, java.util.function.BiFunction<Integer, Integer, CityKit.Look> looks) {
         CityBuilder.Plan out = new CityBuilder.Plan(CityShape.OLD_TOWN);
         square.forEach((x, y, z, b) -> {
-            int far = Math.max(Math.abs(x), Math.abs(z)), along = Math.min(Math.abs(x), Math.abs(z));
-            // The feet of a Builder's inner wall shut two houses in: leave them off, and the lane behind it is open.
-            boolean foot = far == CityBuilder.INNER_RING + 2 && along > 6 && y >= 1 && y <= 3 && looks.apply(x, z) == CityKit.Look.BUILDER;
-            if (far <= CityShape.OLD_TOWN && !foot) out.set(x, y, z, b);
+            if (Math.max(Math.abs(x), Math.abs(z)) <= CityShape.OLD_TOWN && !CityBuilder.innerFoot(looks.apply(x, z), x, y, z)) out.set(x, y, z, b);
         });
         return out;
     }
@@ -631,12 +639,12 @@ public final class BigCityBuilder {
 
     /** How far in from a plan's edge each spot of its rectangle is, 1 at the very edge, 0 outside. */
     public static int[][] depths(CityShape shape) {
-        return new BigCityBuilder(shape, null, 0, true, 0).depth;
+        return new BigCityBuilder(shape, null, 0, true, 0, false).depth;
     }
 
     /** The middles of the towers along a plan's wall, those beside the great gate first. */
     public static List<int[]> towers(CityShape shape, boolean open) {
-        return new BigCityBuilder(shape, null, 0, open, 0).towers();
+        return new BigCityBuilder(shape, null, 0, open, 0, false).towers();
     }
 
     private void wall() {
