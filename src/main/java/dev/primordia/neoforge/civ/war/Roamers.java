@@ -877,7 +877,7 @@ public final class Roamers {
         RivalCity to = w.city(r.purpose().target()).orElse(null);
         if (r.inside() != 0) {
             // Shut in with its own city, or in one that is besieged, it stays where it is.
-            if (to != null && Sieges.on(server, to.id()).isPresent()) return r.withInside(w.now + RoamRules.STAY);
+            if (to != null && Sieges.shut(server, to.id())) return r.withInside(w.now + RoamRules.STAY);
             if (w.chose++ >= CHOOSE) return r;
             if (to != null) Caravans.buy(server, r, to);
             Optional<RivalCity> next = Caravans.next(server, r, home, to == null ? null : to.id(), w.gap);
@@ -919,7 +919,7 @@ public final class Roamers {
     private static void caravans(Work w) {
         for (RivalCity c : RivalCityData.get(w.server).all().stream().sorted(Comparator.comparing((RivalCity c) -> c.trait() != dev.primordia.core.civ.rival.RivalTrait.MERCHANT).thenComparing(RivalCity::id)).toList()) {
             if (!RoamRules.room(w.out.values().stream().filter(r -> !r.caravan() || Caravans.trade(w.server, r.id()).owner().isEmpty()).toList(), Roamer.Kind.CARAVAN, List.of(), limits(w.server))) return;
-            if (caravan(w, c.id()).isPresent() || !Caravans.owns(w.server, c) || !answers(w.server, c.id()) || Sieges.on(w.server, c.id()).isPresent()
+            if (caravan(w, c.id()).isPresent() || !Caravans.owns(w.server, c) || !answers(w.server, c.id()) || Sieges.shut(w.server, c.id())
                     || w.server.overworld().getRandom().nextDouble() >= CaravanRules.AGAIN) continue;
             Roamer r = caravan(w, c);
             w.out.put(r.id(), r);

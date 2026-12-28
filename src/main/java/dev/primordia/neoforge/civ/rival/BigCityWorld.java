@@ -211,7 +211,7 @@ public final class BigCityWorld {
 
     /** Whether anybody fights over a city: a siege of a town's or of a lord's. */
     private static boolean fought(MinecraftServer server, RivalCity c) {
-        return dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent() || dev.primordia.neoforge.civ.war.LordSieges.on(server, c.id()).isPresent();
+        return dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id());
     }
 
     /** Whether a city on a plan is being built or added to: it isn't besieged until that is done. */

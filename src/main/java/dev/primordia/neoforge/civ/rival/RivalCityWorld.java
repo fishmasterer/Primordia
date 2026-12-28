@@ -1498,7 +1498,7 @@ public final class RivalCityWorld {
 
     /** Whether a city trades with nobody because it is besieged; tells the player so (playtest 23 Dec: its keeper went on selling). */
     static boolean shut(ServerPlayer p, UUID city) {
-        if (dev.primordia.neoforge.civ.war.Sieges.on(p.server, city).isEmpty()) return false;
+        if (!dev.primordia.neoforge.civ.war.Sieges.shut(p.server, city)) return false;
         Notify.bar(p, Notify.Tone.NOTE, "civ.rival_city_world.market_shut", RivalCityData.get(p.server).get(city).map(RivalCity::name).orElse("?"));
         return true;
     }

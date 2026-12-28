@@ -17,6 +17,7 @@ import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.SellBack;
 import dev.primordia.neoforge.civ.TownGoodsMap;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.war.LordSieges;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.skill.PartySkills;
@@ -56,7 +57,7 @@ public final class CityMarket {
     public static CityMarket of(MinecraftServer server, RivalCity c, @org.jetbrains.annotations.Nullable UUID town) {
         long today = WorldClock.day(server);
         Set<CityPrices.Event> events = EnumSet.noneOf(CityPrices.Event.class);
-        if (Sieges.on(server, c.id()).filter(s -> !s.town.equals(town)).isPresent()) events.add(CityPrices.Event.SIEGE);
+        if (Sieges.on(server, c.id()).filter(s -> !s.town.equals(town)).isPresent() || LordSieges.on(server, c.id()).isPresent()) events.add(CityPrices.Event.SIEGE);
         CityPrices.hunger((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c))).ifPresent(events::add);
         if (c.lastDefeatDay() >= 0 && today - c.lastDefeatDay() <= RivalCityRules.RECENT_DEFEAT) events.add(CityPrices.Event.RAIDED);
         if (Dealings.atWar(server, c)) events.add(CityPrices.Event.WAR);
