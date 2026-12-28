@@ -56,10 +56,10 @@ public final class PieceHints {
         return looked == Rooms.Piece.SEAT && before != null && SEATED.contains(before) ? before : looked;
     }
 
-    /** The key of what Use does at what is fixed to a wall, if it does anything. A ship of plain parts shows no lockers, so it has none. */
-    public static Optional<String> use(Inside style, Inside.Detail fixed) {
+    /** The key of what Use does at what is fixed to a wall, if it does anything. */
+    public static Optional<String> use(Inside.Detail fixed) {
         return switch (fixed) {
-            case LOCKER -> style == Inside.PLAIN ? Optional.empty() : Optional.of("primordia.ui.voyage.look.cabinet");
+            case LOCKER -> Optional.of("primordia.ui.voyage.look.cabinet");
             case CARGO -> Optional.of("primordia.ui.voyage.look.bay");
             case OUTSIDE -> Optional.of("primordia.ui.voyage.look.display");
             case BURST -> Optional.of("primordia.ui.voyage.look.burst");

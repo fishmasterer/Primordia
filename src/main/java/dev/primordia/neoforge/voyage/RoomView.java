@@ -59,6 +59,12 @@ public record RoomView(BlockGetter level, Rooms.Corner from) implements RoomTrim
     }
 
     @Override
+    public boolean locker(int x, int y, int z, Side side) {
+        BlockState s = state(x, y, z);
+        return s.is(Interiors.WALL.get()) && s.getValue(Interiors.STYLE) == Inside.PLAIN && way(side) == s.getValue(Interiors.PanelBlock.FACING) && s.getValue(Interiors.WallBlock.DETAIL) == Inside.Detail.LOCKER;
+    }
+
+    @Override
     public GrowBeds.Bed bed(int x, int y, int z) {
         BlockState s = state(x, y, z);
         return !s.is(Interiors.PLANTER.get()) || s.getValue(Beds.HALF) == GrowBeds.Half.COVERED ? null
