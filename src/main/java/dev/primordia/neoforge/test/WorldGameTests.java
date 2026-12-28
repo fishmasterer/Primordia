@@ -115,6 +115,10 @@ public final class WorldGameTests {
                 java.util.Optional.of(leader.getUUID()), "minecraft:overworld", stone.getX(), stone.getY(), stone.getZ());
         dev.primordia.neoforge.ownership.OwnershipData.get(server).putSettlement(city);
         Claimant[] lands = {Claimant.player(leader.getUUID()), new Claimant(Claimant.SETTLEMENT, city.id())};
+        // A rival tribe that another test left near here would keep its camp's ground to itself: gone for this one tick.
+        var rivals = dev.primordia.neoforge.tribe.RivalSavedData.get(server);
+        var camps = rivals.all().stream().filter(dev.primordia.core.tribe.RivalTribe::placed).toList();
+        camps.forEach(r -> rivals.remove(r.id()));
         try {
             for (Claimant land : lands) {
                 Claims.map(server).forceUnclaim(here);
@@ -133,6 +137,7 @@ public final class WorldGameTests {
             Teams.roster(server).leave(mate.getUUID());
             helper.assertFalse(Claims.may(mate, Level.OVERWORLD, stone, ClaimAction.PLACE), "An ex-teammate may not build");
         } finally {
+            camps.forEach(rivals::put);
             Claims.map(server).forceUnclaim(here);
             Teams.roster(server).leave(leader.getUUID());
             Teams.roster(server).leave(mate.getUUID());
