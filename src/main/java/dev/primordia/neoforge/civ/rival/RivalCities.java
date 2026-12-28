@@ -73,6 +73,7 @@ public final class RivalCities {
         Dealings.register();
         CityAsks.register();
         CityShoo.register();
+        Listeners.register();
     }
 
     public static boolean enabled() {

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.util.Ids;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -894,12 +895,12 @@ public final class Roamers {
         Roster r = Roster.NONE;
         int[] tiers = RoamRules.tiers(n, c.level());
         for (int t = 0; t < tiers.length; t++)
-            if (tiers[t] > 0) r = r.with(RivalArmies.trooped(server, c, Squad.trained(UUID.randomUUID(), Squad.Rank.at(t + 1), Optional.empty(), tiers[t], c.species(), RivalCityWorld.claimant(c.id()))));
+            if (tiers[t] > 0) r = r.with(RivalArmies.trooped(server, c, Squad.trained(Ids.next(), Squad.Rank.at(t + 1), Optional.empty(), tiers[t], c.species(), RivalCityWorld.claimant(c.id()))));
         return r;
     }
 
     static Roster recruited(MinecraftServer server, RivalCity c, Roster r, int n) {
-        return n <= 0 ? r : r.with(RivalArmies.trooped(server, c, Squad.trained(UUID.randomUUID(), Squad.Rank.LEVY, Optional.empty(), n, c.species(), RivalCityWorld.claimant(c.id()))));
+        return n <= 0 ? r : r.with(RivalArmies.trooped(server, c, Squad.trained(Ids.next(), Squad.Rank.LEVY, Optional.empty(), n, c.species(), RivalCityWorld.claimant(c.id()))));
     }
 
     // ---- robbers ----------------------------------------------------------------------------------------------------
@@ -1060,7 +1061,7 @@ public final class Roamers {
     /** A new caravan, in its own city and about to buy. */
     private static Roamer caravan(Work w, RivalCity c) {
         double x = c.x() + 0.5, z = c.z() + 0.5;
-        return new Roamer(UUID.randomUUID(), Roamer.Kind.CARAVAN, c.id(), "", recruited(w.server, c, Roster.NONE, CaravanRules.guards(c.level())), new Purpose(Goal.TRADE, c.id(), x, z, w.now),
+        return new Roamer(Ids.next(), Roamer.Kind.CARAVAN, c.id(), "", recruited(w.server, c, Roster.NONE, CaravanRules.guards(c.level())), new Purpose(Goal.TRADE, c.id(), x, z, w.now),
                 c.dim(), x, z, x, z, 0, w.day, w.now, 0, Optional.empty());
     }
 
@@ -1270,7 +1271,7 @@ public final class Roamers {
     private static Roamer lord(MinecraftServer server, RivalCity c, double x, double z, long now, long day) {
         boolean ruler = Civilizations.isSeat(server, c.id()) && realm(server, c.id()).size() > 1;
         String name = Leaders.name(server, c.id());
-        return new Roamer(UUID.randomUUID(), Roamer.Kind.LORD, c.id(), name, troops(server, c, RoamRules.troops(c.level(), ruler)), new Purpose(Goal.HOME, c.id(), x, z, now),
+        return new Roamer(Ids.next(), Roamer.Kind.LORD, c.id(), name, troops(server, c, RoamRules.troops(c.level(), ruler)), new Purpose(Goal.HOME, c.id(), x, z, now),
                 c.dim(), x, z, c.x() + 0.5, c.z() + 0.5, RoamRules.FOOD, day, 0, 0, Optional.empty());
     }
 
@@ -1280,8 +1281,8 @@ public final class Roamers {
                 .min(Comparator.comparingDouble(t -> Math.hypot(t.camp().x() - x, t.camp().z() - z)));
         UUID species = tribe.map(RivalTribe::species).orElse(c.species());
         if (SpeciesRegistry.get(server).find(species).isEmpty()) return Optional.empty();
-        UUID id = UUID.randomUUID();
-        Roster roster = new Roster(List.of(Squad.trained(UUID.randomUUID(), Squad.Rank.LEVY, Optional.empty(), RoamRules.band(id.getLeastSignificantBits()), species, new Claimant(Claimant.SPECIES, species))));
+        UUID id = Ids.next();
+        Roster roster = new Roster(List.of(Squad.trained(Ids.next(), Squad.Rank.LEVY, Optional.empty(), RoamRules.band(id.getLeastSignificantBits()), species, new Claimant(Claimant.SPECIES, species))));
         return Optional.of(new Roamer(id, Roamer.Kind.BAND, c.id(), tribe.map(RivalTribe::name).orElse(c.name()), roster, new Purpose(Goal.LURK, to.id(), x, z, now),
                 c.dim(), x, z, x, z, 0, WorldClock.day(server), 0, now + RoamRules.WAITS, Optional.empty()));
     }

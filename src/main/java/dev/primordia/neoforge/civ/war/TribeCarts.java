@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.util.Ids;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.core.civ.roam.RoamRules;
@@ -43,7 +44,7 @@ public final class TribeCarts {
         double x = t.camp().x() + 0.5, z = t.camp().z() + 0.5;
         long now = WorldClock.now(server);
         double[] door = Roamers.gate(c, x, z);
-        Roamer r = new Roamer(UUID.randomUUID(), Roamer.Kind.CART, c.id(), t.name(), Roamers.recruited(server, c, Roster.NONE, VillageRules.CREW), new Purpose(Goal.DELIVER, c.id(), door[0], door[1], now),
+        Roamer r = new Roamer(Ids.next(), Roamer.Kind.CART, c.id(), t.name(), Roamers.recruited(server, c, Roster.NONE, VillageRules.CREW), new Purpose(Goal.DELIVER, c.id(), door[0], door[1], now),
                 c.dim(), x, z, x, z, 0, WorldClock.day(server), 0, 0, Optional.of(new Roamer.Loot(t.id(), c.id(), good, VillageRules.CRATES)));
         Roamers.add(server, r);
         return r;
