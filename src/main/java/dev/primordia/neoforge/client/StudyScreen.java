@@ -50,6 +50,9 @@ public class StudyScreen extends LitScreen {
     /** The species under study, and when it is done, by this computer's clock. */
     private String studying = "";
     private long done;
+    /** How many seconds a study takes aboard this ship, and whether it needs somebody at the bench. */
+    private int takes = Labs.STUDY_SECONDS;
+    private boolean recorder;
     /** Where the light round the picked one comes from, and since when it moves. */
     @Nullable private double[] ringFrom;
     private long ringSince;
@@ -112,6 +115,8 @@ public class StudyScreen extends LitScreen {
         }
         studying = t.getString("Studying");
         done = Util.getMillis() + t.getLong("Left") * 50;
+        takes = Math.max(1, t.getInt("Seconds"));
+        recorder = t.getBoolean("Recorder");
     }
 
     @Nullable
@@ -197,7 +202,7 @@ public class StudyScreen extends LitScreen {
         double r = 0.68 * l.size(), top = Math.max(0.7, high(l, a.body) + 0.15);
         boolean on = studying(a);
         // One bright line goes up it: slowly over a whole study, else just now and then.
-        double up = on ? 1 - Math.clamp((done - Util.getMillis()) / (Labs.STUDY_SECONDS * 1000.0), 0, 1) : 0.5 - 0.5 * Math.cos(seconds() * 0.9);
+        double up = on ? 1 - Math.clamp((done - Util.getMillis()) / (takes * 1000.0), 0, 1) : 0.5 - 0.5 * Math.cos(seconds() * 0.9);
         double[] rows = {0.02, 0.2 * top, 0.45 * top, 0.72 * top, top}, lit = {0.3, 0.17, 0.09, 0.04};
         brush.ink(Pen.Ink.SOLID, true);
         for (int i = 0; i < 32; i++) {
@@ -314,11 +319,11 @@ public class StudyScreen extends LitScreen {
             return;
         }
         line(f, tr(Diet.of(genome, PartDataLoader.INSTANCE).id(), w.name), y + 13, WHITE);
-        if (studying(a)) line(f, tr("left", left()), y + 26, GOLD);
+        if (studying(a)) line(f, tr(recorder ? "recorder" : "left", left()), y + 26, GOLD);
         else if (a.studied) {
             var taste = JournalScreen.taste(genome);
             line(f, tr("likes", taste.likes().stream().map(d -> d.displayName).collect(java.util.stream.Collectors.joining(", ")), JournalScreen.itemName(taste.food()), taste.dislike().displayName), y + 26, WHITE);
-        } else line(f, a.wild() ? tr("tells", Labs.STUDY_SECONDS) : tr("owned"), y + 26, WHITE);
+        } else line(f, a.wild() ? tr("tells", takes) : tr("owned"), y + 26, WHITE);
         line(f, tr("found", w.found, w.of, w.name), y + 39, SOFT);
     }
 

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/aiming_scope"
+    },
+    "facing=east": {
+      "model": "primordia:block/aiming_scope",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/aiming_scope",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/aiming_scope",
+      "y": 270
+    }
+  }
+}

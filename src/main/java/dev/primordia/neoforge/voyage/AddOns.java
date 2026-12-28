@@ -113,6 +113,15 @@ public final class AddOns {
                 case HEALING_LAMP -> new int[]{2, 1, 14, 14, 15};
                 case HERB_CABINET -> new int[]{1, 5, 15, 13, 15};
                 case TIDE_CRADLE -> new int[]{1, 1, 15, 15, 7};
+                case RECORDER -> new int[]{1, 3, 15, 13, 14};
+                case SAMPLE_FRIDGE -> new int[]{2, 3, 14, 13, 15};
+                case STUDY_LENS -> new int[]{1, 4, 14, 14, 15};
+                case WATCH_BELL -> new int[]{1, 4, 15, 12, 15};
+                case STAR_GLASS -> new int[]{1, 4, 15, 13, 15};
+                case PRICE_RADIO -> new int[]{1, 4, 15, 13, 12};
+                case AIMING_SCOPE -> new int[]{2, 5, 14, 13, 15};
+                case RANGE_FINDER -> new int[]{1, 5, 15, 13, 15};
+                case SHELL_HOIST -> new int[]{1, 3, 15, 13, 16};
             };
             shapes = Map.of(Direction.NORTH, box(n[0], 0, n[1], n[2], n[4], n[3]), Direction.SOUTH, box(16 - n[2], 0, 16 - n[3], 16 - n[0], n[4], 16 - n[1]),
                     Direction.EAST, box(16 - n[3], 0, n[0], 16 - n[1], n[4], n[2]), Direction.WEST, box(n[1], 0, 16 - n[2], n[3], n[4], 16 - n[0]));
@@ -128,6 +137,10 @@ public final class AddOns {
                 case MENDER, PARTS_BIN, FUSE_BOX, FLYWHEEL, HERB_CABINET -> p.mapColor(MapColor.METAL).sound(SoundType.METAL);
                 case WELDING_ARM -> p.mapColor(MapColor.METAL).sound(SoundType.METAL).lightLevel(s -> 5);
                 case COOLANT_TANK, TIDE_CRADLE -> p.mapColor(MapColor.ICE).sound(SoundType.GLASS).lightLevel(s -> 7);
+                case RECORDER, PRICE_RADIO -> p.mapColor(MapColor.WOOD).sound(SoundType.WOOD).lightLevel(s -> 5);
+                case SAMPLE_FRIDGE -> p.mapColor(MapColor.QUARTZ).sound(SoundType.METAL).lightLevel(s -> 7);
+                case STUDY_LENS, WATCH_BELL, STAR_GLASS -> p.mapColor(MapColor.GOLD).sound(SoundType.COPPER).lightLevel(s -> 5);
+                case AIMING_SCOPE, RANGE_FINDER, SHELL_HOIST -> p.mapColor(MapColor.METAL).sound(SoundType.METAL).lightLevel(s -> 6);
                 case HEALING_LAMP -> p.mapColor(MapColor.QUARTZ).sound(SoundType.LANTERN).lightLevel(s -> 12);
             };
         }

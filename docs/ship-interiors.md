@@ -248,7 +248,7 @@ is drawn after the room and over it, so no wall cuts it off. Creatures in the La
 
 ### Add-ons
 
-Four working rooms take three add-ons each (`AddOn`, `AddOns`): the Galley's are under "Meals". They are blocks a player crafts and puts up anywhere in the ship's rooms; each
+Seven working rooms take three add-ons each (`AddOn`, `AddOns`): the Galley's are under "Meals". They are blocks a player crafts and puts up anywhere in the ship's rooms; each
 counts once, and only while its room works. The others each take a mineral of the planets (`docs/minerals.md`). In the hand and in the world an add-on says what it does.
 What stands in a ship is read from its blocks once, and again after any add-on is put up or taken down (`AddOns.in`), so nothing is saved for it.
 
@@ -263,6 +263,15 @@ What stands in a ship is read from its blocks once, and again after any add-on i
 | Sick bay | Healing Lamp | Sunstone | everyone aboard mends 2 health at a time and not 1 |
 | Sick bay | Herb Cabinet | Mossjade | what milk would cure goes, one ill a second, once the ship is 30 seconds unhit |
 | Sick bay | Tide Cradle | Tidestone | its owner's fainted creatures are well in a third of the time and not half (`Recovery.CRADLED_SPEED`) |
+| Lab | Recorder | Mossjade | wild creatures aboard are studied one after another, for everyone in the rooms, with nobody at the bench |
+| Lab | Sample Fridge | Rimeglass | surveys pay 35% more DNA and not 25% (`SurveyRules.FRIDGE_MORE`) |
+| Lab | Study Lens | Sunstone | a study takes 10 seconds and not 30 |
+| Chart room | Watch Bell | Tidestone | a hostile ship within 96 blocks is called out once, as a Lookout of one pip does; a better Lookout still sees farther |
+| Chart room | Star Glass | Moonpearl | the first time you reach a star, the nearest one you haven't charted is charted too, with no credit or pay for it |
+| Chart room | Price Radio | Violite | the Chart Table shows today's prices of the places its reader has been to. Nothing is written down: without it the old ones are back |
+| Gunnery | Aiming Scope | Violite | Seekers lock on in three quarters of the time, whatever else helps (`Combat.SCOPED`) |
+| Gunnery | Range Finder | Moonpearl | turrets reach a quarter farther, 40 blocks for the plain one, never past 64 (`Combat.turretRange`) |
+| Gunnery | Shell Hoist | Cinderite | a volley takes half the energy, rounded up |
 
 ### Comfort
 

@@ -55,6 +55,12 @@
     "primordia:fuse_box",
     "primordia:flywheel",
     "primordia:healing_lamp",
-    "primordia:tide_cradle"
+    "primordia:tide_cradle",
+    "primordia:study_lens",
+    "primordia:sample_fridge",
+    "primordia:star_glass",
+    "primordia:range_finder",
+    "primordia:shell_hoist",
+    "primordia:aiming_scope"
   ]
 }

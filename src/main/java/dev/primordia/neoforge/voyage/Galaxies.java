@@ -191,6 +191,8 @@ public final class Galaxies {
             for (ServerPlayer sp : crew) Notify.news(sp, Notify.Tone.NOTE, "voyage.hop.charted", star.name(), first.player(), first.day());
         }
         for (ServerPlayer sp : crew) NeoForge.EVENT_BUS.post(new DeedEvent(sp, DeedEvent.STAR_CHARTED, String.valueOf(star.address())));
+        if ((first == null || fresh) && Cargo.shipOf(pilot).filter(s -> AddOns.has(s, dev.primordia.core.voyage.ship.AddOn.STAR_GLASS)).isPresent())
+            for (ServerPlayer sp : crew) reveal(sp, star).ifPresent(s -> Notify.news(sp, Notify.Tone.NOTE, "voyage.hop.glass", s.name()));
     }
 
     // ---- the map ----------------------------------------------------------------------------------------------
@@ -412,11 +414,15 @@ public final class Galaxies {
      * Ender Dragon's reward, second vanilla audit, finding 16). Empty if every star is charted.
      */
     public static Optional<Star> revealNearest(ServerPlayer p) {
+        return reveal(p, galaxy(p.server).home());
+    }
+
+    /** The same, nearest to any star. */
+    private static Optional<Star> reveal(ServerPlayer p, Star from) {
         Galaxy g = galaxy(p.server);
-        Star home = g.home();
         Set<Integer> charted = Data.get(p.server).charted(team(p));
         Optional<Star> next = g.stars().stream().filter(s -> s.role() != Star.Role.HOME && !charted.contains(s.address()))
-                .min(java.util.Comparator.comparingDouble(home::distance));
+                .min(java.util.Comparator.comparingDouble(from::distance));
         next.ifPresent(s -> Data.get(p.server).chart(team(p), s.address()));
         return next;
     }

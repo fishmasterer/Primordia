@@ -668,7 +668,7 @@ public final class ShipTools {
                 Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.lock_lost");
                 continue;
             }
-            if (level.getGameTime() - e.getValue().since() < Combat.lockTicks(now instanceof ShipEntity on ? on.stats().lock() : 100, ship.stats().aim())) continue;
+            if (level.getGameTime() - e.getValue().since() < Combat.lockTicks(now instanceof ShipEntity on ? on.stats().lock() : 100, ship.stats().aim(), AddOns.has(ship, dev.primordia.core.voyage.ship.AddOn.AIMING_SCOPE))) continue;
             it.remove();
             Optional<BeltRules.Refusal> no = refusal(p, ship, ShipPart.SEEKER);
             if (no.isPresent()) {

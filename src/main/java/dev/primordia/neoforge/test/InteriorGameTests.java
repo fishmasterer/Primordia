@@ -1082,7 +1082,7 @@ public class InteriorGameTests {
             int i = 0;
             for (var a : dev.primordia.core.voyage.ship.AddOn.values()) rooms(p).setBlockAndUpdate(free.get(i++), dev.primordia.neoforge.voyage.AddOns.BLOCKS.get(a).get().defaultBlockState());
             for (var a : dev.primordia.core.voyage.ship.AddOn.values())
-                helper.assertTrue(dev.primordia.neoforge.voyage.AddOns.forTestsHas(s, a) == (a.room != dev.primordia.core.voyage.ship.RoomKind.GALLEY), "Each helps a room the ship has: " + a);
+                helper.assertTrue(dev.primordia.neoforge.voyage.AddOns.forTestsHas(s, a) == s.stats().has(a.room), "Each helps a room the ship has: " + a);
             s.setHealth(max * 0.7f);
             Interiors.forTestsWorkshop(s);
             helper.assertTrue(Math.abs(s.getHealth() - max * 0.72f) < 0.01f && s.bay().countItem(Items.IRON_INGOT) == 6, "Twice as much for an ingot, and past 60%: " + s.getHealth() + " of " + max);
@@ -1371,6 +1371,98 @@ public class InteriorGameTests {
             y.cleanUp();
         }
         helper.succeed();
+    }
+
+    /** The add-ons of the Lab, the Chart room and the Gunnery: each does nothing before it stands aboard, and its one thing after. */
+    @GameTest(template = "floor", batch = "inside_addons_more", timeoutTicks = 100, skyAccess = true)
+    public static void addOnsHelpTheLabTheChartRoomAndTheGunnery(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        dev.primordia.neoforge.voyage.Voids.CorsairEntity foe = null;
+        try {
+            y.ship.discard();
+            ShipLayout d = ShipToolsGameTests.withTurret(with(with(with(collared(), "lab", Rooms.Piece.STUDY_BENCH), "chart_room", Rooms.Piece.CHART_TABLE), "gunnery", Rooms.Piece.GUN_DESK));
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), d.withName("Gadget"));
+            s.setOnGround(true);
+            foe = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(y.level, s.blockPosition().offset(0, 6, 40));
+            foe.setNoGravity(true);
+            helper.assertTrue(p.startRiding(s, true), "At the helm");
+            int plot = record(p).plot();
+            dev.primordia.neoforge.voyage.Berths.forTestsSecond(p.server, plot);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Berths.forTestsCalled(plot) == 0, "No bell, no word of it");
+            p.stopRiding();
+
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            plot = record(p).plot();
+            var planet = dev.primordia.neoforge.voyage.Planets.get("primordia:hush").orElseThrow();
+            var wild = dev.primordia.neoforge.voyage.PlanetLife.species(y.level, planet).get(0);
+            var creature = dev.primordia.neoforge.Primordia.CREATURE.get().create(y.level);
+            creature.setGenome(wild);
+            creature.setPos(s.position().add(0, 2, 0));
+            dev.primordia.neoforge.voyage.Specimens.forTestsStow(s, creature, "primordia:hush");
+            var realm = dev.primordia.neoforge.voyage.EmpireRealms.realms(p.server).entrySet().iterator().next();
+            String place = dev.primordia.core.galaxy.EmpireLand.STAR + realm.getValue().home();
+            dev.primordia.neoforge.voyage.Ledgers.forTestsForget(p);
+            dev.primordia.neoforge.voyage.Empires.screen(p, place);
+            dev.primordia.neoforge.voyage.Ledgers.forTestsAge(p, 5);
+
+            var galaxy = dev.primordia.neoforge.voyage.Galaxies.galaxy(p.server);
+            var far = galaxy.stars().stream().filter(x -> x.role() == dev.primordia.core.galaxy.Star.Role.NONE).skip(40).limit(2).toList();
+            int known = charted(p);
+            dev.primordia.neoforge.voyage.Galaxies.chartStar(p, List.of(), far.get(0));
+            helper.assertTrue(charted(p) == known + 1, "Only the star itself is charted");
+            dev.primordia.neoforge.voyage.Labs.forTestsSecond(p, plot, true);
+            var bench = dev.primordia.neoforge.voyage.Labs.forTestsTell(p, s);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Labs.forTestsStudying(p) && bench.getInt("Seconds") == 30 && !bench.getBoolean("Recorder"), "Nothing is studied by itself");
+            helper.assertTrue(line(p, s, place).getLong("Ago") == 5 && line(p, s, place).getCompound("Buys").isEmpty(), "The table remembers what was");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Turrets.forTestsReach(s) == dev.primordia.core.voyage.ship.Combat.TURRET_RANGE, "The turret reaches as ever");
+
+            List<BlockPos> free = Interiors.forTestsFree(p.server, plot).stream().filter(b -> rooms(p).getBlockState(b).isAir()).toList();
+            int i = 0;
+            for (var a : dev.primordia.core.voyage.ship.AddOn.values()) if (s.stats().has(a.room)) rooms(p).setBlockAndUpdate(free.get(i++), dev.primordia.neoforge.voyage.AddOns.BLOCKS.get(a).get().defaultBlockState());
+            helper.assertTrue(i == 9, "Three for each of the three rooms: " + i);
+            helper.assertTrue(line(p, s, place).getLong("Ago") == 0 && !line(p, s, place).getCompound("Buys").isEmpty(), "The radio has today's prices");
+            helper.assertTrue(dev.primordia.core.voyage.Ledger.ago(dev.primordia.neoforge.voyage.Ledgers.of(p).lines().get(0).day() + 5, dev.primordia.neoforge.voyage.Ledgers.of(p).lines().get(0)) == 5
+                    && dev.primordia.neoforge.voyage.Ledgers.of(p).lines().get(0).buys().isEmpty(), "And writes nothing down");
+            dev.primordia.neoforge.voyage.Galaxies.chartStar(p, List.of(), far.get(1));
+            helper.assertTrue(charted(p) == known + 3, "The glass charts the nearest one too: " + charted(p) + " after " + known);
+            dev.primordia.neoforge.voyage.Galaxies.chartStar(p, List.of(), far.get(1));
+            helper.assertTrue(charted(p) == known + 3, "Going there again charts nothing");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Turrets.forTestsReach(s) == 40, "The turret reaches a quarter farther");
+            bench = dev.primordia.neoforge.voyage.Labs.forTestsTell(p, s);
+            helper.assertTrue(bench.getInt("Seconds") == 10 && bench.getBoolean("Recorder"), "The lens makes a study short");
+            // Nowhere near the bench.
+            p.setPos(net.minecraft.world.phys.Vec3.atBottomCenterOf(free.stream().max(java.util.Comparator.comparingDouble(b -> b.distSqr(BlockPos.of(Interiors.forTestsTable(p, Rooms.Piece.STUDY_BENCH).orElseThrow().getLong("At"))))).orElseThrow()));
+            dev.primordia.neoforge.voyage.Labs.forTestsSecond(p, plot, true);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Labs.forTestsStudying(p), "The recorder begins by itself");
+            dev.primordia.neoforge.voyage.Labs.forTestsSecond(p, plot, true);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Labs.forTestsStudying(p), "And goes on with nobody at the bench");
+            dev.primordia.neoforge.voyage.Labs.forTestsFinish(p);
+            dev.primordia.neoforge.voyage.Labs.forTestsSecond(p, plot, true);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Labs.forTestsStudying(p), "Nothing twice");
+
+            Interiors.leave(p, true);
+            helper.assertTrue(p.startRiding(s, true), "At the helm again");
+            dev.primordia.neoforge.voyage.Berths.forTestsSecond(p.server, plot);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Berths.forTestsCalled(plot) == 1, "The bell rings for the ship " + foe.distanceTo(s) + " off");
+        } finally {
+            dev.primordia.neoforge.voyage.Labs.forTestsForget(p);
+            dev.primordia.neoforge.voyage.Ledgers.forTestsForget(p);
+            if (foe != null) foe.discard();
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** How many stars a player's map has charted. */
+    private static int charted(ServerPlayer p) {
+        return (int) dev.primordia.neoforge.voyage.Galaxies.forTestsStars(p).values().stream().filter(dev.primordia.core.galaxy.StarChart.Row::charted).count();
+    }
+
+    /** What the Chart table shows of a place's prices. */
+    private static net.minecraft.nbt.CompoundTag line(ServerPlayer p, ShipEntity s, String place) {
+        return dev.primordia.neoforge.voyage.Ledgers.forTestsTable(p, s).getList("Places", net.minecraft.nbt.Tag.TAG_COMPOUND).stream().map(x -> (net.minecraft.nbt.CompoundTag) x)
+                .filter(x -> x.getString("Id").equals(place)).findFirst().orElseThrow().getCompound("Line");
     }
 
     /** The Engine room: a knocked-out system comes back twice as fast. */

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.voyage;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ship.AddOn;
 import dev.primordia.core.voyage.ship.Combat;
 import dev.primordia.core.voyage.ship.CrewWork;
 import dev.primordia.core.voyage.ship.ModuleVariant;
@@ -39,17 +40,19 @@ public final class Turrets {
         ship.markUntil = ship.level().getGameTime() + Combat.MARK_TICKS;
     }
 
-    /** A turret where it stands in the world, and what it fires. */
-    record Mount(Vec3 at, ModuleVariant.Gun gun) {}
+    /** A turret where it stands in the world, what it fires and how far. */
+    record Mount(Vec3 at, ModuleVariant.Gun gun, double range) {}
 
     /** A ship's turrets. */
     static List<Mount> mounts(ShipEntity ship) {
         ShipLayout l = ship.design();
         List<Mount> out = new ArrayList<>();
+        boolean finder = AddOns.has(ship, AddOn.RANGE_FINDER);
         for (ShipLayout.Placed p : l.of(dev.primordia.core.voyage.ship.ModuleKind.HARDPOINT)) {
             if (!ShipMesh.turret(p)) continue;
             double[] m = ShipMesh.seated(l, p);
-            out.add(new Mount(ship.position().add(new Vec3(m[0], m[1] + 0.3, m[2]).yRot(-ship.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD)), Combat.turretGun(p.variant().orElseThrow())));
+            ModuleVariant.Gun gun = Combat.turretGun(p.variant().orElseThrow());
+            out.add(new Mount(ship.position().add(new Vec3(m[0], m[1] + 0.3, m[2]).yRot(-ship.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD)), gun, Combat.turretRange(gun.numbers().range(), finder)));
         }
         return out;
     }
@@ -75,7 +78,7 @@ public final class Turrets {
         double slow = 1;
         int mate = mark.isEmpty() && gunner == null && look ? Berths.pips(ship, CrewWork.Job.GUNNER) : 0;
         if (mate > 0) {
-            mark = Berths.foe(level, ship, by, mounts(ship).stream().mapToDouble(m -> m.gun().numbers().range()).max().orElse(0));
+            mark = Berths.foe(level, ship, by, mounts(ship).stream().mapToDouble(Mount::range).max().orElse(0));
             slow = CrewWork.volley(mate);
         }
         if (mark.isEmpty()) return false;
@@ -103,7 +106,7 @@ public final class Turrets {
         for (Mount m : mounts) {
             Vec3 d = at.subtract(m.at());
             BeltRules.Tool gun = m.gun().numbers();
-            if (!Combat.turretSees(d.x, d.y, d.z, gun.range())) continue;
+            if (!Combat.turretSees(d.x, d.y, d.z, m.range())) continue;
             HitResult wall = level.clip(new ClipContext(m.at(), at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ship));
             if (wall.getType() != HitResult.Type.MISS) continue;
             firing.add(m);
@@ -111,6 +114,7 @@ public final class Turrets {
             cooldown = Math.max(cooldown, gun.cooldown());
             damage += gun.damage();
         }
+        cost = Combat.volleyEnergy(cost, AddOns.has(ship, AddOn.SHELL_HOIST));
         if (firing.isEmpty() || ShipTools.energy(ship) < cost) return false;
         ship.turretsReady = now + Math.max(5, Math.round(Combat.volleyTicks(cooldown, kinds) * ship.powered().cooldown()));
         var trail = tool == ShipPart.BEAM ? ShipTools.BEAM_TRAIL : tool == ShipPart.PARTICLE_BEAM ? ShipTools.PARTICLE_TRAIL : ParticleTypes.END_ROD;
@@ -130,6 +134,11 @@ public final class Turrets {
         return !(ship instanceof Voids.CorsairEntity) && !ship.crippled() && volley((ServerLevel) ship.level(), ship, ship.level().getGameTime(), true);
     }
 
+    /** How far a ship's turrets reach. */
+    public static double forTestsReach(ShipEntity ship) {
+        return mounts(ship).stream().mapToDouble(Mount::range).max().orElse(0);
+    }
+
     /** As if the mark were older than {@link Combat#MARK_TICKS}. */
     public static void forTestsForget(ShipEntity ship) {
         ship.markUntil = 0;
@@ -141,7 +150,7 @@ public final class Turrets {
      */
     private static Optional<LivingEntity> target(ServerLevel level, ShipEntity ship, ServerPlayer by, ServerPlayer gunner, long now) {
         if (gunner != null) {
-            LivingEntity seen = ShipTools.aim(gunner, ship, mounts(ship).stream().mapToDouble(m -> m.gun().numbers().range()).max().orElse(0) + 8).target();
+            LivingEntity seen = ShipTools.aim(gunner, ship, mounts(ship).stream().mapToDouble(Mount::range).max().orElse(0) + 8).target();
             if (seen != null && seen.isAlive() && (seen instanceof net.minecraft.world.entity.monster.Enemy || seen instanceof Voids.CorsairEntity c && c.hostileTo(by))
                     && ShipTools.mayHurt(by, ship, seen)) return Optional.of(seen);
         }

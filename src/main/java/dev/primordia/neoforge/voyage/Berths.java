@@ -186,14 +186,14 @@ public final class Berths {
     private static void second(MinecraftServer server, int plot, boolean cooks) {
         List<Mate> mates = mates(server, plot);
         AboardBodies.second(server, plot, mates);
-        if (mates.isEmpty()) return;
         ShipEntity ship = Interiors.body(server, plot).orElse(null);
         if (ship == null) return;
+        watch(server, plot, ship);
+        if (mates.isEmpty()) return;
         Voyage.Data d = Voyage.Data.get(server);
         if (cooks) cook(server, plot, ship, d);
         meals(server, plot, d);
         load(ship);
-        watch(server, plot, ship);
     }
 
     /** The cook keeps a few meals in the Larder, from the hold. Only plain food: nothing rare, and nothing that does more than fill. */
@@ -265,9 +265,9 @@ public final class Berths {
         }
     }
 
-    /** The lookout calls out a hostile ship to everyone aboard, once for each ship. */
+    /** The lookout, or the Watch Bell, calls out a hostile ship to everyone aboard, once for each ship. */
     private static void watch(MinecraftServer server, int plot, ShipEntity ship) {
-        double far = CrewWork.calls(pips(ship, Job.LOOKOUT));
+        double far = CrewWork.calls(pips(ship, Job.LOOKOUT), AddOns.has(ship, dev.primordia.core.voyage.ship.AddOn.WATCH_BELL));
         if (far == 0 || !(ship.getControllingPassenger() instanceof ServerPlayer pilot)) return;
         Set<UUID> told = called.get().computeIfAbsent(plot, k -> new HashSet<>());
         List<Voids.CorsairEntity> near = ship.level().getEntitiesOfClass(Voids.CorsairEntity.class, ship.getBoundingBox().inflate(far), c -> c.isAlive() && c.hostileTo(pilot) && c.distanceTo(ship) <= far);
@@ -275,7 +275,13 @@ public final class Berths {
         String name = mate(server, plot, Job.LOOKOUT).map(Mate::name).orElse("");
         for (Voids.CorsairEntity c : near) {
             if (!told.add(c.getUUID())) continue;
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) if (plot(p) == plot) Notify.bar(p, Notify.Tone.DANGER, "voyage.mate.sees", name, c.getName(), Math.round(c.distanceTo(ship) / 10) * 10);
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) if (plot(p) == plot) {
+                long off = Math.round(c.distanceTo(ship) / 10) * 10;
+                if (name.isEmpty()) {
+                    Notify.bar(p, Notify.Tone.DANGER, "voyage.mate.bell", c.getName(), off);
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.BELL_BLOCK, net.minecraft.sounds.SoundSource.PLAYERS, 0.7f, 1.2f);
+                } else Notify.bar(p, Notify.Tone.DANGER, "voyage.mate.sees", name, c.getName(), off);
+            }
         }
     }
 
@@ -487,6 +493,11 @@ public final class Berths {
     }
 
     // ---- for tests ----------------------------------------------------------------------------------------------
+
+    /** How many hostile ships were called out aboard a ship and are still near. */
+    public static int forTestsCalled(int plot) {
+        return called.get().getOrDefault(plot, Set.of()).size();
+    }
 
     /** What a second aboard does, now, with everything worked out afresh. */
     public static void forTestsSecond(MinecraftServer server, int plot) {

@@ -2608,7 +2608,7 @@ public final class ShipyardTests {
         }
         greenhouse();
         // The Lab pays a quarter more for what the lens records, and nothing more for what is fought or made.
-        check("a Lab pays a quarter more, rounded down", dev.primordia.core.voyage.SurveyRules.labMore(25) == 6 && dev.primordia.core.voyage.SurveyRules.labMore(60) == 15);
+        check("a Lab pays a quarter more, rounded down", dev.primordia.core.voyage.SurveyRules.labMore(25, false) == 6 && dev.primordia.core.voyage.SurveyRules.labMore(60, false) == 15 && dev.primordia.core.voyage.SurveyRules.labMore(60, true) == 21);
         check("for surveys", dev.primordia.core.voyage.SurveyRules.scan("species:x") && dev.primordia.core.voyage.SurveyRules.scan("site:3") && dev.primordia.core.voyage.SurveyRules.scan("apex_seen"));
         check("not for the apex, the Waymark or a world made living", !dev.primordia.core.voyage.SurveyRules.scan("apex") && !dev.primordia.core.voyage.SurveyRules.scan("waymark") && !dev.primordia.core.voyage.SurveyRules.scan("living"));
         // The Sick bay mends only out of a fight, slowly, and never past whole.
@@ -2830,6 +2830,10 @@ public final class ShipyardTests {
                 && Combat.knockTicks(100, 100) == Combat.KNOCK_TICKS);
         check("Chaff pods slow a lock", Combat.lockTicks(with.apply(new String[]{"chaff_pods"}).lock(), 100) == Combat.LOCK_TICKS * 3 / 2 && Combat.lockTicks(100, plain.aim()) == Combat.LOCK_TICKS);
         ShipStats keen = with.apply(new String[]{"hunch"});
+        check("an Aiming Scope takes a quarter off any lock", Combat.lockTicks(100, 100, true) == 30 && Combat.lockTicks(100, 50, true) == 15 && Combat.lockTicks(150, 100, true) == 45 && Combat.lockTicks(100, 100, false) == Combat.LOCK_TICKS);
+        check("a Range Finder reaches a quarter farther, and never past the farthest", Combat.turretRange(Combat.TURRET_RANGE, true) == 40 && Combat.turretRange(60, true) == Combat.FARTHEST && Combat.turretRange(70, true) == 70 && Combat.turretRange(32, false) == 32);
+        check("a Shell Hoist halves what a volley costs, rounded up", Combat.volleyEnergy(4, true) == 2 && Combat.volleyEnergy(5, true) == 3 && Combat.volleyEnergy(5, false) == 5);
+        check("a Watch Bell hears as far as a lookout of one pip, and a better lookout farther", CrewWork.calls(0, true) == 96 && CrewWork.calls(2, true) == 128 && CrewWork.calls(0, false) == 0 && CrewWork.calls(1, false) == CrewWork.BELL);
         check("a Hunch locks on in three quarters of the time", keen.aim() == 75 && keen.lock() == 100 && Combat.lockTicks(100, keen.aim()) == Combat.LOCK_TICKS * 3 / 4);
         check("a better Baffle hides a ship better", with.apply(new String[]{"baffle_1"}).found() == 85 && with.apply(new String[]{"baffle_3"}).found() == 50);
         check("the great Outrigger mount is one more slot", with.apply(new String[]{"outrigger_mount_2"}).belt() == plain.belt() + 1);
