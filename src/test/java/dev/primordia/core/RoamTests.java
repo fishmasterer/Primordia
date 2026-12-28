@@ -435,6 +435,17 @@ final class RoamTests {
         check("a ruler who thinks much more of another goes against it, and pays: " + against, against.winner().equals(a) && against.overruled() && against.paid().get(king) == 3 * VoteRules.POINT);
         check("but not without the sway for it", !VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of(b, 2.0))), new VoteRules.Voter(king, 50, Map.of(a, 2.0))).overruled());
         check("with one who may there is no vote", VoteRules.hold(stand.subList(0, 1), List.of(new VoteRules.Voter(c, 500, Map.of())), rich).equals(new VoteRules.Result(a, a, a, Map.of())));
+        // Who rules, once a ruler is dead.
+        Map<UUID, Double> power = Map.of(king, 20.0, a, 60.0, b, 40.0, c, 21.0, d, 30.0);
+        List<VoteRules.Voter> lords = new java.util.ArrayList<>();
+        for (UUID v : power.keySet()) lords.add(new VoteRules.Voter(v, 200, Map.of(king, 0.5)));
+        var next = VoteRules.crown(power, king, lords);
+        check("a weak family that ruled doesn't stand, and the strongest wins: " + next, next.winner().equals(a) && !next.overruled() && next.paid().values().stream().allMatch(x -> x == 20 || x == 60));
+        var stays = VoteRules.crown(Map.of(king, 55.0, a, 60.0, b, 20.0), king, List.of(new VoteRules.Voter(b, 300, Map.of(king, 1.0)), new VoteRules.Voter(c, 300, Map.of(king, 1.0)), new VoteRules.Voter(a, 0, Map.of())));
+        check("nearly as strong, the family that ruled goes on: " + stays, stays.winner().equals(king) && stays.best().equals(a));
+        check("without any votes too", VoteRules.crown(Map.of(king, 50.0, a, 60.0), king, List.of()).winner().equals(king) && VoteRules.crown(Map.of(a, 1.0, b, 2.0), king, List.of()).winner().equals(b));
+        check("with one city left it rules", VoteRules.crown(Map.of(a, 1.0), king, lords).equals(new VoteRules.Result(a, a, a, Map.of())));
+        check("the vote on that is told by its place", new VoteRules.Vote(a, a, b, 1).crown() && !due.crown());
         java.util.Random luck = new java.util.Random(5);
         int agree = 0, n = 2000;
         for (int i = 0; i < n; i++) {

@@ -6916,6 +6916,8 @@
   "primordia.msg.civ.clan.goes_on": "%s has lost %s, and rides on for %s without a city.",
   "primordia.msg.civ.clan.voted": "The lords of %s have voted on %s. It goes to %s.",
   "primordia.msg.civ.clan.overruled": "The ruler of %s has gone against the vote of their lords and given %s to %s.",
+  "primordia.msg.civ.clan.crowned": "The lords of %s have chosen %s to rule them, from %s.",
+  "primordia.msg.civ.clan.crown_stays": "The lords of %s have voted, and %s goes on ruling them from %s.",
   "primordia.msg.civ.clan.seated": "%s, who had no city, is lord of %s now.",
   "primordia.msg.civ.leader.heir": "%s leads in their place, and is not of %s's family.",
   "primordia.msg.civ.town_war.declared.strength": "%s declares war on %s: it thinks itself much the stronger. Its lords move at tomorrow's dawn.",

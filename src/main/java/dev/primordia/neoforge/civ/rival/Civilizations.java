@@ -315,14 +315,33 @@ public final class Civilizations {
         }
         keep(server, new Kept(seated, k.apart()));
         before.forEach((c, was) -> {
-            Dealings.inherit(server, List.of(was), c.capital());
-            acts.inherit(was, c.capital());
-            RivalCityWorld.titleChief(server, was);
-            RivalCityWorld.titleChief(server, c.capital());
+            moves(server, c, was);
             if (!c.alone()) told(server, c, "civ.civilizations.new_ruler", c.name(), String.join("", names(server, List.of(c.capital()))));
         });
         moved.stream().filter(id -> !isSeat(server, id)).forEach(id -> Dealings.lapse(server, id)); // its new ruler never agreed to what it had
         fell.forEach(id -> Dealings.lapse(server, id)); // nobody is left to keep it
+    }
+
+    /** A civilization is ruled from another city now: what the ruler of the one before had agreed goes along. */
+    private static void moves(MinecraftServer server, Civilization c, UUID was) {
+        Dealings.inherit(server, List.of(was), c.capital());
+        RivalActs.Data.get(server).inherit(was, c.capital());
+        RivalCityWorld.titleChief(server, was);
+        RivalCityWorld.titleChief(server, c.capital());
+    }
+
+    /** The lords of a civilization have chosen whoever leads this city of theirs to rule them (docs/clans.md). */
+    public static void crown(MinecraftServer server, UUID civilization, UUID city) {
+        Kept k = Data.get(server).get();
+        List<Civilization> all = new ArrayList<>(k.all());
+        for (int i = 0; i < all.size(); i++) {
+            Civilization c = all.get(i);
+            if (!c.id().equals(civilization) || !c.has(city) || c.capital().equals(city)) continue;
+            all.set(i, c.withCapital(city, c.reign() + 1));
+            keep(server, new Kept(all, k.apart()));
+            moves(server, all.get(i), c.capital());
+            return;
+        }
     }
 
     /** Lords took a city: it is one of their civilization's from now on, and the one that lost it has no claim to it. A city that stood alone founds a civilization with it. */

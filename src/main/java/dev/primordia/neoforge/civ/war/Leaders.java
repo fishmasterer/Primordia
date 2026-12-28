@@ -249,6 +249,7 @@ public final class Leaders {
         put(server, heir);
         dev.primordia.neoforge.civ.rival.RivalCityWorld.titleChief(server, c.id()); // a ruler by the bell has the heir's look from now
         if (heir.trait() != c.trait()) RivalCityData.get(server).put(c.withTrait(heir.trait()));
+        if (ruler) Civilizations.of(server, c.id()).ifPresent(v -> Clans.crownless(server, v));
         for (var t : RivalActs.townsKnowing(server, c.id())) {
             int was = RivalCities.relation(server, c, t);
             RivalCities.addRelation(server, c.id(), t.id(), LeaderRules.carried(was) - was, "heir");

@@ -65,6 +65,19 @@ who took it, or with their ruler if it is a castle and they have no city.
 
 **Ours:** a lord leads one city at most and lives there, so nobody with a city stands for another, and only lords of cities hold castles. Bannerlord's clans hold any number of both.
 
+## Who rules
+
+A ruler who dies is followed at home by an heir (`docs/leaders.md`), who rules until the lords of the side vote at the next dawn (`VoteRules.crown`).
+
+- **The three strongest stand**, by the strength they lead and a little by renown, if they have a city and are neither hiding nor held. The family
+  that ruled is one of them only if it is that strong.
+- **What a lord makes of one:** 3 for the strongest of the side down to -3 for the weakest, 1 to 3 more for the family that ruled, and 3 for
+  themselves. Liking doesn't count.
+- **A vote costs 20, 60 or 150 sway** and counts 1, 2 or 3 points: 60 if the choice is ahead by 1, 150 by 3. Most points win, on equal ones the family that ruled.
+- **The winner's city is the capital** from then. Wars, trade agreements, treaties, pacts and tribute go along, as when a capital falls. The lords
+  without a city move there.
+- The towns that know a city of the side hear who rules. If the capital falls before the vote there is none, and the largest city left rules.
+
 ## For code
 
 A lord is known by the id of their city everywhere: on their party, army, siege camp and captivity. One without a city is known there by the

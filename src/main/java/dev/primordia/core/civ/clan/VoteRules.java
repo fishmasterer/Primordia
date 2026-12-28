@@ -13,11 +13,16 @@ import java.util.UUID;
 public final class VoteRules {
     private VoteRules() {}
 
-    /** A place taken in war that is still to be voted on. {@code took} is what the lord who took it went by, and {@code day} when. */
+    /** A place taken in war that is still to be voted on, or, where the place is the side itself, who rules it. {@code took} is what the lord who took it went by, and {@code day} when. */
     public record Vote(UUID place, UUID side, UUID took, long day) {
         /** That lord goes by another id now. */
         public Vote renamed(UUID was, UUID now) {
             return took.equals(was) ? new Vote(place, side, now, day) : this;
+        }
+
+        /** Whether it is about who rules the side. */
+        public boolean crown() {
+            return place.equals(side);
         }
 
         public boolean due(long today) {
@@ -105,6 +110,41 @@ public final class VoteRules {
             if (price > 0) paid.merge(ruler.family(), price, Double::sum);
         }
         return new Result(winner.family(), best.family(), most.family(), Map.copyOf(paid));
+    }
+
+    // ---- who rules ----------------------------------------------------------------------------------------------------
+
+    /** What a vote on that costs, by its points. */
+    private static final int[] CROWN = {0, 20, 60, 150};
+    /** The strongest of a side is worth so much to all, and the weakest as much less; and what the family that ruled is worth, from the least to the most. */
+    private static final double SCALE = 3, RULED = 1, RULES = 3;
+
+    /**
+     * A ruler has died and the lords of the side choose the next, one of the strongest three. Nobody has the last word.
+     *
+     * @param power how strong each of them who has a city is
+     * @param old   the family that ruled, which may stand like any other and is worth something for it
+     * @param voters {@link Voter#likes} says only what a voter makes of the old family, 0 to 1
+     */
+    public static Result crown(Map<UUID, Double> power, UUID old, List<Voter> voters) {
+        List<Stand> stand = stand(power.entrySet().stream().map(e -> new Stand(e.getKey(), e.getValue())).toList());
+        double most = stand.get(0).merit(), least = power.values().stream().mapToDouble(x -> x).min().orElse(0);
+        Map<UUID, Integer> points = new HashMap<>();
+        Map<UUID, Double> paid = new HashMap<>();
+        for (Voter v : voters) {
+            List<Stand> seen = stand.stream().map(s -> new Stand(s.family(), (most > least ? SCALE * (2 * (s.merit() - least) / (most - least) - 1) : 0)
+                    + (s.family().equals(old) ? RULED + (RULES - RULED) * v.likes().getOrDefault(old, 0.5) : 0) + (s.family().equals(v.family()) ? SCALE : 0)))
+                    .sorted(Comparator.comparingDouble(Stand::merit).reversed()).toList();
+            double ahead = seen.size() < 2 ? 0 : seen.get(0).merit() - seen.get(1).merit();
+            int n = ahead < 1 ? 1 : ahead < SCALE ? 2 : 3;
+            while (n > 1 && CROWN[n] > SPENDS * v.sway()) n--;
+            if (seen.size() < 2 || CROWN[n] > v.sway()) continue;
+            points.merge(seen.get(0).family(), n, Integer::sum);
+            paid.put(v.family(), (double) CROWN[n]);
+        }
+        // With as many votes the family that ruled goes on, and else the strongest.
+        Stand won = stand.stream().max(Comparator.<Stand>comparingInt(s -> points.getOrDefault(s.family(), 0)).thenComparing(s -> s.family().equals(old)).thenComparingDouble(Stand::merit)).orElseThrow();
+        return new Result(won.family(), stand.get(0).family(), won.family(), Map.copyOf(paid));
     }
 
     /** What one lord thinks of another: more of one with the same temperament, and a little by nothing anyone could name. */

@@ -216,14 +216,56 @@ public final class Clans {
         });
     }
 
+    /** A side's ruler is dead. Whoever follows them at home rules until the lords have chosen. */
+    static void crownless(MinecraftServer server, Civilization v) {
+        Leaders.Data.get(server).update(k -> {
+            List<VoteRules.Vote> on = new ArrayList<>(k.votes());
+            on.removeIf(x -> x.place().equals(v.id()));
+            on.add(new VoteRules.Vote(v.id(), v.id(), v.capital(), WorldClock.day(server)));
+            return k.voting(on);
+        });
+    }
+
+    /** They choose one of the strongest three with a city, who then rules from there. */
+    private static void crown(MinecraftServer server, VoteRules.Vote x, Civilization v) {
+        if (!v.capital().equals(x.took()) || v.alone()) return; // it fell meanwhile, and another rules already
+        RivalCityData data = RivalCityData.get(server);
+        Map<UUID, Double> power = new HashMap<>();
+        List<UUID> lords = new ArrayList<>();
+        for (UUID id : v.cities()) {
+            RivalCity c = data.get(id).orElse(null);
+            if (c == null || !Roamers.stands(server, c) || !RivalActs.free(server, id)) continue;
+            lords.add(id);
+            if (Leaders.free(server, id)) power.put(id, Roamers.leads(server, id) + standing(server, id).renown() / RENOWNED);
+        }
+        if (power.isEmpty()) return;
+        for (Clan c : landless(server)) if (c.side().equals(v.id())) lords.add(c.id());
+        VoteRules.Result r = VoteRules.crown(power, v.capital(), lords.stream().map(id -> new VoteRules.Voter(id, standing(server, id).sway(),
+                Map.of(v.capital(), luck(new UUID(id.getMostSignificantBits(), v.capital().getLeastSignificantBits()))))).toList());
+        Map<UUID, Standing> costs = new HashMap<>();
+        r.paid().forEach((id, n) -> costs.put(id, new Standing(0, -n)));
+        gains(server, costs);
+        boolean stays = r.winner().equals(v.capital());
+        bench(stays ? "a ruler's family goes on ruling" : "another family rules", power.size());
+        if (!stays) Civilizations.crown(server, v.id(), r.winner());
+        tell(server, v.cities(), stays ? "civ.clan.crown_stays" : "civ.clan.crowned", v.name(), Leaders.name(server, r.winner()), data.get(r.winner()).orElseThrow().name());
+    }
+
+    /** So much renown makes a lord as strong as one more trooper would. */
+    private static final double RENOWNED = 50;
+
     /** The votes that are due are held. One on a place that is no longer the side's is dropped. */
     private static void vote(MinecraftServer server, long today) {
         for (VoteRules.Vote x : Leaders.Data.get(server).get().votes()) {
             if (!x.due(today)) continue;
             Leaders.Data.get(server).update(k -> k.voting(k.votes().stream().filter(o -> !o.place().equals(x.place())).toList()));
             RivalCityData data = RivalCityData.get(server);
-            RivalCity place = data.get(x.place()).orElse(null);
             Civilization v = side(server, x.side()).orElse(null);
+            if (x.crown()) {
+                if (v != null) crown(server, x, v);
+                continue;
+            }
+            RivalCity place = data.get(x.place()).orElse(null);
             RivalCity capital = v == null ? null : data.get(v.capital()).orElse(null);
             if (place == null || capital == null || RivalActs.holder(server, place.id()).isPresent()) continue;
             if (place.castle() ? data.lord(place.id()).filter(v::has).isEmpty() : !v.has(place.id()) || v.capital().equals(place.id()) || !RivalActs.free(server, place.id())) continue;
@@ -378,6 +420,11 @@ public final class Clans {
         RivalCity capital = RivalCityData.get(server).get(v.capital()).orElseThrow();
         Leaders.stranger(server, capital.as(clan.id(), capital.trait()));
         return clan.id();
+    }
+
+    /** The votes to come. */
+    public static List<VoteRules.Vote> forTestsVotes(MinecraftServer server) {
+        return Leaders.Data.get(server).get().votes();
     }
 
     /** The votes that wait are held now. */
