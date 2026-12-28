@@ -19,6 +19,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -55,6 +57,9 @@ public final class PoolView {
     /** How light the sky is, how much of it reaches the eyes (eased, both 0 to 1), and the water's colours by them. */
     private static double day, open;
     private static PoolLight.Water water = PoolLight.water(0, 1, 1, 0x3F76E4);
+    /** How far the view has gone from the air's to the water's as a creature's eyes go under, 0 to 1, now and a tick ago; and the air's fog colour last seen. */
+    private static double sunk, sunkWas;
+    private static float[] air;
     /** The Spawnling's last eye height and step, and the ticks since it crawled out (-1: it hasn't just now). */
     private static float eyeWas;
     private static int stepWas = -1, out = -1;
@@ -96,6 +101,8 @@ public final class PoolView {
         if (mc.level == null || mc.player == null) {
             shown = shownWas = -1;
             stepWas = out = -1;
+            sunk = sunkWas = 0;
+            air = null;
             return;
         }
         if (mc.isPaused()) return;
@@ -113,19 +120,24 @@ public final class PoolView {
             // Other worlds have seas of their own colours.
             if (p == null || p.clientLevel.dimension() != Level.OVERWORLD) {
                 shown = shownWas = -1;
+                sunk = sunkWas = 0;
                 sea = false;
                 return;
             }
-            boolean first = !sea || shown < 0;
+            boolean first = !sea || shown < 0, wet = p.isEyeInFluid(FluidTags.WATER);
+            sunkWas = sunk;
+            sunk = Mth.clamp(sunk + (wet ? OpenSea.DIP : -OpenSea.DIP), 0, 1);
+            if (first) sunk = sunkWas = wet ? 1 : 0;
             sea = true;
             shown = shownWas = TidePoolRules.STEPS;
             if (first || p.tickCount % 10 == 0) swims = PlayerElements.body(p).seesUnderWater();
-            light(p, p.isEyeInFluid(FluidTags.WATER) ? reaches(p) : 1, first);
+            light(p, wet ? reaches(p) : 1, first);
             // The game darkens the screen's corners by the light at the eyes, which deep water has none of.
             if (under()) mc.gui.vignetteBrightness = Math.min(mc.gui.vignetteBrightness, 0.3f);
             return;
         }
         if (sea) shown = -1;
+        sunk = sunkWas = 0;
         sea = false;
         int step = TidePool.data(p).step();
         shownWas = shown;
@@ -201,6 +213,16 @@ public final class PoolView {
         return shown >= 0 && camera.getFluidInCamera() == FogType.WATER && on() && swimmer(Minecraft.getInstance()) != null;
     }
 
+    /** How much of the water's view these eyes have, 0 to 1, in the water or just out of it. A Spawnling's is always the water's. */
+    static double sunk(double partial, boolean under) {
+        return sea ? OpenSea.dipped(Mth.lerp(partial, sunkWas, sunk), under) : 1;
+    }
+
+    /** Whether this camera is out of the water, in a creature's eyes that still have some of the water's view. */
+    static boolean rises(Camera camera) {
+        return sea && shown >= 0 && sunk + sunkWas > 0 && camera.getFluidInCamera() == FogType.NONE && on() && swimmer(Minecraft.getInstance()) != null;
+    }
+
     // ---- the murk ---------------------------------------------------------------------------------------------
 
     @SubscribeEvent
@@ -211,8 +233,9 @@ public final class PoolView {
         // Blindness, or eyes still getting used to deep water, already see less than this. A swimmer's need no time.
         LocalPlayer p = Minecraft.getInstance().player;
         if (sea ? p.hasEffect(MobEffects.BLINDNESS) || p.hasEffect(MobEffects.DARKNESS) : e.getFarPlaneDistance() <= far) return;
-        e.setFarPlaneDistance(sea ? Math.min(far, Minecraft.getInstance().gameRenderer.getRenderDistance()) : far);
-        e.setNearPlaneDistance((float) PoolSenses.murkStart(s));
+        float most = Minecraft.getInstance().gameRenderer.getRenderDistance(), under = (float) sunk(e.getPartialTick(), true);
+        e.setFarPlaneDistance(sea ? Math.min((float) OpenSea.between(most, far, under), most) : far);
+        e.setNearPlaneDistance(Mth.lerp(under, most * 0.8f, (float) PoolSenses.murkStart(s)));
         e.setFogShape(com.mojang.blaze3d.shaders.FogShape.SPHERE);
         e.setCanceled(true);
     }
@@ -222,9 +245,35 @@ public final class PoolView {
     public static void fogColour(ViewportEvent.ComputeFogColor e) {
         if (!inPool(e.getCamera())) return;
         float[] c = water.level();
-        e.setRed(c[0]);
-        e.setGreen(c[1]);
-        e.setBlue(c[2]);
+        float under = air == null ? 1 : (float) sunk(e.getPartialTick(), true);
+        e.setRed(under == 1 ? c[0] : Mth.lerp(under, air[0], c[0]));
+        e.setGreen(under == 1 ? c[1] : Mth.lerp(under, air[1], c[1]));
+        e.setBlue(under == 1 ? c[2] : Mth.lerp(under, air[2], c[2]));
+    }
+
+    /** Coming up, the water's view goes over into the air's, whatever else has made that what it is. */
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public static void airFog(ViewportEvent.RenderFog e) {
+        if (e.getMode() != FogRenderer.FogMode.FOG_TERRAIN || !rises(e.getCamera())) return;
+        float under = (float) sunk(e.getPartialTick(), false), far = e.getFarPlaneDistance();
+        e.setNearPlaneDistance(Mth.lerp(under, e.getNearPlaneDistance(), (float) PoolSenses.murkStart(shown)));
+        e.setFarPlaneDistance(Math.min(far, (float) OpenSea.between(far, murk(), under)));
+        e.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void airColour(ViewportEvent.ComputeFogColor e) {
+        if (!sea || e.getCamera().getFluidInCamera() != FogType.NONE) return;
+        if (air == null) air = new float[3];
+        air[0] = e.getRed();
+        air[1] = e.getGreen();
+        air[2] = e.getBlue();
+        if (!rises(e.getCamera())) return;
+        float under = (float) sunk(e.getPartialTick(), false);
+        float[] c = water.level();
+        e.setRed(Mth.lerp(under, air[0], c[0]));
+        e.setGreen(Mth.lerp(under, air[1], c[1]));
+        e.setBlue(Mth.lerp(under, air[2], c[2]));
     }
 
     /** The narrow view, as far as the player's own FOV Effects setting lets it change. */
