@@ -4083,7 +4083,10 @@ public final class TownGameTests {
         int x = h.getX() + 400, z = h.getZ();
         for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
             for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
-        BlockPos ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).below();
+        // Bare earth there, whatever an earlier test left standing.
+        BlockPos ground = new BlockPos(x, h.getY() - 1, z);
+        for (BlockPos b : BlockPos.betweenClosed(ground.offset(-8, -3, -8), ground.offset(8, 40, 8)))
+            level.setBlock(b, (b.getY() <= ground.getY() ? net.minecraft.world.level.block.Blocks.DIRT : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
 
         BlockPos core = dev.primordia.neoforge.civ.Skyfall.forTestsLand(level, town.id(), ground);
         helper.assertTrue(level.getBlockState(core).is(dev.primordia.neoforge.civ.Skyfall.STAR_CORE.get()), "The core lies in the crater");
