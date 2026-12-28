@@ -403,7 +403,7 @@ public final class RoamGameTests {
             ticks(at, 1);
             helper.assertTrue(!in.test(bearer.get()), "A party whose place is in a hole comes into the world beside it: " + bearer.get().position());
             BlockPos beside = dev.primordia.neoforge.civ.road.Grounds.stand(level, pit.getX() + 0.5, pit.getZ() + 0.5, at.b.x(), at.b.z());
-            helper.assertTrue(beside.getX() > pit.getX() + 3, "On its far side: " + beside);
+            helper.assertTrue(Math.max(Math.abs(beside.getX() - pit.getX()), Math.abs(beside.getZ() - pit.getZ())) > 6 && beside.getY() < pit.getY() + 4, "Beside it, and not on its walls: " + beside + " of " + pit);
             bearer.get().teleportTo(pit.getX() + 0.5, pit.getY(), pit.getZ() + 0.5);
             p.teleportTo(level, pit.getX() + 0.5, pit.getY(), pit.getZ() - 1.5, 0, 0);
             pacing[0] = true;
