@@ -43,7 +43,7 @@ public final class Challenges {
      * @param lair     where that stands
      * @param design   what it looks like
      * @param kin      the species of the lair's own land
-     * @param allied   those of the group who are Allied with one of them
+     * @param allied   those of the group who are Allied with as many of them as it takes
      * @param befriend whether they came to befriend it
      */
     public record Challenge(Lair land, UUID presence, BlockPos lair, Genome design, List<Genome> kin, Set<UUID> allied, boolean befriend) {}

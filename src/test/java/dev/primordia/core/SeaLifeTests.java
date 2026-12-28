@@ -8,6 +8,7 @@ import dev.primordia.core.tidepool.FeedingSpots;
 import dev.primordia.core.tidepool.MicroSwimmers;
 import dev.primordia.core.tidepool.PoolLife;
 import dev.primordia.core.tidepool.PoolLight;
+import dev.primordia.core.tidepool.OpenSea;
 import dev.primordia.core.tidepool.PoolSenses;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.core.tidepool.MicroSwimmers.Role;
@@ -44,8 +45,21 @@ public final class SeaLifeTests {
         crawlingOutTakesABreath();
         crawlingOutShakesAndRuns();
         smallLifeStaysInItsPlace();
+        theOpenSeaDeepensAndStaysClear();
         System.out.println("Sea life tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Past the Tide Pool: whole daylight near the top, less the deeper, and a swimmer always sees something. */
+    static void theOpenSeaDeepensAndStaysClear() {
+        check("daylight is whole near the surface", OpenSea.daylight(0) == 1 && OpenSea.daylight(10) == 1);
+        boolean falls = true;
+        for (int d = 1; d <= OpenSea.LOOK_UP; d++) falls &= OpenSea.daylight(d) <= OpenSea.daylight(d - 1) && OpenSea.daylight(d) > 0.3;
+        check("it fades with depth and never goes out in open water", falls && OpenSea.daylight(40) < 0.8);
+        check("a creature sees further than the biggest Spawnling by day", OpenSea.murk(1, 1, true) > PoolSenses.murk(5, 0));
+        check("less far by night, less still with no light at all", OpenSea.murk(1, 1, true) > OpenSea.murk(0, 1, true) && OpenSea.murk(0, 1, true) > OpenSea.murk(0, 0, true) && OpenSea.murk(0, 0, true) >= 40);
+        check("a body that swims sees further and brighter than one that doesn't", OpenSea.murk(0, 0, true) > OpenSea.murk(0, 0, false) && OpenSea.sight(0, 0, true) > OpenSea.sight(0, 0, false));
+        check("its sight in dark water never fails", OpenSea.sight(0, 0, true) > 0.2 && OpenSea.sight(1, 1, true) <= 1);
     }
 
     static void crawlingOutShakesAndRuns() {
@@ -90,6 +104,52 @@ public final class SeaLifeTests {
         }
         check("bubbles climb from their vent and stay over it", climbs && over && fades);
         check("a shape turns away before it is close enough to make out", PoolLife.PASS_SHY < PoolLife.PASS_AT && PoolLife.PASS_LEAST < PoolLife.PASS_MOST);
+        shapesSwim();
+        // A shoal keeps together, but no two of it keep their distance as if they were one body.
+        boolean together = true, loose = true;
+        for (int i = 0; i < 11; i++) for (int j = 0; j < i; j++) {
+            double least = 99, most = 0;
+            for (double t = 0; t < 12; t += 0.1) {
+                double[] p = PoolLife.place(i, t), q = PoolLife.place(j, t);
+                double d = Math.sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2]));
+                least = Math.min(least, d);
+                most = Math.max(most, d);
+            }
+            together &= most < 4;
+            loose &= most - least > 0.1;
+        }
+        check("a passing shoal keeps together", together);
+        check("a passing shoal does not move as one body", loose);
+    }
+
+    /** The shapes at the edge of the murk are never ticked by the game, so all that moves their bodies is {@link PoolLife#swim}. */
+    private static void shapesSwim() {
+        for (Kind kind : List.of(Kind.GRAZER, Kind.GULPER)) {
+            boolean swims = true, own = true;
+            for (int n = 0; n < 12; n++) {
+                var g = MicroSwimmers.design(kind, new Random(n));
+                var rig = new dev.primordia.core.anim.CreatureRig(g, LookPreview.PARTS);
+                var one = new dev.primordia.core.anim.RigAnimator();
+                var other = new dev.primordia.core.anim.RigAnimator();
+                for (int t = PoolLife.swum(0); t > 0; t--) PoolLife.swim(one, rig.plan(), g.spineLength(), PoolLife.PASS_SPEED, 0, 0, 0);
+                for (int t = PoolLife.swum(1); t > 0; t--) PoolLife.swim(other, rig.plan(), g.spineLength(), PoolLife.PASS_SPEED, 0, 0, 0);
+                own &= tail(rig, one).sub(tail(rig, other)).length() > 0.02 * g.spineLength();
+                double least = 9, most = -9;
+                for (int t = 0; t < 20; t++) {
+                    PoolLife.swim(one, rig.plan(), g.spineLength(), PoolLife.PASS_SPEED, 0, 0, 0);
+                    double x = tail(rig, one).x();
+                    least = Math.min(least, x);
+                    most = Math.max(most, x);
+                }
+                swims &= most - least > 0.08 * g.spineLength();
+            }
+            check("a passing " + kind + " beats its tail", swims);
+            if (kind == Kind.GRAZER) check("two of a shoal don't beat as one", own); // a Gulper passes alone
+        }
+    }
+
+    private static dev.primordia.core.anim.Vec3 tail(dev.primordia.core.anim.CreatureRig rig, dev.primordia.core.anim.RigAnimator body) {
+        return rig.pose(body.motion(1), dev.primordia.core.anim.CreatureRig.FLAT).spine().get(0);
     }
 
     static void theViewGrowsWithYou() {

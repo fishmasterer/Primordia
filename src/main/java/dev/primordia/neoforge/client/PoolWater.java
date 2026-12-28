@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.primordia.core.tidepool.OpenSea;
 import dev.primordia.core.tidepool.PoolLight;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
@@ -30,6 +31,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -46,7 +48,7 @@ import java.util.function.IntBinaryOperator;
 /**
  * The water a Spawnling swims in ({@link PoolLight}): murk that is lighter above and darker below, a rippling surface
  * with the sky in it, shafts of sun, and a net of light moving over the seabed. Drawn with the game's own shaders, for
- * the Spawnling alone; the setting {@code spawnlingSea} turns it off, and it leaves the water to a shader pack.
+ * the Spawnling and for a creature in the open sea ({@link OpenSea}); the setting {@code spawnlingSea} turns it off, and it leaves the water to a shader pack.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class PoolWater {
@@ -60,8 +62,8 @@ public final class PoolWater {
     /** One lit block of seabed: its top's height, how much sky reaches it (0 to 1) and the water over it. */
     private record Bed(int x, float y, int z, float sky, float under) {}
 
-    /** One block of open surface over the pool, and how much water is under it. */
-    private record Top(int x, float y, int z, float deep) {}
+    /** A square of open surface so many blocks wide, and how much water is under it. */
+    private record Top(int x, float y, int z, float deep, int wide) {}
 
     private static final List<Bed> BED = new ArrayList<>();
     private static final List<Top> TOPS = new ArrayList<>();
@@ -77,7 +79,7 @@ public final class PoolWater {
     public static Particle small(Particle made, ParticleType<?> kind) {
         if (made == null || !PoolView.under() || !rich()) return made;
         if (kind == ParticleTypes.UNDERWATER) made.remove();
-        else if (kind == ParticleTypes.BUBBLE || kind == ParticleTypes.GLOW || kind == ParticleTypes.DUST) made.scale(0.35f);
+        else if (!PoolView.sea() && (kind == ParticleTypes.BUBBLE || kind == ParticleTypes.GLOW || kind == ParticleTypes.DUST)) made.scale(0.35f);
         return made;
     }
 
@@ -87,8 +89,8 @@ public final class PoolWater {
     public static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.isPaused()) return;
-        var p = PoolView.spawnling(mc);
-        if (p == null || !PoolView.on() || !rich()) {
+        var p = PoolView.swimmer(mc);
+        if (p == null || !PoolView.on() || !rich() || PoolView.sea() && !PoolView.under()) {
             BED.clear();
             TOPS.clear();
             centre = null;
@@ -106,6 +108,8 @@ public final class PoolWater {
         centre = eye;
         age = 0;
         int r = Math.min(RANGE, (int) Math.ceil(PoolView.murk()));
+        boolean sea = PoolView.sea();
+        int tall = sea ? OpenSea.LOOK_UP : TALL;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int x = eye.getX() - r; x <= eye.getX() + r; x++)
             for (int z = eye.getZ() - r; z <= eye.getZ() + r; z++) {
@@ -113,16 +117,42 @@ public final class PoolWater {
                 if (dx * dx + dz * dz > r * r) continue;
                 int y = eye.getY(), low, high;
                 // Where the bottom is higher than the eyes, the water starts further up.
-                while (y < eye.getY() + TALL && !water(level, m.set(x, y, z))) y++;
-                if (y == eye.getY() + TALL) continue;
+                while (y < eye.getY() + tall && !water(level, m.set(x, y, z))) y++;
+                if (y == eye.getY() + tall) continue;
                 for (low = y; low > y - TALL && water(level, m.set(x, low - 1, z)); ) low--;
-                for (high = y; high < y + TALL && water(level, m.set(x, high + 1, z)); ) high++;
+                for (high = y; high < y + tall && water(level, m.set(x, high + 1, z)); ) high++;
                 boolean air = level.getBlockState(m.set(x, high + 1, z)).isAir();
                 float top = high + level.getFluidState(m.set(x, high, z)).getHeight(level, m);
-                if (air) TOPS.add(new Top(x, top - 0.015f, z, top - low));
+                if (air && !(sea && cell(eye, x, z))) TOPS.add(new Top(x, top - 0.015f, z, top - low, 1));
                 float sky = level.getBrightness(LightLayer.SKY, m.set(x, high + 1, z)) / 15f;
                 BlockState bed = level.getBlockState(m.set(x, low - 1, z));
                 if (air && sky > 0.3f && bed.isFaceSturdy(level, m, Direction.UP)) BED.add(new Bed(x, low, z, sky, top - low));
+            }
+        if (sea) far(level, eye);
+    }
+
+    /** Whether a column's surface is drawn as part of a wide square, being far enough from the eyes. */
+    private static boolean cell(BlockPos eye, int x, int z) {
+        double dx = (Math.floorDiv(x, OpenSea.CELL) + 0.5) * OpenSea.CELL - eye.getX(), dz = (Math.floorDiv(z, OpenSea.CELL) + 0.5) * OpenSea.CELL - eye.getZ();
+        return dx * dx + dz * dz > (RANGE - 4) * (RANGE - 4);
+    }
+
+    /** The surface further off, in wide squares: a creature sees much more of it than a Spawnling does. */
+    private static void far(Level level, BlockPos eye) {
+        int c = OpenSea.CELL, r = OpenSea.SURFACE / c, ex = Math.floorDiv(eye.getX(), c), ez = Math.floorDiv(eye.getZ(), c);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int cx = ex - r; cx <= ex + r; cx++)
+            for (int cz = ez - r; cz <= ez + r; cz++) {
+                int x = cx * c, z = cz * c;
+                if ((cx - ex) * (cx - ex) + (cz - ez) * (cz - ez) > r * r || !cell(eye, x, z)) continue;
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x + c / 2, z + c / 2) - 1;
+                boolean open = y >= eye.getY();
+                // Open water at every corner, all at one height. By a coast the game's own surface shows instead.
+                for (int k = 0; open && k < 4; k++) {
+                    int at = x + (k >> 1) * (c - 1), to = z + (k & 1) * (c - 1);
+                    open = level.getHeight(Heightmap.Types.MOTION_BLOCKING, at, to) - 1 == y && water(level, m.set(at, y, to));
+                }
+                if (open) TOPS.add(new Top(x, y + level.getFluidState(m).getHeight(level, m) - 0.015f, z, 0, c));
             }
     }
 
@@ -311,16 +341,16 @@ public final class PoolWater {
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        double range = Math.min(s.murk, RANGE);
+        double reach = PoolView.sea() ? OpenSea.SURFACE : RANGE, range = Math.min(s.murk, reach);
         for (Top at : TOPS) {
             float x = (float) (at.x - s.cam.x), y = (float) (at.y - s.cam.y), z = (float) (at.z - s.cam.z);
-            if (y < 0.02 || !s.ahead(x + 0.5, y, z + 0.5)) continue;
+            if (y < 0.02 || !s.ahead(x + at.wide * 0.5, y, z + at.wide * 0.5)) continue;
             // Close overhead a block fills much of the view, so it is cut finer.
-            int cut = x * x + z * z < 16 ? 4 : x * x + z * z < 64 ? 2 : 1;
+            int cut = at.wide > 1 ? 1 : x * x + z * z < 16 ? 4 : x * x + z * z < 64 ? 2 : 1;
             for (int i = 0; i < cut * cut; i++)
                 for (int k = 0; k < 4; k++) {
-                    float px = x + (i % cut + (k >> 1)) / (float) cut, pz = z + (i / cut + (k == 1 || k == 2 ? 1 : 0)) / (float) cut;
-                    double far = Math.sqrt(px * px + y * y + pz * pz), up = y / far, sunward = s.sunward(px, y, pz, far), near = Math.sqrt(PoolLight.through(far, Math.min(s.murk * 1.4, RANGE))), sky = PoolLight.window(up);
+                    float px = x + (i % cut + (k >> 1)) * at.wide / (float) cut, pz = z + (i / cut + (k == 1 || k == 2 ? 1 : 0)) * at.wide / (float) cut;
+                    double far = Math.sqrt(px * px + y * y + pz * pz), up = y / far, sunward = s.sunward(px, y, pz, far), near = Math.sqrt(PoolLight.through(far, Math.min(s.murk * 1.4, reach))), sky = PoolLight.window(up);
                     float[] murk = PoolLight.murk(s.water, up, sunward, s.sun), w = s.water.window(), high = s.water.up();
                     double glare = s.sun * 0.6 * Math.pow(Math.max(0, sunward), 60);
                     // Out at the edge of what was looked over it goes over into the murk behind it.
@@ -335,13 +365,13 @@ public final class PoolWater {
         b = pictured(s.net());
         for (Top at : TOPS) {
             float x = (float) (at.x - s.cam.x), y = (float) (at.y - s.cam.y - 0.004), z = (float) (at.z - s.cam.z);
-            if (y < 0.02 || !s.ahead(x + 0.5, y, z + 0.5)) continue;
+            if (y < 0.02 || !s.ahead(x + at.wide * 0.5, y, z + at.wide * 0.5)) continue;
             for (int layer = 0; layer < 2; layer++) {
                 double tile = layer == 0 ? WAVES : SWELL, u = wrap(at.x + s.seconds * 0.12 * (layer == 0 ? 1 : -1), tile), v = wrap(at.z + s.seconds * 0.07, tile), one = 1 / tile;
                 for (int k = 0; k < 4; k++) {
-                    int cx = k >> 1, cz = k == 1 || k == 2 ? 1 : 0;
+                    int cx = (k >> 1) * at.wide, cz = k == 1 || k == 2 ? at.wide : 0;
                     double far = Math.sqrt((x + cx) * (x + cx) + y * y + (z + cz) * (z + cz)), sky = PoolLight.window(y / far);
-                    double a = (0.15 + 0.85 * s.sun) * (layer == 0 ? 0.55 : 0.45) * (0.5 + 0.5 * sky) * Math.sqrt(PoolLight.through(far, Math.min(s.murk * 1.3, RANGE)));
+                    double a = (0.15 + 0.85 * s.sun) * (layer == 0 ? 0.55 : 0.45) * (0.5 + 0.5 * sky) * Math.sqrt(PoolLight.through(far, Math.min(s.murk * 1.3, reach)));
                     corner(b, x + cx, y, z + cz, u + cx * one, v + cz * one, s.water.sun(), a);
                 }
             }
@@ -360,12 +390,13 @@ public final class PoolWater {
         adds();
         RenderSystem.enableDepthTest();
         BufferBuilder b = pictured(shaft());
-        double range = Math.min(s.murk, RANGE);
+        double range = Math.min(s.murk, RANGE), longest = PoolView.sea() ? OpenSea.SHAFT : 12;
         Vec3 way = new Vec3(s.slant[0], s.slant[1], s.slant[2]);
         for (Top at : TOPS) {
+            if (at.wide > 1) continue;
             PoolLight.Shaft shaft = PoolLight.shaft(Math.floorDiv(at.x, PoolLight.SHAFT_CELL), Math.floorDiv(at.z, PoolLight.SHAFT_CELL));
             if (shaft == null || Mth.floor(shaft.x()) != at.x || Mth.floor(shaft.z()) != at.z || at.deep < 1.5) continue;
-            double tall = Math.min(at.deep * 1.1, 12);
+            double tall = Math.min(at.deep * 1.1, longest);
             Vec3 from = new Vec3(shaft.x() - s.cam.x, at.y - s.cam.y, shaft.z() - s.cam.z), to = from.add(way.scale(tall)), mid = from.add(way.scale(tall * 0.5));
             if (!s.ahead(mid.x, mid.y, mid.z)) continue;
             Vec3 across = way.cross(mid);

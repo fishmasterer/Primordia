@@ -160,7 +160,8 @@ public final class ArenaThingGameTests {
         final CreatureEntity it;
         final Set<Kind> done = EnumSet.noneOf(Kind.class);
         final StringBuilder told = new StringBuilder();
-        double all;
+        /** What the things had done when the one tried now had its turn: the apex may have set off one by itself. */
+        double before;
         int i = -1, at, last;
         boolean dazed;
         @Nullable GameTestAssertException wrong;
@@ -205,14 +206,12 @@ public final class ArenaThingGameTests {
             last = a.time();
             helper.assertTrue(Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT && it.isAlive(), land + ": the fight goes on: " + told);
             p.setHealth(p.getMaxHealth());
-            // Between two of them it may run into a third on its own, or burn a little longer: that counts toward the share too.
-            if (i < 0) all = a.byThings() / it.getMaxHealth();
             if (i < 0 && !next()) {
                 it.setHealth(it.getMaxHealth());
-                // By nobody: its hide may be closed to the player, who was put where it has no way to, and a dash dodges anyone's blow.
-                double most = a.hurtApex(0.9, null) / it.getMaxHealth();
+                before = a.thingsDid() / it.getMaxHealth();
+                double most = a.hurtApex(0.9, p) / it.getMaxHealth();
                 it.setHealth(it.getMaxHealth());
-                helper.assertTrue(Math.abs(all + most - ArenaRules.THINGS_CAP) < 0.006 && a.hurtApex(0.1, null) == 0, land + ": all things together take no more than their share: " + most + " after " + told);
+                helper.assertTrue(Math.abs(before + most - ArenaRules.THINGS_CAP) < 0.006 && a.hurtApex(0.1, p) == 0, land + ": all things together take no more than their share: " + most + " after " + before + ": " + told);
                 return true;
             }
             ArenaThing t = things.works().things().get(i);
@@ -220,6 +219,7 @@ public final class ArenaThingGameTests {
             boolean rams = r.shape() == Shape.WHO || r.by().equals(Set.of(Touch.RAMMED)) || r.by().equals(Set.of(Touch.RAMMED, Touch.WEIGHT));
             double turn = Math.toRadians(t.turn()), far = r.shape() == Shape.LINE ? 5 : 0;
             if (at++ == 0) {
+                before = a.thingsDid() / it.getMaxHealth();
                 it.setHealth(it.getMaxHealth());
                 way = new Vec3(-Math.sin(turn), 0, Math.cos(turn));
                 if (t.kind() == Kind.BARREL) far = r.warn() * 0.3;
@@ -240,7 +240,7 @@ public final class ArenaThingGameTests {
             }
             dazed |= it.combatPhase() == MoveRules.Phase.STUNNED;
             if (at < 25 + r.warn()) return false;
-            double took = 1 - it.getHealth() / it.getMaxHealth(), owed = Math.min(r.apex() / 100, ArenaRules.THINGS_CAP - all);
+            double took = 1 - it.getHealth() / it.getMaxHealth(), owed = Math.min(r.apex() / 100, ArenaRules.THINGS_CAP - before);
             told.append(t.kind()).append(' ').append(Math.round(took * 1000) / 10.0).append(dazed ? "% dazed, " : "%, ");
             helper.assertTrue(things.works().state(i) != ArenaWorks.State.READY, land + ": it was set off: " + told);
             helper.assertTrue(Math.abs(took - owed) < 0.006, land + ": it took what it should, " + owed + ": " + told);

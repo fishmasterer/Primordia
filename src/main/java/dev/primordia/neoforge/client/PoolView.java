@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.tidepool.FeedingSpots;
+import dev.primordia.core.tidepool.OpenSea;
 import dev.primordia.core.tidepool.PoolLight;
 import dev.primordia.core.tidepool.PoolSenses;
 import dev.primordia.core.tidepool.TidePoolRules;
@@ -8,6 +9,10 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.neoforge.client.ground.ShaderPack;
+import dev.primordia.neoforge.dwell.PlayerElements;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.tidepool.TidePool;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
@@ -17,9 +22,11 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
@@ -33,7 +40,8 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 /**
  * The view from inside a Spawnling ({@link PoolSenses}): a narrow look into close murk that widens with every growth
  * step, and the moment it crawls out, when the eyes rise to land height in
- * dazzling light. Drawn for the Spawnling alone; anyone else in the same water sees the ordinary sea.
+ * dazzling light. A creature that has left the pool keeps the water's colours and light, seeing far through a sea that
+ * deepens as it dives ({@link OpenSea}). A player with no creature body sees the ordinary sea.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class PoolView {
@@ -42,6 +50,8 @@ public final class PoolView {
     /** The growth step the view has eased to, now and a tick ago; -1 while not a Spawnling. */
     private static double shown = -1, shownWas = -1;
     private static double clarity;
+    /** Whether the eyes are a creature's in the open sea, not a Spawnling's, and whether its body is one that swims. */
+    private static boolean sea, swims;
     /** How light the sky is, how much of it reaches the eyes (eased, both 0 to 1), and the water's colours by them. */
     private static double day, open;
     private static PoolLight.Water water = PoolLight.water(0, 1, 1, 0x3F76E4);
@@ -51,7 +61,23 @@ public final class PoolView {
     private static int playerWas;
 
     static boolean on() {
+        return sea ? PrimordiaConfig.get(PrimordiaClientConfig.SEA_VIEW) && !ShaderPack.on() : PrimordiaConfig.get(PrimordiaClientConfig.POOL_VIEW);
+    }
+
+    /** Whether crawling ashore is shown through the eyes; by then they are a creature's. */
+    private static boolean crawls() {
         return PrimordiaConfig.get(PrimordiaClientConfig.POOL_VIEW);
+    }
+
+    /** Whether the water is seen by a creature that has left the Tide Pool. */
+    static boolean sea() {
+        return sea;
+    }
+
+    /** The local player, if they are a Spawnling or a creature looking through their own eyes. */
+    static LocalPlayer swimmer(Minecraft mc) {
+        LocalPlayer p = mc.player;
+        return p != null && mc.level != null && !p.isSpectator() && mc.getCameraEntity() == p && (Stages.isSpawnling(p) || Forms.isEvolved(p)) ? p : null;
     }
 
     /** The local player, if they are a Spawnling looking through their own eyes. */
@@ -61,7 +87,7 @@ public final class PoolView {
 
     /** Blocks to where nothing shows any more, for this client's Spawnling. */
     static double murk() {
-        return PoolSenses.murk(Math.max(0, shown), clarity);
+        return sea ? OpenSea.murk(day, open, swims) : PoolSenses.murk(Math.max(0, shown), clarity);
     }
 
     @SubscribeEvent
@@ -81,11 +107,26 @@ public final class PoolView {
         if (p == null) {
             // Full grown a tick ago and a land creature now, in the same body and the same place: it crawled out.
             if (stepWas >= TidePoolRules.STEPS && mc.player.getId() == playerWas && mc.player.isAlive() && !mc.player.isSpectator()
-                    && !dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) out = 0;
-            shown = shownWas = -1;
+                    && !Stages.isSpawnling(mc.player)) out = 0;
             stepWas = -1;
+            p = swimmer(mc);
+            // Other worlds have seas of their own colours.
+            if (p == null || p.clientLevel.dimension() != Level.OVERWORLD) {
+                shown = shownWas = -1;
+                sea = false;
+                return;
+            }
+            boolean first = !sea || shown < 0;
+            sea = true;
+            shown = shownWas = TidePoolRules.STEPS;
+            if (first || p.tickCount % 10 == 0) swims = PlayerElements.body(p).seesUnderWater();
+            light(p, p.isEyeInFluid(FluidTags.WATER) ? reaches(p) : 1, first);
+            // The game darkens the screen's corners by the light at the eyes, which deep water has none of.
+            if (under()) mc.gui.vignetteBrightness = Math.min(mc.gui.vignetteBrightness, 0.3f);
             return;
         }
+        if (sea) shown = -1;
+        sea = false;
         int step = TidePool.data(p).step();
         shownWas = shown;
         if (shown < 0) shown = shownWas = step;
@@ -95,30 +136,50 @@ public final class PoolView {
         eyeWas = p.getEyeHeight();
         if (p.tickCount % 10 == 0 || shownWas < 0)
             clarity = ClientForms.self().map(f -> PoolSenses.clarity(FeedingSpots.senseRange(f.genome))).orElse(0.0);
-        day = Mth.clamp((p.clientLevel.getSkyDarken(1) - 0.2) / 0.8, 0, 1);
-        double sky = p.clientLevel.getBrightness(LightLayer.SKY, BlockPos.containing(p.getEyePosition())) / 15.0;
         // Water dims the sky a level a block: ten blocks down is still open sea.
-        double reaches = Mth.clamp(sky * 3, 0, 1);
-        open = shownWas < 0 ? reaches : open + (reaches - open) * 0.1;
+        light(p, Mth.clamp(p.clientLevel.getBrightness(LightLayer.SKY, BlockPos.containing(p.getEyePosition())) / 5.0, 0, 1), shownWas < 0);
+    }
+
+    /** Eases the light to how much of the sky reaches the eyes now, and colours the water by it. */
+    private static void light(LocalPlayer p, double reaches, boolean first) {
+        day = Mth.clamp((p.clientLevel.getSkyDarken(1) - 0.2) / 0.8, 0, 1);
+        open = first ? reaches : open + (reaches - open) * 0.1;
         water = PoolLight.water(PoolSenses.grown(shown), day, open, p.clientLevel.getBiome(p.blockPosition()).value().getWaterColor());
     }
 
-    /** The water's colours round this client's Spawnling. */
+    /** How much of the sky comes down to a creature's eyes: by how deep they are, and none under a roof. */
+    private static double reaches(LocalPlayer p) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        Vec3 eye = p.getEyePosition();
+        m.set(eye.x, eye.y, eye.z);
+        int up = 0;
+        while (up < OpenSea.LOOK_UP && p.clientLevel.getFluidState(m).is(FluidTags.WATER)) {
+            m.move(0, 1, 0);
+            up++;
+        }
+        double sky = p.clientLevel.getBrightness(LightLayer.SKY, m) / 15.0;
+        // Ice and lily pads let the light by; the light over them says so.
+        if (sky == 0 && up < OpenSea.LOOK_UP) sky = p.clientLevel.getBrightness(LightLayer.SKY, m.move(0, 1, 0)) / 15.0;
+        return up >= OpenSea.LOOK_UP ? 0 : sky * OpenSea.daylight(up);
+    }
+
+    /** The water's colours round this client's own eyes. */
     static PoolLight.Water water() {
         return water;
     }
 
-    /** How much brighter than the game's own light these eyes see the water round them, 0 to 1; 0 for anyone but a Spawnling under water. */
+    /** How much brighter than the game's own light these eyes see the water round them, 0 to 1; 0 out of the water, and with no creature body. */
     public static float sight() {
         Minecraft mc = Minecraft.getInstance();
-        if (shown < 0 || !on() || mc.player == null || !mc.player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) || mc.player.hasEffect(MobEffects.CONDUIT_POWER)) return 0;
+        if (shown < 0 || !on() || mc.player == null || !mc.player.isEyeInFluid(FluidTags.WATER) || mc.player.hasEffect(MobEffects.CONDUIT_POWER)) return 0;
+        if (sea) return (float) OpenSea.sight(day, open, swims);
         return (float) (open * (0.18 + 0.27 * day));
     }
 
-    /** Whether the local player is a Spawnling with its eyes under water. */
+    /** Whether the local player is a Spawnling or a creature with its eyes under water. */
     static boolean under() {
         Minecraft mc = Minecraft.getInstance();
-        return shown >= 0 && on() && mc.player != null && mc.player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER);
+        return shown >= 0 && on() && mc.player != null && mc.player.isEyeInFluid(FluidTags.WATER);
     }
 
     /** How strongly the sun shines into the water here, 0 to 1: a little at night, for the moon. */
@@ -135,9 +196,9 @@ public final class PoolView {
         return Mth.lerp(partial, shownWas, shown);
     }
 
-    /** Whether this camera looks through a Spawnling's eyes, under water. */
+    /** Whether this camera looks through a Spawnling's or a creature's eyes, under water. */
     static boolean inPool(Camera camera) {
-        return shown >= 0 && camera.getFluidInCamera() == FogType.WATER && on() && spawnling(Minecraft.getInstance()) != null;
+        return shown >= 0 && camera.getFluidInCamera() == FogType.WATER && on() && swimmer(Minecraft.getInstance()) != null;
     }
 
     // ---- the murk ---------------------------------------------------------------------------------------------
@@ -146,10 +207,11 @@ public final class PoolView {
     public static void fog(ViewportEvent.RenderFog e) {
         if (!inPool(e.getCamera())) return;
         double s = shown(e.getPartialTick());
-        float far = (float) PoolSenses.murk(s, clarity);
-        // Blindness, or eyes still getting used to deep water, already see less than this.
-        if (e.getFarPlaneDistance() <= far) return;
-        e.setFarPlaneDistance(far);
+        float far = (float) (sea ? murk() : PoolSenses.murk(s, clarity));
+        // Blindness, or eyes still getting used to deep water, already see less than this. A swimmer's need no time.
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (sea ? p.hasEffect(MobEffects.BLINDNESS) || p.hasEffect(MobEffects.DARKNESS) : e.getFarPlaneDistance() <= far) return;
+        e.setFarPlaneDistance(sea ? Math.min(far, Minecraft.getInstance().gameRenderer.getRenderDistance()) : far);
         e.setNearPlaneDistance((float) PoolSenses.murkStart(s));
         e.setFogShape(com.mojang.blaze3d.shaders.FogShape.SPHERE);
         e.setCanceled(true);
@@ -177,7 +239,7 @@ public final class PoolView {
 
     /** Where the camera stands while the eyes rise from the water's edge to land height, or null to leave it. */
     public static Vec3 rising(Camera camera, Entity viewer, boolean detached, float partial) {
-        if (out < 0 || out >= PoolSenses.RISE_TICKS || detached || !on() || viewer != Minecraft.getInstance().player) return null;
+        if (out < 0 || out >= PoolSenses.RISE_TICKS || detached || !crawls() || viewer != Minecraft.getInstance().player) return null;
         double feet = Mth.lerp(partial, viewer.yo, viewer.getY());
         double eye = Mth.lerp(PoolSenses.rise(out + partial), eyeWas, viewer.getEyeHeight());
         Vec3 at = camera.getPosition();
@@ -186,14 +248,14 @@ public final class PoolView {
 
     /** Whether the breath after crawling out is still held: nothing stands on the screen until it is let go. */
     static boolean breath() {
-        return out >= 0 && out < PoolSenses.BREATH_TICKS && on();
+        return out >= 0 && out < PoolSenses.BREATH_TICKS && crawls();
     }
 
     /** The first pulls on new legs, as far as the player's own Distortion Effects setting lets the view be moved. */
     @SubscribeEvent
     public static void heave(ViewportEvent.ComputeCameraAngles e) {
         Minecraft mc = Minecraft.getInstance();
-        if (out < 0 || !on() || mc.getCameraEntity() != mc.player || e.getCamera().isDetached()) return;
+        if (out < 0 || !crawls() || mc.getCameraEntity() != mc.player || e.getCamera().isDetached()) return;
         double[] by = PoolSenses.heave(out + e.getPartialTick());
         double most = mc.options.screenEffectScale().get();
         e.setPitch((float) (e.getPitch() + by[0] * most));
@@ -202,7 +264,7 @@ public final class PoolView {
 
     /** Daylight in eyes that never saw it, and the sea running off them. */
     private static void dazzle(GuiGraphics g, DeltaTracker dt) {
-        if (out < 0 || !on()) return;
+        if (out < 0 || !crawls()) return;
         double ticks = out + dt.getGameTimeDeltaPartialTick(false);
         int w = g.guiWidth(), h = g.guiHeight(), alpha = (int) (150 * PoolSenses.dazzle(ticks) * Math.max(0.25, day));
         if (alpha > 3) g.fill(0, 0, w, h, alpha << 24 | 0xFFF8E0);

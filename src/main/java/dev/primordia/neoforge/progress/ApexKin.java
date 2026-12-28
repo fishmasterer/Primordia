@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.core.crown.Crown;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.social.Reputation;
 import dev.primordia.core.wild.spawn.Niche;
@@ -48,6 +49,15 @@ public final class ApexKin {
             case AIR -> false;
         };
     }
+
+    /** Those of one design are one species. */
+    private static int species(List<Genome> kin) { return (int) kin.stream().map(Genome::id).distinct().count(); }
+
+    /** With how many of them a player must be Allied to befriend the apex of this land. */
+    public static int needs(ApexDesigns.Lair land, List<Genome> kin) { return Crown.Land.valueOf(land.name()).step.allies(species(kin)); }
+
+    /** Whether a player has the friends that befriending the apex of this land takes. */
+    public static boolean trusted(ServerPlayer player, ApexDesigns.Lair land, List<Genome> kin) { return allied(player, kin).size() >= needs(land, kin); }
 
     /** The ids of those this player is Allied with. */
     public static List<String> allied(ServerPlayer player, List<Genome> kin) {
