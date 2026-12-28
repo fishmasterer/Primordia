@@ -38,6 +38,7 @@ no loyalty is lost: that takes a second thing, such as too few guards, a raided 
 | under 25 | a held city loses 2 loyalty a day |
 
 - **Mood** goes on from there: an unhappy city is easier to preach to, its scenes are gloomier, its people may leave with you, and a held one asks for arrows.
+- **A city ruled from another** goes by that mood too, and may rise against its ruler (`docs/unrest.md`).
 - **A city taken by force** loses no loyalty to this in its first 3 days, while its new town finds guards for it. The sheet says how many it lacks.
 - **Trade agreements** weigh it: an unsafe land is a worse partner (`CitySafety.asTown`).
 - **Its people say so** when you talk to them, and its sheet has a line for each cause.
