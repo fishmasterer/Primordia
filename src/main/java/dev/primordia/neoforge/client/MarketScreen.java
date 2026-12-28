@@ -8,6 +8,7 @@ import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.rival.WeaponOrders;
 import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.civ.war.YardSearch;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.core.weapon.Weapon;
@@ -322,13 +323,28 @@ public class MarketScreen extends TroopYardScreen {
     @Override
     int fits() { return StallShots.fits(w); }
 
+    /** How much higher than the plain view the others are. */
+    private static final double[] LIFTS = {0, 2, 4.5};
+
     @Nullable private Entity keeper;
 
     @Override
     void gather() {
         double aspect = (double) width / Math.max(1, height), half = StallShots.half(fits());
-        if (yard == null) yard = MusterYard.find(null, Math.ceil(half), aspect);
-        CampShots.Shot shot = StallShots.shot(yard.middle(), yard.dir(), fits(), aspect, yard.lift());
+        if (yard == null) {
+            int fits = fits();
+            yard = MusterYard.find(null, half, aspect, new YardSearch.Views() {
+                @Override
+                public int count() { return LIFTS.length; }
+
+                @Override
+                public CampShots.Shot at(double[] middle, double[] dir, int view) { return StallShots.shot(middle, dir, fits, aspect, LIFTS[view]); }
+
+                @Override
+                public double cost(int view) { return 0.02 * LIFTS[view]; }
+            });
+        }
+        CampShots.Shot shot = StallShots.shot(yard.middle(), yard.dir(), fits(), aspect, LIFTS[yard.view()]);
         CampView.to(shot);
         List<CampView.Stands> cast = new ArrayList<>();
         List<Standing> now = new ArrayList<>();
