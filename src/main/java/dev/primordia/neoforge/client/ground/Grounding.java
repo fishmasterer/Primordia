@@ -208,6 +208,7 @@ public final class Grounding {
         boolean rides = e.isPassenger(), swims = swims(e);
         if (tier != MeshLod.Tier.KEYFRAME) coat(l, t, cam.distanceToSqr(x, y, z) < COARSE * COARSE * Math.max(1, scale), rig, boxes, bodyBoxes, last, light, overlay);
         if (look != null && look.skin() != null && !e.isInvisible()) shine(l, boxes, look.skin(), last, Math.sqrt(cam.distanceToSqr(x, y, z)));
+        if (e instanceof CreatureEntity c && c.isApex()) LairPresence.body(c, boxes, look, last, scale, cam, now);
         long coated = System.nanoTime();
         if (!rides && !swims) {
             shadow(e, t, tier, boxes, m, scale, x, y, z, cam, now);
@@ -501,6 +502,7 @@ public final class Grounding {
         LivePlants.tick(mc, level, eye);
         BodyEffects.dna(mc.player);
         Air.tick(level, eye, now);
+        LairPresence.tick(level, eye, now);
         SmallLife.tick(level, eye);
         if (Air.home(level)) Flocks.tick(level, eye, now);
         if (now % 100 == 0) TOUCHES.values().removeIf(t -> now - t.seen > 200);
@@ -554,6 +556,7 @@ public final class Grounding {
         LivePlants.clear();
         BodyEffects.forget();
         Air.forget();
+        LairPresence.forget();
         Flocks.clear();
     }
 }

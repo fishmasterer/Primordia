@@ -115,6 +115,18 @@ final class GroundTypes extends RenderType {
         }));
     }
 
+    @org.jetbrains.annotations.Nullable private static ResourceLocation soft;
+
+    /** A round light that fades to nothing at its edge, for what adds its colour to what is behind it: black where there is none. */
+    static ResourceLocation soft() {
+        if (soft != null) return soft;
+        return soft = picture("soft_light", 64, 64, (x, y) -> {
+            double k = Math.max(0, 1 - Math.hypot(x - 31.5, y - 31.5) / 31.5);
+            int v = (int) (255 * k * k * (3 - 2 * k));
+            return 0xFF000000 | v << 16 | v << 8 | v;
+        });
+    }
+
     /** Short slanting cuts. */
     static ResourceLocation scratches() {
         if (scratches != null) return scratches;

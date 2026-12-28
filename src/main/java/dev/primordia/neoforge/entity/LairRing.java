@@ -54,9 +54,17 @@ public final class LairRing {
 
     boolean outside(LivingEntity e) { return outside(e.getX(), e.getZ()); }
 
+    /** Whether it may not go here: past the end of its fight, or, at home with nobody to fight, up against its ring. */
+    private boolean beyond(double x, double z) {
+        if (!boss.presence()) return outside(x, z);
+        Vec3 m = middle();
+        double most = ring() - LairLife.OFF_RING;
+        return ring() > 0 && (x - m.x) * (x - m.x) + (z - m.z) * (z - m.z) > most * most;
+    }
+
     /** {@code move} without the part that would carry it further out past the edge. */
     Vec3 hold(Vec3 move) {
-        if (move.x == 0 && move.z == 0 || !outside(boss.getX() + move.x, boss.getZ() + move.z)) return move;
+        if (move.x == 0 && move.z == 0 || !beyond(boss.getX() + move.x, boss.getZ() + move.z)) return move;
         Vec3 m = middle(), off = new Vec3(boss.getX() - m.x, 0, boss.getZ() - m.z).normalize();
         double outward = move.x * off.x + move.z * off.z;
         return outward <= 0 ? move : new Vec3(move.x - off.x * outward, move.y, move.z - off.z * outward);
@@ -73,7 +81,7 @@ public final class LairRing {
 
     /** Every server tick: with nobody left to fight in here, it walks back inside its ring. */
     void tick() {
-        if (!Ticks.every(boss, BACK_TICKS) || !holds()) return;
+        if (!Ticks.every(boss, BACK_TICKS) || !holds() || boss.presence()) return; // LairLife keeps one that has nobody to fight at home
         LivingEntity t = boss.getTarget();
         if (t != null && outside(t)) boss.setTarget(t = null);
         if (t != null || boss.isNoAi() || boss.isLeashed() || boss.isAsleep() || boss.combat().busy() || boss.bossUnstick().leaping()) return;

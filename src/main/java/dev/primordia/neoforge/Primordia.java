@@ -159,6 +159,11 @@ public final class Primordia {
     public static final DeferredItem<GeneticSampleItem> GENETIC_SAMPLE = ITEMS.registerItem("genetic_sample",
             GeneticSampleItem::new, new net.minecraft.world.item.Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON));
 
+    /** Which land's lair a map leads to, by {@code ApexDesigns.Lair} name (progress/LairMaps). */
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<String>> LAIR_MAP =
+            COMPONENTS.registerComponentType("lair_map", b -> b.persistent(com.mojang.serialization.Codec.STRING)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8));
+
     /** The design recorded on a Species Card, and who designed it. */
     public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<dev.primordia.core.genome.Genome>> CARD_GENOME =
             COMPONENTS.registerComponentType("card_genome", b -> b.persistent(dev.primordia.neoforge.data.GenomeCodecs.GENOME)

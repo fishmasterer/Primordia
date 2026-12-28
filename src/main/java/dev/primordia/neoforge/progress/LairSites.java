@@ -46,7 +46,7 @@ public final class LairSites {
     }
 
     /** Whether the land made this block: never anything a player had to craft, strip or plant. */
-    private static boolean wild(BlockState s) {
+    static boolean wild(BlockState s) {
         if (s.is(BlockTags.CROPS) || s.is(Tags.Blocks.STRIPPED_LOGS) || s.is(Tags.Blocks.STRIPPED_WOODS)
                 || s.hasProperty(LeavesBlock.PERSISTENT) && s.getValue(LeavesBlock.PERSISTENT)) return false;
         return s.isAir() || growth(s) || RivalCityWorld.natural(s) || s.is(Blocks.MELON) || s.is(Blocks.PUMPKIN) || s.is(Blocks.COCOA)
@@ -136,9 +136,7 @@ public final class LairSites {
     // ---- the Overworld lairs' ring -------------------------------------------------------------------------------
 
     /** Whether the ring round an Overworld lair has a bone at this spot. */
-    static boolean bone(int x, int z) {
-        return Math.floorMod(x * 7 + z * 3, 4) == 0;
-    }
+    static boolean bone(int x, int z) { return dev.primordia.core.arena.LairDen.bone(x, z); }
 
     /** On the ring of a lair {@code r} blocks wide. */
     static boolean ring(int x, int z, int r) {
@@ -182,6 +180,19 @@ public final class LairSites {
             int px = centre.getX() + x, pz = centre.getZ() + z;
             int inside = top(level, centre.getX() + x - 2 * Integer.signum(Math.abs(x) > 2 ? x : 0), centre.getZ() + z - 2 * Integer.signum(Math.abs(z) > 2 ? z : 0));
             for (int y = top(level, px, pz) - 1; y >= inside; y--) {
+                BlockPos p = new BlockPos(px, y, pz);
+                if (!level.getBlockState(p).is(Blocks.BONE_BLOCK) && !level.getBlockState(p).is(stone.getBlock())) break;
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+    }
+
+    /** Takes a small old ring away, down to the floor inside it, for a lair of today's to be built there. */
+    static void takeDown(ServerLevel level, BlockPos centre, int r, BlockState stone) {
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            if (!ring(x, z, r)) continue;
+            int px = centre.getX() + x, pz = centre.getZ() + z;
+            for (int y = top(level, px, pz) - 1; y >= centre.getY() - 1; y--) {
                 BlockPos p = new BlockPos(px, y, pz);
                 if (!level.getBlockState(p).is(Blocks.BONE_BLOCK) && !level.getBlockState(p).is(stone.getBlock())) break;
                 level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);

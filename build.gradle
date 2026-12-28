@@ -368,6 +368,12 @@ tasks.register('arenaTests', JavaExec) {
     mainClass = 'dev.primordia.core.ArenaTests'
 }
 tasks.named('check') { dependsOn 'arenaTests' }
+tasks.register('lairMapPreview', JavaExec) {
+    group = 'verification'
+    description = 'Draws every apex lair map as the game puts it together, on a made-up stretch of its land, to build/lair-maps.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.LairMapPreview'
+}
 tasks.register('weaponTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of weapons made of pieces.'
