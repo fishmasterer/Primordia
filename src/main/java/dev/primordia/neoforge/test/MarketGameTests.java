@@ -341,6 +341,7 @@ public final class MarketGameTests {
         helper.getLevel().setDayTime(day - Math.floorMod(day, 24000L) + 1000);
 
         Markets.forTestsProfit(server, p.getUUID(), 700);
+        Markets.forTestsLot(server, p.getUUID(), "minecraft:iron_ingot", 2, 40);
         Markets.Load load = Markets.forTestsSend(server, from, to).orElseThrow();
         helper.assertTrue(load.item().equals(LEATHER) && load.crates() == 3 && Markets.stock(server, from, LEATHER) == 11 && Markets.stock(server, to, LEATHER) == 1, "Three crates set out: " + load);
         helper.assertTrue(Markets.forTestsSend(server, from, to).isEmpty(), "One caravan at a time");
