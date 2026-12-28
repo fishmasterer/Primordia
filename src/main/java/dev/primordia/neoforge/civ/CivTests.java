@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.core.civ.BuildingLevels;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
@@ -108,6 +109,7 @@ public final class CivTests {
                 case "founding" -> founding(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "town_ground" -> roughTown(p);
+                case "grand_town" -> grandTown(p);
                 case "great_city" -> greatCity(p);
                 case "townsfolk" -> townsfolk(p);
                 case "crews" -> crews(p);
@@ -822,6 +824,29 @@ public final class CivTests {
         give(p, Items.IRON_INGOT, 32);
         p.getInventory().add(dev.primordia.neoforge.civ.rival.Atlas.stack());
         return ready(p, t) + ". A wagon of yours lies wrecked 40 blocks east, and a damaged one stands here";
+    }
+
+    /** A City of the highest level, all it has raised as far as it goes. */
+    private static String grandTown(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.CITY);
+        TownSavedData data = TownSavedData.get(server);
+        data.put(t = t.withLevel(dev.primordia.core.civ.TownLevel.MAX));
+        ServerLevel level = Towns.levelOf(server, t);
+        load(level, Towns.hallOf(t), CityPlan.edge(Towns.size(server, t).rings) + 16);
+        for (TownBuilding.Placed b : List.copyOf(data.buildings(t.id()))) {
+            if (!b.done() || b.refitting() || !BuildingLevels.has(b.kind()) || b.level() >= BuildingLevels.MAX) continue;
+            var board = WorkData.get(server).board();
+            String stands = board.get(b.order()).map(o -> o.blueprint()).orElse("");
+            if (!TownRefits.start(server, t, b, BuildingLevels.id(stands, BuildingLevels.MAX, b.plot()))) continue;
+            for (TownBuilding.Placed now : data.buildings(t.id()))
+                if (now.plot().equals(b.plot())) board.get(now.order()).ifPresent(o -> Building.finishNow(level, o));
+        }
+        TownBuildings.checkFinished(server);
+        TownWallLayer.finish(server, t);
+        TownDressLayer.finish(server, t);
+        toHall(p, t);
+        return ready(p, t) + ". Everything in it is raised to level " + BuildingLevels.MAX;
     }
 
     private static String greatCity(ServerPlayer p) {

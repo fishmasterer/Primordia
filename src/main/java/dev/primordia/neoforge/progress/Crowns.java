@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.core.social.Reputation;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.crown.Crown;
 import dev.primordia.core.dwell.Dwelling;
@@ -11,6 +12,7 @@ import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.EvolutionData;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.dwell.PlayerElements;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.nest.NestLedger;
 import dev.primordia.neoforge.network.CrestPayload;
 import dev.primordia.neoforge.network.Net;
@@ -24,6 +26,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
@@ -119,6 +122,12 @@ public final class Crowns {
     }
 
     /** Whether they won the crown, in whatever stage they are now. */
+    /** A king's right: no wild creature of the home world attacks them first, unless its species is Hostile to them. An apex still does. */
+    public static boolean spares(CreatureEntity c, ServerPlayer p) {
+        var dim = c.level().dimension();
+        return isKing(p) && !c.isApex() && (dim == Level.OVERWORLD || dim == Level.NETHER || dim == Level.END) && c.bandFor(p) != Reputation.Band.HOSTILE;
+    }
+
     public static boolean isKing(ServerPlayer p) { return !Evolution.get(p).goals().hunts().crown().isEmpty(); }
 
     private static void named(ServerPlayer p) {

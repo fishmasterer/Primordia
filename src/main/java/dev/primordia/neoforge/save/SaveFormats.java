@@ -394,6 +394,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_colosseum_gates} (Colosseums): the same of the gatehouses that cities build instead since their fights moved. */
+    public static final Migrations<CompoundTag> COLOSSEUM_GATES = Versioned.nbt("colosseum_gates")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_championships} (ChampionshipsData): the championship each city holds, how many each player has won, and when they were last paid for practice. */
     public static final Migrations<CompoundTag> CHAMPIONSHIPS = Versioned.nbt("championships")
             .step(0, Versioned.introduced())

@@ -347,6 +347,28 @@ public final class WildSpawnGameTests {
                 new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(64))) e.discard();
     }
 
+    /** A meat-eater goes for a wary player and not for a King of creatures, unless its species is Hostile to them (docs/crowns.md). */
+    @GameTest(template = "floor", batch = "food_chain_king")
+    public static void aHunterSparesAKing(GameTestHelper helper) {
+        clearPrey(helper);
+        CreatureEntity hunter = wildOne(helper, "hexapod", 5301, new BlockPos(2, 2, 2));
+        hunter.setNoAi(true);
+        net.minecraft.server.level.ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(hunter.getX() + 2, hunter.getY(), hunter.getZ());
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        String species = dev.primordia.neoforge.social.Social.species(hunter);
+        dev.primordia.neoforge.faction.Relations.changeStanding(p, species, -30);
+        helper.assertTrue(hunter.bandFor(p) == dev.primordia.core.social.Reputation.Band.WARY && hunter.attacksOnSight(p), "It attacks someone it is wary of: " + hunter.bandFor(p));
+        var d = dev.primordia.neoforge.data.Evolution.get(p);
+        dev.primordia.neoforge.data.Evolution.set(p, d.withGoals(d.goals().withHunts(d.goals().hunts().withCrown("KINDRED"))));
+        helper.assertTrue(!hunter.attacksOnSight(p), "but not a king");
+        dev.primordia.neoforge.faction.Relations.changeStanding(p, species, -60);
+        helper.assertTrue(hunter.attacksOnSight(p), "unless its species is Hostile to them: " + hunter.bandFor(p));
+        hunter.discard();
+        helper.succeed();
+    }
+
     /** Who a hunter picks: never its own herd, pets or unmarked creatures, and the hurt one before the healthy one. */
     @GameTest(template = "floor", batch = "food_chain_pick")
     public static void hunterPicksTheWeakest(GameTestHelper helper) {

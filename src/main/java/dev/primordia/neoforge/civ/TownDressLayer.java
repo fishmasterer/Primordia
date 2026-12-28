@@ -89,36 +89,36 @@ public final class TownDressLayer {
     private static final ServerScoped<Map<String, Hall>> HALLS = ServerScoped.of(() -> new HashMap<>()); // memory-only: worked out from the palette
     private static final ServerScoped<Map<String, Ornaments>> ORNAMENTS = ServerScoped.of(() -> new HashMap<>()); // memory-only: worked out from the palette
 
-    static Hall hallOf(String palette, List<String> looks, CitySize size) {
-        return HALLS.get().computeIfAbsent(palette + "/" + size + "/" + looks, key -> {
-            CityBuilder.Plan now = TownDress.hall(TownWall.kit(palette), size);
+    /** The Hall of a stage ({@link TownDress#stage}) with a street of {@code tier} through it. */
+    static Hall hallOf(String palette, List<String> looks, int stage, int tier) {
+        return HALLS.get().computeIfAbsent(palette + "/" + stage + "/" + tier + "/" + looks, key -> {
+            CityBuilder.Plan now = TownDress.hall(TownWall.kit(palette), stage, tier);
             Map<Long, Set<String>> earlier = new HashMap<>();
             Map<Long, TownWall.Spot> outgrown = new java.util.LinkedHashMap<>();
-            for (CitySize s : CitySize.TOWNS) {
-                if (s.ordinal() > size.ordinal()) break;
-                for (String look : looks) TownDress.hall(TownWall.kit(look), s).forEach((x, y, z, b) -> {
+            for (int s = 1; s <= stage; s++) {
+                for (String look : looks) TownDress.hall(TownWall.kit(look), s, tier).forEach((x, y, z, b) -> {
                     if (TownWall.isAir(b)) return;
                     earlier.computeIfAbsent(CityBuilder.Plan.keyOf(x, y, z), k -> new HashSet<>()).add(TownWall.id(b));
                     if (now.get(x, y, z) == null) outgrown.putIfAbsent(CityBuilder.Plan.keyOf(x, y, z), new TownWall.Spot(x, y, z, b));
                 });
             }
             List<TownWall.Spot> spots = TownDress.hallSpots(now), crown = new ArrayList<>();
-            CityBuilder.Plan smaller = size == CitySize.VILLAGE ? null : TownDress.hall(TownWall.kit(palette), CitySize.TOWNS.get(size.ordinal() - 1));
+            CityBuilder.Plan smaller = stage == 1 ? null : TownDress.hall(TownWall.kit(palette), stage - 1, tier);
             for (TownWall.Spot s : spots)
                 if (s.y() > 0 && !TownWall.isAir(s.block()) && (smaller == null || smaller.get(s.x(), s.y(), s.z()) == null)) crown.add(s);
             return new Hall(now, spots, earlier, List.copyOf(outgrown.values()), crown);
         });
     }
 
-    static Ornaments ornamentsOf(String palette, List<String> looks, CitySize size) {
-        return ORNAMENTS.get().computeIfAbsent(palette + "/" + size + "/" + looks, key -> {
+    static Ornaments ornamentsOf(String palette, List<String> looks, CitySize size, int townLevel) {
+        return ORNAMENTS.get().computeIfAbsent(palette + "/" + size + "/" + townLevel + "/" + looks, key -> {
             List<TownDress.Ornament> others = new ArrayList<>();
             Map<Long, Set<String>> earlier = new HashMap<>();
-            for (String look : looks) for (TownDress.Ornament o : TownDress.ornaments(TownWall.kit(look), size)) {
+            for (String look : looks) for (TownDress.Ornament o : TownDress.ornaments(TownWall.kit(look), size, townLevel)) {
                 others.add(o);
                 for (TownWall.Spot s : o.spots()) earlier.computeIfAbsent(CityBuilder.Plan.keyOf(s.x(), s.y(), s.z()), k -> new HashSet<>()).add(TownWall.id(s.block()));
             }
-            return new Ornaments(TownDress.ornaments(TownWall.kit(palette), size), earlier, others);
+            return new Ornaments(TownDress.ornaments(TownWall.kit(palette), size, townLevel), earlier, others);
         });
     }
 
@@ -128,7 +128,7 @@ public final class TownDressLayer {
             ServerLevel level = Towns.levelOf(server, t);
             if (level == null || !level.hasChunkAt(Towns.hallOf(t))) continue;
             Pass pass = PASSES.get().computeIfAbsent(t.id(), k -> new Pass());
-            String key = TownBuildings.palette(server, t, level, Towns.hallOf(t)) + "/" + Towns.size(server, t) + "/" + t.hall();
+            String key = TownBuildings.palette(server, t, level, Towns.hallOf(t)) + "/" + Towns.size(server, t) + "/" + t.level() + "/" + t.hall();
             long now = level.getGameTime();
             if (key.equals(pass.key) && now < pass.rest) continue;
             pass.key = key;
@@ -186,12 +186,12 @@ public final class TownDressLayer {
     // ---- the Hall -------------------------------------------------------------------------------------------------
 
     /** The size of Hall to build: the town's, or the bigger one that already stands if the town has shrunk since. */
-    static Hall standing(ServerLevel level, BlockPos hall, String palette, List<String> looks, CitySize size) {
-        for (int i = CitySize.TOWNS.size() - 1; i > size.ordinal(); i--) {
-            Hall big = hallOf(palette, looks, CitySize.TOWNS.get(i));
+    static Hall standing(ServerLevel level, BlockPos hall, String palette, List<String> looks, int stage, int tier) {
+        for (int i = TownDress.STAGES; i > stage; i--) {
+            Hall big = hallOf(palette, looks, i, 2); // it had its street paved when it went up
             if (share(level, hall, big) >= 0.5) return big;
         }
-        return hallOf(palette, looks, size);
+        return hallOf(palette, looks, stage, tier);
     }
 
     /** How much of what a Hall has over the size before it stands, in any look. */
@@ -238,14 +238,15 @@ public final class TownDressLayer {
     /** Whether any of a town's Hall is up, so its ground stays as it is. */
     static boolean hallBegun(MinecraftServer server, ServerLevel level, Town town) {
         BlockPos hall = Towns.hallOf(town);
-        return share(level, hall, hallOf(TownBuildings.palette(server, town, level, hall), looks(level, town, hall), CitySize.VILLAGE)) >= 0.02;
+        return share(level, hall, hallOf(TownBuildings.palette(server, town, level, hall), looks(level, town, hall), 1, 0)) >= 0.02;
     }
 
     /** Whether the Hall of the town's size stands, but for a few blocks. */
     public static boolean hallStands(MinecraftServer server, Town town) {
         ServerLevel level = Towns.levelOf(server, town);
         BlockPos hall = Towns.hallOf(town);
-        return level != null && share(level, hall, hallOf(TownBuildings.palette(server, town, level, hall), looks(level, town, hall), Towns.size(server, town))) > 0.95;
+        CitySize size = Towns.size(server, town);
+        return level != null && share(level, hall, hallOf(TownBuildings.palette(server, town, level, hall), looks(level, town, hall), TownDress.stage(size, town.level()), TownStreets.tier(size, town.level()))) > 0.95;
     }
 
     /** Keeps how far the Hall is for the Town page, and tells the leader where it goes up when it starts and once it stands. */
@@ -298,9 +299,9 @@ public final class TownDressLayer {
         Optional<HallGround.Blocked> off = HallGround.unclaimed(server, level, town, hall, land);
         if (off.isPresent()) return blocked(server, town, pass, off);
         if (!TownGroundLayer.ready(server, town, -CityGrid.HALL_Z0) && !hallBegun(server, level, town)) return 0; // the square is levelled first
-        Hall h = standing(level, hall, palette, looks, size);
+        Hall h = standing(level, hall, palette, looks, TownDress.stage(size, town.level()), TownStreets.tier(size, town.level()));
         int done = 0;
-        if (share(level, hall, hallOf(palette, looks, CitySize.VILLAGE)) < 0.02) {
+        if (share(level, hall, hallOf(palette, looks, 1, 0)) < 0.02) {
             Optional<HallGround.Blocked> why = HallGround.blocked(server, level, town, hall, h);
             if (why.isPresent()) return blocked(server, town, pass, why);
             clearTrees(level, hall);
@@ -336,7 +337,7 @@ public final class TownDressLayer {
         if (working) TownGroundLayer.show(level, town.id(), hall.offset((int) (level.getGameTime() / 100 % 7) * 2 - 6, 0, CityGrid.HALL_Z1 + 1), dev.primordia.core.anim.Activity.HAMMER);
         progress(server, level, town, hall, pass, h, working);
         // The Hall Desk, once the ground floor stands (Town Hall design, step 4).
-        if (HallDesk.set(server, level, town, hall, share(level, hall, hallOf(palette, looks, CitySize.VILLAGE)))) done++;
+        if (HallDesk.set(server, level, town, hall, share(level, hall, hallOf(palette, looks, 1, 0)))) done++;
         // A rise standing over the finished floor, beside what the plan fills or empties itself.
         for (int x = CityGrid.HALL_X0; x <= CityGrid.HALL_X1; x++)
             for (int z = CityGrid.HALL_Z0; z <= CityGrid.HALL_Z1; z++)
@@ -412,7 +413,7 @@ public final class TownDressLayer {
                 TownGroundLayer.show(level, town.id(), at.above(), dev.primordia.core.anim.Activity.PAVE);
             }
         }
-        for (int[] c : TownDress.kerbCells(size)) {
+        for (int[] c : TownDress.kerbCells(size, town.level())) {
             if (done >= budget) return done;
             if (!TownGroundLayer.ready(server, town, TownGround.out(c[0], c[1]))) continue;
             BlockPos at = top(server, level, hall, c, land);
@@ -440,7 +441,7 @@ public final class TownDressLayer {
 
     /** Puts up the first ornament that isn't there and has room, whole; or takes down one of another look. Returns the blocks changed. */
     private static int ornament(MinecraftServer server, ServerLevel level, Town town, BlockPos hall, String palette, List<String> looks, CitySize size, Claimant land) {
-        Ornaments all = ornamentsOf(palette, looks, size);
+        Ornaments all = ornamentsOf(palette, looks, size, town.level());
         Set<Long> kept = new HashSet<>();
         for (TownDress.Ornament o : all.now()) kept.add(TownWall.key(o.x(), o.z()));
         for (TownDress.Ornament o : all.others()) {
@@ -481,7 +482,7 @@ public final class TownDressLayer {
     /** The ornament of the town's that stands over a column, with the y of the ground it stands on. */
     private static Optional<Map.Entry<TownDress.Ornament, BlockPos>> over(MinecraftServer server, ServerLevel level, Town town, int dx, int dz) {
         BlockPos hall = Towns.hallOf(town);
-        Ornaments all = ornamentsOf(TownBuildings.palette(server, town, level, hall), looks(level, town, hall), Towns.size(server, town));
+        Ornaments all = ornamentsOf(TownBuildings.palette(server, town, level, hall), looks(level, town, hall), Towns.size(server, town), town.level());
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         for (List<TownDress.Ornament> of : List.of(all.now(), all.others())) for (TownDress.Ornament o : of) {
             if (Math.abs(o.x() - dx) > 4 || Math.abs(o.z() - dz) > 4 || o.spots().stream().noneMatch(s -> s.x() == dx && s.z() == dz && !TownDress.Ornament.leaf(s))) continue;
@@ -626,7 +627,7 @@ public final class TownDressLayer {
         String id = TownWallLayer.id(state), palette = TownBuildings.palette(level.getServer(), t, level, hall);
         List<String> looks = looks(level, t, hall);
         if (TownDress.onHall(x, z)) {
-            Hall h = hallOf(palette, looks, CitySize.GREAT_CITY);
+            Hall h = hallOf(palette, looks, TownDress.STAGES, 2);
             String want = h.plan().get(x, y, z);
             return want != null && TownWall.sameButColour(TownWall.id(want), id) || known(h.earlier().get(CityBuilder.Plan.keyOf(x, y, z)), id);
         }
@@ -639,8 +640,8 @@ public final class TownDressLayer {
         }
         CityKit kit = TownWall.kit(palette);
         if (Math.max(Math.abs(x), Math.abs(z)) <= CityGrid.SQUARE && id.equals(TownWall.id(kit.townSquare(x, z)))) return true;
-        if (id.equals(TownWall.id(kit.townKerb()))) for (int[] c : TownDress.kerbCells(Towns.size(level.getServer(), t))) if (c[0] == x && c[1] == z) return true;
-        Ornaments all = ornamentsOf(palette, looks, Towns.size(level.getServer(), t));
+        if (id.equals(TownWall.id(kit.townKerb()))) for (int[] c : TownDress.kerbCells(Towns.size(level.getServer(), t), t.level())) if (c[0] == x && c[1] == z) return true;
+        Ornaments all = ornamentsOf(palette, looks, Towns.size(level.getServer(), t), t.level());
         for (TownDress.Ornament o : all.now()) {
             if (Math.abs(o.x() - x) > 4 || Math.abs(o.z() - z) > 4) continue;
             for (TownWall.Spot s : o.spots()) {

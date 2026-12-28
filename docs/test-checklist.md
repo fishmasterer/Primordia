@@ -18,6 +18,23 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Your town made grand
+
+The Hall, wall, square and raised buildings grow with the town's level.
+
+**Set it up:** A City of level 5 with every building raised to level 3. It takes up to a minute to set up.
+
+- [ ] Look at the Hall from the square.
+  - **Should happen:** Two end towers and a clock tower with a lit face stand over its roof. Fountains and three stalls stand on the square.
+- [ ] Walk down an avenue.
+  - **Should happen:** Houses are three storeys or more, in different colours, with bay windows and awnings over the street. You can walk under them.
+- [ ] Look at the Market, Workshop and Temples.
+  - **Should happen:** Each has a turret or a lit tip on its roof.
+- [ ] Go out of a gate and look back.
+  - **Should happen:** The stone wall is about 9 blocks high, with towers.
+- [ ] Load a world with an older town of level 3 or more, and wait by the Hall.
+  - **Should happen:** The citizens rebuild its raised buildings two at a time, then the wall and Hall grow. Blocks you placed stay.
+
 ### A robbers' hideout
 
 Go into a robbers' hideout with ten troops, face their chief and take back what they stole.

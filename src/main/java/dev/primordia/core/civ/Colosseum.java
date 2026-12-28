@@ -12,7 +12,7 @@ import java.util.List;
  *
  * <p>Blocks are from the ground's own corner, y 0 is the ground layer, as in {@link CityBuilder}. Pure: the same ground and kit always give the same blocks.
  */
-public final class Colosseum {
+public final class Colosseum implements ColosseumDoor {
     public static final int LONG = 72, SHORT = 60;
     /** The highest block, a mast's. */
     public static final int TOP = 21;
@@ -66,6 +66,7 @@ public final class Colosseum {
     }
 
     /** The middle of the sand. */
+    @Override
     public double[] middle() { return new double[] {cx + .5, cz + .5}; }
 
     /** Where fighter {@code i} of {@code n} on one of {@code sides} begins, round the sand and looking at the middle: x, z and yaw in degrees. */
@@ -77,12 +78,15 @@ public final class Colosseum {
     }
 
     /** Where a champion's host stands, just outside the front gate and beside it, looking out: x, z and the side. */
+    @Override
     public int[] host() { return new int[] {(int) Math.floor(px(front, STAIRS_TO + 2.5, reach(front) + OUTER + 1)), (int) Math.floor(pz(front, STAIRS_TO + 2.5, reach(front) + OUTER + 1)), front}; }
 
     /** The middle of the front gate's threshold. */
+    @Override
     public int[] gate() { return new int[] {(int) Math.floor(px(front, .5, reach(front) + OUTER)), (int) Math.floor(pz(front, .5, reach(front) + OUTER))}; }
 
     /** Every seat but the ruler's, lower rows first. */
+    @Override
     public List<Seat> seats() {
         List<Seat> out = new ArrayList<>();
         for (int k = FIRST_ROW; k <= LAST_ROW; k++)
@@ -147,6 +151,10 @@ public final class Colosseum {
     // ---- the blocks -----------------------------------------------------------------------------------------------------
 
     /** All of it but the crowd. Whatever stood above the ground here has to be gone. */
+    @Override
+    public int top() { return TOP; }
+
+    @Override
     public void build(CityKit k, CityBuilder.Plan.Visitor to) {
         for (int x = 0; x < width; x++) for (int z = 0; z < depth; z++) column(k, x, z, to);
         box(k, to);

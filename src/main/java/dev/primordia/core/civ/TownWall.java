@@ -127,6 +127,39 @@ public final class TownWall {
         return TownForms.kit(palette);
     }
 
+    /** The town level from which the wall round a town is stone, whatever its look, and those at which it is raised. */
+    private static final int STONE_LEVEL = 3, HIGH_LEVEL = 4, HIGHEST_LEVEL = 5;
+    private static final int HIGH = 7, HIGHEST = 9;
+
+    /** The same kit for a town of a level: a stone wall from the iron age on, as high as a rival's at the top. */
+    public static CityKit kit(String palette, int level) {
+        return kit(palette).withWall(level >= HIGHEST_LEVEL ? HIGHEST : level >= HIGH_LEVEL ? HIGH : 0, level >= STONE_LEVEL);
+    }
+
+    /**
+     * The kits the walls standing in a town of this palette and level may be in: its own look as it built at every level so
+     * far, and each look in {@code looks} as it first built and as it builds now (a new look changes the whole wall at once).
+     */
+    public static List<CityKit> kits(String palette, List<String> looks, int level) {
+        List<CityKit> out = new ArrayList<>();
+        for (String look : looks)
+            for (int l : TownForms.look(look) == TownForms.look(palette) ? new int[] {0, STONE_LEVEL, HIGH_LEVEL, HIGHEST_LEVEL} : new int[] {0, level}) {
+                CityKit k = kit(look, l);
+                if (l <= level && out.stream().noneMatch(o -> sameWall(o, k))) out.add(k);
+            }
+        return out;
+    }
+
+    /** What tells one kit's wall of a size from another's. */
+    private static String wallOf(CityKit k, CitySize s) {
+        String height = s == CitySize.VILLAGE ? "low" : CityBuilder.stoneWall(k, s) ? "stone " + k.wallHeight() : "palisade";
+        return k.look() + " " + k.wood() + " " + (k.land() == null ? "" : k.land().name()) + " " + height;
+    }
+
+    private static boolean sameWall(CityKit a, CityKit b) {
+        return a.look() == b.look() && a.wood().equals(b.wood()) && a.land() == b.land() && a.wallHeight() == b.wallHeight() && a.townStone() == b.townStone();
+    }
+
     /** The wall of a size on its land, as a plan. */
     public static CityBuilder.Plan plan(CityKit k, CitySize size, TownRampart.Land land) {
         return TownRampart.fitted(k, size, land);
@@ -173,8 +206,10 @@ public final class TownWall {
         for (CitySize s : CitySize.TOWNS) {
             TownRampart.Land land = lands.get(s);
             if (land == null || s.ordinal() > size.ordinal()) continue;
+            java.util.Set<String> drawn = new java.util.HashSet<>(); // two kits may differ only in a wall this size hasn't
+            drawn.add(wallOf(k, s));
             if (s != size) out.add(plan(k, s, land));
-            for (CityKit o : others) if (o.look() != k.look() || !o.wood().equals(k.wood()) || o.land() != k.land()) out.add(plan(o, s, land));
+            for (CityKit o : others) if (drawn.add(wallOf(o, s))) out.add(plan(o, s, land));
         }
         return out;
     }
