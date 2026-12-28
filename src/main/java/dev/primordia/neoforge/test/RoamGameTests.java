@@ -363,8 +363,8 @@ public final class RoamGameTests {
         Land at = land(helper, p, AWAY, 7);
         try {
             double quiet = Safety.of(at.server, at.a), other = Safety.of(at.server, at.b);
-            Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), at.a.x() + 150, at.a.z(), Map.of(LEATHER, 6));
-            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 155, at.a.z() + 6);
+            Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), at.a.x() + 90, at.a.z(), Map.of(LEATHER, 6));
+            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 95, at.a.z() + 6);
             Roamers.forTestsPut(at.server, band.with(new Roster(List.of(Squad.levies(UUID.randomUUID(), 30, at.a.species(), band.roster().stacks().get(0).home())))));
             for (int i = 0; i < 10 && at.out(caravan); i++) ticks(at, 1);
             double robbed = Safety.of(at.server, at.a);

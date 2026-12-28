@@ -336,7 +336,7 @@ public final class MarketGameTests {
         lots.put("gone:item", gone);
         lots.put(LEATHER, new CompoundTag());
         CompoundTag read = Markets.Data.FACTORY.deserializer().apply(broken, registries).save(new CompoundTag(), registries);
-        helper.assertTrue(read.getCompound("Cities").equals(saved.getCompound("Cities")) && read.get("Loads").equals(saved.get("Loads")) && read.get("Traders").equals(saved.get("Traders"))
+        helper.assertTrue(read.getCompound("Cities").equals(saved.getCompound("Cities")) && read.get("Loads").equals(saved.get("Loads")) && java.util.Objects.equals(read.get("Traders"), saved.get("Traders"))
                 && !read.getCompound("Seen").contains("not a player") && read.getCompound("Seen").getCompound(p.getUUID().toString()).isEmpty(), "A broken entry is skipped and the rest is read");
         Markets.forTestsTick(server);
         helper.assertTrue(Markets.load(server, from.id(), to.id()).isPresent(), "Still on the road in the morning");

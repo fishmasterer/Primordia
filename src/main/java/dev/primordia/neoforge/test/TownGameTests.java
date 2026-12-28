@@ -2350,6 +2350,13 @@ public final class TownGameTests {
         var here = bare.at(p.blockPosition().getX(), p.blockPosition().getY(), p.blockPosition().getZ());
         data.put(here);
         helper.assertTrue(days.apply(here, low) == 0, "Never while somebody of the town is there");
+        // Robberies on the roads of a city with nobody on guard cost it loyalty, once its new town has had time to send some.
+        data.put(bare);
+        var well = low.withLoyalty(60);
+        java.util.function.LongUnaryOperator keeps = d -> dev.primordia.neoforge.civ.rival.RivalCities.forTestsKeep(server, bare, town, well, d).loyalty();
+        long later = from + 5, calm = keeps.applyAsLong(later), soon = keeps.applyAsLong(from);
+        for (int i = 0; i < 5; i++) dev.primordia.neoforge.civ.rival.Safety.robbed(server, bare.dim(), bare.x() + 90, bare.z());
+        helper.assertTrue(keeps.applyAsLong(later) == calm - 2 && keeps.applyAsLong(from) == soon, "An unsafe city turns from its town, but not in its first days: " + calm + ", " + keeps.applyAsLong(later));
         cleanUp(helper, tribe);
         helper.succeed();
     }
