@@ -9,6 +9,8 @@ import dev.primordia.core.crown.Crown;
 import dev.primordia.core.crown.Crown.Land;
 import dev.primordia.core.crown.Crown.State;
 import dev.primordia.core.crown.Crown.Step;
+import dev.primordia.core.crown.TrialRules;
+import dev.primordia.core.social.Display;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.progress.StageGoals.Style;
@@ -52,6 +54,7 @@ public final class CrownTests {
     private static void kinds() {
         check(Crown.route(12, 0) == Style.KINDRED && Crown.route(0, 12) == Style.HUNTER && Crown.route(6, 6) == Style.ADAPTIVE, "the mix of ways picks the crown");
         for (Step s : Step.values()) check(Arrays.stream(Land.values()).anyMatch(l -> l.step == s), "a land of step " + s);
+        trials();
         check(Step.HOME.skulls() == 1 && Step.DEEP.skulls() == 4, "one to four skulls");
     }
 
@@ -121,5 +124,30 @@ public final class CrownTests {
             failed++;
             System.out.println("FAILED: " + what);
         }
+    }
+
+    /** What it takes to befriend an apex rises with its land, and a bad day costs less than a good one brings. */
+    private static void trials() {
+        double before = 0;
+        for (Step s : Step.values()) {
+            var t = s.trial;
+            // A bout, turning round, the answers and the pauses, all without a slip.
+            double least = t.rows() * (t.attacks() * 3 + 2 + t.moods() * 1.5);
+            check(least > before, "A trial in " + s + " is longer than in an easier land: " + least);
+            before = least;
+            check(t.seconds() * 20 > 40 && t.ticks() == (int) (t.seconds() * 20), "There is time to answer in " + s);
+            check(t.goal(1) == t.rows() && t.goal(4) > t.goal(2) && t.goal(2) > t.goal(1), "More for a larger group in " + s);
+        }
+        check(TrialRules.quality(1, 6) == TrialRules.WORST && TrialRules.quality(6, 1) == TrialRules.BEST && TrialRules.quality(3, 3) == 1, "Better displays win it sooner, within bounds");
+        check(TrialRules.row(3, 3, 4, 4) == 1 && TrialRules.row(3, 3, 0, 4) == TrialRules.UNTESTED && TrialRules.row(3, 3, 9, 4) == 1, "Hiding through a bout wins little");
+        var rng = new java.util.SplittableRandom(3);
+        var can = java.util.Map.of(Display.CALL, 1, Display.GLOW, 2, Display.DANCE, 0);
+        Display last = null;
+        for (int i = 0; i < 40; i++) {
+            Display d = TrialRules.asks(can, last, rng);
+            check(d != last && can.getOrDefault(d, 0) > 0, "It asks for what the body can do, and not twice running: " + d);
+            last = d;
+        }
+        check(TrialRules.asks(java.util.Map.of(Display.CALL, 1), Display.CALL, rng) == Display.CALL, "A body with one voice is asked for that");
     }
 }

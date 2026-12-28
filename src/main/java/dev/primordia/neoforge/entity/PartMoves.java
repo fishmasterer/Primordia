@@ -269,6 +269,7 @@ final class PartMoves {
         if (e == c || !e.isAlive()) return false;
         if (c.isTame() && !c.canAttack(e)) return false; // a pack's moves never touch players without creature PvP
         if (e instanceof Player p && (p.isCreative() || p.isSpectator())) return e == c.getTarget();
+        if (c.arena() != null && c.arena().trial() != null) return c.arena().trial().tests(e); // it tests one of them, and spares the rest
         return e == c.getTarget() || c.moves().isEnemy(e);
     }
 

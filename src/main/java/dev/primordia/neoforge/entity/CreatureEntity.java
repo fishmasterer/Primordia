@@ -776,10 +776,6 @@ public class CreatureEntity extends TamableAnimal {
             return;
         }
         if (isKnockedOut()) comeRound(dev.primordia.core.companion.WeaponRules.JOINS_AT);
-        if (arena != null) {
-            dev.primordia.neoforge.arena.Challenges.befriended(arena);
-            return;
-        }
         if (isApex()) {
             // An apex can't be led, but a calmed one accepts you and its species with it. Once only per player.
             if (guarding.contains(player.getUUID())) return;
@@ -2748,8 +2744,8 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Its owner is impressing this one right now (server). */
     private boolean ownerIsWooing(LivingEntity target) {
-        return !level().isClientSide && isTame() && target instanceof CreatureEntity wooed && wooed.impress().active()
-                && getOwner() instanceof Player o && wooed.impress().includes(o);
+        return !level().isClientSide && isTame() && target instanceof CreatureEntity wooed
+                && (wooed.arena != null && wooed.arena.trial() != null || wooed.impress().active() && getOwner() instanceof Player o && wooed.impress().includes(o));
     }
 
     /** Without creature PvP (the default), pack creatures never fight players or other players' creatures. */
@@ -2760,6 +2756,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
         if (target instanceof CreatureEntity out && out.isKnockedOut()) return false;
         if (ownerIsWooing(target) || leash.returning()) return false;
+        if (!level().isClientSide && arena != null && arena.trial() != null && !arena.trial().tests(target)) return false;
         if (!dev.primordia.neoforge.PrimordiaConfig.creaturePvp() && isTame()) {
             if (target instanceof Player) return false;
             if (target instanceof CreatureEntity other && other.isTame() && !isFriendlyWith(other)) return false;
@@ -2827,7 +2824,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Whether players can start an Impress encounter with this creature (Tide Pool micro-swimmers can't). */
     protected boolean canBeImpressed() {
-        return !isGiant() && !presence() && (arena == null || arena.befriending()); // a giant has no interest in your songs
+        return !isGiant() && !presence() && arena == null; // a giant has no interest in your songs
     }
 
     /** Spawner-made wild creatures follow the spawner's despawn rules; everything else keeps the vanilla ones. */
