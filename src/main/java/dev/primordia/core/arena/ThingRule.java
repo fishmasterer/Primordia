@@ -46,7 +46,7 @@ public record ThingRule(Set<Touch> by, int hits, int warn, int act, int rest, Sh
         /** Everybody along its turn, as far as {@link ArenaWorks#LINE}. */ LINE,
         /** Only whoever set it off. */ WHO,
         /** Only whoever is nearest. */ NEAREST,
-        /** Only the apex, within its reach. */ APEX,
+        /** Only the apex, near by. */ APEX,
         /** Only an apex that is under the ground, wherever it is. */ DUG_IN
     }
 
@@ -109,7 +109,7 @@ public record ThingRule(Set<Touch> by, int hits, int warn, int act, int rest, Sh
         make().by(Touch.STRUCK, Touch.RAMMED, Touch.SHOT, Touch.BURNT).time(25, 0, ONCE).takes(Shape.ROUND, 8, 35).push(1).is(Kind.BARREL);
         make().by(Touch.STRUCK, Touch.RAMMED).hits(3).time(30, 0, ONCE).takes(Shape.LINE, 10, 35).daze(40).is(Kind.MAST);
         // The Shaking Mesa
-        make().by(Touch.RAMMED).time(6, 0, ONCE).takes(Shape.ROUND, 8, 25).daze(50).is(Kind.STACK);
+        make().by(Touch.RAMMED).time(12, 0, ONCE).takes(Shape.ROUND, 8, 25).daze(50).is(Kind.STACK);
         make().by(Touch.STRUCK, Touch.RAMMED, Touch.SHAKEN).time(15, 0, ONCE).takes(Shape.LINE, 8, 30).push(0.8).is(Kind.BOULDER);
         make().by(Touch.USED).time(10, 240, 100).zone(Zone.RIDE, When.ACTING).is(Kind.CART);
         // The Buried Temple
@@ -143,6 +143,6 @@ public record ThingRule(Set<Touch> by, int hits, int warn, int act, int rest, Sh
         place(Zone.CARRY).is(Kind.CURRENT);
         place(Zone.BREATHE).is(Kind.AIR);
         make().by(Touch.ENTERED).time(8, 0, 400).takes(Shape.ROUND, 4, 12).hold(40).is(Kind.CLAM);
-        make().by(Touch.RAMMED).time(10, 0, ONCE).takes(Shape.ROUND, 8, 25).daze(40).is(Kind.COLUMN);
+        make().by(Touch.RAMMED).time(14, 0, ONCE).takes(Shape.ROUND, 8, 25).daze(40).is(Kind.COLUMN);
     }
 }
