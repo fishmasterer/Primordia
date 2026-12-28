@@ -383,9 +383,17 @@ public class ShipmateGameTests {
             bay.setItem(1, new ItemStack(Items.POTATO, 5));
             Galleys.forTestsCook(p, Meal.STEW);
             helper.assertTrue(Galleys.eaten(p).isEmpty() && bay.getItem(0).getCount() == 1 && bay.getItem(1).getCount() == 5, "With too little meat nothing is spent");
+            var larder = BlockPos.betweenClosedStream(Interiors.forTestsBounds(plot(p))).filter(b -> p.level().getBlockState(b).is(Interiors.LARDER.get()))
+                    .map(b -> (Interiors.PanelBlockEntity) p.level().getBlockEntity(b)).findFirst().orElseThrow();
+            helper.assertTrue(!larder.laid(), "And nothing stands on the Larder");
             bay.setItem(2, new ItemStack(Items.COOKED_CHICKEN, 3));
             Galleys.forTestsCook(p, Meal.STEW);
             helper.assertTrue(Galleys.eaten(p).equals(List.of(Meal.STEW)) && bay.getItem(0).isEmpty() && bay.getItem(2).getCount() == 2 && bay.getItem(1).getCount() == 3, "Two kinds of meat make a stew");
+            helper.assertTrue(larder.laid() && larder.stove().equals(java.util.Optional.of(stove)), "A pot, a plate and a mug are left on the Larder and the stove");
+            var seen = new Interiors.PanelBlockEntity(larder.getBlockPos(), larder.getBlockState());
+            seen.setLevel(p.level());
+            seen.loadWithComponents(larder.getUpdateTag(p.registryAccess()), p.registryAccess());
+            helper.assertTrue(seen.laid(), "Players' games are told");
             Galleys.forTestsCook(p, Meal.STEW);
             helper.assertTrue(bay.getItem(2).getCount() == 2, "The same meal isn't eaten twice");
             bay.setItem(3, new ItemStack(Items.HONEY_BOTTLE, 1));

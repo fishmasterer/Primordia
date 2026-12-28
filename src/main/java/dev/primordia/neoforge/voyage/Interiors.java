@@ -142,9 +142,74 @@ public final class Interiors {
 
     /** A dashboard's screen, which each client draws for itself. It holds nothing. */
     public static final class PanelBlockEntity extends BlockEntity {
-        PanelBlockEntity(BlockPos at, BlockState s) {
+        public PanelBlockEntity(BlockPos at, BlockState s) {
             super(PANEL.get(), at, s);
         }
+
+        /** On a Larder: until when a meal's things stand on it and on the stove, in ticks of the world's day, or 0. */
+        private long laid;
+
+        /** Whether the last meal's things still stand there. */
+        public boolean laid() {
+            return laid != 0 && level != null && dev.primordia.core.voyage.ship.CrewWork.laid(laid, level.getDayTime());
+        }
+
+        /** Somebody has eaten: a pot, a plate and a mug stay out till morning. */
+        void lay() {
+            laid = dev.primordia.core.voyage.ship.CrewWork.morning(level.getDayTime());
+            setChanged();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+
+        @Override
+        protected void saveAdditional(CompoundTag t, net.minecraft.core.HolderLookup.Provider reg) {
+            super.saveAdditional(t, reg);
+            if (laid != 0) t.putLong("Laid", laid);
+        }
+
+        @Override
+        protected void loadAdditional(CompoundTag t, net.minecraft.core.HolderLookup.Provider reg) {
+            super.loadAdditional(t, reg);
+            laid = t.getLong("Laid");
+        }
+
+        @Override
+        public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider reg) {
+            return saveWithoutMetadata(reg);
+        }
+
+        @Override
+        public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+            return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+        }
+
+        /** The stove right beside a Larder, if one is. */
+        public Optional<BlockPos> stove() {
+            return level == null ? Optional.empty() : net.minecraft.core.Direction.Plane.HORIZONTAL.stream().map(worldPosition::relative).filter(b -> level.getBlockState(b).is(STOVE.get())).findFirst();
+        }
+
+        /** Where on a Larder or its stove something of a meal stands: so far to the front, and so far towards the other one. */
+        public Vec3 on(BlockPos at, double front, double toward) {
+            Vec3 out = Vec3.atLowerCornerOf(getBlockState().getValue(PanelBlock.FACING).getNormal());
+            BlockPos other = stove().map(s -> at.equals(s) ? worldPosition : s).orElse(at);
+            Vec3 way = Vec3.atLowerCornerOf(other.subtract(at));
+            return Vec3.atBottomCenterOf(at).add(out.scale(front)).add(way.scale(toward)).add(0, at.equals(worldPosition) ? 1 : 14 / 16.0, 0);
+        }
+
+        /** The pot and the mug steam (client). */
+        private static void steam(Level level, BlockPos at, BlockState s, PanelBlockEntity be) {
+            long now = level.getGameTime() + at.hashCode();
+            boolean pot = Math.floorMod(now, 5) == 0, mug = Math.floorMod(now, 14) == 0;
+            if (!pot && !mug || !be.laid()) return;
+            var r = level.random;
+            if (pot) be.stove().map(b -> be.on(b, POT[0], POT[1])).ifPresent(v ->
+                    level.addParticle(net.minecraft.core.particles.ParticleTypes.WHITE_SMOKE, v.x + (r.nextDouble() - 0.5) * 0.2, v.y + 0.3, v.z + (r.nextDouble() - 0.5) * 0.2, 0, 0.03, 0));
+            Vec3 v = be.on(at, MUG[0], MUG[1]);
+            if (mug) level.addParticle(net.minecraft.core.particles.ParticleTypes.WHITE_SMOKE, v.x, v.y + 0.18, v.z, 0, 0.01, 0);
+        }
+
+        /** Where the pot, the plate and the mug stand, for {@link #on}. */
+        public static final double[] POT = {0.08, 0.16}, PLATE = {0.2, 0.12}, MUG = {0, -0.3};
     }
 
     public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<PanelBlockEntity>> PANEL =
@@ -1782,6 +1847,12 @@ public final class Interiors {
         @Override
         public BlockEntity newBlockEntity(BlockPos at, BlockState s) {
             return new PanelBlockEntity(at, s);
+        }
+
+        @org.jetbrains.annotations.Nullable
+        @Override
+        public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState s, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+            return level.isClientSide && s.is(LARDER.get()) && type == PANEL.get() ? (l, at, st, be) -> PanelBlockEntity.steam(l, at, st, (PanelBlockEntity) be) : null;
         }
     }
 
