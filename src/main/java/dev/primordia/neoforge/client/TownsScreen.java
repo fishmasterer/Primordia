@@ -1,258 +1,282 @@
 package dev.primordia.neoforge.client;
 
-import dev.primordia.core.social.Feeling;
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.primordia.core.civ.rival.EnvoySquare;
+import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.client.ui.CityBar;
-import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Fine;
+import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.client.ui.TidepoolButton;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.OpenTownsPayload;
+import dev.primordia.neoforge.network.OpenTownsPayload.Action;
+import dev.primordia.neoforge.network.OpenTownsPayload.Entry;
 import dev.primordia.neoforge.network.TownsActionPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
-import java.util.IdentityHashMap;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
- * The "Other towns" menu, on the Hall's skin: on the left a card for every rival city and player town yours has met,
- * with a face for how it feels and, for a city, its one bar; on the right the selected one, with what can be done about it as buttons. Each press goes to
- * the server, which sends the menu back with the same card selected. A button that can't be used now is greyed and
- * says why on hover.
+ * The "Other towns" menu (docs/rival-relations.md): every rival city and player town yours has met has sent somebody to your square, who stands
+ * beside its banner ({@link EnvoySquare}). A click chooses one, what can be done about it is a row of words, and the gold button does it. Each
+ * press goes to the server, which sends the menu back with the same one chosen. What can't be done now says why.
  */
-public class TownsScreen extends Screen {
-    private static final Theme T = Theme.CIV;
-    private static final int W = 400, H = 226, LIST_W = 150, ROW_H = 30, TOP = 24, FOOT = 22, TUNE_W = 72;
-    private static final int GOOD = 0xFF3E8E4E;
+public class TownsScreen extends WordsScreen {
+    /** The word that tells all that is known of the chosen one, and no action's id. */
+    private static final String ABOUT = "about";
+    private static final int NARROW = TroopYardScreen.NARROW;
 
     private OpenTownsPayload towns;
-    private int selected, scroll;
-    /** Where the foot's buttons start, so the mode line stops short of them. */
-    private int footLeft;
-    /** Each button's hover text, since a disabled vanilla button shows no tooltip. */
-    private final Map<TidepoolButton, String> hints = new IdentityHashMap<>();
+    private int selected;
+    /** The word that is chosen: an action's id, or {@link #ABOUT}. */
+    private String act = "";
+    /** Whether the words are about the player's own town. */
+    private boolean own;
+    @Nullable private MusterYard.Yard yard;
+    private double yardFor;
+    private final Map<Long, Vec3> floors = new HashMap<>();
 
     public TownsScreen(OpenTownsPayload towns) {
-        super(Component.literal("Other towns"));
+        super(Component.translatable("primordia.ui.towns.title"));
         this.towns = towns;
         select(towns.focus());
     }
 
-    /** Opens the menu, or refreshes it in place and keeps the list where it was scrolled. */
+    /** Opens the menu, or refreshes it in place with the same one chosen. */
     static void open(OpenTownsPayload msg) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof TownsScreen s) {
-            String keep = msg.focus().isEmpty() && s.selected < s.towns.entries().size() ? s.towns.entries().get(s.selected).id() : msg.focus();
+            String keep = msg.focus().isEmpty() && s.entry() != null ? s.entry().id() : msg.focus();
             s.towns = msg;
             s.select(keep);
             s.rebuildWidgets();
-        } else {
-            mc.setScreen(new TownsScreen(msg));
-        }
+        } else mc.setScreen(new TownsScreen(msg));
     }
+
+    // ---- what is chosen ----------------------------------------------------------------------------------------------
 
     private void select(String id) {
         selected = 0;
         for (int i = 0; i < towns.entries().size(); i++) if (towns.entries().get(i).id().equals(id)) selected = i;
     }
 
-    private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, W, H);
-    }
+    @Nullable
+    private Entry entry() { return selected < towns.entries().size() ? towns.entries().get(selected) : null; }
 
-    private int rows(Tidepool.Rect f) {
-        return Math.max(1, (f.h() - TOP - FOOT - 8) / ROW_H);
-    }
+    @Override
+    List<String> ids() { return towns.entries().stream().map(Entry::id).toList(); }
 
-    private OpenTownsPayload.Entry entry() {
-        return selected < towns.entries().size() ? towns.entries().get(selected) : null;
+    @Override
+    String chosen() { return entry() == null || own ? "" : entry().id(); }
+
+    @Override
+    void press(String id) {
+        own = false;
+        act = "";
+        select(id);
+        rebuildWidgets();
     }
 
     @Override
-    protected void init() {
-        this.font = Tidepool.font();
-        hints.clear();
-        Tidepool.Rect f = frame();
-        int rows = rows(f);
-        scroll = Math.max(0, Math.min(scroll, towns.entries().size() - rows));
-        if (selected < scroll) scroll = selected;
-        if (selected >= scroll + rows) scroll = selected - rows + 1;
+    void step(int by) { if (!ids().isEmpty()) press(ids().get(Math.floorMod(selected + by, ids().size()))); }
 
-        // The foot: Close on the right, your own town's buttons before it, and the mode line taking the rest.
-        int by = f.bottom() - FOOT - 4, bx = f.right() - 12 - 50;
-        addRenderableWidget(TidepoolButton.of(Tidepool.tr("towns.close"), b -> onClose(), bx, by, 50).theme(T));
-        footLeft = bx;
-        for (var a : towns.header()) {
-            int w = Math.min(150, font.width(a.label()) + 16);
-            int cut = a.id().indexOf(':');
-            bx -= w + 4;
-            add(TidepoolButton.of(a.label(), b -> send(cut < 0 ? "" : a.id().substring(cut + 1), cut < 0 ? a.id() : a.id().substring(0, cut)), bx, by, w), a);
-            footLeft = bx;
-        }
+    private List<Action> actions() { return own ? towns.header() : entry() == null ? List.of() : entry().actions(); }
 
-        // The selected card's actions, stacked at the foot of the detail panel.
-        var e = entry();
-        if (e == null) return;
-        int dx = f.x() + 12 + LIST_W + 6, dw = f.right() - 12 - dx;
-        // Whether this player hears its anthem: a setting of their own, so it never goes to the server.
-        try {
-            java.util.UUID place = java.util.UUID.fromString(e.id());
-            boolean off = AnthemPlayer.muted(place);
-            // Low enough to end above the line that says what the place is.
-            var tune = TidepoolButton.tide(Component.literal(Tidepool.tr(off ? "towns.anthem_off" : "towns.anthem_on")), b -> {
-                AnthemPlayer.mute(place, !off);
-                rebuildWidgets();
-            }).bounds(dx + dw - 6 - TUNE_W, f.y() + TOP + 2, TUNE_W, 13).build();
-            hints.put(tune.theme(T), Tidepool.tr("towns.anthem_tip"));
-            addRenderableWidget(tune);
-        } catch (IllegalArgumentException notATown) {
-            // an entry with no town or city behind it has no anthem
-        }
-        int ay = f.bottom() - FOOT - 10 - e.actions().size() * (Tidepool.BUTTON_H + 3);
-        for (var a : e.actions()) {
-            var b = TidepoolButton.of(Tidepool.fit(font, a.label(), dw - 24), x -> send(e.id(), a.id()), dx + 6, ay, dw - 12);
-            if (a.enabled() && a == e.actions().get(0)) b.primary();
-            add(b, a);
-            ay += Tidepool.BUTTON_H + 3;
-        }
+    private void act(String id) {
+        act = id;
+        rebuildWidgets();
     }
 
-    private void add(TidepoolButton b, OpenTownsPayload.Action a) {
-        b.theme(T);
-        b.active = a.enabled();
-        hints.put(b, a.hint());
-        addRenderableWidget(b);
-    }
-
-    private void send(String target, String action) {
-        PacketDistributor.sendToServer(new TownsActionPayload(target, action));
-        if (action.equals("acts")) onClose(); // the answer is in the chat
+    /** An action of the player's own town says after a colon what it is about. */
+    private void send(Action a) {
+        int cut = own ? a.id().indexOf(':') : -1;
+        String what = cut < 0 ? a.id() : a.id().substring(0, cut), about = own ? cut < 0 ? "" : a.id().substring(cut + 1) : entry().id();
+        PacketDistributor.sendToServer(new TownsActionPayload(about, what));
+        if (what.equals("acts")) onClose(); // the answer is in the chat
     }
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        Tidepool.scrim(g, width, height);
-    }
-
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g, mouseX, mouseY, partialTick);
-        Tidepool.Rect f = frame();
-        T.panel(g, f);
-        T.titlePlate(g, font, Tidepool.tr("towns.title"), f.cx(), f.y() + 4);
-
-        int lx = f.x() + 12, top = f.y() + TOP, listH = f.h() - TOP - FOOT - 8, rows = rows(f);
-        if (towns.entries().isEmpty()) {
-            T.card(g, lx, top, f.w() - 24, listH);
-            int y = top + 8;
-            for (var line : font.split(Component.literal(Tidepool.tr("towns.none")), f.w() - 40)) {
-                g.drawString(font, line, lx + 8, y, T.cardText(), false);
-                y += 10;
-            }
-        } else {
-            for (int i = scroll; i < Math.min(towns.entries().size(), scroll + rows); i++) row(g, towns.entries().get(i), lx, top + (i - scroll) * ROW_H, i == selected);
-            if (towns.entries().size() > rows)
-                g.drawString(font, Tidepool.tr("towns.scroll", scroll + 1, Math.min(towns.entries().size(), scroll + rows), towns.entries().size()),
-                        lx + 2, top + rows * ROW_H, T.muted(), false);
-            detail(g, f, entry());
+    void buttons() {
+        List<Action> all = actions();
+        Entry e = own ? null : entry();
+        if (act.isEmpty()) act = all.stream().filter(a -> a.enabled() && !a.id().equals("sheet")).findFirst().or(() -> all.stream().findFirst()).map(Action::id).orElse(ABOUT);
+        else if (all.stream().noneMatch(a -> a.id().equals(act))) {
+            // It was done, and can't be done again. Nothing else takes its place under the mouse, but for the same thing asked once more.
+            int cut = act.indexOf(':');
+            act = cut < 0 ? ABOUT : all.stream().map(Action::id).filter(id -> id.startsWith(act.substring(0, cut + 1))).findFirst().orElse(ABOUT);
         }
-        String mode = towns.pending().isEmpty() ? Tidepool.tr("towns.mode", towns.town(), towns.mode())
-                : Tidepool.tr("towns.mode_pending", towns.town(), towns.mode(), towns.pending());
-        g.drawString(font, Tidepool.fit(font, mode, footLeft - f.x() - 18), f.x() + 12, f.bottom() - FOOT + 1, T.text(), false);
+        Action picked = all.stream().filter(a -> a.id().equals(act)).findFirst().orElse(null);
 
-        for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        for (var h : hints.entrySet())
-            if (h.getKey().isHovered() && !h.getValue().isEmpty()) T.tooltip(g, font, wrapped(h.getValue(), 190), mouseX, mouseY, width, height);
-        var e = entry();
-        if (e != null && faceAt != null && faceAt.contains(mouseX, mouseY)) T.tooltip(g, font, e.feeling(), mouseX, mouseY, width, height);
-        if (e != null && barAt != null && barAt.contains(mouseX, mouseY)) T.tooltip(g, font, e.progress(), mouseX, mouseY, width, height);
-    }
-
-    /** One card in the list: name, what it is, a state chip, its face and its bar. */
-    private void row(GuiGraphics g, OpenTownsPayload.Entry e, int x, int y, boolean sel) {
-        if (sel) T.cardSelected(g, x, y, LIST_W, ROW_H - 2);
-        else T.card(g, x, y, LIST_W, ROW_H - 2);
-        Tidepool.icon(g, e.city() ? "banner" : "crown", x + 5, y + 4);
-        g.drawString(font, Tidepool.fit(font, e.name(), LIST_W - 34), x + 17, y + 3, T.head(), false);
-        g.drawString(font, Tidepool.fit(font, e.state().isEmpty() ? e.sub() : e.state(), LIST_W - 12), x + 6, y + 12, e.state().isEmpty() ? T.cardMuted() : GOOD, false);
-        Tidepool.icon(g, Feeling.of(e.relation()).icon, x + LIST_W - 14, y + 3);
-        bar(g, e, x + 6, y + ROW_H - 8, LIST_W - 12);
-    }
-
-    /** A city's one bar; another town has none. */
-    private static void bar(GuiGraphics g, OpenTownsPayload.Entry e, int x, int y, int w) {
-        if (e.loyalty() >= 0) CityBar.held(g, T, x, y, w, e.loyalty(), CityBar.path(e.held()));
-        else if (e.city()) CityBar.free(g, T, x, y, w, e.bars(), e.cap());
-    }
-
-    /** Where the selected one's face and bar were drawn, for their tooltips. */
-    private Tidepool.Rect faceAt, barAt;
-
-    /** The selected city or town: its face and its bar, what is known of it, and (from {@link #init}) its buttons. */
-    private void detail(GuiGraphics g, Tidepool.Rect f, OpenTownsPayload.Entry e) {
-        int x = f.x() + 12 + LIST_W + 6, top = f.y() + TOP, w = f.right() - 12 - x, h = f.h() - TOP - FOOT - 8;
-        T.card(g, x, top, w, h);
-        faceAt = barAt = null;
-        if (e == null) return;
-        T.heading(g, font, e.name(), x + 6, top + 4, w - 16 - TUNE_W);
-        int y = top + 16;
-        g.drawString(font, Tidepool.fit(font, e.sub() + (e.state().isEmpty() ? "" : "  ·  " + e.state()), w - 12), x + 6, y, T.cardMuted(), false);
-        y += 12;
-        CityBar.relation(g, font, x + 6, y, e.relation());
-        faceAt = new Tidepool.Rect(x + 6, y - 2, w - 12, 11);
-        y += 11;
-        if (e.city()) {
-            g.drawString(font, e.loyalty() >= 0 ? Tidepool.tr("city.bar.loyalty") : CityBar.label(e.bars()), x + 6, y, T.cardText(), false);
-            bar(g, e, x + 90, y + 2, w - 96);
-            barAt = new Tidepool.Rect(x + 6, y - 1, w - 12, 11);
-            y += 11;
+        List<FinePress> words = new ArrayList<>();
+        for (Action a : all) {
+            FinePress b = FinePress.word(Tidepool.named(a.label()), () -> act(a.id())).on(() -> act.equals(a.id()));
+            if (!a.enabled()) b.colour(DIM);
+            words.add(b);
         }
-        y += 3;
-        int limit = f.bottom() - FOOT - 12 - e.actions().size() * (Tidepool.BUTTON_H + 3);
-        for (String para : e.lines())
-            for (var line : font.split(Component.literal(para), w - 12)) {
-                if (y + 9 > limit) return;
-                g.drawString(font, line, x + 6, y, T.cardText(), false);
-                y += 10;
-            }
-        if (e.city() && y + 9 <= limit) g.drawString(font, Tidepool.fit(font, towns.guests(), w - 12), x + 6, y, T.cardMuted(), false);
+        if (e != null) {
+            words.add(FinePress.word(Tidepool.tr("towns.about"), () -> act(ABOUT)).on(() -> act.equals(ABOUT)));
+            anthem(words, e);
+        }
+        List<FinePress> right = new ArrayList<>();
+        if (towns.entries().size() > EnvoySquare.MOST) right.add(FinePress.word(Tidepool.tr("towns.more", page() + 1, Math.ceilDiv(towns.entries().size(), EnvoySquare.MOST)),
+                () -> press(ids().get((page() + 1) * EnvoySquare.MOST < ids().size() ? (page() + 1) * EnvoySquare.MOST : 0))));
+        if (!towns.header().isEmpty()) right.add(FinePress.word(Tidepool.tr("towns.own"), () -> {
+            own = !own;
+            act = "";
+            rebuildWidgets();
+        }).on(() -> own));
+        right.add(FinePress.word(Tidepool.tr("talk.leave"), this::onClose));
+
+        FinePress gold = picked == null ? null : FinePress.gold(Tidepool.fit(font, Tidepool.named(picked.label()), (int) (w * 0.55)), () -> send(picked));
+        if (gold != null) gold.active = picked.enabled();
+        lay(words, right, gold, says(e, picked));
     }
 
-    private List<String> wrapped(String s, int w) {
-        List<String> out = new ArrayList<>();
-        for (var line : font.getSplitter().splitLines(s, w, net.minecraft.network.chat.Style.EMPTY)) out.add(line.getString());
+    private List<Said> says(@Nullable Entry e, @Nullable Action picked) {
+        List<Said> out = new ArrayList<>();
+        if (own) out.add(new Said(towns.pending().isEmpty() ? Tidepool.tr("towns.mode", towns.town(), towns.mode()) : Tidepool.tr("towns.mode_pending", towns.town(), towns.mode(), towns.pending()), WHITE));
+        else if (e == null) out.add(new Said(Tidepool.tr("towns.none"), WHITE));
+        else {
+            out.add(new Said(e.name() + "  " + e.sub(), GOLD));
+            boolean about = act.equals(ABOUT);
+            List<String> known = new ArrayList<>(about ? e.lines() : e.lines().subList(0, Math.min(w < NARROW ? 1 : 2, e.lines().size())));
+            if (about && e.city()) known.add(towns.guests());
+            out.add(new Said(String.join(" ", known), WHITE));
+        }
+        if (picked != null && !picked.hint().isEmpty()) out.add(new Said(Tidepool.named(picked.hint()), picked.enabled() ? SOFT : BAD));
         return out;
     }
 
-    @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        Tidepool.Rect f = frame();
-        int lx = f.x() + 12, top = f.y() + TOP;
-        if (button == 0 && mx >= lx && mx < lx + LIST_W && my >= top) {
-            int i = scroll + (int) ((my - top) / ROW_H);
-            if (i < Math.min(towns.entries().size(), scroll + rows(f)) && i != selected) {
-                selected = i;
-                Tidepool.click();
+    /** Whether this player hears its anthem: a setting of their own, so it never goes to the server. */
+    private void anthem(List<FinePress> words, Entry e) {
+        try {
+            UUID place = UUID.fromString(e.id());
+            boolean off = AnthemPlayer.muted(place);
+            words.add(tip(FinePress.word(Tidepool.tr(off ? "towns.anthem_off" : "towns.anthem_on"), () -> {
+                AnthemPlayer.mute(place, !off);
                 rebuildWidgets();
-                return true;
-            }
+            }), Component.translatable("primordia.ui.towns.anthem_tip")));
+        } catch (IllegalArgumentException notATown) {
+            // an entry with no town or city behind it has no anthem
         }
-        return super.mouseClicked(mx, my, button);
+    }
+
+    // ---- the square --------------------------------------------------------------------------------------------------
+
+    /** Those who are in the square now: all of them, or as many as there is room for, the chosen one among them. */
+    private List<Entry> here() {
+        int from = EnvoySquare.first(selected, towns.entries().size());
+        return towns.entries().subList(from, Math.min(from + EnvoySquare.MOST, towns.entries().size()));
+    }
+
+    private int page() { return EnvoySquare.first(selected, towns.entries().size()) / EnvoySquare.MOST; }
+
+    @Override
+    BlockPos place() { return minecraft.player.blockPosition(); }
+
+    @Override
+    Set<UUID> people() { return Set.of(); }
+
+    private Vec3 floor(double[] at) {
+        double[] s = CampShots.spot(yard.middle(), yard.dir(), at[0], at[1]);
+        return floors.computeIfAbsent(Math.round(s[0] * 20) * 31_000_003L ^ Math.round(s[2] * 20), z -> CampView.free(s, yard.dir()));
+    }
+
+    private void put(List<CampView.Stands> cast, List<Standing> now, String id, @Nullable CreatureEntity c, double[] at, double[] to) {
+        if (c != null) stand(cast, now, id, c, floor(at), to, TroopYardScreen.whole(c) * (float) Math.min(1, EnvoySquare.LARGEST / TroopYardScreen.tall(c)));
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        int max = Math.max(0, towns.entries().size() - rows(frame()));
-        scroll = Math.max(0, Math.min(max, scroll - (int) Math.signum(dy)));
-        return true;
+    void gather() {
+        double aspect = (double) width / Math.max(1, height), half = EnvoySquare.half(towns.entries().size());
+        if (yard == null || yardFor != half) {
+            yard = MusterYard.find(towns.yard().orElse(null), half, aspect);
+            yardFor = half;
+            floors.clear();
+        }
+        CampShots.Shot shot = yard.shot(half, aspect);
+        CampView.to(shot);
+        List<CampView.Stands> cast = new ArrayList<>();
+        List<Standing> now = new ArrayList<>();
+        List<Entry> here = here();
+        List<double[]> spots = EnvoySquare.spots(here.size());
+        for (int i = 0; i < here.size(); i++) {
+            Entry e = here.get(i);
+            put(cast, now, e.id(), e.body() < 0 ? null : made("envoy:" + e.id(), towns.bodies().get(e.body())), spots.get(i), shot.eye());
+        }
+        put(cast, now, "", made("towns:you", ClientForms.self().map(f -> f.genome).orElse(null)), EnvoySquare.YOU, yard.middle());
+        // Whoever walks about there would stand in the middle of them.
+        Set<Integer> out = new HashSet<>();
+        Vec3 middle = new Vec3(yard.middle()[0], yard.middle()[1], yard.middle()[2]);
+        for (Entity e : minecraft.level.entitiesForRendering()) if (e instanceof CreatureEntity && e.position().closerThan(middle, half + 2)) out.add(e.getId());
+        cast(cast, now, out, shot.eye());
+        CampView.ghost(List.of());
+        CampView.more(this::banners);
+    }
+
+    @Override
+    public void removed() {
+        CampView.more(null);
+        super.removed();
+    }
+
+    private void banners(PoseStack pose, Vec3 cam, MultiBufferSource.BufferSource buffers) {
+        if (yard == null || minecraft == null || minecraft.level == null) return;
+        List<Entry> here = here();
+        List<double[]> spots = EnvoySquare.spots(here.size());
+        for (int i = 0; i < here.size(); i++) banner(pose, cam, buffers, floor(EnvoySquare.banner(spots.get(i))), yard.dir(), here.get(i).colour());
+    }
+
+    // ---- what is seen ------------------------------------------------------------------------------------------------
+
+    @Override
+    void draw(Fine f, float pt, @Nullable String hot) {
+        title(f, getTitle().getString(), false);
+        double y = titleY() + 15;
+        if (!towns.entries().isEmpty()) for (String s : said(Tidepool.tr("towns.sent"))) {
+            f.say(Component.literal(s), EDGE, y, SOFT, 0);
+            y += 10;
+        }
+        does(f);
+        if (!own && entry() != null) feels(f, entry());
+        List<Entry> here = here();
+        List<double[]> spots = EnvoySquare.spots(here.size());
+        for (int i = 0; i < here.size(); i++) {
+            Entry e = here.get(i);
+            Standing who = standing.stream().filter(s -> s.id().equals(e.id())).findFirst().orElse(null);
+            boolean on = e.id().equals(chosen());
+            if (who != null) body(who, e.id());
+            Vec3 at = who != null ? who.feet().add(0, who.tall() + 0.3, 0) : floor(spots.get(i)).add(0, 2, 0);
+            String state = e.state().isEmpty() ? Tidepool.bandName(e.relation()) : e.state();
+            tag(at, e.name(), on ? GOLD : WHITE, on || w >= NARROW ? state : "", mood(e.relation()), on, e.id());
+        }
+    }
+
+    private static int mood(int relation) { return relation >= 20 ? GOOD : relation <= -20 ? BAD : SOFT; }
+
+    /** At the top on the right: how the chosen one feels about the player's town, and how far a city is won. The mouse says why. */
+    private void feels(Fine f, Entry e) {
+        double y = titleY() + 3;
+        say(f, Tidepool.tr("towns.feels", Tidepool.bandName(e.relation()), (e.relation() > 0 ? "+" : "") + e.relation()), w - EDGE, y, true, mood(e.relation()), e::feeling);
+        if (!e.city()) return;
+        y += 13;
+        say(f, e.loyalty() >= 0 ? Tidepool.tr("city.bar.loyalty") : CityBar.label(e.bars()), w - EDGE, y, true, SOFT, e::progress);
+        int wide = 90, x = (int) (w - EDGE - wide), at = (int) y + 12;
+        if (e.loyalty() >= 0) CityBar.held(f.g, theme(), x, at, wide, e.loyalty(), CityBar.path(e.held()));
+        else CityBar.free(f.g, theme(), x, at, wide, e.bars(), e.cap());
+        if (mx >= x && my >= at - 1 && my < at + CityBar.H + 1) tip = e.progress();
     }
 }

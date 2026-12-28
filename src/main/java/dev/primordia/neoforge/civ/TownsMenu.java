@@ -2,6 +2,8 @@ package dev.primordia.neoforge.civ;
 
 import dev.primordia.core.civ.PlayerTrade;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.core.civ.TownDiplomacy;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.TownStyle;
@@ -108,6 +110,7 @@ public final class TownsMenu {
         dev.primordia.neoforge.civ.rival.ConquestTowns.choice(p, t).ifPresent(c -> header.add(new Action(CONQUEST + ":" + c.what(), c.label().getString(), c.hint().getString(), c.enabled())));
 
         List<Entry> entries = new ArrayList<>();
+        List<Genome> bodies = new ArrayList<>();
         List<UUID> guests = Influence.guests(server, t.id());
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(t.id());
@@ -118,21 +121,32 @@ public final class TownsMenu {
             CityStanding s = data.standing(id, t.id(), online);
             if (!s.met() && !s.holds()) continue; // a city that joined unmet is still yours to run
             if (guests.contains(id)) guestNames.add(c.get().name());
-            entries.add(city(p, t, c.get(), s, online, guests.contains(id), choosing && id.toString().equals(focus)));
+            entries.add(city(p, t, c.get(), s, online, guests.contains(id), choosing && id.toString().equals(focus), bodies));
         }
         Set<UUID> met = new LinkedHashSet<>(data.metTowns(t.id()));
         for (Town o : TownSavedData.get(server).all()) if (Diplomacy.met(server, t.id(), o.id())) met.add(o.id());
         met.remove(t.id());
-        for (UUID id : met) TownSavedData.get(server).get(id).ifPresent(o -> entries.add(town(p, t, o, leads)));
+        for (UUID id : met) TownSavedData.get(server).get(id).ifPresent(o -> entries.add(town(p, t, o, leads, bodies)));
 
         String guestLine = guestNames.isEmpty() ? "No guests of honour for your next festival yet (up to " + InfluenceRules.MAX_GUESTS + ")."
                 : "Guests of honour at your next festival: " + String.join(", ", guestNames) + ".";
         return Optional.of(new OpenTownsPayload(t.name(), mode.displayName, pending.map(m -> m.displayName).orElse(""), header, entries,
-                focus == null ? "" : focus, guestLine));
+                focus == null ? "" : focus, guestLine, bodies, dev.primordia.neoforge.civ.war.HeldCities.before(server, t, t.id())));
     }
 
-    private static Entry city(ServerPlayer p, Town t, RivalCity c, CityStanding s, long online, boolean guest, boolean choosing) {
+    /** Which of the bodies this is, put with them if it is new; -1 for none. */
+    private static int body(List<Genome> bodies, @org.jetbrains.annotations.Nullable Genome body) {
+        if (body == null) return -1;
+        if (!bodies.contains(body)) bodies.add(body);
+        return bodies.indexOf(body);
+    }
+
+    private static Optional<Town> holderOf(MinecraftServer server, RivalCity c) { return RivalCities.holder(server, c.id()).flatMap(TownSavedData.get(server)::get); }
+
+    private static Entry city(ServerPlayer p, Town t, RivalCity c, CityStanding s, long online, boolean guest, boolean choosing, List<Genome> bodies) {
         MinecraftServer server = p.server;
+        int body = body(bodies, dev.primordia.neoforge.species.SpeciesRegistry.get(server).find(c.species()).map(x -> x.body()).orElse(null)),
+                colour = holderOf(server, c).map(h -> Garrisons.colour(server, h)).orElseGet(() -> dev.primordia.neoforge.civ.rival.Civilizations.colour(server, c));
         int relation = RivalCities.relation(server, c, t);
         boolean blocked = RivalCities.heldByAnother(server, c.id(), t.id());
         int cap = AtlasView.loyaltyCap(relation, blocked).value();
@@ -188,7 +202,7 @@ public final class TownsMenu {
             }
             acts.add(new Action(WAYS_BACK, "Leave its ways", c.name() + " stays " + c.trait().displayName + ".", true));
             return new Entry(c.id().toString(), true, c.name(), c.size().displayName + " · " + c.trait().displayName, held, relation,
-                    s.holds() ? s.loyalty() : -1, kind, s.bars(), cap, feeling, progress, lines, acts);
+                    s.holds() ? s.loyalty() : -1, kind, s.bars(), cap, feeling, progress, lines, acts, body, colour);
         }
         if (!s.holds() && !besieged) {
             Optional<String> no = Influence.inviteRefusal(server, p.getUUID(), t, c);
@@ -208,13 +222,13 @@ public final class TownsMenu {
                     : keeps ? "Its citizens rebuild it in your town's look, a building a day." : c.name() + " stops changing to your town's look. It still flies your colour.", leader));
         }
         return new Entry(c.id().toString(), true, c.name(), c.size().displayName + " · " + c.trait().displayName, !held.isEmpty() ? held
-                : guest ? "Guest of honour" : open ? "Trade route" : "", relation, s.holds() ? s.loyalty() : -1, kind, s.bars(), cap, feeling, progress, lines, acts);
+                : guest ? "Guest of honour" : open ? "Trade route" : "", relation, s.holds() ? s.loyalty() : -1, kind, s.bars(), cap, feeling, progress, lines, acts, body, colour);
     }
 
     /** What every war between towns risks, for the buttons that declare one. */
     private static final String STAKES = "Sieges start tomorrow, and one siege settles it. Beaten off, or never fought, your town pays a tenth of its money, 3,000 at most.";
 
-    private static Entry town(ServerPlayer p, Town me, Town o, boolean leads) {
+    private static Entry town(ServerPlayer p, Town me, Town o, boolean leads, List<Genome> bodies) {
         MinecraftServer server = p.server;
         Optional<TownWars.War> war = TownWars.between(server, me.id(), o.id());
         Relation r = Diplomacy.relation(server, me.id(), o.id());
@@ -276,7 +290,8 @@ public final class TownsMenu {
         }
         return new Entry(o.id().toString(), false, o.name(), "Level " + o.level() + " · " + Diplomacy.mode(server, o.id()).displayName,
                 r.stance() == Stance.NEUTRAL && !weDenounced && !theyDenounced ? (open ? "Trade route" : "") : label, r.meter(), -1, "", Bars.NONE, 0,
-                List.of("Relation: " + dev.primordia.core.social.Reputation.band(r.meter()).displayName + " (" + (r.meter() > 0 ? "+" : "") + r.meter() + ")"), List.of(), lines, acts);
+                List.of("Relation: " + dev.primordia.core.social.Reputation.band(r.meter()).displayName + " (" + (r.meter() > 0 ? "+" : "") + r.meter() + ")"), List.of(), lines, acts,
+                body(bodies, dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(o.id()).map(x -> x.copy().body()).orElse(null)), Garrisons.colour(server, o));
     }
 
     /** A button pressed: does it (every rule is checked again by the act itself) and sends the menu back. */
