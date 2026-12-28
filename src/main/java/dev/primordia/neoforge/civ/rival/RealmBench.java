@@ -174,6 +174,11 @@ public final class RealmBench {
 
     // ---- the map ----------------------------------------------------------------------------------------------------
 
+    /** The same map for another bench (WarBench). */
+    public static void forBenchFound(MinecraftServer server) {
+        found(server, 53, 67, 8, 4500);
+    }
+
     private static void found(MinecraftServer server, int cities, int castles, int empires, int reach) {
         ServerLevel level = server.overworld();
         RivalCityData data = RivalCityData.get(server);
@@ -283,6 +288,11 @@ public final class RealmBench {
         LOG.info("RealmBench saves, every 5 minutes, ms: {}", saves.stream().map(Math::round).toList());
         saving(server);
         LOG.info("RealmBench: done");
+    }
+
+    /** The cost of each file, for another bench. */
+    public static void forBenchSaving(MinecraftServer server) {
+        saving(server);
     }
 
     /** What each of our files costs the server as it saves: as Java meets it first, and once it is warm. */
