@@ -43,6 +43,8 @@ public final class BigCityBuilder {
     private final int as;
     private final Random random;
     private CityBuilder.Plan p;
+    /** Whether a player's town lays it, paved as its square is. */
+    private boolean ofTown;
     private final Rect all;
     /** How far in from the outline each spot is, 1 at the very edge, 0 outside; and what already has something on it. */
     private final int[][] depth;
@@ -549,8 +551,9 @@ public final class BigCityBuilder {
 
     /** One of a Capital's places in a kit, its north-west corner at 0, 0 and open to the north. */
     static CityBuilder.Plan place(CapitalPlaces what, CityKit k) {
-        BigCityBuilder b = new BigCityBuilder(CityShape.GREAT, k, 5, true, 0, false);
+        BigCityBuilder b = new BigCityBuilder(CityShape.GREAT, k, 5, true, 0, RivalCityLayout.BIG_PLAN_VERSION);
         b.p = new CityBuilder.Plan(CapitalPlaces.SIDE + CityBuilder.WALLED_HALF);
+        b.ofTown = true;
         Rect g = square(0, 0, CapitalPlaces.SIDE);
         switch (what) {
             case MARKET -> b.market(g);
@@ -563,7 +566,7 @@ public final class BigCityBuilder {
     }
 
     private void pave(Rect g) {
-        for (int x = g.x0(); x <= g.x1(); x++) for (int z = g.z0(); z <= g.z1(); z++) p.set(x, 0, z, k.square().at(x, 0, z));
+        for (int x = g.x0(); x <= g.x1(); x++) for (int z = g.z0(); z <= g.z1(); z++) p.set(x, 0, z, ofTown ? k.townSquare(x, z) : k.square().at(x, 0, z));
     }
 
     private void market(Rect g) {

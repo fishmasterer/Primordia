@@ -112,9 +112,23 @@ public final class TownWallLayer {
         }
     }
 
+    /** A Great City's or a Capital's wall is long: with nothing to do on it, it is looked over again after this many ticks. */
+    private static final int GREAT_REST = 600;
+
+    /** What a town was when its whole wall was last found up, and until when that is taken for true. */
+    private record Looked(String key, long until) {}
+
+    private static final ServerScoped<Map<UUID, Looked>> LOOKED = ServerScoped.of(HashMap::new); // memory-only: they look again half a minute later anyway
+
     static void lay(MinecraftServer server) {
         List<Town> towns = List.copyOf(TownSavedData.get(server).all());
-        for (Town t : towns) layFor(server, t, TownWall.COLUMNS_PER_PASS);
+        for (Town t : towns) {
+            long now = server.overworld().getGameTime();
+            String key = Towns.size(server, t) + "/" + t.level();
+            Looked was = t.great() ? LOOKED.get().get(t.id()) : null;
+            if (was != null && was.key().equals(key) && now < was.until()) continue;
+            if (layFor(server, t, TownWall.COLUMNS_PER_PASS) == 0 && t.great()) LOOKED.get().put(t.id(), new Looked(key, now + GREAT_REST));
+        }
         Data data = Data.get(server);
         for (UUID id : data.get().keySet()) if (towns.stream().noneMatch(t -> t.id().equals(id))) {
             data.update(m -> WorldCodecs.without(m, id));

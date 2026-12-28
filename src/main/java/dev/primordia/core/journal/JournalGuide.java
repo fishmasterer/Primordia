@@ -354,7 +354,7 @@ public final class JournalGuide {
                     "Citizens lay streets out from the Hall: dirt paths at first, stone from town level 2. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
                     "The Planner shows every plot: pick a building, see what it would earn there, click (see The town planner). Or take a Town Blueprint and right-click the plot itself.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
-                    "Levels, citizens, districts and landmarks turn a village into a town, then a city, then a Great City. The Hall lists what the next size needs. Empty Houses fill by themselves (see Newcomers).",
+                    "Levels, citizens, districts and landmarks turn a village into a town, a city, a Great City and a Capital. The Hall lists what the next size needs. Empty Houses fill by themselves (see Newcomers).",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each job.",
                     "Citizens raise a Hall, a square and a wall, and make them grander with each town level. They never touch what you built. The leader picks the look and colour at the Hall (see Cities and their land).")),
             new Page("land_styles", "Cities and their land", List.of(
@@ -382,7 +382,8 @@ public final class JournalGuide {
                     "It happens by itself while your leader is on and near enough that the land 67 blocks each way from the Hall is loaded. Rival cities never grow this large.",
                     "A Great City is 115 blocks across, where a city is 81. It has 32 wards in place of 12 and 138 plots in place of 58. Its Hall gets a fourth floor.",
                     "Its land grows to 9 by 9 chunks round the Hall. The new wall goes up first, then the old one comes down. Your own blocks are never touched, and a Great City never shrinks back.",
-                    "Try this: keep the town Joyful until 80 citizens live in it, and paint the wards you leave empty.")),
+                    "Try this: keep the town Joyful until 80 citizens live in it, and paint the wards you leave empty.",
+                    "With 120 citizens and 4 Temples, a Great City becomes a Capital: 183 blocks across, 84 wards and 13 by 13 chunks. Citizens raise a great market, a temple square and a park in its corners, for free.")),
             new Page("own_buildings", "Raising town buildings", List.of(
                     "Get a Town Blueprint from the town sheet, or use paper on the Hall. Use it while looking at the sky to pick a building. Sneak and use it on an empty plot to turn it, then use it to build there.",
                     "Your Builders do the rest from the town's stockpile. A wild tree on the plot is felled for you. Anything you built there blocks the plot until you take it away.",

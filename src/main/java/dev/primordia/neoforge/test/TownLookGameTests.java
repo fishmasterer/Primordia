@@ -299,6 +299,72 @@ public final class TownLookGameTests {
         return c.spots().stream().allMatch(s -> Building.matches(at.level, at.hall.offset(s.x(), s.y() - 1, s.z()), s.block()));
     }
 
+    /** A Great City with all a Capital asks for grows once more: its land, its wall, and its three places on level ground, round what a player built. */
+    @GameTest(template = "floor", batch = "town_look_capital", timeoutTicks = 600)
+    public static void aGreatCityGrowsIntoACapital(GameTestHelper helper) {
+        int half = dev.primordia.core.civ.TownWall.farthest(CitySize.CAPITAL) + 2;
+        Place at = place(helper, 21400, half);
+        TownSavedData data = TownSavedData.get(at.server());
+        List<TownBuilding> kinds = List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.TEMPLE, TownBuilding.TEMPLE, TownBuilding.WORKSHOP, TownBuilding.TEMPLE);
+        for (int i = 0; i < kinds.size(); i++)
+            data.addBuilding(at.town.id(), new TownBuilding.Placed(kinds.get(i), new CityPlan.Plot(CityPlan.Quarter.values()[i % 4], 2, 2 + i / 4), UUID.randomUUID(), true));
+        at.people(CitySize.CAPITAL.citizens);
+        Town town = at.at(5);
+        helper.assertTrue(dev.primordia.neoforge.civ.GreatCities.grow(at.server(), town), "A Great City first");
+        town = data.get(town.id()).orElseThrow();
+        helper.assertTrue(town.great() && !town.capital() && !dev.primordia.neoforge.civ.GreatCities.grow(at.server(), town), "It has three Temples: " + CitySize.CAPITAL.blockers(Towns.sizeState(at.server(), town)));
+        TownWallLayer.layFor(at.server(), town, 100_000);
+        BlockPos old = at.hall.offset(12, 0, 56);
+        helper.assertFalse(at.level.getBlockState(old).isAir(), "Its wall stands");
+        data.addBuilding(town.id(), new TownBuilding.Placed(TownBuilding.TEMPLE, new CityPlan.Plot(CityPlan.Quarter.SOUTH_WEST, 2, 3), UUID.randomUUID(), true));
+        ChunkRef edge = Claims.chunk(at.level.dimension(), at.hall.offset(92, 0, 0));
+        Claims.unclaim(at.server(), edge, new Claimant(Claimant.SETTLEMENT, town.id()));
+        helper.assertTrue(dev.primordia.neoforge.civ.GreatCities.grow(at.server(), town), "Then a Capital: " + CitySize.CAPITAL.blockers(Towns.sizeState(at.server(), town)));
+        Town capital = data.get(town.id()).orElseThrow();
+        helper.assertTrue(Towns.size(at.server(), capital) == CitySize.CAPITAL && Claims.map(at.server()).ownerAt(edge).filter(o -> o.id().equals(capital.id())).isPresent()
+                && !dev.primordia.neoforge.civ.GreatCities.grow(at.server(), capital), "Once, with its land");
+        long began = System.nanoTime();
+        for (int i = 0; i < 4 && TownWallLayer.layFor(at.server(), capital, 1_000_000) > 0; i++);
+        helper.assertTrue(at.level.getBlockState(old).isAir() && !at.level.getBlockState(at.hall.offset(12, 0, 90)).isAir(), "The new wall stands and the old one is gone");
+
+        // Something a player left where a tree of the park goes keeps the citizens off it; a hill in the market is cut and a dip filled.
+        BlockPos chest = at.hall.offset(58, 0, 58);
+        at.level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 2);
+        for (int x = 0; x < 4; x++) for (int z = 0; z < 4; z++) {
+            for (int y = 0; y < 3; y++) at.level.setBlock(at.hall.offset(-70 + x, y, 58 + z), Blocks.DIRT.defaultBlockState(), 2);
+            for (int y = 1; y < 3; y++) at.level.setBlock(at.hall.offset(-80 + x, -y, 58 + z), Blocks.AIR.defaultBlockState(), 2);
+        }
+        int first = dev.primordia.neoforge.civ.TownPlaceLayer.layFor(at.server(), capital, 48);
+        helper.assertTrue(first > 0 && first <= 50, "A few blocks at a time: " + first);
+        for (int i = 0; i < 20 && dev.primordia.neoforge.civ.TownPlaceLayer.layFor(at.server(), capital, Integer.MAX_VALUE) > 0; i++);
+        String palette = TownBuildings.palette(at.server(), capital, at.level, at.hall);
+        for (var p : dev.primordia.core.civ.CapitalPlaces.ALL) {
+            var stands = dev.primordia.neoforge.civ.TownPlaceLayer.stands(at.server(), capital, p);
+            if (p == dev.primordia.core.civ.CapitalPlaces.PARK) {
+                helper.assertTrue(stands.isEmpty() && at.level.getBlockState(chest).is(Blocks.CHEST), "The park waits for the chest");
+                continue;
+            }
+            helper.assertTrue(stands.equals(java.util.Optional.of(0)), p.id + " is level with the land: " + stands);
+            int wrong = 0, all = 0;
+            for (var s : p.spots(palette)) {
+                if (dev.primordia.core.civ.TownWall.isAir(s.block())) continue;
+                all++;
+                if (!dev.primordia.neoforge.work.Building.matches(at.level, at.hall.offset(s.x(), s.y() - 1, s.z()), s.block())) wrong++;
+            }
+            helper.assertTrue(wrong * 100 <= all, p.id + " stands as drawn: " + wrong + " of " + all + " wrong");
+        }
+        at.level.removeBlock(chest, false);
+        for (int i = 0; i < 20 && dev.primordia.neoforge.civ.TownPlaceLayer.layFor(at.server(), capital, Integer.MAX_VALUE) > 0; i++);
+        helper.assertTrue(dev.primordia.neoforge.civ.TownPlaceLayer.stands(at.server(), capital, dev.primordia.core.civ.CapitalPlaces.PARK).isPresent(), "And goes up once it is gone");
+        long quiet = System.nanoTime();
+        helper.assertTrue(dev.primordia.neoforge.civ.TownPlaceLayer.layFor(at.server(), capital, 48) == 0, "Then they rest");
+        org.slf4j.LoggerFactory.getLogger("capital").info("capital: built in {} ms, a look over takes {} ms", (quiet - began) / 1_000_000, (System.nanoTime() - quiet) / 1_000_000);
+        // Its outer wards can be built in.
+        CityPlan.Plot out = new CityPlan.Plot(CityPlan.Quarter.NORTH_EAST, 8, 8);
+        helper.assertTrue(TownBuildings.plotAt(at.hall, at.hall.offset(out.minX() + 3, 0, out.minZ() + 3), CityPlan.MAX_RINGS).equals(java.util.Optional.of(out)), "An outer plot is found");
+        done(helper, at);
+    }
+
     /**
      * A City with all a Great City asks for takes the land round it and grows: its new wall goes up while the old one
      * still stands, then the old one comes down and its ground can be built on. It never shrinks back.
