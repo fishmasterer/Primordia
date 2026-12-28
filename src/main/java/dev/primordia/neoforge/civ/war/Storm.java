@@ -96,18 +96,24 @@ public final class Storm {
         return wait <= 0 ? Optional.empty() : Optional.of(Notify.text("civ.storm.not_ready", (wait + SiegeRules.SECOND - 1) / SiegeRules.SECOND));
     }
 
-    /** The leader or a steward sounds the assault at the banner. Returns why not, if not. */
-    static Optional<MutableComponent> sound(ServerPlayer p, BlockPos banner) {
+    /** Why this player can't have the city stormed from the banner now, if they can't. */
+    static Optional<MutableComponent> may(ServerPlayer p, BlockPos banner) {
         Sieges.Siege s = SiegeCamp.at(p, banner).orElse(null);
         Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
         RivalCity c = s == null ? null : RivalCityData.get(p.server).get(s.city).orElse(null);
         if (s == null || t == null || c == null || !t.id().equals(s.town)) return Optional.of(Notify.text("civ.siege_camp.not_yours"));
         if (!on(p.server, s)) return Optional.of(Notify.text("civ.storm.at_dusk"));
         if (!Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER)) return Optional.of(Notify.text("civ.storm.rank", t.name()));
-        Optional<MutableComponent> no = refusal(p.serverLevel(), s);
+        return refusal(p.serverLevel(), s);
+    }
+
+    /** The leader or a steward sounds the assault at the banner. Returns why not, if not. */
+    static Optional<MutableComponent> sound(ServerPlayer p, BlockPos banner) {
+        Optional<MutableComponent> no = may(p, banner);
         if (no.isPresent()) return no;
+        Sieges.Siege s = SiegeCamp.at(p, banner).orElseThrow();
         s.led = p.getUUID();
-        Sieges.open(p.server, p.serverLevel(), s, c, t);
+        Sieges.open(p.server, p.serverLevel(), s, RivalCityData.get(p.server).get(s.city).orElseThrow(), TownSavedData.get(p.server).get(s.town).orElseThrow());
         return Optional.empty();
     }
 

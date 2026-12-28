@@ -6,7 +6,7 @@
   "particle": "primordia:block/camp/bark",
   "bark": "primordia:block/camp/bark",
   "fur": "primordia:block/camp/fur",
-  "log_end": "primordia:block/camp/log_end",
+  "seat_end": "primordia:block/camp/seat_end",
   "wood": "primordia:block/camp/wood"
  },
  "elements": [
@@ -43,7 +43,7 @@
      "rotation": 90
     },
     "west": {
-     "texture": "#log_end",
+     "texture": "#seat_end",
      "uv": [
       4,
       8,
@@ -53,7 +53,7 @@
      "cullface": "west"
     },
     "east": {
-     "texture": "#log_end",
+     "texture": "#seat_end",
      "uv": [
       4,
       8,

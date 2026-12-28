@@ -195,7 +195,7 @@ public final class ColosseumFights {
         if (!Roamers.away(server, c.id())) out.add(c);
         double near = c.reach() + 24;
         for (Roamer r : Roamers.all(server))
-            if (r.lord() && r.dim().equals(c.dim()) && Math.max(Math.abs(r.x() - c.x()), Math.abs(r.z() - c.z())) <= near && !r.city().equals(c.id()))
+            if (r.lord() && !Roamers.leaderless(server, r) && r.dim().equals(c.dim()) && Math.max(Math.abs(r.x() - c.x()), Math.abs(r.z() - c.z())) <= near && !r.city().equals(c.id()))
                 RivalCityData.get(server).get(r.city()).ifPresent(out::add);
         return out;
     }

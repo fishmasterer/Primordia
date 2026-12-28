@@ -32,6 +32,8 @@ final class ArmyWalk {
     private static final int OUT = 48;
     /** Farther from its bearer than this, up and down too, one has been left behind; one nearer than the second is no trouble wherever it stands. */
     private static final double LEFT = 16, BESIDE = 6;
+    /** Blocks a second all of them swim at, not much slower than they walk, and how much faster one swims who has fallen behind. */
+    private static final double SWIM = 3, CATCH_UP = 1.5, SPREAD = 4;
     /** Looks one that has been left behind has to catch up on its own feet. */
     private static final int LATE = 40;
 
@@ -105,8 +107,9 @@ final class ArmyWalk {
         if (bearer != null) {
             late = left(creature, bearer) ? late + 1 : 0;
             if (late >= LATE && creature.level() instanceof ServerLevel l && join(l, late)) return true;
-        } else if (!led && behind.get().stream().anyMatch(c -> left(c, creature)) && !(creature.level() instanceof ServerLevel l && Grounds.hole(l, creature.getX(), creature.getZ()))) to = null; // it waits for them, unless it is the one who can't get to them
+        } else if (!led && !creature.isInWater() && behind.get().stream().anyMatch(c -> left(c, creature)) && !(creature.level() instanceof ServerLevel l && Grounds.hole(l, creature.getX(), creature.getZ()))) to = null; // it waits for them, unless it is the one who can't get to them, or in the water, where it goes on to the bank first
         double far = to == null ? 0 : Math.hypot(to.x - creature.getX(), to.z - creature.getZ());
+        creature.setSwimPace(bearer != null && far > SPREAD ? SWIM * CATCH_UP : SWIM);
         creature.restrictTo(to == null || far <= close ? creature.blockPosition() : BlockPos.containing(to.x, creature.getY(), to.z), 2);
         if (far <= close || !(creature.level() instanceof ServerLevel l)) {
             creature.getNavigation().stop();
