@@ -168,13 +168,15 @@ public final class ArenaThings implements ArenaHandler, ArenaWorks.Out {
     }
 
     /** Whether something that digs can't come up here: the stone floors of the temple. */
-    public boolean floored(Vec3 world) {
+    @Override
+    public boolean floored(Arena a, Vec3 world) {
         Vec3 p = arena.inPlan(world);
         return plan.things().stream().anyMatch(t -> t.kind() == Kind.STONE_FLOOR && Math.hypot(p.x - t.x(), p.z - t.z()) <= t.reach() + 1);
     }
 
     /** Told each tick the apex is under the ground. */
-    public void dug(boolean under) { apexDug = under; }
+    @Override
+    public void dug(Arena a, boolean under) { apexDug = under; }
 
     /** What state each thing is in, for tests. */
     public ArenaWorks works() { return works; }
@@ -337,7 +339,7 @@ public final class ArenaThings implements ArenaHandler, ArenaWorks.Out {
             case HEAL -> { if (apex && every(40)) arena.healApex(0.01); }
             case LURE -> {
                 if (!apex || !(e instanceof CreatureEntity c) || arena.befriending() || !every(10)) return;
-                c.setTarget(null);
+                arena.apexLoses(40);
                 Vec3 to = arena.at(t.x() + 0.5, t.y(), t.z() + 0.5);
                 c.getNavigation().moveTo(to.x, to.y, to.z, 1.2);
             }
@@ -357,7 +359,7 @@ public final class ArenaThings implements ArenaHandler, ArenaWorks.Out {
         soft.values().removeIf(until -> until < arena.time());
         for (int id : soft.keySet()) if (there.get(id) != null) there.get(id).fallDistance = 0;
         CreatureEntity apex = arena.apex();
-        if (apex != null && apex.getTarget() != null && hidden.contains(apex.getTarget().getId()) && apex.distanceTo(apex.getTarget()) > 5) apex.setTarget(null);
+        if (apex != null && apex.getTarget() != null && hidden.contains(apex.getTarget().getId()) && apex.distanceTo(apex.getTarget()) > 5) arena.apexLoses(40);
     }
 
     /** The noon sun over the savanna: it wears out whoever is not in the shade or the water. */
