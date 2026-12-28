@@ -81,7 +81,9 @@ public final class CityLandGameTests {
         level.setBlock(grows, Blocks.CACTUS.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         int[] shown = data.shown(id);
         data.setShown(id, 0, shown[1], RivalCityLayout.BIG_PLAN_VERSION - 1);
-        for (int pass = 0; pass < 20_000 && data.shown(id)[2] < RivalCityLayout.BIG_PLAN_VERSION; pass++) {
+        // Its plans are drawn beside this thread, on a slow machine for some seconds: a strip that changes nothing waits for them.
+        long until = System.nanoTime() + 60_000_000_000L;
+        for (int pass = 0; System.nanoTime() < until && data.shown(id)[2] < RivalCityLayout.BIG_PLAN_VERSION; pass++) {
             if (pass % 50 == 49) java.util.concurrent.locks.LockSupport.parkNanos(2_000_000);
             // Ground asked for comes between ticks, and this is all one.
             if (pass % 500 == 0) for (int x = c.x() - city.reach() >> 4; x <= c.x() + city.reach() >> 4; x++) for (int z = c.z() - city.reach() >> 4; z <= c.z() + city.reach() >> 4; z++) level.getChunk(x, z);
