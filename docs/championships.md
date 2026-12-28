@@ -6,9 +6,10 @@ https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r.
 
 ## The colosseum
 
-- An oval of sand, 41 by 29, with ten rows of seats inside two storeys of arches, on ground of 72 by 60. The front gate is open, the others are barred.
-- Only cities have one, not villages or towns. A big city (`docs/big-cities.md`) has it inside its walls, built with the rest of it. A square city builds it outside a gate, beside the road, once it stands as a city: on the evenest of eight spots that is dry,
-  unclaimed and has nothing built on it. If none will do it has no colosseum, and looks again after a restart. It is on the city's land and saved.
+- A big city's (`docs/big-cities.md`) is an oval of sand, 41 by 29, with ten rows of seats inside two storeys of arches, on ground of 72 by 60. It is inside the walls, built with the rest of the city.
+- A square city has a gatehouse instead, 19 by 14: two towers with flags, and a hall behind an arch that ends at a barred passage. Those that built a whole colosseum before the fights moved keep it.
+- Only cities have one, not villages or towns. A square city builds its gatehouse outside a gate, beside the road, once it stands as a city: on the evenest of eight spots that is dry,
+  unclaimed and has nothing built on it. If none will do it has none, and looks again after a restart. It is on the city's land and saved.
 - Its keeper stands by the front gate while a player is within 72 blocks. While a championship is open or a fight goes on, up to 12 of the city's people sit about in it.
 - No fight is held in that building: it is the door to one.
 
@@ -68,9 +69,9 @@ Until 0.42 a tribe held them at its Totem, with eight fighters and three bouts. 
 
 | Place | Holds |
 | --- | --- |
-| `core/civ/Colosseum` | The building, its seats and where fighters begin |
+| `core/civ/ColosseumDoor`, `Colosseum`, `ColosseumGate` | What stands in or by the city: the whole building, or the gatehouse |
 | `core/civ/rival/ColosseumSite` | The spots outside a city and how their ground is judged |
-| `neoforge/civ/rival/Colosseums` | Choosing the ground and building. Saved as `primordia_colosseums` |
+| `neoforge/civ/rival/Colosseums` | Choosing the ground and building. Gatehouses are saved as `primordia_colosseum_gates`, whole ones from before as `primordia_colosseums` |
 | `core/contest/Championship` | One championship: who enters, how each round is drawn, who wins what nobody watches |
 | `core/contest/ColosseumRules` | When one opens, the fighters, the prize, bets and practice |
 | `neoforge/contest/ColosseumFights` | The keeper, the crowd and the fights. A fight is only in memory |

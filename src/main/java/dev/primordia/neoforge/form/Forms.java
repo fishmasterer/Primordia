@@ -143,7 +143,7 @@ public final class Forms {
     }
 
     private static Stats arenaStats(ServerPlayer p, CreatureProfile profile) {
-        return ArenaBody.of(profile.stats(), profile.complexity(), dev.primordia.core.progress.CreatureGoals.complexityCapFor(dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna()));
+        return ArenaBody.of(profile.stats(), profile.complexity(), dev.primordia.neoforge.data.Evolution.get(p).creatureCap());
     }
 
     /** An ability's level for this player's body: 0 without it, else 1 to 3 from the best tier of part granting it. */

@@ -300,7 +300,7 @@ public class PlannerScreen extends Screen {
             }));
         } else if (warding) {
             WardPlan.Ward on = ward == null ? null : wards.at(ward).orElse(null);
-            boolean theirs = on == null ? fill : on.fill();
+            boolean theirs = on != null ? on.fill() : brush == null ? wards.own() : fill;
             row.add(small("planner.i_choose", 64, () -> fills(false)));
             row.add(small("planner.they_fill", 84, () -> fills(true)));
             ((TidepoolButton) row.get(theirs ? 1 : 0)).primary();
@@ -420,10 +420,12 @@ public class PlannerScreen extends Screen {
         choose(null);
     }
 
-    /** Who fills the ward that is looked at, and those painted from now on. */
+    /** Who fills the ward that is looked at, and those painted from now on; with neither, who decides about wards nobody painted. */
     private void fills(boolean citizens) {
         fill = citizens;
-        if (ward != null) wards.at(ward).ifPresent(w -> paint(w.purpose(), ward));
+        var on = ward == null ? java.util.Optional.<WardPlan.Ward>empty() : wards.at(ward);
+        if (on.isPresent()) paint(on.get().purpose(), ward);
+        else if (brush == null) send("ward", "own " + (citizens ? "on" : "off"));
         rebuildWidgets();
     }
 
@@ -563,7 +565,7 @@ public class PlannerScreen extends Screen {
             TownBuilding.byId(b.getString("Kind")).ifPresent(k -> pencilled.add(new TownDraft.Entry(k, new CityPlan.Plot(CityPlan.Quarter.valueOf(b.getString("Q")), b.getInt("X"), b.getInt("Z")), b.getBoolean("Wide"))));
         }
         draft = new TownDraft(pencilled, place().getBoolean("Drafting"));
-        WardPlan painted = WardPlan.NONE.reserve(place().getInt("Reserve"));
+        WardPlan painted = WardPlan.NONE.reserve(place().getInt("Reserve")).own(place().getBoolean("OwnWards"));
         stuck.clear();
         if (town()) for (Tag t : place().getList("Wards", Tag.TAG_COMPOUND)) {
             CompoundTag b = (CompoundTag) t;
@@ -846,7 +848,10 @@ public class PlannerScreen extends Screen {
         if (say != null) out.add(say.getString());
         else if (village() && !town()) out.add(Tidepool.tr("planner.village"));
         else if (drafting && !draft.entries().isEmpty()) out.addAll(comes());
-        else if (warding) out.add(Tidepool.tr("planner.reserve", wards.reserve(), Tidepool.number(wards.reserve() * WardPlan.MONEY)));
+        else if (warding) {
+            out.add(Tidepool.tr("planner.reserve", wards.reserve(), Tidepool.number(wards.reserve() * WardPlan.MONEY)));
+            if (brush == null && place().getBoolean("Grown")) out.add(Tidepool.tr(wards.own() ? "planner.own_on" : "planner.own_off"));
+        }
         else if (moving) out.add(Tidepool.tr("planner.moving"));
         else if (!town() && pick == null) out.add(Tidepool.tr("planner.help_city"));
         else if (world && Util.getMillis() - opened < SAY) out.add(Tidepool.tr("planner.help_view"));
@@ -921,7 +926,7 @@ public class PlannerScreen extends Screen {
         CompoundTag plans = place().getCompound("Own");
         for (String k : plans.getAllKeys()) own.put(k, plans.getString(k));
         var site = TownBuildings.site(pos(), p, kind, place().getString("Wood"), shown(), q -> !free(q), PlannerView.groundOf(p), 0, own);
-        var plan = Blueprints.get(puttingLevel() > 1 ? BuildingLevels.id(site.blueprint(), puttingLevel()) : site.blueprint());
+        var plan = Blueprints.get(puttingLevel() > 1 ? BuildingLevels.id(site.blueprint(), puttingLevel(), p) : site.blueprint());
         ghost = plan.map(b -> HutStakePreview.ghosts(b, site.origin(), site.turns(), minecraft, false)).orElse(List.of());
         // As the server looks at it, but for trees: it alone knows which of them the builders may fell.
         inTheWay = plan.stream().flatMap(b -> TribeHuts.footprint(b, site.origin(), site.turns()).stream()).map(minecraft.level::getBlockState)
@@ -1174,6 +1179,8 @@ public class PlannerScreen extends Screen {
         var is = wards.at(over);
         if (is.isEmpty()) {
             tip.add(Tidepool.tr("planner.ward_plain"));
+            if (wards.own() && place().getBoolean("Grown") && dev.primordia.core.civ.TownGardens.homes(key) && key.ward().get().stream().allMatch(p -> on(p) == null))
+                tip.add(Tidepool.tr("planner.own_homes", WardPlan.OWN_RESERVE * wards.reserve() + TownBuilding.HOUSE.materials));
             if (may() && brush != null) tip.add(Tidepool.tr("planner.paint", Tidepool.tr("planner.for." + brush.id)));
             return tip;
         }

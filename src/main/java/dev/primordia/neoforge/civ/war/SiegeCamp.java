@@ -215,7 +215,7 @@ public final class SiegeCamp {
         String wait = !storm ? "" : t == null || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER) ? "rank"
                 : Storm.refusal(p.serverLevel(), s).isPresent() ? "wait" : "";
         int stock = (int) Math.min(Integer.MAX_VALUE, dev.primordia.neoforge.civ.TownSavedData.get(p.server).ledger(s.town).amount(dev.primordia.core.sim.Resource.MATERIALS));
-        return new Open(s.banner, c.name(), holder(p.server, s, c), plots, places.size() - out, places.size(), book, storm, stock, wait, AssaultRules.wait(0, s.camp), (int) Math.round(100 * pace), state(p, s, c), ground(p, s, c));
+        return new Open(s.banner, c.name(), holder(p.server, s, c), plots, places.size() - out, places.size(), book, storm, stock, wait, Math.max(s.gathers, AssaultRules.wait(0, s.camp)), (int) Math.round(100 * pace), state(p, s, c), ground(p, s, c));
     }
 
     private static Ground ground(ServerPlayer p, Sieges.Siege s, RivalCity c) {

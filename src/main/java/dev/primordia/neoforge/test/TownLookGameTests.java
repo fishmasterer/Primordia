@@ -138,8 +138,12 @@ public final class TownLookGameTests {
 
     /** How many of a Hall's blocks stand as planned. */
     private static double share(Place at, CityKit kit, CitySize size) {
+        return share(at, kit, size, TownSavedData.get(at.server()).get(at.town.id()).orElseThrow().level());
+    }
+
+    private static double share(Place at, CityKit kit, CitySize size, int townLevel) {
         int[] n = {0, 0};
-        TownDress.hall(kit, size).forEach((x, y, z, b) -> {
+        TownDress.hall(kit, TownDress.stage(size, townLevel), dev.primordia.core.civ.TownStreets.tier(size, townLevel)).forEach((x, y, z, b) -> {
             n[0]++;
             if (Building.matches(at.level, at.hall.offset(x, y - 1, z), b)) n[1]++;
         });
@@ -311,7 +315,7 @@ public final class TownLookGameTests {
         Town city = at.at(4);
         helper.assertTrue(Towns.size(at.server(), city) == CitySize.CITY, "A City first: " + Towns.sizeState(at.server(), city));
         TownWallLayer.layFor(at.server(), city, 100_000);
-        CityKit kit = dev.primordia.core.civ.TownWall.kit(TownBuildings.palette(at.server(), city, at.level, at.hall));
+        CityKit kit = dev.primordia.core.civ.TownWall.kit(TownBuildings.palette(at.server(), city, at.level, at.hall), city.level());
         BlockPos old = at.hall.offset(12, 0, 39), next = at.hall.offset(12, 0, 56);
         helper.assertTrue(!at.level.getBlockState(old).isAir() && at.level.getBlockState(next).isAir(), "The City's wall stands");
         helper.assertFalse(dev.primordia.neoforge.civ.GreatCities.grow(at.server(), city), "It isn't level 5 yet");
@@ -392,7 +396,7 @@ public final class TownLookGameTests {
         BlockPos wall = at.hall.offset(-10, 1, -14);
         helper.assertTrue(Building.freeBuildingBlock(at.level, wall, at.level.getBlockState(wall)), "Its blocks drop nothing: " + at.level.getBlockState(wall));
         int lamps = 0;
-        for (var o : TownDress.ornaments(kit, CitySize.VILLAGE)) {
+        for (var o : TownDress.ornaments(kit, CitySize.VILLAGE, 1)) {
             var s = o.spots().get(0);
             if (Building.matches(at.level, at.hall.offset(s.x(), s.y() - 1, s.z()), s.block())) lamps++;
         }
@@ -410,10 +414,10 @@ public final class TownLookGameTests {
         helper.assertTrue(Towns.size(at.server(), now) == CitySize.CITY, "Four districts, their people and a Temple make a City: " + Towns.sizeState(at.server(), now));
         work(at, 600);
         up = share(at, kit, CitySize.CITY);
-        helper.assertTrue(up > 0.97, "The City's Hall is three storeys: " + up);
+        helper.assertTrue(up > 0.97, "The City's Hall has four storeys and its end towers: " + up);
         at.at(0);
         work(at, 20);
-        helper.assertTrue(share(at, kit, CitySize.CITY) > 0.97, "It stays as tall if the town shrinks");
+        helper.assertTrue(share(at, kit, CitySize.CITY, 4) > 0.97, "It stays as tall if the town shrinks");
         for (var b : data.buildings(t.id())) data.removeBuilding(t.id(), b.order());
         done(helper, at);
     }
@@ -495,14 +499,19 @@ public final class TownLookGameTests {
             String palette = TownForms.paletteOn(land.name(), look, null);
             CityKit kit = TownForms.kit(palette);
             for (CitySize size : CitySize.TOWNS) {
-                TownDress.hall(kit, size).forEach((x, y, z, b) -> blocks.add(b));
-                for (var o : TownDress.ornaments(kit, size)) o.spots().forEach(sp -> blocks.add(sp.block()));
+                for (int stage = 1; stage <= TownDress.STAGES; stage++) TownDress.hall(kit, stage, 2).forEach((x, y, z, b) -> blocks.add(b));
+                for (int l = 1; l <= 5; l++) for (var o : TownDress.ornaments(kit, size, l)) o.spots().forEach(sp -> blocks.add(sp.block()));
                 dev.primordia.core.civ.TownWall.plan(kit, size, (x, z) -> 0).forEach((x, y, z, b) -> blocks.add(b));
                 if (size != CitySize.GREAT_CITY) CityBuilder.build(kit, size, 7).forEach((x, y, z, b) -> blocks.add(b));
             }
             for (TownBuilding kind : TownBuilding.values()) for (boolean ward : new boolean[] {false, true})
-                if (ward ? TownForms.wardSized(kind) : TownForms.plotForm(kind))
-                    new TownForms.Form(kind, palette, ward, 0, TownForms.STOREYS).blueprint().cells().forEach(c -> blocks.add(c.block()));
+                if (ward ? TownForms.wardSized(kind) : TownForms.plotForm(kind)) {
+                    var form = new TownForms.Form(kind, palette, ward, 0, TownForms.STOREYS);
+                    form.blueprint().cells().forEach(c -> blocks.add(c.block()));
+                    for (int l = 2; l <= 3; l++) for (int x = 0; x < 8; x++)
+                        for (String p : new String[] {palette, TownForms.palette(look, "oak")})
+                            Blueprints.get(BuildingLevels.id(form.in(p).id(), l, new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, x, 0))).orElseThrow().cells().forEach(c -> blocks.add(c.block()));
+                }
             for (int x = 0; x < 40; x++) for (int z = 0; z < 40; z++) {
                 blocks.add(land.earth().at(x, 0, z));
                 blocks.add(land.pave().at(x, 0, z));
@@ -799,7 +808,7 @@ public final class TownLookGameTests {
         finish(at, b.order());
         b = data.buildings(id).get(0);
         WorkOrder now = WorkData.get(at.server()).board().get(b.order()).orElseThrow();
-        helper.assertTrue(b.level() == 2 && !b.refitting() && now.blueprint().equals(o.blueprint() + "/l2"), "Level 2: " + now.blueprint());
+        helper.assertTrue(b.level() == 2 && !b.refitting() && now.blueprint().startsWith(o.blueprint() + "/g2"), "Level 2: " + now.blueprint());
         helper.assertTrue(TownEffects.extraCitizens(data.buildings(id)) == 6, "Room for six");
         int right = 0, all = 0;
         for (Blueprint.Placement s : Building.steps(Blueprints.get(now.blueprint()).orElseThrow(), now.turns())) {
@@ -814,7 +823,7 @@ public final class TownLookGameTests {
         finish(at, redress(at).order());
         b = data.buildings(id).get(0);
         now = WorkData.get(at.server()).board().get(b.order()).orElseThrow();
-        helper.assertTrue(b.level() == 2 && now.blueprint().contains("martial") && now.blueprint().endsWith("/l2"), "The palette changes, the level stays: " + now.blueprint());
+        helper.assertTrue(b.level() == 2 && now.blueprint().contains("martial") && BuildingLevels.levelOf(now.blueprint()) == 2, "The palette changes, the level stays: " + now.blueprint());
 
         // Wrecked in a raid it does nothing, and the repair puts back level 2.
         for (BlockPos p : dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(now)) at.level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
@@ -822,7 +831,7 @@ public final class TownLookGameTests {
         helper.assertTrue(data.buildings(id).get(0).repairing() && TownEffects.extraCitizens(data.buildings(id)) == 0, "Wrecked");
         finish(at, now.id());
         b = data.buildings(id).get(0);
-        helper.assertTrue(b.done() && b.level() == 2 && b.order().equals(now.id()) && now.blueprint().endsWith("/l2"), "Repaired at level 2: " + now.blueprint());
+        helper.assertTrue(b.done() && b.level() == 2 && b.order().equals(now.id()) && BuildingLevels.levelOf(now.blueprint()) == 2, "Repaired at level 2: " + now.blueprint());
 
         // Packed up and placed again, it is what it was, if the town may hold it.
         var blueprint = new net.minecraft.world.item.ItemStack(TownBuildings.TOWN_BLUEPRINT.get());
@@ -833,9 +842,77 @@ public final class TownLookGameTests {
         TownBuildings.cancel(at.leader, at.level, plot, new net.minecraft.world.item.ItemStack(TownBuildings.TOWN_BLUEPRINT.get()));
         at.at(cost.town());
         WorkOrder again = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot, true, 0, TownBuildings.packedLevel(blueprint)).orElseThrow();
-        helper.assertTrue(again.blueprint().endsWith("/l2") && TownEffects.extraCitizens(data.buildings(id)) == 0, "Going up again");
+        helper.assertTrue(BuildingLevels.levelOf(again.blueprint()) == 2 && TownEffects.extraCitizens(data.buildings(id)) == 0, "Going up again");
         finish(at, again.id());
         helper.assertTrue(data.buildings(id).get(0).level() == 2 && TownEffects.extraCitizens(data.buildings(id)) == 6, "at level 2");
+        done(helper, at);
+    }
+
+    /** A House raised before raised Houses had a look of their own is rebuilt by the citizens, for nothing; what a player put in it or beside it stays. */
+    @GameTest(template = "floor", batch = "town_building_regrow", timeoutTicks = 200)
+    public static void aHouseRaisedLongAgoGrowsIntoItsNewLook(GameTestHelper helper) {
+        Place at = place(helper, 21400);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 200));
+        BlockPos plot = at.hall.offset(10, 0, 14);
+        WorkOrder o = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot).orElseThrow();
+        finish(at, o.id());
+        at.at(5);
+        var b = data.buildings(id).get(0);
+        String old = o.blueprint() + "/l3";
+        helper.assertTrue(BuildingLevels.plain(old) && TownRefits.forTestsStart(at.server(), at.town, b, old), "Raised as it once was");
+        finish(at, data.buildings(id).get(0).order());
+        b = data.buildings(id).get(0);
+        WorkOrder was = WorkData.get(at.server()).board().get(b.order()).orElseThrow();
+        helper.assertTrue(b.level() == 3 && was.blueprint().equals(old), "Level 3 in the old look: " + was.blueprint());
+        BlockPos mine = new BlockPos(was.x(), was.y() + 1, was.z()).above(1);
+        at.level.setBlock(mine, Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        long before = data.ledger(id).amount(Resource.MATERIALS);
+        TownRefits.forTestsTick(at.server());
+        b = data.buildings(id).get(0);
+        helper.assertTrue(b.refitting() && b.level() == 3 && TownEffects.extraCitizens(data.buildings(id)) == 8 && data.ledger(id).amount(Resource.MATERIALS) == before, "They set to it, for nothing, and it goes on counting");
+        finish(at, b.order());
+        b = data.buildings(id).get(0);
+        WorkOrder now = WorkData.get(at.server()).board().get(b.order()).orElseThrow();
+        helper.assertTrue(b.level() == 3 && !b.refitting() && now.blueprint().startsWith(o.blueprint() + "/g3"), "The new look: " + now.blueprint());
+        int right = 0, all = 0;
+        for (Blueprint.Placement s : Building.steps(Blueprints.get(now.blueprint()).orElseThrow(), now.turns())) {
+            all++;
+            if (Building.matches(at.level, Building.posOf(now, s), s.block())) right++;
+        }
+        helper.assertTrue(right >= all - 8, "Built as planned: " + right + " of " + all);
+        helper.assertTrue(at.level.getBlockState(mine).is(Blocks.GOLD_BLOCK), "Your block stays");
+        TownRefits.forTestsTick(at.server());
+        helper.assertTrue(data.buildings(id).get(0).order().equals(now.id()), "Once is enough");
+        // The street under its bay window is still laid.
+        int street = 0;
+        for (Blueprint.Placement s : Building.steps(Blueprints.get(now.blueprint()).orElseThrow(), now.turns())) {
+            BlockPos over = Building.posOf(now, s);
+            if (Math.max(Math.abs(s.x()), Math.abs(s.z())) <= CityPlan.PLOT / 2) continue;
+            helper.assertTrue(s.y() >= 3, "People walk under it: " + s);
+            street++;
+        }
+        helper.assertTrue(street > 10, "It hangs over the street");
+        done(helper, at);
+    }
+
+    /** At level 5 a town's Hall has its towers and its square its fountains, over what stood there before. */
+    @GameTest(template = "floor", batch = "town_look_towers", timeoutTicks = 400)
+    public static void theHallGetsItsTowersAsTheTownRises(GameTestHelper helper) {
+        Place at = place(helper, 22600);
+        CityKit kit = TownForms.kit(TownBuildings.palette(at.server(), at.town, at.level, at.hall));
+        TownDressLayer.finish(at.server(), at.town);
+        helper.assertTrue(share(at, kit, CitySize.VILLAGE) > 0.95, "A village's Hall: " + share(at, kit, CitySize.VILLAGE));
+        BlockPos mine = at.hall.offset(-6, 0, -5);
+        at.level.setBlock(mine, Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+        Town high = at.at(5);
+        TownDressLayer.finish(at.server(), high);
+        helper.assertTrue(share(at, kit, CitySize.VILLAGE) > 0.95 && TownDressLayer.hallStands(at.server(), high), "Its towers stand: " + share(at, kit, CitySize.VILLAGE));
+        helper.assertTrue(at.state(5, 1, -5).is(Blocks.WATER) && at.state(6, 3, -5).is(Blocks.SEA_LANTERN), "A fountain plays on the square");
+        helper.assertTrue(at.level.getBlockState(mine).is(Blocks.GOLD_BLOCK) && !at.state(-5, 1, -5).is(Blocks.WATER), "but not where you built");
+        BlockPos water = at.hall.offset(5, 0, -5), rim = at.hall.offset(4, 0, -5);
+        helper.assertTrue(TownDressLayer.dressing(at.level, rim, at.level.getBlockState(rim)) && TownDressLayer.dressing(at.level, water, at.level.getBlockState(water)), "Its blocks drop nothing");
         done(helper, at);
     }
 
@@ -1045,6 +1122,79 @@ public final class TownLookGameTests {
         act(at, "ward", "clear SOUTH_EAST 0 2");
         act(at, "ward", "clear SOUTH_EAST 3 0");
         helper.assertTrue(dev.primordia.neoforge.civ.TownWards.of(at.server(), id).wards().isEmpty(), "Cleared");
+        at.level.removeBlock(at.hall, false);
+        done(helper, at);
+    }
+
+    /** From town level 3 the citizens start homes in an empty ward nobody painted, out of plenty only, until told not to; other wards become gardens a building clears. */
+    @GameTest(template = "floor", batch = "town_wards", timeoutTicks = 200)
+    public static void citizensChooseAnEmptyWardForHomes(GameTestHelper helper) {
+        Place at = place(helper, 17000);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        at.level.setBlock(at.hall, dev.primordia.neoforge.Primordia.TOWN_HALL.get().defaultBlockState(), 2);
+        ((dev.primordia.neoforge.civ.TownHallBlockEntity) at.level.getBlockEntity(at.hall)).setTown(id);
+        at.leader.moveTo(at.hall.getX() + 0.5, at.hall.getY() + 5, at.hall.getZ() + 0.5);
+        at.at(2);
+        at.people(24);
+        for (CityPlan.Quarter q : List.of(CityPlan.Quarter.NORTH_EAST, CityPlan.Quarter.NORTH_WEST, CityPlan.Quarter.SOUTH_WEST))
+            data.addBuilding(id, new TownBuilding.Placed(TownBuilding.HOUSE, new CityPlan.Plot(q, 1, 1), UUID.randomUUID(), true));
+        int house = TownBuilding.HOUSE.materials, before = data.buildings(id).size();
+        java.util.function.IntConsumer stock = n -> data.putLedger(id, data.ledger(id).spend(java.util.Map.of(Resource.MATERIALS, data.ledger(id).amount(Resource.MATERIALS))).receive(Resource.MATERIALS, n));
+        Runnable tick = () -> dev.primordia.neoforge.civ.TownWards.tick(at.server());
+        stock.accept(900);
+        tick.run();
+        helper.assertTrue(data.buildings(id).size() == before, "Not in a town of level 2");
+        at.at(3);
+        dev.primordia.neoforge.civ.TownGardenLayer.plantFor(at.server(), data.get(id).orElseThrow(), Integer.MAX_VALUE); // a field where the House goes
+        stock.accept(500 + house - 1);
+        tick.run();
+        helper.assertTrue(data.buildings(id).size() == before, "Only out of plenty");
+        act(at, "ward", "own off");
+        stock.accept(900);
+        tick.run();
+        helper.assertTrue(data.buildings(id).size() == before, "Not when told not to");
+        act(at, "ward", "own on");
+        tick.run();
+        var b = data.buildings(id);
+        var wards = dev.primordia.neoforge.civ.TownWards.of(at.server(), id);
+        helper.assertTrue(b.size() == before + 1 && b.get(before).kind() == TownBuilding.HOUSE && data.ledger(id).amount(Resource.MATERIALS) == 900 - house, "A House, for its price: " + b);
+        var ward = b.get(before).plot();
+        helper.assertTrue(wards.at(ward).equals(java.util.Optional.of(new dev.primordia.core.civ.WardPlan.Ward(dev.primordia.core.civ.WardPlan.Purpose.HOMES, true))), "They painted it: " + wards);
+        act(at, "ward", "clear " + ward.quarter() + " " + ward.ex() + " " + ward.ez());
+        dev.primordia.neoforge.civ.TownWards.set(at.server(), id, dev.primordia.neoforge.civ.TownWards.of(at.server(), id).own(false));
+        for (var x : data.buildings(id)) if (!x.done()) finish(at, x.order());
+        act(at, "ward", "own on");
+        act(at, "change", "down " + ward.quarter() + " " + ward.ex() + " " + ward.ez());
+        helper.assertTrue(dev.primordia.neoforge.civ.TownWards.of(at.server(), id).at(ward).filter(w -> !w.fill()).isPresent(), "What was taken down there isn't put back");
+
+        // A garden: laid once, on a field too, and no building minds it.
+        Town t = data.get(id).orElseThrow();
+        for (int i = 0; i < 20 && dev.primordia.neoforge.civ.TownGardenLayer.plantFor(at.server(), t, Integer.MAX_VALUE) > 0; i++);
+        helper.assertTrue(dev.primordia.neoforge.civ.TownGardenLayer.plantFor(at.server(), t, Integer.MAX_VALUE) == 0, "Laid once");
+        var seen = java.util.EnumSet.noneOf(dev.primordia.core.civ.TownGardens.Look.class);
+        for (var k : dev.primordia.core.civ.TownGardens.nearest(4)) {
+            var look = dev.primordia.core.civ.TownGardens.look(k, 3);
+            var plots = k.ward().orElseThrow();
+            if (look == dev.primordia.core.civ.TownGardens.Look.FIELD || data.buildings(id).stream().anyMatch(x -> plots.contains(x.plot()))) continue;
+            int trunks = 0, wrong = 0;
+            for (var p : dev.primordia.core.civ.TownGardens.pieces(plots, look)) for (var s : p.spots()) {
+                BlockState is = at.level.getBlockState(at.hall.offset(p.x() + s.dx(), s.dy() - 1, p.z() + s.dz()));
+                if (!dev.primordia.core.civ.TownWall.id(s.block()).equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(is.getBlock()).toString())) wrong++;
+                if (is.is(net.minecraft.tags.BlockTags.LOGS)) trunks++;
+                else if (!dev.primordia.neoforge.tribe.TribeHuts.clearable(is)) helper.fail(look + " has something in a builder's way: " + is);
+            }
+            helper.assertTrue(wrong == 0 && trunks > 0, look + " stands as drawn: " + wrong + " wrong");
+            stock.accept(900);
+            if (seen.add(look)) act(at, "ward", "paint homes fill " + k.quarter() + " " + k.ex() + " " + k.ez());
+        }
+        helper.assertTrue(seen.size() == 3, "All three: " + seen);
+        int now = data.buildings(id).size();
+        for (int i = 0; i < 3; i++) {
+            tick.run();
+            for (var x : data.buildings(id)) if (!x.done()) finish(at, x.order());
+        }
+        helper.assertTrue(data.buildings(id).size() == now + 3, "Houses go up in a garden: " + data.buildings(id));
         at.level.removeBlock(at.hall, false);
         done(helper, at);
     }

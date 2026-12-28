@@ -560,14 +560,13 @@ final class VehicleShots {
         LOG.warn("Shots: no place on the wall took a ladder");
     }
 
-    /** The next wave: everyone standing in this one goes down. */
+    /** Everyone who still holds the walls goes down. */
     private static void beat(ServerPlayer p) {
         RivalCity c = rival(p);
-        for (UUID id : Storm.forTestsMembers(c.id()))
-            if (p.serverLevel().getEntity(id) instanceof dev.primordia.neoforge.entity.CreatureEntity e) {
-                e.invulnerableTime = 0;
-                e.hurt(p.serverLevel().damageSources().playerAttack(p), 100_000);
-            }
+        for (var e : Sieges.forTestsDefenders(p.serverLevel(), c.id())) {
+            e.invulnerableTime = 0;
+            e.hurt(p.serverLevel().damageSources().playerAttack(p), 100_000);
+        }
     }
 
     private static Scene cityScene(Minecraft mc) {
@@ -637,12 +636,9 @@ final class VehicleShots {
         }));
         s.step(40, "siege-07-ladder", () -> server(mc, VehicleShots::ladder));
         s.step(100, "siege-08-square", () -> server(mc, p -> from(p, 7, 3, 9, 0, 1, 0)));
-        s.step(80, "siege-09-second-wave", () -> server(mc, VehicleShots::beat));
-        s.step(30, "siege-10-captain", () -> server(mc, p -> {
-            LOG.info("Shots: wave {}", Storm.forTestsWave(rival(p).id()));
-            Storm.forTestsCaptain(p.serverLevel(), rival(p).id()).ifPresentOrElse(e -> CivShotsWorld.view(p, e.getX() + 3, e.getY() + 1.5, e.getZ() + 4, e.getX(), e.getY() + 1, e.getZ()),
-                    () -> LOG.warn("Shots: no captain"));
-        }));
+        s.step(60, "siege-09-running", () -> server(mc, p -> Storm.forTestsBreak(p.serverLevel(), rival(p).id(), 8)));
+        s.step(260, null, () -> { });
+        s.step(300, "siege-10-hall", () -> server(mc, VehicleShots::beat));
         s.step(20, null, () -> server(mc, p -> {
             Sieges.forTestsForget(p.server, rival(p).id());
             p.server.setDifficulty(Difficulty.PEACEFUL, true);

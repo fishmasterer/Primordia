@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Colosseum;
+import dev.primordia.core.civ.ColosseumGate;
 import dev.primordia.core.civ.rival.ColosseumSite;
 import dev.primordia.core.civ.rival.ColosseumSite.Spot;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -36,8 +37,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The colosseums of rival cities (docs/championships.md). A square city has no room for one, so once it stands as a city it builds one
- * outside a gate, on the evenest ground of the eight spots there that nobody has built on or claimed.
+ * The colosseums of rival cities (docs/championships.md). A square city has no room for one, so once it stands as a city it builds a
+ * small gatehouse for it outside a gate, on the evenest ground of the eight spots there that nobody has built on or claimed. Those
+ * that built a whole one there before the fights moved keep it.
  */
 public final class Colosseums {
     private Colosseums() {}
@@ -55,28 +57,56 @@ public final class Colosseums {
         public BlockPos at(int x, int up, int z) { return new BlockPos(spot.x() + x, y + up, spot.z() + z); }
     }
 
-    public static final class Data extends WorldStore<Map<UUID, Arena>> {
-        public static final String NAME = "primordia_colosseums";
-        private static final Codec<Spot> SPOT = RecordCodecBuilder.<Spot>create(i -> i.group(
+    private static Codec<Map<UUID, Arena>> cities(int longSide, int shortSide) {
+        Codec<Spot> spot = RecordCodecBuilder.<Spot>create(i -> i.group(
                 Codec.INT.fieldOf("X").forGetter(Spot::x),
                 Codec.INT.fieldOf("Z").forGetter(Spot::z),
                 Codec.INT.fieldOf("Width").forGetter(Spot::width),
                 Codec.INT.fieldOf("Depth").forGetter(Spot::depth),
                 Codec.intRange(0, 3).fieldOf("Front").forGetter(Spot::front)
-        ).apply(i, Spot::new)).validate(s -> Math.max(s.width(), s.depth()) == Colosseum.LONG && Math.min(s.width(), s.depth()) == Colosseum.SHORT
-                ? com.mojang.serialization.DataResult.success(s) : com.mojang.serialization.DataResult.error(() -> "no colosseum is " + s.width() + " by " + s.depth()));
-        private static final Codec<Arena> ARENA = RecordCodecBuilder.create(i -> i.group(
-                SPOT.fieldOf("Spot").forGetter(Arena::spot),
+        ).apply(i, Spot::new)).validate(s -> Math.max(s.width(), s.depth()) == longSide && Math.min(s.width(), s.depth()) == shortSide
+                ? com.mojang.serialization.DataResult.success(s) : com.mojang.serialization.DataResult.error(() -> "none is " + s.width() + " by " + s.depth()));
+        Codec<Arena> arena = RecordCodecBuilder.create(i -> i.group(
+                spot.fieldOf("Spot").forGetter(Arena::spot),
                 Codec.INT.fieldOf("Y").forGetter(Arena::y),
                 WorldCodecs.field(Codec.INT, "Rows", 0).forGetter(Arena::rows)
         ).apply(i, Arena::new));
-        static final Codec<Map<UUID, Arena>> CODEC = WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, ARENA), "Cities", Map.<UUID, Arena>of()).codec();
+        return WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, arena), "Cities", Map.<UUID, Arena>of()).codec();
+    }
+
+    /** The whole ones outside square cities. None is begun any more. */
+    public static final class Data extends WorldStore<Map<UUID, Arena>> {
+        public static final String NAME = "primordia_colosseums";
+        static final Codec<Map<UUID, Arena>> CODEC = cities(Colosseum.LONG, Colosseum.SHORT);
         public static final Kind<Map<UUID, Arena>, Data> KIND = WorldStore.kind(NAME, SaveFormats.COLOSSEUMS, CODEC, Map::of, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
 
         private Data(Map<UUID, Arena> m) { super(KIND, m); }
 
         static Data get(MinecraftServer server) { return KIND.get(server); }
+    }
+
+    /** The gatehouses outside square cities. */
+    public static final class Gates extends WorldStore<Map<UUID, Arena>> {
+        public static final String NAME = "primordia_colosseum_gates";
+        static final Codec<Map<UUID, Arena>> CODEC = cities(ColosseumGate.WIDE, ColosseumGate.DEEP);
+        public static final Kind<Map<UUID, Arena>, Gates> KIND = WorldStore.kind(NAME, SaveFormats.COLOSSEUM_GATES, CODEC, Map::of, Gates::new);
+        public static final Factory<Gates> FACTORY = KIND.factory();
+
+        private Gates(Map<UUID, Arena> m) { super(KIND, m); }
+
+        static Gates get(MinecraftServer server) { return KIND.get(server); }
+    }
+
+    /** What a square city has or is building. */
+    private static Arena known(MinecraftServer server, UUID city) {
+        Arena whole = Data.get(server).get().get(city);
+        return whole != null ? whole : Gates.get(server).get().get(city);
+    }
+
+    private static void keep(MinecraftServer server, UUID city, Arena a) {
+        if (a.spot().whole()) Data.get(server).update(m -> WorldCodecs.with(m, city, a));
+        else Gates.get(server).update(m -> WorldCodecs.with(m, city, a));
     }
 
     /** What each city has seen of the ground at its eight spots: how uneven, or -1 where none can stand. */
@@ -94,7 +124,7 @@ public final class Colosseums {
     public static Optional<Arena> of(MinecraftServer server, UUID city) {
         Optional<RivalCity> planned = RivalCityData.get(server).get(city).filter(c -> c.ground().planned());
         if (planned.isPresent()) return planned.filter(c -> wants(server, c)).map(Colosseums::inside);
-        return Optional.ofNullable(Data.get(server).get().get(city)).filter(Arena::stands);
+        return Optional.ofNullable(known(server, city)).filter(Arena::stands);
     }
 
     /** The one a city on a plan has inside its walls: it is built with the rest of it. */
@@ -116,10 +146,9 @@ public final class Colosseums {
     private static void tick(MinecraftServer server) {
         if (!RivalCities.enabled() || !PrimordiaConfig.get(PrimordiaConfig.RIVAL_CITY_BUILDS)) return;
         RivalCityData data = RivalCityData.get(server);
-        Data stored = Data.get(server);
         boolean looked = false;
         for (RivalCity c : data.all()) {
-            Arena a = stored.get().get(c.id());
+            Arena a = known(server, c.id());
             if (a != null && a.stands() || c.ground().planned() || !wants(server, c)) continue;
             ServerLevel level = RivalCities.level(server, c.dim()).orElse(null);
             if (level == null) continue;
@@ -150,11 +179,12 @@ public final class Colosseums {
         return true;
     }
 
-    private static boolean loaded(ServerLevel level, Spot s) { return RivalCityWorld.loaded(level, s.midX(), s.midZ(), ColosseumSite.LOOK + ColosseumSite.TAPER); }
+    private static boolean loaded(ServerLevel level, Spot s) { return RivalCityWorld.loaded(level, s.midX(), s.midZ(), s.look() + ColosseumSite.TAPER); }
 
     private static List<RivalCityLayout.Sample> samples(ServerLevel level, Spot s) {
+        int step = s.whole() ? 4 : 2;
         List<RivalCityLayout.Sample> out = new ArrayList<>();
-        for (int x = 0; x < s.width(); x += 4) for (int z = 0; z < s.depth(); z += 4) out.add(RivalCityWorld.sample(level, s.x() + x, s.z() + z, new int[] {x, z}));
+        for (int x = 0; x < s.width(); x += step) for (int z = 0; z < s.depth(); z += step) out.add(RivalCityWorld.sample(level, s.x() + x, s.z() + z, new int[] {x, z}));
         return out;
     }
 
@@ -166,8 +196,8 @@ public final class Colosseums {
         int uneven = ColosseumSite.judge(samples);
         if (uneven < 0) return -1;
         int y = ColosseumSite.level(samples);
-        return RivalCityWorld.builtBy(level, s.midX(), s.midZ(), ColosseumSite.LOOK, y, ColosseumSite.WORST) != null
-                || RivalCityWorld.madeBlocks(level, s.midX(), s.midZ(), ColosseumSite.LOOK, y, ColosseumSite.WORST) >= RivalCityWorld.MADE_LIMIT ? -1 : uneven;
+        return RivalCityWorld.builtBy(level, s.midX(), s.midZ(), s.look(), y, ColosseumSite.WORST) != null
+                || RivalCityWorld.madeBlocks(level, s.midX(), s.midZ(), s.look(), y, ColosseumSite.WORST) >= RivalCityWorld.MADE_LIMIT ? -1 : uneven;
     }
 
     private static Set<ChunkRef> ground(RivalCity c, Spot s) {
@@ -181,7 +211,7 @@ public final class Colosseums {
         MinecraftServer server = level.getServer();
         for (ChunkRef ch : ground(c, s)) if (Claims.map(server).ownerAt(ch).isEmpty()) Claims.claim(server, ch, RivalCityWorld.claimant(c.id()), 0, null);
         Arena a = new Arena(s, ColosseumSite.level(samples(level, s)), 0);
-        Data.get(server).update(m -> WorldCodecs.with(m, c.id(), a));
+        keep(server, c.id(), a);
         return a;
     }
 
@@ -210,7 +240,7 @@ public final class Colosseums {
                 }
         }
         Arena now = new Arena(s, a.y(), stop);
-        Data.get(level.getServer()).update(m -> WorldCodecs.with(m, c.id(), now));
+        keep(level.getServer(), c.id(), now);
     }
 
     /** The building's blocks by row from the west, the ground's first in each. What the building leaves open is plain ground. */
@@ -229,17 +259,18 @@ public final class Colosseums {
         SEEN.get().remove(city);
         WORK.get().remove(city);
         if (Data.get(server).get().containsKey(city)) Data.get(server).update(m -> WorldCodecs.without(m, city));
+        if (Gates.get(server).get().containsKey(city)) Gates.get(server).update(m -> WorldCodecs.without(m, city));
     }
 
     /** For tests and the Try it menu: a city's colosseum built whole at once. Empty if no spot takes one. */
     public static Optional<Arena> buildNow(ServerLevel level, RivalCity c) {
         MinecraftServer server = level.getServer();
         if (c.ground().planned()) return of(server, c.id());
-        if (Data.get(server).get().get(c.id()) == null) {
+        if (known(server, c.id()) == null) {
             Spot best = null;
             int least = Integer.MAX_VALUE;
             for (Spot s : ColosseumSite.round(c.x(), c.z(), RivalCityLayout.maxFootprint(), c.id().getLeastSignificantBits())) {
-                RivalCityWorld.make(level, new BlockPos(s.midX(), 0, s.midZ()), ColosseumSite.LOOK + ColosseumSite.TAPER);
+                RivalCityWorld.make(level, new BlockPos(s.midX(), 0, s.midZ()), s.look() + ColosseumSite.TAPER);
                 int uneven = judge(level, c, s);
                 if (uneven < 0 || uneven >= least) continue;
                 best = s;
@@ -249,22 +280,31 @@ public final class Colosseums {
             if (best == null) return Optional.empty();
             begin(level, c, best);
         }
-        Arena a = Data.get(server).get().get(c.id());
+        Arena a = known(server, c.id());
         if (!a.stands()) {
-            RivalCityWorld.make(level, new BlockPos(a.spot().midX(), 0, a.spot().midZ()), ColosseumSite.LOOK + ColosseumSite.TAPER);
+            RivalCityWorld.make(level, new BlockPos(a.spot().midX(), 0, a.spot().midZ()), a.spot().look() + ColosseumSite.TAPER);
             build(level, c, a, true);
         }
         return of(server, c.id());
     }
 
-    /** Whether a player is on the sand of a city's colosseum or among its seats. */
+    /** Whether a player is in a city's colosseum, or by its gatehouse. */
     public static boolean inside(Arena a, ServerPlayer p) {
-        return a.spot().outside(p.getBlockX(), p.getBlockZ()) == 0 && p.getY() >= a.y() - 2 && p.getY() <= a.y() + Colosseum.TOP;
+        return a.spot().outside(p.getBlockX(), p.getBlockZ()) == 0 && p.getY() >= a.y() - 2 && p.getY() <= a.y() + a.spot().building().top();
     }
 
     public static boolean forTestsReadsBack(MinecraftServer server) {
         var ops = net.minecraft.nbt.NbtOps.INSTANCE;
         var now = Data.get(server).get();
-        return Data.CODEC.encodeStart(ops, now).flatMap(t -> Data.CODEC.parse(ops, t)).result().filter(now::equals).isPresent();
+        var gates = Gates.get(server).get();
+        return Data.CODEC.encodeStart(ops, now).flatMap(t -> Data.CODEC.parse(ops, t)).result().filter(now::equals).isPresent()
+                && Gates.CODEC.encodeStart(ops, gates).flatMap(t -> Gates.CODEC.parse(ops, t)).result().filter(gates::equals).isPresent();
+    }
+
+    /** As if this city had built a whole one before the fights moved. */
+    public static Arena forTestsWhole(MinecraftServer server, UUID city, Spot s, int y) {
+        Arena a = new Arena(s, y, s.width());
+        keep(server, city, a);
+        return a;
     }
 }

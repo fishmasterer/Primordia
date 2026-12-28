@@ -43,9 +43,22 @@ that couldn't raise it so far, it goes up at the highest level that town may hol
 
 ## How it looks
 
-Made from the level 1 blueprint, whatever its kind, look or storeys (`BuildingLevels.dress`): the lowest course of the
-outer wall is polished andesite from level 2, and the course over it prismarine bricks at level 3. No block is added or taken
-away, and none is worth mining. The level is the end of the blueprint id: `primordia:town_watchtower/l2`.
+The town's own forms are built grander (`core/civ/GrandForms`), under an id that ends in the level and a coat, `/g2a` to `/g3h`:
+
+| | Level 2 | Level 3 |
+| --- | --- | --- |
+| House | A storey more, and one of eight coats of plaster and tile by its plot | A bay window over the street, lanterns under it, a dormer or a banner |
+| Ward building | A lantern turret on the roof (a lit tip on a Temple's dome), cut stone round the foot | A taller one with a spire, and a course of sea green |
+
+A House that was raised by a storey as well has four. A shopfront's awning and the bay window hang one block over the street, 3 blocks up or more;
+the citizens who lay streets look past them (`Overhangs`). A town in its land's style keeps the land's walls and has no other coats.
+
+Everything else (a Watchtower, a plan the town drew itself) is made from its level 1 blueprint by `BuildingLevels.dress`: the lowest
+course of the outer wall is polished andesite from level 2, and the course over it prismarine bricks at level 3. Its id ends in `/l2` or `/l3`.
+
+**Towns raised before this** hold forms whose ids end in `/l2` and `/l3` too. Those still mean what they meant, block for block. The
+citizens rebuild them in the new look, for nothing, two at a time, as they do for a new palette (`TownRefits.regrow`). A player's
+blocks and a chest with something in it stay.
 
 ## What is kept
 
