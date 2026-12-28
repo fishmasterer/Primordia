@@ -299,12 +299,12 @@ public final class RealmBench {
     }
 
     /** The last hour each place was besieged or had less from its tribes, by the world clock. */
-    private static final Map<UUID, Long> TROUBLED = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> TROUBLED = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: a bench's notes
 
     private static void trouble(MinecraftServer server) {
         long now = WorldClock.now(server);
         for (RivalCity c : RivalCityData.get(server).places())
-            if (dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id()) || Villages.share(server, c.id()) < 1) TROUBLED.put(c.id(), now);
+            if (dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id()) || Villages.share(server, c.id()) < 1) TROUBLED.get().put(c.id(), now);
     }
 
     /** Who goes short of food after a day (by the same measure as RivalCityRules.day), and why, and how many troops all places have at home. */
@@ -322,7 +322,7 @@ public final class RealmBench {
             else cities++;
             if (dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id())) besieged++;
             else if (Villages.share(server, c.id()) < 1) carts++;
-            else if (TROUBLED.containsKey(c.id())) refilling.add(c.name() + " " + c.amount(dev.primordia.core.sim.Resource.FOOD) + " of " + RivalCityRules.upkeep(c) + ", " + (WorldClock.now(server) - TROUBLED.get(c.id())) / DAY + " days");
+            else if (TROUBLED.get().containsKey(c.id())) refilling.add(c.name() + " " + c.amount(dev.primordia.core.sim.Resource.FOOD) + " of " + RivalCityRules.upkeep(c) + ", " + (WorldClock.now(server) - TROUBLED.get().get(c.id())) / DAY + " days");
             else none.add(c.name() + " " + c.amount(dev.primordia.core.sim.Resource.FOOD) + " of " + RivalCityRules.upkeep(c) + (c.castle() ? " castle" : ""));
         }
         LOG.info("RealmBench food {}: {} cities and {} castles hungry, {} of them besieged, {} with tribes that bring less, filling up again since that ended {}, with nothing wrong {}; {} markets short, the worst {}; {} troops", day, cities, castles, besieged, carts, refilling, none, short_, round(shelves), troops);
