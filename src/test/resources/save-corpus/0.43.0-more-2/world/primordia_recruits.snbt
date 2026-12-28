@@ -1,0 +1,88 @@
+{
+    DataVersion: 1,
+    Beaten: [],
+    Called: [
+        {
+            Count: 1,
+            Day: 0L,
+            Id: [I; 1233721119, -1947056307, -2116483311, 770287228]
+        }
+    ],
+    Places: [
+        {
+            Day: 0L,
+            Forced: -1L,
+            Place: [I; -381782513, -1616687509, -1094625006, -238355040],
+            Voices: [
+                {
+                    Id: "chief",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        }
+                    ]
+                },
+                {
+                    Id: "captain",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        }
+                    ]
+                },
+                {
+                    Id: "keeper",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "shellbacks"
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        }
+                    ]
+                },
+                {
+                    Id: "speaker",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "meadow_levy"
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: ""
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

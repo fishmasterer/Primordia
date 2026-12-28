@@ -1,0 +1,88 @@
+{
+    DataVersion: 6,
+    Garages: [
+        {
+            Designs: [
+                {
+                    Author: "test-mock-player",
+                    By: [I; 38345548, 1437156724, -1487850752, -1821548023],
+                    Code: "v2|Ram|cart|wheels@under,ram@front|9c6b3c|e8dcc0|1|",
+                    Created: 0L,
+                    Id: [I; 998294041, -256029513, -1935184293, 945509440],
+                    Locked: 0b,
+                    Name: "Ram",
+                    Updated: 0L
+                }
+            ],
+            Player: [I; 38345548, 1437156724, -1487850752, -1821548023]
+        }
+    ],
+    Posts: [
+        {
+            Dim: "minecraft:overworld",
+            Fills: 1b,
+            Name: "",
+            Only: [
+                "minecraft:wheat"
+            ],
+            Owner: [I; 1507179726, -1232713024, -1681288700, 802025446],
+            Pos: [I; -7697438, -20, 7759100]
+        },
+        {
+            Dim: "minecraft:overworld",
+            Fills: 0b,
+            Name: "",
+            Only: [],
+            Owner: [I; 1507179726, -1232713024, -1681288700, 802025446],
+            Pos: [I; -7697434, -20, 7759070]
+        }
+    ],
+    Towns: [
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 796892354, -1045017115, -1663899741, -502353121],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -1982245895, -112705052, -1577746119, -1285935611],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [
+                {
+                    Harvests: 0b,
+                    Id: [I; -831719809, -838514923, -1112687559, 1130892902],
+                    Name: "Hauler",
+                    Out: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697434, -20, 7759094]
+                    },
+                    Seen: {
+                        Dim: "minecraft:overworld",
+                        Pos: [I; -7697434, -20, 7759094]
+                    }
+                }
+            ],
+            Lost: [],
+            Shelf: [],
+            Town: [I; 421720666, -1949677872, -1987554051, 1740631783],
+            Wrecks: []
+        },
+        {
+            Builds: [],
+            Fleet: [],
+            Lost: [],
+            Shelf: [],
+            Town: [I; -848051724, -254458419, -1294073890, -1769839454],
+            Wrecks: []
+        }
+    ]
+}

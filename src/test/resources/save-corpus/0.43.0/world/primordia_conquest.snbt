@@ -1,0 +1,15 @@
+{
+    DataVersion: 1,
+    Began: -1L,
+    Castles: 0,
+    Cities: 0,
+    Cursor: 0,
+    Empires: [],
+    Places: [],
+    Seed: 0L,
+    Stage: "NONE",
+    Towns: [],
+    Won: -1L,
+    X: 0,
+    Z: 0
+}

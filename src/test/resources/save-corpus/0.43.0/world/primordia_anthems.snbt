@@ -1,0 +1,45 @@
+{
+    DataVersion: 1,
+    Home: {
+        03e99200-9604-45f3-a2d0-7fd5a2060f58: 29374L,
+        06cba9e4-8fe1-46aa-95a9-749b3db285ee: 29374L,
+        0a5390a7-c674-4fc9-baa5-45f15e89712b: 12662L,
+        1f1c3115-f609-452d-a41b-d773b2bdf193: 14722L,
+        2303852e-d66c-4185-be37-5d634eb6e319: 29374L,
+        2ccb1b0a-1152-4825-9915-c956adc06dd0: 29374L,
+        38c97aaf-a52c-4ae5-9276-c7603015c852: 7109L,
+        41d6d654-6a58-40fb-9a5e-30d767046870: 5833L,
+        4817688e-07ff-49e8-bb6b-98b2d21dd330: 8694L,
+        4c6ba341-5cd8-4a16-b307-c04d99a0afe3: 29374L,
+        4da849fd-d3e6-4dc7-8445-1a36eb1f9715: 29374L,
+        4fdf4b56-e64c-42a0-9b74-5b025545efbd: 21580L,
+        50d402f3-b853-49e5-89a1-936f7d609813: 29374L,
+        50e508f8-6e53-413c-a7b4-d9806ae89d77: 29374L,
+        59d5bcce-b686-4ac0-9bc9-92042fcdefe6: 29787L,
+        6ab2d0be-1c9a-428b-979b-9889340f158b: 7109L,
+        6ce5ffc8-a9c5-4678-90d8-ab355c9c3b18: 5954L,
+        6d4a132d-5f9a-43a0-8a6b-56687595cf74: 29374L,
+        7eaea7db-33ad-4f5c-a757-3361939c4e65: 9605L,
+        823af972-ae57-4579-93c8-5f8813e01336: 21429L,
+        83aad897-4a5b-4ea5-bf71-92a236fbafea: 29374L,
+        8403e36f-e742-42ff-94a5-2647bbb7eeaf: 7109L,
+        922d1aa7-a288-4a2f-906f-0e2137acfe6e: 29374L,
+        97f9a3c0-623e-4322-8fa2-0bb17b59f8f8: 29374L,
+        aa43d1dc-befa-4a82-9f1f-6c03170a62dc: 29374L,
+        ae0a3367-d09c-4f6f-b548-0a773731fbfe: 7109L,
+        bac8a93d-bacd-42c6-bbef-63c486e607a4: 25918L,
+        c582efb1-cf7f-4914-9c7c-f6a04e65fbf3: 7109L,
+        d9edbd28-c933-45f8-9ed1-7f1460b2a414: 29374L,
+        dc6ed27d-52a2-4b29-974e-058cb5099806: 17282L,
+        de72504d-ec94-4941-b084-3ebddefd0c9f: 29374L,
+        ea26660a-372e-4656-a697-71d835086b4d: 29374L,
+        f6b3c714-cf53-475f-ad0c-c920d9c0bae5: 43L,
+        fab69094-3fa8-4833-9258-971d8e43e688: 1020L
+    },
+    Towns: {
+        44529440-7e74-4fdf-b720-a8bc083317b2: {
+            By: "test-mock-player",
+            Tune: "adgjmpsv--------|steady|harp|walk|wind"
+        }
+    }
+}

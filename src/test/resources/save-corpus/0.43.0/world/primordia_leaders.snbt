@@ -1,0 +1,65 @@
+{
+    DataVersion: 1,
+    Leaders: [
+        {
+            City: [I; -1548958128, -1652797531, -1678924005, -475798710],
+            Hiding: 0b,
+            Id: [I; 1995537499, 2011839031, -1136537718, -2045868026],
+            LookSeed: 4053628116489186543L,
+            Name: "Chesen",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; -426307445, 2140097720, -1381158553, 1900451362],
+            Hiding: 0b,
+            Id: [I; 587936212, -1146143479, -1330570511, -1730301496],
+            LookSeed: 5420682399237921434L,
+            Name: "Brajiap",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; 1021313311, 1545160971, -2136290505, 296904512],
+            Hiding: 0b,
+            Id: [I; -2108852328, 1077690064, -1179850876, 5294093],
+            LookSeed: -4878864971851944373L,
+            Name: "Droum",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; -663997892, 491146330, -1511795294, -1964347177],
+            Hiding: 0b,
+            Id: [I; -1848465125, -2030487170, -1321622570, 1538597391],
+            LookSeed: 9047704844746112141L,
+            Name: "Poum",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; 672690104, -985906178, -1278348118, -2130366076],
+            Hiding: 0b,
+            Id: [I; -1789437368, 2123643270, -1546366738, -1787318096],
+            LookSeed: -7217692325035019654L,
+            Name: "Broubreem",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        },
+        {
+            City: [I; 1846404283, 1627079652, -1771542810, -1484399688],
+            Hiding: 0b,
+            Id: [I; 286966655, -155438578, -1745161236, 1434689641],
+            LookSeed: -547888440365115300L,
+            Name: "Poudran",
+            ParentSeed: 0L,
+            Since: 0L,
+            Trait: "BUILDER"
+        }
+    ]
+}
