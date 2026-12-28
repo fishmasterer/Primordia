@@ -2078,6 +2078,11 @@ public final class VehicleGameTests {
 
     @GameTest(template = "floor", batch = "vehicle_farm")
     public static void aReaperCutsRipeCropsAndADrillSows(GameTestHelper helper) {
+        // A rival's camp another test left beside the field would keep the driver from cutting there. This one is a batch of its own, so any camp near is a leftover.
+        var rivals = dev.primordia.neoforge.tribe.RivalSavedData.get(helper.getLevel().getServer());
+        BlockPos field = helper.absolutePos(new BlockPos(4, 1, 4));
+        for (var r : List.copyOf(rivals.all()))
+            if (Math.abs(r.camp().x() - field.getX()) < 64 && Math.abs(r.camp().z() - field.getZ()) < 64) rivals.remove(r.id());
         ground(helper, net.minecraft.world.level.block.Blocks.FARMLAND);
         lit(helper, () -> reaperWorks(helper));
     }

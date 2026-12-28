@@ -89,6 +89,9 @@ public final class TownLifeScreen extends SceneScreen {
         turn(msg, asked.isEmpty() ? HallDoors.JOBS : asked);
     }
 
+    /** The Work page starts on this job when it opens next. */
+    static void start(String on) { job = on; }
+
     /** Turns to a page of the town's Totem, a key of {@link HallDoors}. */
     static void turn(OpenTotemPayload totem, String page) {
         Minecraft.getInstance().setScreen(page.equals(HallDoors.TRIBE) ? new CampScreen(totem, CampShots.Page.CAMP) : new TownLifeScreen(totem, page.equals(HallDoors.JOBS)));

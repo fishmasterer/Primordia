@@ -27,7 +27,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
@@ -43,7 +42,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * The sheet of a town or a city (docs/town-sheet.md). The player's own town is seen from above, and each of its five numbers hangs over the place
@@ -86,6 +84,10 @@ public final class TownSheetScreen extends PlaceScreen {
     public static void open(TownSheets.Show msg) {
         Minecraft mc = Minecraft.getInstance();
         String asked = TownTabs.takeAsked();
+        if (msg.sheet().contains("Goods") && msg.hall().isPresent()) {
+            TownGoodsScreen.open(msg);
+            return;
+        }
         if (mc.screen instanceof TownSheetScreen s && s.data.hall().isPresent() == msg.hall().isPresent()) {
             boolean same = s.sheet().getString("Id").equals(msg.sheet().getString("Id"));
             s.take(msg);
@@ -144,10 +146,7 @@ public final class TownSheetScreen extends PlaceScreen {
 
     // ---- the town ----------------------------------------------------------------------------------------------------
 
-    /** Where the view of the town stands, the way to it from the middle, and how far off the governor and the marshal are. */
-    private record Look(CampShots.Shot shot, double[] dir, double out) {}
-
-    @Nullable private Look look;
+    @Nullable private TownLook look;
     /** The bodies of the governor and the marshal. */
     private final Map<String, Genome> bodies = new HashMap<>();
     /** Over which spot each number hangs. */
@@ -170,35 +169,7 @@ public final class TownSheetScreen extends PlaceScreen {
         };
     }
 
-    private Look find() {
-        double[] middle = foot();
-        double reach = 12;
-        List<Vec3> see = new ArrayList<>();
-        for (Kind k : Kind.values()) {
-            Optional<BlockPos> at = site(k);
-            if (at.isEmpty()) continue;
-            reach = Math.max(reach, Math.hypot(at.get().getX() - middle[0], at.get().getZ() - middle[2]) + 5);
-            see.add(over(at.get()));
-        }
-        for (int x = -6; x <= 6; x += 4) for (int z = -6; z <= 6; z += 4) see.add(CampView.floor(new double[]{middle[0] + x, middle[1], middle[2] + z}).add(0, 0.8, 0));
-        double[] first = CampShots.dir(0, 0, 0, 0, minecraft.player.getYRot());
-        Look best = null;
-        double most = Double.NEGATIVE_INFINITY;
-        for (int eighths : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) for (double lift : CampShots.STREET_LIFTS) {
-            double[] dir = CampShots.turned(first, eighths);
-            CampShots.Shot s = CampShots.lifted(CampShots.over(middle, dir, reach), lift);
-            double good = CampView.shows(s, see) - CampShots.trouble(eighths, lift, 0), high = s.eye()[1] - middle[1];
-            if (good <= most) continue;
-            most = good;
-            best = new Look(s, dir, Math.hypot(s.eye()[0] - middle[0], s.eye()[2] - middle[2]) - 0.62 * high);
-        }
-        return best;
-    }
-
-    /** Just over the roof of whatever stands there. */
-    private Vec3 over(BlockPos at) {
-        return new Vec3(at.getX() + 0.5, Math.max(at.getY() + 2, minecraft.level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ())) + 0.8, at.getZ() + 0.5);
-    }
+    private TownLook find() { return TownLook.find(foot(), java.util.Arrays.stream(Kind.values()).flatMap(k -> site(k).stream()).toList()); }
 
     @Override
     BlockPos place() { return data.hall().map(OpenTownHallPayload::pos).orElseGet(CampView::ground); }
@@ -214,7 +185,7 @@ public final class TownSheetScreen extends PlaceScreen {
             sites.clear();
             for (Kind k : Kind.values()) {
                 double[] by = aside(k);
-                sites.put(k, site(k).map(this::over).orElseGet(() -> k == Kind.LOYALTY ? over(place()) : CampView.floor(CampShots.spot(foot(), look.dir(), by[0], by[1])).add(0, 2, 0)));
+                sites.put(k, site(k).map(TownLook::over).orElseGet(() -> k == Kind.LOYALTY ? TownLook.over(place()) : CampView.floor(CampShots.spot(foot(), look.dir(), by[0], by[1])).add(0, 2, 0)));
             }
         }
         CampView.to(look.shot());
@@ -392,7 +363,7 @@ public final class TownSheetScreen extends PlaceScreen {
         if (k != null) row().ifPresent(s -> number(s, bits));
         if (k != null && own()) switch (k) {
             case PEOPLE -> acts.addAll(List.of(go(k, HallDoors.JOBS, false), go(k, HallDoors.CITIZENS, true)));
-            case FOOD -> acts.addAll(List.of(go(k, HallDoors.JOBS, false), go(k, HallDoors.GOODS, true)));
+            case FOOD -> acts.addAll(List.of(go(k, HallDoors.JOBS, false), tip(FinePress.gold(Tidepool.tr("sheet.go.food.goods"), () -> TownGoodsScreen.go("food")), says(Tidepool.tr("sheet.door.goods")))));
             case LOYALTY -> {
                 List<Door> all = loyalty();
                 for (Door d : all.reversed()) {
@@ -764,7 +735,7 @@ public final class TownSheetScreen extends PlaceScreen {
 
     private static final String MOOD_LINE = "loyalty.";
 
-    private static String words(Cause c) {
+    static String words(Cause c) {
         String mood = c.key().startsWith(MOOD_LINE) && !c.key().equals("loyalty.always") ? c.key().substring(MOOD_LINE.length()) : "";
         return mood.isEmpty() ? Tidepool.tr("sheet.cause." + c.key(), c.args().toArray()) : Tidepool.tr("town.mood.row." + mood);
     }

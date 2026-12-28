@@ -4,6 +4,7 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownGoods;
 import dev.primordia.core.civ.TownIncome;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.folk.Trade;
@@ -53,6 +54,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -160,6 +162,41 @@ public final class TownSheets {
     static void open(ServerPlayer p, OpenTownHallPayload hall, Town t, String place) {
         CompoundTag sheet = place.isEmpty() ? null : city(p, t, place).orElse(null);
         Net.send(p, new Show(Optional.of(hall), sheet == null ? view(p, t) : sheet));
+    }
+
+    /** Opens the page of the town's goods: its sheet, and where in town each good is ({@code TownGoodsScreen}). */
+    static void openGoods(ServerPlayer p, OpenTownHallPayload hall, Town t) {
+        CompoundTag sheet = view(p, t);
+        sheet.put("Goods", goodSites(p.serverLevel(), t));
+        Net.send(p, new Show(Optional.of(hall), sheet));
+    }
+
+    /**
+     * The place in town that each good hangs over, by its id: the Granary or the Market, the Town Chest and the Works nearest the Hall. One without a
+     * place is left out. Public for tests.
+     */
+    public static CompoundTag goodSites(ServerLevel level, Town t) {
+        MinecraftServer server = level.getServer();
+        CompoundTag c = new CompoundTag();
+        site(server, t, TownBuilding.GRANARY).or(() -> site(server, t, TownBuilding.MARKET)).ifPresent(p -> c.putLong(Resource.FOOD.id(), p.asLong()));
+        chest(level, t).ifPresent(p -> c.putLong(TownGoods.name(Resource.MATERIALS), p.asLong()));
+        site(server, t, TownBuilding.WORKS).ifPresent(p -> c.putLong(TownGoods.name(Resource.WEALTH), p.asLong()));
+        return c;
+    }
+
+    /** How many chunks round the Hall a Town Chest is looked for in: about as far as its page can show. */
+    private static final int CHEST_CHUNKS = 3;
+
+    /** The Town Chest nearest the Hall that stands on the town's land, among the land that is loaded. */
+    private static Optional<BlockPos> chest(ServerLevel level, Town t) {
+        BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+        List<BlockPos> all = new ArrayList<>();
+        for (int x = -CHEST_CHUNKS; x <= CHEST_CHUNKS; x++) for (int z = -CHEST_CHUNKS; z <= CHEST_CHUNKS; z++) {
+            var chunk = level.getChunkSource().getChunkNow((hall.getX() >> 4) + x, (hall.getZ() >> 4) + z);
+            if (chunk != null) chunk.getBlockEntities().forEach((at, what) -> { if (what instanceof TownChestBlockEntity) all.add(at.immutable()); });
+        }
+        return all.stream().sorted(Comparator.comparingDouble(q -> q.distSqr(hall)))
+                .filter(q -> TownChests.townAt(level.getServer(), level, q).filter(o -> o.id().equals(t.id())).isPresent()).findFirst();
     }
 
     /** Opens the sheet of a city a town has met, from wherever the player reads about it. */

@@ -58,6 +58,13 @@ Granary (or Market), Guard Post (or Watchtower) and Barracks nearest the Hall, a
 spot of its own on the square. A click on a number, or on its building, says at the bottom why it moves, with buttons to what changes it. What needs the player is at the
 top left; the fund, the day's money and what is being built at the top right. A city is too far off to be seen, so its numbers are a list.
 
+## Goods
+
+`TownGoodsScreen` is the town seen from the same height (`TownLook`), with food over the Granary, materials over the Town Chest nearest the Hall and the
+fund over the Works, or over the Hall while there is none (`TownSheets.goodSites`). Food and the fund say what the next dawn does to them, by the sheet's own causes;
+materials say what came in today. A click on one says what the Town Chest takes for it, by the `town_goods` data map, and how much of the day's most it took.
+The pile beside the chest, a block for every 24 materials and 6 at most, is only drawn on this page.
+
 ## The rest of the Hall
 
 There are no tabs. Every other page opens from the sheet, from the number it belongs to or from **Your town**, and has one way back.
