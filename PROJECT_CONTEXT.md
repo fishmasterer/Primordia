@@ -107,7 +107,7 @@ Big rival cities (`docs/big-cities.md`, `core/civ/CityShape` and `BigCityBuilder
 
 The ending of the Creature stage is the King of creatures: the apex of each of the twelve lands beaten or befriended (`docs/crowns.md`, `core/crown/Crown`, `neoforge/progress/Crowns`). An Overworld apex can't be fought at its lair: right-clicking it opens the gate to its arena (`neoforge/arena/Gates`, `Challenges`).
 
-Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`); what a won fight brings and its screen are `docs/loot.md`.
+Beaten foes are taken captive, kept beside the troops, taken in or sold (`docs/captives.md`, `core/civ/war/Captives`); what a won fight brings and its screen are `docs/loot.md`; what a party carries for its leader is `docs/party-goods.md`.
 Heroes are kin and companions with the same 15 skills as their player, kept apart from troops (`docs/heroes.md`, `neoforge/civ/hero/Heroes`, world data `primordia_heroes`).
 What players and heroes learn is on one sheet each (`docs/skills.md`, `core/skill/Sheet`, `neoforge/skill/Skills`, world data `primordia_skills`).
 

@@ -103,6 +103,10 @@ public enum Boon {
     WAGES(0.30, Reach.PARTY),
     /** Food goes further on the road. */
     FOOD(0.50, Reach.PARTY),
+    /** More carried by pack animals, and by those with a Hauler's body. */
+    BAGS(0.20, Reach.PARTY),
+    /** Off what too much of a load costs the party's pace. */
+    LIGHT(0.20, Reach.PARTY),
     /** The chance that a captive offers to serve grows by this share of itself. */
     WILLING(1, Reach.PARTY),
     /** The share of the hurt who mend each dawn on the road, on top of what always does. */

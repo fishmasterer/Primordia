@@ -67,6 +67,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** Player attachment {@code primordia:party_goods}: what the player's party carries. */
+    public static final Migrations<Dynamic<?>> PARTY_GOODS = Versioned.dynamic("party_goods")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:captain_gear}: the gear worn, and the tiers badges have given. */
     public static final Migrations<Dynamic<?>> CAPTAIN_GEAR = Versioned.dynamic("captain_gear")
             .step(0, Versioned.introduced())

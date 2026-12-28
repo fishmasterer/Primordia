@@ -8,6 +8,7 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.core.civ.rival.VoiceJobs;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.civ.war.PartyGoods;
 import dev.primordia.neoforge.civ.SellBack;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.Recruits;
@@ -21,7 +22,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -117,8 +117,11 @@ public final class CityVoices {
         return SellBack.difficulty(server).pays(CityMissions.now().whole("pay_voice"));
     }
 
+    /** How many of what is asked for the player has at hand, with their party beside them. Hands {@code take} of it over, if that isn't 0. */
     private static int carried(ServerPlayer p, VoiceJobs.Job j, int take) {
-        return ContainerHelper.clearOrCountMatchingItems(p.getInventory(), (ItemStack s) -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(j.item()), take, take == 0);
+        java.util.function.Predicate<ItemStack> is = s -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(j.item());
+        if (take > 0) PartyGoods.spend(p, is, take);
+        return PartyGoods.count(p, is);
     }
 
     /** What one of them has to say of themselves on their page: what they remember, and their job with its button. */

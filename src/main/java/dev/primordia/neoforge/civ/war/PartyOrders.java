@@ -334,7 +334,7 @@ public final class PartyOrders {
         with.stream().filter(c -> Heroes.of(c).isEmpty()).limit(Math.max(0, HEROES - heroes.size())).forEach(c -> hero(c).ifPresent(heroes::add));
         if (post == null) Garrisons.leader(server, t.id()).flatMap(id -> Tribes.level(server, t.id()).map(l -> l.getEntity(id))).filter(CreatureEntity.class::isInstance)
                 .flatMap(c -> hero((CreatureEntity) c)).ifPresent(leaders::add);
-        var n = new PartyPayload.Numbers(Armies.most(p, t.id()), post != null ? HeldCities.most(post) : Garrisons.most(server, t.id()), Garrisons.day(server, t.id()), party.map(Party::food).orElse(0),
+        var n = new PartyPayload.Numbers(Armies.most(p, t.id()), post != null ? HeldCities.most(post) : Garrisons.most(server, t.id()), Garrisons.day(server, t.id()), party.map(x -> PartyGoods.food(server, x)).orElse(0),
                 party.map(Party::hungry).orElse(0), party.map(x -> (int) Math.round(x.spirit())).orElse(0), g.hungry(), tribe == null ? 0 : tribe.food(), tribe == null ? 0 : tribe.population(),
                 Money.fund(server, t.id()), tribe == null || !apart.isEmpty() || post != null ? 0 : Garrisons.callable(server, tribe), Garrisons.colour(server, t), Armies.marshal(server, t.id()), Garrisons.level(server, t.id()),
                 Armies.most(p, t.id()) - Armies.most(server, t.id()), party.map(x -> (int) PartySkills.gift(server, x, Boon.MORALE)).orElse(0), post != null ? 0 : Garrisons.jail(server, t.id()), buyer.map(c -> Markets.purse(server, c)).orElse(0),

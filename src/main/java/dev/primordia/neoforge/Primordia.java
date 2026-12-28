@@ -123,6 +123,8 @@ public final class Primordia {
     /** The Town Chest: three rows that take only what the town can use, and a panel of what that is. */
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.civ.TownChestMenu>> TOWN_CHEST_MENU =
             MENUS.register("town_chest", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(dev.primordia.neoforge.civ.TownChestMenu::new));
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.civ.war.PartyGoodsMenu>> PARTY_GOODS_MENU =
+            MENUS.register("party_goods", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create((id, inv, buf) -> new dev.primordia.neoforge.civ.war.PartyGoodsMenu(id, inv)));
     /** The Fitter's Bench of a ship's Workshop: a crafting table that knows what is in the hold. */
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.CraftingMenu>> BENCH_MENU =
             MENUS.register("ship_bench", () -> new net.minecraft.world.inventory.MenuType<>(dev.primordia.neoforge.voyage.BenchMenu::new, net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
@@ -286,6 +288,11 @@ public final class Primordia {
     public static final Supplier<AttachmentType<dev.primordia.neoforge.moment.LeftThings>> LEFT_THINGS = ATTACHMENTS.register("left_things",
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.moment.LeftThings.NONE)
                     .serialize(dev.primordia.neoforge.moment.LeftThings.CODEC).copyOnDeath().build());
+
+    /** What a player's party carries (docs/party-goods.md). */
+    public static final Supplier<AttachmentType<dev.primordia.neoforge.civ.war.GoodsStore>> PARTY_GOODS = ATTACHMENTS.register("party_goods",
+            () -> AttachmentType.builder(() -> new dev.primordia.neoforge.civ.war.GoodsStore())
+                    .serialize(dev.primordia.neoforge.civ.war.GoodsStore.CODEC, s -> !s.isEmpty()).copyOnDeath().build());
 
     /** The player's home Nest (empty if none), as a list so the attachment always has a value. */
     public static final Supplier<AttachmentType<java.util.List<net.minecraft.core.GlobalPos>>> HOME = ATTACHMENTS.register("home",
@@ -732,6 +739,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.party(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.PartyActionPayload.TYPE, dev.primordia.neoforge.network.PartyActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.PartyActionPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.PartyGoodsPayload.TYPE, dev.primordia.neoforge.network.PartyGoodsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.partyGoods(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.PartyGoodsActionPayload.TYPE, dev.primordia.neoforge.network.PartyGoodsActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PartyGoodsActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.RecruitsPayload.TYPE, dev.primordia.neoforge.network.RecruitsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.recruits(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.CityTakenPayload.TYPE, dev.primordia.neoforge.network.CityTakenPayload.STREAM_CODEC,

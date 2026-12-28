@@ -439,6 +439,9 @@ public final class PartyScreen extends TroopYardScreen {
         if (!sells() && !captain()) {
             row.add(FinePress.word(Tidepool.tr("party.troops"), () -> show(false)).on(() -> !captives));
             row.add(tip(FinePress.word(Tidepool.tr("party.captives"), () -> show(true)).on(() -> captives), "party.captives.about"));
+            FinePress goods = FinePress.word(Tidepool.tr("goods.open"), () -> PacketDistributor.sendToServer(dev.primordia.neoforge.network.PartyGoodsActionPayload.OPEN));
+            goods.active = !draft.changed();
+            row.add(tip(goods, goods.active ? "goods.open.does" : "goods.open.first"));
         }
         FinePress undo = FinePress.word(Tidepool.tr("party.undo"), () -> {
             draft = start();

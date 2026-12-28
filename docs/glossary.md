@@ -168,7 +168,10 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Captive | A beaten foe held by a party or in a Jail (`docs/captives.md`). Never somebody with a name | prisoner, slave, hostage |
 | Jail | Where captives are held: in a town's Barracks of level 2 or more, and in a rival town or city a house of its own, with a jailer | prison, dungeon |
 | Won field; Spoils | The scene after a won battle, and the weapons, food and goods that lie there (`docs/loot.md`) | after-battle screen, loot, drops |
-| Load | What one healthy troop carries off a won field: a weapon, 8 food or one of a good | weight, slot, inventory space |
+| Load | What a party carries, counted in stacks, and what it can carry (`docs/party-goods.md`) | weight, burden, encumbrance |
+| Goods (of a party) | What your troops carry for you. The screen has two sides, Personal and Party | party inventory, stash, storage |
+| Rations | The food a party packed at its town, eaten before anything else | supplies |
+| Keep | To mark goods that are never eaten, sold or handed over | lock, favourite |
 | Party | The troops and companions who travel with a player | army, warband |
 | Recruit | A troop on offer in a city, village or tribe, and to hire one | mercenary, draft |
 | Lord | Whoever leads a rival city's troops on the roads; a ruler's own is named Ruler | warlord, marshal |

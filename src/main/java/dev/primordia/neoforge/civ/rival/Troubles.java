@@ -18,6 +18,7 @@ import dev.primordia.core.civ.roam.Hideout;
 import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.neoforge.civ.war.PartyGoods;
 import dev.primordia.neoforge.civ.SellBack;
 import dev.primordia.neoforge.civ.hero.Duties;
 import dev.primordia.neoforge.civ.war.Hideouts;
@@ -34,12 +35,12 @@ import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.tribe.Villages;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.Where;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.ContainerHelper;
 
 import java.util.List;
 import java.util.Map;
@@ -222,8 +223,11 @@ public final class Troubles {
 
     // ---- who speaks of it -------------------------------------------------------------------------------------------
 
+    /** How many of what is asked for the player has at hand, with their party beside them. Hands {@code take} of it over, if that isn't 0. */
     private static int carried(ServerPlayer p, Trouble x, int take) {
-        return ContainerHelper.clearOrCountMatchingItems(p.getInventory(), s -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(x.item()), take, take == 0);
+        java.util.function.Predicate<ItemStack> is = s -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(x.item());
+        if (take > 0) PartyGoods.spend(p, is, take);
+        return PartyGoods.count(p, is);
     }
 
     private static String about(MinecraftServer server, Trouble x) {

@@ -15,6 +15,7 @@ import dev.primordia.core.skill.Skill;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.civ.Cheer;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
+import dev.primordia.neoforge.civ.war.PartyGoods;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.MarketPayload;
 import dev.primordia.neoforge.network.MarketTradePayload;
@@ -210,12 +211,14 @@ public final class MarketDesk {
         }
     }
 
-    /** The player's pockets, then the holds of their town's vehicles and their own near by. */
+    /** The player's pockets, the holds of their town's vehicles and their own near by, and the goods of the party beside them but for what they keep. */
     static List<Slot> slots(ServerPlayer p, Town t) {
         List<Slot> out = new ArrayList<>();
         for (int i = 0; i < p.getInventory().items.size(); i++) out.add(new Slot(p.getInventory(), i));
         for (VehicleEntity v : p.serverLevel().getEntitiesOfClass(VehicleEntity.class, p.getBoundingBox().inflate(NEAR), v -> (t.id().equals(v.town()) || p.getUUID().equals(v.owner())) && !v.knockedOut()))
             for (int i = 0; i < Math.min(v.holdSlots(), v.hold().getContainerSize()); i++) out.add(new Slot(v.hold(), i));
+        Container goods = PartyGoods.chest(p);
+        for (int i = 0; i < goods.getContainerSize(); i++) out.add(new Slot(goods, i));
         return out;
     }
 

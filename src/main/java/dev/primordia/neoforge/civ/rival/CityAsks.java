@@ -19,6 +19,7 @@ import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.civ.vehicle.PreachRules;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.civ.war.PartyGoods;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.SellBack;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -219,9 +220,7 @@ public final class CityAsks {
 
     /** How many of the delivery's item the player carries. */
     static int carried(ServerPlayer p, Mission m) {
-        int n = 0;
-        for (ItemStack s : p.getInventory().items) if (is(s, m)) n += s.getCount();
-        return n;
+        return PartyGoods.count(p, s -> is(s, m));
     }
 
     private static boolean is(ItemStack s, Mission m) {
@@ -232,14 +231,7 @@ public final class CityAsks {
     public static boolean handOver(ServerPlayer p, RivalCity c, Town t) {
         Optional<Mission> m = doing(p.server, c, t).filter(x -> x.kind() == Kind.DELIVER);
         if (m.isEmpty() || carried(p, m.get()) < TradeRoute.CRATE) return false;
-        int left = TradeRoute.CRATE;
-        for (ItemStack s : p.getInventory().items) {
-            if (left == 0) break;
-            if (!is(s, m.get())) continue;
-            int take = Math.min(left, s.getCount());
-            s.shrink(take);
-            left -= take;
-        }
+        PartyGoods.spend(p, s -> is(s, m.get()), TradeRoute.CRATE);
         done(p.server, t, m.get(), p.getGameProfile().getName());
         p.level().playSound(null, p.blockPosition(), PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.7f, 1);
         return true;

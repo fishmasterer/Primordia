@@ -202,6 +202,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> PartyScreen.got(msg));
     }
 
+    public static void partyGoods(dev.primordia.neoforge.network.PartyGoodsPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> PartyGoodsScreen.got(msg));
+    }
+
     public static void cityTaken(dev.primordia.neoforge.network.CityTakenPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> CityTakenScreen.open(msg));
     }

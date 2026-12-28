@@ -1312,8 +1312,8 @@ public final class GarrisonGameTests {
         Party now = Armies.of(at.p).orElseThrow();
         helper.assertTrue(now.captives().size() == 1, "One captive comes along and the others go free: " + now.captives().size());
         helper.assertTrue(now.food() == food + 8, "One load of food: " + (now.food() - food));
-        int goods = at.p.getInventory().items.stream().mapToInt(net.minecraft.world.item.ItemStack::getCount).sum();
-        helper.assertTrue(goods == 2, "Two of the good: " + goods);
+        long goods = dev.primordia.neoforge.civ.war.PartyGoods.of(at.p).rows().stream().mapToLong(dev.primordia.neoforge.civ.war.GoodsStore.Row::count).sum();
+        helper.assertTrue(goods == 2 && at.p.getInventory().isEmpty(), "Two of the good, with the party: " + goods);
         var weapons = dev.primordia.neoforge.weapon.Weapons.book(server, at.p.getUUID());
         helper.assertTrue(!arms || weapons.wornBy(at.p.getUUID()).isEmpty() && weapons.weapons().size() == 1, "and the weapon comes home, on nobody");
         if (arms) {
@@ -1366,12 +1366,12 @@ public final class GarrisonGameTests {
         int fund0 = Money.fund(server, at.town.id()), food0 = army.food();
         AfterBattle.forTestsWon(server, ours, down);
         var field = AfterBattle.forTestsField(at.p.getUUID()).orElseThrow();
-        helper.assertTrue(field.caught().stream().mapToInt(Squad::size).sum() == fell && field.numbers().carried() == 12 && field.spoils().food() == 2 * fell && field.spoils().goods() > 0, "All there is to choose from is known: " + field);
+        helper.assertTrue(field.caught().stream().mapToInt(Squad::size).sum() == fell && field.numbers().carried() > 12 * 64 && field.spoils().food() == 2 * fell && field.spoils().goods() > 0, "All there is to choose from is known: " + field);
         AfterBattle.forTestsLeft(at.p);
         helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isEmpty(), "Whoever goes without choosing");
         Party now = Armies.of(at.p).orElseThrow();
         int found = Money.fund(server, at.town.id()) - fund0;
-        helper.assertTrue(found > 0 && now.food() == food0 + field.spoils().food(field.spoils().best(12).food()), "has the best that can be carried: " + found);
+        helper.assertTrue(found > 0 && now.food() == food0 + field.spoils().food(), "has all of it, as there is room: " + found);
         int want = Math.min(6, fell), got = now.captives().size();
         helper.assertTrue(got == want && now.roster().size() == 12, "As many as twelve can guard: " + got + " of " + fell);
         helper.assertTrue(now.captives().all().stacks().stream().allMatch(s -> s.home().id().equals(city.id()) && Garrisons.look(server, s).isPresent()), "It is known whose they are and what they look like: " + now.captives().all().stacks());
