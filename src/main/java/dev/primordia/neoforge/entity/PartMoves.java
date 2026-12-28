@@ -175,6 +175,7 @@ final class PartMoves {
     private void strike(Kind k) {
         if (c.arena() != null && (k == Kind.STOMP || k == Kind.QUAKE || k == Kind.TAIL_SLAM)) c.arena().slammed(c.position(), c.getBbWidth() / 2 + shape(k).reach());
         if (k == Kind.QUAKE) {
+            shakes(k, c.position(), c.getBbWidth() / 2 + shape(k).reach());
             quake();
             return;
         }
@@ -224,6 +225,9 @@ final class PartMoves {
     /** Hits everything hostile inside the move's shape. */
     java.util.List<LivingEntity> area(Kind k) { return area(k, e -> false); }
 
+    /** What stands in its arena feels a blow into the ground. */
+    void shakes(Kind k, Vec3 at, double far) { if (c.arena() != null && dev.primordia.core.companion.ApexMoves.shakes(k)) c.arena().slammed(at, far); }
+
     /** The same, but for whoever is {@code spared}. */
     java.util.List<LivingEntity> area(Kind k, java.util.function.Predicate<LivingEntity> spared) { return area(k, spared, 1); }
 
@@ -234,6 +238,7 @@ final class PartMoves {
         var most = shape(k);
         double yaw = c.combat().lockedYaw(), r = c.getBbWidth() / 2;
         playStrikeSound(k);
+        shakes(k, c.position(), r + most.reach());
         boolean any = false, wall = k == Kind.TAIL_WAVE && c.isGiant() && c.isInWater(); // whoever is in the box over and under it is in its way
         var source = tail == null ? Stuns.blow(c.damageSources().mobAttack(c), k) : new Stuns.Slam(c.damageSources().mobAttack(c), tail);
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + most.reach() + 1, wall ? dev.primordia.core.progress.GiantRules.WAVE_TALL : 2, r + most.reach() + 1), this::isFoe)) {

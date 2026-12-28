@@ -3,32 +3,46 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.arena.ArenaLand;
 import dev.primordia.core.arena.ArenaPlan.Spot;
 import dev.primordia.core.arena.ArenaThing;
+import dev.primordia.core.arena.ArenaThing.Kind;
 import dev.primordia.core.arena.ArenaWorks;
+import dev.primordia.core.arena.Gathering;
 import dev.primordia.core.arena.ThingBody;
 import dev.primordia.core.arena.ThingRule;
+import dev.primordia.core.arena.ThingRule.Shape;
 import dev.primordia.core.arena.ThingRule.Touch;
+import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.crown.ArenaRules;
+import dev.primordia.core.progress.StageGoals;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.arena.Arena;
 import dev.primordia.neoforge.arena.ArenaLevel;
 import dev.primordia.neoforge.arena.ArenaThings;
 import dev.primordia.neoforge.arena.Arenas;
+import dev.primordia.neoforge.arena.Gates;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.progress.ApexDesigns;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import javax.annotation.Nullable;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /** The things in the apexes' arenas at work in the world (docs/arenas.md). */
 @GameTestHolder(Primordia.MODID)
@@ -133,4 +147,191 @@ public final class ArenaThingGameTests {
 
     @GameTest(template = "floor", batch = "thingsCity", timeoutTicks = PATIENCE)
     public static void thingsOfTheCity(GameTestHelper h) { sees(h, ArenaLand.CITY); }
+
+    // ---- against the apex ----------------------------------------------------------------------------------------------
+
+    /** One thing after another set off with the apex in it, and what each took. */
+    private static final class Trial {
+        final GameTestHelper helper;
+        final ArenaLand land;
+        final ServerPlayer p;
+        final Arena a;
+        final ArenaThings things;
+        final CreatureEntity it;
+        final Set<Kind> done = EnumSet.noneOf(Kind.class);
+        final StringBuilder told = new StringBuilder();
+        double all;
+        int i = -1, at, last;
+        boolean dazed;
+        @Nullable GameTestAssertException wrong;
+        Vec3 way = Vec3.ZERO;
+
+        Trial(GameTestHelper helper, ArenaLand land, ServerPlayer p) {
+            this.helper = helper;
+            this.land = land;
+            this.p = p;
+            a = Arenas.forTestsArena(p);
+            things = (ArenaThings) a.handler();
+            it = a.apex();
+            p.hasChangedDimension();
+        }
+
+        /** What is worth a try: whatever hurts the apex or stops it, one of each. */
+        private boolean next() {
+            List<ArenaThing> list = things.works().things();
+            for (i = 0; i < list.size(); i++) {
+                ThingRule r = ThingRule.of(list.get(i).kind());
+                if (things.works().state(i) == ArenaWorks.State.READY && r.shape() != Shape.NONE && r.apex() + r.daze() > 0 && done.add(list.get(i).kind())) {
+                    at = 0;
+                    dazed = false;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** Whether everything has been tried, or something went wrong. */
+        boolean over() {
+            try {
+                return wrong != null || tick();
+            } catch (GameTestAssertException e) { // whoever waits would only try again
+                wrong = e;
+                return true;
+            }
+        }
+
+        private boolean tick() {
+            if (last == a.time()) return false;
+            last = a.time();
+            helper.assertTrue(Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT && it.isAlive(), land + ": the fight goes on: " + told);
+            p.setHealth(p.getMaxHealth());
+            if (i < 0 && !next()) {
+                it.setHealth(it.getMaxHealth());
+                double most = a.hurtApex(0.9, p) / it.getMaxHealth();
+                it.setHealth(it.getMaxHealth());
+                helper.assertTrue(Math.abs(all + most - ArenaRules.THINGS_CAP) < 0.006 && a.hurtApex(0.1, p) == 0, land + ": all things together take no more than their share: " + most + " after " + told);
+                return true;
+            }
+            ArenaThing t = things.works().things().get(i);
+            ThingRule r = ThingRule.of(t.kind());
+            boolean rams = r.shape() == Shape.WHO || r.by().equals(Set.of(Touch.RAMMED)) || r.by().equals(Set.of(Touch.RAMMED, Touch.WEIGHT));
+            double turn = Math.toRadians(t.turn()), far = r.shape() == Shape.LINE ? 5 : 0;
+            if (at++ == 0) {
+                it.setHealth(it.getMaxHealth());
+                way = new Vec3(-Math.sin(turn), 0, Math.cos(turn));
+                if (t.kind() == Kind.BARREL) far = r.warn() * 0.3;
+            }
+            if (rams && things.works().state(i) == ArenaWorks.State.READY) far = Math.max(0, t.reach() + it.getBbWidth() / 2 + 3 - at * 0.7);
+            Vec3 stands = a.at(t.x() + 0.5, t.y(), t.z() + 0.5).add(way.scale(far));
+            if (r.shape() == Shape.UNDER) stands = new Vec3(stands.x, a.at(0, a.plan().ground(t.x(), t.z()), 0).getY(), stands.z);
+            if (r.shape() == Shape.DUG_IN) things.dug(a, true);
+            if (things.works().state(i) != ArenaWorks.State.RESTING) {
+                it.moveTo(stands.x, stands.y, stands.z, it.getYRot(), 0);
+                it.setDeltaMovement(Vec3.ZERO);
+                Vec3 off = stands.subtract(way.scale(far + 3));
+                p.moveTo(off.x, off.y + 0.5, off.z, 0, 0);
+            }
+            if (at == 3 && !rams) {
+                Touch how = r.by().contains(Touch.USED) ? Touch.USED : r.by().contains(Touch.STRUCK) ? Touch.STRUCK : r.by().contains(Touch.SHOT) ? Touch.SHOT : r.by().contains(Touch.SHAKEN) ? Touch.SHAKEN : null;
+                if (how != null) for (int n = 0; n < r.hits(); n++) things.works().touch(how, i, p.getId(), things);
+            }
+            dazed |= it.combatPhase() == MoveRules.Phase.STUNNED;
+            if (at < 25 + r.warn()) return false;
+            double took = 1 - it.getHealth() / it.getMaxHealth(), owed = Math.min(r.apex() / 100, ArenaRules.THINGS_CAP - all);
+            told.append(t.kind()).append(' ').append(Math.round(took * 1000) / 10.0).append(dazed ? "% dazed, " : "%, ");
+            helper.assertTrue(things.works().state(i) != ArenaWorks.State.READY, land + ": it was set off: " + told);
+            helper.assertTrue(Math.abs(took - owed) < 0.006, land + ": it took what it should, " + owed + ": " + told);
+            helper.assertTrue(dazed || r.daze() + r.hold() == 0, land + ": and it dazed: " + told);
+            things.dug(a, false);
+            all += took;
+            i = -1;
+            return false;
+        }
+    }
+
+    private static ServerPlayer goes(GameTestHelper helper, ArenaLand land) {
+        ServerPlayer p = ElementsGameTests.wearing(helper, "gill_slits"); // at home in all of them
+        p.setGameMode(GameType.SURVIVAL);
+        p.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 2, 1))));
+        p.setOnGround(true);
+        CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 2, 5));
+        apex.setGenome(ApexDesigns.load(helper.getLevel(), net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "apex/" + land.design + ".json")));
+        apex.setRank(StageGoals.Rank.APEX);
+        apex.bossUnstick().setLair(helper.absolutePos(new BlockPos(3, 2, 5)));
+        p.interactOn(apex, InteractionHand.MAIN_HAND);
+        Gates.answer(p, new Gathering.Answer(Gathering.Act.READY, null));
+        helper.assertTrue(Arenas.phase(p).isPresent(), land + ": they may go");
+        return p;
+    }
+
+    private static void fights(GameTestHelper helper, ArenaLand land) {
+        ServerPlayer p = goes(helper, land);
+        Trial[] trial = {null};
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()) && Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "The fight is on"))
+                .thenExecuteAfter(ArenaRules.READY + 5, () -> trial[0] = new Trial(helper, land, p))
+                .thenWaitUntil(() -> helper.assertTrue(trial[0].over(), "Still at it"))
+                .thenExecute(() -> {
+                    if (trial[0].wrong != null) throw trial[0].wrong;
+                    System.out.println("Things against the apex of " + land + ": " + trial[0].told);
+                    Arenas.leaves(p);
+                }).thenSucceed();
+    }
+
+    @GameTest(template = "floor", batch = "apexInGrove", timeoutTicks = PATIENCE)
+    public static void thingsOnTheApexOfTheGrove(GameTestHelper h) { fights(h, ArenaLand.GROVE); }
+
+    @GameTest(template = "floor", batch = "apexInLake", timeoutTicks = PATIENCE)
+    public static void thingsOnTheApexOfTheLake(GameTestHelper h) { fights(h, ArenaLand.LAKE); }
+
+    @GameTest(template = "floor", batch = "apexInCave", timeoutTicks = PATIENCE)
+    public static void thingsOnTheApexOfTheCave(GameTestHelper h) { fights(h, ArenaLand.CAVE); }
+
+    @GameTest(template = "floor", batch = "apexInShip", timeoutTicks = PATIENCE)
+    public static void thingsOnTheApexOfTheShip(GameTestHelper h) { fights(h, ArenaLand.SHIP); }
+
+    @GameTest(template = "floor", batch = "apexInMesa", timeoutTicks = PATIENCE)
+    public static void thingsOnTheApexOfTheMesa(GameTestHelper h) { fights(h, ArenaLand.MESA); }
+
+    @GameTest(template = "floor", batch = "apexInTemple", timeoutTicks = PATIENCE)
+    public static void thingsOnTheApexOfTheTemple(GameTestHelper h) { fights(h, ArenaLand.TEMPLE); }
+
+    @GameTest(template = "floor", batch = "apexInWood", timeoutTicks = PATIENCE)
+    public static void thingsOnTheApexOfTheWood(GameTestHelper h) { fights(h, ArenaLand.WOOD); }
+
+    @GameTest(template = "floor", batch = "apexInField", timeoutTicks = PATIENCE)
+    public static void thingsOnTheApexOfTheField(GameTestHelper h) { fights(h, ArenaLand.FIELD); }
+
+    @GameTest(template = "floor", batch = "apexInHollow", timeoutTicks = PATIENCE)
+    public static void thingsOnTheApexOfTheHollow(GameTestHelper h) { fights(h, ArenaLand.HOLLOW); }
+
+    @GameTest(template = "floor", batch = "apexInSlope", timeoutTicks = PATIENCE)
+    public static void thingsOnTheApexOfTheSlope(GameTestHelper h) { fights(h, ArenaLand.SLOPE); }
+
+    @GameTest(template = "floor", batch = "apexInCity", timeoutTicks = PATIENCE)
+    public static void thingsOnTheApexOfTheCity(GameTestHelper h) { fights(h, ArenaLand.CITY); }
+
+    /** The Sovereign's own fire catches in the dry grass. */
+    @GameTest(template = "floor", batch = "apexInSavanna", timeoutTicks = PATIENCE)
+    public static void theSovereignSetsTheDryGrassAlight(GameTestHelper helper) {
+        ServerPlayer p = goes(helper, ArenaLand.SAVANNA);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()) && Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "The fight is on")).thenExecuteAfter(ArenaRules.READY + 5, () -> {
+            p.hasChangedDimension();
+            p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        }).thenWaitUntil(() -> {
+            Arena a = Arenas.forTestsArena(p);
+            CreatureEntity it = a.apex();
+            ArenaWorks w = ((ArenaThings) a.handler()).works();
+            int grass = 0;
+            while (w.things().get(grass).kind() != Kind.DRY_GRASS) grass++;
+            ArenaThing t = w.things().get(grass);
+            p.setHealth(p.getMaxHealth());
+            it.setHealth(it.getMaxHealth());
+            it.spendMoves(MoveRules.Kind.SWAT, MoveRules.Kind.PRIDE, MoveRules.Kind.CRUNCH);
+            Vec3 middle = a.at(t.x() + 0.5, a.plan().ground(t.x(), t.z()), t.z() + 0.5);
+            p.moveTo(middle.x, middle.y, middle.z);
+            p.setOnGround(true);
+            if (it.distanceTo(p) > 14) it.moveTo(middle.x + 5, middle.y, middle.z);
+            helper.assertTrue(w.state(grass) == ArenaWorks.State.ACTING, "Not alight yet, last move " + it.brain().lastMove());
+        }).thenExecute(() -> Arenas.leaves(p)).thenSucceed();
+    }
 }
