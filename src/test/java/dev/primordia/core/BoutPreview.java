@@ -219,7 +219,7 @@ public final class BoutPreview {
             o.yaw = o.pyaw = Math.atan2(f.faceX, f.faceZ);
         }
         Process ff = new ProcessBuilder("ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", W + "x" + H, "-r", "" + 20 * SUB, "-i", "-", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-movflags", "+faststart", a[0]).inheritIO().redirectInput(ProcessBuilder.Redirect.PIPE).start();
-        double cx = 0, cz = 0, across = each == 1 ? 8 : 17;
+        double cx = 0, cz = 0, across = each == 1 ? 8 : 15;
         int after = 0;
         java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(3);
         java.util.ArrayDeque<java.util.concurrent.Future<byte[]>> frames = new java.util.ArrayDeque<>();
@@ -263,6 +263,9 @@ public final class BoutPreview {
                     if (h.impact().hold() > 0) on.anim.hold(h.impact().hold());
                 }
                 for (int i = 0; i < actors.size(); i++) actors.get(i).step(t, !sim.bout.fighters().get(i).up());
+                double far = 0;
+                for (Fighter f : sim.bout.fighters()) if (f.up() && up > 0) far = Math.max(far, Math.hypot(f.x - mx / up, f.z - mz / up));
+                across += (Math.max(each == 1 ? 8 : 11, far * 2.2 + 6) - across) * 0.03;
                 if (up > 0) {
                     cx += (mx / up - cx) * 0.06;
                     cz += (mz / up - cz) * 0.06;
