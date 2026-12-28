@@ -21,9 +21,12 @@ import dev.primordia.neoforge.civ.rival.TradeRoutes;
 import dev.primordia.neoforge.civ.rival.WarMaps;
 import dev.primordia.neoforge.civ.road.Roads;
 import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.HeldCities;
 import dev.primordia.neoforge.civ.war.PartyOrders;
 import dev.primordia.neoforge.network.HeroPickPayload;
 import dev.primordia.neoforge.network.HeroPickPayload.Row;
+import dev.primordia.neoforge.network.HeroPickPayload.Who;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.network.chat.Component;
@@ -44,7 +47,8 @@ public final class Duties {
 
     /** Shows a player what a hero of theirs could do. */
     static void show(ServerPlayer p, UUID hero) {
-        own(p, hero).ifPresent(h -> Net.send(p, new HeroPickPayload(Notify.text("civ.heroes.duty.title", h.name()), rows(p, h))));
+        own(p, hero).ifPresent(h -> Net.send(p, new HeroPickPayload(true, Notify.text("civ.heroes.duty.title", h.name()), Component.translatable("primordia.ui.hero.task." + HeroDesk.task(p, hero, HeroDesk.find(p.server, hero)),
+                HeroDesk.hours(p, hero)), rows(p, h), List.of(who(p, h)), Optional.empty(), colour(p))));
     }
 
     /** Shows a player which of their heroes could govern a place. */
@@ -52,16 +56,23 @@ public final class Duties {
         Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
         if (t == null || !place.equals(t.id()) && !Governance.holds(p.server, t, place)) return;
         List<Row> out = new ArrayList<>();
+        List<Who> who = new ArrayList<>();
         for (Hero h : Heroes.owned(p.server, p.getUUID())) {
             boolean now = h.duty().kind() == Duty.Kind.GOVERN && h.duty().of().equals(place);
-            out.add(now ? new Row(h.id(), RELIEVE, Component.literal(h.name()), Notify.text("civ.heroes.duty.relieve"), true, true) : govern(p, t, h, place, Component.literal(h.name())));
+            Component name = Component.literal(h.name());
+            out.add(now ? new Row(h.id(), RELIEVE, RELIEVE, name, Notify.text("civ.heroes.duty.governs_now"), Notify.text("civ.heroes.duty.relieve"), true, true) : govern(p, t, h, place, name, false));
+            who.add(who(p, h));
         }
         if (out.isEmpty()) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.heroes.none");
             return;
         }
-        Net.send(p, new HeroPickPayload(Notify.text("civ.heroes.duty.governor", Governance.name(p.server, t, place)), out));
+        Net.send(p, new HeroPickPayload(false, Notify.text("civ.heroes.duty.governor", Governance.name(p.server, t, place)), Notify.text("civ.heroes.duty.governor.how"), out, who, HeldCities.before(p.server, t, place), colour(p)));
     }
+
+    private static Who who(ServerPlayer p, Hero h) { return new Who(h.id(), h.name(), Governance.body(p.server, h), true); }
+
+    private static int colour(ServerPlayer p) { return RivalCities.townOf(p.server, p.getUUID()).map(t -> Garrisons.colour(p.server, t)).orElse(0xFFFFFF); }
 
     private static Optional<Hero> own(ServerPlayer p, UUID hero) {
         return Heroes.get(p.server, hero).filter(h -> h.owner().equals(p.getUUID()));
@@ -75,35 +86,39 @@ public final class Duties {
             return out;
         }
         if (h.duty().kind() == Duty.Kind.CARAVAN) {
-            out.add(new Row(h.id(), CALL_IN, Notify.text("civ.heroes.duty.call_in"), dev.primordia.neoforge.civ.rival.PlayerCaravans.report(p.server, h.duty().of()),
+            out.add(new Row(h.id(), CALL_IN, CALL_IN, Notify.text("civ.heroes.duty.call_in"), Component.empty(), dev.primordia.neoforge.civ.rival.PlayerCaravans.report(p.server, h.duty().of()),
                     !dev.primordia.neoforge.civ.rival.PlayerCaravans.ending(p.server, h.duty().of()), false));
             return out;
         }
-        if (h.duty().kind() == Duty.Kind.GOVERN) out.add(row(h, RELIEVE, "relieve_row", ""));
-        out.add(row(h, LEAD, "lead", Captains.stop(p, h)));
+        if (h.duty().kind() == Duty.Kind.GOVERN) out.add(row(h, RELIEVE, "relieve_row", "", ""));
+        out.add(row(h, LEAD, "lead", Captains.stop(p, h), ""));
         if (t == null) return out;
-        out.add(govern(p, t, h, t.id(), Notify.text("civ.heroes.duty.govern", t.name())));
-        for (UUID c : RivalCityData.get(p.server).citiesOf(t.id())) if (Governance.holds(p.server, t, c)) out.add(govern(p, t, h, c, Notify.text("civ.heroes.duty.govern", Governance.name(p.server, t, c))));
+        out.add(govern(p, t, h, t.id(), Notify.text("civ.heroes.duty.govern", t.name()), true));
+        for (UUID c : RivalCityData.get(p.server).citiesOf(t.id())) if (Governance.holds(p.server, t, c)) out.add(govern(p, t, h, c, Notify.text("civ.heroes.duty.govern", Governance.name(p.server, t, c)), true));
         return out;
     }
 
-    private static Row row(Hero h, String duty, String key, String stop, Object... args) {
-        return new Row(h.id(), duty, Notify.text("civ.heroes.duty." + key, args), stop.isEmpty() ? Notify.text("civ.heroes.duty." + key + ".more") : Notify.text("civ.heroes.duty.stop." + stop), stop.isEmpty(), h.duty().asked().equals(duty));
+    /** @param place what it is about, "" where there is only one of its kind */
+    private static Row row(Hero h, String duty, String key, String stop, String place) {
+        return new Row(h.id(), duty, duty.split(":", 2)[0], Notify.text("civ.heroes.duty." + key, place), Component.literal(place), stop.isEmpty() ? Notify.text("civ.heroes.duty." + key + ".more") : Notify.text("civ.heroes.duty.stop." + stop), stop.isEmpty(),
+                h.duty().asked().equals(duty));
     }
 
-    /** What a hero would do for a place, and who governs it now. */
-    private static Row govern(ServerPlayer p, Town t, Hero h, UUID place, Component label) {
+    /** What a hero would do for a place. {@code named} is whether the place is what is chosen, and not the hero. */
+    private static Row govern(ServerPlayer p, Town t, Hero h, UUID place, Component label, boolean named) {
         Duty d = Duty.of(Duty.Kind.GOVERN, place);
         String stop = Governance.stop(p, t, h, place);
-        Component more = !stop.isEmpty() ? Notify.text("civ.heroes.duty.stop." + stop)
-                : Notify.text(place.equals(t.id()) ? "civ.heroes.duty.governs_town" : "civ.heroes.duty.governs", h.level(Skill.PROVIDING), (int) HeroRules.gives(h, HeroGift.LOYALTY), (int) Math.round(100 * HeroRules.gives(h, HeroGift.INCOME)));
-        return new Row(h.id(), d.asked(), label, more, stop.isEmpty(), h.duty().equals(d));
+        int mood = (int) HeroRules.gives(h, HeroGift.LOYALTY), income = (int) Math.round(100 * HeroRules.gives(h, HeroGift.INCOME));
+        boolean nothing = mood == 0 && income == 0, town = place.equals(t.id());
+        Component more = !stop.isEmpty() ? Notify.text("civ.heroes.duty.stop." + stop) : nothing ? Notify.text("civ.heroes.duty.governs_nothing.more") : Notify.text(town ? "civ.heroes.duty.governs_town.more" : "civ.heroes.duty.governs.more", h.level(Skill.PROVIDING), mood, income),
+                brief = named ? Component.literal(Governance.name(p.server, t, place)) : !stop.isEmpty() ? more : nothing ? Notify.text("civ.heroes.duty.governs_nothing") : Notify.text(town ? "civ.heroes.duty.governs_town" : "civ.heroes.duty.governs", mood, income);
+        return new Row(h.id(), d.asked(), Duty.Kind.GOVERN.id(), label, brief, more, stop.isEmpty(), h.duty().equals(d));
     }
 
     private static void captain(ServerPlayer p, Town t, Hero h, List<Row> out) {
         MinecraftServer server = p.server;
-        out.add(row(h, Duty.FOLLOW.asked(), "follow", ""));
-        out.add(row(h, HeroPickPayload.PLACE, "place", ""));
+        out.add(row(h, Duty.FOLLOW.asked(), "follow", "", ""));
+        out.add(row(h, HeroPickPayload.PLACE, "place", "", ""));
         out.add(row(h, Duty.guard(t.hall().x(), t.hall().z()).asked(), "guard_town", "", t.name()));
         String dim = t.hall().dim();
         for (WarMap.Pin x : WarMaps.pins(server, t.id())) if (x.dim().equals(dim)) out.add(row(h, Duty.guard(x.x(), x.z()).asked(), "guard_plan", "", x.text()));
@@ -118,8 +133,8 @@ public final class Duties {
         }
         for (CityMissions.Mission m : CityAsks.all(server, t.id())) if (m.active() && m.kind() == CityMissions.Kind.ESCORT)
             data.get(m.giver()).ifPresent(c -> out.add(row(h, Duty.of(Duty.Kind.ESCORT, c.id()).asked(), "escort_trader", "", c.name())));
-        out.add(row(h, TROOPS, "troops", Captains.stopTroops(p, h)));
-        out.add(row(h, HOME, "home", ""));
+        out.add(row(h, TROOPS, "troops", Captains.stopTroops(p, h), ""));
+        out.add(row(h, HOME, "home", "", ""));
     }
 
     private static boolean road(MinecraftServer server, Town t, RivalCity c) {

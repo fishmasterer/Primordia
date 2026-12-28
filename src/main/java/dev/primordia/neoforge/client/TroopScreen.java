@@ -1,45 +1,56 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.anim.SquadMarks;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.war.Offers;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.civ.war.TroopPage;
 import dev.primordia.core.civ.war.TroopTree;
 import dev.primordia.core.genome.Genome;
-import dev.primordia.neoforge.client.ui.FocusCard;
-import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Fine;
+import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.neoforge.client.ui.TidepoolButton;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
- * A troop's page (docs/squads.md): every troop of its land as a tree that grows from left to right, and beside it what the picked
- * one is like, what it costs, and whom it is good against. The Party screen, the Recruits screen and the Journal lead here, and it
- * leads back to whichever it was opened from.
+ * A troop's page (docs/squads.md), laid out as Bannerlord's is: the troop itself stands large at the left, and beside it every troop of its
+ * land is a tree of portraits that grows from left to right ({@link TroopPage}). Under them is what the picked one is like, what it costs,
+ * and whom it is good against. The Party screen, the Recruits screen and the Journal lead here, and it leads back to whichever it was opened from.
  */
-public final class TroopScreen extends Screen {
-    private static final Theme T = Theme.CIV;
-    private static final int TOP = 24, LINE = 0xFF9C8A66;
+public final class TroopScreen extends WordsScreen {
+    private static final int LINES = 0xFFB9A988, NARROW = TroopYardScreen.NARROW;
 
     private final Screen back;
     private final Genome body;
     private final int colour;
     private Troop picked;
     private TroopTree tree;
-    private final List<FocusCard> cards = new ArrayList<>();
+    private TroopPage page;
+    /** Whether there is room for a name under each portrait. */
+    private boolean named;
+    /** The view of a troop so large in a window of this shape, looked for once. */
+    @Nullable private TalkLook look;
+    private String lookFor = "";
 
     /** @param body whose body the troops are shown with; the player's own if there is none */
     private TroopScreen(Screen back, Troop picked, Genome body, int colour) {
@@ -56,10 +67,10 @@ public final class TroopScreen extends Screen {
         if (of != null) mc.setScreen(new TroopScreen(mc.screen, t, of, colour));
     }
 
-    /** From the Journal: the troops of the first land, from where the arrows lead to the others. */
-    static void openAll() {
-        open(TroopTree.of(TroopTree.lands().getFirst()).rows().keySet().stream().filter(Troop::first).findFirst().orElseThrow(), null, PartyKit.NAVY);
-    }
+    /** From the Journal: the troops of the first land, from where the words lead to the others. */
+    static void openAll() { open(first(TroopTree.lands().getFirst()), null, PartyKit.NAVY); }
+
+    private static Troop first(String land) { return TroopTree.of(land).rows().keySet().stream().filter(Troop::first).findFirst().orElseThrow(); }
 
     private void show(Troop t) {
         picked = t;
@@ -67,140 +78,147 @@ public final class TroopScreen extends Screen {
     }
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
+    public void onClose() { minecraft.setScreen(back); }
+
+    // ---- what is chosen ----------------------------------------------------------------------------------------------
+
+    @Override
+    List<String> ids() { return tree.rows().keySet().stream().map(Troop::id).toList(); }
+
+    @Override
+    String chosen() { return picked.id(); }
+
+    @Override
+    void press(String id) {
+        Troop.byId(id).ifPresent(this::show);
+        rebuildWidgets();
     }
 
     @Override
-    public void onClose() {
-        Minecraft.getInstance().setScreen(back);
-    }
+    void step(int by) { press(ids().get(Math.floorMod(ids().indexOf(chosen()) + by, ids().size()))); }
 
-    // ---- where things are --------------------------------------------------------------------------------------------
-
-    private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, 400, 230);
-    }
-
-    private Tidepool.Rect page() {
-        Tidepool.Rect f = frame();
-        int w = Math.max(112, f.w() * 36 / 100);
-        return new Tidepool.Rect(f.right() - 9 - w, f.y() + TOP, w, f.h() - TOP - 9);
-    }
-
-    private Tidepool.Rect tile(Troop t) {
-        Tidepool.Rect f = frame();
-        int w = (page().x() - f.x() - 14) / 6, all = f.h() - TOP - 22, h = Math.min(40, all / Math.max(1, tree.depth()));
-        return new Tidepool.Rect(f.x() + 8 + (t.tier() - 1) * w, f.y() + TOP + 12 + (int) (tree.rows().get(t) * h), w - 6, h - 5);
-    }
+    private void land(String land) { press(first(land).id()); }
 
     @Override
-    protected void init() {
-        this.font = Tidepool.font();
-        cards.clear();
-        for (Troop t : tree.rows().keySet()) {
-            FocusCard c = new FocusCard(tile(t), Component.translatable("primordia.ui.troop." + t.id()), () -> {
-                picked = t;
-                rebuildWidgets();
-            });
-            cards.add(addRenderableWidget(c));
+    void buttons() {
+        List<String> lands = TroopTree.lands();
+        List<FinePress> words = new ArrayList<>();
+        int at = lands.indexOf(tree.land());
+        // A narrow window has no room for the names of ten lands.
+        if (w >= NARROW) for (String land : lands) words.add(FinePress.word(Tidepool.tr("troops.land." + land), () -> land(land)).on(() -> land.equals(tree.land())));
+        else for (int by : new int[]{-1, 1}) {
+            String land = lands.get(Math.floorMod(at < 0 ? Math.min(by, 0) : at + by, lands.size())), name = Tidepool.tr("troops.land." + land);
+            words.add(FinePress.word(by < 0 ? "\u2190 " + name : name + " \u2192", () -> land(land)));
         }
-        Tidepool.Rect f = frame();
-        if (!tree.land().isEmpty()) for (int by : new int[] {-1, 1})
-            addRenderableWidget(TidepoolButton.of(Component.literal(by < 0 ? "\u2190" : "\u2192"), b -> {
-                List<String> lands = TroopTree.lands();
-                show(TroopTree.of(lands.get(Math.floorMod(lands.indexOf(tree.land()) + by, lands.size()))).rows().keySet().stream().filter(Troop::first).findFirst().orElseThrow());
-                rebuildWidgets();
-            }, f.cx() + by * 88 - 8, f.y() + 3, 16, 16).theme(T));
-        addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.troops.back"), b -> onClose(), f.right() - 49, f.y() + 3, 42, 16).theme(T));
+        List<Said> says = new ArrayList<>();
+        says.add(new Said(name(picked), GOLD));
+        says.add(new Said(numbers(picked), WHITE));
+        says.add(new Said(more(picked), SOFT));
+        lay(words, List.of(FinePress.word(Tidepool.tr("talk.leave"), this::onClose)), null, says);
+
+        double top = titleY() + 20, bottom = wordsY() - 12;
+        page = TroopPage.of(w, top, bottom, EDGE, tree.depth(), true);
+        named = page.size() >= 22 && tree.rows().keySet().stream().allMatch(t -> font.width(name(t)) <= page.wide() - 3);
+        if (!named) page = TroopPage.of(w, top, bottom, EDGE, tree.depth(), false);
     }
 
-    // ---- drawing -----------------------------------------------------------------------------------------------------
+    // ---- what is said about it ---------------------------------------------------------------------------------------
 
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        Tidepool.scrim(g, width, height);
+    private static String numbers(Troop t) {
+        return Tidepool.tr("troops.numbers", Math.round(t.health() * 100), Math.round(t.damage() * 100), Math.round(t.role().speed() * 100)) + " "
+                + (t.role().range() == 0 ? "" : Tidepool.tr("troops.range", t.role().range()) + " ")
+                + Tidepool.tr("troops.costs", Tidepool.number(CivTuning.money(Offers.price(t, false))), Tidepool.number(CivTuning.money(SquadRules.wage(Squad.Rank.at(t.tier())))));
     }
 
-    @Override
-    public void render(GuiGraphics g, int mx, int my, float partialTick) {
-        renderBackground(g, mx, my, partialTick);
-        Tidepool.Rect f = frame();
-        T.panel(g, f);
-        T.titlePlate(g, font, Tidepool.tr(tree.land().isEmpty() ? "troops.common" : "recruits.land." + tree.land()), f.cx(), f.y() + 4);
-        for (int i = 1; i <= 6; i++) {
-            Tidepool.Rect r = tile(tree.rows().keySet().iterator().next());
-            int w = r.w() + 6;
-            Tidepool.centred(g, font, PartyKit.roman(i), f.x() + 8 + (i - 1) * w + r.w() / 2, f.y() + TOP, T.muted(), false);
-        }
-        for (Troop t : tree.rows().keySet()) for (Troop n : t.next()) line(g, tile(t), tile(n), t == picked || n == picked);
-        int i = 0;
-        Troop over = null;
-        for (Map.Entry<Troop, Double> e : tree.rows().entrySet()) {
-            boolean lit = cards.get(i++).lit(mx, my);
-            if (lit) over = e.getKey();
-            tile(g, e.getKey(), tile(e.getKey()), lit);
-        }
-        page(g, page());
-        for (Renderable r : renderables) r.render(g, mx, my, partialTick);
-        if (over != null && over != picked) T.tooltip(g, font, List.of(name(over) + " " + PartyKit.roman(over.tier()), group(over.role().group())), mx, my, width, height);
+    /** What it does that others don't, and whom it is good against. */
+    private static String more(Troop t) {
+        List<String> out = new ArrayList<>();
+        for (Troop.Trait trait : Troop.Trait.values()) if (t.role().has(trait)) out.add(Tidepool.tr("troops.trait." + trait.name().toLowerCase(Locale.ROOT)) + ".");
+        kinds(out, "beats", TroopTree.beats(t));
+        kinds(out, "loses", TroopTree.losesTo(t));
+        return String.join(" ", out);
     }
 
-    private static void line(GuiGraphics g, Tidepool.Rect a, Tidepool.Rect b, boolean lit) {
-        int c = lit ? PartyKit.NAVY : LINE, ay = a.y() + a.h() / 2, by = b.y() + b.h() / 2, mid = a.right() + 2;
-        g.fill(a.right(), ay, mid + 1, ay + 1, c);
-        g.fill(mid, Math.min(ay, by), mid + 1, Math.max(ay, by) + 1, c);
-        g.fill(mid, by, b.x(), by + 1, c);
-    }
-
-    private void tile(GuiGraphics g, Troop t, Tidepool.Rect r, boolean lit) {
-        g.fill(r.x(), r.y(), r.right(), r.bottom(), t == picked ? 0xFFDDEBD8 : 0xFFFFF8E6);
-        g.renderOutline(r.x(), r.y(), r.w(), r.h(), t == picked ? PartyKit.ADDED : lit ? PartyKit.NAVY : t.elite() ? PartyKit.BRASS : LINE);
-        TroopLooks.portrait(g, body, t, colour, r.x() + 1, r.y() + 1, r.w() - 2, r.h() - 2);
-    }
-
-    private void page(GuiGraphics g, Tidepool.Rect c) {
-        Troop t = picked;
-        T.card(g, c.x(), c.y(), c.w(), c.h());
-        int x = c.x() + 5, w = c.w() - 10, y = c.y() + 4;
-        int side = c.h() > 180 ? 40 : 30;
-        g.fill(x, y, x + side, y + side, PartyKit.BRASS);
-        g.fill(x + 1, y + 1, x + side - 1, y + side - 1, PartyKit.CREAM);
-        TroopLooks.portrait(g, body, t, colour, x + 1, y + 1, side - 2, side - 2);
-        int tx = x + side + 4, tw = w - side - 4, ty = NestFrame.wrapped(g, font, name(t), tx, y + 1, tw, T.cardHead());
-        PartyKit.pips(g, tx + 2, ty + 2, t.tier());
-        g.drawString(font, Tidepool.fit(font, group(t.role().group()), tw), tx, ty + 7, T.muted(), false);
-        y += side + 4;
-        String[][] stats = {{"health", Tidepool.tr("troops.share", Math.round(t.health() * 100))}, {"damage", Tidepool.tr("troops.share", Math.round(t.damage() * 100))},
-                {"pace", Tidepool.tr("troops.share", Math.round(t.role().speed() * 100))}, {"reach", t.role().range() == 0 ? Tidepool.tr("troops.close") : String.valueOf(t.role().range())},
-                {"price", Tidepool.number(CivTuning.money(Offers.price(t, false)))}, {"wage", Tidepool.number(CivTuning.money(SquadRules.wage(Squad.Rank.at(t.tier()))))}};
-        int across = w >= 128 ? 2 : 1, half = across == 2 ? w / 2 - 3 : w;
-        for (int i = 0; i < stats.length; i++) {
-            int sx = x + i % across * (half + 6), sy = y + i / across * 10;
-            g.drawString(font, Tidepool.tr("troops." + stats[i][0]), sx, sy, T.muted(), false);
-            Tidepool.right(g, font, stats[i][1], sx + half, sy, T.text(), false);
-        }
-        y += stats.length / across * 10 + 3;
-        for (Troop.Trait trait : Troop.Trait.values()) if (t.role().has(trait) && y < c.bottom() - 28)
-            y = NestFrame.wrapped(g, font, "\u2022 " + Tidepool.tr("troops.trait." + trait.name().toLowerCase(Locale.ROOT)), x, y, w, T.text());
-        y = kinds(g, x, y + 2, w, c.bottom(), "beats", TroopTree.beats(t), PartyKit.ADDED);
-        kinds(g, x, y, w, c.bottom(), "loses", TroopTree.losesTo(t), PartyKit.BAD);
-    }
-
-    private int kinds(GuiGraphics g, int x, int y, int w, int bottom, String key, Set<Troop.Group> of, int colour) {
-        if (of.isEmpty() || y > bottom - 12) return y;
+    private static void kinds(List<String> out, String key, Set<Troop.Group> of) {
+        if (of.isEmpty()) return;
         Set<Troop.Group> rest = EnumSet.allOf(Troop.Group.class);
         rest.removeAll(of);
         boolean most = of.size() > rest.size() + 1;
         String who = String.join(", ", (most ? rest : of).stream().map(TroopScreen::group).toList());
-        return NestFrame.wrapped(g, font, Tidepool.tr("troops." + key, most ? rest.isEmpty() ? Tidepool.tr("troops.everyone") : Tidepool.tr("troops.all_but", who) : who), x, y, w, colour);
+        out.add(Tidepool.tr("troops." + key, most ? rest.isEmpty() ? Tidepool.tr("troops.everyone") : Tidepool.tr("troops.all_but", who) : who) + ".");
     }
 
-    private static String name(Troop t) {
-        return Tidepool.tr("troop." + t.id());
+    private static String name(Troop t) { return Tidepool.tr("troop." + t.id()); }
+
+    private static String group(Troop.Group g) { return Tidepool.tr("army.group." + g.name().toLowerCase(Locale.ROOT)); }
+
+    // ---- the troop itself --------------------------------------------------------------------------------------------
+
+    @Override
+    BlockPos place() { return minecraft.player.blockPosition(); }
+
+    @Override
+    Set<UUID> people() { return Set.of(); }
+
+    /** It stands where the player does. */
+    @Override
+    void gather() {
+        CreatureEntity c = made("troop:" + picked.id(), body);
+        if (c == null) return;
+        c.setSquadMarks(SquadMarks.of(colour, false, picked));
+        double aspect = (double) width / Math.max(1, height), size = TroopYardScreen.tall(c), low = 1 - 2 * (wordsY() - 14) / h, top = 1 - 2 * (titleY() + 36) / h;
+        String now = Math.round(size * 20) + " " + width + " " + height + " " + Math.round(wordsY());
+        if (look == null || !lookFor.equals(now)) {
+            Vec3 me = look == null ? minecraft.player.position() : look.feet();
+            look = TalkLook.alone(me, dir -> TroopPage.shot(TalkLook.at(me), dir, size, aspect, low, top));
+            lookFor = now;
+        }
+        CampView.to(look.shot());
+        List<CampView.Stands> cast = new ArrayList<>();
+        List<Standing> now2 = new ArrayList<>();
+        double[] eye = look.shot().eye();
+        stand(cast, now2, "", c, look.feet(), eye, TroopYardScreen.whole(c));
+        Set<Integer> out = new HashSet<>();
+        for (Entity e : minecraft.level.entitiesForRendering()) if (e instanceof CreatureEntity && e.position().closerThan(look.feet(), size + 1)) out.add(e.getId());
+        cast(cast, now2, out, eye);
+        CampView.ghost(List.of());
     }
 
-    private static String group(Troop.Group g) {
-        return Tidepool.tr("army.group." + g.name().toLowerCase(Locale.ROOT));
+    // ---- what is seen ------------------------------------------------------------------------------------------------
+
+    @Override
+    void draw(Fine f, float pt, @Nullable String hot) {
+        title(f, Tidepool.tr(tree.land().isEmpty() ? "troops.common" : "recruits.land." + tree.land()), false);
+        does(f);
+        f.pips(picked.tier(), TroopPage.TIERS, Fine.GOLD, EDGE + font.width(name(picked)) + 7, factsY() + 1.5);
+        for (Troop t : tree.rows().keySet()) for (Troop n : t.next()) if (tree.rows().containsKey(n) && t != picked && n != picked) line(f, t, n, LINES);
+        for (Troop t : tree.rows().keySet()) for (Troop n : t.next()) if (tree.rows().containsKey(n) && (t == picked || n == picked)) line(f, t, n, WHITE);
+        for (Map.Entry<Troop, Double> e : tree.rows().entrySet()) {
+            Troop t = e.getKey();
+            double x = page.left(t.tier()), y = page.up(e.getValue()), size = page.size();
+            boolean over = spot(x, y, size, size + (named ? TroopPage.NAME : 0), t.id()), on = t == picked;
+            f.box(x, y, size, size, on ? 0xF06B5136 : over ? 0xE0503C2A : 0xD02F231C);
+            if (on) f.box(x, y + size, size, 1, WHITE);
+            portrait(f, t, x + 1, y + 1, size - 2);
+            if (named) f.say(Component.literal(name(t)), x + size / 2, y + size + 3, on || over ? WHITE : SOFT, 0.5);
+            else if (over && !on) tip = List.of(name(t));
+        }
+    }
+
+    /** Portraits are drawn in the window's whole pixels. */
+    private void portrait(Fine f, Troop t, double x, double y, double size) {
+        GuiGraphics g = f.g;
+        g.pose().pushPose();
+        g.pose().scale((float) (1 / f.unit), (float) (1 / f.unit), 1);
+        TroopLooks.portrait(g, body, t, colour, (int) Math.round(x * f.unit), (int) Math.round(y * f.unit), (int) Math.floor(size * f.unit), (int) Math.floor(size * f.unit));
+        g.pose().popPose();
+    }
+
+    /** From one troop to who it can become. */
+    private void line(Fine f, Troop a, Troop b, int colour) {
+        double from = page.left(a.tier()) + page.size(), to = page.left(b.tier()), mid = Math.floor((from + to) / 2), ay = Math.floor(page.up(tree.rows().get(a)) + page.size() / 2), by = Math.floor(page.up(tree.rows().get(b)) + page.size() / 2);
+        f.box(from, ay, mid - from, 1, colour);
+        f.box(mid, Math.min(ay, by), 1, Math.abs(ay - by) + 1, colour);
+        f.box(mid, by, to - mid, 1, colour);
     }
 }

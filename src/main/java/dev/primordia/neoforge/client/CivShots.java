@@ -168,6 +168,7 @@ final class CivShots {
         step(30, "civ-08-towns", () -> server(mc, TownsMenu::open));
         step(30, "civ-09-towns-held-city", () -> server(mc, p -> CivShotsWorld.city(p, 0).ifPresent(c -> TownsMenu.open(p, c.id().toString()))));
         step(30, "civ-10-towns-other-city", () -> server(mc, p -> CivShotsWorld.city(p, 1).ifPresent(c -> TownsMenu.open(p, c.id().toString()))));
+        step(20, "civ-10b-towns-own", () -> press(mc, "Your own town"));
         step(5, null, () -> mc.setScreen(null));
         step(40, "civ-11-atlas", () -> server(mc, Atlas::open));
         step(60, "civ-11b-atlas-beside", () -> { if (mc.screen instanceof AtlasScreen s) s.show(true); });

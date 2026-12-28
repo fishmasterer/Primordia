@@ -120,20 +120,25 @@ public final class Fiefs {
         Optional<Fief> now = of(server, t, place);
         int kept = now.map(f -> FiefRules.left(f.day(), WorldClock.day(server))).orElse(0);
         List<Row> rows = new ArrayList<>();
+        List<HeroPickPayload.Who> who = new ArrayList<>();
         String asks = PICK + place;
-        if (now.isPresent()) rows.add(new Row(NOBODY, asks, Notify.text("civ.fiefs.back"), kept > 0 ? Notify.text("civ.fiefs.kept", kept) : Notify.text("civ.fiefs.back.more"), kept == 0, false));
+        if (now.isPresent()) rows.add(new Row(NOBODY, asks, "back", Notify.text("civ.fiefs.back"), Component.empty(), kept > 0 ? Notify.text("civ.fiefs.kept", kept) : Notify.text("civ.fiefs.back.more"), kept == 0, false));
         int share = FiefRules.share(RivalCityData.get(server).existing(place, t.id()).map(s -> RivalCities.pays(server, c, t, s, dev.primordia.neoforge.civ.TownSavedData.get(server).onlineDays(t.id()))).orElse(0));
         for (UUID m : RivalCities.members(server, t)) {
             if (m.equals(t.leader())) continue;
             boolean has = now.filter(f -> f.member().equals(m)).isPresent();
-            rows.add(new Row(m, asks, Component.literal(Roles.name(server, m)), has ? Notify.text("civ.fiefs.has") : kept > 0 ? Notify.text("civ.fiefs.kept", kept) : Notify.text("civ.fiefs.would", dev.primordia.neoforge.money.Money.text(share)),
-                    !has && kept == 0, has));
+            String name = Roles.name(server, m);
+            Component gets = Notify.text("civ.fiefs.would", Money.text(share)), more = has ? Notify.text("civ.fiefs.has") : kept > 0 ? Notify.text("civ.fiefs.kept", kept) : gets;
+            rows.add(new Row(m, asks, "fief", Component.literal(name), has ? more : gets, more, !has && kept == 0, has));
+            ServerPlayer on = server.getPlayerList().getPlayer(m);
+            who.add(new HeroPickPayload.Who(m, name, on == null ? Optional.empty() : dev.primordia.neoforge.form.Forms.get(on).genome(), false));
         }
         if (rows.isEmpty()) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.fiefs.alone");
             return;
         }
-        Net.send(p, new HeroPickPayload(Notify.text("civ.fiefs.title", c.name()), rows));
+        Net.send(p, new HeroPickPayload(false, Notify.text("civ.fiefs.title", c.name()), Notify.text("civ.fiefs.how"), rows, who, dev.primordia.neoforge.civ.war.HeldCities.before(server, t, place),
+                dev.primordia.neoforge.civ.war.Garrisons.colour(server, t)));
     }
 
     /** A leader gives a place to a member, or takes it back into the town's own hands. */

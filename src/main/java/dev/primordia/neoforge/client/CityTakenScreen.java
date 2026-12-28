@@ -1,8 +1,6 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.war.HeldRules.Spoils;
 import dev.primordia.core.civ.war.TakenSquare;
@@ -15,17 +13,13 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.CityTakenActionPayload;
 import dev.primordia.neoforge.network.CityTakenPayload;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -165,29 +159,13 @@ public final class CityTakenScreen extends WordsScreen {
     /** The player's banners, and the crates of what would be taken. */
     private void things(PoseStack pose, Vec3 cam, MultiBufferSource.BufferSource buffers) {
         if (yard == null || minecraft == null || minecraft.level == null) return;
-        BlockState pole = Blocks.DARK_OAK_LOG.defaultBlockState(), cloth = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(CityKit.nearestColour(msg.colour()) + "_wool")).defaultBlockState(),
-                sign = (cloth.is(Blocks.WHITE_WOOL) ? Blocks.GRAY_WOOL : Blocks.WHITE_WOOL).defaultBlockState(), crate = Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
-        for (double[] at : TakenSquare.BANNERS) {
-            int light = begin(pose, cam, floor(at));
-            block(pose, buffers, light, pole, -0.09, 0, -0.09, 0.18, 4, 0.18);
-            block(pose, buffers, light, pole.setValue(RotatedPillarBlock.AXIS, Direction.Axis.X), -0.75, 3.7, 0.09, 1.5, 0.14, 0.14);
-            block(pose, buffers, light, cloth, -0.65, 1.7, 0.13, 1.3, 2, 0.06);
-            block(pose, buffers, light, sign, -0.3, 2.4, 0.19, 0.6, 0.6, 0.02);
-            pose.popPose();
-        }
+        BlockState crate = Blocks.BARREL.defaultBlockState().setValue(BarrelBlock.FACING, Direction.UP);
+        for (double[] at : TakenSquare.BANNERS) banner(pose, cam, buffers, floor(at), yard.dir(), msg.colour());
         if (goods(picked) <= 0 && money(picked) <= 0) return;
-        int light = begin(pose, cam, floor(TakenSquare.GOODS));
+        int light = begin(pose, cam, floor(TakenSquare.GOODS), yard.dir());
         double size = TakenSquare.CRATE;
         for (double[] c : TakenSquare.crates(picked.share)) block(pose, buffers, light, crate, c[0] - size / 2, c[1] * size, c[2] - size / 2, size, size, size);
         pose.popPose();
-    }
-
-    /** From here on x is to the right and z to the viewer, from that spot. */
-    private int begin(PoseStack pose, Vec3 cam, Vec3 at) {
-        pose.pushPose();
-        pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
-        pose.mulPose(Axis.YP.rotationDegrees((float) Math.toDegrees(Math.atan2(yard.dir()[0], yard.dir()[1]))));
-        return LevelRenderer.getLightColor(minecraft.level, BlockPos.containing(at.add(0, 1.2, 0)));
     }
 
     // ---- what is seen ------------------------------------------------------------------------------------------------

@@ -187,7 +187,7 @@ public final class HeroDesk {
                 .or(() -> RivalCityData.get(p.server).get(of).map(RivalCity::name)).or(() -> Optional.ofNullable(p.server.getPlayerList().getPlayer(of)).map(o -> o.getGameProfile().getName())).orElse("");
     }
 
-    private static int hours(ServerPlayer p, UUID id) {
+    static int hours(ServerPlayer p, UUID id) {
         return CreatureStorage.get(p.server).recovering(p.getUUID()).stream().filter(r -> r.id().equals(id)).findFirst().map(r -> Math.ceilDiv(Math.max(1, r.left()), 1_000)).orElse(0);
     }
 

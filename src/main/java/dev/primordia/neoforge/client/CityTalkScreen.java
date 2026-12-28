@@ -37,9 +37,7 @@ public class CityTalkScreen extends WordsScreen {
 
     /** Who speaks, as long as the talk goes on, and the view of them. */
     @Nullable private Entity speaker;
-    @Nullable private Look look;
-
-    private record Look(CampShots.Shot shot, Vec3 feet, Vec3 you, float size) {}
+    @Nullable private TalkLook look;
 
     public CityTalkScreen(CityTalkPayload talk) {
         super(talk.title());
@@ -108,7 +106,7 @@ public class CityTalkScreen extends WordsScreen {
     void gather() {
         if (speaker == null && minecraft.level.getEntity(talk.entity()) != minecraft.player) speaker = minecraft.level.getEntity(talk.entity());
         CreatureEntity you = made("talk:you", ClientForms.self().map(f -> f.genome).orElse(null));
-        if (look == null) look = speaker == null ? alone(you) : find(speaker, you);
+        if (look == null) look = speaker == null ? alone(you) : TalkLook.of(speaker, speaker.position(), you, (double) width / Math.max(1, height));
         CampView.to(look.shot());
         List<CampView.Stands> cast = new ArrayList<>();
         List<Standing> now = new ArrayList<>();
@@ -127,38 +125,7 @@ public class CityTalkScreen extends WordsScreen {
     }
 
     /** A letter is read where the player stands. */
-    private Look alone(@Nullable CreatureEntity you) {
-        Vec3 at = minecraft.player.position();
-        double[] feet = {at.x, at.y, at.z};
-        return best(CampShots.dir(0, 0, 0, 0, minecraft.player.getYRot() + 180), dir -> new Look(CampShots.close(feet, dir, you == null ? 1.6 : TroopYardScreen.tall(you)), at, at, 1), 1);
-    }
-
-    private Look find(Entity who, @Nullable CreatureEntity you) {
-        Vec3 at = who.position(), me = minecraft.player.position();
-        double[] feet = {at.x, at.y, at.z};
-        double tall = who instanceof CreatureEntity c ? Math.max(TroopYardScreen.tall(c) * 0.55, c.getBbHeight() * TroopYardScreen.whole(c) / Math.max(0.1f, c.getScale())) : Math.max(who.getBbHeight(), who.getBbWidth() * 0.55);
-        double deep = you == null ? 1 : TroopYardScreen.tall(you), high = you == null ? 1.6 : Math.max(0.4, you.getBbHeight() * TroopYardScreen.whole(you) / Math.max(0.1f, you.getScale()));
-        return best(CampShots.dir(at.x, at.z, me.x, me.z, minecraft.player.getYRot()), dir -> {
-            TalkShots.Talk t = TalkShots.of(feet, dir, Math.max(0.5, tall), high, deep, (double) width / Math.max(1, height));
-            return new Look(t.shot(), at, CampView.free(t.you(), dir), (float) t.size());
-        }, tall);
-    }
-
-    /** The way to look from that has the fewest walls in it, first of all the way the player looks already. */
-    private static Look best(double[] first, java.util.function.Function<double[], Look> from, double tall) {
-        Look best = null;
-        double most = Double.NEGATIVE_INFINITY;
-        for (int eighths : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) {
-            Look l = from.apply(CampShots.turned(first, eighths));
-            CampShots.Shot fit = CampView.fit(l.shot());
-            double good = CampView.shows(fit, List.of(l.feet().add(0, tall * 0.5, 0), l.feet().add(0, tall * 0.9, 0), l.you().add(0, 0.6, 0))) - CampShots.trouble(eighths, 0, 0)
-                    - 0.5 * new Vec3(fit.eye()[0], fit.eye()[1], fit.eye()[2]).distanceTo(new Vec3(l.shot().eye()[0], l.shot().eye()[1], l.shot().eye()[2])) / Math.max(1, tall);
-            if (good <= most) continue;
-            most = good;
-            best = new Look(fit, l.feet(), l.you(), l.size());
-        }
-        return best;
-    }
+    private TalkLook alone(@Nullable CreatureEntity you) { return TalkLook.alone(minecraft.player.position(), dir -> CampShots.close(TalkLook.at(minecraft.player.position()), dir, you == null ? 1.6 : TroopYardScreen.tall(you))); }
 
     // ---- the words ---------------------------------------------------------------------------------------------------
 
@@ -171,7 +138,7 @@ public class CityTalkScreen extends WordsScreen {
         List<FinePress> words = new ArrayList<>();
         for (CityTalkPayload.Action o : talk.actions()) {
             FinePress b = FinePress.word(Tidepool.named(o.label()), () -> press(o.id())).on(() -> o.id().equals(picked));
-            if (!o.enabled()) b.colour(0xFF8A7258);
+            if (!o.enabled()) b.colour(DIM);
             words.add(b);
         }
         lay(words, List.of(leave), gold, a == null ? List.of() : List.of(new Said(Tidepool.named(a.hint()), a.enabled() ? SOFT : BAD)));
