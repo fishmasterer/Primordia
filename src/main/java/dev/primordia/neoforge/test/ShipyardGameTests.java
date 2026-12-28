@@ -263,7 +263,7 @@ public final class ShipyardGameTests {
             dev.primordia.neoforge.voyage.Charted.seen(y.p, y.ship).forEach(x -> kinds.add(x.kind()));
             helper.assertTrue(kinds.contains(dev.primordia.core.voyage.ship.Places.Kind.PAD) && kinds.contains(dev.primordia.core.voyage.ship.Places.Kind.TOWN)
                     && !kinds.contains(dev.primordia.core.voyage.ship.Places.Kind.CAMP), "Its own places, and no camp nobody has found: " + kinds);
-            BlockPos at = y.pad.offset(200, 0, 0);
+            BlockPos at = y.pad.offset(12, 0, 0); // nearer than the camps of other tests: the consoles show only the nearest places
             dev.primordia.neoforge.tribe.RivalSavedData.get(y.p.server).put(new dev.primordia.core.tribe.RivalTribe(UUID.randomUUID(), y.tribe.id(), 0, "Rookers", 5, UUID.randomUUID(),
                     dev.primordia.core.progress.Diet.HERBIVORE, 0xFFFFFF, new Tribe.Totem(y.level.dimension().location().toString(), at.getX(), at.getY(), at.getZ()), 3, 3, 10, true, 0, 0, null, null, null, null));
             helper.assertTrue(dev.primordia.neoforge.voyage.Charted.seen(y.p, y.ship).stream().noneMatch(x -> x.name().equals("Rookers")), "Not before a scan");
