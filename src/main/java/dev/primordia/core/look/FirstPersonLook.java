@@ -61,9 +61,10 @@ public final class FirstPersonLook {
         return first(look, parts, PartSlot.ARM);
     }
 
-    /** The mouth this body shows in first person: its first one with art, or null. */
+    /** The mouth this body shows in first person: the one on its head ({@link CreatureLook#mouthShown}), or its first elsewhere, or null. */
     public static PartPlacement mouthOf(CreatureLook look, PartLookup parts) {
-        return first(look, parts, PartSlot.MOUTH);
+        int at = CreatureLook.mouthShown(look.genome(), parts, id -> look.art(id) != null && look.sheetAt(id) != null);
+        return at >= 0 ? look.genome().parts().get(at) : first(look, parts, PartSlot.MOUTH);
     }
 
     private static PartPlacement first(CreatureLook look, PartLookup parts, PartSlot slot) {
