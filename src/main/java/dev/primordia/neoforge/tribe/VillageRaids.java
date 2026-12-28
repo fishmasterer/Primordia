@@ -173,8 +173,9 @@ public final class VillageRaids {
         raid.bar.setName(fights ? Notify.text("tribe.raid.fight", r.name()) : Notify.text("tribe.raid.bar", r.name(), clock((1 - raid.done) / fast)));
         raid.bar.setProgress((float) Math.min(1, raid.done));
         if (raid.done < 1) return false;
-        done(level, r, c);
+        int left = done(level, r, c);
         Notify.eventAll(server, members, "town", "tribe.raid.done", t.name(), r.name(), c.name(), VillageRules.MENDS);
+        if (left > 0) Notify.eventAll(server, members, "town", "tribe.raid.left", left);
         return true;
     }
 
@@ -197,13 +198,13 @@ public final class VillageRaids {
         return n;
     }
 
-    /** They have everything: a load of its good and a day of its food lie by the Totem, and it has to mend. */
-    private static void done(ServerLevel level, RivalTribe r, RivalCity c) {
+    /** They have everything: a load of its good and a day of its food lie by the Totem, and it has to mend. How many of its people go for good. */
+    private static int done(ServerLevel level, RivalTribe r, RivalCity c) {
         MinecraftServer server = level.getServer();
         BlockPos at = RivalCamps.campPos(r).above();
-        Villages.good(server, r.id()).ifPresent(good -> crates(level, at, good, VillageRules.CRATES));
+        Villages.good(server, r.id()).ifPresent(good -> crates(level, at, good, Villages.crates(r)));
         crates(level, at, "minecraft:bread", 1);
-        Villages.raided(server, r.id());
+        return Villages.raided(server, r.id());
     }
 
     private static void crates(ServerLevel level, BlockPos at, String good, int n) {

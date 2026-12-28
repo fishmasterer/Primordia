@@ -145,6 +145,35 @@ public final class VillageGameTests {
             helper.assertTrue(Villages.unsafe(server, c.id(), 0) == VillageRules.UNSAFE && Villages.unsafe(server, c.id(), 1) == 2 * VillageRules.UNSAFE, "Its city is less safe each day");
             helper.assertTrue(VillageRaids.forTestsRefusal(p, r).isPresent() && Villages.forTestsReadsBack(server), "Nobody raids it again until then, and it is kept");
             helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(here).inflate(6)).isEmpty(), "Its goods lie by the Totem");
+            RivalTribe left = RivalSavedData.get(server).get(r.id()).orElseThrow();
+            helper.assertTrue(left.size() == VillageRules.raided(r.size()) && left.size() < r.size() && left.members() <= left.size(), "Some of its people are gone for good: " + r.size() + " to " + left.size());
+            Villages.helped(server, r.id());
+            helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().size() == left.size() + 1, "Helped, one of them comes back");
+        });
+    }
+
+    /** A tribe that many left feeds its city less and sends it less, and a large one feeds it more. */
+    @GameTest(template = "floor", batch = "village_size")
+    public static void aTribeGivesByItsSize(GameTestHelper helper) {
+        with(helper, 5, c -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            RivalTribe a = tribe(helper, c, 150), b = tribe(helper, c, -150);
+            String good = Villages.good(server, a.id()).orElseThrow();
+            RivalSavedData.get(server).put(b.freeTotemLost());
+            RivalSavedData.get(server).put(a.freeShrunk(3));
+            helper.assertTrue(Villages.share(server, c.id()) == 0.25, "Half of what one of two brings: " + Villages.share(server, c.id()));
+            double had = Markets.stock(server, c, good);
+            Villages.forTestsCartDue(server, a.id());
+            Villages.newDay(server);
+            helper.assertTrue(Math.abs(Markets.stock(server, c, good) - had - 1) < 1e-6, "A small cart: " + had + " to " + Markets.stock(server, c, good));
+            RivalTribe large = a;
+            while (large.size() < VillageRules.LARGE) large = large.freeGrown();
+            RivalSavedData.get(server).put(large);
+            helper.assertTrue(Villages.share(server, c.id()) == 0.75, "Half as much again: " + Villages.share(server, c.id()));
+            had = Markets.stock(server, c, good);
+            Villages.forTestsCartDue(server, a.id());
+            Villages.newDay(server);
+            helper.assertTrue(Math.abs(Markets.stock(server, c, good) - had - 2) < 1e-6, "A whole cart: " + had + " to " + Markets.stock(server, c, good));
         });
     }
 
