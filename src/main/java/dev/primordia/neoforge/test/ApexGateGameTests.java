@@ -27,7 +27,12 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -75,8 +80,9 @@ public final class ApexGateGameTests {
 
     private static void ask(ServerPlayer p, Act act, UUID who) { Gates.answer(p, new Gathering.Answer(act, who)); }
 
+    /** Allied with every species of its land, as the jungle asks. */
     private static void ally(GameTestHelper helper, ServerPlayer p, CreatureEntity apex) {
-        Relations.changeStanding(p, Goals.kin(helper.getLevel(), apex).getFirst().id().toString(), 1000);
+        for (var kin : Goals.kin(helper.getLevel(), apex)) Relations.changeStanding(p, kin.id().toString(), 1000);
     }
 
     /** Nothing in the world can touch the apex at a lair, and it touches nobody. */
@@ -122,6 +128,9 @@ public final class ApexGateGameTests {
         helper.assertTrue(g.stops().befriend().equals("stranger") && g.stops().fight().isEmpty() && g.stops().ready().isEmpty(), "A stranger may only fight: " + g.stops());
         ask(a, Act.BEFRIEND, null);
         helper.assertTrue(!Gates.forTests(a).befriend(), "even if they ask");
+        helper.assertTrue(g.needs() == g.kin().size() && g.kin().stream().noneMatch(Gathering.Kin::allied), "It takes them all: " + g.kin());
+        Relations.changeStanding(a, Goals.kin(helper.getLevel(), apex).getFirst().id().toString(), 1000);
+        helper.assertTrue(g.needs() < 2 || Gates.forTests(a).stops().befriend().equals("stranger"), "One friend is not enough here");
         ally(helper, a, apex);
         ask(a, Act.BEFRIEND, null);
         helper.assertTrue(Gates.forTests(a).befriend(), "An ally may befriend it");
@@ -165,6 +174,7 @@ public final class ApexGateGameTests {
         a.interactOn(apex, InteractionHand.MAIN_HAND);
         ask(a, Act.ASK, b.getUUID());
         b.interactOn(apex, InteractionHand.MAIN_HAND);
+        a.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 6000));
         ask(a, Act.READY, null);
         ask(b, Act.READY, null);
         helper.assertTrue(Arenas.phase(a).isPresent() && Gates.forTests(a) == null, "All ready, so in they go");
@@ -177,6 +187,18 @@ public final class ApexGateGameTests {
             b.hasChangedDimension();
             it.hurt(it.damageSources().playerAttack(a), 30);
             helper.assertTrue(it.getHealth() < it.getMaxHealth() && apex.getHealth() == apex.getMaxHealth(), "It can be hurt, and the one outside doesn't feel it");
+            helper.assertTrue(!a.hasEffect(MobEffects.DAMAGE_BOOST), "Potions stay at the door");
+            a.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_APPLE));
+            helper.assertTrue(CommonHooks.onItemRightClick(a, InteractionHand.MAIN_HAND) != null, "nor does a golden apple work");
+            a.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_BEEF));
+            helper.assertTrue(CommonHooks.onItemRightClick(a, InteractionHand.MAIN_HAND) == null, "but food does");
+            b.moveTo(a.getX() + 1, a.getY(), a.getZ());
+            b.hurt(b.damageSources().mobAttack(it), 10000);
+            helper.assertTrue(Forms.isDowned(b), "Downed, with a friend near");
+            Forms.revive(b, a);
+            b.invulnerableTime = 0;
+            b.hurt(b.damageSources().mobAttack(it), 10000);
+            helper.assertTrue(!Forms.isDowned(b), "Nobody is got up twice");
             it.invulnerableTime = 0;
             it.setHealth(1);
             it.hurt(it.damageSources().playerAttack(a), 1000);
@@ -185,6 +207,7 @@ public final class ApexGateGameTests {
             helper.assertTrue(Arenas.phase(a).orElse(null) == Arena.Phase.OVER && ArenaLevel.is(a.level()), "They may look round for a while");
             Arenas.leaves(a);
             Arenas.leaves(b);
+            helper.assertTrue(a.hasEffect(MobEffects.DAMAGE_BOOST), "The potion waited for them");
             helper.assertTrue(a.level() == helper.getLevel() && Arenas.rest(a) == 0 && apex.isAlive() && apex.presence(), "or go home, where the apex still stands");
             a.interactOn(apex, InteractionHand.MAIN_HAND);
             ally(helper, a, apex);
