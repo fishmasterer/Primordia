@@ -28,6 +28,7 @@ import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordArmies;
 import dev.primordia.neoforge.civ.war.LordSieges;
 import dev.primordia.neoforge.civ.war.RealmWars;
+import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -80,8 +81,11 @@ public final class RoamGameTests {
     }
 
     private static Land land(GameTestHelper helper, ServerPlayer p, int x, int row) {
+        return land(helper, p, x, row, Presets.ALL.get("starter").apply(p.getUUID()));
+    }
+
+    private static Land land(GameTestHelper helper, ServerPlayer p, int x, int row, dev.primordia.core.genome.Genome body) {
         MinecraftServer server = p.server;
-        var body = Presets.ALL.get("starter").apply(p.getUUID());
         UUID folk = UUID.randomUUID();
         SpeciesRegistry.get(server).player(p.getUUID(), folk, body, body, body.name(), "TRIBAL");
         RivalCity a = city(helper, "Ironwatch", x, row * 3000, folk), b = city(helper, "Fernhaven", x + 300, row * 3000, folk);
@@ -562,6 +566,124 @@ public final class RoamGameTests {
             pit.together(many[0]);
             pit.leave();
         }).thenSucceed();
+    }
+
+    /** The 0.43.0 playtest: a party took forever over a river and was put across it. It swims over together, at a steady pace, and climbs out. */
+    @GameTest(template = "floor", batch = "roam_river", timeoutTicks = 1200)
+    public static void aPartySwimsAWideRiver(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, 400, 0);
+        var level = helper.getLevel();
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2)).offset(32, 0, 0); // clear of the test's own box
+        BlockPos bank = by.offset(16, 0, 0);
+        int wide = 30;
+        List<net.minecraft.world.level.ChunkPos> held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(bank.offset(wide / 2, 0, 0)), 6).toList();
+        held.forEach(c -> level.setChunkForced(c.x, c.z, true));
+        Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.LinkedHashMap<>();
+        p.setNoGravity(true);
+        p.setInvulnerable(true);
+        p.teleportTo(level, bank.getX() + wide / 2.0, by.getY() + 25, by.getZ() + 0.5, 0, 90); // sees all of them all the way
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        Map<UUID, net.minecraft.world.phys.Vec3> last = new java.util.HashMap<>();
+        double[] most = {0, 0}; // the longest step of anybody, and the farthest one was behind
+        int[] ticks = {0, 0, 0}; // the lord in the water, the last of them over, how many they are
+        java.util.function.Supplier<List<CreatureEntity>> all = () -> level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(bank).inflate(150), c -> Roamers.walksFor(c).filter(lord.id()::equals).isPresent());
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            for (int y = -5; y < -1; y++) for (int x = 0; x < wide; x++) for (int z = -72; z <= 72; z++) {
+                BlockPos b = bank.offset(x, y, z);
+                was.put(b, level.getBlockState(b));
+                level.setBlock(b, (y == -5 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.WATER).defaultBlockState(), 2);
+            }
+            Roamers.forTestsPut(at.server, lord.at(by.getX() - 0.5, by.getZ() + 0.5));
+            ticks(at, 1);
+            ticks[2] = all.get().size();
+            helper.assertTrue(ticks[2] > 1, "Some walk behind the lord");
+            helper.onEachTick(() -> {
+                CreatureEntity first = Roamers.bearer(lord.id()).orElse(null);
+                if (first == null) return;
+                for (CreatureEntity c : all.get()) {
+                    var before = last.put(c.getUUID(), c.position());
+                    if (before != null) most[0] = Math.max(most[0], c.position().distanceTo(before));
+                    most[1] = Math.max(most[1], c.distanceTo(first));
+                }
+                if (first.isInWater()) ticks[0]++;
+                if (ticks[0] > 0) ticks[1]++;
+            });
+        }).thenWaitUntil(() -> {
+            var now = all.get();
+            helper.assertTrue(now.size() == ticks[2] && now.stream().allMatch(c -> c.getX() > bank.getX() + wide + 1 && !c.isInWater()), "They are all over the river: "
+                    + now.stream().map(c -> c.position().subtract(bank.getCenter())).toList() + " after " + ticks[1] + ", farthest behind " + most[1] + ", longest step " + most[0]);
+        }).thenExecute(() -> {
+            String how = "in the water " + ticks[0] + " ticks, all over after " + ticks[1] + ", farthest behind " + most[1] + ", longest step " + most[0];
+            helper.assertTrue(most[0] < 2, "On their own feet: " + how);
+            helper.assertTrue(ticks[1] < 400, "Without dawdling: " + how);
+            helper.assertTrue(most[1] < 16, "And together: " + how);
+            was.forEach((b, s) -> level.setBlock(b, s, 2));
+            held.forEach(c -> level.setChunkForced(c.x, c.z, false));
+            at.leave();
+        }).thenSucceed();
+    }
+
+    /** The 0.43.0 playtest: a lord and their soldiers went for a rabbit. Nobody on the march hunts as a wild creature of their kind does, who leads least of all. */
+    @GameTest(template = "floor", batch = "roam_rabbit")
+    public static void nobodyOnTheMarchHuntsAnimals(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var level = helper.getLevel();
+        var meat = Presets.ALL.get("hexapod").apply(p.getUUID());
+        Land at = land(helper, p, AWAY, 0, meat);
+        BlockPos here = helper.absolutePos(new BlockPos(2, 0, 2)).offset(16, 0, 0); // open ground beside the test's own box
+        var rabbit = helper.spawn(net.minecraft.world.entity.EntityType.RABBIT, new BlockPos(21, 0, 2));
+        rabbit.setNoAi(true);
+        try {
+            CreatureEntity wild = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
+            wild.setGenome(meat);
+            Armies.set(level, wild, here.below());
+            level.addFreshEntity(wild);
+            helper.assertTrue(goesFor(wild, rabbit), "A wild one of their kind hunts it");
+            wild.discard();
+            Squad troop = null;
+            for (boolean robbers : new boolean[]{true, false}) { // the lord after them: together they would fight
+                Roamer r = robbers ? Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), here.getX(), here.getZ()) : Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+                troop = r.roster().stacks().get(0);
+                Roamers.forTestsPut(at.server, r.at(here.getX() + 0.5, here.getZ() + 0.5));
+                p.teleportTo(level, here.getX() + 0.5, here.getY() + 20, here.getZ() + 0.5, 0, 0);
+                ticks(at, 1);
+                List<CreatureEntity> all = level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(here).inflate(60), c -> Roamers.walksFor(c).filter(r.id()::equals).isPresent());
+                CreatureEntity leader = Roamers.bearer(r.id()).orElseThrow();
+                helper.assertTrue(all.size() > 1 && all.contains(leader), "A leader and those behind: " + all.size());
+                for (CreatureEntity c : all) {
+                    Armies.set(level, c, here.below());
+                    helper.assertTrue(c.diet().eatsMeat() && !goesFor(c, rabbit), (c == leader ? "The leader" : "A soldier") + " of " + (r.lord() ? "a lord's party" : "robbers") + " leaves it alone");
+                }
+                Roamers.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+            }
+            // A city's army and a player's are made of the same.
+            CreatureEntity soldier = Armies.fighter(level, UUID.randomUUID(), troop, meat, 0).orElseThrow();
+            Armies.set(level, soldier, here.below());
+            level.addFreshEntity(soldier);
+            helper.assertTrue(!goesFor(soldier, rabbit), "So does an army's soldier");
+            soldier.discard();
+        } finally {
+            rabbit.discard();
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** Whether a creature would ever pick this animal to attack: they look round only now and then. */
+    private static boolean goesFor(CreatureEntity c, net.minecraft.world.entity.LivingEntity prey) {
+        for (var g : c.targetSelector.getAvailableGoals()) {
+            if (!(g.getGoal() instanceof net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal<?>)) continue;
+            for (int i = 0; i < 4000; i++) {
+                if (!g.canUse()) continue;
+                g.start();
+                boolean it = c.getTarget() == prey;
+                g.stop();
+                c.setTarget(null);
+                if (it) return true;
+            }
+        }
+        return false;
     }
 
     /** Two sides weigh each other at dawn: war when there is more to win than to risk, and no new war while a truce holds. */
