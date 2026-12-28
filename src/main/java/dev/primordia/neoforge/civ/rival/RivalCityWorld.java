@@ -547,6 +547,9 @@ public final class RivalCityWorld {
         if (current && stands) return;
         if (stands && s[0] == 0 && s[2] >= RivalCityLayout.MENDABLE) {
             if (CityLooks.mend(level, c, false)) {
+                int out = RivalCityLayout.footprint(size) + RivalCityLayout.TAPER;
+                Ground g = ground(level, c);
+                for (int dx = -out; dx <= out; dx++) for (int dz = -out; dz <= out; dz++) strays(level, g, c.x() + dx, c.z() + dz);
                 data.setShown(c.id(), 0, s[1], RivalCityLayout.PLAN_VERSION);
                 plans.get().remove(c.id());
                 planned.get().remove(c.id());
@@ -576,15 +579,15 @@ public final class RivalCityWorld {
             if (!loaded(level, c.x(), c.z(), plan.half + RivalCityLayout.TAPER)) return;
             Marsh.lay(level, ground(level, c), plan.half);
         } else {
-            int from = done - rows, stop = Math.min(all - rows, from + (RivalCityLayout.wide(plan.half) ? 2 * per : all));
+            int from = done - rows, stop = Math.min(all - rows, from + 2 * per);
             int west = c.x() - plan.half - bank, reach = Math.min(plan.half, data.extent(c).z()) + bank;
             int of = RivalCityLayout.wide(plan.half) ? (2 * reach + PART) / PART : 1, part = Math.min(of - 1, parts.get().getOrDefault(c.id(), 0)), north = -reach + part * PART, south = part == of - 1 ? reach : north + PART - 1;
             if (!ask(level, west + from, west + stop - 1, c.z() + north, c.z() + south)) return;
-            if (!RivalCityLayout.wide(plan.half)) taper(level, ground(level, c), plan.half);
-            else {
-                Outline o = outlines.get().computeIfAbsent(c.id(), k -> new Outline(plan, bank));
-                taper(level, ground(level, c), o::out, bank, from - plan.half - bank, stop - plan.half - bank, north, south);
-            }
+            Outline o = outlines.get().computeIfAbsent(c.id(), k -> new Outline(plan, bank));
+            // A colosseum stands nearer than the bank reaches, with a bank of its own.
+            var arena = Colosseums.of(level.getServer(), c.id());
+            Out out = (dx, dz) -> arena.isPresent() && arena.get().spot().outside(c.x() + dx, c.z() + dz) <= dev.primordia.core.civ.rival.ColosseumSite.TAPER ? 0 : o.far(dx, dz);
+            taper(level, ground(level, c), out, bank, from - plan.half - bank, stop - plan.half - bank, north, south);
             if (!rowDone(c.id(), part, of)) return;
             if (rows + stop < all) { data.setShown(c.id(), rows + stop, s[1]); return; }
         }
@@ -624,25 +627,32 @@ public final class RivalCityWorld {
      */
     public static void taper(ServerLevel level, Ground c, int half) {
         int far = half + RivalCityLayout.TAPER;
-        taper(level, c, (dx, dz) -> Math.max(Math.abs(dx), Math.abs(dz)) - half, RivalCityLayout.TAPER, -far, far + 1, -far, far);
+        taper(level, c, (dx, dz) -> Math.hypot(Math.max(0, Math.abs(dx) - half), Math.max(0, Math.abs(dz) - half)), RivalCityLayout.TAPER, -far, far + 1, -far, far);
     }
 
     /** How many blocks outside a place's ground a spot is. */
     interface Out {
-        int at(int dx, int dz);
+        double at(int dx, int dz);
     }
 
     /** As above over a ring {@code bank} wide round ground of any shape: what lies {@code from} to {@code to} east of its middle and {@code north} to {@code south} of it. */
     static void taper(ServerLevel level, Ground c, Out out, int bank, int from, int to, int north, int south) {
         for (int dx = from; dx < to; dx++)
             for (int dz = north; dz <= south; dz++) {
-                int d = out.at(dx, dz);
-                if (d > 0 && d <= bank) taper(level, c, c.y(), c.x() + dx, c.z() + dz, d, bank);
+                double d = out.at(dx, dz);
+                if (d > 0 && d <= bank) taper(level, c, c.y(), c.x() + dx, c.z() + dz, d, bank, (x, z) -> out.at(x - c.x(), z - c.z()) > CLEAR);
             }
     }
 
-    /** Grades one column, {@code d} blocks out from ground at height {@code y}, in a ring {@code width} wide. */
-    static void taper(ServerLevel level, Ground c, int y, int x, int z, int d, int width) {
+    /** A tree isn't followed nearer to a city's ground than this: what is there may be the city's own timber. */
+    static final int CLEAR = 3;
+
+    /**
+     * Grades one column, {@code d} blocks out from ground at height {@code y}, in a ring {@code width} wide.
+     *
+     * @param trees where a tree that stood on it may be followed and felled
+     */
+    static void taper(ServerLevel level, Ground c, int y, int x, int z, double d, int width, java.util.function.BiPredicate<Integer, Integer> trees) {
         if (!c.mine().test(x, z)) return;
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
         BlockState s = level.getBlockState(new BlockPos(x, top, z));
@@ -657,16 +667,25 @@ public final class RivalCityWorld {
             while (bed > level.getMinBuildHeight() && surface - bed < 24
                     && !level.getBlockState(new BlockPos(x, bed, z)).getFluidState().isEmpty()) bed--;
             if (!level.getBlockState(new BlockPos(x, bed, z)).getFluidState().isEmpty()) return; // too deep
-            int target = RivalCityLayout.taperHeight(y, bed, d, width);
+            int target = RivalCityLayout.bankHeight(y, bed, d, width, x, z);
+            // A lake higher than the city is held back where they meet.
+            if (d < 2 && surface > y && surface - y <= 24) target = surface + 1;
             if (target <= surface) return; // under water: leave the lake as it is
             for (int yy = bed + 1; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), c.under(), Block.UPDATE_CLIENTS);
             level.setBlock(new BlockPos(x, target, z), c.top(), Block.UPDATE_CLIENTS);
             clearAbove(level, x, target, z);
             return;
         }
-        int target = RivalCityLayout.taperHeight(y, top, d, width);
+        int target = Math.max(RivalCityLayout.bankHeight(y, top, d, width, x, z), shore(level, x, z, top));
         if (target == top) return;
-        BlockState surface = s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) ? s : c.top();
+        for (int k = 1; k <= 24; k++) {
+            BlockState over = level.getBlockState(new BlockPos(x, top + k, z));
+            if (over.is(net.minecraft.tags.BlockTags.LOGS)) fell(level, x, top + k, z, trees.and(c.mine()));
+            else if (over.isAir() ? k > 2 : !overGround(over)) break;
+        }
+        boolean snowy = level.getBlockState(new BlockPos(x, top + 1, z)).is(Blocks.SNOW);
+        BlockState surface = s.is(net.minecraft.tags.BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.SNOW_BLOCK) || s.is(net.minecraft.tags.BlockTags.TERRACOTTA)
+                || s.is(Blocks.PODZOL) || s.is(Blocks.MYCELIUM) || s.is(Blocks.MUD) ? s : c.top();
         BlockState fill = s.is(net.minecraft.tags.BlockTags.SAND) ? s : c.under();
         if (target > top) {
             for (int yy = top; yy < target; yy++) level.setBlock(new BlockPos(x, yy, z), fill, Block.UPDATE_CLIENTS);
@@ -677,6 +696,46 @@ public final class RivalCityWorld {
             clearAbove(level, x, target, z);
         }
         level.setBlock(new BlockPos(x, target, z), surface, Block.UPDATE_CLIENTS);
+        if (snowy) {
+            if (surface.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY))
+                level.setBlock(new BlockPos(x, target, z), surface.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY, true), Block.UPDATE_CLIENTS);
+            level.setBlock(new BlockPos(x, target + 1, z), Blocks.SNOW.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** The highest water beside a column that its own ground holds back; the lowest number there is if none does. */
+    private static int shore(ServerLevel level, int x, int z, int top) {
+        int high = Integer.MIN_VALUE;
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            BlockPos at = new BlockPos(x + side.getStepX(), top, z + side.getStepZ());
+            if (!level.hasChunk(at.getX() >> 4, at.getZ() >> 4)) continue;
+            for (int y = top; y > Math.max(high, top - 24); y--) if (!level.getFluidState(at.atY(y)).isEmpty()) high = y;
+        }
+        return high;
+    }
+
+    /** Fells the tree that stands at a spot whole, its boughs too, wherever {@code may} allows: cut off at the ground it would hang in the air. */
+    static void fell(ServerLevel level, int x, int y, int z, java.util.function.BiPredicate<Integer, Integer> may) {
+        BlockPos foot = new BlockPos(x, y, z);
+        BlockState trunk = level.getBlockState(foot);
+        if (!trunk.is(net.minecraft.tags.BlockTags.LOGS)) return;
+        Set<BlockPos> tree = new java.util.LinkedHashSet<>(Set.of(foot));
+        java.util.ArrayDeque<BlockPos> next = new java.util.ArrayDeque<>(tree);
+        boolean leaves = false;
+        while (!next.isEmpty() && tree.size() < 400) {
+            BlockPos b = next.poll();
+            for (BlockPos n : BlockPos.betweenClosed(b.offset(-1, -1, -1), b.offset(1, 1, 1))) {
+                if (Math.max(Math.abs(n.getX() - x), Math.abs(n.getZ() - z)) > 8 || !level.hasChunk(n.getX() >> 4, n.getZ() >> 4)) continue;
+                BlockState s = level.getBlockState(n);
+                if (made(s)) return; // somebody's house
+                leaves |= s.is(net.minecraft.tags.BlockTags.LEAVES) && !(s.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT) && s.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT));
+                if (s.is(trunk.getBlock()) && may.test(n.getX(), n.getZ()) && tree.add(n.immutable())) next.add(n.immutable());
+            }
+        }
+        if (!leaves) return;
+        List<BlockPos> down = new ArrayList<>(tree);
+        down.sort(java.util.Comparator.comparingInt((BlockPos b) -> -b.getY()));
+        for (BlockPos b : down) level.setBlock(b, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
     /** Grades the ring round a city now (tests). */
@@ -694,6 +753,21 @@ public final class RivalCityWorld {
             top = dy;
         }
         for (int dy = top; dy > 0; dy--) clear(level, new BlockPos(x, y + dy, z));
+    }
+
+    /**
+     * Clears what grew on a hill that was cut away from under it and hangs in the air over a column: a cactus, a flower, a vine. Nobody can
+     * have put it there, for it could not stay where it is.
+     */
+    static void strays(ServerLevel level, Ground c, int x, int z) {
+        if (!level.hasChunk(x >> 4, z >> 4) || !c.mine().test(x, z)) return;
+        int top = Math.min(level.getMaxBuildHeight() - 1, Math.min(level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) + 1, c.y() + 10 + HILL_ABOVE + 16));
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int y = c.y() - TRUNK_ABOVE; y <= top; y++) { // from below: what stood on a stray is one too once that is gone
+            BlockState st = level.getBlockState(at.set(x, y, z));
+            boolean grows = st.is(Blocks.CACTUS) || st.is(Blocks.BAMBOO) || st.is(Blocks.SUGAR_CANE) || st.is(Blocks.VINE) || st.is(Blocks.COCOA) || st.getBlock() instanceof net.minecraft.world.level.block.BushBlock;
+            if (grows && !level.getBlockState(at.set(x, y - 1, z)).isSolid() && !st.canSurvive(level, at.set(x, y, z))) clear(level, at.immutable());
+        }
     }
 
     /** Takes a block away; whoever clears a column does it from the top, so that nothing on it falls and lies about as an item. */
@@ -732,7 +806,10 @@ public final class RivalCityWorld {
             if (z < north || z > south || !c.mine().test(c.x() + x, c.z() + z)) return;
             if (y == 0) {
                 Optional<BlockState> st = Building.stateOf(b);
-                if (st.isPresent()) levelColumn(level, c.x() + x, c.y(), c.z() + z, st.get(), c.under());
+                if (st.isPresent()) {
+                    fell(level, c.x() + x, c.z() + z, (tx, tz) -> tx >= c.x() + from - h && c.mine().test(tx, tz)); // what lies west of these rows stands already
+                    levelColumn(level, c.x() + x, c.y(), c.z() + z, st.get(), c.under());
+                }
             } else up.add(new Object[] {x, y, z, b});
         });
         for (Object[] o : up) {
@@ -741,6 +818,15 @@ public final class RivalCityWorld {
             BlockPos at = new BlockPos(c.x() + (int) o[0], c.y() + (int) o[1], c.z() + (int) o[2]);
             level.setBlock(at, st.get(), Block.UPDATE_CLIENTS);
         }
+    }
+
+    /** The tree that stands on a column of land, if one does. */
+    static void fell(ServerLevel level, int x, int z, java.util.function.BiPredicate<Integer, Integer> may) {
+        int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, top, z);
+        if (!level.getBlockState(at).is(net.minecraft.tags.BlockTags.LOGS)) return;
+        while (top > level.getMinBuildHeight() && level.getBlockState(at.setY(top - 1)).is(net.minecraft.tags.BlockTags.LOGS)) top--;
+        fell(level, x, top, z, may);
     }
 
     /**
@@ -766,7 +852,7 @@ public final class RivalCityWorld {
         for (int yy = sky; yy > y + 10; yy--) {
             BlockPos at = new BlockPos(x, yy, z);
             BlockState st = level.getBlockState(at);
-            if (!st.isAir() && natural(st)) clear(level, at);
+            if (!st.isAir() && (natural(st) || overGround(st))) clear(level, at); // a cactus on the hill too, or it hangs there (28 Dec playtest)
         }
         for (int dy = 10; dy > 0; dy--) clear(level, new BlockPos(x, y + dy, z));
         level.setBlock(new BlockPos(x, y, z), top, Block.UPDATE_CLIENTS);
@@ -803,7 +889,9 @@ public final class RivalCityWorld {
     static boolean overGround(BlockState s) {
         if (!s.getFluidState().isEmpty()) return false;
         return s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES) || s.canBeReplaced()
-                || s.is(Blocks.MUSHROOM_STEM) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK);
+                || s.is(Blocks.MUSHROOM_STEM) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK)
+                || s.is(Blocks.BAMBOO) || s.is(Blocks.SUGAR_CANE) || s.is(Blocks.CACTUS) || s.is(Blocks.MELON) || s.is(Blocks.PUMPKIN) || s.is(Blocks.BEE_NEST)
+                || s.is(Blocks.COCOA) || s.getBlock() instanceof net.minecraft.world.level.block.BushBlock; // flowers, saplings and the like
     }
 
     /** Whether every chunk under a square of half-width {@code half} is loaded. */

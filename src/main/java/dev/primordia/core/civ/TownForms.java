@@ -27,6 +27,8 @@ public final class TownForms {
     public static final List<String> WOODS = List.of("oak", "spruce", "birch", "acacia", "jungle", "mangrove", "dark_oak");
     /** Blueprint ids start with this; they are kept off the Building Plans list. */
     public static final String PREFIX = "primordia:town_form/";
+    /** Ends the id of a form that has been looked over. */
+    private static final String TIDY = "/tidy";
     /** Storeys of a town's houses and ward buildings. */
     public static final int STOREYS = 2;
     /** Rows of a 7 x 7 house and of a ward. */
@@ -56,22 +58,28 @@ public final class TownForms {
     /**
      * One form: a building in a palette, over a plot or a whole ward. A House also has a {@code variant} (what sets it
      * apart from the house next door, {@link #variantOf}) and its {@code storeys}. A form's blueprint never changes, so
-     * a work order can name it: a change to a standing building is a new form with a new id.
+     * a work order can name it: a change to a standing building is a new form with a new id. So one that {@link PlanTidy} has
+     * looked over ({@code tidy}: no lamp hangs in the air, no bed is cut in half) is another form than the same without, which
+     * stands in towns from before; what is raised now is tidy.
      */
-    public record Form(TownBuilding kind, String palette, boolean ward, int variant, int storeys) {
+    public record Form(TownBuilding kind, String palette, boolean ward, int variant, int storeys, boolean tidy) {
+        public Form(TownBuilding kind, String palette, boolean ward, int variant, int storeys) {
+            this(kind, palette, ward, variant, storeys, false);
+        }
+
         /** The blueprint id. The plain two-storey form in a look's own colour keeps the id it always had. */
         public String id() {
             String colour = colourOf(palette), land = landOf(palette);
             return TownForms.id(kind, TownForms.palette(look(palette), woodOf(palette)), ward) + (land.isEmpty() ? "" : "/" + land) + (colour == null ? "" : "/" + colour)
-                    + (variant == 0 ? "" : "/v" + variant) + (storeys == STOREYS ? "" : "/s" + storeys);
+                    + (variant == 0 ? "" : "/v" + variant) + (storeys == STOREYS ? "" : "/s" + storeys) + (tidy ? TIDY : "");
         }
 
         public Form in(String newPalette) {
-            return new Form(kind, newPalette, ward, variant, storeys);
+            return new Form(kind, newPalette, ward, variant, storeys, tidy);
         }
 
         public Form raised() {
-            return new Form(kind, palette, ward, variant, TALL);
+            return new Form(kind, palette, ward, variant, TALL, tidy);
         }
 
         /** Whether it is a House that can still take its third storey. */
@@ -87,7 +95,8 @@ public final class TownForms {
     /** Reads a form's blueprint id; empty for anything that isn't one. */
     public static Optional<Form> parse(String id) {
         if (id == null || !id.startsWith(PREFIX)) return Optional.empty();
-        String[] parts = id.substring(PREFIX.length()).split("/", -1);
+        boolean tidy = id.endsWith(TIDY);
+        String[] parts = id.substring(PREFIX.length(), id.length() - (tidy ? TIDY.length() : 0)).split("/", -1);
         String style = parts[0];
         int cut = style.indexOf('_');
         Optional<TownBuilding> kind = cut < 0 ? Optional.empty() : TownBuilding.byId(style.substring(0, cut));
@@ -110,7 +119,7 @@ public final class TownForms {
             else if (plotForm(kind.get()) && parts[i].equals("s" + TALL)) storeys = TALL;
             else return Optional.empty();
         }
-        Form f = new Form(kind.get(), palette(look, wood, land, colour), ward, variant, storeys);
+        Form f = new Form(kind.get(), palette(look, wood, land, colour), ward, variant, storeys, tidy);
         return f.id().equals(id) ? Optional.of(f) : Optional.empty(); // one id for one form
     }
 
@@ -121,7 +130,7 @@ public final class TownForms {
 
     /** The form a kind takes on a plot. */
     public static Form form(TownBuilding kind, String palette, boolean ward, CityPlan.Plot plot) {
-        return new Form(kind, palette, ward, kind == TownBuilding.HOUSE ? variantOf(plot) : 0, STOREYS);
+        return new Form(kind, palette, ward, kind == TownBuilding.HOUSE ? variantOf(plot) : 0, STOREYS, true);
     }
 
     /** The plain form's blueprint id for a kind in a palette, in the look's own colour. */
@@ -261,6 +270,7 @@ public final class TownForms {
         else CityBuilder.house(p, new CityBuilder.Frame(0, 0, LOT, 2), k, form.storeys(), form.variant() % 2 == 1, form.variant() >= 2, SEED);
         LandShapes.settle(p, k);
         LandShapes.cover(p, k);
+        if (form.tidy()) PlanTidy.tidy(p, k, (x, z) -> true);
         if (k.land() != null && k.land().marsh()) p = LandShapes.lifted(p, k, n);
         int top = 0;
         Map<Long, String> at = new HashMap<>();

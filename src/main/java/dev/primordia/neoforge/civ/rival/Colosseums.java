@@ -206,7 +206,7 @@ public final class Colosseums {
             for (int x = s.x() - ColosseumSite.TAPER; x < s.x() + s.width() + ColosseumSite.TAPER; x++)
                 for (int z = s.z() - ColosseumSite.TAPER; z < s.z() + s.depth() + ColosseumSite.TAPER; z++) {
                     int d = s.outside(x, z);
-                    if (d > 0) RivalCityWorld.taper(level, land, a.y(), x, z, d, ColosseumSite.TAPER);
+                    if (d > 0) RivalCityWorld.taper(level, land, a.y(), x, z, d, ColosseumSite.TAPER, (tx, tz) -> s.outside(tx, tz) > RivalCityWorld.CLEAR && c.ground().beyond(tx - c.x(), tz - c.z(), CitySize.CITY) > RivalCityWorld.CLEAR);
                 }
         }
         Arena now = new Arena(s, a.y(), stop);

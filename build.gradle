@@ -81,6 +81,12 @@ neoForge {
                 systemProperty 'primordia.valleySamples', project.property('valleySamples')
                 systemProperty 'primordia.valleySamples.to', file('build/valley-samples').absolutePath
             }
+            // ./gradlew runGameTestServer -PcitySamples=8100:12 builds cities at twelve spots of a seed's land, says how they sit and saves their blocks to build/city-samples/ (CityLandSampler).
+            if (project.hasProperty('citySamples')) {
+                jvmArgument '-Xmx4G'
+                systemProperty 'primordia.citySamples', project.property('citySamples')
+                systemProperty 'primordia.citySamples.to', file('build/city-samples').absolutePath
+            }
             // ./gradlew runGameTestServer -PfieldBench=ground,meadow/32/1,forest/32/4 times field battles (FieldBench, docs/field-bench.md).
             if (project.hasProperty('fieldBench')) {
                 jvmArgument '-Xmx4G'

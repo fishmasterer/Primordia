@@ -6,6 +6,7 @@ import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.CitySites;
@@ -66,6 +67,8 @@ public final class BigCityTests {
                 });
         cities.parallelStream().forEach(Runnable::run);
         corners();
+        townForms();
+        banks();
         same();
         square();
         ground();
@@ -444,10 +447,47 @@ public final class BigCityTests {
             }
             if (fault != null) found.computeIfAbsent(fault, k -> new ArrayList<>()).add(x + " " + y + " " + z);
         });
-        // The old town of a planned city is drawn like a square one's, before what stands round it: a window there may look onto a later wall.
-        found.forEach((fault, at) -> { if (fault.equals("a window onto a wall") && at.size() < 20 && p.half > CityBuilder.WALLED_HALF) at.clear(); });
         found.values().removeIf(List::isEmpty);
         check(name + ": built as a builder would: " + found.entrySet().stream().map(e -> e.getValue().size() + " times " + e.getKey() + ", as at " + e.getValue().get(0)).toList(), found.isEmpty());
+    }
+
+    /** What a player's town raises now is as sound as a rival's; what stands there from before keeps its id, and its blocks. */
+    static void townForms() {
+        for (CityKit.Look look : CityKit.Look.values()) for (TownBuilding kind : TownBuilding.values()) for (boolean ward : new boolean[] {false, true}) {
+            if (ward ? !TownForms.wardSized(kind) : !TownForms.plotForm(kind)) continue;
+            for (int variant = 0; variant < (ward ? 1 : 4); variant++) {
+                TownForms.Form was = new TownForms.Form(kind, TownForms.palette(look, "oak"), ward, variant, TownForms.STOREYS), now = new TownForms.Form(kind, was.palette(), ward, variant, TownForms.STOREYS, true);
+                check("Each has its own id: " + now.id(), !was.id().equals(now.id()) && TownForms.parse(was.id()).filter(was::equals).isPresent() && TownForms.parse(now.id()).filter(now::equals).isPresent());
+                CityBuilder.Plan p = new CityBuilder.Plan(64);
+                var form = now.blueprint();
+                form.cells().forEach(c -> {
+                    String b = c.block().replace("minecraft:", "");
+                    p.set(c.x(), c.y(), c.z(), b);
+                    int[] f = facing(b);
+                    if (id(b).endsWith("_bed")) p.set(c.x() + f[0], c.y(), c.z() + f[1], b.replace("part=foot", "part=head")); // whoever lays it lays both halves
+                });
+                sound(now.id(), p);
+            }
+        }
+    }
+
+    /** The land beside a city: level at its foot, never past the land's own height, and gentle land stays as it is. */
+    static void banks() {
+        int width = RivalCityLayout.WIDE_BANK, steepest = 0, past = 0, moved = 0, sheer = 0;
+        for (int land : new int[] {34, 50, 64, 70, 94}) for (int at = 0; at < 200; at++) {
+            int before = 64;
+            for (int d = 1; d <= width + 1; d++) {
+                int h = RivalCityLayout.bankHeight(64, land, d, width, at + d, 7);
+                if (h < Math.min(64, land) || h > Math.max(64, land)) past++;
+                steepest = Math.max(steepest, Math.abs(h - before));
+                if (d == 1 && Math.abs(h - 64) > 1) sheer++;
+                if (land == 70 && d > 20 && h != land) moved++;
+                before = h;
+            }
+        }
+        check("A bank thirty blocks high beside a city is a slope one can climb: " + steepest, steepest <= 3);
+        check("It lies between the city and its land, and level at the wall: " + past + ", " + sheer, past == 0 && sheer == 0);
+        check("Land a few blocks higher is left alone further out: " + moved, moved == 0);
     }
 
     /** The corner towers of a palisade, and the walk behind it, can be climbed onto; the Builder's corner houses can be walked to. */

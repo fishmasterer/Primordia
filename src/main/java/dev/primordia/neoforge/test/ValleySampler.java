@@ -138,7 +138,7 @@ public final class ValleySampler {
         }
     }
 
-    private static ServerLevel level(MinecraftServer server, long seed) {
+    static ServerLevel level(MinecraftServer server, long seed) {
         making = seed;
         return new Made(server, new LevelStem(server.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(BuiltinDimensionTypes.OVERWORLD), generator(server)));
     }

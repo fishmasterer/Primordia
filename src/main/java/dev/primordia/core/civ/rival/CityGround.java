@@ -109,6 +109,13 @@ public record CityGround(Optional<CityShape> shape, int turn, Open open) {
         return least;
     }
 
+    /** How far a spot lies outside all of it as the crow flies, 0 inside. */
+    public double away(double dx, double dz, CitySize size) {
+        double least = Double.MAX_VALUE;
+        for (Rect r : covers(size)) least = Math.min(least, Math.hypot(Math.max(0, Math.max(r.x0() - dx, dx - r.x1())), Math.max(0, Math.max(r.z0() - dz, dz - r.z1()))));
+        return least;
+    }
+
     /** The box round all it covers. */
     public Rect bounds(CitySize size) {
         int x0 = 0, z0 = 0, x1 = 0, z1 = 0;
