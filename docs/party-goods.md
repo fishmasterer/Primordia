@@ -34,7 +34,7 @@ bundle) weighs itself and all that is in it.
 - `GoodsStore`: a list of (prototype `ItemStack` of 1, `long` count, kept flag), same item and same components = same row. An entry that no longer decodes (a mod was removed) is
   kept as raw NBT and written back: decoded row by row, never the list as a whole, for a decode that throws would drop the attachment. Minecraft's own
   DataVersion is saved beside the rows, and items are upgraded with it. At most 512 rows, 32 KB a row and 1 MB in all, refused as they are put in. Weights are exact integers.
-- Animals: entity NBT in the same attachment. "Bring animals along" takes those within 16 blocks that the leader tamed (a camel has no owner: one with a saddle, or on their lead), with nothing in the chest and no rider; at most one for each fit troop; given back under a new UUID.
+- Animals: entity NBT in the same attachment. "Bring animals along" takes those within 16 blocks that the leader tamed (a camel has no owner, so it has to be on their lead), with nothing in the chest and no rider; at most one for each fit troop; given back 8 at a time under a new UUID.
 - `Party.food` stays where it is and is shown as the row Rations (64 to a stack, counted in the load). Dawn eats rations first, then food in the store that isn't
   marked Kept, cheapest first. While the leader is offline only rations are eaten: nothing touches the store of somebody who isn't on. "Food for n days" counts both.
 - Its place is saved with it: a party's id or a town's. A party on its way home carries it, to be looked at only, until it arrives. A new party picks it up within

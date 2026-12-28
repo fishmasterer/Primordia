@@ -91,6 +91,11 @@ public final class GoodsStore {
 
     public Optional<Row> row(ItemStack like) { return rows.stream().filter(r -> ItemStack.isSameItemSameComponents(r.one, like)).findFirst(); }
 
+    /** How much room all of it takes in the save. */
+    public long bytes() {
+        return rows.stream().mapToLong(Row::bytes).sum() + beasts.stream().mapToLong(b -> b.saved().sizeInBytes()).sum() + unread.stream().mapToLong(Tag::sizeInBytes).sum();
+    }
+
     public boolean isEmpty() { return rows.isEmpty() && beasts.isEmpty() && unread.isEmpty(); }
 
     /** Grows with every change. */
@@ -114,7 +119,7 @@ public final class GoodsStore {
         if (r == null) {
             ItemStack one = like.copyWithCount(1);
             int bytes = one.save(registries).sizeInBytes();
-            if (rows.size() >= KINDS || bytes > KIND_BYTES || bytes + rows.stream().mapToInt(Row::bytes).sum() > BYTES) return false;
+            if (rows.size() >= KINDS || bytes > KIND_BYTES || bytes + bytes() > BYTES) return false;
             rows.add(r = new Row(next++, one, bytes, 0, false));
         }
         if (r.count + n > MOST) return false;

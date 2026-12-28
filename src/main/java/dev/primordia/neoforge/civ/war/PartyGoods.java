@@ -102,14 +102,14 @@ public final class PartyGoods {
         settle(p);
         GoodsStore s = of(p);
         Party own = Armies.of(p).orElse(null);
+        if (s.party == null && s.isEmpty() && own == null) return Where.NONE;
+        if (Fields.phase(p).isPresent() || Meetings.fightsHere(p.getUUID())) return Where.FIGHTING;
         if (s.party == null) {
-            if (s.isEmpty() && own == null) return Where.NONE;
             if (loose(p, s)) return Where.LOOSE;
             Town t = town(p.server, s).orElseThrow();
             return t.hall().dim().equals(p.level().dimension().location().toString()) && Math.hypot(p.getX() - t.hall().x(), p.getZ() - t.hall().z()) <= PartyRules.GATE ? Where.HALL : Where.HALL_FAR;
         }
         if (own == null || !own.id().equals(s.party)) return Where.HOMEWARD;
-        if (Fields.phase(p).isPresent() || Meetings.fightsHere(p.getUUID())) return Where.FIGHTING;
         return p.isAlive() && Armies.with(p).isPresent() ? Where.WITH : Where.AWAY;
     }
 
@@ -332,10 +332,10 @@ public final class PartyGoods {
 
     // ---- animals ------------------------------------------------------------------------------------------------------
 
-    /** A player's own animals near them that their party could lead along. */
+    /** A player's own animals near them that their party could lead along. A camel belongs to nobody, so it has to be on their lead. */
     public static List<AbstractHorse> near(ServerPlayer p) {
         return p.level().getEntitiesOfClass(AbstractHorse.class, p.getBoundingBox().inflate(NEAR), h -> h.isAlive() && !h.isBaby() && !h.isVehicle() && !h.isPassenger() && !(h instanceof TraderLlama)
-                && (h.getLeashHolder() == null || h.getLeashHolder() == p) && (h instanceof Camel ? h.isSaddled() || h.getLeashHolder() == p : h.isTamed() && p.getUUID().equals(h.getOwnerUUID())));
+                && (h.getLeashHolder() == null || h.getLeashHolder() == p) && (h instanceof Camel ? h.getLeashHolder() == p : h.isTamed() && p.getUUID().equals(h.getOwnerUUID())));
     }
 
     /** Those near a player go with their party: at most one for each troop that is well, and none with something in its chest. */
@@ -357,7 +357,7 @@ public final class PartyGoods {
             }
             for (String gone : List.of("UUID", "Pos", "Motion", "leash", "Passengers", "FallDistance")) t.remove(gone);
             t.putString("id", EntityType.getKey(h.getType()).toString());
-            if (t.sizeInBytes() > GoodsStore.KIND_BYTES) continue;
+            if (t.sizeInBytes() > GoodsStore.KIND_BYTES || t.sizeInBytes() + of(p).bytes() > GoodsStore.BYTES) continue;
             if (h.getLeashHolder() != null) h.dropLeash(true, true);
             of(p).lead(new GoodsStore.Beast(t, h instanceof AbstractChestedHorse c && c.hasChest()));
             h.discard();
@@ -367,11 +367,15 @@ public final class PartyGoods {
         return n;
     }
 
-    /** All the animals of a kind are given back, beside the player. */
+    /** How many animals come back at once: many more on one spot would crush each other. */
+    private static final int AT_ONCE = 8;
+
+    /** Animals of a kind are given back, beside the player. */
     public static int giveBack(ServerPlayer p, String type) {
         if (!where(p).takes()) return 0;
         int n = 0;
         for (GoodsStore.Beast b : of(p).beasts()) {
+            if (n >= AT_ONCE) break;
             if (!b.type().equals(type)) continue;
             Entity e = EntityType.create(b.saved().copy(), p.serverLevel()).orElse(null);
             if (e == null) continue;
