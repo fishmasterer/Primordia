@@ -9,10 +9,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /** The surface of a world as {@link Footing} sees it: only what is loaded. */
@@ -27,9 +30,22 @@ public final class Grounds {
     /** The tick in which somebody last planned a stretch: one a tick is enough for everybody, and the others go straight on meanwhile. */
     private static final ServerScoped<long[]> PLANNED = ServerScoped.of(() -> new long[]{Long.MIN_VALUE}); // memory-only: a tick
 
+    /** One who begins or ends this near a path to a tribe may take it. */
+    private static final int BY = 32;
+
     /** Where a party goes next on its long way, by road where that serves ({@link Trails}). */
     public static double[] next(MinecraftServer server, double x, double z, double tx, double tz, double ahead) {
-        return Trails.next(Roads.Data.get(server).all().stream().map(Roads.Road::line).toList(), x, z, tx, tz, ahead);
+        double straight = Math.hypot(tx - x, tz - z);
+        List<RouteLine> roads = new ArrayList<>();
+        if (straight > ahead) for (Roads.Road r : Roads.Data.get(server).every()) {
+            // Farther round than this, even a road all the way is no shorter than going straight.
+            if ((r.outside(x, z) + r.outside(tx, tz)) * Trails.ROAD >= straight) continue;
+            // A path to a tribe leads nowhere else.
+            if (r.path() && r.outside(x, z) > BY && r.outside(tx, tz) > BY) continue;
+            RouteLine l = r.trodden();
+            if (l.usable()) roads.add(l);
+        }
+        return Trails.next(roads, x, z, tx, tz, ahead);
     }
 
     /** Whether somebody may plan now. */
@@ -76,6 +92,42 @@ public final class Grounds {
         return Footing.hole(of(level), (int) Math.floor(x), (int) Math.floor(z));
     }
 
+    /** How deep under a roof a room may begin. */
+    private static final int ROOM = 8;
+
+    /** Whether somebody stands on a roof, or hovers over one, that nobody could walk up to from outside. A rock with sheer sides has no room under it. */
+    public static boolean roof(ServerLevel level, Vec3 at) {
+        int x = (int) Math.floor(at.x), z = (int) Math.floor(at.z), y = of(level).y(x, z);
+        if (y == Footing.Ground.UNKNOWN || at.y < y - 1) return false; // indoors
+        // Looked for a step to each side as well: under the eaves is the wall.
+        return (room(level, x, y, z) || room(level, x + 2, y, z) || room(level, x - 2, y, z) || room(level, x, y, z + 2) || room(level, x, y, z - 2)) && Footing.perched(of(level), x, z);
+    }
+
+    private static boolean room(ServerLevel level, int x, int y, int z) {
+        if (!level.hasChunk(x >> 4, z >> 4)) return false;
+        for (int i = 2; i <= ROOM; i++) {
+            BlockPos at = new BlockPos(x, y - i, z);
+            if (level.isOutsideBuildHeight(at)) return false; // the void under a flat world is no room
+            if (level.getBlockState(at).getCollisionShape(level, at).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    /** How far from a roof somebody who should be there is put down instead. */
+    private static final int BESIDE = 32;
+
+    /** Where somebody is put down at a spot: on the ground there, or in the street beside the house that stands there. */
+    public static BlockPos ground(ServerLevel level, int x, int z) {
+        BlockPos top = top(level, new Footing.Spot(x, z));
+        if (!roof(level, Vec3.atBottomCenterOf(top))) return top;
+        return Footing.street(of(level), x, z, BESIDE, top.getY()).map(s -> top(level, s)).orElse(top);
+    }
+
+    /** The street nearest to a place, for one whose own height is {@code level}: on no roof and no wall. */
+    public static Optional<BlockPos> street(ServerLevel level, double x, double z, int within, int height) {
+        return Footing.street(of(level), x, z, within, height).map(s -> top(level, s)).filter(level::isPositionEntityTicking);
+    }
+
     /** The first free block above the surface at a spot. */
     public static BlockPos top(ServerLevel level, Footing.Spot s) {
         return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(s.x(), 0, s.z()));
@@ -88,7 +140,9 @@ public final class Grounds {
     public static BlockPos stand(ServerLevel level, double x, double z, double tx, double tz) {
         Footing.Spot here = new Footing.Spot((int) Math.floor(x), (int) Math.floor(z));
         Footing.Ground g = of(level);
-        if (!Footing.hole(g, here.x(), here.z()) && !Footing.cliff(g, here.x(), here.z())) return top(level, here);
+        BlockPos at = top(level, here);
+        if (roof(level, Vec3.atBottomCenterOf(at))) return ground(level, here.x(), here.z());
+        if (!Footing.hole(g, here.x(), here.z()) && !Footing.cliff(g, here.x(), here.z())) return at;
         return top(level, Footing.along(g, x, z, tx, tz, 2, ASIDE).or(() -> Footing.near(g, x, z, ASIDE)).filter(s -> level.isPositionEntityTicking(new BlockPos(s.x(), 0, s.z()))).orElse(here));
     }
 }

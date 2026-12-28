@@ -74,7 +74,6 @@ final class SkillPaceSim {
         day.put(Skill.CLAWS, of(SkillRules.blow(town ? 400 : tribe ? 250 : 180, 0), SkillRules.blow(30, 0)));
         day.put(Skill.RUNNING, of(SkillRules.ran(150, true), SkillRules.ran(1_200, false)));
         day.put(Skill.EVADING, of(6 * SkillRules.SIDESTEPPED + 4 * SkillRules.BRACED + 2 * SkillRules.PARRIED, 0));
-        day.put(Skill.SCOUTING, of(town ? 600 : 100, town ? 100 : 300)); // new land early, tracks and the road later
         day.put(Skill.BEFRIENDING, of((town ? 14 : 10) * SkillRules.STANDING, SkillRules.TAMED / 4.0));
         day.put(Skill.BUILDING, of(town ? 1.5 * SkillRules.BUILT : tribe ? 0.7 * SkillRules.BUILT : 0, 10 * SkillRules.ORE + 200 * SkillRules.STONE + (tribe ? 60 * SkillRules.PLACED : 0)));
         if (tribe) {
@@ -84,6 +83,7 @@ final class SkillPaceSim {
             day.put(Skill.LEADING, of(town ? HeroRules.led(16) / 2.0 + SkillRules.FOUGHT / 2.0 + 6 * SkillRules.RECRUITED : 4 * SkillRules.RECRUITED, 0));
         }
         if (town) {
+            day.put(Skill.SCOUTING, of(600, 100)); // tracks and the road, and a little new land
             day.put(Skill.TACTICS, of(0.7 * SkillRules.WON, 0));
             day.put(Skill.LOOTING, of(300 * SkillRules.LOOT_MONEY + 5 * SkillRules.CAPTIVE, SkillRules.CHEST / 3.0));
             day.put(Skill.TRADING, of(80 * 12, 0)); // 80 credits of profit

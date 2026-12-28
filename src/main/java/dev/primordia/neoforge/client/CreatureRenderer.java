@@ -332,7 +332,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             this.packedLight = packedLight;
             this.overlay = overlay;
             this.given = CreatureRenderer.given;
-            double distSq = entity.distanceToSqr(camera);
+            double distSq = camera.distanceToSqr(x, y, z); // where it is drawn: a page's stand-in for a creature is itself somewhere else
             MeshLod.Tier tier = species != null ? BUDGET.tier(distSq, scale) : MeshLod.tier(distSq, scale);
             pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
             seated = VehicleFeel.seated(entity, rig, motion, scale);
@@ -501,14 +501,27 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             return dev.primordia.core.anim.Cloak.cut(stands, body.subList(0, look.look().bodyBoxes()), body, scale);
         });
         boolean far = tier == MeshLod.Tier.KEYFRAME;
-        VertexConsumer cloth = buffers.getBuffer(RenderType.entityCutoutNoCull(CLOAK));
-        int tint = dev.primordia.core.anim.Cloak.tint(dress.cloth()), size = dev.primordia.core.anim.Cloak.TEXTURE;
-        for (OrientedBox box : cut.cloth(pose, motion, scale, far)) drawSkinned(cloth, last, box, size, size, light, overlay, tint);
+        VertexConsumer cloth = buffers.getBuffer(RenderType.entityCutout(CLOAK)); // only the side that is seen of each sheet
+        int tint = dev.primordia.core.anim.Cloak.tint(dress.cloth());
+        for (var sheet : cut.cloth(pose, motion, scale, far)) drawSheet(cloth, last, sheet, light, overlay, tint);
         if (far) return true;
         VertexConsumer plain = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
         for (OrientedBox box : cut.clasp(pose, scale)) drawBox(plain, last, box, dev.primordia.core.anim.Cloak.colour(dress.cloth(), box.paint()), light, overlay);
         if (DevShots.LORDS) LordShots.took(System.nanoTime() - from);
         return true;
+    }
+
+    /** Both sides of a piece of a cloak, the inside darker. */
+    private static void drawSheet(VertexConsumer vc, PoseStack.Pose pose, dev.primordia.core.anim.Cloak.Sheet sheet, int light, int overlay, int tint) {
+        float size = dev.primordia.core.anim.Cloak.TEXTURE;
+        org.joml.Vector3f out = pose.transformNormal((float) sheet.out().x(), (float) sheet.out().y(), (float) sheet.out().z(), new org.joml.Vector3f());
+        int inside = net.minecraft.util.FastColor.ARGB32.multiply(tint, 0xFF000000 | (int) (255 * dev.primordia.core.anim.Cloak.Sheet.INSIDE) * 0x010101);
+        for (int side = 0; side < 2; side++) for (int k = 0; k < 4; k++) {
+            int i = side == 0 ? k : dev.primordia.core.anim.Cloak.Sheet.BACK[k], way = side == 0 ? 1 : -1;
+            Vec3 at = sheet.corners()[i];
+            org.joml.Vector3f p = pose.pose().transformPosition((float) at.x(), (float) at.y(), (float) at.z(), TURNED);
+            vc.addVertex(p.x, p.y, p.z, side == 0 ? tint : inside, sheet.uv()[i * 2] / size, sheet.uv()[i * 2 + 1] / size, overlay, light, out.x * way, out.y * way, out.z * way);
+        }
     }
 
     /** Each body's belt for an army's flag, fitted once. Render thread only. */

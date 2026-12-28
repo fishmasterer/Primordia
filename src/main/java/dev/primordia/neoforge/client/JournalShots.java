@@ -5,6 +5,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.journal.Chronicle;
 import dev.primordia.core.journal.HomePage;
 import dev.primordia.core.journal.JournalPages;
+import dev.primordia.core.journal.RulersPage;
 import dev.primordia.core.lineage.LineageRules.Mark;
 import dev.primordia.core.lineage.YourPast;
 import dev.primordia.core.progress.Diet;
@@ -47,7 +48,7 @@ final class JournalShots {
             new View("guide", Tab.GUIDE, 0, null), new View("guide-read", Tab.GUIDE, 4, "read"),
             new View("guide-creature", Tab.GUIDE, JournalScreen.devLesson("social"), null), new View("guide-tribe", Tab.GUIDE, JournalScreen.devLesson("rivals"), null),
             new View("past", Tab.LINEAGE, 0, null), new View("story", Tab.LINEAGE, 1, null), new View("body", Tab.LINEAGE, 2, null), new View("news", Tab.NEWS, 0, null), new View("catalogue", Tab.CATALOGUE, 0, null),
-            new View("town", Tab.HOME, 0, null), new View("rival", Tab.HOME, 1, null),
+            new View("town", Tab.HOME, 0, null), new View("rival", Tab.HOME, 1, null), new View("realm", Tab.RULERS, 0, null), new View("ruler", Tab.RULERS, 1, null), new View("lord", Tab.RULERS, 2, "who"), new View("realm-unmet", Tab.RULERS, 3, null),
             new View("planet", Tab.PLANETS, 0, null), new View("relics", Tab.RELICS, 0, null), new View("rank", Tab.DEEDS, 0, null), new View("badge", Tab.DEEDS, 1, null), new View("crown", Tab.CROWN, 0, null));
 
     static boolean run(Minecraft mc, int t) {
@@ -65,6 +66,7 @@ final class JournalShots {
             }
             ClientJournal.devHome(new HomePage("town", "Oakmere", "Village", List.of(new HomePage.Fact("citizens", "14"), new HomePage.Fact("food", "220")),
                     List.of(new HomePage.Rival("Redfen", 35, "met", "Trade route: 2 of 4"), new HomePage.Rival("Stonewake", -40, "", ""))));
+            ClientJournal.devRulers(rulers());
             var tag = dev.primordia.neoforge.voyage.PlanetLife.write(new PlanetPage(List.of(
                     new PlanetPage.Entry("primordia:hush", "Hush", "A cold, quiet world of blue moss.", "", 42, List.of()),
                     new PlanetPage.Entry("primordia:ember", "Ember", "Hot rock and slow rivers of fire.", "", 10, List.of())), 1, 3));
@@ -99,12 +101,12 @@ final class JournalShots {
             }
             name = String.format("%02d-%s", n + 1, v.name);
         } else switch (n - VIEWS.size()) {
-            case 0 -> { if (at == 0) guarded("search", () -> { s.devOpen(Tab.YOU, 0, null); for (char c : "nest".toCharArray()) s.charTyped(c, 0); }); name = "30-search"; }
-            case 1 -> { if (at == 0) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); size(mc, 960, 1080, 3); s.devOpen(Tab.YOU, 0, null); } name = "31-half-screen"; }
-            case 2 -> { if (at == 0) { size(mc, 640, 480, 2); s.devOpen(Tab.YOU, 0, null); } name = "32-320x240"; }
-            case 3 -> { if (at == 0) s.devOpen(Tab.SPECIES, 0, null); name = "33-320x240-species"; }
-            case 4 -> { if (at == 0) s.devOpen(Tab.GUIDE, 2, null); name = "34-320x240-guide"; }
-            case 5 -> { if (at == 0) { size(mc, 1708, 960, 3); s.devOpen(Tab.SPECIES, 1, null); } name = "35-scale-3"; }
+            case 0 -> { if (at == 0) guarded("search", () -> { s.devOpen(Tab.YOU, 0, null); for (char c : "nest".toCharArray()) s.charTyped(c, 0); }); name = "34-search"; }
+            case 1 -> { if (at == 0) { s.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0); size(mc, 960, 1080, 3); s.devOpen(Tab.YOU, 0, null); } name = "35-half-screen"; }
+            case 2 -> { if (at == 0) { size(mc, 640, 480, 2); s.devOpen(Tab.YOU, 0, null); } name = "36-320x240"; }
+            case 3 -> { if (at == 0) s.devOpen(Tab.SPECIES, 0, null); name = "37-320x240-species"; }
+            case 4 -> { if (at == 0) s.devOpen(Tab.GUIDE, 2, null); name = "38-320x240-guide"; }
+            case 5 -> { if (at == 0) { size(mc, 1708, 960, 3); s.devOpen(Tab.SPECIES, 1, null); } name = "39-scale-3"; }
             case 6, 7, 8, 9, 10, 11 -> {
                 if (at == 0) size(mc, n % 2 == 0 ? 1708 : 640, n % 2 == 0 ? 960 : 480, n % 2 == 0 ? 4 : 2);
                 poke(s, new Random(t));
@@ -158,6 +160,26 @@ final class JournalShots {
                     .withLineage(lives(kin), "")
                     .withLessonsDone(Set.of("journal", "nest", "tidepool_grow"));
         });
+    }
+
+    /** Two civilizations at war, one whose ruler nobody has met, with a ruler, a lord and one who stands alone. */
+    private static RulersPage rulers() {
+        var war = new RulersPage.Wars(List.of(new RulersPage.Foe("Aurmark", "b", false), new RulersPage.Foe("Oakmere", "", true)), 1);
+        List<RulersPage.Place> hers = List.of(new RulersPage.Place("Fernhaven", RulersPage.Kind.CAPITAL, "a1"), new RulersPage.Place("Tradekeep", RulersPage.Kind.CASTLE, "a1")), his = List.of(new RulersPage.Place("Redfen", RulersPage.Kind.CITY, "a2"));
+        var all = new java.util.ArrayList<>(hers);
+        all.addAll(his);
+        return new RulersPage(List.of(new RulersPage.Realm("a", "Loreth", 0x4A8FD0, false, "a1", all, 2, List.of("Holt"), war, List.of("Stonewake"), "A treaty stands."),
+                new RulersPage.Realm("b", "Aurmark", 0xC8463C, false, "", List.of(new RulersPage.Place("Oldmoor", RulersPage.Kind.CITY, "")), 1, List.of(), new RulersPage.Wars(List.of(new RulersPage.Foe("Loreth", "a", false)), 0), List.of(), "")),
+                List.of(leader("a1", "Wainee", "Loreth", "Fernhaven", "a", 0x4A8FD0, 42, hers, war), leader("a2", "Bruk", "", "Redfen", "a", 0x4A8FD0, -35, his, war),
+                        leader("c", "Osk", "", "Stonewake", "", 0x5FB04A, 5, List.of(new RulersPage.Place("Stonewake", RulersPage.Kind.CITY, "c")), RulersPage.Wars.NONE)));
+    }
+
+    private static RulersPage.Leader leader(String id, String name, String rules, String city, String realm, int colour, int relation, List<RulersPage.Place> holds, RulersPage.Wars wars) {
+        var trait = dev.primordia.core.civ.rival.RivalTrait.MERCHANT;
+        return new RulersPage.Leader(id, name, rules, city, realm, trait.displayName, trait.description, "Reed skitter", Optional.of(EditorShots.sample()),
+                dev.primordia.core.look.Dress.pack(rules.isEmpty() ? dev.primordia.core.look.Dress.Job.LORD : dev.primordia.core.look.Dress.Job.RULER, colour, dev.primordia.core.look.Dress.leader(id.hashCode())),
+                relation, List.of("+5 Merchant", (relation - 5) + " gifts, deliveries and deeds (fades 1 a day)"), rules.isEmpty() ? List.of() : List.of("A treaty stands between Fernhaven and Oakmere."),
+                holds, wars, rules.isEmpty() ? RulersPage.Whereabouts.ROADS : RulersPage.Whereabouts.HOME, rules.isEmpty() ? 40 : -1, rules.isEmpty());
     }
 
     /** Four lives behind somebody in Space, of all three paths. */

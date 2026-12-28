@@ -204,7 +204,8 @@ public final class LookCard {
 
     private static Words creature(CreatureEntity c, Minecraft mc, @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
         Words w = new Words();
-        w.title = c.getName();
+        Component[] party = party(c);
+        w.title = party == null ? c.getName() : party[0];
         w.style = Style.of(c, mc, known);
         boolean mine = c.isTame() && c.isOwnedBy(mc.player), rival = known != null && !known.rival().isEmpty();
         boolean fights = known != null && known.might() > 0 && c.genome().isPresent();
@@ -225,6 +226,7 @@ public final class LookCard {
             if (wild && !c.rank().title.isEmpty()) is = Component.literal(c.rank().title);
             else if (wild && how != null && !c.isChampion() && known.odds().isEmpty()) is = Component.translatable("primordia.look.wild_as", how.getString().toLowerCase(Locale.ROOT));
         }
+        if (party != null) is = is == null ? party[1] : Component.empty().append(is).append(" · ").append(party[1]);
         if (is != null) w.first.add(Bit.of(is, SOFT));
         if (fights) w.first.add(new Bit("attack", String.valueOf(known.might()), BONE, -1));
 
@@ -282,6 +284,16 @@ public final class LookCard {
         }
         return LookFocus.NOTHING;
     }
+
+    /** Who leads a party on the roads and what they are about, which the name over it says as one line; null for anybody else. */
+    @org.jetbrains.annotations.Nullable
+    private static Component[] party(CreatureEntity c) {
+        return c.getCustomName() != null && c.getCustomName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                && t.getKey().equals("primordia.msg.civ.roam.tag") && t.getArgs().length == 2
+                ? new Component[]{said(t.getArgs()[0]), said(t.getArgs()[1])} : null;
+    }
+
+    private static Component said(Object arg) { return arg instanceof Component c ? c : Component.literal(String.valueOf(arg)); }
 
     private static Component whose(CreatureEntity c, Minecraft mc,
                                    @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
@@ -362,7 +374,7 @@ public final class LookCard {
         static Style of(CreatureEntity c, Minecraft mc, @org.jetbrains.annotations.Nullable dev.primordia.neoforge.network.LookInfoPayload known) {
             if (c.isTame() && c.isOwnedBy(mc.player)) return YOURS;
             if (known != null && (known.rival().equals("hostile") || known.rival().equals("city_hostile"))) return MIGHTY;
-            if (known != null && (!known.tribe().isEmpty() || known.rival().startsWith("city_") || known.rival().startsWith("troops") || known.rival().equals("crew"))) return TRIBE;
+            if (known != null && (!known.tribe().isEmpty() || known.rival().startsWith("city_") || known.rival().startsWith("troops") || List.of("lord", "ruler", "robber").contains(known.rival()) || known.rival().equals("crew"))) return TRIBE;
             if (known == null && c.belonging() != dev.primordia.core.tribe.Belonging.NONE) return TRIBE;
             if (c.isTame()) return OWNED;
             return c.rank() == dev.primordia.core.progress.StageGoals.Rank.NORMAL ? WILD : MIGHTY;

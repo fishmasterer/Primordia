@@ -120,9 +120,14 @@ public class CreatureEntity extends TamableAnimal {
         return isTame() && belonging() == dev.primordia.core.tribe.Belonging.NONE && squadMarks() == 0;
     }
 
-    /** How far a companion's hitbox was slimmed on each side for doors. Aiming at it and blows, its own and others', still go by the wider body. */
+    /** A tribe's or a city's chief: the one with the staff, larger than its people. */
+    public boolean isChief() { return dev.primordia.neoforge.tribe.RivalLife.CHIEF_STAFF.equals(tribeTool()); }
+
+    /** How far a companion's or a chief's hitbox was slimmed on each side for doors. Aiming at it and blows, its own and others', still go by the wider body. */
     private float slimmed() {
-        if (genome == null || !isCompanion()) return 0;
+        if (genome == null) return 0;
+        if (isChief() && isDoorWidth()) return Math.max(0, getBbWidth() * (getScale() - 1)) / 2;
+        if (!isCompanion()) return 0;
         double body = Math.min(bodyWidth(), dev.primordia.core.anim.BodyFit.CREATURE_DOOR_WIDTH);
         return (float) Math.max(0, body - dev.primordia.core.anim.BodyFit.MAX_WIDTH) / 2 * getScale() * getAgeScale();
     }
@@ -932,6 +937,12 @@ public class CreatureEntity extends TamableAnimal {
         setPathfindingMalus(PathType.WALKABLE, isAquatic() && !elements.canStay(dev.primordia.core.dwell.Dwelling.LAND) ? 8.0f : 0.0f);
     }
 
+    /** Blocks a second it swims at when it is going somewhere, or 0 for as fast as a land animal does, well under one. Not saved. */
+    private double swimPace;
+
+    /** For one on the march, which would take half a minute over a river. */
+    public void setSwimPace(double blocksPerSecond) { swimPace = blocksPerSecond; }
+
     /** In water an amphibious body swims freely (no sinking), as an axolotl does. */
     @Override
     public void travel(net.minecraft.world.phys.Vec3 input) {
@@ -941,6 +952,9 @@ public class CreatureEntity extends TamableAnimal {
             move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
             setDeltaMovement(getDeltaMovement().scale(0.9));
         } else {
+            // What it falls short of its pace: water keeps four fifths of a push each tick, so that a steady one carries it five times as far.
+            if (swimPace > 0 && input.z > 0 && isControlledByLocalInstance() && isInWater())
+                moveRelative((float) Math.max(0, swimPace / 20 / 5 - 0.02 * Math.min(1, input.length())), new net.minecraft.world.phys.Vec3(0, 0, 1));
             super.travel(input);
         }
     }
@@ -968,6 +982,9 @@ public class CreatureEntity extends TamableAnimal {
         if (wildMark != null && !level().isClientSide)
             wildMark.rememberedUntil = level().getGameTime() + dev.primordia.core.wild.spawn.SpawnerRules.REMEMBER_TICKS;
     }
+
+    /** Whether any player has impressed it. */
+    public boolean impressedByAnyone() { return !impressedBy.isEmpty(); }
 
     @Nullable public BlockPos homeNest() { return homeNest; }
 
@@ -1224,10 +1241,10 @@ public class CreatureEntity extends TamableAnimal {
         // Hunt order: go after hostile mobs nearby (not creepers, like a wolf). The Nest order guards its Nest from them.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
                 e -> (isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper)) || NestKeeping.guards(this, e)));
-        // Wild meat-eaters sometimes hunt animals.
+        // Wild meat-eaters sometimes hunt animals; a city's people and soldiers, wild by that name too, don't.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> (!isTame() && !roams && (isGiant() ? !isAquatic() : diet().eatsMeat()) && !(e instanceof CreatureEntity)
+                e -> (!isTame() && groupOwner == null && !roams && (isGiant() ? !isAquatic() : diet().eatsMeat()) && !(e instanceof CreatureEntity)
                         && dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null)
                         || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
     }
@@ -1412,8 +1429,8 @@ public class CreatureEntity extends TamableAnimal {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (GENOME_KEY.equals(key) && level().isClientSide) resolveClientGenome();
-        if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || SETTLED.equals(key) || BELONGS.equals(key) || SQUAD_MARKS.equals(key))
-            refreshDimensions(); // tamed, joined a settlement or a squad, or turned wild: the hitbox changes
+        if (GROWTH.equals(key) || DATA_FLAGS_ID.equals(key) || TRIBE_TOOL.equals(key) || SETTLED.equals(key) || BELONGS.equals(key) || SQUAD_MARKS.equals(key))
+            refreshDimensions(); // tamed, made chief, joined a settlement or a squad, or turned wild: the hitbox changes
         if (COMBAT.equals(key)) combatSince = tickCount;
         if (TALK.equals(key)) talkSince = tickCount;
         if (GIVEN_NAME.equals(key) && level().isClientSide && genome != null) showName();
@@ -1986,6 +2003,7 @@ public class CreatureEntity extends TamableAnimal {
             if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null && !champion.on()) unstick.tick(this); // tribe members and pets climb out of pits
             else if (entityData.get(SETTLED) && !champion.on() && !isApex()) unstick.tick(this, true); // and so do visitors and other cities' folk
+            if (!isTame() && entityData.get(SETTLED) && dev.primordia.neoforge.util.Ticks.every(this, OffRoofs.EVERY)) OffRoofs.look(this);
             if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
             if (talkEnds > 0 && tickCount >= talkEnds) talk(dev.primordia.core.anim.BodyTalk.NONE, 0);
             if (canBeImpressed()) {
@@ -2815,6 +2833,8 @@ public class CreatureEntity extends TamableAnimal {
     /** Spawner-made wild creatures follow the spawner's despawn rules; everything else keeps the vanilla ones. */
     @Override
     public void checkDespawn() {
+        if (homeNest != null && (tickCount + getId()) % 100 == 0 && level() instanceof net.minecraft.server.level.ServerLevel sl)
+            dev.primordia.neoforge.wild.Settled.leaveNest(this, sl);
         if (wildMark != null && level() instanceof net.minecraft.server.level.ServerLevel sl) {
             if (dev.primordia.neoforge.wild.spawn.WildSpawner.shouldDespawn(this, sl)) discard();
             return;
@@ -3032,7 +3052,9 @@ public class CreatureEntity extends TamableAnimal {
             String body = apexBody();
             deathTime++;
             if (isApex()) ApexDeaths.sound(this, body, deathTime);
-            if (deathTime < dev.primordia.core.anim.DeathMotion.ticks(body, isApex()) || isRemoved()) return;
+            boolean lies = dev.primordia.neoforge.civ.war.Armies.lies(this);
+            if (deathTime < (lies ? dev.primordia.neoforge.civ.war.Armies.LIES : dev.primordia.core.anim.DeathMotion.ticks(body, isApex())) || isRemoved()) return;
+            if (lies) dev.primordia.neoforge.civ.war.Armies.forget(this);
             if (pendingRemains == null) level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.POOF);
             remove(RemovalReason.KILLED);
             return;
@@ -3049,7 +3071,7 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     protected void dropAllDeathLoot(ServerLevel level, net.minecraft.world.damagesource.DamageSource source) {
-        if (!madeForBattle()) super.dropAllDeathLoot(level, source);
+        if (!madeForBattle() && !dev.primordia.neoforge.civ.war.Armies.lies(this)) super.dropAllDeathLoot(level, source);
     }
 
     /** The chance that a blow which fells it kills it. */
@@ -3390,7 +3412,7 @@ public class CreatureEntity extends TamableAnimal {
     /** No creature follows its owner onto a battlefield or into an arena: only what the fight brings there itself is on it. */
     @Override
     public boolean teleportTo(ServerLevel level, double x, double y, double z, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative, float turn, float tilt) {
-        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.is(level))) return false;
+        if (level != level() && (arenaCopy() || level instanceof dev.primordia.neoforge.civ.field.FieldLevel || dev.primordia.neoforge.arena.ArenaLevel.borrowed(level))) return false;
         return super.teleportTo(level, x, y, z, relative, turn, tilt);
     }
 
@@ -3727,6 +3749,18 @@ public class CreatureEntity extends TamableAnimal {
         return new net.minecraft.world.phys.Vec3(getX() - Math.sin(yaw) * at.z() * k, getY() + at.y() * k, getZ() + Math.cos(yaw) * at.z() * k);
     }
 
+    /** What {@link #armyFlag} is for one who walks behind a flag on the roads. */
+    public static final int TRAVELS = -1;
+    /** How far off a party on the roads is drawn: other creatures of a person's size only to 64. */
+    private static final double TRAVELS_SEEN = 128;
+
+    /** A party on the roads is drawn from as far as it has bodies, so that it is seen coming ({@code Roamers.SHOW}). */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distSq) {
+        double far = TRAVELS_SEEN * getViewScale();
+        return super.shouldRenderAtSqrDistance(distSq) || armyFlag() != 0 && distSq < far * far;
+    }
+
     /** A long neck reaches far out of the hitbox, so the head still draws when the body is just off the screen's edge. */
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
@@ -3747,7 +3781,13 @@ public class CreatureEntity extends TamableAnimal {
         if (isCompanion()) width = Math.min(width, (float) dev.primordia.core.anim.BodyFit.MAX_WIDTH);
         float height = (float) Math.min(2.0, Math.max(0.4, rig().bodyHeight()
                 + genome.maxRadius()));
-        return net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());
+        if (isDoorWidth()) height = Math.min(height, (float) dev.primordia.core.anim.BodyFit.CREATURE_DOOR_HEIGHT);
+        var size = net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());
+        if (!isDoorWidth() || !isChief()) return size;
+        // A chief is drawn larger than its people and lives in the same houses: it goes through any door they do. Its name stays over its head.
+        float larger = Math.max(1, getScale());
+        return size.scale(1 / larger).withAttachments(net.minecraft.world.entity.EntityAttachments.builder()
+                .attach(net.minecraft.world.entity.EntityAttachment.NAME_TAG, 0, size.height(), 0));
     }
 
     // ---- TamableAnimal -----------------------------------------------------------------------------------

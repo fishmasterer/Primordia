@@ -215,7 +215,7 @@ how it was answered, and can read it there.
 ## The Other towns menu
 
 `civ/TownsMenu`, `client/TownsScreen`. Every city and town yours has met has sent somebody to your square, who stands by its banner in its colour (`core/civ/rival/EnvoySquare`,
-`./gradlew yardTests`). Eight stand there at once; where there are more, they come in turns. A click or the wheel chooses one, what can be done about it is a row of words, and the
+`./gradlew yardTests`). Where your Hall is too far off to be seen, or in another world, they stand on the ground you are over instead (`client/MusterYard`). Eight stand there at once; where there are more, they come in turns. A click or the wheel chooses one, what can be done about it is a row of words, and the
 gold button does it. What you know tells the rest. What concerns your own town (Peaceful or Open, grand acts, the conquest, a union) is under Your own town. After an act nothing
 else takes its place under the mouse, so that a second click does nothing by mistake.
 

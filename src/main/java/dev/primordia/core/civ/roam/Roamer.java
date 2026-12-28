@@ -6,24 +6,24 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * A party on the roads that is no player's (docs/roaming-parties.md): a rival city's lord with their troops, a band of robbers, or a city's caravan and its guards.
+ * A party on the roads that is no player's (docs/roaming-parties.md): a rival city's lord with their troops, a band of robbers, a city's caravan and its guards, or the cart of one of its tribes.
  * It is a place and a list of numbers; bodies walk for it only while somebody is near. It is never out without a
  * {@link Purpose}. Immutable; its rules are {@link RoamRules}.
  *
  * @param city   the city its lord serves; for a band, the city whose traders it is after
- * @param name   its lord's own name; empty for a band
+ * @param name   its lord's own name; for a band or a cart its tribe's; empty for a caravan
  * @param roster its troops, who are not of the city's garrison
  * @param hx     where a band hides, with {@code hz}; a lord's is their city
  * @param food   dawns it can still feed its troops
  * @param setOut the server day it set out
  * @param inside the tick until which it is within a city's walls, where nobody sees it; 0 on the road
  * @param until  the tick a band gives up at the latest; 0 for a lord
- * @param loot   what a band took and carries
+ * @param loot   what a band took and carries, or what a tribe's cart brings: from the tribe, to the city
  */
 public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, Purpose purpose, String dim, double x, double z, double hx, double hz,
                      int food, long setOut, long inside, long until, Optional<Loot> loot) {
     /** Saved by name: add at the end, never rename. */
-    public enum Kind { LORD, BAND, CARAVAN }
+    public enum Kind { LORD, BAND, CARAVAN, /** Two of a city's tribe with their goods for it. */ CART }
 
     /** Why a party is on the road. Saved by name: add at the end, never rename. */
     public enum Goal {
@@ -60,7 +60,9 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
         /** A lord who gathers an army waits at a city of their own for those they called. */
         MUSTER,
         /** A lord called to an army goes to whoever gathers it. */
-        FOLLOW;
+        FOLLOW,
+        /** A tribe's cart brings its goods to the city it belongs to. */
+        DELIVER;
 
         public static Optional<Goal> byId(String id) {
             for (Goal g : values()) if (g.name().equalsIgnoreCase(id)) return Optional.of(g);
@@ -130,6 +132,10 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
 
     public boolean caravan() {
         return kind == Kind.CARAVAN;
+    }
+
+    public boolean cart() {
+        return kind == Kind.CART;
     }
 
     public boolean inside(long now) {

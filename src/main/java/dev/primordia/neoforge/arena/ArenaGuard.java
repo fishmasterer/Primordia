@@ -68,37 +68,49 @@ public final class ArenaGuard {
         IEventBus game = NeoForge.EVENT_BUS;
         game.addListener((ServerTickEvent.Post e) -> {
             Arenas.tick(e.getServer());
+            Scenes.tick(e.getServer());
             Gates.tick(e.getServer());
         });
         Challenges.register();
         ArenaGear.register();
         Gates.register();
         // Everyone is home before the world is saved.
-        game.addListener(EventPriority.HIGHEST, (ServerStoppingEvent e) -> Arenas.stop(e.getServer()));
+        game.addListener(EventPriority.HIGHEST, (ServerStoppingEvent e) -> {
+            Arenas.stop(e.getServer());
+            Scenes.stop(e.getServer());
+        });
         game.addListener(ArenaGuard::commands);
         // Before anyone else hears of it, so nobody logs out downed or with things left behind.
         game.addListener(EventPriority.HIGHEST, (PlayerEvent.PlayerLoggedOutEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) Arenas.loggedOut(p);
+            if (!(e.getEntity() instanceof ServerPlayer p)) return;
+            Arenas.loggedOut(p);
+            Scenes.loggedOut(p);
         });
         // The only way in is a challenge. Any way out is leaving it.
         game.addListener((EntityTravelToDimensionEvent e) -> {
-            if (e.getDimension() == ArenaLevel.KEY && !(e.getEntity() instanceof ServerPlayer p && Arenas.moving(p.getUUID()))) e.setCanceled(true);
+            if ((e.getDimension() == ArenaLevel.KEY || e.getDimension() == ArenaLevel.COLOSSEUM) && !(e.getEntity() instanceof ServerPlayer p && (Arenas.moving(p.getUUID()) || Scenes.moving(p.getUUID())))) e.setCanceled(true);
         });
         game.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> {
             if (e.getFrom() == ArenaLevel.KEY && e.getEntity() instanceof ServerPlayer p) Arenas.gone(p);
+            if (e.getFrom() == ArenaLevel.COLOSSEUM && e.getEntity() instanceof ServerPlayer p) Scenes.gone(p);
         });
         game.addListener((EntityTeleportEvent.EnderPearl e) -> {
-            if (e.getPlayer().level() != e.getPearlEntity().level() && (ArenaLevel.is(e.getPlayer().level()) || ArenaLevel.is(e.getPearlEntity().level()))) e.setCanceled(true);
+            if (e.getPlayer().level() != e.getPearlEntity().level() && (ArenaLevel.borrowed(e.getPlayer().level()) || ArenaLevel.borrowed(e.getPearlEntity().level()))) e.setCanceled(true);
         });
 
         game.addListener(EventPriority.HIGHEST, (LivingDeathEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && ArenaLevel.is(p.level()) && Arenas.dying(p, e.getSource())) e.setCanceled(true);
+            if (e.getEntity() instanceof ServerPlayer p && ArenaLevel.colosseum(p.level())) {
+                e.setCanceled(true);
+                Scenes.fell(p);
+            }
         });
         game.addListener(EventPriority.HIGHEST, (LivingIncomingDamageEvent e) -> {
             if (ArenaLevel.is(e.getEntity().level()) && !Arenas.fighting(e.getEntity())) e.setCanceled(true);
+            if (ArenaLevel.colosseum(e.getEntity().level()) && !Scenes.mayHurt(e.getEntity(), e.getSource().getEntity())) e.setCanceled(true);
         });
         game.addListener((ItemTossEvent e) -> {
-            if (!(e.getPlayer() instanceof ServerPlayer p) || !ArenaLevel.is(p.level())) return;
+            if (!(e.getPlayer() instanceof ServerPlayer p) || !ArenaLevel.borrowed(p.level())) return;
             e.setCanceled(true);
             FieldGuard.giveBack(p, e.getEntity().getItem());
         });
@@ -122,9 +134,12 @@ public final class ArenaGuard {
             e.setCancellationResult(InteractionResult.SUCCESS);
             c.tendCopy(p, e.getHand());
         });
+        game.addListener(EventPriority.HIGHEST, (PlayerInteractEvent.EntityInteract e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && Scenes.watches(p)) e.setCanceled(true);
+        });
         // Nobody dies there, so nothing is spent on not dying.
         game.addListener((LivingUseTotemEvent e) -> {
-            if (ArenaLevel.is(e.getEntity().level())) e.setCanceled(true);
+            if (ArenaLevel.borrowed(e.getEntity().level())) e.setCanceled(true);
         });
 
         // The ground can't change (ArenaLevel). These keep what is held from being used up on it, and tell the arena's things.
@@ -139,7 +154,7 @@ public final class ArenaGuard {
             if (e.getRayTraceResult() instanceof BlockHitResult hit) Arenas.struck(e.getProjectile().level(), e.getProjectile().getOwner(), hit.getBlockPos());
         });
         game.addListener((PlayerInteractEvent.RightClickBlock e) -> {
-            if (!ArenaLevel.is(e.getLevel())) return;
+            if (!ArenaLevel.borrowed(e.getLevel())) return;
             e.setUseBlock(TriState.FALSE);
             e.setUseItem(TriState.FALSE);
             if (e.getHand() != InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p) || !Arenas.used(p, e.getPos())) return;
@@ -155,7 +170,7 @@ public final class ArenaGuard {
         });
         game.addListener((PlayerInteractEvent.RightClickItem e) -> {
             Item i = e.getItemStack().getItem();
-            if (ArenaLevel.is(e.getLevel()) && (i instanceof BoatItem || i instanceof BucketItem || i instanceof SpawnEggItem || i instanceof PlaceOnWaterBlockItem || i instanceof FireworkRocketItem)) e.setCanceled(true);
+            if (ArenaLevel.borrowed(e.getLevel()) && (e.getEntity() instanceof ServerPlayer p && Scenes.watches(p) || i instanceof BoatItem || i instanceof BucketItem || i instanceof SpawnEggItem || i instanceof PlaceOnWaterBlockItem || i instanceof FireworkRocketItem)) e.setCanceled(true);
         });
     }
 

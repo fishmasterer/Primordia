@@ -3,7 +3,7 @@
  "textures": {
   "particle": "minecraft:block/warped_stem",
   "bark": "minecraft:block/warped_stem",
-  "log_end": "minecraft:block/warped_stem_top",
+  "seat_end": "primordia:block/camp/seat_end_warped",
   "wood": "minecraft:block/warped_planks"
  }
 }

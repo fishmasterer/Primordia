@@ -12,6 +12,7 @@
     "PlanetRainMixin",
     "PlanetSeaMixin",
     "PlayerMixin",
+    "PumpkinGolemMixin",
     "VehicleSpeedMixin",
     "HeldGroundFluidMixin",
     "StartTreesMixin"
@@ -22,6 +23,7 @@
     "AbstractWidgetInvoker",
     "BiomeMixin",
     "CameraMixin",
+    "CampSmokeMixin",
     "ClientLevelMixin",
     "ClientPacketListenerMixin",
     "EntityLightMixin",

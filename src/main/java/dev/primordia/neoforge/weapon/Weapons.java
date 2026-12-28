@@ -221,10 +221,32 @@ public final class Weapons {
         return false;
     }
 
+    /** The smith whose forge a player uses, by their entity. */
+    private static final ServerScoped<Map<UUID, Integer>> FORGES = ServerScoped.perPlayer(HashMap::new); // memory-only: a screen that is open
+    /** Further than this from the smith, and the forge is out of reach. */
+    private static final double FORGE_REACH = 16;
+
+    /** A smith lets a player work at their forge (docs/city-folk.md). Whether they could work anywhere. */
+    public static boolean atForge(ServerPlayer p, net.minecraft.world.entity.Entity smith) {
+        if (openTier(p) == 0 || Forms.genome(p).isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "weapon.no.stage");
+            return false;
+        }
+        FORGES.get().put(p.getUUID(), smith.getId());
+        send(p, "forge", null);
+        return true;
+    }
+
+    private static boolean byForge(ServerPlayer p) {
+        Integer id = FORGES.get().get(p.getUUID());
+        var smith = id == null ? null : p.level().getEntity(id);
+        return smith != null && smith.isAlive() && smith.distanceTo(p) <= FORGE_REACH;
+    }
+
     /** Why nothing can be carved here and now; "" when it can. */
     private static String closed(ServerPlayer p) {
         if (openTier(p) == 0 || Forms.genome(p).isEmpty()) return "stage";
-        return !p.isAlive() || Forms.isDowned(p) || !NestBlock.nestNear(p.level(), p.blockPosition()) ? "nest" : "";
+        return !p.isAlive() || Forms.isDowned(p) || !NestBlock.nestNear(p.level(), p.blockPosition()) && !byForge(p) ? "nest" : "";
     }
 
     private static String bar(WeaponBook.Bar bar) { return bar == WeaponBook.Bar.NONE ? "" : bar.name().toLowerCase(java.util.Locale.ROOT); }

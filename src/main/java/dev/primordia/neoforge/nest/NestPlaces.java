@@ -121,10 +121,29 @@ public final class NestPlaces {
         };
     }
 
+    /** A spot to walk to on a round, {@code r} blocks out at angle {@code a}; nearer in where the ground ends before that, as in a small bay. */
+    static Optional<BlockPos> round(ServerLevel level, NestBlockEntity nest, double a, double r) {
+        Optional<BlockPos> p = Optional.empty();
+        for (double d = r; p.isEmpty() && d >= 4; d /= 2) p = spot(level, nest, (int) Math.round(Math.cos(a) * d), (int) Math.round(Math.sin(a) * d));
+        return p;
+    }
+
     /** The floors of a Den: what can be walked to from it. */
     static CampGround.Reach floors(ServerLevel level, NestBlockEntity nest) {
         return CampGround.reach(level, nest.getBlockPos(), nest.radius());
     }
+
+    /**
+     * Where {@code c} looks for something on the ground from: the bed below it at a Reef Nest, as a swimmer may hang far over it, else
+     * where it is.
+     */
+    static BlockPos footing(ServerLevel level, NestBlockEntity nest, CreatureEntity c) {
+        BlockPos at = c.blockPosition(), n = nest.getBlockPos();
+        return nest.place() == Dwelling.WATER ? spot(level, nest, at.getX() - n.getX(), at.getZ() - n.getZ()).orElse(at) : at;
+    }
+
+    /** How far up and down loose goods are looked for: at a Reef Nest what floats goes up to the top of the water. */
+    static int looseUp(Dwelling place) { return place == Dwelling.WATER ? 40 : 12; }
 
     // ---- food ----------------------------------------------------------------------------------------------------
 
@@ -158,6 +177,11 @@ public final class NestPlaces {
     }
 
     // ---- who works there -----------------------------------------------------------------------------------------
+
+    /** Whether a loaded resident can't go down to its Nest, as one from before that mattered, or whose Nest was flooded since. */
+    static boolean breathless(ServerLevel level, NestBlockEntity nest, java.util.UUID id) {
+        return level.getEntity(id) instanceof CreatureEntity c && !c.elements().canLiveAt(nest.place());
+    }
 
     /** How fast {@code c} works at its Nest for what it can see there. */
     public static double sight(ServerLevel level, NestBlockEntity nest, CreatureEntity c) {

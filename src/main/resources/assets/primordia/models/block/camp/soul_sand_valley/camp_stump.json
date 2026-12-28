@@ -3,6 +3,6 @@
  "textures": {
   "particle": "minecraft:block/bone_block_side",
   "bark": "minecraft:block/bone_block_side",
-  "log_end": "minecraft:block/bone_block_top"
+  "stump_end": "minecraft:block/bone_block_top"
  }
 }

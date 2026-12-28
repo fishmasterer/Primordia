@@ -249,7 +249,7 @@ public final class WarMaps {
         return out;
     }
 
-    private static List<RivalCity> known(RivalCityData data, List<UUID> cities, Town t) {
+    static List<RivalCity> known(RivalCityData data, List<UUID> cities, Town t) {
         return cities.stream().filter(id -> Civilizations.knows(data, id, t)).map(data::get).flatMap(Optional::stream).toList();
     }
 
@@ -262,6 +262,13 @@ public final class WarMaps {
     }
 
     private static String toTown(MinecraftServer server, Civilization c, List<RivalCity> met, Optional<RivalCity> ruler, Town t) {
+        String agreed = agreed(server, c, met, t);
+        if (!agreed.isEmpty()) return agreed;
+        return ruler.map(r -> "Its ruler feels " + Reputation.band(RivalCities.relation(server, r, t)).displayName.toLowerCase(java.util.Locale.ROOT) + " to you.").orElse("");
+    }
+
+    /** What stands between a civilization and a town, in a sentence, or "": a siege, a pact, a demand, a treaty. */
+    static String agreed(MinecraftServer server, Civilization c, List<RivalCity> met, Town t) {
         for (RivalCity x : met) if (Sieges.on(server, x.id()).filter(s -> s.town.equals(t.id())).isPresent()) return "You besiege " + x.name() + ".";
         Optional<RivalCity> against = Dealings.pact(server, c.capital(), t.id());
         if (against.isPresent()) return "It stands with you against " + Civilizations.label(server, against.get()) + ".";
@@ -269,7 +276,7 @@ public final class WarMaps {
         if (Dealings.treaty(server, c.capital(), t.id())) return "A treaty stands.";
         if (Demands.named(server, t, c.capital())) return "You named it your enemy.";
         if (Demands.leftBe(server, c.capital(), t.id())) return "It paid you to leave it be.";
-        return ruler.map(r -> "Its ruler feels " + Reputation.band(RivalCities.relation(server, r, t)).displayName.toLowerCase(java.util.Locale.ROOT) + " to you.").orElse("");
+        return "";
     }
 
     /** The sieges and raids that are coming or under way, for the town and the cities it has met. */

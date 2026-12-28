@@ -346,7 +346,7 @@ public final class PartyScreen extends TroopYardScreen {
     }
 
     @Override
-    BlockPos place() { return view.yard().filter(y -> minecraft.level.hasChunkAt(y.door())).map(PartyPayload.Yard::door).orElse(feet); }
+    BlockPos place() { return view.yard().filter(y -> CampView.here(y.door())).map(PartyPayload.Yard::door).orElse(feet); }
 
     @Override
     Set<UUID> people() { return Stream.concat(view.heroes().stream(), view.leaders().stream()).map(Hero::id).collect(Collectors.toSet()); }

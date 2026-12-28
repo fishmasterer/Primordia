@@ -36,6 +36,7 @@ import dev.primordia.core.civ.rival.CityDemands;
 import dev.primordia.core.civ.rival.BargainTuning;
 import dev.primordia.core.civ.rival.CityBargain;
 import dev.primordia.core.civ.rival.CityWorth;
+import dev.primordia.core.civ.rival.CityTroubles;
 import dev.primordia.core.civ.rival.DemandTuning;
 import dev.primordia.core.civ.rival.CityOffers;
 import dev.primordia.core.civ.rival.OfferTuning;
@@ -187,6 +188,7 @@ public final class CivTests {
         HeroTests.run();
         CaravanTests.run();
         RoamTests.run();
+        RoadNetTests.run();
         VillageTests.run();
         TownGroundTests.run();
         WarTests.run();
@@ -1539,6 +1541,14 @@ public final class CivTests {
                                 bad.append(" ").append(land).append(look).append("/").append(size).append(" ").append(at[0]).append(",").append(at[1]).append("=").append(g).append("/").append(f).append("/").append(h);
                         }
                     }
+                StringBuilder full = new StringBuilder();
+                for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
+                    for (var size : dev.primordia.core.civ.CitySize.TOWNS) {
+                        var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
+                        int seats = hallSeats(plan);
+                        if (seats < 2) full.append(" ").append(land).append(look).append("/").append(size).append("=").append(seats);
+                    }
+                check("every Hall has room for two lords" + full, full.length() == 0);
                 check("the keeper's night desk and the chief's way into the Hall stand on a floor, under clear air" + bad, bad.length() == 0);
                 boolean own = true;
                 for (int i = 0; i < 8; i++) own &= dev.primordia.core.civ.rival.CityRoutine.phase(6000, dev.primordia.core.civ.rival.CityRoutine.WORKER + i) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT
@@ -1716,6 +1726,7 @@ public final class CivTests {
                 crowded |= o != s && Math.hypot(o.x() - s.x(), o.z() - s.z()) < (o.size() * sites.get(o.site()).kind().room + s.size() * Site.Kind.CAMP.room) * 0.99;
         }
         check("every city shows from any distance, and no camp stands in another place's way", cities && !crowded);
+        atlasSpots();
         var empty = new Ground(AtlasLand.Grid.EMPTY, java.util.List.of(), java.util.List.of(), java.util.List.of()).tile(0, 0, 0);
         check("land nobody has seen is clouds", empty.faces() == 16 * 16 * 5);
         long t = System.nanoTime();
@@ -1737,6 +1748,64 @@ public final class CivTests {
             double[] back = lens.project(at[0] / lens.wide(), 2, at[1] / lens.wide(), 200, 110, 240);
             check("a spot on the screen is the spot on the land under it", Math.hypot(back[0] - 260, back[1] - 150) < 1e-6);
         }
+    }
+
+    /** Places are drawn larger than they are, and whoever is near one must still be seen on the right side of its wall. */
+    private static void atlasSpots() {
+        var two = List.of(new Site(Site.Kind.CITY, 0, 0, 0, ""), new Site(Site.Kind.TOWN, 700, -600, 0, ""));
+        var ground = new Ground(AtlasLand.Grid.EMPTY, two, List.of(), List.of());
+        int reach = two.get(0).reach();
+        boolean in = true, out = true, way = true, exact = true, back = true;
+        for (double far : new double[]{Lens.CLOSEST, 700, 1500, 2600}) {
+            int level = Lens.level(far);
+            double room = Site.Kind.CITY.room * ground.shown(level).get(0).size() * far / 100;
+            for (int a = 0; a < 360; a += 15) {
+                double c = Math.cos(Math.toRadians(a)), s = Math.sin(Math.toRadians(a)), edge = reach / Math.max(Math.abs(c), Math.abs(s));
+                double[] inside = ground.drawn(level, far, c * edge * 0.95, s * edge * 0.95), outside = ground.drawn(level, far, c * edge * 1.05, s * edge * 1.05);
+                in &= Math.hypot(inside[0], inside[1]) < room * 0.8;
+                out &= Math.hypot(outside[0], outside[1]) > room;
+                way &= Math.abs(outside[0] * s - outside[1] * c) < 1e-6 && outside[0] * c + outside[1] * s > 0;
+                double[] meant = ground.meant(level, far, c * room * 0.9, s * room * 0.9);
+                back &= Math.hypot(meant[0], meant[1]) <= reach;
+            }
+            double[] open = ground.drawn(level, far, -900, 400);
+            exact &= open[0] == -900 && open[1] == 400;
+        }
+        check("whoever is in a city is drawn within its walls, from any distance", in);
+        check("whoever is outside a city is drawn outside it, the way they are", out && way);
+        check("in the open the spot is the very spot", exact);
+        check("a click on a city as it is drawn means the city", back);
+        // Beside a place, nothing that is still there may stand before the middle of it.
+        var luck = new java.util.Random(11);
+        var crowd = new java.util.ArrayList<Site>(List.of(new Site(Site.Kind.VILLAGE, 0, 0, 0, ""), new Site(Site.Kind.CASTLE, 40, 110, 0, ""), new Site(Site.Kind.CITY, -60, -400, 0, "")));
+        for (int i = 0; i < 40; i++) crowd.add(new Site(Site.Kind.values()[luck.nextInt(5)], luck.nextInt(1600) - 800, luck.nextInt(1600) - 800, 0, ""));
+        var full = new Ground(AtlasLand.Grid.EMPTY, crowd, List.of(), List.of());
+        boolean clear = true;
+        for (double far : new double[]{Lens.CLOSEST, 900, 2200}) {
+            int level = Lens.level(far);
+            for (var s : full.shown(level)) {
+                var lens = full.beside(level, far, s);
+                var away = full.before(lens, s);
+                double room = lens.room() * lens.size();
+                double[] low = lens.project(s.x() - room * 0.8, s.y(), s.z(), 0, 0, 100), high = lens.project(s.x() + room * 0.8, s.y() + room * 0.5, s.z(), 0, 0, 100);
+                for (var o : full.shown(level)) if (o != s && !away.contains(o.site())) {
+                    var m = Models.of(crowd.get(o.site()), o.soil());
+                    double k = o.size() * lens.size();
+                    for (int f = 0; f < m.faces(); f++) {
+                        double[] p = lens.project(o.x() + m.at(f, 0) * k, o.y() + m.at(f, 1) * k, o.z() + m.at(f, 2) * k, 0, 0, 100);
+                        clear &= p[2] < 0.01 || p[2] > low[2] - room || p[0] < low[0] || p[0] > high[0] || p[1] > low[1] || p[1] < high[1];
+                    }
+                }
+            }
+        }
+        check("beside a place nothing stands before it, however crowded the land is", clear);
+        var village = full.shown(Lens.level(900)).stream().filter(s -> s.site() == 0).findFirst().orElseThrow();
+        var hidden = full.before(full.beside(Lens.level(900), 900, village), village);
+        check("the castle before a village sinks away, and the city behind it stays", hidden.contains(1) && !hidden.contains(2));
+        var dart = Models.of(Models.Token.YOU, 0xE03030);
+        float tip = Float.MAX_VALUE;
+        for (int f = 0; f < dart.faces(); f++) for (int i = 0; i < 4; i++) tip = Math.min(tip, dart.at(f, i * 5 + 2));
+        check("your dart lies on the ground and turns about its tip", tip == 0 && dart.low() == 0);
     }
 
     static void atlasView() {
@@ -1805,6 +1874,10 @@ public final class CivTests {
         check("a town with moods off and no militia leaves those lines out", new CitySheet(0.5, CitySheet.NONE, 1, 0, CitySheet.NONE, 0).lines()
                 .equals(List.of("Food: less than a day", "Garrison: 1 guard")));
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0);
+        voiceJobs();
+        tavern();
+        safety();
+        troubles();
         check("three talks make them known for ten days", CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 14)
                 && !CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 15));
         check("people leave a hungry or a weary city, not one that only grumbles", dev.primordia.core.civ.rival.CrowdTalk.needy(empty)
@@ -1813,7 +1886,7 @@ public final class CivTests {
             String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
             boolean words = true, differ = true;
             for (RivalTrait trait : RivalTrait.values()) for (int food : new int[]{0, 1, 2, 9}) for (int order : new int[]{-1, 5, 25, 45, 65, 95}) for (int guards : new int[]{2, 50, 120}) for (int rel : new int[]{-90, 0, 60}) {
-                var lines = dev.primordia.core.civ.rival.CrowdTalk.lines(city(2, trait), new CitySheet(food * 0.5, order, guards, 1, 0, 1), rel);
+                var lines = dev.primordia.core.civ.rival.CrowdTalk.lines(city(2, trait), new CitySheet(food * 0.5, order, guards, 1, 0, 1), dev.primordia.core.civ.rival.CitySafety.parts(guards, 50, 100, 30, new dev.primordia.core.civ.rival.CitySafety.Roads(food == 0 ? 40 : food == 1 ? 8 : 0, food == 2 ? 5 : 0, 0), 0, false, CityTroubles.City.NONE, 0), CityTroubles.City.NONE, 0, rel);
                 for (var l : lines) words &= lang.contains("\"primordia.msg.civ.crowd." + l.key() + "\"");
                 for (int i = 0; i < 6; i++) differ &= !dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i, 4).equals(dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i + 1, 4));
             }
@@ -1823,6 +1896,94 @@ public final class CivTests {
         check("true numbers need a visit, a friend or a hold", !CitySheet.known(s, 0, 0) && !CitySheet.known(s, 29, 50) && CitySheet.known(s, 30, 50)
                 && CitySheet.known(s.visited(5), 0, 5 + CitySheet.SEEN_DAYS) && !CitySheet.known(s.visited(5), 0, 6 + CitySheet.SEEN_DAYS)
                 && CitySheet.known(s.won(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true), 50), -80, 50));
+    }
+
+    /** What is wrong in a city: it has a cause, weighs more each day, is over with its cause or by somebody's help, and is spoken of. */
+    static void troubles() {
+        var hideout = java.util.UUID.randomUUID();
+        var tribe = java.util.UUID.randomUUID();
+        var none = java.util.List.<java.util.UUID>of();
+        var well = new CityTroubles.Facts(none, 20, 25, 1, "minecraft:wheat", 0, none);
+        check("a city that lacks nothing asks nothing", CityTroubles.dawn(CityTroubles.City.NONE, well, 5).equals(CityTroubles.City.NONE));
+        var bad = new CityTroubles.Facts(java.util.List.of(hideout), 5, 25, 0.3, "minecraft:wheat", 2.4, java.util.List.of(tribe));
+        var c = CityTroubles.dawn(CityTroubles.City.NONE, bad, 5);
+        check("everybody has one thing on their mind, robbers before too few guards: " + c.open(), c.open().size() == 3 && c.of(Voice.Role.CAPTAIN).orElseThrow().kind() == CityTroubles.Kind.ROBBERS
+                && c.of(Voice.Role.KEEPER).orElseThrow().count() == 48 && c.of(Voice.Role.SPEAKER).orElseThrow().about().equals(tribe) && c.of(Voice.Role.CHIEF).isEmpty());
+        check("one takes a little Security at first", c.of(CityTroubles.Kind.ROBBERS).orElseThrow().drag(0) == CityTroubles.FIRST && c.drag(CityTroubles.Kind.ROBBERS, 1) == 3 && c.drag(CityTroubles.Kind.GUARDS, 1) == 0);
+        var later = c;
+        for (int d = 6; d < 30; d++) later = CityTroubles.dawn(later, bad, d);
+        check("more each day, to an end", later.of(CityTroubles.Kind.ROBBERS).orElseThrow().drag(0) == 8 && later.of(CityTroubles.Kind.RAID).orElseThrow().drag(0) == 0);
+        var often = CitySafety.Roads.NONE.robbedOn(4).robbedOn(4).robbedOn(4);
+        check("a hideout takes no more than robberies may alone, and a raid nothing beside what it takes itself", CitySafety.parts(25, 25, 50, 40, CitySafety.Roads.NONE, 6, false, later, 0).equals(new CitySafety.Parts(60, -8, 0, -6, 0, -5))
+                && CitySafety.parts(25, 25, 50, 40, often, 30, false, later, 0).equals(new CitySafety.Parts(60, -CitySafety.ROBBED_MOST, 0, -CitySafety.TRIBES_MOST, 0, -5)));
+        var few = CityTroubles.dawn(CityTroubles.City.NONE, new CityTroubles.Facts(none, 5, 25, 1, "", 0, none), 5);
+        check("nor does a thin garrison take more than having none", CitySafety.parts(25, 25, 50, 40, CitySafety.Roads.NONE, 0, false, few, 9).guards() == 55 && CitySafety.parts(0, 25, 50, 40, CitySafety.Roads.NONE, 0, false, few, 9).guards() == CitySafety.BARE);
+        check("a tribe that is helped needs half as long, two days at least", VillageRules.helped(8) == 4 && VillageRules.helped(5) == 3 && VillageRules.helped(3) == 2 && VillageRules.helped(1) == 1);
+        check("it is over when its cause is, and nobody is thanked", CityTroubles.dawn(later, well, 30).equals(CityTroubles.City.NONE));
+        check("a market has to be full again before nobody speaks of it", CityTroubles.dawn(c, new CityTroubles.Facts(none, 20, 25, 0.8, "", 0, none), 6).open().size() == 1
+                && CityTroubles.dawn(CityTroubles.City.NONE, new CityTroubles.Facts(none, 20, 25, 0.8, "", 0, none), 6).open().isEmpty());
+        var town = java.util.UUID.randomUUID();
+        var helped = c.solved(c.of(CityTroubles.Kind.HUNGER).orElseThrow(), 5, java.util.Optional.of(town), "Oakmere");
+        check("who helped is spoken of for a while", helped.open().size() == 2 && helped.thanks(18).orElseThrow().by().equals("Oakmere") && helped.thanks(19).isEmpty());
+        check("and the same isn't asked again at once", CityTroubles.dawn(helped, bad, 6).of(CityTroubles.Kind.HUNGER).isEmpty() && CityTroubles.dawn(helped, bad, 13).of(CityTroubles.Kind.HUNGER).isPresent());
+        var cleared = c.solved(c.of(CityTroubles.Kind.ROBBERS).orElseThrow(), 5, java.util.Optional.empty(), "Lord Vess");
+        check("with the robbers gone the captain has time for the garrison", CityTroubles.dawn(cleared, new CityTroubles.Facts(none, 5, 25, 1, "", 0, none), 6).of(Voice.Role.CAPTAIN).orElseThrow().kind() == CityTroubles.Kind.GUARDS);
+        check("lords wait some days, and don't always help", !CityTroubles.lordHelps(c.open().get(0), 0) && CityTroubles.lordHelps(later.open().get(0), 0.3) && !CityTroubles.lordHelps(later.open().get(0), 0.4));
+        check("a better hero is sooner back and surer", CityTroubles.days(0) == 4 && CityTroubles.days(150) == 1 && CityTroubles.fails(0) == 0.5 && CityTroubles.fails(45) == 0.2 && CityTroubles.fails(CityTroubles.SURE) == 0);
+        var state = CityTroubles.State.NONE.with(town, helped);
+        check("a city without any isn't kept", state.of(town).equals(helped) && state.with(town, CityTroubles.City.NONE).cities().isEmpty());
+        var duty = dev.primordia.core.civ.hero.Duty.help(town, CityTroubles.Kind.RAID, 0);
+        check("a hero is asked by the city and what is wrong there", dev.primordia.core.civ.hero.Duty.asked(duty.asked()).orElseThrow().equals(duty) && duty.trouble().orElseThrow() == CityTroubles.Kind.RAID
+                && dev.primordia.core.civ.hero.Duty.asked("help:" + town + ",9").isEmpty() && dev.primordia.core.civ.hero.Duty.asked("help:" + town).isEmpty());
+        var shrunk = city(3, RivalTrait.BUILDER);
+        shrunk = shrunk.withGarrison(shrunk.roster().garrison().stream().limit(1).map(q -> q.withSize(2)).toList());
+        var armed = Garrisons.armed(shrunk, CityTroubles.recruits(shrunk.resting()));
+        check("iron arms some recruits, never more than it keeps by itself", armed.roster().size() == 2 + CityTroubles.recruits(shrunk.resting()) && Garrisons.armed(armed, 999).roster().size() == shrunk.resting());
+        try {
+            String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            boolean words = true;
+            for (var k : CityTroubles.Kind.values()) for (String key : new String[]{"troubles.", "troubles.done.", "troubles.lord.", "troubles.new.", "crowd.trouble.", "crowd.helped."}) words &= lang.contains("\"primordia.msg.civ." + key + k.id() + "\"");
+            check("each has its words", words);
+        } catch (java.io.IOException e) { check("the lang file reads: " + e, false); }
+    }
+
+    /** How safe a city is: what the roads do to it, and what that does to its people, its income and who moves in. */
+    static void safety() {
+        var quiet = CitySafety.Roads.NONE;
+        java.util.function.BiFunction<Integer, CitySafety.Roads, Double> of = (guards, roads) -> CitySafety.parts(guards, 25, 50, 40, roads, 0, false, CityTroubles.City.NONE, 0).sum();
+        check("a quiet city with its usual guards is as it always was", of.apply(25, quiet) == CitySafety.QUIET && CitySafety.mood(CitySafety.QUIET) == 0
+                && CitySafety.income(CitySafety.QUIET) == 1 && CitySafety.loyalty(CitySafety.QUIET) == 0 && CitySafety.asTown(CitySafety.QUIET) == 100);
+        check("more guards help a little, and none at all leaves it uneasy", of.apply(50, quiet) == CitySafety.QUIET + CitySafety.STRONG && of.apply(0, quiet) == CitySafety.BARE);
+        var once = quiet.robbedOn(4);
+        check("a robbery takes some of it, and one alone changes little", of.apply(25, once) == CitySafety.QUIET - CitySafety.ROBBED && CitySafety.mood(of.apply(25, once)) == 0);
+        var often = quiet;
+        for (int i = 0; i < 9; i++) often = often.robbedOn(4);
+        double lawless = of.apply(0, often);
+        check("robbers alone never make a guarded city unsafe", of.apply(25, often) == CitySafety.UNSAFE && CitySafety.loyalty(CitySafety.UNSAFE) == 0);
+        check("with nobody on guard they make it lawless, and there is an end to it: " + lawless, often.robbed() == CitySafety.ROBBED_MOST && lawless == 20 && CitySafety.mood(lawless) == -6
+                && CitySafety.loyalty(lawless) == -2 && !CitySafety.welcomes(lawless) && Math.abs(CitySafety.income(lawless) - 0.94) < 1e-9);
+        check("robbers beaten give some back", of.apply(0, often.beatenOn(4)) == lawless + CitySafety.BEATEN);
+        check("a hideout gone gives more, and there is an end to that too", quiet.clearedOn(1).beaten() == CitySafety.HIDEOUT && quiet.clearedOn(1).clearedOn(1).clearedOn(1).beaten() == CitySafety.BEATEN_MOST);
+        check("a city taken by force has some days to find its guards", CitySafety.loyalty(20, HeldKind.OCCUPIED, 2) == 0 && CitySafety.loyalty(20, HeldKind.OCCUPIED, 3) == -2 && CitySafety.loyalty(20, HeldKind.PARTNER, 0) == -2);
+        check("all of it fades in time", often.on(9).robbed() < often.robbed() * 0.55 && often.on(60).quiet() && often.on(3).equals(often));
+        check("a siege and raided tribes count too", CitySafety.parts(25, 25, 50, 40, quiet, 6, true, CityTroubles.City.NONE, 0).sum() == CitySafety.QUIET - 6 - CitySafety.SIEGE);
+        check("raided tribes alone never make a guarded city lawless", CitySafety.loyalty(CitySafety.parts(25, 25, 50, 40, quiet, 48, false, CityTroubles.City.NONE, 0).sum()) == -1);
+        var id = java.util.UUID.randomUUID();
+        var state = CitySafety.State.NONE.with(id, once);
+        check("what is quiet again isn't kept", state.of(id, 4).equals(once) && state.with(java.util.UUID.randomUUID(), quiet.robbedOn(90)).roads().size() == 1 && state.without(id).roads().isEmpty());
+
+        RivalCity c = city(2, RivalTrait.DEVOUT);
+        double calm = dev.primordia.core.civ.vehicle.PreachRules.mood(c, 0), afraid = dev.primordia.core.civ.vehicle.PreachRules.mood(c, 0, lawless);
+        check("its people feel it", calm - afraid == 6);
+        var good = RivalCityRules.day(c, 1, false, 1, 1, CitySafety.QUIET).city();
+        var bad = RivalCityRules.day(c, 1, false, 1, 1, 0).city();
+        check("a quiet day is the day it always had", good.equals(RivalCityRules.day(c, 1, false, 1).city()));
+        check("a lawless city takes in nobody and earns no more than a quiet one", bad.citizens() <= good.citizens() && RivalCityRules.day(c, 1, false, 1, 1, 0).action() != RivalCityRules.Action.GROW);
+        RivalCity room = c;
+        for (int d = 1; d < 40 && RivalCityRules.day(room, d, false, 1).action() != RivalCityRules.Action.GROW; d++) room = RivalCityRules.day(room, d, false, 1).city();
+        if (RivalCityRules.day(room, 50, false, 1).action() == RivalCityRules.Action.GROW)
+            check("one that would grow doesn't while it is lawless", RivalCityRules.day(room, 50, false, 1, 1, CitySafety.SHUNNED - 1).action() != RivalCityRules.Action.GROW
+                    && RivalCityRules.day(room, 50, false, 1, 1, CitySafety.SHUNNED).action() == RivalCityRules.Action.GROW);
     }
 
     /** A rival city's troops: who they are, how the lost are replaced, and how they learn. */
@@ -2853,6 +3014,11 @@ public final class CivTests {
         for (int k = 0; k < 3; k++) for (int i = 0; i < 400; i++) if (LordSiegeRules.assault(many[k], 1, 20, 1, all, new java.util.Random(i * 31L + k)).taken()) won[k]++;
         check("equals hardly ever take a city, and four times as many nearly always: " + java.util.Arrays.toString(won), won[0] < 40 && won[1] > won[0] && won[2] > 320);
         var none = LordSiegeRules.assault(10, 1, 0, 1, all, new java.util.Random(1));
+        var bare = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, false, 0, 0, 0));
+        var built = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, true, 1, 1, 2));
+        var plain = LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.OPEN);
+        check("walls make it dear to send troops in, and engines cheaper: " + bare + ", " + built + ", " + plain, bare.wins() < built.wins() && bare.fall() > built.fall() && built.fall() > plain.fall() && plain.outlook() == 4);
+        check("the same sides look the same", bare.equals(LordSiegeRules.forecast(60, 1, 20, 1, LordSiegeRules.advantage(2, false, 0, 0, 0))) && LordSiegeRules.forecast(20, 1, 20, 1, all).outlook() <= 1);
         check("nobody falls for an empty one", none.taken() && none.attackers() == 0 && none.defenders() == 0);
         check("their own kind is spared", LordSiegeRules.spoils(true, -2, 0.99) == HeldRules.Spoils.MERCY);
         check("others: a fifth, three fifths, a fifth", LordSiegeRules.spoils(false, 0, 0.19) == HeldRules.Spoils.MERCY && LordSiegeRules.spoils(false, 0, 0.5) == HeldRules.Spoils.PILLAGE && LordSiegeRules.spoils(false, 0, 0.81) == HeldRules.Spoils.DEVASTATE);
@@ -4696,6 +4862,13 @@ public final class CivTests {
         });
     }
 
+    /** How many lords find a place in a plan's Hall. */
+    static int hallSeats(dev.primordia.core.civ.CityBuilder.Plan plan) {
+        java.util.function.Predicate<String> air = b -> b == null || b.equals("air");
+        return dev.primordia.core.civ.HallSeats.find((x, z) -> !air.test(plan.get(x, 0, z)) && air.test(plan.get(x, 1, z)) && air.test(plan.get(x, 2, z))
+                && java.util.stream.IntStream.range(3, 17).anyMatch(h -> !air.test(plan.get(x, h, z)))).size();
+    }
+
     /** Playtest 26 Dec: a city's people live all over it, and don't stand about in the square. */
     static void cityLife() {
         StringBuilder bad = new StringBuilder(), worst = new StringBuilder();
@@ -4817,5 +4990,83 @@ public final class CivTests {
                 all &= back.isPresent() && dev.primordia.core.civ.war.SiegeLock.side(back.get()[0], back.get()[1], ring) == dev.primordia.core.civ.war.SiegeLock.Side.INSIDE;
             }
         check("siege lock: from every way in or out, nobody ends past the wall", all);
+    }
+
+    /** What a city's market keeper, captain and priest ask of a town, and who of its workers they are. */
+    /** Every town and city keeps a tavern, and a band of soldiers waits in it for a few days. */
+    private static void tavern() {
+        for (CityKit.Look look : CityKit.Look.values()) for (CitySize size : List.of(CitySize.TOWN, CitySize.CITY)) {
+            List<dev.primordia.core.civ.CityWards.Kind> own = dev.primordia.core.civ.CityGrid.WARDS.stream().map(w -> dev.primordia.core.civ.CityWards.kindOf(look, size, w)).toList();
+            var ward = dev.primordia.core.civ.rival.TavernRules.ward(own, java.util.Map.of());
+            check("a " + look + " " + size + " has a tavern, and only a house or a garden gives way for it", ward.isPresent() && dev.primordia.core.civ.CityWards.job(look, size,
+                    dev.primordia.core.civ.CityGrid.WARDS.get(ward.get()), java.util.Map.of()).filter(j -> !j.name().equals("Farmer")).isEmpty());
+            check("its keeper is there", dev.primordia.core.civ.CityWards.job(look, size, dev.primordia.core.civ.CityGrid.WARDS.get(ward.get()), java.util.Map.of(ward.get(), dev.primordia.core.civ.CityWards.Kind.TAVERN))
+                    .filter(j -> dev.primordia.core.civ.rival.FolkTalk.Folk.of(j.name()).equals(java.util.Optional.of(dev.primordia.core.civ.rival.FolkTalk.Folk.TAVERN))).isPresent());
+            check("one its holder has built there moves it", !ward.equals(dev.primordia.core.civ.rival.TavernRules.ward(own, java.util.Map.of(ward.get(), dev.primordia.core.civ.CityWards.Kind.WORKS))));
+            check("one its holder has put up is enough", dev.primordia.core.civ.rival.TavernRules.ward(own, java.util.Map.of(0, dev.primordia.core.civ.CityWards.Kind.TAVERN)).isEmpty());
+        }
+        var lines = dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 1).toList();
+        java.util.Set<Integer> counts = new java.util.HashSet<>(), tiers = new java.util.HashSet<>();
+        for (int n = 0; n < 400; n++) {
+            long seed = dev.primordia.core.civ.rival.TavernRules.seed(n * 7919L, n % 11);
+            var band = dev.primordia.core.civ.rival.TavernRules.band(seed, lines, dev.primordia.core.civ.war.Troop::next).orElseThrow();
+            check("the same band for everybody", band.equals(dev.primordia.core.civ.rival.TavernRules.band(seed, lines, dev.primordia.core.civ.war.Troop::next).orElseThrow()));
+            check("three times a recruit's price", dev.primordia.core.civ.rival.TavernRules.price(band) == 3.0 * band.count() * dev.primordia.core.civ.war.Offers.price(band.troop(), false));
+            counts.add(band.count());
+            tiers.add(band.troop().tier());
+        }
+        check("bands of 6 to 12, of the second to the fourth rank: " + counts + tiers, counts.equals(java.util.Set.of(6, 9, 12)) && tiers.equals(java.util.Set.of(2, 3, 4)));
+        for (CityKit.Look look : CityKit.Look.values()) for (CitySize size : List.of(CitySize.TOWN, CitySize.CITY)) {
+            List<dev.primordia.core.civ.CityWards.Kind> own = dev.primordia.core.civ.CityGrid.WARDS.stream().map(w -> dev.primordia.core.civ.CityWards.kindOf(look, size, w)).toList();
+            int tavern = dev.primordia.core.civ.rival.TavernRules.ward(own, java.util.Map.of()).orElseThrow();
+            var gang = dev.primordia.core.civ.rival.CityPlans.spare(own, java.util.Map.of(tavern, dev.primordia.core.civ.CityWards.Kind.TAVERN));
+            check("a " + look + " " + size + " has a back street, and its tavern", gang.isPresent() && gang.get() != tavern);
+            var w = dev.primordia.core.civ.CityGrid.WARDS.get(gang.orElseThrow());
+            var placed = java.util.Map.of(gang.get(), dev.primordia.core.civ.CityWards.Kind.BACK_STREET);
+            var plan = CityBuilder.build(CityKit.of(look, null, null), size, 7, placed);
+            var leader = dev.primordia.core.civ.CityWards.job(look, size, w, placed).orElseThrow();
+            check("its leader is there, with room to stand", leader.name().equals("Gang leader") && open(plan, leader.dx(), leader.dz()));
+            var jail = dev.primordia.core.civ.rival.CityPlans.spare(own, java.util.Map.of(tavern, dev.primordia.core.civ.CityWards.Kind.TAVERN, gang.get(), dev.primordia.core.civ.CityWards.Kind.BACK_STREET));
+            check("and a jail beside them", jail.isPresent());
+            var held = java.util.Map.of(jail.orElseThrow(), dev.primordia.core.civ.CityWards.Kind.JAIL);
+            var jailer = dev.primordia.core.civ.CityWards.job(look, size, dev.primordia.core.civ.CityGrid.WARDS.get(jail.get()), held).orElseThrow();
+            check("its jailer has room to stand", jailer.name().equals("Jailer") && open(CityBuilder.build(CityKit.of(look, null, null), size, 7, held), jailer.dx(), jailer.dz()));
+            for (int[] at : dev.primordia.core.civ.CityBackStreet.yard(w)) check("thugs have room in the yard", open(plan, at[0], at[1]));
+        }
+        java.util.Set<dev.primordia.core.civ.rival.GangRules.Kind> jobs = new java.util.HashSet<>();
+        for (int n = 0; n < 60; n++) {
+            java.util.UUID city = new java.util.UUID(n * 7919L, 3);
+            jobs.add(dev.primordia.core.civ.rival.GangRules.job(city, n % 7, true).kind());
+            check("no fight where there are none", dev.primordia.core.civ.rival.GangRules.job(city, n % 7, false).kind() == dev.primordia.core.civ.rival.GangRules.Kind.BRING);
+        }
+        check("both kinds of job come up", jobs.size() == 2);
+        check("three thugs for one, five at most", dev.primordia.core.civ.rival.GangRules.thugs(1) == 3 && dev.primordia.core.civ.rival.GangRules.thugs(9) == 5);
+        check("a leader pays an old friend more, to a point", dev.primordia.core.civ.rival.GangRules.pay(100, 0) == 100 && dev.primordia.core.civ.rival.GangRules.pay(100, 50) == 150);
+        check("a tavern keeper speaks for nobody", dev.primordia.core.civ.rival.VoiceJobs.seats(List.of("Tavern keeper", "Farmer", "Mason")).keySet().equals(java.util.Set.of(1, 2)));
+    }
+
+    private static boolean open(CityBuilder.Plan p, int x, int z) {
+        return List.of(1, 2).stream().allMatch(y -> p.get(x, y, z) == null || p.get(x, y, z).equals("air"));
+    }
+
+    private static void voiceJobs() {
+        var roles = dev.primordia.core.civ.rival.Voice.Role.values();
+        java.util.Set<dev.primordia.core.civ.rival.VoiceJobs.Kind> seen = new java.util.HashSet<>();
+        for (int n = 0; n < 300; n++) {
+            java.util.UUID city = new java.util.UUID(7, n * 7919L);
+            for (var r : roles) {
+                var job = dev.primordia.core.civ.rival.VoiceJobs.job(city, r, n % 9, List.of("minecraft:wheat"), true);
+                check("only a governor has no job of this kind", job.isPresent() == (r != dev.primordia.core.civ.rival.Voice.Role.CHIEF));
+                check("and it is the same whenever it is asked", job.equals(dev.primordia.core.civ.rival.VoiceJobs.job(city, r, n % 9, List.of("minecraft:wheat"), true)));
+                job.ifPresent(j -> seen.add(j.kind()));
+                check("with nowhere to go nobody sends a message", dev.primordia.core.civ.rival.VoiceJobs.job(city, r, n % 9, List.of("minecraft:wheat"), false).filter(j -> j.kind() == dev.primordia.core.civ.rival.VoiceJobs.Kind.WORD).isEmpty());
+            }
+        }
+        check("both kinds of job come up", seen.size() == 2);
+        var seats = dev.primordia.core.civ.rival.VoiceJobs.seats(List.of("Smith", "Shrine keeper", "Soldier", "Soldier"));
+        check("the first soldier is captain and the shrine keeper priest", seats.equals(java.util.Map.of(2, dev.primordia.core.civ.rival.Voice.Role.CAPTAIN, 1, dev.primordia.core.civ.rival.Voice.Role.SPEAKER)));
+        check("where there are none, others are", dev.primordia.core.civ.rival.VoiceJobs.seats(List.of("Farmer", "Mason")).size() == 2
+                && dev.primordia.core.civ.rival.VoiceJobs.seats(List.of("Shrine keeper")).equals(java.util.Map.of(0, dev.primordia.core.civ.rival.Voice.Role.SPEAKER)) && dev.primordia.core.civ.rival.VoiceJobs.seats(List.of()).isEmpty());
+        check("a lean has an end", dev.primordia.core.civ.rival.VoiceJobs.leaned(55, 10) == dev.primordia.core.civ.rival.VoiceJobs.MOST_LEAN);
     }
 }

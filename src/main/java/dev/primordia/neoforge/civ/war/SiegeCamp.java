@@ -251,10 +251,12 @@ public final class SiegeCamp {
         double besiegers = Blockade.besiegers(level, s);
         Party party = Armies.with(p).orElse(null);
         int troops = party == null ? 0 : party.roster().size(), held = party == null ? 0 : party.captives().size();
+        var sent = Storm.on(p.server, s) ? SentStorm.forecast(p, s, c) : Optional.<dev.primordia.core.civ.war.LordSiegeRules.Forecast>empty();
         return new State((int) Math.max(1, today - s.declaredDay + 1), g.walled(), s.walls >= 1 ? 0 : Math.max(1, share(1 - s.walls)), share(1 - s.gates[Blockade.gate(s, g).ordinal()]), s.food, s.holds,
                 inside, GuardRules.militia(inside), BlockadeRules.outlook(besiegers, CityTroops.strength(p.server, c)), Blockade.comesOut(level, s, c),
                 troops, party == null ? 0 : Armies.most(p, s.town), party == null ? 0 : troops - party.roster().fit(Garrisons.day(p.server, s.town)), party == null ? 0 : RosterRules.days(party.food(), troops + held),
-                party == null ? 0 : RosterRules.morale(Armies.morale(p.server, party)));
+                party == null ? 0 : RosterRules.morale(Armies.morale(p.server, party)),
+                sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::outlook).orElse(State.NOBODY), sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::fall).orElse(0));
     }
 
     private static int share(double of) {
@@ -533,7 +535,7 @@ public final class SiegeCamp {
     static void register(IEventBus modBus) {
         CampFrames.register();
         modBus.addListener((RegisterPayloadHandlersEvent e) -> {
-            var r = e.registrar("5");
+            var r = e.registrar("6");
             r.playToClient(Open.TYPE, Open.STREAM_CODEC, (msg, ctx) -> dev.primordia.neoforge.client.VehicleClient.open(msg));
             r.playToServer(Assemble.TYPE, Assemble.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
                 if (ctx.player() instanceof ServerPlayer p) assemble(p, msg);
@@ -543,6 +545,9 @@ public final class SiegeCamp {
             }));
             r.playToServer(Sound.TYPE, Sound.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
                 if (ctx.player() instanceof ServerPlayer p && near(p, msg.banner())) answer(p, msg.banner(), Storm.sound(p, msg.banner()));
+            }));
+            r.playToServer(Send.TYPE, Send.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
+                if (ctx.player() instanceof ServerPlayer p && near(p, msg.banner())) answer(p, msg.banner(), SentStorm.send(p, msg.banner()));
             }));
             r.playToServer(Lift.TYPE, Lift.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
                 if (ctx.player() instanceof ServerPlayer p && near(p, msg.banner())) answer(p, msg.banner(), lift(p, msg.banner()));
@@ -593,19 +598,22 @@ public final class SiegeCamp {
      * How a siege stands. {@code walls} and {@code gate} are out of 100: what is left of the walls and of the gate before the
      * camp. {@code food} is for how many days the city has some, of {@code holds}. {@code outlook}: how a storm looks
      * ({@link BlockadeRules#outlook}). {@code sally}: whether the garrison would come out against the camp as it stands. Then the player's own
-     * party: its troops, how many it may have (0 without a party), the hurt, days of food and morale.
+     * party: its troops, how many it may have (0 without a party), the hurt, days of food and morale. {@code sent}: how it looks
+     * if they storm without the player, as {@code outlook} or {@link #NOBODY}, and {@code fall}: about how many of them would fall.
      */
     public record State(int day, boolean walled, int walls, int gate, int food, int holds, int inside, int militia, int outlook, boolean sally,
-                        int troops, int most, int hurt, int pack, int morale) {
+                        int troops, int most, int hurt, int pack, int morale, int sent, int fall) {
+        /** There is nobody to send. */
+        public static final int NOBODY = 5;
         static final StreamCodec<ByteBuf, State> STREAM_CODEC = StreamCodec.of((buf, m) -> {
             buf.writeBoolean(m.walled);
             buf.writeBoolean(m.sally);
-            for (int i : new int[]{m.day, m.walls, m.gate, m.food, m.holds, m.inside, m.militia, m.outlook, m.troops, m.most, m.hurt, m.pack, m.morale}) ByteBufCodecs.VAR_INT.encode(buf, i);
+            for (int i : new int[]{m.day, m.walls, m.gate, m.food, m.holds, m.inside, m.militia, m.outlook, m.troops, m.most, m.hurt, m.pack, m.morale, m.sent, m.fall}) ByteBufCodecs.VAR_INT.encode(buf, i);
         }, buf -> {
             boolean walled = buf.readBoolean(), sally = buf.readBoolean();
-            int[] n = new int[13];
+            int[] n = new int[15];
             for (int i = 0; i < n.length; i++) n[i] = ByteBufCodecs.VAR_INT.decode(buf);
-            return new State(n[0], walled, n[1], n[2], n[3], n[4], n[5], n[6], n[7], sally, n[8], n[9], n[10], n[11], n[12]);
+            return new State(n[0], walled, n[1], n[2], n[3], n[4], n[5], n[6], n[7], sally, n[8], n[9], n[10], n[11], n[12], n[13], n[14]);
         });
     }
 
@@ -671,6 +679,17 @@ public final class SiegeCamp {
     public record Sound(BlockPos banner) implements CustomPacketPayload {
         public static final Type<Sound> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "siege_camp_sound"));
         public static final StreamCodec<ByteBuf, Sound> STREAM_CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Sound::banner, Sound::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Client to server: send the player's party in without them. The server checks everything again. */
+    public record Send(BlockPos banner) implements CustomPacketPayload {
+        public static final Type<Send> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "siege_camp_send"));
+        public static final StreamCodec<ByteBuf, Send> STREAM_CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Send::banner, Send::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

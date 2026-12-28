@@ -118,6 +118,24 @@ empty hand: a plant-eater bites off kelp, seagrass and sea pickles, and a mouth 
 seabed, which fill again after a day. A Reef Nest's Gatherers open them too. Beds are laid in ocean that is new; land that
 was made before keeps its bare floor.
 
+### Reefs
+
+Every sea of the home world has reefs (`core/wild/Reefs`, laid by the feature `primordia:reefs` in `neoforge/worldgen/ReefsFeature`):
+an arch, a mound with a cave through it and some leaning pillars, about one to every 100 blocks of open water at least 8 deep.
+
+| Sea | Its reefs |
+| --- | --- |
+| Warm, lukewarm | Coral in five colours, sea fans, sea pickles, and anemones in four |
+| Mild (plain ocean) | Mossy rock under thick kelp, gold sponges, a little horn and brain coral |
+| Cold, frozen | Dark rock with pale crusts and blue coral, and the most anemones |
+
+A reef follows from the seed and the place alone, so each chunk lays its own part. It is laid before the sea's buildings and its
+weed, keeps 3 blocks clear of wrecks, ruins and monuments, and leaves 3 blocks of water over it. Only sea nobody has been to yet
+gets one. The server setting `reefs` turns them off.
+
+Two things on it are ours (`neoforge/wild/ReefLife`): **anemones**, whose tips shine in the dark and light the water round them (light 9,
+which daylight drowns), and **tube sponges**. Their models and textures come from `tools/art/make_reef_life.py`.
+
 ## Currents
 
 A band of water runs along every coast, from about 20 to 36 blocks out and down to 14 below the surface, always with the
@@ -128,7 +146,8 @@ your place. Pale streaks show it. Boats and mounts go by themselves, and a compa
 At dawn and dusk kelp grazers and plain schools near one ride it. Whoever goes along within 16 blocks of a school for 20
 seconds has made a migration, for the Nest's goals too; once each dawn and each dusk.
 
-Far out, shoals break the surface where far herds would graze on land (`core/wild/FarHerds`, slot `SHOAL`).
+Far out, shoals live where far herds would graze on land (`core/wild/FarHerds`, slot `SHOAL`). They are under water and not drawn
+most of the time: each member comes up about every 40 seconds to show its back, and one time in five it leaps.
 
 ## The giant and the apex of the sea
 

@@ -55,6 +55,12 @@ public record LookQueryPayload(int entityId) implements CustomPacketPayload {
         return odds.isEmpty() ? info : info.might(dev.primordia.core.companion.Might.shown(c.might()), odds);
     }
 
+    /** "lord" or "ruler" for who leads a city's troops or a civilization, told by their cloak; "" for anybody else. */
+    private static String lead(CreatureEntity c) {
+        var dress = dev.primordia.core.look.Dress.unpack(c.dress(), 0);
+        return dress.noble() ? dress.job().name().toLowerCase(java.util.Locale.ROOT) : "";
+    }
+
     /** What the player may learn about the creature with this id, if it is near enough to be looked at. */
     public static java.util.Optional<LookInfoPayload> answer(ServerPlayer p, int entityId) {
         if (!(p.serverLevel().getEntity(entityId) instanceof CreatureEntity c) || c.distanceTo(p) > RANGE)
@@ -64,11 +70,12 @@ public record LookQueryPayload(int entityId) implements CustomPacketPayload {
         if (rival.isPresent()) return java.util.Optional.of(new LookInfoPayload(entityId, rival.get()[0], "",
                 dev.primordia.neoforge.tribe.RivalCamps.isChief(c) ? "chief" : "", "", "", rival.get()[1], rival.get()[2], "")).map(i -> champion(i, p, c));
         var city = dev.primordia.neoforge.civ.rival.RivalCityWorld.lookAt(p, c);
-        if (city.isPresent()) return java.util.Optional.of(new LookInfoPayload(entityId, "", city.get()[0], city.get()[1], "", "",
+        if (city.isPresent()) return java.util.Optional.of(new LookInfoPayload(entityId, "", city.get()[0], lead(c).equals("ruler") ? "ruler" : city.get()[1], "", "",
                 "city_" + city.get()[2], "", "")).map(i -> champion(i, p, c));
         // An army's or a party's troops are nobody's citizens, and never read "Wild".
         if (dev.primordia.neoforge.civ.war.Armies.madeHere(c)) return java.util.Optional.of(new LookInfoPayload(entityId, "", "", "", "", "",
-                dev.primordia.neoforge.civ.war.Armies.leads(p, c) ? "troops_yours" : "troops", "", ""))
+                dev.primordia.neoforge.civ.war.Armies.leads(p, c) ? "troops_yours" : !lead(c).isEmpty() ? lead(c)
+                        : dev.primordia.neoforge.civ.war.Roamers.robs(p.server, c) ? "robber" : "troops", "", ""))
                 .map(i -> i.might(dev.primordia.core.companion.Might.shown(c.might()), dev.primordia.neoforge.entity.Mights.odds(p, c)));
         var tribe = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c);
         String owner = "";

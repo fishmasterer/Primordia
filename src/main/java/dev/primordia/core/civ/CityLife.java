@@ -81,10 +81,10 @@ public final class CityLife {
             case WAREHOUSES, GRANARY -> Use.STORE;
             case GARDENS, HOMES_GARDEN -> Use.GARDEN;
             case CHAPEL, GRAVES, TEMPLE, CLOISTER -> Use.SHRINE;
-            case BARRACKS, DRILL -> Use.DRILL;
+            case BARRACKS, DRILL, JAIL -> Use.DRILL;
             case GROVE -> Use.GROVE;
-            case HOMES -> Use.HOMES;
-            case PLAYHOUSE -> Use.SQUARE;
+            case HOMES, BACK_STREET -> Use.HOMES;
+            case PLAYHOUSE, TAVERN -> Use.SQUARE;
         };
     }
 

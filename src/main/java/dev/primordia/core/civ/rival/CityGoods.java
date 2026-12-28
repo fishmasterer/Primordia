@@ -74,6 +74,23 @@ public final class CityGoods {
         return new Held(stock, supply);
     }
 
+    /** The share of the food its market settles at that is enough: with this much on the shelves its people buy all they want. */
+    public static final double ENOUGH = 0.5;
+
+    /**
+     * Crates of all food together that a city's market needs for its people to buy what they eat there. A good counts for no more than
+     * the city needs of it, however much of it its land gives, so that a new board of wants never leaves the shelves short by itself.
+     */
+    public static double enoughFood(RivalCity c, Collection<String> foods, Collection<String> land) {
+        double need = need(c.citizens());
+        return ENOUGH * foods.stream().mapToDouble(f -> Math.min(need, rest(c, f, land))).sum();
+    }
+
+    /** How much of what its people would buy to eat they find, 0 to 1, with so many crates of food on the shelves. */
+    public static double shelved(double crates, double enough) {
+        return enough <= 0 ? 1 : Math.max(0, Math.min(1, crates / enough));
+    }
+
     /** How much more of a good a city needs for what it is going through. */
     public static double urge(CityPrices.Kind kind, Set<CityPrices.Event> events) {
         MarketTuning t = MarketTuning.now();

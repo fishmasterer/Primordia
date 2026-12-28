@@ -26,11 +26,12 @@ public final class WayMark {
     @Nullable private static String name, dim;
     private static BlockPos at = BlockPos.ZERO;
 
-    static boolean on(String who) { return who.equals(name); }
+    /** Whether this camp is the marked one. Two players' tribes can have the same name. */
+    static boolean on(String who, BlockPos camp) { return who.equals(name) && camp.equals(at); }
 
     /** Marks a camp, or takes the mark off if it is this one's. */
     static void toggle(String who, String dimension, BlockPos camp) {
-        name = on(who) ? null : who;
+        name = on(who, camp) ? null : who;
         dim = dimension;
         at = camp;
     }

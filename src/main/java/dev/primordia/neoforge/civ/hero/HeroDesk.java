@@ -275,7 +275,13 @@ public final class HeroDesk {
         return Money.fund(p.server, t.id()) < w.price() ? "poor" : "";
     }
 
-    private static void playhouse(ServerPlayer p) {
+    /** Somebody at a tavern who looks for work: their name and price. The player has to be standing by whoever speaks for the city. */
+    public static Optional<Map.Entry<String, Integer>> waiting(ServerPlayer p) {
+        return waits(p).map(w -> Map.entry(w.name(), w.price()));
+    }
+
+    /** Shows a player who waits at the Playhouse of the city they hire in. */
+    public static void playhouse(ServerPlayer p) {
         Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
         Wanderer w = t == null ? null : waits(p).orElse(null);
         if (w == null) {

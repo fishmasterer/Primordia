@@ -61,7 +61,7 @@ public final class MeshLod {
     /** Boxes whose largest half-extent is under this many pixels are dropped past {@link Tier#FULL}. */
     public static final double SMALL_HALF_PX = 1.25;
 
-    /** The boxes worth drawing past {@link Tier#FULL}: everything but the smallest pieces. Pupils stay ({@code LivingEye} marks them): an eye without one is blank. */
+    /** The boxes worth drawing past {@link Tier#FULL}: everything but the smallest pieces. Eyes stay whole ({@code CreatureLook} marks their pieces): one without a pupil is blank, and a pupil without its eye floats. */
     public static List<OrientedBox> withoutSmall(List<OrientedBox> boxes) {
         double limit = SMALL_HALF_PX / 16.0;
         List<OrientedBox> out = new java.util.ArrayList<>(boxes.size());

@@ -182,7 +182,7 @@ final class EyePlacesTests {
             seeing.add(b.owners().get(i));
             Vec3 before = pupil.center().add(pupil.az().scale(pupil.hz() + 0.002));
             // An eye on the head stands clear of the head (its neck may lie over the back of it); small beads may tuck under a brow.
-            boolean onHead = g.parts().get(b.owners().get(i)).seg() >= 0.8, bead = pupil.paint() != OrientedBox.Paint.WHITE && !g.parts().get(b.owners().get(i)).partId().contains("glow"),
+            boolean onHead = g.parts().get(b.owners().get(i)).seg() >= 0.8, bead = pupil.hz() > 0.1 * PX && !g.parts().get(b.owners().get(i)).partId().contains("glow"),
                     stalk = g.parts().get(b.owners().get(i)).partId().contains("stalk"); // long enough to reach a big ear
             double near = Double.MAX_VALUE;
             for (int k = 0; k < s.look.bodyBoxes(); k++) {
@@ -197,6 +197,12 @@ final class EyePlacesTests {
             }
             if (near > 9 * PX && !stalk) loose++;
         }
+        // Far away the smallest pieces go, but an eye keeps all of its own: the stalk went and left the pupil in the air (Sky, 28 Dec 2026).
+        Set<OrientedBox> far = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        far.addAll(dev.primordia.core.anim.MeshLod.withoutSmall(b.boxes()));
+        int gone = 0;
+        for (int i = 0; i < b.boxes().size(); i++) if (b.owners().get(i) >= 0 && g.parts().get(b.owners().get(i)).partId().contains(":eyes_") && !far.contains(b.boxes().get(i))) gone++;
+        check(name + ": whole from far away (" + gone + " pieces gone)", gone == 0);
         for (int i = 0; i < g.parts().size(); i++) {
             if (!g.parts().get(i).partId().contains(":eyes_")) continue;
             check(name + ": drawn from its art, with a pupil", b.mesh().drawnPlacements().contains(i)

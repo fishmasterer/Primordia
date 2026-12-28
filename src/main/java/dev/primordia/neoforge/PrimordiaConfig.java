@@ -17,6 +17,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.DoubleValue WILD_PLAYER_DESIGNS;
     public static final ModConfigSpec.IntValue FIELD_PLACES;
     public static final ModConfigSpec.IntValue ARENAS;
+    public static final ModConfigSpec.IntValue COLOSSEUMS;
     public static final ModConfigSpec.DoubleValue WILD_DENSITY;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends Double>> WILD_BUCKET_ODDS;
     public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
@@ -32,7 +33,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS, CITY_OFFERS;
     /** Earthworks crews and rival cities pave roads (docs/roads.md). */
     public static final ModConfigSpec.BooleanValue ROADS;
-    public static final ModConfigSpec.BooleanValue WILD_VANILLA_LIFE, CAVE_GARDENS_IN_OLD_LAND;
+    public static final ModConfigSpec.BooleanValue WILD_VANILLA_LIFE, CAVE_GARDENS_IN_OLD_LAND, REEFS;
     public static final ModConfigSpec.BooleanValue TOWN_SHAPING;
     public static final ModConfigSpec.BooleanValue GRAND_ACTS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
@@ -120,6 +121,8 @@ public final class PrimordiaConfig {
                 .defineInRange("battlefieldTroops", dev.primordia.core.field.FieldPlaces.USUAL, dev.primordia.core.field.FieldPlaces.LEAST, dev.primordia.core.field.FieldPlaces.MOST);
         ARENAS = b.comment("Most challenges of apexes at once on this server, each in an arena of its own. Others wait their turn.")
                 .defineInRange("apexArenas", dev.primordia.core.crown.ArenaRules.USUAL, 1, dev.primordia.core.crown.ArenaRules.MOST);
+        COLOSSEUMS = b.comment("Most fights in colosseums at once on this server, each in one of its own. Others wait their turn.")
+                .defineInRange("colosseumFights", dev.primordia.core.contest.ColosseumRules.USUAL_FIGHTS, 1, dev.primordia.core.contest.ColosseumRules.MOST_FIGHTS);
         WILD_DENSITY = b.comment("How much wildlife Primordia's spawner keeps around each player: scales the herd caps.",
                 "1 is normal, 0 turns wild spawning off, up to 3.").defineInRange("wildDensity", 1.0, 0.0, 3.0);
         WILD_BUCKET_ODDS = b.comment("Chance, in percent, of a new herd coming from each rarity bucket: common, uncommon, rare, very rare.")
@@ -320,6 +323,8 @@ public final class PrimordiaConfig {
                 "Off: each side lives as if the other weren't there.").define("wildVanillaLife", true);
         CAVE_GARDENS_IN_OLD_LAND = b.comment("Caves explored before there were cave gardens get theirs too, once, when that land next loads: patches of fungus, moss and roots with grub nests.",
                 "Never on claimed land or near anything built. Off: gardens grow only in land nobody has been to yet.").define("caveGardensInOldLand", false);
+        REEFS = b.comment("The seas of the home world have reefs: rock with arches and caves, coral, kelp, sponges and anemones that glow at night.",
+                "Off: sea nobody has been to yet is made without them. Reefs that are there stay.").define("reefs", true);
         b.push("civ");
         CIV_AIR = b.comment("A town that holds " + dev.primordia.core.civ.vehicle.VehicleTuning.AIR_CITIES + " cities, its own counted, may build balloons and planes.",
                 "Off: none can be built and their parts are not shown. Those that were built stay, and fly.").define("air", true);

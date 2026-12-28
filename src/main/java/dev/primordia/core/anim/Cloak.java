@@ -12,7 +12,7 @@ import java.util.List;
  */
 public final class Cloak {
     /** Strips down the back, and across it. */
-    private static final int ROWS = 6, ACROSS = 4;
+    private static final int ROWS = 6, ACROSS = 8;
     /** Strips that hang: on each flank, round each corner of the rump, and behind. */
     private static final int FLANK = 6, CORNER = 2, BEHIND = 4;
     private static final int HINGES = 3, HANGS = 2 * (FLANK + CORNER) + BEHIND;
@@ -22,10 +22,36 @@ public final class Cloak {
     public static final int TEXTURE = 64;
     private static final double PIXELS = 16;
 
+    /**
+     * A piece of the cloth: a sheet with no thickness between four corners, given round it from the outside, each with its place on the
+     * texture in pixels. Pieces side by side share their corners, so nothing shows between them however the cloth is pulled.
+     *
+     * @param out the way its outside faces
+     */
+    public record Sheet(Vec3[] corners, float[] uv, Vec3 out) {
+        /** How dark the inside of the cloth is beside its outside. */
+        public static final double INSIDE = 0.62;
+        /** The order of its corners seen from inside. */
+        public static final int[] BACK = {0, 3, 2, 1};
+
+        /** The same sheet with each corner moved, as something that turns and grows but never bends. */
+        public Sheet moved(java.util.function.UnaryOperator<Vec3> to) {
+            Vec3[] at = new Vec3[4];
+            for (int k = 0; k < 4; k++) at[k] = to.apply(corners[k]);
+            return of(at[0], at[1], at[3], at[2], uv);
+        }
+
+        private static Sheet of(Vec3 a, Vec3 b, Vec3 c, Vec3 d, float[] uv) {
+            return new Sheet(new Vec3[]{a, b, d, c}, uv, d.sub(a).cross(c.sub(b)).normalize());
+        }
+    }
+
     /** One row over the back: how far along the spine, the cloth's height over it and half its width there. */
     private record Row(double s, double up, double half) {}
 
     private final Row[] rows;
+    /** How much higher the cloth lies at each place on the back, over plates and studs that stand up a little. */
+    private final double[][] lift = new double[ROWS + 1][ACROSS + 1];
     /** How far each hinge of a hanging strip's edge stands out from the edge of the back, so that it clears the legs. */
     private final double[][] out;
     private final double[] drop;
@@ -81,6 +107,7 @@ public final class Cloak {
         double[] drop = new double[HANGS + 1];
         double[][] out = new double[HANGS + 1][HINGES + 1];
         Cloak c = new Cloak(rows, out, drop, thick, front);
+        c.over(pose, spine, all);
         for (int i = 0; i <= HANGS; i++) {
             double t = behind(i);
             drop[i] = hip * (0.24 + 0.44 * t);
@@ -110,27 +137,26 @@ public final class Cloak {
      *
      * @param far whether it is seen from far away: a few wide pieces that hang still
      */
-    public List<OrientedBox> cloth(CreatureRig.Pose pose, CreatureRig.Motion m, double scale, boolean far) {
+    public List<Sheet> cloth(CreatureRig.Pose pose, CreatureRig.Motion m, double scale, boolean far) {
         BodyMesher.Spine spine = new BodyMesher.Spine(pose.spine());
-        List<OrientedBox> boxes = new ArrayList<>();
+        List<Sheet> cloth = new ArrayList<>();
         Vec3[][] back = new Vec3[ROWS + 1][ACROSS + 1];
         for (int k = 0; k <= ROWS; k++) {
             Frame f = new Frame(spine, rows[k].s);
             Vec3 at = spine.pointAt(rows[k].s);
             for (int i = 0; i <= ACROSS; i++) {
                 double u = 2.0 * i / ACROSS - 1;
-                back[k][i] = at.add(f.right.scale(u * rows[k].half)).add(f.ahead.scale(k < ROWS ? 0 : -round(rows[k], u))).add(Vec3.UP.scale(rows[k].up - (Math.abs(u) > 0.9 ? thick * 2 : 0)));
+                back[k][i] = at.add(f.right.scale(u * rows[k].half)).add(f.ahead.scale(k < ROWS ? 0 : -round(rows[k], u))).add(Vec3.UP.scale(rows[k].up + lift[k][i] - (Math.abs(u) > 0.9 ? thick * 2 : 0)));
             }
         }
-        int each = far ? 2 : 1;
-        for (int k = 0; k < ROWS; k += each) for (int i = 0; i < ACROSS; i += each)
-            boxes.add(piece(back[k][i], back[k][i + each], back[k + each][i], back[k + each][i + each], i * 8 + 16, k * 3, scale, false));
         Vec3[][] hang = new Vec3[HANGS + 1][HINGES + 1];
         double going = far ? 0 : Math.max(0, Math.min(1, m.moving()));
         for (int i = 0; i <= HANGS; i++) {
             Rim rim = rim(spine, i);
             double t = behind(i);
-            hang[i][0] = rim.at;
+            boolean right = i > HANGS / 2;
+            int d = right ? HANGS - i : i;
+            hang[i][0] = d <= FLANK ? back[d][right ? ACROSS : 0] : back[ROWS][right ? ACROSS - (d - FLANK) : d - FLANK]; // the edge of the back itself
             for (int h = 1; h <= HINGES; h++) {
                 double down = (double) h / HINGES, wave = i * 0.75 + h * 0.9;
                 double sway = going * Math.sin(4 * Math.PI * m.cyclePhase() - wave) * (0.05 + 0.05 * t) + (far ? 0 : 0.018 * Math.sin(m.timeSeconds() * 1.7 - wave));
@@ -140,17 +166,47 @@ public final class Cloak {
                 hang[i][h] = rim.at.add(rim.out.scale(off)).add(Vec3.UP.scale(-y)).add(rim.ahead.scale(-going * 0.12 * drop[i] * down * down));
             }
         }
+        int each = far ? 2 : 1;
+        for (int k = 0; k < ROWS; k += each) for (int i = 0; i < ACROSS; i += each)
+            cloth.add(piece(back[k][i], back[k][i + each], back[k + each][i], back[k + each][i + each], i * 4 + 16, k * 3, scale, false));
         if (far) {
-            for (int i = 0; i < HANGS; i += 2) boxes.add(piece(hang[i][0], hang[i + 2][0], hang[i][HINGES], hang[i + 2][HINGES], i % 8 * 8, 28, scale, false));
-            return boxes;
+            for (int i = 0; i < HANGS; i += 2) cloth.add(piece(hang[i][0], hang[i + 2][0], hang[i][HINGES], hang[i + 2][HINGES], i % 8 * 8, 28, scale, false));
+            return cloth;
         }
         for (int i = 0; i < HANGS; i++) for (int h = 0; h < HINGES; h++) {
             // The hem is worn: every strip ends a little higher or lower than the next.
-            double cut = h < HINGES - 1 ? 1 : 0.86 + 0.14 * ((i * 7 % 5) / 4.0);
-            Vec3 a = hang[i][h], b = hang[i + 1][h], c = a.add(hang[i][h + 1].sub(a).scale(cut)), d = b.add(hang[i + 1][h + 1].sub(b).scale(cut));
-            boxes.add(piece(a, b, c, d, i % 8 * 8, 20 + h * 8, scale, h == HINGES - 1));
+            double cut = 0.86 + 0.14 * ((i * 7 % 5) / 4.0);
+            Vec3 a = hang[i][h], b = hang[i + 1][h], c = hang[i][h + 1], d = hang[i + 1][h + 1];
+            if (h == HINGES - 1) {
+                c = a.add(c.sub(a).scale(cut));
+                d = b.add(d.sub(b).scale(cut));
+            }
+            cloth.add(piece(a, b, c, d, i % 8 * 8, 20 + h * 8, scale, h == HINGES - 1));
         }
-        return boxes;
+        return cloth;
+    }
+
+    /** Raises the cloth over what would come through it. A fin or a tall spike does stand out of it, and its collar lies as it did. */
+    private void over(CreatureRig.Pose pose, BodyMesher.Spine spine, List<OrientedBox> all) {
+        for (OrientedBox b : all) {
+            double[][] at = new double[8][];
+            double most = 0, wide = 0;
+            for (int n = 0; n < 8; n++) {
+                Vec3 p = b.corner(n);
+                double s = BodyMesher.spineParam(pose.spine(), p), k = (SHOULDERS - s) / (SHOULDERS - RUMP) * ROWS;
+                if (k < 0 || k > ROWS) continue;
+                Row a = rows[(int) k], z = rows[Math.min(ROWS, (int) k + 1)];
+                Vec3 from = p.sub(spine.pointAt(s));
+                double u = from.dot(new Frame(spine, s).right) / mix(a.half, z.half, k - (int) k), e = from.y() - mix(a.up, z.up, k - (int) k);
+                wide = Math.max(wide, a.half);
+                if (Math.abs(u) > 1 || e < -thick) continue;
+                at[n] = new double[]{k, (u + 1) / 2 * ACROSS, e};
+                most = Math.max(most, e);
+            }
+            if (most > wide * 0.3) continue;
+            for (double[] p : at) if (p != null) for (int k = Math.max(1, (int) p[0]); k <= Math.min(ROWS, (int) p[0] + 1); k++) for (int i = (int) p[1]; i <= Math.min(ACROSS, (int) p[1] + 1); i++)
+                lift[k][i] = Math.max(lift[k][i], p[2] + thick * 1.5);
+        }
     }
 
     /** The collar, the strap that holds the cloak round the chest and its clasp: {@code DETAIL} cloth, {@code ACCENT} the clasp. */
@@ -236,19 +292,12 @@ public final class Cloak {
     /** How far the cloth goes past the last row of the back before it falls, which rounds its edge off. */
     private static double round(Row last, double u) { return last.half * 0.28 * Math.sqrt(Math.max(0, 1 - u * u)); }
 
-    /** A flat piece between four points, two above and two below. */
-    private OrientedBox piece(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int u, int v, double scale, boolean hem) {
-        Vec3 mid = a.add(b).add(c).add(d).scale(0.25), down = c.add(d).sub(a).sub(b), wide = b.add(d).sub(a).sub(c);
-        double l = down.length() / 2, w = Math.max(b.distanceTo(a), d.distanceTo(c));
-        Vec3 y = down.normalize().scale(-1), x = wide.sub(y.scale(wide.dot(y))).normalize(), z = x.cross(y).normalize();
+    /** A piece between four points, two above and two below. */
+    private static Sheet piece(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int u, int v, double scale, boolean hem) {
+        double l = c.add(d).sub(a).sub(b).length() / 2, w = Math.max(b.distanceTo(a), d.distanceTo(c));
         float pw = (float) Math.min(8, Math.max(1, Math.round(w * scale * PIXELS))), ph = (float) Math.max(1, Math.min(8, Math.round(l * scale * PIXELS)));
         float v0 = hem ? v + 8 - ph : v;
-        float[] uv = new float[24];
-        for (int f = 0; f < 6; f++) {
-            uv[f * 4] = u; uv[f * 4 + 1] = v0;
-            uv[f * 4 + 2] = f < 2 ? u + 1 : u + pw; uv[f * 4 + 3] = f == 2 || f == 3 ? v0 + 1 : v0 + ph;
-        }
-        return new OrientedBox(mid, x, y, z, w / 2 + thick * 0.35, l / 2 + thick * 0.35, thick / 2, OrientedBox.Paint.BASE, new Skin(uv, false));
+        return Sheet.of(a, b, c, d, new float[]{u, v0, u + pw, v0, u + pw, v0 + ph, u, v0 + ph});
     }
 
     private static double mix(double a, double b, double t) { return a + (b - a) * t; }

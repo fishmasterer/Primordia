@@ -197,10 +197,10 @@ public final class Visitors {
         double dx = city.x() - t.hall().x(), dz = city.z() - t.hall().z(), len = Math.max(1, Math.hypot(dx, dz));
         int x = (int) Math.round(t.hall().x() + dx / len * 24), z = (int) Math.round(t.hall().z() + dz / len * 24);
         if (!level.isLoaded(new BlockPos(x, 0, z))) return null;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos at = dev.primordia.neoforge.civ.road.Grounds.ground(level, x, z);
         CreatureEntity e = Primordia.CREATURE.get().create(level);
         if (e == null) return null;
-        e.moveTo(x + 0.5, y, z + 0.5, level.getRandom().nextFloat() * 360f, 0);
+        e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360f, 0);
         e.finalizeSpawn(level, level.getCurrentDifficultyAt(e.blockPosition()), MobSpawnType.EVENT, null);
         e.setGenome(body.get());
         e.setGroupOwner(Owner.settlement(city.id())); // nobody commands a visitor

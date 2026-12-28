@@ -81,7 +81,7 @@ public final class CampBlocks {
         THINGS.put(CampDress.Kind.HIDE_RACK, plain("hide_rack", SoundType.WOOL, 16));
         THINGS.put(CampDress.Kind.FOOD_RACK, plain("food_rack", SoundType.WOOD, 16));
         THINGS.put(CampDress.Kind.BASKET, BLOCKS.register("food_basket", () -> new Basket(thing(SoundType.GRASS), 9)));
-        THINGS.put(CampDress.Kind.WOOD_PILE, plain("wood_pile", SoundType.WOOD, 9));
+        THINGS.put(CampDress.Kind.WOOD_PILE, BLOCKS.register("wood_pile", () -> new WoodPile(thing(SoundType.WOOD))));
         THINGS.put(CampDress.Kind.BONE_PILE, plain("bone_pile", SoundType.BONE_BLOCK, 9));
         THINGS.put(CampDress.Kind.FENCE, BLOCKS.register("stake_fence", () -> new Looks(thing(SoundType.WOOD), 16, 6)));
         THINGS.put(CampDress.Kind.GATE, BLOCKS.register("camp_gate", () -> new Gate(thing(SoundType.WOOD), 16)));
@@ -110,12 +110,13 @@ public final class CampBlocks {
     /** Whether this is one of the things a camp puts out (not its ground, fire or pole). */
     public static boolean isThing(BlockState s) { return s.getBlock() instanceof Thing; }
 
-    /** The state that shows this thing of a plan; {@code fill} is how full the food store is, 0 to 3. */
-    static BlockState state(CampDress.Thing t, Land land, int fill, boolean bright, boolean rain) {
+    /** The state that shows this thing of a plan; {@code fill} is how full the food store is and {@code wood} how high the logs are piled, 0 to 3. */
+    static BlockState state(CampDress.Thing t, Land land, int fill, int wood, boolean bright, boolean rain) {
         BlockState s = land.of(THINGS.get(t.kind()).get().defaultBlockState());
         if (s.hasProperty(Thing.FACING)) s = s.setValue(Thing.FACING, Direction.from2DDataValue(t.way() + 2 & 3));
         if (s.getBlock() instanceof Looks l) s = s.setValue(l.look, t.look() % l.count);
         if (s.getBlock() instanceof Basket) s = s.setValue(Basket.FILL, fill);
+        if (s.getBlock() instanceof WoodPile) s = s.setValue(Basket.FILL, wood);
         if (s.getBlock() instanceof Gate) s = s.setValue(Gate.LEFT, t.look() == 0);
         if (s.getBlock() instanceof Torch) s = s.setValue(Torch.BRIGHT, bright).setValue(Torch.HOODED, rain);
         return s;
@@ -339,6 +340,19 @@ public final class CampBlocks {
             flow(s, level, pos);
             return super.updateShape(s, d, by, level, pos, other);
         }
+    }
+
+    /** Split logs in a stack, as high as the tribe has logs in store. */
+    public static final class WoodPile extends Thing {
+        private static final VoxelShape[] SHAPES = {Block.box(0, 0, 0, 16, 6, 16), Block.box(0, 0, 0, 16, 10, 16), Block.box(0, 0, 0, 16, 12, 16), Block.box(0, 0, 0, 16, 15, 16)};
+
+        WoodPile(Properties p) { super(p, 16); }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, Land.LAND, Basket.FILL); }
+
+        @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter level, BlockPos pos, CollisionContext ctx) { return SHAPES[s.getValue(Basket.FILL)]; }
     }
 
     static final BooleanProperty WATERLOGGED = net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED;

@@ -104,6 +104,49 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** A city from before plans were gone over (PlanTidy) has its faults put right where it stands, and what somebody built there since stays. */
+    @GameTest(template = "floor", batch = "rival_city_tidy", timeoutTicks = 1200)
+    public static void aStandingCityIsPutRight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        RivalCity c = city(helper, 6000);
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "Laid on dry, flat ground");
+        RivalCity laid = data.get(c.id()).orElseThrow();
+        for (int i = 0; i < 20 && RivalCityWorld.builtSize(data.shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        var size = RivalCityWorld.builtSize(data.shown(c.id())).orElseThrow();
+        int seed = (int) c.id().getLeastSignificantBits();
+        var looks = dev.primordia.neoforge.civ.rival.CityLooks.pieces(level, laid);
+        var faults = dev.primordia.core.civ.CityDress.changes(dev.primordia.core.civ.CityDress.untidy(looks, size, seed, java.util.Map.of()), dev.primordia.core.civ.CityDress.plan(looks, size, seed));
+        helper.assertTrue(faults.size() > 10, "Its first plan had faults: " + faults.size());
+        BlockPos[] theirs = new BlockPos[1];
+        for (var f : faults) {
+            BlockPos at = new BlockPos(laid.x() + f.x(), laid.y() + f.y(), laid.z() + f.z());
+            var was = f.was() == null ? Blocks.AIR.defaultBlockState() : dev.primordia.neoforge.work.Building.stateOf(f.was()).orElseThrow();
+            if (theirs[0] == null && was.isAir()) {
+                theirs[0] = at;
+                was = Blocks.BRICKS.defaultBlockState();
+            }
+            level.setBlock(at, was, 2 | 16 | 32);
+        }
+        helper.assertTrue(theirs[0] != null, "Somebody built in a gap");
+        data.setShown(c.id(), 0, size.ordinal() + 1, 2);
+        helper.onEachTick(() -> data.get(c.id()).ifPresent(now -> {
+            RivalCityWorld.grow(level, now);
+            dev.primordia.neoforge.civ.rival.CityLooks.forTestsDrawn(c.id());
+        }));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(data.shown(c.id())[2] == RivalCityLayout.PLAN_VERSION, "It is gone over");
+            for (var f : faults) {
+                BlockPos at = new BlockPos(laid.x() + f.x(), laid.y() + f.y(), laid.z() + f.z());
+                var is = level.getBlockState(at);
+                if (at.equals(theirs[0])) helper.assertTrue(is.is(Blocks.BRICKS), "What somebody built stays");
+                else helper.assertTrue(f.now() == null || f.now().equals("air") ? is.isAir() : is.is(dev.primordia.neoforge.work.Building.stateOf(f.now()).orElseThrow().getBlock()), "Put right: " + f + ", not " + is);
+            }
+            RivalCityWorld.forget(server, c.id());
+        });
+    }
+
     /** Every block a rival city is built from, in every look and size, is a real block with real states. */
     @GameTest(template = "floor", batch = "rival_city_blocks")
     public static void everyCityBlockIsARealBlock(GameTestHelper helper) {
@@ -430,7 +473,7 @@ public final class RivalCityGameTests {
         var keeper = RivalCityWorld.spawn(level, c, "keeper", helper.absolutePos(new BlockPos(5, 1, 5)));
         helper.startSequence().thenIdle(3).thenExecute(() -> { // its size is worked out as it ticks
             try {
-                helper.assertTrue(chief.getBbHeight() > keeper.getBbHeight() * 1.4, "Taller than its people: " + chief.getBbHeight() + " to " + keeper.getBbHeight());
+                helper.assertTrue(chief.getScale() > keeper.getScale() * 1.4, "Larger than its people: " + chief.getScale() + " to " + keeper.getScale());
                 helper.assertTrue(chief.isCustomNameVisible() && chief.isCurrentlyGlowing() && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
                         && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty(), "Named, lit and dressed");
                 helper.assertTrue(!keeper.isCurrentlyGlowing(), "Its people are not");
@@ -439,6 +482,104 @@ public final class RivalCityGameTests {
                 keeper.discard();
                 RivalCityWorld.forget(level.getServer(), c.id());
             }
+        }).thenSucceed();
+    }
+
+    /** A city's lord stands in its Hall while they are at home, talks, and is gone from it while they are on the road. */
+    @GameTest(template = "floor", batch = "hall_lords", timeoutTicks = 200)
+    public static void aLordAtHomeStandsInTheHall(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
+        RivalCity c = city(helper, 17400, body.id());
+        int half = RivalCityLayout.maxFootprint();
+        java.util.function.Consumer<Boolean> hold = on -> {
+            for (int x = c.x() - half >> 4; x <= c.x() + half >> 4; x++) for (int z = c.z() - half >> 4; z <= c.z() + half >> 4; z++) level.setChunkForced(x, z, on);
+        };
+        hold.accept(true);
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "laid");
+        RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
+        for (int i = 0; i < 30 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        java.util.function.Supplier<List<net.minecraft.world.entity.Entity>> lords = () -> List.copyOf(RivalCityWorld.folk(server, c.id()).stream()
+                .filter(e -> e.getPersistentData().getString("PrimordiaCityRole").equals("lord:" + c.id())).toList());
+        RivalCityWorld.forTestsHall(level, laid);
+        RivalCityWorld.forTestsHall(level, laid);
+        helper.assertTrue(lords.get().size() == 1, "One lord at home, not " + lords.get().size());
+        var lord = lords.get().get(0);
+        int dx = lord.blockPosition().getX() - laid.x(), dz = lord.blockPosition().getZ() - laid.z();
+        helper.assertTrue(dx > -10 && dx < 10 && dz > -18 && dz < -10 && level.noCollision(lord), "In the Hall and clear of the furniture: " + dx + " " + dz);
+        String name = dev.primordia.neoforge.civ.war.Leaders.name(server, c.id());
+        helper.assertTrue(lord.getCustomName().getString().startsWith(name), "By their own name: " + lord.getCustomName().getString());
+        var p = TestPlayers.mock(helper);
+        p.teleportTo(level, lord.getX() + 1, lord.getY(), lord.getZ(), 0, 0);
+        helper.assertTrue(dev.primordia.neoforge.network.LookQueryPayload.answer(p, lord.getId()).orElseThrow().role().equals("lord"), "Read as a lord");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, lord.getId(), "hall:about");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.guests(server, c.id()).isEmpty(), "Nobody visits");
+        var out = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, c.id(), laid.x() + 90, laid.z());
+        RivalCityWorld.forTestsHall(level, laid);
+        helper.assertTrue(lords.get().isEmpty(), "On the road, and not in the Hall");
+        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, out.with(new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.SUPPLY, c.id(), laid.x(), laid.z(), 0))
+                .withInside(dev.primordia.neoforge.clock.WorldClock.now(server) + 1000));
+        RivalCityWorld.forTestsHall(level, laid);
+        helper.assertTrue(lords.get().size() == 1, "Within the walls for food, and in the Hall again");
+        dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, java.util.Set.of(c.id()));
+        RivalCityWorld.forTestsHide(server, c.id());
+        RivalCityWorld.forget(server, c.id());
+        hold.accept(false);
+        helper.succeed();
+    }
+
+    /** Playtest 28 Dec ("where he tryna go"): a governor of the tallest people walks to the Hall at dusk and gets in, and no sign says it can't. */
+    @GameTest(template = "floor", batch = "rival_city_tall_chief", timeoutTicks = 1300)
+    public static void aTallGovernorGetsHomeAtDusk(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        body = body.withSegments(body.segments().stream().map(s -> new dev.primordia.core.genome.SpineSegment(s.t(), 0.9, s.pitchDeg())).toList());
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
+        RivalCity plain = city(helper, 16600, body.id());
+        // A Keep's Hall, whose doors are the lowest.
+        RivalCity c = new RivalCity(plain.id(), plain.name(), plain.species(), 0, RivalTrait.MARTIAL, plain.dim(), plain.x(), plain.y(), plain.z(), 1, 1,
+                plain.citizens(), plain.buildings(), plain.stock(), 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+        RivalCityData.get(server).put(c);
+        int half = RivalCityLayout.maxFootprint();
+        java.util.function.Consumer<Boolean> hold = on -> {
+            for (int x = c.x() - half >> 4; x <= c.x() + half >> 4; x++) for (int z = c.z() - half >> 4; z <= c.z() + half >> 4; z++) level.setChunkForced(x, z, on);
+        };
+        hold.accept(true);
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "laid");
+        RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
+        for (int i = 0; i < 30 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        long was = level.getDayTime();
+        java.util.function.Supplier<dev.primordia.neoforge.entity.CreatureEntity> chief = () -> (dev.primordia.neoforge.entity.CreatureEntity) RivalCityWorld.folk(server, c.id()).stream()
+                .filter(e -> "chief".equals(e.getPersistentData().getString("PrimordiaCityRole"))).findFirst().orElseThrow();
+        var hall = net.minecraft.world.phys.Vec3.atBottomCenterOf(new BlockPos(laid.x() + RivalCityLayout.CHIEF_HALL[0], laid.y() + 1, laid.z() + RivalCityLayout.CHIEF_HALL[1]));
+        var by = TestPlayers.mock(helper); // the city hides its people while nobody is near
+        double[] leap = {0};
+        net.minecraft.world.phys.Vec3[] last = {null};
+        var sign = dev.primordia.core.companion.StatusBoard.Reason.CANT_REACH;
+        helper.onEachTick(() -> {
+            by.moveTo(laid.x() + 0.5, laid.y() + 1, laid.z() + 5.5);
+            level.setDayTime(helper.getTick() < 40 ? 6000 : 12200); // noon, then on the way home
+            if (helper.getTick() < 40) return;
+            var e = chief.get();
+            if (last[0] != null) leap[0] = Math.max(leap[0], last[0].distanceTo(e.position()));
+            last[0] = e.position();
+            helper.assertTrue(!e.hasStatus(sign), "No sign over a rival city's governor");
+        });
+        level.setDayTime(6000);
+        RivalCityWorld.forTestsWorkingFolk(level, laid);
+        helper.startSequence().thenExecuteAfter(45, () -> {
+            var e = chief.get();
+            helper.assertTrue(e.getScale() > 1.4 && e.getBbWidth() < 1 && e.getBbHeight() < 2, "Drawn large, and fits a door: " + e.getScale() + ", " + e.getBbWidth() + " by " + e.getBbHeight());
+        }).thenWaitUntil(() -> helper.assertTrue(chief.get().position().distanceTo(hall) < 2.6, "It gets into the Hall, not "
+                + chief.get().position().subtract(laid.x(), laid.y(), laid.z()) + ", width " + chief.get().getBbWidth())).thenExecute(() -> {
+            level.setDayTime(was);
+            RivalCityWorld.forTestsHide(server, c.id());
+            hold.accept(false);
+            RivalCityWorld.forget(server, c.id());
+            helper.assertTrue(leap[0] < 3, "On its own feet (a squeeze past an open door is up to 2 blocks), not by a leap of " + leap[0]);
         }).thenSucceed();
     }
 

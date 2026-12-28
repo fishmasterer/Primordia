@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.util.Ids;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.util.ServerScoped;
 import java.util.Map;
@@ -130,6 +131,19 @@ public final class LordSieges {
         return Optional.empty();
     }
 
+    /** Whether lords have let nothing into a city since the last dawn: their camp has stood for half a day or more. */
+    static boolean shutIn(MinecraftServer server, UUID city) {
+        return on(server, city).filter(c -> BlockadeRules.shutIn(c.stood(), 24000)).isPresent();
+    }
+
+    /** A dawn for a city that lords shut in: it ate from its own store, and once that is empty hunger wears its garrison down, as under a town's siege. */
+    static void dayOver(MinecraftServer server, RivalCity c) {
+        Camp camp = on(server, c.id()).orElse(null);
+        if (camp == null || c.amount(Resource.FOOD) > 0) return;
+        int weak = Sieges.starve(server, c, WorldClock.day(server));
+        if (weak > 0) tell(server, List.of(c.id(), camp.by()), "civ.siege.starving", ChatFormatting.GOLD, c.name(), weak);
+    }
+
     /** A city, and a side that gave up a siege of it. */
     private record Lifted(UUID city, UUID side) {}
 
@@ -212,6 +226,7 @@ public final class LordSieges {
             camps.remove(camp);
             Camp next = step(w, camp, look);
             if (next != null) camps.add(next);
+            else Sieges.fed(server, camp.city(), w.day); // its gates are open, and there is food again
         }
         Data.get(server).update(l -> l.equals(camps) ? l : List.copyOf(camps));
     }
@@ -342,7 +357,7 @@ public final class LordSieges {
         for (Squad s : r.roster().stacks()) {
             int gone = s.size() - left.stack(s.id()).map(Squad::size).orElse(0);
             // Its garrison is of its own people: those who stay settle there.
-            if (gone > 0) stay.add(RivalArmies.trooped(server, c, Squad.trained(UUID.randomUUID(), s.rank(), Optional.empty(), gone, c.species(), RivalCityWorld.claimant(c.id()))));
+            if (gone > 0) stay.add(RivalArmies.trooped(server, c, Squad.trained(Ids.next(), s.rank(), Optional.empty(), gone, c.species(), RivalCityWorld.claimant(c.id()))));
         }
         data.put(c.withGarrison(Garrisons.with(c, stay)));
         return r.with(left);
@@ -376,7 +391,7 @@ public final class LordSieges {
         LIFTED.get().keySet().removeIf(l -> l.city().equals(c.id()));
         Roamer r = Roamers.forTestsLord(server, by.id(), p.getX() + p.getLookAngle().x * 10, p.getZ() + p.getLookAngle().z * 10);
         int many = Math.max(RoamRules.FULL, (int) Math.ceil(5 * inside(server, c)));
-        Squad all = RivalArmies.trooped(server, by, Squad.trained(UUID.randomUUID(), Squad.Rank.GUARD, Optional.empty(), many, by.species(), RivalCityWorld.claimant(by.id())));
+        Squad all = RivalArmies.trooped(server, by, Squad.trained(Ids.next(), Squad.Rank.GUARD, Optional.empty(), many, by.species(), RivalCityWorld.claimant(by.id())));
         Roamers.forTestsPut(server, r.with(new Roster(List.of(all))).with(new Purpose(Goal.BESIEGE, c.id(), r.x(), r.z(), 0)));
         return Optional.of(Roamers.who(server, r).getString() + " goes to besiege " + c.name() + " with " + many + " troops");
     }

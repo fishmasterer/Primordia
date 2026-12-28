@@ -7,6 +7,7 @@ import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.CityMissions;
+import dev.primordia.core.civ.rival.CityTroubles;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.WarMap;
 import dev.primordia.core.civ.war.Party;
@@ -18,12 +19,14 @@ import dev.primordia.neoforge.civ.rival.CityAsks;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.TradeRoutes;
+import dev.primordia.neoforge.civ.rival.Troubles;
 import dev.primordia.neoforge.civ.rival.WarMaps;
 import dev.primordia.neoforge.civ.road.Roads;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.HeldCities;
 import dev.primordia.neoforge.civ.war.PartyOrders;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.HeroPickPayload;
 import dev.primordia.neoforge.network.HeroPickPayload.Row;
 import dev.primordia.neoforge.network.HeroPickPayload.Who;
@@ -68,7 +71,25 @@ public final class Duties {
             Notify.bar(p, Notify.Tone.NOTE, "civ.heroes.none");
             return;
         }
-        Net.send(p, new HeroPickPayload(false, Notify.text("civ.heroes.duty.governor", Governance.name(p.server, t, place)), Notify.text("civ.heroes.duty.governor.how"), out, who, HeldCities.before(p.server, t, place), colour(p)));
+        Net.send(p, new HeroPickPayload(false, Notify.text("civ.heroes.duty.governor", Governance.name(p.server, t, place)), Notify.text("civ.heroes.duty.governor.how"), out, who, HeldCities.before(p, t, place), colour(p)));
+    }
+
+    /** Shows a player which of their heroes could go to a city and see to a trouble of its. */
+    public static void helpers(ServerPlayer p, RivalCity c, CityTroubles.Kind k) {
+        List<Row> out = new ArrayList<>();
+        List<Who> who = new ArrayList<>();
+        for (Hero h : Heroes.owned(p.server, p.getUUID())) {
+            String stop = Helpers.stop(p, h, c.id(), k);
+            int level = h.level(k.skill), days = CityTroubles.days(level), sure = (int) Math.round(100 * (1 - CityTroubles.fails(level)));
+            Component more = stop.isEmpty() ? Notify.text("civ.heroes.duty.helps.more", Notify.text("civ.heroes.skill." + k.skill.id()), level, days, sure) : Notify.text("civ.heroes.duty.stop." + stop);
+            out.add(new Row(h.id(), Duty.help(c.id(), k, 0).asked(), Duty.Kind.HELP.id(), Component.literal(h.name()), stop.isEmpty() ? Notify.text("civ.heroes.duty.helps", days, sure) : more, more, stop.isEmpty(), false));
+            who.add(who(p, h));
+        }
+        if (out.isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.heroes.none");
+            return;
+        }
+        Net.send(p, new HeroPickPayload(false, Notify.text("civ.heroes.duty.helper", c.name()), Notify.text("civ.heroes.duty.helper.how", Money.text(Troubles.price(p.server))), out, who, Optional.empty(), colour(p)));
     }
 
     private static Who who(ServerPlayer p, Hero h) { return new Who(h.id(), h.name(), Governance.body(p.server, h), true); }
@@ -89,6 +110,10 @@ public final class Duties {
         if (h.duty().kind() == Duty.Kind.CARAVAN) {
             out.add(new Row(h.id(), CALL_IN, CALL_IN, Notify.text("civ.heroes.duty.call_in"), Component.empty(), dev.primordia.neoforge.civ.rival.PlayerCaravans.report(p.server, h.duty().of()),
                     !dev.primordia.neoforge.civ.rival.PlayerCaravans.ending(p.server, h.duty().of()), false));
+            return out;
+        }
+        if (h.duty().kind() == Duty.Kind.HELP) {
+            out.add(row(h, RELIEVE, "call_back", "", ""));
             return out;
         }
         if (h.duty().kind() == Duty.Kind.GOVERN) out.add(row(h, RELIEVE, "relieve_row", "", ""));
@@ -150,6 +175,7 @@ public final class Duties {
         if (h == null || t == null) return false;
         Duty d = Duty.asked(what).orElse(Duty.NONE);
         boolean leads = h.duty().kind().leads();
+        if (d.kind() == Duty.Kind.HELP) return Helpers.send(p, h, t, d);
         // A spot on the map can be any; whatever else is asked for has to be in the list.
         if (d.kind() != Duty.Kind.GUARD && rows(p, h).stream().noneMatch(r -> r.can() && r.duty().equals(what))) return false;
         switch (what) {
@@ -165,6 +191,7 @@ public final class Duties {
                 return true;
             }
             case RELIEVE -> {
+                if (h.duty().kind() == Duty.Kind.HELP) Helpers.back(server, h);
                 if (h.duty().kind() == Duty.Kind.GOVERN && Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD)) Governance.relieve(server, h);
                 return true;
             }

@@ -150,7 +150,7 @@ public final class Governors {
 
     /** What needs the town's attention in a held city, worst first; empty if nothing. */
     static String note(MinecraftServer server, RivalCity c, Town t, CityStanding s, long online) {
-        if (dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent()) return "Under siege";
+        if (dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id())) return "Under siege";
         var h = s.held().get();
         if (h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED && !governed(s, online)) {
             long left = h.since() + dev.primordia.core.civ.rival.RivalCityRules.UNREST_DAYS - online;

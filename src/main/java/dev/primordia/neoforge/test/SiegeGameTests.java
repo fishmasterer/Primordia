@@ -1250,6 +1250,16 @@ public final class SiegeGameTests {
             party(f, 16);
             for (int i = 0; i < 3; i++) f.night();
             helper.assertTrue(Sieges.forTestsSentIn(f.city), "Nothing is on its way, so nobody waits");
+            // The 0.43.0 playtest: with a way in open, a leader who flew up or went to the banner for a moment lost them all for the rest of the assault.
+            Vec3 here = f.p.position();
+            int out = Sieges.forTestsStormers(f.city).size();
+            for (Vec3 off : List.of(new Vec3(0, 60, 0), new Vec3(0, 0, -200))) {
+                f.p.setPos(here.add(off));
+                for (int i = 0; i < 3; i++) f.night();
+                f.p.setPos(here);
+                f.night();
+                helper.assertTrue(!Sieges.forTestsBeaten(f.city) && Sieges.forTestsStormers(f.city).size() >= out, "They stay when their leader is away: " + off);
+            }
             CreatureEntity one = Sieges.forTestsStormers(f.city).getFirst();
             one.setTarget(null);
             one.moveTo(Vec3.atBottomCenterOf(foot));
@@ -1269,7 +1279,18 @@ public final class SiegeGameTests {
                 int left = Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0);
                 helper.assertTrue(Sieges.forTestsBeaten(f.city) && left > 0, "They run before the last has fallen: " + left);
                 for (int i = 0; i < 14; i++) f.night();
-                helper.assertTrue(Sieges.forTestsStormers(f.city).isEmpty() && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == left, "And are a party again, out of this assault");
+                helper.assertTrue(Sieges.forTestsStormers(f.city).isEmpty() && Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == left, "And are a party again");
+                f.night();
+                helper.assertTrue(Sieges.forTestsBeaten(f.city) && Sieges.forTestsStormers(f.city).isEmpty(), "Out of it while nobody fetches them");
+                BlockPos was = f.p.blockPosition();
+                at(f, f.banner.offset(2, 0, 2));
+                Armies.forTestsPut(f.server, Armies.of(f.p).orElseThrow().at(f.p.getX(), f.p.getZ()));
+                f.night();
+                helper.assertTrue(!Sieges.forTestsBeaten(f.city), "Their leader fetches them at the War Banner");
+                at(f, was);
+                f.night();
+                f.night();
+                helper.assertTrue(!Sieges.forTestsStormers(f.city).isEmpty() && !Sieges.forTestsBeaten(f.city), "and leads them in again");
                 f.timeUp();
                 dropped(f, wall).forEach(net.minecraft.world.entity.Entity::discard);
                 f.done();
@@ -1332,12 +1353,15 @@ public final class SiegeGameTests {
     }
 
     /** Gives the besiegers' leader a party of this many beside them. */
-    private static void party(Field f, int n) {
-        var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+    private static dev.primordia.core.civ.war.Squad soldiers(Field f, int n, dev.primordia.core.genome.Genome body) {
         Garrisons.look(f.server, body);
         var troop = dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 2 && !t.elite()).findFirst().orElseThrow();
-        var squad = dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.GUARD, java.util.Optional.of(troop), n, body.id(),
+        return dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.GUARD, java.util.Optional.of(troop), n, body.id(),
                 new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, f.town.id()));
+    }
+
+    private static void party(Field f, int n) {
+        var squad = soldiers(f, n, Presets.ALL.get("starter").apply(UUID.randomUUID()));
         Armies.forTestsPut(f.server, new dev.primordia.core.civ.war.Party(UUID.randomUUID(), f.town.id(), dev.primordia.core.civ.war.Party.Leader.player(f.p.getUUID()), new dev.primordia.core.civ.war.Roster(List.of(squad)),
                 dev.primordia.core.civ.war.Party.State.MARCH, f.level.dimension().location().toString(), f.p.getX(), f.p.getZ(), 100, 0, 0, dev.primordia.core.civ.war.Captives.NONE));
     }
@@ -1449,6 +1473,42 @@ public final class SiegeGameTests {
             helper.assertTrue(c.guards(WorldClock.day(f.server) + 1) == all, "All of them can fight tomorrow");
             Sieges.forTestsDeclared(f.server, f.city, java.util.UUID.randomUUID(), f.level.dimension().location().toString(), f.banner);
             helper.assertTrue(CityTroops.forTestsDefenders(f.server, f.city) == guards(f) && guards(f) > 0, "And they are who meets the next siege: " + guards(f));
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** Troops sent in take a city without their leader, or are beaten off and leave the siege standing. Either way it is over at once. */
+    @GameTest(template = "floor", batch = "siege_sent", timeoutTicks = 200)
+    public static void aPartyIsSentInWithoutItsLeader(GameTestHelper helper) {
+        Field f = Field.of(helper, 35800);
+        helper.runAfterDelay(5, () -> {
+            at(f, f.banner);
+            int home = CityTroops.forTestsDefenders(f.server, f.city);
+            helper.assertTrue(home > 0, "It has a garrison: " + home);
+            party(f, 3);
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.SentStorm.forTestsSend(f.p, f.banner, 1), "Nothing is ready");
+            Storm.forTestsCamped(f.server, f.city, 200 * SiegeRules.SECOND);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.SentStorm.forTestsSend(f.p, f.banner, 1), "After two minutes they can go on foot");
+            int left = CityTroops.forTestsDefenders(f.server, f.city);
+            dev.primordia.core.civ.war.Party few = Armies.of(f.p).orElseThrow();
+            helper.assertTrue(RivalCities.holder(f.server, f.city).isEmpty() && !f.siege().fighting(), "Three don't take it, and the siege stands");
+            helper.assertTrue(Armies.number(f.server, few) < 3 && left <= home && few.state() == dev.primordia.core.civ.war.Party.State.MARCH, "Some of them fell, and the rest are still with their leader: " + Armies.number(f.server, few) + ", " + left + " of " + home);
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.SentStorm.forTestsSend(f.p, f.banner, 1), "The camp starts over");
+
+            Armies.forTestsPut(f.server, few.with(dev.primordia.core.civ.war.Roster.NONE));
+            Storm.forTestsCamped(f.server, f.city, 200 * SiegeRules.SECOND);
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.SentStorm.forTestsSend(f.p, f.banner, 1), "Nobody is left to send");
+            helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).state().sent() == SiegeCamp.State.NOBODY, "and the screen knows");
+            // Of the city's own species, so that only the numbers differ: its people are other ones in each world.
+            var theirs = dev.primordia.neoforge.species.SpeciesRegistry.get(f.server).find(RivalCityData.get(f.server).get(f.city).orElseThrow().species()).orElseThrow().body();
+            Armies.forTestsPut(f.server, few.with(new dev.primordia.core.civ.war.Roster(List.of(soldiers(f, 160, theirs)))));
+            var state = SiegeCamp.forTestsView(f.p, f.banner).state();
+            helper.assertTrue(state.sent() == 4 && state.fall() > 0 && state.fall() < 160, "So many look sure to, for a price: " + state);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.SentStorm.forTestsSend(f.p, f.banner, 1), "They go");
+            int now = Armies.number(f.server, Armies.of(f.p).orElseThrow());
+            helper.assertTrue(RivalCities.holder(f.server, f.city).equals(java.util.Optional.of(f.town.id())) && Sieges.on(f.server, f.city).isEmpty(), "The city is the town's, and the siege is over");
+            helper.assertTrue(now < 160 && now > 0 && CityTroops.forTestsDefenders(f.server, f.city) == 0, "It cost them some, and all its garrison is down: " + now);
             f.done();
             helper.succeed();
         });

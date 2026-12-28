@@ -309,6 +309,13 @@ final class TribeShots {
             step(30, () -> page(mc, page));
             step(50, () -> shot(mc, "1" + page.ordinal() + "-totem-" + is));
         }
+        // Each rival by itself, as after a click on its picture; then all of them again.
+        step(20, () -> page(mc, CampShots.Page.RIVALS));
+        for (int i = 0; i < 5; i++) {
+            int n = i;
+            step(20, () -> { if (mc.screen instanceof CampScreen camp && n < camp.ids().size()) camp.near(n); });
+            step(50, () -> shot(mc, "14-totem-rival-" + n));
+        }
         step(20, () -> meet(mc));
         step(60, () -> shot(mc, "17-one-kin"));
         step(10, () -> {

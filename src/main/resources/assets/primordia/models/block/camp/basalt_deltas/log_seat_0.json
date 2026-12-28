@@ -3,7 +3,7 @@
  "textures": {
   "particle": "minecraft:block/basalt_side",
   "bark": "minecraft:block/basalt_side",
-  "log_end": "minecraft:block/basalt_top",
+  "seat_end": "minecraft:block/basalt_top",
   "wood": "minecraft:block/polished_blackstone_bricks"
  }
 }

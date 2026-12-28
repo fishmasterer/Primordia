@@ -23,7 +23,7 @@ import java.util.List;
 
 /**
  * {@code -Pshots=lords}: a lord and a ruler with troops behind them, standing, walking, from behind and from far off, then what the
- * cloaks of 40 of them cost a frame.
+ * cloaks of 40 of them cost a frame, and what eight parties far off cost the frame and the server.
  */
 final class LordShots {
     private LordShots() {}
@@ -63,8 +63,16 @@ final class LordShots {
             case 740 -> LOG.info("Shots: with cloaks {} ms a frame; {} microseconds a cloak, {} cloaks a frame", perFrame(), nanos / 1000 / Math.max(1, cloaks), cloaks / framesDrawn());
             case 741 -> bare = true;
             case 760 -> start();
+            case 890 -> mc.options.renderDistance().set(10);
             case 860 -> LOG.info("Shots: without {} ms a frame", perFrame());
-            case 880 -> mc.stop();
+            case 1100 -> DevShots.shot(mc, "lords-6-parties-far");
+            case 1120, 1420 -> start();
+            case 1260 -> LOG.info("Shots: {} bodies of parties 66 to 110 blocks off, drawn: {} ms a frame, a server tick {} ms", OUT.size(), perFrame(), server.getAverageTickTimeNanos() / 10_000 / 100.0);
+            case 1261 -> server.execute(() -> OUT.forEach(c -> c.setArmyFlag(0)));
+            case 1560 -> LOG.info("Shots: not drawn past 64 blocks: {} ms a frame", perFrame());
+            case 1561 -> server.execute(() -> OUT.forEach(CreatureEntity::discard));
+            case 1720 -> LOG.info("Shots: without them a server tick {} ms", server.getAverageTickTimeNanos() / 10_000 / 100.0);
+            case 1740 -> mc.stop();
             default -> { }
         }
     }
@@ -113,6 +121,8 @@ final class LordShots {
             OUT.forEach(c -> c.setNoAi(true));
             CivShotsWorld.view(p, 6, Y + 12, 44, 0, Y, 0);
         }
+        if (tick == 900) parties(level, p);
+        if (tick > 900 && tick < 1560 && tick % 40 == 0) for (CreatureEntity c : OUT) c.getNavigation().moveTo(c.getX() + (tick / 200 % 2 == 0 ? 10 : -10), c.getY(), c.getZ(), 1);
         if (tick == 402) {
             OUT.forEach(c -> c.discard());
             OUT.clear();
@@ -122,6 +132,24 @@ final class LordShots {
             }
             CivShotsWorld.view(p, 0, Y + 6, 11, 0, Y, -4);
         }
+    }
+
+    /** Eight parties of five on the move, from 66 blocks off to 110, all in view. */
+    private static void parties(ServerLevel level, ServerPlayer p) {
+        OUT.forEach(CreatureEntity::discard);
+        OUT.clear();
+        for (int i = 0; i < 8; i++) {
+            double a = Math.toRadians(-28 + i * 8), far = 66 + i % 4 * 14.5;
+            for (int k = 0; k < 5; k++) {
+                CreatureEntity c = body(level, i % 4, Math.sin(a) * far + k * 1.8, 20 - Math.cos(a) * far);
+                if (c == null) continue;
+                c.setArmyFlag(k == 0 ? 60 : CreatureEntity.TRAVELS);
+                c.setSquadMarks(SquadMarks.of(SIDES[i % 4], false, Troop.all().get(k % 2)));
+                if (k == 0) RivalLife.cloak(c, SIDES[i % 4], false, dev.primordia.core.look.Dress.leader(i));
+                c.setNoAi(false);
+            }
+        }
+        CivShotsWorld.view(p, 0, Y + 2, 20, 0, Y + 1, -60);
     }
 
     private static CreatureEntity body(ServerLevel level, int kind, double x, double z) {

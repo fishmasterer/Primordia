@@ -14,6 +14,7 @@ import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.TribeCarts;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.tribe.ThrownSpear;
@@ -55,6 +56,8 @@ public final class RivalRoads {
     private static final int OUT = 8;
     private static final int CREW = 2;
     private static final double SPEAR = 2;
+    /** Before the id of a tribe's cart, among the keys of those on the road. */
+    private static final String CART = "CART/";
 
     private static final class Party {
         final Kind kind;
@@ -70,6 +73,8 @@ public final class RivalRoads {
         /** Later by every second it is held up, seen: it gets there when it gets there. */
         long leaves;
         @Nullable VehicleEntity vehicle;
+        /** A caravan's guards who walk beside its cart. */
+        @Nullable dev.primordia.neoforge.civ.war.CartGuards guards;
         RoadDriver driver = new RoadDriver();
         final List<CreatureEntity> crew = new ArrayList<>();
         /** The towns whose people have struck it. */
@@ -88,6 +93,7 @@ public final class RivalRoads {
     private static final ServerScoped<Map<String, Long>> stopped = ServerScoped.of(HashMap::new); // memory-only: the day a trader was stopped
 
     public static void register() {
+        dev.primordia.neoforge.civ.war.CartGuards.register();
         WorldClock.every(20, RivalRoads::tick);
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             if (parties.get().isEmpty()) return;
@@ -155,7 +161,7 @@ public final class RivalRoads {
         for (String key : List.copyOf(parties.get().keySet())) {
             Party p = parties.get().get(key);
             RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
-            if (c == null || o == null || !RivalCityData.get(server).onMap(c) || !RivalCityData.get(server).onMap(o) || p.caravan == null && (!RivalActs.free(server, c.id()) || Sieges.on(server, c.id()).isPresent() || Sieges.on(server, o.id()).isPresent())) {
+            if (c == null || o == null || !RivalCityData.get(server).onMap(c) || !RivalCityData.get(server).onMap(o) || p.caravan == null && (!RivalActs.free(server, c.id()) || Sieges.shut(server, c.id()) || Sieges.shut(server, o.id()))) {
                 end(key);
                 continue;
             }
@@ -169,7 +175,10 @@ public final class RivalRoads {
             ServerLevel level = RivalCities.level(server, c.dim()).orElse(null);
             if (at == null || level == null || !show(level, p, c, at)) hide(p);
             else if (!drive(level, p, at)) {
-                if (p.kind == Kind.TRADE) stopped.get().put(key, WorldClock.day(server));
+                if (p.kind == Kind.TRADE) {
+                    stopped.get().put(key, WorldClock.day(server));
+                    Safety.robbed(server, c.dim(), p.vehicle.getX(), p.vehicle.getZ()); // whoever did it, its people hear of a cart that was stopped
+                }
                 beaten(server, p, c, o);
                 if (p.caravan != null) Roamers.stopped(level, p.vehicle.blockPosition(), p.caravan);
                 parties.get().remove(key); // no longer ours, so the wreck goes at its next second
@@ -198,6 +207,7 @@ public final class RivalRoads {
         // Caravans that choose their road: their place is their own, and only their cart is ours.
         Map<String, Roamer> carts = new HashMap<>();
         for (Roamer r : Roamers.all(server)) if (r.caravan()) carts.put(Kind.TRADE + "/" + (Caravans.trade(server, r.id()).owner().isPresent() ? r.id() : r.city()), r);
+            else if (r.cart()) carts.put(CART + r.id(), r);
         for (String key : List.copyOf(parties.get().keySet())) {
             Party p = parties.get().get(key);
             if (p.caravan != null && (!carts.containsKey(key) || !p.caravan.equals(carts.get(key).id()))) end(key);
@@ -236,6 +246,17 @@ public final class RivalRoads {
     /** Someone stopped them. Their city holds it against the towns that struck them, as in Spore, and so does a trader's partner. */
     private static void beaten(MinecraftServer server, Party p, RivalCity c, RivalCity o) {
         if (p.caravan != null && Caravans.trade(server, p.caravan).owner().isPresent()) return; // a player's: no city holds it against anybody
+        Roamer cart = p.caravan == null ? null : Roamers.get(server, p.caravan).filter(Roamer::cart).orElse(null);
+        if (cart != null) {
+            for (UUID id : p.struckBy) {
+                Town t = TownSavedData.get(server).get(id).orElse(null);
+                if (t == null || !RivalMinds.on(server, t)) continue;
+                int blame = RivalCityData.get(server).atlas(id).contains(c.id()) ? TribeCarts.blame(server, c.id(), id) : 0;
+                if (blame != 0) RivalCities.addRelation(server, c.id(), id, blame, "you stopped its tribes' carts");
+                RivalActs.tell(server, t, Notify.text("civ.tribe_cart.stopped", cart.name(), c.name(), -blame).withStyle(ChatFormatting.GREEN));
+            }
+            return;
+        }
         String kind = p.kind.name().toLowerCase(java.util.Locale.ROOT);
         for (UUID id : p.struckBy) {
             Town t = TownSavedData.get(server).get(id).orElse(null);
@@ -294,9 +315,13 @@ public final class RivalRoads {
         int range = p.vehicle == null ? SHOW : HIDE;
         if (level.players().stream().noneMatch(pl -> !pl.isSpectator() && Math.hypot(pl.getX() - at.x(), pl.getZ() - at.z()) <= range)) return false;
         if (!level.isPositionEntityTicking(BlockPos.containing(at.x(), 64, at.z()))) return false;
-        Vec3 stand = ground(level, at);
-        if (p.vehicle != null) return true; // at water it looks for a way round, until it can be over there unseen
-        if (!level.getFluidState(BlockPos.containing(stand.x, stand.y - 1, stand.z)).isEmpty() || Grounds.hole(level, stand.x, stand.z)) return false; // over a ravine it goes on unseen
+        if (p.vehicle != null) { // at water it looks for a way round, until it can be over there unseen
+            if (p.guards != null && p.caravan != null) Roamers.get(level.getServer(), p.caravan).ifPresent(r -> p.guards.count(level.getServer(), r));
+            return true;
+        }
+        // Over a ravine, a cliff or water it goes on unseen: it is put down on firm ground only, there or a little further on.
+        Vec3 stand = RoadDriver.firm(level, Grounds.of(level), ground(level, at), at.dx(), at.dz());
+        if (stand == null) return false;
         VehicleEntity v = Vehicles.VEHICLE.get().create(level);
         if (v == null) return false;
         float yaw = CrewOrders.yawTowards(at.dx(), at.dz());
@@ -311,7 +336,7 @@ public final class RivalRoads {
             p.vehicle = null;
             return false;
         }
-        for (int i = 0; i < CREW; i++) WellspringWorld.guard(level, c, stand, yaw, crew(level.getServer(), p, c)).ifPresent(e -> {
+        for (int i = 0; i < CREW; i++) WellspringWorld.guard(level, c, stand, yaw, i == 0 ? master(level.getServer(), p, c) : crew(level.getServer(), p, c)).ifPresent(e -> {
             p.crew.add(e);
             e.startRiding(v, true);
         });
@@ -320,18 +345,33 @@ public final class RivalRoads {
             return false;
         }
         v.sendOut(c.id()); // the order is dropped by a vehicle with nobody aboard
+        // A caravan is a party: its leader rides under a flag with their count, and guards walk beside the cart.
+        Roamer caravan = p.caravan == null ? null : Roamers.get(level.getServer(), p.caravan).orElse(null);
+        if (caravan != null) p.guards = dev.primordia.neoforge.civ.war.CartGuards.make(level, caravan, v, p.crew.get(0), p.crew.size(), Civilizations.colour(level.getServer(), c));
         return true;
     }
 
     /** What stands over its crew: whose they are, and for a caravan where it is going. */
     private static net.minecraft.network.chat.MutableComponent crew(MinecraftServer server, Party p, RivalCity c) {
+        Optional<Roamer> cart = p.caravan == null ? Optional.empty() : Roamers.get(server, p.caravan).filter(Roamer::cart);
+        if (cart.isPresent()) return Notify.text("civ.rival_roads.crew.cart", cart.get().name(), c.name());
         String to = p.caravan == null ? null : RivalCityData.get(server).get(p.to).map(RivalCity::name).orElse(null);
         if (to != null && Caravans.trade(server, p.caravan).owner().isPresent())
             return Notify.text("civ.rival_roads.crew.own", Roamers.get(server, p.caravan).map(r -> Roamers.who(server, r)).orElse(net.minecraft.network.chat.Component.empty()), to);
         return to == null ? Notify.text("civ.rival_roads.crew." + p.kind.name().toLowerCase(java.util.Locale.ROOT), c.name()) : Notify.text("civ.rival_roads.crew.caravan", c.name(), to);
     }
 
+    /** The same for whoever leads a city's caravan, who rides first. */
+    private static net.minecraft.network.chat.MutableComponent master(MinecraftServer server, Party p, RivalCity c) {
+        String to = p.caravan == null ? null : RivalCityData.get(server).get(p.to).map(RivalCity::name).orElse(null);
+        boolean cities = to != null && Roamers.get(server, p.caravan).filter(Roamer::caravan).isPresent() && Caravans.trade(server, p.caravan).owner().isEmpty();
+        return cities ? Notify.text("civ.rival_roads.crew.master", c.name(), to) : crew(server, p, c);
+    }
+
     private static Vec3 ground(ServerLevel level, RoadParties.Spot at) {
+        int x = (int) Math.floor(at.x()), z = (int) Math.floor(at.z());
+        BlockPos on = Grounds.ground(level, x, z);
+        if (on.getX() != x || on.getZ() != z) return Vec3.atBottomCenterOf(on); // beside a house in its way
         return new Vec3(at.x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at.x()), (int) Math.floor(at.z())), at.z());
     }
 
@@ -351,6 +391,28 @@ public final class RivalRoads {
             p.late = true;
         } else p.late = false;
         return true;
+    }
+
+    /**
+     * A town took a caravan on the road by word or by fight ({@code LordMeetings}): it is as if they had stopped its cart. Its goods lie there,
+     * and its city and the one it was going to hold it against them.
+     */
+    public static void take(MinecraftServer server, UUID caravan, @Nullable UUID town) {
+        for (String key : List.copyOf(parties.get().keySet())) {
+            Party p = parties.get().get(key);
+            RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
+            ServerLevel level = c == null ? null : RivalCities.level(server, c.dim()).orElse(null);
+            Roamer r = Roamers.get(server, caravan).orElse(null);
+            if (!caravan.equals(p.caravan) || c == null || o == null || level == null || r == null) continue;
+            if (town != null) p.struckBy.add(town);
+            if (p.kind == Kind.TRADE) stopped.get().put(key, WorldClock.day(server));
+            beaten(server, p, c, o);
+            BlockPos at = p.vehicle != null ? p.vehicle.blockPosition() : level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(r.x(), 0, r.z()));
+            Roamers.stopped(level, at, caravan);
+            parties.get().remove(key);
+            hide(p);
+            return;
+        }
     }
 
     private static void end(String key) {
@@ -375,6 +437,8 @@ public final class RivalRoads {
     private static void leave(Party p) {
         for (CreatureEntity e : p.crew) WellspringWorld.dismiss(e);
         p.crew.clear();
+        if (p.guards != null) p.guards.leave();
+        p.guards = null;
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
@@ -382,6 +446,11 @@ public final class RivalRoads {
     /** The vehicle of the party this city has out, if a player is near enough to see it. */
     public static Optional<VehicleEntity> forTestsVehicle(Kind kind, UUID from) {
         return Optional.ofNullable(parties.get().get(kind + "/" + from)).map(p -> p.vehicle);
+    }
+
+    /** The vehicle of a tribe's cart, if a player is near enough to see it. */
+    public static Optional<VehicleEntity> forTestsCart(UUID id) {
+        return Optional.ofNullable(parties.get().get(CART + id)).map(p -> p.vehicle);
     }
 
     public static boolean forTestsOut(Kind kind, UUID from) {

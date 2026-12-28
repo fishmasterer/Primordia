@@ -90,6 +90,7 @@ public final class NestKeeping {
 
     /** The creature stops living at {@code nest}: frees its place there if the Nest is loaded. */
     static void leave(CreatureEntity c, @Nullable BlockPos nest) {
+        if (nest != null) c.clearStatus(dev.primordia.core.companion.StatusBoard.Reason.STUCK); // that was about its work or its air there
         if (nest == null || !(c.level() instanceof ServerLevel level) || !level.isLoaded(nest)) return;
         if (level.getBlockEntity(nest) instanceof NestBlockEntity n) n.removeResident(c.getUUID());
     }

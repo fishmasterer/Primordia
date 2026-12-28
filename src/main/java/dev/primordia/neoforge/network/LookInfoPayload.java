@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
  * the instruments it listens to, as words (playtest 0.25.8: rival members read as "Wild"). For a tribe's own member
  * {@code talent} is "gift|flaw|rank": the jobs it is born good and poor at, and how practised it is in its job
  * ("", practised or veteran; see {@code KinTalent}). {@code seasoned}: the Nest roles it is Seasoned in, with commas ({@code NestService}).
+ * Who is on the roads with no city's folk is told by {@code rival} too: troops, troops_yours, lord, ruler or robber.
  * {@code might} is its Might as it stands, 0 when not told; {@code odds} is for a boss: "outmatched|even|strong" for you and your
  * pack against it, then the one of yours most likely to go down, as "even|Pip".
  */

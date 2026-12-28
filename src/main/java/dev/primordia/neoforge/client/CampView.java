@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.moment.Ease;
+import dev.primordia.core.civ.war.YardSearch;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -13,10 +14,12 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -110,7 +113,7 @@ public final class CampView {
         ghost = List.of();
         ghostTint = 0xFFFFFF;
         more = null;
-        noBeam = false;
+        noBeam = noSmoke = false;
         pointed = null;
         HELD.clear();
         LIT.clear();
@@ -165,6 +168,14 @@ public final class CampView {
     }
 
     private static int ghostTint = 0xFFFFFF;
+
+    /** Whether the smoke of campfires is left out, for a page that has people standing behind the fire. */
+    private static boolean noSmoke;
+
+    static void withoutSmoke(boolean on) { noSmoke = on; }
+
+    /** For {@code CampSmokeMixin}. */
+    public static boolean noSmoke() { return noSmoke && on(); }
 
     static void withoutBeam(boolean on) { noBeam = on; }
 
@@ -288,11 +299,43 @@ public final class CampView {
     static double shows(CampShots.Shot s, List<Vec3> what) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || what.isEmpty()) return 1;
-        Vec3 e = vec(s.eye()), ahead = vec(s.at()).subtract(e).normalize();
+        Vec3 e = vec(s.eye());
         int seen = 0;
         for (Vec3 w : what)
             if (mc.level.clip(new ClipContext(e, w, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS
                     && mc.level.getBlockState(BlockPos.containing(w)).getCollisionShape(mc.level, BlockPos.containing(w)).isEmpty()) seen++;
+        double aspect = (double) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
+        // At a Nest on the sea floor the rays go through water, which is nothing solid.
+        return (double) seen / what.size() - 1.2 * near(s) - 0.5 * YardSearch.clutter(s, aspect, GROUND);
+    }
+
+    /** The world as {@link YardSearch} asks about it. */
+    static final YardSearch.Ground GROUND = new YardSearch.Ground() {
+        @Override
+        public double floor(double[] at) { return CampView.floor(at).y; }
+
+        @Override
+        public boolean stands(double[] at) {
+            var level = Minecraft.getInstance().level;
+            BlockPos p = BlockPos.containing(at[0], at[1] + 0.6, at[2]);
+            return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                    && !level.getFluidState(p).is(FluidTags.WATER) && !level.getFluidState(p.below()).is(FluidTags.WATER);
+        }
+
+        @Override
+        public boolean open(double[] a, double[] b) { return clear(a, b); }
+    };
+
+    /** Whether nothing solid is between two spots. */
+    static boolean clear(double[] a, double[] b) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level.clip(new ClipContext(vec(a), vec(b), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
+    }
+
+    /** How full it is right before the viewer of a shot, 0 to 1. */
+    static double near(CampShots.Shot s) {
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 e = vec(s.eye()), ahead = vec(s.at()).subtract(e).normalize();
         // Spots spread over the picture, one to three blocks off.
         Vec3 right = ahead.cross(new Vec3(0, 1, 0)).normalize(), up = right.cross(ahead);
         boolean wet = mc.level.getFluidState(BlockPos.containing(vec(s.at()).add(0, 0.5, 0))).is(FluidTags.WATER);
@@ -303,7 +346,7 @@ public final class CampView {
             // At a Nest on the sea floor there is water all round, and that is nothing in the way.
             if (!there.isAir() && !(wet && there.getBlock() instanceof LiquidBlock)) near++;
         }
-        return (double) seen / what.size() - 1.2 * near / all;
+        return (double) near / all;
     }
 
     /** How much of the way from what is looked at to the viewer is open, 0 to 1. */
@@ -316,6 +359,45 @@ public final class CampView {
         Vec3 near = a.lerp(e, Math.min(0.5, 2.5 / all));
         HitResult hit = mc.level.clip(new ClipContext(near, e, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
         return hit.getType() == HitResult.Type.MISS ? 1 : Math.max(0, a.distanceTo(hit.getLocation()) - 0.4) / all;
+    }
+
+    // ---- what is there, and how light it is ------------------------------------------------------------------------------
+
+    /**
+     * Whether the land round a spot is here to be seen. The game's own {@code hasChunkAt} always says yes on this side, and a view of land
+     * that was never sent shows nothing but the sky.
+     */
+    static boolean here(BlockPos at) {
+        var chunks = Minecraft.getInstance().level.getChunkSource();
+        int x = SectionPos.blockToSectionCoord(at.getX()), z = SectionPos.blockToSectionCoord(at.getZ());
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (!chunks.hasChunk(x + dx, z + dz)) return false;
+        return true;
+    }
+
+    /** How far down the ground is looked for under somebody in the air. */
+    private static final int DROP = 96;
+
+    /** The ground the player is over: right under their feet, or further down for somebody who flies. Their own place where there is none. */
+    static BlockPos ground() {
+        Minecraft mc = Minecraft.getInstance();
+        BlockPos at = mc.player.blockPosition();
+        if (mc.player.onGround() || !mc.level.getFluidState(at).isEmpty()) return at;
+        Vec3 from = mc.player.position().add(0, 0.5, 0);
+        BlockHitResult hit = mc.level.clip(new ClipContext(from, from.subtract(0, DROP, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, mc.player));
+        return hit.getType() == HitResult.Type.MISS || hit.isInside() ? at : BlockPos.containing(hit.getLocation().add(0, 0.1, 0));
+    }
+
+    /** How much of the way to full light the darkest picture is lifted. */
+    private static final double LIFTED = 0.45;
+
+    /** How much lighter than it is a dark place is shown, at night or underground, so that whoever stands in it can be made out; 0 by day ({@code PoolSightMixin}). */
+    public static float sight() {
+        Minecraft mc = Minecraft.getInstance();
+        if (!on() || mc.level == null) return 0;
+        BlockPos p = BlockPos.containing(at.add(0, 1, 0));
+        double sky = mc.level.getBrightness(LightLayer.SKY, p) * Math.clamp((mc.level.getSkyDarken(1) - 0.2) / 0.8, 0, 1);
+        double light = Math.max(sky, mc.level.getBrightness(LightLayer.BLOCK, p)) / 12;
+        return (float) (LIFTED * gone() * Math.clamp(1 - light, 0, 1));
     }
 
     // ---- where there is room to stand -----------------------------------------------------------------------------------
@@ -338,8 +420,16 @@ public final class CampView {
             Vec3 to = floor(new double[]{at[0] + dir[1] * by[0] - dir[0] * by[1], at[1], at[2] - dir[0] * by[0] - dir[1] * by[1]});
             if (to.y - at[1] <= 1.6 && at[1] - to.y <= 3.2 && open(to.add(0, 0.5, 0)) && open(to.add(0, 1.3, 0))) return to;
         }
+        // On a slope the ground can be further up or down than that.
+        for (int by : new int[]{2, -3, 4, -6}) for (double[] aside : ASIDE) {
+            Vec3 to = floor(new double[]{at[0] + dir[1] * aside[0] - dir[0] * aside[1], at[1] + by, at[2] - dir[0] * aside[0] - dir[1] * aside[1]});
+            if (floored(to) && open(to.add(0, 0.5, 0)) && open(to.add(0, 1.3, 0))) return to;
+        }
         return floor(at);
     }
+
+    /** Whether there is ground right under a spot. */
+    private static boolean floored(Vec3 at) { return !open(at.subtract(0, 0.1, 0)); }
 
     private static boolean open(Vec3 at) {
         Minecraft mc = Minecraft.getInstance();

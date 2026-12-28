@@ -80,6 +80,29 @@ settled as on a battlefield, and a player counts as 6 troops in what the screen 
 What used to come at dusk comes at the signal: the alarm, people going indoors, a Martial city's sally at your banner, relief from the
 city's allies after 4 minutes, and the war wagon.
 
+### Sending your troops in
+
+`SentStorm`, as in Bannerlord: at the War Banner, **Send your troops** stands beside Assault, for the same people and as soon as an assault could be sounded. The party with
+the player, and the captains who go along, storm the city while their leader stays in the camp, and it is over at once.
+
+- It goes by the rule rival lords storm by (`LordSiegeRules.sent`): rounds of blows in which the walls give the defenders more, though not as many as against a lord (0.4 for each of their share, and 0.7). The besiegers' strength is as in any
+  fight they are sent to (`docs/battlefields.md`, "Sending your troops"). Against them stands the whole garrison at home, and the militia at half a Guard each.
+- **The walls** make 5 or, of stone, 6 of the defenders' share of the blows. Every ram, tower and catapult at the camp that isn't knocked out takes some of it off, and a broken wall or a gate that is down most of what
+  stone adds. Ladders do nothing here. A place without a wall
+  is fought for as a field is when nobody sees it (`UnseenFight`).
+- The screen says how it looks and about how many would fall, from 40 tries (`LordSiegeRules.forecast`).
+- Worked out for 60 defenders, not playtested. The share of yours that falls when they take it:
+
+| Your strength over theirs | 1.5 | 2 | 3 | 5 |
+| --- | --- | --- | --- | --- |
+| Stone, nothing built | hopeless | 89%, taken 2 times in 5 | 70% | 42% |
+| Stone, a ram and a tower | 88%, taken half the time | 75% | 50% | 30% |
+| Broken stone, a ram, a tower, 2 catapults | 81% | 63% | 42% | 25% |
+
+- **Taken**, all behind its walls are down and the city falls as after a fought assault: go there before the next dawn to say what becomes of it.
+- **Beaten off** when their odds are down to four tenths of what they were: the siege stands and its camp starts over, as after an assault that failed. The city's fallen stay lost, and the party stays with you.
+- While its garrison is out against the camp nobody can be sent.
+
 ### Reserves
 
 A garrison can have up to 200 troops. 60 of them stand in the world at once (`GuardRules.AT_ONCE`): 20 on the wall, 20 at the ways in and 20 in the
@@ -99,7 +122,7 @@ siege tower, or the ladders on one side of the city. Each is worth something to 
 - A party that begins with more than 25 takes up to three ways in, the best first, in equal groups. A smaller one takes the best. Where the wall is broken nobody climbs a ladder.
 - They wait 20 blocks out, and those who can shoot do, while a ram or tower with somebody on it is on its way. When the first is at the wall, a ladder stands or a gate is open, all go in at once. With nothing on its way they go at once.
 - On the way in they fight only who stands in it. They climb ladders one behind another, and ride a tower that has docked over the wall. Inside they open the gate at its winch, then keep up with their leader.
-- They give up when their strength against the defenders' has fallen too far from what it was: under 1 - (groups inside + 0.7 for each other way that is open + 0.4 for each that is shut) / the most ways they had. So 60% with every way shut, and never with a group inside by each. The militia counts from the start, and guards who get up again or come from an ally don't count against them. They run for the banner and are a party again after 12 seconds, but not in this assault. You can go on.
+- They give up when their strength against the defenders' has fallen too far from what it was: under 1 - (groups inside + 0.7 for each other way that is open + 0.4 for each that is shut) / the most ways they had. So 60% with every way shut, and never with a group inside by each. The militia counts from the start, and guards who get up again or come from an ally don't count against them. They run for the banner and are a party again after 12 seconds. You can go on without them, or come within 12 blocks of the banner and lead them in again, when it is weighed afresh. The bar says so (ours: in Bannerlord they are gone). While no player of the town is in the city's area they hold where they are and nothing is weighed.
 
 **The defenders**
 
@@ -212,9 +235,9 @@ the sums, by Bannerlord's source, and `LordSieges` keeps the camps. A siege ther
 
 - **Beginning.** A lord needs twice what stands against them: the garrison and half its militia, a third more for a palisade and two thirds for stone, and lords of its side who are near. They stay while they have one and a half times that.
 - **Camp.** It stands after 8 minutes. Then come a ram, a tower and a catapult, or a ram and two catapults, 12 to 16 minutes each. A catapult throws a stone a minute, and broken walls count for little.
-- **The city meanwhile.** Nobody joins its garrison, no caravan goes in or out, and its lord doesn't set out. All of the garrison comes out once it is twice as strong as the camp. A lord of its side can come and fight the besiegers, and to them that is worth nearly twice what defending a threatened city is.
+- **The city meanwhile.** It is as shut in as by your siege (`Sieges.shut`): it makes and earns nothing, its tribes' goods stay away, its market is closed, no caravan or route gets in or out, nobody joins its garrison, and its lord doesn't set out. It eats from its store. All of the garrison comes out once it is twice as strong as the camp. A lord of its side can come and fight the besiegers, and to them that is worth nearly twice what defending a threatened city is.
 - **The assault.** Every 10 seconds they weigh it: their strength against the garrison's, the walls, their engines and how long it has taken. It is fought out in rounds. Beaten, they may try again.
-- **Hunger.** The besiegers carry 7 days of food and a siege of theirs takes about two, so hunger seldom ends one, and never for the city.
+- **Hunger.** The besiegers carry 7 days of food and a siege of theirs takes about two, so hunger seldom ends one. A city has at least three days of food when it is founded and is seldom starved out either, but one that was short already may be: at each dawn with an empty store, after at least half a day of siege, a tenth of its garrison is too weak to fight, as under your siege. They are up again two days after it ends.
 - **Taken.** The city joins the lord's civilization; one that stood alone founds one with it. Its garrison is gone, and its own lord with it. Their own kind they spare. Otherwise it is mercy one time in five, pillage three, and devastation one. The lords leave a fair share of their troops and go home.
 - The towns that have met either city hear of the siege as it begins, of an assault that failed, and of the end.
 - **What you keep there.** Your standing with the city is with the city and stays, and so do its voices and what they offer you. Agreements were with its ruler: a treaty or pact with the city that ends with its old side is over, and what the new ruler has agreed with you holds there. A war with the new ruler's side is a war with it too.

@@ -37,6 +37,8 @@ public enum CivTopics {
     MARCH("march", Facts::barracks),
     /** A raid is on its way and there is an army to meet it with. */
     MEETING("meeting", f -> f.barracks() && f.warDue()),
+    /** There are troops to take along, and a road between two cities to find robbers by. */
+    HIDEOUTS("hideouts", f -> f.barracks() && f.citiesMet() > 1),
     /** A squad has learnt enough for the next rank. */
     SQUAD_UPGRADES("squad_upgrades", Facts::squadReady),
     /** Town size: the wards round the first plots open. */

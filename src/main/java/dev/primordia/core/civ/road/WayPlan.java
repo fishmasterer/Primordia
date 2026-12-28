@@ -17,8 +17,8 @@ public final class WayPlan {
     /** How far it plans, in squares, and in blocks. */
     private static final int WIDE = 16;
     public static final int REACH = WIDE * CELL;
-    /** What a column counts for on a road, more for one in water, and more for a step up that has to be jumped or walked round. */
-    private static final double ROAD = 0.5, WATER = 3, STEP = 6;
+    /** What a column counts for on a road, more for one in water, which is swum a little slower than walked, and more for a step up that has to be jumped or walked round. */
+    private static final double ROAD = 0.5, WATER = 0.6, STEP = 6;
     /** The highest step up or down on any way. */
     private static final int MOST = 3;
     /** The next point it walks to is no farther on than this; further off its way than the second it has left it; with less than the third to go the next stretch is due. */

@@ -91,7 +91,7 @@ public final class RivalCityWorld {
     public static final String KEEPER = "keeper";
     static final String CHIEF = "chief", CITIZEN = "citizen", WORKER = "worker:", PERFORMER = "performer";
     /** Working citizens shown at most, one per ward building with a trade (living-won-cities-design.md part 2). */
-    public static final int WORKERS = 8;
+    public static final int WORKERS = 12;
     /** A city's folk are shown while a player is this near its bell stone, and hidden past the second. */
     public static final int SHOW_RANGE = 80, HIDE_RANGE = 104;
     /** Ticks before a city whose ground didn't fit tries another spot nearby: soon, while the player is still there. */
@@ -112,20 +112,20 @@ public final class RivalCityWorld {
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
-        // The town that holds a city by force may work its land (guard posts, repairs); nobody else may.
+        // The town that holds a city works its land as its own, however it won it (playtest 28 Dec); nobody else may.
         Claims.addKind(Claimant.CITY, (player, owner) -> {
             MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
             if (server == null) return null;
             return RivalCities.townOf(server, player)
                     .flatMap(t -> RivalCityData.get(server).existing(owner.id(), t.id()))
                     .flatMap(CityStanding::held)
-                    .filter(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED || h.kind() == dev.primordia.core.civ.rival.HeldKind.CHARTERED)
                     .map(h -> dev.primordia.core.claim.Relation.MEMBER).orElse(null);
         },
                 (server, id) -> RivalCityData.get(server).get(id).map(RivalCity::name).orElse("a rival city"));
         WorldClock.every(RivalCityLayout.PASS_TICKS, RivalCityWorld::tick);
         WorldClock.every(WIDE_TICKS, RivalCityWorld::buildWide);
         CityLooks.register();
+        CityHands.register();
         Doors.register();
         Colosseums.register();
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
@@ -138,10 +138,16 @@ public final class RivalCityWorld {
                 e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && e.getTarget().getPersistentData().getString(TAG_ROLE).startsWith(WORKER)) {
-                String role = e.getTarget().getPersistentData().getString(TAG_ROLE);
-                cityOf(e.getTarget()).filter(id -> !shut(p, id)).ifPresent(id -> CityRequests.workerUsed(p, id, role.substring(WORKER.length()), p.getItemInHand(e.getHand())));
+            if (e.getEntity() instanceof ServerPlayer p && works(e.getTarget().getPersistentData().getString(TAG_ROLE))) {
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) CityFolk.use(p, e.getTarget());
                 e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                return;
+            }
+            if (e.getEntity() instanceof ServerPlayer p && e.getTarget().getPersistentData().getString(TAG_ROLE).startsWith(HallLords.LORD)) {
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) HallLords.use(p, e.getTarget());
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 return;
             }
             if (e.getEntity() instanceof ServerPlayer p && CHIEF.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))
@@ -180,7 +186,7 @@ public final class RivalCityWorld {
         Optional<RivalCity> c = cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         if (c.isEmpty()) return Optional.empty();
         String role = e.getPersistentData().getString(TAG_ROLE);
-        role = role.startsWith(WORKER) ? "worker" : role.equals("militia") || role.equals("honour") || role.equals(Doors.GUARD) ? "guard" : role.equals(Doors.KEEPER) ? KEEPER : role;
+        role = role.startsWith(WORKER) ? "worker" : role.startsWith(HallLords.LORD) ? "lord" : role.equals("militia") || role.equals("honour") || role.equals(Doors.GUARD) ? "guard" : role.equals(Doors.KEEPER) ? KEEPER : role;
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         String mood = "wary";
         if (town.isPresent()) {
@@ -192,6 +198,11 @@ public final class RivalCityWorld {
                     ? "hostile" : relation >= 0 ? "friendly" : "wary";
         }
         return Optional.of(new String[] {c.get().name(), role, mood});
+    }
+
+    /** Whether folk in this role talk whatever you hold: those at work, and the guards at its door. */
+    private static boolean works(String role) {
+        return role.startsWith(WORKER) || role.equals(Doors.GUARD);
     }
 
     /** Whether folk in this role trade for their city: its market keeper, or the keeper of its door. */
@@ -354,9 +365,9 @@ public final class RivalCityWorld {
         return false;
     }
 
-    /** Whether a place still has to be laid or built up to its size. */
-    private static boolean unfinished(RivalCityData data, RivalCity c) {
-        return !c.placed() || data.work(c.id()).from().isPresent() || builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= c.size().ordinal()).isEmpty();
+    /** Whether a place still has to be laid, built up to its size or mended. */
+    public static boolean unfinished(RivalCityData data, RivalCity c) {
+        return !c.placed() || data.work(c.id()).from().isPresent() || c.ground().planned() && BigCityWorld.old(data.shown(c.id())) || builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= c.size().ordinal()).isEmpty();
     }
 
     /** How near its edge a player comes before a wide place is built. Its middle loads too late: they would see the near wall rise. */
@@ -446,6 +457,12 @@ public final class RivalCityWorld {
 
     static Ground ground(ServerLevel level, RivalCity c) {
         return new Ground(c.x(), c.y(), c.z(), (x, z) -> ours(level, c, x, z), Blocks.GRASS_BLOCK.defaultBlockState(), Blocks.DIRT.defaultBlockState());
+    }
+
+    /** The same without the columns its holders have changed ({@link CityHands}): for whatever levels ground or builds on it afresh. */
+    static Ground untouched(ServerLevel level, RivalCity c) {
+        Ground g = ground(level, c);
+        return new Ground(g.x(), g.y(), g.z(), (x, z) -> g.mine().test(x, z) && !CityHands.column(level.getServer(), c.id(), x, z), g.top(), g.under());
     }
 
     // ---- building a city whole (city-design spec) ----------------------------------------------------------------
@@ -538,7 +555,16 @@ public final class RivalCityWorld {
         int[] s = data.shown(c.id());
         CitySize size = c.size();
         boolean current = s[2] >= RivalCityLayout.PLAN_VERSION;
-        if (current && builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent()) return;
+        boolean stands = builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent();
+        if (current && stands) return;
+        if (stands && s[0] == 0 && s[2] >= RivalCityLayout.MENDABLE) {
+            if (CityLooks.mend(level, c, false)) {
+                data.setShown(c.id(), 0, s[1], RivalCityLayout.PLAN_VERSION);
+                plans.get().remove(c.id());
+                planned.get().remove(c.id());
+            }
+            return;
+        }
         var plan = plan(level, c, size);
         int rows = 2 * plan.half + 1, done = s[0], bank = RivalCityLayout.bank(plan.half), all = rows + rows + 2 * bank;
         if (done < rows) {
@@ -550,7 +576,7 @@ public final class RivalCityWorld {
             if (RivalCityLayout.wide(plan.half) && done % 16 == 0 && part == 0) ask(level, west + stop, west + stop + 2 * 16, c.z() - deep, c.z() + deep); // what comes next, ahead of time
             if (!ask(level, west + done, west + stop - 1, c.z() + north, c.z() + south)) return;
             if (done == 0) claimRest(level, c); // a city laid on the old, smaller plan takes the rest of its ground now
-            stampRows(level, ground(level, c), plan, done, stop, part == 0 ? -plan.half : north, part == of - 1 ? plan.half : south);
+            stampRows(level, untouched(level, c), plan, done, stop, part == 0 ? -plan.half : north, part == of - 1 ? plan.half : south);
             if (!rowDone(c.id(), part, of)) return;
             if (done <= plan.half && plan.half < stop) placeHall(level, c.x(), c.y(), c.z());
             data.setShown(c.id(), stop, s[1]);
@@ -560,16 +586,16 @@ public final class RivalCityWorld {
         // The ground round the city slopes into the land instead of a sheer cliff (0.24.10 playtest), once that ring of ground is loaded.
         if (CityLooks.onDeck(level.getServer(), c.id())) {
             if (!loaded(level, c.x(), c.z(), plan.half + RivalCityLayout.TAPER)) return;
-            Marsh.lay(level, ground(level, c), plan.half);
+            Marsh.lay(level, untouched(level, c), plan.half);
         } else {
             int from = done - rows, stop = Math.min(all - rows, from + (RivalCityLayout.wide(plan.half) ? 2 * per : all));
             int west = c.x() - plan.half - bank, reach = Math.min(plan.half, data.extent(c).z()) + bank;
             int of = RivalCityLayout.wide(plan.half) ? (2 * reach + PART) / PART : 1, part = Math.min(of - 1, parts.get().getOrDefault(c.id(), 0)), north = -reach + part * PART, south = part == of - 1 ? reach : north + PART - 1;
             if (!ask(level, west + from, west + stop - 1, c.z() + north, c.z() + south)) return;
-            if (!RivalCityLayout.wide(plan.half)) taper(level, ground(level, c), plan.half);
+            if (!RivalCityLayout.wide(plan.half)) taper(level, untouched(level, c), plan.half);
             else {
                 Outline o = outlines.get().computeIfAbsent(c.id(), k -> new Outline(plan, bank));
-                taper(level, ground(level, c), o::out, bank, from - plan.half - bank, stop - plan.half - bank, north, south);
+                taper(level, untouched(level, c), o::out, bank, from - plan.half - bank, stop - plan.half - bank, north, south);
             }
             if (!rowDone(c.id(), part, of)) return;
             if (rows + stop < all) { data.setShown(c.id(), rows + stop, s[1]); return; }
@@ -1001,6 +1027,7 @@ public final class RivalCityWorld {
         chief(level, c, list, standing);
         if (standing && c.buildings().contains(TownBuilding.MARKET)) keeper(level, c, list);
         townsfolk(level, c, list);
+        if (standing) HallLords.show(level, c, list);
         builtSize(RivalCityData.get(level.getServer()).shown(c.id())).filter(s -> s != CitySize.VILLAGE)
                 .ifPresent(size -> workers(level, c, size));
     }
@@ -1013,10 +1040,16 @@ public final class RivalCityWorld {
         return null;
     }
 
+    /** Whether somebody is walking to a spot now, and not on a stroll of their own to somewhere else. */
+    private static boolean bound(CreatureEntity e, BlockPos to) {
+        var way = e.getNavigation().getPath();
+        return way != null && !way.isDone() && way.getTarget().closerThan(to, 2);
+    }
+
     /** Walks a city folk toward a spot when it has wandered off and isn't already on its way. */
     static void walk(CreatureEntity e, BlockPos to, int roam) {
         e.restrictTo(to, roam);
-        if (e.position().distanceTo(Vec3.atBottomCenterOf(to)) > roam + 2 && e.getNavigation().isDone())
+        if (e.position().distanceTo(Vec3.atBottomCenterOf(to)) > roam + 2 && !bound(e, to))
             e.getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.8);
     }
 
@@ -1027,7 +1060,7 @@ public final class RivalCityWorld {
      */
     static void chief(ServerLevel level, RivalCity c, List<UUID> list, boolean standing) {
         CreatureEntity e = shownAs(level.getServer(), list, CHIEF);
-        if (e != null && dev.primordia.neoforge.civ.war.Sieges.onDuty(e)) return;
+        if (e != null && (dev.primordia.neoforge.civ.war.Sieges.onDuty(e) || Listeners.listens(e))) return;
         BlockPos bell = new BlockPos(c.x() + 2, c.y() + 1, c.z());
         BlockPos hall = new BlockPos(c.x() + RivalCityLayout.CHIEF_HALL[0], c.y() + 1, c.z() + RivalCityLayout.CHIEF_HALL[1]);
         long time = level.getDayTime();
@@ -1053,7 +1086,7 @@ public final class RivalCityWorld {
             e.teleportTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5);
         }
         e.restrictTo(hall, 1);
-        if (e.position().distanceTo(Vec3.atBottomCenterOf(hall)) > 1.5 && e.getNavigation().isDone())
+        if (e.position().distanceTo(Vec3.atBottomCenterOf(hall)) > 1.5 && !bound(e, hall))
             e.getNavigation().moveTo(hall.getX() + 0.5, hall.getY(), hall.getZ() + 0.5, 0.7);
     }
 
@@ -1189,6 +1222,11 @@ public final class RivalCityWorld {
         townsfolk(level, c, shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>()));
     }
 
+    /** Shows the lords in a city's Hall once, as if a player stood near (tests). */
+    public static void forTestsHall(ServerLevel level, RivalCity c) {
+        HallLords.show(level, c, shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>()));
+    }
+
     /** Runs the chief's and market keeper's routine once, as if a player stood near (tests). */
     public static void forTestsWorkingFolk(ServerLevel level, RivalCity c) {
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
@@ -1213,6 +1251,7 @@ public final class RivalCityWorld {
         List<int[]> doors = dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), size);
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         long time = level.getDayTime();
+        Map<Integer, dev.primordia.core.civ.rival.Voice.Role> seats = dev.primordia.core.civ.rival.VoiceJobs.seats(jobs(level.getServer(), c, stands).stream().map(Map.Entry::getValue).toList());
         int n = 0;
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(level.getServer(), c.id()));
@@ -1234,6 +1273,7 @@ public final class RivalCityWorld {
             }
             var phase = dev.primordia.core.civ.rival.CityRoutine.phase(time, index);
             if (rained(level, c) && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
+            if (dev.primordia.core.civ.rival.FolkTalk.Folk.of(job.get().name()).filter(dev.primordia.core.civ.rival.FolkTalk.Folk::apart).isPresent()) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.OUT; // a tavern and a gang are up all night
             switch (phase) {
                 case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
                 case GOING_HOME -> {
@@ -1252,7 +1292,9 @@ public final class RivalCityWorld {
                         if (walking) level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
                         e = spawn(level, c, role, walking ? door : at);
                         if (e == null) continue;
-                        e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(job.get().name()) + " of " + c.name()).withStyle(ChatFormatting.GRAY));
+                        dev.primordia.core.civ.rival.Voice.Role voice = seats.get(n - 1);
+                        e.setCustomName(voice == null ? net.minecraft.network.chat.Component.literal(job.get().name() + " of " + c.name()).withStyle(ChatFormatting.GRAY)
+                                : net.minecraft.network.chat.Component.empty().append(CityVoices.title(level.getServer(), c, voice)).withStyle(ChatFormatting.YELLOW));
                     }
                     // Work starts once the walk is done; one that couldn't find its way in is simply there by then.
                     if (!walking && e.position().distanceTo(Vec3.atBottomCenterOf(at)) > 8) {
@@ -1275,11 +1317,16 @@ public final class RivalCityWorld {
 
     /** A city's working citizens in ward order, as {@link #workers} shows them: ward id and trade. */
     public static List<Map.Entry<String, String>> jobs(MinecraftServer server, RivalCity c, CitySize stands) {
+        return workplaces(server, c, stands).stream().map(w -> Map.entry(w.getKey(), w.getValue().name())).toList();
+    }
+
+    /** The same with where each of them works. */
+    static List<Map.Entry<String, dev.primordia.core.civ.CityWards.Job>> workplaces(MinecraftServer server, RivalCity c, CitySize stands) {
         CitySize size = CityLooks.old(c, stands);
-        List<Map.Entry<String, String>> out = new ArrayList<>();
+        List<Map.Entry<String, dev.primordia.core.civ.CityWards.Job>> out = new ArrayList<>();
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             if (out.size() >= WORKERS) break;
-            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(server, c.id())).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
+            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(server, c.id())).ifPresent(j -> out.add(Map.entry(w.id(), j)));
         }
         return out;
     }
@@ -1367,7 +1414,7 @@ public final class RivalCityWorld {
                 title(level.getServer(), c, e);
                 dressChief(e, Civilizations.colour(level.getServer(), c));
             }
-            case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " market keeper").withStyle(ChatFormatting.YELLOW));
+            case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.empty().append(CityVoices.title(level.getServer(), c, dev.primordia.core.civ.rival.Voice.Role.KEEPER)).withStyle(ChatFormatting.YELLOW));
             default -> {}
         }
         e.restrictTo(role.equals(KEEPER) ? at : new BlockPos(c.x(), c.y(), c.z()), role.equals(KEEPER) ? 2 : CityPlan.PLAZA + 2);
@@ -1404,6 +1451,11 @@ public final class RivalCityWorld {
         e.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, towards);
         e.yBodyRot = e.yBodyRotO = e.yHeadRotO = e.getYHeadRot();
         return e;
+    }
+
+    /** Whether this is one of the folk a rival city shows. */
+    public static boolean shows(Entity e) {
+        return ours.get().contains(e.getUUID());
     }
 
     /** Whether this is a city's performer, which is never saved. */
@@ -1484,7 +1536,7 @@ public final class RivalCityWorld {
 
     /** Whether a city trades with nobody because it is besieged; tells the player so (playtest 23 Dec: its keeper went on selling). */
     static boolean shut(ServerPlayer p, UUID city) {
-        if (dev.primordia.neoforge.civ.war.Sieges.on(p.server, city).isEmpty()) return false;
+        if (!dev.primordia.neoforge.civ.war.Sieges.shut(p.server, city)) return false;
         Notify.bar(p, Notify.Tone.NOTE, "civ.rival_city_world.market_shut", RivalCityData.get(p.server).get(city).map(RivalCity::name).orElse("?"));
         return true;
     }
@@ -1556,11 +1608,14 @@ public final class RivalCityWorld {
         RivalActs.Data.get(server).forget(city);
         Civilizations.forget(server, city);
         CityLooks.Data.get(server).remove(city);
+        CityHands.Data.get(server).remove(city);
         Colosseums.forget(server, city);
         BigCityWorld.forget(server, city);
         FreeCities.forget(server, city);
         CityPlanning.Data.get(server).remove(city);
         dev.primordia.neoforge.tribe.Villages.forget(server, city);
+        Safety.forget(server, city);
+        Troubles.forget(server, city);
     }
 
     static ChunkPos chunkOf(RivalCity c) {

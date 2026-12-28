@@ -29,7 +29,7 @@ public final class NestWorkTab {
         if (owner) {
             NestJobs.assign(nest);
             for (Resident r : nest.residents().values()) {
-                String task = "", reason = NestJobs.recovers(nest, r.id()) ? NestJobs.RECOVERING : NestJobs.barred(nest, r) ? NestJobs.BARREN : nest.isUnfed(r.id()) ? NestJobs.UNFED : "";
+                String task = "", reason = NestJobs.recovers(nest, r.id()) ? NestJobs.RECOVERING : NestPlaces.breathless(p.serverLevel(), nest, r.id()) ? NestJobs.CANT_BREATHE : NestJobs.barred(nest, r) ? NestJobs.BARREN : nest.isUnfed(r.id()) ? NestJobs.UNFED : "";
                 if (p.serverLevel().getEntity(r.id()) instanceof CreatureEntity c) {
                     var a = Activities.of(c.getUUID());
                     if (a.job().equals(r.working())) {
@@ -78,7 +78,7 @@ public final class NestWorkTab {
         }
         if (!msg.role().isEmpty() && nest.residents().containsKey(msg.id()) && NestJobs.barred(nest, nest.residents().get(msg.id()))) {
             NestJobs.pin(nest, msg.id(), msg.role()); // kept for when it can
-            return "nest.work.barren";
+            return NestPlaces.breathless(p.serverLevel(), nest, msg.id()) ? "nest.work.cant_breathe" : "nest.work.barren";
         }
         return NestJobs.pin(nest, msg.id(), msg.role()) ? null : "nest.work.cant";
     }

@@ -299,6 +299,27 @@ public final class ElementsGameTests {
                 .thenSucceed();
     }
 
+    /** One that last stood on the very rim, leaning out over the water, still knows the bank to go back to. */
+    @GameTest(template = "floor", timeoutTicks = 300)
+    public static void aCompanionFromTheRimGetsAshore(GameTestHelper helper) {
+        shore(helper);
+        ServerPlayer owner = wearing(helper, "gill_slits");
+        owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 2.5)));
+        CreatureEntity pet = at(helper, 3.8, 4, 3.5);
+        pet.tame(owner);
+        pet.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+        helper.onEachTick(owner::doTick);
+        pet.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(0, -0.1, 0));
+        helper.assertTrue(pet.onGround() && pet.level().getFluidState(pet.blockPosition().below()).is(net.minecraft.tags.FluidTags.WATER), "It stands on the rim, over the water");
+        pet.elements().secondForTest();
+        dunk(helper, pet);
+        pet.elements().clock(0.999);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(pet.elements().waits(), "Its time is up, so it waits: " + pet.elements().clock()))
+                .thenWaitUntil(() -> helper.assertTrue(!pet.isInWater() && pet.onGround(), "Ashore, not at " + helper.relativeVec(pet.position())))
+                .thenSucceed();
+    }
+
     /** One of the water with no lungs dries out ashore: a wild one is hurt to the end, a companion is spared at a quarter of its health, one at a Nest is well. */
     @GameTest(template = "floor", batch = "save")
     public static void aStrandedSwimmerDriesOut(GameTestHelper helper) {

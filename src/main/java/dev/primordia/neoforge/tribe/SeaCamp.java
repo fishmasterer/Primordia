@@ -49,11 +49,11 @@ public final class SeaCamp {
     /** Whether {@code c} can breathe at this tribe's camp. */
     static boolean lives(ServerLevel level, Tribe t, CreatureEntity c) { return !at(level, t) || c.elements().canLiveAt(Dwelling.WATER); }
 
-    /** Whether this player's tribe, or the one they would found, can live there: kin hatch with the chief's body, on land or not. */
+    /** Whether this player's tribe, or the one they would found, can live there: kin hatch with the chief's body, and are born to the sea if the chief was. */
     static boolean may(ServerPlayer p) {
         Optional<Tribe> led = Tribes.ledBy(p);
         Set<String> body = led.map(t -> t.copy().abilityTags()).orElseGet(() -> Forms.abilities(p));
-        if (!(PlayerElements.on() ? new Elements.Body(Dwelling.LAND, body).canStay(Dwelling.WATER) : body.contains(Abilities.SWIM))) return false;
+        if (!(PlayerElements.on() ? new Elements.Body(Forms.get(p).born(), body).canStay(Dwelling.WATER) : body.contains(Abilities.SWIM))) return false;
         boolean[] all = {true};
         led.ifPresent(t -> Tribes.members(p.serverLevel(), t, c -> all[0] &= c.elements().canLiveAt(Dwelling.WATER)));
         return all[0];

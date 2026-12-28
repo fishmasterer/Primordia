@@ -88,9 +88,10 @@ public final class BigCityWorld {
             CityGround ground = c.ground();
             int seed = (int) c.id().getLeastSignificantBits();
             int top = LowCityWorld.top(level, c);
+            boolean old = old(RivalCityData.get(level.getServer()).shown(c.id()));
             f = CompletableFuture.supplyAsync(() -> {
                 CityBuilder.Plan now = BigCityBuilder.build(ground, kit, seed, size);
-                Optional<CityBuilder.Plan> then = before.map(s -> BigCityBuilder.build(ground, was, seed, s));
+                Optional<CityBuilder.Plan> then = before.map(s -> old ? BigCityBuilder.before3(ground, was, seed, s) : BigCityBuilder.build(ground, was, seed, s));
                 LowGround.Cavern cavern = c.dwelling() == dev.primordia.core.dwell.Dwelling.UNDERGROUND ? LowGround.cavern(now, ground, size) : null;
                 if (LowCityWorld.low(c)) {
                     LowCityWorld.ways(c, top, now);
@@ -210,7 +211,7 @@ public final class BigCityWorld {
 
     /** Whether anybody fights over a city: a siege of a town's or of a lord's. */
     private static boolean fought(MinecraftServer server, RivalCity c) {
-        return dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent() || dev.primordia.neoforge.civ.war.LordSieges.on(server, c.id()).isPresent();
+        return dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id());
     }
 
     /** Whether a city on a plan is being built or added to: it isn't besieged until that is done. */
@@ -231,6 +232,10 @@ public final class BigCityWorld {
         Work w = data.work(c.id());
         if (w.from().isPresent()) {
             if (stands.isPresent() && !fought(server, c)) restyle(level, c, stands.get(), w);
+            return;
+        }
+        if (w.to().isEmpty() && stands.isPresent() && old(s)) {
+            mend(level, c);
             return;
         }
         if (stands.filter(b -> b.atLeast(size)).isPresent()) return;
@@ -275,9 +280,24 @@ public final class BigCityWorld {
             data.setShown(c.id(), s[0] + 1, s[1]);
             return;
         }
-        data.setShown(c.id(), 0, next.ordinal() + 1, RivalCityLayout.PLAN_VERSION);
+        data.setShown(c.id(), 0, next.ordinal() + 1, RivalCityLayout.BIG_PLAN_VERSION);
         data.setWork(c.id(), Work.NONE);
         DRAWN.get().remove(c.id());
+    }
+
+    /** Whether what stands was built on a plan with a fault since put right. */
+    static boolean old(int[] shown) {
+        return shown[2] < RivalCityLayout.BIG_PLAN_VERSION;
+    }
+
+    /** One built on an older plan is gone over once: its old town at one go, then the rest as if it took the look it has. */
+    private static void mend(ServerLevel level, RivalCity c) {
+        if (!CityLooks.mend(level, c, false)) return;
+        restyle(level.getServer(), c.id(), palette(level, c));
+    }
+
+    private static String palette(ServerLevel level, RivalCity c) {
+        return CityLooks.pieces(level, c).get(CityDress.WALL);
     }
 
     /** Whether a city on a plan is busy with its size or its look: neither changes until that is done. */
@@ -303,6 +323,7 @@ public final class BigCityWorld {
         if (!RivalCityWorld.ask(level, c.x() + dx, c.x() + dx, c.z() + z0, c.z() + z1)) return;
         CityBuilder.Plan was = drawn.get().before().orElseThrow(), now = drawn.get().now();
         RivalCityWorld.Ground ground = RivalCityWorld.ground(level, c);
+        if (inTheWay(level, c, was, now, dx, z0, z1)) return;
         for (int z = z0; z <= z1; z++) {
             if (Math.max(Math.abs(dx), Math.abs(z)) <= CityShape.OLD_TOWN || !mine(ground, w.kept(), dx, z)) continue;
             rebuild(level, c, was, now, dx, z);
@@ -313,9 +334,27 @@ public final class BigCityWorld {
             return;
         }
         boolean done = s[0] + 1 >= rows;
-        data.setShown(c.id(), done ? 0 : s[0] + 1, s[1]);
+        // One that took a new look was perhaps half done when the plan was put right: only a pass that changes no look counts.
+        boolean mended = done && old(s) && w.from().get().equals(palette(level, c));
+        data.setShown(c.id(), done ? 0 : s[0] + 1, s[1], mended ? RivalCityLayout.BIG_PLAN_VERSION : s[2]);
         data.setWork(c.id(), done ? Work.NONE.due(w.due()) : w.part(0));
         if (done) DRAWN.get().remove(c.id());
+    }
+
+    /** Whether a player stands where a strip gets a wall that wasn't there. */
+    private static boolean inTheWay(ServerLevel level, RivalCity c, CityBuilder.Plan was, CityBuilder.Plan now, int dx, int z0, int z1) {
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator()) continue;
+            AABB box = p.getBoundingBox();
+            int x = c.x() + dx;
+            if (box.maxX <= x || box.minX >= x + 1) continue;
+            for (int z = Math.max(z0, (int) Math.floor(box.minZ) - c.z()); z <= Math.min(z1, (int) Math.floor(box.maxZ) - c.z()); z++)
+                for (int y = (int) Math.floor(box.minY) - c.y(); y <= (int) Math.floor(box.maxY) - c.y(); y++) {
+                    String to = now.get(dx, y, z);
+                    if (to != null && !to.equals("air") && was.get(dx, y, z) == null) return true;
+                }
+        }
+        return false;
     }
 
     /**
@@ -379,7 +418,7 @@ public final class BigCityWorld {
         RivalCityWorld.Ground ground = RivalCityWorld.ground(level, c);
         List<Object[]> floor = new ArrayList<>(), up = new ArrayList<>();
         d.now().forEach(dx, dx + 1, (x, y, z, b) -> {
-            if (z >= z0 && z <= z1 && mine(ground, kept, x, z)) (y == 0 ? floor : up).add(new Object[] {y, z, b});
+            if (z >= z0 && z <= z1 && mine(ground, kept, x, z) && (stood(c, stands, x, z) || !CityHands.column(level.getServer(), c.id(), c.x() + x, c.z() + z))) (y == 0 ? floor : up).add(new Object[] {y, z, b});
         });
         List<AABB> here = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (!p.isSpectator() && Math.abs(p.getX() - c.x() - dx - .5) < 2) here.add(p.getBoundingBox());
@@ -463,6 +502,7 @@ public final class BigCityWorld {
     /** One block of a city that stands becomes another, unless somebody has put something else there since. */
     private static void change(ServerLevel level, RivalCity c, int dx, int y, int z, String from, String to) {
         BlockPos at = new BlockPos(c.x() + dx, c.y() + y, c.z() + z);
+        if (CityHands.touched(level.getServer(), c.id(), at)) return;
         BlockState is = level.getBlockState(at);
         boolean ours = from != null && Building.stateOf(from).filter(st -> is.is(st.getBlock())).isPresent();
         if (!ours && !is.isAir() && !RivalCityWorld.natural(is) || level.getBlockEntity(at) instanceof Container box && !box.isEmpty()) return;
@@ -493,7 +533,7 @@ public final class BigCityWorld {
     private static void slope(ServerLevel level, RivalCity c, @javax.annotation.Nullable LowGround.Cavern cavern, CityBuilder.Plan plan, CitySize size, Set<Long> kept, int dx, int z0, int z1, int bank, int foot) {
         Set<Integer> feet = new java.util.HashSet<>(); // of towers and jetties
         plan.forEach(dx, dx + 1, (x, y, z, b) -> feet.add(z));
-        RivalCityWorld.Ground g = RivalCityWorld.ground(level, c);
+        RivalCityWorld.Ground g = RivalCityWorld.untouched(level, c);
         for (int dz = z0; dz <= z1; dz++) {
             int d = (int) Math.ceil(c.ground().beyond(dx, dz, size));
             if (d <= 0 || d > bank || feet.contains(dz) || !mine(g, kept, dx, dz) || openSide(c, size, dx, dz)) continue;

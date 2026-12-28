@@ -73,6 +73,7 @@ public final class RivalCities {
         Dealings.register();
         CityAsks.register();
         CityShoo.register();
+        Listeners.register();
     }
 
     public static boolean enabled() {
@@ -86,6 +87,11 @@ public final class RivalCities {
      * town of the team has them. Read through {@link Teams#membersWith}, so a server on scoreboard teams gets the same.
      */
     /** Tells every town that holds a city something about it. */
+    /** Tells the town that holds a city, if any does. */
+    public static void tellHolderOf(MinecraftServer server, UUID city, String key, Object... args) {
+        RivalCityData.get(server).get(city).ifPresent(c -> tellHolder(server, c, key, args));
+    }
+
     static void tellHolder(MinecraftServer server, RivalCity c, String key, Object... args) {
         for (CityStanding s : RivalCityData.get(server).standingsOf(c.id()))
             if (s.holds()) TownSavedData.get(server).get(s.town()).ifPresent(t -> Notify.eventAll(server, members(server, t), "town", key, args));
@@ -497,6 +503,7 @@ public final class RivalCities {
         Castles.dawn(server, today, jobs);
         Markets.dawn(server, jobs);
         dev.primordia.neoforge.tribe.Villages.dawn(server, jobs);
+        for (RivalCity c : data.all()) jobs.add(() -> Troubles.dawn(server, c.id())); // after everything that may cause or end one
         for (Town t : TownSavedData.get(server).all()) jobs.add(() -> TownSavedData.get(server).get(t.id()).ifPresent(now -> townDawn(server, now)));
         jobs.add(() -> Fiefs.tidy(server));
         jobs.add(() -> FreeCities.newDay(server));
@@ -506,20 +513,24 @@ public final class RivalCities {
         RivalActs.dawn(server, jobs);
         jobs.add(() -> dev.primordia.neoforge.civ.act.GrandActs.newDay(server));
         jobs.add(() -> WellspringWorld.newDay(server));
-        jobs.add(() -> dev.primordia.neoforge.civ.road.RivalRoads.newDay(server)); // Merchants and partners pave their roads (roads design, step 5)
+        dev.primordia.neoforge.civ.road.RivalRoads.dawn(server, jobs); // civilizations, Merchants and partners pave their roads (docs/roads.md)
         return jobs;
     }
 
     private static void cityDawn(MinecraftServer server, RivalCity c, long today) {
         RivalCityData data = RivalCityData.get(server);
         boolean shutIn = dev.primordia.neoforge.civ.war.Sieges.shutIn(server, c.id());
-        RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id())), today - c.lastDay());
+        RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : dev.primordia.neoforge.civ.war.CityTroops.dawn(server, RivalCityRules.catchUp(c, today, shutIn, dev.primordia.neoforge.tribe.Villages.share(server, c.id()), Markets.fed(server, c), Safety.of(server, c)), today - c.lastDay());
         if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
             List<String> local = landGoods(server, c);
             long seed = c.id().getMostSignificantBits();
             RivalCityRules.Board b = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local, c.dwelling());
             next = next.withWants(b.wants(), b.speciality(), today);
         }
+        double safe = Safety.of(server, c);
+        RealmBench.note("city safety", safe);
+        if (safe < dev.primordia.core.civ.rival.CitySafety.UNEASY) RealmBench.note("city safety, " + dev.primordia.core.civ.rival.CitySafety.band(safe), safe);
+        if (RealmBench.asked() && safe < dev.primordia.core.civ.rival.CitySafety.UNSAFE) RealmBench.note("city safety under 40: " + Safety.why(server, c), safe);
         if (!next.equals(c)) data.put(next);
         data.evenOut(next, today);
         dev.primordia.neoforge.civ.war.Sieges.dayOver(server, next, shutIn);
@@ -562,9 +573,10 @@ public final class RivalCities {
 
     /**
      * What a city's day with a town does to its loyalty, and the parts of it: what a visit gives, what guards or a governor
-     * who keep order do (never both; a hero who governs adds to it), the quiet ways of its people, and how what the town placed there suits them.
+     * who keep order do (never both; a hero who governs adds to it), the quiet ways of its people, how what the town placed there suits them,
+     * and what it costs that it isn't safe ({@link Safety}).
      */
-    record Keep(CityStanding after, boolean visited, int guards, int governor, int ways, int placed) {}
+    record Keep(CityStanding after, boolean visited, int guards, int governor, int ways, int placed, int unsafe) {}
 
     static Keep keep(MinecraftServer server, RivalCity c, Town t, CityStanding s, long online) {
         boolean visited = s.lastVisitDay() >= online;
@@ -579,10 +591,12 @@ public final class RivalCities {
         int upkeep = order + hero + ways + placed;
         String words = governed && upkeep > (guarded ? RivalCityRules.GUARDED : 0) ? "your governor keeps order" : "your guards keep order";
         CityStanding after = RivalCityRules.onlineDay(s, online, visited, route, upkeep, words);
+        int unsafe = c.castle() ? 0 : s.held().map(h -> dev.primordia.core.civ.rival.CitySafety.loyalty(Safety.of(server, c), h.kind(), online - h.since())).orElse(0);
+        if (after != s && unsafe != 0) after = after.withLoyalty(after.loyalty() + unsafe).logged(online, unsafe, "it isn't safe there", false);
         // A garrison only stops the rising: it never lifts the loyalty. It is asked again every day.
         if (after != s && RivalCityRules.ready(after) && !dev.primordia.neoforge.civ.war.HeldCities.kept(server, c, t) && RivalCityRules.rises(c.id(), t.id(), online))
             after = RivalCityRules.rebelled(after, online);
-        return new Keep(after, visited, guards, order - guards + hero, ways, placed);
+        return new Keep(after, visited, guards, order - guards + hero, ways, placed, unsafe);
     }
 
     /** What a held city's day would make of it, for the tests. */
@@ -622,7 +636,7 @@ public final class RivalCities {
         double works = dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c)), ways = dev.primordia.core.civ.TownIncome.ways(c.trait() == RivalTrait.MERCHANT,
                 Governors.governed(s, online) && Governors.focus(s) == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE);
         double hero = 1 + (Governors.governed(s, online) ? Heroes.income(server, t, c.id()) : 0);
-        return (int) Math.round(RivalCityRules.pays(s.loyalty()) * hero * works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over(server, t)));
+        return (int) Math.round(RivalCityRules.pays(s.loyalty()) * dev.primordia.core.civ.rival.CitySafety.income(Safety.of(server, c)) * hero * works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over(server, t)));
     }
 
     /** What all of a town's cities will pay at the next dawn if nothing changes, before its mood. */

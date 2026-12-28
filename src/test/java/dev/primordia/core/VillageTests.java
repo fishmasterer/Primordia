@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.VillageRules;
@@ -65,6 +66,20 @@ final class VillageTests {
             while (now.citizens() == c.citizens() && lasts[gives] < 100) now = RivalCityRules.day(now, ++lasts[gives], false, VillageRules.share(2, 2, gives)).city();
         }
         check("its 3 days of stores last 6 days with neither and 13 with one: " + lasts[0] + ", " + lasts[1], lasts[0] == 6 && lasts[1] == 13);
+
+        // Its market: whole down to half of what it settles at, then in a straight line to nothing.
+        java.util.Set<String> foods = java.util.Set.of("minecraft:wheat", "minecraft:cod"), land = java.util.Set.of("minecraft:cod");
+        double enough = CityGoods.enoughFood(c, foods, land);
+        check("half of the food a market settles at is enough", enough > 0 && CityGoods.shelved(enough * 2, enough) == 1 && CityGoods.shelved(enough, enough) == 1
+                && Math.abs(CityGoods.shelved(enough / 4, enough) - 0.25) < 1e-9 && CityGoods.shelved(0, enough) == 0 && CityGoods.shelved(0, 0) == 1);
+        check("a full market changes nothing", RivalCityRules.income(c, 1, 1).equals(RivalCityRules.income(c, 1)) && VillageRules.fed(0.5, 1) == VillageRules.fed(0.5));
+        check("an empty one takes 0.35 of what it eats, a half empty one half of that", Math.abs(RivalCityRules.income(c, 1, 0).get(Resource.FOOD) - eats * 0.75) <= 1
+                && Math.abs(VillageRules.fed(1, 0.5) - 0.925) < 1e-9 && VillageRules.fed(0, 0) >= 0);
+        check("and no other income", RivalCityRules.income(c, 1, 0).entrySet().stream().allMatch(e -> e.getKey() == Resource.FOOD || e.getValue().equals(RivalCityRules.income(c).get(e.getKey()))));
+        RivalCity now = c;
+        int days = 0;
+        while (now.citizens() >= c.citizens() && days < 100) now = RivalCityRules.day(now, ++days, false, 1, 0).city();
+        check("so with its shelves kept empty its people begin to leave after " + days + " days", days == 13);
     }
 
     private static void days() {
@@ -81,6 +96,10 @@ final class VillageTests {
         check("they start with 4 to 8", sizes);
 
         UUID city = new UUID(9, 9), tribe = new UUID(8, 8);
+        int[] at = new int[200];
+        for (int i = 0; i < at.length; i++) at[i] = VillageRules.leaves(new UUID(i * 31L, i * 0x9E3779B97F4A7C15L));
+        check("carts set out by day, spread over the hours", java.util.Arrays.stream(at).allMatch(t -> t >= 0 && t < VillageRules.SETS_OUT) && java.util.Arrays.stream(at).map(t -> t / 1000).distinct().count() >= 8);
+        check("each cart stopped soon after another costs twice as much, up to a caravan's", VillageRules.stopped(0) == -10 && VillageRules.stopped(1) == -20 && VillageRules.stopped(2) == -40 && VillageRules.stopped(9) == -40);
         VillageRules.State s = VillageRules.State.NONE.settled(city, 2, List.of(new VillageRules.Village(tribe, city, "minecraft:wheat", 1, -1)));
         check("a tribe is found by its city and by itself", s.in(city).size() == 1 && s.of(tribe).orElseThrow().city().equals(city) && s.with(s.of(tribe).get().cartedOn(5)).of(tribe).get().carted() == 5);
         VillageRules.Village v = s.of(tribe).get();

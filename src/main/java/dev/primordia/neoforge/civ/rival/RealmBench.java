@@ -156,7 +156,13 @@ public final class RealmBench {
         int[] n = {10, 53, 67, 8, 4500};
         String[] p = ASKED.split("/");
         for (int i = 0; i < p.length; i++) n[i] = Integer.parseInt(p[i]);
+        Long seed = Long.getLong("primordia.benchSeed");
+        if (seed != null) {
+            dev.primordia.core.util.Ids.forTestsSeed(seed);
+            WorldClock.forTestsSpreadEvenly(4);
+        }
         someone(server);
+        if (seed != null) server.overworld().getRandom().setSeed(seed);
         long t = System.nanoTime();
         found(server, n[1], n[2], n[3], n[4]);
         LOG.info("RealmBench: {} cities, {} castles, {} tribes written down in {} ms", n[1], n[2], Villages.state(server).villages().size(), ms(System.nanoTime() - t));
@@ -258,6 +264,7 @@ public final class RealmBench {
                 }
                 hot.tickOver(d0 > 2 && tick[0] > 8_000_000);
                 all[i[0]++] = tick[0] / 1e6;
+                if (i[0] % 1000 == 0) trouble(server);
                 if (i[0] % 6000 == 0) { // as the world saves itself, every 5 minutes; no part of a tick's cost above
                     long t = System.nanoTime();
                     server.overworld().getDataStorage().save();
@@ -276,9 +283,10 @@ public final class RealmBench {
             for (RivalCity c : RivalCityData.get(server).all()) sides.merge(now.get(c.id()), 1, Integer::sum);
             var out = Roamers.all(server);
             Arrays.sort(all);
-            LOG.info("RealmBench day {}: mean {} ms, 99% {} ms, worst {} ms, {} over 10, {} left out for memory; {} lords, {} bands, {} caravans, {} wars, {} sieges; {} cities and {} castles in other hands; cities {}", d,
+            LOG.info("RealmBench day {}: mean {} ms, 99% {} ms, worst {} ms, {} over 10, {} left out for memory; {} lords, {} bands, {} caravans, {} carts, {} wars, {} sieges; {} cities and {} castles in other hands; cities {}", d,
                     round(Arrays.stream(all).average().orElse(0)), round(all[(int) (DAY * 0.99)]), round(all[(int) DAY - 1]), Arrays.stream(all).filter(m -> m > 10).count(), sweeping[0], out.stream().filter(Roamer::lord).count(), out.stream().filter(Roamer::band).count(),
-                    out.stream().filter(Roamer::caravan).count(), RealmWars.state(server).wars().size(), LordSieges.forTestsCount(server), cities, castles, sides.values().stream().sorted(Comparator.reverseOrder()).toList());
+                    out.stream().filter(Roamer::caravan).count(), out.stream().filter(Roamer::cart).count(), RealmWars.state(server).wars().size(), LordSieges.forTestsCount(server), cities, castles, sides.values().stream().sorted(Comparator.reverseOrder()).toList());
+            hungry(server, d);
         }
         hot.done = true;
         costs.entrySet().stream().sorted(Comparator.comparingLong(e -> -e.getValue().sum)).limit(14).forEach(e ->
@@ -288,6 +296,36 @@ public final class RealmBench {
         LOG.info("RealmBench saves, every 5 minutes, ms: {}", saves.stream().map(Math::round).toList());
         saving(server);
         LOG.info("RealmBench: done");
+    }
+
+    /** The last hour each place was besieged or had less from its tribes, by the world clock. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> TROUBLED = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: a bench's notes
+
+    private static void trouble(MinecraftServer server) {
+        long now = WorldClock.now(server);
+        for (RivalCity c : RivalCityData.get(server).places())
+            if (dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id()) || Villages.share(server, c.id()) < 1) TROUBLED.get().put(c.id(), now);
+    }
+
+    /** Who goes short of food after a day (by the same measure as RivalCityRules.day), and why, and how many troops all places have at home. */
+    private static void hungry(MinecraftServer server, int day) {
+        int cities = 0, castles = 0, besieged = 0, carts = 0, troops = 0, short_ = 0;
+        List<String> none = new ArrayList<>(), refilling = new ArrayList<>();
+        double shelves = 1;
+        for (RivalCity c : RivalCityData.get(server).places()) {
+            troops += c.roster().size();
+            double market = Markets.fed(server, c);
+            shelves = Math.min(shelves, market);
+            if (market < 1) short_++;
+            if (c.amount(dev.primordia.core.sim.Resource.FOOD) >= (c.castle() ? 1 : 2) * RivalCityRules.upkeep(c)) continue;
+            if (c.castle()) castles++;
+            else cities++;
+            if (dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id())) besieged++;
+            else if (Villages.share(server, c.id()) < 1) carts++;
+            else if (TROUBLED.get().containsKey(c.id())) refilling.add(c.name() + " " + c.amount(dev.primordia.core.sim.Resource.FOOD) + " of " + RivalCityRules.upkeep(c) + ", " + (WorldClock.now(server) - TROUBLED.get().get(c.id())) / DAY + " days");
+            else none.add(c.name() + " " + c.amount(dev.primordia.core.sim.Resource.FOOD) + " of " + RivalCityRules.upkeep(c) + (c.castle() ? " castle" : ""));
+        }
+        LOG.info("RealmBench food {}: {} cities and {} castles hungry, {} of them besieged, {} with tribes that bring less, filling up again since that ended {}, with nothing wrong {}; {} markets short, the worst {}; {} troops", day, cities, castles, besieged, carts, refilling, none, short_, round(shelves), troops);
     }
 
     /** The cost of each file, for another bench. */

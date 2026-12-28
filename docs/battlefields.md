@@ -61,8 +61,9 @@ and closed 30 seconds after the last person leaves. At most two are open at once
 `Fields` holds the battles standing now. Everyone waits where they are while the ground is made (a few seconds), then:
 
 1. **Arriving.** Each side stands in its own zone, facing the other. Companions stay behind, which the talk before the battle and a line on arriving say; only heroes come (`docs/heroes.md`). Someone in mid-air is brought once they land. A leader's view goes
-   once from behind their line across to the enemy's, in four seconds (`client/moment/ArrivalMoment`, `core/moment/FieldSweep`). Holding Jump skips it, it follows the
-   setting for staged moments, and it stops short where the far side hasn't loaded.
+   once from behind their line across to the enemy's, in five and a half seconds (`client/moment/ArrivalMoment`, `core/moment/FieldSweep`). Holding Jump skips it, it follows the
+   setting for staged moments, and it stops short where the far side hasn't loaded. The screen stays black, for five seconds at most, until the land is built, both armies have come
+   and every kind of troop has been drawn once behind the black: painting a kind the first time costs a frame, and would stop the view in mid-way.
 2. **Forming up**, until the leader sounds the horn (B with the orders key held, or the wheel) and for a minute at most. It sounds once everyone stands on the field; where two
    players lead, both have to ask, and nobody else can hurry or keep them. Banners in a side's colour stand round its zone until then (`FieldRules.rim`) and the battle screen counts down (a bar, for those who only look).
    Whoever steps out is put back, and nobody can be hurt.
@@ -185,6 +186,7 @@ rival army (`civ/war/RivalArmies`) within 96 blocks: how strong, how far, which 
 Within 40 blocks it stops and its bearer talks (the chiefs' talk screen): both sides' numbers, where it would be fought, and
 
 - **Fight.**
+- **Send your troops:** they fight without you, and it is over at once (below).
 - **Tell them to go home:** with three times their strength. A martial city's army never does. It turns back and its raid is off.
 - **Turn away:** if you are the faster, or they don't want the fight. They leave each other alone for 5 minutes. So does walking 72 blocks away.
 
@@ -198,6 +200,14 @@ field, even before the horn, is losing.
 **Where they stand** (`SmallFight`): with fewer, or with no room for another battlefield, eight a side step out at the two banners, the best of
 each squad in turn, two every half second, and the next when one falls. They fight with a creature's own mind beside the player and their companions. A side of up to eight has lost when
 all have fallen, a larger one when half have. A leader who goes 80 blocks away has lost. After 3 minutes with nobody falling nobody has. Ten seconds later all are a record again. A skirmish teaches a quarter.
+
+**Sending your troops** (`SentTroops`), as in Bannerlord: the party, and the captains who go along, fight while their leader stays where they are. It goes by
+`UnseenFight`, as a captain's fight does (`docs/heroes.md`): both sides' strength, with the party's morale, Tactics and its talents, and up to 15% of luck for
+the player's side, who begin it. The button says how it would go. The player's own blows and companions don't count, and heroes beside the player count by their
+Tactics alone and can't be hurt. The fallen die as in any fight nobody sees (`docs/knock-outs.md`). All else is as after a fought one: loot and captives
+to choose from, morale, lessons as a captain's troops have them, and a beaten party goes home. A fight they are forced into, after 30 seconds without an answer, is always fought in person.
+A sent fight always costs more troops than the same one fought: of the winner's 60% fall against 45% between equals, 30% against 20% at 1.5 times the strength and 18% against 8% at twice (battles by the model, 48 each).
+For another kind of foe, make its side a `FieldForce` with a `FieldLedger` and call `SentTroops.fight`. If only some of the party go, as into a hideout, only their part of its strength counts.
 
 A player's captains never leave the field by themselves.
 

@@ -211,7 +211,7 @@ public final class TradeRoutes {
 
     private static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item, int extra, boolean door) {
         Optional<RivalCity> c = RivalCityData.get(server).get(cityId);
-        if (c.isEmpty() || !isOpen(server, cityId, town.id())) return Optional.empty();
+        if (c.isEmpty() || !isOpen(server, cityId, town.id()) || dev.primordia.neoforge.civ.war.Sieges.shut(server, cityId)) return Optional.empty(); // besieged, nothing gets in
         int done = doneToday(server, cityId, town.id());
         if (TradeRoute.left(grade(server, cityId, town), done - extra, Doors.more(server, cityId)) <= 0) return Optional.empty();
         CityMarket market = CityMarket.of(server, c.get(), town.id());

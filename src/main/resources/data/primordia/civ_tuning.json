@@ -164,7 +164,11 @@
     "relation_done": 5,
     "relation_failed": -10,
     "relation_refused": -1,
-    "escort_blocks": 1500
+    "escort_blocks": 1500,
+    "pay_voice": 250,
+    "pay_gang": 300,
+    "voice_lean": 10,
+    "voice_letter": 3
   },
   "difficulty": {
     "easy": 1,

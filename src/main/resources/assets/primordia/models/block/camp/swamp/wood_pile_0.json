@@ -1,0 +1,9 @@
+{
+ "parent": "primordia:block/camp/wood_pile_0",
+ "textures": {
+  "particle": "primordia:block/camp/pile_bark_mangrove",
+  "pile_bark": "primordia:block/camp/pile_bark_mangrove",
+  "pile_front": "primordia:block/camp/pile_front_mangrove",
+  "pile_back": "primordia:block/camp/pile_back_mangrove"
+ }
+}

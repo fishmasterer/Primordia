@@ -21,6 +21,12 @@ public record UnseenFight(boolean won, int own, int foes) {
         return own >= foes * DARES;
     }
 
+    /** How likely whoever begins it is to win, 0 to 1. */
+    public static double chance(double own, double foes) {
+        if (own <= 0) return foes <= 0 ? 1 : 0;
+        return Math.max(0, Math.min(1, (1 + LUCK - foes / own) / (2 * LUCK)));
+    }
+
     /** A party's strength with its morale: a tenth either way at the ends. */
     public static double strength(double own, int morale) {
         return own * (1 + (morale - RosterRules.MORALE) * 0.002);

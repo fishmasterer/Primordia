@@ -225,6 +225,16 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_city_safety} (Safety.Data): what robberies, and robbers beaten, did to each rival city, and the day it was so. */
+    public static final Migrations<CompoundTag> CITY_SAFETY = Versioned.nbt("city_safety")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_city_troubles} (Troubles.Data): what is wrong in each rival city, for how many days, and who put the last ones right. */
+    public static final Migrations<CompoundTag> CITY_TROUBLES = Versioned.nbt("city_troubles")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_start} (StartWorld.Data): the valley a new world began in, and whether its first herd came. */
     public static final Migrations<CompoundTag> START = Versioned.nbt("start")
             .step(0, Versioned.introduced())
@@ -1080,12 +1090,20 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> ROAMERS = Versioned.nbt("roamers")
             .step(0, Versioned.introduced())
             .build();
+    /** World data {@code primordia_hideouts} (Hideouts): the robbers' hideouts by the roads, who and what is in each, and the roads kept quiet where one fell. */
+    public static final Migrations<CompoundTag> HIDEOUTS = Versioned.nbt("hideouts")
+            .step(0, Versioned.introduced())
+            .build();
     /** The leader of each rival city (docs/leaders.md). */
     public static final Migrations<CompoundTag> LEADERS = Versioned.nbt("leaders")
             .step(0, Versioned.introduced())
             .build();
     /** War and peace between rival civilizations (docs/wars.md). */
     public static final Migrations<CompoundTag> REALM_WARS = Versioned.nbt("realm_wars")
+            .step(0, Versioned.introduced())
+            .build();
+    /** World data {@code primordia_lord_captives} (LordCaptives): the leaders of rival cities whom a town holds (docs/leaders.md). */
+    public static final Migrations<CompoundTag> LORD_CAPTIVES = Versioned.nbt("lord_captives")
             .step(0, Versioned.introduced())
             .build();
     /** World data {@code primordia_city_captives} (CityCaptives): a town's troops whom a rival city holds (docs/town-wars.md). */
@@ -1293,6 +1311,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */
     public static final Migrations<CompoundTag> CITY_LOOKS = Versioned.nbt("city_looks")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_city_hands} (CityHands): where those who hold a city placed or broke blocks in it. */
+    public static final Migrations<CompoundTag> CITY_HANDS = Versioned.nbt("city_hands")
             .step(0, Versioned.introduced())
             .build();
 
@@ -1539,7 +1562,27 @@ public final class SaveFormats {
             .step(2, tag -> tag)
             .step(3, SaveFormats::rivalMeetings)
             .step(4, tag -> tag) // v5: the first tribes of the sea and the caves (Dwelling), which an older game would put on land
+            .step(5, SaveFormats::rivalNames)
             .build();
+
+    /** v6 (Dec 2026): no two rivals of a tribe have the same name. The first keeps it, and the others get one of their own. */
+    static CompoundTag rivalNames(CompoundTag in) {
+        java.util.Map<java.util.UUID, java.util.Set<String>> names = new java.util.HashMap<>();
+        var list = in.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (boolean first : new boolean[]{true, false}) for (net.minecraft.nbt.Tag t : list) { // every name in use is known before a new one is given
+            if (!(t instanceof CompoundTag c) || !c.hasUUID("Tribe") || c.getUUID("Tribe").equals(dev.primordia.core.tribe.RivalTribe.NOBODY)) continue;
+            var used = names.computeIfAbsent(c.getUUID("Tribe"), k -> new java.util.HashSet<>());
+            if (first) {
+                if (!used.add(c.getString("Name").toLowerCase(java.util.Locale.ROOT))) c.putBoolean("SameName", true);
+            } else if (c.contains("SameName")) {
+                c.remove("SameName");
+                String name = dev.primordia.core.tribe.RivalTribe.otherName(c.getLong("Seed"), n -> used.contains(n.toLowerCase(java.util.Locale.ROOT)));
+                used.add(name.toLowerCase(java.util.Locale.ROOT));
+                c.putString("Name", name);
+            }
+        }
+        return in;
+    }
 
     /**
      * v4 (Tribe plan, step 7): a rival is won on its relation meter, not by counting three performances or twelve route

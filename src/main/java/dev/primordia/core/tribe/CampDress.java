@@ -49,6 +49,9 @@ public final class CampDress {
         return huts >= 1 || members >= 4 ? 1 : 0;
     }
 
+    /** How high the wood pile stands, 0 (one log) to 3, for the logs in store: some, a quarter of a stack, three quarters. */
+    public static int pile(int logs) { return logs <= 0 ? 0 : logs < 16 ? 1 : logs < 48 ? 2 : 3; }
+
     private static final int[] RADIUS = {5, 8, 11, 13};
     /** No camp clears more ground than this round its Totem. */
     public static final int MOST = 17;

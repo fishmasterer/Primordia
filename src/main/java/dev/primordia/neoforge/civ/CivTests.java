@@ -8,6 +8,7 @@ import dev.primordia.core.civ.TownDraft;
 import dev.primordia.core.civ.crew.CrewGoals;
 import dev.primordia.core.civ.crew.HouseNames;
 import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.CityTroubles;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.TradeRoute;
@@ -93,6 +94,7 @@ public final class CivTests {
     public static Optional<String> setUp(ServerPlayer p, String id) {
         // Every setup begins with empty roads and no war between rivals: a lord left at war by the setup before raids a city this one needs.
         dev.primordia.neoforge.civ.war.Roamers.forTestsClear(p.server);
+        dev.primordia.neoforge.civ.war.Hideouts.forTestsClear(p.server);
         dev.primordia.neoforge.civ.war.RealmWars.forTestsPeaceAll(p.server);
         try {
             return Optional.ofNullable(switch (id) {
@@ -111,7 +113,28 @@ public final class CivTests {
                 case "crews" -> crews(p);
                 case "town_sheet" -> townSheet(p);
                 case "city_sheet" -> citySheet(p);
-                case "crowds" -> crowds(p);
+                case "crowds", "hall_lords" -> crowds(p);
+                case "tavern" -> {
+                    String at = crowds(p);
+                    Money.earnFund(p.server, town(p, CitySize.TOWN).id(), MONEY, MoneyRules.DEBUG);
+                    yield at;
+                }
+                case "city_jail" -> {
+                    String at = crowds(p);
+                    Town t = town(p, CitySize.TOWN);
+                    Money.earnFund(p.server, t.id(), MONEY, MoneyRules.DEBUG);
+                    dev.primordia.neoforge.civ.war.CityCaptives.forTestsHold(p.server, city(p.server, t, true, CitySize.CITY), t, 6);
+                    yield at;
+                }
+                case "gang" -> {
+                    for (var i : java.util.List.of(net.minecraft.world.item.Items.LEATHER, net.minecraft.world.item.Items.GUNPOWDER, net.minecraft.world.item.Items.COOKED_BEEF, net.minecraft.world.item.Items.IRON_INGOT, net.minecraft.world.item.Items.EMERALD))
+                        p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(i, 16));
+                    yield crowds(p);
+                }
+                case "city_folk" -> {
+                    p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CANDLE, 4));
+                    yield crowds(p) + ", and you have 4 candles";
+                }
                 case "city_prices", "weapon_orders" -> cityPrices(p);
                 case "bargain" -> bargain(p);
                 case "buy_city" -> buyCity(p);
@@ -130,11 +153,12 @@ public final class CivTests {
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
                 case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
-                case "leaders" -> lords(p);
+                case "leaders", "city_security", "city_troubles" -> lords(p);
                 case "town_wars" -> townWars(p);
                 case "conquest" -> conquest(p);
                 case "caravans" -> caravans(p);
                 case "city_tribes" -> cityTribes(p);
+                case "tribe_carts" -> tribeCarts(p);
                 case "siege" -> siege(p);
                 case "castle" -> castle(p);
                 case "low_cities" -> lowCity(p);
@@ -155,6 +179,7 @@ public final class CivTests {
                 case "recruits" -> recruits(p);
                 case "captives" -> captives(p);
                 case "loot" -> loot(p);
+                case "hideouts" -> hideouts(p);
                 case "raid" -> raid(p);
                 case "battle" -> battle(p);
                 case "vehicles" -> vehicles(p);
@@ -1081,6 +1106,12 @@ public final class CivTests {
         return "the " + r.name() + " of " + c.name() + " settle about 40 blocks ahead. Give them a few seconds to build";
     }
 
+    /** A tribe of the nearest rival city settles before the player, and its cart goes by. */
+    private static String tribeCarts(ServerPlayer p) {
+        String tribe = cityTribes(p);
+        return dev.primordia.neoforge.civ.war.TribeCarts.forTestsNear(p).map(r -> dev.primordia.neoforge.civ.war.Roamers.who(p.server, r).getString() + " goes by beside you, " + dev.primordia.neoforge.civ.war.Roamers.doing(p.server, r).getString()).orElse(tribe);
+    }
+
     /** {@code test roam}: a lord of the nearest city, its caravan, or robbers by its road, a few steps before the player. */
     public static String roam(ServerPlayer p, String what) {
         if (!ROAMS.contains(what)) return NO + "use one of " + String.join(", ", ROAMS);
@@ -1103,8 +1134,13 @@ public final class CivTests {
             else dev.primordia.neoforge.civ.war.RealmWars.forTestsPeace(server, two[0].id(), two[1].id());
             return two[0].name() + "'s side " + (begin ? "is at war with " : "has made peace with ") + two[1].name() + "'s";
         }
+        if (what.equals("hideout")) {
+            var way = net.minecraft.world.phys.Vec3.directionFromRotation(0, p.getYRot()).scale(25);
+            return dev.primordia.neoforge.civ.war.Hideouts.forTestsNear(p, p.getX() + way.x, p.getZ() + way.z).map(h -> "robbers from " + h.name() + " settle 25 blocks ahead, " + h.roster().size() + " strong, with " + h.crates() + " stolen crates")
+                    .orElse(NO + "no rival city with a neighbour is near. Go to one first");
+        }
         if (what.equals("fall")) {
-            var lord = dev.primordia.neoforge.civ.war.Roamers.all(server).stream().filter(dev.primordia.core.civ.roam.Roamer::lord).min(Comparator.comparingDouble(o -> o.from(p.getX(), p.getZ()))).orElse(null);
+            var lord = dev.primordia.neoforge.civ.war.Roamers.all(server).stream().filter(o -> o.lord() && !dev.primordia.neoforge.civ.war.Roamers.leaderless(server, o)).min(Comparator.comparingDouble(o -> o.from(p.getX(), p.getZ()))).orElse(null);
             if (lord == null) return NO + "no lord is on the roads. Press Lord here first";
             String was = dev.primordia.neoforge.civ.war.Leaders.name(server, lord.city());
             return dev.primordia.neoforge.civ.war.Leaders.forTestsFall(server, lord.city()).map(heir -> was + " has fallen. " + heir.name() + " leads now" + (heir.family() ? ", of the same family" : ", no kin, and " + heir.trait().displayName))
@@ -1125,13 +1161,30 @@ public final class CivTests {
         if (what.equals("join")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsJoin(p).orElse(NO + "no army is gathering. Press Gather an army first");
         if (what.equals("siege") || what.equals("storm")) return dev.primordia.neoforge.civ.war.LordSieges.forTestsNear(p, what.equals("storm")).orElse(NO
                 + (what.equals("storm") ? "no lord besieges the nearest city. Press Besiege it first" : "the nearest city can't be besieged: its side is at war with nobody, or it is that side's last"));
+        if (what.equals("robbed") || what.equals("cleared")) {
+            RivalCity near = RivalCityData.get(server).all().stream().filter(c -> c.dim().equals(p.level().dimension().location().toString())).min(Comparator.comparingDouble(c -> c.distanceTo(p.getBlockX(), p.getBlockZ()))).orElse(null);
+            if (near == null) return NO + "no rival city is here";
+            if (what.equals("robbed")) dev.primordia.neoforge.civ.rival.Safety.robbed(server, near.dim(), near.x(), near.z());
+            else dev.primordia.neoforge.civ.rival.Safety.beaten(server, near.dim(), near.x(), near.z());
+            return near.name() + "'s Security is " + Math.round(dev.primordia.neoforge.civ.rival.Safety.of(server, near));
+        }
+        if (what.equals("trouble")) {
+            RivalCity near = RivalCityData.get(server).all().stream().filter(c -> !c.castle() && c.dim().equals(p.level().dimension().location().toString())).min(Comparator.comparingDouble(c -> c.distanceTo(p.getBlockX(), p.getBlockZ()))).orElse(null);
+            if (near == null) return NO + "no rival city is here";
+            var all = java.util.Arrays.stream(CityTroubles.Kind.values()).filter(k -> k == CityTroubles.Kind.HUNGER || k == CityTroubles.Kind.GUARDS)
+                    .map(k -> new CityTroubles.Trouble(k, CityTroubles.ITSELF, k == CityTroubles.Kind.HUNGER ? "minecraft:wheat" : "minecraft:iron_ingot", k == CityTroubles.Kind.HUNGER ? 32 : CityTroubles.IRON, 2)).toList();
+            dev.primordia.neoforge.civ.rival.Troubles.forTestsPut(server, near.id(), all);
+            return near.name() + "'s market keeper and captain ask for help";
+        }
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
+        if (what.equals("cart")) return dev.primordia.neoforge.civ.war.TribeCarts.forTestsNear(p).map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString())
+                .orElse(NO + "no rival city here has a tribe yet. They are looked for one city at a time, so wait a minute");
         return (what.equals("caravan") ? dev.primordia.neoforge.civ.war.Roamers.forTestsCaravanNear(p) : dev.primordia.neoforge.civ.war.Roamers.forTestsNear(p, what.equals("lord")))
                 .map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong")
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared", "trouble");
 
     /** A town whose leader stands in a city it has met, with nothing agreed between them. */
     private static String conquest(ServerPlayer p) {
@@ -1307,6 +1360,25 @@ public final class CivTests {
         return "An army of " + c.name() + " is 30 blocks east of you";
     }
 
+    private static String hideouts(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        byDay(server);
+        // Robbers live by a road between two cities that stand in the world.
+        for (RivalCity c : pair(server, t)) {
+            meet(server, t, c);
+            if (built(server, t, c, CitySize.TOWN).isEmpty()) throw new Refused(c.name() + " found no ground to stand on. Try Start as a new player");
+        }
+        toHall(p, t);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsParty(p, t, 16);
+        ServerLevel level = Towns.levelOf(server, t);
+        BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(t.hall().x() + 110, 0, t.hall().z()));
+        to(p, level, at);
+        dev.primordia.neoforge.civ.war.Armies.of(p).ifPresent(a -> dev.primordia.neoforge.civ.war.Armies.forTestsPut(server, a.at(at.getX(), at.getZ())));
+        return dev.primordia.neoforge.civ.war.Hideouts.forTestsNear(p, at.getX() + 25, at.getZ()).map(h -> "Robbers from " + h.name() + " hide 25 blocks east of you")
+                .orElseThrow(() -> new Refused("no two cities near enough have a road to rob. Try Start as a new player"));
+    }
+
     private static String heroes(ServerPlayer p) {
         Town t = town(p, CitySize.TOWN);
         toHall(p, t);
@@ -1342,6 +1414,7 @@ public final class CivTests {
     public static void clear(ServerPlayer p) {
         Towns.ledBy(p).flatMap(t -> mySiege(p.server, t)).ifPresent(s -> Sieges.forTestsForget(p.server, s.city));
         dev.primordia.neoforge.civ.war.Roamers.forTestsClear(p.server);
+        dev.primordia.neoforge.civ.war.Hideouts.forTestsClear(p.server);
     }
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------

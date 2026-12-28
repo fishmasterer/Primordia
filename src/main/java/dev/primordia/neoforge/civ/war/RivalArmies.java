@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.util.Ids;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityArmy;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -194,7 +195,7 @@ public final class RivalArmies {
     private static Optional<CityArmy> muster(MinecraftServer server, RivalCity c, Town t, int want, double x, double z) {
         List<Squad> go = PartyRules.sent(c.roster().garrison(), want, WorldClock.day(server));
         if (go.isEmpty()) return Optional.empty();
-        CityArmy a = new CityArmy(UUID.randomUUID(), t.id(), go.stream().map(Squad::id).toList(), false, x, z);
+        CityArmy a = new CityArmy(Ids.next(), t.id(), go.stream().map(Squad::id).toList(), false, x, z);
         // What each squad is stays with it from now on.
         RivalCity now = c.withRoster(c.roster().withGarrison(c.roster().garrison().stream().map(s -> a.squads().contains(s.id()) ? trooped(server, c, s) : s).toList())).withArmy(a);
         RivalCityData.get(server).put(now);
@@ -278,7 +279,7 @@ public final class RivalArmies {
         long today = WorldClock.day(server);
         data.put(c.withRoster(c.roster().captured(squad, n, today)));
         Garrisons.look(server, body);
-        return Optional.of(new Squad(UUID.randomUUID(), s.rank(), s.troop(), n, List.of(), body.id(), new Claimant(Claimant.CITY, city), 0, 0));
+        return Optional.of(new Squad(Ids.next(), s.rank(), s.troop(), n, List.of(), body.id(), new Claimant(Claimant.CITY, city), 0, 0));
     }
 
     /** A battle with it is over. Beaten, it goes home and its raid is off; if not it goes on. */
@@ -453,7 +454,7 @@ public final class RivalArmies {
         Armies.set(level, e, dev.primordia.neoforge.civ.road.Grounds.stand(level, a.x(), a.z(), to == null ? a.x() : to.x, to == null ? a.z() : to.z).below());
         if (!level.addFreshEntity(e)) return;
         e.addTag(Raids.RAIDER_TAG); // keeps plant-eaters from fleeing people
-        BEARERS.get().put(a.id(), new Bearer(e, new ArmyWalk(e, false)));
+        BEARERS.get().put(a.id(), new Bearer(e, new ArmyWalk(e, false, List::of)));
     }
 
     private static void putAway(UUID army) {

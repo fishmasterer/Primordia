@@ -33,6 +33,9 @@ Drawings of each are in the project files under `arenas/`.
 
 The windmill's sails are not blocks, because they turn: whoever runs the arena draws them round the thing's place.
 
+The colosseums' fights have grounds made the same way, in a second world of the same kind (`docs/championships.md`). `ArenaLevel.is` is the apexes'
+world alone, where a body and its weapons are held to the Creature stage. `ArenaLevel.borrowed` is either: nothing lives, follows or stays there. `ColosseumTests` lists who may ask for the first.
+
 ## The things in it
 
 `ArenaThing` is something the apex, the players and their companions can all use: what it is, where, how far it reaches,

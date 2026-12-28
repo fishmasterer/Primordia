@@ -102,20 +102,33 @@ public final class SpawnTests {
         check("a side line feels a big body, not a small one", dev.primordia.core.dwell.Elements.felt(1.5, 1.2) && !dev.primordia.core.dwell.Elements.felt(0.6, 0.6));
     }
 
-    /** A far shoal shows its backs, and leaps now and then. */
+    /** A far shoal is down in the sea: a back shows here and there, and one leaps now and then. */
     static void shoals() {
-        var spot = new dev.primordia.core.wild.FarHerds.Spot(0, 0, dev.primordia.core.wild.FarHerds.SHOAL, 8, 4242);
-        double low = 9, high = -9;
-        int up = 0, all = 0;
-        for (int i = 0; i < 8; i++) for (int t = 0; t < 2400; t += 3) {
-            double y = dev.primordia.core.wild.FarHerds.overWater(spot, i, t);
-            low = Math.min(low, y);
-            high = Math.max(high, y);
-            all++;
-            if (y > 0) up++;
+        for (double tall : new double[]{0.5, 1.2, 2.5}) {
+            var spot = new dev.primordia.core.wild.FarHerds.Spot(0, 0, dev.primordia.core.wild.FarHerds.SHOAL, 8, 4242);
+            int seen = 0, backs = 0, leaps = 0, all = 0, most = 0;
+            boolean pops = false;
+            double[] was = new double[8];
+            java.util.Arrays.fill(was, Double.NaN);
+            for (int t = 0; t < 24000; t++) {
+                int now = 0;
+                for (int i = 0; i < 8; i++) {
+                    double y = dev.primordia.core.wild.FarHerds.overWater(spot, i, t, tall);
+                    if (t > 0 && Double.isNaN(y) != Double.isNaN(was[i])) pops |= (Double.isNaN(y) ? was[i] : y) + tall > 0;
+                    was[i] = y;
+                    all++;
+                    if (Double.isNaN(y) || y + tall <= 0) continue;
+                    now++;
+                    if (y > 0) leaps++;
+                    else backs++;
+                }
+                if (now > 0) seen++;
+                most = Math.max(most, now);
+            }
+            check("most of a shoal is under water, " + tall + " tall", backs + leaps < all / 6 && most < 8);
+            check("but it shows itself now and then", seen > 24000 / 8 && leaps > 0 && backs > leaps);
+            check("and none appears or goes in plain sight", !pops);
         }
-        check("a shoal's backs stay at the surface", low > -1 && high > 1 && high < 1.5);
-        check("and few are in the air at once", up > 0 && up < all / 8);
     }
 
     /** Life in the caves: what a blind hunter hears, and which garden is where. */

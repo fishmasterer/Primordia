@@ -84,21 +84,32 @@ public final class Fetch {
         return false;
     }
 
+    /** What a Builder digs out of the sea floor at {@code p}, or empty: a block with water on it. */
+    public static Optional<String> bed(ServerLevel level, BlockPos p) {
+        return level.getBlockState(p.above()).is(Blocks.WATER) ? Fetching.fromBed(id(level.getBlockState(p).getBlock())) : Optional.empty();
+    }
+
     /** A rock face: bare stone with open air beside it, reachable from the ground. */
-    public static boolean rockFace(ServerLevel level, BlockPos p) {
+    public static boolean rockFace(ServerLevel level, BlockPos p) { return rockFace(level, p, false); }
+
+    /** As above; {@code wet} for a worker that lives in the water, which works rock on the sea floor too. */
+    private static boolean rockFace(ServerLevel level, BlockPos p, boolean wet) {
         BlockState s = level.getBlockState(p);
         if (!s.is(Blocks.STONE) && !s.is(Blocks.COBBLESTONE) && !s.is(Blocks.ANDESITE) && !s.is(Blocks.DIORITE) && !s.is(Blocks.GRANITE)) return false;
         for (Direction d : Direction.Plane.HORIZONTAL) {
             BlockPos side = p.relative(d);
-            if (level.getBlockState(side).isAir() && level.getBlockState(side.below()).isFaceSturdy(level, side.below(), Direction.UP)) return true;
+            if ((level.getBlockState(side).isAir() || wet && level.getBlockState(side).is(Blocks.WATER)) && level.getBlockState(side.below()).isFaceSturdy(level, side.below(), Direction.UP)) return true;
         }
         return false;
     }
 
-    static Optional<BlockPos> find(CreatureEntity c, java.util.function.Predicate<BlockPos> inGround, Fetching.Want w) {
+    static Optional<BlockPos> find(CreatureEntity c, BlockPos from, java.util.function.Predicate<BlockPos> inGround, Fetching.Want w) {
         ServerLevel level = (ServerLevel) c.level();
-        return BlockPos.findClosestMatch(c.blockPosition(), SEARCH, 10, p -> inGround.test(p)
-                && (w.kind() == Fetching.Kind.WOOD ? treeLog(level, p, w.source()) : rockFace(level, p))).map(BlockPos::immutable);
+        return BlockPos.findClosestMatch(from, SEARCH, 10, p -> inGround.test(p) && switch (w.kind()) {
+            case WOOD -> treeLog(level, p, w.source());
+            case STONE -> rockFace(level, p, c.livesInWater());
+            case BED -> bed(level, p).isPresent();
+        }).map(BlockPos::immutable);
     }
 
     /** The bottom of a trunk. */
@@ -159,6 +170,9 @@ public final class Fetch {
         /** Whether trees and rock here are the builder's to use. */
         protected boolean inGround(BlockPos p) { return tribe().map(t -> inClaim(t, p)).orElse(false); }
 
+        /** Where it looks from. */
+        protected BlockPos from() { return c.blockPosition(); }
+
         /** Where the load goes. */
         protected Optional<BlockPos> home() { return tribe().map(Tribes::totemPos); }
 
@@ -178,7 +192,7 @@ public final class Fetch {
             if ((c.tickCount + c.getId()) % 40 != 0 || --cooldown > 0 || !ready()) return false;
             Optional<Fetching.Want> w = want();
             if (w.isEmpty()) return false;
-            Optional<BlockPos> p = find(c, this::inGround, w.get());
+            Optional<BlockPos> p = find(c, from(), this::inGround, w.get());
             if (p.isEmpty()) {
                 cooldown = 5; // about ten seconds before looking again
                 return false;
@@ -242,10 +256,11 @@ public final class Fetch {
             if (++work < need) return;
             work = 0;
             c.setActivity(Activity.NONE);
-            if (want.kind() == Fetching.Kind.STONE) {
-                if (!rockFace(level, at)) { want = null; return; }
+            if (want.kind() != Fetching.Kind.WOOD) {
+                Optional<String> dug = want.kind() == Fetching.Kind.BED ? bed(level, at) : rockFace(level, at, c.livesInWater()) ? Optional.of(want.item()) : Optional.empty();
+                if (dug.isEmpty()) { want = null; return; }
                 level.playSound(null, at, level.getBlockState(at).getSoundType().getBreakSound(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.8f, 1.0f);
-                load.add(new ItemStack(item(want.item()), want.per()));
+                load.add(new ItemStack(item(dug.get()), want.per()));
                 return;
             }
             if (!treeLog(level, at, want.source())) { want = null; return; }

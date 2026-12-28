@@ -104,6 +104,14 @@ public final class JobTests {
                 dev.primordia.core.job.Fetching.stock(0, 0).orElseThrow().kind() == dev.primordia.core.job.Fetching.Kind.WOOD
                         && dev.primordia.core.job.Fetching.stock(64, 0).orElseThrow().kind() == dev.primordia.core.job.Fetching.Kind.STONE
                         && dev.primordia.core.job.Fetching.stock(64, 64).isEmpty());
+        check("a reef's builder digs in the bed until there is a stock of it, and only where something comes of it",
+                dev.primordia.core.job.Fetching.reefStock(0).orElseThrow().kind() == dev.primordia.core.job.Fetching.Kind.BED
+                        && dev.primordia.core.job.Fetching.reefStock(dev.primordia.core.job.Fetching.STOCK).isEmpty()
+                        && dev.primordia.core.job.Fetching.fromBed("minecraft:clay").equals(java.util.Optional.of("minecraft:clay_ball"))
+                        && dev.primordia.core.job.Fetching.fromBed("minecraft:prismarine").isEmpty());
+        check("combing the bed finds something now and then, never past the list",
+                dev.primordia.core.nest.ReefCombing.find(0, 0.999999).isPresent() && dev.primordia.core.nest.ReefCombing.find(0, 1).isPresent()
+                        && dev.primordia.core.nest.ReefCombing.find(dev.primordia.core.nest.ReefCombing.CHANCE, 0).isEmpty());
         check("trees are replanted with their own sapling", dev.primordia.core.job.Fetching.sapling("minecraft:birch_log").orElseThrow().equals("minecraft:birch_sapling")
                 && dev.primordia.core.job.Fetching.sapling("minecraft:mangrove_log").orElseThrow().equals("minecraft:mangrove_propagule"));
         check("the hunter scouts when there is no prey", JobCatalogue.BUILTIN.get(Roles.HUNTER).tasks().equals(List.of(Tasks.HUNT, Tasks.SCOUT)));

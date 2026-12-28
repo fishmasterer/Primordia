@@ -59,6 +59,9 @@ public final class NestJobs {
     /** A Healer won't get a downed creature up with an enemy this close. */
     public static final String ENEMY_NEAR = "enemy_near";
 
+    /** Lives at a Reef Nest with no way to breathe there. */
+    public static final String CANT_BREATHE = "cant_breathe";
+
     // ---- who is who ----------------------------------------------------------------------------------------------
 
     /** The Nest {@code c} lives and works at, if it is loaded and the creature is up and not a tribe's. */
@@ -136,9 +139,10 @@ public final class NestJobs {
         return nest.getLevel() instanceof ServerLevel level && Fainting.recovers(level.getServer(), nest.owner(), id);
     }
 
-    /** Whether a resident can't work: this planet is Barren to it ({@code PlanetNests}), or it is recovering. Its pin is kept for when it can. */
+    /** Whether a resident can't work: this planet is Barren to it ({@code PlanetNests}), it is recovering, or it can't breathe where its Nest is. Its pin is kept for when it can. */
     static boolean barred(NestBlockEntity nest, Resident r) {
-        return nest.getLevel() instanceof ServerLevel level && (dev.primordia.neoforge.voyage.PlanetNests.barred(level, r) || recovers(nest, r.id()));
+        return nest.getLevel() instanceof ServerLevel level && (dev.primordia.neoforge.voyage.PlanetNests.barred(level, r) || recovers(nest, r.id())
+                || NestPlaces.breathless(level, nest, r.id()));
     }
 
     /** Puts the Nest's word on a loaded resident: its role, and the building or guarding job that runs it. */
@@ -246,6 +250,10 @@ public final class NestJobs {
 
     /** Every two seconds for a loaded resident: the bubble over one that has been stuck for ten seconds. */
     public static void watch(CreatureEntity c) {
+        if (nestOf(c).filter(n -> NestPlaces.breathless((ServerLevel) c.level(), n, c.getUUID())).isPresent()) {
+            c.setStatus(dev.primordia.core.companion.StatusBoard.Reason.STUCK, CANT_BREATHE);
+            return;
+        }
         var a = Activities.of(c.getUUID());
         boolean stuck = Needs.stuck(a, c.level().getGameTime()) && !Reason.code(a.reason()).equals(Reason.NO_MATERIALS)
                 && Needs.fixable(a.reason());
@@ -255,7 +263,7 @@ public final class NestJobs {
 
     // ---- the ground ----------------------------------------------------------------------------------------------
 
-    /** What stands in a Nest's ground: beds of any kind, eggs and the campfire nearest the Nest. Looked up again every ten seconds. */
+    /** What stands in a Nest's ground: beds of any kind, eggs and the campfire nearest the Nest, or at a Reef Nest the nearest warm vent. Looked up again every ten seconds. */
     record Ground(long found, List<BlockPos> beds, Optional<BlockPos> fire, List<BlockPos> eggs) {}
 
     private static final ServerScoped<Map<GlobalPos, Ground>> GROUND = ServerScoped.of(() -> new HashMap<>()); // memory-only: rebuilt from the world
@@ -266,9 +274,13 @@ public final class NestJobs {
         Ground g = GROUND.get().get(key);
         if (g != null && now >= g.found() && now - g.found() < 200) return g;
         List<BlockPos> found = find(level, nest.getBlockPos(), nest.radius(), 12, s -> s.is(TribePaint.NEST_BEDS) || s.getBlock() instanceof CampfireBlock || s.is(dev.primordia.neoforge.Primordia.CREATURE_EGG.get()), 128);
+        boolean reef = nest.place() == dev.primordia.core.dwell.Dwelling.WATER;
+        List<BlockPos> vents = reef ? find(level, nest.getBlockPos(), nest.radius(), 12, s -> s.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK), 128) : List.of();
         found.sort(Comparator.comparingDouble(p -> p.distSqr(nest.getBlockPos())));
         g = new Ground(now, found.stream().filter(p -> level.getBlockState(p).is(TribePaint.NEST_BEDS)).toList(),
-                found.stream().filter(p -> level.getBlockState(p).getBlock() instanceof CampfireBlock && level.getFluidState(p).isEmpty()).findFirst(), // none burns under water
+                reef ? vents.stream().map(BlockPos::above).filter(p -> level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER))
+                        .min(Comparator.comparingDouble(p -> p.distSqr(nest.getBlockPos())))
+                        : found.stream().filter(p -> level.getBlockState(p).getBlock() instanceof CampfireBlock && level.getFluidState(p).isEmpty()).findFirst(), // none burns under water
                 found.stream().filter(p -> level.getBlockState(p).is(dev.primordia.neoforge.Primordia.CREATURE_EGG.get())).toList());
         GROUND.get().put(key, g);
         return g;

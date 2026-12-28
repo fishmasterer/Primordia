@@ -5,6 +5,8 @@ import dev.primordia.core.civ.road.Headway;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.road.Trails;
 import dev.primordia.core.civ.road.WayPlan;
+import dev.primordia.core.civ.roam.Hideout;
+import dev.primordia.core.civ.roam.HideoutRules;
 import dev.primordia.core.civ.roam.LeaderRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.RoamRules.Want;
@@ -33,6 +35,7 @@ final class RoamTests {
         threats();
         patrols();
         robbers();
+        hideouts();
         ways();
         war();
         leaders();
@@ -58,6 +61,18 @@ final class RoamTests {
         var out = Footing.near(ravine, 0.5, 0.5, 48).orElseThrow();
         check("and one at the bottom comes out beside it", Math.abs(out.x()) > 4 && Math.abs(out.x()) < 16);
         check("nobody is put on a cliff or on water", !Footing.firm(cliff, 5, 0) && Footing.firm(cliff, -3, 0) && !Footing.firm(land((x, z) -> -1), 0, 0));
+        // Streets five wide between houses 9 wide and 8 high with parapets, a tall one among them, and a yard with a wall round it.
+        Footing.Ground town = land((x, z) -> {
+            int a = Math.floorMod(x, 14), b = Math.floorMod(z, 14);
+            if (a >= 9 || b >= 9) return 64;
+            boolean rim = a == 0 || b == 0 || a == 8 || b == 8;
+            if (Math.floorDiv(x, 14) == 2) return rim ? 70 : 64;
+            return (Math.floorDiv(x, 14) == 1 ? 84 : 72) + (rim ? 2 : 0);
+        });
+        check("a roof is no street, with a parapet too, and a yard is no roof", Footing.perched(town, 4, 4) && Footing.perched(town, 18, 4) && !Footing.perched(town, 32, 4) && !Footing.perched(town, 11, 4) && !Footing.perched(flat, 0, 0));
+        check("beside a roof there is a street", Footing.street(town, 4, 4, 32, 64).filter(s -> town.y(s.x(), s.z()) == 64).isPresent() && Footing.street(town, 4, 4, 32, 72).filter(s -> town.y(s.x(), s.z()) == 64).isPresent());
+        Footing.Ground wall = land((x, z) -> x >= 0 && x < 5 ? 74 : 64);
+        check("and nobody is put on a city's wall", !Footing.street(wall, 2, 0, 64) && Footing.street(wall, 2, 0, 32, 64).filter(s -> wall.y(s.x(), s.z()) == 64).isPresent());
         check("what nobody has loaded is no place to stand", !Footing.firm(land((x, z) -> Footing.Ground.UNKNOWN), 0, 0));
         double[] runs = Footing.run(cliff, -3, 0, 29, 0), free = Footing.run(flat, -3, 0, 29, 0);
         check("one who runs doesn't run down a cliff, and runs straight where it can", runs[0] < 0 && Math.abs(Math.hypot(runs[0] + 3, runs[1]) - 32) < 1e-6 && free[0] == 29 && free[1] == 0);
@@ -79,6 +94,10 @@ final class RoamTests {
         return went;
     }
 
+    private interface IntBinaryRiver {
+        Footing.Ground at(int ford);
+    }
+
     private static void plans() {
         java.util.function.BiPredicate<Integer, Integer> none = (x, z) -> false;
         // A ravine 160 blocks long across the way, with a way round its near end 40 blocks off.
@@ -90,6 +109,13 @@ final class RoamTests {
         var by = walk(flat, (x, z) -> z >= 12 && z < 16, 0, 0, 200, 0);
         Footing.Ground pocket = land((x, z) -> Math.abs(z) <= 28 && x >= 20 && x <= 22 || Math.abs(z) >= 26 && Math.abs(z) <= 28 && x >= 0 && x <= 22 ? 76 : 64);
         check("and out of a pocket with walls on three sides", walk(pocket, none, 0, 0, 200, 0).stream().anyMatch(p -> p[0] > 190) && walk(pocket, none, 0, 0, 200, 0).stream().noneMatch(p -> pocket.y((int) Math.floor(p[0]), (int) Math.floor(p[1])) > 64));
+        // Water 30 blocks wide: swum where the way round is long, and gone round, by a ford or a bridge, where that is near.
+        IntBinaryRiver river = ford -> new Footing.Ground() {
+            @Override public int y(int x, int z) { return 64; }
+            @Override public boolean wet(int x, int z) { return x >= 20 && x < 50 && Math.abs(z - ford) > 3; }
+        };
+        check("a wide river is swum rather than walked round for ever", walk(river.at(60), none, 0, 0, 200, 0).stream().allMatch(p -> Math.abs(p[1]) < 10) && walk(river.at(60), none, 0, 0, 200, 0).stream().anyMatch(p -> p[0] > 190));
+        check("and crossed by a ford close by", walk(river.at(12), none, 0, 0, 200, 0).stream().filter(p -> p[0] > 24 && p[0] < 46).allMatch(p -> Math.abs(p[1] - 12) < 5));
         check("it goes by a road beside its way", by.stream().filter(p -> p[1] > 9 && p[1] < 19).count() > by.size() / 2);
         check("and in open country straight on", walk(flat, none, 0, 0, 200, 0).stream().allMatch(p -> Math.abs(p[1]) < 6));
         check("shut in on every side there is no way", WayPlan.of(land((x, z) -> Math.max(Math.abs(x), Math.abs(z)) < 10 ? 20 : 64), none, 0, 0, 200, 0) == null);
@@ -230,6 +256,8 @@ final class RoamTests {
                 RoamRules.hunt(24, 6, 64, 0, 0, 0.9) > RoamRules.patrol(0, 4, 0, 0) * RoamRules.KEEPS && RoamRules.hunt(24, 6, 64, 0, 0, 1) < RoamRules.supply(0, 150) * RoamRules.KEEPS);
         check("a thin party thinks twice about defending: half as strong as the raiders, it counts a quarter of what a lord twice as strong does",
                 RoamRules.defend(100, 100, 4.3, 3000, false, 0.5) == RoamRules.defend(100, 100, 4.3, 3000, false, 2) / 4 && RoamRules.defend(100, 100, 4.3, 3000, false, 5) == RoamRules.defend(100, 100, 4.3, 3000, false, 2));
+        check("two too weak to help alone are enough together, and a third stays away once two are nearer",
+                RoamRules.helps(6, 6, 0, 10) > RoamRules.helps(6, 0, 0, 10) && RoamRules.helps(6, 12, 6, 10) > 1 && RoamRules.helps(6, 12, 12, 10) == 0 && RoamRules.helps(30, 0, 0, 10) == 3);
         check("distance is weighed against the usual gap between cities: next door is as near on a wide map as on a small one",
                 RoamRules.gap(List.of(new double[]{0, 0}, new double[]{600, 0}, new double[]{600, 900})) == 700 && RoamRules.far(700, 700) == RoamRules.HALVES && RoamRules.near(RoamRules.far(1000, 1000)) == 0.5
                         && RoamRules.gap(List.of(new double[]{0, 0})) == RoamRules.HALVES && RoamRules.gap(List.of(new double[]{0, 0}, new double[]{9000, 0})) == RoamRules.GAP_MOST);
@@ -258,6 +286,20 @@ final class RoamTests {
             beside &= h[0] >= 199 && h[0] <= 401 && Math.abs(Math.abs(h[1]) - RoamRules.BESIDE) < 1.5;
         }
         check("they hide beside the middle third of a road", beside);
+    }
+
+    private static void hideouts() {
+        check("more stay at home the bigger the city they rob", HideoutRules.guards(1) == 8 && HideoutRules.guards(5) == 16 && HideoutRules.guards(9) == 16);
+        for (int level = 1; level <= 5; level++) {
+            int[] t = HideoutRules.tiers(level);
+            check("and all of them are of some tier, none above Veteran", java.util.Arrays.stream(t).sum() == HideoutRules.guards(level) && t.length <= 3 && t[0] * 2 > HideoutRules.guards(level));
+        }
+        check("ten go in, the best first", HideoutRules.goIn(List.of(20, 4, 3), List.of(1, 3, 2)).equals(List.of(3, 4, 3)) && HideoutRules.goIn(List.of(2), List.of(1)).equals(List.of(2)));
+        check("a chief alone is tougher, most of all at level 5", HideoutRules.aloneHealth(1) > 1 && HideoutRules.aloneBlow(1) > 1 && HideoutRules.aloneHealth(5) > HideoutRules.aloneHealth(4) && HideoutRules.aloneBlow(5) > HideoutRules.aloneBlow(4));
+        check("a few come with the chief, never more than a third", HideoutRules.about(8) == 2 && HideoutRules.about(16) == 3 && HideoutRules.about(2) == 0);
+        var h = new Hideout(HOME, HOME, new UUID(9, 9), "", 0, 0, "", 1, dev.primordia.core.civ.war.Roster.NONE, HOME, java.util.Map.of(), 8, java.util.Set.of());
+        check("it holds so many crates and no more", h.stashed("a", 5).stashed("b", 20).stashed("a", 1).stash().equals(java.util.Map.of("a", 5, "b", HideoutRules.STASH - 5)));
+        check("it is by a road either way", h.on(new UUID(9, 9), HOME) && h.on(HOME, new UUID(9, 9)) && !h.on(HOME, HOME));
     }
 
     private static void ways() {

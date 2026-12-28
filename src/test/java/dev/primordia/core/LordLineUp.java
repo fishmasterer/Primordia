@@ -34,7 +34,9 @@ public final class LordLineUp {
     private static final int FLAG = Integer.getInteger("flag", 0);
     static final double LORD = 1.2, RULER = 1.4;
 
-    private record Group(List<OrientedBox> boxes, Img skin) {}
+    private record Group(List<OrientedBox> boxes, Img skin, List<Cloak.Sheet> cloth) {
+        Group(List<OrientedBox> boxes, Img skin) { this(boxes, skin, List.of()); }
+    }
 
     public static void main(String[] a) throws Exception {
         int w = Integer.parseInt(a[1]), h = Integer.parseInt(a[2]);
@@ -64,6 +66,13 @@ public final class LordLineUp {
         double at = -total / 2;
         for (int i = 0; i < all.size(); i++) {
             Vec3 to = new Vec3(at - spans.get(i)[0], 0, 0);
+            for (Group g : all.get(i)) for (Cloak.Sheet b : g.cloth) {
+                Cloak.Sheet at0 = b.moved(p -> p.add(to));
+                boolean in = b.out().dot(o.eye().sub(at0.corners()[0])) < 0;
+                float[][] uv = new float[4][];
+                for (int k = 0; k < 4; k++) uv[k] = new float[]{b.uv()[k * 2], b.uv()[k * 2 + 1]};
+                r.quad(c, at0.corners(), uv, g.skin, 0x888888, LookPreview.light(in ? b.out().scale(-1) : b.out()) * (in ? Cloak.Sheet.INSIDE : 1), false);
+            }
             for (Group g : all.get(i)) for (OrientedBox b : g.boxes)
                 r.box(c, new OrientedBox(b.center().add(to), b.ax(), b.ay(), b.az(), b.hx(), b.hy(), b.hz(), b.paint(), b.skin()), g.skin, 0x888888, false);
             at += spans.get(i)[1] - spans.get(i)[0] + gap;
@@ -106,8 +115,9 @@ public final class LordLineUp {
         if (noble) {
             CreatureRig.Pose stands = rig.pose(rest, CreatureRig.FLAT), now = rig.pose(still, CreatureRig.FLAT);
             var plain = look.mesh(PARTS, rig, stands, rest, 0, FaceInput.NONE).boxes();
+            double by = size, turn = Math.toRadians(yaw);
             Cloak cloak = Cloak.cut(stands, plain.subList(0, look.bodyBoxes()), plain, size);
-            out.add(new Group(turned(cloak.cloth(now, still, size, Boolean.getBoolean("far")), size, yaw), tint(LookPreview.png("/assets/primordia/textures/entity/cloak.png"), muted(colour))));
+            out.add(new Group(List.of(), tint(LookPreview.png("/assets/primordia/textures/entity/cloak.png"), muted(colour)), cloak.cloth(now, still, size, Boolean.getBoolean("far")).stream().map(b -> b.moved(p -> BodyMesher.rotate(p, Vec3.UP, turn).scale(by))).toList()));
             for (OrientedBox b : cloak.clasp(now, size)) out.add(new Group(turned(List.of(flat(b)), size, yaw), plain(b.paint() == OrientedBox.Paint.ACCENT ? 0xC79A45 : mix(muted(colour), 0, 0.35))));
         }
         if (FLAG > 0) {

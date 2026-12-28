@@ -13,7 +13,6 @@ import dev.primordia.core.civ.rival.TradePacts.Pact;
 import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.Roamer;
-import dev.primordia.core.civ.sheet.Security;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.TownSheets;
@@ -120,7 +119,12 @@ public final class TradeAgreements {
 
     /** The lands a rival city's side, or a town, has one with, by name. */
     static List<String> names(MinecraftServer server, UUID land) {
-        return enabled() ? state(server).of(land).stream().filter(p -> WorldClock.day(server) < p.until()).map(p -> name(server, p.other(land))).toList() : List.of();
+        return with(server, land).stream().map(o -> name(server, o)).toList();
+    }
+
+    /** The lands a rival city's side, or a town, has one with. */
+    static List<UUID> with(MinecraftServer server, UUID land) {
+        return enabled() ? state(server).of(land).stream().filter(p -> WorldClock.day(server) < p.until()).map(p -> p.other(land)).toList() : List.of();
     }
 
     // ---- the lands --------------------------------------------------------------------------------------------------
@@ -149,7 +153,7 @@ public final class TradeAgreements {
     }
 
     private static Place place(MinecraftServer server, UUID land, RivalCity c) {
-        return new Place(land, c.dim(), c.x(), c.z(), WorkshopRules.prosperity(c.level()), Security.target(c.guards(WorldClock.day(server)), 0, c.citizens()));
+        return new Place(land, c.dim(), c.x(), c.z(), WorkshopRules.prosperity(c.level()), dev.primordia.core.civ.rival.CitySafety.asTown(Safety.of(server, c)));
     }
 
     /** Every land: rival sides whose capital isn't a Hermit's, which keeps out of all dealings, and towns with the cities they hold. */

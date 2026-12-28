@@ -1295,7 +1295,8 @@ public final class TownLookGameTests {
             switch (stage[0]) {
                 case 0 -> {
                     BigCityGameTests.check(helper, level, now, dev.primordia.core.civ.CitySize.CITY, new BlockPos[2]);
-                    helper.assertFalse(CityLooks.dress(level, now), "Nobody holds it: nothing changes");
+                    helper.assertTrue(CityLooks.dress(level, now), "Its own Playhouse goes up");
+                    helper.assertFalse(CityLooks.dress(level, now), "Nobody holds it: nothing else changes");
                     cities.put(CityStanding.fresh(id, town, 0).withLoyalty(100).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true))));
                     helper.assertTrue(CityLooks.dress(level, now) && cities.work(id).from().isPresent(), "It changes at once, its wall and the rest strip by strip");
                     helper.assertFalse(CityLooks.dress(level, now) || dev.primordia.neoforge.civ.rival.BigCityWorld.building(server, now), "It isn't asked again until that is done, and may be besieged meanwhile");
@@ -1419,6 +1420,7 @@ public final class TownLookGameTests {
     private static double matches(ServerLevel level, RivalCity c, List<String> pieces, java.util.Map<Integer, dev.primordia.core.civ.CityWards.Kind> placed) {
         int[] n = {0, 0};
         CityDress.plan(pieces, c.size(), (int) c.id().getLeastSignificantBits(), placed).forEach((x, y, z, b) -> {
+            if (CityPlanning.forTestsPlaced(level.getServer(), c.id(), x, z).filter(i -> !placed.containsKey(i)).isPresent()) return; // its tavern and its back street
             n[0]++;
             if (Building.matches(level, new BlockPos(c.x() + x, c.y() + y, c.z() + z), b)) n[1]++;
         });

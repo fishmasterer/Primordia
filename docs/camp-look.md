@@ -34,6 +34,8 @@ here changes food, DNA, work or fights.
   roof), the small heads round its top show instead. During a raid all the pole's eyes burn.
 - **Night raids**: raiders carry torches that light the ground (drawn by `GlowLightClient`), and the camp's own torches and
   fire burn high from the first warning.
+- **The wood pile** is split logs on two poles, ends to the fire: one log when the stores hold none, a course for the first, two
+  from 16 logs and three from 48. It is of the wood each land burns (`BURNS` in `make_camp.py`), also where the huts are of stone.
 - **Dusk**: the first two of the tribe drum at the camp's drums, unless it has a Drum Circle to go to.
 
 The blocks are in `neoforge/tribe/CampBlocks`. The things can be walked through, have no item and drop nothing. Models,
@@ -53,7 +55,8 @@ Each hut shows what it is for from a distance: its own roof, and a carved block 
 | Armoury | bark | club and axe crossed, a wall where each weapon hangs once the tribe has made it |
 | Smoke Rack | none | fish and hides over a smoker, with a smoke of its own |
 
-- Roofs, posts and walls wear the tribe's two colours, tinted like the Totem (`neoforge/tribe/HutBlocks`).
+- Walls, drums, signs and the cloth on a roof's pole wear the tribe's two colours, tinted like the Totem (`neoforge/tribe/HutBlocks`).
+  Posts and roofs stay plain: paint on a block that repeats stripes the whole camp. Colour goes where someone would put it.
 - They are the first style of each hut, `<hut>_camp`. The other two styles are as they were. **Huts put up before keep the
   blueprint they were built from** (`den`, `larder`...), so those files must stay; moving a hut gives it the new look.
 - Costs, limits, beds, footprints and what a hut does have not changed. The Watch Post has the same two fires, and its

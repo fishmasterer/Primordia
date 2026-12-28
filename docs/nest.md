@@ -101,8 +101,15 @@ on meanwhile, the player stays where they are, and being hit closes the page.
   a pocket of air, fills the first time it looks round.
 - Levels cost what the layer has (`NestLevels.items(level, place)`). Any sea plant counts for kelp, any cave plant for moss.
 - Only who breathes under water can live at a Reef Nest (`CreatureElements.canLiveAt`), and there it swims like one born to
-  the sea. One that lived there before this stays.
-- At a Reef Nest Gatherers pick kelp and sea pickles and Hunters catch fish. In a Den they find mushrooms, moss and glow
+  the sea. One with lungs only that lives there all the same (from before this, or its Nest was flooded) stays, has no role,
+  and says that it can't breathe there (`NestPlaces.breathless`) until it has gills or another Nest.
+- An owned swimmer goes as fast in the water as it walks (`SwimControl`); Minecraft's own swimming is under half that.
+- At a Reef Nest Gatherers pick kelp, sea pickles and shell beds, or find seagrass, and Hunters catch fish. Whoever looks for something on the
+  ground looks from the bed under it (`NestPlaces.footing`), as it may swim far above. Haulers look up to the top of the
+  water, where loose things float; with nothing loose they comb the bed (`ReefChores`, `core/nest/ReefCombing`). A Builder
+  with no plans digs sand, gravel, clay or stone from the bed (`Fetching.STOCK_BED`), which stays whole. A Healer with
+  nobody to tend picks its packmates clean, which is only for show. At dusk they gather round a warm vent (water over magma) if there is one.
+- In a Den they find mushrooms, moss and glow
   berries; there is little to hunt until caves have life of their own. In an unlit Den who can't see in the dark works at
   half speed (`NestPlaces.sight`), and brings half at dawn.
 - Raids come by the way in: through open water to a Reef Nest, only by kinds that swim, with two Drowned at night; along the

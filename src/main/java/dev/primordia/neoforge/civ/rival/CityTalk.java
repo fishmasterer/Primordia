@@ -54,7 +54,7 @@ public final class CityTalk {
             YES = "yes", NO = "no", MORE = "more",
             FAVOUR = "favour", NEWS = "news", FOCUS = "focus",
             RECRUITS = "recruits", PEOPLE = "people", CAPTIVES = "captives", RAID = "raid_dawn", CALL_OFF = "raid_dawn:off",
-            FREE = "captives:free", WAR = "war", WAR_YES = "war:yes", PEACE = "peace", PEACE_YES = "peace:yes", PEACE_NO = "peace:no", PEACE_PAY = "peace:pay", PEACE_PAY_YES = "peace:pay:yes:", PAY_OFF = "peace:payoff", TOWN_BACK = "town:back";
+            FREE = "captives:free";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -167,6 +167,7 @@ public final class CityTalk {
                     acts.stream().filter(a -> byLetter(a.id())).toList(), relation(p, c), feeling(p, c)));
             return;
         }
+        Listeners.listen(p, speaker);
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(Civilizations.chief(p.server, c)), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
     }
 
@@ -208,20 +209,8 @@ public final class CityTalk {
         int kept = dev.primordia.neoforge.civ.war.CityCaptives.held(server, c.id(), t.id());
         if (kept > 0) acts.add(0, action(FREE, "Buy your people back (" + sum(dev.primordia.neoforge.civ.war.CityCaptives.price(server, c.id(), t.id())) + ")",
                 kept + " of your troops are held here. They come home to your town's garrison.", dev.primordia.neoforge.civ.war.CityCaptives.refusal(p, c, t)));
-        dev.primordia.neoforge.civ.war.WarPayments.between(server, t.id(), dev.primordia.neoforge.civ.war.RealmWars.side(server, c.id())).filter(x -> x.from().equals(t.id())).ifPresent(x ->
-                acts.add(0, action(PAY_OFF, "Pay off the peace (" + sum(x.rest()) + ")", "Your town pays " + sum(x.daily()) + " a day for " + x.left() + " more days. This pays all of it now.", dev.primordia.neoforge.civ.war.WarPayments.payOffRefusal(p, t, x))));
-        if (dev.primordia.neoforge.civ.war.HeldTowns.sells(server, c, t)) acts.add(0, action(TOWN_BACK, "Buy your town back (" + sum(dev.primordia.neoforge.civ.war.HeldTowns.price(server, t)) + ")",
-                Civilizations.label(server, c) + " holds " + t.name() + ". For this its troops march home and the town is yours as it was. Any peace does the same.", dev.primordia.neoforge.civ.war.HeldTowns.buyRefusal(p, t)));
         // In a war the peace comes first: theirs to answer, or the leader's to ask for.
-        if (dev.primordia.neoforge.civ.war.TownSides.enabled() && dev.primordia.neoforge.civ.war.TownSides.war(server, c, t).isPresent()) {
-            Optional<Component> leader = t.leader().equals(p.getUUID()) ? Optional.empty() : Optional.of(Notify.text("civ.town_war.leader", t.name()));
-            if (dev.primordia.neoforge.civ.war.TownSides.offered(server, c, t)) acts.addAll(0, List.of(action(PEACE_YES, "Accept the peace", "The war with " + Civilizations.label(server, c) + " is over, and neither begins another for " + dev.primordia.core.civ.rival.WarRules.REST + " days." + theyPay(server, c, t), leader),
-                    action(PEACE_NO, "Refuse the peace", "The war goes on.", leader)));
-            else acts.add(0, action(PEACE, "Ask for peace", "It says yes if the war goes badly enough for it. If it says no, you can't ask again for " + dev.primordia.core.civ.rival.TownWarRules.ASK_AGAIN + " days.", dev.primordia.neoforge.civ.war.TownSides.askRefusal(p, c, t)));
-            int pay = dev.primordia.neoforge.civ.war.TownSides.price(server, c, t);
-            if (pay > 0) acts.add(1, action(PEACE_PAY, "Buy peace (" + sum(pay) + " a day)", "It would not give you peace for nothing, the war goes its way. For " + sum(pay) + " a day from your town's fund, for "
-                    + dev.primordia.core.civ.rival.WarPayRules.DAYS + " days played, it will.", leader));
-        }
+        acts.addAll(0, WarTalk.peace(p, c, t));
         if (sum <= 0 && offer.isEmpty()) {
             int relation = RivalCities.relation(server, c, t);
             Optional<RivalCity> on = Dealings.pact(server, c.id(), t.id());
@@ -268,8 +257,7 @@ public final class CityTalk {
                     + " either way. If it pays, you leave it be for " + CityDemands.sparedDays() + " days. If not, it may set itself against you.", Optional.empty()));
         if (Demands.mayName(p, t) && Demands.canName(server, c, t))
             acts.add(action(ENEMY, "Name it your enemy", "For " + CityDemands.enemyDays() + " days. Its enemies like that.", Optional.empty()));
-        if (dev.primordia.neoforge.civ.war.TownSides.mayDeclare(server, c, t))
-            acts.add(action(WAR, "Declare war", "On " + Civilizations.label(server, c) + ". Only your town's leader can.", dev.primordia.neoforge.civ.war.TownSides.declareRefusal(p, c, t)));
+        WarTalk.war(p, c, t).ifPresent(acts::add);
         return acts;
     }
 
@@ -314,11 +302,6 @@ public final class CityTalk {
     }
 
     /** What a side that offers peace while it is behind would pay for it. */
-    private static String theyPay(net.minecraft.server.MinecraftServer server, RivalCity c, Town t) {
-        int pay = dev.primordia.neoforge.civ.war.WarPayments.owes(server, dev.primordia.neoforge.civ.war.RealmWars.side(server, c.id()), dev.primordia.neoforge.civ.war.TownSides.id(server, t.id()));
-        return pay <= 0 ? "" : " It pays your town " + sum(pay) + " a day for " + dev.primordia.core.civ.rival.WarPayRules.DAYS + " days played, as far as its markets hold that much.";
-    }
-
     private static String sum(int n) {
         return Money.number(n) + " [money]";
     }
@@ -390,7 +373,7 @@ public final class CityTalk {
         int relation = RivalCities.relation(server, c, t);
         long online = TownSavedData.get(server).onlineDays(t.id());
         notes.add(Notify.text("civ.dawn_raid.troops", Garrisons.guards(server, t.id()), worth(Garrisons.strength(server, t.id()))));
-        CitySheet sheet = CitySheet.of(c, dev.primordia.neoforge.clock.WorldClock.day(server));
+        CitySheet sheet = CitySheet.of(c, dev.primordia.neoforge.clock.WorldClock.day(server), Safety.of(server, c));
         if (CitySheet.known(RivalCityData.get(server).standing(c.id(), t.id(), online), relation, online))
             notes.add(Notify.text("civ.dawn_raid.guards", sheet.garrison(), worth(DawnRaids.guards(server, c)))
                     .append(" ").append(Notify.text("civ.dawn_raid.odds." + DawnRaids.odds(server, c, t).name().toLowerCase(java.util.Locale.ROOT))));
@@ -487,15 +470,11 @@ public final class CityTalk {
             if (action.equals(BACK)) RivalCityWorld.chiefUsed(p, c.id(), e);
             return;
         }
-        if (action.startsWith(PEACE_PAY_YES)) {
-            int pay;
-            try {
-                pay = Integer.parseInt(action.substring(PEACE_PAY_YES.length()));
-            } catch (NumberFormatException x) {
-                return;
-            }
-            if (dev.primordia.neoforge.civ.war.TownSides.buy(p, c, t, pay) && e != null) replied(p, c, t, e, "Then it is peace, as long as " + t.name() + " pays what it said.");
-            else if (e != null) replied(p, c, t, e, "That is no longer the price. Ask me again.");
+        if (e != null && WarTalk.is(action)) {
+            Optional<WarTalk.Answer> a = WarTalk.act(p, c, t, action);
+            if (a.isEmpty()) RivalCityWorld.chiefUsed(p, c.id(), e); // refused: the chief's first page again
+            else if (a.get().more().isEmpty()) replied(p, c, t, e, a.get().said());
+            else page(p, c, e, a.get().said(), a.get().note(), a.get().more());
             return;
         }
         Optional<ChiefTalk.Reply> r = Optional.empty();
@@ -559,53 +538,6 @@ public final class CityTalk {
                 int n = dev.primordia.neoforge.civ.war.CityCaptives.ransom(p, c, t);
                 if (n > 0 && e != null) {
                     replied(p, c, t, e, "A fair price. Open the gate: " + n + " of " + t.name() + " are going home.");
-                    return;
-                }
-            }
-            case WAR -> {
-                if (e != null && dev.primordia.neoforge.civ.war.TownSides.mayDeclare(p.server, c, t) && dev.primordia.neoforge.civ.war.TownSides.declareRefusal(p, c, t).isEmpty()) {
-                    page(p, c, e, "War, " + t.name() + "? Say it once more and it is done.", "It begins at once, and goes on for a day whether you stay or not. The lords of " + Civilizations.label(p.server, c)
-                            + " may besiege the cities you hold and come to your town. Only peace ends it.", List.of(new CityTalkPayload.Action(WAR_YES, "Declare war", "There is no taking this back.", true)));
-                    return;
-                }
-            }
-            case WAR_YES -> {
-                if (dev.primordia.neoforge.civ.war.TownSides.declare(p, c, t) && e != null) {
-                    replied(p, c, t, e, "Then it is war between us. You will not find " + c.name() + " asleep.");
-                    return;
-                }
-            }
-            case PEACE -> {
-                Optional<Boolean> yes = dev.primordia.neoforge.civ.war.TownSides.ask(p, c, t);
-                if (yes.isPresent() && e != null) {
-                    replied(p, c, t, e, yes.get() ? "Enough blood. Let there be peace between " + c.name() + " and " + t.name() + "." : "Peace? Not while we are winning. Ask again when you have less to lose.");
-                    return;
-                }
-            }
-            case PEACE_PAY -> {
-                int pay = dev.primordia.neoforge.civ.war.TownSides.price(p.server, c, t);
-                if (e != null && pay > 0 && t.leader().equals(p.getUUID())) {
-                    page(p, c, e, "Peace has a price, " + t.name() + ". " + sum(pay) + " a day, and we lay down our arms.", "Your town's fund pays " + sum(pay) + " at every dawn one of you is here, for "
-                            + dev.primordia.core.civ.rival.WarPayRules.DAYS + " such days: " + sum(pay * dev.primordia.core.civ.rival.WarPayRules.DAYS) + " in all. The sum never changes, and you can pay the rest off at once at any time. Miss "
-                            + dev.primordia.core.civ.rival.WarPayRules.MISSES + " payments and the truce is over.", List.of(new CityTalkPayload.Action(PEACE_PAY_YES + pay, "Agree to pay", sum(pay) + " a day for " + dev.primordia.core.civ.rival.WarPayRules.DAYS + " days.", true)));
-                    return;
-                }
-            }
-            case TOWN_BACK -> {
-                if (dev.primordia.neoforge.civ.war.HeldTowns.buyBack(p, c, t) && e != null) {
-                    replied(p, c, t, e, "A town for a purse. Our troops will be gone by morning, and " + t.name() + " is yours again.");
-                    return;
-                }
-            }
-            case PAY_OFF -> {
-                if (dev.primordia.neoforge.civ.war.WarPayments.payOff(p, t, dev.primordia.neoforge.civ.war.RealmWars.side(p.server, c.id())) && e != null) {
-                    replied(p, c, t, e, "Paid in full. We are even, " + t.name() + ".");
-                    return;
-                }
-            }
-            case PEACE_YES, PEACE_NO -> {
-                if (dev.primordia.neoforge.civ.war.TownSides.answer(p, c, t, action.equals(PEACE_YES)) && e != null) {
-                    replied(p, c, t, e, action.equals(PEACE_YES) ? "Then it is over. Go in peace, " + t.name() + "." : "As you wish. Then we go on.");
                     return;
                 }
             }
@@ -716,13 +648,21 @@ public final class CityTalk {
             Workshops.way(p, c, t).ifPresent(acts::add);
             PlayerCaravans.way(p, c, t).ifPresent(acts::add);
             if (first != null) said = first;
+            if (atStall(speaker)) CityVoices.page(p, c, t, dev.primordia.core.civ.rival.Voice.Role.KEEPER, notes, acts);
+            CityVoices.letters(p, c, t, acts);
             if (p.getInventory().countItem(Items.EMERALD) > 0 && KeeperMarket.price(server, c, t).isPresent()) acts.add(change(p));
         }
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), keeperName(speaker, c), said, notes, acts, relation(p, c), feeling(p, c)));
+        folk(p, c, speaker, keeperName(speaker, c), said, notes, acts, atStall(speaker) ? Optional.of(dev.primordia.core.civ.rival.Voice.Role.KEEPER) : Optional.empty());
+    }
+
+    /** Whether this is the city's own market keeper, and not one at its door. */
+    private static boolean atStall(Entity speaker) {
+        return RivalCityWorld.KEEPER.equals(speaker.getPersistentData().getString(RivalCityWorld.TAG_ROLE));
     }
 
     private static Component keeperName(Entity speaker, RivalCity c) {
-        return Doors.KEEPER.equals(speaker.getPersistentData().getString(RivalCityWorld.TAG_ROLE)) ? speaker.getDisplayName() : Component.literal(c.name() + " market keeper");
+        return Doors.KEEPER.equals(speaker.getPersistentData().getString(RivalCityWorld.TAG_ROLE)) ? speaker.getDisplayName()
+                : CityVoices.title(speaker.getServer(), c, dev.primordia.core.civ.rival.Voice.Role.KEEPER);
     }
 
     /** The keeper's screen while it hears an offer for the city: the prices the town may name, and a way back. */
@@ -742,7 +682,7 @@ public final class CityTalk {
             acts.add(new CityTalkPayload.Action(OFFER + i, "Offer " + Money.number(n) + " [money]", hint, TradeDeals.offerRefusal(p, c, t, n).isEmpty()));
         }
         acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to the market.", true));
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"),
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), keeperName(speaker, c),
                 Component.literal("So " + t.name() + " would buy all of " + c.name() + ". What will you give for it?"), notes, acts, relation(p, c), feeling(p, c)));
     }
 
@@ -778,7 +718,7 @@ public final class CityTalk {
                 : new CityTalkPayload.Action(CHANGE, "Change " + n + " emeralds", "Into " + Money.number(n * MoneyRules.EMERALD) + " [money]. They never change back.", true);
     }
 
-    private static CityTalkPayload.Action deliver(ServerPlayer p, RivalCity c, Town t) {
+    static CityTalkPayload.Action deliver(ServerPlayer p, RivalCity c, Town t) {
         ItemStack crate = crate(p, c);
         if (crate == null) return new CityTalkPayload.Action(DELIVER, "Hand over a crate", "Carry " + TradeRoute.CRATE + " of one item in a stack.", false);
         if (Dealings.paused(p.server, c.id(), t.id())) return new CityTalkPayload.Action(DELIVER, "Hand over a crate", Notify.text("civ.dealings.is_stopped", c.name()).getString(), false);
@@ -813,12 +753,15 @@ public final class CityTalk {
             return;
         }
         if (dev.primordia.neoforge.civ.field.Meetings.act(p, entityId, action)) return; // two armies talk from further off
+        if (dev.primordia.neoforge.civ.field.HideoutRaid.act(p, entityId, action)) return;
+        if (dev.primordia.neoforge.civ.field.LordMeetings.act(p, entityId, action)) return; // a lord on the road
         Entity e = p.serverLevel().getEntity(entityId);
         if (e == null || e.distanceTo(p) > REACH) return;
         if (dev.primordia.neoforge.civ.vehicle.Errands.act(p, e, action)) return;
         if (dev.primordia.neoforge.tribe.RivalChiefScreen.act(p, e, action)) return;
         if (WellspringDeals.act(p, e, action)) return;
         if (dev.primordia.neoforge.voyage.people.CityVisits.act(p, e, action)) return;
+        if (CityFolk.act(p, e, action) || HallLords.act(p, e, action)) return;
         Optional<RivalCity> found = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         String role = e.getPersistentData().getString(RivalCityWorld.TAG_ROLE);
         boolean chief = RivalCityWorld.CHIEF.equals(role);
@@ -829,6 +772,11 @@ public final class CityTalk {
         if (town.isEmpty()) return;
         if (chief) {
             chiefAct(p, c, town.get(), e, action);
+            return;
+        }
+        if (action.startsWith("voice:")) {
+            if (CityVoices.askHero(p, c, town.get(), atStall(e) ? Optional.of(dev.primordia.core.civ.rival.Voice.Role.KEEPER) : Optional.empty(), action)) return;
+            keeper(p, c, e, CityVoices.act(p, c, town.get(), atStall(e) ? Optional.of(dev.primordia.core.civ.rival.Voice.Role.KEEPER) : Optional.empty(), action).orElse(null));
             return;
         }
         boolean open = TradeRoutes.isOpen(p.server, c.id(), town.get().id());
@@ -872,6 +820,15 @@ public final class CityTalk {
     /** A page of the keeper's own, such as the one about workshops. */
     static void page(ServerPlayer p, RivalCity c, Entity speaker, String said, List<Component> notes, List<CityTalkPayload.Action> acts) {
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), keeperName(speaker, c), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
+    }
+
+    /** One of the city's people ({@link CityFolk}). One who speaks for it ({@link CityVoices}) shows what they think themselves. */
+    static void folk(ServerPlayer p, RivalCity c, Entity speaker, Component title, Component said, List<Component> notes, List<CityTalkPayload.Action> acts, Optional<dev.primordia.core.civ.rival.Voice.Role> voice) {
+        Optional<Town> town = voice.isEmpty() ? Optional.empty() : RivalCities.townOf(p.server, p.getUUID());
+        List<String> feeling = new ArrayList<>(feeling(p, c));
+        int lean = town.map(t -> CityVoices.lean(p.server, c.id(), t.id(), voice.get())).orElse(0);
+        if (lean != 0) feeling.add(0, Notify.text("civ.voices.lean", CityVoices.name(p.server, c, voice.get()), (lean > 0 ? "+" : "") + lean).getString());
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), title, said, notes, acts, town.map(t -> CityVoices.opinion(p.server, c, t, voice.get())).orElse(relation(p, c)), feeling));
     }
 
     private static void send(ServerPlayer p, CityTalkPayload talk) {

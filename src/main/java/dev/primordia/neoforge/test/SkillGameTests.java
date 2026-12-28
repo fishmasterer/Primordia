@@ -242,6 +242,12 @@ public final class SkillGameTests {
             Tracks.forTestsLook(p);
             helper.assertTrue(Tracks.found(p, dim).isEmpty(), "Nobody finds tracks without the skill");
             Skills.set(p.server, p.getUUID(), Skill.SCOUTING, 130);
+            Learning.teach(p, Skill.SCOUTING, 1_000, true);
+            Growth creature = Skills.of(p.server, p.getUUID()).growth();
+            Tracks.forTestsLook(p);
+            helper.assertTrue(!Learning.open(p, Skill.SCOUTING) && Tracks.found(p, dim).isEmpty() && value(p, Skill.SCOUTING) == 130 && Skills.of(p.server, p.getUUID()).growth().raw() == creature.raw(),
+                    "It opens in Civilization: before that it teaches and finds nothing, and what was learnt is kept");
+            for (ServerPlayer who : List.of(p, other)) dev.primordia.neoforge.stage.Stages.markCompleted(who, dev.primordia.core.stage.Stage.CIVILIZATION);
             value(p, Skill.SCOUTING);
             Growth before = Skills.of(p.server, p.getUUID()).growth();
             Tracks.forTestsLook(p);

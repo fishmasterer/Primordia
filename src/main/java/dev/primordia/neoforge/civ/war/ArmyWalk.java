@@ -13,9 +13,14 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+import java.util.function.Supplier;
+
 /**
  * How the banner bearer of an army walks, a player's ({@link Armies}), a rival's ({@link RivalArmies}) or a party's on the roads
  * ({@link Roamers}): asked every 10 ticks. One that gets nowhere is helped along, out of a ravine too, and while it can only if nobody sees it.
+ * A party keeps together: its bearer waits for whoever has fallen far behind, takes everybody along when it is moved, and is moved only while nobody
+ * sees any of them. One who can't follow is put beside it.
  */
 final class ArmyWalk {
     /** Looks a stuck one waits for a moment when nobody sees it go or come: as long as a cart. After that there is no other way left. */
@@ -25,6 +30,12 @@ final class ArmyWalk {
     /** How far ahead one that is stuck is put at least and at most, and how far to any side out of a hole. */
     private static final double HELP = 12, HELP_MOST = 64;
     private static final int OUT = 48;
+    /** Farther from its bearer than this, up and down too, one has been left behind; one nearer than the second is no trouble wherever it stands. */
+    private static final double LEFT = 16, BESIDE = 6;
+    /** Blocks a second all of them swim at, not much slower than they walk, and how much faster one swims who has fallen behind. */
+    private static final double SWIM = 3, CATCH_UP = 1.5, SPREAD = 4;
+    /** Looks one that has been left behind has to catch up on its own feet. */
+    private static final int LATE = 40;
 
     private final CreatureEntity creature;
     /** A player's own, which has to keep up with them and doesn't wait to be out of sight. */
@@ -34,11 +45,58 @@ final class ArmyWalk {
     private WayPlan plan;
     /** Looks before it plans again, after it found no way. */
     private int unplanned;
+    /** Whether even a short way is planned round what stands in it: Minecraft's own path finding gives up at a wide wall. */
+    boolean round;
     private static final int AGAIN = 20;
 
-    ArmyWalk(CreatureEntity creature, boolean led) {
+    /** How far from its leader a player's own looks for a street, how much nearer to them it has to be, and how often it looks whether it is on a roof. */
+    private static final int STREET = 32, ROOF = 4;
+    private static final double GAIN = 3;
+    private int looks;
+
+    /** Those who walk behind it, for a bearer. */
+    private final Supplier<List<CreatureEntity>> behind;
+    /** Whom it walks behind, for all others. */
+    @Nullable
+    private final CreatureEntity bearer;
+    /** Looks since it was left behind. */
+    private int late;
+
+    /** A bearer and those behind it. */
+    ArmyWalk(CreatureEntity creature, boolean led, Supplier<List<CreatureEntity>> behind) {
+        this(creature, led, behind, null);
+    }
+
+    /** One who walks behind a bearer. */
+    ArmyWalk(CreatureEntity creature, boolean led, CreatureEntity bearer) {
+        this(creature, led, List::of, bearer);
+    }
+
+    private ArmyWalk(CreatureEntity creature, boolean led, Supplier<List<CreatureEntity>> behind, @Nullable CreatureEntity bearer) {
         this.creature = creature;
         this.led = led;
+        this.behind = behind;
+        this.bearer = bearer;
+    }
+
+    /** Whether one is so far from its bearer that it has been left behind. */
+    private static boolean left(CreatureEntity c, CreatureEntity bearer) {
+        return !c.isRemoved() && c.distanceToSqr(bearer) > LEFT * LEFT;
+    }
+
+    /** Puts one who can't follow beside its bearer. Returns whether it did. */
+    private boolean join(ServerLevel l, int waited) {
+        if (creature.distanceToSqr(bearer) <= BESIDE * BESIDE || !led && waited < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, bearer.position()))) return false;
+        // Not down into a hole its bearer is about to be helped out of.
+        if (waited < SEEN && Grounds.hole(l, bearer.getX(), bearer.getZ()) && !Grounds.hole(l, creature.getX(), creature.getZ())) return false;
+        headway.reset();
+        late = 0;
+        Armies.set(l, creature, bearer.blockPosition().below());
+        return true;
+    }
+
+    boolean led() {
+        return led;
     }
 
     /**
@@ -46,14 +104,32 @@ final class ArmyWalk {
      *
      * @param level whether the place's height is known; if not it goes to the ground there
      */
-    void to(@Nullable Vec3 to, boolean level, double speed) {
-        to(to, level, speed, PartyRules.CLOSE);
+    boolean to(@Nullable Vec3 to, boolean level, double speed) {
+        return to(to, level, speed, PartyRules.CLOSE);
     }
 
-    /** The same, to within {@code close} blocks of it. Returns whether it was stuck and has been put further on. */
+    /** The same, to within {@code close} blocks of it. Returns whether it was stuck and has been put further on, those behind it with it. */
     boolean to(@Nullable Vec3 to, boolean level, double speed, double close) {
         creature.setTarget(null);
+        if (bearer != null) {
+            late = left(creature, bearer) ? late + 1 : 0;
+            if (late >= LATE && creature.level() instanceof ServerLevel l && join(l, late)) return true;
+            // Its bearer is down in the street again, and it isn't.
+            if (creature.getY() - bearer.getY() > PartyRules.CLOSE - 1 && ++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
+                Armies.set(l, creature, bearer.blockPosition().below());
+                headway.reset();
+                return true;
+            }
+        } else if (++looks % ROOF == 0 && creature.level() instanceof ServerLevel l && Grounds.roof(l, creature.position())) {
+            Vec3 by = to == null || !led ? creature.position() : to;
+            BlockPos down = Grounds.street(l, by.x, by.z, STREET, creature.blockPosition().getY()).or(() -> Grounds.street(l, creature.getX(), creature.getZ(), STREET, creature.blockPosition().getY())).orElse(null);
+            if (down != null) {
+                move(l, down);
+                return true;
+            }
+        } else if (!led && !creature.isInWater() && behind.get().stream().anyMatch(c -> left(c, creature)) && !(creature.level() instanceof ServerLevel l && Grounds.hole(l, creature.getX(), creature.getZ()))) to = null; // it waits for them, unless it is the one who can't get to them, or in the water, where it goes on to the bank first
         double far = to == null ? 0 : Math.hypot(to.x - creature.getX(), to.z - creature.getZ());
+        creature.setSwimPace(bearer != null && far > SPREAD ? SWIM * CATCH_UP : SWIM);
         creature.restrictTo(to == null || far <= close ? creature.blockPosition() : BlockPos.containing(to.x, creature.getY(), to.z), 2);
         if (far <= close || !(creature.level() instanceof ServerLevel l)) {
             creature.getNavigation().stop();
@@ -64,7 +140,7 @@ final class ArmyWalk {
         // A long way is walked a stretch at a time, the next one planned before this one ends, and never down into a hole on the way.
         double stretch = Math.min(1, STRETCH / far);
         double x = creature.getX() + (to.x - creature.getX()) * stretch, z = creature.getZ() + (to.z - creature.getZ()) * stretch;
-        plan(l, to, stretch < 1);
+        plan(l, to, stretch < 1 || round);
         if (plan != null) {
             Footing.Spot next = plan.next(Grounds.of(l), creature.getX(), creature.getZ());
             x = next.x() + 0.5;
@@ -80,14 +156,35 @@ final class ArmyWalk {
         creature.getNavigation().moveTo(x, y, z, speed);
         int stuck = headway.look(creature.getX(), creature.getZ(), to.x, to.z);
         if (stuck == 0) return false;
+        if (bearer != null) return join(l, stuck);
         // Water, a wall or a ravine: it finds its own way round.
-        BlockPos on = further(l, to, far);
-        if (on == null || !led && stuck < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, Vec3.atBottomCenterOf(on)))) return false;
+        BlockPos on = led ? street(l, to, far) : further(l, to, far);
+        List<CreatureEntity> along = behind.get().stream().filter(c -> !c.isRemoved()).toList();
+        if (on == null || !led && stuck < SEEN && (RoadDriver.inSight(l, creature.position()) || RoadDriver.inSight(l, Vec3.atBottomCenterOf(on)) || along.stream().anyMatch(c -> RoadDriver.inSight(l, c.position())))) return false;
+        move(l, on);
+        return true;
+    }
+
+    /** Puts it there, and everybody behind it. */
+    private void move(ServerLevel l, BlockPos on) {
         headway.reset();
         plan = null;
         unplanned = 0;
         Armies.set(l, creature, on.below());
-        return true;
+        for (CreatureEntity c : behind.get()) if (!c.isRemoved()) Armies.set(l, c, creature.blockPosition().below());
+    }
+
+    /** Where a player's own that is stuck goes on from: a street on the way to them or near them. Null if it is best off where it is, unless they are far ahead. */
+    @Nullable
+    private BlockPos street(ServerLevel l, Vec3 to, double far) {
+        Footing.Ground g = Grounds.of(l);
+        int height = creature.blockPosition().getY();
+        for (double go = Math.min(HELP, far - 1); go <= Math.min(far - 1, HELP_MOST); go += 2) {
+            Footing.Spot s = new Footing.Spot((int) Math.floor(creature.getX() + (to.x - creature.getX()) * go / far), (int) Math.floor(creature.getZ() + (to.z - creature.getZ()) * go / far));
+            if (go >= GAIN && Footing.street(g, s.x(), s.z(), height)) return Grounds.top(l, s);
+        }
+        BlockPos by = Grounds.street(l, to.x, to.z, STREET, height).filter(b -> Math.hypot(b.getX() + 0.5 - to.x, b.getZ() + 0.5 - to.z) <= far - GAIN).orElse(null);
+        return by != null || far <= STREET ? by : further(l, to, far);
     }
 
     /** Keeps the stretch it is on up to date; none for a short way. While others plan it stays with the old one. */
@@ -108,12 +205,12 @@ final class ArmyWalk {
         Footing.Ground g = Grounds.of(l);
         if (far - 1 > HELP) {
             Footing.Spot s = Footing.along(g, x, z, to.x, to.z, HELP, Math.min(far - 1, HELP_MOST)).or(() -> Grounds.hole(l, x, z) ? Footing.near(g, x, z, OUT) : java.util.Optional.empty()).orElse(null);
-            if (s != null) return Grounds.top(l, s);
+            if (s != null) return Grounds.ground(l, s.x(), s.z());
         }
         // Nothing firm: where it is going may be such a place itself, and a wide water is swum.
         double go = Math.min(far - 1, PartyRules.WALK * PartyRules.HURRY * 2 * PartyRules.STEP / 20);
         Footing.Spot s = new Footing.Spot((int) Math.floor(x + (to.x - x) * go / far), (int) Math.floor(z + (to.z - z) * go / far));
         if (!l.hasChunk(s.x() >> 4, s.z() >> 4) || go < far - 1 && Footing.hole(g, s.x(), s.z())) return null;
-        return Grounds.top(l, s);
+        return Grounds.ground(l, s.x(), s.z());
     }
 }

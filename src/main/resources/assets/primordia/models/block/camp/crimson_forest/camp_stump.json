@@ -3,6 +3,6 @@
  "textures": {
   "particle": "minecraft:block/crimson_stem",
   "bark": "minecraft:block/crimson_stem",
-  "log_end": "minecraft:block/crimson_stem_top"
+  "stump_end": "primordia:block/camp/stump_end_crimson"
  }
 }

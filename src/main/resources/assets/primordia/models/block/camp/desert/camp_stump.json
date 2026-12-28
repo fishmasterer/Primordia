@@ -3,6 +3,6 @@
  "textures": {
   "particle": "minecraft:block/cut_sandstone",
   "bark": "minecraft:block/cut_sandstone",
-  "log_end": "minecraft:block/sandstone_top"
+  "stump_end": "minecraft:block/sandstone_top"
  }
 }

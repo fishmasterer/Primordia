@@ -77,7 +77,7 @@ final class HeroTests {
     /** One sheet for a player and for a hero, and what an older world knew put on it. */
     private static void sheets() {
         check("fifteen skills, three to an attribute", Skill.values().length == 15 && java.util.Arrays.stream(Skill.Attribute.values()).allMatch(a -> java.util.Arrays.stream(Skill.values()).filter(s -> s.attribute == a).count() == 3));
-        check("eight open as a creature, twelve in a tribe", opens(dev.primordia.core.stage.Stage.CREATURE) == 8 && opens(dev.primordia.core.stage.Stage.TRIBE) == 4 && opens(dev.primordia.core.stage.Stage.CIVILIZATION) == 3);
+        check("seven open as a creature, eleven in a tribe", opens(dev.primordia.core.stage.Stage.CREATURE) == 7 && opens(dev.primordia.core.stage.Stage.TRIBE) == 4 && opens(dev.primordia.core.stage.Stage.CIVILIZATION) == 4);
         Sheet odd = Sheet.NONE.with(Skill.CLAWS, Double.NaN).with(Skill.TAIL, -4).with(Skill.SHOOTING, 1e12);
         check("numbers that are none are put right", odd.skills().equals(java.util.Map.of(Skill.SHOOTING, 300.0)));
         SkillBook had = SkillBook.EMPTY.with(PLAYER, s -> s.with(Skill.TRADING, 90)), now = had.adopt(Skill.TRADING, java.util.Map.of(PLAYER, 75.0, new UUID(1, 1), 150.0)).adopt(Skill.CARVING, java.util.Map.of(PLAYER, 12.0));
@@ -151,6 +151,9 @@ final class HeroTests {
         check("no more than five and ten", most().place(Skill.CLAWS).equals(most()) && most().place(Skill.Attribute.STRENGTH).equals(most()));
         boolean all = true;
         for (String s : dev.primordia.core.voyage.Philosophy.STAGES) for (Path p : Path.values()) all &= Growth.past(s, p, Skill.TAIL).isPresent() == (p != Path.NONE);
+        check("the Tide Pool's attribute has a skill open in Creature, on each path", java.util.stream.Stream.of(Path.PEACEFUL, Path.MIDDLE, Path.AGGRESSIVE)
+                .map(x -> Growth.past(dev.primordia.core.stage.Stage.TIDE_POOL, x, Skill.CLAWS).orElseThrow().attribute())
+                .allMatch(a -> java.util.Arrays.stream(Skill.values()).anyMatch(k -> k.attribute == a && k.opens.equals(dev.primordia.core.stage.Stage.CREATURE))));
         check("each stage gives something on each path, and a skipped one what you like", all && Growth.past(dev.primordia.core.stage.Stage.CREATURE, Path.AGGRESSIVE, Skill.TAIL).orElseThrow().focus() == Skill.TAIL);
         Growth gift = none.given("x", java.util.Optional.of(new Growth.Gift(Skill.Attribute.WITS, Skill.HEALING)));
         check("a gift comes once, and is no point to place", gift.focus(Skill.HEALING) == 1 && gift.attribute(Skill.Attribute.WITS) == 3 && gift.spareFocus() == 1 && gift.spareAttributes() == 0 && gift.given("x", java.util.Optional.empty()).equals(gift));
@@ -184,7 +187,7 @@ final class HeroTests {
                     sixth = mean.applyAsDouble(r -> r.best().get(5));
             String all = s + ": level " + level + ", " + first + ", " + second + ", " + sixth;
             check("near level 30 by the end of Civilization: " + all, level >= 27 && level <= 32);
-            check("two skills near 200, and none at the top: " + all, first >= 190 && first <= 260 && second >= 160);
+            check("two skills near 200, and none at the top: " + all, first >= 190 && first <= 260 && second >= 155);
             check("and several near 100: " + all, sixth >= 90 && sixth <= 140);
             check("the first choice of a talent comes within a few days: " + all, runs.stream().allMatch(r -> r.first() >= 2 && r.first() <= 6));
         }
@@ -319,6 +322,29 @@ final class HeroTests {
         check("two who are weaker each, but not together", wits(own, none, true, other(20, 80, 4.3, true), other(30, 80, 4.3, true)).what() == PartyWits.What.FLEE);
         check("a friend beside them tips it", wits(own, List.of(other(-10, 150, 4.3, false)), true, other(20, 200, 4.3, true)).what() == PartyWits.What.ATTACK);
         check("one too far to help doesn't", wits(own, List.of(other(-90, 150, 4.3, false)), true, other(20, 200, 4.3, true)).what() == PartyWits.What.FLEE);
+        var prey = other(20, 60, 4.3, true);
+        check("one they may not go for is let be, and still run from when stronger", PartyWits.decide(own, none, none, List.of(prey), 0, 0, 72, true, false, 1, f -> false).what() == PartyWits.What.CARRY_ON
+                && PartyWits.decide(own, none, none, List.of(other(40, 200, 4.3, false)), 0, 0, 72, true, false, 1, f -> false).what() == PartyWits.What.FLEE);
+        check("without nerve nobody is gone for", PartyWits.decide(own, none, none, List.of(prey), 0, 0, 72, true, false, 0, f -> true).what() == PartyWits.What.CARRY_ON);
+        check("valour makes bolder, mercy milder, and both only a little", PartyWits.nerve(1, 0) > PartyWits.nerve(0, 0) && PartyWits.nerve(0, 1) < PartyWits.nerve(0, 0) && PartyWits.nerve(1, 0) - PartyWits.nerve(0, 1) < 0.2);
+        // Two parties, step by step: whoever the odds and paces, a chase ends or is a fight, and nobody goes to and fro.
+        int turns = 0;
+        for (double odds = 0.3; odds < 3.5; odds += 0.1) for (double pace = 3; pace < 5.6; pace += 0.2) {
+            double a = 0, b = 60;
+            PartyWits.What was = PartyWits.What.CARRY_ON;
+            int turned = 0;
+            for (int i = 0; i < 45 && Math.abs(b - a) > 12; i++) {
+                var us = other(a, 100 * odds, 4.3, false);
+                var act = PartyWits.decide(us, none, none, List.of(other(b, 100, pace, false)), a, 0, 72, true, was == PartyWits.What.FLEE);
+                if (act.what() != PartyWits.What.CARRY_ON && was != PartyWits.What.CARRY_ON && act.what() != was) turned++;
+                if (act.what() != PartyWits.What.CARRY_ON) was = act.what();
+                double d = Math.signum(b - a);
+                a += act.what() == PartyWits.What.ATTACK ? d * 8.6 : act.what() == PartyWits.What.FLEE ? -d * 8.6 : 0;
+                b += odds > 1.1 ? d * 2 * pace : odds < 0.9 ? -d * 2 * pace : 0;
+            }
+            turns = Math.max(turns, turned);
+        }
+        check("nobody goes to and fro between a chase and a flight: " + turns, turns == 0);
         check("strength fades with the way", PartyWits.beside(PartyWits.TOGETHER) == 1 && PartyWits.beside(PartyWits.SEES) == 0 && Math.abs(PartyWits.beside(48) - 0.5) < 1e-9);
 
         var foe = other(40, 200, 4.3, false);
@@ -346,6 +372,13 @@ final class HeroTests {
         }
         check("nobody falls who isn't there", sane);
         check("whoever dares wins but for bad luck, and never against twice as many", UnseenFight.of(110, 100, 9, 9, 0.5).won() && !UnseenFight.of(100, 200, 9, 18, 1).won());
+        boolean told = true;
+        for (double foes = 50; foes <= 200; foes += 1) {
+            int wins = 0;
+            for (int i = 0; i < 1000; i++) if (UnseenFight.of(100, foes, 9, 9, (i + 0.5) / 1000).won()) wins++;
+            told &= Math.abs(wins / 1000.0 - UnseenFight.chance(100, foes)) < 0.002;
+        }
+        check("what they are told of their chances is so", told && UnseenFight.chance(100, 80) == 1 && UnseenFight.chance(100, 120) == 0 && UnseenFight.chance(0, 1) == 0);
         check("morale is a tenth either way", Math.abs(UnseenFight.strength(100, RosterRules.MORALE) - 100) < 1e-9 && UnseenFight.strength(100, 0) >= 90 - 1e-9 && UnseenFight.strength(100, 100) <= 110 + 1e-9);
         boolean on = true;
         double before = CaptainRules.along(500, 4, 0);

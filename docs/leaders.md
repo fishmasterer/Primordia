@@ -16,6 +16,13 @@ they are in hiding. A city's first leader is made when first asked for, with the
 (`LeaderRules.firstSeed`), so worlds from before have the same leaders and need no migration. The look itself is drawn from the two
 seeds by `core/look`; nothing else of it is saved.
 
+## In the world
+
+A party's leader is seen as one body in front of its column: their own look, cloak and, for a ruler, crown. The body is made on their
+species, but its strength is theirs and not that of any troop: a lord's is a Champion's, a ruler's a Paragon's (`LeaderRules.rank`).
+Looked at, it reads "Lord" or "Ruler" with what they are about, under their name. The leader isn't one of the party's troops, so fights
+nobody sees go by the troops alone.
+
 ## Going down, and dying
 
 After a fight nobody sees between two lords (`docs/wars.md`), each leader may have **gone down**: for certain if their party lost and
@@ -38,11 +45,48 @@ Somebody follows at once, with a new id, a name of their own and their own look.
   (`parentSeed`). In Bannerlord an heir is picked by points that kin nearly always win.
 - Otherwise they are no kin and bring a **temperament of their own** (never a hermit's), which is the city's from then.
 - Towns keep **seven tenths** of what they thought of the city, good and bad, as in Bannerlord. Who killed them changes nothing.
-- A party of theirs on the road goes on under the heir.
+- The heir takes over **at home**. The party of the one who fell goes home without a leader (`Roamers.leaderless`): it takes up nothing
+  new, drops out of an army or a siege, and can still be attacked on the way. Once it is back and has rested, the heir sets out with their own.
+- Somebody there to see it sees the leader fall. The body lies there for 20 seconds (`Armies.dies`) and leaves nothing, and the next in
+  the column takes up the banner.
 - The towns that know the city hear who fell, against whom, and who leads now.
 - Ours: a capital's heir is the ruler. In Bannerlord the leaders of the three strongest clans stand for the crown, so it can move to
   another city; here it stays. And a line never runs out: there is always somebody to follow.
 
+## Looking them up
+
+The Journal's **Rulers** word has a page for every civilization a town has met a city of, and for whoever leads each city it has met. It opens
+with the first rival city met. `Rulers` (neoforge/civ/rival) reads the pages from what is kept elsewhere each time the Journal opens and saves nothing; `RulersPage`
+(core/journal) is what is sent.
+
+- A civilization: its ruler, its known cities and castles, what towns took from it, its wars, its trade agreements, and what stands between it and the town.
+- A lord or ruler, drawn in their cloak and crown: where they are, their civilization, species and temperament, what they hold, their wars, what they think of the town and why.
+- What the town hasn't met is only a number ("2 more you haven't met"). Castles are known with their lord's city, as on the Atlas.
+- A city that a town holds, or that another city took in, has no leader's page. After a fall the heir has the page.
+- Names lead to each other's pages, a rival city's page leads to who leads it, and the search finds them all.
+
 ## Trying it
 
 Test menu, "A leader falls in battle": `test roam fall`.
+
+## Captive leaders
+
+`neoforge/civ/war/LordCaptives` on `core/civ/roam/CaptiveLord`, saved in `primordia_lord_captives`, tested by `GarrisonGameTests.aCaptiveLeaderIsRansomedOrLetGo`.
+
+A leader who goes down before a player's army and lives (`Fate.DOWN`, in a fight begun from the talk on the road) is that player's
+town's captive, as a beaten lord is in Bannerlord. While they are held their city sends no lord, as while they hide, and they don't
+come back by themselves.
+
+- **Ransom.** Whoever speaks for their side (a chief at the bell, their ruler on the road: `WarTalk`) offers the town's leader two
+  things. *Take ransom*: their side pays the town's fund 100 for each level of their city plus two, a ruler 2.4 times that, and three
+  tenths more for each week held, eight times at most (`CaptiveLord.ransom`; Bannerlord's sum at a fifth, as all our money is).
+- **Let go** for nothing: their city thinks 10 better of the town (Bannerlord's 4, on our larger steps).
+- **Peace** sends them home: each dawn anybody held by a town that is not at war with their side goes free, and so does one whose
+  town is gone.
+
+Ours, not Bannerlord's: nobody is asked at the end of the fight, the leader is simply taken and can be let go at once; there is no
+execution, no escape, and their side always pays when asked instead of making offers by chance. Lords held by other lords, and a
+player held captive, are not built. The cells of a town's jail don't show them yet.
+
+For others: `LordCaptives.held(server, town)`, `of(server, city)`, `captive(server, city)`, `price`, `ransom(server, city)`,
+`release(server, city, goodwill)`.

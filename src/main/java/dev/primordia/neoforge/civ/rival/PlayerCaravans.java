@@ -59,7 +59,7 @@ public final class PlayerCaravans {
 
     /** Whether a city lets it in: one that isn't besieged, and trades with its owner's town. */
     static boolean open(MinecraftServer server, Caravans.Owner o, RivalCity home, RivalCity c) {
-        return Caravans.owns(server, c) && c.dim().equals(home.dim()) && Sieges.on(server, c.id()).isEmpty()
+        return Caravans.owns(server, c) && c.dim().equals(home.dim()) && !Sieges.shut(server, c.id())
                 && town(server, o).filter(t -> !MarketRules.trades(RivalCities.relation(server, c, t)) || Dealings.paused(server, c.id(), t.id()) || Workshops.hostile(server, c, t)).isEmpty();
     }
 

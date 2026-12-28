@@ -4,9 +4,6 @@
  "ambientocclusion": true,
  "textures": {
   "particle": "primordia:block/camp/thatch",
-  "eave": "primordia:block/camp/eave",
-  "eave_a": "primordia:block/camp/eave_a",
-  "eave_b": "primordia:block/camp/eave_b",
   "thatch": "primordia:block/camp/thatch"
  },
  "elements": [
@@ -151,112 +148,6 @@
       8,
       8
      ]
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    0,
-    0
-   ],
-   "to": [
-    16,
-    8,
-    16
-   ],
-   "faces": {
-    "north": {
-     "texture": "#eave",
-     "uv": [
-      0,
-      8,
-      16,
-      16
-     ],
-     "cullface": "north"
-    },
-    "east": {
-     "texture": "#eave",
-     "uv": [
-      0,
-      8,
-      16,
-      16
-     ],
-     "cullface": "east"
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    0,
-    0
-   ],
-   "to": [
-    16,
-    8,
-    16
-   ],
-   "faces": {
-    "north": {
-     "texture": "#eave_a",
-     "uv": [
-      0,
-      8,
-      16,
-      16
-     ],
-     "cullface": "north",
-     "tintindex": 0
-    },
-    "east": {
-     "texture": "#eave_a",
-     "uv": [
-      0,
-      8,
-      16,
-      16
-     ],
-     "cullface": "east",
-     "tintindex": 0
-    }
-   }
-  },
-  {
-   "from": [
-    0,
-    0,
-    0
-   ],
-   "to": [
-    16,
-    8,
-    16
-   ],
-   "faces": {
-    "north": {
-     "texture": "#eave_b",
-     "uv": [
-      0,
-      8,
-      16,
-      16
-     ],
-     "cullface": "north",
-     "tintindex": 1
-    },
-    "east": {
-     "texture": "#eave_b",
-     "uv": [
-      0,
-      8,
-      16,
-      16
-     ],
-     "cullface": "east",
-     "tintindex": 1
     }
    }
   }

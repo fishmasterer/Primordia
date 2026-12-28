@@ -1,0 +1,21 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "primordia:block/amber_anemone"
+   },
+   {
+    "model": "primordia:block/amber_anemone",
+    "y": 90
+   },
+   {
+    "model": "primordia:block/amber_anemone",
+    "y": 180
+   },
+   {
+    "model": "primordia:block/amber_anemone",
+    "y": 270
+   }
+  ]
+ }
+}

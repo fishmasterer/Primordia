@@ -150,7 +150,7 @@ public final class CreatureElements {
         Elements.Footing footing = dryBody
                 ? c.isInWaterOrBubble() || c.isInFluidType() ? Elements.Footing.WATER : c.isInWaterOrRain() ? Elements.Footing.RAIN : Elements.Footing.DRY
                 : in == Dwelling.WATER && !canStay(Dwelling.WATER) ? Elements.Footing.DRY : Elements.Footing.WATER;
-        if (settled()) edge = c.blockPosition();
+        if (settled()) edge = spot();
         boolean relaxed = PlayerElements.relaxed();
         clock = Elements.dry(clock, dryBody ? body.wetSeconds(relaxed) : body.breathSeconds(relaxed), footing);
         if (clock == 0) sentIn = false;
@@ -183,6 +183,12 @@ public final class CreatureElements {
 
     /** Whether it is well inside its element: on dry ground, or in the water. Bobbing at the bank is neither. */
     private boolean settled() { return body().breathesAir() ? c.onGround() && !c.isInWaterOrBubble() : c.isInWaterOrBubble(); }
+
+    /** Where it is, or on land, if it leans out from the bank with its middle over the water, the bank it stands on. */
+    private BlockPos spot() {
+        BlockPos at = c.blockPosition();
+        return c.onGround() && !c.isInWaterOrBubble() && c.level().getFluidState(at.below()).is(FluidTags.WATER) ? c.getOnPos().above() : at;
+    }
 
     /** Where it goes back to: the last place it could stay, or water close by. */
     @Nullable

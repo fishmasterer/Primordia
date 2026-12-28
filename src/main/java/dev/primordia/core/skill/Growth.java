@@ -140,7 +140,7 @@ public record Growth(double raw, Map<Attribute, Integer> attributes, Map<Skill, 
         if (path == Path.NONE) return Optional.empty();
         int i = path.ordinal();
         return Optional.ofNullable(switch (stage) {
-            case Stage.TIDE_POOL -> of(i, Attribute.WITS, Skill.PROVIDING, Attribute.CUNNING, Skill.SCOUTING, Attribute.STRENGTH, Skill.CLAWS);
+            case Stage.TIDE_POOL -> of(i, Attribute.WITS, Skill.PROVIDING, Attribute.CHARM, Skill.SCOUTING, Attribute.STRENGTH, Skill.CLAWS);
             case Stage.CREATURE -> of(i, Attribute.CHARM, Skill.BEFRIENDING, Attribute.TOUGHNESS, Skill.RUNNING, Attribute.STRENGTH, fights);
             case Stage.TRIBE -> of(i, Attribute.WITS, Skill.HEALING, Attribute.TOUGHNESS, Skill.CARVING, Attribute.CHARM, Skill.LEADING);
             case Stage.CIVILIZATION -> of(i, Attribute.CHARM, Skill.BEFRIENDING, Attribute.CHARM, Skill.TRADING, Attribute.CUNNING, Skill.TACTICS);

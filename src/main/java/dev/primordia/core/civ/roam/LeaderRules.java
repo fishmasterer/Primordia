@@ -21,6 +21,11 @@ public final class LeaderRules {
     /** The share of what towns thought of the fallen leader's city that the heir keeps, good and bad. */
     public static final double CARRIES = 0.7;
 
+    /** How strong a leader is themselves, whatever their troops are: a lord as a Champion, a ruler as the best there are. */
+    public static dev.primordia.core.civ.war.Squad.Rank rank(boolean ruler) {
+        return ruler ? dev.primordia.core.civ.war.Squad.Rank.PARAGON : dev.primordia.core.civ.war.Squad.Rank.CHAMPION;
+    }
+
     /** What a leader's look varies by when nothing was saved for them yet: from their city's id, as before there were leaders. */
     public static long firstSeed(UUID city) {
         return city.getMostSignificantBits() ^ city.getLeastSignificantBits();

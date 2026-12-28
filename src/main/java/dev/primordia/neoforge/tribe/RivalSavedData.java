@@ -70,9 +70,22 @@ public final class RivalSavedData extends SavedData {
         return Optional.empty();
     }
 
-    public void put(RivalTribe r) {
-        rivals.put(r.id(), r);
+    /** Keeps a tribe, and returns it as it is kept: one with the name of another rival of the same tribe gets a name of its own. */
+    public RivalTribe put(RivalTribe r) {
+        RivalTribe kept = named(r);
+        rivals.put(r.id(), kept);
         setDirty();
+        return kept;
+    }
+
+    /** Rivals are called after their species, and two of them can be of one. The one that came first keeps the name. */
+    private RivalTribe named(RivalTribe r) {
+        return r.isFree() || !taken(r, r.name()) ? r : r.called(RivalTribe.otherName(r.seed(), name -> taken(r, name)));
+    }
+
+    private boolean taken(RivalTribe r, String name) {
+        for (RivalTribe o : rivals.values()) if (!o.id().equals(r.id()) && o.tribe().equals(r.tribe()) && o.name().equalsIgnoreCase(name)) return true;
+        return false;
     }
 
     /** A tribe is gone altogether (tests). */

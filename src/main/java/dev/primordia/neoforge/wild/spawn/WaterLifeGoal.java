@@ -86,8 +86,9 @@ public final class WaterLifeGoal extends Goal {
         boolean surface = c.wildMark() != null && c.wildMark().context == Niche.Context.SURFACE;
         boolean night = !level.dimensionType().hasFixedTime() && level.isNight();
         for (int tries = 0; tries < 8; tries++) {
-            int x = base.getX() + c.getRandom().nextInt(2 * stray + 1) - stray;
-            int z = base.getZ() + c.getRandom().nextInt(2 * stray + 1) - stray;
+            int near = Math.max(1, stray >> tries / 2); // closer and closer: in a pond most of what is far off is land
+            int x = base.getX() + c.getRandom().nextInt(2 * near + 1) - near;
+            int z = base.getZ() + c.getRandom().nextInt(2 * near + 1) - near;
             if (!level.isLoaded(new BlockPos(x, base.getY(), z))) continue;
             // The water column here: top and bottom around our height.
             int top = Integer.MIN_VALUE, bottom = Integer.MAX_VALUE;

@@ -55,12 +55,17 @@ public final class Firepit {
         dusk(server, level, t);
     }
 
-    /** Takes {@code n} logs from the stores if they hold that many; takes nothing otherwise. */
-    static boolean takeLogs(List<Container> stores, int n) {
+    /** How many logs the stores hold. */
+    static int logs(List<Container> stores) {
         int have = 0;
         for (Container c : stores)
             for (int i = 0; i < c.getContainerSize(); i++) if (c.getItem(i).is(ItemTags.LOGS)) have += c.getItem(i).getCount();
-        if (have < n) return false;
+        return have;
+    }
+
+    /** Takes {@code n} logs from the stores if they hold that many; takes nothing otherwise. */
+    static boolean takeLogs(List<Container> stores, int n) {
+        if (logs(stores) < n) return false;
         int left = n;
         for (Container c : stores)
             for (int i = 0; i < c.getContainerSize() && left > 0; i++) {

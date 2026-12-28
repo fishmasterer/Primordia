@@ -57,6 +57,29 @@ public final class RivalGameTests {
         helper.succeed();
     }
 
+    /** Two rivals of one species used to share its name, and nothing could tell them apart (Sky, 28 Dec 2026). */
+    @GameTest(template = "floor", batch = "rivals")
+    public static void noTwoRivalsShareAName(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Tribe t = tribe(helper, 3);
+        List<RivalTribe> all = Rivals.appear(server, t);
+        helper.assertTrue(all.stream().map(RivalTribe::name).distinct().count() == 5, "Five names: " + all.stream().map(RivalTribe::name).toList());
+        helper.assertTrue(all.equals(RivalSavedData.get(server).of(t.id())), "What settles is what is kept");
+        // An older world that has two of one name: the first keeps it, and the other's new one stays.
+        var reg = helper.getLevel().registryAccess();
+        var saved = RivalSavedData.get(server).save(new net.minecraft.nbt.CompoundTag(), reg);
+        for (var r : saved.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            if (((net.minecraft.nbt.CompoundTag) r).getUUID("Tribe").equals(t.id())) ((net.minecraft.nbt.CompoundTag) r).putString("Name", "Belnok Tribe");
+        saved.putInt(dev.primordia.neoforge.save.Versioned.TAG, 5);
+        RivalSavedData old = RivalSavedData.load(saved, reg);
+        List<String> names = old.of(t.id()).stream().map(RivalTribe::name).toList();
+        helper.assertTrue(names.get(0).equals("Belnok Tribe") && names.stream().distinct().count() == 5, "Each has its own: " + names);
+        List<String> again = RivalSavedData.load(old.save(new net.minecraft.nbt.CompoundTag(), reg), reg).of(t.id()).stream().map(RivalTribe::name).toList();
+        helper.assertTrue(again.equals(names), "And keeps it: " + again);
+        cleanUp(server, t);
+        helper.succeed();
+    }
+
     /** A tribe of three led by {@code p}, with a Totem that stands and food in it. */
     private static Tribe led(GameTestHelper helper, net.minecraft.server.level.ServerPlayer p, int food) {
         Tribe t = tribe(helper, 3);
