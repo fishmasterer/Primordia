@@ -240,7 +240,7 @@ public final class Spire {
     /** The Spire's line for the Town Hall: the count, and what's next. */
     public static String line(MinecraftServer server, Town t) {
         String count = count(server, t).line();
-        if (raised(server, t.id())) return count + ", last banner raised";
+        if (raised(server, t.id())) return count + ", last banner raised" + (dev.primordia.neoforge.civ.rival.ConquestTowns.conqueror(server, t.id()) ? ". Conqueror of the world" : "");
         if (!built(server, t)) return count + ". Build the Unity Spire to hang them";
         return count;
     }
@@ -349,6 +349,7 @@ public final class Spire {
         for (UUID id : RivalCities.members(server, t)) {
             ServerPlayer m = server.getPlayerList().getPlayer(id);
             if (m != null) Notify.news(m, Notify.Tone.NOTE, spire ? "civ.spire.watch_sky_star_will" : "civ.union.watch_sky");
+            if (m != null && id.equals(t.leader()) && dev.primordia.neoforge.civ.rival.ConquestTowns.choice(m, t).isPresent()) Notify.news(m, Notify.Tone.NOTE, "civ.conquest.offer");
         }
         server.getPlayerList().broadcastSystemMessage(Notify.text(union ? "civ.union.made" : "civ.spire.raised_last_banner_on", leader.getName().getString(), t.name()).withStyle(ChatFormatting.GOLD), false);
         NeoForge.EVENT_BUS.post(new CityEvent.SpireRaised(server, t.id()));

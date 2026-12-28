@@ -130,6 +130,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Duty (of a hero) | What a hero does away from you: lead a party (follow, guard, patrol, go along) or govern | order, mission, task |
 | Governor (hero) | A hero who governs your town or a city it holds | mayor, steward (that is a role) |
 | Castle | A walled place with a garrison, a lord and tribes, and no townspeople or market. Never one of a town's cities | fort, keep (its main building), stronghold |
+| Conquest (of the world) | The far map a finished town may open, once in a world: about 46 cities and 64 castles under eight empires. A town is in it or outside it | campaign, invasion, stage |
 | Castellan | Who runs a castle for its lord, by its bell | governor (of a city), warden |
 | Yard; Keep | The open ground behind a castle's wall; its main building, at the far end | square (a city's), hall |
 | Governor (of a city) | Who runs a city, by its bell or in a planet city's hall. In a capital that is the ruler, and a governor while the ruler is out on the roads. "chief" in code and ids | chief (that leads a tribe or a camp), mayor |
@@ -243,9 +244,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
 | Tribe of a city | One of the two or three tribes round a rival city that feed it, and go with it when it changes hands (`docs/villages.md`) | village (that is a small city) |
 | Civilization (rival); capital; ruler | Two or three rival cities under one ruler, named in its own right ("Aurmark"); the city its ruler sits in; who leads them all from there, and on the roads. What a ruler agrees holds for every city of its civilization | kingdom, empire (that is Voyage's), king, seat (a word of the code) |
-| War map; plan | The Atlas's War page, opened at the Hall; a short note a member pins on it for the town | battle map; marker, waypoint |
+| War map; plan | The Atlas with War chosen, opened at the Hall; a short note a member pins on it for the town | battle map; marker, waypoint |
 | Voice (of a city) | One of the four people who speak for a rival city: governor, market keeper, captain, speaker | notable, faction |
-| Atlas | The item that maps rival cities, the land your town has explored and nations' borders | |
+| Atlas | The item that shows the land your town has explored, with rival cities, nations' borders and whoever is seen on the roads standing on it | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
 | Landing deck | The square of deck plates round the Launch Pad that ships are built over | landing pad, dock, platform |

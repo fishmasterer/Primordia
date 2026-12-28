@@ -394,15 +394,6 @@ public class MarketScreen extends TroopYardScreen {
         pose.popPose();
     }
 
-    /** A block with its lower left corner at the back there, as large as asked. */
-    private void block(PoseStack pose, MultiBufferSource buffers, int light, BlockState state, double x, double y, double z, double wide, double high, double deep) {
-        pose.pushPose();
-        pose.translate(x, y, z);
-        pose.scale((float) wide, (float) high, (float) deep);
-        minecraft.getBlockRenderer().renderSingleBlock(state, pose, buffers, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
-        pose.popPose();
-    }
-
     /** What a crate holds, on top of it. */
     private void good(PoseStack pose, MultiBufferSource buffers, int light, ItemStack what, double x, double y) {
         boolean block = what.getItem() instanceof BlockItem && minecraft.getItemRenderer().getModel(what, minecraft.level, null, 0).isGui3d();

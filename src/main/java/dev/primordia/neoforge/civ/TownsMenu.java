@@ -52,7 +52,7 @@ public final class TownsMenu {
     private TownsMenu() {}
 
     /** Button ids, as {@link #act} takes them. */
-    public static final String INVITE = "invite", UNINVITE = "uninvite", FOCUS = "focus", MODE = "mode", ACTS = "acts", UNITE = "unite",
+    public static final String INVITE = "invite", UNINVITE = "uninvite", FOCUS = "focus", MODE = "mode", ACTS = "acts", UNITE = "unite", CONQUEST = "conquest",
             WAYS = "ways", WAYS_BACK = "ways_back", KEEP = "keep_look", SHEET = "sheet",
             TRADE = "trade", ALLY = "ally", UNALLY = "unally", DENOUNCE = "denounce", WITHDRAW = "withdraw",
             WAR = "war", WAR_CITY = "war_city", SIEGE = "siege", PEACE = "peace";
@@ -104,6 +104,8 @@ public final class TownsMenu {
             header.add(new Action(UNITE + ":" + (Union.asked(p) ? "yes" : "offer"), Notify.text(Union.asked(p) ? "civ.union.button_sure" : "civ.union.button").getString(),
                     Notify.text(lead ? "civ.union.button_tip" : "civ.union.no.not_leader").getString(), lead));
         }
+
+        dev.primordia.neoforge.civ.rival.ConquestTowns.choice(p, t).ifPresent(c -> header.add(new Action(CONQUEST + ":" + c.what(), c.label().getString(), c.hint().getString(), c.enabled())));
 
         List<Entry> entries = new ArrayList<>();
         List<UUID> guests = Influence.guests(server, t.id());
@@ -295,6 +297,11 @@ public final class TownsMenu {
         if (action.equals(UNITE)) {
             done = Union.press(p);
             if (!done) open(p, "");
+            return done;
+        }
+        if (action.equals(CONQUEST)) {
+            done = dev.primordia.neoforge.civ.rival.ConquestTowns.press(p, target);
+            open(p, "");
             return done;
         }
         if (action.equals(ACTS)) return dev.primordia.neoforge.civ.act.GrandActs.list(p);

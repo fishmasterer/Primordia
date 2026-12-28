@@ -483,6 +483,15 @@ public final class Armies {
         return Optional.ofNullable(BEARERS.get().get(army)).map(b -> b.creature).filter(c -> !c.isRemoved());
     }
 
+    /** Those of a player's party who stand in the world now, its bearer first. */
+    static List<UUID> seen(ServerPlayer p) {
+        Bearer b = with(p).map(x -> BEARERS.get().get(x.id())).orElse(null);
+        if (b == null) return List.of();
+        List<UUID> out = new ArrayList<>(List.of(b.creature.getUUID()));
+        for (Walker w : b.column) out.add(w.creature().getUUID());
+        return out;
+    }
+
     private static void show(MinecraftServer server, Party p, @Nullable ServerPlayer leader) {
         Bearer b = BEARERS.get().get(p.id());
         ResourceLocation dim = ResourceLocation.tryParse(p.dim());

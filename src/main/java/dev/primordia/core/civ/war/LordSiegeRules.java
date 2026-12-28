@@ -51,6 +51,9 @@ public final class LordSiegeRules {
                 * Math.max(0, Math.min(1, full)) * Math.max(0.1, Math.min(1, fed));
     }
 
+    /** Ticks before a side that gave up a siege of a city begins another there: a day. */
+    public static final long AGAIN = 24_000;
+
     /** The most cities one side may hold for its lords to take another: half of all there are, so that no side ever has them all. */
     public static int most(int cities) {
         return Math.max(2, cities / 2);

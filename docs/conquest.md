@@ -4,7 +4,12 @@ Once a town has finished its Civilization stage, its leader may open Bannerlord'
 empires, with the tribes that feed them. It opens once in a world. Plan: https://claude.ai/artifact/LVeCDxdprDmoE9aBMrMFc5. None of the
 numbers is playtested.
 
-**So far no player can open it.** All its rules are built; the leader's choice on screen comes next.
+## The leader's choice
+
+A button on the Towns page (`ConquestTowns.choice` and `press`), once the town has raised its last banner or its allies have joined it. Space
+opens just the same, whatever they choose. **Conquer the world** begins the search, which changes nothing. Then the button says what was found,
+and **Open the conquest** is pressed twice. Later it is **Join the conquest** for other towns, and **Leave the conquest** for those in it. If a town
+plans a map and doesn't open it, another may plan its own after 3 days. The winners get a title on screen, a banner each, and a line at the Unity Spire.
 
 | Part | Where |
 | --- | --- |
@@ -32,6 +37,10 @@ numbers is playtested.
 In two spots of a real world (seed 77) all 46 new cities fitted, and 55 and 58 castles. The search took two minutes of reading land, of which
 the server's thread did 1.3 seconds, 8 ms at most at once. In a game it looks every other tick, so it takes about ten minutes.
 
+It was also opened in a real world of 0.42.0 with a town that had finished its stage: the town's 7 cities stayed as they were, and 46 cities, 58
+castles and their tribes came in. After 30 days 4 cities and 7 castles were in other hands, the largest empire had 8 cities, and a tick cost 0.07
+to 0.14 ms on average, with its longest at 12 to 19 ms on most days.
+
 ## The towns in it
 
 - The town that opens it is in it. Any other joins by its leader once its own Civilization stage is over. The server setting `conquest` forbids both.
@@ -50,7 +59,7 @@ the server's thread did 1.3 seconds, 8 ms at most at once. In a game it looks ev
 | One another town conquered, nobody of it on | Nobody, until it has been away for 7 real days |
 
 Lords keep to the same (`Conquest.sheltered`): an empire's lords never go for a place of a Civilization stage, nor its lords for one of the
-conquest. The last two rows wait for Sky's choice; this is what was recommended.
+conquest. The last two rows are Sky's choice (27 December).
 
 A town in it is raided and besieged itself as any town at war is (`docs/held-towns.md`): only while its people are on, and it always comes back. A
 town outside is never at war with an empire, so none comes.
