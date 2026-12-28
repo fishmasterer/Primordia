@@ -9,6 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
@@ -97,14 +98,16 @@ final class PoolPasser {
         return level.getFluidState(BlockPos.containing(at)).is(FluidTags.WATER);
     }
 
-    /** Puts every shape where it is this tick, facing the way it goes. */
+    /** Puts every shape where it is this tick, facing the way it goes itself, and has it swim. */
     private static void place(Level level, boolean first) {
         Vec3 on = way.normalize(), across = new Vec3(-on.z, 0, on.x);
-        float yaw = (float) Math.toDegrees(Math.atan2(-way.x, way.z));
+        double now = level.getGameTime() / 20.0;
         for (int i = 0; i < SHAPES.size(); i++) {
             MicroSwimmer m = SHAPES.get(i);
-            double[] by = SHAPES.size() == 1 ? new double[3] : PoolLife.place(i, level.getGameTime() / 20.0);
-            Vec3 to = at.add(on.scale(by[0] * GREAT)).add(0, by[1] * GREAT, 0).add(across.scale(by[2] * GREAT));
+            Vec3 by = beside(i, now, on, across), to = at.add(by);
+            // Its own way: the shoal's, and how it moves about in it.
+            Vec3 goes = way.add(by.subtract(beside(i, now - 0.05, on, across)));
+            float yaw = (float) Math.toDegrees(Math.atan2(-goes.x, goes.z));
             m.setOldPosAndRot();
             m.yBodyRotO = first ? yaw : m.yBodyRot;
             m.yHeadRotO = first ? yaw : m.yHeadRot;
@@ -113,9 +116,17 @@ final class PoolPasser {
             m.yBodyRot = m.yHeadRot = yaw;
             if (first) m.setOldPosAndRot();
             m.setDeltaMovement(way);
-            m.walkAnimation.update(0.6f, 0.4f);
+            // The game never ticks these, so their bodies are told to swim here.
+            for (int n = first ? PoolLife.swum(i) : 1; n > 0; n--) m.swimsAlong(goes, first ? 0 : Mth.wrapDegrees(yaw - m.yBodyRotO));
             m.tickCount++;
         }
+    }
+
+    /** Where one of them is, from the middle of them all. */
+    private static Vec3 beside(int i, double seconds, Vec3 on, Vec3 across) {
+        if (SHAPES.size() == 1) return Vec3.ZERO;
+        double[] by = PoolLife.place(i, seconds);
+        return on.scale(by[0] * GREAT).add(0, by[1] * GREAT, 0).add(across.scale(by[2] * GREAT));
     }
 
     @SubscribeEvent

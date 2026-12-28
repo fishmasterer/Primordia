@@ -90,6 +90,37 @@ public final class SeaLifeTests {
         }
         check("bubbles climb from their vent and stay over it", climbs && over && fades);
         check("a shape turns away before it is close enough to make out", PoolLife.PASS_SHY < PoolLife.PASS_AT && PoolLife.PASS_LEAST < PoolLife.PASS_MOST);
+        shapesSwim();
+    }
+
+    /** The shapes at the edge of the murk are never ticked by the game, so all that moves their bodies is {@link PoolLife#swim}. */
+    private static void shapesSwim() {
+        for (Kind kind : List.of(Kind.GRAZER, Kind.GULPER)) {
+            boolean swims = true, own = true;
+            for (int n = 0; n < 12; n++) {
+                var g = MicroSwimmers.design(kind, new Random(n));
+                var rig = new dev.primordia.core.anim.CreatureRig(g, LookPreview.PARTS);
+                var one = new dev.primordia.core.anim.RigAnimator();
+                var other = new dev.primordia.core.anim.RigAnimator();
+                for (int t = PoolLife.swum(0); t > 0; t--) PoolLife.swim(one, rig.plan(), g.spineLength(), PoolLife.PASS_SPEED, 0, 0, 0);
+                for (int t = PoolLife.swum(1); t > 0; t--) PoolLife.swim(other, rig.plan(), g.spineLength(), PoolLife.PASS_SPEED, 0, 0, 0);
+                own &= tail(rig, one).sub(tail(rig, other)).length() > 0.02 * g.spineLength();
+                double least = 9, most = -9;
+                for (int t = 0; t < 20; t++) {
+                    PoolLife.swim(one, rig.plan(), g.spineLength(), PoolLife.PASS_SPEED, 0, 0, 0);
+                    double x = tail(rig, one).x();
+                    least = Math.min(least, x);
+                    most = Math.max(most, x);
+                }
+                swims &= most - least > 0.08 * g.spineLength();
+            }
+            check("a passing " + kind + " beats its tail", swims);
+            if (kind == Kind.GRAZER) check("two of a shoal don't beat as one", own); // a Gulper passes alone
+        }
+    }
+
+    private static dev.primordia.core.anim.Vec3 tail(dev.primordia.core.anim.CreatureRig rig, dev.primordia.core.anim.RigAnimator body) {
+        return rig.pose(body.motion(1), dev.primordia.core.anim.CreatureRig.FLAT).spine().get(0);
     }
 
     static void theViewGrowsWithYou() {
