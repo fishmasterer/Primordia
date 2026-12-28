@@ -17,6 +17,7 @@ public final class BondTests {
         timeTogether();
         walksNeedDistance();
         savesRoundTrip();
+        talentsMakeItGrowFaster();
         System.out.println("Bond tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -126,6 +127,15 @@ public final class BondTests {
         int g = 0;
         for (long t = 0; t < Bond.TOGETHER_INTERVAL_TICKS * 2; t += 20) g += b.passTime(t, 20, true);
         check("two intervals together", g == 2 * Bond.TOGETHER_GAIN);
+    }
+
+    static void talentsMakeItGrowFaster() {
+        Bond b = new Bond();
+        b.warmer = 0.2;
+        for (int i = 0; i < 10; i++) b.add(1);
+        check("a fifth more, with nothing lost to rounding: " + b.value(), b.value() == 12);
+        b.add(-5);
+        check("and never faster down: " + b.value(), b.value() == 7);
     }
 
     static void savesRoundTrip() {

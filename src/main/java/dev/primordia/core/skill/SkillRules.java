@@ -46,6 +46,9 @@ public final class SkillRules {
     /** How much better a party does in a fight nobody sees. */
     public static double unseen(double tactics) { return 0.001 * tactics; }
 
+    /** How much harder a party's troops hit on a battlefield. Ours: Bannerlord gives this by talents alone. */
+    public static double blow(double tactics) { return 0.0003 * tactics; }
+
     /** How much faster a town's builders work, a siege camp makes engines, and a player digs: the last is ours, and stays under Haste I. */
     public static double town(double building) { return 0.0025 * building; }
     public static double engines(double building) { return 0.001 * building; }
@@ -73,7 +76,7 @@ public final class SkillRules {
     }
 
     /** What each raw experience was worth before attributes and focus said so for each skill. */
-    static final double BEFORE = 1.25 * (1 + 0.4 * 3 + 2);
+    static final double BEFORE = Growth.PACE * (1 + 0.4 * 3 + 2);
 
     /** The most a day teaches of a skill, in raw experience, and the most of that which Minecraft's own ways fill. Ours. */
     public static final int DAY = 3_000, DAY_MINECRAFT = DAY / 2;

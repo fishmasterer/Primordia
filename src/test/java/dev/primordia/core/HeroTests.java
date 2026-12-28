@@ -46,6 +46,7 @@ final class HeroTests {
         growing();
         learning();
         choices();
+        pace();
         howMany();
         caps();
         book();
@@ -69,7 +70,7 @@ final class HeroTests {
     /** One with every skill at the top, who took whichever of each two adds most to something. */
     private static Hero best(Boon g) {
         Hero h = at(Skill.TOP, Skill.values());
-        for (Talent t : Talent.values()) if (t.gives == g) h = HeroRules.choose(h, t).orElse(h);
+        for (Talent t : Talent.values()) if (t.gives == g) h = HeroRules.choose(h, Skill.CLAWS, t).orElse(h);
         return h;
     }
 
@@ -96,6 +97,7 @@ final class HeroTests {
         check("a hideout is spotted close by and never past the reach", ScoutRules.hideout(100, 0) == 1 && ScoutRules.hideout(100, 120) == 0 && ScoutRules.hideout(100, 60) == 0.75);
         check("many leave tracks more often, and longer; snow covers them", ScoutRules.leavesNone(50) == 0 && ScoutRules.lasts(10, 0, false) < ScoutRules.lasts(100, 0, false) && ScoutRules.lasts(9_999, 1, false) == ScoutRules.LONGEST && ScoutRules.lasts(9_999, 1, true) == ScoutRules.LONGEST / 2);
         check("nobody finds tracks without the skill", !ScoutRules.finds(0, 0, 0, 100, false) && ScoutRules.finds(50, 0, 10, 60, false));
+        check("a talent looks further, but teaches nobody to find tracks", !ScoutRules.finds(50, 0, 0, ScoutRules.reach(50) * 1.1, 100, false) && ScoutRules.finds(50, 0.2, 0, ScoutRules.reach(50) * 1.1, 100, false) && !ScoutRules.finds(0, 0.5, 0, 1, 100, false));
         check("old, far, small and at night are harder", !ScoutRules.finds(50, 0, 41, 60, false) && !ScoutRules.finds(50, ScoutRules.LONGEST, 10, 60, false) && !ScoutRules.finds(50, 0, 10, 60, true) && ScoutRules.finds(300, ScoutRules.LONGEST, 100, 20, false));
         check("a fact for each 25 points", !ScoutRules.tells(24, ScoutRules.Fact.SIZE) && ScoutRules.tells(25, ScoutRules.Fact.SIZE) && ScoutRules.tells(250, ScoutRules.Fact.NAME) && !ScoutRules.tells(249, ScoutRules.Fact.NAME));
         boolean within = true;
@@ -127,7 +129,7 @@ final class HeroTests {
     /** Levels, attributes, focus and what the past gives ({@link Growth}). */
     private static void growing() {
         Growth none = Growth.NONE;
-        check("Bannerlord's rates: 2.25 at the start and 12.5 at the most", none.rate(Skill.CLAWS, 0) == 1.25 * 1.8 && most().rate(Skill.CLAWS, 0) == 12.5);
+        check("Bannerlord's sum: 1.8 times the pace at the start and 10 times at the most", none.rate(Skill.CLAWS, 0) == Growth.PACE * 1.8 && most().rate(Skill.CLAWS, 0) == Growth.PACE * 10);
         check("and its limits", none.limit(Skill.CLAWS) == 10 && none.stops(Skill.CLAWS) == 18 && most().limit(Skill.CLAWS) == 240 && most().stops(Skill.CLAWS) == 300);
         check("past the limit it slows, and stops where it says", none.rate(Skill.CLAWS, 11) < none.rate(Skill.CLAWS, 10) && SkillRules.after(none, Skill.CLAWS, 0, 1e9) == Math.ceil(SkillRules.after(none, Skill.CLAWS, 0, 1e9)) && most().rate(Skill.CLAWS, 299) > 0 && SkillRules.after(most(), Skill.CLAWS, 0, 1e9) == 300);
         boolean stops = true, same = true;
@@ -172,25 +174,52 @@ final class HeroTests {
         check("a bigger party teaches more, up to 16", HeroRules.led(0) == 0 && HeroRules.led(8) == HeroRules.DAY / 2 && HeroRules.led(16) == HeroRules.DAY && HeroRules.led(64) == HeroRules.DAY);
     }
 
+    /** The plan's aim for the end of Civilization: near level 30, two or three skills near 200 and several near 100, whatever somebody cares for. */
+    private static void pace() {
+        for (SkillPaceSim.Style s : SkillPaceSim.Style.values()) {
+            var runs = java.util.stream.IntStream.range(0, 20).mapToObj(i -> SkillPaceSim.run(s, i)).toList();
+            java.util.function.ToDoubleFunction<java.util.function.ToIntFunction<SkillPaceSim.Run>> mean = of -> runs.stream().mapToInt(of).average().orElseThrow();
+            double level = mean.applyAsDouble(r -> r.sheet().growth().level()), first = mean.applyAsDouble(r -> r.best().get(0)), second = mean.applyAsDouble(r -> r.best().get(1)),
+                    sixth = mean.applyAsDouble(r -> r.best().get(5));
+            String all = s + ": level " + level + ", " + first + ", " + second + ", " + sixth;
+            check("near level 30 by the end of Civilization: " + all, level >= 27 && level <= 32);
+            check("two skills near 200, and none at the top: " + all, first >= 190 && first <= 260 && second >= 160);
+            check("and several near 100: " + all, sixth >= 90 && sixth <= 140);
+            check("the first choice of a talent comes within a few days: " + all, runs.stream().allMatch(r -> r.first() >= 2 && r.first() <= 6));
+        }
+    }
+
     private static void choices() {
         Set<String> ids = new HashSet<>();
         for (Talent t : Talent.values()) ids.add(t.id());
         check("each talent has a name of its own and gives something", ids.size() == Talent.values().length && java.util.Arrays.stream(Talent.values()).allMatch(t -> t.amount > 0 && t.amount <= t.gives.most && Talent.LEVELS.contains(t.at)));
         boolean whole = true;
-        for (Skill s : List.of(Skill.LEADING, Skill.HEALING, Skill.TRADING, Skill.PROVIDING, Skill.BUILDING)) for (int at : Talent.LEVELS) whole &= Talent.offers(s, at).size() == (at == 300 ? 1 : 2);
+        for (Skill s : Skill.values()) for (int at : Talent.LEVELS) whole &= Talent.offers(s, at).size() == (at == 300 ? 1 : 2);
         check("eleven a skill: two at each fifty points, and one at the top", whole);
         boolean apart = true;
         for (Skill s : Skill.values()) for (int at : Talent.LEVELS) if (Talent.offers(s, at).size() == 2) apart &= Talent.offers(s, at).get(0).gives != Talent.offers(s, at).get(1).gives;
         check("no choice is between more and less of the same", apart);
-        check("nothing to choose at 49", HeroRules.open(at(49, Skill.LEADING)).isEmpty() && HeroRules.choose(at(149, Skill.LEADING), Talent.MORE_TENTS).isEmpty());
-        Hero h = HeroRules.choose(at(150, Skill.LEADING), Talent.MORE_TENTS).orElseThrow();
-        check("one of the two at 150, for good", h.sheet().talents().equals(Set.of(Talent.MORE_TENTS)) && HeroRules.open(h).size() == 2 && HeroRules.choose(h, Talent.FIRST_IN_LINE).isEmpty() && HeroRules.choose(h, Talent.MORE_TENTS).isEmpty());
-        check("not another skill's", HeroRules.choose(at(150, Skill.LEADING), Talent.HAGGLER).isEmpty());
-        check("what waits below still waits at the top", HeroRules.open(at(300, Skill.LEADING)).size() == 6);
-        check("a level opens a choice once", TalentRules.opens(Skill.LEADING, 49, 50) && !TalentRules.opens(Skill.LEADING, 50, 99) && TalentRules.opens(Skill.LEADING, 20, 140) && !TalentRules.opens(Skill.TACTICS, 0, 300));
+        check("nothing to choose at 49", HeroRules.open(at(49, Skill.LEADING), Skill.CLAWS).isEmpty() && HeroRules.choose(at(149, Skill.LEADING), Skill.CLAWS, Talent.MORE_TENTS).isEmpty());
+        Hero h = HeroRules.choose(at(150, Skill.LEADING), Skill.CLAWS, Talent.MORE_TENTS).orElseThrow();
+        check("one of the two at 150, for good", h.sheet().talents().equals(Set.of(Talent.MORE_TENTS)) && HeroRules.open(h, Skill.CLAWS).size() == 2 && HeroRules.choose(h, Skill.CLAWS, Talent.FIRST_IN_LINE).isEmpty() && HeroRules.choose(h, Skill.CLAWS, Talent.MORE_TENTS).isEmpty());
+        check("not another skill's", HeroRules.choose(at(150, Skill.LEADING), Skill.CLAWS, Talent.HAGGLER).isEmpty());
+        check("what waits below still waits at the top", HeroRules.open(at(300, Skill.LEADING), Skill.CLAWS).size() == 6);
+        check("a level opens a choice once", TalentRules.opens(Skill.LEADING, 49, 50) && !TalentRules.opens(Skill.LEADING, 50, 99) && TalentRules.opens(Skill.LEADING, 20, 140));
         check("a talent stays when the sheet changes", h.withSkill(Skill.LEADING, 10).sheet().learnt(Skill.LEADING, 11, 5, 1).with(dev.primordia.core.skill.Growth.NONE.withRaw(5)).talents().equals(Set.of(Talent.MORE_TENTS)));
         Hero learner = at(200, Skill.LEADING).with(at(200, Skill.LEADING).sheet().with(dev.primordia.core.skill.Growth.NONE.withRaw(1).withByHand(true)));
-        check("a lesson shared is a tenth more", Math.abs(raw(HeroRules.choose(learner, Talent.SHARED_LESSONS).orElseThrow()) - 1 - 1.1 * (raw(learner) - 1)) < 1e-9);
+        check("a lesson shared is a tenth more", Math.abs(raw(HeroRules.choose(learner, Skill.CLAWS, Talent.SHARED_LESSONS).orElseThrow()) - 1 - 1.1 * (raw(learner) - 1)) < 1e-9);
+        Hero clawed = HeroRules.choose(at(150, Skill.CLAWS), Skill.CLAWS, Talent.HARD_HITTER).orElseThrow().withSkill(Skill.TAIL, 160);
+        check("a hero whose body changed keeps what they chose, and it stands for the new way's", HeroRules.choose(clawed, Skill.TAIL, Talent.BIG_NAME).isEmpty()
+                && HeroRules.choose(clawed, Skill.TAIL, Talent.GROUND_SHAKER).isPresent() && HeroRules.choose(clawed, Skill.TAIL, Talent.CLEAN_KILL).isEmpty());
+        check("a player has all three ways", !TalentRules.chosen(Skill.TAIL, 150, false, Set.of(Talent.HARD_HITTER)) && TalentRules.chosen(Skill.CLAWS, 150, false, Set.of(Talent.HARD_HITTER)));
+        double strongest = Skill.FIGHTING.stream().mapToDouble(s -> SkillRules.damage(s, 300) + java.util.Arrays.stream(Talent.values()).filter(t -> t.skill == s && t.gives == Boon.DAMAGE).mapToDouble(t -> t.amount).sum()).max().orElseThrow();
+        check("no damage talent is lost to the cap of its way of fighting: " + strongest, strongest <= Boon.DAMAGE.most);
+        check("a player runs slower than Speed I would, whatever they choose", SkillRules.pace(300) + most(Boon.SPEED) < 0.20);
+        for (Boon b : List.of(Boon.SPEED, Boon.TIRELESS, Boon.FOOTING, Boon.EVADE, Boon.PARRY, Boon.CORNERED)) check("nothing a player chooses of " + b + " is lost to its cap",
+                java.util.Arrays.stream(Talent.values()).filter(t -> t.gives == b).mapToDouble(t -> t.amount).sum() <= b.most + 1e-9);
+        for (Boon b : List.of(Boon.BLOWS, Boon.HOLD, Boon.UNSEEN, Boon.LOOT, Boon.RANSOM, Boon.STANDING, Boon.ANGER, Boon.BOND, Boon.TRACKS, Boon.BLADE, Boon.CRAFT, Boon.STAMINA, Boon.PIECES, Boon.SALVAGE))
+            check("skill and talents together lose nothing of " + b + " to its cap", HeroRules.points(s -> 300, b) + java.util.Arrays.stream(Talent.values()).filter(t -> t.gives == b).mapToDouble(t -> t.amount).sum() <= b.most + 1e-9);
+        check("a hero learns all that counts for a party or a town", HeroRules.SKILLS.size() == 10 && HeroRules.SKILLS.containsAll(List.of(Skill.TACTICS, Skill.LOOTING, Skill.BEFRIENDING, Skill.BUILDING)) && !HeroRules.SKILLS.contains(Skill.CARVING));
         check("a player digs less than Haste I faster, whatever they choose", dev.primordia.core.skill.SkillRules.mining(300) + most(Boon.DIG) < 0.20);
         check("a keeper always takes something, so nothing pays by going round", TradeRank.cut(0.06, 300) * (1 - most(Boon.BUY)) > 0.02);
     }
@@ -212,15 +241,15 @@ final class HeroTests {
 
     /** What the best hero there can be gives stays under what keeps the game even. */
     private static void caps() {
-        check("their own blows: 60 in a hundred at most", Math.abs(HeroRules.damage(best(Boon.DAMAGE), false) - 0.60) < 1e-9);
+        check("their own blows: 73 in a hundred at most", Math.abs(HeroRules.damage(best(Boon.DAMAGE), false) - 0.73) < 1e-9);
         check("and 20 against another player's side in peace", HeroRules.damage(best(Boon.DAMAGE), true) == 0.20);
         check("recruits: a quarter off at most", HeroRules.gives(best(Boon.HIRE), Boon.HIRE) == 0.25);
         check("pace: 15 in a hundred at most", HeroRules.gives(best(Boon.PACE), Boon.PACE) == 0.15);
-        check("troops: 75 for Leading and up to 54 for talents", HeroRules.troops(RosterRules.party(0, false), List.of(best(Boon.TROOPS))) == Math.min(170, RosterRules.party(0, false) + 129));
+        check("troops: 75 for Leading and up to 69 for talents", HeroRules.troops(RosterRules.party(0, false), List.of(best(Boon.TROOPS))) == Math.min(170, RosterRules.party(0, false) + 144));
         check("a party never has more than 170", HeroRules.troops(150, List.of(best(Boon.TROOPS))) == 170 && HeroRules.troops(170, List.of(best(Boon.TROOPS))) == 170);
         Hero one = at(300, Skill.LEADING), other = at(150, Skill.LEADING);
         check("only the best counts, never the sum", HeroRules.best(List.of(one, other, one), Boon.TROOPS) == 75 && HeroRules.best(List.of(), Boon.TROOPS) == 0);
-        check("a governor's gifts are for the place, never the party", HeroRules.best(List.of(best(Boon.LOYALTY)), Boon.LOYALTY) == 0 && HeroRules.gives(best(Boon.LOYALTY), Boon.LOYALTY) == 5);
+        check("a governor's gifts are for the place, never the party", HeroRules.best(List.of(best(Boon.LOYALTY)), Boon.LOYALTY) == 0 && HeroRules.gives(best(Boon.LOYALTY), Boon.LOYALTY) == 6);
     }
 
     private static void book() {

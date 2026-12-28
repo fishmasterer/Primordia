@@ -1,9 +1,9 @@
 package dev.primordia.neoforge.civ.field;
 
-import dev.primordia.core.anim.SquadMarks;
 import dev.primordia.core.anim.BodyFit;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.FightMoves;
+import dev.primordia.core.anim.SquadMarks;
 import dev.primordia.core.battle.Army;
 import dev.primordia.core.battle.Battle;
 import dev.primordia.core.battle.Blows;
@@ -20,8 +20,8 @@ import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
-import dev.primordia.core.field.FieldFeed;
 import dev.primordia.core.field.FieldCommand;
+import dev.primordia.core.field.FieldFeed;
 import dev.primordia.core.field.FieldMap;
 import dev.primordia.core.field.FieldPlaces;
 import dev.primordia.core.field.FieldPlan;
@@ -32,10 +32,11 @@ import dev.primordia.core.field.FieldTally;
 import dev.primordia.core.field.GroupMood;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.hero.HeroFights;
-import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Armies.Outcome;
+import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.BattleBodies;
@@ -43,14 +44,15 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.BlowPayload;
 import dev.primordia.neoforge.network.FieldBlowPayload;
+import dev.primordia.neoforge.network.FieldFeedPayload;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
 import dev.primordia.neoforge.network.FieldMapPayload;
-import dev.primordia.neoforge.network.FieldFeedPayload;
 import dev.primordia.neoforge.network.FieldNewsPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.network.FieldSidesPayload;
 import dev.primordia.neoforge.network.FieldTallyPayload;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.tribe.ThrownSpear;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.level.ServerPlayer;
@@ -116,6 +118,9 @@ final class FieldBattle {
     private final Battle battle;
     private final Map<FieldSide, Army> armies = new HashMap<>();
     private final Map<Army, FieldForce> forces = new HashMap<>();
+    /** What whoever leads an army and the heroes with them give its troops, as it was when the battle began: harder blows, and less taken. */
+    private record Taught(double blows, double hold) {}
+    private final Map<Army, Taught> taught = new HashMap<>();
     private final Map<Army, Owner> owners = new HashMap<>();
     private final Map<UUID, Fighter> fighters = new HashMap<>();
     private final Map<Fighter, LivingEntity> bodies = new HashMap<>();
@@ -170,6 +175,7 @@ final class FieldBattle {
             first = false;
             armies.put(side, army);
             forces.put(army, force);
+            if (force.ledger() instanceof FieldLedger.Own own) taught.put(army, new Taught(PartySkills.gift(level.getServer(), own.party(), Boon.BLOWS), PartySkills.gift(level.getServer(), own.party(), Boon.HOLD)));
             owners.put(army, Owner.settlement(UUID.randomUUID()));
             for (FieldForce.Unit u : force.units()) {
                 CreatureEntity one = create(army, new Soldier(u)); // only to measure
@@ -872,6 +878,8 @@ final class FieldBattle {
         }
         if (by != null && by.played && !to.played && e.getAmount() > 0 && e.getSource().getDirectEntity() == e.getSource().getEntity() && !e.getSource().is(DamageTypes.THORNS)) played(e, by, to);
         if (to.played && by != null && !by.played) e.setAmount(e.getAmount() * (float) SquadTuning.now().fieldHurtsPlayer());
+        if (by != null && !by.leader() && taught.get(by.army) instanceof Taught t) e.setAmount((float) (e.getAmount() * (1 + t.blows)));
+        if (!to.leader() && taught.get(to.army) instanceof Taught t) e.setAmount((float) (e.getAmount() * (1 - t.hold)));
         if (by != null && !by.leader() && e.getSource().getDirectEntity() instanceof Projectile) e.setAmount(e.getAmount() * (float) Blows.shot(by, to, battle.ground));
     }
 

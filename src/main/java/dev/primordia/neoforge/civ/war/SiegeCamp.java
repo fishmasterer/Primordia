@@ -454,7 +454,7 @@ public final class SiegeCamp {
     }
 
     private static void finish(ServerLevel level, Sieges.Siege s, Build b) {
-        PartySkills.teach(level.getServer(), b.by(), Skill.BUILDING, SkillRules.ENGINE);
+        PartySkills.together(level.getServer(), b.by(), Skill.BUILDING, SkillRules.ENGINE);
         CampFrames.clear(s.city, b.plot());
         if (b.design() == null) {
             BlockPos rack = spot(level, s, b.plot());
