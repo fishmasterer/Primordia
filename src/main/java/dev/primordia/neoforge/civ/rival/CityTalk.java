@@ -258,6 +258,7 @@ public final class CityTalk {
                     + " either way. If it pays, you leave it be for " + CityDemands.sparedDays() + " days. If not, it may set itself against you.", Optional.empty()));
         if (Demands.mayName(p, t) && Demands.canName(server, c, t))
             acts.add(action(ENEMY, "Name it your enemy", "For " + CityDemands.enemyDays() + " days. Its enemies like that.", Optional.empty()));
+        WarTalk.oath(p, c, t).ifPresent(acts::add);
         WarTalk.war(p, c, t).ifPresent(acts::add);
         return acts;
     }

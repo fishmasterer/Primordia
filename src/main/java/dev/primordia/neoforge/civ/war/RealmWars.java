@@ -244,7 +244,7 @@ public final class RealmWars {
         Wars.Towns players(MinecraftServer server) {
             return new Wars.Towns() {
                 @Override public boolean is(UUID side) { return towns.containsKey(side); }
-                @Override public boolean open(UUID by, UUID town) { return seat(server, by).filter(s -> TownSides.open(server, s, towns.get(town))).isPresent(); }
+                @Override public boolean open(UUID by, UUID town) { return !Oaths.sworn(server, town) && seat(server, by).filter(s -> TownSides.open(server, s, towns.get(town))).isPresent(); }
                 @Override public boolean still(Wars.War w) { return TownSides.still(server, w); }
             };
         }
@@ -283,6 +283,8 @@ public final class RealmWars {
         Wars.State now = d.state();
         Data.get(server).update(s -> now.equals(s) ? s : now);
         for (Wars.Event e : d.events()) {
+            // A town in service answers for no peace of its own: its ruler's peace is its peace.
+            if (e.kind() == Wars.Event.Kind.OFFER && Oaths.sworn(server, e.with())) continue;
             if (v.towns().containsKey(e.with())) {
                 Wars.Realm by = realms.stream().filter(r -> r.id().equals(e.by())).findFirst().orElseThrow(), with = realms.stream().filter(r -> r.id().equals(e.with())).findFirst().orElseThrow();
                 TownSides.event(server, e, TownWarRules.reason(by.strength(), with.strength(), v.border(server, e.by(), e.with())));
@@ -299,6 +301,7 @@ public final class RealmWars {
             if (e.kind() == Wars.Event.Kind.WAR) WarPayments.war(server, e.by(), e.with());
             if (e.kind() == Wars.Event.Kind.WAR) TradeAgreements.war(server, e.by(), e.with());
         }
+        Oaths.newDay(server);
         TownSides.newDay(server);
         CityCaptives.settle(server, true);
         HeldTowns.settle(server, true);
@@ -331,6 +334,7 @@ public final class RealmWars {
         told(server, v.sides(), new Wars.Event(Wars.Event.Kind.WAR, a, b));
         TradeAgreements.war(server, a, b);
         WarPayments.war(server, a, b);
+        Oaths.follow(server);
         return true;
     }
 
@@ -349,6 +353,7 @@ public final class RealmWars {
         if (was) told(server, view(server).sides(), new Wars.Event(Wars.Event.Kind.PEACE, a, b));
         CityCaptives.settle(server, false); // a peace sends home whoever was held
         HeldTowns.settle(server, false); // and gives back a town that was
+        Oaths.follow(server);
     }
 
     /** Whether a side grants the peace players ask it for. */
@@ -374,6 +379,16 @@ public final class RealmWars {
         return Optional.of(new double[] {w.tally(a, them.troops(), them.cities()), w.tally(b, us.troops(), us.cities())});
     }
 
+    /** A truce between two until a day, with no war before it. */
+    static void truce(MinecraftServer server, UUID a, UUID b, long until) {
+        Data.get(server).update(s -> {
+            List<Wars.Truce> rest = new ArrayList<>(s.truces());
+            rest.removeIf(t -> t.between(a, b));
+            rest.add(new Wars.Truce(a, b, until));
+            return new Wars.State(s.wars(), rest);
+        });
+    }
+
     /** The truce between two is over before its time. No war by itself. */
     static void endTruce(MinecraftServer server, UUID a, UUID b) {
         Data.get(server).update(s -> new Wars.State(s.wars(), s.truces().stream().filter(t -> !t.between(a, b)).toList()));
@@ -385,11 +400,13 @@ public final class RealmWars {
     public static void count(MinecraftServer server, UUID loser, UUID winner, int fell, int taken, int raids) {
         UUID a = side(server, loser), b = side(server, winner);
         Data.get(server).update(s -> s.war(a, b).map(w -> s.with(w.with(a, fell, 0, 0).with(b, 0, taken, raids))).orElse(s));
+        Oaths.fell(server, a, b, fell);
     }
 
     /** A side goes by another id from now on: a city that stood alone has founded a civilization. Its wars and truces are the same. */
     static void renamed(MinecraftServer server, UUID was, UUID now) {
         if (was.equals(now)) return;
+        Oaths.renamed(server, was, now);
         java.util.function.UnaryOperator<UUID> id = x -> x.equals(was) ? now : x;
         Data.get(server).update(s -> new Wars.State(s.wars().stream().map(w -> new Wars.War(id.apply(w.a()), id.apply(w.b()), w.began(), w.troops(), w.lostA(), w.lostB(), w.tookA(), w.tookB(), w.raidsA(), w.raidsB())).toList(),
                 s.truces().stream().map(t -> new Wars.Truce(id.apply(t.a()), id.apply(t.b()), t.until())).toList()));
