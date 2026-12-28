@@ -3,6 +3,8 @@ package dev.primordia.neoforge.entity;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.road.Grounds;
 import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.tribe.FoodThieves;
+import dev.primordia.neoforge.tribe.RivalRaids;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
@@ -25,7 +27,7 @@ final class OffRoofs {
     private static final int HOME = 3;
 
     static void look(CreatureEntity c) {
-        if (!(c.level() instanceof ServerLevel level) || !c.onGround() || c.isPassenger() || c.isDowned() || c.getTarget() != null || Armies.madeHere(c)
+        if (!(c.level() instanceof ServerLevel level) || !c.onGround() || c.isPassenger() || c.isDowned() || c.getTarget() != null || Armies.madeHere(c) || RivalRaids.isRaider(c) || FoodThieves.isThief(c) // on its way over whatever lies there
                 || POSTED.contains(c.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) return;
         if (c.hasRestriction() && c.getRestrictCenter().closerThan(c.blockPosition(), HOME)) return;
         if (!Grounds.roof(level, c.position())) return;

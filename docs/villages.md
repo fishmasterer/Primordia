@@ -71,7 +71,7 @@ A tribe's goods go to its city by cart, as Bannerlord's villagers walk to town. 
 ## Nobody on a roof
 
 Whoever is put down in a camp, a city or on a road stands on the ground: beside a hut or house, never on it (`Rivals.stand`, `Grounds.ground`). One of a camp's or a city's people who
-ends up on a roof all the same is back in the street within about 5 seconds (`entity/OffRoofs`), unless they stand guard, perform or fight there.
+ends up on a roof all the same is back in the street within about 5 seconds (`entity/OffRoofs`), unless they stand guard, perform or fight there, or are out to raid or steal.
 
 ## Raids
 
