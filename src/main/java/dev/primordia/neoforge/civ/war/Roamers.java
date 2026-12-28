@@ -1264,7 +1264,7 @@ public final class Roamers {
                     c.setArmyFlag(number);
                 } else {
                     next.column.add(c);
-                    next.walks.add(new ArmyWalk(c, false));
+                    next.walks.add(new ArmyWalk(c, false, next.bearer));
                 }
             }
             if (next != null) SHOWN.get().put(r.id(), next);
