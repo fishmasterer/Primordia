@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/fuse_box"
+    },
+    "facing=east": {
+      "model": "primordia:block/fuse_box",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/fuse_box",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/fuse_box",
+      "y": 270
+    }
+  }
+}

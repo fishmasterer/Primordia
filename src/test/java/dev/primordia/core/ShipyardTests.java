@@ -2585,12 +2585,14 @@ public final class ShipyardTests {
         check("Live aboard offers no second Quarters or Galley", ShipGoals.of(ShipGoals.Goal.LIVE, lived).stream().noneMatch(hp -> hp.id().equals("quarters") || hp.id().equals("galley")));
 
         // The Workshop mends a little, slowly, out of a fight, and never past 60% or a crippled ship.
-        check("the workshop mends 1% for an ingot", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, false, 31, true).orElse(-1) == 31);
-        check("not without iron", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, false, 31, false).isEmpty());
-        check("not in a fight", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, false, 29, true).isEmpty());
-        check("not a crippled ship", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, true, 31, true).isEmpty());
-        check("not past 60%", dev.primordia.core.voyage.ship.Workshop.mend(60, 100, false, 99, true).isEmpty()
-                && dev.primordia.core.voyage.ship.Workshop.mend(59.5, 100, false, 99, true).orElse(-1) == 60);
+        check("the workshop mends 1% for an ingot", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, false, 31, true, false, false).orElse(-1) == 31);
+        check("not without iron", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, false, 31, false, false, false).isEmpty());
+        check("not in a fight", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, false, 29, true, false, false).isEmpty());
+        check("not a crippled ship", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, true, 31, true, false, false).isEmpty());
+        check("not past 60%", dev.primordia.core.voyage.ship.Workshop.mend(60, 100, false, 99, true, false, false).isEmpty()
+                && dev.primordia.core.voyage.ship.Workshop.mend(59.5, 100, false, 99, true, false, false).orElse(-1) == 60);
+        check("a Parts Bin doubles it and a Welding Arm takes it to 80%", dev.primordia.core.voyage.ship.Workshop.mend(30, 100, false, 31, true, true, false).orElse(-1) == 32
+                && dev.primordia.core.voyage.ship.Workshop.mend(60, 100, false, 31, true, false, true).orElse(-1) == 61 && dev.primordia.core.voyage.ship.Workshop.mend(80, 100, false, 31, true, true, true).isEmpty());
         check("every three seconds, near the bench", dev.primordia.core.voyage.ship.Workshop.EVERY_SECONDS == 3 && dev.primordia.core.voyage.ship.Workshop.NEAR == 3);
     }
 

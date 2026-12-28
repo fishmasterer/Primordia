@@ -148,7 +148,7 @@ can't be carried off, only a player with the Furnish right can use or break it, 
 Creatures and things that lie about are never packed: they come to the door if their room is gone. A crippled ship keeps its
 rooms as they are.
 
-Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work but set none). Players can't hurt each other.
+Not inside: a Town Hall, portals, and a place to wake up (beds and anchors work but set none; a death near a ship with Quarters is another matter, below). Players can't hurt each other.
 
 ### Rooms to live aboard
 
@@ -160,7 +160,7 @@ Neighbouring rooms of different kinds have a doorway between them, as any two ki
 
 | Room | Cap | Opens | Pieces | What it does |
 | --- | --- | --- | --- | --- |
-| Quarters | 1 | rank 2 | Ship's Nest, two bunks | 2 bunks for shipmates. The Ship's Nest opens their screen ("Shipmates", below) |
+| Quarters | 1 | rank 2 | Ship's Nest, two bunks | 2 bunks for shipmates. The Ship's Nest opens their screen ("Shipmates", below). Whoever dies inside, or within 96 blocks of the hull, wakes up beside it if the ship is theirs to board and nearer than their own place to wake up (`WakeAboard`): not if another player killed them, on land of somebody who isn't their friend, or while the ship is crippled |
 | Bunk room | 2 | the pad | two bunks | 2 bunks for shipmates each |
 | Galley | 1 | the pad | Larder, Stove | food a player eats aboard fills 20% more saturation, and the stove cooks meals ("Meals", below) |
 | Workshop | 1 | rank 2 | Fitter's Bench | a crafting table whose recipe book counts what is in the hold too, and takes from it what you don't carry (`BenchMenu`), for whoever may open the hold; near the bench the hull mends from iron in the hold (`docs/shipyard.md`, "Mending") |
@@ -204,6 +204,24 @@ fast on the next landing. Nothing is carried, so there is never a meal to stock 
   makes what is eaten last for two landings. The **Stock Pot** (copper and Emberpepper) halves what a meal takes from the hold, rounded up. Models and
   data by `tools/art/make_addons.py`.
 - The dishes are models, made by `tools/art/make_meals.py`.
+
+### Add-ons
+
+Four working rooms take three add-ons each (`AddOn`, `AddOns`): the Galley's are under "Meals". They are blocks a player crafts and puts up anywhere in the ship's rooms; each
+counts once, and only while its room works. The others each take a mineral of the planets (`docs/minerals.md`). In the hand and in the world an add-on says what it does.
+What stands in a ship is read from its blocks once, and again after any add-on is put up or taken down (`AddOns.in`), so nothing is saved for it.
+
+| Room | Add-on | Mineral | What it does |
+| --- | --- | --- | --- |
+| Workshop | Mender | Moonpearl | the hull mends from the hold's iron with nobody at the bench, wherever the ship is loaded |
+| Workshop | Parts Bin | Carnelite | an ingot mends 2% and not 1% |
+| Workshop | Welding Arm | Cinderite | it mends up to 80% and not 60% (`Workshop.MOST_WELDED`); still never a crippled ship |
+| Engine room | Coolant Tank | Rimeglass | knocked-out systems mend three times as fast and not twice (`RoomKind.COOLED_MENDS`) |
+| Engine room | Fuse Box | Carnelite | fixing a burst panel by hand takes no iron. It takes as long |
+| Engine room | Flywheel | Violite | the star drive charges in 80% of the time (`StarTravel.FLYWHEEL_PERCENT`) |
+| Sick bay | Healing Lamp | Sunstone | everyone aboard mends 2 health at a time and not 1 |
+| Sick bay | Herb Cabinet | Mossjade | what milk would cure goes, one ill a second, once the ship is 30 seconds unhit |
+| Sick bay | Tide Cradle | Tidestone | its owner's fainted creatures are well in a third of the time and not half (`Recovery.CRADLED_SPEED`) |
 
 ### Comfort
 

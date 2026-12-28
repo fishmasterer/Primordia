@@ -181,6 +181,7 @@ public final class Voyage {
         Escorts.register();
         Ferries.register();
         SickBays.register();
+        WakeAboard.register();
         Berths.register();
         AboardBodies.register();
         modBus.addListener(Voyage::payloads);

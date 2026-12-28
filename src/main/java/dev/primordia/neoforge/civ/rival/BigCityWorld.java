@@ -103,6 +103,13 @@ public final class BigCityWorld {
         if (w.to().isEmpty() && w.due() > WorldClock.day(server)) data.setWork(city, w.due(WorldClock.day(server)));
     }
 
+    /** For a city that is to stand at once: it begins today, and its plan is waited for and not come back to later. */
+    static void hurry(MinecraftServer server, UUID city) {
+        forTestsDue(server, city);
+        CompletableFuture<Drawn> plan = DRAWN.get().get(city);
+        if (plan != null) plan.join();
+    }
+
     /** One strip, whatever else there is to do. */
     public static void forTestsStrip(ServerLevel level, RivalCity c) {
         grow(level, c);

@@ -942,7 +942,11 @@ public final class RivalCityWorld {
                 }
             }
             RivalCity laid = data.get(id).orElseThrow();
-            for (int pass = 0; pass < 2_000 && builtSize(data.shown(id)).filter(s -> s.atLeast(laid.size())).isEmpty(); pass++) grow(level, laid);
+            // Until nothing is left to do: a city on a plan that is still being added to can't be besieged.
+            for (int pass = 0; pass < 5_000 && (builtSize(data.shown(id)).filter(s -> s.atLeast(laid.size())).isEmpty() || BigCityWorld.building(level.getServer(), laid)); pass++) {
+                BigCityWorld.hurry(level.getServer(), id);
+                grow(level, laid);
+            }
             return Optional.of(laid);
         }
         return Optional.empty();

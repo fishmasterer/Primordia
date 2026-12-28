@@ -11,6 +11,7 @@ import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.core.voyage.ship.AddOn;
 import dev.primordia.core.voyage.ship.PowerRules;
 import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.ship.StarTravel;
@@ -18,6 +19,7 @@ import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.AddOns;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Planets;
@@ -102,6 +104,7 @@ public final class Warps {
         var wants = ship.powerWanted();
         var now = ship.running(); // a pip knocked out of the drive slows the spool
         int t = StarTravel.spoolTicks(PowerRules.share(now, wants, PowerSystem.DRIVE), PowerRules.boost(now, wants, PowerSystem.DRIVE)) * ship.stats().spool() / 100;
+        if (AddOns.has(ship, AddOn.FLYWHEEL)) t = t * StarTravel.FLYWHEEL_PERCENT / 100;
         return demon(ship, t * (ship.crippled() ? dev.primordia.core.voyage.ShipRules.CRIPPLED_SPOOL : 1));
     }
 
@@ -405,6 +408,10 @@ public final class Warps {
     }
 
     /** Ticks left before this pilot's warp, or -1. */
+    public static int forTestsSpoolOf(ShipEntity ship) {
+        return spool(ship);
+    }
+
     public static int forTestsWait(ServerPlayer p) {
         Warp w = warps.get().get(p.getUUID());
         return w == null ? -1 : w.at() - p.server.getTickCount();

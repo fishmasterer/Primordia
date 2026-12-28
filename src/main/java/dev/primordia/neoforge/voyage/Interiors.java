@@ -967,7 +967,7 @@ public final class Interiors {
         if (!d.plots.get(plot).shape().equals(r.get().design().encode()) || !drawn.get().contains(plot)) draw(p.server, plot, r.get().design());
         if (!p.isSpectator() && !(p.getVehicle() instanceof Perch) && !inRoom(p.server, p.position()) && !Doorways.inDoorway(p)) toDoor(p, plot);
         if (!p.isSpectator() && r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.WORKSHOP) && atBench(p, plot))
-            Voyage.findBody(p.server, r.get()).ifPresent(s -> workshop(p, s));
+            Voyage.findBody(p.server, r.get()).ifPresent(Interiors::workshop);
         if (r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY))
             Voyage.findBody(p.server, r.get()).ifPresent(s -> {
                 SickBays.tend(s, p);
@@ -1351,10 +1351,10 @@ public final class Interiors {
     }
 
     /**
-     * Someone at the bench: every few seconds the hull mends a little, for an iron ingot from the hold. However many stand there,
-     * it is one mend at a time.
+     * Someone at the bench, or a Mender aboard: every few seconds the hull mends a little, for an iron ingot from the hold.
+     * However many there are, it is one mend at a time.
      */
-    private static void workshop(ServerPlayer p, ShipEntity ship) {
+    static void workshop(ShipEntity ship) {
         if (ship.tickCount - ship.benchAt < dev.primordia.core.voyage.ship.Workshop.EVERY_SECONDS * 20) return;
         net.minecraft.world.SimpleContainer hold = ship.bay();
         int iron = -1;
@@ -1362,12 +1362,21 @@ public final class Interiors {
             iron = i;
             break;
         }
-        var mended = dev.primordia.core.voyage.ship.Workshop.mend(ship.getHealth(), ship.getMaxHealth(), ship.crippled(), (ship.tickCount - ship.lastHit) / 20, iron >= 0);
+        var mended = dev.primordia.core.voyage.ship.Workshop.mend(ship.getHealth(), ship.getMaxHealth(), ship.crippled(), (ship.tickCount - ship.lastHit) / 20, iron >= 0, AddOns.has(ship, dev.primordia.core.voyage.ship.AddOn.PARTS_BIN), AddOns.has(ship, dev.primordia.core.voyage.ship.AddOn.WELDING_ARM));
         if (mended.isEmpty()) return;
         ship.benchAt = ship.tickCount;
         hold.removeItem(iron, 1);
         ship.setHealth((float) mended.getAsDouble());
-        p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.BLOCKS, 0.3f, 1.4f);
+        int plot = ShipTools.record(ship).map(ShipRecord::plot).orElse(0);
+        if (plot == 0) return;
+        Rooms.Corner c = Rooms.corner(plot);
+        for (Rooms.Spot s : shellOf(ship.getServer(), plot).all(Rooms.Piece.BENCH))
+            level(ship.getServer()).playSound(null, new BlockPos(c.x() + s.x(), c.y() + s.y(), c.z() + s.z()), net.minecraft.sounds.SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.BLOCKS, 0.3f, 1.4f);
+    }
+
+    public static void forTestsWorkshop(ShipEntity ship) {
+        ship.benchAt = ship.tickCount - 1000;
+        workshop(ship);
     }
 
     /** The chart table: the galaxy map, to read. Choosing a star there asks the server, which only a pilot at the helm is answered for. */

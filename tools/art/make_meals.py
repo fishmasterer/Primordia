@@ -9,7 +9,10 @@ ASSETS = os.path.join(os.path.dirname(__file__), "..", "..", "src", "main", "res
 KIT = dict(WOOD=0x8A5A34, WOOD_DARK=0x5E3B22, BROTH=0xC26A2C, MEAT=0x7E3F28, POTATO=0xE3BE6A, HERB=0x5E8A35, STONE=0x9AA3AC, ICE=0xBFE3EE,
            MELON=0xE24A44, MELON_PALE=0xF2948A, RIND=0x4F8F35, SEED=0x2A1A16, CLAY=0xB5593A, CLAY_LIGHT=0xD17A52, TEA=0xE89A24, BERRY=0xB32035,
            KELP=0x33502E, KELP_LIGHT=0x4C7040, RICE=0xF0ECDC, FISH=0xF08F62, CRUST=0xD59A4C, CRUST_DARK=0xA96F2E, GLOW=0xFFB53C, GLOW_HOT=0xFFE08A,
-           BOARD=0xB98A54)
+           BOARD=0xB98A54,
+           # And the add-ons' own (make_addons.py), after the dishes' so that those keep their places.
+           STEEL=0x6F7883, STEEL_DARK=0x3E444D, WHITE=0xE6EAEC, BRASS=0xC99A3F, RED=0xC23A2E, CINDER=0xFF6A2A, CARNELITE=0xD9583B, MOONPEARL=0xE9E4F5, RIMEGLASS=0x8FDCF5,
+           VIOLITE=0x9A5BE0, SUNSTONE=0xFFC94A, MOSSJADE=0x4FAE6E, TIDESTONE=0x2FA8A8, WATER=0x6FE0D2, HAZARD=0xE8B92E)
 NAMES = tuple(KIT)
 CELL = 8  # each colour has eight by eight pixels, a little uneven, so that a face shows one of its own pixels for each of its size
 

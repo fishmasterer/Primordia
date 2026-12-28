@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/healing_lamp"
+    },
+    "facing=east": {
+      "model": "primordia:block/healing_lamp",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/healing_lamp",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/healing_lamp",
+      "y": 270
+    }
+  }
+}

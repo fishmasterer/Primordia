@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/coolant_tank"
+    },
+    "facing=east": {
+      "model": "primordia:block/coolant_tank",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/coolant_tank",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/coolant_tank",
+      "y": 270
+    }
+  }
+}

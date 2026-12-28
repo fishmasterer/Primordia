@@ -485,6 +485,25 @@ public class LivedInGameTests {
         });
     }
 
+    /** With a Fuse Box aboard, and an Engine room for it to help, the same takes no iron. */
+    @GameTest(template = "floor", batch = "lived_burst_fuses", timeoutTicks = 200, skyAccess = true)
+    public static void aFuseBoxSavesTheIron(GameTestHelper helper) {
+        Home h = new Home(helper, "engine_room");
+        PowerSystem sys = PowerSystem.ENGINES;
+        helper.assertTrue(h.ship.knock(sys), "Knocked out");
+        BlockPos at = BurstPanels.forTestsAt(h.p.server, h.plot, sys).orElseThrow(() -> new AssertionError("A panel burst"));
+        Direction face = h.in.getBlockState(at).getValue(Interiors.PanelBlock.FACING);
+        h.in.setBlockAndUpdate(h.at(h.shell.all(Rooms.Piece.FREE).get(0)), dev.primordia.neoforge.voyage.AddOns.BLOCKS.get(dev.primordia.core.voyage.ship.AddOn.FUSE_BOX).get().defaultBlockState());
+        h.p.getInventory().clearContent();
+        h.ship.bay().clearContent();
+        for (int i = 0; i < 18; i++) helper.runAfterDelay(1 + i * 4, () -> h.use(h.p, at, face));
+        helper.runAfterDelay(74, () -> {
+            helper.assertTrue(h.ship.knocked(sys) == 0, "The power is back, for nothing");
+            h.cleanUp();
+            helper.succeed();
+        });
+    }
+
     /** Nobody has to: the power comes back in its own time as ever, and then the panel closes. */
     @GameTest(template = "floor", batch = "lived_burst_mends", timeoutTicks = 100, skyAccess = true)
     public static void aBurstPanelClosesByItself(GameTestHelper helper) {
