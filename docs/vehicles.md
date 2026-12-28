@@ -52,7 +52,7 @@ can't build, change, scrap or tow there meanwhile. Nothing of this is saved.
 
 ## The editor
 
-`VehicleEditorScreen` has the Shipyard's snapping, mirror, undo, groups and paint (`docs/shipyard.md`), and draws all else itself:
+`VehicleEditorScreen` has the Shipyard's snapping, mirror, undo, groups, paint and layout (`docs/shipyard.md`). What is its own:
 
 - **The shelf.** Four lists (Frame, Move, Job, Looks) of part pictures, under headings by `VehiclePartSpec.Group` and in the order of `PartSection`.
   The part under the mouse, in the hand or picked says its name and what it does beside the lists' names. "Search all parts" (Ctrl+F) looks

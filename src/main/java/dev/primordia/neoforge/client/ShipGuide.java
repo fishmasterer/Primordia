@@ -1,21 +1,17 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.voyage.ship.FirstShip;
-import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.chat.Component;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
 /**
- * The First ship guide on the Shipyard ({@link FirstShip}): a panel with the one thing to do next, and what is lit for it. It
+ * The First ship guide on the Shipyard ({@link FirstShip}): the one thing to do next, in words under the ship's numbers, and what is lit for it. It
  * also knows which modules are new. The server keeps both, so they are the same at every pad.
  */
 final class ShipGuide {
@@ -101,29 +97,11 @@ final class ShipGuide {
         if (fresh.remove(module)) tell.accept("looked:" + module);
     }
 
-    /** How much room it takes in a box this wide. */
-    int high(Font font, int w) {
-        return shown() == null ? 0 : 20 + 10 * words(font, w).size();
-    }
-
-    private List<net.minecraft.util.FormattedCharSequence> words(Font font, int w) {
-        return font.split(Component.literal(Tidepool.tr("voyage.first." + shown().id())), w - 12);
-    }
-
-    void draw(GuiGraphics g, Font font, Theme theme, int x, int y, int w) {
-        if (shown() == null) return;
-        List<net.minecraft.util.FormattedCharSequence> lines = words(font, w);
-        int high = high(font, w);
+    /** The words of the step, with how far along it is over them. Returns the line after, or {@code y} when the guide is away. */
+    double draw(Fine f, double x, double y, double room) {
+        if (shown() == null) return y;
         boolean cheer = net.minecraft.Util.getMillis() - cheered < 700;
-        g.fill(x, y, x + w, y + high - 2, 0xD0071C22);
-        g.renderOutline(x, y, w, high - 2, cheer ? 0xFF7CE08A : 0xFFFFD65A);
-        g.drawString(font, Tidepool.tr("voyage.first.title"), x + 6, y + 4, 0xFFFFD65A, false);
-        String at = (next().ordinal() + 1) + " / " + FirstShip.Step.values().length;
-        g.drawString(font, at, x + w - 6 - font.width(at), y + 4, theme.muted(), false);
-        int ly = y + 15;
-        for (var l : lines) {
-            g.drawString(font, l, x + 6, ly, 0xFFFFFFFF, false);
-            ly += 10;
-        }
+        f.say(YardDraw.text(Tidepool.tr("voyage.first.title") + "  " + (next().ordinal() + 1) + "/" + FirstShip.Step.values().length), x, y, cheer ? YardDraw.GOOD : YardDraw.GOLD, 0);
+        return YardDraw.lines(f, Tidepool.tr("voyage.first." + shown().id()), x, y + 11, room, YardDraw.WHITE) + 4;
     }
 }
