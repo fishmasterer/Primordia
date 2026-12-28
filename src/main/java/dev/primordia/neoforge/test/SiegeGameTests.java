@@ -2353,6 +2353,43 @@ public final class SiegeGameTests {
         });
     }
 
+    /** The 0.44.0 game run: a siege tower stood on a steep hillside for a whole assault. Troops heave an engine over steps of two and three blocks, and take it round what is higher. */
+    @GameTest(template = "floor", batch = "siege_rough", timeoutTicks = 2400)
+    public static void troopsBringEnginesOverRoughGround(GameTestHelper helper) {
+        Field f = Field.of(helper, 50200);
+        VehicleEntity[] engines = new VehicleEntity[2];
+        List<BlockPos> hill = new java.util.ArrayList<>();
+        onceBuilt(helper, f, t -> {
+            if (t == 0) {
+                BlockPos flat = onGround(f.level, f.before(34));
+                for (int x = -14; x <= 24; x++) for (int z = -31; z <= -17; z++) {
+                    // A terrace of two and then three blocks up from where they start, a cut across it, and a crag on the tower's way.
+                    int up = z < -27 ? 2 : 5;
+                    if (z >= -22 && x >= 5 && x <= 13) up = 12;
+                    for (int y = 0; y < up; y++) hill.add(new BlockPos(f.before(0).getX() + x, flat.getY() + y, f.before(0).getZ() + z));
+                }
+                hill.forEach(b -> f.level.setBlock(b, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2));
+                at(f, f.before(26).above(6));
+                party(f, 16);
+                engines[0] = f.vehicle(f.before(35).offset(-4, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
+                engines[1] = f.vehicle(f.before(35).offset(9, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.SIEGE_TOWER);
+                for (VehicleEntity v : engines) helper.assertTrue(Sieges.inParty(f.level, v), "It belongs to the siege");
+                f.night();
+            }
+            if (t > 0 && t % 20 == 0) {
+                if (f.siege().fighting()) f.night();
+                unhurt(f);
+            }
+            boolean docked = Sieges.forTestsLine(f.server, f.city).towerDocks(engines[1].getX() - f.centre.getX() - 0.5, engines[1].getZ() - f.centre.getZ() - 0.5).isPresent();
+            if (docked && engines[0].position().distanceTo(Vec3.atBottomCenterOf(f.before(0))) < 8) {
+                hill.forEach(b -> f.level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
+                for (VehicleEntity v : engines) v.discard();
+                f.done();
+                helper.succeed();
+            } else helper.assertTrue(t < 1700, "Both come to the wall: ram " + engines[0].blockPosition().subtract(f.before(0)) + ", tower " + engines[1].blockPosition().subtract(f.before(0)));
+        });
+    }
+
     /** Troops bring a siege tower to the wall beside a gate and go over it, and a leader who points at a way in sends them there. */
     @GameTest(template = "floor", batch = "siege_tower_crew", timeoutTicks = 1500)
     public static void troopsWorkTheTower(GameTestHelper helper) {
