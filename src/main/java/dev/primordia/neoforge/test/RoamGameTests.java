@@ -471,8 +471,8 @@ public final class RoamGameTests {
     public static void whoIsInDangerIsKnown(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Land at = land(helper, p, AWAY, 10);
+        var tribe = Villages.forTests(helper.getLevel(), at.b, new BlockPos(at.b.x() - 150, at.b.y(), at.b.z()));
         try {
-            var tribe = Villages.forTests(helper.getLevel(), at.b, new BlockPos(at.b.x() - 150, at.b.y(), at.b.z()));
             Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 100, at.a.z());
             helper.assertTrue(Roamers.threatens(at.server, band).isEmpty(), "Robbers with nobody near are a danger to nobody");
             Roamer cart = TribeCarts.send(at.server, tribe, at.b, LEATHER);
@@ -495,6 +495,7 @@ public final class RoamGameTests {
             helper.assertTrue(!Roamers.safe(at.server, defended), "and one that was raided already wasn't saved");
         } finally {
             at.leave();
+            dev.primordia.neoforge.tribe.RivalSavedData.get(at.server).remove(tribe.id());
         }
         helper.succeed();
     }

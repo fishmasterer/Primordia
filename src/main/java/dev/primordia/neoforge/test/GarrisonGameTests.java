@@ -653,8 +653,10 @@ public final class GarrisonGameTests {
         var city = foeholm(helper, at, 8, 4);
         var server = at.p.server;
         java.util.Set<UUID> all = java.util.Set.of(city.id(), at.town.id());
+        UUID[] camp = new UUID[1];
         try {
             var tribe = dev.primordia.neoforge.tribe.Villages.forTests(helper.getLevel(), city, new BlockPos(city.x() - 150, city.y(), city.z()));
+            camp[0] = tribe.id();
             java.util.function.Consumer<Boolean> beat = withCart -> {
                 if (withCart) dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, dev.primordia.neoforge.civ.war.TribeCarts.send(server, tribe, city, "minecraft:leather").with(Roster.NONE).at(at.p.getX() + 30, at.p.getZ()));
                 var some = dev.primordia.neoforge.civ.war.Roamers.forTestsBand(server, city.id(), city.id(), at.p.getX() + 4, at.p.getZ());
@@ -679,6 +681,7 @@ public final class GarrisonGameTests {
             beat.accept(true);
             helper.assertTrue(city1.getAsInt() == c1 && tribe1.getAsInt() == t1, "They thank once a day: " + c1 + " to " + city1.getAsInt() + ", " + t1 + " to " + tribe1.getAsInt());
         } finally {
+            if (camp[0] != null) dev.primordia.neoforge.tribe.RivalSavedData.get(server).remove(camp[0]); // the next test's land is nobody's
             dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
             unmeet(helper, at);
         }
