@@ -45,7 +45,7 @@ public final class TownStreetLayer {
     /** The column each town's next pass starts at. */
     private static final ServerScoped<java.util.Map<java.util.UUID, Integer>> FROM = ServerScoped.of(java.util.HashMap::new); // memory-only: they start from the Hall again
     /** The place of each column in {@link TownStreets#cells}, by rings. */
-    private static final java.util.Map<Integer, java.util.Map<Long, Integer>> ORDER = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ServerScoped<java.util.Map<Integer, java.util.Map<Long, Integer>>> ORDER = ServerScoped.of(java.util.HashMap::new); // memory-only: worked out from the plan
 
     /** How far above and below the Hall a street column is looked at. */
     static final int RANGE = 24;
@@ -71,7 +71,7 @@ public final class TownStreetLayer {
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         int laid = 0;
         List<int[]> cells = TownStreets.cells(size.rings);
-        java.util.Map<Long, Integer> order = ORDER.computeIfAbsent(size.rings, r -> {
+        java.util.Map<Long, Integer> order = ORDER.get().computeIfAbsent(size.rings, r -> {
             java.util.Map<Long, Integer> m = new java.util.HashMap<>();
             for (int i = 0; i < cells.size(); i++) m.put(key(cells.get(i)[0], cells.get(i)[1]), i);
             return m;
