@@ -430,7 +430,7 @@ public final class BattleOrdersClient {
     public static void hotbar(RenderGuiLayerEvent.Pre e) {
         if (!e.getName().equals(VanillaGuiLayers.HOTBAR)) return;
         if (!held()) {
-            if (BattleHud.on()) e.setCanceled(true);
+            if (BattleHud.on() && !BattleHud.forming()) e.setCanceled(true); // before the horn defences are laid from it
             return;
         }
         Minecraft mc = Minecraft.getInstance();

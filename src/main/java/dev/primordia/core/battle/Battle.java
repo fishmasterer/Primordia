@@ -252,6 +252,14 @@ public final class Battle {
         return null;
     }
 
+    /** Whether a body stands among the other side's stakes, which it can only wade through ({@link FieldWork#WADES}). */
+    public boolean wades(Fighter f) {
+        if (works.isEmpty() || !ground.staked(f.x, f.z)) return false;
+        int bx = (int) Math.floor(f.x), bz = (int) Math.floor(f.z);
+        for (FieldWork w : works.keySet()) if (w.side() != f.army.home) for (int i = 0; i < FieldWork.LONG; i++) if (w.x(i) == bx && w.z(i) == bz) return true;
+        return false;
+    }
+
     /** Whoever charges onto the other side's stakes goes down there. Their own know the gaps. */
     void stakes(Fighter f) {
         f.staked = 0;

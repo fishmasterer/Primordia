@@ -334,6 +334,8 @@ public final class ClientPayloadHandlers {
 
     public static void fieldTally(dev.primordia.neoforge.network.FieldTallyPayload msg) { BattleHud.accept(msg); }
 
+    public static void fieldDefences(dev.primordia.neoforge.network.FieldDefencesPayload msg) { BattleDefences.accept(msg); }
+
     public static void fieldFall() { BattleView.fell(); }
 
     public static void fieldMap(dev.primordia.neoforge.network.FieldMapPayload msg) { FieldMapView.accept(msg); }

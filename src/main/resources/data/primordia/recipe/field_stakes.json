@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [ "BBB", "LLL", " S " ],
+  "key": {
+    "B": { "item": "minecraft:bone" },
+    "L": { "tag": "minecraft:logs" },
+    "S": { "item": "minecraft:string" }
+  },
+  "result": { "id": "primordia:field_stakes", "count": 2 }
+}

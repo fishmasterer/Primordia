@@ -7,7 +7,7 @@ import dev.primordia.core.field.FieldWork;
 import java.util.ArrayList;
 import java.util.List;
 
-/** What an army that no player leads lays before the horn, by what comes at it (docs/battle-ai.md, "Works"). Pure. */
+/** What an army that no player leads lays before the horn, by what comes at it (docs/battle-ai.md, "Defences"). Pure. */
 public final class Works {
     private Works() {}
 

@@ -227,6 +227,17 @@ set, ask `swept` for whom else it hits, call `land`, then `sweeps` for each of t
 `thrownX` and `thrownZ` so many blocks and set them back to 0. Set `downUntil` on whoever is knocked over. For a player, set `played`
 and the place. Call `foiled` when a blow came to nothing for a reason of the game's own. `over`, `won` and `notes` tell how it went.
 
+## Defences
+
+`Works.choose` is what a captain lays before the horn: all a side may if it was come at, half if it came. Stakes and barricades are shared out by how many of those who
+come are fast and how many shoot, with one of each at least where there are both, and two barricades against neither. They stand in one row two blocks inside the front, seven apart so that its own line walks through between,
+barricades in the middle and stakes at the wings.
+
+`Battle.lay` tells the minds of them. `Ground` weighs only the squares they stand in anew, so ways lead round them at no cost a tick. Who waits for the enemy counts the place behind its own works 1.25 times. Fast troops
+of tier 3 or better go round stakes and greener ones run onto them. Shooters may shoot over a barricade.
+
+What they are worth, from 96 battles of 48 a side (`java ... BattleTables works`): the attacker won 51 with none, 43 when only the attacked side had them, and 44 when both had. About two chargers a battle ran onto stakes.
+
 ## Testing it
 
 - `./gradlew battleTests` fights about eighty battles in `BattleSim`, which stands in for the game. The same troops, led this way, must beat as many who

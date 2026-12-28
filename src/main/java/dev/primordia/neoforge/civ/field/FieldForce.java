@@ -96,6 +96,13 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         return new FieldForce(body, colour, nature, units, null);
     }
 
+    /** One kind of troop only. */
+    public static FieldForce forTests(Genome body, Troop.Group group, int tier, int count) {
+        List<Unit> units = new ArrayList<>();
+        add(units, group, tier, count);
+        return new FieldForce(body, 0x3F6FD8, Plan.Nature.city(3), units, null);
+    }
+
     private static void add(List<Unit> units, Troop.Group group, int tier, int count) {
         if (count > 0) best(group, tier).ifPresent(t -> units.add(new Unit(t, count, count >= CAPTAINED, null)));
     }

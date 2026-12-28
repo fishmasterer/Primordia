@@ -48,7 +48,7 @@ do it off the server thread.
 A battle world is one kind of land (`primordia:battlefield/<land>`, `FieldLevel`), opened by `FieldWorlds` when a battle needs it
 and closed 30 seconds after the last person leaves. At most two are open at once.
 
-- **Nothing in one changes.** `FieldLevel.setBlock` refuses everything but our own banners, so no spell, explosion or tool needs
+- **Nothing in one changes.** `FieldLevel.setBlock` refuses everything but our own banners and the defences laid before the horn, so no spell, explosion or tool needs
   a rule of its own. Nothing grows, freezes or burns either. The hour and the weather are the overworld's.
 - **The ground is never kept.** Every battle gets new ground in a slot of its own, made from the same plan, saving passes these worlds by, and any files are
   deleted when one closes. They are cleared again before it opens, in case a crash left some.
@@ -64,7 +64,7 @@ and closed 30 seconds after the last person leaves. At most two are open at once
    once from behind their line across to the enemy's, in four seconds (`client/moment/ArrivalMoment`, `core/moment/FieldSweep`). Holding Jump skips it, it follows the
    setting for staged moments, and it stops short where the far side hasn't loaded.
 2. **Forming up**, until the leader sounds the horn (B with the orders key held, or the wheel) and for a minute at most. It sounds once everyone stands on the field; where two
-   players lead, both have to ask. Banners in a side's colour stand round its zone until then (`FieldRules.rim`) and the battle screen counts down (a bar, for those who only look).
+   players lead, both have to ask, and nobody else can hurry or keep them. Banners in a side's colour stand round its zone until then (`FieldRules.rim`) and the battle screen counts down (a bar, for those who only look).
    Whoever steps out is put back, and nobody can be hurt.
 3. **The horn.** Now anyone may go anywhere.
 4. **The edges** have a banner every 16 blocks: blue north, yellow east, red south, green west. More than 30 seconds past them, or 480 blocks from
@@ -145,6 +145,25 @@ Orders point from where the view stands.
 
 An even fight that nobody leads costs the winner about seven in ten (100 v 100: 68 and 75 of 100 fell). That is how soldiers who run one by one fight, not a fault.
 A hero is there from the first, is none of those counted against the places, and never waits.
+
+## Defences
+
+Before the horn each side lays rows of stakes and barricades, three blocks long, by hand. In code they are works (`core/field/FieldWork`); players read "defences",
+because the Works is a town building. The blocks are `FieldDefences`, those on one field `LaidDefences`, and their look `tools/art/make_field_works.py`.
+
+| | What it does |
+| --- | --- |
+| Field Stakes | Whoever charges onto the other side's goes down for a second and loses a quarter of its health. Three chargers break a row. On foot they halve the pace. A side's own know the gaps |
+| Barricade | Nobody gets through, on either side. Shots fly over it, and do half to whoever stands within 3 blocks behind it. Nothing breaks it |
+
+- **How many.** 4 for a side on a small field, 6 on a middling one, 8 on a large one, however many players it has.
+- **Where.** In the side's own zone or up to 4 blocks before it, on dry ground that is level to a block. It faces the way the player looks. A ghost of it shows where (`client/BattleDefences`).
+- **Whose.** Any player of a side may take one up again before the horn (left click), and it goes back to whoever laid it. Won or drawn, those still standing go back to them too. Lost, or left
+  in the middle, they are gone. How many a player has lying there is kept in their `FieldTrip`, so a server that stops gives them back.
+- **Nobody is kept waiting.** The minute is no longer than it was, laying is never needed, and only those who lead can sound the horn early.
+- **A side that no player leads** lays its own as the armies are drawn up, for nothing ([how](battle-ai.md#defences)).
+
+At home they can be set down and taken up like any block: one row, one thing.
 
 ## What you hear
 

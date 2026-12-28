@@ -1,13 +1,14 @@
-"""The works an army lays before a battle (docs/battlefields.md, "Works"): a row of stakes and a barricade, each three blocks
+"""The defences an army lays before a battle (docs/battlefields.md, "Defences"): a row of stakes and a barricade, each three blocks
 long, one model to a block. Made of the camp's own textures and by its rules (make_camp.py): boxes square to the grid.
-Both face north: the enemy is that way. Writes models and blockstates.
+Both face north: the enemy is that way. Writes models, item models and blockstates.
 Run from the project's root: python3 tools/art/make_field_works.py
 """
+import json
 import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, 'tools/art')
-from make_camp import Model, T, put_json
+from make_camp import OUT, Model, T, put_json
 
 
 def slant(m, x, up, out):
@@ -52,12 +53,35 @@ def barricade(part):
     return m
 
 
+def item(name):
+    """The whole row, small enough for a slot: its three blocks side by side just fit what a model may span."""
+    textures, elements = {}, []
+    for part in range(3):
+        m = json.load(open(f'{OUT}/models/block/camp/{name}_{part}.json'))
+        textures.update(m['textures'])
+        for e in m['elements']:
+            for end in 'from', 'to':
+                e[end][0] += 16 * (part - 1)
+            for face in e['faces'].values():
+                face.pop('cullface', None)
+            elements.append(e)
+    put_json(f'models/item/{name}.json', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'textures': textures, 'elements': elements, 'display': {
+        'gui': {'rotation': [30, 205, 0], 'translation': [0, 0, 0], 'scale': [0.32] * 3},
+        'ground': {'translation': [0, 3, 0], 'scale': [0.2] * 3},
+        'fixed': {'rotation': [0, 180, 0], 'scale': [0.33] * 3},
+        'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 2.5, 0], 'scale': [0.25] * 3},
+        'firstperson_righthand': {'rotation': [0, 200, 0], 'translation': [0, 1, 0], 'scale': [0.25] * 3},
+        'firstperson_lefthand': {'rotation': [0, 160, 0], 'translation': [0, 1, 0], 'scale': [0.25] * 3},
+    }})
+
+
 def main():
     facing = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
     for name, fn, dust in (('field_stakes', stakes, 'pole'), ('field_barricade', barricade, 'wood')):
         for part in range(3):
             fn(part).write(f'{name}_{part}', dust)
         put_json(f'blockstates/{name}.json', {'variants': {f'facing={f},part={p}': {'model': T + f'{name}_{p}', **({'y': y} if y else {})} for f, y in facing.items() for p in range(3)}})
+        item(name)
 
 
 if __name__ == '__main__':

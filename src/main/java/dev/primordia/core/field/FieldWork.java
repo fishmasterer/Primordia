@@ -1,7 +1,7 @@
 package dev.primordia.core.field;
 
 /**
- * Something an army lays by hand before the horn (docs/battlefields.md, "Works"): a row three blocks long.
+ * Something an army lays by hand before the horn (docs/battlefields.md, "Defences"): a row three blocks long.
  *
  * @param side whose it is
  * @param x    its middle block, from the field's middle, and {@code z}
@@ -17,10 +17,15 @@ public record FieldWork(Kind kind, FieldSide side, int x, int z, FieldSide faces
     public static final int LONG = 3;
     /** Chargers a row of stakes stops before it is broken. */
     public static final int STOPS = 3;
-    /** The share of its health a charger loses on stakes, and what a shot over a barricade does. */
-    public static final double HURTS = 0.25, COVER = 0.5;
+    /** The share of its health a charger loses on stakes, what a shot over a barricade does, and how fast one gets through stakes on foot. */
+    public static final double HURTS = 0.25, COVER = 0.5, WADES = 0.5;
     /** How far before its zone a side may lay one. */
     public static final int AHEAD = 4;
+
+    /** The way something laid by somebody who looks so faces, as the game counts turns: 0 is south, 90 west. */
+    public static FieldSide way(float turn) {
+        return FieldSide.values()[Math.floorMod(Math.round(turn / 90) + 2, 4)];
+    }
 
     /** The most a side may lay, all its players together. */
     public static int most(FieldSize size) {

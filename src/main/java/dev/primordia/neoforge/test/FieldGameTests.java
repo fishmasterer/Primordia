@@ -8,6 +8,7 @@ import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
+import dev.primordia.core.field.FieldWork;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.field.FieldBook;
 import dev.primordia.neoforge.civ.field.FieldForce;
@@ -218,6 +219,164 @@ public final class FieldGameTests {
         }).thenExecuteAfter(2, () -> {})
         .thenExecute(() -> helper.assertTrue(bodies.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The armies are gone"))
         .thenSucceed();
+    }
+
+    /** Defences are laid by hand before the horn and at no other time, only so many, and only at home; what stands when it is won comes back. The other side lays its own. */
+    @GameTest(template = "floor", batch = "battlefields_defences", timeoutTicks = PATIENCE)
+    public static void defencesAreLaidBeforeTheHorn(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        var stakes = dev.primordia.neoforge.civ.field.FieldDefences.STAKES_ITEM.get();
+        var wall = dev.primordia.neoforge.civ.field.FieldDefences.BARRICADE_ITEM.get();
+        p.getInventory().clearContent();
+        p.getInventory().add(new ItemStack(stakes, 3));
+        p.getInventory().add(new ItemStack(wall, 3));
+        helper.assertTrue(Fields.fight(p, FieldLand.SAVANNA, army("starter", 10), army("starter", 10)) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(20, () -> {
+            int front = FieldSize.SMALL.between / 2;
+            helper.assertTrue(rows(p, FieldSide.SOUTH) > 0, "The other side has laid some: " + rows(p, FieldSide.SOUTH));
+            helper.assertTrue(rows(p, FieldSide.NORTH) == 0, "and nobody lays a player's for them");
+            p.setYRot(0);
+            click(p, 0, 0, 0);
+            helper.assertTrue(p.getInventory().countItem(stakes) == 3, "Not in the middle of the field");
+            int[] at = room(p, front - 3, -28);
+            click(p, 0, at[0], at[1]);
+            helper.assertTrue(rows(p, FieldSide.NORTH) == 1 && p.getInventory().countItem(stakes) == 2 && FieldTrip.of(p).orElseThrow().stakes() == 1, "One is laid: " + rows(p, FieldSide.NORTH));
+            BlockPos there = top(p, at[0], at[1]).below();
+            NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock(p, there, net.minecraft.core.Direction.UP, net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START));
+            helper.assertTrue(rows(p, FieldSide.NORTH) == 0 && p.getInventory().countItem(stakes) == 3 && FieldTrip.of(p).orElseThrow().stakes() == 0, "and taken up again");
+            for (int i = 0; i < 6; i++) {
+                int[] next = room(p, front - 3, -28 + i * 9);
+                click(p, i < 3 ? 1 : 0, next[0], next[1]);
+            }
+            helper.assertTrue(rows(p, FieldSide.NORTH) == 4, "A side lays so many and no more: " + rows(p, FieldSide.NORTH));
+            helper.assertTrue(p.getInventory().countItem(stakes) == 2 && p.getInventory().countItem(wall) == 0, "and the rest stay in the pack");
+            var saved = FieldTrip.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, FieldTrip.of(p).orElseThrow()).getOrThrow();
+            helper.assertTrue(FieldTrip.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow().barricades() == 3, "They are kept with the way home");
+            Fields.soundHorn(p);
+        }).thenExecuteAfter(3, () -> {
+            helper.assertTrue(Fields.phase(p).orElseThrow() == Fields.Phase.FOUGHT, "The horn has sounded");
+            int[] at = room(p, FieldSize.SMALL.between / 2 + 12, 0);
+            click(p, 0, at[0], at[1]);
+            helper.assertTrue(rows(p, FieldSide.NORTH) == 4 && p.getInventory().countItem(stakes) == 2, "Now it is too late");
+            foes(p).forEach(c -> c.hurt(c.damageSources().genericKill(), 100_000));
+        }).thenWaitUntil(() -> helper.assertTrue(Fields.decided(p), "It is won")).thenExecute(() -> {
+            helper.assertTrue(p.getInventory().countItem(stakes) == 3 && p.getInventory().countItem(wall) == 3, "What stands comes back: " + p.getInventory().countItem(stakes) + " " + p.getInventory().countItem(wall));
+            Fields.leave(p);
+            helper.assertTrue(p.level() == helper.getLevel() && p.getInventory().countItem(stakes) == 3 && p.getInventory().countItem(wall) == 3, "and only once");
+        }).thenSucceed();
+    }
+
+    /** Riders sent at a line behind its own stakes run onto them, and are down and hurt. */
+    @GameTest(template = "floor", batch = "battlefields_stakes", timeoutTicks = PATIENCE)
+    public static void stakesStopACharge(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        var riders = new java.util.ArrayList<CreatureEntity>();
+        helper.assertTrue(Fields.fight(p, FieldLand.SAVANNA, FieldForce.forTests(Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()), dev.primordia.core.civ.war.Troop.Group.RIDERS, 2, 30),
+                FieldForce.forTests(Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()), dev.primordia.core.civ.war.Troop.Group.LINE, 1, 24)) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(20, () -> {
+            for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c && !Fields.foes(p, c).orElse(true)) riders.add(c);
+            say(p, FieldCommand.Say.CHARGE, FieldCommand.ALL, -1);
+            helper.assertTrue(Fields.soundHorn(p), "Off they go");
+        }).thenWaitUntil(() -> helper.assertTrue(Fields.forTestsStopped(p) > 0 || Fields.decided(p), "Somebody runs onto them")).thenExecute(() -> {
+            helper.assertTrue(Fields.forTestsStopped(p) > 0, "Stakes stop some of them");
+            helper.assertTrue(riders.stream().anyMatch(c -> c.isRemoved() || c.getHealth() < c.getMaxHealth()), "who are hurt");
+            Fields.leave(p);
+        }).thenSucceed();
+    }
+
+    /** Whoever leaves before the horn takes theirs along; whoever leaves after it doesn't; and a battle that never ended gives them back. */
+    @GameTest(template = "floor", batch = "battlefields_defences_left", timeoutTicks = PATIENCE)
+    public static void defencesOfWhoeverLeaves(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        var stakes = dev.primordia.neoforge.civ.field.FieldDefences.STAKES_ITEM.get();
+        p.getInventory().clearContent();
+        p.getInventory().add(new ItemStack(stakes, 2));
+        Runnable lay = () -> {
+            p.setYRot(0);
+            int[] at = room(p, FieldSize.SMALL.between / 2 - 3, 0);
+            click(p, 0, at[0], at[1]);
+            helper.assertTrue(p.getInventory().countItem(stakes) == 1, "One is laid");
+        };
+        helper.assertTrue(Fields.fight(p, FieldLand.DESERT, army("starter", 8), army("starter", 8)) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(10, () -> {
+            lay.run();
+            Fields.leave(p);
+            helper.assertTrue(p.getInventory().countItem(stakes) == 2, "Before the horn it comes along");
+        }).thenExecuteAfter(5, () -> helper.assertTrue(Fields.fight(p, FieldLand.DESERT, army("starter", 8), army("starter", 8)) == Fields.Answer.COMING, "They may go again"))
+        .thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(10, () -> {
+            lay.run();
+            Fields.soundHorn(p);
+        }).thenExecuteAfter(5, () -> {
+            helper.assertTrue(Fields.phase(p).orElseThrow() == Fields.Phase.FOUGHT, "The horn has sounded");
+            Fields.leave(p);
+            helper.assertTrue(p.level() == helper.getLevel() && p.getInventory().countItem(stakes) == 1, "After it, it is lost: " + p.getInventory().countItem(stakes));
+            FieldTrip.forTestsLies(p, 2, 1);
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(p));
+            helper.assertTrue(p.getInventory().countItem(stakes) == 3 && p.getInventory().countItem(dev.primordia.neoforge.civ.field.FieldDefences.BARRICADE_ITEM.get()) == 1 && FieldTrip.of(p).isEmpty(), "What lay in a battle that never ended is given back");
+        }).thenSucceed();
+    }
+
+    /** At home a row is one thing: it stands as three blocks, and goes as one. */
+    @GameTest(template = "floor")
+    public static void aRowIsOneThing(GameTestHelper helper) {
+        var row = dev.primordia.neoforge.civ.field.FieldDefences.BARRICADE.get();
+        BlockPos mid = helper.absolutePos(new BlockPos(1, 2, 1));
+        var level = helper.getLevel();
+        for (int i = -1; i <= 1; i++) {
+            level.setBlockAndUpdate(mid.offset(i, -1, 0), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(mid.offset(i, 0, 0), Blocks.AIR.defaultBlockState());
+        }
+        ServerPlayer p = visitor(helper);
+        p.moveTo(mid.getX() + 0.5, mid.getY(), mid.getZ() + 3.5, 180, 0);
+        ItemStack held = new ItemStack(row, 1);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
+        held.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(mid.below()).add(0, 0.5, 0), net.minecraft.core.Direction.UP, mid.below(), false)));
+        for (int i = -1; i <= 1; i++) helper.assertTrue(level.getBlockState(mid.offset(i, 0, 0)).is(row), "Three blocks stand: " + level.getBlockState(mid.offset(i, 0, 0)));
+        helper.assertTrue(held.isEmpty(), "for one item");
+        level.destroyBlock(mid.offset(1, 0, 0), true, p);
+        helper.runAfterDelay(3, () -> {
+            for (int i = -1; i <= 1; i++) helper.assertTrue(level.getBlockState(mid.offset(i, 0, 0)).isAir(), "The whole row goes");
+            int n = level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(mid).inflate(4), e -> e.getItem().is(row.asItem())).stream().mapToInt(e -> e.getItem().getCount()).sum();
+            helper.assertTrue(n == 1, "and drops one: " + n);
+            level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(mid).inflate(4)).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
+        });
+    }
+
+    /** Right-clicks the ground at a spot from the field's middle, with what is in a slot. */
+    private static void click(ServerPlayer p, int slot, int x, int z) {
+        p.getInventory().selected = slot;
+        BlockPos under = top(p, x, z).below();
+        NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p, net.minecraft.world.InteractionHand.MAIN_HAND, under,
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(under).add(0, 0.5, 0), net.minecraft.core.Direction.UP, under, false)));
+    }
+
+    /** The lowest open block over the ground there; plants are open. */
+    private static BlockPos top(ServerPlayer p, int x, int z) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(Fields.forTestsMiddle(p) + x, 120, z);
+        while (p.level().getBlockState(at).canBeReplaced()) at.move(0, -1, 0);
+        return at.above();
+    }
+
+    /** A spot of the north side's, so far out, with room for a row across, at or after {@code along}. */
+    private static int[] room(ServerPlayer p, int out, int along) {
+        for (int x = along; x < along + 8; x++) {
+            boolean free = true;
+            for (int i = -1; i <= 1; i++) {
+                BlockPos t = top(p, x + i, -out);
+                free &= p.level().getBlockState(t.below()).isSolid() && Math.abs(t.getY() - top(p, x, -out).getY()) == 0 && p.level().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(t)).isEmpty();
+            }
+            if (free) return new int[]{x, -out};
+        }
+        throw new IllegalStateException("No room for a row at " + along);
+    }
+
+    /** How many rows stand on a side's half of the field. */
+    private static int rows(ServerPlayer p, FieldSide side) {
+        int n = 0, m = Fields.forTestsMiddle(p), from = FieldSize.SMALL.between / 2 - FieldWork.AHEAD, to = FieldSize.SMALL.between / 2 + FieldSize.ZONE_DEEP;
+        for (BlockPos at : BlockPos.betweenClosed(m - FieldSize.ZONE_HALF, 50, Math.min(side.z * from, side.z * to), m + FieldSize.ZONE_HALF, 110, Math.max(side.z * from, side.z * to)))
+            if (p.level().getBlockState(at).getBlock() instanceof dev.primordia.neoforge.civ.field.FieldDefences.Row && p.level().getBlockState(at).getValue(dev.primordia.neoforge.civ.field.FieldDefences.Row.PART) == 1) n++;
+        return n;
     }
 
     /** Of a large army only so many stand on the field. When half of those have fallen the next come in, and nobody has won before the last have. */

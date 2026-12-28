@@ -14,6 +14,7 @@ import dev.primordia.core.battle.Impact;
 import dev.primordia.core.battle.Order;
 import dev.primordia.core.battle.Shape;
 import dev.primordia.core.battle.Skill;
+import dev.primordia.core.battle.Works;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
@@ -29,6 +30,7 @@ import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
 import dev.primordia.core.field.FieldTally;
+import dev.primordia.core.field.FieldWork;
 import dev.primordia.core.field.GroupMood;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
@@ -55,7 +57,11 @@ import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.tribe.ThrownSpear;
 import dev.primordia.neoforge.util.Notify;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -339,15 +345,17 @@ final class FieldBattle {
 
     // ---- each tick --------------------------------------------------------------------------------------------
 
-    /** The horn has sounded. */
-    void begin() {
+    /** The horn has sounded, with these laid. */
+    void begin(List<FieldWork> laid) {
         while (!place());
+        laid.forEach(battle::lay);
         fighting = true;
     }
 
     void tick() {
         for (var e : bodies.entrySet()) see(e.getKey(), e.getValue());
         battle.tick();
+        for (Fighter f : troops) if (f.staked > 0) staked(f);
         sounds.tick();
         voices();
         if (battle.now() % FieldPlaces.LOOK == 0 && !battle.over()) waves();
@@ -361,6 +369,38 @@ final class FieldBattle {
         if (battle.over()) return;
         int from = luck.nextInt(troops.size()); // nobody always strikes first
         for (int i = 0; i < troops.size(); i++) act(troops.get((from + i) % troops.size()));
+    }
+
+    // ---- defences ---------------------------------------------------------------------------------------------------
+
+    /** What a side that no player leads lays before the horn. */
+    List<FieldWork> chosen(FieldSide side) {
+        Army a = armies.get(side);
+        return a == null || led.contains(a) ? List.of() : Works.choose(a);
+    }
+
+    /** Those that have broken since this was last asked. */
+    List<FieldWork> broken() {
+        return battle.brokenWorks();
+    }
+
+    /** Chargers whom stakes have stopped so far. */
+    private int stopped;
+
+    int forTestsStopped() {
+        return stopped;
+    }
+
+    /** A charger has run onto stakes. */
+    private void staked(Fighter f) {
+        if (!f.up() || !(bodies.get(f) instanceof CreatureEntity c) || !c.isAlive()) return;
+        stopped++;
+        down(f, c, battle.now() + STOPPED);
+        c.setDeltaMovement(0, c.getDeltaMovement().y, 0);
+        c.invulnerableTime = 0;
+        c.hurt(level.damageSources().generic(), (float) (f.staked * f.whole));
+        level.playSound(null, c.getX(), c.getY(), c.getZ(), SoundEvents.WOOD_BREAK, SoundSource.HOSTILE, 1.2f, 0.7f);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, FieldDefences.STAKES.get().defaultBlockState()), c.getX(), c.getY() + 0.6, c.getZ(), 14, 0.4, 0.3, 0.4, 0.05);
     }
 
     // ---- what is heard --------------------------------------------------------------------------------------------
@@ -626,7 +666,7 @@ final class FieldBattle {
                 mob.yBodyRot = turn;
                 mob.yHeadRot = turn;
             }
-            double go = Math.hypot(f.goX, f.goZ), walk = goes && go > 1e-6 ? f.pace * f.speed / go : 0, push = Math.hypot(f.pushX, f.pushZ), pressed = goes && push > 0.005 ? Math.min(1, PRESSED / push) : 0;
+            double go = Math.hypot(f.goX, f.goZ), walk = goes && go > 1e-6 ? f.pace * f.speed / go * (battle.wades(f) ? FieldWork.WADES : 1) : 0, push = Math.hypot(f.pushX, f.pushZ), pressed = goes && push > 0.005 ? Math.min(1, PRESSED / push) : 0;
             double wayX = f.goX * walk + f.pushX * pressed, wayZ = f.goZ * walk + f.pushZ * pressed, pace = Math.hypot(wayX, wayZ);
             mob.setSpeed((float) (pace / DRAG));
             if (pace < 1e-6) {

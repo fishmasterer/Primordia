@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [ "LPL", "PPP", " H " ],
+  "key": {
+    "L": { "tag": "minecraft:logs" },
+    "P": { "tag": "minecraft:planks" },
+    "H": { "item": "minecraft:leather" }
+  },
+  "result": { "id": "primordia:field_barricade", "count": 2 }
+}

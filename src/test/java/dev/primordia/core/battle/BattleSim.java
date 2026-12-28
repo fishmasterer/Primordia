@@ -76,7 +76,7 @@ public final class BattleSim {
         for (int i = 0; i < all.size(); i++) {
             Fighter f = all.get(i);
             if (!f.up()) continue;
-            double pace = now < f.downUntil ? 0 : f.pace * f.speed * battle.ground.pace(f.x, f.z);
+            double pace = now < f.downUntil ? 0 : f.pace * f.speed * battle.ground.pace(f.x, f.z) * (battle.wades(f) ? dev.primordia.core.field.FieldWork.WADES : 1);
             double nx = f.x + f.goX * pace + f.pushX + f.thrownX, nz = f.z + f.goZ * pace + f.pushZ + f.thrownZ;
             f.thrownX = f.thrownZ = 0;
             if (!battle.ground.solid(nx, nz) || battle.ground.solid(f.x, f.z)) {

@@ -1,6 +1,8 @@
 {
   "values": [
     "primordia:totem",
+    "primordia:field_stakes",
+    "primordia:field_barricade",
     "primordia:rival_totem",
     "primordia:painted_planks",
     "primordia:tribe_pennant",
