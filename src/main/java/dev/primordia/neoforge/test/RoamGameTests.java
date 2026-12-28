@@ -335,6 +335,37 @@ public final class RoamGameTests {
         helper.succeed();
     }
 
+    /** A caravan turns back for its city when robbers who would beat its guards come for it, and goes on when they are gone. Those who lie in wait it doesn't see. */
+    @GameTest(template = "floor", batch = "roam_caravan_runs")
+    public static void aCaravanRunsFromRobbers(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 12);
+        try {
+            double sign = Math.signum(at.b.x() - at.a.x());
+            Roamer caravan = Roamers.forTestsCaravan(at.server, at.a.id(), at.b.id(), at.a.x() + sign * 150, at.a.z(), Map.of(LEATHER, 6));
+            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + sign * 200, at.a.z());
+            Roster many = new Roster(List.of(Squad.levies(UUID.randomUUID(), 30, at.a.species(), band.roster().stacks().get(0).home())));
+            java.util.function.ToDoubleFunction<Roamer> on = r -> sign * (at.get(r).x() - at.a.x());
+            Roamers.forTestsForgetBands(at.server);
+            ticks(at, 1);
+            double free = on.applyAsDouble(caravan);
+            helper.assertTrue(free > 150, "Nobody about, it goes on its way: " + free);
+            Roamers.forTestsPut(at.server, band.with(many));
+            ticks(at, 1); // they see it, and set out
+            helper.assertTrue(at.get(band).purpose().goal() == Goal.AMBUSH, "They come for it: " + at.get(band).purpose());
+            double met = on.applyAsDouble(caravan);
+            ticks(at, 1);
+            helper.assertTrue(at.out(caravan) && on.applyAsDouble(caravan) < met && at.get(caravan).purpose().same(Goal.TRADE, at.b.id()), "It turns back, and still means to go there: " + met + " to " + on.applyAsDouble(caravan) + ", " + at.get(caravan).purpose());
+            Roamers.forTestsForgetBands(at.server);
+            double back = on.applyAsDouble(caravan);
+            ticks(at, 1);
+            helper.assertTrue(on.applyAsDouble(caravan) > back, "With them gone it goes on");
+        } finally {
+            at.leave();
+        }
+        helper.succeed();
+    }
+
     /** Robbers take a caravan whose guards they can beat, and leave one alone whose guards they can't. */
     @GameTest(template = "floor", batch = "roam_caravan_robbed")
     public static void robbersTakeACaravanTheyCanBeat(GameTestHelper helper) {
@@ -400,7 +431,7 @@ public final class RoamGameTests {
             helper.assertTrue(!at.out(cart) && Math.abs(Markets.stock(server, at.a, LEATHER) - had - VillageRules.CRATES) < 1e-6, "It has brought them in: " + had + " to " + Markets.stock(server, at.a, LEATHER));
 
             cart = TribeCarts.send(server, tribe, at.a, LEATHER);
-            Roamer band = Roamers.forTestsBand(server, at.a.id(), at.b.id(), at.a.x() - 110, at.a.z() + 5);
+            Roamer band = Roamers.forTestsBand(server, at.a.id(), at.b.id(), at.a.x() - 138, at.a.z() + 5); // right by its way: seen sooner, it would turn for the city
             for (int i = 0; i < 20 && at.out(cart); i++) ticks(at, 1);
             helper.assertTrue(!at.out(cart) && at.get(band).loot().filter(l -> l.item().equals(LEATHER) && l.crates() == VillageRules.CRATES).isPresent(), "Robbers take one: " + at.get(band));
             helper.assertTrue(Math.abs(Markets.stock(server, at.a, LEATHER) - had - VillageRules.CRATES) < 1e-6 && Villages.share(server, at.a.id()) == 0 && Villages.gives(server, tribe), "Neither its goods nor its food reach the city");

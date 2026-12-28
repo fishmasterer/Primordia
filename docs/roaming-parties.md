@@ -139,7 +139,7 @@ A no to either ends the asking for five minutes. Robbers don't come after a play
 ## What robbers do
 
 - They come only by night, a 1 in 4 chance every 10 seconds while there is room, to a trade road no lord has walked today and none
-  walks now. They are 4 to 8 levies of the nearest free tribe within 1,500 blocks that belongs to no city (`docs/villages.md`), or outcasts of the city itself.
+  walks now: any road a caravan is on just then, or else one from a city to the one it trades with (`Roamers.tradersRoads`). They are 4 to 8 levies of the nearest free tribe within 1,500 blocks that belongs to no city (`docs/villages.md`), or outcasts of the city itself.
 - They hide beside the middle of the road and **wait**. Traders within 96 blocks with no lord within 48 of them: they **go for them**,
   take the day's load (`docs/city-markets.md`; nothing is left on the road, the city that waited goes without, the trader is off the
   road until tomorrow) and **carry it** back at three quarters of their pace. The crates stay in the hideout, and the band is off the road.
@@ -177,13 +177,14 @@ A city's caravan carries goods to wherever they pay best (`CaravanRules`, `neofo
   over the days to get there. Its home counts for more the longer it has been away, and a city its own trades with counts twice. It never goes to a city that is besieged, or that is at war with
   its own or refuses its trade. On the road it keeps to its choice, unless that city would no longer let it in.
 - **In a city** it sells what is dear there, stays about 3 hours, buys up to five goods that are cheap, and leaves. Each dawn its owner takes a fifth of what it has over 2,000.
-- **Robbers** go for it only if they are the stronger, and its guards fight. It goes on its way and runs from nobody.
+- **Robbers** go for it only if they are the stronger, and its guards fight. When they come for it, it turns for the nearest city that isn't beyond them,
+  as a weaker party does in Bannerlord (`PartyWits`), and goes on once they are gone. Those who lie in wait it doesn't see. In 30 days of a conquest they arrive 3,856 times, 94% of what they did with no robbers about, and 19 are taken.
 - **Players** see it as a trade cart (`RivalRoads`), whose crew say where they are going. Stop the cart and its crates lie on the road, its city thinks 40 less of the town and the city it was going to 20 less.
 - A caravan of a town with nobody on waits where it is, and nobody can touch it.
 
 Ours, not Bannerlord's: it leaves half of a keeper's purse for players; its money isn't lost to whoever stops it, only its goods; the gap between two cities counts as 0.6 days however long it takes here,
 and each day away from home as 3, as trips are about that much shorter; its guards aren't paid; only the city its own trades with counts twice, not every city of a friendly civilization;
-it doesn't dodge robbers; and how safe a city is doesn't count yet (at most a twentieth there).
+it goes round no road for fear of robbers; and how safe a city is doesn't count yet (at most a twentieth there).
 
 ## A player's caravan
 
@@ -211,6 +212,7 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
 - Everything is the world's, not a player's: one file, the same parties for everybody. Messages go to the towns that know the city.
 - `primordia_roamers` (version 1) holds the parties, when each city's lord last came home, the trouble reports and when each road was
   last walked. It touches no other file. Rival cities, garrisons and armies are read, never written.
+- The way by road is worked out a stretch of 24 blocks at a time and kept until it is walked (`Roamers.leg`): looking at every road at every step took ticks over 10 ms once civilizations had paved theirs.
 - One pass over at most 10 parties every 2 seconds, each looking at the others, the parties on the roads and its city's few roads.
   Bodies: at most 5 for each party near a player. Eight parties at once, 40 bodies on the move 66 to 110 blocks off, cost the server
   2.2 ms a tick of its 50 and a frame 5.4 ms with no graphics card at all (`-Pshots=lords`, build machine).

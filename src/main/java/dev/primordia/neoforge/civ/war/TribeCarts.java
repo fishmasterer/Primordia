@@ -68,9 +68,12 @@ public final class TribeCarts {
         if (late || !shut && Roamers.at(r, c)) {
             Markets.move(server, c, load.item(), load.crates());
             Villages.cart(server, load.from(), false);
+            dev.primordia.neoforge.civ.rival.RealmBench.note("cart arrives", 1);
             return null;
         }
         if (RivalRoads.late(r.id())) return r;
+        double[] safe = shut ? null : Roamers.shelter(w, r);
+        if (safe != null) return Roamers.go(w, r.with(r.purpose().to(safe[0], safe[1])));
         double[] to = shut ? new double[]{r.x(), r.z()} : Roamers.gate(c, r.x(), r.z()); // nobody gets in: it waits where it is
         return Roamers.go(w, Roamers.aimed(w, r, Goal.DELIVER, c.id(), to[0], to[1]));
     }
@@ -79,6 +82,7 @@ public final class TribeCarts {
     static void taken(MinecraftServer server, Roamer r, String key, Object by) {
         r.loot().ifPresent(l -> {
             Villages.cart(server, l.from(), true);
+            dev.primordia.neoforge.civ.rival.RealmBench.note("cart taken", 1);
             RivalCities.tellHolderOf(server, r.city(), key, by, r.name(), l.crates(), dev.primordia.neoforge.civ.rival.RivalCityWorld.itemName(l.item()));
         });
     }
