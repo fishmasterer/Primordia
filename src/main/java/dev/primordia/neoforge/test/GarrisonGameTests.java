@@ -677,6 +677,7 @@ public final class GarrisonGameTests {
     private static dev.primordia.core.civ.roam.Hideout hideout(GameTestHelper helper, Place at) {
         meet(helper, at, 12, 4, 4000);
         var server = at.p.server;
+        level(helper, at);
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         var a = rivals.all().stream().filter(c -> c.name().equals("Foeholm")).findFirst().orElseThrow();
         Armies.of(at.p).ifPresent(p -> Armies.forTestsPut(server, p.with(p.roster().each(s -> Squad.trained(s.id(), Squad.Rank.CHAMPION, java.util.Optional.empty(), s.size(), s.species(), s.home())))));
@@ -691,6 +692,36 @@ public final class GarrisonGameTests {
         dev.primordia.neoforge.civ.war.Hideouts.change(server, h.id(), o -> o.stashed("minecraft:sand", 3));
         at.p.setInvulnerable(true);
         return h;
+    }
+
+    /** Where each town's player fights, whose chunks are kept loaded until then. */
+    private static final java.util.Map<UUID, BlockPos> grounds = new java.util.HashMap<>();
+
+    /** The player and their army go where the ground is level all round, clear of every other test's walls and lids: a fight goes far. */
+    private static void level(GameTestHelper helper, Place at) {
+        var level = helper.getLevel();
+        int x = at.p.getBlockX(), z = at.p.getBlockZ(), floor = level.getMinBuildHeight() + 4;
+        while (!levelAt(level, x, z, floor)) {
+            x -= 16;
+            helper.assertTrue(x > at.p.getBlockX() - 1600, "There is level ground near");
+        }
+        held(level, x, z, true);
+        grounds.put(at.town.id(), new BlockPos(x, floor, z));
+        at.p.moveTo(x + 0.5, floor, z + 0.5);
+        double px = at.p.getX(), pz = at.p.getZ();
+        Armies.of(at.p).ifPresent(p -> Armies.forTestsPut(at.p.server, p.at(px, pz)));
+    }
+
+    private static boolean levelAt(net.minecraft.server.level.ServerLevel level, int x, int z, int floor) {
+        for (int dx = -40; dx <= 40; dx += 4) for (int dz = -40; dz <= 40; dz += 4) {
+            level.getChunk(x + dx >> 4, z + dz >> 4);
+            if (level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz) != floor) return false;
+        }
+        return true;
+    }
+
+    private static void held(net.minecraft.server.level.ServerLevel level, int x, int z, boolean held) {
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) level.setChunkForced((x >> 4) + dx, (z >> 4) + dz, held);
     }
 
     private static CreatureEntity chief(GameTestHelper helper, dev.primordia.core.civ.roam.Hideout h) {
@@ -719,6 +750,9 @@ public final class GarrisonGameTests {
 
     private static void leaveHideout(GameTestHelper helper, Place at, dev.primordia.core.civ.roam.Hideout h) {
         dev.primordia.neoforge.civ.war.Hideouts.forTestsForget(at.p.server, h.id());
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, at.p.getBoundingBox().inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
+        BlockPos ground = grounds.remove(at.town.id());
+        held(helper.getLevel(), ground.getX(), ground.getZ(), false);
         unmeet(helper, at);
     }
 
@@ -781,7 +815,11 @@ public final class GarrisonGameTests {
         helper.startSequence().thenWaitUntil(() -> chief(helper, h))
                 .thenExecute(() -> raid(helper, at, h))
                 .thenWaitUntil(() -> asked(at))
-                .thenExecute(() -> dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, asked(at), "all!"))
+                .thenExecute(() -> {
+                    var last = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, at.p.getBoundingBox().inflate(60), c -> c.isBattling() && c.isInvulnerable());
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, asked(at), "all!");
+                    last.forEach(c -> c.setHealth(1)); // the army can lose this one, and that is another test's
+                })
                 .thenWaitUntil(() -> helper.assertTrue(!fightsHere(at), "It ends"))
                 .thenExecute(() -> {
                     fell(helper, at, h, fund, liked);

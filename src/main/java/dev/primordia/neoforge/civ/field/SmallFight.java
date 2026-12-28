@@ -48,6 +48,8 @@ final class SmallFight {
     private static final ResourceLocation ALONE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "chief_alone");
     /** How far above or below their banner they step out at most. */
     private static final int STEP = 3;
+    /** Ticks without anybody falling after which whoever can't be reached is brought down. */
+    private static final int STUCK = 20 * 20;
     /** How far one looks for somebody to fight. */
     private static final double SIGHT = 48;
 
@@ -159,7 +161,10 @@ final class SmallFight {
         if (own || foes) end(own && foes ? null : own ? FieldSide.SOUTH : FieldSide.NORTH);
         else if (!here) end(FieldSide.SOUTH); // whoever leaves their own in the middle of a fight has lost it
         else if (quiet >= MeetingRules.QUIET) end(null);
-        else for (Fighter f : fighters) aim(f, p);
+        else for (Fighter f : fighters) {
+            aim(f, p);
+            if (quiet > 0 && quiet % STUCK == 0) reach(f);
+        }
         return true;
     }
 
@@ -265,6 +270,13 @@ final class SmallFight {
             Vec3 to = banners.get(f.side == FieldSide.NORTH ? FieldSide.SOUTH : FieldSide.NORTH);
             c.getNavigation().moveTo(to.x, to.y, to.z, 1.1);
         }
+    }
+
+    /** A foe of the player's who stands on a ledge, a roof or in a pit where nobody has reached them for long comes to whom they fight. */
+    private void reach(Fighter f) {
+        CreatureEntity c = f.body;
+        LivingEntity to = c == null || f.down || f.side == FieldSide.NORTH ? null : c.getTarget();
+        if (to != null && to.isAlive() && to.onGround() && Math.abs(to.getY() - c.getY()) > STEP) Armies.set(level, c, to.blockPosition().below());
     }
 
     /** Whether somebody of a side may fight this one: the other side's, and for the player's foes the player and their own creatures. */
