@@ -506,6 +506,13 @@ public final class JournalGuide {
                     "If it goes on, they warn you. After that, once more is too much: a hired hero leaves you at the next dawn. Kin and companions of your own never leave, but they don't help you until you make up for it.",
                     "Do what they like and they feel better about you. One who is proud to follow you learns a quarter faster. Without new deeds, good and bad feelings wear off slowly.",
                     "Try this: before you hire somebody, read what they care for. If you live by raids, look for a Fierce one.")),
+            new Page("march_events", "Your troops ask you something", List.of(
+                    "Now and then your troops have something to ask you on the road. A line on the screen says so. Right-click one of them to hear what it is.",
+                    "There is always a reason. The wounded can't keep up, the food runs low or gets old, two of them quarrel, a sentry fell asleep, or they want a part of what you won.",
+                    "Point at an answer to see what it costs and what it does. Some are a gamble, and say how likely it is.",
+                    "Some answers get around. Bury your foes or feed people who fled a war, and people speak well of your town. Take from the dead or send them on, and your heroes may mind it too.",
+                    "They wait a day for you. After that they settle it themselves. It costs you little, but you miss the better answers.",
+                    "Try this: when they ask for a share after a victory, pay them. Troops in high spirits fight better.")),
             new Page("road_help", "Help on the road", List.of(
                     "People remember help they did not ask for. Beat robbers who are near a caravan or a tribe's cart, and the city it belongs to likes your town more. So does the tribe.",
                     "Drive off a lord who has come to raid a tribe or to besiege a city, and they thank you too. If several lords came, all of them have to go first. They thank you once a day.",
@@ -1228,7 +1235,7 @@ public final class JournalGuide {
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "party_goods", "orders", "war_map"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
                     new Group("sieges", "siege", "siege_orders", "siege_ends", "city_taken", "unrest", "siege_vehicles", "last_stand"),
-                    new Group("towns", "town_name", "hero_hearts", "allies", "town_wars", "conquest"),
+                    new Group("towns", "town_name", "hero_hearts", "march_events", "allies", "town_wars", "conquest"),
                     new Group("end", "spire", "grand_acts")),
             new Chapter("voyage",
                     new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),

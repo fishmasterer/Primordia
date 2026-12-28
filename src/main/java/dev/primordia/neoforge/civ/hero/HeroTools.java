@@ -16,10 +16,12 @@ import java.util.List;
 public final class HeroTools {
     private HeroTools() {}
 
-    public static final List<String> WHAT = List.of("make", "skill 150", "skill 300", "down", "heal", "raid", "fed_up");
+    public static final List<String> WHAT = List.of("make", "skill 150", "skill 300", "down", "heal", "raid", "fed_up", "ask", "ask share");
 
     public static String act(ServerPlayer p, String what) {
         if (what.equals("make")) return make(p);
+        if (what.startsWith("ask")) return dev.primordia.neoforge.civ.war.MarchTalk.forTestsAsk(p, what.equals("ask") ? java.util.Optional.empty() : java.util.Optional.of(dev.primordia.core.civ.war.MarchEvent.SHARE))
+                ? "Your troops want a word with you: right-click one of them" : SpaceTests.NO + "you need a party of 8 or more, and there must be something to ask about";
         Hero h = Heroes.owned(p.server, p.getUUID()).stream().findFirst().orElse(null);
         if (h == null) return SpaceTests.NO + "you have no hero: use test hero make in a town of yours";
         return switch (what) {

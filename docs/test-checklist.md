@@ -65,6 +65,23 @@ A hero says so when your town does what they can't bear, and a hired one leaves 
 - [ ] Press Next dawn.
   - **Should happen:** They are gone, and your Party screen shows them no more.
 
+### Troops ask for a word
+
+Now and then your troops ask you something on the road, and every answer has its price.
+
+**Set it up:** A town with a party behind you. You stand at its Hall.
+
+- [ ] Press After a win.
+  - **Should happen:** A line says that your troops want a word with you, and what about.
+- [ ] Right-click the banner bearer.
+  - **Should happen:** One of your troops speaks to you. There are three answers.
+- [ ] Point at each answer.
+  - **Should happen:** It says what it costs and what it does. One without enough money for it is grey.
+- [ ] Choose one, then right-click the bearer again.
+  - **Should happen:** Chat says what came of it. The second click opens the Party screen as before.
+- [ ] Press Anything a few times and answer.
+  - **Should happen:** It is always about something else, such as old food, a quarrel or a debt.
+
 ## 0.44.0
 
 ### Every time

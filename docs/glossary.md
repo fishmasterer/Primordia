@@ -172,6 +172,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Jail | Where captives are held: in a town's Barracks of level 2 or more, and in a rival town or city a house of its own, with a jailer | prison, dungeon |
 | Won field; Spoils | The scene after a won battle, and the weapons, food and goods that lie there (`docs/loot.md`) | after-battle screen, loot, drops |
 | Load | What a party carries, counted in stacks, and what it can carry (`docs/party-goods.md`) | weight, burden, encumbrance |
+| Your troops want a word with you | Something came up in the party on the road and waits for an answer (`docs/march-events.md`) | incident, random event, encounter |
 | Goods (of a party) | What your troops carry for you. The screen has two sides, Personal and Party | party inventory, stash, storage |
 | Rations | The food a party packed at its town, eaten before anything else | supplies |
 | Keep | To mark goods that are never eaten, sold or handed over | lock, favourite |

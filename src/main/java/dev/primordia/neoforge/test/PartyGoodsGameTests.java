@@ -42,7 +42,7 @@ public final class PartyGoodsGameTests {
     private static final Troop FOOT = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty() && t.role().group() == Troop.Group.LINE).findFirst().orElseThrow();
 
     /** A player at their Hall with so many troops and nothing in their pockets. */
-    private static GarrisonGameTests.Place out(GameTestHelper helper, String name, int troops) {
+    static GarrisonGameTests.Place out(GameTestHelper helper, String name, int troops) {
         var at = GarrisonGameTests.place(helper, name, 0, 0);
         at.barracks(1);
         at.serve(troops, FOOT);
