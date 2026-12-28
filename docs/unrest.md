@@ -7,9 +7,9 @@ Rules: `core/civ/rival/CityUnrest`, tested by `RoamTests` in `./gradlew civTests
 The Journal has a page "Cities that rise", the Test menu a guide "A city rises against its ruler".
 
 - **Which cities.** Every one that is ruled from another: not a capital, a city that stands alone, a castle, or one that sleeps before a town has come.
-- **Loyalty**, 0 to 100, begins at 60, and lower for a city that lords have just conquered: at 50 if they spared it, 40 if they plundered it, and 34 if they wrecked it, which makes its people restless at once. At each dawn it goes a tenth of the way to the mood of its people, which is made of their food, homes,
-  leisure, a late defeat and how safe the city is (`docs/city-safety.md`). Being conquered takes 45 off that mood at first, a little less each day, and nothing after 30 days.
-- **So** a conquered city whose people are at 55 or more settles, one at 50 is ready to rise after 8 days and for 9, one at 40 after 5 days and for three weeks. Any other city is only after
+- **Loyalty**, 0 to 100, begins at 60, also for a city that lords have just conquered and spared. It is 40 if they plundered it, and 34 if they wrecked it, which makes its people restless at once. At each dawn it goes a tenth of the way to the mood of its people, which is made of their food, homes,
+  leisure, a late defeat and how safe the city is (`docs/city-safety.md`). Being conquered takes 35 off that mood at first, a little less each day, and nothing after 30 days.
+- **So** a plundered city whose people are at 50 or more settles, one at 45 is ready to rise after 12 days and for 2, one at 40 after a week and for 16. A spared one settles from 40, and a wrecked one is ready after 5 days at 40 and settles from 50. Any other city is only after
   long misery, with its people under 25.
 - **From 35 down it is restless.** Chat tells the towns that have met it, people in the street speak of it, and the Atlas has a line for it.
 - **Below 25 it rises** one day in four, the same numbers as for a city a town holds. Not while it is besieged, nor while a lord of its ruler's stands within 160 blocks of it.

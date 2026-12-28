@@ -359,10 +359,14 @@ final class RoamTests {
         CityUnrest.City own = CityUnrest.own(by), taken = CityUnrest.taken(Optional.empty(), Optional.of(home), false, by, HeldRules.Spoils.PILLAGE, 0);
         double[] start = java.util.Arrays.stream(HeldRules.Spoils.values()).mapToDouble(CityUnrest::start).toArray();
         check("a spared city stands by its ruler longest, a wrecked one is restless at once but doesn't rise yet", start[0] > start[1] && start[1] > start[2]
-                && own.loyalty() > start[0] && taken.loyalty() == start[1] && start[1] > CityUnrest.RESTLESS && start[2] <= CityUnrest.RESTLESS && start[2] > CityUnrest.RISES);
+                && own.loyalty() >= start[0] && taken.loyalty() == start[1] && start[1] > CityUnrest.RESTLESS && start[2] <= CityUnrest.RESTLESS && start[2] > CityUnrest.RISES);
         check("a conquered city resents it, and less each day", taken.resents(0) == 1 && taken.resents(15) == 0.5 && taken.resents(CityUnrest.SETTLED) == 0 && own.resents(0) == 0);
         check("one that lives well settles", rises(taken, 60) == -1 && rises(taken, 55) == -1);
         check("one that lives badly is ready to within a week", rises(taken, 40) >= 4 && rises(taken, 40) <= 7 && rises(taken, 20) < rises(taken, 40));
+        for (var how : HeldRules.Spoils.values()) {
+            int day = rises(CityUnrest.taken(Optional.empty(), Optional.of(home), false, by, how, 0), 40);
+            check("among people who live badly a spared city never rises, and a wrecked one first: " + how + " " + day, how == HeldRules.Spoils.MERCY ? day == -1 : how == HeldRules.Spoils.DEVASTATE ? day == 5 : day == 7);
+        }
         check("one of the ruler's own only in misery, and later", rises(own, 40) == -1 && rises(own, 30) == -1 && rises(own, 10) > rises(taken, 10));
         CityUnrest.City c = taken;
         for (int day = 1; day <= CityUnrest.SETTLED; day++) c = CityUnrest.dawn(c, 60, day);

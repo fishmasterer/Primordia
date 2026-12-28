@@ -15,12 +15,12 @@ import java.util.UUID;
 public final class CityUnrest {
     private CityUnrest() {}
 
-    /** Loyalty of a city that has only now come under a ruler: one of their own, and one taken by force, by what the victors did to it ({@link #start}). */
-    public static final double OWN = 60, SPARED = 50, TAKEN = 40, WRECKED = 34;
+    /** Loyalty of a city that has only now come under a ruler: one of their own, and one taken by force, by what the victors did to it ({@link #start}): spared, it is as loyal at first as any other. */
+    public static final double OWN = 60, SPARED = OWN, TAKEN = 40, WRECKED = 34;
     /** How much of the way to where its mood would have it loyalty goes in a day. */
     static final double DRIFT = 0.1;
     /** What being conquered takes off at first, and the days until nobody holds it against the ruler. */
-    static final double RESENTS = 45;
+    static final double RESENTS = 35;
     public static final int SETTLED = 30;
     /** From here down its people are restless, and below this they rise: the same as a city a town took by force. */
     public static final int RESTLESS = RivalCityRules.RESTLESS, RISES = RivalCityRules.REBEL_BELOW;
