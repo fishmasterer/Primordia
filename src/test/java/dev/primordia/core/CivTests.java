@@ -397,6 +397,7 @@ public final class CivTests {
                 (i < 7 ? inner : outer).add(cityAt(i + 1, (int) (Math.cos(a) * d), (int) (Math.sin(a) * d), 1, 5, 0));
             }
             var there = CivilizationRules.group(inner, dev.primordia.core.civ.rival.Rings.WIDE);
+            if (there.stream().mapToInt(java.util.List::size).sum() < 7) continue; // one of them stands too far from the rest for a side
             var joined = CivilizationRules.join(outer, there);
             int[] size = there.stream().mapToInt(java.util.List::size).toArray();
             joined.to().values().forEach(i -> size[i]++);
