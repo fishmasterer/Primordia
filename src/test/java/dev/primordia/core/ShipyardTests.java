@@ -2070,13 +2070,17 @@ public final class ShipyardTests {
             check("the first reason is given: " + why[k], of.apply(b).name().equals(why[k]));
         }
         check("each has its own line", java.util.Arrays.stream(S).map(dev.primordia.core.voyage.ShipDoor.State::key).distinct().count() == S.length);
-        String lang;
+        String lang, beam;
         try {
             lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            beam = Files.readString(Path.of("src/main/resources/assets/primordia/models/block/ship_door_lintel.json"));
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
         for (var st : S) if (st != dev.primordia.core.voyage.ShipDoor.State.NONE) check("the display can say " + st, lang.contains("\"primordia.msg." + st.key() + "\""));
+        var lintel = java.util.regex.Pattern.compile("\"from\": \\[0, ([0-9.]+), 0]").matcher(beam);
+        check("the open door's lintel begins where the doorway ends", lintel.find()
+                && Math.abs(dev.primordia.core.voyage.ship.Rooms.DOOR_HIGH - 1 + Double.parseDouble(lintel.group(1)) / 16 - dev.primordia.core.voyage.ShipDoor.HIGH) < 1e-6);
     }
 
     /** A doorway on a hull and the one in the wall of its rooms are the same place: through one is the same spot, look and speed at the other. */
