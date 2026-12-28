@@ -81,6 +81,7 @@ public final class Rivals {
     public static void register() {
         WorldClock.every(CHECK, Rivals::check);
         RivalCamps.register();
+        CampFight.register();
         EarlyPeoples.register();
         Villages.register();
         NetherCamps.register();

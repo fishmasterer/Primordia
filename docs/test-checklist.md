@@ -763,9 +763,9 @@ Two or three tribes round each rival city feed it, send it goods and go with it.
 - [ ] Come closer to the city on the Atlas and point at the line under its name.
   - **Should happen:** One line is for what its tribes bring.
 - [ ] Go back to the chief and press Raid them. Beat everyone in the camp.
-  - **Should happen:** They fight back. A red bar at the top says to beat them first.
+  - **Should happen:** They fight back, and your party helps if it is near. A red bar says to beat them first.
 - [ ] Stay by the Totem for 8 minutes, then look at the city's food again.
-  - **Should happen:** Two kinds of crates lie there, the camp smokes, and its tribes bring less.
+  - **Should happen:** The bar counts down and your troops loot. Two kinds of crates lie there, the camp smokes, and its tribes bring less.
 
 ### Raids at dawn
 

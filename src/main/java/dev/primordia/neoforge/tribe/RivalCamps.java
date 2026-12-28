@@ -504,15 +504,16 @@ public final class RivalCamps {
         MinecraftServer server = c.getServer();
         if (server == null) return;
         if (RivalRaids.isRaider(c)) { RivalRaids.raiderDied(server, c); KinStories.beat(server, e.getSource().getEntity(), rival.get(), dev.primordia.core.tribe.KinStory.Kind.BEAT_RAIDER); return; }
+        var killer = e.getSource().getEntity();
+        net.minecraft.server.level.ServerPlayer by = killer instanceof net.minecraft.server.level.ServerPlayer sp ? sp
+                : killer instanceof CreatureEntity ce ? ce.getOwner() instanceof net.minecraft.server.level.ServerPlayer o ? o : CampFight.leader(ce) != null ? CampFight.leader(ce) : ce.helped() : null;
         Optional<RivalTribe> free = RivalSavedData.get(server).get(rival.get()).filter(RivalTribe::isFree);
         if (free.isPresent()) { // whoever did it, the camp is one fewer until dusk, or a day without a chief
             RivalSavedData.get(server).put(isChief(c) ? free.get().freeChiefLost(server.overworld().getGameTime()) : free.get().freeMemberLost());
+            if (by != null) RivalSavedData.get(server).get(rival.get()).ifPresent(r -> VillageRaids.beaten(by, r));
             return;
         }
         // Only the tribe's own side conquers: a guard or chief killed by an outside player (or their pet) doesn't count.
-        var killer = e.getSource().getEntity();
-        net.minecraft.server.level.ServerPlayer by = killer instanceof net.minecraft.server.level.ServerPlayer sp ? sp
-                : killer instanceof CreatureEntity ce ? ce.getOwner() instanceof net.minecraft.server.level.ServerPlayer o ? o : ce.helped() : null;
         if (by != null && RivalSavedData.get(server).get(rival.get()).map(r -> !Rivals.mayConquer(by, r)).orElse(false)) return;
         Optional<RivalTribe> rec = RivalSavedData.get(server).get(rival.get());
         if (rec.isPresent() && rec.get().won()) { // an ally's own, killed by the tribe's side
