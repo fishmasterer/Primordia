@@ -253,7 +253,7 @@ public final class TestGuides {
                             step("Win the round, with God mode if you like.", "Beaten fighters yield and are gone. The sides of the next round are shown."),
                             step("Win the other three.", "The prize is under Yours in the Shape view, and your bet is paid. Soon after you are back by the keeper."),
                             step("Use the keeper again and press Practise.", "Six come at a time and fight one another too."),
-                            step("Hold J to leave.", "The practice ends, and you are back where you stood. A message says how many you beat.")),
+                            step("Hold Backspace to leave.", "The practice ends, and you are back where you stood. A message says how many you beat.")),
                     List.of(GOD, CITY, HALL)),
             new Guide("workshops", "Workshops in other cities", CITIES, SPOILS, "Buy a workshop from a market keeper. It uses and makes goods there each day and pays you a share.",
                     "You in a friendly city with a trade route to it and money to spend. You own no workshop yet.",
