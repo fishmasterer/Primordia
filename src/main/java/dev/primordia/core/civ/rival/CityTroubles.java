@@ -25,7 +25,7 @@ public final class CityTroubles {
         GUARDS(Voice.Role.CAPTAIN, 5, Skill.LEADING),
         /** Its people don't find enough food at its market. Food goes on the shelves. */
         HUNGER(Voice.Role.KEEPER, 5, Skill.TRADING),
-        /** One of its tribes was raided. Logs build it up again. */
+        /** One of its tribes was raided. With logs it builds up again sooner ({@link VillageRules#helped}). */
         RAID(Voice.Role.SPEAKER, 4, Skill.PROVIDING);
 
         /** Who speaks of it. */
@@ -90,9 +90,9 @@ public final class CityTroubles {
             return open.stream().filter(t -> t.kind.who == r).findFirst();
         }
 
-        /** The Security all of them take together. */
-        public int drag(int later) {
-            return Math.min(MOST, open.stream().mapToInt(t -> t.drag(later)).sum());
+        /** The Security one of them asks for, 0 if there is none: {@link CitySafety#parts} counts it inside what its cause may take. */
+        public int drag(Kind k, int later) {
+            return of(k).map(t -> t.drag(later)).orElse(0);
         }
 
         /** The last one that was dealt with, while people still speak of it. */
@@ -133,14 +133,14 @@ public final class CityTroubles {
 
     // ---- the numbers ------------------------------------------------------------------------------------------------
 
-    /** Security a trouble takes on its first day; it is one more each day after, up to {@link Kind#most}. All of a city's together take no more than {@link #MOST}. */
-    public static final int FIRST = 2, MOST = 10;
+    /** Security a trouble takes on its first day; it is one more each day after, up to {@link Kind#most}. */
+    public static final int FIRST = 2;
     /** Days in which the same trouble doesn't come again to a city that was helped with it, and in which its people speak of who did it. */
     public static final int REST = 8, SPOKEN_OF = 14;
     /** A market with less than this share of the food its people buy is a trouble, and with so much it is none any more. */
     public static final double HUNGRY = 0.6, FED = 0.9;
     /** Crates of food asked for at most, and iron and logs. */
-    public static final int CRATES_MOST = 4, IRON = 12, LOGS = 32;
+    public static final int CRATES_MOST = 4, IRON = 12, LOGS = 128;
     /** A lord sees to a trouble of a city of theirs that is this old, if they are there, on one dawn in {@link #LORD_IN}. */
     public static final int LORD_FROM = 3, LORD_IN = 3;
     /** What a city thinks better of a town for it, beside what whoever asked does. */
@@ -156,7 +156,7 @@ public final class CityTroubles {
      * @param fed     how much of the food its people buy its market has, 0 to 1
      * @param food    the food it is shortest of
      * @param crates  crates of food its market is short of
-     * @param raided  a tribe of its that has not mended from a raid, if there is one
+     * @param raided  its tribes that were raided and that help would still do some good
      */
     public record Facts(List<UUID> hideout, int guards, int resting, double fed, String food, double crates, List<UUID> raided) {}
 

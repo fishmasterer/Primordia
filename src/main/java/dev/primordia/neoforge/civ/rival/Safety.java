@@ -61,13 +61,13 @@ public final class Safety {
     /** What makes it, as it will be {@code later} days from now if nothing else happens. */
     public static CitySafety.Parts parts(MinecraftServer server, RivalCity c, int later) {
         long day = WorldClock.day(server) + later;
-        return CitySafety.parts(c.guards(day), c.resting(), c.guardsAtMost(), c.citizens(), Data.get(server).get().of(c.id(), day), Villages.unsafe(server, c.id(), later), Sieges.shut(server, c.id()), Troubles.drag(server, c.id(), later));
+        return CitySafety.parts(c.guards(day), c.resting(), c.guardsAtMost(), c.citizens(), Data.get(server).get().of(c.id(), day), Villages.unsafe(server, c.id(), later), Sieges.shut(server, c.id()), Troubles.of(server, c.id()), later);
     }
 
     /** For the bench: everything that keeps a city from being quiet. */
     static String why(MinecraftServer server, RivalCity c) {
         CitySafety.Parts p = parts(server, c, 0);
-        String why = (p.guards() < CitySafety.QUIET ? " few guards" : "") + (p.robbed() < 0 ? " robbed" : "") + (p.tribes() < 0 ? " raided tribes" : "") + (p.siege() < 0 ? " besieged" : "") + (p.troubles() < 0 ? " troubles" : "");
+        String why = (p.guards() < CitySafety.QUIET ? " few guards" : "") + (p.robbed() < 0 ? " robbed" : "") + (p.tribes() < 0 ? " raided tribes" : "") + (p.siege() < 0 ? " besieged" : "") + (p.market() < 0 ? " empty market" : "");
         return why.strip();
     }
 

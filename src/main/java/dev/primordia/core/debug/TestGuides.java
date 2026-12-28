@@ -329,7 +329,7 @@ public final class TestGuides {
                     List.of(new Shortcut("Rob its road", "test roam robbed", "A cart was robbed near the nearest city"), new Shortcut("Beat the robbers", "test roam cleared", "Robbers were beaten near the nearest city"), CITY)),
             new Guide("city_troubles", "People who need help", CITIES, NEXT, "A city's captain, priest and market keeper ask for help with what is really wrong there.",
                     "The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.",
-                    List.of(step("Press Cause trouble, then use the Hall and press Its numbers in Towns.", "Security has a line for troubles nobody deals with, 8 lower in all."),
+                    List.of(step("Press Cause trouble, then use the Hall and press Its numbers in Towns.", "Security is 8 lower: its guards count for 4 less, and a line for too little food at its market takes 4."),
                             step("Go to the market keeper.", "They say the shelves are empty and ask for 32 Wheat. Below it says what it costs the city."),
                             step("Give yourself 32 Wheat and press Hand over.", "The town's fund is paid, a line in chat says they are grateful, and the wheat is on the market's shelves."),
                             step("Find the captain, press Send a hero and pick one.", "Each hero shows the days they need and how sure they are. The one you send is gone and their page says they help the city."),

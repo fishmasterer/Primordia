@@ -136,6 +136,8 @@ public final class VillageRules {
 
     /** Days a raided tribe gives nothing and can't be raided again. Bannerlord's mend in 8 to 17. */
     public static final int MENDS = 8;
+    /** Days it still needs at least when somebody helps it build up again. */
+    public static final int HELPED = 2;
     /** Raiders stand this near the Totem, and the raid is off once none has for so many ticks. */
     public static final int RAID_RANGE = 32, RAID_LEFT = 60 * 20;
     /** Security its city loses for each day a raided tribe has not mended. */
@@ -152,6 +154,11 @@ public final class VillageRules {
     /** What a raided tribe takes off its city's security: more each day until it has mended. */
     public static int unsafe(int mends) {
         return mends <= 0 ? 0 : UNSAFE * (MENDS + 1 - Math.min(MENDS, mends));
+    }
+
+    /** Days a tribe needs to mend once somebody helped it, of so many that it would have needed: half of them. */
+    public static int helped(int mends) {
+        return Math.min(mends, Math.max(HELPED, (mends + 1) / 2));
     }
 
     // ---- its people -------------------------------------------------------------------------------------------------

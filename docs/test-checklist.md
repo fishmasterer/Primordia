@@ -1443,7 +1443,7 @@ A city's captain, priest and market keeper ask for help with what is really wron
 **Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
 
 - [ ] Press Cause trouble, then use the Hall and press Its numbers in Towns.
-  - **Should happen:** Security has a line for troubles nobody deals with, 8 lower in all.
+  - **Should happen:** Security is 8 lower: its guards count for 4 less, and a line for too little food at its market takes 4.
 - [ ] Go to the market keeper.
   - **Should happen:** They say the shelves are empty and ask for 32 Wheat. Below it says what it costs the city.
 - [ ] Give yourself 32 Wheat and press Hand over.

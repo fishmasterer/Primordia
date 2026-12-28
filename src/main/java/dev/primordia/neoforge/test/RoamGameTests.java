@@ -410,7 +410,7 @@ public final class RoamGameTests {
             helper.assertTrue(robbers.about().equals(camp.id()) && Safety.of(at.server, at.a) == quiet - CityTroubles.FIRST, "The robbers' hideout troubles it: " + robbers);
             helper.assertTrue(Troubles.forTestsDawn(at.server, at.b.id()).of(CityTroubles.Kind.ROBBERS).isPresent(), "and the city at the other end of the road");
             for (int i = 0; i < 2; i++) Troubles.forTestsDawn(at.server, at.a.id());
-            helper.assertTrue(Troubles.of(at.server, at.a.id()).drag(0) == CityTroubles.FIRST + 2 && Troubles.forTestsReadsBack(at.server), "It weighs more each day, and is saved");
+            helper.assertTrue(Troubles.of(at.server, at.a.id()).drag(CityTroubles.Kind.ROBBERS, 0) == CityTroubles.FIRST + 2 && Troubles.forTestsReadsBack(at.server), "It weighs more each day, and is saved");
 
             // A lord of its own who passes by with troops enough sees to it, sooner or later.
             Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 160, at.a.z());
@@ -425,8 +425,8 @@ public final class RoamGameTests {
             var tribe = dev.primordia.neoforge.tribe.Villages.forTests(helper.getLevel(), at.b, helper.absolutePos(new BlockPos(2, 1, 2)));
             dev.primordia.neoforge.tribe.Villages.raided(at.server, tribe.id());
             helper.assertTrue(Troubles.forTestsDawn(at.server, at.b.id()).of(Voice.Role.SPEAKER).orElseThrow().about().equals(tribe.id()), "Its priest asks for a raided tribe");
-            dev.primordia.neoforge.tribe.Villages.mended(at.server, tribe.id());
-            helper.assertTrue(dev.primordia.neoforge.tribe.Villages.mends(at.server, tribe.id()) <= 1 && Troubles.forTestsDawn(at.server, at.b.id()).of(Voice.Role.SPEAKER).isEmpty(), "Helped, it has mended by tomorrow");
+            dev.primordia.neoforge.tribe.Villages.helped(at.server, tribe.id());
+            helper.assertTrue(dev.primordia.neoforge.tribe.Villages.mends(at.server, tribe.id()) == Math.max(4, 8 - dev.primordia.neoforge.clock.WorldClock.day(at.server)), "Helped, it mends in half the time");
         } finally {
             at.leave();
         }

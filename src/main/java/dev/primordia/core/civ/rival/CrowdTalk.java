@@ -32,7 +32,7 @@ public final class CrowdTalk {
         if (sheet.order() >= 0) out.add(new Line("order." + TownMood.band(sheet.order()).name().toLowerCase(Locale.ROOT), ""));
         out.add(new Line("guards." + sheet.strength(), String.valueOf(sheet.garrison())));
         if (sheet.hurt() > 0) out.add(new Line("hurt", String.valueOf(sheet.hurt())));
-        if (safety.siege() == 0) roads(safety).ifPresent(k -> out.add(new Line("roads." + k, "")));
+        if (safety.siege() == 0 && troubles.of(CityTroubles.Kind.ROBBERS).isEmpty()) roads(safety).ifPresent(k -> out.add(new Line("roads." + k, "")));
         for (CityTroubles.Trouble t : troubles.open()) out.add(new Line("trouble." + t.kind().id(), ""));
         troubles.thanks(day).ifPresent(s -> out.add(new Line("helped." + s.kind().id(), s.by())));
         out.add(new Line("trait." + c.trait().name().toLowerCase(Locale.ROOT), ""));

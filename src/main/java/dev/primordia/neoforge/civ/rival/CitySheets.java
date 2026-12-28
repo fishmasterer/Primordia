@@ -151,7 +151,7 @@ public final class CitySheets {
         if (safety.beaten() > 0) watch.add(Cause.of("city.security.beaten", safety.beaten()));
         if (safety.tribes() < 0) watch.add(Cause.of("city.security.raided", safety.tribes()));
         if (safety.siege() < 0) watch.add(Cause.of("city.security.siege", safety.siege()));
-        if (safety.troubles() < 0) watch.add(Cause.of("city.security.troubles", safety.troubles()));
+        if (safety.market() < 0) watch.add(Cause.of("city.security.market", safety.market()));
         out.add(new Shown(new SheetRow(Kind.SECURITY, safe, safer - safe, SheetRow.NOWHERE, watch), 100,
                 guards >= needed ? "city.safety." + CitySafety.band(safe) : "security.few", needed - guards, s.holds() ? "city.security.held" : "city.security", 0));
 

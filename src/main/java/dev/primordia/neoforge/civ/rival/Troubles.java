@@ -12,6 +12,7 @@ import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RequestRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.TradeRoute;
+import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.core.civ.roam.Hideout;
 import dev.primordia.core.civ.roam.Roamer;
@@ -97,11 +98,6 @@ public final class Troubles {
         return Data.get(server).get().of(city);
     }
 
-    /** The Security they take off a city, {@code later} days from now. */
-    static int drag(MinecraftServer server, UUID city, int later) {
-        return of(server, city).drag(later);
-    }
-
     /** What one of a city's people has to ask of a town, if the two deal with each other. */
     static Optional<Trouble> asked(MinecraftServer server, RivalCity c, Town t, Voice.Role r) {
         return CityRequests.deals(server, c, t) ? of(server, c.id()).of(r) : Optional.empty();
@@ -119,7 +115,7 @@ public final class Troubles {
         boolean shut = Sieges.shut(server, c.id());
         return new CityTroubles.Facts(Hideouts.all(server).stream().filter(h -> h.a().equals(c.id()) || h.b().equals(c.id())).map(Hideout::id).toList(),
                 c.roster().size(), shut ? 0 : c.resting(), shut ? 1 : fed, food.item(), food.crates(),
-                Villages.of(server, c.id()).stream().filter(r -> Villages.mends(server, r.id()) > 1).map(RivalTribe::id).toList());
+                Villages.of(server, c.id()).stream().filter(r -> Villages.mends(server, r.id()) > VillageRules.HELPED).map(RivalTribe::id).toList());
     }
 
     // ---- each dawn --------------------------------------------------------------------------------------------------
@@ -168,7 +164,7 @@ public final class Troubles {
         switch (t.kind()) {
             case ROBBERS -> { }
             case HUNGER -> Markets.move(server, c, t.item(), (double) t.count() / TradeRoute.CRATE);
-            case RAID -> Villages.mended(server, t.about());
+            case RAID -> Villages.helped(server, t.about());
             case GUARDS -> RivalCityData.get(server).get(c.id()).ifPresent(x -> RivalCityData.get(server).put(Garrisons.armed(x, CityTroubles.recruits(x.resting()))));
         }
     }
