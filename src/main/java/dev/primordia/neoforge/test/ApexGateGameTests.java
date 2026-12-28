@@ -333,6 +333,9 @@ public final class ApexGateGameTests {
             helper.assertTrue(mine != null, "Still there");
             Trial t = mine.trial();
             if (t != null && t.fights()) seen[0] = Math.max(seen[0], mine.apex().brain().made());
+            // A leap can come down on somebody who stands still, and leave them in a hollow under it, out of its sight. A player steps out of there.
+            if (t != null && t.fights() && !mine.apex().midMove() && !mine.apex().getSensing().hasLineOfSight(p))
+                p.moveTo(mine.apex().getX() + 5, mine.apex().getY(), mine.apex().getZ());
             if (t != null && t.asks() != null) {
                 seen[1]++;
                 helper.assertTrue(mine.apex().getTarget() == null && !mine.apex().canAttack(p), "It holds still for an answer");
