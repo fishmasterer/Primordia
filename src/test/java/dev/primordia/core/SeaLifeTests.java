@@ -11,6 +11,7 @@ import dev.primordia.core.tidepool.PoolLife;
 import dev.primordia.core.tidepool.PoolLight;
 import dev.primordia.core.tidepool.OpenSea;
 import dev.primordia.core.tidepool.PoolSenses;
+import dev.primordia.core.tidepool.SeaSurface;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.core.tidepool.MicroSwimmers.Role;
 import dev.primordia.core.tidepool.SeaFlora;
@@ -47,6 +48,9 @@ public final class SeaLifeTests {
         crawlingOutShakesAndRuns();
         smallLifeStaysInItsPlace();
         theOpenSeaDeepensAndStaysClear();
+        theSurfaceGoesOnUnderBanks();
+        theSurfaceIsDrawnInFewSquares();
+        theSameWaterFromBothSides();
         everySeaHasReefs();
         aReefIsSolidAndOpen();
         System.out.println("Sea life tests: " + passed + " passed, " + failed + " failed");
@@ -63,6 +67,72 @@ public final class SeaLifeTests {
         check("less far by night, less still with no light at all", OpenSea.murk(1, 1, true) > OpenSea.murk(0, 1, true) && OpenSea.murk(0, 1, true) > OpenSea.murk(0, 0, true) && OpenSea.murk(0, 0, true) >= 40);
         check("a body that swims sees further and brighter than one that doesn't", OpenSea.murk(0, 0, true) > OpenSea.murk(0, 0, false) && OpenSea.sight(0, 0, true) > OpenSea.sight(0, 0, false));
         check("its sight in dark water never fails", OpenSea.sight(0, 0, true) > 0.2 && OpenSea.sight(1, 1, true) <= 1);
+    }
+
+    /** Water under a block is lit from the open water beside it, less the further in, and only at the same height. */
+    static void theSurfaceGoesOnUnderBanks() {
+        int n = 20;
+        float[] height = new float[n * n], lit = new float[n * n];
+        // Open water in the first four rows, a roof over the rest, and in the last column the underside of a ledge deep down.
+        for (int i = 0; i < n * n; i++) {
+            height[i] = i % n == n - 1 ? 40 : 62.9f;
+            lit[i] = i / n < 4 ? 1 : 0;
+            if (i % n == n - 1) lit[i] = 0;
+        }
+        height[10 * n + 5] = Float.NaN;
+        SeaSurface.spread(height, lit, n);
+        boolean falls = true;
+        for (int x = 4; x < n; x++) falls &= lit[x * n + 9] <= lit[(x - 1) * n + 9] && lit[(x - 1) * n + 9] - lit[x * n + 9] < 0.1;
+        check("the first block under a bank is nearly as bright as open water, and no step is a hard edge", lit[4 * n + 9] > 0.9 && falls);
+        check("far in under a roof there is none", lit[18 * n + 9] == 0);
+        check("it goes round a pillar", lit[11 * n + 5] > 0.2);
+        check("a ledge at another height stays dark", lit[2 * n + n - 1] == 0 && lit[8 * n + n - 1] == 0);
+        check("the edge between open and covered water has one brightness from both sides",
+                SeaSurface.corner(height, lit, n, 4, 9, 62.9f) == 1 && SeaSurface.corner(height, lit, n, 5, 9, 62.9f) == lit[4 * n + 9]);
+        boolean same = true;
+        for (int in = 1; in <= 12; in++) same &= Math.abs(SeaSurface.covered(14 - in) - lit[(3 + in) * n + 9]) < 1e-3;
+        check("the game's own light under a bank gives the same as counting blocks", same && SeaSurface.covered(15) == 1 && SeaSurface.covered(0) == 0);
+    }
+
+    static void theSurfaceIsDrawnInFewSquares() {
+        int n = OpenSea.CELL;
+        float[] height = new float[n * n], lit = new float[n * n];
+        java.util.Arrays.fill(height, 62.9f);
+        java.util.Arrays.fill(lit, 1);
+        check("open sea is one square a cell", SeaSurface.pieces(height, lit, n).length == 1);
+        java.util.Random r = new java.util.Random(4);
+        boolean whole = true;
+        for (int run = 0; run < 50; run++) {
+            for (int i = 0; i < n * n; i++) {
+                int k = r.nextInt(4);
+                height[i] = k == 0 ? Float.NaN : k == 1 ? 60.9f : 62.9f;
+                lit[i] = r.nextInt(3) / 2f;
+            }
+            int[] times = new int[n * n];
+            for (SeaSurface.Piece p : SeaSurface.pieces(height, lit, n))
+                for (int x = p.x(); x < p.x() + p.wide(); x++) for (int z = p.z(); z < p.z() + p.wide(); z++) {
+                    times[x * n + z]++;
+                    whole &= height[x * n + z] == p.y() && lit[x * n + z] == p.lit();
+                }
+            for (int i = 0; i < n * n; i++) whole &= times[i] == (Float.isNaN(height[i]) || lit[i] <= 0 ? 0 : 1);
+        }
+        check("by a coast every block of water is drawn once, at its own height and light, and no land is", whole);
+    }
+
+    static void theSameWaterFromBothSides() {
+        check("the surface is drawn as far as anyone sees", OpenSea.SURFACE >= OpenSea.murk(1, 1, true));
+        check("overhead the world above shows, and along the surface the water does", OpenSea.seen(1) == 1 && OpenSea.seen(0) == 0 && OpenSea.veil(1) < 0.15 && OpenSea.veil(0) > 0.5);
+        check("the shimmer stays when one sees through it", OpenSea.ripples(1) > 0.3 && OpenSea.ripples(1) < OpenSea.ripples(0));
+        check("crossing the surface changes nothing at once, and it ends whole on both sides", OpenSea.dipped(0, true) == OpenSea.dipped(1, false) && OpenSea.dipped(1, true) == 1 && OpenSea.dipped(0, false) == 0);
+        check("it ends without an edge", OpenSea.fade(0, 100) == 1 && OpenSea.fade(100, 100) == 0 && OpenSea.fade(98, 100) < 0.05);
+        boolean even = true;
+        double was = OpenSea.between(256, 67, 0);
+        for (int i = 1; i * OpenSea.DIP <= 1; i++) {
+            double now = OpenSea.between(256, 67, i * OpenSea.DIP);
+            even &= now < was && now > was * 0.8;
+            was = now;
+        }
+        check("going under, the view closes in step by step", Math.abs(OpenSea.between(256, 67, 0) - 256) < 1e-6 && Math.abs(was - 67) < 1e-6 && even);
     }
 
     static void everySeaHasReefs() {
