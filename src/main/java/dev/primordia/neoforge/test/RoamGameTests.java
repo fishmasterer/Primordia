@@ -573,14 +573,15 @@ public final class RoamGameTests {
             LordSieges.forTestsCamp(server, new LordSieges.Camp(UUID.randomUUID(), at.a.id(), camp.plan(), 1, 0, 0, 0));
             Roamers.forTestsLook(server);
             helper.assertTrue(LordSieges.all(server).stream().noneMatch(x -> x.by().equals(at.a.id())), "Nor one of a city that is gone");
-            Roamers.forTestsPut(server, there);
+            // Enough of them that a costly storm leaves some to stay there: with 60, seven sieges in a thousand left the city nobody or lost the lord.
+            Roamers.forTestsPut(server, there.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 240, List.of(), at.a.species(), home, 0, 0)))));
             LordSieges.forTestsCamp(server, new LordSieges.Camp(at.b.id(), at.a.id(), camp.plan(), camp.plan().size() + 1, 0, 48000, 1));
             for (int i = 0; i < 300 && LordSieges.on(server, at.b.id()).isPresent(); i++) Roamers.forTestsLook(server);
             helper.assertTrue(Civilizations.together(server, at.a.id(), at.b.id()) && !Civilizations.together(server, at.b.id(), far.id()), "The city is their side's now, and no longer the other's");
             var war = RealmWars.state(server).war(RealmWars.side(server, at.a.id()), RealmWars.side(server, far.id())).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The war goes on"));
             helper.assertTrue(war.tookA() + war.tookB() == 1 && war.losses() > 0, "What it cost is counted: " + war);
             RivalCity taken = RivalCityData.get(server).get(at.b.id()).orElseThrow();
-            helper.assertTrue(taken.roster().size() > 0 && at.get(lord).roster().size() < 60 && at.get(lord).purpose().goal() == Goal.HOME, "They leave troops there and turn for home: " + taken.roster().size() + ", " + at.get(lord).roster().size());
+            helper.assertTrue(taken.roster().size() > 0 && at.get(lord).roster().size() < 240 && at.get(lord).purpose().goal() == Goal.HOME, "They leave troops there and turn for home: " + taken.roster().size() + ", " + at.get(lord).roster().size());
             // Troops for a city of their own that has none.
             RivalCityData.get(server).put(taken.withGarrison(List.of()));
             Roamers.forTestsPut(server, full.with(new Roamer.Purpose(Goal.HOME, at.a.id(), at.a.x(), at.a.z(), 0)));
