@@ -39,12 +39,24 @@ A tribe gives while its Totem stands, at least half its people are there, and it
 | | How much |
 | --- | --- |
 | Food | A city's own land gives 0.4 of what it eats, and its tribes share out 0.7. With all of them that is 1.1, as every city had before |
-| Goods | One good of its land. A cart brings 2 crates to its city's market every 2 days. None comes in while the city is besieged, by a town or by lords |
+| Goods | One good of its land. A cart brings 2 crates to its city's market every 2 days ("On the road" below). None comes in while the city is besieged, by a town or by lords |
 | Recruits | Its chief's three places (`docs/squads.md`). The garrison takes one a day at most and leaves the first place for others |
 
-A town of 24 with one of two tribes giving goes short in 13 days, and with neither in 6. The city sheet shows both halves of its food.
+A town of 24 with one of two tribes giving goes short in 13 days, and with neither in 6. The city sheet shows both halves of its food. The food of a tribe whose last cart was taken doesn't come in until its next one gets through.
 
 Bannerlord's land and villages come to about the same shares: 15 a day from the land, and 6, 12 or 18 from each village.
+
+## On the road
+
+A tribe's goods go to its city by cart, as Bannerlord's villagers walk to town. World side: `neoforge/civ/war/TribeCarts`, moved with the lords by `Roamers`, tested by `RoamGameTests`.
+
+- It sets out by day, each tribe's at an hour of its own (`VillageRules.leaves`), goes by the road or straight where there is none, and is in the city in about a minute.
+- Near a player it is a trade cart with two people aboard, whose names say which tribe's it is and where it goes. Far from everybody it is only a note.
+- **A player** who stops it finds its crates on the road. The city thinks 10 less of their town, and twice as much for each further one within 3 days of the last, up to 40.
+- **Robbers** who hide near its way take it if no lord is within 48 blocks, and **a lord at war** with its city who comes within 12 blocks takes it for their own. Only parties that are really there: none is lost by a throw of the dice.
+- Taken, its goods are lost to the city and that tribe's food stays away until another cart gets through, two days later. A town that holds the city hears of it.
+- While its city is besieged none sets out, and one on the way waits. After a day it goes home.
+- A city a town holds while nobody of that town is on gets its goods without a cart, as it did before there were any, and one on the way waits unseen. The same goes for all cities with `roamingParties` or `rivalRoads` off.
 
 ## Whose they are
 
@@ -73,7 +85,7 @@ days are 20 minutes; a raid that is broken off starts from nothing again; no war
 
 **Lords raid them too** in a war between rivals, and lords of the other side come to help: `docs/wars.md`.
 
-Not here yet: lords who come to help against a player's raid; carts that can be seen on the road.
+Not here yet: lords who come to help against a player's raid.
 
 ## Try it
 

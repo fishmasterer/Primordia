@@ -63,7 +63,8 @@ public final class WorldSight {
 
         List<Seen> parties = new ArrayList<>();
         for (Roamer r : Roamers.all(server)) {
-            if (!r.dim().equals(dim) || r.inside() > now || eyes.stream().noneMatch(e -> e.sees(server, dim, r))) continue;
+            if (r.cart() || !r.dim().equals(dim) || r.inside() > now || // tribes' carts are too many for the map
+                     eyes.stream().noneMatch(e -> e.sees(server, dim, r))) continue;
             // Lords in an army stand with whoever leads it, and those before a city are its siege.
             Optional<LordArmy> army = r.lord() ? armies.stream().filter(a -> a.has(r.city())).findFirst() : Optional.empty();
             if (army.isPresent() && army.get().isJoined(r.city())) continue;

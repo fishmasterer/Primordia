@@ -71,7 +71,7 @@ public final class RoamRules {
     /** The same within other limits. */
     public static boolean room(Collection<Roamer> out, Roamer.Kind kind, Collection<UUID> civilization, Limits most) {
         if (kind == Roamer.Kind.CARAVAN) return out.stream().filter(Roamer::caravan).count() < most.caravans();
-        if (out.stream().filter(r -> !r.caravan()).count() >= most.all()) return false;
+        if (out.stream().filter(r -> r.lord() || r.band()).count() >= most.all()) return false;
         if (kind == Roamer.Kind.BAND) return out.stream().filter(Roamer::band).count() < most.bands();
         return out.stream().filter(r -> r.lord() && civilization.contains(r.city())).count() < most.each();
     }

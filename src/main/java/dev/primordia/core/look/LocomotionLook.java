@@ -327,7 +327,7 @@ final class LocomotionLook {
         int side = leg.leg().side() >= 0 ? 1 : -1;
         Vec3 fwd = spine.tangentAt(leg.leg().seg());
         Vec3 flat = fwd.flatDir();
-        double s = Math.max(0.6, k);
+        double s = Math.max(0.3, k);
         GeoModel.Cube sole = foot.cubes().get(0);
         double footH = sole.size().y() * PX * s;
         // The shin ends high enough that its tilted corners never dip below the sole (thick shins on thin feet).
@@ -336,6 +336,7 @@ final class LocomotionLook {
         // The thigh starts 2 px up inside the body so the joint never shows a gap.
         bone(out, at, upper, leg.hip().add(new Vec3(0, 2 * PX, 0)), leg.knee(), flat, side, s * thick);
         bone(out, at, lower, leg.knee(), ankle, flat, side, s * thick);
+        art.geo().bone("ik_haunch").ifPresent(haunch -> haunch(out, at, haunch, leg, flat, side, s * thick));
         // The foot: model space with the sole's bottom on the ground under the ankle.
         Vec3 outward = Vec3.UP.cross(flat).normalize().scale(side);
         double bottom = sole.origin().y();
@@ -364,6 +365,40 @@ final class LocomotionLook {
         return outward.scale(v.x()).add(top.scale(v.y())).add(toes.scale(-v.z()));
     }
 
+    /** How much of a thigh's swing its haunch takes part in: the rest of the way it stays with the flank it is grown on. */
+    private static final double HAUNCH_SWING = 0.35;
+
+    /** The shoulder or haunch at the top of a leg: placed about the hip, nearly level with the body while the thigh swings under it. */
+    private static void haunch(List<OrientedBox> out, int[] at, GeoModel.Bone bone, CreatureRig.LegPose leg, Vec3 flatFwd, int side, double s) {
+        Vec3 thigh = leg.hip().sub(leg.knee());
+        if (thigh.length() < 1e-6) return;
+        Vec3 ay = Vec3.UP.scale(1 - HAUNCH_SWING).add(thigh.normalize().scale(HAUNCH_SWING)).normalize();
+        Vec3 az = flatFwd.sub(ay.scale(flatFwd.dot(ay))).normalize(), ax = ay.cross(az).normalize().scale(side);
+        for (GeoModel.Cube c : bone.cubes()) {
+            riding(out, at, c, leg.hip().add(ay.scale(centreOf(c).y() * PX * s)), ax, ay, az, s);
+        }
+    }
+
+    private static Vec3 centreOf(GeoModel.Cube c) {
+        Vec3 mc = c.centre();
+        return c.rotation().length() > 1e-9 ? Xf.turn(c.rotation(), c.pivot()).apply(mc) : mc;
+    }
+
+    /** A cube at its own size on a limb whose axes are given; {@code on} is the point of the limb's line it is level with. */
+    private static void riding(List<OrientedBox> out, int[] at, GeoModel.Cube c, Vec3 on, Vec3 ax, Vec3 ay, Vec3 az, double s) {
+        Vec3 ex = new Vec3(1, 0, 0), ey = new Vec3(0, 1, 0), en = new Vec3(0, 0, -1), mc = centreOf(c);
+        if (c.rotation().length() > 1e-9) {
+            Xf r = Xf.turn(c.rotation(), c.pivot());
+            ex = r.dir(ex);
+            ey = r.dir(ey);
+            en = r.dir(en);
+        }
+        Vec3 centre = on.add(ax.scale(mc.x() * PX * s)).add(az.scale(-mc.z() * PX * s));
+        out.add(OrientedBox.skinned(centre, bmap(ex, ax, ay, az), bmap(ey, ax, ay, az), bmap(en, ax, ay, az),
+                half(c.size().x(), s) + c.inflate() * PX * s, half(c.size().y(), s) + c.inflate() * PX * s, half(c.size().z(), s) + c.inflate() * PX * s,
+                Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false)));
+    }
+
     /** One IK bone: its first cube stretched from top to bottom, the rest placed along it. */
     private static void bone(List<OrientedBox> out, int[] at, GeoModel.Bone bone, Vec3 top, Vec3 bottom, Vec3 flatFwd, int side, double s) {
         Vec3 d = top.sub(bottom);
@@ -380,20 +415,8 @@ final class LocomotionLook {
         double topY = main.origin().y() + main.size().y(), nominal = Math.max(1, main.size().y());
         for (int i = 1; i < bone.cubes().size(); i++) {
             GeoModel.Cube c = bone.cubes().get(i);
-            Vec3 ex = new Vec3(1, 0, 0), ey = new Vec3(0, 1, 0), en = new Vec3(0, 0, -1);
-            Vec3 mc = c.centre();
-            if (c.rotation().length() > 1e-9) {
-                Xf r = Xf.turn(c.rotation(), c.pivot());
-                mc = r.apply(mc);
-                ex = r.dir(ex);
-                ey = r.dir(ey);
-                en = r.dir(en);
-            }
-            double f = (topY - mc.y()) / nominal; // 0 at the joint above, 1 at the joint below
-            Vec3 centre = top.add(bottom.sub(top).scale(f)).add(ax.scale(mc.x() * PX * s)).add(az.scale(-mc.z() * PX * s));
-            out.add(OrientedBox.skinned(centre, bmap(ex, ax, ay, az), bmap(ey, ax, ay, az), bmap(en, ax, ay, az),
-                    half(c.size().x(), s) + c.inflate() * PX * s, half(c.size().y(), s) + c.inflate() * PX * s, half(c.size().z(), s) + c.inflate() * PX * s,
-                    Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false)));
+            double f = (topY - centreOf(c).y()) / nominal; // 0 at the joint above, 1 at the joint below
+            riding(out, at, c, top.add(bottom.sub(top).scale(f)), ax, ay, az, s);
         }
     }
 

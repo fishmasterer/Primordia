@@ -276,9 +276,9 @@ public final class RealmBench {
             for (RivalCity c : RivalCityData.get(server).all()) sides.merge(now.get(c.id()), 1, Integer::sum);
             var out = Roamers.all(server);
             Arrays.sort(all);
-            LOG.info("RealmBench day {}: mean {} ms, 99% {} ms, worst {} ms, {} over 10, {} left out for memory; {} lords, {} bands, {} caravans, {} wars, {} sieges; {} cities and {} castles in other hands; cities {}", d,
+            LOG.info("RealmBench day {}: mean {} ms, 99% {} ms, worst {} ms, {} over 10, {} left out for memory; {} lords, {} bands, {} caravans, {} carts, {} wars, {} sieges; {} cities and {} castles in other hands; cities {}", d,
                     round(Arrays.stream(all).average().orElse(0)), round(all[(int) (DAY * 0.99)]), round(all[(int) DAY - 1]), Arrays.stream(all).filter(m -> m > 10).count(), sweeping[0], out.stream().filter(Roamer::lord).count(), out.stream().filter(Roamer::band).count(),
-                    out.stream().filter(Roamer::caravan).count(), RealmWars.state(server).wars().size(), LordSieges.forTestsCount(server), cities, castles, sides.values().stream().sorted(Comparator.reverseOrder()).toList());
+                    out.stream().filter(Roamer::caravan).count(), out.stream().filter(Roamer::cart).count(), RealmWars.state(server).wars().size(), LordSieges.forTestsCount(server), cities, castles, sides.values().stream().sorted(Comparator.reverseOrder()).toList());
         }
         hot.done = true;
         costs.entrySet().stream().sorted(Comparator.comparingLong(e -> -e.getValue().sum)).limit(14).forEach(e ->

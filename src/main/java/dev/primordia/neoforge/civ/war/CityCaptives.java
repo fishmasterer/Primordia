@@ -160,6 +160,11 @@ public final class CityCaptives {
 
     // ---- for tests --------------------------------------------------------------------------------------------------
 
+    /** A city holds so many levies of a town, of the city's own people. */
+    public static void forTestsHold(MinecraftServer server, RivalCity c, Town t, int n) {
+        forTestsPut(server, new CityCaptive(c.id(), t.id(), c.id(), new Roster(List.of(Squad.levies(UUID.randomUUID(), n, c.species(), dev.primordia.neoforge.civ.rival.RivalCityWorld.claimant(c.id())))), WorldClock.day(server)));
+    }
+
     public static void forTestsPut(MinecraftServer server, CityCaptive e) {
         Data.get(server).update(l -> java.util.stream.Stream.concat(l.stream(), java.util.stream.Stream.of(e)).toList());
     }

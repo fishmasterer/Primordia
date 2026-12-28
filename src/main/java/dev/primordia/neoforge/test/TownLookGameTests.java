@@ -1420,6 +1420,7 @@ public final class TownLookGameTests {
     private static double matches(ServerLevel level, RivalCity c, List<String> pieces, java.util.Map<Integer, dev.primordia.core.civ.CityWards.Kind> placed) {
         int[] n = {0, 0};
         CityDress.plan(pieces, c.size(), (int) c.id().getLeastSignificantBits(), placed).forEach((x, y, z, b) -> {
+            if (CityPlanning.forTestsPlaced(level.getServer(), c.id(), x, z).filter(i -> !placed.containsKey(i)).isPresent()) return; // its tavern and its back street
             n[0]++;
             if (Building.matches(level, new BlockPos(c.x() + x, c.y() + y, c.z() + z), b)) n[1]++;
         });

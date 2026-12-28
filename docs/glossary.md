@@ -164,7 +164,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Garrison | The troops at home in a town or city | squads, guards |
 | Wage limit | What the garrison of a city you hold may cost a day; its governor hires up to it | budget, cap, upkeep limit |
 | Captive | A beaten foe held by a party or in a Jail (`docs/captives.md`). Never somebody with a name | prisoner, slave, hostage |
-| Jail | Where a town holds captives: in a Barracks of level 2 or more | prison, dungeon |
+| Jail | Where captives are held: in a town's Barracks of level 2 or more, and in a rival town or city a house of its own, with a jailer | prison, dungeon |
 | Won field; Spoils | The scene after a won battle, and the weapons, food and goods that lie there (`docs/loot.md`) | after-battle screen, loot, drops |
 | Load | What one healthy troop carries off a won field: a weapon, 8 food or one of a good | weight, slot, inventory space |
 | Party | The troops and companions who travel with a player | army, warband |
@@ -250,6 +250,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Building links | What a town's buildings give or take from standing side by side: mood and money | synergy, adjacency |
 | Playhouse | The town building that entertains citizens. A rival city's has a tavern in it | theatre, entertainment building |
 | Tavern | The counter and tables in a rival city's Playhouse, with the tavern keeper. Soldiers for hire wait there | inn, pub, mercenary |
+| Back street, Gang leader | The yard and den in a town or city where a gang's leader has jobs. Those of the other gang are thugs | slum, crime boss, mafia |
 | Works (in a town) | The town building that gives jobs, and earns money beside a House; vehicles come from the Workshop | factory |
 | Defences; Field Stakes, Barricade | What is laid by hand before a battle. In code works, but the Works is a town building | field works, fortifications |
 | Civic object; Fountain, Statue, Garden, Bone Arch | A small decoration on a plot that keeps 5 citizens content | ornament, monument |
