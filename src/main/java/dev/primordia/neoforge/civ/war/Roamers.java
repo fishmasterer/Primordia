@@ -284,6 +284,26 @@ public final class Roamers {
         return all(server).stream().anyMatch(r -> r.lord() && r.city().equals(city) && !leaderless(server, r));
     }
 
+    /** The party of a city's lord, if they are out with it. */
+    public static Optional<Roamer> lordOf(MinecraftServer server, UUID city) {
+        return all(server).stream().filter(r -> r.lord() && r.city().equals(city) && !leaderless(server, r)).findFirst();
+    }
+
+    /** The city whose walls a party is within, if it is in one. */
+    public static Optional<RivalCity> within(MinecraftServer server, Roamer r) {
+        return r.inside(WorldClock.now(server)) ? RivalCityData.get(server).get(r.purpose().target()) : Optional.empty();
+    }
+
+    /** The lords who are within a city now, for food, for troops or to be safe. */
+    public static List<Roamer> guests(MinecraftServer server, UUID city) {
+        return all(server).stream().filter(r -> r.lord() && !leaderless(server, r) && within(server, r).filter(c -> c.id().equals(city)).isPresent()).toList();
+    }
+
+    /** Whether a lord came home so lately that they aren't riding out yet. */
+    public static boolean rests(MinecraftServer server, UUID city) {
+        return WorldClock.day(server) - Data.get(server).get().rested().getOrDefault(city, -100L) <= RoamRules.REST;
+    }
+
     /** Every change to who is out. When a lord sets out or comes home, who stands by their city's bell is named anew: a capital has its ruler there, or a governor. */
     private static void change(MinecraftServer server, UnaryOperator<Kept> how) {
         Set<UUID> was = lords(server);
@@ -1502,6 +1522,24 @@ public final class Roamers {
         RivalLife.cloak(body, colour, ruler, Civilizations.look(server, r.city()));
         GuardPosts.kit(body, (GuardRules.Kit) null, LeaderRules.rank(ruler).body());
         body.setHealth(body.getMaxHealth());
+    }
+
+    /** Makes a body a city's lord, as they look at the head of their troops. */
+    public static void dress(MinecraftServer server, UUID city, CreatureEntity body) {
+        RivalLife.cloak(body, RivalCityData.get(server).get(city).map(c -> Civilizations.colour(server, c)).orElse(0x808080), rules(server, city), Civilizations.look(server, city));
+        GuardPosts.kit(body, (GuardRules.Kit) null, LeaderRules.rank(rules(server, city)).body());
+        body.setHealth(body.getMaxHealth());
+    }
+
+    /** What a city's lord is called, wherever they are. */
+    public static Component leader(MinecraftServer server, UUID city) {
+        Optional<RivalCity> c = RivalCityData.get(server).get(city);
+        return rules(server, city) ? Notify.text("civ.roam.ruler", Leaders.name(server, city), Civilizations.label(server, c.get()))
+                : Notify.text("civ.roam.lord", Leaders.name(server, city), c.map(RivalCity::name).orElse("?"));
+    }
+
+    private static boolean rules(MinecraftServer server, UUID city) {
+        return Civilizations.isSeat(server, city) && realm(server, city).size() > 1;
     }
 
     /** A city's leader dies ({@link Leaders}). Where their party stands in sight they fall there, and the next in their column takes up the banner. */

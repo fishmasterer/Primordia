@@ -147,14 +147,16 @@ public final class Bargains {
     public static void offer(ServerPlayer p, BargainOfferPayload msg) {
         Entity e = p.serverLevel().getEntity(msg.entity());
         if (e == null) return;
-        // A city's lord met on the road sits down as its chief does at the bell (LordMeetings).
-        Optional<RivalCity> lord = dev.primordia.neoforge.civ.field.LordMeetings.speaks(p, e);
+        Optional<RivalCity> hall = HallLords.speaks(p, e);
+        // A city's lord met on the road or in a Hall sits down as its chief does at the bell (LordMeetings).
+        Optional<RivalCity> lord = dev.primordia.neoforge.civ.field.LordMeetings.speaks(p, e).or(() -> hall);
         if (lord.isEmpty() && (e.distanceTo(p) > CityTalk.REACH || !RivalCityWorld.CHIEF.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE)))) return;
         Optional<RivalCity> c = lord.or(() -> RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id)));
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (c.isEmpty() || t.isEmpty() || lord.isEmpty() && RivalCityWorld.shut(p, c.get().id()) || !open(p, c.get(), t.get())) return;
         Optional<ChiefTalk.Reply> said = deal(p, c.get(), t.get(), msg);
-        if (said.isPresent() && lord.isPresent()) dev.primordia.neoforge.civ.field.LordMeetings.answered(p, e, ChiefTalk.reply(said.get(), c.get().trait(), c.get().name(), t.get().name(), with(p.server, msg)));
+        if (said.isPresent() && hall.isPresent()) HallLords.answered(p, e, ChiefTalk.reply(said.get(), c.get().trait(), c.get().name(), t.get().name(), with(p.server, msg)));
+        else if (said.isPresent() && lord.isPresent()) dev.primordia.neoforge.civ.field.LordMeetings.answered(p, e, ChiefTalk.reply(said.get(), c.get().trait(), c.get().name(), t.get().name(), with(p.server, msg)));
         else if (said.isPresent()) CityTalk.answered(p, c.get(), t.get(), e, said.get(), with(p.server, msg));
         else show(p, c.get(), t.get(), e);
     }

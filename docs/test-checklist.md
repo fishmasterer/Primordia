@@ -1370,6 +1370,19 @@ Every town and city has a jail, where its jailer buys your captives and sells yo
 - [ ] Look round the cells.
   - **Should happen:** Nothing floats or blocks the way.
 
+### Lords in the Hall
+
+A city's lord is in its Hall while they rest at home, and can be talked to.
+
+**Set it up:** You at the bell of a big city. The city takes a while to build the first time.
+
+- [ ] Ask anybody at work the way.
+  - **Should happen:** The lord is in the list, unless they are out on the road.
+- [ ] Go into the Hall and talk to the lord.
+  - **Should happen:** They stand at the back in a cloak, clear of the furniture.
+- [ ] Press Where are the other lords?
+  - **Should happen:** Each lord of the same ruler, and where they are. A city on its own has no such button.
+
 ### Cities below
 
 One city in the caves and one on the sea floor, for you to visit and trade with.
