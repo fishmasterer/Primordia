@@ -133,7 +133,8 @@ public final class SceneGameTests {
             helper.assertTrue(inside[0] < 20, "Nobody stands in it");
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(seen[0] && seen[1], "It hasn't begun, or can't be read");
+            helper.assertTrue(seen[0], "It was refused, or hasn't begun");
+            helper.assertTrue(seen[1], "What they do can't be read");
             helper.assertTrue(TownScenes.playing(w.town.id()).isEmpty() && props.get().isEmpty(), "It goes on");
             w.done(helper);
             helper.succeed();

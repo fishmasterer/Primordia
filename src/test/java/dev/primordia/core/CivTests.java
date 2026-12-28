@@ -3888,6 +3888,7 @@ public final class CivTests {
         buildingLevels();
         townPalettes();
         townDress();
+        townLevels();
         greatCity();
         cityDress();
         var h = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.CITY);
@@ -3968,10 +3969,29 @@ public final class CivTests {
                 }
                 if (!shape) wrong.add(id + " has another shape");
                 if (other < 4) wrong.add(id + " looks the same: " + other);
+                // What stands is the town's own form built grander, or this one's walls trimmed.
+                if (TownForms.parse(e.getKey()).isEmpty()) continue;
+                var grand = BuildingLevels.raised(id, was);
+                if (grand.sizeY() < was.sizeY() || grand.cells().size() <= was.cells().size()) wrong.add(id + " is no grander");
+                if (!grand.cells().equals(BuildingLevels.raised(id, was).cells())) wrong.add(id + " isn't the same twice");
                 if (l == 3 && now.cells().equals(BuildingLevels.dress(e.getKey(), was, 2).cells())) wrong.add(id + " looks like level 2");
             }
         }
         check("every building keeps its shape at every level and looks different: " + wrong, wrong.isEmpty());
+        // One that hangs from nothing falls. The plain Houses' do, but an id names one blueprint for good (LAND_FREE).
+        java.util.Set<String> falls = new java.util.TreeSet<>();
+        for (String id : TownForms.all().keySet()) for (String end : java.util.List.of("", "/v1", "/v2", "/v3", "/s3")) {
+            var form = TownForms.parse(id + end);
+            if (form.isEmpty()) continue;
+            for (int l = 2; l <= BuildingLevels.MAX; l++) {
+                var bp = BuildingLevels.raised(BuildingLevels.id(id + end, l), form.get().blueprint());
+                java.util.Map<java.util.List<Integer>, String> at = new java.util.HashMap<>();
+                bp.cells().forEach(c -> at.put(java.util.List.of(c.x(), c.y(), c.z()), c.id()));
+                for (var c : bp.cells()) if (c.block().contains("hanging=true") && at.getOrDefault(java.util.List.of(c.x(), c.y() + 1, c.z()), "minecraft:air").equals("minecraft:air"))
+                    falls.add(id + end + " level " + l);
+            }
+        }
+        check("every lamp in a raised building hangs from something: " + falls, falls.isEmpty());
         check("an ordinary id has level 1", BuildingLevels.levelOf("primordia:town_house") == 1 && BuildingLevels.levelOf("primordia:other/l2") == 1 && BuildingLevels.levelOf(null) == 1);
         var problems = new java.util.ArrayList<String>();
         var read = LevelTuning.read(java.util.Map.of("iron", 3.0, "sight", 500.0, "more", -1.0, "nonsense", 1.0), problems);
@@ -4144,6 +4164,8 @@ public final class CivTests {
                 java.util.List.of(TownForms.kit("martial:birch")), java.util.Map.of(T, level)).isEmpty());
         check("Every building a town could stand in before the land styles is still built block for block the same", LAND_FREE.equals(landFree()));
         LAND_BUILT.forEach((land, digest) -> check("Every building in the style of the " + land + " is still built block for block the same: " + landBuilt(land), digest.equals(landBuilt(land))));
+        String grand = grandForms();
+        check("Every raised building is still built block for block the same: " + grand, GRAND.equals(grand));
         LAND_RAISED.forEach((land, digest) -> check("and so is every one of the " + land + " at levels 2 and 3: " + landRaised(land), digest.equals(landRaised(land))));
         check("Every land in use has its digest", LAND_BUILT.keySet().equals(dev.primordia.core.civ.Land.SHIPPED) && LAND_RAISED.keySet().equals(dev.primordia.core.civ.Land.SHIPPED));
     }
@@ -4176,6 +4198,46 @@ public final class CivTests {
             "taiga", "701d3c4572306ab6a1bfd353a1f1512364295f0d34b6bb4a3b6901a9c1e7aa16",
             "savanna", "bd67397494ad97a0a4a4213df2544b29fd1bfef3504a56c6259c499b81b39f10",
             "jungle", "9f1be429ea2a6b95a9530d425da9a9610ef91eaf81e2efd74decff1e7fdc39d1");
+
+    /** A digest of every raised form in its new look: each look, wood, land, kind, sort and height, and every coat. */
+    private static final String GRAND = "11413f7ba945c3da2842be2a3ad714fb3f0217fa906ad0bea33df0f2af5ec2d1";
+
+    private static String grandForms() {
+        try {
+            var sum = java.security.MessageDigest.getInstance("SHA-256");
+            java.util.List<String> palettes = new java.util.ArrayList<>();
+            for (var look : CityKit.Look.values()) {
+                for (String wood : TownForms.WOODS) palettes.add(TownForms.palette(look, wood));
+                palettes.add(TownForms.palette(look, "oak", "cyan"));
+                for (String land : new java.util.TreeSet<>(LAND_RAISED.keySet())) palettes.add(TownForms.paletteOn(land, look, null));
+            }
+            boolean over = true, under = true;
+            for (String palette : palettes) for (var kind : dev.primordia.core.civ.TownBuilding.values()) {
+                java.util.List<TownForms.Form> forms = new java.util.ArrayList<>();
+                if (TownForms.wardSized(kind)) forms.add(new TownForms.Form(kind, palette, true, 0, TownForms.STOREYS));
+                if (TownForms.plotForm(kind)) for (int v = 0; v < TownForms.VARIANTS; v++) for (int s = TownForms.STOREYS; s <= TownForms.TALL; s++) forms.add(new TownForms.Form(kind, palette, false, v, s));
+                for (var form : forms) {
+                    var low = form.blueprint();
+                    for (int level = 2; level <= 3; level++) for (int x = 0; x < (form.variant() == 0 && form.storeys() == TownForms.STOREYS && !form.ward() ? 8 : 1); x++) {
+                        String id = dev.primordia.core.civ.BuildingLevels.id(form.id(), level, new CityPlan.Plot(CityPlan.Quarter.NORTH_EAST, x, 0));
+                        var bp = dev.primordia.core.civ.BuildingLevels.raised(id, low);
+                        sum.update((id + "\n" + bp.name() + bp.cells() + java.util.Arrays.toString(bp.anchor())).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        int half = form.ward() ? TownForms.WARD / 2 : TownForms.LOT / 2;
+                        for (var c : bp.cells()) {
+                            boolean out = c.z() < -half;
+                            over &= c.x() >= -half && c.x() <= half && c.z() <= half && c.z() >= -half - (form.ward() ? 0 : 1);
+                            under &= !out || c.y() >= 3 && !c.isAir();
+                        }
+                    }
+                }
+            }
+            check("A raised building keeps to its plot, but for what a House hangs over the street", over);
+            check("People walk under what hangs over the street", under);
+            return java.util.HexFormat.of().formatHex(sum.digest());
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     private static String landRaised(String land) {
         return built(java.util.Arrays.stream(CityKit.Look.values()).map(l -> TownForms.paletteOn(land, l, null)).toList(), 2, 3);
@@ -4273,14 +4335,14 @@ public final class CivTests {
             int last = 0;
             boolean grows = true, inside = true, open = true, ornaments = true, quiet = true;
             for (CitySize size : CitySize.TOWNS) {
-                var hall = TownDress.hall(k, size);
+                var hall = TownDress.hall(k, TownDress.stage(size, 1), TownStreets.tier(size));
                 int[] top = {0}, out = {0};
                 hall.forEach((x, y, z, b) -> { top[0] = Math.max(top[0], y); if (!TownDress.onHall(x, z) && (Math.abs(x) > 12 || z < -20 || z > -8)) out[0]++; });
                 grows &= top[0] > last;
                 last = top[0];
                 inside &= out[0] == 0;
                 for (int z = CityGrid.HALL_Z0; z <= CityGrid.HALL_Z1; z++) open &= "air".equals(hall.get(0, 1, z)) && "air".equals(hall.get(0, 2, z));
-                for (var o : TownDress.ornaments(k, size)) {
+                for (int l = 1; l <= 5; l++) for (var o : TownDress.ornaments(k, size, l)) {
                     boolean onStreet = Math.abs(o.x()) <= CityGrid.AVENUE && Math.abs(o.z()) > CityGrid.SQUARE || Math.abs(o.z()) <= CityGrid.AVENUE && Math.abs(o.x()) > CityGrid.SQUARE;
                     ornaments &= !onStreet && !TownDress.onHall(o.x(), o.z()) && o.spots().stream().allMatch(s -> s.y() >= 1 && (s.x() != 0 || s.z() != 0));
                 }
@@ -4288,10 +4350,53 @@ public final class CivTests {
                 quiet &= !TownStreets.replaces(dev.primordia.core.civ.TownWall.id(k.townKerb()), 2);
             }
             check(land + " " + look + ": the Hall gains a storey with each size, on its own ground, its passage open", grows && inside && open);
-            check(land + " " + look + ": lamps and trees stand off the streets, the Hall and its block", ornaments && !TownDress.ornaments(k, CitySize.CITY).isEmpty());
+            check(land + " " + look + ": lamps and trees stand off the streets, the Hall and its block", ornaments && !TownDress.ornaments(k, CitySize.CITY, 1).isEmpty());
             check(land + " " + look + ": the street layer leaves the square and kerbs alone", quiet);
         }
-        check("Only a city has kerbs", TownDress.kerbCells(CitySize.TOWN).isEmpty() && !TownDress.kerbCells(CitySize.CITY).isEmpty());
+        check("Only a city or a town of level 3 has kerbs", TownDress.kerbCells(CitySize.TOWN, 2).isEmpty() && !TownDress.kerbCells(CitySize.TOWN, 3).isEmpty() && !TownDress.kerbCells(CitySize.CITY, 1).isEmpty());
+    }
+
+    /** What a town's level adds to its Hall, streets and wall, whatever its size. */
+    static void townLevels() {
+        boolean grows = true, own = true, open = true, wall = true, clear = true;
+        java.util.List<int[]> doors = CityBuilder.doors(CityKit.Look.HEARTH, CitySize.CITY);
+        for (String land : LANDS) for (var look : CityKit.Look.values()) {
+            var k = kit(look, land);
+            int last = 0;
+            for (int stage = 1; stage <= TownDress.STAGES; stage++) {
+                int[] top = {0, 0};
+                var hall = TownDress.hall(k, stage, 2);
+                hall.forEach((x, y, z, b) -> { top[0] = Math.max(top[0], y); if (y < 4 && !TownDress.onHall(x, z) && z != CityGrid.HALL_Z1 + 1) top[1]++; });
+                grows &= stage == 5 ? top[0] >= last : top[0] > last; // the end towers may only reach a steep roof's ridge
+                own &= top[1] == 0;
+                last = top[0];
+                for (int z = CityGrid.HALL_Z0; z <= CityGrid.HALL_Z1; z++) open &= "air".equals(hall.get(0, 1, z)) && "air".equals(hall.get(0, 2, z));
+            }
+            String palette = land.isEmpty() ? TownForms.palette(look, "oak") : TownForms.paletteOn(land, look, null);
+            int height = 0;
+            for (int level = 1; level <= 5; level++) {
+                var kit = dev.primordia.core.civ.TownWall.kit(palette, level);
+                wall &= kit.wallHeight() >= height && CityBuilder.stoneWall(kit, CitySize.TOWN) == (level >= 3 || CityBuilder.stoneWall(TownForms.kit(palette), CitySize.TOWN));
+                height = kit.wallHeight();
+                for (CitySize size : CitySize.TOWNS) {
+                    java.util.Set<Long> taken = new java.util.HashSet<>();
+                    for (var o : TownDress.ornaments(k, size, level)) for (var s : o.spots()) {
+                        if (TownDress.Ornament.leaf(s) || s.y() > 2) continue;
+                        clear &= taken.add(CityBuilder.Plan.keyOf(s.x(), s.y(), s.z()));
+                        for (int[] d : doors) clear &= s.x() != d[0] || s.z() != d[1];
+                    }
+                }
+            }
+            wall &= height >= 9 && dev.primordia.core.civ.TownWall.kits(palette, java.util.List.of(palette), 1).size() == 1 && dev.primordia.core.civ.TownWall.kits(palette, java.util.List.of(palette), 5).size() >= 3;
+        }
+        check("No Hall is lower than the one before", grows);
+        check("and keeps to its own ground", own);
+        check("with the avenue open through it", open);
+        check("The wall is stone from level 3 and as high as a rival's at level 5", wall);
+        check("Lamps, stalls, banners and fountains keep out of each other's way and off doorsteps", clear);
+        check("A size or a level gives the Hall its storeys", TownDress.stage(CitySize.VILLAGE, 1) == 1 && TownDress.stage(CitySize.GREAT_CITY, 1) == 4 && TownDress.stage(CitySize.VILLAGE, 3) == 3
+                && TownDress.stage(CitySize.CITY, 4) == 5 && TownDress.stage(CitySize.TOWN, 5) == TownDress.STAGES);
+        check("Streets are paved from level 2", TownStreets.tier(CitySize.VILLAGE, 1) == 0 && TownStreets.tier(CitySize.VILLAGE, 2) == 2 && TownStreets.tier(CitySize.CITY, 0) == 2);
     }
 
     /** The size past City, for a player's own town only: its outer wards, their streets, its wall and its land. */
@@ -4334,7 +4439,7 @@ public final class CivTests {
         check("Every plot and ward fronts a street", fronts);
         for (String land : LANDS) for (var look : CityKit.Look.values()) {
             var k = kit(look, land);
-            var outer = TownDress.ornaments(k, G).stream().filter(o -> Math.max(Math.abs(o.x()), Math.abs(o.z())) > CityGrid.WALL_STREET).toList();
+            var outer = TownDress.ornaments(k, G, 1).stream().filter(o -> Math.max(Math.abs(o.x()), Math.abs(o.z())) > CityGrid.WALL_STREET).toList();
             lamps &= outer.size() >= 40;
             for (var o : outer) for (int[] d : doors) lamps &= Math.abs(o.x() - d[0]) > 1 || Math.abs(o.z() - d[1]) > 1;
             // The old wall comes down to grass, with the avenue still paved.
