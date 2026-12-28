@@ -18,6 +18,7 @@ import dev.primordia.neoforge.civ.rival.EarlyCities;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.war.TribeCarts;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.nest.NestLedger;
 import dev.primordia.neoforge.save.SaveBackups;
@@ -51,7 +52,8 @@ public final class Villages {
                 WorldCodecs.UUID.fieldOf("City").forGetter(VillageRules.Village::city),
                 Codec.STRING.fieldOf("Good").forGetter(VillageRules.Village::good),
                 WorldCodecs.field(Codec.LONG, "Carted", 0L).forGetter(VillageRules.Village::carted),
-                WorldCodecs.field(Codec.LONG, "Raided", -1L).forGetter(VillageRules.Village::raided)
+                WorldCodecs.field(Codec.LONG, "Raided", -1L).forGetter(VillageRules.Village::raided),
+                WorldCodecs.field(Codec.BOOL, "Lost", false).forGetter(VillageRules.Village::lost)
         ).apply(i, VillageRules.Village::new));
         static final Codec<VillageRules.State> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(VILLAGE, () -> SaveBackups.unreadable(NAME)), "Villages", List.<VillageRules.Village>of()).forGetter(VillageRules.State::villages),
@@ -71,6 +73,7 @@ public final class Villages {
 
     static void register() {
         WorldClock.every(200, Villages::ensure);
+        WorldClock.every(200, Villages::carts);
         VillageRaids.register();
     }
 
@@ -122,11 +125,21 @@ public final class Villages {
         Data.get(server).update(s -> s.of(tribe).map(v -> s.with(v.raidedOn(WorldClock.day(server)))).orElse(s));
     }
 
+    /** Whether what a tribe brings gets to its city: it has something to give, and its last cart wasn't taken on the way. */
+    private static boolean brings(MinecraftServer server, RivalTribe r) {
+        return gives(server, r) && !state(server).of(r.id()).map(VillageRules.Village::lost).orElse(false);
+    }
+
+    /** A tribe's cart has come in, or was taken on the way: then nothing of its food reaches the city until another gets through. */
+    public static void cart(MinecraftServer server, UUID tribe, boolean lost) {
+        Data.get(server).update(s -> s.of(tribe).filter(v -> v.lost() != lost).map(v -> s.with(v.withLost(lost))).orElse(s));
+    }
+
     /** How much of what its tribes should bring reaches a city, 0 to 1. */
     public static double share(MinecraftServer server, UUID city) {
         if (!enabled()) return 1;
         List<RivalTribe> all = of(server, city);
-        return VillageRules.share(state(server).places().getOrDefault(city, 0), all.size(), (int) all.stream().filter(r -> gives(server, r)).count());
+        return VillageRules.share(state(server).places().getOrDefault(city, 0), all.size(), (int) all.stream().filter(r -> brings(server, r)).count());
     }
 
     /** The same if none of them gave anything: what it makes up for by itself. */
@@ -220,7 +233,7 @@ public final class Villages {
 
     // ---- the day ----------------------------------------------------------------------------------------------------
 
-    /** Dawn: a tribe that lost nobody grows now and then, and its cart brings its good to the city, unless the city is besieged. */
+    /** Dawn: a tribe that lost nobody grows now and then. Its good goes to the city by {@link TribeCarts}, or where those don't run it is simply there, unless the city is besieged. */
     public static void newDay(MinecraftServer server) {
         List<Runnable> jobs = new java.util.ArrayList<>();
         dawn(server, jobs);
@@ -244,9 +257,34 @@ public final class Villages {
             RivalCity c = RivalCityData.get(server).get(v.city()).orElse(null);
             if (r == null || c == null || !r.isFree() || EarlyCities.asleep(server, c.id())) continue;
             if (VillageRules.grows(r.members(), r.size(), r.seed(), day)) RivalSavedData.get(server).put(r.freeGrown());
-            if (!VillageRules.cartDue(v.carted(), day) || !gives(server, r) || dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id())) continue;
+            if (TribeCarts.runs(server, c) || !due(server, v, r, c, day)) continue;
             Markets.move(server, c, v.good(), VillageRules.CRATES);
+            Data.get(server).update(s -> s.with(v.cartedOn(day).withLost(false)));
+        }
+    }
+
+    private static boolean due(MinecraftServer server, VillageRules.Village v, RivalTribe r, RivalCity c, long day) {
+        return VillageRules.cartDue(v.carted(), day) && gives(server, r) && !dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id());
+    }
+
+    /** The most carts that set out at one look: in an old world many are due at once. */
+    private static final int CARTS = 4;
+
+    /** Through the day each tribe whose cart is due sends it on its way. */
+    private static void carts(MinecraftServer server) {
+        if (!enabled() || SharedTestWorld.is(server) || server.getPlayerList().getPlayerCount() == 0) return; // on the test server only a test sends one
+        long day = WorldClock.day(server), time = Math.floorMod(WorldClock.dayTime(server), 24000L);
+        if (time > VillageRules.SETS_OUT + 1000) return; // none sets out into the night
+        int left = CARTS;
+        for (VillageRules.Village v : state(server).villages()) {
+            if (left == 0) return;
+            if (time < VillageRules.leaves(v.tribe()) || !VillageRules.cartDue(v.carted(), day)) continue;
+            RivalTribe r = RivalSavedData.get(server).get(v.tribe()).orElse(null);
+            RivalCity c = RivalCityData.get(server).get(v.city()).orElse(null);
+            if (r == null || c == null || !r.isFree() || EarlyCities.asleep(server, c.id()) || !TribeCarts.runs(server, c) || !due(server, v, r, c, day)) continue;
+            TribeCarts.send(server, r, c, v.good());
             Data.get(server).update(s -> s.with(v.cartedOn(day)));
+            left--;
         }
     }
 

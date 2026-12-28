@@ -116,7 +116,7 @@ public final class Tracks {
         RandomSource luck = server.overworld().getRandom();
         Map<UUID, double[]> are = new HashMap<>();
         for (Roamer r : Roamers.all(server)) {
-            if (r.inside(now)) continue;
+            if (r.inside(now) || r.cart()) continue;
             double[] was = road.were.get(r.id());
             are.put(r.id(), new double[]{r.x(), r.z()});
             double go = was == null ? 0 : Math.hypot(r.x() - was[0], r.z() - was[1]);
@@ -163,7 +163,7 @@ public final class Tracks {
         double sight = sight(p);
         String dim = dim(p);
         for (Roamer r : Roamers.all(p.server)) {
-            if (r.lord() || r.caravan() || !r.dim().equals(dim)) continue;
+            if (!r.band() || !r.dim().equals(dim)) continue;
             Set<UUID> known = road.hideouts.computeIfAbsent(p.getUUID(), k -> new HashSet<>());
             if (known.contains(r.id()) || luck.nextDouble() >= ScoutRules.hideout(sight, Math.hypot(r.hx() - p.getX(), r.hz() - p.getZ()))) continue;
             known.add(r.id());

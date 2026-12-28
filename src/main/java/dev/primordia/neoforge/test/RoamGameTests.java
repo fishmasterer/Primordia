@@ -31,6 +31,9 @@ import dev.primordia.neoforge.civ.war.RealmWars;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Roamers;
 import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.TribeCarts;
+import dev.primordia.neoforge.tribe.Villages;
+import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.species.SpeciesRegistry;
@@ -346,6 +349,91 @@ public final class RoamGameTests {
             helper.assertTrue(hides == 48, "And its three crates lie there: " + hides);
             helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(by).inflate(24)).forEach(net.minecraft.world.entity.Entity::discard);
             at.leave();
+        }).thenSucceed();
+    }
+
+    /** A tribe's cart walks to its city and brings its crates in. Robbers or an enemy lord who take it leave the city without them and without that tribe's food. */
+    @GameTest(template = "floor", batch = "roam_tribe_cart")
+    public static void aTribesCartBringsItsGoods(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 9);
+        MinecraftServer server = at.server;
+        var tribe = Villages.forTests(helper.getLevel(), at.a, new BlockPos(at.a.x() - 150, at.a.y(), at.a.z()));
+        try {
+            double had = Markets.stock(server, at.a, LEATHER), theirs = Markets.stock(server, at.b, LEATHER);
+            Roamer cart = TribeCarts.send(server, tribe, at.a, LEATHER);
+            helper.assertTrue(Roamers.forTestsReadsBack(server) && cart.purpose().same(Goal.DELIVER, at.a.id()), "On its way, and kept as written: " + cart.purpose());
+            ticks(at, 2);
+            helper.assertTrue(at.get(cart).x() > cart.x() + 5 && Markets.stock(server, at.a, LEATHER) == had, "It walks there, and nothing is in the city yet");
+            for (int i = 0; i < 40 && at.out(cart); i++) ticks(at, 1);
+            helper.assertTrue(!at.out(cart) && Math.abs(Markets.stock(server, at.a, LEATHER) - had - VillageRules.CRATES) < 1e-6, "It has brought them in: " + had + " to " + Markets.stock(server, at.a, LEATHER));
+
+            cart = TribeCarts.send(server, tribe, at.a, LEATHER);
+            Roamer band = Roamers.forTestsBand(server, at.a.id(), at.b.id(), at.a.x() - 110, at.a.z() + 5);
+            for (int i = 0; i < 20 && at.out(cart); i++) ticks(at, 1);
+            helper.assertTrue(!at.out(cart) && at.get(band).loot().filter(l -> l.item().equals(LEATHER) && l.crates() == VillageRules.CRATES).isPresent(), "Robbers take one: " + at.get(band));
+            helper.assertTrue(Math.abs(Markets.stock(server, at.a, LEATHER) - had - VillageRules.CRATES) < 1e-6 && Villages.share(server, at.a.id()) == 0 && Villages.gives(server, tribe), "Neither its goods nor its food reach the city");
+            helper.assertTrue(Villages.forTestsReadsBack(server), "Kept as written");
+            Roamers.forTestsForget(server, Set.of(at.a.id()));
+
+            RealmWars.forTestsWar(server, at.a.id(), at.b.id());
+            cart = TribeCarts.send(server, tribe, at.a, LEATHER).at(at.a.x() - 90, at.a.z()); // clear of the camp, which a lord would raid
+            Roamers.forTestsPut(server, cart);
+            Roamers.forTestsPut(server, Roamers.forTestsLord(server, at.b.id(), cart.x(), cart.z()).at(cart.x() + 5, cart.z()));
+            ticks(at, 1);
+            helper.assertTrue(!at.out(cart) && Math.abs(Markets.stock(server, at.b, LEATHER) - theirs - VillageRules.CRATES) < 1e-6, "An enemy lord on the road takes one for their own city");
+            Roamers.forTestsForget(server, Set.of(at.b.id()));
+            RealmWars.forTestsForget(server, Set.of(at.a.id(), at.b.id()));
+
+            // Besieged, nobody lets it in: it waits, and after a day it is back home.
+            LordSieges.forTestsCamp(server, new LordSieges.Camp(at.a.id(), at.b.id(), List.of(), 1, 0, 0, 0));
+            cart = TribeCarts.send(server, tribe, at.a, LEATHER);
+            Roamers.forTestsPut(server, cart.at(at.a.x() - 60, at.a.z()));
+            LordSieges.forTestsCamp(server, new LordSieges.Camp(at.a.id(), at.b.id(), List.of(), 1, 0, 0, 0));
+            double before = Markets.stock(server, at.a, LEATHER);
+            helper.assertTrue(TribeCarts.forTestsStep(server, at.get(cart)).filter(r -> Math.abs(r.x() - at.a.x() + 60) < 1).isPresent(), "It stands where it is");
+            helper.assertTrue(TribeCarts.forTestsStep(server, at.get(cart).withSetOut(-5)).isEmpty() && Markets.stock(server, at.a, LEATHER) == before, "And goes home in the end");
+            LordSieges.forTestsForget(server, Set.of(at.a.id()));
+            for (int i = 0; i < 60 && at.out(cart); i++) ticks(at, 1);
+            helper.assertTrue(!at.out(cart) && Villages.share(server, at.a.id()) == 1, "The siege over, it gets through, and the tribe feeds its city again: " + at.out(cart) + ", " + Villages.share(server, at.a.id()));
+        } finally {
+            LordSieges.forTestsForget(server, Set.of(at.a.id(), at.b.id()));
+            RealmWars.forTestsForget(server, Set.of(at.a.id(), at.b.id()));
+            at.leave();
+            dev.primordia.neoforge.tribe.RivalSavedData.get(server).remove(tribe.id());
+        }
+        helper.succeed();
+    }
+
+    /** Near a player a tribe's cart is there to be seen. Stopped, its crates lie on the road. */
+    @GameTest(template = "floor", batch = "roam_tribe_cart_seen", timeoutTicks = 200)
+    public static void aTribesCartCanBeStopped(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Land at = land(helper, p, 400, 10);
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(helper.getLevel(), by.getX() + 0.5, by.getY() + 3, by.getZ() + 8.5, 0, 0);
+        var tribe = Villages.forTests(helper.getLevel(), at.a, new BlockPos(at.a.x() - 150, at.a.y(), at.a.z()));
+        Roamer cart = TribeCarts.send(at.server, tribe, at.a, LEATHER);
+        Roamers.forTestsPut(at.server, cart.at(by.getX() + 0.5, by.getZ() + 0.5));
+        helper.startSequence().thenExecute(() -> {
+            RivalRoads.forTestsTick(at.server);
+            var seen = RivalRoads.forTestsCart(cart.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A tribe's cart near a player is there to be seen"));
+            helper.assertTrue(seen.getPassengers().size() == 2 && seen.getFirstPassenger().getName().getString().contains(tribe.name()), "Its crew say whose it is: " + seen.getFirstPassenger().getName().getString());
+            seen.invulnerableTime = 0;
+            seen.hurt(helper.getLevel().damageSources().playerAttack(p), 10_000);
+        }).thenIdle(25).thenExecute(() -> {
+            RivalRoads.forTestsTick(at.server);
+            var around = new net.minecraft.world.phys.AABB(by).inflate(24);
+            var lies = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, around);
+            int hides = lies.stream().filter(i -> i.getItem().is(net.minecraft.world.item.Items.LEATHER)).mapToInt(i -> i.getItem().getCount()).sum();
+            helper.assertTrue(!at.out(cart) && RivalRoads.forTestsCart(cart.id()).isEmpty() && hides == 16 * VillageRules.CRATES, "It is off the roads, and its crates lie there: " + hides);
+            helper.assertTrue(Villages.share(at.server, at.a.id()) == 0, "And that tribe's food doesn't come");
+            UUID town = UUID.randomUUID();
+            helper.assertTrue(TribeCarts.blame(at.server, at.a.id(), town) == -10 && TribeCarts.blame(at.server, at.a.id(), town) == -20, "The city holds a second one more against a town than the first");
+            lies.forEach(net.minecraft.world.entity.Entity::discard);
+            at.leave();
+            dev.primordia.neoforge.tribe.RivalSavedData.get(at.server).remove(tribe.id());
         }).thenSucceed();
     }
 
