@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.neoforge.form.OwnHands;
+import dev.primordia.neoforge.network.HandsPayloads;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.core.battle.Shape;
 import dev.primordia.core.field.FieldCommand;
@@ -409,12 +411,21 @@ public final class FieldGameTests {
         return out;
     }
 
+    private static CreatureEntity drawnAt(java.util.List<CreatureEntity> foes) { return foes.stream().filter(net.minecraft.world.entity.LivingEntity::isAlive).findFirst().orElseThrow(); }
+
+    private static void aims(ServerPlayer p, CreatureEntity c) {
+        var way = c.getBoundingBox().getCenter().subtract(p.getEyePosition());
+        p.setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+        p.setXRot((float) -Math.toDegrees(Math.atan2(way.y, Math.hypot(way.x, way.z))));
+    }
+
     /** A player strikes for themselves: troops may guard, a blow from behind hurts more, a sprint knocks down, and who falls watches the rest. */
     @GameTest(template = "floor", batch = "battlefields_own", timeoutTicks = PATIENCE)
     public static void aPlayerFightsInTheBattle(GameTestHelper helper) {
         ServerPlayer p = visitor(helper);
         var foes = new java.util.ArrayList<CreatureEntity>();
         int[] met = new int[2];
+        CreatureEntity[] at = {null};
         helper.assertTrue(Fields.fight(p, FieldLand.DESERT, army("starter", 16), army("starter", 16)) == Fields.Answer.COMING, "They may go");
         helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(30, () -> Fields.soundHorn(p)).thenExecuteAfter(5, () -> {
             for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c && Fields.forTestsStand(p, c, 1.5)) foes.add(c);
@@ -424,6 +435,21 @@ public final class FieldGameTests {
                 met[c.hurt(c.damageSources().playerAttack(p), 1) ? 0 : 1]++;
             }
             helper.assertTrue(met[0] > 0 && met[1] > 0, "Some blows from the front land and some are turned aside: " + met[0] + " and " + met[1]);
+        }).thenExecuteAfter(20, () -> { // and one they draw back to a side, and let go
+            foes.forEach(c -> c.setLastHurtByMob(null));
+            at[0] = drawnAt(foes);
+        }).thenWaitUntil(() -> {
+            p.setHealth(p.getMaxHealth());
+            if (at[0].isAlive()) {
+                var back = net.minecraft.world.phys.Vec3.directionFromRotation(0, at[0].yBodyRot).scale(-1.5);
+                p.setPos(at[0].getX() + back.x, at[0].getY(), at[0].getZ() + back.z);
+                aims(p, at[0]);
+            } else at[0] = drawnAt(foes);
+            if (p.level().getGameTime() % 25 == 0) { // again and again: a hit breaks one off
+                OwnHands.handle(p, new HandsPayloads.Does(HandsPayloads.Does.DRAW, dev.primordia.core.battle.Side.LEFT));
+                OwnHands.handle(p, new HandsPayloads.Does(HandsPayloads.Does.LOOSE, (dev.primordia.core.battle.Side) null));
+            }
+            helper.assertTrue(foes.stream().anyMatch(c -> c.getLastHurtByMob() == p), "A blow they draw lands when they let it go");
         }).thenExecuteAfter(20, () -> {
             CreatureEntity c = foes.stream().filter(net.minecraft.world.entity.LivingEntity::isAlive).findFirst().orElseThrow();
             float had = c.getHealth();

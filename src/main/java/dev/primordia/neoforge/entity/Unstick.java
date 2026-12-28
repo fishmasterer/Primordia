@@ -91,6 +91,8 @@ public final class Unstick {
             if (step == Step.PIT_CHECK && c.onGround() && climbOut(level, c, goal)) ladder.escaped();
             return;
         }
+        // One of a party that snags in a city's gateway hops off it or finds another way, and is never put anywhere: its party doesn't wait for ever (Roamers).
+        boolean afoot = c.armyFlag() != 0 && dev.primordia.neoforge.civ.war.Roamers.atGate(c);
         switch (step) {
             case NONE -> {}
             case SKIP_NODE -> {
@@ -100,12 +102,12 @@ public final class Unstick {
                 }
             }
             case PIT_CHECK -> {
-                if (c.onGround() && climbOut(level, c, goal)) ladder.escaped();
+                if (!afoot && c.onGround() && climbOut(level, c, goal)) ladder.escaped();
             }
             case HOP_ASIDE -> hopAside(c, path, goal);
             case REPATH -> c.getNavigation().recomputePath();
             case TELEPORT -> {
-                if (c.getTarget() == null && skipAhead(level, c, path, goal)) ladder.escaped();
+                if (!afoot && c.getTarget() == null && skipAhead(level, c, path, goal)) ladder.escaped();
             }
             case GIVE_UP -> c.getNavigation().stop();
         }

@@ -314,6 +314,7 @@ public final class Battle {
             melee.tick(f, now);
             stakes(f);
         }
+        for (Army a : armies) for (Fighter f : a.fighters) if (f.played && f.up()) melee.hand(f, now);
         if (now % 4 == 0) fear.tick();
         apart();
         if (now % 20 == 0) ends();
@@ -397,6 +398,21 @@ public final class Battle {
     /** What comes of a blow by a player, who strikes when they like. One that is guarded leaves them unable to strike for a moment: see {@link #mayStrike}. */
     public Blow played(Fighter by, Fighter to) {
         return melee.played(by, to, now);
+    }
+
+    /** See {@link Melee#guarding}. */
+    public void guarding(Fighter player, boolean braces, Side side) {
+        melee.guarding(player, braces, side, now);
+    }
+
+    /** See {@link Melee#stopped}. */
+    public void stopped(Fighter by, boolean inTime) {
+        melee.stopped(by, inTime, now);
+    }
+
+    /** See {@link Melee#crossed}. */
+    public boolean crossed(Fighter by, Fighter player) {
+        return melee.crossed(by, player, now);
     }
 
     /** Whether a player's blows count now. All of those that land in the tick of a guard do. */

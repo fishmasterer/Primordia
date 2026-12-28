@@ -19,6 +19,7 @@ import dev.primordia.core.battle.Works;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.companion.EvadeRules;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
@@ -44,7 +45,9 @@ import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.form.OwnHands;
 import dev.primordia.neoforge.network.BlowPayload;
 import dev.primordia.neoforge.network.FieldBlowPayload;
 import dev.primordia.neoforge.network.FieldFeedPayload;
@@ -54,6 +57,7 @@ import dev.primordia.neoforge.network.FieldNewsPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.network.FieldSidesPayload;
 import dev.primordia.neoforge.network.FieldTallyPayload;
+import dev.primordia.neoforge.network.HandsPayloads;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.tribe.ThrownSpear;
@@ -339,6 +343,7 @@ final class FieldBattle {
             else if (g.order().target() == null || g.order().target().count() == 0) send(g, g.order().kind(), null);
         }
         if (battle.over()) return;
+        hands();
         int from = luck.nextInt(troops.size()); // nobody always strikes first
         for (int i = 0; i < troops.size(); i++) act(troops.get((from + i) % troops.size()));
     }
@@ -497,6 +502,18 @@ final class FieldBattle {
         f.faceX = -Mth.sin(turn);
         f.faceZ = Mth.cos(turn);
         f.health = body.getHealth();
+        if (body instanceof ServerPlayer p) battle.guarding(f, Evade.isBracing(p), OwnHands.braced(p));
+    }
+
+    /** A leader's own blows and braces, by sides like their troops'. */
+    private void hands() {
+        for (var e : bodies.entrySet()) if (e.getKey().played && e.getKey().up() && e.getValue() instanceof ServerPlayer p) {
+            Fighter f = e.getKey();
+            OwnHands.fights(p, f, battle.now());
+            if (!f.lands) continue;
+            OwnHands.strikes(p, to -> fighters.get(to.getUUID()) instanceof Fighter o && o.up() && o.army != f.army);
+            f.own.done();
+        }
     }
 
     private void act(Fighter f) {
@@ -544,6 +561,7 @@ final class FieldBattle {
         Phase was = shown.getOrDefault(f, Phase.NONE), is = in >= 0 ? Phase.TELL : f.held(now) ? Phase.RECOVERY : f.lands || f.holding(now) || now < bites.getOrDefault(f, 0) ? Phase.STRIKE
                 : f.guards(now) || f.fooled(now) || f.braces(now) || now < jolted.getOrDefault(f, 0) ? Phase.GUARD : f.open(now) ? Phase.RECOVERY : Phase.NONE;
         if (f.lands) bites.put(f, now + BITE);
+        if (is == Phase.TELL && was != Phase.TELL && bodies.get(f.foe) instanceof ServerPlayer p) Net.send(p, new HandsPayloads.Comes(c.getId(), in, f.side == null ? null : f.side.across(), f.blow != null && !f.blow.guarded()));
         Side side = is == Phase.TELL || is == Phase.STRIKE ? f.side : is == Phase.GUARD ? f.guardSide : null;
         if (is == was && (is != Phase.GUARD || guards.get(f) == side)) return;
         shown.put(f, is);
@@ -576,6 +594,10 @@ final class FieldBattle {
             case DODGED -> felt(f, foe, Impact.Kind.MISSED, 0);
             case HIT, BROKEN -> {
                 if (blow.knocks() && to instanceof CreatureEntity c) down(foe, c, now + KNOCKED);
+                if (foe.played && battle.crossed(f, foe)) {
+                    guarded(f, foe, null, now);
+                    return;
+                }
                 boolean safe = to.invulnerableTime > 10; // a player just hit by somebody else
                 boolean charge = blow.knocks() && f.blow == null;
                 lands = charge ? Impact.Kind.CHARGED : blow.met() == Battle.Met.BROKEN ? Impact.Kind.BROKEN : Impact.Kind.HIT;
@@ -583,7 +605,10 @@ final class FieldBattle {
                 lands = Impact.Kind.HIT;
                 if (hurt && charge) beside(f, foe);
                 if (hurt && blow.shoves() > 0 && to instanceof ServerPlayer p) p.knockback(blow.shoves() * 0.5, f.x - foe.x, f.z - foe.z);
-                if (!hurt && !safe) battle.foiled(f); // a shield, a parry, or a step aside
+                if (hurt || safe) return;
+                EvadeRules.Result met = to instanceof ServerPlayer p ? Evade.met(p) : EvadeRules.Result.THROUGH;
+                if (met == EvadeRules.Result.STOPPED || met == EvadeRules.Result.PARRIED) battle.stopped(f, met == EvadeRules.Result.PARRIED);
+                else battle.foiled(f); // a shield, or a step aside
             }
         }
     }
@@ -921,7 +946,7 @@ final class FieldBattle {
                 guarded(by, to, c, now);
             }
             default -> {
-                e.setAmount((float) (e.getAmount() * blow.times() * SquadTuning.now().fieldPlayerHurts()));
+                e.setAmount((float) (e.getAmount() * blow.times() * (by.own.lands() ? by.own.makes() : 1) * SquadTuning.now().fieldPlayerHurts()));
                 if (!blow.knocks()) return;
                 down(to, c, now + KNOCKED);
                 beside(by, to);

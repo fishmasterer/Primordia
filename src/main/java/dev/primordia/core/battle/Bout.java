@@ -14,10 +14,6 @@ import java.util.SplittableRandom;
  * want after it.
  */
 public final class Bout {
-    /** The least ticks a blow at a player is wound up for, up to tier III and above: they have to see its side, and answer it. */
-    static final int SHOWN = 14, SHOWN_BETTER = 12;
-    /** The least ticks between two blows that land on one player. */
-    static final int APART = 10;
     /** What a blow's damage is multiplied by in a bout: there are fewer than there were of a plain one a second, and many come to nothing. */
     public static final double TELLS = 1.5;
     /** The most who strike at one foe in turn; the others wait around them. */
@@ -30,7 +26,6 @@ public final class Bout {
     private final Map<Integer, Army> sides = new HashMap<>();
     private final Melee melee;
     private final Footwork feet;
-    private final Map<Fighter, Integer> landsOn = new HashMap<>();
     private int now;
 
     public Bout(double wide, double deep, long seed) {
@@ -102,10 +97,8 @@ public final class Bout {
         feet.turns(now);
         for (Fighter f : all) if (f.up() && !f.played) {
             feet.tick(f, now);
-            boolean wound = f.landsAt >= 0;
             if (f.waiting) f.readyAt = Math.max(f.readyAt, now + 1);
             melee.tick(f, now);
-            if (!wound && f.landsAt >= 0) shows(f);
             if (f.lands) f.turnBlows++;
         }
         for (Fighter f : all) if (f.up() && f.played) melee.hand(f, now);
@@ -115,15 +108,6 @@ public final class Bout {
             if (f.up()) up.add(f);
         }
         Battle.apart(up);
-    }
-
-    /** A blow at a player is wound up for long enough to be answered, and not in the same moment as another's. */
-    private void shows(Fighter f) {
-        if (f.foe == null || !f.foe.played) return;
-        int at = Math.max(f.landsAt, now + (f.tier <= 3 ? SHOWN : SHOWN_BETTER));
-        at = Math.max(at, landsOn.getOrDefault(f.foe, -APART) + APART);
-        f.landsAt = at;
-        landsOn.put(f.foe, at);
     }
 
     /** See {@link Battle#land}. */
@@ -156,20 +140,17 @@ public final class Bout {
         melee.open(by, now);
     }
 
-    /** Whether a player holds a brace up now, and to which side if it is to one: whoever strikes at them goes by that. */
+    /** See {@link Melee#guarding}. */
     public void guarding(Fighter player, boolean braces, Side side) {
-        player.guardSide = side;
-        if (!braces) return;
-        if (!player.guards(now)) player.guardFrom = now;
-        player.guardUntil = now + 2;
+        melee.guarding(player, braces, side, now);
     }
 
-    /** A player stopped its blow: at the last moment, or on their guard. A thrust that was stopped is stuck for longer. */
+    /** See {@link Melee#stopped}. */
     public void stopped(Fighter by, boolean inTime) {
-        by.openUntil = now + Math.max(inTime ? Melee.IN_TIME : Melee.ON_GUARD, by.arms.wards() ? Melee.STUCK : 0);
+        melee.stopped(by, inTime, now);
     }
 
-    /** Whether its blow, which lands now, meets one from the same side that a player has let go, so that neither gets through. */
+    /** See {@link Melee#crossed}. */
     public boolean crossed(Fighter by, Fighter player) {
         return melee.crossed(by, player, now);
     }

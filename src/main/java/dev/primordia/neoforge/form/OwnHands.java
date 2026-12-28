@@ -73,12 +73,16 @@ public final class OwnHands {
 
     /** They are in a fight by sides as {@code f}, in which it is {@code now}. Told every tick. */
     public static void fights(ServerPlayer p, Fighter f, int now) {
+        if (!able(p)) { // from a saddle they strike as always
+            f.own.away();
+            over(p);
+            return;
+        }
         In in = FIGHTS.get().computeIfAbsent(p.getUUID(), id -> new In());
         if (in.f == null) Net.send(p, new On(true));
         in.f = f;
         in.now = now;
         in.told = p.level().getGameTime();
-        if (!able(p)) f.own.away();
         f.own.rate(p.getAttributeValue(Attributes.ATTACK_SPEED));
         boolean braces = Evade.isBracing(p);
         if (!braces) f.own.guard(null, now);

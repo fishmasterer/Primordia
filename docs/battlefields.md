@@ -129,11 +129,13 @@ Troops' blows and shots do 0.65 of it to a player (`field_hurts_player`), whose 
 
 | What the player does | What comes of it |
 | --- | --- |
-| Strikes a troop from the front | It turns the blow aside as often as it would a quick one of its own kind's, about half the time, unless it is winding up a blow. The player can then strike nobody for 12 ticks, and it hits back |
+| Holds attack and lets go | They draw a blow back to a side and strike, as [in the colosseum](championships.md#how-you-fight). From a saddle they strike as anywhere |
+| Strikes a troop from the front | It may see the side and guard there, and one that had no time to watch may still turn the blow aside. The player can't draw another for 8 ticks, and it hits back |
 | Strikes one that is down, held, off its balance or looking elsewhere | It can't guard, and is hurt 1.5 times as much |
 | Sprints 8 blocks and strikes | A charge: no guard stops it, it does 1.5 times as much and knocks down all but a body 1.8 times the player's size or more, as drawn. One with its horns or shields set stops it, and the player takes that troop's blow, 1.5 times as hard |
 | Holds the use button with both hands empty | Braces, as the Evade key does, and never sidesteps. The orders key takes the button for itself |
-| Braces against a troop | It holds as against any creature (`EvadeRules`), and a parry leaves the troop open. A heavy blow or a shove, which glints red, breaks it |
+| Braces against a troop | The right side stops a blow for no stamina, and the wrong one stops nothing. A parry leaves the troop open for longer. A heavy blow or a shove, which glints red, breaks it |
+| Has many troops round them | A blow at them is wound up for 14 ticks, 12 from tier IV, no two land within 10 ticks, and none is begun while blows are on their way for the next 24 |
 | Roars | Troops of theirs within 12 blocks get 25 courage, less for better ones ([how](battle-ai.md#courage)), once in 45 seconds |
 | Stands within 8 blocks of their troops | They lose half as much courage when a friend falls or runs |
 

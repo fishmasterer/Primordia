@@ -49,6 +49,12 @@ final class Melee {
     /** Blocks a player has to sprint for a charge, how much more their blow does on one who can't answer it, and ticks they can't strike after a guard. */
     static final double PLAYER_RUN = 8, OPENING = 1.5;
     static final int TURNED = 12;
+    /** The least ticks a blow at a player is wound up for, up to tier III and above: they have to see its side, and answer it. */
+    static final int SHOWN = 14, SHOWN_BETTER = 12;
+    /** The least ticks between two blows that land on one player. */
+    static final int APART = 10;
+    /** How many ticks ahead blows at one player may be on their way before no other is begun. */
+    private static final int QUEUED = 24;
     /** Ticks one is open for whose blow a player stopped: on their guard, at the last moment, or with a blow of their own from the same side. */
     static final int ON_GUARD = 8, IN_TIME = 11, CROSSED = 13;
     /** And whose thrust it was. */
@@ -121,6 +127,7 @@ final class Melee {
             f.readyAt = now + f.army.timer + luck.nextInt(8);
             return;
         }
+        if (e.played && e.struckNext > now + QUEUED) return; // enough are at them already
         boolean runs = f.run >= 2, back = now < f.answerUntil;
         // Whoever runs in winds up on the way, and strikes as it arrives.
         if (f.off(e) > SoldierMind.gap(f, e) + pace.lunges + (runs ? f.pace * f.speed * CHARGE : 0)) {
@@ -139,6 +146,7 @@ final class Melee {
         f.windFrom = now;
         f.side = side(f, f.blow);
         if (e.played && e.guards(now) && e.guardSide != null && e.guardSide.meets(f.side) && luck.nextDouble() < Skill.changes(f)) f.side = side(f, f.blow); // round the guard they hold up
+        if (e.played && !f.army.timed) shows(f, e, now);
         warn(f, e, now);
     }
 
@@ -455,6 +463,25 @@ final class Melee {
     private Side other(Side than) {
         Side wrong = Side.values()[sides.nextInt(3)];
         return wrong.ordinal() < than.ordinal() ? wrong : Side.values()[wrong.ordinal() + 1];
+    }
+
+    /** Whether a player holds a brace up now, and to which side if it is to one: whoever strikes at them goes by that. */
+    void guarding(Fighter player, boolean braces, Side side, int now) {
+        player.guardSide = side;
+        if (!braces) return;
+        if (!player.guards(now)) player.guardFrom = now;
+        player.guardUntil = now + 2;
+    }
+
+    /** A player stopped its blow: at the last moment, or on their guard. A thrust that was stopped is stuck for longer. */
+    void stopped(Fighter by, boolean inTime, int now) {
+        by.openUntil = now + Math.max(inTime ? IN_TIME : ON_GUARD, by.arms.wards() ? STUCK : 0);
+    }
+
+    /** A blow at a player is wound up for long enough to be answered, and not in the same moment as another's. */
+    private static void shows(Fighter f, Fighter player, int now) {
+        f.landsAt = Math.max(Math.max(f.landsAt, now + (f.tier <= 3 ? SHOWN : SHOWN_BETTER)), player.struckNext + APART);
+        player.struckNext = f.landsAt;
     }
 
     /** Whether a blow meets one that a player has let go from the same side: neither gets through, and its striker is thrown off its balance. */
