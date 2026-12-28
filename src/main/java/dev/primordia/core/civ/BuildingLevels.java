@@ -18,7 +18,8 @@ import java.util.Set;
  * so a House holds 4, 6, then 8.
  *
  * <p>A level is part of the blueprint id a work order names: {@code "primordia:town_watchtower/l2"}. What a level looks
- * like is made from the level 1 blueprint, whatever its kind, look or storeys ({@link #dress}).
+ * like is made from the level 1 blueprint, whatever its kind, look or storeys ({@link #dress}); one of the town's own forms
+ * ({@link TownForms}) is built grander instead ({@link GrandForms}), as {@code "/g2c"}: level 2 in coat c.
  */
 public final class BuildingLevels {
     private BuildingLevels() {}
@@ -47,18 +48,58 @@ public final class BuildingLevels {
 
     /** The id of a building's blueprint at a level; level 1 keeps the id it always had. */
     public static String id(String blueprint, int level) {
-        return level <= 1 ? baseOf(blueprint) : baseOf(blueprint) + "/l" + Math.min(MAX, level);
+        return id(blueprint, level, 0);
+    }
+
+    /** The same for a building on a plot, which gives a raised House its coat of plaster. */
+    public static String id(String blueprint, int level, CityPlan.Plot plot) {
+        return id(blueprint, level, coat(plot));
+    }
+
+    private static String id(String blueprint, int level, int coat) {
+        String base = baseOf(blueprint);
+        int l = Math.min(MAX, level);
+        if (l <= 1) return base;
+        Optional<TownForms.Form> form = TownForms.parse(base);
+        return form.isEmpty() ? base + "/l" + l : base + "/g" + l + (char) ('a' + (form.get().kind() == TownBuilding.HOUSE ? coat : 0));
+    }
+
+    /** Which coat a House on a plot wears: no two beside each other the same. */
+    static int coat(CityPlan.Plot plot) {
+        return Math.floorMod(3 * plot.ex() + 6 * plot.ez() + 2 * plot.quarter().ordinal(), GrandForms.PAINTS);
     }
 
     /** The level a blueprint id names. */
     public static int levelOf(String blueprint) {
-        for (int l = 2; l <= MAX; l++) if (blueprint != null && blueprint.startsWith("primordia:town_") && blueprint.endsWith("/l" + l)) return l;
-        return 1;
+        if (blueprint == null || !blueprint.startsWith("primordia:town_")) return 1;
+        int cut = suffix(blueprint);
+        return cut < 0 ? 1 : blueprint.charAt(cut + 2) - '0';
     }
 
     /** The same blueprint at level 1. */
     public static String baseOf(String blueprint) {
-        return levelOf(blueprint) == 1 ? blueprint : blueprint.substring(0, blueprint.length() - 3);
+        return levelOf(blueprint) == 1 ? blueprint : blueprint.substring(0, suffix(blueprint));
+    }
+
+    /** Whether an id names a raised form in the plain look it had before 0.44, which its citizens rebuild. */
+    public static boolean plain(String blueprint) {
+        return levelOf(blueprint) > 1 && blueprint.charAt(suffix(blueprint) + 1) == 'l' && TownForms.parse(baseOf(blueprint)).isPresent();
+    }
+
+    /** Where an id's level starts, or -1 if it names none. */
+    private static int suffix(String id) {
+        int cut = id.lastIndexOf('/');
+        String end = cut < 0 ? "" : id.substring(cut + 1);
+        boolean plain = end.length() == 2 && end.charAt(0) == 'l', grand = end.length() == 3 && end.charAt(0) == 'g' && end.charAt(2) >= 'a' && end.charAt(2) < 'a' + GrandForms.PAINTS;
+        return (plain || grand) && end.charAt(1) >= '2' && end.charAt(1) <= '0' + MAX ? cut : -1;
+    }
+
+    /** The blueprint an id with a level names, from the level 1 one under it. */
+    public static Blueprint raised(String id, Blueprint base) {
+        int level = levelOf(id);
+        String under = baseOf(id);
+        Optional<TownForms.Form> form = level > 1 && id.charAt(suffix(id) + 1) == 'g' ? TownForms.parse(under) : Optional.empty();
+        return form.isPresent() ? TownForms.blueprint(form.get(), level, id.charAt(id.length() - 1) - 'a') : dress(under, base, level);
     }
 
     // ---- the price ----------------------------------------------------------------------------------------------

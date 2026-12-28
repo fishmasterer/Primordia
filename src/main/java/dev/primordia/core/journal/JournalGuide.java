@@ -351,12 +351,12 @@ public final class JournalGuide {
                     "Citizens of the cities you hold come too, and 4 from the same city please it every day. On the People page click a House to see who lives there, or to move them.",
                     "Try this: build a Garden between your Houses and look at the People page again. It says how many come at the next dawn, or why nobody does.")),
             new Page("building", "Growing your town", List.of(
-                    "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
+                    "Citizens lay streets out from the Hall: dirt paths at first, stone from town level 2. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
                     "The Planner shows every plot: pick a building, see what it would earn there, click (see The town planner). Or take a Town Blueprint and right-click the plot itself.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
                     "Levels, citizens, districts and landmarks turn a village into a town, then a city, then a Great City. The Hall lists what the next size needs. Empty Houses fill by themselves (see Newcomers).",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each job.",
-                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. It takes the style of its land too: see Cities and their land.")),
+                    "Citizens raise a Hall, a square and a wall, and make them grander with each town level. They never touch what you built. The leader picks the look and colour at the Hall (see Cities and their land).")),
             new Page("land_styles", "Cities and their land", List.of(
                     "Your town, the cities you hold and new rival cities are built in the style of their land: desert, snow, swamp, taiga, savanna or jungle. On other land they keep the ordinary style.",
                     "The look you choose for your town keeps its colour, lamps and special buildings in any land.",
@@ -388,7 +388,7 @@ public final class JournalGuide {
                     "Your Builders do the rest from the town's stockpile. A wild tree on the plot is felled for you. Anything you built there blocks the plot until you take it away.",
                     "Or build one by hand on a free plot, with a door and a roof, and set its work block down inside. It counts at once, and mends and moves like the others. It takes no materials, only the money that kind costs.",
                     "Work blocks: a bed for a House, composter for a Granary, fletching table for a Watchtower, cartography table for a Market, smithing table for a Barracks, anvil for a Workshop, jukebox for a Playhouse, blast furnace for a Works.",
-                    "Use the Blueprint, set to the same kind, on a finished building to raise it. The first use says the price, the second pays. Level 2 needs town level 3 and 8 iron ingots, level 3 needs town level 5 and 4 diamonds.",
+                    "Use the Blueprint, set to the same kind, on a finished building to raise it: it gets taller and finer. The first use says the price, the second pays. Level 2 needs town level 3 and 8 iron, level 3 needs town level 5 and 4 diamonds.",
                     "Neighbours matter. Put a Works beside a House, and a Playhouse beside a House or the Hall. Keep a Works away from Playhouses and Temples. The Planner shows what each plot would earn and how its neighbours take it.")),
             new Page("scenes", "Scenes in a town", List.of(
                     "Walk through a town and look at its people. Those with nothing to do act out small scenes, and what they act tells you how the place is doing: a ring game, an argument, a queue at an empty stall.",

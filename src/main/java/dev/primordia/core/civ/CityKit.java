@@ -15,7 +15,15 @@ import java.util.Locale;
 public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, String roof, String roofFull, String chimney,
                       boolean jetty, boolean timber, RoofShape roofShape, Mix pave, String kerb, Pattern square, Mix stone,
                       String cap, String towerRoof, Mix wallStone, int wallHeight, String leaf, String log, Lamp lamp,
-                      List<String> flowers, String trim, Land land) {
+                      List<String> flowers, String trim, Land land, boolean townStone) {
+
+    /** A kit whose towns have the wall their look and land give them: a palisade for most. */
+    CityKit(Look look, String hi, String wood, Mix ground, Mix wall, String roof, String roofFull, String chimney, boolean jetty, boolean timber,
+            RoofShape roofShape, Mix pave, String kerb, Pattern square, Mix stone, String cap, String towerRoof, Mix wallStone, int wallHeight,
+            String leaf, String log, Lamp lamp, List<String> flowers, String trim, Land land) {
+        this(look, hi, wood, ground, wall, roof, roofFull, chimney, jetty, timber, roofShape, pave, kerb, square, stone, cap, towerRoof, wallStone,
+                wallHeight, leaf, log, lamp, flowers, trim, land, false);
+    }
 
     /** A kit on no land in particular: the look's own materials. */
     CityKit(Look look, String hi, String wood, Mix ground, Mix wall, String roof, String roofFull, String chimney, boolean jetty, boolean timber,
@@ -178,6 +186,18 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
                 l.square() ? (x, y, z) -> l.pave().at(x, y, z) : square, masonry, l.cap() == null ? cap : l.cap(),
                 towerRoof == null || !l.towers() ? null : l.roof(), l.wall() == null ? masonry : l.wall(), wallHeight, l.leaf(), l.log(), lamp, l.flowers(),
                 l.trim() == null ? trim : l.trim(), l);
+    }
+
+    /** This kit with other walls and tiles on its houses. */
+    CityKit withCoat(Mix walls, String tiles, String tilesFull) {
+        return new CityKit(look, hi, wood, ground, walls, tiles, tilesFull, chimney, jetty, timber, roofShape, pave, kerb, square, stone, cap, towerRoof, wallStone,
+                wallHeight, leaf, log, lamp, flowers, trim, land, townStone);
+    }
+
+    /** This kit with a city wall at least {@code height} high, and of stone round a town too if {@code stone}. */
+    CityKit withWall(int height, boolean stone) {
+        return new CityKit(look, hi, wood, ground, wall, roof, roofFull, chimney, jetty, timber, roofShape, pave, kerb, square, this.stone, cap, towerRoof, wallStone,
+                Math.max(wallHeight, height), leaf, log, lamp, flowers, trim, land, stone || townStone);
     }
 
     // ---- derived blocks (parts.py's K.update) ---------------------------------------------------------------------

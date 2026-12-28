@@ -126,7 +126,7 @@ public final class HutStakePreview {
         var site = dev.primordia.neoforge.civ.TownBuildings.site(plan.hall(), plot.get(), kind, plan.wood(), plan.rings(), colony ? q -> true : plan::isTaken, ground.getY(),
                 dev.primordia.neoforge.civ.TownBuildings.turnOf(held), held.getOrDefault(dev.primordia.neoforge.civ.TownBuildings.OWN.get(), java.util.Map.of()));
         Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(kind.id.equals(held.get(dev.primordia.neoforge.civ.TownBuildings.PACKED.get()))
-                ? dev.primordia.core.civ.BuildingLevels.id(site.blueprint(), dev.primordia.neoforge.civ.TownBuildings.packedLevel(held)) : site.blueprint());
+                ? dev.primordia.core.civ.BuildingLevels.id(site.blueprint(), dev.primordia.neoforge.civ.TownBuildings.packedLevel(held), plot.get()) : site.blueprint());
         var built = plan.on(plot.get());
         boolean ok = plot.get().ex() < plan.rings() && plot.get().ez() < plan.rings() && !plan.isTaken(plot.get());
         PoseStack pose = e.getPoseStack();

@@ -72,12 +72,11 @@ public final class Blueprints {
     private static final Map<String, Raised> RAISED = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static Optional<Blueprint> get(String id) {
-        int level = dev.primordia.core.civ.BuildingLevels.levelOf(id);
-        if (level == 1) return plain(id);
+        if (dev.primordia.core.civ.BuildingLevels.levelOf(id) == 1) return plain(id);
         Optional<Blueprint> base = plain(dev.primordia.core.civ.BuildingLevels.baseOf(id));
         if (base.isEmpty()) return base;
         Raised r = RAISED.get(id);
-        if (r == null || r.base() != base.get()) RAISED.put(id, r = new Raised(base.get(), dev.primordia.core.civ.BuildingLevels.dress(dev.primordia.core.civ.BuildingLevels.baseOf(id), base.get(), level)));
+        if (r == null || r.base() != base.get()) RAISED.put(id, r = new Raised(base.get(), dev.primordia.core.civ.BuildingLevels.raised(id, base.get())));
         return Optional.of(r.made());
     }
 
