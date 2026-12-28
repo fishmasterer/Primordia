@@ -241,7 +241,7 @@ def mouth_basic():
     s.box("socket", (-1.5, 2.8, -9.6), (3, 2, 2), mat=nose)
     s.box("socket", (-0.5, 0.06, -8.9), (1, 3, 1), mat=lambda c: ramp(DARK, 3.4))
     j = s.bone("jaw", "socket", pivot=(0, 0, 2)); chin = lambda c: ramp(GUM, 1.6) if c.n[1] > 0.5 else (c.tone + 0.3, A)
-    s.box(j, (-3, -2, -8), (6, 2, 6), mat=chin); s.box(j, (-4, -2.5, -3.6), (8, 2, 7), mat=chin); s.box(j, (-3.5, -1, -3.5), (7, 1, 6), mat=chin)
+    s.box(j, (-3, -2, -8), (6, 2, 6), mat=chin); s.box(j, (-4, -3, -3.6), (8, 3, 7), mat=chin)
     s.box(j, (-2, -2.8, -6.6), (4, 1, 6), "belly")
     s.clip("bite", 1.0, {"jaw": BITE})
     finish(s.p, "MOUTH", 0.3, "mouths", view="mouth", diet="OMNIVORE"); grain("mouth_basic")
