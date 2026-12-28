@@ -54,7 +54,7 @@ people away. **Ours:** the numbers of people, and that all start as ordinary one
 
 **Not tried:** a player who raids all the tribes of a city again and again can halve its food. No 30-day run has a player in it.
 
-**Three pairs of 30-day runs of the full map** (`docs/realm-bench.md`, seeds 1 to 3, December 2026): cities went hungry on 306 days with this and 360 without, castles on 70 and 88. By day 28 about 7 tribes in 10 are large, and few are ever small.
+**Three pairs of 30-day runs of the full map** (`docs/realm-bench.md`, seeds 1 to 3, December 2026): cities went hungry on 306 days with this and 360 without, castles on 70 and 88. By day 28, 6 or 7 tribes in 10 are large, and 6 to 12 of 246 are small.
 
 ## What they give
 
