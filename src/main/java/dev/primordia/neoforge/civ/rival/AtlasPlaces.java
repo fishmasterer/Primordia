@@ -48,7 +48,7 @@ public final class AtlasPlaces {
         long online = TownSavedData.get(server).onlineDays(t.id());
         CityStanding s = RivalCityData.get(server).standing(c.id(), t.id(), online);
         int relation = RivalCities.relation(server, c, t);
-        CitySheet sheet = CitySheet.of(c, WorldClock.day(server));
+        CitySheet sheet = CitySheet.of(c, WorldClock.day(server), Safety.of(server, c));
         String title = Civilizations.chief(server, c);
         AtlasView.Cap cap = AtlasView.loyaltyCap(relation, RivalCities.heldByAnother(server, c.id(), t.id()));
         return new AtlasPlacePayload(c.x(), c.z(), Leaders.name(server, c.id()), title,

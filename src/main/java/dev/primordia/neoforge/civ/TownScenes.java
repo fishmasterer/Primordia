@@ -445,7 +445,7 @@ public final class TownScenes {
             });
             String nearest = theirs.map(t -> Scenes.attitude(RivalCities.relation(server, c, t))).orElse("neutral");
             String owner = holder.map(t -> Scenes.attitude(RivalCities.relation(server, c, t))).orElse(nearest);
-            return new Scenes.Moment(PreachRules.mood(c, today), time, Scenes.speciality(c.trait()), owner, nearest, after, has, true, free);
+            return new Scenes.Moment(PreachRules.mood(c, today, dev.primordia.neoforge.civ.rival.Safety.of(server, c)), time, Scenes.speciality(c.trait()), owner, nearest, after, has, true, free);
         }
         Tribe t = s.tribe.orElseThrow();
         for (HutPlan h : TribeRoles.work(server, t).huts()) if (h.done()) has.add(h.kind().id());

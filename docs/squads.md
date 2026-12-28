@@ -107,6 +107,7 @@ cost half of the difference between two tiers.
   Kinds of food don't count yet. It sets the Nerve fighters start a battle with, 10 more or less at the ends.
 - **Seen as a column.** One banner bearer and up to 8 more, one for each stack first, walk behind the player. None is saved or can be hurt. Its flag
   (`core/anim/ArmyFlag`) shows how many march. In camp they stand in a ring. Using one of them opens the Party screen.
+- **In a city or a town** the banner bearer walks alone: the column is put away inside the edge and is there again outside it (`Armies.built`).
 - **Never on a roof.** While its leader is on a roof or flies over one, the column waits in the street by it, and one that ends up on a roof is put back
   down within a few seconds (`Grounds.roof`, `Footing.perched`). A roof is ground that nobody can walk to from around it, with a drop at its rim and a room under it.
 - **Pace.** As fast as the slowest troop, and slower the more there are (100 troops: 15% slower; `PartyRules.crowd`), a third faster while its leader is ahead. With no player near, the record walks a straight

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.util.Ids;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -178,8 +179,8 @@ public final class Hideouts {
         if (had != null) return had;
         int level = Math.max(1, Math.min(5, RivalCityData.get(server).get(a).map(RivalCity::level).orElse(1)));
         Squad one = band.roster().stacks().getFirst();
-        UUID chief = UUID.randomUUID();
-        Hideout h = new Hideout(UUID.randomUUID(), a, b, band.dim(), band.hx(), band.hz(), band.name(), level, home(level, chief, one.species(), one.home()), chief, Map.of(), WorldClock.day(server) + HideoutRules.LASTS, Set.of());
+        UUID chief = Ids.next();
+        Hideout h = new Hideout(Ids.next(), a, b, band.dim(), band.hx(), band.hz(), band.name(), level, home(level, chief, one.species(), one.home()), chief, Map.of(), WorldClock.day(server) + HideoutRules.LASTS, Set.of());
         put(server, h);
         return h;
     }
@@ -188,7 +189,7 @@ public final class Hideouts {
     private static Roster home(int level, UUID chief, UUID species, Claimant from) {
         List<Squad> out = new ArrayList<>();
         int[] tiers = HideoutRules.tiers(level);
-        for (int t = 0; t < tiers.length; t++) out.add(Squad.trained(UUID.randomUUID(), Squad.Rank.at(t + 1), Optional.empty(), tiers[t], species, from));
+        for (int t = 0; t < tiers.length; t++) out.add(Squad.trained(Ids.next(), Squad.Rank.at(t + 1), Optional.empty(), tiers[t], species, from));
         out.add(Squad.trained(chief, HideoutRules.chief(level), Optional.empty(), 1, species, from));
         return new Roster(out);
     }
@@ -231,6 +232,7 @@ public final class Hideouts {
         Roamers.takeBands(server, x -> of(h, x));
         remove(server, id);
         change(server, k -> new Kept(k.all(), WorldCodecs.with(k.quiet(), Roamers.road(h.a(), h.b()), WorldClock.day(server) + HideoutRules.QUIET), k.day()));
+        dev.primordia.neoforge.civ.rival.Safety.cleared(server, h.a(), h.b());
         return Optional.of(h);
     }
 
@@ -291,7 +293,7 @@ public final class Hideouts {
         Roster r = h.roster();
         if (r.stack(h.chief()).isEmpty()) r = r.with(Squad.trained(h.chief(), HideoutRules.chief(h.level()), Optional.empty(), 1, like.species(), like.home()));
         int more = Math.min(HideoutRules.JOIN, HideoutRules.guards(h.level()) + 1 - r.size());
-        return h.with(more <= 0 ? r : r.with(Squad.trained(UUID.randomUUID(), Squad.Rank.LEVY, Optional.empty(), more, like.species(), like.home())));
+        return h.with(more <= 0 ? r : r.with(Squad.trained(Ids.next(), Squad.Rank.LEVY, Optional.empty(), more, like.species(), like.home())));
     }
 
     // ---- what is seen of it -----------------------------------------------------------------------------------------
