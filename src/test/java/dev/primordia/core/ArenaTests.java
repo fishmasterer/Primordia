@@ -8,6 +8,7 @@ import dev.primordia.core.arena.ThingBody;
 import dev.primordia.core.arena.ThingRule;
 import dev.primordia.core.arena.Gathering;
 import dev.primordia.core.arena.LairGround;
+import dev.primordia.core.arena.LairStage;
 import dev.primordia.core.tribe.CampShots;
 
 import java.util.ArrayDeque;
@@ -26,6 +27,7 @@ public final class ArenaTests {
         for (ArenaLand land : ArenaLand.values()) for (long seed : new long[]{1, 7, 20261228L, -5}) one(land, ArenaPlan.of(land, seed), seed);
         same();
         lair();
+        stages();
         gathering();
         rules();
         works();
@@ -177,6 +179,53 @@ public final class ArenaTests {
                 check(apex[1] > 0.2 && apex[1] < 0.6, of + " at the lair: the apex is in the picture " + apex[1]);
             }
         }
+    }
+
+    /** The ground the picture before a fight has of its own: level under everybody, nothing before anybody, and no end of it in sight. */
+    private static void stages() {
+        double[] fire = {0.5, 0, 0.5}, dir = {0, 1};
+        for (ArenaLand land : ArenaLand.values()) {
+            LairStage stage = LairStage.of(land);
+            check(stage.palette().equals(LairStage.of(land).palette()), land + ": its stage is the same every time");
+            for (int of = 1; of <= ArenaPlan.PLAYERS; of++) {
+                String who = land + ", " + of + " players: ";
+                List<double[]> firm = new ArrayList<>(), seen = new ArrayList<>();
+                for (int i = 0; i < of; i++) {
+                    firm.add(LairGround.player(i, of));
+                    firm.addAll(LairGround.pack(i, of, of == 1 ? 3 : of == 2 ? 2 : 1));
+                }
+                seen.addAll(firm);
+                seen.add(LairGround.APEX);
+                firm.add(LairGround.APEX);
+                for (double[][] pairs : new double[][][]{LairGround.TUSKS, LairGround.TORCHES}) for (double[] t : pairs) for (int side = -1; side <= 1; side += 2) firm.add(new double[]{t[0], side * t[1]});
+                for (double[] f : firm) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                    double[] at = CampShots.spot(fire, dir, f[0], f[1]);
+                    int x = (int) Math.floor(at[0]) + dx, z = (int) Math.floor(at[2]) + dz;
+                    check(stage.firm(x, -1, z), who + "firm ground at " + x + " " + z);
+                    for (int y = 0; y < 4; y++) check(stage.number(x, y, z) == 0, who + "room at " + x + " " + y + " " + z);
+                }
+                for (double aspect : new double[]{21 / 9.0, 16 / 9.0, 4 / 3.0, 1}) {
+                    CampShots.Shot s = LairGround.shot(fire, dir, of, aspect);
+                    for (double[] f : seen) for (double up : new double[]{0.3, f == LairGround.APEX ? 6 : 1.8}) {
+                        double[] at = CampShots.spot(fire, dir, f[0], f[1]);
+                        check(!meets(stage, s.eye(), new double[]{at[0] - s.eye()[0], at[1] + up - s.eye()[1], at[2] - s.eye()[2]}, 1), who + "nothing before anybody");
+                    }
+                    // Whoever looks level or down sees something of the stage, right to the edges of the window.
+                    double wide = Math.tan(Math.toRadians(s.fov() / 2)) * aspect;
+                    for (double x = -1; x <= 1; x += 0.125) check(meets(stage, s.eye(), new double[]{x * wide, 0, -1}, 60), who + "no end of the ground in sight, " + aspect + " " + x);
+                }
+            }
+        }
+    }
+
+    /** Whether a way from a spot, {@code far} times as long as it is given, meets a block. */
+    private static boolean meets(LairStage stage, double[] from, double[] way, double far) {
+        double step = 0.05 / Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
+        for (double t = 0; t < far; t += step) {
+            int y = (int) Math.floor(from[1] + way[1] * t);
+            if (y >= LairStage.LOW && stage.number((int) Math.floor(from[0] + way[0] * t), y, (int) Math.floor(from[2] + way[2] * t)) != 0) return true;
+        }
+        return false;
     }
 
     /** Where a spot is in a shot, 0 to 1 each way from the top left. */

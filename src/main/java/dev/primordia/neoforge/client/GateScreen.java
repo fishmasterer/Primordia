@@ -12,17 +12,18 @@ import dev.primordia.core.arena.Gathering.Beast;
 import dev.primordia.core.arena.Gathering.Friend;
 import dev.primordia.core.arena.Gathering.Guest;
 import dev.primordia.core.arena.LairGround;
+import dev.primordia.core.arena.LairStage;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -32,16 +33,18 @@ import net.minecraft.world.phys.Vec3;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Before the fight with an apex (docs/arenas.md): everyone who goes in stands round a fire at its lair with the creatures they bring, and the
- * apex waits behind the gate. What to do there, whom to bring and whom to ask are words along the bottom. The server decides all of it: this
+ * Before the fight with an apex (docs/arenas.md): everyone who goes in stands round a fire with the creatures they bring, on ground
+ * laid for the picture alone ({@link LairStage}), and the apex waits behind the gate. What to do there, whom to bring and whom to ask are words along the bottom. The server decides all of it: this
  * shows a {@link Gathering} and hands back what is asked for.
  */
 public class GateScreen extends WordsScreen {
@@ -53,30 +56,33 @@ public class GateScreen extends WordsScreen {
     private static final Block[] RINGS = {Blocks.YELLOW_CONCRETE, Blocks.LIGHT_BLUE_CONCRETE, Blocks.PINK_CONCRETE, Blocks.LIME_CONCRETE};
     /** The tallest an apex is drawn, in blocks: a larger one would stand out of the picture. */
     private static final double TALLEST = 6.5;
+    /** The widest ring round anybody. */
+    private static final double WIDEST = 1.1;
 
     /** A ring on the ground round somebody. A player's is closed, that of a creature they bring is dotted. */
     private record Ring(Vec3 at, double wide, int colour, boolean closed) {}
 
-    private final BlockPos fire;
-    private final double[] dir;
+    /** Where the fire is at the real lair. */
+    private final BlockPos asked;
+    @Nullable private LairStageView stage;
+    /** Which of the places round their player each creature has, so that nobody moves when another comes or goes. */
+    private final Map<UUID, UUID[]> places = new HashMap<>();
+    /** Your creatures in the order they were first named. */
+    private final List<UUID> known = new ArrayList<>();
     private final Consumer<Answer> answer;
     private Gathering now;
     private String picked;
     @Nullable private ArenaThing.Kind thing;
     private List<Ring> rings = List.of();
-    @Nullable private CampShots.Shot shot;
-    private String shotOf = "";
     private boolean left;
 
     /**
-     * @param fire   where the fire is: the free block over the ground
-     * @param dir    the way from the gate to the viewer, flat and one block long
+     * @param fire   where the fire is at the lair
      * @param answer sends the server what is asked for
      */
-    public GateScreen(BlockPos fire, double[] dir, Gathering now, Consumer<Answer> answer) {
+    public GateScreen(BlockPos fire, Gathering now, Consumer<Answer> answer) {
         super(Component.translatable("primordia.ui.gate.title"));
-        this.fire = fire;
-        this.dir = dir;
+        asked = fire;
         this.now = now;
         this.answer = answer;
         picked = now.befriend() ? "befriend" : "fight";
@@ -142,8 +148,26 @@ public class GateScreen extends WordsScreen {
 
     // ---- the lair ----------------------------------------------------------------------------------------------------
 
+    /** The way from the gate to the viewer. */
+    private static final double[] DIR = {0, 1};
+
+    /** The ground they stand on, which is not that of the world: whatever grows at the lair can't get in the way. */
+    private LairStageView stage() {
+        if (stage == null) stage = new LairStageView(minecraft.level, asked, now.land());
+        return stage;
+    }
+
     @Override
-    BlockPos place() { return fire; }
+    BlockPos place() { return BlockPos.containing(stage().fire()); }
+
+    @Override
+    double[] foot() {
+        Vec3 f = stage().fire();
+        return new double[]{f.x, f.y, f.z};
+    }
+
+    /** A place round the fire, as {@link LairGround} tells it. */
+    private Vec3 spot(double[] of) { return vec(CampShots.spot(foot(), DIR, of[0], of[1])); }
 
     @Override
     Set<UUID> people() {
@@ -153,27 +177,19 @@ public class GateScreen extends WordsScreen {
         return all;
     }
 
-    private double[] spot(double... at) { return CampShots.spot(foot(), dir, at[0], at[1]); }
-
-    /** The view over the fire, from higher up where something is in its way. It stays as it is until somebody comes or goes. */
-    private CampShots.Shot view() {
-        int of = Math.max(1, now.guests().size());
-        String is = of + " " + width + " " + height;
-        if (shot != null && shotOf.equals(is)) return shot;
-        shotOf = is;
-        CampShots.Shot plain = LairGround.shot(foot(), dir, of, (double) width / Math.max(1, height));
-        List<Vec3> see = new ArrayList<>();
-        for (int i = 0; i < of; i++) see.add(new Vec3(0, 1.2, 0).add(vec(spot(LairGround.player(i, of)))));
-        see.add(new Vec3(0, 2.5, 0).add(vec(spot(LairGround.APEX))));
-        double most = Double.NEGATIVE_INFINITY;
-        for (double lift : new double[]{0, 1, 2, 4, 6}) {
-            CampShots.Shot s = CampShots.lifted(plain, lift);
-            double good = CampView.shows(s, see) - 0.03 * lift;
-            if (good <= most) continue;
-            most = good;
-            shot = s;
+    /** The place of a creature beside its player: the one it has, or a free one. */
+    private int slot(Guest g, UUID who, int of) {
+        UUID[] has = places.computeIfAbsent(g.id(), q -> new UUID[ArenaPlan.PACK]);
+        for (int k = 0; k < has.length; k++) {
+            UUID in = has[k];
+            if (k >= of || in != null && g.pack().stream().noneMatch(b -> b.id().equals(in))) has[k] = null;
         }
-        return shot;
+        for (int k = 0; k < of; k++) if (who.equals(has[k])) return k;
+        for (int k = 0; k < of; k++) if (has[k] == null) {
+            has[k] = who;
+            return k;
+        }
+        return -1;
     }
 
     private static Vec3 vec(double[] v) { return new Vec3(v[0], v[1], v[2]); }
@@ -196,26 +212,27 @@ public class GateScreen extends WordsScreen {
 
     @Override
     void gather() {
-        CampShots.Shot s = view();
+        int of = Math.clamp(now.guests().size(), 1, ArenaPlan.PLAYERS), each = of == 1 ? ArenaPlan.PACK : of == 2 ? 2 : 1;
+        CampShots.Shot s = LairGround.shot(foot(), DIR, of, (double) width / Math.max(1, height));
         CampView.to(s);
         List<CampView.Stands> cast = new ArrayList<>();
         List<Standing> stand = new ArrayList<>();
         List<Ring> round = new ArrayList<>();
         Set<Integer> out = new HashSet<>();
-        double[] middle = foot(), gate = spot(LairGround.APEX);
-        int of = now.guests().size();
-        for (int i = 0; i < of; i++) {
+        double[] middle = foot(), gate = CampShots.spot(middle, DIR, LairGround.APEX[0], LairGround.APEX[1]);
+        for (int i = 0; i < Math.min(of, now.guests().size()); i++) {
             Guest g = now.guests().get(i);
             CreatureEntity c = body(g);
-            Vec3 at = CampView.free(spot(LairGround.player(i, of)), dir);
+            Vec3 at = spot(LairGround.player(i, of));
             if (c != null) stand(cast, stand, "you" + i, c, at, gate, small(c));
             round.add(new Ring(at, c == null ? 1 : wide(stand), i, true));
-            List<double[]> places = LairGround.pack(i, of, g.pack().size());
-            for (int k = 0; k < places.size(); k++) {
-                Beast b = g.pack().get(k);
+            List<double[]> beside = LairGround.pack(i, of, each);
+            for (Beast b : g.pack()) {
+                int k = slot(g, b.id(), beside.size());
+                if (k < 0) continue;
                 CreatureEntity q = body("gate:" + b.id(), b.id(), b.design());
                 if (q == null) continue;
-                Vec3 there = CampView.free(spot(places.get(k)), dir);
+                Vec3 there = spot(beside.get(k));
                 stand(cast, stand, i + " " + b.id(), q, there, middle, small(q));
                 round.add(new Ring(there, wide(stand), i, false));
                 out.add(q.getId());
@@ -225,31 +242,40 @@ public class GateScreen extends WordsScreen {
         if (apex != null) {
             float whole = now.apex().body() != null && bodies().containsKey(now.apex().body()) ? apex.getScale() * apex.getAgeScale() : (float) now.apex().size();
             double tall = apex.getBbHeight() * whole / Math.max(0.1f, apex.getScale() * apex.getAgeScale());
-            stand(cast, stand, "apex", apex, CampView.floor(gate), middle, whole * (float) Math.min(1, TALLEST / Math.max(0.1, tall)));
+            stand(cast, stand, "apex", apex, vec(gate), middle, whole * (float) Math.min(1, TALLEST / Math.max(0.1, tall)));
             out.add(apex.getId());
         }
-        for (Entity e : minecraft.level.entitiesForRendering()) // the pack's own bodies walk about here while the picture has them round the fire
-            if (e instanceof CreatureEntity && stand.stream().anyMatch(q -> e.position().closerThan(q.feet(), 1))) out.add(e.getId());
         rings = round;
         cast(cast, stand, out, s.eye());
         CampView.ghost(List.of());
         CampView.more(this::lair);
+        CampView.light(stage()::light);
     }
 
-    private static double wide(List<Standing> all) { return Math.clamp(all.getLast().wide() * 0.55, 0.8, 1.5); }
+    private static double wide(List<Standing> all) { return Math.clamp(all.getLast().wide() * 0.55, 0.8, WIDEST); }
 
     @Override
     public void removed() {
         CampView.more(null);
+        CampView.light(null);
+        if (stage != null) stage.close();
+        stage = null;
         super.removed();
     }
 
-    // What the lair has that is no block of the world: the fire, the gate of tusks, torches and the rings.
+    /** The light on the stage, not that of the world. */
+    @Override
+    int light(Vec3 at) { return stage().light(at); }
+
+    // The stage, and what stands on it: the fire, the gate of tusks, torches and the rings.
 
     private void lair(PoseStack pose, Vec3 cam, MultiBufferSource.BufferSource buffers) {
         if (minecraft == null || minecraft.level == null) return;
+        double[] dir = DIR;
+        buffers.endBatch();
+        stage().drawFirm(cam);
         boolean wet = now.land() == ArenaLand.CITY;
-        int bright = LightTexture.FULL_BRIGHT, light = begin(pose, cam, CampView.floor(foot()), dir);
+        int bright = LightTexture.FULL_BRIGHT, light = begin(pose, cam, vec(foot()), dir);
         if (wet) block(pose, buffers, bright, Blocks.SEA_LANTERN.defaultBlockState(), -0.35, 0, -0.35, 0.7, 0.7, 0.7);
         else block(pose, buffers, bright, Blocks.CAMPFIRE.defaultBlockState(), -0.7, 0, -0.7, 1.4, 1.4, 1.4);
         for (int i = 0; i < 9; i++) {
@@ -257,9 +283,9 @@ public class GateScreen extends WordsScreen {
             block(pose, buffers, light, Blocks.COBBLESTONE.defaultBlockState(), Math.cos(a) * 1.05 - 0.17, -0.06, Math.sin(a) * 1.05 - 0.17, 0.34, 0.3, 0.34);
         }
         pose.popPose();
-        for (double[] t : LairGround.TUSKS) for (int side = -1; side <= 1; side += 2) tusk(pose, cam, buffers, CampView.floor(spot(t[0], side * t[1])), side);
+        for (double[] t : LairGround.TUSKS) for (int side = -1; side <= 1; side += 2) tusk(pose, cam, buffers, spot(new double[]{t[0], side * t[1]}), dir, side);
         for (double[] t : LairGround.TORCHES) for (int side = -1; side <= 1; side += 2) {
-            light = begin(pose, cam, CampView.floor(spot(t[0], side * t[1])), dir);
+            light = begin(pose, cam, spot(new double[]{t[0], side * t[1]}), dir);
             block(pose, buffers, light, Blocks.DARK_OAK_LOG.defaultBlockState(), -0.1, -0.4, -0.1, 0.2, 2.4, 0.2);
             block(pose, buffers, bright, (wet ? Blocks.SEA_LANTERN : Blocks.SHROOMLIGHT).defaultBlockState(), -0.21, 2, -0.21, 0.42, 0.42, 0.42);
             pose.popPose();
@@ -274,10 +300,12 @@ public class GateScreen extends WordsScreen {
             }
             pose.popPose();
         }
+        buffers.endBatch();
+        stage().drawWater(cam);
     }
 
     /** A tusk out of the ground, in pieces that each lean further in over the way. */
-    private void tusk(PoseStack pose, Vec3 cam, MultiBufferSource buffers, Vec3 at, int side) {
+    private void tusk(PoseStack pose, Vec3 cam, MultiBufferSource buffers, Vec3 at, double[] dir, int side) {
         int light = begin(pose, cam, at, dir);
         pose.translate(0, -0.4, 0);
         for (int i = 0; i < 7; i++) {
@@ -357,11 +385,17 @@ public class GateScreen extends WordsScreen {
 
     private static String key(ArenaThing.Kind k) { return "primordia.arena.thing." + k.name().toLowerCase(Locale.ROOT); }
 
+    /** Your creatures in an order that stays: the server tells of the nearest first, and they walk about. */
+    private List<Beast> named() {
+        for (Beast b : now.yours()) if (!known.contains(b.id())) known.add(b.id());
+        return now.yours().stream().sorted(Comparator.comparingInt(b -> known.indexOf(b.id()))).toList();
+    }
+
     /** Your creatures, those who can be asked, or what is in the arena. */
     private List<FinePress> more() {
         List<FinePress> out = new ArrayList<>();
         switch (picked) {
-            case "pack" -> now.yours().stream().sorted(Comparator.comparing((Beast b) -> !b.coming()).thenComparing(b -> !b.stop().isEmpty())).limit(NAMED).forEach(b -> {
+            case "pack" -> named().stream().sorted(Comparator.comparing((Beast b) -> !b.coming()).thenComparing(b -> !b.stop().isEmpty())).limit(NAMED).forEach(b -> {
                 FinePress w = FinePress.word(Tidepool.fit(font, b.name(), 90), () -> press(KIN + b.id())).on(b::coming);
                 w.active = now.swap(b) != null;
                 out.add(b.stop().isEmpty() ? w : tip(w, Component.literal(stop(b.stop()))));

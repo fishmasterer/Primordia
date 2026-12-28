@@ -54,7 +54,7 @@ final class GateShots {
     static void open(Minecraft mc, int players, String word) {
         if (apex == null || kin == null) return;
         BlockPos fire = mc.player.blockPosition();
-        GateScreen s = new GateScreen(fire, new double[]{0, 1}, of(mc.player.getUUID(), players), a -> {});
+        GateScreen s = new GateScreen(fire, of(mc.player.getUUID(), players), a -> {});
         mc.setScreen(s);
         if (!s.chosen().equals(word)) s.press(word);
     }

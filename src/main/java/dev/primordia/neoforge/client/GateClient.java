@@ -40,7 +40,7 @@ public final class GateClient {
             if (msg.now().isEmpty()) {
                 if (at != null) mc.setScreen(null); // not onClose, which says that they leave
             } else if (at != null) at.refresh(msg.now().get());
-            else if (msg.open()) mc.setScreen(new GateScreen(msg.fire(), new double[]{msg.x(), msg.z()}, msg.now().get(),
+            else if (msg.open()) mc.setScreen(new GateScreen(msg.fire(), msg.now().get(),
                     a -> PacketDistributor.sendToServer(new GatheringAnswerPayload(a.act().ordinal(), Optional.ofNullable(a.who())))));
         });
     }
