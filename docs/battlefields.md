@@ -61,8 +61,9 @@ and closed 30 seconds after the last person leaves. At most two are open at once
 `Fields` holds the battles standing now. Everyone waits where they are while the ground is made (a few seconds), then:
 
 1. **Arriving.** Each side stands in its own zone, facing the other. Companions stay behind, which the talk before the battle and a line on arriving say; only heroes come (`docs/heroes.md`). Someone in mid-air is brought once they land. A leader's view goes
-   once from behind their line across to the enemy's, in four seconds (`client/moment/ArrivalMoment`, `core/moment/FieldSweep`). Holding Jump skips it, it follows the
-   setting for staged moments, and it stops short where the far side hasn't loaded.
+   once from behind their line across to the enemy's, in five and a half seconds (`client/moment/ArrivalMoment`, `core/moment/FieldSweep`). Holding Jump skips it, it follows the
+   setting for staged moments, and it stops short where the far side hasn't loaded. The screen stays black, for five seconds at most, until the land is built, both armies have come
+   and every kind of troop has been drawn once behind the black: painting a kind the first time costs a frame, and would stop the view in mid-way.
 2. **Forming up**, until the leader sounds the horn (B with the orders key held, or the wheel) and for a minute at most. It sounds once everyone stands on the field; where two
    players lead, both have to ask, and nobody else can hurry or keep them. Banners in a side's colour stand round its zone until then (`FieldRules.rim`) and the battle screen counts down (a bar, for those who only look).
    Whoever steps out is put back, and nobody can be hurt.

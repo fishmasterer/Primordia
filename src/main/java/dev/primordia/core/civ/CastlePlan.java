@@ -24,13 +24,22 @@ public final class CastlePlan {
     public static final int GATE_TOWERS = 15;
     /** How far the inner gate stands behind the outer one. */
     public static final int INNER_GATE = 9;
-    /** Storeys of its keep: one more than a city's Hall. */
-    public static final int KEEP = 4;
+    /** Storeys its keep had when it was a city's Hall, one more than that has ({@link #build}). */
+    private static final int KEEP = 4;
+    /** Where the front of its {@link GreatHall} stands: across the north side of the court. */
+    static final int HALL_FRONT = -11;
     /** The number of its one gate in {@link CityBuilder}'s order: south, across the yard from the keep. */
     static final int GATE = 0;
     /** Lots of the court with no building: the drill yards either side of the way in, and the two southern corners' gardens. */
-    static final Set<Integer> OPEN = Set.of(4, 5, 7, 8);
+    static final Set<Integer> OPEN = Set.of(4, 5, 6, 7, 8, 9);
     private static final Set<Integer> DRILL = Set.of(4, 5);
+    /** The lots at the keep's front corners, where its towers stand. There were houses on them before. */
+    private static final Set<Integer> TOWERS = Set.of(6, 9);
+
+    /** Whether a column is part of the keep: the great hall, its four towers and what they overhang. */
+    static boolean keepAt(int dx, int dz) {
+        return Math.abs(dx) <= 18 && dz <= HALL_FRONT + 1 && dz >= HALL_FRONT - GreatHall.DEEP - 1;
+    }
 
     // ---- its outline ----------------------------------------------------------------------------------------------
 
@@ -114,14 +123,14 @@ public final class CastlePlan {
      * The yard: barracks and drill yards nearest the attacked wall, stores and workshops beside the court, and gardens, trees and a chapel behind the
      * keep. Behind the attacked wall itself it is open, for the garrison to form up and for whoever comes over it to be met.
      */
-    static List<Yard> yards() {
+    static List<Yard> yards(int as) {
         return List.of(
                 new Yard(CityWards.Kind.BARRACKS, -61, 40, 3), new Yard(CityWards.Kind.BARRACKS, -61, 22, 3), new Yard(CityWards.Kind.GRANARY, -61, 4, 3),
                 new Yard(CityWards.Kind.WAREHOUSES, -40, 4, 1), new Yard(CityWards.Kind.DRILL, -40, 24, 1), new Yard(CityWards.Kind.CHAPEL, -40, -16, 1),
-                new Yard(CityWards.Kind.GARDENS, -48, -39, 0), new Yard(CityWards.Kind.GROVE, -30, -39, 0),
+                new Yard(CityWards.Kind.GARDENS, -48, -39, 0), new Yard(CityWards.Kind.GROVE, as < 4 ? -30 : -33, -39, 0),
                 new Yard(CityWards.Kind.BARRACKS, 53, 36, 1), new Yard(CityWards.Kind.DRILL, 53, 18, 1), new Yard(CityWards.Kind.WORKSHOP, 53, 0, 1),
                 new Yard(CityWards.Kind.WORKSHOP, 27, 6, 3), new Yard(CityWards.Kind.GARDENS, 27, -14, 3),
-                new Yard(CityWards.Kind.GROVE, 2, -49, 0), new Yard(CityWards.Kind.GARDENS, 28, -49, 0));
+                new Yard(CityWards.Kind.GROVE, 2, as < 4 ? -49 : -52, 0), new Yard(CityWards.Kind.GARDENS, 28, -49, 0));
     }
 
     /** Whether the wall has a gate on this side (0 south, 1 east, 2 north, 3 west). */
@@ -129,18 +138,21 @@ public final class CastlePlan {
         return size != CitySize.CASTLE || dir == GATE;
     }
 
-    static void build(CityBuilder.Plan p, CityKit k, int seed) {
-        ground(p, k);
-        CityBuilder.hall(p, k, KEEP, seed, true, false);
+    /** @param as the version of the plan it is drawn as ({@code RivalCityLayout.CASTLE_PLAN_VERSION}): before 4 its keep was a city's Hall, between two houses */
+    static void build(CityBuilder.Plan p, CityKit k, int seed, int as) {
+        ground(p, k, as);
+        if (as < 4) CityBuilder.hall(p, k, KEEP, seed, true, false);
+        else keep(p, k, seed);
         for (CityGrid.Lot l : CityGrid.LOTS) {
             CityBuilder.Frame f = new CityBuilder.Frame(l.x0(), l.z0(), CityGrid.LOT, l.turn());
             if (DRILL.contains(l.index())) drill(p, f, k);
-            else if (OPEN.contains(l.index())) CityBuilder.garden(p, f, k, seed + l.index(), false);
+            else if (as >= 4 && TOWERS.contains(l.index())) continue;
+            else if (OPEN.contains(l.index()) && !TOWERS.contains(l.index())) CityBuilder.garden(p, f, k, seed + l.index(), false);
             else CityBuilder.house(p, f, k, l.front() ? 2 : 1, false, true, seed + l.index() * 7);
         }
-        List<int[]> doors = CityBuilder.doors(k.look(), CitySize.CASTLE);
+        List<int[]> doors = CityGrid.LOTS.stream().filter(l -> !OPEN.contains(l.index()) || as < 4 && TOWERS.contains(l.index())).map(CityBuilder::doorOf).toList();
         for (int[] l : CityGrid.lamps()) if (Math.max(Math.abs(l[0]), Math.abs(l[1])) < CityGrid.INNER_STREET) CityBuilder.lamp(p, k, l[0], l[1], doors);
-        for (Yard y : yards()) CityWards.build(p, k, y.kind(), y.x0(), y.z0(), y.turn(), 2, seed + y.x0() * 5 + y.z0() * 3);
+        for (Yard y : yards(as)) CityWards.build(p, k, y.kind(), y.x0(), y.z0(), y.turn(), 2, seed + y.x0() * 5 + y.z0() * 3);
         for (int s : new int[] {-1, 1}) {
             for (int d = -4; d <= 52; d += 14) CityBuilder.lamp(p, k, s * (LANE + LANE_HALF + 1), d);
             CityBuilder.lamp(p, k, s * (CityGrid.AVENUE + 1), 30);
@@ -153,15 +165,24 @@ public final class CastlePlan {
         wall(p, k);
     }
 
+    /** The great hall with a tower at each corner, the two at the back the taller. */
+    private static void keep(CityBuilder.Plan p, CityKit k, int seed) {
+        GreatHall.build(p, k, 0, 0, HALL_FRONT, seed);
+        for (int x : new int[] {-14, 14}) {
+            BigCityBuilder.tower(p, k, x, HALL_FRONT - GreatHall.DEEP + 4, 0, 30);
+            BigCityBuilder.tower(p, k, x, HALL_FRONT - 3, 0, 25);
+        }
+    }
+
     /** Its ground, as far out as the wall's towers and a ditch reach. Beyond that the land is left as it lies. */
-    private static void ground(CityBuilder.Plan p, CityKit k) {
+    private static void ground(CityBuilder.Plan p, CityKit k, int as) {
         CityKit.Mix street = k.street(CitySize.TOWN);
         for (int x = -HALF; x <= HALF; x++)
             for (int z = -HALF; z <= HALF; z++) {
                 int far = out(x, z);
                 if (far > HALF - RING) continue;
                 int side = Math.abs(Math.abs(x) - LANE);
-                boolean court = Math.abs(x) <= CityGrid.INNER_STREET + 2 && z >= CityGrid.HALL_Z0 - 2 && z <= CityGrid.INNER_STREET + 2;
+                boolean court = Math.abs(x) <= CityGrid.INNER_STREET + 2 && z >= CityGrid.HALL_Z0 - 2 && z <= CityGrid.INNER_STREET + 2 || as >= 4 && keepAt(x, z);
                 boolean way = z > 0 && Math.abs(x) <= CityGrid.AVENUE, walls = far >= -3 && far < 0;
                 boolean lane = side <= LANE_HALF && z >= -12 && z <= 56 || Math.abs(z - 21) <= LANE_HALF && Math.abs(x) <= LANE;
                 boolean wall = far >= 0 && far <= 2;

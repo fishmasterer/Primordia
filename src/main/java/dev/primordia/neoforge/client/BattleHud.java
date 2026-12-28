@@ -90,9 +90,7 @@ public final class BattleHud {
     private static final int HOME = 20;
     private static int leaving;
     private static boolean mayLeave;
-    /** Ticks here with nothing in the way, until the look across the field has begun, and how long that waits for the other side to load. */
-    private static final int LOADS = 40;
-    private static int here;
+    /** Whether the look across the field has begun. */
     private static boolean looked;
 
     /** Nanoseconds spent drawing, and in how many frames, while pictures are taken. */
@@ -239,7 +237,10 @@ public final class BattleHud {
         if (level != null && FieldLevel.is(level.dimension())) {
             blows.removeIf(b -> level.getGameTime() > b.lands + AFTER);
             Minecraft mc = Minecraft.getInstance();
-            if (!looked && forming() && FieldMapView.known() && mc.screen == null && mc.player != null) looked = ArrivalMoment.play(FieldMapView.world(1, 1, 2)[0], ++here < LOADS);
+            if (!looked && forming() && FieldMapView.known() && mc.screen == null && mc.player != null) {
+                looked = true;
+                ArrivalMoment.play(FieldMapView.world(1, 1, 2)[0]);
+            }
             return;
         }
         if (told == null && ours == null) return;
@@ -248,7 +249,6 @@ public final class BattleHud {
         share = -1;
         word = null;
         tally = null;
-        here = 0;
         looked = false;
         news.clear();
         feed.clear();

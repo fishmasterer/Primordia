@@ -74,9 +74,14 @@ final class Stormers {
         }
     }
 
-    /** Whether the waiting is over, and for how many seconds they have been running, or -1. Neither is ever undone. */
+    /** How near the War Banner a leader fetches those who ran. */
+    private static final double FETCH = 12;
+
+    /** Whether the waiting is over, which is never undone, and for how many seconds they have been running, or -1. */
     private boolean in;
     private int running = -1;
+    /** Whether some who ran wait at the banner for a leader. */
+    private boolean waits;
     /** How strong they were against the defenders as it began, or 0 before both sides were there; and the least the defenders have been worth: whoever joins them later was counted from the start or doesn't count. */
     private double first, theirs = Double.MAX_VALUE;
     /** How many the parties were as the assault began, and the most ways in they have had at once. */
@@ -129,6 +134,7 @@ final class Stormers {
         area = g.area();
         for (Body b : List.copyOf(bodies.values())) if (b.creature.isRemoved() || !b.creature.isAlive()) fell(b.creature, false); // gone some other way
         List<ServerPlayer> leaders = attackers.stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).toList();
+        fetch(level, s, t);
         int more = running >= 0 ? 0 : A_SECOND, party0 = 0;
         for (ServerPlayer p : leaders) {
             Party party = Armies.with(p).filter(x -> x.town().equals(t.id())).orElse(null);
@@ -160,6 +166,32 @@ final class Stormers {
             attackers.add(b.creature);
             n.attackers.add(b.creature.getUUID());
         }
+    }
+
+    /** A leader who comes to the War Banner takes those who ran in again: from then on it is as if they had just come. */
+    private void fetch(ServerLevel level, Sieges.Siege s, Town t) {
+        waits = false;
+        if (running < RUNS) return;
+        Vec3 banner = Vec3.atBottomCenterOf(s.banner);
+        for (ServerPlayer p : level.players()) {
+            Party party = Armies.of(p).filter(x -> x.town().equals(t.id())).orElse(null);
+            int fit = party == null ? 0 : Armies.number(level.getServer(), party);
+            if (fit == 0) continue;
+            waits = true;
+            if (!p.isAlive() || p.isSpectator() || Armies.with(p).isEmpty() || !p.position().closerThan(banner, FETCH)) continue;
+            running = -1;
+            first = 0;
+            theirs = Double.MAX_VALUE;
+            began = most = 0;
+            waits = false;
+            Notify.alert(p, "civ.storm.troops_back", fit);
+            return;
+        }
+    }
+
+    /** Whether some who ran wait at the War Banner. */
+    boolean waits() {
+        return waits;
     }
 
     /** The next of a party steps out beside its leader, from the best stack that has somebody left. */
@@ -207,8 +239,12 @@ final class Stormers {
 
     /** Whether they have lost too much to go on, all of the party counted and each player as one Guard, and the militia with the defenders before it comes. */
     private boolean gaveUp(ServerLevel level, Sieges.Geo g, Sieges.Night n, List<Ways.Way> use, List<ServerPlayer> leaders, List<CreatureEntity> foes) {
+        if (leaders.isEmpty()) return false; // they hold where they are until somebody leads them again
+        Map<UUID, Party> parties = new LinkedHashMap<>();
+        for (Body b : bodies.values()) parties.putIfAbsent(b.party.id(), b.party);
+        for (ServerPlayer p : leaders) Armies.with(p).ifPresent(x -> parties.putIfAbsent(x.id(), x));
         double ours = leaders.size(), up = n.rallied ? 0 : GuardRules.militia(n.garrison) * MILITIA;
-        for (ServerPlayer p : leaders) for (Party party : Armies.with(p).stream().toList()) for (Armies.Unit u : Armies.units(level.getServer(), party)) ours += u.fit() * u.squad().rank().strength();
+        for (Party party : parties.values()) for (Armies.Unit u : Armies.units(level.getServer(), Armies.get(level.getServer(), party.id()).orElse(party))) ours += u.fit() * u.squad().rank().strength();
         for (CreatureEntity f : foes) up += n.who.containsKey(f.getUUID()) ? n.who.get(f.getUUID()).rank().strength() : f.getPersistentData().getString("PrimordiaCityRole").equals(Sieges.MILITIA) ? MILITIA : 1;
         if (foes.isEmpty()) return false;
         for (Squad s : n.pool) up += s.rank().strength(); // those who still wait to step in

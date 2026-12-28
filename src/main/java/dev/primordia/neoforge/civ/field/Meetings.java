@@ -339,7 +339,7 @@ public final class Meetings {
     }
 
     static Vec3 ground(ServerLevel level, double x, double z) {
-        return Vec3.atBottomCenterOf(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(x, 0, z)));
+        return Vec3.atBottomCenterOf(dev.primordia.neoforge.civ.road.Grounds.ground(level, (int) Math.floor(x), (int) Math.floor(z)));
     }
 
     private static void fighting(MinecraftServer server, Meeting m, @Nullable ServerPlayer p) {

@@ -243,7 +243,8 @@ public final class TraderEscort {
             double angle = rng.nextDouble() * Math.PI * 2;
             int x = (int) Math.floor(w.trader.getX() + Math.cos(angle) * 14), z = (int) Math.floor(w.trader.getZ() + Math.sin(angle) * 14);
             if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
-            CreatureEntity r = Robbery.robber(level, by.species(), by.id(), by.name(), x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+            BlockPos at = dev.primordia.neoforge.civ.road.Grounds.ground(level, x, z);
+            CreatureEntity r = Robbery.robber(level, by.species(), by.id(), by.name(), at.getX(), at.getY(), at.getZ());
             if (r == null) continue;
             r.setTarget(w.trader);
             w.robbers.add(r);

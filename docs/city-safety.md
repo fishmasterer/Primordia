@@ -10,11 +10,12 @@ and a castle has no people to be afraid.
 | | 0 to 100 |
 | --- | --- |
 | Its walls and people | 40 |
-| Its guards | up to 20, for one to every 6 citizens (`Security.needed`); up to 10 more for a garrison past the half it fills by itself |
-| A robbery | -8, all of them together 20 at most |
+| Its guards | up to 20, for one to every 6 citizens (`Security.needed`), less 5 at most when half its usual garrison is gone; up to 10 more for a garrison past the half it fills by itself |
+| A robbery | -8, all of them together 20 at most, with what a hideout by a road takes (8 at most) |
 | Robbers beaten | +5, 20 at most |
 | Its raided tribes | what `VillageRules.unsafe` says until they have mended, 30 at most |
 | Enemies at its gates | -15 while nothing gets in |
+| Too little food at its market | -5 at most. This and what a hideout and thin guards add each day are troubles its people ask help with (`docs/city-troubles.md`) |
 
 A quiet city stands at 60, and there nothing is other than it was before there was such a number. Robbers alone bring a guarded city to 40 at worst, where
 no loyalty is lost: that takes a second thing, such as too few guards, a raided tribe or a siege.
