@@ -282,6 +282,37 @@ public enum FightStyle {
         return new Kit(stance, List.copyOf(strikes), List.copyOf(shots), 0.85 + 0.05 * t.tier() + (grand ? 0.1 : 0), grand || t.tier() >= GRAND, FightAccent.of(t.lands()));
     }
 
+    /**
+     * How a body that is no troop fights: with the parts it has, whatever they are, up to three of them, and with its jaws if it has nothing else.
+     *
+     * @param tier how well it fights, 1 to 6
+     */
+    public static Kit of(dev.primordia.core.genome.Genome body, int tier) {
+        Set<FightStyle> has = java.util.EnumSet.noneOf(FightStyle.class);
+        for (dev.primordia.core.genome.PartPlacement p : body.parts()) {
+            FightStyle s = grown(p.partId());
+            if (s != null) has.add(s);
+        }
+        List<FightStyle> strikes = has.stream().sorted(java.util.Comparator.comparingInt(OWN::indexOf)).limit(3).toList();
+        if (strikes.isEmpty()) strikes = List.of(BITE);
+        return new Kit(strikes.getFirst(), strikes, List.of(), 0.9 + 0.05 * tier, tier >= GRAND, FightAccent.NONE);
+    }
+
+    /** What a body fights with first, of all it has. */
+    private static final List<FightStyle> OWN = List.of(PINCER, HORN, TUSK, CLUB, HACKLE, CREST, JAWS, HUMP, BITE);
+
+    /** What a body part, by its id, is fought with. Null for one that is no weapon. */
+    private static FightStyle grown(String id) {
+        String part = id.substring(id.indexOf(':') + 1);
+        for (String[] of : PARTS) for (int i = 1; i < of.length; i++) if (part.contains(of[i])) return valueOf(of[0]);
+        return null;
+    }
+
+    /** The parts each way of fighting is made with, by what their ids have in them. */
+    private static final String[][] PARTS = {{"PINCER", "arm_pincer", "arm_scythe"}, {"CLUB", "tail_club", "tail_spikes", "tail_blade"}, {"TUSK", "tusks", "horns_ram", "detail_antlers"},
+            {"HORN", "horn", "snout_barb", "head_casque"}, {"HACKLE", "arm_claw", "arm_raptor", "arm_edge", "talon", "leg_prowler"}, {"CREST", "beak", "proboscis"},
+            {"JAWS", "fangs", "crusher", "mandibles", "abyssal_jaws", "grinder", "lithic_maw"}, {"HUMP", "torso_hump", "body_shell", "torso_shell", "leg_pillar"}};
+
     /** What a part, by its name in {@link Troop#parts}, is fought with. Null for one that only stands out. */
     private static FightStyle marks(String part) {
         return switch (part.substring(0, part.indexOf('_'))) {

@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.battle.BlowKind;
+import dev.primordia.core.battle.Side;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.util.Notify;
 
@@ -1658,12 +1659,15 @@ public class CreatureEntity extends TamableAnimal {
 
     /** The length goes along, so the animation keeps time with the server whatever its rank and the world's settings. */
     public void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
-        syncCombat(kind, phase, ticks, null);
+        syncCombat(kind, phase, ticks, null, null);
     }
 
-    /** @param blow the kind of blow a troop makes on a battlefield, or null */
-    private void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks, @Nullable BlowKind blow) {
-        entityData.set(COMBAT, phase.ordinal() | kind.ordinal() << 4 | Math.min(ticks, 0xFFF) << 12 | (blow == null ? 0 : blow.ordinal() + 1) << 24);
+    /**
+     * @param blow the kind of blow a troop makes on a battlefield, or null
+     * @param side the side it comes from, or the guard is held to, or null
+     */
+    private void syncCombat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks, @Nullable BlowKind blow, @Nullable Side side) {
+        entityData.set(COMBAT, phase.ordinal() | kind.ordinal() << 4 | Math.min(ticks, 0xFFF) << 12 | (blow == null ? 0 : blow.ordinal() + 1) << 24 | (side == null ? 0 : side.ordinal() + 1) << 27);
     }
 
     /** A player parried its strike: it rests {@code ticks} longer, wide open (server). */
@@ -1679,7 +1683,12 @@ public class CreatureEntity extends TamableAnimal {
 
     /** The same of a troop's blow, by what it does: that decides which of its body's blows it is seen to make (server). */
     public void showMove(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks, @Nullable BlowKind blow) {
-        if (!combat.busy()) syncCombat(kind, phase, ticks, blow);
+        showMove(kind, phase, ticks, blow, null);
+    }
+
+    /** The same, from a side, or with its guard held to one (server). */
+    public void showMove(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase, int ticks, @Nullable BlowKind blow, @Nullable Side side) {
+        if (!combat.busy()) syncCombat(kind, phase, ticks, blow, side);
     }
 
     /** Its head glints: a blow is about to land on a player. White for one to guard, red for one to get away from (server). */
@@ -3693,8 +3702,15 @@ public class CreatureEntity extends TamableAnimal {
     /** The kind of blow a troop makes on a battlefield; null for any other move. */
     @Nullable
     public BlowKind combatBlow() {
-        int blow = entityData.get(COMBAT) >> 24;
+        int blow = entityData.get(COMBAT) >> 24 & 7;
         return blow <= 0 || blow > BlowKind.values().length ? null : BlowKind.values()[blow - 1];
+    }
+
+    /** The side a fighter's blow comes from, or its guard is held to, as it has it itself; null for none. */
+    @Nullable
+    public Side combatSide() {
+        int side = entityData.get(COMBAT) >> 27 & 7;
+        return side == 0 || side > Side.values().length ? null : Side.values()[side - 1];
     }
 
     /** Client: the move it makes now, and how far along its warning is. */
@@ -3706,7 +3722,7 @@ public class CreatureEntity extends TamableAnimal {
         var kind = combatKind();
         int length = entityData.get(COMBAT) >> 12 & 0xFFF;
         double progress = length <= 0 || phase == dev.primordia.core.companion.MoveRules.Phase.STRIKE ? 1 : Math.min(1, (tickCount - combatSince) / (double) length);
-        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress, length, combatBlow());
+        return new dev.primordia.core.anim.RigAnimator.Combat(kind, phase, progress, length, combatBlow(), combatSide());
     }
 
     /** Client only: how pale a boss is while it is spent or stunned, 0 for its own colours. */

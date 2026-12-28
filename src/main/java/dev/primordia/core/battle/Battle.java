@@ -42,7 +42,7 @@ public final class Battle {
     public Battle(Ground ground, FieldSize size, long seed) {
         this.ground = ground;
         this.size = size;
-        melee = new Melee(this, new SplittableRandom(seed ^ 0x3e1ee));
+        melee = new Melee(Melee.Pace.FIELD, new SplittableRandom(seed ^ 0x3e1ee));
         fear = new Fear(this, new SplittableRandom(seed ^ 0xfea4));
     }
 
@@ -338,6 +338,10 @@ public final class Battle {
             f.pushX = f.pushZ = 0;
             if (f.up()) up.add(f);
         }
+        apart(up);
+    }
+
+    static void apart(List<Fighter> up) {
         for (int i = 0; i < up.size(); i++) {
             Fighter a = up.get(i);
             for (int j = i + 1; j < up.size(); j++) {

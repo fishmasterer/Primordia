@@ -1,6 +1,7 @@
 package dev.primordia.core.anim;
 
 import dev.primordia.core.battle.BlowKind;
+import dev.primordia.core.battle.Side;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 
@@ -51,6 +52,9 @@ public final class FightMoves {
     private boolean wantedSide;
     private boolean side;
     private double force = 1, coiled = COILED;
+    /** The side it was told to strike from, or null for whichever it likes, and how much of that it must add to a blow that isn't from there by itself. */
+    private Side aimed;
+    private double shows;
 
     // What it does besides.
     private int fidget = -1, fidgetAt, nextFidget, fidgets, felt = -1, hits, fallen;
@@ -155,17 +159,17 @@ public final class FightMoves {
         if (cheer < 0.01) cheer = 0;
         FightPose base = busy ? FightPose.NONE : cheer > 0 ? (t.ready ? stance() : FightPose.NONE).to(cheering(), cheer) : t.ready ? stance() : FightPose.NONE;
         if (phase == Phase.TELL) {
-            if (was != Phase.TELL || !told) begin(shot(kit, c.kind()), c.blow());
+            if (was != Phase.TELL || !told) begin(shot(kit, c.kind()), c.blow(), c.side());
             told = true;
             now = wound(c.progress());
         } else {
             if (phase == Phase.STRIKE && (was == Phase.TELL || after < 0) || t.swung && after < 0 && phase != Phase.GUARD) {
-                if (!told) begin(!kit.shots().isEmpty() && (phase != Phase.STRIKE || shot(kit, c.kind())), c.blow());
+                if (!told) begin(!kit.shots().isEmpty() && (phase != Phase.STRIKE || shot(kit, c.kind())), c.blow(), c.side());
                 after = 0;
             }
             told = false;
             if (after >= 0) {
-                now = after <= THROUGH ? pose(blow.hit()).to(pose(blow.follow()), after / (double) THROUGH).key(after < 2 ? key(2) : key(3))
+                now = after <= THROUGH ? hit().to(pose(blow.follow()), after / (double) THROUGH).key(after < 2 ? key(2) : key(3))
                         : pose(blow.follow()).to(base.with(SPIN, base.get(SPIN) + 360 * Math.rint(pose(blow.follow()).get(SPIN) / 360)), smooth((after - THROUGH) / (double) BACK));
                 boolean holds = phase == Phase.STRIKE && c.blow() == BlowKind.HOLD && after == THROUGH; // for as long as it has hold of somebody
                 if (!holds && ++after > THROUGH + BACK) {
@@ -178,7 +182,7 @@ public final class FightMoves {
                 after = -1;
                 if ((length == JOLT || length == JOLT_AGAIN) && length != guarded) jolt = 1;
                 guarded = length;
-                now = now.to(guard(), 0.55);
+                now = now.to(guard(c.side()), 0.55);
             } else if (phase == Phase.STUNNED) {
                 if (after >= 0) unwind();
                 after = -1;
@@ -239,11 +243,19 @@ public final class FightMoves {
         return blow == null ? "" : blow.id();
     }
 
-    /** @param kind what the fight says the blow does, and so which of them it can be; null for any */
-    private void begin(boolean shoots, BlowKind kind) {
+    /**
+     * @param kind what the fight says the blow does, and so which of them it can be; null for any
+     * @param by   the side it says the blow comes from, or null for any
+     */
+    private void begin(boolean shoots, BlowKind kind, Side by) {
         List<FightBlow> all = shoots ? shots : strikes;
         if (kind != null && !shoots) {
             List<FightBlow> such = all.stream().filter(b -> b.kind() == kind).toList();
+            if (!such.isEmpty()) all = such;
+        }
+        aimed = shoots ? null : by;
+        if (aimed != null) {
+            List<FightBlow> such = all.stream().filter(b -> b.from(aimed)).toList();
             if (!such.isEmpty()) all = such;
         }
         FightBlow last = blow;
@@ -259,6 +271,8 @@ public final class FightMoves {
             side = wantedSide;
             wanted = null;
         }
+        side = blow.asWritten(aimed, side);
+        shows = aimed == null ? 0 : blow.from(aimed) ? OWN : 1;
         force = 0.88 + 0.26 * own(500 + blows);
         coiled = Math.max(COILED_LEAST, Math.min(COILED_MOST, COILED + tempo + blow.coiled()));
         blows++;
@@ -281,14 +295,44 @@ public final class FightMoves {
         return side ? b : b.mirrored();
     }
 
+    /** Its blow as it lands. */
+    private FightPose hit() {
+        return aimed == null ? pose(blow.hit()) : pose(blow.hit()).plus(struck(aimed), shows);
+    }
+
+    /** How much of its side is added to a blow that comes from there by itself. */
+    private static final double OWN = 0.3;
+    /** Drawn back to a side, so that whoever faces it sees which: up on its hind feet, down on its elbows, or round to its left. And how it comes in from there. */
+    private static final FightPose DRAWN_HIGH = FightPose.of(LEAN, 0.26, HEAD, -0.3), DRAWN_LOW = FightPose.of(LEAN, -0.12, SINK, 0.14, HEAD, 0.35), DRAWN_LEFT = FightPose.of(SPIN, -26, TWIST, -0.08, YAW, -0.55, ROLL, -0.3),
+            STRUCK_HIGH = FightPose.of(LEAN, -0.08, HEAD, 0.2), STRUCK_LOW = FightPose.of(LEAN, 0.16, HEAD, -0.2), STRUCK_LEFT = FightPose.of(SPIN, 16, TWIST, 0.06, YAW, 0.3, ROLL, 0.2);
+
+    private static FightPose drawn(Side s) {
+        return switch (s) {
+            case HIGH -> DRAWN_HIGH;
+            case LOW -> DRAWN_LOW;
+            case LEFT -> DRAWN_LEFT;
+            case RIGHT -> DRAWN_LEFT.mirrored();
+        };
+    }
+
+    private static FightPose struck(Side s) {
+        return switch (s) {
+            case HIGH -> STRUCK_HIGH;
+            case LOW -> STRUCK_LOW;
+            case LEFT -> STRUCK_LEFT;
+            case RIGHT -> STRUCK_LEFT.mirrored();
+        };
+    }
+
     private FightPose wound(double progress) {
-        FightPose coil = pose(blow.coil().plus(FightGestures.STANCES.get(flourish), 0.55)).plus(kit.accent().holds.with(SPIN, 0), 0.4);
+        FightPose coil = pose(blow.coil().plus(FightGestures.STANCES.get(flourish), aimed == null ? 0.55 : 0.2)).plus(kit.accent().holds.with(SPIN, 0), 0.4);
+        if (aimed != null) coil = coil.plus(drawn(aimed), shows);
         if (progress < coiled) {
             double k = progress / coiled;
             return from.to(coil.key(k > 0.5 ? key(1) : from.key()), 1 - Math.pow(1 - k, eases));
         }
         double k = Math.min(1, (progress - coiled) / (1 - coiled));
-        FightPose hit = pose(blow.hit());
+        FightPose hit = hit();
         double turned = coil.get(SPIN) + (hit.get(SPIN) - coil.get(SPIN)) * Math.pow(k, TURNS); // evenly, or a whirl would be a blur
         return coil.key(key(1)).to(hit.key(key(2)), Math.pow(k, snaps)).with(SPIN, turned).plus(HOP, blow.up() * Math.sin(Math.PI * k));
     }
@@ -335,6 +379,21 @@ public final class FightMoves {
         double k = Math.sin(Math.PI * at);
         if (f.beats() > 0) k *= Math.cos(2 * Math.PI * f.beats() * at);
         return p.plus(own(1100 + fidgets) < 0.5 ? f.to() : f.to().mirrored(), k * kit.bold());
+    }
+
+    /** Held to a side: up, down on its elbows, or round to its left. */
+    private static final FightPose HELD_HIGH = FightPose.of(LEAN, 0.16, HEAD, -0.4), HELD_LOW = FightPose.of(LEAN, -0.1, SINK, 0.12, HEAD, 0.4), HELD_LEFT = FightPose.of(SPIN, -30, YAW, -0.45, ROLL, -0.35);
+
+    private FightPose guard(Side to) {
+        FightPose p = guard();
+        if (to == null) return p;
+        p = p.with(YAW, p.get(YAW) * 0.2).with(SPIN, p.get(SPIN) * 0.2).with(ROLL, p.get(ROLL) * 0.3);
+        return p.plus(switch (to) {
+            case HIGH -> HELD_HIGH;
+            case LOW -> HELD_LOW;
+            case LEFT -> HELD_LEFT;
+            case RIGHT -> HELD_LEFT.mirrored();
+        }, kit.bold());
     }
 
     private FightPose guard() {
