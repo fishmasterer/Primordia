@@ -205,6 +205,24 @@ fast on the next landing. Nothing is carried, so there is never a meal to stock 
   data by `tools/art/make_addons.py`.
 - The dishes are models, made by `tools/art/make_meals.py`.
 
+### Add-ons
+
+Four working rooms take three add-ons each (`AddOn`, `AddOns`): the Galley's are under "Meals". They are blocks a player crafts and puts up anywhere in the ship's rooms; each
+counts once, and only while its room works. The others each take a mineral of the planets (`docs/minerals.md`). In the hand and in the world an add-on says what it does.
+What stands in a ship is read from its blocks once, and again after any add-on is put up or taken down (`AddOns.in`), so nothing is saved for it.
+
+| Room | Add-on | Mineral | What it does |
+| --- | --- | --- | --- |
+| Workshop | Mender | Moonpearl | the hull mends from the hold's iron with nobody at the bench, wherever the ship is loaded |
+| Workshop | Parts Bin | Carnelite | an ingot mends 2% and not 1% |
+| Workshop | Welding Arm | Cinderite | it mends up to 80% and not 60% (`Workshop.MOST_WELDED`); still never a crippled ship |
+| Engine room | Coolant Tank | Rimeglass | knocked-out systems mend three times as fast and not twice (`RoomKind.COOLED_MENDS`) |
+| Engine room | Fuse Box | Carnelite | fixing a burst panel by hand takes no iron. It takes as long |
+| Engine room | Flywheel | Violite | the star drive charges in 80% of the time (`StarTravel.FLYWHEEL_PERCENT`) |
+| Sick bay | Healing Lamp | Sunstone | everyone aboard mends 2 health at a time and not 1 |
+| Sick bay | Herb Cabinet | Mossjade | what milk would cure goes, one ill a second, once the ship is 30 seconds unhit |
+| Sick bay | Tide Cradle | Tidestone | its owner's fainted creatures are well in a third of the time and not half (`Recovery.CRADLED_SPEED`) |
+
 ### Comfort
 
 What players put in the rooms makes them comfortable (`Comfort`, `Rested`). There are twelve kinds of furniture: a light, a rug, a plant, a seat, a table, a

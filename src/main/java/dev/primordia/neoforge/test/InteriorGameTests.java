@@ -1050,6 +1050,70 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** The add-ons of the Workshop, the Engine room and the Sick bay help while they stand anywhere aboard, and stop once they are taken down. */
+    @GameTest(template = "floor", batch = "inside_addons", timeoutTicks = 100, skyAccess = true)
+    public static void addOnsHelpTheirRooms(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            y.ship.discard();
+            ShipLayout d = with(with(with(collared(), "sick_bay", Rooms.Piece.MEDIC), "workshop", Rooms.Piece.BENCH), "engine_room", Rooms.Piece.ENGINE_BOARD);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), d.withName("Tinker"));
+            s.setOnGround(true);
+            s.forTestsUnhit();
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            int plot = record(p).plot();
+            Rooms.Corner c = Rooms.corner(plot);
+            List<BlockPos> free = Rooms.of(record(p).design()).all(Rooms.Piece.FREE).stream().map(f -> new BlockPos(c.x() + f.x(), c.y() + f.y(), c.z() + f.z())).toList();
+            for (var a : dev.primordia.core.voyage.ship.AddOn.values()) helper.assertTrue(!dev.primordia.neoforge.voyage.AddOns.forTestsHas(s, a), "None yet: " + a);
+            float max = s.getMaxHealth();
+            s.bay().addItem(new ItemStack(Items.IRON_INGOT, 8));
+            s.setHealth(max * 0.3f);
+            Interiors.forTestsWorkshop(s);
+            helper.assertTrue(Math.abs(s.getHealth() - max * 0.31f) < 0.01f, "One in a hundred for an ingot: " + s.getHealth() + " of " + max);
+            int spool = dev.primordia.neoforge.voyage.space.Warps.forTestsSpoolOf(s);
+            p.setHealth(10);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 600));
+            dev.primordia.neoforge.voyage.SickBays.forTestsForget(p);
+            dev.primordia.neoforge.voyage.SickBays.forTestsTend(s, p);
+            helper.assertTrue(p.getHealth() == 11 && p.hasEffect(net.minecraft.world.effect.MobEffects.POISON), "The bay alone mends one and cures nothing");
+
+            int slow = secondsToMend(s);
+            int i = 0;
+            for (var a : dev.primordia.core.voyage.ship.AddOn.values()) rooms(p).setBlockAndUpdate(free.get(i++), dev.primordia.neoforge.voyage.AddOns.BLOCKS.get(a).get().defaultBlockState());
+            for (var a : dev.primordia.core.voyage.ship.AddOn.values())
+                helper.assertTrue(dev.primordia.neoforge.voyage.AddOns.forTestsHas(s, a) == (a.room != dev.primordia.core.voyage.ship.RoomKind.GALLEY), "Each helps a room the ship has: " + a);
+            s.setHealth(max * 0.7f);
+            Interiors.forTestsWorkshop(s);
+            helper.assertTrue(Math.abs(s.getHealth() - max * 0.72f) < 0.01f && s.bay().countItem(Items.IRON_INGOT) == 6, "Twice as much for an ingot, and past 60%: " + s.getHealth() + " of " + max);
+            helper.assertTrue(dev.primordia.neoforge.voyage.space.Warps.forTestsSpoolOf(s) == spool * 80 / 100, "The drive charges a fifth quicker");
+            int fast = secondsToMend(s);
+            helper.assertTrue(fast * 2 == slow, "Systems come back sooner: " + fast + " and " + slow);
+            dev.primordia.neoforge.voyage.SickBays.forTestsForget(p);
+            dev.primordia.neoforge.voyage.SickBays.forTestsTend(s, p);
+            helper.assertTrue(p.getHealth() == 13 && !p.hasEffect(net.minecraft.world.effect.MobEffects.POISON), "Two mended, and the poison gone: " + p.getHealth());
+            helper.assertTrue(dev.primordia.neoforge.voyage.SickBays.cradles(p.server, p.getUUID()), "The cradle is seen to");
+            for (int k = 0; k < i; k++) rooms(p).removeBlock(free.get(k), false);
+            for (var a : dev.primordia.core.voyage.ship.AddOn.values()) helper.assertTrue(!dev.primordia.neoforge.voyage.AddOns.forTestsHas(s, a), "Taken down: " + a);
+        } finally {
+            dev.primordia.neoforge.voyage.SickBays.forTestsForget(p);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** How many times an Engine room's part of a second passes before a knocked-out system is back, with no time passing besides. */
+    private static int secondsToMend(ShipEntity s) {
+        var sys = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
+        if (!s.knock(sys)) throw new AssertionError("Knocked out");
+        int n = 0;
+        while (s.knocked(sys) > 0 && n < 1000) {
+            s.forTestsMendASecond();
+            n++;
+        }
+        return n;
+    }
+
     /** Whoever dies by their ship wakes up in its Quarters, and where they always did if another player killed them or there are none. */
     @GameTest(template = "floor", batch = "inside_wake", timeoutTicks = 100, skyAccess = true)
     public static void whoDiesByTheirShipWakesAboard(GameTestHelper helper) {
@@ -1065,7 +1129,7 @@ public class InteriorGameTests {
             p = dies(p, p.damageSources().fall());
             Rooms.Corner c = Rooms.corner(record(p).plot());
             Rooms.Spot n = Rooms.of(record(p).design()).all(Rooms.Piece.NEST).get(0);
-            helper.assertTrue(inside(p, record(p).plot()) && p.distanceToSqr(c.x() + n.x() + 0.5, c.y() + n.y(), c.z() + n.z() + 0.5) < 9 && p.serverLevel().noCollision(p), "By the Ship's Nest, with room to stand: " + p.position());
+            helper.assertTrue(inside(p, record(p).plot()) && p.distanceToSqr(c.x() + n.x() + 0.5, c.y() + n.y(), c.z() + n.z() + 0.5) < 9 && p.serverLevel().noCollision(p), "By the Ship's Nest, with room to stand: " + p.position() + ", the Nest at " + (c.x() + n.x()) + " " + (c.y() + n.y()) + " " + (c.z() + n.z()) + ", plot " + record(p).plot() + ", inside " + Interiors.plotOf(p) + ", free " + p.serverLevel().noCollision(p));
             helper.assertTrue(p.getHealth() == p.getMaxHealth() && p.getRespawnPosition() == null, "Well, and no place to wake up is set");
             p = dies(p, p.damageSources().starve());
             helper.assertTrue(inside(p, record(p).plot()), "A death inside does the same");

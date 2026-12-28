@@ -52,6 +52,8 @@ public enum RoomKind {
     public static final double GALLEY_FILLS = 0.20;
     /** Knocked-out pips come back this many times as fast with a working Engine room; with crew at the engine station too, the two add. */
     public static final int ENGINE_ROOM_MENDS = 2;
+    /** And this many times with a Coolant Tank ({@link AddOn#COOLANT_TANK}). */
+    public static final int COOLED_MENDS = 3;
 
     public String id() {
         return name().toLowerCase(Locale.ROOT);

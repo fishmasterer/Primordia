@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/parts_bin"
+    },
+    "facing=east": {
+      "model": "primordia:block/parts_bin",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/parts_bin",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/parts_bin",
+      "y": 270
+    }
+  }
+}

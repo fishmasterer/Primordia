@@ -18,6 +18,8 @@ public final class Workshop {
     /** Only after this long unhit, and never past this share of the hull. */
     public static final int QUIET_SECONDS = 30;
     public static final double MOST = 0.60;
+    /** What it is with a Welding Arm ({@link AddOn#WELDING_ARM}). */
+    public static final double MOST_WELDED = 0.80;
 
     /**
      * The hull after one mend, or empty when it can't be mended now.
@@ -26,9 +28,12 @@ public final class Workshop {
      * @param max      what it has whole
      * @param unhit    seconds since it was last hit
      * @param iron     whether there is an iron ingot in the hold to pay with
+     * @param bin      whether a Parts Bin aboard makes the ingot go twice as far
+     * @param arm      whether a Welding Arm aboard lets it mend further
      */
-    public static OptionalDouble mend(double hull, double max, boolean crippled, int unhit, boolean iron) {
-        if (crippled || !iron || unhit < QUIET_SECONDS || max <= 0 || hull >= max * MOST) return OptionalDouble.empty();
-        return OptionalDouble.of(Math.min(max * MOST, hull + max * SHARE));
+    public static OptionalDouble mend(double hull, double max, boolean crippled, int unhit, boolean iron, boolean bin, boolean arm) {
+        double most = max * (arm ? MOST_WELDED : MOST);
+        if (crippled || !iron || unhit < QUIET_SECONDS || max <= 0 || hull >= most) return OptionalDouble.empty();
+        return OptionalDouble.of(Math.min(most, hull + max * SHARE * (bin ? 2 : 1)));
     }
 }

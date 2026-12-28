@@ -83,7 +83,8 @@ public final class WakeAboard {
         if (body == null) return;
         for (ServerLevel l : p.server.getAllLevels()) {
             if (!(l.getEntity(body) instanceof ShipEntity s) || !takes(p, s) || !Interiors.enter(p, s)) continue;
-            int plot = Interiors.plotOf(p);
+            // From the ship and not from where they are: they aren't there yet, see below.
+            int plot = ShipTools.record(s).orElseThrow().plot();
             Rooms.Corner c = Rooms.corner(plot);
             Interiors.shellOf(p.server, plot).all(Rooms.Piece.NEST).stream().findFirst().map(n -> new BlockPos(c.x() + n.x(), c.y() + n.y(), c.z() + n.z())).flatMap(n -> beside(p, n))
                     .ifPresent(at -> {
