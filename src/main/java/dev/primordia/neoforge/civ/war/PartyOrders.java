@@ -19,6 +19,8 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.sim.Roles;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.neoforge.civ.hero.Captains;
@@ -32,6 +34,8 @@ import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.PartyActionPayload;
 import dev.primordia.neoforge.network.PartyPayload;
+import dev.primordia.neoforge.skill.Learning;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
@@ -203,7 +207,10 @@ public final class PartyOrders {
         if (!no.isEmpty()) return none(p, no);
         if (cost > 0 && !dev.primordia.neoforge.civ.Roles.check(p, t, TownRoles.Act.FUND)) return Optional.empty();
         if (cost > 0 && !Money.charge(server, t.id(), cost, MoneyRules.WAGES)) return none(p, "poor");
-        if (raised > 0) Notify.bar(p, Notify.Tone.NEWS, "civ.party.raised", raised);
+        if (raised > 0) {
+            Notify.bar(p, Notify.Tone.NEWS, "civ.party.raised", raised);
+            Learning.teach(p, Skill.LEADING, raised * (double) SkillRules.UPGRADED, false);
+        }
         return Optional.of(draft);
     }
 
@@ -330,7 +337,7 @@ public final class PartyOrders {
         var n = new PartyPayload.Numbers(Armies.most(p, t.id()), post != null ? HeldCities.most(post) : Garrisons.most(server, t.id()), Garrisons.day(server, t.id()), party.map(Party::food).orElse(0),
                 party.map(Party::hungry).orElse(0), party.map(x -> (int) Math.round(x.spirit())).orElse(0), g.hungry(), tribe == null ? 0 : tribe.food(), tribe == null ? 0 : tribe.population(),
                 Money.fund(server, t.id()), tribe == null || !apart.isEmpty() || post != null ? 0 : Garrisons.callable(server, tribe), Garrisons.colour(server, t), Armies.marshal(server, t.id()), Garrisons.level(server, t.id()),
-                Armies.most(p, t.id()) - Armies.most(server, t.id()), party.map(x -> (int) Heroes.gift(server, x, HeroGift.MORALE)).orElse(0), post != null ? 0 : Garrisons.jail(server, t.id()), buyer.map(c -> Markets.purse(server, c)).orElse(0));
+                Armies.most(p, t.id()) - Armies.most(server, t.id()), party.map(x -> (int) PartySkills.gift(server, x, HeroGift.MORALE)).orElse(0), post != null ? 0 : Garrisons.jail(server, t.id()), buyer.map(c -> Markets.purse(server, c)).orElse(0));
         return new PartyPayload(open, t.name(), apart, mine, other, party.map(x -> x.state().name()).orElse(""), n,
                 dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.WAR_BANNER), dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), TownRoles.Act.FUND),
                 ups, List.copyOf(bodies.values()), heroes, leaders, held, jail, buyer.map(RivalCity::name).orElse(""),

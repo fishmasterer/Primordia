@@ -21,7 +21,14 @@ changing what anybody knows. Beside it is what today taught, for the most a day 
 | Shooting (player) | 0.11% more damage and 0.09% less stray |
 | Running (player) | 0.05% faster on foot, and 0.05% of a push stood up to |
 | Evading (player) | A step, hop or brace costs 0.1% less stamina |
-| Trading (player) | Their trade rank, one for each 75 points ([city prices](city-prices.md)) |
+| Befriending | 0.5% more standing from each deed that pleases a species, a tribe or a city |
+| Leading | 0.1 morale a point, and one more troop for each 4 points, 170 at most |
+| Tactics | A party led by a hero does 0.1% better in a fight nobody sees |
+| Looting | 0.25% more money, food and goods after a won fight |
+| Providing | Food goes 0.1% further on the road; loyalty and income in the place a hero governs |
+| Healing | 1% more of a party's hurt mend each dawn, and heroes recover 0.5% faster |
+| Building | A tribe's or town's builders work 0.25% faster (by its leader's), a siege camp 0.1%, and the player digs 0.03% faster |
+| Trading | The keeper's cut, 6% down to 3.75%, and for a player their trade rank, one for each 75 points ([city prices](city-prices.md)) |
 | Carving (player) | The odds of good work and the stamina for it ([weapons](weapon-parts.md)) |
 | Leading, a way of fighting, Trading, Providing, Healing, Scouting (heroes) | [Heroes](heroes.md), "Skills" |
 
@@ -42,6 +49,22 @@ sheet as one change. The numbers are Bannerlord's where it has them; the rest ar
 | The three ways of fighting | 4 for each point of health taken; a shot from 64 blocks counts double | The same, on Minecraft's mobs |
 | Running | 2 a block run, swum, climbed or glided with something after you | 0.5 a block without |
 | Evading | A sidestep that a blow missed by 40, a brace 25, a parry 60 | The same, against Minecraft's mobs |
+
+| Befriending | 40 for each point of standing won | Taming an animal, 200; curing a villager, 750 |
+| Leading | A dawn on the road, 1,000 with 16 troops; a fight won, 500; each recruit and each troop made better, 40 | None: it needs followers |
+| Tactics | A fight of a party of theirs won, 1,000, or not, 500 | A pillager raid beaten, 1,000 |
+| Looting | Each credit found after a fight, 1; each captive taken or sold, 40 | A structure's chest nobody had opened, 150 |
+| Providing | An evening on which their whole tribe ate, 250 and 25 for each | A ripe plant, 8; animals bred, 60; each thing cooked, 8 |
+| Healing | 150 for each hurt troop at dawn; one of theirs who recovered from a knock-out, 250 | A hurt pet of theirs fed, 25; healing potions, 150 a stand |
+| Building | A building finished, 750; an engine or ladders at a siege, 500; a city's wall broken, 1,000 | Ore that gives experience, 20; plain stone, 1; a block placed on their own land, 2 |
+| Trading | Profit in cities, still by its own measure (`Markets.learned`) | A villager's or wandering trader's deal, 75 |
+| Carving | Weapons made, still by their own measure (`Weapons.learn`) | Each piece of a mineral out of a furnace, 30 |
+
+**The nine that count for everybody** (`PartySkills`): Scouting, Tactics, Looting, Befriending, Leading, Trading, Building, Providing and Healing. The best of the
+player and the heroes with them counts, never the sum. A tribe's builders go by its leader's Building, also while they are away.
+
+**Your own hands only** (`MinecraftActs`): each of Minecraft's ways is an event that names a player, which nothing a hopper, dispenser or piston does. A place
+that was built on teaches once a day, ore taken home with silk touch nothing, and potions no faster than a stand can brew them.
 
 **What is no lesson** (`BodySkills.teaches`): cattle and all else that doesn't fight back, whatever a spawner made, a blow with a sword or bow, and any player with
 everything of theirs, so that friends can't train on each other. The last does count in the Colosseum and in a siege between their two towns.

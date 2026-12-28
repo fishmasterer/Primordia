@@ -23,6 +23,7 @@ import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.WoundTuning;
 import dev.primordia.core.civ.war.UnseenFight;
 import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.field.Fields;
@@ -41,6 +42,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.nest.Fainting;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -381,7 +383,7 @@ public final class Captains {
         Map<UUID, Double> share = new HashMap<>();
         for (Party p : ours) {
             for (Armies.Unit u : Armies.units(server, p)) own.addAll(Collections.nCopies(u.fit(), Map.entry(p, u.squad().id())));
-            share.put(p.id(), strength(server, p));
+            share.put(p.id(), strength(server, p) * (1 + SkillRules.unseen(PartySkills.best(server, p, Skill.TACTICS))));
         }
         for (RivalArmies.Army a : theirs) for (RivalArmies.Unit u : RivalArmies.units(server, a.id())) foes.addAll(Collections.nCopies(u.fit(), Map.entry(a, u)));
         double all = share.values().stream().mapToDouble(v -> v).sum(), against = theirs.stream().mapToDouble(a -> Meetings.strength(server, a)).sum();

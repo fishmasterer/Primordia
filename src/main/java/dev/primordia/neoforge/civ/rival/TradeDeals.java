@@ -144,7 +144,7 @@ public final class TradeDeals {
     static void complete(MinecraftServer server, UUID cityId, Town town, TradeContracts.Contract c) {
         put(server, cityId, town.id(), TradeContracts.DONE, get(server, cityId, town.id(), TradeContracts.DONE) | TradeContracts.bit(c.tier()));
         clear(server, cityId, town.id());
-        RivalCities.addRelation(server, cityId, town.id(), 5, "a contract kept");
+        RivalCities.warm(server, cityId, town.id(), 5, "a contract kept");
         String name = RivalCityData.get(server).get(cityId).map(RivalCity::name).orElse("The city");
         tell(server, town, Notify.text("civ.trade_deals.contract_kept", name, TradeContracts.reward(c.tier()).text), ChatFormatting.GOLD);
     }
@@ -223,7 +223,7 @@ public final class TradeDeals {
         CityPrice.Answer answer = CityPrice.answer(price, CityPrice.usual(c.level(), c.trait()) * CityPrice.mood(town.id(), c.id(), online));
         if (answer.sold && !buy(p, c, town, price)) return Optional.empty();
         put(server, c.id(), town.id(), CityPrice.OFFER_DAY, (int) (online + 1));
-        if (answer.relation() != 0) RivalCities.addRelation(server, c.id(), town.id(), answer.relation(), answer.sold ? "a generous price" : "a poor offer");
+        if (answer.relation() != 0) RivalCities.warm(server, c.id(), town.id(), answer.relation(), answer.sold ? "a generous price" : "a poor offer");
         if (answer.sold) p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1, 1);
         return Optional.of(answer);
     }

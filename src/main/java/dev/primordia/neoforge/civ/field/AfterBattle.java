@@ -20,6 +20,7 @@ import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.AfterBattlePayload;
 import dev.primordia.neoforge.network.AfterBattleTakePayload;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.weapon.Weapons;
@@ -101,13 +102,14 @@ public final class AfterBattle {
             if (good.isEmpty()) good = d.force().ledger().goods(server);
             if (from.isEmpty()) from = d.force().ledger().from(server);
         }
-        int money = CivTuning.money(LootRules.money(tiers));
+        int money = PartySkills.loot(server, had, CivTuning.money(LootRules.money(tiers)));
         if (money > 0) Money.earnFund(server, had.town(), money, MoneyRules.LOOT);
         Party p = Armies.get(server, had.id()).orElse(had);
         UUID leader = p.leader().id();
         boolean player = p.leader().kind() == Party.Leader.Kind.PLAYER;
         FieldSpoils spoils = new FieldSpoils(player ? CarvingRules.spoils(each, fits(server, leader), Weapons.book(server, leader).known(), RandomGenerator.of("L64X128MixRandom")) : List.of(),
-                player ? good : "", LootRules.goods(each.size()), LootRules.food(each.size()));
+                player ? good : "", PartySkills.loot(server, had, LootRules.goods(each.size())), PartySkills.loot(server, had, LootRules.food(each.size())));
+        PartySkills.looted(server, had, LootRules.money(tiers), caught.held().stream().mapToInt(n -> n).sum());
         if (spoils.isEmpty() && caught.isEmpty()) return;
         Won before = WON.get().remove(leader);
         if (before != null) settle(server, before);

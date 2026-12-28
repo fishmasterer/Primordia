@@ -18,8 +18,8 @@ public final class TradeRank {
     public static final double HOME = 1 / 6.0;
     /** The most that a hero's talent adds to what goods bring. */
     public static final double MOST = 0.12;
-    /** What each rank takes off the keeper's cut: Bannerlord's 0.2% for each point of its Trade skill, with 75 points to a rank. */
-    public static final double SKILL = 0.15;
+    /** What each point of Trading takes off the keeper's cut, as in Bannerlord. */
+    public static final double SKILL = 0.002;
 
     public static int rank(double profit) {
         int r = 0;
@@ -33,7 +33,7 @@ public final class TradeRank {
     }
 
     /** The points of {@link Skill#TRADING} between one rank and the next. */
-    private static final int STEP = Skill.TOP / BEST;
+    public static final int STEP = Skill.TOP / BEST;
 
     /** How far in {@link Skill#TRADING} somebody has come who made this much, with the ranks at 75, 150, 225 and 300. */
     public static double skill(double profit) {
@@ -51,9 +51,9 @@ public final class TradeRank {
         return from + (skill / STEP - r) * (AT[r] - from);
     }
 
-    /** The keeper's cut for a trader of this rank. */
-    public static double cut(double usual, int rank) {
-        return usual / (1 + SKILL * Math.max(0, rank));
+    /** The keeper's cut for a trader who has come so far. */
+    public static double cut(double usual, double trading) {
+        return usual / (1 + SKILL * Math.max(0, trading));
     }
 
     /** What a hero's talent for selling adds to what goods bring. */

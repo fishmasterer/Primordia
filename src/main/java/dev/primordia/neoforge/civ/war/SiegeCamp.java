@@ -15,6 +15,8 @@ import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.SiegeTuning;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownStores;
@@ -24,6 +26,7 @@ import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
 import io.netty.buffer.ByteBuf;
@@ -403,7 +406,8 @@ public final class SiegeCamp {
         MinecraftServer server = level.getServer();
         int troops = Armies.all(server).stream().filter(a -> a.town().equals(s.town) && Armies.within(a, s.dim, s.banner.getX(), s.banner.getZ(), SiegeTuning.now().campRange()))
                 .flatMap(a -> Armies.units(server, a).stream()).mapToInt(Armies.Unit::fit).sum();
-        return AssaultRules.pace(troops + (int) level.players().stream().filter(p -> inCamp(s, p) && RivalCities.townOf(server, p.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).count());
+        List<ServerPlayer> here = level.players().stream().filter(p -> inCamp(s, p) && RivalCities.townOf(server, p.getUUID()).filter(t -> t.id().equals(s.town)).isPresent()).toList();
+        return AssaultRules.pace(troops + here.size()) * (1 + SkillRules.engines(here.stream().mapToDouble(p -> PartySkills.best(p, Skill.BUILDING)).max().orElse(0)));
     }
 
     /** Puts a plot's work in the place of what it was. */
@@ -444,6 +448,7 @@ public final class SiegeCamp {
     }
 
     private static void finish(ServerLevel level, Sieges.Siege s, Build b) {
+        PartySkills.teach(level.getServer(), b.by(), Skill.BUILDING, SkillRules.ENGINE);
         CampFrames.clear(s.city, b.plot());
         if (b.design() == null) {
             BlockPos rack = spot(level, s, b.plot());

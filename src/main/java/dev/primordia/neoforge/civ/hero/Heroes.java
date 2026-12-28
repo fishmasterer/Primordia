@@ -39,6 +39,7 @@ import dev.primordia.neoforge.save.SaveBackups;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.skill.SkillsData;
 import dev.primordia.neoforge.tribe.KinStories;
 import dev.primordia.neoforge.tribe.TribeSavedData;
@@ -355,7 +356,7 @@ public final class Heroes {
 
     /** What a player's heroes make of the time one of them takes to recover: 0 changes nothing, 1 halves it. */
     public static double recovers(MinecraftServer server, UUID player) {
-        return HeroRules.best(owned(server, player).stream().filter(h -> !Fainting.recovers(server, player, h.id())).toList(), HeroGift.RECOVER);
+        return PartySkills.gift(server.getPlayerList().getPlayer(player), owned(server, player).stream().filter(h -> !Fainting.recovers(server, player, h.id())).toList(), HeroGift.RECOVER);
     }
 
     // ---- learning ---------------------------------------------------------------------------------------------------
@@ -502,11 +503,6 @@ public final class Heroes {
         ServerPlayer p = server.getPlayerList().getPlayer(party.leader().id());
         if (p != null && p.level() instanceof dev.primordia.neoforge.civ.field.FieldLevel) return with(p); // in its battle
         return p == null || !party.dim().equals(p.level().dimension().location().toString()) || !PartyRules.with(party, p.getX(), p.getZ()) ? List.of() : with(p);
-    }
-
-    /** What the best of those with a party adds to something. */
-    public static double gift(MinecraftServer server, Party party, HeroGift g) {
-        return HeroRules.best(with(server, party), g);
     }
 
     private static final ResourceLocation TOUGH = ResourceLocation.fromNamespaceAndPath("primordia", "hero");

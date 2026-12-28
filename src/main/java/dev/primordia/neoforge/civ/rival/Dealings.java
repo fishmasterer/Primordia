@@ -175,8 +175,7 @@ public final class Dealings {
     /** A gift already paid for reaches the city. Returns what it did to the relation. */
     public static int giftGiven(MinecraftServer server, RivalCity c, Town t, int size) {
         int by = CityDealings.giftRelation(size, treaty(server, c.id(), t.id()));
-        RivalCities.addRelation(server, c.id(), t.id(), by, "a gift");
-        return by;
+        return RivalCities.warm(server, c.id(), t.id(), by, "a gift");
     }
 
     /** Whether the chief takes gifts from this town, and whether it had one today. */
@@ -199,8 +198,7 @@ public final class Dealings {
         if (!may(p, t)) return notAllowed(p, t);
         if (spokeToday(server, c.id(), t.id())) return refuse(p, "civ.dealings.spoke_today", c.name());
         put(server, c.id(), t.id(), CityDealings.WORD_DAY, (int) online(server, t.id()) + 1);
-        int by = CityDealings.word(kind);
-        RivalCities.addRelation(server, c.id(), t.id(), by, kind ? "a kind word" : "a hard word");
+        int by = RivalCities.warm(server, c.id(), t.id(), CityDealings.word(kind), kind ? "a kind word" : "a hard word");
         news(p, t, Notify.Tone.NEWS, kind ? "civ.dealings.kind_word" : "civ.dealings.hard_word", c.name(), Math.abs(by));
         return Optional.of(kind ? ChiefTalk.Reply.KIND : ChiefTalk.Reply.HARD);
     }

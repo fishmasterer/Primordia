@@ -37,6 +37,23 @@ public final class SkillRules {
     /** What the Evade key costs, as a share of what it did: 0.1% less a point. Ours. */
     public static double evade(double evading) { return 1 - 0.001 * evading; }
 
+    /** How much more standing a deed that pleases wins. */
+    public static double standing(double befriending) { return 0.005 * befriending; }
+
+    /** How much more is found after a fight. */
+    public static double loot(double looting) { return 0.0025 * looting; }
+
+    /** How much better a party does in a fight nobody sees. */
+    public static double unseen(double tactics) { return 0.001 * tactics; }
+
+    /** How much faster a town's builders work, a siege camp makes engines, and a player digs: the last is ours, and stays under Haste I. */
+    public static double town(double building) { return 0.0025 * building; }
+    public static double engines(double building) { return 0.001 * building; }
+    public static double mining(double building) { return 0.0003 * building; }
+
+    /** How much further a party's food goes. Ours. */
+    public static double food(double providing) { return 0.001 * providing; }
+
     // ---- learning ---------------------------------------------------------------------------------------------------
 
     /** The experience one more point takes: 30 for the first, and each after it 10 and its number more than the last. */
@@ -93,4 +110,31 @@ public final class SkillRules {
 
     /** One blow that a sidestep, a brace or a parry met. */
     public static final int SIDESTEPPED = 40, BRACED = 25, PARRIED = 60;
+
+    /** A fight that a party of theirs won, and one that it didn't. */
+    public static final int WON = 1_000, FOUGHT = 500;
+    /** One who was hired, and one troop made better. */
+    public static final int RECRUITED = 40, UPGRADED = 40;
+    /** Each credit found after a fight, before the world's money scale, each captive taken or sold, and a structure's chest that nobody had opened. */
+    public static final int LOOT_MONEY = 1, CAPTIVE = 40, CHEST = 150;
+    /** Each point of standing won. */
+    public static final int STANDING = 40;
+    /** An animal tamed, and a villager cured. */
+    public static final int TAMED = 200, CURED = 750;
+    /** A villager's or wandering trader's deal: twenty fill what Minecraft teaches in a day. */
+    public static final int VILLAGER = DAY_MINECRAFT / 20;
+    /** A building finished, an engine or ladders made at a siege, and a city's wall broken. */
+    public static final int BUILT = 750, ENGINE = 500, BREACHED = 1_000;
+    /** An ore that gives experience in Minecraft, plain stone, and a block placed on their own land. */
+    public static final int ORE = 20, STONE = 1, PLACED = 2;
+    /** An evening on which nobody of theirs went hungry, and for each who ate. */
+    public static final int FED = 250, FED_EACH = 25;
+    public static double fed(int mouths) { return FED + FED_EACH * (double) mouths; }
+
+    /** A ripe plant harvested, two animals bred, and each thing cooked. */
+    public static final int HARVESTED = 8, BRED = 60, COOKED = 8;
+    /** One who recovered from a knock-out, a hurt pet fed, and a stand of healing potions, with the ticks that takes. */
+    public static final int RECOVERED = 250, PET = 25, POTIONS = 150, BREWING = 400;
+    /** Each piece of a mineral out of a furnace. */
+    public static final int SMELTED = 30;
 }

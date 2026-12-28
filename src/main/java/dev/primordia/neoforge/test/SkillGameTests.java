@@ -162,4 +162,51 @@ public final class SkillGameTests {
         helper.assertTrue(value(p, Skill.RUNNING) > 0, "Open ones do");
         helper.succeed();
     }
+
+    // ---- the party's skills ------------------------------------------------------------------------------------------
+
+    @GameTest(template = "floor", batch = "skills")
+    public static void minecraftsOwnWaysTeach(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.survival(helper);
+        Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        TestPlayers.ready(p);
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3));
+        p.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 1.5, 0, 0);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE));
+        level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.IRON_ORE.defaultBlockState());
+        helper.assertTrue(p.gameMode.destroyBlock(at) && value(p, Skill.BUILDING) == 0, "Ore without experience teaches nothing");
+        level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.LAPIS_ORE.defaultBlockState());
+        helper.assertTrue(p.gameMode.destroyBlock(at) && value(p, Skill.BUILDING) > 0, "Ore with it teaches Building");
+        var chest = net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState();
+        level.setBlockAndUpdate(at, chest);
+        var hit = new net.minecraft.world.phys.BlockHitResult(at.getCenter(), net.minecraft.core.Direction.UP, at, false);
+        dev.primordia.neoforge.stage.Stages.markCompleted(p, dev.primordia.core.stage.Stage.CIVILIZATION);
+        helper.assertTrue(Learning.open(p, Skill.LOOTING), "Looting is open");
+        p.gameMode.useItemOn(p, level, p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(value(p, Skill.LOOTING) == 0, "A chest of one's own teaches nothing");
+        p.closeContainer();
+        ((net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(at)).setLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON, 1);
+        p.gameMode.useItemOn(p, level, p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        double once = value(p, Skill.LOOTING);
+        p.closeContainer();
+        p.gameMode.useItemOn(p, level, p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+        helper.assertTrue(once > 0 && value(p, Skill.LOOTING) == once, "A structure's does, the first time");
+        p.closeContainer();
+        level.removeBlock(at, false);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "skills")
+    public static void goodWillGrowsWithBefriending(GameTestHelper helper) {
+        ServerPlayer p = somebody(helper);
+        helper.assertTrue(dev.primordia.neoforge.skill.PartySkills.warmth(p, 5) == 5 && dev.primordia.neoforge.skill.PartySkills.warmth(p, -5) == -5, "As it was at first");
+        helper.assertTrue(value(p, Skill.BEFRIENDING) > 0, "And it teaches");
+        Skills.set(p.server, p.getUUID(), Skill.BEFRIENDING, 100);
+        int all = 0;
+        for (int i = 0; i < 4; i++) all += dev.primordia.neoforge.skill.PartySkills.warmth(p, 1);
+        helper.assertTrue(all == 6, "Half as much again, with nothing lost to rounding: " + all);
+        helper.assertTrue(dev.primordia.neoforge.skill.PartySkills.warmth(null, 4) == 4, "Nobody's is nobody's");
+        helper.succeed();
+    }
 }

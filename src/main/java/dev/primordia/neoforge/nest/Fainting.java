@@ -5,6 +5,8 @@ import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.nest.Recovery;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.Motes;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.hero.Heroes;
@@ -14,6 +16,7 @@ import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.entity.NestKeeping;
 import dev.primordia.neoforge.entity.Nests;
 import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.skill.Learning;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.core.GlobalPos;
@@ -238,6 +241,7 @@ public final class Fainting {
             return;
         }
         c.setHealth(c.getMaxHealth() * Recovery.WAKES_AT);
+        Learning.teach(p, Skill.HEALING, SkillRules.RECOVERED, false);
         movesIn(p, c);
     }
 
@@ -287,6 +291,7 @@ public final class Fainting {
         CreatureEntity c = CreatureStorage.release(p, r.id(), level, r.nest.pos());
         if (c == null) return;
         c.setHealth(c.getMaxHealth() * Recovery.WAKES_AT);
+        Learning.teach(p, Skill.HEALING, SkillRules.RECOVERED, false);
         level.sendParticles(Motes.KIN.type(), c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.4, 0.4, 0.4, 0);
         if (movesIn(p, c)) return;
         if (!r.resident && packRoom) {

@@ -21,6 +21,8 @@ import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.faction.Side;
+import dev.primordia.core.skill.Skill;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.species.GivenNames;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalTribe;
@@ -39,6 +41,8 @@ import dev.primordia.neoforge.network.RecruitsActionPayload;
 import dev.primordia.neoforge.network.RecruitsPayload;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.neoforge.skill.Learning;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.tribe.RivalSavedData;
 import dev.primordia.neoforge.tribe.Villages;
@@ -247,7 +251,7 @@ public final class Recruits {
     }
 
     private static int price(ServerPlayer p, Troop t, Place at) {
-        return (int) Math.ceil(CivTuning.money(Offers.BAND * Offers.price(t, at.friend())) * (1 - HeroRules.best(Heroes.with(p), HeroGift.HIRE)) - 1e-9);
+        return (int) Math.ceil(CivTuning.money(Offers.BAND * Offers.price(t, at.friend())) * (1 - PartySkills.gift(p, HeroGift.HIRE)) - 1e-9);
     }
 
     // ---- the screen ---------------------------------------------------------------------------------------------------
@@ -409,6 +413,7 @@ public final class Recruits {
         Roster more = Armies.of(p).map(Party::roster).orElse(Roster.NONE);
         for (Troop x : who) more = more.with(new Squad(UUID.randomUUID(), Squad.Rank.at(x.tier()), Optional.of(x), Offers.BAND, List.of(), at.people().id(), at.home(), 0, 0));
         Armies.join(p, t, more, who.size() * Offers.BAND);
+        Learning.teach(p, Skill.LEADING, who.size() * Offers.BAND * (double) SkillRules.RECRUITED, false);
         Notify.bar(p, Notify.Tone.NEWS, "civ.recruits.joined", who.size() * Offers.BAND);
     }
 

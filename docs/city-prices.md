@@ -148,8 +148,8 @@ The Market shows the rank under its title; point at it for what it gives and wha
 | 3 | 6,000 | nothing more of its own |
 | 4 | 12,000 | whole cities may be bought from their ruler, at the bargaining table (`docs/city-dealings.md`) |
 
-Each rank also takes something off the keeper's cut, both ways, and allows one more workshop. The cut is Bannerlord's `6% / (1 + 0.002 x skill)`, with 75 points of its Trade skill to a rank: 6%, 5.2%, 4.6%, 4.1% and 3.75%.
-It comes from the rank of the player who trades, on the Market screen only. Ranks 3 and 4 used to add 3% and 5% to what goods bring; that is gone, because Bannerlord has nothing like it.
+Each point of Trading also takes something off the keeper's cut, both ways, and each rank allows one more workshop. The cut is Bannerlord's `6% / (1 + 0.002 x skill)`; at each rank it is 6%, 5.2%, 4.6%, 4.1% and 3.75%.
+It comes from the Trading of the player who trades, or of a hero beside them who knows more, on the Market screen only. Ranks 3 and 4 used to add 3% and 5% to what goods bring; that is gone, because Bannerlord has nothing like it.
 
 - **Profit** is what goods bring over what the player paid for them, before the world's money scale. The game remembers how many crates of each good they bought and for how much; those are sold
   first. Any other crate is from home, and a sixth of what it brings counts. A deal at a loss takes nothing away, so a rank is never lost.

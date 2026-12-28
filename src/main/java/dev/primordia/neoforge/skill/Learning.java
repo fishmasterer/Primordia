@@ -43,6 +43,7 @@ public final class Learning {
             LESSONS.get().remove(p.getUUID());
         });
         BodySkills.register();
+        MinecraftActs.register();
     }
 
     /** Whether a skill is open to a player yet: closed ones are hidden and learn nothing. */

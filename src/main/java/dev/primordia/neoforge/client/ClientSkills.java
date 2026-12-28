@@ -4,6 +4,7 @@ import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.skill.MinecraftActs;
 import net.minecraft.Util;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -46,11 +47,13 @@ public final class ClientSkills {
         }
         told = true;
         sheet = now;
+        MinecraftActs.onClient(now.value(Skill.BUILDING));
     }
 
     static void clear() {
         sheet = Sheet.NONE;
         told = false;
+        MinecraftActs.onClient(0);
         GAINS.clear();
     }
 

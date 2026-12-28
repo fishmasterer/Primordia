@@ -4,6 +4,7 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.api.event.CityEvent;
@@ -798,6 +799,13 @@ public final class RivalCities {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(town);
         data.put(data.standing(city, town, online).logged(online, amount, reason, true));
+    }
+
+    /** A deed of its own people wins a town so much: more with its leader's Befriending, while they are on. Returns how much it was. */
+    public static int warm(MinecraftServer server, UUID city, UUID town, int amount, String reason) {
+        int by = PartySkills.warmth(TownSavedData.get(server).get(town).map(t -> server.getPlayerList().getPlayer(t.leader())).orElse(null), amount);
+        addRelation(server, city, town, by, reason);
+        return by;
     }
 
     /** Sets how a town stands with a city outright: its loyalty if the town holds it, else its fullest bar. */
