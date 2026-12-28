@@ -1,0 +1,202 @@
+{
+    DataVersion: 11,
+    Atlas: {
+        b087fb48-450e-485b-87b6-9514c4dd4aa6: [
+            "ef401733-b519-4c0a-85b7-ad16ec57f4bb"
+        ]
+    },
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "market",
+                "watchtower",
+                "temple"
+            ],
+            Citizens: 45,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/ef401733-b519-4c0a-85b7-ad16ec57f4bb",
+                    Hurt: [L;],
+                    Id: [I; -309376670, 1072574544, -1969091980, -15073251],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 51899738, -82820107, -1659673805, -2134260424],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/ef401733-b519-4c0a-85b7-ad16ec57f4bb",
+                    Hurt: [L;],
+                    Id: [I; -1465372864, -908118896, -1331054641, -742629102],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 51899738, -82820107, -1659673805, -2134260424],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/ef401733-b519-4c0a-85b7-ad16ec57f4bb",
+                    Hurt: [L;],
+                    Id: [I; -1368874688, 553924762, -1412332626, 460639451],
+                    Rank: "GUARD",
+                    Size: 8,
+                    Species: [I; 51899738, -82820107, -1659673805, -2134260424],
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/ef401733-b519-4c0a-85b7-ad16ec57f4bb",
+                    Hurt: [L;],
+                    Id: [I; 486229734, -1768803140, -1713324626, -232532046],
+                    Rank: "GUARD",
+                    Size: 1,
+                    Species: [I; 51899738, -82820107, -1659673805, -2134260424],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; -281012429, -1256633334, -2051560170, -329780037],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Dunhollow",
+            Pos: [I; -7697479, -59, 7758800],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; 51899738, -82820107, -1659673805, -2134260424],
+            StockFOOD: 500L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "fierce",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "generous",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "fierce",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "gentle",
+                        "generous"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {
+        396d0d0f-0948-4ce4-bff9-cc98c221c292: [],
+        5d252376-8f3f-4860-b148-cc8ad4c32075: [
+            "fbf3ca30-76de-426c-8ee9-41f5c1ec94e2",
+            "97668c6e-ee0f-462f-9185-e51e2452dc86",
+            "6e6b6334-c872-41a6-9ba1-d0413c42b461",
+            "ae5b1416-4622-4ea1-89ff-d58ef6959f86"
+        ],
+        6e6b6334-c872-41a6-9ba1-d0413c42b461: [
+            "fbf3ca30-76de-426c-8ee9-41f5c1ec94e2",
+            "97668c6e-ee0f-462f-9185-e51e2452dc86",
+            "5d252376-8f3f-4860-b148-cc8ad4c32075",
+            "ae5b1416-4622-4ea1-89ff-d58ef6959f86"
+        ],
+        97668c6e-ee0f-462f-9185-e51e2452dc86: [
+            "fbf3ca30-76de-426c-8ee9-41f5c1ec94e2",
+            "6e6b6334-c872-41a6-9ba1-d0413c42b461",
+            "5d252376-8f3f-4860-b148-cc8ad4c32075",
+            "ae5b1416-4622-4ea1-89ff-d58ef6959f86"
+        ],
+        ae5b1416-4622-4ea1-89ff-d58ef6959f86: [
+            "fbf3ca30-76de-426c-8ee9-41f5c1ec94e2",
+            "97668c6e-ee0f-462f-9185-e51e2452dc86",
+            "6e6b6334-c872-41a6-9ba1-d0413c42b461",
+            "5d252376-8f3f-4860-b148-cc8ad4c32075"
+        ],
+        fbf3ca30-76de-426c-8ee9-41f5c1ec94e2: [
+            "97668c6e-ee0f-462f-9185-e51e2452dc86",
+            "6e6b6334-c872-41a6-9ba1-d0413c42b461",
+            "5d252376-8f3f-4860-b148-cc8ad4c32075",
+            "ae5b1416-4622-4ea1-89ff-d58ef6959f86"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {},
+    Standings: [
+        {
+            Attacked: 0b,
+            City: [I; -281012429, -1256633334, -2051560170, -329780037],
+            CutSince: -1L,
+            Events: [
+                {
+                    Amount: 5,
+                    Day: 0L,
+                    Relation: 1b,
+                    What: "test"
+                }
+            ],
+            ForceBar: 0,
+            Held: {
+                Kind: "OCCUPIED",
+                OwnWin: 1b,
+                Seat: 0b,
+                Since: -20L
+            },
+            LastDecay: 0L,
+            LastGain: 0L,
+            LastVisit: -1L,
+            Loyalty: 0,
+            Met: 1b,
+            NoVisitorsUntil: -1L,
+            Progress: {
+                held: {
+                    wages: 5001
+                }
+            },
+            SwayBar: 0,
+            Town: [I; -1333265592, 1158563931, -2018077420, -992130394],
+            TradeBar: 0,
+            Treaty: 0b
+        }
+    ],
+    Version: 1,
+    Works: {}
+}

@@ -1,0 +1,76 @@
+{
+    DataVersion: 2,
+    Books: {
+        2dc750c3-1c3b-4923-ba93-43343137e813: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "ram_fist.99/plain_cuff.105/stout_bone.107/disc_spur.104",
+                    From: "Redcrag",
+                    Id: [I; 231533278, -402634076, -1490251545, -1472624156],
+                    Quality: "plain",
+                    Wearer: [I; 768037059, 473647395, -1164754124, 825747475],
+                    Won: 1b
+                }
+            ]
+        },
+        5ef1c044-13d5-42df-a214-543e649e7c69: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "barbed_dart.102/ridge_muzzle.99/stout_barrel.110/ribbed_sac.97",
+                    From: "Velelvin Tribe",
+                    Id: [I; -1458629087, 243812644, -1689704422, -683556269],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        b7c4a87a-bd33-46e3-af5f-a9eca9bf4c0b: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                long_hook: 6.2d
+            },
+            Stamina: 110.0d,
+            Weapons: []
+        },
+        d74971f4-bc71-4422-9b4c-1268dc24f1ed: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; -1095879967, -1439543716, -1888361237, -1957742711],
+                    Quality: "plain",
+                    Wearer: [I; -683052556, -1133427678, -1689513368, -601558547],
+                    Won: 1b
+                }
+            ]
+        },
+        dc333d09-3060-4438-a7ec-cf402ae0bf9e: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "pellet.93/plain_muzzle.96/short_barrel.96/plain_sac.105",
+                    From: "Foeholm",
+                    Id: [I; -490606148, 1493257391, -1545529156, 1413163823],
+                    Quality: "inferior",
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: [
+        "c4f35262-8917-4737-8ae1-c66ccaa11c4d"
+    ]
+}

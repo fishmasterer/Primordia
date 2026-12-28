@@ -1,0 +1,228 @@
+{
+    DataVersion: 11,
+    Atlas: {},
+    Castles: [],
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Army: {
+                Home: 0b,
+                Id: [I; -1382398707, -145077216, -1795751754, -305922031],
+                Squads: [
+                    [I; -152915823, 707672275, -1201080954, -556966255]
+                ],
+                Town: [I; -1512682865, 301745871, -1438485120, 664266673],
+                X: -7697420.5d,
+                Z: 7758931.5d
+            },
+            Buildings: [
+                "house"
+            ],
+            Citizens: 40,
+            Colour: 13122098,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Home: "city/19e5d85f-104a-463d-acd5-3f3f229d5236",
+                    Hurt: [L;],
+                    Id: [I; -152915823, 707672275, -1201080954, -556966255],
+                    Rank: "LEVY",
+                    Size: 8,
+                    Species: [I; 1957252941, -237288493, -1741040881, -1217301143],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                },
+                {
+                    Home: "city/19e5d85f-104a-463d-acd5-3f3f229d5236",
+                    Hurt: [L;],
+                    Id: [I; -1399086834, 1405303717, -1736326954, -702020655],
+                    Rank: "LEVY",
+                    Size: 4,
+                    Species: [I; 1957252941, -237288493, -1741040881, -1217301143],
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            GuardBonus: 0,
+            Id: [I; 434493535, 273303101, -1395310785, 580735542],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 1b,
+            Name: "Foeholm",
+            Pos: [I; -7693435, -59, 7758891],
+            RingLevel: 1,
+            Speciality: "minecraft:wheat",
+            Species: [I; 1957252941, -237288493, -1741040881, -1217301143],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "BUILDER",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "grasping",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "grasping",
+                        "loyal"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "fierce",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "fierce",
+                        "grasping"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    Conquest: [],
+    GarrisonSize: 2,
+    Halves: {},
+    Lords: {},
+    MetTowns: {
+        091dd53a-708d-4847-8ed6-fcbc19beae03: [],
+        0c25f162-14d9-4db2-b34d-c3af13930052: [
+            "5062cd93-662f-4fdb-8362-03e40d24bdfb",
+            "3af49ec7-cbd8-42f9-968b-b3156f8b73cd",
+            "15302c60-65c0-4971-8fae-2d978c543a81",
+            "90f52546-56a2-4df7-87ed-09b7b880486d",
+            "e6f3cf1b-4db0-483d-99e4-3716386fb1a0",
+            "68454a01-1c2f-4cca-a6f3-6fffa9353020",
+            "77c57da1-4358-461a-b73b-7c7eb20698a2",
+            "53a70d05-6d6e-41b8-ba98-0d043ae94b2c"
+        ],
+        15302c60-65c0-4971-8fae-2d978c543a81: [
+            "5062cd93-662f-4fdb-8362-03e40d24bdfb",
+            "3af49ec7-cbd8-42f9-968b-b3156f8b73cd",
+            "90f52546-56a2-4df7-87ed-09b7b880486d",
+            "0c25f162-14d9-4db2-b34d-c3af13930052",
+            "e6f3cf1b-4db0-483d-99e4-3716386fb1a0",
+            "68454a01-1c2f-4cca-a6f3-6fffa9353020",
+            "77c57da1-4358-461a-b73b-7c7eb20698a2",
+            "53a70d05-6d6e-41b8-ba98-0d043ae94b2c"
+        ],
+        3af49ec7-cbd8-42f9-968b-b3156f8b73cd: [
+            "5062cd93-662f-4fdb-8362-03e40d24bdfb",
+            "15302c60-65c0-4971-8fae-2d978c543a81",
+            "90f52546-56a2-4df7-87ed-09b7b880486d",
+            "0c25f162-14d9-4db2-b34d-c3af13930052",
+            "e6f3cf1b-4db0-483d-99e4-3716386fb1a0",
+            "68454a01-1c2f-4cca-a6f3-6fffa9353020",
+            "77c57da1-4358-461a-b73b-7c7eb20698a2",
+            "53a70d05-6d6e-41b8-ba98-0d043ae94b2c"
+        ],
+        5062cd93-662f-4fdb-8362-03e40d24bdfb: [
+            "3af49ec7-cbd8-42f9-968b-b3156f8b73cd",
+            "15302c60-65c0-4971-8fae-2d978c543a81",
+            "90f52546-56a2-4df7-87ed-09b7b880486d",
+            "0c25f162-14d9-4db2-b34d-c3af13930052",
+            "e6f3cf1b-4db0-483d-99e4-3716386fb1a0",
+            "68454a01-1c2f-4cca-a6f3-6fffa9353020",
+            "77c57da1-4358-461a-b73b-7c7eb20698a2",
+            "53a70d05-6d6e-41b8-ba98-0d043ae94b2c"
+        ],
+        53a70d05-6d6e-41b8-ba98-0d043ae94b2c: [
+            "5062cd93-662f-4fdb-8362-03e40d24bdfb",
+            "3af49ec7-cbd8-42f9-968b-b3156f8b73cd",
+            "15302c60-65c0-4971-8fae-2d978c543a81",
+            "90f52546-56a2-4df7-87ed-09b7b880486d",
+            "0c25f162-14d9-4db2-b34d-c3af13930052",
+            "e6f3cf1b-4db0-483d-99e4-3716386fb1a0",
+            "68454a01-1c2f-4cca-a6f3-6fffa9353020",
+            "77c57da1-4358-461a-b73b-7c7eb20698a2"
+        ],
+        68454a01-1c2f-4cca-a6f3-6fffa9353020: [
+            "5062cd93-662f-4fdb-8362-03e40d24bdfb",
+            "3af49ec7-cbd8-42f9-968b-b3156f8b73cd",
+            "15302c60-65c0-4971-8fae-2d978c543a81",
+            "90f52546-56a2-4df7-87ed-09b7b880486d",
+            "0c25f162-14d9-4db2-b34d-c3af13930052",
+            "e6f3cf1b-4db0-483d-99e4-3716386fb1a0",
+            "77c57da1-4358-461a-b73b-7c7eb20698a2",
+            "53a70d05-6d6e-41b8-ba98-0d043ae94b2c"
+        ],
+        77c57da1-4358-461a-b73b-7c7eb20698a2: [
+            "5062cd93-662f-4fdb-8362-03e40d24bdfb",
+            "3af49ec7-cbd8-42f9-968b-b3156f8b73cd",
+            "15302c60-65c0-4971-8fae-2d978c543a81",
+            "90f52546-56a2-4df7-87ed-09b7b880486d",
+            "0c25f162-14d9-4db2-b34d-c3af13930052",
+            "e6f3cf1b-4db0-483d-99e4-3716386fb1a0",
+            "68454a01-1c2f-4cca-a6f3-6fffa9353020",
+            "53a70d05-6d6e-41b8-ba98-0d043ae94b2c"
+        ],
+        80884321-2735-4ea6-9e06-9d01998e5f5e: [
+            "5062cd93-662f-4fdb-8362-03e40d24bdfb",
+            "3af49ec7-cbd8-42f9-968b-b3156f8b73cd",
+            "15302c60-65c0-4971-8fae-2d978c543a81",
+            "90f52546-56a2-4df7-87ed-09b7b880486d",
+            "0c25f162-14d9-4db2-b34d-c3af13930052",
+            "e6f3cf1b-4db0-483d-99e4-3716386fb1a0",
+            "68454a01-1c2f-4cca-a6f3-6fffa9353020",
+            "77c57da1-4358-461a-b73b-7c7eb20698a2",
+            "53a70d05-6d6e-41b8-ba98-0d043ae94b2c"
+        ],
+        90f52546-56a2-4df7-87ed-09b7b880486d: [
+            "5062cd93-662f-4fdb-8362-03e40d24bdfb",
+            "3af49ec7-cbd8-42f9-968b-b3156f8b73cd",
+            "15302c60-65c0-4971-8fae-2d978c543a81",
+            "0c25f162-14d9-4db2-b34d-c3af13930052",
+            "e6f3cf1b-4db0-483d-99e4-3716386fb1a0",
+            "68454a01-1c2f-4cca-a6f3-6fffa9353020",
+            "77c57da1-4358-461a-b73b-7c7eb20698a2",
+            "53a70d05-6d6e-41b8-ba98-0d043ae94b2c"
+        ],
+        a5d64a8f-11fc-46cf-aa42-75802797e7b1: [
+            "90f52546-56a2-4df7-87ed-09b7b880486d",
+            "0c25f162-14d9-4db2-b34d-c3af13930052",
+            "e6f3cf1b-4db0-483d-99e4-3716386fb1a0",
+            "80884321-2735-4ea6-9e06-9d01998e5f5e"
+        ],
+        c403585f-6012-43ee-842d-e18a674c437e: [],
+        e6f3cf1b-4db0-483d-99e4-3716386fb1a0: [
+            "5062cd93-662f-4fdb-8362-03e40d24bdfb",
+            "3af49ec7-cbd8-42f9-968b-b3156f8b73cd",
+            "15302c60-65c0-4971-8fae-2d978c543a81",
+            "90f52546-56a2-4df7-87ed-09b7b880486d",
+            "0c25f162-14d9-4db2-b34d-c3af13930052",
+            "68454a01-1c2f-4cca-a6f3-6fffa9353020",
+            "77c57da1-4358-461a-b73b-7c7eb20698a2",
+            "53a70d05-6d6e-41b8-ba98-0d043ae94b2c"
+        ]
+    },
+    MopUp: {},
+    Nodes: {},
+    Rings: "WIDE",
+    Settled: [],
+    Shelves: {},
+    Shown: {},
+    Standings: [],
+    Version: 1,
+    Works: {}
+}

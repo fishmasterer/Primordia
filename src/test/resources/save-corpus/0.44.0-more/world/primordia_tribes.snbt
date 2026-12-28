@@ -1,0 +1,99 @@
+{
+    DataVersion: 1,
+    Intake: {},
+    MilestonesPaid: {
+        f0c85e02-9b90-47c9-87ca-5c12152aaf1b: 8
+    },
+    Tribes: [
+        {
+            Chief: [I; -102145068, 400838626, -1842678226, 1298323350],
+            Copy: {
+                Abilities: [
+                    "primordia:swim"
+                ],
+                Body: {
+                    author: "f9e963d4-17e4-4fe2-922a-f62e4d62d796",
+                    evolution: {
+                        generation: 2
+                    },
+                    format: 1,
+                    id: "64dec356-5067-45c9-a722-9d70027ccae9",
+                    name: "test-mock-player",
+                    paint: {
+                        accent: "#C7DC71",
+                        base: "#964126",
+                        detail: "#2C1E1A"
+                    },
+                    parts: [
+                        {
+                            part: "primordia:fin_tail",
+                            scale: 0.8612043327324714d,
+                            seg: 0.0d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            scale: 0.9336710529728194d,
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 31.18339760572615d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            scale: 0.9120583717439574d,
+                            seg: 0.8438663778044511d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.3d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.7d
+                        }
+                    ],
+                    spine: {
+                        length: 0.5969873619839166d,
+                        segments: [
+                            {
+                                radius: 0.144d,
+                                t: 0.0d
+                            },
+                            {
+                                radius: 0.283d,
+                                t: 0.5d
+                            },
+                            {
+                                radius: 0.21d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                Diet: "OMNIVORE",
+                Style: "NONE"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 300,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; 942841825, -2137109209, -1377975457, -164394781],
+            JoinCounter: 0L,
+            Larders: 0,
+            Members: [],
+            Name: "test-mock-player Tribe",
+            NextFreeHatch: 39959L,
+            Peak: 0,
+            StarvingDays: 0,
+            Totem: [I; -7697437, -60, 7765136]
+        }
+    ],
+    Version: 1
+}
