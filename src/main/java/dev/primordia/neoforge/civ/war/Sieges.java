@@ -2100,6 +2100,10 @@ public final class Sieges {
     }
 
     /** The way in that a defender holds: "gate/NORTH", "breach", "ladder/..", "tower/..", or nothing. */
+    public static BlockPos forTestsPost(CreatureEntity guard) {
+        return CityGuards.postOf(guard);
+    }
+
     public static String forTestsHolds(UUID city, CreatureEntity guard) {
         return LaneGuards.holds(nights.get().get(city), guard.getUUID());
     }
@@ -2113,6 +2117,13 @@ public final class Sieges {
 
     public static void forTestsSetMeter(MinecraftServer server, UUID city, double meter) {
         Data.get(server).on(city).ifPresent(s -> { s.meter = meter; Data.get(server).setDirty(); });
+    }
+
+    /** The gates of a city stay shut: on the open test field troops walk round to the winches, which walls would keep them from. */
+    public static void forTestsShut(MinecraftServer server, UUID city) {
+        Data.get(server).on(city).ifPresent(s -> java.util.Arrays.fill(s.open, false));
+        Night n = nights.get().get(city);
+        if (n != null) java.util.Arrays.fill(n.winch, 0);
     }
 
     public static boolean forTestsOpen(MinecraftServer server, UUID city, SiegeRules.Gate gate) {

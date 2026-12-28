@@ -207,7 +207,7 @@ public final class LordArmies {
             a = a.cohesion(a.cohesion() - ArmyRules.fall(a.joined().size(), starving, handfuls), w.day);
         }
         if (ArmyRules.starves((int) with.stream().filter(r -> r.food() <= 0).count(), with.size())) return null;
-        boolean besieging = leader.purpose().goal() == Goal.BESIEGE && w.city(leader.purpose().target()).filter(c -> Roamers.at(leader, c)).isPresent();
+        boolean besieging = leader.purpose().goal() == Goal.BESIEGE && w.city(leader.purpose().target()).filter(c -> LordSieges.before(server, leader, c)).isPresent();
         if (ArmyRules.breaks(a.cohesion(), besieging)) return null;
         if (!a.marching()) {
             RivalCity place = w.city(a.place()).orElse(home);

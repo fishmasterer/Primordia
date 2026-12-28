@@ -351,7 +351,6 @@ final class Assault {
         int left = dev.primordia.neoforge.civ.rival.RivalCityData.get(server).get(s.city).orElse(c).guards(WorldClock.day(server));
         Sieges.tell(server, t, Notify.text(how == AssaultEnd.End.LOST ? "civ.storm.lost" : "civ.storm.called_off", c.name(), fell[0] + fell[1], fell[0], left).withStyle(ChatFormatting.YELLOW));
         toCamp(server, s);
-        SiegeLadders.clear(server, s, true);
         Sieges.after(server, s);
         Sieges.stand(server, s);
         RivalCity now = dev.primordia.neoforge.civ.rival.RivalCityData.get(server).get(s.city).orElse(c);
