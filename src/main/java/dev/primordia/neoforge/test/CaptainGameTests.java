@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.civ.field.FieldForce;
 import dev.primordia.neoforge.civ.field.FieldLevel;
 import dev.primordia.neoforge.civ.field.Fields;
@@ -10,7 +11,6 @@ import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
-import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
@@ -182,7 +182,7 @@ public final class CaptainGameTests {
         Armies.forTestsPut(server, at.party().orElseThrow().at(x - 1_000, z).withFood(100, 0));
         for (int i = 0; i < 40; i++) Armies.forTestsTick(server);
         double left = at.party().orElseThrow().from(x, z);
-        helper.assertTrue(left < 1_000 && at.now().points(HeroSkill.SCOUTING) > 0, "They walk there by themselves and learn the way: " + left);
+        helper.assertTrue(left < 1_000 && at.now().value(Skill.SCOUTING) > 0, "They walk there by themselves and learn the way: " + left);
         helper.assertTrue(Duties.give(at.p, at.id(), "home") && at.party().isEmpty(), "Home");
         int serve = Garrisons.of(server, at.town.id()).roster().size();
         Armies.all(server).stream().filter(q -> q.leader().id().equals(at.id())).findFirst().ifPresent(q -> Armies.forTestsPut(server, q.at(at.town.hall().x() + 1, at.town.hall().z() + 1)));
@@ -218,7 +218,7 @@ public final class CaptainGameTests {
         int there = RivalArmies.number(server, raid.id());
         Armies.forTestsTick(server);
         helper.assertTrue(at.party().isPresent() && RivalArmies.number(server, raid.id()) < there, "They fight whoever comes there: " + RivalArmies.number(server, raid.id()) + " of " + there);
-        helper.assertTrue(at.now().points(HeroSkill.FIGHTING) > 0 && at.party().orElseThrow().roster().stacks().getFirst().xp() > 0, "and learn from it, all of them");
+        helper.assertTrue(at.now().value(Skill.CLAWS) > 0 && at.party().orElseThrow().roster().stacks().getFirst().xp() > 0, "and learn from it, all of them");
         helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, at.town.id()) > fund, "Their town has what was found on the fallen");
         int took = at.party().orElseThrow().captives().size(), missing = there - RivalCityData.get(server).get(weak.id()).orElseThrow().roster().garrison().stream().mapToInt(Squad::size).sum();
         helper.assertTrue(took <= 7 && took <= missing, "Whoever they took is missing there: " + took + " of " + missing);
@@ -277,7 +277,7 @@ public final class CaptainGameTests {
         Armies.forTestsPut(server, two.at(now.x() - 10, now.z()));
         Armies.forTestsTick(server);
         helper.assertTrue(RivalArmies.number(server, raid.id()) < there, "Together they fight");
-        helper.assertTrue(at.now().points(HeroSkill.FIGHTING) > 0 && Heroes.get(server, second.getUUID()).orElseThrow().points(HeroSkill.FIGHTING) > 0, "and both learn from it");
+        helper.assertTrue(at.now().value(Skill.CLAWS) > 0 && Heroes.get(server, second.getUUID()).orElseThrow().value(Skill.CLAWS) > 0, "and both learn from it");
         Armies.all(server).stream().filter(q -> q.town().equals(at.town.id())).forEach(q -> helper.assertTrue(q.captives().size() <= q.roster().size() / 2, "Nobody holds more than they can guard"));
         second.discard();
         at.done(city.id());
@@ -304,7 +304,7 @@ public final class CaptainGameTests {
             helper.assertTrue(at.hero.isAlive() && !at.hero.isRemoved() || at.hero.isRemoved() && at.hero.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK, "The hero's own creature is where it was");
             Fields.soundHorn(at.p);
         }).thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecuteAfter(20, () -> {
-            helper.assertTrue(at.now().points(HeroSkill.FIGHTING) > 0, "The hero learnt from it");
+            helper.assertTrue(at.now().value(Skill.CLAWS) > 0, "The hero learnt from it");
             boolean fell = HeroFights.forTestsFell(at.id()) || Fainting.recovers(server, at.p.getUUID(), at.id());
             Heroes.forTestsStep(at.p);
             boolean here = helper.getLevel().getEntity(at.id()) instanceof CreatureEntity c && c.isAlive();
@@ -327,7 +327,7 @@ public final class CaptainGameTests {
         RivalArmies.Army raid = at.send(city, x + 8, z);
         helper.assertTrue(RivalArmies.number(server, raid.id()) >= 8, "Far too many for three");
         Hero mine = at.now();
-        Heroes.forTestsPut(server, new Hero(mine.id(), UUID.randomUUID(), mine.kind(), mine.name(), mine.points(), mine.perks(), mine.today(), mine.pay(), mine.unpaid(), mine.duty(), mine.setOut()));
+        Heroes.forTestsPut(server, new Hero(mine.id(), UUID.randomUUID(), mine.kind(), mine.name(), mine.sheet(), mine.fought(), mine.perks(), mine.pay(), mine.unpaid(), mine.duty(), mine.setOut()));
         helper.assertTrue(Captains.heads(server, p, at.town) == null, "They stay where they are");
         Captains.meets(server, p, at.town);
         helper.assertTrue(Armies.get(server, p.id()).equals(java.util.Optional.of(p)), "and nobody touches them");
@@ -430,7 +430,7 @@ public final class CaptainGameTests {
         Place at = place(helper, "Governton", 0);
         var server = at.server();
         UUID town = at.town.id();
-        Heroes.forTestsPut(server, at.now().withPoints(HeroSkill.GOVERNING, HeroRules.pointsFor(80)));
+        Heroes.forTestsPut(server, at.now().withSkill(Skill.PROVIDING, 240));
         helper.assertTrue(Heroes.choose(at.p, at.id(), HeroPerk.BOOKKEEPER), "One who keeps the books");
         RivalCity city = at.foes(30), free = at.foes(30);
         RivalCityData data = RivalCityData.get(server);
@@ -457,7 +457,7 @@ public final class CaptainGameTests {
         helper.assertTrue(Heroes.raise(at.p, kin.getUUID()) && Duties.give(at.p, kin.getUUID(), Duty.of(Duty.Kind.GOVERN, town).asked()), "One who lives in the town governs that");
         helper.assertTrue(Heroes.governorOf(server, at.town, town).orElseThrow().id().equals(kin.getUUID()) && !kin.isRemoved(), "and stays in it");
 
-        Heroes.forTestsPut(server, Heroes.get(server, kin.getUUID()).orElseThrow().withPoints(HeroSkill.GOVERNING, HeroRules.pointsFor(100)));
+        Heroes.forTestsPut(server, Heroes.get(server, kin.getUUID()).orElseThrow().withSkill(Skill.PROVIDING, 300));
         helper.assertTrue(dev.primordia.neoforge.civ.Moods.rows(server, at.town).stream().filter(r -> r.source() == dev.primordia.core.civ.mood.TownMood.Source.GOVERNOR).anyMatch(r -> r.value() == 2), "The town is happier");
         data.put(data.standing(city.id(), town, 0).released(0));
         helper.assertTrue(Heroes.governorOf(server, at.town, city.id()).isEmpty() && Heroes.loyalty(server, at.town, city.id()) == 0, "A lost city has none");
@@ -477,7 +477,7 @@ public final class CaptainGameTests {
         Heroes.forTestsPut(server, at.now().on(Duty.of(Duty.Kind.PATROL, one.id())));
         helper.assertTrue(!Captains.drivesOff(server, at.town, two.id()), "Nobody keeps that road");
         helper.assertTrue(Captains.drivesOff(server, at.town, one.id()), "This one is kept");
-        helper.assertTrue(at.now().points(HeroSkill.FIGHTING) > 0, "They learn from it");
+        helper.assertTrue(at.now().value(Skill.CLAWS) > 0, "They learn from it");
         double before = at.party().orElseThrow().x();
         for (int i = 0; i < 40; i++) Armies.forTestsTick(server);
         helper.assertTrue(TownSavedData.get(server).get(at.town.id()).isPresent() && at.party().orElseThrow().x() != before, "They walk it");

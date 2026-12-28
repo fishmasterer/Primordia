@@ -156,35 +156,38 @@ public final class WeaponTests {
         double[] iron = Quality.odds(50, IRON);
         for (int i = 0; i < 20000; i++) seen[Quality.roll(50, IRON, random).ordinal()]++;
         for (int i = 0; i < 6; i++) check(Math.abs(seen[i] / 20000.0 - iron[i]) < .015, "rolls follow the odds shown: " + Quality.values()[i]);
-        check(Quality.odds(CarvingRules.FIRST_SKILL, Design.FIRST)[Quality.PLAIN.ordinal()] > .6, "a first claw is mostly plain");
+        check(Quality.odds(CarvingRules.FIRST_HAND, Design.FIRST)[Quality.PLAIN.ordinal()] > .6, "a first claw is mostly plain");
     }
 
     private static void learning() {
         Random random = new Random(2);
         Weapon won = new Weapon(UUID.randomUUID(), IRON, Quality.PLAIN, "Ash tribe", true, Optional.empty());
         WeaponBook had = WeaponBook.EMPTY.with(won);
-        WeaponBook after = had.salvage(won.id(), 2, random).book();
+        WeaponBook.Done done = had.salvage(won.id(), 2, random);
+        WeaponBook after = done.book();
         check(after.weapons().isEmpty() && Math.abs(after.points().get(Piece.LONG_HOOK) - CarvingRules.pointsFromSalvage(won)) < 1e-9, "its blade is learned first: " + after.points());
         check(Math.abs(CarvingRules.pointsFromSalvage(won) - 19) < .6, "a won iron weapon teaches 19: " + CarvingRules.pointsFromSalvage(won));
-        check(after.skill() > had.skill() && after.stamina() == had.stamina() - 10, "it takes stamina and gives skill");
+        check(done.learned() > 0 && after.stamina() == had.stamina() - 10, "it takes stamina and teaches");
         Weapon own = new Weapon(UUID.randomUUID(), IRON, Quality.PLAIN, "me", false, Optional.empty());
         check(CarvingRules.pointsFromSalvage(own) < 5, "one's own work teaches little");
 
-        WeaponBook twice = after.with(own).rested(24000).with(won).salvage(won.id(), 2, random).book();
+        WeaponBook twice = after.with(own).rested(24000, 20).with(won).salvage(won.id(), 2, random).book();
         check(twice.knows(Piece.LONG_HOOK) && twice.points().get(Piece.LONG_HOOK) == 25 && twice.points().getOrDefault(Piece.RIDGE_CUFF, 0.0) > 0, "what is over goes to the next: " + twice.points());
 
         WeaponBook book = WeaponBook.EMPTY;
-        double given = 0;
+        double given = 0, carving = 0;
         Weapon plain = new Weapon(UUID.randomUUID(), Design.FIRST, Quality.PLAIN, "Ash tribe", true, Optional.empty());
         while (book.known().stream().filter(p -> p.family == Family.CLAW).count() < 18 && given < 400) {
-            book = book.rested(24000).with(plain).salvage(plain.id(), 2, random).book();
+            book = book.rested(24000, 20).with(plain).salvage(plain.id(), 2, random).book();
             given += CarvingRules.pointsFromSalvage(plain);
+            carving = CarvingRules.learnt(carving, CarvingRules.pointsFromSalvage(plain));
         }
         check(given >= 9 * 25 && given < 9 * 25 + 8, "tier II takes nine times 25: " + given);
         check(book.points().keySet().stream().allMatch(p -> p.tier == 2), "nothing of a closed tier is learned");
-        WeaponBook same = book.rested(24000).with(plain).salvage(plain.id(), 2, random).book();
-        check(same.points().equals(book.points()) && same.skill() > book.skill(), "with all learned there is still skill in it");
-        check(book.skill() > 45 && book.skill() < 60, "and skill is about what iron asks by then: " + book.skill());
+        WeaponBook.Done same = book.rested(24000, 20).with(plain).salvage(plain.id(), 2, random);
+        check(same.book().points().equals(book.points()) && same.learned() > 0, "with all learned there is still skill in it");
+        check(CarvingRules.hand(carving) > 45 && CarvingRules.hand(carving) < 60, "and a hand is about as sure as iron asks by then: " + carving);
+        check(CarvingRules.hand(0) == 20 && CarvingRules.hand(300) == 100 && CarvingRules.learnt(300, 50) == 300 && CarvingRules.learnt(0, 1e9) == 300 && CarvingRules.learnt(120, 0) == 120, "Carving goes from 0 to 300");
     }
 
     private static void making() {
@@ -196,13 +199,13 @@ public final class WeaponTests {
         WeaponBook b = WeaponBook.EMPTY;
         int made = 0;
         while (b.canMake(Design.FIRST, 2) == Bar.NONE) {
-            var done = b.make(UUID.randomUUID(), Design.FIRST, "me", 2, random);
+            var done = b.make(UUID.randomUUID(), Design.FIRST, "me", 2, CarvingRules.FIRST_HAND, random);
             check(!done.weapon().won() && done.book().weapon(done.weapon().id()).isPresent(), "it is in the book");
             b = done.book();
             made++;
         }
         check(made == 13 && b.canMake(Design.FIRST, 2) == Bar.TIRED, "stamina for so many: " + made);
-        check(b.rested(24000).stamina() == CarvingRules.maxStamina(b.skill()), "a day at home gives it all back");
+        check(b.rested(24000, 20).stamina() == CarvingRules.maxStamina(20), "a day at home gives it all back");
         check(b.canSalvage(UUID.randomUUID()) == Bar.GONE, "nothing there to take apart");
     }
 
@@ -362,7 +365,7 @@ public final class WeaponTests {
     /** What one kind of weapon teaches of another. */
     private static void shared() {
         WeaponBook none = WeaponBook.EMPTY;
-        java.util.function.Function<Map<Piece, Double>, WeaponBook> knowing = m -> new WeaponBook(m, 50, 100, List.of(), List.of());
+        java.util.function.Function<Map<Piece, Double>, WeaponBook> knowing = m -> new WeaponBook(m, 100, List.of(), List.of());
         check(none.needed(Piece.LONG_TAIL) == 70 && knowing.apply(Map.of(Piece.LONG_BONE, 70.0)).needed(Piece.LONG_TAIL) == 35, "a bone learned halves the tail bone in its place");
         check(knowing.apply(Map.of(Piece.TWIN_SICKLE, 70.0)).needed(Piece.FANTAIL) == 70, "but never a tip");
         WeaponBook halves = knowing.apply(Map.of(Piece.LONG_BONE, 40.0, Piece.LONG_TAIL, 40.0));
@@ -371,7 +374,7 @@ public final class WeaponTests {
         Weapon mace = new Weapon(UUID.randomUUID(), MACE, Quality.PLAIN, "Ash tribe", true, Optional.empty());
         WeaponBook b = none;
         Random random = new Random(6);
-        for (int i = 0; i < 40; i++) b = b.rested(24000).with(mace).salvage(mace.id(), 2, random).book();
+        for (int i = 0; i < 40; i++) b = b.rested(24000, 20).with(mace).salvage(mace.id(), 2, random).book();
         check(b.points().keySet().stream().allMatch(p -> p.family == Family.TAIL && p.tier == 2) && b.known().size() == none.known().size() + 9, "a tail teaches tails: " + b.points());
         int own = 0;
         for (int i = 0; i < 4000; i++) if (CarvingRules.prize(Set.of(Family.CLAW), 2, Set.of(), random).family() == Family.CLAW) own++;
@@ -445,13 +448,13 @@ public final class WeaponTests {
 
     /** A damaged save, and a book with no room left. */
     private static void limits() {
-        WeaponBook odd = new WeaponBook(java.util.Map.of(Piece.LONG_HOOK, Double.NaN, Piece.THORN_SPUR, 3.0), Double.NaN, Double.NaN, List.of(), List.of());
-        check(odd.skill() == CarvingRules.FIRST_SKILL && odd.stamina() == CarvingRules.maxStamina(odd.skill()) && odd.points().size() == 1, "numbers that are none are put right");
-        check(new WeaponBook(java.util.Map.of(), 1e9, 1e9, List.of(), List.of()).stamina() == CarvingRules.maxStamina(CarvingRules.MAX_SKILL), "and kept in bounds");
+        WeaponBook odd = new WeaponBook(java.util.Map.of(Piece.LONG_HOOK, Double.NaN, Piece.THORN_SPUR, 3.0), Double.NaN, List.of(), List.of());
+        check(odd.stamina() == CarvingRules.maxStamina(CarvingRules.FIRST_HAND) && odd.points().size() == 1, "numbers that are none are put right");
+        check(new WeaponBook(java.util.Map.of(), 1e9, List.of(), List.of()).stamina() == CarvingRules.maxStamina(CarvingRules.BEST_HAND), "and kept in bounds");
         WeaponBook full = WeaponBook.EMPTY;
         while (full.weapons().size() < WeaponBook.MOST_WEAPONS) full = full.with(new Weapon(UUID.randomUUID(), Design.FIRST, Quality.PLAIN, "", true, Optional.empty()));
         check(full.canMake(Design.FIRST, 2) == Bar.FULL, "no room to make one");
-        WeaponBook after = full.won(new Weapon(UUID.randomUUID(), IRON, Quality.PLAIN, "", true, Optional.empty()), 2, new Random(1));
+        WeaponBook after = full.won(new Weapon(UUID.randomUUID(), IRON, Quality.PLAIN, "", true, Optional.empty()), 2, new Random(1)).book();
         check(after.weapons().equals(full.weapons()) && !after.points().isEmpty(), "a prize with no room teaches instead, and nothing owned goes");
     }
 

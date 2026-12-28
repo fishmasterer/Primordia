@@ -12,6 +12,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.WeaponLook;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
 import dev.primordia.core.weapon.Piece;
@@ -23,6 +24,7 @@ import dev.primordia.core.weapon.ShooterStats;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.core.weapon.WeaponStats;
+import dev.primordia.neoforge.client.ClientSkills;
 import dev.primordia.neoforge.client.ClientWeapons;
 import dev.primordia.neoforge.client.look.CreatureLooks;
 import dev.primordia.neoforge.client.ui.Hide;
@@ -88,7 +90,7 @@ public final class ShapeScreen extends Screen {
     /** Waiting for the server's answer, and for how many ticks more. */
     private boolean asked;
     private int patience;
-    private double skillBefore;
+    private int skillBefore;
 
     private WeaponDrawing.Arm arm;
     private Design armOf;
@@ -354,7 +356,7 @@ public final class ShapeScreen extends Screen {
         asked = true;
         patience = 100;
         heard = ClientWeapons.answers();
-        skillBefore = book().skill();
+        skillBefore = ClientSkills.sheet().level(Skill.CARVING);
         PacketDistributor.sendToServer(msg);
     }
 
@@ -605,7 +607,7 @@ public final class ShapeScreen extends Screen {
     // ---- the steps ------------------------------------------------------------------------------------------
 
     private void makeSheet(GuiGraphics g) {
-        double[] odds = Quality.odds(book().skill(), design);
+        double[] odds = Quality.odds(CarvingRules.hand(ClientSkills.sheet().value(Skill.CARVING)), design);
         int best = 0;
         for (int i = 1; i < odds.length; i++) if (odds[i] > odds[best]) best = i;
         int x = EDGE + 2, w = Math.min(300, width - 82 - 3 * EDGE - 6), y = bandY + 3;
@@ -647,7 +649,7 @@ public final class ShapeScreen extends Screen {
         boolean good = w.quality().compareTo(Quality.PLAIN) > 0, poor = w.quality().compareTo(Quality.PLAIN) < 0;
         big(g, tr("work", tr("quality." + w.quality().id())), EDGE + 2, bandY + 3, good ? Hide.GOOD : poor ? Hide.BAD : Hide.CREAM, 2, width - 110);
         g.drawString(font, tr("hits_for", num(shownNumbers()[0])), EDGE + 2, bandY + 26, Hide.CREAM, false);
-        int before = (int) skillBefore, now = (int) book().skill();
+        int before = skillBefore, now = ClientSkills.sheet().level(Skill.CARVING);
         g.drawString(font, now > before ? tr("skill_up", before, now) : tr("skill", now), EDGE + 2, bandY + 38, Hide.DIM, false);
     }
 

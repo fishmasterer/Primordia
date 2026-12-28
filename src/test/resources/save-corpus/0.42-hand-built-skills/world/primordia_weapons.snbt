@@ -1,0 +1,12 @@
+{
+    Books: {
+        "0acea59d-dba2-4c8e-bcd6-f2e01b8e804e": {
+            Designs: [],
+            Points: {ridge_cuff: 25.0d},
+            Skill: 64.5d,
+            Stamina: 190.0d,
+            Weapons: []
+        }
+    },
+    Chiefs: []
+}

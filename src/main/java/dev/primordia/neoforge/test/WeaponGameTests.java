@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
@@ -17,6 +18,8 @@ import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.WeaponActPayload.Act;
+import dev.primordia.neoforge.skill.Skills;
+import dev.primordia.neoforge.skill.SkillsData;
 import dev.primordia.neoforge.tribe.RivalRaids;
 import dev.primordia.neoforge.tribe.Rivals;
 import dev.primordia.neoforge.weapon.WeaponBlows;
@@ -112,7 +115,8 @@ public final class WeaponGameTests {
         helper.assertTrue(Weapons.act(p, Act.MAKE, Util.NIL_UUID, Util.NIL_UUID, first), "Made");
         int bones = CarvingRules.cost(Design.FIRST).values().stream().mapToInt(i -> i).sum();
         helper.assertTrue(p.getInventory().countItem(Items.BONE) == 20 - bones && p.getInventory().countItem(Items.CHARCOAL) == 1, "It took " + bones + " bones and a charcoal");
-        helper.assertTrue(book(p).weapons().size() == 1 && book(p).stamina() < CarvingRules.maxStamina(CarvingRules.FIRST_SKILL), "One weapon, and tired");
+        helper.assertTrue(book(p).weapons().size() == 1 && book(p).stamina() < CarvingRules.maxStamina(CarvingRules.FIRST_HAND), "One weapon, and tired");
+        helper.assertTrue(Skills.value(p.server, p.getUUID(), Skill.CARVING) > 0 && SkillsData.of(p.server).equals(SkillsData.again(p.server)), "It taught them to carve, and a save keeps that");
         helper.assertFalse(Weapons.act(p, Act.MAKE, Util.NIL_UUID, Util.NIL_UUID, Design.FIRST.with(Piece.LONG_HOOK).code()), "Not a piece nobody taught");
         helper.assertFalse(Weapons.act(p, Act.MAKE, Util.NIL_UUID, Util.NIL_UUID, "nonsense"), "Nor nonsense");
 
@@ -257,7 +261,7 @@ public final class WeaponGameTests {
         helper.assertTrue(Weapons.openTier(p) == CarvingRules.CITY_WON_TIER, "A city won opens tier IV");
         cities.put(cities.existing(cities.atlas(t.id()).get(1), t.id()).orElseThrow().withHeld(Optional.empty()));
         helper.assertTrue(Weapons.openTier(p) == CarvingRules.TOWN_TIER, "Lost before anything was learned, it closes");
-        Weapons.forTest(p.server, p.getUUID(), b -> new WeaponBook(java.util.Map.of(Piece.TWIN_SPUR, 160.0), b.skill(), b.stamina(), b.weapons(), b.designs()));
+        Weapons.forTest(p.server, p.getUUID(), b -> new WeaponBook(java.util.Map.of(Piece.TWIN_SPUR, 160.0), b.stamina(), b.weapons(), b.designs()));
         helper.assertTrue(Weapons.openTier(p) == CarvingRules.CITY_WON_TIER, "But what was learned stays");
         // Its cities would be on the ring of the next test's town.
         for (UUID c : java.util.List.copyOf(cities.atlas(t.id()))) RivalCityWorld.forget(p.server, c);

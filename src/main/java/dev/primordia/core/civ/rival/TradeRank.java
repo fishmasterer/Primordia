@@ -1,5 +1,7 @@
 package dev.primordia.core.civ.rival;
 
+import dev.primordia.core.skill.Skill;
+
 /**
  * What a player learns by trading in cities' markets ({@code docs/city-prices.md}, "Trade rank"): their profit adds up, and each rank
  * shows them more or pays them more. Profit is before the world's money scale. Pure. The figures come from {@code TradePriceSim}: about 3, 15,
@@ -28,6 +30,25 @@ public final class TradeRank {
     /** The profit the next rank takes, or 0 at the top. */
     public static int next(int rank) {
         return rank >= AT.length ? 0 : AT[Math.max(0, rank)];
+    }
+
+    /** The points of {@link Skill#TRADING} between one rank and the next. */
+    private static final int STEP = Skill.TOP / BEST;
+
+    /** How far in {@link Skill#TRADING} somebody has come who made this much, with the ranks at 75, 150, 225 and 300. */
+    public static double skill(double profit) {
+        int r = rank(profit);
+        if (r == BEST) return Skill.TOP;
+        double from = r == 0 ? 0 : AT[r - 1];
+        return STEP * (r + Math.max(0, profit - from) / (AT[r] - from));
+    }
+
+    /** The profit that comes to so much {@link Skill#TRADING}: the other way round. */
+    public static double profit(double skill) {
+        int r = (int) Math.max(0, Math.min(BEST, skill / STEP));
+        if (r == BEST) return AT[BEST - 1];
+        double from = r == 0 ? 0 : AT[r - 1];
+        return from + (skill / STEP - r) * (AT[r] - from);
     }
 
     /** The keeper's cut for a trader of this rank. */

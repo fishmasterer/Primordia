@@ -1,10 +1,11 @@
 package dev.primordia.core.civ.hero;
 
+import dev.primordia.core.skill.Sheet;
+import dev.primordia.core.skill.Skill;
+
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
 
@@ -12,13 +13,13 @@ import java.util.SplittableRandom;
 public final class HeroRules {
     private HeroRules() {}
 
-    /** The best a skill gets, and the levels at which it offers a choice. */
-    public static final int TOP = 100;
-    public static final List<Integer> CHOICES = List.of(50, 100);
-    /** Points for a level are this times its square. */
+    /** What a hero can be good at so far, in the order their page shows it, with {@link Skill#CLAWS} for whichever way they fight. */
+    public static final List<Skill> SKILLS = List.of(Skill.LEADING, Skill.CLAWS, Skill.TRADING, Skill.PROVIDING, Skill.HEALING, Skill.SCOUTING);
+    /** The levels at which a skill offers a choice. */
+    public static final List<Integer> CHOICES = List.of(150, 250);
+    /** The experience a third of a skill's level takes is this times its square. */
     private static final int STEEP = 5;
-    public static final int MOST_POINTS = STEEP * TOP * TOP;
-    /** What a day of steady use teaches, and the most a day teaches: 50 takes about 12 such days and 100 about 50. */
+    /** What a day of steady use teaches, and the most a day teaches: 150 takes about 12 such days and 300 about 50. */
     public static final int DAY = 1_000, MOST_A_DAY = 1_500;
     /** How many follow somebody nobody has heard of; each rank of their name adds one of each. */
     public static final int KIN = 1, COMPANIONS = 3;
@@ -31,29 +32,30 @@ public final class HeroRules {
 
     // ---- learning ---------------------------------------------------------------------------------------------------
 
-    public static int level(int points) {
-        return (int) Math.min(TOP, Math.sqrt(Math.max(0, points) / (double) STEEP));
+    /** The experience it takes in all to bring a skill this far. */
+    public static double experience(double value) {
+        return STEEP * value * value / 9;
     }
 
-    /** How good a fighter somebody of this Fighting is on a battlefield, as a troop's tier: a foot soldier at first, and one more every 25. */
+    /** How far a skill comes with so much more experience. */
+    public static double after(double value, double experience) {
+        return Math.min(Skill.TOP, 3 * Math.sqrt((experience(value) + Math.max(0, experience)) / STEEP));
+    }
+
+    /** How good a fighter somebody is on a battlefield, as a troop's tier: a foot soldier at first, and one more every 75 of what they fight with. */
     public static int tier(int fighting) {
-        return 1 + Math.max(0, Math.min(TOP, fighting)) / 25;
-    }
-
-    /** The points at which a level is reached. */
-    public static int pointsFor(int level) {
-        return STEEP * level * level;
-    }
-
-    /** How far it is from one level to the next, 0 to 1. */
-    public static double progress(int points) {
-        int at = level(points);
-        return at >= TOP ? 1 : (points - pointsFor(at)) / (double) (pointsFor(at + 1) - pointsFor(at));
+        return 1 + Math.max(0, Math.min(Skill.TOP, fighting)) / 75;
     }
 
     /** How much of what was just done still teaches today, after so much already did. */
-    public static int learns(int points, int today) {
-        return Math.max(0, Math.min(points, MOST_A_DAY - today));
+    public static int learns(int experience, int today) {
+        return Math.max(0, Math.min(experience, MOST_A_DAY - today));
+    }
+
+    /** After something taught a hero this much experience of a skill on a day, which may teach no more of it. */
+    public static Hero learnt(Hero h, Skill s, int experience, long day) {
+        int n = learns(experience, h.sheet().today().of(s, day));
+        return n == 0 || h.sheet().value(s) >= Skill.TOP ? h : h.with(h.sheet().learnt(s, after(h.sheet().value(s), n), n, day));
     }
 
     /** What a blow teaches: for the health it really took. */
@@ -93,20 +95,17 @@ public final class HeroRules {
         return Math.floorDiv(day, STAYS);
     }
 
-    /** What somebody for hire has already learnt: two skills they are known for. */
-    public static Map<HeroSkill, Integer> wanderer(long seed) {
+    /** What somebody for hire has already learnt: two skills they are known for. {@code body} is the way of fighting theirs is made for. */
+    public static Sheet wanderer(long seed, Skill body) {
         SplittableRandom r = new SplittableRandom(seed);
-        HeroSkill[] all = HeroSkill.values();
-        int first = r.nextInt(all.length), second = (first + 1 + r.nextInt(all.length - 1)) % all.length;
-        Map<HeroSkill, Integer> out = new EnumMap<>(HeroSkill.class);
-        out.put(all[first], pointsFor(20 + r.nextInt(16)));
-        out.put(all[second], pointsFor(10 + r.nextInt(11)));
-        return out;
+        int first = r.nextInt(SKILLS.size()), second = (first + 1 + r.nextInt(SKILLS.size() - 1)) % SKILLS.size();
+        Skill one = SKILLS.get(first), other = SKILLS.get(second);
+        return Sheet.NONE.with(one.fights() ? body : one, 3 * (20 + r.nextInt(16))).with(other.fights() ? body : other, 3 * (10 + r.nextInt(11)));
     }
 
     /** What hiring them costs, before the world's money scale. */
-    public static int price(Map<HeroSkill, Integer> points) {
-        return 200 + 5 * points.values().stream().mapToInt(HeroRules::level).sum();
+    public static int price(Sheet knows) {
+        return 200 + (int) (5 * knows.skills().values().stream().mapToDouble(v -> v).sum() / 3);
     }
 
     /** What more is paid for goods sold: never for the part that was bought in the same city that day, or buying and selling back would pay. */
@@ -119,7 +118,7 @@ public final class HeroRules {
     /** What a hero may choose from now, the lowest level first: each entry two perks of which one can be had. */
     public static List<List<HeroPerk>> open(Hero h) {
         List<List<HeroPerk>> out = new ArrayList<>();
-        for (int at : CHOICES) for (HeroSkill s : HeroSkill.values()) {
+        for (int at : CHOICES) for (Skill s : SKILLS) {
             List<HeroPerk> pair = HeroPerk.pair(s, at);
             if (h.level(s) >= at && pair.stream().noneMatch(h.perks()::contains)) out.add(pair);
         }
@@ -145,10 +144,30 @@ public final class HeroRules {
 
     // ---- what they give ---------------------------------------------------------------------------------------------
 
+    /** What a skill gives from its first point on: so much of something at {@link Skill#TOP}, and the same share of it below. */
+    public record Gain(HeroGift gives, double atTop) {
+        public double at(int level) {
+            return atTop * level / Skill.TOP;
+        }
+    }
+
+    /** One for each of {@link #SKILLS}. */
+    public static Gain gain(Skill s) {
+        return switch (s) {
+            case LEADING -> new Gain(HeroGift.TROOPS, 20);
+            case CLAWS, TAIL, SHOOTING -> new Gain(HeroGift.DAMAGE, 0.20);
+            case TRADING -> new Gain(HeroGift.HIRE, 0.10);
+            case PROVIDING -> new Gain(HeroGift.LOYALTY, 2);
+            case HEALING -> new Gain(HeroGift.MEND, 0.20);
+            case SCOUTING -> new Gain(HeroGift.PACE, 0.10);
+            default -> throw new IllegalArgumentException("A hero can't learn " + s + " yet");
+        };
+    }
+
     /** What one hero's skills and perks add to something. */
     public static double gives(Hero h, HeroGift g) {
         double n = 0;
-        for (HeroSkill s : HeroSkill.values()) if (s.gives == g) n += s.atTop * h.level(s) / TOP;
+        for (Skill s : SKILLS) if (gain(s).gives() == g) n += gain(s).at(h.level(s));
         for (HeroPerk p : h.perks()) if (p.gives == g) n += p.amount;
         return Math.min(g.most, n);
     }

@@ -3,7 +3,6 @@ package dev.primordia.neoforge.contest;
 import dev.primordia.core.civ.Colosseum;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.hero.Hero;
-import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.rival.AtlasView;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.LoyaltySource;
@@ -17,6 +16,7 @@ import dev.primordia.core.contest.ContestRules;
 import dev.primordia.core.contest.Fighter;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.species.Species;
 import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.neoforge.civ.hero.Heroes;
@@ -338,9 +338,9 @@ public final class ColosseumFights {
         List<Fighter> heroes = new ArrayList<>();
         Map<UUID, Genome> bodies = new HashMap<>();
         String home = RivalCities.townOf(p.server, p.getUUID()).map(Town::name).orElse("");
-        for (Hero h : Heroes.with(p).stream().sorted(Comparator.comparingInt((Hero h) -> -h.level(HeroSkill.FIGHTING)).thenComparing(Hero::id)).toList())
+        for (Hero h : Heroes.with(p).stream().sorted(Comparator.comparingInt((Hero h) -> -h.level(Skill.CLAWS)).thenComparing(Hero::id)).toList())
             if (heroes.size() < ColosseumRules.HEROES && p.serverLevel().getEntity(h.id()) instanceof CreatureEntity e && e.genome().isPresent()) {
-                heroes.add(new Fighter(h.name(), home, h.id(), Math.min(5, 2 + h.level(HeroSkill.FIGHTING) / 25)));
+                heroes.add(new Fighter(h.name(), home, h.id(), Math.min(5, 2 + h.level(Skill.CLAWS) / 75)));
                 bodies.put(h.id(), e.genome().get());
             }
         Championship with = open.with(heroes);

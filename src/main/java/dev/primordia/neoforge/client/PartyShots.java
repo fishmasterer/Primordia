@@ -2,12 +2,13 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.civ.hero.HeroRules;
-import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.skill.Sheet;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Quality;
@@ -113,7 +114,7 @@ final class PartyShots {
                 HeroScreen.forShots(hero(HeroPayload.About.HERO), null);
             }
             case 525 -> DevShots.shot(mc, "hero-2");
-            case 530 -> HeroScreen.forShots(hero(HeroPayload.About.HERO), HeroSkill.LEADING);
+            case 530 -> HeroScreen.forShots(hero(HeroPayload.About.HERO), Skill.LEADING);
             case 550 -> DevShots.shot(mc, "hero-3-talents");
             case 555 -> HeroScreen.forShots(hero(HeroPayload.About.HIRE), null);
             case 575 -> DevShots.shot(mc, "hero-4-hire");
@@ -182,15 +183,15 @@ final class PartyShots {
                 jail = new Captives(new Roster(List.of(foes(1, "marsh_levy", 5))), new Roster(List.of(foes(1, "marsh_levy", 1))));
         boolean sells = apart.equals("ransom");
         return new PartyPayload(true, "Saltmere", apart, mine, town, "MARCH", n, true, true, ups, bodies,
-                List.of(new PartyPayload.Hero(UUID.randomUUID(), "Rook", bodies.get(0), 0), new PartyPayload.Hero(UUID.randomUUID(), "Vessa", bodies.get(3), 3, "companion", "with", "scouting", 41, true)),
+                List.of(new PartyPayload.Hero(UUID.randomUUID(), "Rook", bodies.get(0), 0), new PartyPayload.Hero(UUID.randomUUID(), "Vessa", bodies.get(3), 3, "companion", "with", "healing", 183, true)),
                 List.of(new PartyPayload.Hero(UUID.randomUUID(), "Orrin", bodies.get(4), 4)), held, apart.isEmpty() ? jail : Captives.NONE, sells ? "Stonewick" : "", PartyPayload.Post.NONE,
                 dev.primordia.neoforge.network.PartyActionPayload.GARRISON, java.util.Optional.empty());
     }
 
     private static HeroPayload hero(HeroPayload.About about) {
         boolean hire = about == HeroPayload.About.HIRE;
-        List<Integer> points = java.util.stream.Stream.of(52, 34, 8, 0, 61, 41).map(l -> HeroRules.pointsFor(l) + 40).toList();
-        return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, hire ? "poor" : "", java.util.Optional.of(bodies.get(3)), 0xC4622D, hire ? "playhouse" : "with", "", 0, 20, hire ? 470 : 0, points,
+        Sheet knows = new Sheet(java.util.Map.of(Skill.LEADING, 156.4, Skill.CLAWS, 102.3, Skill.TRADING, 24.8, Skill.HEALING, 183.2, Skill.SCOUTING, 123.6), Sheet.Today.NONE);
+        return new HeroPayload(UUID.randomUUID(), "Vessa", false, about, hire ? "poor" : "", java.util.Optional.of(bodies.get(3)), 0xC4622D, hire ? "playhouse" : "with", "", 0, 20, hire ? 470 : 0, knows, Skill.CLAWS,
                 hire ? List.of() : List.of("wound_binder"), List.of(net.minecraft.world.item.ItemStack.EMPTY, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_CHESTPLATE), net.minecraft.world.item.ItemStack.EMPTY, net.minecraft.world.item.ItemStack.EMPTY),
                 hire ? List.of() : List.of(new KinStory.Deed(KinStory.Kind.BEAT_CHIEF, "Ashen Loox Tribe", 41), new KinStory.Deed(KinStory.Kind.WON_BATTLE, "", 58), new KinStory.Deed(KinStory.Kind.GOVERNED, "Saltmere", 63)));
     }
