@@ -24,7 +24,7 @@ changing what anybody knows. Beside it is what the day played has taught, for th
 | Befriending | 0.5% more standing from each deed that pleases a species, a tribe or a city |
 | Leading | 0.1 morale a point, and one more troop for each 4 points, 170 at most |
 | Scouting | Their party sees 0.48 blocks further a point, finds tracks and reads more from them ([scouting](scouting.md)) |
-| Tactics | A party's troops hit 0.03% harder on a battlefield, and a party led by a hero does 0.13% better in a fight nobody sees |
+| Tactics | A party's troops hit 0.03% harder on a battlefield, and a party led by a hero, or sent to fight without its player, does 0.13% better |
 | Looting | 0.25% more money, food and goods after a won fight |
 | Providing | Food goes 0.1% further on the road; loyalty and income in the place a hero governs, or in a player's own town while nobody else governs it |
 | Healing | 1% more of a party's hurt mend each dawn, and heroes recover 0.5% faster |
@@ -41,6 +41,8 @@ sheet as one change. The numbers are Bannerlord's where it has them; the rest ar
 - The first point takes 30 experience, and each after it 10 and its number more than the last: 219,000 in all for 100, 4.97 million for 300. How
   much of it an act is worth depends on attributes and focus ("Growing").
 - A day of time played (`WorldClock.playedDay`: 20 minutes, which sleeping does not move on) teaches 3,000 raw experience of a skill, and what anybody can do in Minecraft without the mod fills at most half of it (`Sheet.Today`).
+- Seven skills open in Creature: the three ways of fighting, Running, Evading, Befriending and Building. Tribe adds Carving, Leading, Providing and Healing, and
+  Civilization Scouting, Tactics, Looting and Trading (`Skill.opens`). Scouting opened in Creature up to 0.43.0, where it rose with nothing yet to see; points from then are kept.
 - A skill that is not open yet learns and gives nothing (`Learning.open`), and neither does one whose part the body lacks (`SkillParts.has`): Tail and horns
   needs a tail slam, a charge or a gore, and Shooting a shot. What was learnt waits for the next body that can use it.
 - The client compares each sheet with the last and shows a line for each point on the HUD (`ClientSkills`). A new level is a toast and a sound.
@@ -83,7 +85,7 @@ everything of theirs, so that friends can't train on each other. The last does c
 - **Level.** All raw experience counts, also of a skill that stands still. Level 2 takes 1,000, and each step a fifth and 1,000 more than the last. Ours: it counts 15 times (`COUNTS`),
   and 50 is the top, for a level near 30 at the end of Civilization. 
 - **The pace is tested** (`SkillPaceSim`, by `civTests`): three people who care for different things play 51 days, 24 of Creature, 9 of Tribe and 18 of Civilization (`ROADMAP.md`). They end near level 29 with
-  their best two or three skills between 160 and 245 and four to six more near 100, and choose their first talent within the first days. What they do on a day is a guess, not a measurement.
+  their best two or three skills between 155 and 245 and four to six more near 100, and choose their first talent within the first days. What they do on a day is a guess, not a measurement.
 - **Points.** Everybody starts with 2 in each attribute and one focus to place. Each level brings a focus point and every fourth an attribute point; 10 and 5 are the most. What is left to
   place is never saved, only worked out, so it can't come apart from the level.
 - **The past** (`skill/Past`): each stage behind a player gives an attribute point and a focus point by the path they took in it (`Growth.past`), the way Bannerlord asks about a childhood. A
@@ -91,10 +93,13 @@ everything of theirs, so that friends can't train on each other. The last does c
 
 | Stage | Peaceful | Middle | Aggressive |
 | --- | --- | --- | --- |
-| Tide Pool | Wits, Providing | Cunning, Scouting | Strength, Claws and jaws |
+| Tide Pool | Wits, Providing | Charm, Scouting | Strength, Claws and jaws |
 | Creature | Charm, Befriending | Toughness, Running | Strength, the way your body fights |
 | Tribe | Wits, Healing | Toughness, Carving | Charm, Leading |
 | Civilization | Charm, Befriending | Charm, Trading | Cunning, Tactics |
+
+The Tide Pool's attribute helps a Creature on every path: Wits with Building, Charm with Befriending, Strength with fighting. The focus in Providing waits for Tribe and that in
+Scouting for Civilization. Up to 0.43.0 the middle path gave Cunning, which has no skill open before Civilization; whoever got it keeps it.
 
 - **Heroes** have four points of each from before they had a name, the first in Strength and the way they fight. They place all of theirs themselves, toward what they know best but not all in
   one skill (`Growth.placed`). Their player can take that over on the page, and hand it back.

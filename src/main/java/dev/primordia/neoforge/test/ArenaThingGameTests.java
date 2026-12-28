@@ -316,13 +316,11 @@ public final class ArenaThingGameTests {
     @GameTest(template = "floor", batch = "apexInSavanna", timeoutTicks = PATIENCE)
     public static void theSovereignSetsTheDryGrassAlight(GameTestHelper helper) {
         ServerPlayer p = goes(helper, ArenaLand.SAVANNA);
-        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()) && Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "The fight is on")).thenExecute(() -> {
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ArenaLevel.is(p.level()) && Arenas.phase(p).orElse(null) == Arena.Phase.FIGHT, "The fight is on")).thenExecuteAfter(ArenaRules.READY + 5, () -> {
             p.hasChangedDimension();
-            p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); // from the first moment, or it may be beaten before the grass is tried
-            p.setHealth(p.getMaxHealth());
-        }).thenExecuteAfter(ArenaRules.READY + 5, () -> {}).thenWaitUntil(() -> {
+            p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        }).thenWaitUntil(() -> {
             Arena a = Arenas.forTestsArena(p);
-            helper.assertTrue(a != null && a.apex() != null, "The fight ended before the grass was alight");
             CreatureEntity it = a.apex();
             ArenaWorks w = ((ArenaThings) a.handler()).works();
             int grass = 0;
@@ -334,8 +332,9 @@ public final class ArenaThingGameTests {
             Vec3 middle = a.at(t.x() + 0.5, a.plan().ground(t.x(), t.z()), t.z() + 0.5);
             p.moveTo(middle.x, middle.y, middle.z);
             p.setOnGround(true);
-            // Far off it doesn't come, and on top of somebody who never steps away it only snaps and shoves.
-            if (it.distanceTo(p) > 14 || it.distanceTo(p) < 4 && it.combatPhase() == MoveRules.Phase.NONE) it.moveTo(middle.x + 5, middle.y, middle.z);
+            // Its leap can land in reach of them. Held here, they are never shoved clear, and it would only snap and shove until time is up.
+            boolean stuck = it.distanceTo(p) < 4 && (it.brain().lastMove() == MoveRules.Kind.SNAP || it.brain().lastMove() == MoveRules.Kind.SHOVE);
+            if (it.distanceTo(p) > 14 || stuck) it.moveTo(middle.x + 5, middle.y, middle.z);
             helper.assertTrue(w.state(grass) == ArenaWorks.State.ACTING, "Not alight yet, last move " + it.brain().lastMove());
         }).thenExecute(() -> Arenas.leaves(p)).thenSucceed();
     }

@@ -443,7 +443,7 @@ public final class Armies {
         Bearer(UUID party, CreatureEntity creature) {
             this.party = party;
             this.creature = creature;
-            this.walk = new ArmyWalk(creature, creature.getServer() == null || get(creature.getServer(), party).filter(p -> p.leader().kind() == Party.Leader.Kind.PLAYER).isPresent());
+            this.walk = new ArmyWalk(creature, creature.getServer() == null || get(creature.getServer(), party).filter(p -> p.leader().kind() == Party.Leader.Kind.PLAYER).isPresent(), () -> column.stream().map(Walker::creature).toList());
         }
 
         void walk() {
@@ -454,7 +454,7 @@ public final class Armies {
             Vec3 to = heads(server, p, t, player(server, p));
             double hurry = 1 + PartySkills.gift(server, p, Boon.PACE), walk = hurry * CompanionRules.catchUp(creature.getAttributeValue(Attributes.MOVEMENT_SPEED));
             boolean behind = to != null && Math.hypot(to.x - creature.getX(), to.z - creature.getZ()) > PartyRules.BEHIND;
-            this.walk.to(to, p.state() == State.MARCH, behind ? walk : Math.max(1, walk * 0.8));
+            if (this.walk.to(to, p.state() == State.MARCH, behind ? walk : Math.max(1, walk * 0.8))) trail.clear(); // everybody came along
             if (trail.isEmpty() || trail.peekFirst().distanceToSqr(creature.position()) >= BEHIND_EACH * BEHIND_EACH) trail.addFirst(creature.position());
             while (trail.size() > COLUMN + 1) trail.removeLast();
             List<Vec3> way = List.copyOf(trail);
@@ -485,7 +485,7 @@ public final class Armies {
                 set(level, c, creature.blockPosition().below());
                 if (!level.addFreshEntity(c)) continue;
                 c.addTag(Raids.RAIDER_TAG);
-                column.add(new Walker(s, c, new ArmyWalk(c, true)));
+                column.add(new Walker(s, c, new ArmyWalk(c, walk.led(), creature)));
             }
         }
     }
@@ -549,6 +549,23 @@ public final class Armies {
         MADE.get().remove(c.getUUID());
         GuardPosts.forgetKit(c.getUUID());
         if (!c.isRemoved()) c.discard();
+    }
+
+    /** Ticks for which the body of one who {@link #dies} lies there. */
+    public static final int LIES = 20 * 20;
+    private static final String DEAD_TAG = "PrimordiaFallenLeader";
+
+    /** A creature made here dies where it stands, for all to see. Its body lies there a while, leaves nothing, and is gone. */
+    static void dies(CreatureEntity c) {
+        c.getPersistentData().putBoolean(DEAD_TAG, true);
+        c.setSquadMarks(0); // it falls as a body does, not as a troop on a battlefield
+        c.setInvulnerable(false);
+        c.kill();
+    }
+
+    /** Whether it was made here and {@link #dies}. */
+    public static boolean lies(Entity e) {
+        return e.getPersistentData().getBoolean(DEAD_TAG);
     }
 
     private static final String MADE_TAG = "PrimordiaTroop";

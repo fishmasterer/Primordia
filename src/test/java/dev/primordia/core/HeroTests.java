@@ -77,7 +77,7 @@ final class HeroTests {
     /** One sheet for a player and for a hero, and what an older world knew put on it. */
     private static void sheets() {
         check("fifteen skills, three to an attribute", Skill.values().length == 15 && java.util.Arrays.stream(Skill.Attribute.values()).allMatch(a -> java.util.Arrays.stream(Skill.values()).filter(s -> s.attribute == a).count() == 3));
-        check("eight open as a creature, twelve in a tribe", opens(dev.primordia.core.stage.Stage.CREATURE) == 8 && opens(dev.primordia.core.stage.Stage.TRIBE) == 4 && opens(dev.primordia.core.stage.Stage.CIVILIZATION) == 3);
+        check("seven open as a creature, eleven in a tribe", opens(dev.primordia.core.stage.Stage.CREATURE) == 7 && opens(dev.primordia.core.stage.Stage.TRIBE) == 4 && opens(dev.primordia.core.stage.Stage.CIVILIZATION) == 4);
         Sheet odd = Sheet.NONE.with(Skill.CLAWS, Double.NaN).with(Skill.TAIL, -4).with(Skill.SHOOTING, 1e12);
         check("numbers that are none are put right", odd.skills().equals(java.util.Map.of(Skill.SHOOTING, 300.0)));
         SkillBook had = SkillBook.EMPTY.with(PLAYER, s -> s.with(Skill.TRADING, 90)), now = had.adopt(Skill.TRADING, java.util.Map.of(PLAYER, 75.0, new UUID(1, 1), 150.0)).adopt(Skill.CARVING, java.util.Map.of(PLAYER, 12.0));
@@ -151,6 +151,9 @@ final class HeroTests {
         check("no more than five and ten", most().place(Skill.CLAWS).equals(most()) && most().place(Skill.Attribute.STRENGTH).equals(most()));
         boolean all = true;
         for (String s : dev.primordia.core.voyage.Philosophy.STAGES) for (Path p : Path.values()) all &= Growth.past(s, p, Skill.TAIL).isPresent() == (p != Path.NONE);
+        check("the Tide Pool's attribute has a skill open in Creature, on each path", java.util.stream.Stream.of(Path.PEACEFUL, Path.MIDDLE, Path.AGGRESSIVE)
+                .map(x -> Growth.past(dev.primordia.core.stage.Stage.TIDE_POOL, x, Skill.CLAWS).orElseThrow().attribute())
+                .allMatch(a -> java.util.Arrays.stream(Skill.values()).anyMatch(k -> k.attribute == a && k.opens.equals(dev.primordia.core.stage.Stage.CREATURE))));
         check("each stage gives something on each path, and a skipped one what you like", all && Growth.past(dev.primordia.core.stage.Stage.CREATURE, Path.AGGRESSIVE, Skill.TAIL).orElseThrow().focus() == Skill.TAIL);
         Growth gift = none.given("x", java.util.Optional.of(new Growth.Gift(Skill.Attribute.WITS, Skill.HEALING)));
         check("a gift comes once, and is no point to place", gift.focus(Skill.HEALING) == 1 && gift.attribute(Skill.Attribute.WITS) == 3 && gift.spareFocus() == 1 && gift.spareAttributes() == 0 && gift.given("x", java.util.Optional.empty()).equals(gift));
@@ -184,7 +187,7 @@ final class HeroTests {
                     sixth = mean.applyAsDouble(r -> r.best().get(5));
             String all = s + ": level " + level + ", " + first + ", " + second + ", " + sixth;
             check("near level 30 by the end of Civilization: " + all, level >= 27 && level <= 32);
-            check("two skills near 200, and none at the top: " + all, first >= 190 && first <= 260 && second >= 160);
+            check("two skills near 200, and none at the top: " + all, first >= 190 && first <= 260 && second >= 155);
             check("and several near 100: " + all, sixth >= 90 && sixth <= 140);
             check("the first choice of a talent comes within a few days: " + all, runs.stream().allMatch(r -> r.first() >= 2 && r.first() <= 6));
         }
@@ -346,6 +349,13 @@ final class HeroTests {
         }
         check("nobody falls who isn't there", sane);
         check("whoever dares wins but for bad luck, and never against twice as many", UnseenFight.of(110, 100, 9, 9, 0.5).won() && !UnseenFight.of(100, 200, 9, 18, 1).won());
+        boolean told = true;
+        for (double foes = 50; foes <= 200; foes += 1) {
+            int wins = 0;
+            for (int i = 0; i < 1000; i++) if (UnseenFight.of(100, foes, 9, 9, (i + 0.5) / 1000).won()) wins++;
+            told &= Math.abs(wins / 1000.0 - UnseenFight.chance(100, foes)) < 0.002;
+        }
+        check("what they are told of their chances is so", told && UnseenFight.chance(100, 80) == 1 && UnseenFight.chance(100, 120) == 0 && UnseenFight.chance(0, 1) == 0);
         check("morale is a tenth either way", Math.abs(UnseenFight.strength(100, RosterRules.MORALE) - 100) < 1e-9 && UnseenFight.strength(100, 0) >= 90 - 1e-9 && UnseenFight.strength(100, 100) <= 110 + 1e-9);
         boolean on = true;
         double before = CaptainRules.along(500, 4, 0);

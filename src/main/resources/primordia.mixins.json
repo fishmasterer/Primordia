@@ -22,6 +22,7 @@
     "AbstractWidgetInvoker",
     "BiomeMixin",
     "CameraMixin",
+    "CampSmokeMixin",
     "ClientLevelMixin",
     "ClientPacketListenerMixin",
     "EntityLightMixin",

@@ -388,9 +388,31 @@ public final class BigCityTests {
         check(name + ": every door can be reached, not " + shut.size() + " of " + doors[0] + ": " + shut.stream().limit(6).toList(), shut.isEmpty() && doors[0] > 10);
         check(name + ": it keeps its houses as it grows: " + moved, moved.isEmpty());
         check(name + ": nothing stands outside: " + out[0], out[0] == 0);
+        List<String> hanging = floating(p), open = new ArrayList<>();
+        p.forEach((x, y, z, b) -> {
+            // A house by the lantern over its table: whatever wall it has as a city, it has already.
+            if (y != CityBuilder.STOREY - 1 || !b.equals("lantern[hanging=true]") || Math.max(Math.abs(x), Math.abs(z)) >= edge) return;
+            int mid = CityGrid.LOT / 2;
+            for (int i = -mid; i <= mid; i++) for (int j = -mid; j <= mid; j++)
+                if (Math.max(Math.abs(i), Math.abs(j)) == mid) for (int h = 1; h <= y; h++)
+                    if (!air(whole, x + i, h, z + j) && air(p, x + i, h, z + j)) { open.add(x + " " + z); return; }
+        });
+        check(name + ": no awning hangs in the air: " + hanging, hanging.isEmpty());
+        check(name + ": no house has a hole in its walls: " + open, open.isEmpty());
         for (CityGround.Gate g : on.gates(size))
             check(name + ": the gate at " + g.dx() + " " + g.dz() + " can be reached", walked.contains(CityBuilder.Plan.keyOf(g.dx() + 3 * g.outX(), 1, g.dz() + 3 * g.outZ()))
                     && walked.contains(CityBuilder.Plan.keyOf(g.dx() - 8 * g.outX(), 1, g.dz() - 8 * g.outZ())));
+    }
+
+    /** The awnings with no shop behind them. */
+    private static List<String> floating(CityBuilder.Plan p) {
+        List<String> out = new ArrayList<>();
+        p.forEach((x, y, z, b) -> {
+            if (!b.contains("_trapdoor[") || !b.contains("open=false")) return;
+            int dx = b.contains("facing=east") ? -1 : b.contains("facing=west") ? 1 : 0, dz = b.contains("facing=south") ? -1 : b.contains("facing=north") ? 1 : 0;
+            if (air(p, x + dx, y, z + dz)) out.add(x + " " + y + " " + z);
+        });
+        return out;
     }
 
     /** A plan whose water or cliff wasn't there has its wall all the way round. */

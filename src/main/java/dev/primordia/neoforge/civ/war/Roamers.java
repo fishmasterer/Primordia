@@ -9,6 +9,8 @@ import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.road.Footing;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.roam.CaravanRules;
+import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.roam.LeaderRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.RoamRules.Want;
 import dev.primordia.core.civ.roam.Roamer;
@@ -251,9 +253,17 @@ public final class Roamers {
         return Data.get(server).get().out();
     }
 
+    /**
+     * Whether a lord's party has nobody to lead it: whoever set out with it has fallen, and another leads its city now, from home
+     * ({@link Leaders}). Its troops go home, and only then does the new leader set out with a party of their own.
+     */
+    public static boolean leaderless(MinecraftServer server, Roamer r) {
+        return r.lord() && !r.name().equals(Leaders.name(server, r.city()));
+    }
+
     /** Whether a city's lord is out on the roads. A capital's lord is its ruler. */
     public static boolean away(MinecraftServer server, UUID city) {
-        return all(server).stream().anyMatch(r -> r.lord() && r.city().equals(city));
+        return all(server).stream().anyMatch(r -> r.lord() && r.city().equals(city) && !leaderless(server, r));
     }
 
     /** Every change to who is out. When a lord sets out or comes home, who stands by their city's bell is named anew: a capital has its ruler there, or a governor. */
@@ -266,7 +276,7 @@ public final class Roamers {
     }
 
     private static Set<UUID> lords(MinecraftServer server) {
-        return all(server).stream().filter(Roamer::lord).map(Roamer::city).collect(Collectors.toSet());
+        return all(server).stream().filter(r -> r.lord() && !leaderless(server, r)).map(Roamer::city).collect(Collectors.toSet());
     }
 
     public static Optional<Roamer> get(MinecraftServer server, UUID id) {
@@ -364,7 +374,8 @@ public final class Roamers {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND || !(e.getTarget() instanceof CreatureEntity c)) return;
             walksFor(c).flatMap(id -> get(p.server, id)).ifPresent(r -> {
-                Notify.bar(p, Notify.Tone.NOTE, "civ.roam.says", who(p.server, r), number(p.server, r), doing(p.server, r));
+                // A lord is spoken to (LordMeetings); robbers and traders only say what they are about.
+                if (!r.lord() || !dev.primordia.neoforge.civ.field.LordMeetings.open(p, r, c)) Notify.bar(p, Notify.Tone.NOTE, "civ.roam.says", who(p.server, r), number(p.server, r), doing(p.server, r));
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
             });
@@ -385,6 +396,7 @@ public final class Roamers {
         if (w.fed != w.day) dawn(w);
         for (Roamer r : List.copyOf(w.out.values())) {
             if (!w.out.containsKey(r.id())) continue; // beaten by one that went before it
+            if (r.lord() && met(r.id(), w.now)) continue; // a player speaks to them, or fights them
             Roamer next = r.lord() ? lord(w, r, looks(w, r)) : r.caravan() ? caravan(w, r) : band(w, r);
             if (next == null) w.out.remove(r.id());
             else w.out.put(r.id(), next);
@@ -440,6 +452,14 @@ public final class Roamers {
         RivalCity home = w.city(r.city()).filter(c -> stands(server, c)).orElse(null);
         if (home == null) return null;
         if (r.inside(w.now)) return r;
+        if (leaderless(server, r)) { // they take up nothing new, and are home for good once they are there
+            if (at(r, home)) {
+                w.rested.put(r.city(), w.day);
+                return null;
+            }
+            double[] door = gate(home, r.x(), r.z());
+            return go(w, aimed(w, r.withInside(0), Goal.HOME, home.id(), door[0], door[1]));
+        }
         Roamer led = LordArmies.led(w, r); // one who has joined an army goes where its leader goes
         if (led != null) return led;
         Roamer now = r;
@@ -984,7 +1004,7 @@ public final class Roamers {
                 Component winner = who(server, won), loser = who(server, lost);
                 Leaders.fought(server, won, false, won.roster().size(), wonLeft.size(), false, loser, luck::nextDouble);
                 Leaders.Fate fate = Leaders.fought(server, lost, true, lost.roster().size(), lostLeft.size(), lostLeft.size() < RoamRules.BROKEN, winner, luck::nextDouble);
-                if (lostLeft.size() < RoamRules.BROKEN || fate != Leaders.Fate.UNHURT) {
+                if (lostLeft.size() < RoamRules.BROKEN || fate == Leaders.Fate.DOWN) { // those whose leader died walk home without one
                     w.out.remove(lost.id());
                     w.rested.put(lost.city(), w.day);
                 } else {
@@ -1148,17 +1168,13 @@ public final class Roamers {
 
         Shown(CreatureEntity bearer) {
             this.bearer = bearer;
-            this.walk = new ArmyWalk(bearer, false);
+            this.walk = new ArmyWalk(bearer, false, () -> column);
         }
 
         void walk(@Nullable Vec3 to) {
             if (bearer.isRemoved()) return;
             double own = bearer.getAttributeValue(Attributes.MOVEMENT_SPEED);
-            if (walk.to(to, false, Math.max(1, CompanionRules.catchUp(own) * 0.8), 2) && bearer.level() instanceof ServerLevel level) {
-                // Those behind it come along, and don't look for the way it never walked.
-                trail.clear();
-                for (CreatureEntity c : column) if (!c.isRemoved()) Armies.set(level, c, bearer.blockPosition().below());
-            }
+            if (walk.to(to, false, Math.max(1, CompanionRules.catchUp(own) * 0.8), 2)) trail.clear(); // those behind it came along, and don't look for the way it never walked
             if (trail.isEmpty() || trail.peekFirst().distanceToSqr(bearer.position()) >= BEHIND_EACH * BEHIND_EACH) trail.addFirst(bearer.position());
             while (trail.size() > COLUMN + 1) trail.removeLast();
             List<Vec3> way = List.copyOf(trail);
@@ -1199,7 +1215,7 @@ public final class Roamers {
             s.bearer.setArmyFlag(number);
             name(server, r, s);
             // An heir who takes over a party in view is seen at once, not the lord who fell.
-            if (r.lord()) RivalLife.cloak(s.bearer, RivalCityData.get(server).get(r.city()).map(c -> Civilizations.colour(server, c)).orElse(0x808080), ruler(server, r), Civilizations.look(server, r.city()));
+            if (r.lord() && !leaderless(server, r)) lead(server, r, s.bearer, RivalCityData.get(server).get(r.city()).map(c -> Civilizations.colour(server, c)).orElse(0x808080));
             return;
         }
         BlockPos at = BlockPos.containing(r.x(), 0, r.z());
@@ -1212,16 +1228,55 @@ public final class Roamers {
         CreatureEntity bearer = make(level, r, stacks.get(0), body, colour, ground);
         if (bearer == null) return;
         bearer.setArmyFlag(number);
-        if (r.lord()) RivalLife.cloak(bearer, colour, ruler(server, r), Civilizations.look(server, r.city()));
+        if (r.lord() && !leaderless(server, r)) lead(server, r, bearer, colour);
         Shown made = new Shown(bearer);
         for (int i = 0; i < Math.min(COLUMN, Math.min(number - 1, Math.max(stacks.size(), 2))); i++) {
             CreatureEntity c = make(level, r, stacks.get(i % stacks.size()), body, colour, ground);
             if (c == null) break;
             made.column.add(c);
-            made.walks.add(new ArmyWalk(c, false));
+            made.walks.add(new ArmyWalk(c, false, bearer));
         }
         SHOWN.get().put(r.id(), made);
         name(server, r, made);
+    }
+
+    /** Makes a body the lord or ruler who leads a party: in their cloak, and as strong as they are, not as the troop the body was made for. */
+    private static void lead(MinecraftServer server, Roamer r, CreatureEntity body, int colour) {
+        boolean ruler = ruler(server, r);
+        RivalLife.cloak(body, colour, ruler, Civilizations.look(server, r.city()));
+        GuardPosts.kit(body, (GuardRules.Kit) null, LeaderRules.rank(ruler).body());
+        body.setHealth(body.getMaxHealth());
+    }
+
+    /** A city's leader dies ({@link Leaders}). Where their party stands in sight they fall there, and the next in their column takes up the banner. */
+    static void leaderFalls(MinecraftServer server, UUID city) {
+        for (Roamer r : all(server)) {
+            Shown s = r.lord() && r.city().equals(city) && !leaderless(server, r) ? SHOWN.get().get(r.id()) : null;
+            if (s == null || s.bearer.isRemoved()) continue;
+            s.bearer.setCustomName(who(server, r));
+            int number = s.bearer.armyFlag();
+            s.bearer.setArmyFlag(0);
+            SHOWN.get().remove(r.id());
+            HEADS.get().remove(r.id());
+            Shown next = null;
+            for (CreatureEntity c : s.column) {
+                if (c.isRemoved()) continue;
+                if (next == null) {
+                    next = new Shown(c);
+                    c.setArmyFlag(number);
+                } else {
+                    next.column.add(c);
+                    next.walks.add(new ArmyWalk(c, false, next.bearer));
+                }
+            }
+            if (next != null) SHOWN.get().put(r.id(), next);
+            Armies.dies(s.bearer);
+        }
+    }
+
+    /** Whether a creature walks with a party of robbers. */
+    public static boolean robs(MinecraftServer server, CreatureEntity c) {
+        return walksFor(c).flatMap(id -> get(server, id)).filter(r -> !r.lord() && !r.caravan()).isPresent();
     }
 
     /** One body of a party. Nobody can hurt it yet: what a player may do about a party is the next step (docs/roaming-parties.md). */
@@ -1255,8 +1310,8 @@ public final class Roamers {
         if (r.caravan()) return Notify.text("civ.roam.caravan", RivalCityData.get(server).get(r.city()).map(RivalCity::name).orElse("?"));
         if (!r.lord()) return Notify.text("civ.roam.band", r.name());
         Optional<RivalCity> c = RivalCityData.get(server).get(r.city());
-        String name = c.isPresent() ? Leaders.name(server, r.city()) : r.name(); // whoever leads the city now: an heir takes over a party on the road
-        return ruler(server, r) ? Notify.text("civ.roam.ruler", name, Civilizations.label(server, c.get())) : Notify.text("civ.roam.lord", name, c.map(RivalCity::name).orElse("?"));
+        if (c.isPresent() && leaderless(server, r)) return Notify.text("civ.roam.leaderless", c.get().name());
+        return ruler(server, r) ? Notify.text("civ.roam.ruler", r.name(), Civilizations.label(server, c.get())) : Notify.text("civ.roam.lord", r.name(), c.map(RivalCity::name).orElse("?"));
     }
 
     /** Whether a party's lord rules a civilization. */
@@ -1266,6 +1321,7 @@ public final class Roamers {
 
     /** What it is about, in words. */
     public static Component doing(MinecraftServer server, Roamer r) {
+        if (leaderless(server, r)) return Notify.text("civ.roam.doing.leaderless");
         Optional<Roamer> lord = r.purpose().goal() == Goal.HUNT ? get(server, r.purpose().target()).filter(Roamer::lord) : Optional.empty();
         if (lord.isPresent()) return Notify.text("civ.roam.doing.hunt_lord", who(server, lord.get()));
         if (r.purpose().goal() == Goal.FOLLOW) return Notify.text("civ.roam.doing.follow", get(server, r.purpose().target()).map(o -> who(server, o).getString()).orElse("?"));
@@ -1441,5 +1497,76 @@ public final class Roamers {
 
     public static Set<UUID> forTestsShown() {
         return Set.copyOf(SHOWN.get().keySet());
+    }
+
+    // ---- met by a player (LordMeetings) -------------------------------------------------------------------------------
+
+    private static final ServerScoped<Map<UUID, Long>> MET = ServerScoped.of(HashMap::new); // memory-only: until when a lord stands still for a player who speaks to them or fights them; a restart lets them go
+
+    /** A lord's party stands where it is until {@code until}, for a player who speaks to it or fights it; 0 lets it go. */
+    public static void hold(UUID id, long until) {
+        if (until <= 0) MET.get().remove(id);
+        else MET.get().put(id, until);
+    }
+
+    /** The lords who stand with a lord in a fight a player brings: those of the same ruler within twice {@link RoamRules#CATCH}, where a friend counts for half or more. */
+    public static List<Roamer> beside(MinecraftServer server, Roamer r) {
+        long now = WorldClock.now(server);
+        List<UUID> realm = realm(server, r.city());
+        return all(server).stream().filter(o -> o.lord() && !o.id().equals(r.id()) && o.dim().equals(r.dim()) && !o.inside(now) && realm.contains(o.city()) && o.from(r.x(), r.z()) <= 2 * RoamRules.CATCH).toList();
+    }
+
+    private static boolean met(UUID id, long now) {
+        Long until = MET.get().get(id);
+        if (until != null && until <= now) MET.get().remove(id);
+        return until != null && until > now;
+    }
+
+    private static void one(MinecraftServer server, UUID id, UnaryOperator<Roamer> how) {
+        change(server, k -> new Kept(k.out().stream().map(r -> r.id().equals(id) ? how.apply(r) : r).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+    }
+
+    /** One of a party's troops fell to a player's: lost for good, or hurt for a while. */
+    public static void fell(MinecraftServer server, UUID id, UUID squad, boolean killed) {
+        long today = WorldClock.day(server);
+        one(server, id, r -> r.with(r.roster().fell(squad, killed, today, today + RivalArmies.HEALED)));
+    }
+
+    /** Up to {@code n} of a squad's hurt are captives of whoever beat the party. */
+    public static void captured(MinecraftServer server, UUID id, UUID squad, int n) {
+        one(server, id, r -> r.with(r.roster().captured(squad, n, WorldClock.day(server))));
+    }
+
+    /**
+     * A player's army beat a lord's party that was {@code had} strong. Its leader may have gone down, and one who goes down may die (docs/leaders.md).
+     * A party that is broken, or whose leader went down, is off the roads; any other makes for home.
+     */
+    public static Leaders.Fate beaten(MinecraftServer server, UUID id, int had, Component by) {
+        Roamer r = get(server, id).filter(Roamer::lord).orElse(null);
+        if (r == null) return Leaders.Fate.UNHURT;
+        MET.get().remove(id);
+        var luck = server.overworld().getRandom();
+        int left = r.roster().size();
+        boolean broken = left < RoamRules.BROKEN;
+        Leaders.Fate fate = Leaders.fought(server, r, true, had, left, broken, by, luck::nextDouble);
+        if (broken || fate != Leaders.Fate.UNHURT) change(server, k -> {
+            Map<UUID, Long> rested = new HashMap<>(k.rested());
+            rested.put(r.city(), k.day());
+            return new Kept(k.out().stream().filter(x -> !x.id().equals(id)).toList(), rested, k.trouble(), k.walked(), k.day());
+        });
+        else sentHome(server, id);
+        return fate;
+    }
+
+    /** A lord's party turns for home and stays on that road: it has been out long enough, as far as it knows. */
+    public static void sentHome(MinecraftServer server, UUID id) {
+        MET.get().remove(id);
+        long now = WorldClock.now(server), day = WorldClock.day(server);
+        one(server, id, r -> {
+            RivalCity home = RivalCityData.get(server).get(r.city()).orElse(null);
+            if (home == null) return r;
+            double[] door = gate(home, r.x(), r.z());
+            return r.with(new Purpose(Goal.HOME, home.id(), door[0], door[1], now)).withSetOut(day - RoamRules.TOUR - 100);
+        });
     }
 }

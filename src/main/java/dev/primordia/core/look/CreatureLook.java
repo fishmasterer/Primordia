@@ -104,6 +104,16 @@ public final class CreatureLook {
         while (owners.size() < out.size()) owners.add(placement);
     }
 
+    /** Marks every piece of the eyes, so that a small one far away keeps its white, its lids and its stalk with its pupil: a pupil alone hangs in the air ({@code MeshLod}). */
+    private static void wholeEyes(List<OrientedBox> out, List<Integer> owners, List<PartPlacement> placements, PartLookup parts) {
+        for (int i = 0; i < owners.size(); i++) {
+            int o = owners.get(i);
+            OrientedBox b = out.get(i);
+            if (o < 0 || b.skin() == null || b.paint() == OrientedBox.Paint.WHITE || parts.get(placements.get(o).partId()).filter(d -> d.slot().is(PartSlot.EYES)).isEmpty()) continue;
+            out.set(i, new OrientedBox(b.center(), b.ax(), b.ay(), b.az(), b.hx(), b.hy(), b.hz(), OrientedBox.Paint.WHITE, b.skin()));
+        }
+    }
+
     /**
      * The spot on a head's drawn surface nearest {@code p}, as a frame looking outward there (z out, y as near the head's
      * up as it can be): where a moved eye sits. Flat painted planes don't count.
@@ -1257,6 +1267,7 @@ public final class CreatureLook {
             }
         }
 
+        wholeEyes(out, owners, placements, parts);
         if (kit != null) fillPits(out, headFrom, headTo, kit, placements, parts);
 
         // On a sculpted body they stand on its drawn hide, not on the plain body it replaced (see onHide).

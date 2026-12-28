@@ -354,9 +354,9 @@ public final class RivalCityWorld {
         return false;
     }
 
-    /** Whether a place still has to be laid or built up to its size. */
-    private static boolean unfinished(RivalCityData data, RivalCity c) {
-        return !c.placed() || data.work(c.id()).from().isPresent() || builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= c.size().ordinal()).isEmpty();
+    /** Whether a place still has to be laid, built up to its size or mended. */
+    public static boolean unfinished(RivalCityData data, RivalCity c) {
+        return !c.placed() || data.work(c.id()).from().isPresent() || c.ground().planned() && BigCityWorld.old(data.shown(c.id())) || builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= c.size().ordinal()).isEmpty();
     }
 
     /** How near its edge a player comes before a wide place is built. Its middle loads too late: they would see the near wall rise. */

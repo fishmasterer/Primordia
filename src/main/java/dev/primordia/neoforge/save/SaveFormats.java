@@ -1539,7 +1539,27 @@ public final class SaveFormats {
             .step(2, tag -> tag)
             .step(3, SaveFormats::rivalMeetings)
             .step(4, tag -> tag) // v5: the first tribes of the sea and the caves (Dwelling), which an older game would put on land
+            .step(5, SaveFormats::rivalNames)
             .build();
+
+    /** v6 (Dec 2026): no two rivals of a tribe have the same name. The first keeps it, and the others get one of their own. */
+    static CompoundTag rivalNames(CompoundTag in) {
+        java.util.Map<java.util.UUID, java.util.Set<String>> names = new java.util.HashMap<>();
+        var list = in.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        for (boolean first : new boolean[]{true, false}) for (net.minecraft.nbt.Tag t : list) { // every name in use is known before a new one is given
+            if (!(t instanceof CompoundTag c) || !c.hasUUID("Tribe") || c.getUUID("Tribe").equals(dev.primordia.core.tribe.RivalTribe.NOBODY)) continue;
+            var used = names.computeIfAbsent(c.getUUID("Tribe"), k -> new java.util.HashSet<>());
+            if (first) {
+                if (!used.add(c.getString("Name").toLowerCase(java.util.Locale.ROOT))) c.putBoolean("SameName", true);
+            } else if (c.contains("SameName")) {
+                c.remove("SameName");
+                String name = dev.primordia.core.tribe.RivalTribe.otherName(c.getLong("Seed"), n -> used.contains(n.toLowerCase(java.util.Locale.ROOT)));
+                used.add(name.toLowerCase(java.util.Locale.ROOT));
+                c.putString("Name", name);
+            }
+        }
+        return in;
+    }
 
     /**
      * v4 (Tribe plan, step 7): a rival is won on its relation meter, not by counting three performances or twelve route

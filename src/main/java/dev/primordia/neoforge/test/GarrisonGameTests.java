@@ -537,6 +537,12 @@ public final class GarrisonGameTests {
 
     /** A party of so many of a town at its Hall, its leader beside it, and a rival city's army {@code far} off on its way to that town. */
     private static UUID meet(GameTestHelper helper, Place at, int own, int citizens, int far) {
+        var city = foeholm(helper, at, own, citizens);
+        return dev.primordia.neoforge.civ.war.RivalArmies.forTestsSend(at.p.server, city.id(), at.town.id(), at.p.getX() + far, at.p.getZ());
+    }
+
+    /** The player is out in the open with so many troops, and far off stands a city that is no friend's. */
+    private static dev.primordia.core.civ.rival.RivalCity foeholm(GameTestHelper helper, Place at, int own, int citizens) {
         var server = at.p.server;
         at.barracks(1);
         at.serve(own, FOOT);
@@ -555,7 +561,77 @@ public final class GarrisonGameTests {
         openGround(level, hall, true);
         double y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, hall.x(), hall.z() + 40);
         at.p.moveTo(hall.x() + 0.5, y, hall.z() + 40.5);
-        return dev.primordia.neoforge.civ.war.RivalArmies.forTestsSend(server, city.id(), at.town.id(), at.p.getX() + far, at.p.getZ());
+        return city;
+    }
+
+    /**
+     * A lord on the road is spoken to: anyone hears what he is about. In a war a much stronger army sends him home with a word, and one that fights
+     * him fights where they stand; beaten with too few left, his party is off the roads and his dead count for the war.
+     */
+    @GameTest(template = "floor", batch = "meeting_lord", timeoutTicks = 4800)
+    public static void aLordOnTheRoadIsSpokenToAndFought(GameTestHelper helper) {
+        Place at = place(helper, "Lordwall", 0, 0);
+        var city = foeholm(helper, at, 8, 4);
+        var server = at.p.server;
+        java.util.Set<UUID> all = java.util.Set.of(city.id(), at.town.id());
+        java.util.function.IntFunction<dev.primordia.core.civ.roam.Roamer> sets = n -> {
+            var r = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, city.id(), at.p.getX() + 4, at.p.getZ());
+            Squad first = r.roster().stacks().getFirst();
+            var few = r.with(new Roster(List.of(first.withSize(n))));
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, few);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+            return dev.primordia.neoforge.civ.war.Roamers.get(server, few.id()).orElseThrow();
+        };
+        var lord = sets.apply(2);
+        var bearer = dev.primordia.neoforge.civ.war.Roamers.bearer(lord.id()).orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, lord, bearer), "He speaks");
+        int speaker = dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).orElseThrow();
+        helper.assertTrue(speaker == bearer.getId(), "through his bearer");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:about");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:fight!");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:yield!");
+        helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p) && dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).filter(r -> r.purpose().equals(lord.purpose())).isPresent(),
+                "At peace nobody fights him or sends him anywhere");
+        dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).filter(r -> r.x() == lord.x() && r.z() == lord.z()).isPresent(), "He stands still while he is spoken to: " + lord.x() + "," + lord.z() + " -> " + dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).map(r -> r.x() + "," + r.z() + " " + r.purpose()));
+        dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, city.id(), at.town.id());
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, speaker, "lord:yield!");
+        var sent = dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).orElseThrow();
+        helper.assertTrue(sent.purpose().same(dev.primordia.core.civ.roam.Roamer.Goal.HOME, city.id()) && dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isEmpty(),
+                "In a war eight tell two to go home, and they go: " + sent.purpose());
+        dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, lord.id()).filter(r -> r.purpose().goal() == dev.primordia.core.civ.roam.Roamer.Goal.HOME).isPresent(), "and stay on that road");
+        // Another, and the troops are sent at him without their leader: it is settled at once.
+        var third = sets.apply(2);
+        var thirds = dev.primordia.neoforge.civ.war.Roamers.bearer(third.id()).orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, third, thirds), "The next one speaks");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, thirds.getId(), "lord:send!");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, third.id()).isEmpty() && dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isEmpty() && !dev.primordia.neoforge.civ.field.Meetings.busy(at.p.getUUID()),
+                "Eight sent at two beat them, and the two are off the roads");
+        // Another lord, and this one is fought.
+        var second = sets.apply(3);
+        var his = dev.primordia.neoforge.civ.war.Roamers.bearer(second.id()).orElseThrow();
+        UUID us = dev.primordia.neoforge.civ.war.TownSides.id(server, at.town.id()), them = dev.primordia.neoforge.civ.war.RealmWars.side(server, city.id());
+        helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, second, his), "He speaks too");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, his.getId(), "lord:fight!");
+        helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p), "Too few for a battlefield, they fight here");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p), "It ends"))
+                .thenExecuteAfter(20, () -> {
+                    try {
+                        var left = dev.primordia.neoforge.civ.war.Roamers.get(server, second.id());
+                        var war = dev.primordia.neoforge.civ.war.RealmWars.state(server).war(us, them).orElseThrow();
+                        int dead = war.a().equals(them) ? war.lostA() : war.lostB();
+                        helper.assertTrue(left.isEmpty(), "Three could not go on even whole: beaten, his party is off the roads: " + left);
+                        helper.assertTrue(dead >= 0 && dead <= 5, "and whoever of theirs is dead counts for the war, of the two sent at and the three fought: " + dead);
+                        helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isEmpty() && !dev.primordia.neoforge.civ.field.Meetings.busy(at.p.getUUID()), "The meeting is over");
+                        helper.assertTrue(helper.getLevel().getEntitiesOfClass(CreatureEntity.class, at.p.getBoundingBox().inflate(60), CreatureEntity::isBattling).isEmpty(), "All are put away again");
+                    } finally {
+                        dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+                        dev.primordia.neoforge.civ.war.RealmWars.forTestsForget(server, all);
+                        dev.primordia.neoforge.civ.war.TownSides.forTestsForget(server, all);
+                        unmeet(helper, at);
+                    }
+                }).thenSucceed();
     }
 
     private static void openGround(net.minecraft.server.level.ServerLevel level, dev.primordia.core.civ.Town.Hall hall, boolean loaded) {
@@ -595,6 +671,46 @@ public final class GarrisonGameTests {
                     helper.assertTrue(!dev.primordia.neoforge.civ.war.RivalArmies.held(foes), "and the others may go on");
                     unmeet(helper, at);
                 }).thenSucceed();
+    }
+
+    /** Troops sent to fight do it without their leader and at once. It costs both sides, a won one leaves a field to choose from, and the beaten army's raid is off. */
+    @GameTest(template = "floor", batch = "meeting_sent", timeoutTicks = 1200)
+    public static void troopsFightWithoutTheirLeader(GameTestHelper helper) {
+        Place at = place(helper, "Sendwall", 0, 0);
+        UUID foes = meet(helper, at, 20, 4, 14);
+        var server = at.p.server;
+        int before = Armies.number(server, Armies.of(at.p).orElseThrow()), there = foesLeft(server, foes);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).isPresent(), "They talk"))
+                .thenExecute(() -> {
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).orElseThrow(), "send!");
+                    int now = Armies.of(at.p).map(a -> Armies.number(server, a)).orElse(0), left = foesLeft(server, foes);
+                    helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.busy(at.p.getUUID()) && at.p.level() == helper.getLevel(), "It is over at once, and nobody went anywhere");
+                    helper.assertTrue(before == 20 && there >= 1 && left < there && now >= before - 12, "So many against so few win: " + now + " of " + before + ", " + left + " of " + there);
+                    helper.assertTrue(dev.primordia.neoforge.civ.war.RivalArmies.homeward(server, foes) && !dev.primordia.neoforge.civ.war.RivalArmies.held(foes), "The beaten go home");
+                    helper.assertTrue(Armies.of(at.p).isPresent(), "and the winners stay out");
+                    helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isPresent(), "They have a field to look over");
+                    AfterBattle.forTestsLeft(at.p);
+                    unmeet(helper, at);
+                }).thenSucceed();
+    }
+
+    /** Sent against too many they are beaten: they go home with fewer, and nothing is won. */
+    @GameTest(template = "floor", batch = "meeting_sent_lost", timeoutTicks = 200)
+    public static void troopsSentAgainstTooManyAreBeaten(GameTestHelper helper) {
+        Place at = place(helper, "Sentwick", 0, 0);
+        UUID foes = meet(helper, at, 4, 40, 600);
+        var server = at.p.server;
+        FieldForce ours = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow(),
+                theirs = dev.primordia.neoforge.civ.field.Meetings.forTestsFoes(server, foes).orElseThrow();
+        UUID party = Armies.of(at.p).orElseThrow().id();
+        double own = dev.primordia.neoforge.civ.field.SentTroops.forTestsStrength(server, ours), against = dev.primordia.neoforge.civ.field.SentTroops.forTestsStrength(server, theirs);
+        helper.assertTrue(own * 1.15 < against, own + " against " + against);
+        helper.assertTrue(!dev.primordia.neoforge.civ.field.SentTroops.forTestsFight(at.p, ours, theirs, 1), "Not even with all the luck");
+        int left = Armies.get(server, party).map(a -> Armies.number(server, a)).orElseGet(() -> Garrisons.of(server, at.town.id()).roster().fit(Garrisons.day(server, at.town.id())));
+        helper.assertTrue(Armies.of(at.p).isEmpty() && left == 1, "Six in ten fell, rounded up, and one goes home: " + left);
+        helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isEmpty() && !dev.primordia.neoforge.civ.war.RivalArmies.homeward(server, foes), "They have nothing of it, and the raid goes on");
+        unmeet(helper, at);
+        helper.succeed();
     }
 
     /** Whoever walks away from their own in a fight has lost it, and the raid they stood in the way of goes on. */
