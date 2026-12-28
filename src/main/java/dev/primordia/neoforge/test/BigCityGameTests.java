@@ -268,6 +268,18 @@ public final class BigCityGameTests {
         });
     }
 
+    /** A scarecrow at the edge of the loaded land: the search for a golem's body around its head used to crash the game there. */
+    @GameTest(template = "floor")
+    public static void aScarecrowStandsAtTheEdgeOfTheLoadedLand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var chunk = level.getChunk(helper.absolutePos(BlockPos.ZERO).offset(0, 0, 96_000)); // this one alone
+        BlockPos at = new BlockPos(chunk.getPos().getMaxBlockX(), level.getMinBuildHeight() + 20, chunk.getPos().getMaxBlockZ());
+        helper.assertFalse(level.hasChunkAt(at.east()), "The next ground isn't loaded");
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.CARVED_PUMPKIN.defaultBlockState(), 2);
+        helper.assertTrue(level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.CARVED_PUMPKIN), "Its head is on");
+        helper.succeed();
+    }
+
     /** What the largest plan costs the server: each strip is short, so that nobody feels it go up. */
     @GameTest(template = "floor", batch = "big_city_cost", timeoutTicks = 12_000)
     public static void theGreatCityGoesUpWithoutAStop(GameTestHelper helper) {
