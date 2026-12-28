@@ -50,4 +50,5 @@ begins with every city at what its guards make. What has faded is dropped.
 its taxes and its rulers' standing follow. **Ours:** the sizes, as our days are 20 minutes, and that nobody moves to a lawless city.
 
 **A 30-day run of the full map** (`docs/realm-bench.md`, December 2026, before tribes' carts were on the roads): 15 robberies near its 53 cities, Security 59 on average, 93 of 1,740 city days
-under 50, 58 under 40 and 5 under 25. Those under 40 were cities at war, with raided tribes or enemies at their gates.
+under 50, 58 under 40 and 5 under 25. Robbers alone can't bring a guarded city under 40, so
+those were short of guards, besieged, or had raided tribes. One robbery weighed 5 in that run, with the same most.
