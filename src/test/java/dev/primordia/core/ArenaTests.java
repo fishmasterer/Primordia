@@ -3,12 +3,16 @@ package dev.primordia.core;
 import dev.primordia.core.arena.ArenaLand;
 import dev.primordia.core.arena.ArenaPlan;
 import dev.primordia.core.arena.ArenaThing;
+import dev.primordia.core.arena.Gathering;
+import dev.primordia.core.arena.LairGround;
+import dev.primordia.core.tribe.CampShots;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /** Dependency-free checks for the apexes' arenas (docs/arenas.md). Run with {@code ./gradlew arenaTests}. */
 public final class ArenaTests {
@@ -18,6 +22,8 @@ public final class ArenaTests {
     public static void main(String[] args) {
         for (ArenaLand land : ArenaLand.values()) for (long seed : new long[]{1, 7, 20261228L, -5}) one(land, ArenaPlan.of(land, seed), seed);
         same();
+        lair();
+        gathering();
         System.out.println("Arena tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -104,6 +110,7 @@ public final class ArenaTests {
             if (!floor) holes++;
         }
         check(holes == 0, of + holes + " holes in the floor");
+        check(p.things().stream().map(ArenaThing::kind).collect(java.util.stream.Collectors.toSet()).equals(Set.copyOf(land.kinds)), of + "its kinds of things are the ones it names");
         check(p.palette().size() < 80, of + "few kinds of block");
         check(ArenaLand.of(land.design) == land, of + "found by its apex");
     }
@@ -125,5 +132,66 @@ public final class ArenaTests {
             check(a.things().equals(b.things()), land + ": and the same things");
         }
         check(ArenaLand.of("nowhere") == null, "an apex with no arena has none");
+    }
+
+    /** Everyone at a lair stands apart from the others and from the fire, and is in the picture between the words, in a wide window and a narrow one. */
+    private static void lair() {
+        double[] fire = {0.5, 64, 0.5}, dir = {0, 1};
+        for (int of = 1; of <= ArenaPlan.PLAYERS; of++) {
+            int each = of == 1 ? 3 : of == 2 ? 2 : 1;
+            List<double[]> all = new ArrayList<>();
+            for (int i = 0; i < of; i++) {
+                all.add(LairGround.player(i, of));
+                List<double[]> pack = LairGround.pack(i, of, each);
+                check(pack.size() == each, of + " at the lair: a place for each creature");
+                all.addAll(pack);
+            }
+            for (int i = 0; i < all.size(); i++) {
+                double[] a = all.get(i);
+                check(Math.hypot(a[0], a[1]) >= 2.2, of + " at the lair: nobody stands in the fire");
+                for (int k = 0; k < i; k++) check(Math.hypot(a[0] - all.get(k)[0], a[1] - all.get(k)[1]) >= 2.2, of + " at the lair: " + i + " and " + k + " stand apart");
+            }
+            for (double aspect : new double[]{16 / 9.0, 4 / 3.0}) {
+                CampShots.Shot s = LairGround.shot(fire, dir, of, aspect);
+                for (double[] a : all) {
+                    double[] on = on(s, CampShots.spot(fire, dir, a[0], a[1]), aspect);
+                    check(on[0] > 0.03 && on[0] < 0.97 && on[1] > 0.3 && on[1] < 0.86, of + " at the lair: in the picture " + on[0] + " " + on[1]);
+                }
+                double[] apex = on(s, CampShots.spot(fire, dir, LairGround.APEX[0], LairGround.APEX[1]), aspect);
+                check(apex[1] > 0.2 && apex[1] < 0.6, of + " at the lair: the apex is in the picture " + apex[1]);
+            }
+        }
+    }
+
+    /** Where a spot is in a shot, 0 to 1 each way from the top left. */
+    private static double[] on(CampShots.Shot s, double[] p, double aspect) {
+        double[] ahead = unit(s.at()[0] - s.eye()[0], s.at()[1] - s.eye()[1], s.at()[2] - s.eye()[2]), right = unit(-ahead[2], 0, ahead[0]);
+        double[] up = {right[1] * ahead[2] - right[2] * ahead[1], right[2] * ahead[0] - right[0] * ahead[2], right[0] * ahead[1] - right[1] * ahead[0]};
+        double[] v = {p[0] - s.eye()[0], p[1] - s.eye()[1], p[2] - s.eye()[2]};
+        double tall = Math.tan(Math.toRadians(s.fov() / 2)) * dot(v, ahead);
+        return new double[]{(1 + dot(v, right) / (tall * aspect)) / 2, (1 - dot(v, up) / tall) / 2};
+    }
+
+    private static double dot(double[] a, double[] b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+    private static double[] unit(double x, double y, double z) {
+        double l = Math.sqrt(x * x + y * y + z * z);
+        return new double[]{x / l, y / l, z / l};
+    }
+
+    /** What a click on a creature asks for. */
+    private static void gathering() {
+        UUID you = new UUID(0, 1);
+        Gathering.Beast in = new Gathering.Beast(new UUID(0, 2), "Loox", null, true, ""), out = new Gathering.Beast(new UUID(0, 3), "Pip", null, false, ""),
+                hurt = new Gathering.Beast(new UUID(0, 4), "Bramble", null, false, "downed");
+        for (int each = 1; each <= 2; each++) {
+            Gathering g = new Gathering(ArenaLand.GROVE, new Gathering.Apex(null, "Vinefang Stalker", null, 1), you, false, new Gathering.Strength(3, 220, each),
+                    List.of(new Gathering.Guest(you, "Ash", null, true, List.of(in)), new Gathering.Guest(new UUID(0, 9), "Tam", null, false, List.of())), List.of(in, out, hurt), List.of(), 4, 12,
+                    new Gathering.Stops("", "", ""));
+            check(g.ready() && g.readied() == 1, "one of the two is ready");
+            check(g.swap(in).act() == Gathering.Act.LEAVE_BEHIND, "one who comes can be left behind");
+            check((g.swap(out) == null) == (each == 1), "another can come only while there is room, with " + each + " each");
+            check(g.swap(hurt) == null, "one who is hurt can't come");
+        }
     }
 }
