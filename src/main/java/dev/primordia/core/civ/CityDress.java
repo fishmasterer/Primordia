@@ -25,6 +25,7 @@ public final class CityDress {
     public static int pieceAt(int dx, int dz, CitySize size) {
         if (size != CitySize.CASTLE) return pieceAt(dx, dz);
         if (CastlePlan.wallAt(dx, dz)) return WALL;
+        if (CastlePlan.keepAt(dx, dz)) return HALL;
         return Math.max(Math.abs(dx), Math.abs(dz)) <= CityGrid.WARDS_OUT - 1 ? pieceAt(dx, dz) : STREETS;
     }
 
@@ -71,9 +72,9 @@ public final class CityDress {
         return plan(pieces, k -> CityBuilder.build(k, size, seed, placed), size);
     }
 
-    /** The same as it was built before {@link PlanTidy}: only for mending the cities that stand. */
-    public static CityBuilder.Plan untidy(List<String> pieces, CitySize size, int seed, Map<Integer, CityWards.Kind> placed) {
-        return plan(pieces, k -> CityBuilder.untidy(k, size, seed, placed), size);
+    /** The same as it was built when the version of its plan was {@code as}, before {@link PlanTidy} or, for a castle, before its great hall: only for mending those that stand. */
+    public static CityBuilder.Plan before(List<String> pieces, CitySize size, int seed, Map<Integer, CityWards.Kind> placed, int as) {
+        return plan(pieces, k -> size == CitySize.CASTLE ? CityBuilder.castle(k, seed, as) : as < 3 ? CityBuilder.untidy(k, size, seed, placed) : CityBuilder.build(k, size, seed, placed), size);
     }
 
     private static CityBuilder.Plan plan(List<String> pieces, java.util.function.Function<CityKit, CityBuilder.Plan> build, CitySize size) {

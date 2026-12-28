@@ -150,12 +150,12 @@ public final class Civilizations {
                 .orElseGet(() -> dev.primordia.core.look.Dress.leader(city.getMostSignificantBits() ^ city.getLeastSignificantBits()));
     }
 
-    /** Whether the ruler of a civilization is at home in this city. */
+    /** Whether the ruler of a civilization is at home in this city and stands by its bell. One with a great hall receives there, and a governor is by the bell. */
     static boolean rulerIn(MinecraftServer server, RivalCity c) { return ruled(server, c).isPresent(); }
 
-    /** The name of the civilization whose ruler is at home in this city. */
+    /** The name of the civilization whose ruler stands by this city's bell. */
     private static Optional<String> ruled(MinecraftServer server, RivalCity c) {
-        return of(server, c.id()).filter(v -> v.capital().equals(c.id())).flatMap(Civilization::title).filter(n -> !dev.primordia.neoforge.civ.war.Roamers.away(server, c.id()));
+        return of(server, c.id()).filter(v -> v.capital().equals(c.id())).flatMap(Civilization::title).filter(n -> !dev.primordia.neoforge.civ.war.Roamers.away(server, c.id()) && HallCourt.place(server, c).isEmpty());
     }
 
     /** The colour a city flies while no town holds it, 0xRRGGBB. */
