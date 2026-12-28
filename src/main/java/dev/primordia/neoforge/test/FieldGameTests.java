@@ -266,7 +266,7 @@ public final class FieldGameTests {
         }).thenSucceed();
     }
 
-    /** Riders sent at a line behind its own stakes run onto them, and are down and hurt. */
+    /** Riders sent at a strong city's line behind all the stakes it may lay run onto them, and are down and hurt. */
     @GameTest(template = "floor", batch = "battlefields_stakes", timeoutTicks = PATIENCE)
     public static void stakesStopACharge(GameTestHelper helper) {
         ServerPlayer p = visitor(helper);
