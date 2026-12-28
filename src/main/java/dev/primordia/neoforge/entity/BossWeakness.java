@@ -80,7 +80,7 @@ public final class BossWeakness {
         if (shrouded()) return 0;
         // One of our own shots was already cut to its share as it landed (shotShare); only an opening adds to that.
         if (source.getDirectEntity() instanceof SpitGlob) return hit == HitKind.OPEN ? hit.multiplier : 1;
-        return isArrow(source) ? BossHide.arrow(body(), hit) : BossHide.shot(body(), hit, boss.isGliding());
+        return isArrow(source) ? BossHide.arrow(body(), hit, boss.isGliding()) : BossHide.shot(body(), hit, boss.isGliding());
     }
 
     /** The share of a shot from {@code from} that gets through, with all it carries. */

@@ -404,7 +404,7 @@ public final class FightModel {
                 if (h == HitKind.GUARDED) met++;
             }
             double hit = f.ally != null && t < weakUntil ? Math.max(0, f.hit - ROAR_WEAKENS) : f.hit;
-            double raw = hit * takes * (f.bow ? BossHide.arrow(b.champion() ? null : b.hide, h) : b.champion() ? h.multiplier : BossHide.blow(h)) * (f.ally != null ? MoveRules.biteMultiplier(f.ally.jaws, h) : 1);
+            double raw = hit * takes * (f.bow ? BossHide.arrow(b.champion() ? null : b.hide, h, false) : b.champion() ? h.multiplier : BossHide.blow(h)) * (f.ally != null ? MoveRules.biteMultiplier(f.ally.jaws, h) : 1);
             // For half a second after a blow only a harder one from the same player or their pack gets through, and only by the difference.
             Fighter hurts = all.stream().filter(x -> x.side == f.side).findFirst().orElseThrow();
             double through = t < hurts.hurtUntil ? raw - hurts.lastHurt : raw;
