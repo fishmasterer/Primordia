@@ -18,6 +18,7 @@ of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves,
 | `WeaponBook` | One player's weapons, designs, learned pieces and stamina. Their Carving is on their sheet. Every change is a method that returns a new book |
 | `Armoury` | Every player's book, and the rival chiefs who have paid a weapon already |
 
+- Where a design needs Netherite scrap, two planet [minerals](minerals.md) of any kinds stand in for each one missing.
 - Claws and jaws count only with an **empty main hand**. They set the plain blow's rate, reach and kind. The body's other moves stay as they are.
 - A weapon is on one body: the player's, or one of their own companions'. A player wears one for each way of attacking (`Piece.Way`: claws or jaws
   for the plain blow, a tail for the Heavy key, a shooter for shots), a companion one in all. Claws need arms, jaws a mouth that doesn't shoot, and a tail any part that gives the tail slam (`Weapons.fits`).

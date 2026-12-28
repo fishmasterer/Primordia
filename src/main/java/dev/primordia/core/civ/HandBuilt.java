@@ -30,9 +30,9 @@ public final class HandBuilt {
     /** Columns that must have a room under a roof: two blocks to stand in with something over them. */
     public static final int ROOFED = 4;
 
-    /** Whether the kind may be built by hand at all. The Unity Spire keeps its own shape, and a Bone Arch needs its Great Bone. */
+    /** Whether the kind may be built by hand at all. The Unity Spire keeps its own shape, a Bone Arch needs its Great Bone, and a World Garden its minerals. */
     public static boolean may(TownBuilding kind) {
-        return kind != TownBuilding.SPIRE && kind != TownBuilding.BONE_ARCH;
+        return kind != TownBuilding.SPIRE && kind != TownBuilding.BONE_ARCH && kind != TownBuilding.WORLD_GARDEN;
     }
 
     /**

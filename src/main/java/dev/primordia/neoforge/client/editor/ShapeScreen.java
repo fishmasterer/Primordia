@@ -414,7 +414,9 @@ public final class ShapeScreen extends Screen {
         rebuildWidgets();
     }
 
-    private int has(Item item) { return minecraft.player.getInventory().countItem(item); }
+    private int has(Item item) {
+        return item == Items.NETHERITE_SCRAP ? Weapons.has(minecraft.player, dev.primordia.core.weapon.Material.SCRAP) : minecraft.player.getInventory().countItem(item);
+    }
 
     /** Why the design can't be made now, as the server would say it; "" when it can. */
     private String why() {
@@ -423,7 +425,7 @@ public final class ShapeScreen extends Screen {
         if (bar != WeaponBook.Bar.NONE) return tr("bar." + bar.name().toLowerCase(Locale.ROOT));
         if (minecraft.player.hasInfiniteMaterials()) return "";
         boolean enough = has(Items.CHARCOAL) >= CarvingRules.CHARCOAL;
-        for (var c : CarvingRules.cost(design).entrySet()) enough &= has(Weapons.item(c.getKey())) >= c.getValue();
+        for (var c : CarvingRules.cost(design).entrySet()) enough &= Weapons.has(minecraft.player, c.getKey()) >= c.getValue();
         return enough ? "" : tr("bar.materials");
     }
 

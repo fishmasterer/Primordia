@@ -30,6 +30,8 @@ public enum TownBuilding {
     GARDEN("garden", "Garden", null, 1, 0, "A decoration: keeps 5 citizens content"),
     /** Raised from a Great Bone carried to the Hall (docs/home-finds.md): the bone is its price, so it costs no materials. */
     BONE_ARCH("bone_arch", "Bone Arch", null, 0, 0, "A decoration raised from a Great Bone: keeps 5 citizens content. One a town"),
+    /** Raised from one piece of each of the planets' eight minerals (docs/minerals.md), which are its price. */
+    WORLD_GARDEN("world_garden", "World Garden", null, 0, 0, "A decoration raised from one of each planet mineral: keeps 25 citizens content. One a town"),
     /** The Shaper's Hall ({@link dev.primordia.core.civ.road.ShapeRules}): earthwork orders and road tunnels. */
     SHAPER("shaper", "Shaper's Hall", District.WORKS, 120, 2000, "Orders earthworks on your land, and road tunnels. Needs Town size"),
     /** The Unity Spire (unity-spire-design.md): one per town, a hook for each city on the Atlas. */
@@ -143,7 +145,7 @@ public enum TownBuilding {
     }
 
     /** Why a building can't go on a plot, checked in this order. */
-    public enum Refusal { NOT_LEADER, NO_PLOT, OUTSIDE_GRID, TAKEN, ONE_ONLY, SMALL, NO_BONE, SHORT, BLOCKED }
+    public enum Refusal { NOT_LEADER, NO_PLOT, OUTSIDE_GRID, TAKEN, ONE_ONLY, SMALL, NO_BONE, NO_MINERALS, SHORT, BLOCKED }
 
     /** Whether it entertains the town's citizens: the Playhouse, and the Temple with its stage. */
     public boolean leisure() {
@@ -158,9 +160,14 @@ public enum TownBuilding {
         return district == null;
     }
 
+    /** How many plain decorations it counts for: the World Garden, which takes eight kinds of planet to make, for as many as may count of one kind. */
+    public int pleases() {
+        return this == WORLD_GARDEN ? 5 : 1;
+    }
+
     /** Only one of this kind per town. */
     public boolean unique() {
-        return this == SPIRE || this == SHAPER || this == BONE_ARCH;
+        return this == SPIRE || this == SHAPER || this == BONE_ARCH || this == WORLD_GARDEN;
     }
 
     /** Plot rings the town must have before it can build this: the Shaper's Hall waits for Town size. */

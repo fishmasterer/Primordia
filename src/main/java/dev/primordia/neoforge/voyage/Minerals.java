@@ -9,6 +9,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -35,8 +36,8 @@ import java.util.Optional;
 
 /**
  * The planets' minerals ({@link PlanetMinerals}, docs/minerals.md): for each, the seam in the rock, the piece it drops and
- * the blocks made with it. They make captain's gear of the first two tiers and blocks to build with, and nothing else:
- * no empire buys them. Their textures, models, recipes and loot are written by {@code tools/art/make_minerals.py}.
+ * the blocks made with it. They make captain's gear of the first two tiers and blocks to build with, a World Garden, and stand in for what
+ * weapon pieces and the gear of the best troops cost: never more than those buy. No empire buys them. Their textures, models, recipes and loot are written by {@code tools/art/make_minerals.py}.
  */
 public final class Minerals {
     private Minerals() {}
@@ -118,6 +119,37 @@ public final class Minerals {
         return dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, dim).flatMap(PlanetMinerals::of);
     }
 
+    // ---- in the hand ------------------------------------------------------------------------------------------------
+
+    /** How many pieces of any mineral somebody carries. */
+    public static int count(Player p) {
+        int n = 0;
+        for (Set s : SETS.values()) n += p.getInventory().countItem(s.piece().get());
+        return n;
+    }
+
+    /** Takes so many pieces, each time of the kind there is most of, so that a set of all eight lasts the longest. */
+    public static void take(Player p, int n) {
+        for (int i = 0; i < n; i++) {
+            Item most = SETS.values().stream().map(s -> (Item) s.piece().get()).max(java.util.Comparator.comparingInt(x -> p.getInventory().countItem(x))).orElseThrow();
+            p.getInventory().clearOrCountMatchingItems(s -> s.is(most), 1, p.inventoryMenu.getCraftSlots());
+        }
+    }
+
+    /** Whether somebody carries one of each. */
+    public static boolean hasSet(Player p) {
+        return p.hasInfiniteMaterials() || SETS.values().stream().allMatch(s -> p.getInventory().countItem(s.piece().get()) > 0);
+    }
+
+    public static void takeSet(Player p) {
+        if (!p.hasInfiniteMaterials()) for (Set s : SETS.values()) p.getInventory().clearOrCountMatchingItems(x -> x.is(s.piece().get()), 1, p.inventoryMenu.getCraftSlots());
+    }
+
+    /** The set back again, for a garden called off. */
+    public static void giveSet(Player p) {
+        if (!p.hasInfiniteMaterials()) for (Set s : SETS.values()) p.getInventory().placeItemBackInInventory(new ItemStack(s.piece().get()));
+    }
+
     /** The first seam a captain breaks on a planet that has it goes in the journal. */
     private static void broken(BlockEvent.BreakEvent e) {
         if (!(e.getPlayer() instanceof ServerPlayer p) || p.isCreative() || !(e.getState().getBlock() instanceof SeamBlock b)) return;
@@ -152,6 +184,7 @@ public final class Minerals {
         public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> out, TooltipFlag flag) {
             out.add(Component.translatable("primordia.mineral.from." + mineral.id).withStyle(ChatFormatting.GRAY));
             out.add(Component.translatable("primordia.mineral.where").withStyle(ChatFormatting.DARK_GRAY));
+            out.add(Component.translatable("primordia.mineral.uses").withStyle(ChatFormatting.DARK_GRAY));
         }
     }
 }

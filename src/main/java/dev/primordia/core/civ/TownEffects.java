@@ -305,8 +305,8 @@ public final class TownEffects {
         return jobs(placed) - (int) spared;
     }
 
-    /** The town's finished civic objects, by kind. */
+    /** The town's finished civic objects, by kind, each as many as it pleases for. */
     public static int[] civic(Collection<TownBuilding.Placed> placed) {
-        return java.util.Arrays.stream(TownBuilding.values()).filter(TownBuilding::civic).mapToInt(k -> count(placed, k)).toArray();
+        return java.util.Arrays.stream(TownBuilding.values()).filter(TownBuilding::civic).mapToInt(k -> count(placed, k) * k.pleases()).toArray();
     }
 }

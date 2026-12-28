@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.voyage.Minerals;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.CityPlan;
@@ -379,6 +380,7 @@ public final class TownBuildings {
             case ONE_ONLY -> "Your town already has a " + kind.displayName + ".";
             case SMALL -> "A " + kind.displayName + " needs a town of Town size or larger.";
             case NO_BONE -> "A Bone Arch needs a Great Bone. Lift one from the skull of a bone field you settled, and use it on your Town Hall.";
+            case NO_MINERALS -> "A World Garden needs one piece of each of the eight planet minerals in your pack.";
             case SHORT -> kind.displayName + " needs " + kind.materials + " materials" + (kind.money() > 0 ? " from the stockpile and " + Money.text(kind.money()).getString() + "." : " from the stockpile.");
             case BLOCKED -> "Something built is in the way. Clear the plot first.";
         };
@@ -426,7 +428,7 @@ public final class TownBuildings {
         boolean ward = site.map(Site::ward).orElse(false);
         Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, plot, ward, rings, built,
                 packed ? Long.MAX_VALUE : ledger.amount(Resource.MATERIALS), packed ? Long.MAX_VALUE : Money.reach(p, town.id()))
-                .or(() -> noBone(p.server, town, kind));
+                .or(() -> noBone(p.server, town, kind)).or(() -> packed ? Optional.empty() : noMinerals(p, kind));
         Optional<Blueprint> bp = site.flatMap(st -> Blueprints.get(st.blueprint()));
         if (no.isEmpty() && bp.isEmpty()) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
         BlockPos origin = site.map(Site::origin).orElse(ground);
@@ -456,6 +458,7 @@ public final class TownBuildings {
         WorkData.get(p.server).setDirty();
         if (!trees.isEmpty()) TownClearing.fell(level, town, trees, built);
         if (!packed) TownStores.spend(p, town.id(), kind.materials, kind.money(), MoneyRules.BUILDING);
+        if (!packed && kind == TownBuilding.WORLD_GARDEN) Minerals.takeSet(p);
         data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false, ward, packed).atLevel(stands));
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.news(p, Notify.Tone.NEWS, packed ? "civ.town_buildings.moved_builders_raise" : "civ.town_buildings.planned_builders_raise_from", kind.displayName);
@@ -571,6 +574,7 @@ public final class TownBuildings {
             Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.packed_up", b.kind().displayName);
         } else {
             TownStores.refund(p.server, town.id(), b.kind().materials, b.kind().money());
+            if (b.kind() == TownBuilding.WORLD_GARDEN) Minerals.giveSet(p);
             Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.cancelled", b.kind().displayName, b.kind().materials, andMoney(b.kind().money()));
         }
         o.ifPresent(w -> level.playSound(null, new BlockPos(w.x(), w.y(), w.z()), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.7f));
@@ -598,7 +602,7 @@ public final class TownBuildings {
         Optional<Site> site = plotAt(hall, ground, CityPlan.MAX_RINGS).map(pl -> site(hall, pl, kind, palette(p.server, town, level, hall), rings,
                 q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY(), 0, OwnPlans.of(p.server, town.id())));
         return TownBuilding.refusal(kind, site.map(Site::plot), site.map(Site::ward).orElse(false), rings, built, ledger.amount(Resource.MATERIALS), Money.reach(p, town.id()))
-                .or(() -> noBone(p.server, town, kind))
+                .or(() -> noBone(p.server, town, kind)).or(() -> noMinerals(p, kind))
                 .map(r -> Component.literal(describe(r, kind)));
     }
 
@@ -619,7 +623,7 @@ public final class TownBuildings {
         Site site = site(hall, e.plot(), kind, palette(server, town, level, hall), rings,
                 q -> !e.plots().contains(q) || built.stream().anyMatch(b -> b.plots().contains(q)), y, 0, OwnPlans.of(server, town.id()));
         Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, Optional.of(site.plot()), site.ward(), rings, built,
-                data.ledger(town.id()).amount(Resource.MATERIALS), Money.fund(server, town.id())).or(() -> noBone(server, town, kind));
+                data.ledger(town.id()).amount(Resource.MATERIALS), Money.fund(server, town.id())).or(() -> noBone(server, town, kind)).or(() -> noMinerals(null, kind));
         if (no.equals(Optional.of(TownBuilding.Refusal.SHORT))) return Optional.of(Notify.text("civ.draft.short", kind.displayName, kind.materials, andMoney(kind.money())));
         Optional<Blueprint> bp = Blueprints.get(site.blueprint());
         if (no.isEmpty() && bp.isEmpty()) no = Optional.of(TownBuilding.Refusal.NO_PLOT);
@@ -654,6 +658,11 @@ public final class TownBuildings {
     private static Optional<TownBuilding.Refusal> noBone(MinecraftServer server, Town town, TownBuilding kind) {
         return kind == TownBuilding.BONE_ARCH && !dev.primordia.neoforge.home.HomeGreatBone.atHall(server, town.id())
                 ? Optional.of(TownBuilding.Refusal.NO_BONE) : Optional.empty();
+    }
+
+    /** A World Garden is raised from the minerals whoever orders it carries. Nobody carries any for a building of the town's draft. */
+    private static Optional<TownBuilding.Refusal> noMinerals(@org.jetbrains.annotations.Nullable ServerPlayer p, TownBuilding kind) {
+        return kind == TownBuilding.WORLD_GARDEN && (p == null || !Minerals.hasSet(p)) ? Optional.of(TownBuilding.Refusal.NO_MINERALS) : Optional.empty();
     }
 
     private static Optional<WorkOrder> refuse(ServerPlayer p, TownBuilding.Refusal r, TownBuilding kind) {

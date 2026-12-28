@@ -1,0 +1,10 @@
+{
+  "name": "World Garden",
+  "palette": {".": "minecraft:air", "g": "minecraft:grass_block", "d": "minecraft:dirt_path", "s": "minecraft:polished_andesite", "w": "minecraft:stone_brick_wall", "l": "minecraft:lantern", "F": "minecraft:flowering_azalea", "o": "minecraft:oxeye_daisy", "a": "primordia:moonpearl_bricks", "b": "primordia:cinderite_bricks", "c": "primordia:sunstone_bricks", "e": "primordia:tidestone_bricks", "f": "primordia:carnelite_bricks", "h": "primordia:mossjade_bricks", "i": "primordia:rimeglass_bricks", "j": "primordia:violite_bricks", "A": "primordia:moonpearl_lamp", "B": "primordia:cinderite_lamp", "C": "primordia:sunstone_lamp", "E": "primordia:tidestone_lamp", "G": "primordia:carnelite_lamp", "H": "primordia:mossjade_lamp", "I": "primordia:rimeglass_lamp", "J": "primordia:violite_lamp"},
+  "layers": [
+    ["sdsds", "dgdgd", "sdsds", "dgdgd", "sdsds"],
+    ["a.b.c", ".o.o.", "e.s.f", ".o.o.", "h.i.j"],
+    ["A.B.C", ".....", "E.w.G", ".....", "H.I.J"],
+    [".....", ".....", "..l..", ".....", "....."]
+  ]
+}

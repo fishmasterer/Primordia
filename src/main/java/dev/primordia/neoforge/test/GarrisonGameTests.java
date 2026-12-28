@@ -137,6 +137,43 @@ public final class GarrisonGameTests {
                 now.claimRadius(), now.freeHatched(), now.nextFreeHatch(), now.starvingDays(), now.foundedDay(), now.joinCounter()));
     }
 
+    /** Where the fund falls short, a planet's mineral pays for a troop of the top ranks, and only then. */
+    @GameTest(template = "floor", batch = "garrison_minerals")
+    public static void mineralsPayForTheBestTroops(GameTestHelper helper) {
+        Place at = place(helper, "Gemwall", 0, 12);
+        var server = at.p.server;
+        Garrisons.forTestsLand(at.town.id(), "");
+        at.p.moveTo(at.town.hall().x() + 3, at.town.hall().y(), at.town.hall().z() + 3);
+        TownSavedData.get(server).addBuilding(at.town.id(), new TownBuilding.Placed(TownBuilding.BARRACKS, new CityPlan.Plot(CityPlan.Quarter.SOUTH_WEST, 1, 0), UUID.randomUUID(), true).atLevel(9));
+        for (var d : dev.primordia.neoforge.data.PartDataLoader.INSTANCE.all().values()) for (int i = 0; i < 4; i++) dev.primordia.neoforge.progress.Progression.unlockPart(at.p, d.id());
+        Squad from = null;
+        Troop to = null;
+        for (Troop t : Troop.all()) {
+            if (to != null || Squad.Rank.at(t.tier()) != Squad.Rank.VETERAN) continue;
+            Squad s = at.serve(3, t).withXp(30_000);
+            for (Troop n : t.next()) if (to == null && Garrisons.forTestsStops(at.p, at.town.id(), s, n).isEmpty() && Garrisons.price(server, at.town.id(), s, n) > 0) {
+                from = s;
+                to = n;
+            }
+            Garrisons.forTestsPut(server, at.town.id(), Roster.NONE);
+        }
+        helper.assertTrue(to != null, "Some veteran can become an elite");
+        Garrisons.forTestsPut(server, at.town.id(), Roster.NONE.with(from));
+        int price = Garrisons.price(server, at.town.id(), from, to);
+        PartyDraft.Step up = new PartyDraft.Step(PartyDraft.What.RAISE, false, from.species(), from.troop().orElseThrow().id(), to.id(), 3);
+        var pearl = dev.primordia.neoforge.voyage.Minerals.set(dev.primordia.core.galaxy.PlanetMinerals.Mineral.MOONPEARL).piece().get();
+        at.fund(price + 1);
+        at.p.getInventory().add(new net.minecraft.world.item.ItemStack(pearl, 1));
+        helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(up)), "One paid and one mineral are not three");
+        helper.assertTrue(Money.fund(server, at.town.id()) == price + 1 && at.p.getInventory().countItem(pearl) == 1, "and nothing is taken");
+        at.p.getInventory().add(new net.minecraft.world.item.ItemStack(pearl, 4));
+        helper.assertTrue(PartyOrders.settle(at.p, at.town, List.of(up)), "One paid and two minerals are");
+        helper.assertTrue(Money.fund(server, at.town.id()) == 1 && at.p.getInventory().countItem(pearl) == 3, "The fund goes first: " + Money.fund(server, at.town.id()) + ", " + at.p.getInventory().countItem(pearl));
+        Garrisons.forget(server, at.town.id());
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.succeed();
+    }
+
     /** Every squad of a world from before 0.41 becomes troops: nobody is lost, nor what they learnt, nor who was hurt or out on the march. */
     @GameTest(template = "floor", batch = "garrison_old", timeoutTicks = 100)
     public static void oldSquadsBecomeTroops(GameTestHelper helper) throws Exception {
