@@ -56,6 +56,9 @@ public final class Group {
     /** How far its members are from their places, on average. */
     double ragged;
     boolean moving;
+    /** How far the shape's middle goes in a tick, and since when it has been asked to face another way. */
+    double stepX, stepZ;
+    int turnSince = -1;
     /** Whom it goes for. */
     Group foe;
     /** Its way round: 0 going out, 1 waiting for the moment, 2 in. */

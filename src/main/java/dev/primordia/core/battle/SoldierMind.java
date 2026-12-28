@@ -10,6 +10,9 @@ final class SoldierMind {
     /** The most who go for one foe at once. */
     static final int CROWD = 3;
 
+    /** Blocks from its place within which one walks along with its group, how much of what is missing it makes up in a tick, and how near is near enough to stand. */
+    private static final double ALONG = 3.5, CATCHES = 0.05, STANDS = 0.4;
+
     private final Battle battle;
 
     SoldierMind(Battle battle) {
@@ -200,10 +203,17 @@ final class SoldierMind {
 
     /** To its place, in a hurry if it has fallen behind. */
     private void keep(Fighter f, Group g, double off) {
-        if (off > 0.35) go(f, f.placeX, f.placeZ, Math.min(1.7, off < 1 ? 0.6 : off < 2.5 ? 1.05 : 1.7));
+        double own = 0.93 + 0.14 * Drill.own(f, 8), step = Math.hypot(g.stepX, g.stepZ);
+        if (g.army.timed) {
+            if (off > 0.35) go(f, f.placeX, f.placeZ, Math.min(1.7, off < 1 ? 0.6 : off < 2.5 ? 1.05 : 1.7));
+        } else if (step > 1e-6 && off < ALONG && battle.now() >= f.heedsAt) {
+            // Along with the others at its own pace: whoever is ahead of its place takes shorter steps, and whoever is behind longer ones.
+            double x = g.stepX + (f.placeX - f.x) * CATCHES * own, z = g.stepZ + (f.placeZ - f.z) * CATCHES * own;
+            go(f, f.x + x * 20, f.z + z * 20, Math.min(1.7, Math.hypot(x, z) / f.speed));
+        } else if (off > STANDS) go(f, f.placeX, f.placeZ, own * Math.min(1.7, off < 1 ? 0.6 : off < 4 ? 1.05 : 1.5));
         if (!f.shoots && off < 2) {
-            f.lookX = g.faceX;
-            f.lookZ = g.faceZ;
+            f.lookX = f.mindFaceX;
+            f.lookZ = f.mindFaceZ;
             if (g.shape == Shape.RING) {
                 f.lookX = f.x - g.markX;
                 f.lookZ = f.z - g.markZ;

@@ -72,6 +72,9 @@ public final class Fighter {
     int stepAt, stepUntil, bracedUntil, holdUntil;
     /** When a hard blow last broke off its own. */
     int brokenAt = -1;
+    /** Kept by {@link Drill}: the middle and the front of its group as it has them in mind, and when it next takes in how they are now. */
+    double mindX, mindZ, mindFaceX, mindFaceZ;
+    int heedsAt;
     /** Kept by {@link Footwork}: whether it leaves its foe to others for now, since when it may strike and how many blows it has made since; for how long it has given ground; and how long it hasn't come any nearer. */
     boolean waiting;
     int turnFrom, turnBlows, gaveGround, noNearer, shunUntil, circleUntil;
