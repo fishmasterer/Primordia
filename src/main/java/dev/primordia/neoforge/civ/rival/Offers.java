@@ -241,7 +241,7 @@ public final class Offers {
     static String gain(MinecraftServer server, Offer o) {
         if (o.kind() == Kind.TRADE) return TradeAgreements.gain();
         return o.kind() == Kind.PACT ? "It pays your town's fund " + Money.text(Dealings.pactPays(server)).getString() + " and goes to war with " + o.about().name() + ", which takes it as your declaration of war too."
-                : "Your trade with " + o.about().name() + " stops, for " + CityOffers.stopDays() + " days at least. Relation +" + CityOffers.kept() + ".";
+                : "Your trade with " + o.about().name() + " stops, for " + CityOffers.stopDays() + " days at least. Standing +" + CityOffers.kept() + ".";
     }
 
     private static int more(MinecraftServer server, Offer o) {

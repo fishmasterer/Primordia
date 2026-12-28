@@ -21,7 +21,7 @@ import java.util.function.BiPredicate;
 public final class PeopleMood {
     private PeopleMood() {}
 
-    /** The five bands, by the names the brief gives them (the glossary's Hostile to Allied, {@link Reputation.Band}). */
+    /** The five bands. Players read them as everywhere else: Hostile, Wary, Neutral, Friendly and Allied ({@link Reputation.Band}); these older names are only code's. */
     public enum Band {
         HATED, DISLIKED, NEUTRAL, LIKED, FRIENDLY;
 

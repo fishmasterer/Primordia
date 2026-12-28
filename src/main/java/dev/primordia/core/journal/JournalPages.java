@@ -697,11 +697,15 @@ public final class JournalPages {
     }
 
     /**
-     * One finished stage on the Lineage page (0.17): its mark and effect, the numbers that earned it, the in-game
-     * day, the generation and the body at that moment (empty if none was kept).
+     * One finished stage on the Your past page: its id and title, its mark and effect, the numbers that earned it, the in-game
+     * day (-1 if it isn't known), the generation and the body at that moment (empty if none was kept), and all that it gave.
      */
-    public record LineageRow(String stage, String mark, String effect, String detail, long day, int generation,
-                             java.util.Optional<dev.primordia.core.genome.Genome> body) {}
+    public record LineageRow(String id, String stage, String mark, String effect, String detail, long day, int generation,
+                             java.util.Optional<dev.primordia.core.genome.Genome> body, List<dev.primordia.core.lineage.YourPast.Gift> gifts) {
+        public LineageRow {
+            gifts = List.copyOf(gifts);
+        }
+    }
 
     public static Snapshot snapshot(Journal journal, int lifetimeDna, Map<String, Integer> reputation,
                                     Collection<PartDefinition> all, Set<String> unlocked) {

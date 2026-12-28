@@ -302,6 +302,7 @@ public final class TownGameTests {
             helper.assertTrue(goals.size() == 1 && goals.get(0).text().startsWith("Ring"), "With the first house paid for, the tracker says ring the bell: " + goals);
             var round = TownSavedData.readLedger(TownSavedData.writeLedger(tribe.id(), ledger));
             helper.assertTrue(round.equals(ledger), "The ledger saves and loads");
+            for (int i = 0; i < 3; i++) chest.setItem(i, net.minecraft.world.item.ItemStack.EMPTY); // or the next town founded near takes these logs in as its own
             cleanUp(helper, tribe);
             helper.succeed();
         });
@@ -1241,7 +1242,7 @@ public final class TownGameTests {
         p.moveTo(home);
         var met = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().cities().stream().filter(c -> c.name().equals(first.name())).findFirst().orElseThrow();
         helper.assertTrue(met.met() && met.x() == first.x() && met.z() == first.z() && !met.size().isEmpty(), "Met: its exact spot and size");
-        helper.assertTrue(met.loyaltyCap() == 100 && met.bars().equals(dev.primordia.core.civ.rival.Bars.NONE) && met.feeling().get(0).startsWith("Relation: ") && met.progress().size() > 3 && met.card().size() > 6, "And its card");
+        helper.assertTrue(met.loyaltyCap() == 100 && met.bars().equals(dev.primordia.core.civ.rival.Bars.NONE) && met.feeling().get(0).startsWith("Standing: ") && met.progress().size() > 3 && met.card().size() > 6, "And its card");
         helper.assertTrue(met.card().stream().anyMatch(l -> l.startsWith("Food: ")) && met.card().stream().anyMatch(l -> l.startsWith("Garrison: ")),
                 "Someone was just there, so the card has its true numbers: " + met.card());
         helper.assertTrue(view.sheet().stream().anyMatch(l -> l.startsWith("Order: ")) && view.sheet().stream().anyMatch(l -> l.startsWith("Garrison: ")), "The town has a sheet of its own: " + view.sheet());
@@ -3998,6 +3999,10 @@ public final class TownGameTests {
         var cores = p.getInventory().items.stream().filter(s -> s.is(dev.primordia.neoforge.civ.Skyfall.STAR_CORE_ITEM.get())).toList();
         helper.assertTrue(cores.size() == 1 && cores.get(0).get(dev.primordia.neoforge.civ.Skyfall.BOUND.get()).town().equals(town.id()),
                 "A member takes one core, bound to the town");
+        // Leaving Civilization leaves a mark, as every stage does: with no other city won, the grey one.
+        var left = dev.primordia.neoforge.stage.Lineage.journalRows(p).getLast();
+        helper.assertTrue(left.id().equals(Stage.CIVILIZATION) && left.mark().equals("Settler") && left.gifts().stream().anyMatch(q -> q.kind() == dev.primordia.core.lineage.YourPast.Kind.POINTS),
+                "The Civilization mark: " + left);
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Skyfall.TAKEN), "The advancement");
 
         level.setBlockAndUpdate(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());

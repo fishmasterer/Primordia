@@ -90,6 +90,16 @@ public final class WorldClock {
         return WorldCalendar.day(dayTime(server));
     }
 
+    /**
+     * Which day of time played it is: 20 minutes of the world running, whether or not anyone sleeps. Every limit
+     * against grinding counts these (what a day teaches, Town Chests, emeralds changed, village trades), so sleeping
+     * is no way round one. Pay, wages and dawns follow {@link #day}. Never compare the two: a world's played day is
+     * usually behind its slept one.
+     */
+    public static long playedDay(MinecraftServer server) {
+        return WorldCalendar.day(now(server));
+    }
+
     public static boolean isNight(MinecraftServer server) {
         return WorldCalendar.isNight(dayTime(server));
     }

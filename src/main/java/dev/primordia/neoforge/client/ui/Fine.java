@@ -163,6 +163,21 @@ public final class Fine implements AutoCloseable {
         else sprite("ring_us", x, y, 38, 40);
     }
 
+    /** A plain disc. */
+    public void disc(double cx, double cy, double r, int colour) {
+        g.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        var pose = g.pose().last().pose();
+        var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLE_FAN, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+        b.addVertex(pose, (float) cx, (float) cy, 0).setColor(colour);
+        for (int i = 0; i <= 40; i++) {
+            double a = -2 * Math.PI * i / 40;
+            b.addVertex(pose, (float) (cx + Math.cos(a) * r), (float) (cy + Math.sin(a) * r), 0).setColor(colour);
+        }
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.buildOrThrow());
+    }
+
     /** A round picture of somebody, looking right or left. */
     public void face(FaceStills.Who who, double x, double y, double size, boolean left) {
         FaceStills.disc(g, who, x, y, size, (int) Math.round(size * unit * Minecraft.getInstance().getWindow().getGuiScale()), left);
