@@ -1,0 +1,10 @@
+{
+ "parent": "primordia:block/camp/wood_pile_2",
+ "textures": {
+  "particle": "primordia:block/camp/pile_bark_jungle",
+  "pile_bark": "primordia:block/camp/pile_bark_jungle",
+  "pile_front": "primordia:block/camp/pile_front_jungle",
+  "pile_back": "primordia:block/camp/pile_back_jungle",
+  "pile_split": "primordia:block/camp/pile_split_jungle"
+ }
+}

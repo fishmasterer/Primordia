@@ -250,7 +250,8 @@ public final class TownGroundGameTests {
         TownLookGameTests.done(helper, at);
     }
 
-    @GameTest(template = "floor", batch = "town_ground_dig", timeoutTicks = 2400)
+    /** One citizen, who takes breaks when it likes: mostly done in 600 to 1600 ticks. The town goes on by itself only once nobody has dug for 1200. */
+    @GameTest(template = "floor", batch = "town_ground_dig", timeoutTicks = 4800)
     public static void aCitizenIsSeenDiggingAndTheHoleFills(GameTestHelper helper) {
         var at = hilly(helper, 29200);
         var server = at.server();

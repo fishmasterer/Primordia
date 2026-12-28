@@ -100,7 +100,7 @@ public final class MarketDesk {
     /** A trade as the player sent it: everything is worked out again here, and either all of it happens or none. */
     public static void trade(ServerPlayer p, MarketTradePayload msg) {
         Entity e = p.serverLevel().getEntity(msg.entity());
-        if (e == null || e.distanceTo(p) > CityTalk.REACH || !RivalCityWorld.keeps(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) return;
+        if (e == null || e.distanceTo(p) > CityTalk.REACH || !RivalCityWorld.keeps(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE)) && !CityFolk.trades(p.server, e)) return;
         Optional<RivalCity> c = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (c.isEmpty() || t.isEmpty() || RivalCityWorld.shut(p, c.get().id())) return;
