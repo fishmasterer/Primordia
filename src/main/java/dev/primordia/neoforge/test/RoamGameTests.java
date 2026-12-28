@@ -359,6 +359,12 @@ public final class RoamGameTests {
             CreatureEntity bearer = Roamers.bearer(lord.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A party near a player stands in the world"));
             helper.assertTrue(bearer.hasCustomName() && bearer.getCustomName().getString().contains(lord.name()), "Its leader is named: " + bearer.getCustomName());
             helper.assertTrue(Roamers.walksFor(bearer).filter(lord.id()::equals).isPresent() && bearer.isInvulnerable(), "And is that party's");
+            var look = dev.primordia.neoforge.network.LookQueryPayload.answer(p, bearer.getId()).orElseThrow();
+            CreatureEntity troop = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, bearer.getBoundingBox().inflate(16), c -> c != bearer && Roamers.walksFor(c).filter(lord.id()::equals).isPresent()).get(0);
+            var theirs = dev.primordia.neoforge.network.LookQueryPayload.answer(p, troop.getId()).orElseThrow();
+            helper.assertTrue(look.rival().equals("lord") && theirs.rival().equals("troops"), "Who leads reads as a lord, and who follows as a soldier: " + look.rival() + ", " + theirs.rival());
+            helper.assertTrue(look.might() > theirs.might() && bearer.getHealth() == bearer.getMaxHealth() && bearer.getMaxHealth() > troop.getMaxHealth(),
+                    "And is stronger than one: might " + look.might() + " and " + theirs.might() + ", health " + bearer.getMaxHealth() + " and " + troop.getMaxHealth());
         }).thenIdle(40).thenExecute(() -> {
             CreatureEntity bearer = Roamers.bearer(lord.id()).orElseThrow();
             // A body that was saved after all, by a crash, never comes back into the world.
@@ -757,11 +763,12 @@ public final class RoamGameTests {
             Roamers.forTestsLook(server);
             helper.assertTrue(LordSieges.all(server).stream().noneMatch(x -> x.by().equals(at.a.id())), "Nor one of a city that is gone");
             // Enough of them that a costly storm leaves some to stay there: with 60, seven sieges in a thousand left the city nobody or lost the lord.
-            Roamers.forTestsPut(server, there.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 240, List.of(), at.a.species(), home, 0, 0)))));
+            Roster many = new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 240, List.of(), at.a.species(), home, 0, 0)));
+            Roamers.forTestsPut(server, there.with(many));
             LordSieges.forTestsCamp(server, new LordSieges.Camp(at.b.id(), at.a.id(), camp.plan(), camp.plan().size() + 1, 0, 48000, 1));
             for (int i = 0; i < 300 && LordSieges.on(server, at.b.id()).isPresent(); i++) {
                 // At full strength before every storm: one beaten back often enough is off the roads, whoever wins in the end.
-                Roamers.forTestsPut(server, at.get(lord).with(full.roster()));
+                Roamers.forTestsPut(server, at.get(lord).with(many));
                 Roamers.forTestsLook(server);
             }
             helper.assertTrue(Civilizations.together(server, at.a.id(), at.b.id()) && !Civilizations.together(server, at.b.id(), far.id()), "The city is their side's now, and no longer the other's");
@@ -853,7 +860,15 @@ public final class RoamGameTests {
             var heir = Leaders.of(at.server, at.a.id()).orElseThrow();
             helper.assertTrue(!heir.id().equals(first.id()) && !heir.name().equals(first.name()) && heir.parentSeed() == first.lookSeed() && heir.lookSeed() != first.lookSeed() && !heir.hiding(),
                     "An heir follows, with their own name and look: " + heir);
-            helper.assertTrue(Roamers.who(at.server, lord).getString().contains(heir.name()), "A party on the road is the heir's from then");
+            helper.assertTrue(Roamers.leaderless(at.server, lord) && !Roamers.away(at.server, at.a.id()) && !Roamers.who(at.server, lord).getString().contains(heir.name()), "The party on the road has no leader, and the heir is at home: " + Roamers.who(at.server, lord).getString());
+            helper.assertTrue(Leaders.fought(at.server, lord, true, 20, 3, true, by, () -> 0) == Leaders.Fate.UNHURT && Leaders.of(at.server, at.a.id()).orElseThrow().equals(heir), "Nobody falls for a party without a leader");
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(at.get(lord).purpose().same(Goal.HOME, at.a.id()), "Its troops go home: " + at.get(lord).purpose());
+            Roamers.forTestsPut(at.server, at.get(lord).at(at.a.x() + 1, at.a.z()));
+            Roamers.forTestsLook(at.server);
+            helper.assertTrue(!at.out(lord), "And are off the roads there");
+            Roamer after = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 150, at.a.z());
+            helper.assertTrue(after.name().equals(heir.name()) && Roamers.who(at.server, after).getString().contains(heir.name()) && Roamers.away(at.server, at.a.id()), "The heir leads the next");
             helper.assertTrue(dev.primordia.neoforge.civ.rival.Civilizations.look(at.server, at.a.id()) == dev.primordia.core.look.Dress.leader(heir.lookSeed(), heir.parentSeed())
                     && dev.primordia.neoforge.civ.rival.Civilizations.look(at.server, at.b.id()) == dev.primordia.core.look.Dress.leader(dev.primordia.core.civ.roam.LeaderRules.firstSeed(at.b.id())), "The heir has their own look, and a first leader the one their city's id gave");
             helper.assertTrue(Leaders.forTestsReadsBack(at.server), "Kept as written");
@@ -862,6 +877,35 @@ public final class RoamGameTests {
             at.leave();
         }
         helper.succeed();
+    }
+
+    /** A leader who dies where somebody sees it falls there. A soldier takes up the banner, and nobody takes over on the spot. */
+    @GameTest(template = "floor", batch = "roam_leader_dies", timeoutTicks = 200)
+    public static void aLeaderIsSeenToFall(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, 400, 11);
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(helper.getLevel(), by.getX() + 0.5, by.getY() + 3, by.getZ() + 0.5, 0, 0);
+        Roamer lord = Roamers.forTestsLord(at.server, at.a.id(), at.a.x() + 30, at.a.z());
+        Roamers.forTestsPut(at.server, lord.at(by.getX() + 8.5, by.getZ() + 0.5));
+        CreatureEntity[] old = new CreatureEntity[1];
+        helper.startSequence().thenExecute(() -> {
+            ticks(at, 1);
+            old[0] = Roamers.bearer(lord.id()).orElseThrow();
+            Leaders.forTestsFall(at.server, at.a.id());
+            CreatureEntity next = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(old[0].isDeadOrDying() && old[0].getCustomName().getString().contains(lord.name()) && old[0].armyFlag() == 0, "The old leader dies there, by their own name");
+            helper.assertTrue(next != old[0] && next.dress() == 0 && next.armyFlag() > 0, "And one of their soldiers has the banner");
+        }).thenIdle(60).thenExecute(() -> {
+            ticks(at, 1);
+            CreatureEntity next = Roamers.bearer(lord.id()).orElseThrow();
+            helper.assertTrue(!old[0].isRemoved() && old[0].isDeadOrDying(), "The body lies there still");
+            helper.assertTrue(next.dress() == 0 && next.getCustomName().getString().contains("without a leader") && next.isAlive(), "The rest go home: " + next.getCustomName().getString());
+            helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, old[0].getBoundingBox().inflate(4)).isEmpty(), "It leaves nothing");
+            old[0].discard();
+            Leaders.forTestsForget(at.server, Set.of(at.a.id(), at.b.id()));
+            at.leave();
+        }).thenSucceed();
     }
 
     /** A lord at war calls the other lords of their side, waits for them, and they march as one; without its leader the army is over. */
