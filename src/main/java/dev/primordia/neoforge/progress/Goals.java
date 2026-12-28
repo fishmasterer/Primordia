@@ -247,34 +247,49 @@ public final class Goals {
         var g = Evolution.get(player).goals();
         if (!g.lairWaits()) return;
         double dx = g.lairX() + 0.5 - player.getX(), dz = g.lairZ() + 0.5 - player.getZ();
-        if (dx * dx + dz * dz > StageGoals.LAIR_WAKE_RANGE * StageGoals.LAIR_WAKE_RANGE) return;
+        double far = dx * dx + dz * dz;
+        if (far > StageGoals.LAIR_SEEN_RANGE * StageGoals.LAIR_SEEN_RANGE) return;
         ServerLevel level = player.serverLevel();
         if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+        // Far enough off to be seen from a way away, as long as the land about it, and who is on it, has been loaded.
+        if (far > StageGoals.LAIR_WAKE_RANGE * StageGoals.LAIR_WAKE_RANGE && !awake(level, g.lairX(), g.lairZ())) return;
         ApexDesigns.Lair land = ApexDesigns.Lair.byName(g.hunts().land());
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, g.lairX(), g.lairZ());
         var here = level.getEntitiesOfClass(CreatureEntity.class, new AABB(new BlockPos(g.lairX(), y, g.lairZ()))
                 .inflate(StageGoals.LAIR_WAKE_RANGE, level.getHeight(), StageGoals.LAIR_WAKE_RANGE),
                 a -> a.isApex() && (land == null || a.genome().map(ApexDesigns.Lair::home).orElse(null) == land)); // not a calmed one that came along
-        // An apex from an older save doesn't know its lair, and its ring may still shut it in.
-        if (here.stream().allMatch(a -> a.bossUnstick().lair() != null) && !here.isEmpty()) return;
+        if (!here.isEmpty()) {
+            for (CreatureEntity a : here) Dens.house(level, a); // one from an older save has no ring, or a small one
+            return;
+        }
         Lair lair = lair(level, g.lairX(), g.lairZ(), land);
         BlockPos centre = lair.centre();
-        for (CreatureEntity a : here) if (a.bossUnstick().lair() == null) a.bossUnstick().setLair(centre);
-        if (!here.isEmpty()) return;
         CreatureEntity apex = Primordia.CREATURE.get().create(level);
         if (apex == null) return;
         apex.setGenome(land == null ? ApexDesigns.forLair(level, centre) : ApexDesigns.load(level, land.design));
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
-        // The one in the reef wakes on its floor.
-        BlockPos wakes = level.getFluidState(centre.below()).is(net.minecraft.tags.FluidTags.WATER) ? centre.below(ArenaRules.REEF_DEEP) : centre;
+        BlockPos wakes = wakes(level, centre);
         LairSites.settle(level, apex, wakes, wakes, centre, lair.ring());
         level.addFreshEntity(apex);
         Notify.alert(player, "progress.goals.something_huge_stirs_in");
     }
 
+    /** Where the apex of a lair lies: the one in the reef on its floor. */
+    static BlockPos wakes(ServerLevel level, BlockPos centre) {
+        return level.getFluidState(centre.below()).is(net.minecraft.tags.FluidTags.WATER) ? centre.below(ArenaRules.REEF_DEEP) : centre;
+    }
+
+    /** Whether all of the land a lair at this mark could be on, and what lives there, is loaded. */
+    private static boolean awake(ServerLevel level, int x, int z) {
+        for (int cx = x - StageGoals.LAIR_WAKE_RANGE >> 4; cx <= x + StageGoals.LAIR_WAKE_RANGE >> 4; cx++)
+            for (int cz = z - StageGoals.LAIR_WAKE_RANGE >> 4; cz <= z + StageGoals.LAIR_WAKE_RANGE >> 4; cz++)
+                if (!level.hasChunk(cx, cz) || !level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(cx, cz))) return false;
+        return true;
+    }
+
     /** How far from the map's mark the lair may lie, to find level ground away from ravines. */
-    private static final int LAIR_SEARCH = 24;
+    static final int LAIR_SEARCH = 24;
 
     /** A lair's middle, and how far out its ring stands. */
     public record Lair(BlockPos centre, int ring) {}
@@ -286,7 +301,7 @@ public final class Goals {
     public static Lair lair(ServerLevel level, int x, int z) { return lair(level, x, z, null); }
 
     /** As above, for the lair of this land, whatever the biome is at the very spot; null to go by that. */
-    private static Lair lair(ServerLevel level, int x, int z, @javax.annotation.Nullable ApexDesigns.Lair land) {
+    static Lair lair(ServerLevel level, int x, int z, @javax.annotation.Nullable ApexDesigns.Lair land) {
         if (land == ApexDesigns.Lair.CAVES) {
             BlockPos hall = HallArena.near(level, x, z);
             return new Lair(hall != null ? hall : HallArena.build(level, new BlockPos(x, HallArena.floor(level, x, z), z)), ArenaRules.RADIUS);

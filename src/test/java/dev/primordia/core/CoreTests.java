@@ -230,6 +230,7 @@ public final class CoreTests {
         EditorFeelTests.run();
         EditorStageTests.run(RealParts.ALL.values());
         ApexLookTests.run();
+        LairHomeTests.run();
         EyePlacesTests.run();
         SeaFaceTests.run();
         FaceClearTests.run();

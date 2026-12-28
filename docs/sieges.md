@@ -115,7 +115,9 @@ Your troops work the engines (`civ/war/EngineCrews`). Nobody of yours has to dri
 - **A ram or a siege tower** has four: one drives and the others walk behind. When the driver falls or runs the next takes over. A ram goes to the nearest gate, a tower to the wall 9 blocks beside
   a gate (16 where there is only one), on a side that has no other tower. Two or more can push one that is too heavy for one small driver, and lift it over a block.
 - **A catapult or a bolt thrower** has two, the least trained.
-- An engine that hasn't come nearer for 25 seconds is stuck, and its crew leaves it. Troops under orders aren't taken for a crew.
+- A crew takes an engine over a step of one block without stopping. Where it is held up they lift it higher, a block more every 3 seconds, up to 3 blocks.
+- After 10 seconds at one spot they take it round what is in the way, such as a cliff.
+- An engine that hasn't come nearer for 60 seconds is stuck, and its crew leaves it. Troops under orders aren't taken for a crew.
 
 ### How it ends
 

@@ -75,6 +75,7 @@ public final class CityCrowd {
     static List<CrowdTalk.Line> lines(ServerPlayer p, RivalCity c) {
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         List<CrowdTalk.Line> out = CrowdTalk.lines(c, CitySheet.of(c, WorldClock.day(p.server), Safety.of(p.server, c)), Safety.parts(p.server, c, 0), Troubles.of(p.server, c.id()), WorldClock.day(p.server), town.map(t -> RivalCities.relation(p.server, c, t)).orElse(0));
+        Unrest.restless(p.server, c).ifPresent(by -> out.add(new CrowdTalk.Line("unrest", by)));
         town.ifPresent(t -> out.addAll(Rescued.lines(p.server, c, t)));
         return out;
     }

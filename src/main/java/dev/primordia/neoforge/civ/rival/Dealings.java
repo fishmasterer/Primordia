@@ -672,6 +672,8 @@ public final class Dealings {
         List<String> out = new ArrayList<>();
         if (!open(server, c, t)) return out;
         Civilizations.line(server, c, t).ifPresent(l -> out.add(l + "."));
+        Unrest.asks(server, c, t).ifPresent(r -> out.add("It was yours, and will be again if your town's leader asks its governor."));
+        Unrest.restless(server, c).ifPresent(by -> out.add("Its people are restless under " + by + " and may rise."));
         int sum = demanded(server, c.id(), t.id());
         if (sum > 0) out.add(c.name() + " demands " + Money.text(sum).getString() + " of " + t.name() + ". Days left to answer: " + get(server, c.id(), t.id(), CityDealings.DEMAND_LEFT) + ".");
         pact(server, c.id(), t.id()).ifPresentOrElse(o -> out.add("It stands with " + t.name() + " against " + Civilizations.label(server, o) + "."),
