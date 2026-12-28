@@ -17,7 +17,7 @@ public final class CitySafety {
     /** With nobody on guard, and what guards enough for its people add; more than it fills by itself adds a little more. */
     public static final double BARE = 40, GUARDS = 20, STRONG = 10;
     public static final double QUIET = BARE + GUARDS;
-    /** What one robbery takes, what robbers beaten give back, and the most of either that is remembered: robbers alone never bring a guarded city under {@link #UNSAFE}. */
+    /** What one robbery takes, what robbers beaten give back, and the most of either that is remembered: robbers alone, their hideout with them, never bring a guarded city under {@link #UNSAFE}. */
     public static final double ROBBED = 8, BEATEN = 5, HIDEOUT = 10, ROBBED_MOST = 20, BEATEN_MOST = 20;
     /** What is left of either after another day. */
     public static final double KEEPS = 7 / 8.0;
@@ -110,14 +110,15 @@ public final class CitySafety {
      * What makes it, line by line; {@link #sum()} is the number.
      *
      * @param guards  what its guards make of it, with nobody else's doing
-     * @param robbed  0 or less: robberies near it
+     * @param robbed  0 or less: robberies near it, and a hideout by one of its roads
      * @param beaten  0 or more: robbers beaten near it
      * @param tribes  0 or less: its tribes that were raided and haven't mended
      * @param siege   0 or less: an enemy before its gates
+     * @param market  0 or less: too little food at its market
      */
-    public record Parts(double guards, double robbed, double beaten, double tribes, double siege) {
+    public record Parts(double guards, double robbed, double beaten, double tribes, double siege, double market) {
         public double sum() {
-            return Math.max(0, Math.min(100, guards + robbed + beaten + tribes + siege));
+            return Math.max(0, Math.min(100, guards + robbed + beaten + tribes + siege + market));
         }
     }
 
@@ -126,11 +127,15 @@ public final class CitySafety {
      * @param resting the garrison it fills by itself
      * @param most    the most it has room for
      * @param raided  what its raided tribes take ({@link VillageRules#unsafe})
+     * @param troubles what is wrong there and nobody deals with, as it will be {@code later} days from now. It counts inside what its cause
+     *                 may take at most, so that it is never a second price for the same thing; only an empty market has no other cause here
      */
-    public static Parts parts(int guards, int resting, int most, int citizens, Roads roads, int raided, boolean besieged) {
+    public static Parts parts(int guards, int resting, int most, int citizens, Roads roads, int raided, boolean besieged, CityTroubles.City troubles, int later) {
         double enough = Security.target(guards, 0, citizens) / 100;
         double more = most <= resting ? 0 : Math.max(0, Math.min(1, (double) (guards - resting) / (most - resting)));
-        return new Parts(BARE + GUARDS * enough + (enough < 1 ? 0 : STRONG * more), -roads.robbed(), roads.beaten(), -Math.min(TRIBES_MOST, raided), besieged ? -SIEGE : 0);
+        double guarded = Math.max(0, GUARDS * enough - troubles.drag(CityTroubles.Kind.GUARDS, later)) + (enough < 1 ? 0 : STRONG * more);
+        return new Parts(BARE + guarded, -Math.min(ROBBED_MOST, roads.robbed() + troubles.drag(CityTroubles.Kind.ROBBERS, later)), roads.beaten(),
+                -Math.min(TRIBES_MOST, raided), besieged ? -SIEGE : 0, -troubles.drag(CityTroubles.Kind.HUNGER, later));
     }
 
     // ---- what it does -----------------------------------------------------------------------------------------------

@@ -29,7 +29,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * Where someone on a battlefield or in an apex's arena goes back to: the dimension, by id, the spot, and the way they faced. It is kept on the
+ * Where someone on a battlefield, in an apex's arena or in a colosseum goes back to: the dimension, by id, the spot, and the way they faced. It is kept on the
  * player, so it is always saved together with the place it leads away from.
  *
  * @param stakes how many of the player's own lie on the field, to come back to them if the battle never ends, and {@code barricades}
@@ -52,9 +52,9 @@ public record FieldTrip(String dim, double x, double y, double z, float turn, in
         ATTACHMENTS.register(bus);
     }
 
-    /** Whether a dimension is one that people are only brought to for a fight: a battle world or the apexes' arenas. */
+    /** Whether a dimension is one that people are only brought to for a fight: a battle world, the apexes' arenas or the colosseums. */
     static boolean apart(ResourceLocation dimension) {
-        return FieldLevel.is(dimension.toString()) || dimension.equals(ArenaLevel.KEY.location());
+        return FieldLevel.is(dimension.toString()) || dimension.equals(ArenaLevel.KEY.location()) || dimension.equals(ArenaLevel.COLOSSEUM.location());
     }
 
     public static Optional<FieldTrip> of(ServerPlayer p) {

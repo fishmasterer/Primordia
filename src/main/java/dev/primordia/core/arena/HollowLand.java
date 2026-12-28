@@ -72,7 +72,7 @@ final class HollowLand {
         }
     }
 
-    private static void mangrove(ArenaCanvas c, int x, int z, int tall) {
+    static void mangrove(ArenaCanvas c, int x, int z, int tall) {
         for (int k = 0; k < 7; k++) {
             double a = k * 0.9 + x, mx = x + Math.cos(a) * 3.4, mz = z + Math.sin(a) * 3.4;
             c.trunk("mangrove_log", x, 9, z, mx, 5.5, mz, 0.8, 0.6);
