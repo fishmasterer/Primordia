@@ -1,0 +1,253 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Drek"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 6.75f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        -0.04800322883516587d,
+        -0.0784000015258789d,
+        -0.04800322883516588d
+    ],
+    NeoForgeData: {
+        PrimordiaPractice: {
+            builder: 600L
+        },
+        PrimordiaPracticeAt: 62091L,
+        PrimordiaServedDay: 1L
+    },
+    OnGround: 1b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697448.609887151d,
+        -60.0625d,
+        7765174.39019333d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:porkchop",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 75015L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "00000000-0000-0000-0000-000000000000",
+            build: {
+                depth: 0.8122528784441831d,
+                head_tall: 0.8880702694917804d,
+                head_wide: 1.0949616031592466d
+            },
+            format: 1,
+            id: "2fcaaeb1-0877-3054-c892-15ef2acd5611",
+            name: "Skrurtor",
+            paint: {
+                accent: "#F3E7C8",
+                base: "#B98A52",
+                detail: "#5E3A1E",
+                pattern: "calm"
+            },
+            parts: [
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 1.0695140414373245d,
+                    seg: 0.75d,
+                    shape: {
+                        length: 1.1594050680564778d
+                    }
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 1.0000054152473337d,
+                    seg: 0.25d,
+                    shape: {
+                        length: 1.2399932851296689d
+                    }
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 1.1196781995919223d,
+                    seg: 1.0d,
+                    shape: {
+                        length: 1.047945429911871d,
+                        width: 0.888743335460985d
+                    }
+                },
+                {
+                    angle: 318.7647091365258d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 1.2635595158809292d,
+                    seg: 0.92d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_grasper",
+                    scale: 1.0323654762445662d,
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:brow_ridges",
+                    scale: 0.990058684331073d,
+                    seg: 0.97d
+                },
+                {
+                    part: "primordia:tail_blade",
+                    scale: 1.0153025146445493d,
+                    seg: 0.0d,
+                    shape: {
+                        length: 0.6692384076603981d
+                    }
+                },
+                {
+                    part: "primordia:kit_home_sabrecat",
+                    scale: 1.0446648314698899d,
+                    seg: 0.5d,
+                    shape: {
+                        width: 0.9329367552304867d
+                    }
+                },
+                {
+                    part: "primordia:head_dome",
+                    seg: 0.45d
+                }
+            ],
+            spine: {
+                length: 2.141562904513274d,
+                segments: [
+                    {
+                        pitch: 4.16970508186752d,
+                        radius: 0.0532079477012528d,
+                        t: 0.0d
+                    },
+                    {
+                        pitch: 4.045771425291709d,
+                        radius: 0.10606331898447183d,
+                        t: 0.2d
+                    },
+                    {
+                        pitch: -2.7198598331217534d,
+                        radius: 0.20806617372516986d,
+                        t: 0.4d
+                    },
+                    {
+                        pitch: -5.7464976127709395d,
+                        radius: 0.2923818654524767d,
+                        t: 0.6d
+                    },
+                    {
+                        pitch: -1.4624194832002058d,
+                        radius: 0.2773487006431719d,
+                        t: 0.8d
+                    },
+                    {
+                        pitch: 6.770374032736339d,
+                        radius: 0.17534468111961923d,
+                        t: 0.9d
+                    },
+                    {
+                        pitch: 6.770374032736339d,
+                        radius: 0.1885151511932712d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        group_owner: "settlement:38329fe1-809e-4d27-addd-c35ff63388e3",
+        order: "follow",
+        tribe_tool: "tribe_mallet",
+        work: {
+            job: "builder",
+            post: [I; -7697437, -60, 7765136]
+        }
+    },
+    PrimordiaGivenName: "Drek",
+    Rotation: [
+        135.00238f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; 1744177972, -321894031, -1522633393, -1697249282],
+    attributes: [
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 6.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.24d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 8.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        }
+    ],
+    id: "primordia:creature"
+}
