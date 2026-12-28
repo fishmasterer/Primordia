@@ -8995,6 +8995,206 @@
       }
     ]
   },
+  "room.pipes": {
+    "subtitle": "subtitles.primordia.room.pipes",
+    "sounds": [
+      {
+        "name": "primordia:room/pipes1",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/pipes2",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/pipes3",
+        "weight": 12,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "room.blips": {
+    "subtitle": "subtitles.primordia.room.blips",
+    "sounds": [
+      {
+        "name": "primordia:room/blips1",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/blips2",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/blips3",
+        "weight": 12,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "room.chart": {
+    "subtitle": "subtitles.primordia.room.chart",
+    "sounds": [
+      {
+        "name": "primordia:room/chart1",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/chart2",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/chart3",
+        "weight": 12,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "room.servo": {
+    "subtitle": "subtitles.primordia.room.servo",
+    "sounds": [
+      {
+        "name": "primordia:room/servo1",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/servo2",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/servo3",
+        "weight": 12,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "room.simmer": {
+    "subtitle": "subtitles.primordia.room.simmer",
+    "sounds": [
+      {
+        "name": "primordia:room/simmer1",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/simmer2",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/simmer3",
+        "weight": 12,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "room.pulse": {
+    "subtitle": "subtitles.primordia.room.pulse",
+    "sounds": [
+      {
+        "name": "primordia:room/pulse1",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/pulse2",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/pulse3",
+        "weight": 12,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "room.glass": {
+    "subtitle": "subtitles.primordia.room.glass",
+    "sounds": [
+      {
+        "name": "primordia:room/glass1",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/glass2",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/glass3",
+        "weight": 12,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "room.leaves": {
+    "subtitle": "subtitles.primordia.room.leaves",
+    "sounds": [
+      {
+        "name": "primordia:room/leaves1",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/leaves2",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/leaves3",
+        "weight": 12,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "room.boards": {
+    "subtitle": "subtitles.primordia.room.boards",
+    "sounds": [
+      {
+        "name": "primordia:room/boards1",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/boards2",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/boards3",
+        "weight": 12,
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "room.hull": {
+    "subtitle": "subtitles.primordia.room.hull",
+    "sounds": [
+      {
+        "name": "primordia:room/hull1",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/hull2",
+        "weight": 12,
+        "attenuation_distance": 12
+      },
+      {
+        "name": "primordia:room/hull3",
+        "weight": 12,
+        "attenuation_distance": 12
+      }
+    ]
+  },
   "apex.ravager.idle": {
     "subtitle": "subtitles.primordia.apex.ravager.idle",
     "sounds": [

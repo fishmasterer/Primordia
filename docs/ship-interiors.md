@@ -87,6 +87,9 @@ time someone goes in.
   sea green in the Sick bay and the Lab. Along the top runs a trough of pipes, and dark posts stand where a wall ends.
 - **Every ship**, a maker's too, has a thin lit strip along its walls in the room's colour, and a beam over each doorway that says what is
   through it, with a strip in the light of that room. A floor plan reads by its colours: red is the engines.
+- **Lockers** stand in plain rooms, one to three to most rooms, two blocks high: wood where people live, pale in the Galley, Sick bay and Lab, steel elsewhere.
+  Each opens the ship's hold, as a maker's do ("Lockers on the walls", below). They are where the walls of every plain ship have always had one noted
+  but not shown, so nothing is saved for them and older ships have them too. No picture, trophy or shelf goes over one.
 - **At eye height the panels are flat**, so a picture, a frame or a torch that a player hung on a wall is still seen.
 - **Who lives there shows**, in plain ships: a picture of the crew, notes or a jacket on a wall here and there, a rug in the Quarters, a plant in a
   corner of the rooms to be in, blankets on the bunks and a mug by the levers. None of it is a block. A block or a frame that a player

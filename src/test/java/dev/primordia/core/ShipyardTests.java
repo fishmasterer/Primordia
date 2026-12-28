@@ -19,6 +19,7 @@ import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.ship.Moves;
+import dev.primordia.core.voyage.ship.RoomNoise;
 import dev.primordia.core.voyage.ship.RoomTrim;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.Combat;
@@ -2214,6 +2215,7 @@ public final class ShipyardTests {
         }
         for (Hull h : Hull.values()) screens(ShipLayout.starter(h));
         trim();
+        noises();
         Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
         check("a ship of plain parts looks as it always did", plain.looks().values().stream().allMatch(k -> k.style() == Inside.PLAIN && k.other() == Inside.PLAIN));
         for (Inside.Detail d : Inside.Detail.values()) if (d != Inside.Detail.BURST) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
@@ -2231,6 +2233,31 @@ public final class ShipyardTests {
             check("there is a model " + m, java.nio.file.Files.exists(at));
             var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
             while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
+        }
+    }
+
+    /** What the rooms sound like: each its own, now and then the hull, and a file for all of it. */
+    private static void noises() throws java.io.IOException {
+        var assets = java.nio.file.Path.of("src/main/resources/assets/primordia");
+        var events = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(assets.resolve("sounds.json"))).getAsJsonObject();
+        for (RoomNoise n : RoomNoise.values()) {
+            var event = events.getAsJsonObject(n.sound());
+            check("a sound " + n.sound(), event != null && event.getAsJsonArray("sounds").size() == 3);
+            for (var s : event.getAsJsonArray("sounds")) check("and its file", java.nio.file.Files.exists(assets.resolve("sounds/" + s.getAsJsonObject().get("name").getAsString().replace("primordia:", "") + ".ogg")));
+        }
+        for (Zone z : Zone.values()) {
+            var r = new java.util.SplittableRandom(z.ordinal());
+            RoomNoise last = null;
+            boolean twice = false;
+            var heard = java.util.EnumSet.noneOf(RoomNoise.class);
+            for (int i = 0; i < 200; i++) {
+                RoomNoise n = RoomNoise.next(z, last, r);
+                twice |= n == RoomNoise.HULL && last == n;
+                if (n != null) heard.add(n);
+                last = n;
+            }
+            boolean bare = z.look == Zone.Look.HALL || z.look == Zone.Look.STORES;
+            check("what is heard in " + z + ": " + heard, !twice && heard.size() == (z == Zone.NONE ? 0 : bare ? 1 : 2));
         }
     }
 
@@ -2287,7 +2314,13 @@ public final class ShipyardTests {
 
                 @Override
                 public boolean taken(int x, int y, int z, Side side) {
-                    return shows(x, y, z, side);
+                    return shows(x, y, z, side) || locker(x, y, z, side);
+                }
+
+                @Override
+                public boolean locker(int x, int y, int z, Side side) {
+                    Rooms.Spot s = new Rooms.Spot(x, y, z);
+                    return shell.at(x, y, z) == Rooms.Piece.WALL && shell.looks().get(s) instanceof Inside.Look k && k.facing() == side && k.detail() == Inside.Detail.LOCKER;
                 }
             };
             shelf(h, shell, v);
@@ -2309,6 +2342,15 @@ public final class ShipyardTests {
                 if (wall) for (Side side : new Side[]{Side.FRONT, Side.RIGHT, Side.BACK, Side.LEFT})
                     if (shell.at(s.x() + side.x, s.y(), s.z() + side.z) == Rooms.Piece.FREE)
                         check(h + "'s wall at " + s + " has a panel to the " + side, on.stream().anyMatch(p -> p.side() == side && p.model().startsWith("panel_")));
+                // A locker is two blocks high, and has its wall to itself.
+                for (RoomTrim.Part p : on) if (p.model().startsWith("locker_")) {
+                    boolean low = p.model().startsWith("locker_low_");
+                    String other = p.model().replace(low ? "_low_" : "_mid_", low ? "_mid_" : "_low_");
+                    int dy = low ? 1 : -1;
+                    check(h + "'s locker at " + s + " is whole", up == (low ? RoomTrim.LOW : RoomTrim.MID) && (shell.at(s.x() + p.side().x, s.y() + dy, s.z() + p.side().z) != Rooms.Piece.FREE
+                            || RoomTrim.wall(v, s.x(), s.y() + dy, s.z(), up + dy, side -> true).stream().anyMatch(o -> o.side() == p.side() && o.model().equals(other))));
+                    check(h + "'s locker has nothing hung on it", on.stream().noneMatch(o -> o.side() == p.side() && (RoomTrim.KEPT.contains(o.model()) || o.model().equals("foot") || o.model().equals("kerb"))));
+                }
                 // A doorway's two halves each say their half of the word, one to each side.
                 for (RoomTrim.Part p : on) if (p.model().startsWith("sign_")) {
                     boolean left = p.model().endsWith("_left");
@@ -2322,6 +2364,7 @@ public final class ShipyardTests {
         }
         check("the starters' rooms are told apart: " + seen, seen.size() >= 4 && !seen.contains(Zone.NONE));
         check("with signs, posts and lights: " + used, used.stream().anyMatch(m -> m.startsWith("sign_")) && used.containsAll(Set.of("post_left", "post_right", "strip", "lintel", "kerb", "plant")));
+        check("and with lockers: " + used, used.stream().anyMatch(m -> m.startsWith("locker_low_")) && used.stream().anyMatch(m -> m.startsWith("locker_mid_")));
     }
 
     /** The centrepieces: one to a room, round its first lamp, and only where nothing is built under the ceiling. */

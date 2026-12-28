@@ -3004,8 +3004,7 @@ public final class CivTests {
     }
 
     static void tradeRank() {
-        check("trade ranks come at 500, 2,500, 6,000 and 12,000", TradeRank.rank(499) == 0 && TradeRank.rank(500) == 1 && TradeRank.rank(5_999) == 2 && TradeRank.rank(6_000) == 3 && TradeRank.rank(1e9) == 4
-                && TradeRank.next(0) == 500 && TradeRank.next(3) == 12_000 && TradeRank.next(4) == 0);
+        check("a trade rank comes with every 75 points of Trading", TradeRank.of(0) == 0 && TradeRank.of(74.9) == 0 && TradeRank.of(75) == 1 && TradeRank.of(299) == 3 && TradeRank.of(300) == 4);
         TradeRank.Lot lot = TradeRank.Lot.NONE.with(2, 100).with(2, 200);
         TradeRank.Sale some = TradeRank.sell(lot, 2, 250), more = TradeRank.sell(lot, 6, 1_200);
         check("profit is what goods bring over what was paid for them", some.profit() == 100 && some.left().equals(new TradeRank.Lot(2, 150)));

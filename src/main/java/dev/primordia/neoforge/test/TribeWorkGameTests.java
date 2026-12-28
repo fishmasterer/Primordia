@@ -1032,11 +1032,14 @@ public final class TribeWorkGameTests {
     /** One of a road crew digs at its road head, with a breather now and then. */
     @GameTest(template = "floor", batch = "tribe_road_digs", timeoutTicks = 400)
     public static void aRoadCrewDigs(GameTestHelper helper) {
+        alone(helper);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
         CreatureEntity c = kin.get(0);
         TribeSavedData.get(helper.getLevel().getServer()).remove(t.id()); // no tribe's goals: only the crew's
         BlockPos head = c.blockPosition().east(2);
+        // It begins with a dig, whatever its id: nothing here brings one back who strolls out of reach or goes after something before it.
+        c.tickCount = 280 + 56 - Math.floorMod(c.getId() * 37, 280);
         boolean[] seen = new boolean[2];
         helper.onEachTick(() -> {
             if (helper.getTick() % 5 == 0) dev.primordia.neoforge.civ.road.RoadLayer.dig(c, head);

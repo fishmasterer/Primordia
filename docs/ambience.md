@@ -20,8 +20,16 @@ taken from another game.
 - Indoors the outside is a quarter as loud, and nothing calls through the roof.
 - Rain quiets insects and animals. The rain itself is the game's own.
 - A town is quieter at night.
-- Biomes with a loop of their own (the Nether), the Deep, a ship's rooms and a Spawnling's pool are left alone.
+- Biomes with a loop of their own (the Nether), the Deep and a Spawnling's pool are left alone.
 - Loudness is Minecraft's Ambient/Environment slider. `placeSound` in the client config turns it all off.
 
 `core/voice/Places.java` decides what is heard where and has no Minecraft in it; `neoforge/client/Ambience.java` looks at the
 world and plays it. A new biome of ours needs a line in `Places.ownLand`; a test fails until it has one.
+
+## A ship's rooms
+
+Aboard there is no bed: the ship's own hum is that. Every 20 to 50 seconds, and a few seconds after you step into another room, something in the room makes one
+small sound from where it stands: pipes tick by the reactor, the dash blips, the chart table chimes, the guns' desk whirs, a pot simmers, the medic's station beats,
+a flask bubbles, leaves drip, bunks creak. One in five is the hull groaning behind a wall, which is all that passages and holds have, never twice running.
+The same slider and setting turn them down or off. `core/voyage/ship/RoomNoise.java` decides, `neoforge/client/RoomSounds.java` plays them and
+`tools/sounds/rooms.py` makes them, three takes of each.

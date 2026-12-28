@@ -9,6 +9,7 @@ import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillParts;
@@ -61,6 +62,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /** A hero's page (docs/heroes.md): what it shows a player, and what they decide on it. */
 public final class HeroDesk {
@@ -108,6 +110,11 @@ public final class HeroDesk {
                 Net.send(p, skills(p));
                 yield false;
             }
+            case FOCUS, ATTRIBUTE, POINTS -> {
+                place(p, m);
+                Net.send(p, skills(p));
+                yield false;
+            }
             case FIEFS -> {
                 dev.primordia.neoforge.civ.rival.Fiefs.show(p, m.id());
                 yield false;
@@ -119,6 +126,21 @@ public final class HeroDesk {
             }
         };
         if (show) show(p, m.id());
+    }
+
+    /** A point goes where its owner wants it, if they have one and can learn that. */
+    private static void place(ServerPlayer p, HeroActionPayload m) {
+        SkillPagePayload.Person who = skills(p).people().stream().filter(x -> x.id().equals(m.id())).findFirst().orElse(null);
+        if (who == null) return;
+        boolean you = m.id().equals(p.getUUID());
+        UnaryOperator<Growth> change = switch (m.action()) {
+            case FOCUS -> Skill.byId(m.perk()).filter(who.open()::contains).<UnaryOperator<Growth>>map(s -> g -> g.place(s)).orElse(null);
+            case ATTRIBUTE -> who.open().stream().map(s -> s.attribute).filter(a -> a.id().equals(m.perk())).findFirst().<UnaryOperator<Growth>>map(a -> g -> g.place(a)).orElse(null);
+            default -> you ? null : g -> g.withByHand(!g.byHand());
+        };
+        if (change == null) return;
+        if (you) Skills.grow(p, change);
+        else Heroes.place(p, m.id(), change);
     }
 
     private static Optional<Hero> own(ServerPlayer p, UUID id) {
@@ -165,7 +187,7 @@ public final class HeroDesk {
         for (Hero h : Heroes.owned(p.server, p.getUUID())) {
             Skill fights = Heroes.fights(p.server, h);
             body(p.server, p.getUUID(), h.id(), find(p.server, h.id())).ifPresent(b -> all.add(new SkillPagePayload.Person(h.id(), h.name(), b, h.settled(fights).sheet(),
-                    HeroRules.SKILLS.stream().map(s -> s.fights() ? fights : s).toList(), List.of())));
+                    HeroRules.skills(fights), List.of())));
         }
         return new SkillPagePayload(stage, all);
     }

@@ -72,19 +72,10 @@ public final class SkillRules {
         return at == Skill.TOP ? AT[at] : AT[at] + (value - at) * (AT[at + 1] - AT[at]);
     }
 
-    /** How far that much experience comes. */
-    public static double value(double experience) {
-        if (experience >= AT[Skill.TOP]) return Skill.TOP;
-        int at = java.util.Arrays.binarySearch(AT, Math.max(0, experience));
-        if (at >= 0) return at;
-        at = -at - 2;
-        return at + (experience - AT[at]) / (AT[at + 1] - AT[at]);
-    }
+    /** What each raw experience was worth before attributes and focus said so for each skill. */
+    static final double BEFORE = 1.25 * (1 + 0.4 * 3 + 2);
 
-    /** What everything done is worth, until attributes and focus say so for each: what 3 in the attribute and 2 of focus come to. */
-    public static final double SPEED = 1.25 * (1 + 0.4 * 3 + 2);
-
-    /** The most a day teaches of a skill before {@link #SPEED}, and the most of that which Minecraft's own ways fill. Ours. */
+    /** The most a day teaches of a skill, in raw experience, and the most of that which Minecraft's own ways fill. Ours. */
     public static final int DAY = 3_000, DAY_MINECRAFT = DAY / 2;
 
     /** How much of what was done still teaches: {@code all} and {@code minecraft} are what today did already. */
@@ -95,9 +86,28 @@ public final class SkillRules {
 
     /** A sheet after something taught it, as far as the day lets it. */
     public static Sheet learnt(Sheet was, Skill s, int experience, boolean minecraft, long day) {
-        double had = was.value(s);
+        return learnt(was, s, experience, minecraft, day, 1);
+    }
+
+    /** The same in a world where everything done counts {@code speed} times. What a day teaches is still counted as it was done. */
+    public static Sheet learnt(Sheet was, Skill s, int experience, boolean minecraft, long day, double speed) {
         int n = learns(experience, was.today().of(s, day), was.today().minecraft(s, day), minecraft);
-        return n == 0 || had >= Skill.TOP ? was : was.learnt(s, value(experience(had) + n * SPEED), n, minecraft ? n : 0, day);
+        if (n == 0) return was;
+        Sheet from = was.begun();
+        Growth g = from.growth();
+        return from.learnt(s, after(g, s, from.value(s), n * speed), n, minecraft ? n : 0, day).with(g.withRaw(g.raw() + n * speed));
+    }
+
+    /** How far so much raw experience brings a skill: slower with each point past what attribute and focus are good for, until it stops. */
+    public static double after(Growth g, Skill s, double value, double raw) {
+        while (value < Skill.TOP) {
+            int at = Sheet.level(value);
+            double rate = g.rate(s, at), left = (at + 1 - Math.max(value, at)) * cost(at + 1);
+            if (raw * rate < left) return Math.max(value, at) + raw * rate / cost(at + 1);
+            raw -= left / rate;
+            value = at + 1;
+        }
+        return Skill.TOP;
     }
 
     // ---- what teaches -----------------------------------------------------------------------------------------------

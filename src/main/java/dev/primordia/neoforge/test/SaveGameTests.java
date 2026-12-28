@@ -439,7 +439,7 @@ public final class SaveGameTests {
         var market = dev.primordia.neoforge.civ.rival.Markets.Data.FACTORY.deserializer().apply(markets, in).save(new CompoundTag(), in);
         helper.assertTrue(market.getCompound("Trading").getDouble(b.toString()) == 112.5 && market.getCompound("Trading").getDouble(c.toString()) == 300 && !market.getCompound("Trading").contains(a.toString())
                 && market.getCompound("Traders").size() == 3, "so does Trading, halfway from the first rank to the second, and a save keeps it until then: " + market);
-        helper.assertTrue(dev.primordia.core.civ.rival.TradeRank.rank(dev.primordia.core.civ.rival.TradeRank.profit(112.5)) == dev.primordia.core.civ.rival.TradeRank.rank(1_500), "at the same rank");
+        helper.assertTrue(dev.primordia.core.civ.rival.TradeRank.of(112.5) == 1, "at the same rank");
         helper.succeed();
     }
 

@@ -2,6 +2,7 @@ package dev.primordia.neoforge.skill;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillBook;
@@ -12,7 +13,9 @@ import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** World data {@code primordia_skills}: the {@link SkillBook}. */
 public final class SkillsData extends WorldStore<SkillBook> {
@@ -25,10 +28,20 @@ public final class SkillsData extends WorldStore<SkillBook> {
             WorldCodecs.unless(WorldCodecs.map(SKILL, Codec.INT), "Minecraft", Map.of()).forGetter(Sheet.Today::minecraft)
     ).apply(i, Sheet.Today::new));
 
+    private static final Codec<Skill.Attribute> ATTRIBUTE = WorldCodecs.byId(Skill.Attribute::byId, Skill.Attribute::id, "attribute");
+    private static final Codec<Growth> GROWTH = RecordCodecBuilder.create(i -> i.group(
+            WorldCodecs.field(Codec.DOUBLE, "Raw", 0.0).forGetter(Growth::raw),
+            WorldCodecs.field(WorldCodecs.map(ATTRIBUTE, Codec.INT), "Attributes", Map.of()).forGetter(Growth::attributes),
+            WorldCodecs.field(WorldCodecs.map(SKILL, Codec.INT), "Focus", Map.of()).forGetter(Growth::focus),
+            WorldCodecs.field(WorldCodecs.list(Codec.STRING), "Gifts", List.of()).forGetter(g -> g.gifts().stream().sorted().toList()),
+            WorldCodecs.flag("ByHand").forGetter(Growth::byHand)
+    ).apply(i, (raw, attributes, focus, gifts, byHand) -> new Growth(raw, attributes, focus, Set.copyOf(gifts), byHand)));
+
     /** A sheet, wherever it is kept or sent: a hero's too. */
     public static final Codec<Sheet> SHEET = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.field(WorldCodecs.map(SKILL, Codec.DOUBLE), "Skills", Map.of()).forGetter(Sheet::skills),
-            WorldCodecs.unless(TODAY, "Today", Sheet.Today.NONE).forGetter(Sheet::today)
+            WorldCodecs.unless(TODAY, "Today", Sheet.Today.NONE).forGetter(Sheet::today),
+            WorldCodecs.unless(GROWTH, "Growth", Growth.NONE).forGetter(Sheet::growth)
     ).apply(i, Sheet::new));
 
     private static final Codec<SkillBook> BOOK = RecordCodecBuilder.create(i -> i.group(

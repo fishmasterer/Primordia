@@ -1569,12 +1569,21 @@ public final class Interiors {
             return s.is(WALL.get()) && s.getValue(DETAIL).live() ? new PanelBlockEntity(at, s) : null;
         }
 
+        /** What is fixed to a wall as one sees it. In plain rooms a locker is two blocks high, and stands where the block at eye height has one. */
+        public static Inside.Detail fixed(BlockGetter level, BlockPos at, BlockState s) {
+            Inside.Detail d = s.getValue(DETAIL);
+            if (s.getValue(STYLE) != Inside.PLAIN || s.is(WALL.get()) || d.live() || d == Inside.Detail.BURST) return d;
+            BlockState over = level.getBlockState(at.above());
+            return s.is(WALL_LOW.get()) && over.is(WALL.get()) && over.getValue(STYLE) == Inside.PLAIN && over.getValue(PanelBlock.FACING) == s.getValue(PanelBlock.FACING)
+                    && over.getValue(DETAIL) == Inside.Detail.LOCKER ? Inside.Detail.LOCKER : Inside.Detail.NONE;
+        }
+
         /** A locker opens the hold and a screen what it is about, from the room they look into. A bare wall does nothing. */
         @Override
         protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos at, Player player, BlockHitResult hit) {
-            Inside.Detail d = s.getValue(DETAIL);
+            Inside.Detail d = fixed(level, at, s);
             if (player instanceof ServerPlayer sp ? Shelves.used(sp, hit) : dev.primordia.neoforge.client.ShelfClient.use(hit)) return InteractionResult.sidedSuccess(level.isClientSide); // a globe on the shelf of finds
-            if (!is(level) || hit.getDirection() != s.getValue(PanelBlock.FACING) || dev.primordia.core.voyage.ship.PieceHints.use(s.getValue(STYLE), d).isEmpty()) return InteractionResult.PASS;
+            if (!is(level) || hit.getDirection() != s.getValue(PanelBlock.FACING) || dev.primordia.core.voyage.ship.PieceHints.use(d).isEmpty()) return InteractionResult.PASS;
             if (player instanceof ServerPlayer p) {
                 if (d == Inside.Detail.OUTSIDE) click(p, Rooms.Piece.DISPLAY);
                 else if (d == Inside.Detail.CARGO) click(p, Rooms.Piece.BAY);
@@ -1680,6 +1689,10 @@ public final class Interiors {
         PieceBlock(Rooms.Piece piece, Properties props) {
             super(props);
             this.piece = piece;
+        }
+
+        public Rooms.Piece piece() {
+            return piece;
         }
 
         @Override

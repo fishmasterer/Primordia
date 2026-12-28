@@ -44,10 +44,10 @@ public final class PieceLookTests {
     /** What is fixed to a wall says what Use does, and only where it does something and can be seen. */
     static void walls() throws Exception {
         String lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
-        for (Inside.Detail d : Inside.Detail.values()) for (Inside i : Inside.values()) {
-            Optional<String> use = PieceHints.use(i, d);
+        for (Inside.Detail d : Inside.Detail.values()) {
+            Optional<String> use = PieceHints.use(d);
             use.ifPresent(k -> check(d + "'s words are there", lang.contains("\"" + k + "\": \"%s: ")));
-            check(d + " by " + i + " answers to Use or not", use.isPresent() == (d == Inside.Detail.CARGO || d == Inside.Detail.OUTSIDE || d == Inside.Detail.BURST || d == Inside.Detail.LOCKER && i != Inside.PLAIN));
+            check(d + " answers to Use or not", use.isPresent() == (d == Inside.Detail.CARGO || d == Inside.Detail.OUTSIDE || d == Inside.Detail.BURST || d == Inside.Detail.LOCKER));
         }
         for (var h : dev.primordia.core.voyage.Hazard.values()) check(h + " has what keeps it off, for the door's screen", lang.contains("\"primordia.ui.voyage.panel.outside.need." + h.id + "\"") && lang.contains("\"primordia.ui.voyage.hazard." + h.id + "\""));
         for (var p : dev.primordia.core.voyage.ship.PowerSystem.values()) check(p + " has its words for the Engine room", lang.contains("\"primordia.ui.voyage.panel.board.out." + p.id() + "\""));

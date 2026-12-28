@@ -330,7 +330,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
 
     private List<String> about(Skill s, int level) {
         List<String> out = new ArrayList<>(List.of(name(s) + " " + level, Tidepool.tr("hero.skill." + s.id() + ".grows"), Tidepool.tr("hero.skill." + s.id() + ".gives", amount(s, level))));
-        if (level < Skill.TOP) out.add("\u00a77" + Tidepool.tr("hero.next", Tidepool.number((int) HeroRules.experience(view.knows().value(s))), Tidepool.number((int) Math.ceil(HeroRules.experience(level + 1)))));
+        if (level < Skill.TOP) out.add("\u00a77" + SkillScreen.learns(view.knows().growth(), s, level));
         for (int at : HeroRules.CHOICES) {
             HeroPerk k = had(s, at);
             out.add(k != null ? "\u00a7a" + name(k) + ": " + does(k) : "\u00a77" + Tidepool.tr("hero.talent.at", at));

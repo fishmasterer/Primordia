@@ -3,18 +3,24 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.companion.HeavyMoves;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.core.skill.Growth;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
+import dev.primordia.core.stage.Stage;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.hero.HeroDesk;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.form.Evade;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.form.PlayerHeavy;
+import dev.primordia.neoforge.network.HeroActionPayload;
 import dev.primordia.neoforge.skill.BodySkills;
 import dev.primordia.neoforge.skill.Learning;
+import dev.primordia.neoforge.skill.Past;
 import dev.primordia.neoforge.skill.Skills;
+import dev.primordia.neoforge.skill.SkillsData;
 import dev.primordia.neoforge.skill.Tracks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -230,16 +236,39 @@ public final class SkillGameTests {
             Tracks.forTestsLook(p);
             helper.assertTrue(Tracks.found(p, dim).isEmpty(), "Nobody finds tracks without the skill");
             Skills.set(p.server, p.getUUID(), Skill.SCOUTING, 130);
-            double before = value(p, Skill.SCOUTING);
+            value(p, Skill.SCOUTING);
+            Growth before = Skills.of(p.server, p.getUUID()).growth();
             Tracks.forTestsLook(p);
             var found = Tracks.found(p, dim);
             helper.assertTrue(found.size() == 1 && found.get(0).line().contains("Robbers") && !found.get(0).line().contains("enemies"), "At 130 the kind is told, and not yet whether they are enemies: " + found);
-            helper.assertTrue(value(p, Skill.SCOUTING) > before, "Which teaches");
+            helper.assertTrue(value(p, Skill.SCOUTING) == 130 && Skills.of(p.server, p.getUUID()).growth().raw() > before.raw(), "Which counts toward their level, though without focus they learn no more of it");
             Tracks.forTestsLook(p);
             helper.assertTrue(Tracks.found(p, dim).size() == 1 && Tracks.found(other, dim).isEmpty(), "Once, and only for the one who found them");
         } finally {
             Tracks.forTestsForget();
         }
+        helper.succeed();
+    }
+
+    /** What is behind a player gives points once, by the path they took, and they place the rest themselves. */
+    @GameTest(template = "floor", batch = "skill_growth")
+    public static void thePastGivesPointsAndTheRestIsPlaced(GameTestHelper helper) {
+        ServerPlayer p = somebody(helper);
+        Skills.set(p.server, p.getUUID(), Skill.CLAWS, 77);
+        Past.look(p);
+        Growth g = Skills.of(p.server, p.getUUID()).growth();
+        helper.assertTrue(g.gifts().equals(java.util.Set.of(Stage.TIDE_POOL)) && g.spareAttributes() == 1 + g.level() / 4 && g.level() > 1 && g.spareFocus() == g.level() + 1, "A skipped tide pool leaves two points to place, and what was known counts for a level: " + g);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        Past.look(p);
+        Past.look(p);
+        Growth now = Skills.of(p.server, p.getUUID()).growth();
+        helper.assertTrue(now.gifts().equals(java.util.Set.of(Stage.TIDE_POOL, Stage.CREATURE)), "The next stage gives its own once: " + now);
+        HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.FOCUS, p.getUUID(), "claws"));
+        HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.FOCUS, p.getUUID(), "tactics"));
+        HeroDesk.act(p, new HeroActionPayload(HeroActionPayload.Action.ATTRIBUTE, p.getUUID(), "strength"));
+        Growth placed = Skills.of(p.server, p.getUUID()).growth();
+        helper.assertTrue(placed.focus(Skill.CLAWS) == now.focus(Skill.CLAWS) + 1 && placed.focus(Skill.TACTICS) == 0 && placed.attribute(Skill.Attribute.STRENGTH) == now.attribute(Skill.Attribute.STRENGTH) + 1, "Placed where it was asked, and not in what is closed: " + placed);
+        helper.assertTrue(SkillsData.of(p.server).equals(SkillsData.again(p.server)), "A save keeps it");
         helper.succeed();
     }
 
