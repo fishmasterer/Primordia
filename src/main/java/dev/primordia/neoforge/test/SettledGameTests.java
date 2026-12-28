@@ -70,16 +70,6 @@ public final class SettledGameTests {
         return new WildMark(5150, "test_grazers", where, helper.getLevel().getGameTime());
     }
 
-    /** The country round here is empty: cities, camps and claims that earlier tests left standing are gone. */
-    private static void alone(net.minecraft.server.level.ServerLevel level, BlockPos at) {
-        for (RivalCity c : List.copyOf(RivalCityData.get(level.getServer()).places()))
-            if (c.beyond(at.getX(), at.getZ()) < 200) dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(level.getServer(), c.id());
-        var tribes = dev.primordia.neoforge.tribe.RivalSavedData.get(level.getServer());
-        for (var r : List.copyOf(tribes.all())) if (r.camp() != null && Math.hypot(r.camp().x() - at.getX(), r.camp().z() - at.getZ()) < 300) tribes.remove(r.id());
-        for (int x = -200; x <= 200; x += 16) for (int z = -200; z <= 200; z += 16)
-            dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), at.offset(x, 0, z)).ifPresent(o -> dev.primordia.neoforge.claim.Claims.releaseAll(level.getServer(), o));
-    }
-
     /** Herds spawn neither in a city nor right beside it, and do again once it is gone. */
     @GameTest(template = "floor", batch = "settled_spawns")
     public static void noHerdSpawnsInACity(GameTestHelper helper) {
@@ -91,7 +81,7 @@ public final class SettledGameTests {
             helper.assertTrue(Settled.refusesHerds(level, at.getX(), at.getZ()), "None by the bell stone");
             helper.assertTrue(Settled.refusesHerds(level, at.getX() + c.reach() + 4, at.getZ()), "None just outside the edge");
             helper.assertFalse(Settled.at(level, at.offset(c.reach() + 4, 0, 0)), "Though that is no longer the city");
-            helper.assertTrue(!Settled.refusesHerds(level, at.getX() + c.reach() + 40, at.getZ()), "The land beyond keeps its herds");
+            helper.assertFalse(Settled.refusesHerds(level, at.getX() + c.reach() + 40, at.getZ()), "The land beyond keeps its herds");
         });
         helper.assertFalse(Settled.refusesHerds(level, at.getX(), at.getZ()), "A city that is gone keeps nothing out");
         helper.succeed();
@@ -101,12 +91,10 @@ public final class SettledGameTests {
     @GameTest(template = "floor", batch = "settled_far")
     public static void noFarHerdStandsOnACity(GameTestHelper helper) {
         var level = helper.getLevel();
-        BlockPos at = helper.absolutePos(NEST);
-        alone(level, at);
-        alone(level, at);
+        BlockPos at = helper.absolutePos(NEST).offset(-80000, 0, 1000); // as above: other tests leave tribes standing by their spots
         var inside = new FarHerds.Spot(at.getX() + 10, at.getZ(), 0, 9, 7);
         helper.assertTrue(FarHerdSender.shows(level, inside), "Open country shows its herds");
-        inCity(helper, () -> {
+        inCity(helper, at, () -> {
             RivalCity c = RivalCityData.get(level.getServer()).places().stream().filter(o -> o.x() == at.getX() && o.z() == at.getZ()).findFirst().orElseThrow();
             helper.assertFalse(FarHerdSender.shows(level, inside), "None among the houses");
             helper.assertFalse(FarHerdSender.shows(level, new FarHerds.Spot(at.getX() + c.reach() + 30, at.getZ(), 0, 9, 7)), "None that would stray in");

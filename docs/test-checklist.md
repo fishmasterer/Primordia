@@ -1534,6 +1534,21 @@ The Hall's map of who holds what, where fights are due and what your town plans.
 - [ ] Close it, use the Hall, press Your town, then War map.
   - **Should happen:** The same map.
 
+### Thanks for help on the road
+
+Whoever you save from robbers or a raiding lord thinks better of your town, though nobody asked you.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Caravan here, then Robbers here, and right-click the robbers' bearer.
+  - **Should happen:** They talk to you, with the caravan's cart on the road near by.
+- [ ] Choose Fight and beat them.
+  - **Should happen:** Two lines in chat say you beat the robbers who were after a caravan, and that the city's market keeper thanks you.
+- [ ] Go into that city and talk to people in the street.
+  - **Should happen:** One of them speaks of the cart and names your town.
+- [ ] Press Robbers here again with no caravan near, and beat them.
+  - **Should happen:** They are gone, and nobody thanks you.
+
 ### Lords raid tribes
 
 In a war a lord raids the tribes of the enemy's cities, and another comes to help if one is near.

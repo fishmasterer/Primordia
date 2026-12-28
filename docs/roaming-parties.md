@@ -168,6 +168,8 @@ army; one alone counts as themselves: their health, stretched by their armour, t
 stronger one who is near. It begins on nobody under a roof, in Creative, within 128 blocks of their own Hall, or whom it has
 fought or been paid by lately. A lord near by and crates to carry home still come first.
 
+Beaten beside a caravan or a cart, whoever they were a danger to thanks the player: `docs/thanks.md`.
+
 Within 40 blocks it calls out and the talk opens with what it wants: **Pay them**, an eighth of what a lord's safe passage would
 cost and 10 at least (`MeetingRules.toll`), after which that band leaves the player be for a day; **Fight**; or **Send your
 troops**. No answer in thirty seconds and they attack.
