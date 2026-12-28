@@ -132,7 +132,7 @@ final class ArmyWalk {
                 move(l, down);
                 return true;
             }
-        } else if (!led && !creature.isInWater() && behind.get().stream().anyMatch(c -> left(c, creature)) && !(creature.level() instanceof ServerLevel l && Grounds.hole(l, creature.getX(), creature.getZ()))) to = null; // it waits for them, unless it is the one who can't get to them, or in the water, where it goes on to the bank first
+        } else if (!led && !creature.isInWater() && behind.get().stream().anyMatch(c -> left(c, creature)) && !(creature.level() instanceof ServerLevel l && (Grounds.hole(l, creature.getX(), creature.getZ()) || under(l, creature.blockPosition())))) to = null; // it waits for them, unless it is the one who can't get to them, or in the water, where it goes on to the bank first
         double far = to == null ? 0 : Math.hypot(to.x - creature.getX(), to.z - creature.getZ());
         creature.setSwimPace(bearer != null && far > SPREAD ? SWIM * CATCH_UP : SWIM);
         creature.restrictTo(to == null || far <= close ? creature.blockPosition() : BlockPos.containing(to.x, creature.getY(), to.z), 2);
@@ -209,11 +209,12 @@ final class ArmyWalk {
      * Minecraft's own path finding, which takes a cave when that is the shorter way or the only one it sees: a lord on his way to raid a tribe
      * went down a cleft like that and stood there. So a way that leads under ground is not taken; one a little to a side that keeps up is, if
      * there is one, and otherwise it stands, which is being stuck, and is helped on as anybody stuck is. One who is down there already goes
-     * up the nearest way out. A player's own follow them wherever they go, and a place that is itself under ground is gone down to.
+     * up the nearest way out. A player's own follow them wherever they go, a place that is itself under ground is gone down to, and so is a bearer who is.
      */
     private void go(ServerLevel l, double x, double y, double z, double speed, Vec3 to, boolean level) {
         var nav = creature.getNavigation();
-        if (led || level && under(l, BlockPos.containing(to))) {
+        // One who follows goes down only after a bearer who is down there: its own place behind them may lie in the rock beside the way.
+        if (led || level && (bearer != null ? under(l, bearer.blockPosition()) : under(l, BlockPos.containing(to)))) {
             nav.moveTo(x, y, z, speed);
             return;
         }

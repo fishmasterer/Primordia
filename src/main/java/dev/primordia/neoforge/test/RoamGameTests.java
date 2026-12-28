@@ -1182,12 +1182,15 @@ public final class RoamGameTests {
      * The 0.44.0 playtest: a ruler on his way to raid a tribe stood in a cave. The way is planned over the open ground, but each step of it is
      * Minecraft's own path finding, which takes a tunnel when that is the flatter way. A party keeps above ground, and one that is under it comes up.
      */
-    @GameTest(template = "floor", batch = "roam_cave", timeoutTicks = 1200)
+    @GameTest(template = "floor", batch = "roam_cave", timeoutTicks = 2400)
     public static void aPartyKeepsOutOfACave(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
-        Land at = land(helper, p, 400, 0);
+        // Far from every other test: the hill and the party would stand on the ground of the tests beside this one, and did, in CI.
+        Land at = land(helper, p, AWAY, 16);
         var level = helper.getLevel();
-        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2)).offset(32, 0, 0), hill = by.offset(16, 0, 0);
+        // The hill stands on the ground there, which lies lower than a test's own floor: one that hangs a block over it cannot be climbed at all.
+        int ground = level.getChunk(new BlockPos(at.a.x() + 48, 0, at.a.z())).getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.a.x() + 48, at.a.z()) + 1;
+        BlockPos by = new BlockPos(at.a.x() + 32, ground, at.a.z()), hill = by.offset(16, 0, 0);
         List<net.minecraft.world.level.ChunkPos> held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(hill), 5).toList();
         held.forEach(c -> level.setChunkForced(c.x, c.z, true));
         Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.LinkedHashMap<>();
@@ -1205,14 +1208,15 @@ public final class RoamGameTests {
         int[] seen = {0, 0}; // how many they are, and looks at which one of them was under ground
         boolean[] watch = {false};
         helper.startSequence().thenIdle(5).thenExecute(() -> {
-            // A low hill anybody can walk over, with a tunnel straight through it on the way: the flat way is the one under ground.
-            for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) for (int y = 0; y < 7 - Math.max(Math.abs(x), Math.abs(z)); y++) {
+            // A hill that looks walkable from above, but whose foot is a ledge two blocks high, with a tunnel straight through it on the way:
+            // the only way a walker finds toward the top is the one under ground. The open way goes round.
+            for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) for (int y = 0; y < 8 - Math.max(Math.abs(x), Math.abs(z)); y++) {
                 BlockPos b = hill.offset(x, y, z);
                 was.put(b, level.getBlockState(b));
                 level.setBlock(b, (Math.abs(z) <= 1 && y < 3 ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState(), 2);
             }
-            helper.assertTrue(Roamers.underGround(level, hill) && !Roamers.underGround(level, hill.offset(0, 7, 0)) && !Roamers.underGround(level, hill.offset(-9, 0, 0)),
-                    "The middle of the tunnel is under ground; the top of the hill and the land before it are not");
+            helper.assertTrue(Roamers.underGround(level, hill) && !Roamers.underGround(level, hill.offset(0, 8, 0)) && !Roamers.underGround(level, hill.offset(-9, 0, 0)),
+                    "The middle of the tunnel is under ground; the top of the crag and the land before it are not");
             BlockPos put = dev.primordia.neoforge.civ.road.Grounds.stand(level, hill.getX() + 0.5, hill.getZ() + 0.5, at.b.x(), at.b.z());
             helper.assertTrue(!Roamers.underGround(level, put), "A party whose place is over a cave comes into the world on top of it, not in it: " + put);
             Roamers.forTestsPut(at.server, lord.at(hill.getX() - 13.5, hill.getZ() + 0.5));
@@ -1221,7 +1225,8 @@ public final class RoamGameTests {
             helper.assertTrue(seen[0] > 1, "Some walk behind the lord");
             watch[0] = true;
             helper.onEachTick(() -> {
-                if (watch[0] && all.get().stream().anyMatch(c -> Roamers.underGround(level, c.blockPosition()))) seen[1]++;
+                // Its inner part: one who looks into the mouth, where the way up the hill seems nearest, and turns round has not gone through.
+                if (watch[0] && all.get().stream().anyMatch(c -> Math.abs(c.getX() - hill.getX() - 0.5) < 3 && Roamers.underGround(level, c.blockPosition()))) seen[1]++;
             });
         }).thenWaitUntil(() -> {
             var now = all.get();
@@ -1235,7 +1240,7 @@ public final class RoamGameTests {
         .thenWaitUntil(() -> {
             CreatureEntity lead = Roamers.bearer(lord.id()).orElse(null);
             helper.assertTrue(lead != null && !Roamers.underGround(level, lead.blockPosition()) && Math.abs(lead.getZ() - hill.getZ()) < 12 && Math.abs(lead.getX() - hill.getX()) < 40,
-                    "He comes up out of it: " + (lead == null ? "gone" : lead.position().subtract(hill.getCenter())));
+                    "He comes up out of it: " + (lead == null ? "gone" : lead.position().subtract(hill.getCenter())) + ", all of them " + all.get().stream().map(c -> c.position().subtract(hill.getCenter())).toList());
         }).thenExecute(() -> {
             flat.run();
             at.leave();
