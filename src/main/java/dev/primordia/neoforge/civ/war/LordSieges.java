@@ -391,7 +391,7 @@ public final class LordSieges {
         MinecraftServer server = w.server;
         RivalCityData data = RivalCityData.get(server);
         RealmWars.count(server, c.id(), by.id(), 0, 1, 0);
-        HeldRules.Spoils how = LordSiegeRules.spoils(c.species().equals(by.species()), 0, server.overworld().getRandom().nextDouble());
+        HeldRules.Spoils how = LordSiegeRules.spoils(c.species().equals(by.species()), dev.primordia.core.civ.roam.TargetRules.mercy(by.trait()), server.overworld().getRandom().nextDouble());
         for (Resource r : Resource.values()) {
             long n = RivalCities.takeStock(server, c.id(), r, how.of(c.amount(r)));
             if (n > 0) RivalCities.payStock(server, by.id(), r, n);

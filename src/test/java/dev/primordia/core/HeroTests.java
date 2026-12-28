@@ -345,6 +345,11 @@ final class HeroTests {
             turns = Math.max(turns, turned);
         }
         check("nobody goes to and fro between a chase and a flight: " + turns, turns == 0);
+        PartyWits.Other lone = other(100, 200, 3, false), army = new PartyWits.Other(lone.id(), 100, 0, 200, 3, false, PartyWits.looms(4)), me = other(0, 50, 3, false);
+        check("an army is run from while a lone party as strong is still let be", PartyWits.decide(me, List.of(), List.of(), List.of(lone), 0, 0, 10, true, false).what() == PartyWits.What.CARRY_ON
+                && PartyWits.decide(me, List.of(), List.of(), List.of(army), 0, 0, 10, true, false).what() == PartyWits.What.FLEE);
+        check("it is noticed from a quarter further for each who joined, up to twice", PartyWits.looms(0) == 1 && PartyWits.looms(1) == 1.25 && PartyWits.looms(9) == 2);
+        check("an army marches past anybody under half its strength", PartyWits.passesBy(100, 49) && !PartyWits.passesBy(100, 50));
         check("strength fades with the way", PartyWits.beside(PartyWits.TOGETHER) == 1 && PartyWits.beside(PartyWits.SEES) == 0 && Math.abs(PartyWits.beside(48) - 0.5) < 1e-9);
 
         var foe = other(40, 200, 4.3, false);

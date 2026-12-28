@@ -38,6 +38,9 @@ public final class CreatureRig {
 
     public static final GroundHeight FLAT = (x, z) -> 0;
 
+    /** How far over its feet and how far under them a body looks for ground, in rig units. */
+    public static final double LOOK_UP = 1.0, LOOK_DOWN = 2.5;
+
     private final Genome genome;
     private final GaitPlanner.GaitPlan plan;
     private final double bodyHeight;
@@ -660,18 +663,24 @@ public final class CreatureRig {
     /** Body lift and tilt fitted to the ground under the feet's rest positions. */
     record Terrain(double lift, double slope) {}
 
-    Terrain fitTerrain(GroundHeight ground) {
-        if (plan.legs().isEmpty()) {
-            double back = ground.at(0, -genome.spineLength() / 2), front = ground.at(0, genome.spineLength() / 2);
-            return new Terrain((back + front) / 2, clampSlope((front - back) / genome.spineLength()));
+    Terrain fitTerrain(GroundHeight ground) { return fitTerrain(restFeet(), ground); }
+
+    /** Where it asks for the ground: under each leg's foot at rest, or under both ends of a body with no legs. */
+    Vec3[] restFeet() {
+        if (plan.legs().isEmpty()) return new Vec3[]{new Vec3(0, 0, -genome.spineLength() / 2), new Vec3(0, 0, genome.spineLength() / 2)};
+        Vec3[] out = new Vec3[plan.legs().size()];
+        for (int i = 0; i < out.length; i++) {
+            GaitPlanner.Leg leg = plan.legs().get(i).leg();
+            out[i] = new Vec3(leg.side() * (radiusAt(leg.seg()) * 0.8 + splay * leg.reach()), 0, spinePoint(leg.seg()).z());
         }
-        // Least-squares line through (z, height) of each leg's rest foot: lift at z = 0, slope along z.
+        return out;
+    }
+
+    static Terrain fitTerrain(Vec3[] feet, GroundHeight ground) {
+        // Least-squares line through (z, height) of each rest foot: lift at z = 0, slope along z.
         double n = 0, sz = 0, sh = 0, szz = 0, szh = 0;
-        for (GaitPlanner.LegPhase lp : plan.legs()) {
-            GaitPlanner.Leg leg = lp.leg();
-            Vec3 base = spinePoint(leg.seg());
-            double x = leg.side() * (radiusAt(leg.seg()) * 0.8 + splay * leg.reach());
-            double z = base.z(), h = ground.at(x, z);
+        for (Vec3 foot : feet) {
+            double z = foot.z(), h = ground.at(foot.x(), z);
             n++; sz += z; sh += h; szz += z * z; szh += z * h;
         }
         double denom = n * szz - sz * sz;

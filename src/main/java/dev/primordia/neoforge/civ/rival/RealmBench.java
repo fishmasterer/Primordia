@@ -65,6 +65,11 @@ public final class RealmBench {
         return ASKED != null;
     }
 
+    /** Whether it plays the full map of a conquest, and not a small one with the limits of the Civilization stage. */
+    public static boolean full() {
+        return asked() && (!ASKED.contains("/") || ASKED.startsWith("plan") || Integer.parseInt(ASKED.split("/")[1]) > 20);
+    }
+
     public static void registerIfAsked() {
         if (!asked()) return;
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (AddReloadListenerEvent e) -> {
@@ -190,11 +195,12 @@ public final class RealmBench {
         RivalCityData data = RivalCityData.get(server);
         Random luck = new Random(7);
         List<int[]> spots = new ArrayList<>();
+        double from = Math.min(1200, reach / 3.0); // a conquest leaves the middle to the stage before it
         while (spots.size() < cities + castles) { // each as far from the others as the best of 30 tries is
             int[] best = null;
             double far = -1;
             for (int k = 0; k < 30; k++) {
-                double r = Math.sqrt(1200.0 * 1200 + luck.nextDouble() * ((double) reach * reach - 1200.0 * 1200)), a = luck.nextDouble() * 2 * Math.PI;
+                double r = Math.sqrt(from * from + luck.nextDouble() * ((double) reach * reach - from * from)), a = luck.nextDouble() * 2 * Math.PI;
                 int[] at = {(int) (r * Math.cos(a)), (int) (r * Math.sin(a))};
                 double near = spots.stream().mapToDouble(o -> Math.hypot(o[0] - at[0], o[1] - at[1])).min().orElse(1e9);
                 if (near > far) {

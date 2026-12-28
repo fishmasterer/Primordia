@@ -2,7 +2,7 @@
 
 `./gradlew runGameTestServer -PrealmBench=30` writes down 53 cities, 67 castles, their tribes and 8 empires, runs 30 days of the world
 clock as fast as it can with nobody near any of it, and logs what each job took (`RealmBench`). `-PrealmBench=30/53/67/8/4500` also says
-how many cities, castles and empires, and how far out they lie. Development only: nothing of it runs in a game.
+how many cities, castles and empires, and how far out they lie. With 20 cities or fewer (`30/7/3/3/1450` is about the map of the Civilization stage) that stage's limits hold for how many are on the roads. Development only: nothing of it runs in a game.
 
 `-PbenchSeed=1` as well plays the same 30 days every time, to the last fight: a change that should change nothing can be checked against main line by line.
 Once a change makes one lord choose otherwise, the rest of the run goes its own way, so compare several seeds for how often something happens. Without

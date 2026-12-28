@@ -66,8 +66,11 @@ A Dash under water is a burst of swimming the way you look. Shots fly on under w
 Past the Tide Pool a creature keeps that stage's water ([tide-pool.md](tide-pool.md)): shafts of sun, a rippling surface, light moving on
 the seabed, and plankton that glows by night. Colour, sight and brightness go by the hour and the depth (`core/tidepool/OpenSea`): whole
 daylight down to 10 blocks, about a third of it at 60, up to 112 blocks of clear water by day at the top and 44 where no light comes. A body
-with fins or gills sees it at once; any other sees 60% as far, dimmer, and still has the Dark at night. The surface is drawn 64 blocks out,
-in 4-block squares past 22. Only in the overworld: other worlds' seas keep their own colours. The client setting `seaView` turns it
+with fins or gills sees it at once; any other sees 60% as far, dimmer, and still has the Dark at night. The surface is drawn as
+far as the eyes reach, block by block close by and in squares of up to 8 blocks further off (`SeaSurface`), and goes on under banks and roofs, fading over 12 blocks.
+It is the same water from both sides: the game's own water is built at 55% (`SeaClearMixin`), the sky and the land show through from below (all of
+it overhead, none along the surface), and from above it has the sea's colour and the same ripples. Going under or coming up, the view goes over
+in half a second. Only in the overworld: other worlds' seas keep their own colours. The client setting `seaView` turns it
 off, `spawnlingSea` on PLAIN leaves only the colours, and a shader pack's water comes first.
 
 ## Fins

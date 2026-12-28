@@ -259,7 +259,7 @@ public final class Castles {
     }
 
     /** What a place and its tribes are worth. */
-    static double worth(MinecraftServer server, RivalCity c) {
+    public static double worth(MinecraftServer server, RivalCity c) {
         return CityWorth.base(c.castle(), c.level(), dev.primordia.neoforge.tribe.Villages.of(server, c.id()).stream().filter(r -> r.totemStanding())
                 .map(r -> new CityWorth.Tribe(r.members(), dev.primordia.neoforge.tribe.Villages.mends(server, r.id()) > 0)).toList());
     }

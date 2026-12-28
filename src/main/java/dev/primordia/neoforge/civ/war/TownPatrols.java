@@ -146,7 +146,7 @@ final class TownPatrols {
         List<PartyWits.Other> foes = new ArrayList<>(), friends = new ArrayList<>();
         List<UUID> realm = Roamers.realm(w.server, r.city());
         for (Roamer o : w.out.values()) {
-            if (o.id().equals(r.id()) || o.caravan() || o.cart() || o.inside(w.now) || !o.dim().equals(r.dim()) || o.from(r.x(), r.z()) > PartyWits.SEES) continue;
+            if (o.id().equals(r.id()) || o.caravan() || o.cart() || o.inside(w.now) || !o.dim().equals(r.dim()) || o.from(r.x(), r.z()) > PartyWits.SEES * PartyWits.LOOMS) continue;
             // Robbers who lie in wait and raiders at their work go nowhere, so nobody has to catch them.
             if (o.band()) foes.add(waits(w, o, o.purpose().goal() == Goal.LURK));
             else if (realm.contains(o.city())) friends.add(Roamers.other(w.server, o));
@@ -160,7 +160,7 @@ final class TownPatrols {
 
     private static PartyWits.Other waits(Roamers.Work w, Roamer o, boolean waits) {
         PartyWits.Other x = Roamers.other(w.server, o);
-        return new PartyWits.Other(x.id(), x.x(), x.z(), x.strength(), x.pace(), waits);
+        return new PartyWits.Other(x.id(), x.x(), x.z(), x.strength(), x.pace(), waits, x.looms());
     }
 
     /** The nearest of the city's villages that a lord is raiding, or about to, if the patrol and the villagers would dare to face them. */

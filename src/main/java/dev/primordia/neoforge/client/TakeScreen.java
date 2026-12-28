@@ -117,7 +117,7 @@ public final class TakeScreen extends Screen {
         return switch (t.kind) {
             case CAPTIVE -> told().caught().get(t.i).size();
             case WEAPON -> 1;
-            case GOODS -> spoils().goods();
+            case GOODS -> spoils().goods(t.i);
             case FOOD -> spoils().foodLoads();
         };
     }
@@ -126,7 +126,7 @@ public final class TakeScreen extends Screen {
         return switch (t.kind) {
             case CAPTIVE -> WonField.captives[t.i];
             case WEAPON -> WonField.weapons.contains(t.i) ? 1 : 0;
-            case GOODS -> WonField.goods;
+            case GOODS -> t.i == 0 ? WonField.goods : t.i - 1 < WonField.more.length ? WonField.more[t.i - 1] : 0;
             case FOOD -> WonField.food;
         };
     }
@@ -147,7 +147,7 @@ public final class TakeScreen extends Screen {
             out.sort(Comparator.comparingInt(t -> -FieldSpoils.worth(spoils().weapons().get(t.i))));
         }
         if (show != Show.WEAPONS) {
-            if (spoils().goods() > 0) out.add(new Thing(Kind.GOODS, 0));
+            for (int i = 0; i < spoils().piles(); i++) if (spoils().goods(i) > 0) out.add(new Thing(Kind.GOODS, i));
             if (spoils().food() > 0) out.add(new Thing(Kind.FOOD, 0));
         }
         return out;
@@ -190,7 +190,10 @@ public final class TakeScreen extends Screen {
                     if (now > 0) WonField.weapons.add(t.i);
                     else WonField.weapons.remove(t.i);
                 }
-                case GOODS -> WonField.goods = now;
+                case GOODS -> {
+                    if (t.i == 0) WonField.goods = now;
+                    else if (t.i - 1 < WonField.more.length) WonField.more[t.i - 1] = now;
+                }
                 case FOOD -> WonField.food = now;
             }
         }
@@ -380,7 +383,7 @@ public final class TakeScreen extends Screen {
         int pays = CaptiveRules.ransom(s, told().numbers().ransom());
         String each = tr("each", Money.text(pays).getString());
         fact(g, 0, "pays", font.width(each + tr("pays")) > card() - 20 ? tr("each", Tidepool.number(pays)) : each);
-        fact(g, 1, "joins", tr("percent", Math.round(CaptiveRules.agrees(s.rank()) * 100)));
+        fact(g, 1, "joins", told().freed(picked.i) ? tr("joins.freed") : tr("percent", Math.round(CaptiveRules.agrees(s.rank()) * 100)));
         fact(g, 2, "guards", tr("troops", CaptiveRules.GUARDS));
     }
 
@@ -432,7 +435,7 @@ public final class TakeScreen extends Screen {
         return switch (t.kind) {
             case CAPTIVE -> PartyKit.name(told().caught().get(t.i));
             case WEAPON -> WeaponDrawing.title(spoils().weapons().get(t.i).design(), spoils().weapons().get(t.i).quality());
-            case GOODS -> good(spoils().good());
+            case GOODS -> good(spoils().good(t.i));
             case FOOD -> tr("food.name");
         };
     }
@@ -489,7 +492,7 @@ public final class TakeScreen extends Screen {
                 case CAPTIVE -> {
                     Squad s = told().caught().get(thing.i);
                     if (art) WonField.body(s.species()).ifPresent(b -> TroopLooks.portrait(g, b, s.troop().orElse(null), 0x8A8274, x + 3, y + 2, 26, 22));
-                    sub = tr("tier", PartyKit.roman(s.rank().tier()));
+                    sub = told().freed(thing.i) ? tr("freed") : tr("tier", PartyKit.roman(s.rank().tier()));
                 }
                 case WEAPON -> {
                     Prize p = spoils().weapons().get(thing.i);
@@ -500,7 +503,7 @@ public final class TakeScreen extends Screen {
                     sub = sells;
                 }
                 case GOODS -> {
-                    if (art) g.renderItem(item(spoils().good()), x + 8, y + 5);
+                    if (art) g.renderItem(item(spoils().good(thing.i)), x + 8, y + 5);
                     sub = tr("load_each");
                 }
                 case FOOD -> {

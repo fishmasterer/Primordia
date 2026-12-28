@@ -2908,6 +2908,15 @@ public final class CivTests {
         check("and to what lies there", !s.allows(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(2), 0, 0), 9) && !s.allows(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(), 11, 0), 99)
                 && !s.allows(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(), -1, 1), 99) && !s.allows(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(), 0, 4), 99));
         check("no goods without a good", new dev.primordia.core.civ.war.FieldSpoils(List.of(), "", 5, 0).isEmpty());
+        // Other piles of goods: what a beaten lord carried besides.
+        var piled = new dev.primordia.core.civ.war.FieldSpoils(List.of(), "minecraft:clay_ball", 4, 0, List.of(new dev.primordia.core.civ.war.FieldSpoils.Pile("minecraft:brick", 6), new dev.primordia.core.civ.war.FieldSpoils.Pile("", 9), new dev.primordia.core.civ.war.FieldSpoils.Pile("minecraft:flint", 0)));
+        check("a pile of nothing isn't one", piled.piles() == 2 && piled.good(1).equals("minecraft:brick") && piled.goods(1) == 6 && piled.goods(0) == 4);
+        var some = new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(), 1, 0, List.of(5));
+        check("each pile is a load apiece", some.load() == 6 && some.goods(1) == 5 && piled.allows(some, 6) && !piled.allows(some, 5));
+        check("no more of a pile than lies there, nor of one that isn't", !piled.allows(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(), 0, 0, List.of(7)), 99)
+                && !piled.allows(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(), 0, 0, List.of(1, 1)), 99) && !piled.allows(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(), 0, 0, List.of(-1)), 99));
+        check("the best takes the first good, then the others", piled.best(7).equals(new dev.primordia.core.civ.war.FieldSpoils.Take(java.util.Set.of(), 4, 0, List.of(3))) && piled.best(99).load() == 10);
+        check("goods alone are spoils", !new dev.primordia.core.civ.war.FieldSpoils(List.of(), "", 0, 0, List.of(new dev.primordia.core.civ.war.FieldSpoils.Pile("minecraft:brick", 1))).isEmpty());
     }
 
     private static void marches() {
