@@ -1,7 +1,7 @@
 # The city sheet
 
 Every city, yours, held or rival, runs on the same four numbers. For all five of the town sheet, with why they move, see `docs/town-sheet.md`. The Atlas shows them beside a met city, and on your own
-Hall's tooltip. It is step 1 of the Bannerlord plan: nothing else in the game reads the squads or the voices yet.
+Hall's tooltip. It is step 1 of the Bannerlord plan: nothing else in the game read the squads or the voices then.
 
 | Number | A rival or held city | Your town |
 | --- | --- | --- |
@@ -15,11 +15,11 @@ Order is the mood under one name, not a third number beside mood and loyalty. A 
 **What you can tell.** A town knows a city's true numbers if it holds it, if the city is Friendly (30), or for 3 online days after
 a member was there. Otherwise the card says how it looks from outside: "Looks well fed and Content, with a strong garrison".
 
-**The crowd** (`core/civ/rival/CrowdTalk`, `civ/rival/CityCrowd`). Use a citizen with an empty hand and it says one true thing
-about its city: the food, the mood, the guards, its ways, what it wants or sells, or what it thinks of your town. The next person
+**The crowd** (`core/civ/rival/CrowdTalk`, `civ/rival/CityCrowd`). Everybody in a city talks (`docs/city-folk.md`), and each says one true thing
+about it: the food, the mood, the guards, its ways, what it wants or sells, or what it thinks of your town. The next person
 says something else. Three different people in a day and the town knows the numbers for 10 online days. In a hungry,
 starving, Weary or Angry city the third may ask to come home with you and bring 1 to 3 others, once every 3 online days, if a House has room:
-sneak-use it to agree. They come for nothing, and the city thinks 5 less of you unless it is Kindred. Someone in a scene
+"Take them with you" agrees. They come for nothing, and the city thinks 5 less of you unless it is Kindred. Someone in a scene
 says what the scene is about instead. The days are kept in the standing's progress under `crowd`.
 
 Rules: `core/civ/rival/CitySheet`, `Garrisons` and `Voice`, tested by `./gradlew civTests`.
@@ -66,7 +66,7 @@ Four people speak for each city: its chief, market keeper, captain and speaker. 
 a town's name will be measured on, and an opinion of its own chief, 0 at first.
 
 What a voice thinks of a town is the city's relation to it plus the voice's lean, which is kept per town in the standing's
-progress under `voices`. Nothing sets a lean yet, so every voice thinks as its city does.
+progress under `voices`. It moves by up to 60 either way, by what the town does for that person: `docs/city-folk.md`.
 
 ## Saving
 

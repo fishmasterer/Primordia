@@ -1276,13 +1276,28 @@ Rival cities show up to 80 people living their day.
 - [ ] Walk the streets for a minute.
   - **Should happen:** People all over the city: working, shopping, strolling and talking. About one in six is on the square.
 - [ ] Use three different citizens with an empty hand.
-  - **Should happen:** Each says something true about the city. After the third you know its numbers on the Atlas.
+  - **Should happen:** Each opens a talk with something true about the city. After the third you know its numbers on the Atlas.
 - [ ] Press Night and wait.
   - **Should happen:** They go home through their doors. Only the watch stays out, with spears.
 - [ ] Watch the game's speed on the square.
   - **Should happen:** No stutter with everybody out.
 - [ ] Look for anyone on a roof, a scaffold or stuck in a wall.
   - **Should happen:** Nobody is.
+
+### Talking to a city's people
+
+Everybody in a rival city can be talked to, and those at work do something for you.
+
+**Set it up:** You at the bell of a big city, in the morning. The city takes a while to build the first time.
+
+- [ ] Use someone in the street with an empty hand. Press Ask the way.
+  - **Should happen:** A talk like the governor's opens. The way to each trade is right.
+- [ ] Find a soldier and press Recruits.
+  - **Should happen:** The city's troops are shown, as at the governor.
+- [ ] Use a stall-holder and press Open the market.
+  - **Should happen:** The same goods and prices as at the market keeper.
+- [ ] Take a candle to a shrine keeper and press Light a candle.
+  - **Should happen:** One candle is gone and you heal. It works once a day.
 
 ### Cities below
 

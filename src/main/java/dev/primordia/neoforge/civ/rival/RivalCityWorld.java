@@ -138,10 +138,10 @@ public final class RivalCityWorld {
                 e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && e.getTarget().getPersistentData().getString(TAG_ROLE).startsWith(WORKER)) {
-                String role = e.getTarget().getPersistentData().getString(TAG_ROLE);
-                cityOf(e.getTarget()).filter(id -> !shut(p, id)).ifPresent(id -> CityRequests.workerUsed(p, id, role.substring(WORKER.length()), p.getItemInHand(e.getHand())));
+            if (e.getEntity() instanceof ServerPlayer p && works(e.getTarget().getPersistentData().getString(TAG_ROLE))) {
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) CityFolk.use(p, e.getTarget());
                 e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 return;
             }
             if (e.getEntity() instanceof ServerPlayer p && CHIEF.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))
@@ -192,6 +192,11 @@ public final class RivalCityWorld {
                     ? "hostile" : relation >= 0 ? "friendly" : "wary";
         }
         return Optional.of(new String[] {c.get().name(), role, mood});
+    }
+
+    /** Whether folk in this role talk whatever you hold: those at work, and the guards at its door. */
+    private static boolean works(String role) {
+        return role.startsWith(WORKER) || role.equals(Doors.GUARD);
     }
 
     /** Whether folk in this role trade for their city: its market keeper, or the keeper of its door. */
@@ -1213,6 +1218,7 @@ public final class RivalCityWorld {
         List<int[]> doors = dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), size);
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         long time = level.getDayTime();
+        Map<Integer, dev.primordia.core.civ.rival.Voice.Role> seats = dev.primordia.core.civ.rival.VoiceJobs.seats(jobs(level.getServer(), c, stands).stream().map(Map.Entry::getValue).toList());
         int n = 0;
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(level.getServer(), c.id()));
@@ -1252,7 +1258,9 @@ public final class RivalCityWorld {
                         if (walking) level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
                         e = spawn(level, c, role, walking ? door : at);
                         if (e == null) continue;
-                        e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(job.get().name()) + " of " + c.name()).withStyle(ChatFormatting.GRAY));
+                        dev.primordia.core.civ.rival.Voice.Role voice = seats.get(n - 1);
+                        e.setCustomName(voice == null ? net.minecraft.network.chat.Component.literal(job.get().name() + " of " + c.name()).withStyle(ChatFormatting.GRAY)
+                                : net.minecraft.network.chat.Component.empty().append(CityVoices.title(level.getServer(), c, voice)).withStyle(ChatFormatting.YELLOW));
                     }
                     // Work starts once the walk is done; one that couldn't find its way in is simply there by then.
                     if (!walking && e.position().distanceTo(Vec3.atBottomCenterOf(at)) > 8) {
@@ -1275,11 +1283,16 @@ public final class RivalCityWorld {
 
     /** A city's working citizens in ward order, as {@link #workers} shows them: ward id and trade. */
     public static List<Map.Entry<String, String>> jobs(MinecraftServer server, RivalCity c, CitySize stands) {
+        return workplaces(server, c, stands).stream().map(w -> Map.entry(w.getKey(), w.getValue().name())).toList();
+    }
+
+    /** The same with where each of them works. */
+    static List<Map.Entry<String, dev.primordia.core.civ.CityWards.Job>> workplaces(MinecraftServer server, RivalCity c, CitySize stands) {
         CitySize size = CityLooks.old(c, stands);
-        List<Map.Entry<String, String>> out = new ArrayList<>();
+        List<Map.Entry<String, dev.primordia.core.civ.CityWards.Job>> out = new ArrayList<>();
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             if (out.size() >= WORKERS) break;
-            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(server, c.id())).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
+            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(server, c.id())).ifPresent(j -> out.add(Map.entry(w.id(), j)));
         }
         return out;
     }
@@ -1367,7 +1380,7 @@ public final class RivalCityWorld {
                 title(level.getServer(), c, e);
                 dressChief(e, Civilizations.colour(level.getServer(), c));
             }
-            case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " market keeper").withStyle(ChatFormatting.YELLOW));
+            case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.empty().append(CityVoices.title(level.getServer(), c, dev.primordia.core.civ.rival.Voice.Role.KEEPER)).withStyle(ChatFormatting.YELLOW));
             default -> {}
         }
         e.restrictTo(role.equals(KEEPER) ? at : new BlockPos(c.x(), c.y(), c.z()), role.equals(KEEPER) ? 2 : CityPlan.PLAZA + 2);

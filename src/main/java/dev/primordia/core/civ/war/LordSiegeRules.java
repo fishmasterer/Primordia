@@ -121,12 +121,19 @@ public final class LordSiegeRules {
      * @param advantage {@link #advantage}
      */
     public static Assault assault(int a, double as, int d, double ds, double advantage, RandomGenerator luck) {
+        return assault(a, as, d, ds, advantage, BLOWS, luck);
+    }
+
+    /** How many of the defenders' blows the walls make, and fewer against troops a player sends, or nobody would send any. Not playtested. */
+    static final double BLOWS = 0.7, BLOWS_SENT = 0.4;
+
+    private static Assault assault(int a, double as, int d, double ds, double advantage, double blows, RandomGenerator luck) {
         int as0 = a, ds0 = d;
         double first = a * as / Math.max(0.01, d * ds);
         for (int i = 0; i < ROUNDS && a > 0 && d > 0; i++) {
             if (a * as / (d * ds) < first * GIVES_UP) break;
             double many = Math.pow(d, 0.3);
-            int ours = 2 * (int) Math.round(1.5 + many), theirs = 2 * (int) Math.round(0.5 + Math.max(1 + 0.7 * many * advantage, (d + 1.0) / (a + 1)));
+            int ours = 2 * (int) Math.round(1.5 + many), theirs = 2 * (int) Math.round(0.5 + Math.max(1 + blows * many * advantage, (d + 1.0) / (a + 1)));
             int fell = 0, lost = 0;
             for (int k = 0; k < ours; k++) if (luck.nextDouble() < 0.9 * falls(as, ds, luck)) fell++;
             for (int k = 0; k < theirs; k++) if (luck.nextDouble() < falls(ds, as, luck)) lost++;
@@ -134,6 +141,38 @@ public final class LordSiegeRules {
             a = Math.max(0, a - lost);
         }
         return new Assault(d == 0 && a > 0, as0 - a, ds0 - d);
+    }
+
+    /** In the place of {@link #advantage}: there is no wall. */
+    public static final double OPEN = 0;
+
+    /** An assault by troops a player sends in. A place that is {@link #OPEN} is fought for as on a field that nobody sees ({@link UnseenFight}). */
+    public static Assault sent(int a, double as, int d, double ds, double advantage, RandomGenerator luck) {
+        if (advantage > OPEN) return assault(a, as, d, ds, advantage, BLOWS_SENT, luck);
+        UnseenFight f = UnseenFight.of(a * as, d * ds, a, d, luck.nextDouble());
+        return new Assault(f.won(), f.own(), f.foes());
+    }
+
+    private static final int TRIES = 40;
+
+    /** How an assault looks beforehand: the chance that the city falls, 0 to 1, and about how many of the attackers would fall. */
+    public record Forecast(double wins, int fall) {
+        /** 0 for hopeless to 4 for easy, as {@link BlockadeRules#outlook} has it. */
+        public int outlook() {
+            return wins < 0.05 ? 0 : wins < 0.35 ? 1 : wins < 0.65 ? 2 : wins < 0.95 ? 3 : 4;
+        }
+    }
+
+    /** {@link #sent} fought a few times over. The same sides always look the same. */
+    public static Forecast forecast(int a, double as, int d, double ds, double advantage) {
+        java.util.Random luck = new java.util.Random(7);
+        int won = 0, fell = 0;
+        for (int i = 0; i < TRIES; i++) {
+            Assault x = sent(a, as, d, ds, advantage, luck);
+            if (x.taken()) won++;
+            fell += x.attackers();
+        }
+        return new Forecast((double) won / TRIES, Math.round((float) fell / TRIES));
     }
 
     /** The chance that whoever is struck by one of this strength falls. */

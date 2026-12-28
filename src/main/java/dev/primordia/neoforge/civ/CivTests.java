@@ -112,6 +112,10 @@ public final class CivTests {
                 case "town_sheet" -> townSheet(p);
                 case "city_sheet" -> citySheet(p);
                 case "crowds" -> crowds(p);
+                case "city_folk" -> {
+                    p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CANDLE, 4));
+                    yield crowds(p) + ", and you have 4 candles";
+                }
                 case "city_prices", "weapon_orders" -> cityPrices(p);
                 case "bargain" -> bargain(p);
                 case "buy_city" -> buyCity(p);

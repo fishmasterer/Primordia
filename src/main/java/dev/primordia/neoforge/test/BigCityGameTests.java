@@ -268,6 +268,18 @@ public final class BigCityGameTests {
         });
     }
 
+    /** A scarecrow at the edge of the loaded land: the search for a golem's body around its head used to crash the game there. */
+    @GameTest(template = "floor")
+    public static void aScarecrowStandsAtTheEdgeOfTheLoadedLand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var chunk = level.getChunk(helper.absolutePos(BlockPos.ZERO).offset(0, 0, 96_000)); // this one alone
+        BlockPos at = new BlockPos(chunk.getPos().getMaxBlockX(), level.getMinBuildHeight() + 20, chunk.getPos().getMaxBlockZ());
+        helper.assertFalse(level.hasChunkAt(at.east()), "The next ground isn't loaded");
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.CARVED_PUMPKIN.defaultBlockState(), 2);
+        helper.assertTrue(level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.CARVED_PUMPKIN), "Its head is on");
+        helper.succeed();
+    }
+
     /**
      * A town that stands from before its houses kept their walls (28 Dec playtest: "why the walls cut off", "floating trapdoors") is mended where it
      * stands, once: its walls close, the awnings of shops that aren't there go, and what somebody has built in a gap stays.

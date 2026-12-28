@@ -272,7 +272,7 @@ public final class DriftFood {
         TidePool.syncProgress(p);
     }
 
-    /** A growth step reached: bigger, DNA, new swim parts, and at full size the call to go ashore. */
+    /** A growth step reached: bigger, DNA, new swim parts, and at full size the call to leave the pool, with every way out. */
     static void grew(ServerPlayer p, int step) {
         EvolutionData d = Evolution.get(p);
         for (String part : SwimParts.newAt(step)) d = d.unlock(part);
@@ -284,7 +284,7 @@ public final class DriftFood {
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.6f);
         if (step >= TidePoolRules.STEPS) {
             boolean sink = p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD && SinkCave.dig(p, p.blockPosition()).isPresent();
-            Notify.event(p, "tidepool", "tidepool.drift_food.re_full_grown_swim");
+            Notify.event(p, "tidepool", sink ? "tidepool.way_out.full_sink" : "tidepool.drift_food.re_full_grown_swim", dev.primordia.neoforge.progress.Keys.sneak());
             Notify.news(p, Notify.Tone.NEWS, sink ? "tidepool.way_out.others_sink" : "tidepool.way_out.others");
         } else {
             String parts = String.join(", ", SwimParts.newAt(step).stream().map(Progression::prettyPart).toList());
