@@ -1147,6 +1147,10 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> MARCH_EVENTS = Versioned.nbt("march_events")
             .step(0, Versioned.introduced())
             .build();
+    /** World data {@code primordia_realm_pacts} (RealmPacts): which rival civilizations are allies, and who fights for whom (docs/alliances.md). */
+    public static final Migrations<CompoundTag> REALM_PACTS = Versioned.nbt("realm_pacts")
+            .step(0, Versioned.introduced())
+            .build();
     /** World data {@code primordia_city_captives} (CityCaptives): a town's troops whom a rival city holds (docs/town-wars.md). */
     public static final Migrations<CompoundTag> CITY_CAPTIVES = Versioned.nbt("city_captives")
             .step(0, Versioned.introduced())

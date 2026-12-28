@@ -456,7 +456,8 @@ public final class JournalGuide {
                     "Caravans go twice as gladly to a partner's cities, your own caravans too. Each time a partner's caravan visits a city you hold, 100 [money] goes to your town's fund.",
                     "A ruler says yes to a land about as rich as its own, with cities near by. It helps if it likes you. If it says no, the button tells you what is missing.",
                     "A land has two agreements at most. Rulers make them with each other too, and may offer you one. Saying no to that costs nothing.",
-                    "Only war ends one early. If you attack a partner's city, or set another city against it, its ruler thinks 50 less of you. Rival rulers are slower to go to war with a partner.")),
+                    "Only war ends one early. If you attack a partner's city, or set another city against it, its ruler thinks 50 less of you. Rival rulers are slower to go to war with a partner.",
+                    "Two rulers who both fear a stronger neighbour may become allies. Attack one and the other may go to war with you too. You are told so before you declare war. The war map and your Journal at Rulers say who is whose ally.")),
             new Page("buy_city", "Buying a city from its ruler", List.of(
                     "A ruler may sell you a whole city of theirs. It takes Trading 300, which you earn by buying and selling in cities' markets, and somebody who may deal for the town: the leader, a steward or an Envoy.",
                     "Press Bargain at the ruler's governor, by the bell of the capital, then Ask for, then A city. The price stands beside each. Make it fair lays down what is missing from your town's fund.",

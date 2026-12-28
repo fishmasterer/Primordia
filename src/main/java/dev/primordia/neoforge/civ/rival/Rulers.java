@@ -67,7 +67,8 @@ public final class Rulers {
         for (RivalCity c : met) places.addAll(places(server, c, c.id().equals(v.capital()), leader(led, c.id())));
         return new RulersPage.Realm(v.id().toString(), v.name(), v.colour() & 0xFFFFFF, v.fallen(), v.fallen() ? "" : leader(led, v.capital()), places, v.members().size() - met.size(),
                 WarMaps.known(data, v.lost(), t).stream().map(RivalCity::name).toList(), v.fallen() ? RulersPage.Wars.NONE : wars(server, t, RealmWars.side(server, v.capital())),
-                v.fallen() ? List.of() : partners(server, t, RealmWars.side(server, v.capital())), v.fallen() ? "" : WarMaps.agreed(server, v, met, t));
+                v.fallen() ? List.of() : partners(server, t, RealmWars.side(server, v.capital())),
+                v.fallen() ? List.of() : dev.primordia.neoforge.civ.war.RealmPacts.ally(server, v.capital()).flatMap(a -> known(server, t, a)).map(Foe::name).stream().toList(), v.fallen() ? "" : WarMaps.agreed(server, v, met, t));
     }
 
     private static String leader(List<RivalCity> led, UUID city) {

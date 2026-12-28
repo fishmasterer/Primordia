@@ -57,15 +57,16 @@ public record RulersPage(List<Realm> realms, List<Leader> leaders) {
      * @param places the cities and castles of it the town knows, its capital first
      * @param unmet  how many more cities it has
      * @param lost   the cities towns took from it, of those the town knows
-     * @param friends whom it has a trade agreement with
+     * @param friends whom it has a trade agreement with, and {@code allies} who comes to its help
      * @param agreed what stands between it and the town, in a sentence, or ""
      */
     public record Realm(String id, String name, int colour, boolean fallen, String ruler, List<Place> places, int unmet, List<String> lost, Wars wars, List<String> friends,
-                        String agreed) implements Entry {
+                        List<String> allies, String agreed) implements Entry {
         public Realm {
             places = places.stream().sorted(Comparator.comparing(Place::kind)).toList();
             lost = List.copyOf(lost);
             friends = List.copyOf(friends);
+            allies = List.copyOf(allies);
         }
     }
 

@@ -12,7 +12,7 @@ tested by `RoamGameTests`. The server setting `realmWars` turns it off; it also 
 How Bannerlord does it, as far as we follow it: a side weighs one neighbour a day, not all of them; a war has to be worth a share of
 what the other holds, weighed against what one could lose to them, with every war already on making a new one dearer; the weaker a
 side is against its enemy and that enemy's other enemies, the less it risks; peace is the same sum turned round, with how tired the
-war has made a side and how it is going. What we leave out: alliances, clans voting, and wars against players.
+war has made a side and how it is going. Sides that fear the same neighbour stand together: `docs/alliances.md`. What we leave out: clans voting.
 
 ## What a side is worth
 

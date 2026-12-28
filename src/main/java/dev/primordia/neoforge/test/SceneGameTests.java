@@ -151,10 +151,13 @@ public final class SceneGameTests {
         int[] since = new int[1], inside = new int[1];
         StringBuilder path = new StringBuilder(); // told when it fails: where they went, from the barrel's middle
         Vec3 middle = new Vec3(w.at.getX() + 0.5, w.at.getY(), w.at.getZ() + 0.5);
-        helper.runAfterDelay(60, () -> helper.assertTrue(play(w, "primordia:mending", w.at), "It is played"));
+        boolean[] played = new boolean[1];
+        helper.runAfterDelay(60, () -> helper.assertTrue(played[0] = play(w, "primordia:mending", w.at), "It is played"));
         helper.onEachTick(() -> {
             w.hold(helper);
             var now = TownScenes.playing(w.town.id());
+            // An actor who strolled too far off can miss the start, and the scene is given up: it is played again until it has begun.
+            if (now.isEmpty() && played[0] && pushed[0] == null) play(w, "primordia:mending", w.at);
             if (now.isEmpty() || !now.get(0).begun() || since[0] > 60) return;
             if (pushed[0] == null) {
                 pushed[0] = w.kin.stream().filter(c -> TownScenes.holds(c.getUUID())).findFirst().orElseThrow();

@@ -168,8 +168,8 @@ final class JournalShots {
         List<RulersPage.Place> hers = List.of(new RulersPage.Place("Fernhaven", RulersPage.Kind.CAPITAL, "a1"), new RulersPage.Place("Tradekeep", RulersPage.Kind.CASTLE, "a1")), his = List.of(new RulersPage.Place("Redfen", RulersPage.Kind.CITY, "a2"));
         var all = new java.util.ArrayList<>(hers);
         all.addAll(his);
-        return new RulersPage(List.of(new RulersPage.Realm("a", "Loreth", 0x4A8FD0, false, "a1", all, 2, List.of("Holt"), war, List.of("Stonewake"), "A treaty stands."),
-                new RulersPage.Realm("b", "Aurmark", 0xC8463C, false, "", List.of(new RulersPage.Place("Oldmoor", RulersPage.Kind.CITY, "")), 1, List.of(), new RulersPage.Wars(List.of(new RulersPage.Foe("Loreth", "a", false)), 0), List.of(), "")),
+        return new RulersPage(List.of(new RulersPage.Realm("a", "Loreth", 0x4A8FD0, false, "a1", all, 2, List.of("Holt"), war, List.of("Stonewake"), List.of("Stonewake"), "A treaty stands."),
+                new RulersPage.Realm("b", "Aurmark", 0xC8463C, false, "", List.of(new RulersPage.Place("Oldmoor", RulersPage.Kind.CITY, "")), 1, List.of(), new RulersPage.Wars(List.of(new RulersPage.Foe("Loreth", "a", false)), 0), List.of(), List.of(), "")),
                 List.of(leader("a1", "Wainee", "Loreth", "Fernhaven", "a", 0x4A8FD0, 42, hers, war), leader("a2", "Bruk", "", "Redfen", "a", 0x4A8FD0, -35, his, war),
                         leader("c", "Osk", "", "Stonewake", "", 0x5FB04A, 5, List.of(new RulersPage.Place("Stonewake", RulersPage.Kind.CITY, "c")), RulersPage.Wars.NONE)));
     }

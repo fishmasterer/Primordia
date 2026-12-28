@@ -167,7 +167,7 @@ public final class CivTests {
                 case "civilizations" -> civilization(p);
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
-                case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
+                case "wars", "alliances", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
                 case "leaders", "city_security", "city_troubles", "road_thanks", "deserters", "unrest" -> lords(p);
                 case "town_wars" -> townWars(p);
                 case "conquest" -> conquest(p);
@@ -1208,6 +1208,18 @@ public final class CivTests {
     public static String roam(ServerPlayer p, String what) {
         if (!ROAMS.contains(what)) return NO + "use one of " + String.join(", ", ROAMS);
         MinecraftServer server = p.server;
+        if (what.equals("ally")) {
+            RivalCity[] two = dev.primordia.neoforge.civ.war.RealmWars.forTestsNear(p, true).orElse(null);
+            if (two == null) return NO + "the nearest city's side is at war with nobody. Press Go to war first";
+            var wars = dev.primordia.neoforge.civ.war.RealmWars.sides(server);
+            java.util.UUID us = dev.primordia.neoforge.civ.war.RealmWars.side(server, two[0].id()), them = dev.primordia.neoforge.civ.war.RealmWars.side(server, two[1].id());
+            RivalCity third = wars.entrySet().stream().filter(e -> !e.getKey().equals(us) && !e.getKey().equals(them)).flatMap(e -> e.getValue().stream()).filter(c -> c.dim().equals(two[0].dim()))
+                    .min(Comparator.comparingDouble(c -> c.distanceTo(p.getBlockX(), p.getBlockZ()))).orElse(null);
+            if (third == null) return NO + "there is no third side here to be an ally";
+            dev.primordia.neoforge.civ.war.RealmPacts.forTestsAlly(server, two[0].id(), third.id());
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsCalled(server, two[1].id(), two[0].id());
+            return Civilizations.label(server, third) + " is the ally of " + Civilizations.label(server, two[0]) + (dev.primordia.neoforge.civ.war.RealmWars.atWar(server, third.id(), two[1].id()) ? " and goes to war for it" : ", but stays out of this war");
+        }
         if (what.equals("war") || what.equals("peace") || what.equals("enemy") || what.equals("raid")) {
             boolean begin = what.equals("war");
             RivalCity[] two = dev.primordia.neoforge.civ.war.RealmWars.forTestsNear(p, !begin).orElse(null);
@@ -1294,7 +1306,7 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "patrol", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared", "trouble", "deserters", "restless", "revolt");
+    public static final List<String> ROAMS = List.of("ally", "lord", "robbers", "patrol", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared", "trouble", "deserters", "restless", "revolt");
 
     /** A town whose leader stands in a city it has met, with nothing agreed between them. */
     private static String conquest(ServerPlayer p) {

@@ -1769,6 +1769,8 @@ public class JournalScreen extends Screen {
         var lost = h.left("lost", Tidepool.tr("journal.rulers.lost")).brief(3);
         for (String c : r.lost()) lost.line(c);
         if (!r.fallen()) wars(h, r.wars());
+        var allies = h.right("allies", Tidepool.tr("journal.rulers.allies"));
+        for (String a : r.allies()) allies.line("crown", a, Tidepool.tr("journal.rulers.allies.tip"));
         var friends = h.right("friends", Tidepool.tr("journal.rulers.friends")).brief(4);
         for (String f : r.friends()) friends.line("coin", f, "");
     }

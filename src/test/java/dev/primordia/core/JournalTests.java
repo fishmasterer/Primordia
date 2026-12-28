@@ -63,8 +63,8 @@ public final class JournalTests {
                 new dev.primordia.core.journal.RulersPage.House(false, 0));
         var castle = new dev.primordia.core.journal.RulersPage.Place("Keep", dev.primordia.core.journal.RulersPage.Kind.CASTLE, "1");
         var capital = new dev.primordia.core.journal.RulersPage.Place("Hold", dev.primordia.core.journal.RulersPage.Kind.CAPITAL, "2");
-        var gone = new dev.primordia.core.journal.RulersPage.Realm("x", "Gone", 0, true, "", List.of(), 0, List.of("Holt"), none, List.of(), "");
-        var a = new dev.primordia.core.journal.RulersPage.Realm("a", "Loreth", 0, false, "2", List.of(castle, capital), 1, List.of(), none, List.of(), "");
+        var gone = new dev.primordia.core.journal.RulersPage.Realm("x", "Gone", 0, true, "", List.of(), 0, List.of("Holt"), none, List.of(), List.of(), "");
+        var a = new dev.primordia.core.journal.RulersPage.Realm("a", "Loreth", 0, false, "2", List.of(castle, capital), 1, List.of(), none, List.of(), List.of(), "");
         var page = new dev.primordia.core.journal.RulersPage(List.of(gone, a), List.of(leader.apply("4", new String[]{"Ada", "", ""}), leader.apply("1", new String[]{"Bruk", "", "a"}),
                 leader.apply("3", new String[]{"Abel", "", "a"}), leader.apply("2", new String[]{"Zed", "Loreth", "a"})));
         check("a civilization, its ruler, its lords by name, who stands alone, and the fallen", page.shelf().stream().map(dev.primordia.core.journal.RulersPage.Entry::id).toList().equals(List.of("a", "2", "3", "1", "4", "x")));
