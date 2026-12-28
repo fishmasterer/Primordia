@@ -281,6 +281,9 @@ public final class DeedGameTests {
     @GameTest(template = "floor", batch = "voyage_deeds_3")
     public static void anOldPilotGetsTheMissingMark(GameTestHelper helper) {
         with(helper, t -> {
+            var d = dev.primordia.neoforge.data.Evolution.get(t.p); // as a pilot from before the stage left a mark: without its row
+            dev.primordia.neoforge.data.Evolution.set(t.p, d.withStages(new dev.primordia.neoforge.stage.StageProgress(d.stages().completed(), d.stages().creature(),
+                    d.stages().lineage().stream().filter(e -> !e.stage().equals(dev.primordia.core.stage.Stage.CIVILIZATION)).toList())));
             for (int i = 0; i < 2; i++) dev.primordia.neoforge.stage.Lineage.missed(t.p, List.of(P, M, P, M));
             var rows = dev.primordia.neoforge.stage.Lineage.rows(t.p).stream().filter(r -> r.stage().equals(dev.primordia.core.stage.Stage.CIVILIZATION)).toList();
             helper.assertTrue(rows.size() == 1 && rows.getFirst().mark() == dev.primordia.core.lineage.LineageRules.Mark.BROKER && rows.getFirst().day() < 0, "One mark, by trade: " + rows);

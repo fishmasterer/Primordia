@@ -302,6 +302,7 @@ public final class TownGameTests {
             helper.assertTrue(goals.size() == 1 && goals.get(0).text().startsWith("Ring"), "With the first house paid for, the tracker says ring the bell: " + goals);
             var round = TownSavedData.readLedger(TownSavedData.writeLedger(tribe.id(), ledger));
             helper.assertTrue(round.equals(ledger), "The ledger saves and loads");
+            for (int i = 0; i < 3; i++) chest.setItem(i, net.minecraft.world.item.ItemStack.EMPTY); // or the next town founded near takes these logs in as its own
             cleanUp(helper, tribe);
             helper.succeed();
         });
