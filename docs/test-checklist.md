@@ -1344,6 +1344,19 @@ Every town and city has a Playhouse with a tavern in it, to hire people and sell
 - [ ] Press Meet, and look at who it is.
   - **Should happen:** Somebody with two skills, a price and a wage.
 
+### A city's back street
+
+Every town and city has a back street, where a gang's leader has jobs for you.
+
+**Set it up:** You at the bell of a big city, with what a leader may ask for. The city takes a while to build the first time.
+
+- [ ] Ask anybody at work the way, and go to the gang leader.
+  - **Should happen:** A walled yard with a dark den behind it. The leader stands at the table, also at night.
+- [ ] Do the job: hand over what they ask, or press Fight the thugs.
+  - **Should happen:** Money for your town's fund. In a fight, thugs come into the yard and go for you.
+- [ ] Talk to the leader again.
+  - **Should happen:** They know your town now, and have nothing more for a few days.
+
 ### Cities below
 
 One city in the caves and one on the sea floor, for you to visit and trade with.

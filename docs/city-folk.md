@@ -50,6 +50,20 @@ and night. Rules: `core/civ/rival/TavernRules`; the keeper's buttons: `neoforge/
 
 **Not as in Bannerlord:** there are no board games, and nobody else sits here to talk to than the city's own people.
 
+## The back street
+
+Every town and city has a back street (`core/civ/CityBackStreet`): a walled yard with a den behind it, where a gang's leader is day and night. Rules: `core/civ/rival/GangRules`; the
+leader's buttons and the fight: `neoforge/civ/rival/CityGang`.
+
+- **Where it stands.** In the last ward of houses, else of houses with a garden, shops or gardens, put up as the tavern is and just as lasting. What its holder builds there takes its place.
+- **Jobs.** One each window of days, for any town, even one the city hates: something to bring, or thugs of another gang to fight. It pays `pay_gang` (`civ_tuning.json`) into the town's fund,
+  a tenth more for each job done before, up to half as much again.
+- **The fight.** Three to five thugs come into the yard, more when more members of the town are near. All of them down, the job is done, and the captain thinks 3 less of the town. Whoever goes
+  more than 48 blocks away ends it, and can ask again. On Peaceful there is only something to bring.
+- Kept in the standing's progress under `gang`, so the save format is unchanged. A fight isn't saved.
+
+**Not as in Bannerlord:** there is no crime rating, no smuggling and no bribing, and gangs don't own a street the player can take over.
+
 ## The rest
 
 - **News** comes from `CrowdTalk`. Three different people in a day and the town knows the city's numbers for 10 online days; people at work count.
@@ -58,3 +72,10 @@ and night. Rules: `core/civ/rival/TavernRules`; the keeper's buttons: `neoforge/
   loyalty +3 in a held city or standing +3 in another.
 - **A hostile city's** people warn you off. They take no candle, ask for no help and trade nothing, by the rules those things have anyway.
 - The day of the last candle is kept in the standing's progress under `folk`, so the save format is unchanged.
+
+## Getting about
+
+- However large they are drawn, a city's folk, tribe kin and chiefs fit a doorway 1 wide and 2 high (`BodyFit.CREATURE_DOOR_WIDTH`,
+  `CREATURE_DOOR_HEIGHT`; a chief's extra size is drawn only, `CreatureEntity.isChief`).
+- The governor and those at work open the wooden doors in their way and shut them again (`TribeLife.DoorGoal`).
+- "Can't get there" shows only over a player's own creatures (`Unstick.showGaveUp`).

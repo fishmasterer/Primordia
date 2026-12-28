@@ -110,11 +110,15 @@ public final class Unstick {
         showGaveUp(c);
     }
 
-    /** Shows "can't reach" over its head while it rests after giving up, and takes it down once it tries again. */
+    /**
+     * Shows "can't reach" over its head while it rests after giving up, and takes it down once it tries again. Only over a
+     * player's own: nobody can do anything about where another city's folk are going.
+     */
     private void showGaveUp(CreatureEntity c) {
         var reason = dev.primordia.core.companion.StatusBoard.Reason.CANT_REACH;
-        if (gaveUp() != c.hasStatus(reason)) {
-            if (gaveUp()) c.setStatus(reason);
+        boolean show = gaveUp() && c.isTame();
+        if (show != c.hasStatus(reason)) {
+            if (show) c.setStatus(reason);
             else c.clearStatus(reason);
         }
     }
