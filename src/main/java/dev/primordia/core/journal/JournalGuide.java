@@ -698,7 +698,7 @@ public final class JournalGuide {
             new Page("march", "Your party", List.of(
                     "Press [key:party] near your Hall. Your garrison is on the left and your party on the right. The arrow on a row moves one troop across, Shift moves 5 and Ctrl moves all. Press Done to set out.",
                     "A party holds 30 troops, 25 more for each level of your town above the first, and 20 more with a Marshal. You may take more, but morale falls and a quarter of those too many leave each day. Your companions come along and don't count.",
-                    "A banner bearer and up to 7 more walk behind you for all of them. The number on the flag is how many march. They are as fast as the slowest troop, and don't follow you through a portal or to space.",
+                    "A banner bearer walks behind you for all of them, with up to 8 more outside cities and towns. The number on the flag is how many march. They are as fast as the slowest troop, and don't follow you through a portal or to space.",
                     "They pack food for 3 days from the town's store as they leave, and every 20 of them eat one a day. Wages still come from the town's fund.",
                     "Morale goes from 0 to 100. A win raises it a little. A loss, hunger, no pay or too many troops lower it. The higher it is, the longer they stand in a battle. Under 10, some leave each day. Point at it to see why.",
                     "Away from home the Party screen, or [key:orders], tells them to follow you, camp or go home. If you leave the game they wait 5 minutes, then go home by themselves.")),

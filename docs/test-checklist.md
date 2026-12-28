@@ -1062,7 +1062,7 @@ The garrison and your party stand in your town's yard.
 - [ ] Click some of the garrison and press Take with you, then try it with 5 and All, or with Shift and Ctrl held.
   - **Should happen:** They walk across, and the numbers over both sides change.
 - [ ] Click some whose name says they can be upgraded, press the button with the better troop's name, then Done.
-  - **Should happen:** One of them becomes the better troop, and the fund pays for it. A banner bearer and some of the troops walk behind you.
+  - **Should happen:** One of them becomes the better troop, and the fund pays for it. A banner bearer walks behind you.
 - [ ] Walk 100 blocks away and use one of those troops.
   - **Should happen:** Your party stands round where you are, with the orders at the top left: follow, camp or go home.
 - [ ] Press Next dawn.
@@ -1092,7 +1092,7 @@ A hero leads a second party with a duty from the war map, or governs.
 **Set it up:** A town with a dozen troops in its garrison, a hero beside you, and one of your kin to raise. You stand at its Hall.
 
 - [ ] Press the Party key (O), move all troops to your party and press Done.
-  - **Should happen:** A banner bearer and some of the troops walk behind you.
+  - **Should happen:** A banner bearer walks behind you.
 - [ ] Press O, click the hero's card, then Give a duty, Lead a party. Move 6 over and press Done.
   - **Should happen:** The hero leaves your side, and a second banner with their troops follows you.
 - [ ] On the war map click their tent, press Give a duty and Guard a place, then click the map.
