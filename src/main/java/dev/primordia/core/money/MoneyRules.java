@@ -18,7 +18,7 @@ public final class MoneyRules {
             LICENCE = "licence", SHIP = "ship", MEND = "mend", REFILL = "refill", EMBASSY = "embassy", STAR = "star", EMERALDS = "emeralds", PAID = "paid", FUND = "fund", PAID_OUT = "paid_out", MARKET = "market", FAIR = "fair", DEBUG = "debug",
             RELIC_SOLD = "relic_sold", SANCTUARY = "sanctuary", EMPIRE_GIFT = "empire_gift", PEACE = "peace", MONOLITH = "monolith", BREAKER = "breaker", TRIBUTE = "tribute", STRIKE = "strike", TURRET = "turret", CITY = "city", PARTY = "party",
             CITY_GIFT = "city_gift", CITY_FAVOUR = "city_favour", PACT = "pact", MISSION = "mission", HIRED_RAID = "hired_raid", GRAND_ACT = "grand_act", WELLSPRING = "wellspring",
-            FOUNDING = "founding", WORKS = "works", HELD_CITIES = "held_cities", CRATES = "crates",
+            FOUNDING = "founding", WORKS = "works", HELD_CITIES = "held_cities", CRATES = "crates", TOLLS = "tolls",
             BUILDING = "building", TOWN_LEVEL = "town_level", TOWN_LOOK = "town_look", CITY_WAYS = "city_ways", CHEST = "chest", TRADE = "trade", UPKEEP = "upkeep",
             NODES = "nodes", FESTIVAL = "festival", GAMES = "games", LOOT = "loot", SOLD = "sold", TREASURY = "treasury", WAGES = "wages", RECRUITS = "recruits", RANSOM = "ransom", STANDING = "standing", WORKSHOP = "workshop", CARAVAN = "caravan", AGREEMENT = "agreement";
 

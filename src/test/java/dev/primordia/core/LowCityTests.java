@@ -3,11 +3,18 @@ package dev.primordia.core;
 import dev.primordia.core.civ.BigCityBuilder;
 import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityKit;
+import dev.primordia.core.civ.DoorShape;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Land;
 import dev.primordia.core.civ.LowGround;
+import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.CityGround;
+import dev.primordia.core.civ.rival.DoorRules;
+import dev.primordia.core.civ.rival.LayerGoods;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.LowCityRules;
 import dev.primordia.core.civ.rival.RivalCityLayout;
@@ -19,6 +26,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.function.IntBinaryOperator;
 
 /** Dependency-free checks of the cities of the sea floor and the caves. Run with {@code ./gradlew lowCityTests}. */
@@ -32,6 +40,8 @@ public final class LowCityTests {
             caves(turn);
         }
         looks();
+        goods();
+        doors();
         System.out.println("Low city tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -55,6 +65,77 @@ public final class LowCityTests {
             @Override
             public int seaLevel() { return 63; }
         };
+    }
+
+    /** Each home makes what another lacks, so there is something worth carrying every way. */
+    static void goods() {
+        List<Dwelling> homes = List.of(Dwelling.LAND, Dwelling.WATER, Dwelling.UNDERGROUND);
+        for (Dwelling h : homes) {
+            check(h + " deals in what it makes and lacks", RivalCityRules.GOODS.containsAll(LayerGoods.made(h)) && RivalCityRules.GOODS.containsAll(LayerGoods.lacks(h)));
+            check(h + " makes nothing it lacks", LayerGoods.made(h).stream().noneMatch(LayerGoods.lacks(h)::contains));
+            for (Dwelling o : homes) if (o != h && o != Dwelling.LAND) check(o + " makes something " + h + " lacks", LayerGoods.made(o).stream().anyMatch(LayerGoods.lacks(h)::contains));
+        }
+        check("the land grows what both below lack", LayerGoods.lacks(Dwelling.WATER).containsAll(List.of("minecraft:wheat", "minecraft:oak_log")) && LayerGoods.lacks(Dwelling.UNDERGROUND).containsAll(List.of("minecraft:wheat", "minecraft:oak_log")));
+        for (long seed = 0; seed < 40; seed++) for (Dwelling h : LowCityRules.HOMES) {
+            RivalCityRules.Board b = RivalCityRules.board(seed, seed / 3, List.of(), h);
+            check("a city of " + h + " wants what it lacks and sells what it makes", b.wants().size() == 3 && LayerGoods.lacks(h).containsAll(b.wants()) && LayerGoods.made(h).contains(b.speciality()));
+        }
+        RivalCity sea = city(Dwelling.WATER), caves = city(Dwelling.UNDERGROUND), land = city(Dwelling.LAND);
+        for (RivalCity[] way : new RivalCity[][] {{sea, land}, {caves, land}, {sea, caves}, {caves, sea}}) {
+            double most = 0;
+            for (String g : LayerGoods.made(way[0].dwelling())) most = Math.max(most, price(way[1], g) / price(way[0], g));
+            check("goods of " + way[0].dwelling() + " fetch well over their price in " + way[1].dwelling() + ": " + most, most > 1.8 && most < 5);
+        }
+    }
+
+    private static RivalCity city(Dwelling home) {
+        return new RivalCity(new UUID(1, home.ordinal()), "Test", new UUID(2, 0), 0, RivalTrait.MERCHANT, "minecraft:overworld", 0, RivalCity.UNPLACED, 0, 4, 4, 40, List.of(), dev.primordia.core.sim.Stockpile.EMPTY, 0, -1, List.of(), "", 0, 0, false).living(home);
+    }
+
+    /** What a good costs where nobody trades, out of its usual price. */
+    private static double price(RivalCity c, String good) {
+        return CityGoods.ratio(CityGoods.need(c.citizens()), CityGoods.rest(c, good, LayerGoods.made(c.dwelling())));
+    }
+
+    static void doors() {
+        check("a door grows at 20 and at 60 crates", DoorRules.stage(0) == DoorRules.Stage.STALL && DoorRules.stage(19) == DoorRules.Stage.STALL && DoorRules.stage(20) == DoorRules.Stage.REST_STOP
+                && DoorRules.stage(59) == DoorRules.Stage.REST_STOP && DoorRules.stage(60) == DoorRules.Stage.DOOR_TOWN && DoorRules.stage(100_000) == DoorRules.Stage.DOOR_TOWN);
+        check("each stage lets one crate more through", DoorRules.Stage.STALL.more() == 0 && DoorRules.Stage.REST_STOP.more() == 1 && DoorRules.Stage.DOOR_TOWN.more() == 2);
+        check("the toll is a tenth of what the goods are worth", DoorRules.toll(100, 0, 0.16) == 10 && DoorRules.toll(0, 116, 0.16) == 10 && DoorRules.toll(250) == 25);
+        for (int turn = 0; turn < 4; turn++) for (Dwelling home : LowCityRules.HOMES) for (DoorRules.Stage stage : DoorRules.Stage.values()) {
+            String at = home + " " + stage + " turned " + turn;
+            boolean sea = home == Dwelling.WATER;
+            CityGround g = CityGround.on(sea ? CityShape.HARBOUR_FORT : CityShape.HILL, turn).seen(false);
+            CityBuilder.Plan p = new CityBuilder.Plan(140);
+            int top = 32, cx = LowGround.way(g)[0], cz = LowGround.way(g)[1];
+            if (sea) LowGround.sea(p, g, top);
+            else LowGround.caves(p, g, top);
+            Set<String> before = new HashSet<>();
+            p.forEach((x, y, z, b) -> { if (!b.equals("air")) before.add(x + "," + y + "," + z); });
+            Set<String> own = new HashSet<>();
+            boolean once = true, clear = true;
+            for (DoorShape.Block b : DoorShape.of(home, stage)) {
+                once &= own.add(b.x() + "," + b.y() + "," + b.z());
+                boolean pool = sea && b.z() == -5 && b.y() <= 0;
+                clear &= pool || !before.contains((cx + b.x()) + "," + (top + b.y()) + "," + (cz + b.z()));
+                p.set(cx + b.x(), top + b.y(), cz + b.z(), b.state());
+            }
+            check(at + ": no spot is drawn twice", once);
+            check(at + ": it covers nothing of the way down", clear);
+            java.util.function.Function<int[], String> is = o -> java.util.Objects.requireNonNullElse(p.get(cx + o[0], top + o[1], cz + o[2]), "air");
+            List<int[]> stood = new java.util.ArrayList<>(List.of(DoorShape.keeper(home), DoorShape.customer(home)));
+            if (stage == DoorRules.Stage.DOOR_TOWN) stood.addAll(DoorShape.guards(home));
+            for (int[] o : stood) {
+                boolean in = sea && o != stood.get(1);
+                check(at + ": room to stand at " + Arrays.toString(o), !is.apply(new int[] {o[0], o[1] - 1, o[2]}).equals("air") && is.apply(o).equals(in ? "water" : "air")
+                        && is.apply(new int[] {o[0], o[1] + 1, o[2]}).equals("air") && is.apply(new int[] {o[0], o[1] + 2, o[2]}).equals("air"));
+            }
+            if (!sea) continue;
+            boolean held = true;
+            for (int x = -4; x <= 4; x++) for (int z = -6; z <= -4; z++) held &= !is.apply(new int[] {x, 0, z}).equals("air");
+            check(at + ": the pool holds its water", held);
+            check(at + ": the opening and the bubbles stay free", is.apply(new int[] {4, 0, 0}).equals("air") && is.apply(new int[] {-4, 1, 0}).equals("air") && is.apply(new int[] {4, 1, 0}).equals("air"));
+        }
     }
 
     static void places() {

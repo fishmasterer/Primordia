@@ -10,7 +10,7 @@ Rules: `core/civ/rival/LowCityRules` and `core/civ/{Land, LowCity, LowGround}`, 
 - **Free cities** (`FreeCities`, under the keys `low:water` and `low:underground`). So everything that leaves a free city alone leaves them
   alone: no siege, no buying, no part in the Spire, the Union, the seven rivals or a conquest. The town with the fullest bar (at least 25) holds one and
   takes its tribute. They come on top of the seven rivals. War across the layers is a later step.
-- `LowCities.is` is asked where being a free city isn't enough: they march on nobody, send no relief, no caravans and no road, have no villages round
+- `LowCities.is` is asked where being a free city isn't enough: they march on nobody, send no relief, no caravans of their own and no road (goods go through a gate: [doors.md](doors.md)), have no villages round
   them, aren't robbed on a road, and rain keeps nobody in. Of missions they ask only what one can bring to them or do at home, never an escort.
 - Their people live there: a species of the sea or of the caves, with the city's `Dwelling`. Never a Hermit's city, for that refuses trade.
 - Saved in `rival_cities` (format 11, only so that an older release refuses the world) and `free_cities`.

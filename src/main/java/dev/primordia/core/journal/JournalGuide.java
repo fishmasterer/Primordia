@@ -621,7 +621,9 @@ public final class JournalGuide {
                     "Once you have a town you hear of two free cities. One stands on the sea floor and one in the caves. Your Atlas shows where, and each has people of its own that live there.",
                     "The one in the sea shows its towers and a lit mast over the water. Swim down through the opening in its landing stage. In the light of its conduits you can breathe, and the bubbles beside it lift you back up.",
                     "The one in the caves has a gatehouse on the land over it. A stair goes all the way down to its streets.",
-                    "Trade there and do what the chief asks, as in any city. Nobody can besiege a free city. The town with the fullest bar there, at least 25, holds it and takes double tribute.")),
+                    "Trade there and do what the chief asks, as in any city. Nobody can besiege a free city. The town with the fullest bar there, at least 25, holds it and takes double tribute.",
+                    "Each city has a trade gate on the land side: a Sea Gate on the landing stage, a Cave Gate before the gatehouse. Its keeper trades for the city, for a toll of one part in ten. The town that holds the city takes the toll and pays none.",
+                    "The sea has fish, ink and prismarine, the caves metal, coal and amethyst. Both pay well for wood, wheat and wool, and land cities for prismarine and amethyst. At 20 and 60 crates a gate grows, and routes there carry one more crate a day.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",

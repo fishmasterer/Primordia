@@ -20,7 +20,8 @@ public final class CityGoods {
             Map.entry("minecraft:sand", 70), Map.entry("minecraft:cobblestone", 60), Map.entry("minecraft:wheat", 90), Map.entry("minecraft:iron_ingot", 200),
             Map.entry("minecraft:copper_ingot", 140), Map.entry("minecraft:leather", 150), Map.entry("minecraft:white_wool", 110), Map.entry("minecraft:glass", 110),
             Map.entry("minecraft:clay_ball", 80), Map.entry("minecraft:cod", 100), Map.entry("minecraft:sugar_cane", 80), Map.entry("minecraft:pumpkin", 90),
-            Map.entry("minecraft:honeycomb", 160), Map.entry("minecraft:redstone", 140), Map.entry("minecraft:coal", 120), Map.entry("minecraft:string", 90));
+            Map.entry("minecraft:honeycomb", 160), Map.entry("minecraft:redstone", 140), Map.entry("minecraft:coal", 120), Map.entry("minecraft:string", 90),
+            Map.entry("minecraft:prismarine_shard", 170), Map.entry("minecraft:ink_sac", 110), Map.entry("minecraft:amethyst_shard", 160));
     /** What a crate of anything a market doesn't deal in is worth. */
     private static final int ODD = 50;
 
@@ -40,10 +41,10 @@ public final class CityGoods {
         return need(citizens) * MarketTuning.now().uses();
     }
 
-    /** What reaches a city of a good, as a share of what it uses. {@code land} is what its land gives. */
+    /** What reaches a city of a good, as a share of what it uses. {@code land} is what its land gives. It is always short of what nobody of its home can make. */
     public static double share(RivalCity c, String item, Collection<String> land) {
         MarketTuning t = MarketTuning.now();
-        return item.equals(c.speciality()) ? t.speciality() : c.wants().contains(item) ? t.want() : land.contains(item) ? t.land() : t.other();
+        return item.equals(c.speciality()) ? t.speciality() : c.wants().contains(item) || LayerGoods.lacks(c.dwelling()).contains(item) ? t.want() : land.contains(item) ? t.land() : t.other();
     }
 
     /** Crates of a good that reach it a day: made there, or brought by passing traders. */

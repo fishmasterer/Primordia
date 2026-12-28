@@ -210,6 +210,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_doors} (Doors.Data): the crates that went through the door of each city below, and how much of it is up. */
+    public static final Migrations<CompoundTag> DOORS = Versioned.nbt("doors")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_villages} (Villages.Data): the tribes that belong to each rival city, and how many were looked for round it. */
     public static final Migrations<CompoundTag> VILLAGES = Versioned.nbt("villages")
             .step(0, Versioned.introduced())

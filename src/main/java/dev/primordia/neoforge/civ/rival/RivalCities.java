@@ -440,6 +440,7 @@ public final class RivalCities {
 
     /** What the land round a city gives. */
     static List<String> landGoods(MinecraftServer server, RivalCity c) {
+        if (LowCities.is(c)) return dev.primordia.core.civ.rival.LayerGoods.made(c.dwelling());
         return level(server, c.dim()).map(l -> local(l.getBiome(new BlockPos(c.x(), 64, c.z())))).orElse(List.of());
     }
 
@@ -498,6 +499,7 @@ public final class RivalCities {
         for (Town t : TownSavedData.get(server).all()) jobs.add(() -> TownSavedData.get(server).get(t.id()).ifPresent(now -> townDawn(server, now)));
         jobs.add(() -> Fiefs.tidy(server));
         jobs.add(() -> FreeCities.newDay(server));
+        jobs.add(() -> Doors.dawn(server));
         jobs.add(() -> Contest.newDay(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.TownWars.newDay(server));
         RivalActs.dawn(server, jobs);
@@ -514,7 +516,7 @@ public final class RivalCities {
         if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
             List<String> local = landGoods(server, c);
             long seed = c.id().getMostSignificantBits();
-            RivalCityRules.Board b = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local);
+            RivalCityRules.Board b = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local, c.dwelling());
             next = next.withWants(b.wants(), b.speciality(), today);
         }
         if (!next.equals(c)) data.put(next);

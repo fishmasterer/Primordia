@@ -14,12 +14,17 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.BigCityWorld;
 import dev.primordia.neoforge.civ.rival.CityAsks;
+import dev.primordia.neoforge.civ.rival.CityMarket;
+import dev.primordia.neoforge.civ.rival.Doors;
 import dev.primordia.neoforge.civ.rival.FreeCities;
 import dev.primordia.neoforge.civ.rival.LowCities;
+import dev.primordia.neoforge.civ.rival.MarketDesk;
+import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.civ.rival.TradeRoutes;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.work.Building;
@@ -215,6 +220,126 @@ public final class LowCityGameTests {
             for (UUID id : made) RivalCityWorld.forget(server, id);
             TownSavedData.get(server).remove(t.id());
             data.forgetTown(t.id());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "low_city_sea_gate", timeoutTicks = 400)
+    public static void theSeaGateTradesAndGrows(GameTestHelper helper) {
+        gate(helper, Dwelling.WATER, helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 90_000).atY(helper.getLevel().getSeaLevel() - LowCityRules.DEEP));
+    }
+
+    @GameTest(template = "floor", batch = "low_city_cave_gate", timeoutTicks = 400)
+    public static void theCaveGateTradesAndGrows(GameTestHelper helper) {
+        gate(helper, Dwelling.UNDERGROUND, helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 93_000).atY(-20));
+    }
+
+    /** At a city's gate one trades for a toll, which the town that holds the city takes; and with the crates that pass it grows. */
+    private static void gate(GameTestHelper helper, Dwelling home, BlockPos at) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        ServerPlayer p = TestPlayers.mock(helper);
+        BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2));
+        String dim = level.dimension().location().toString();
+        Town ours = new Town(UUID.randomUUID(), p.getUUID(), "Saltby", new Town.Hall(dim, hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, 0);
+        Town holder = new Town(UUID.randomUUID(), UUID.randomUUID(), "Tollby", new Town.Hall(dim, hall.getX(), hall.getY(), hall.getZ() + 400), TownStyle.MERCANTILE, 14, 0);
+        TownSavedData.get(server).put(ours);
+        TownSavedData.get(server).put(holder);
+        UUID id = LowCities.forTestsLaid(level, home, at, 43).orElseThrow().id();
+        RivalCity c = data.get(id).orElseThrow();
+        BlockPos landing = LowCities.landing(level, c);
+        java.util.function.Consumer<Boolean> force = on -> {
+            for (int x = landing.getX() - 32 >> 4; x <= landing.getX() + 32 >> 4; x++) for (int z = landing.getZ() - 32 >> 4; z <= landing.getZ() + 32 >> 4; z++) {
+                level.setChunkForced(x, z, on);
+                if (on) level.getChunk(x, z);
+            }
+        };
+        force.accept(true);
+        helper.runAfterDelay(40, () -> {
+            try {
+                data.addToAtlas(ours.id(), id);
+                RivalCities.addRelation(server, id, ours.id(), 60, "a test");
+                helper.assertTrue(TradeRoutes.open(server, c, ours).isEmpty(), "A route opens");
+                BlockPos keeper = Doors.keeper(level, c), mid = home == Dwelling.WATER ? keeper.offset(0, 0, 5) : null;
+                if (mid != null) for (BlockPos b : BlockPos.betweenClosed(mid.offset(-6, 0, -6), mid.offset(6, 0, 6))) level.setBlock(b, Blocks.PRISMARINE_BRICKS.defaultBlockState(), 2); // its landing stage
+                BlockPos chest = home == Dwelling.WATER ? keeper.offset(5, 1, 0) : keeper.offset(5, 0, -3);
+                level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState()); // somebody's, in the way
+
+                Doors.forTestsTend(level, c);
+                List<CreatureEntity> folk = Doors.forTestsFolk(level, id);
+                helper.assertTrue(folk.size() == 1 && folk.get(0).dwelling() == home && folk.get(0).blockPosition().equals(keeper), "Its keeper stands at its post: " + folk);
+                helper.assertTrue(level.getFluidState(keeper).is(FluidTags.WATER) == (home == Dwelling.WATER), "Its keeper has its own water");
+                helper.assertTrue(level.getBlockState(chest).is(Blocks.CHEST), "What somebody built is left alone");
+
+                // Prices: the toll, there and not in the streets.
+                BlockPos stand = Doors.customer(level, c);
+                p.moveTo(at.getX() + 0.5, c.y() + 1, at.getZ() + 0.5);
+                int within = CityMarket.of(p, c, ours.id()).pays("minecraft:wheat");
+                p.moveTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
+                int over = CityMarket.of(p, c, ours.id()).pays("minecraft:wheat");
+                helper.assertTrue(over < within && over > within * 0.85, "A crate brings a tenth less at the gate: " + over + " for " + within);
+                FreeCities.forTestsHolder(server, id, ours.id());
+                helper.assertTrue(CityMarket.of(p, c, ours.id()).pays("minecraft:wheat") == within, "Who holds the city pays no toll");
+                FreeCities.forTestsHolder(server, id, holder.id());
+
+                // A crate handed over, and one traded on its screen.
+                long fund = dev.primordia.neoforge.money.Money.fund(server, holder.id());
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 64));
+                RivalCityWorld.forTestsKeeper(p, id, folk.get(0));
+                long toll = dev.primordia.neoforge.money.Money.fund(server, holder.id()) - fund;
+                helper.assertTrue(p.getMainHandItem().getCount() == 48 && Doors.crates(server, id) == 1, "It took a crate: " + p.getMainHandItem() + ", " + Doors.crates(server, id));
+                helper.assertTrue(toll == dev.primordia.core.civ.rival.DoorRules.toll(over), "The holder has the toll: " + toll + " of " + over);
+                MarketDesk.trade(p, MarketDesk.forTestsOffer(p, c, ours, folk.get(0).getId(), Map.of("minecraft:wheat", -2)));
+                helper.assertTrue(p.getMainHandItem().getCount() == 16 && Doors.crates(server, id) == 3, "Two more on its screen: " + p.getMainHandItem() + ", " + Doors.crates(server, id));
+                helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, holder.id()) - fund > toll, "And their toll");
+
+                // It grows, and lets more through.
+                int left = TradeRoutes.left(server, c, ours);
+                Doors.passNow(server, c, 17, 0);
+                Doors.forTestsTend(level, c);
+                helper.assertTrue(Doors.stage(server, id) == dev.primordia.core.civ.rival.DoorRules.Stage.REST_STOP && !level.getBlockState(keeper.offset(0, home == Dwelling.WATER ? 4 : 3, 0)).isAir(), "An awning over the stall at 20 crates");
+                Doors.passNow(server, c, 40, 0);
+                Doors.forTestsTend(level, c);
+                helper.assertTrue(Doors.forTestsFolk(level, id).size() == 3, "Two guards at 60 crates: " + Doors.forTestsFolk(level, id));
+                helper.assertTrue(TradeRoutes.left(server, c, ours) == dev.primordia.core.civ.rival.TradeRoute.left(TradeRoutes.grade(server, id, ours), TradeRoutes.doneToday(server, id, ours.id()), 2), "Two crates a day more: " + left);
+                Doors.forTestsTend(level, c);
+                helper.assertTrue(Doors.forTestsFolk(level, id).size() == 3, "And no more than that");
+                helper.assertTrue(Doors.forTestsCrates(Doors.forTestsAgain(server), id) == 60, "It is saved");
+                helper.assertTrue(TradeRoutes.book(server, c, ours).stream().anyMatch(l -> l.contains(home == Dwelling.WATER ? "Sea Gate" : "Cave Gate")), "Its card tells of it");
+            } finally {
+                RivalCityWorld.forget(server, id);
+                helper.assertTrue(Doors.crates(server, id) == 0 && Doors.forTestsFolk(level, id).isEmpty(), "Gone with its city");
+                for (Town t : List.of(ours, holder)) {
+                    TownSavedData.get(server).remove(t.id());
+                    data.forgetTown(t.id());
+                }
+                force.accept(false);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** The city sends what the land lacks and gets what it lacks itself, and each load counts at its gate. */
+    @GameTest(template = "floor", batch = "low_city_loads", timeoutTicks = 400)
+    public static void loadsGoThroughTheGateBothWays(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3)).offset(0, 0, 96_000);
+        RivalCity c = LowCities.forTestsLaid(level, Dwelling.UNDERGROUND, at.atY(-20), 44).orElseThrow();
+        RivalCity land = Doors.forTestsLand(level, at.offset(900, 0, 0), 9_301);
+        try {
+            helper.assertTrue(dev.primordia.core.civ.rival.LayerGoods.made(Dwelling.UNDERGROUND).contains(c.speciality()) && dev.primordia.core.civ.rival.LayerGoods.lacks(Dwelling.UNDERGROUND).containsAll(c.wants()), "It deals in what the caves have: " + c);
+            Doors.forTestsTrade(server, c, land);
+            var down = Markets.load(server, land.id(), c.id()).orElseThrow();
+            var up = Markets.load(server, c.id(), land.id()).orElseThrow();
+            LOG.info("Loads: {} down, {} up", down, up);
+            helper.assertTrue(dev.primordia.core.civ.rival.LayerGoods.lacks(Dwelling.UNDERGROUND).contains(down.item()), "What it lacks comes down: " + down);
+            helper.assertTrue(dev.primordia.core.civ.rival.LayerGoods.made(Dwelling.UNDERGROUND).contains(up.item()), "What it makes goes up: " + up);
+            helper.assertTrue(Doors.crates(server, c.id()) == down.crates() + up.crates(), "Both count at its gate: " + Doors.crates(server, c.id()));
+        } finally {
+            RivalCityWorld.forget(server, c.id());
+            RivalCityWorld.forget(server, land.id());
         }
         helper.succeed();
     }
