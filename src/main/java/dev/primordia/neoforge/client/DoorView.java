@@ -57,6 +57,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -78,6 +79,7 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -233,9 +235,15 @@ public final class DoorView {
     }
 
     public static void view(DoorPayloads.View msg) {
-        shut();
+        // A door that is open and stays so is never shut between: the threads that draw chunks would see it, and show it for a moment.
+        boolean on = msg.inside() && !msg.fade() && !broken;
+        drop();
+        if (!on) open(false);
         ClientPacketListener c = mc().getConnection();
-        if (c == null || mc().level == null) return;
+        if (c == null || mc().level == null) {
+            open(false);
+            return;
+        }
         if (msg.fade()) return;
         try {
             var type = c.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE).getHolderOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, msg.kind()));
@@ -260,10 +268,20 @@ public final class DoorView {
     }
 
     private static void shut() {
+        drop();
+        open(false);
+    }
+
+    private static void drop() {
         if (far != null && far != bridge) far.close();
         far = null;
         grace = 0;
-        open(false);
+    }
+
+    /** The door's outline is not drawn while it stands open: there is nothing to see there but the way through. */
+    @SubscribeEvent
+    public static void outline(RenderHighlightEvent.Block e) {
+        if (Doorways.clientOpen && mc().level != null && mc().level.getBlockState(e.getTarget().getBlockPos()).is(Interiors.DOOR.get())) e.setCanceled(true);
     }
 
     /** The door's own blocks are there or not, for walking and for the eye. */
@@ -789,7 +807,18 @@ public final class DoorView {
 
     @Nullable private static DynamicTexture lightmap;
 
-    /** The light of the other side: its own daylight and lamps, never those of the place stood in. */
+    /** While what stands on the other side is drawn: the light it is drawn by, as a texture. */
+    private static int lit;
+
+    /** What the game is to light things by just now instead of its own light, or 0 ({@code DoorLightMixin}). */
+    public static int litBy() {
+        return lit;
+    }
+
+    /**
+     * The light of the other side: its own daylight and lamps, never those of the place stood in. Worked out step by step as
+     * {@code LightTexture} does for the world someone stands in, so that nothing changes colour as they go through.
+     */
     private static int lightmap(Far f, boolean land) {
         if (lightmap == null) {
             lightmap = new DynamicTexture(16, 16, false);
@@ -797,22 +826,35 @@ public final class DoorView {
         }
         var type = f.level.dimensionType();
         float day = mc().level.getSkyDarken(1), sky = land ? day * 0.95f + 0.05f : 0, gamma = mc().options.gamma().get().floatValue();
+        float lamp = mc().gameRenderer.lightTexture().blockLightRedFlicker + 1.5f;
+        float night = mc().player != null && mc().player.hasEffect(MobEffects.NIGHT_VISION) ? GameRenderer.getNightVisionScale(mc().player, 1) : 0;
         for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) {
-            float f8 = LightTexture.getBrightness(type, i) * sky, f9 = LightTexture.getBrightness(type, j) * 1.5f;
+            float f8 = LightTexture.getBrightness(type, i) * sky, f9 = LightTexture.getBrightness(type, j) * lamp;
             Vector3f c = new Vector3f(f9, f9 * ((f9 * 0.6f + 0.4f) * 0.6f + 0.4f), f9 * (f9 * f9 * 0.6f + 0.4f));
-            c.add(new Vector3f(day, day, 1).lerp(new Vector3f(1, 1, 1), 0.35f).mul(f8)).lerp(new Vector3f(0.75f), 0.04f);
+            boolean bright = f.level.effects().forceBrightLightmap();
+            if (bright) clamp(c.lerp(new Vector3f(0.99f, 1.12f, 1), 0.25f));
+            else c.add(new Vector3f(day, day, 1).lerp(new Vector3f(1, 1, 1), 0.35f).mul(f8)).lerp(new Vector3f(0.75f), 0.04f);
+            if (land) f.level.effects().adjustLightmapColors(f.level, 1, day, lamp, f8, j, i, c);
+            else if (i == 0) RideSky.lamps(c, j, lamp, mc().level.getDayTime(), RideSky.day(day)); // what shines of itself stays as it is, as in there
+            float most = Math.max(c.x, Math.max(c.y, c.z));
+            if (night > 0 && most > 0 && most < 1) c.lerp(new Vector3f(c).div(most), night);
+            if (!bright) clamp(c);
             int[] v = new int[3];
             for (int q = 0; q < 3; q++) {
-                float x = Math.max(0, Math.min(1, c.get(q))), y = 1 - x;
+                float x = c.get(q), y = 1 - x;
                 y = 1 - y * y * y * y;
                 x = x + (y - x) * gamma;
                 x += (0.75f - x) * 0.04f;
-                v[q] = (int) (Math.min(1, x) * 255);
+                v[q] = (int) (Math.max(0, Math.min(1, x)) * 255);
             }
             lightmap.getPixels().setPixelRGBA(j, i, 0xFF000000 | v[2] << 16 | v[1] << 8 | v[0]);
         }
         lightmap.upload();
         return lightmap.getId();
+    }
+
+    private static void clamp(Vector3f c) {
+        c.set(Math.max(0, Math.min(1, c.x)), Math.max(0, Math.min(1, c.y)), Math.max(0, Math.min(1, c.z)));
     }
 
     private static void doorway(RenderLevelStageEvent e, Far f) {
@@ -822,8 +864,7 @@ public final class DoorView {
         boolean land = f.view.inside();
         double side = a.out(eye.x, eye.z) * (land ? -1 : 1); // how far this side of the doorway the eye is
         if (settling && side > 0.12) settling = false;
-        // The eye is in the doorway itself: the whole picture is the other side.
-        boolean in = !settling && side <= 0.06 && side > -2 && a.holds(eye.x, eye.y - 1.6, eye.z, 0.1);
+        boolean in = !settling && ShipDoor.fills(side, transit > 0, a.holds(eye.x, eye.y - 1.6, eye.z, 0.1));
         if (settling || side <= 0 && !in) return;
         if (f.built.isEmpty()) return; // nothing of it has come yet
         mc().renderBuffers().bufferSource().endBatch();
@@ -883,7 +924,7 @@ public final class DoorView {
             RenderSystem.setShaderFogEnd(240);
             int light = lightmap(f, land);
             draw(f, v, p, there, light, cone, null, FIRM);
-            bodies(f, v, p, there, land);
+            bodies(f, v, p, there, light);
             draw(f, v, p, there, light, cone, null, CLEAR);
             // 4. The doorway is a thing of this place again.
             RenderSystem.depthMask(true);
@@ -909,7 +950,7 @@ public final class DoorView {
     }
 
     /** Who and what stands over there. */
-    private static void bodies(Far f, Matrix4f v, Matrix4f p, Vec3 eye, boolean land) {
+    private static void bodies(Far f, Matrix4f v, Matrix4f p, Vec3 eye, int light) {
         RenderSystem.backupProjectionMatrix();
         RenderSystem.setProjectionMatrix(p, VertexSorting.DISTANCE_TO_ORIGIN);
         RenderSystem.getModelViewStack().pushMatrix().set(v);
@@ -922,14 +963,14 @@ public final class DoorView {
         boolean shadows = mc().options.entityShadows().get();
         er.setRenderShadow(false);
         try {
-            int light = LightTexture.pack(land ? 0 : 12, land ? 15 : 0);
+            lit = light;
             for (Iterator<Entity> it = f.puppets.values().iterator(); it.hasNext(); ) {
                 Entity q = it.next();
                 // Another ship's hull is not known here as its own client knows it: only the ship this doorway belongs to is drawn.
                 if (q instanceof ShipEntity && q.getId() != f.view.ship()) continue;
                 Vec3 at = q.getPosition(part);
                 try {
-                    er.render(q, at.x - eye.x, at.y - eye.y, at.z - eye.z, q.getViewYRot(part), part, pose, buf, light);
+                    er.render(q, at.x - eye.x, at.y - eye.y, at.z - eye.z, q.getViewYRot(part), part, pose, buf, er.getPackedLightCoords(q, part));
                 } catch (RuntimeException x) {
                     it.remove();
                     f.aims.remove(q.getId());
@@ -951,6 +992,7 @@ public final class DoorView {
             }
             buf.endBatch();
         } finally {
+            lit = 0;
             er.setRenderShadow(shadows);
             RenderSystem.getModelViewStack().popMatrix();
             RenderSystem.applyModelViewMatrix();

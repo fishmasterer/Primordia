@@ -72,6 +72,8 @@ public final class RideClient {
         }
         now = r;
         age = 0;
+        // At once, so that the first picture of someone who has just come in already has the day outside.
+        if (Minecraft.getInstance().level instanceof net.minecraft.client.multiplayer.ClientLevel l && Interiors.is(l)) RideSky.dress(l);
         if (r.hit() > 0) {
             felt(RideRules.jolt(r.hit()));
             sound(PrimordiaSounds.SHIP_HIT.get(), 0.8f, 0.6f);

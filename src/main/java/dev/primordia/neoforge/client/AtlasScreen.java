@@ -283,7 +283,7 @@ public class AtlasScreen extends Screen {
         return switch (show) {
             case ALL -> true;
             case YOURS -> t.yours() && t.is() != Is.DUE;
-            case TRADE -> t.is() == Is.HALL || t.is() == Is.POST || t.is() == Is.SPRING || t.is() == Is.STOP || party(t) != null && party(t).kind() != WorldSight.Kind.LORD && party(t).kind() != WorldSight.Kind.ARMY || t.is() == Is.CITY && atlas.cities().get(t.index()).met();
+            case TRADE -> t.is() == Is.HALL || t.is() == Is.POST || t.is() == Is.SPRING || t.is() == Is.STOP || party(t) != null && party(t).kind() != WorldSight.Kind.LORD && party(t).kind() != WorldSight.Kind.PATROL && party(t).kind() != WorldSight.Kind.ARMY || t.is() == Is.CITY && atlas.cities().get(t.index()).met();
             case WAR -> t.is() == Is.HALL || t.is() == Is.CITY || t.is() == Is.CASTLE || t.is() == Is.TOWN || t.site() < 0 && t.is() != Is.STOP && (party(t) == null || party(t).kind() != WorldSight.Kind.CARAVAN);
         };
     }
@@ -706,7 +706,7 @@ public class AtlasScreen extends Screen {
                 case MEMBER -> Models.Token.MEMBER;
                 case BAND -> Models.Token.TENT;
                 case SIEGE -> Models.Token.SIEGE;
-                case PARTY -> switch (party.kind()) { case LORD -> Models.Token.LORD; case ARMY -> Models.Token.ARMY; case ROBBERS -> Models.Token.ROBBERS; case CARAVAN -> Models.Token.CARAVAN; case TRACKS -> Models.Token.STOP; case HIDEOUT -> Models.Token.TENT; };
+                case PARTY -> switch (party.kind()) { case LORD, PATROL -> Models.Token.LORD; case ARMY -> Models.Token.ARMY; case ROBBERS -> Models.Token.ROBBERS; case CARAVAN -> Models.Token.CARAVAN; case TRACKS -> Models.Token.STOP; case HIDEOUT -> Models.Token.TENT; };
                 default -> Models.Token.STOP;
             };
             int colour = switch (t.is()) {

@@ -38,6 +38,21 @@ public final class ShipDoor {
         }
     }
 
+    /** How near a doorway the eye is when all it sees is the other side: nearer than that the doorway would be cut by the edge of the picture. */
+    private static final double AT_EYE = 0.06;
+
+    /**
+     * Whether the whole picture is the other side of a doorway. Before it, that is only so with the eye right in it; behind it, only
+     * for someone who walked through and waits for the other side. Anyone else behind it is on the ship's roof or beside its wall.
+     *
+     * @param side   how far before the doorway the eye is, less than nought behind it
+     * @param walked whether they went through it just now
+     * @param within whether they are in its upright, neither beside nor over it
+     */
+    public static boolean fills(double side, boolean walked, boolean within) {
+        return within && (side > 0 ? side <= AT_EYE : walked && side > -2);
+    }
+
     /**
      * @param door   whether it has a bay door at all and is a player's ship
      * @param ground whether it stands on the ground this tick, and has for long enough to count as landed

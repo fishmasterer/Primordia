@@ -538,6 +538,12 @@ They are looks only: they never move a seat, a hit box or a number. A module on 
 variant with as many boxes goes by its base's. Plates that face each other over a small gap run on across it
 (`ShipMesh.plates`), and faces nobody can see aren't drawn.
 
+Two faces in one plane that look the same way and share some of it would flicker through each other as the camera moves. Where
+parts meet that can't be kept out of their files, so `ShipMesh.apart` sets one of them back by 0.06 pixels as the ship is put
+together. One that is drawn a hair out from its plate stays in front, then the part before the piece that joins it to the next,
+a lamp before plates, and the larger. `HullFlush` in the tests looks for any that are left: every part alone and with
+another, and whole ships.
+
 The ids of modules that were ship parts before are the old ids (`tank`, `fuel_scoop`), because the rest of the game
 still asks for a `ShipPart`.
 

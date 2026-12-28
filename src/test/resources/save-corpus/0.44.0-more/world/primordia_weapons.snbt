@@ -1,0 +1,76 @@
+{
+    DataVersion: 2,
+    Books: {
+        15c1ae09-944f-411e-8cbe-cdad67de1a53: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "grinders.96/wrapped_brow.107/short_jaw.106/stub_hinge.92",
+                    From: "Yarix Tribe",
+                    Id: [I; 426332603, 1558924767, -1613897041, 924212822],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "barbed_dart.95/wrapped_muzzle.92/stout_barrel.96/round_sac.92",
+                    From: "Yarix Tribe",
+                    Id: [I; 393087797, -1688648537, -1365464376, 826849858],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        6aad1252-ebea-42f9-a41a-62fdd65a3574: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                horn_ring: 4.0d
+            },
+            Stamina: 120.0d,
+            Weapons: [
+                {
+                    Design: "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test-survivor",
+                    Id: [I; -150082402, -1252965619, -1876626218, 1854997834],
+                    Quality: "inferior",
+                    Wearer: [I; 1789727314, -336968967, -1541774595, -698731148]
+                }
+            ]
+        },
+        e4a080ca-9b99-418d-96a1-326cd9d6815d: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "grinders.104/wrapped_brow.106/short_jaw.100/plain_hinge.110",
+                    From: "Robbers from Foeholm",
+                    Id: [I; 74840299, 492390869, -1742885719, -1806075547],
+                    Quality: "fine",
+                    Won: 1b
+                }
+            ]
+        },
+        ff2a8dce-a0bf-4fdf-8a49-bbcbb7f74c2f: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "needle_teeth.106/plain_brow.107/short_jaw.101/stub_hinge.92",
+                    From: "Redcrag",
+                    Id: [I; 1252240729, 1851477096, -1650339665, -1522461219],
+                    Quality: "plain",
+                    Wearer: [I; -13988402, -1598074913, -1974879285, -1208529873],
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: [
+        "22268cd0-bb96-4c91-b17b-a9e4ea844556"
+    ]
+}

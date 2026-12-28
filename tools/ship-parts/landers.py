@@ -356,17 +356,18 @@ def _both(boxes):
 
 
 def _frame(style, sill):
-    """A frame's boxes about the middle of its doorway: across, up as the file has it, and out from the hinge."""
+    """A frame's boxes about the middle of its doorway: across, up as the file has it, and out from the hinge.
+    A plate closes its back from the sill up, so that nobody on the roof behind it sees through under it."""
     t, half, out = sill + DOOR_HIGH, DOOR_WIDE / 2, FRAME_OUT
     top = t + LINTEL
-    base = lambda jamb, lintel, wide=1.5: _both([[-half - wide, 0, 0, -half, t, out, jamb]]) + [[-half - wide, t, 0, half + wide, top, out, lintel], [-half, 16, 0, half, t, 0.4, 'engine']]
+    base = lambda jamb, lintel, wide=1.5: _both([[-half - wide, 0, 0, -half, t, out, jamb]]) + [[-half - wide, t, 0, half + wide, top, out, lintel], [-half, sill, 0, half, t, 0.4, 'engine']]
     if style == 'Velvet':  # a cream arch with stepped corners, brass over it, a lamp on either jamb
         return base('hull', 'trim') + _both([[-half, t - 2, 1.5, -half + 1, t, out, 'trim'], [-half, t - 1, 1.5, -half + 2, t, out, 'trim'], [-half - 1, 8, out, -half - 0.5, 14, out + 0.3, 'glow']])
     if style == 'Broad step':  # a pale portal with a band across its brow and a strip of light under it
         return base('hull', 'hull') + [[-half - 1.5, t + 0.5, out, half + 1.5, t + 1.5, out + 0.3, 'trim'], [-half, t - 0.5, 1.5, half, t, out, 'glow']]
     if style == 'Drawbridge':  # a gatehouse: two towers taller than the lintel between them
         return _both([[-half - 2.5, 0, 0, -half, top + 2, out, 'hull'], [-half - 2.5, top + 2, 0, -half, top + 2.6, out, 'trim']]) + [
-            [-half, t, 0, half, top, out, 'hull'], [-half, t, out, half, t + 0.6, out + 0.3, 'trim'], [-half, 16, 0, half, t, 0.4, 'engine']]
+            [-half, t, 0, half, top, out, 'hull'], [-half, t, out, half, t + 0.6, out + 0.3, 'trim'], [-half, sill, 0, half, t, 0.4, 'engine']]
     if style == 'Foreman':  # a works gate: dark ribs with warning blocks up them and a lamp on the lintel
         return base('engine', 'engine') + _both([[-half - 1.5, y, out, -half, y + 2.5, out + 0.3, 'trim'] for y in (2, 8, 14, 20)]) + [[-1, t + 0.5, out, 1, t + 1.5, out + 0.4, 'glow']]
     if style == 'Long tongue':  # a slim iron collar with a stripe and a slit of light at the top

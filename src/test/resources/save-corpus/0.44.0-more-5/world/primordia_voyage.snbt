@@ -1,0 +1,122 @@
+{
+    DataVersion: 14,
+    Beacons: [],
+    Beaten: {},
+    Climates: [
+        {
+            Day: 0L,
+            Devices: [],
+            Gauges: [I; 40, 48, 84, 6, 35, 22],
+            Granted: 3,
+            Lands: [],
+            Level: 2,
+            Marked: [I; 0, 0, 0],
+            Marks: [
+                {
+                    Sum: [
+                        0.0d,
+                        0.25d,
+                        1.0d
+                    ],
+                    Team: [I; 951869404, 466634926, -1567261439, -876503543]
+                }
+            ],
+            Owed: [
+                0.0d,
+                0.25d,
+                1.0d
+            ],
+            Planet: "primordia:galaxy/gametest-neighbours4777/0",
+            Pushes: [
+                {
+                    Day: 0L,
+                    Gauge: "heat",
+                    Team: [I; 951869404, 466634926, -1567261439, -876503543]
+                },
+                {
+                    Day: 0L,
+                    Gauge: "air",
+                    Team: [I; 951869404, 466634926, -1567261439, -876503543]
+                }
+            ],
+            Resting: 0,
+            Rooted: 0,
+            Round: 1b,
+            Tint: [I; 210, 220, 0],
+            TintDay: -1L,
+            Unfilled: 0,
+            Wet: 1b
+        }
+    ],
+    Depots: {},
+    Drives: {},
+    FindsLit: [],
+    Firsts: [
+        {
+            Firsts: [
+                "landed"
+            ],
+            Planet: "primordia:galaxy/gametest-sanctuary3450/0",
+            Player: [I; 147434412, -1618915768, -1901275531, -436693210]
+        }
+    ],
+    GiantsFell: {},
+    Kiln: {
+        LitBy: "",
+        LitDay: -1L,
+        Players: {},
+        Towns: {},
+        Used: {}
+    },
+    LastPlot: 1,
+    Learnt: {},
+    Ledger: [
+        {
+            Lines: [
+                {
+                    Buys: {},
+                    Colony: 1b,
+                    Day: 0L,
+                    Name: "Test Moon",
+                    Place: "colony:primordia:galaxy/gametest-sanctuary3450/0",
+                    Price: 0,
+                    Sells: "moonsalt",
+                    Stock: 0
+                }
+            ],
+            Who: [I; 147434412, -1618915768, -1901275531, -436693210]
+        }
+    ],
+    Outposts: [],
+    Pads: {
+        c403585f-6012-43ee-842d-e18a674c437e: {
+            Dim: "minecraft:overworld",
+            Pos: -2115843794741223483L
+        }
+    },
+    Plates: {
+        11fb25e3-df32-4374-8b2d-378064e73f06: 48
+    },
+    Plots: [
+        {
+            Dim: "primordia:deep",
+            Owner: [I; -784587070, -963163262, -1812849093, 365315998],
+            Plot: 1,
+            Pos: 3472532816527360L,
+            Shape: "m1|Dart|-,-||landing_gear=201,203;tool_mount=202;ember_engine=111,311;star_drive=211;wing=1124,312;reactor=212;hardpoint=113;hold=213;bay_door=313;cockpit=214;docking_collar=314;fin=221;tank=222"
+        }
+    ],
+    Relics: {
+        Found: {},
+        Paid: {},
+        Spots: {}
+    },
+    Returns: [],
+    Rooms: [],
+    Ships: [],
+    SmallTaken: [],
+    TeamFinds: [],
+    UberTurrets: {},
+    WalkPlans: {},
+    Waymarks: {}
+}

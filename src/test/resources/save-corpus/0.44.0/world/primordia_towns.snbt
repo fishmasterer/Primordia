@@ -1,0 +1,251 @@
+{
+    DataVersion: 4,
+    Buildings: [
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "house",
+            Level: 3,
+            Order: [I; -747975157, -874299018, -1866242211, -1123205922],
+            Quarter: "NORTH_EAST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 0,
+            Ez: 1,
+            Kind: "market",
+            Level: 3,
+            Order: [I; -964257515, -926528036, -1681926467, 1120910773],
+            Quarter: "SOUTH_EAST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 0,
+            Ez: 1,
+            Kind: "workshop",
+            Level: 3,
+            Order: [I; 397714968, -164674744, -1309978560, -1687348417],
+            Quarter: "SOUTH_WEST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "playhouse",
+            Level: 3,
+            Order: [I; -1793220585, 635126630, -1265102257, -1414763416],
+            Quarter: "NORTH_WEST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 1,
+            Kind: "house",
+            Level: 3,
+            Order: [I; -2019650560, 2060468357, -1408842617, 451503836],
+            Quarter: "NORTH_EAST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "house",
+            Level: 3,
+            Order: [I; 1667967041, -1453831941, -1121447597, 244484449],
+            Quarter: "SOUTH_EAST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 1,
+            Kind: "house",
+            Level: 3,
+            Order: [I; 558996567, -999275489, -1537023483, 615513352],
+            Quarter: "SOUTH_EAST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 0,
+            Kind: "house",
+            Level: 3,
+            Order: [I; -797724233, -906408750, -1402879417, 77758274],
+            Quarter: "SOUTH_WEST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 1,
+            Kind: "temple",
+            Level: 3,
+            Order: [I; 1985201607, 522997178, -1651695033, -1373887045],
+            Quarter: "SOUTH_WEST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 1,
+            Kind: "house",
+            Level: 3,
+            Order: [I; -1092291207, 1927038062, -1641698469, -1053112177],
+            Quarter: "NORTH_WEST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 0,
+            Ez: 2,
+            Kind: "house",
+            Level: 3,
+            Order: [I; 1998911499, -82948518, -1142429262, 2132985615],
+            Quarter: "NORTH_EAST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 1,
+            Ez: 2,
+            Kind: "house",
+            Level: 3,
+            Order: [I; 1948219952, 724845085, -1281003298, 960459722],
+            Quarter: "NORTH_EAST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 0,
+            Kind: "house",
+            Level: 3,
+            Order: [I; -1432073725, 69944329, -1376269797, 355015059],
+            Quarter: "NORTH_EAST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 0b,
+            Ex: 0,
+            Ez: 2,
+            Kind: "house",
+            Level: 1,
+            Order: [I; 527652758, 1627867784, -1236309634, 812103152],
+            Quarter: "SOUTH_EAST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 1,
+            Kind: "temple",
+            Level: 1,
+            Order: [I; 522068095, 2055686111, -1159687044, 1172436047],
+            Quarter: "NORTH_EAST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        },
+        {
+            Done: 1b,
+            Ex: 2,
+            Ez: 2,
+            Kind: "house",
+            Level: 1,
+            Order: [I; 855811303, 1246512302, -1609322907, 1033036042],
+            Quarter: "NORTH_EAST",
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781]
+        }
+    ],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: -1L,
+            Materials: 1000L,
+            MaterialsOver: 0,
+            MaterialsToday: 0,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; 942841825, -2137109209, -1377975457, -164394781],
+            Wealth: 0L
+        }
+    ],
+    Looks: {},
+    Moods: [],
+    OnlineDays: {},
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697507, -59, 7758722],
+            Id: [I; -1998216164, -45398369, -1578391153, 1337800479],
+            Leader: [I; -255304190, -1685043255, -2016781294, 355118875],
+            Level: 0,
+            Name: "Raidwall",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 3L,
+            Hall: [I; -7697507, -59, 7758826],
+            Id: [I; -1058827766, 77679126, -1717642926, 711077134],
+            Leader: [I; -745318921, -1492302198, -1724592795, 229665569],
+            Level: 0,
+            Name: "Saltmere",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697495, -59, 7758826],
+            Id: [I; 395805962, -459387717, -1813807343, -957311421],
+            Leader: [I; 236754783, -670347672, -1472081771, 1757825250],
+            Level: 0,
+            Name: "Brackwater",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697495, -59, 7758878],
+            Id: [I; -1959282010, 1922450739, -1918077487, -1721835392],
+            Leader: [I; 1550257669, 392578301, -1756110819, -1082604771],
+            Level: 0,
+            Name: "Golemford",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697483, -59, 7759047],
+            Id: [I; 488838238, -1648212000, -1314776032, 1125310072],
+            Leader: [I; 552865614, -1425322933, -1519998156, -710071167],
+            Level: 0,
+            Name: "Hearth",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697437, -60, 7765142],
+            Id: [I; 942841825, -2137109209, -1377975457, -164394781],
+            Leader: [I; -102145068, 400838626, -1842678226, 1298323350],
+            Level: 5,
+            Name: "test-mock-player Town",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

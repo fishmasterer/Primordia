@@ -1,0 +1,216 @@
+{
+    AbsorptionAmount: 0.0f,
+    Age: 0,
+    Air: 300s,
+    ArmorDropChances: [
+        0.085f,
+        0.085f,
+        0.085f,
+        0.085f
+    ],
+    ArmorItems: [
+        {},
+        {},
+        {},
+        {}
+    ],
+    Brain: {
+        memories: {}
+    },
+    CanPickUpLoot: 0b,
+    CustomName: '"Choth"',
+    DeathTime: 0s,
+    FallDistance: 0.0f,
+    FallFlying: 0b,
+    Fire: -1s,
+    ForcedAge: 0,
+    HandDropChances: [
+        0.085f,
+        0.085f
+    ],
+    HandItems: [
+        {},
+        {}
+    ],
+    Health: 6.75f,
+    HurtByTimestamp: 0,
+    HurtTime: 0s,
+    InLove: 0,
+    Invulnerable: 0b,
+    LeftHanded: 0b,
+    Motion: [
+        -0.0781533732352915d,
+        -0.0784000015258789d,
+        0.007054866995565787d
+    ],
+    NeoForgeData: {
+        PrimordiaPractice: {
+            builder: 600L
+        },
+        PrimordiaPracticeAt: 50492L,
+        PrimordiaServedDay: 1L
+    },
+    OnGround: 1b,
+    PersistenceRequired: 1b,
+    PortalCooldown: 0,
+    Pos: [
+        -7697447.487569173d,
+        -60.0d,
+        7765145.180916954d
+    ],
+    PrimordiaCreature: {
+        bond: {
+            favourite: "minecraft:carrot",
+            times: [L; 0L, -4611686018427387904L, 0L, 0L, 62131L, 0L, 0L, -9223372036854775808L, 0L]
+        },
+        colour_variant: -1,
+        data_version: 2,
+        genome: {
+            author: "f9e963d4-17e4-4fe2-922a-f62e4d62d796",
+            evolution: {
+                generation: 2
+            },
+            format: 1,
+            id: "64dec356-5067-45c9-a722-9d70027ccae9",
+            name: "test-mock-player",
+            paint: {
+                accent: "#C7DC71",
+                base: "#964126",
+                detail: "#2C1E1A"
+            },
+            parts: [
+                {
+                    part: "primordia:fin_tail",
+                    scale: 0.8612043327324714d,
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:mouth_basic",
+                    scale: 0.9336710529728194d,
+                    seg: 1.0d
+                },
+                {
+                    angle: 31.18339760572615d,
+                    mirror: 1b,
+                    part: "primordia:eyes_basic",
+                    scale: 0.9120583717439574d,
+                    seg: 0.8438663778044511d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.3d
+                },
+                {
+                    angle: 90.0d,
+                    mirror: 1b,
+                    part: "primordia:leg_stout",
+                    scale: 0.8d,
+                    seg: 0.7d
+                },
+                {
+                    angle: 100.0d,
+                    mirror: 1b,
+                    part: "primordia:arm_claw",
+                    seg: 0.75d
+                },
+                {
+                    part: "primordia:detail_tail_club",
+                    seg: 0.0d
+                },
+                {
+                    part: "primordia:acid_sac",
+                    seg: 0.62d
+                }
+            ],
+            spine: {
+                length: 0.5969873619839166d,
+                segments: [
+                    {
+                        radius: 0.144d,
+                        t: 0.0d
+                    },
+                    {
+                        radius: 0.283d,
+                        t: 0.5d
+                    },
+                    {
+                        radius: 0.21d,
+                        t: 1.0d
+                    }
+                ]
+            }
+        },
+        group_owner: "settlement:38329fe1-809e-4d27-addd-c35ff63388e3",
+        order: "follow",
+        tribe_tool: "tribe_mallet",
+        work: {
+            job: "builder",
+            post: [I; -7697437, -60, 7765136]
+        }
+    },
+    PrimordiaGivenName: "Choth",
+    Rotation: [
+        354.13113f,
+        0.0f
+    ],
+    Sitting: 0b,
+    UUID: [I; 418969237, 1486179058, -1264843134, 1291089461],
+    attributes: [
+        {
+            base: 1.0d,
+            id: "minecraft:generic.fall_damage_multiplier"
+        },
+        {
+            base: 12.0d,
+            id: "minecraft:generic.attack_damage"
+        },
+        {
+            base: 13.0d,
+            id: "minecraft:generic.follow_range"
+        },
+        {
+            base: 0.26d,
+            id: "minecraft:generic.movement_speed"
+        },
+        {
+            base: 0.0d,
+            id: "minecraft:generic.oxygen_bonus"
+        },
+        {
+            base: 1.0d,
+            id: "minecraft:generic.scale"
+        },
+        {
+            base: 5.0d,
+            id: "minecraft:generic.armor"
+        },
+        {
+            base: 18.0d,
+            id: "minecraft:generic.max_health"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:charisma"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:prowess"
+        },
+        {
+            base: 0.0d,
+            id: "primordia:gathering"
+        },
+        {
+            base: 0.49999999999999994d,
+            id: "minecraft:generic.jump_strength"
+        },
+        {
+            base: 0.08d,
+            id: "minecraft:generic.gravity"
+        }
+    ],
+    id: "primordia:creature"
+}
