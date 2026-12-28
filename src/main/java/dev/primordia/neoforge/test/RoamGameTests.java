@@ -272,7 +272,8 @@ public final class RoamGameTests {
             }
             Roamer after = at.get(lord);
             helper.assertTrue(after.roster().size() == 10 + Offers.BAND && paid, "A band of its people joins, for money: " + after.roster().size() + ", " + after.pack());
-            helper.assertTrue(after.purpose().same(Goal.RECRUIT, at.a.id()), "Then on to their city, not to the camp again: " + after.purpose());
+            // For more troops, or worn down as they are to rest there: either takes them to their own gate.
+            helper.assertTrue(after.purpose().same(Goal.RECRUIT, at.a.id()) || after.purpose().same(Goal.HOME, at.a.id()), "Then on to their city, not to the camp again: " + after.purpose());
             var left = Recruits.forTestsWaiting(at.server, tribe.id()).of("chief");
             helper.assertTrue(left.get(0).who().isPresent() && left.stream().filter(o -> o.who().isEmpty()).count() >= 1, "The first place is left for the player, another is empty: " + left);
         } finally {
