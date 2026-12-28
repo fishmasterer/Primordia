@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.voyage.ship.ChartShots;
 import dev.primordia.core.voyage.ship.FindShelf;
 import dev.primordia.core.voyage.ship.Trophies;
 import dev.primordia.core.voyage.ship.FlightRules;
@@ -89,6 +90,8 @@ public final class ShipyardTests {
         if (all || part.equals("rest")) {
             moduleFiles();
             crewStations();
+            ledger();
+            litTables();
             starters();
             oldDesigns();
             shareCodes();
@@ -3134,6 +3137,71 @@ public final class ShipyardTests {
             left = FlightRules.refill(left - go, 1);
         }
         check("messages can't fly it faster than a fifth over: " + went / 2000, went <= 2000 * 1.2 + 48);
+    }
+
+    /** The Chart room's Ledger: written only by a visit, one line a place, newest first; and the Lab's study mark. */
+    static void ledger() {
+        dev.primordia.core.voyage.Ledger l = dev.primordia.core.voyage.Ledger.EMPTY;
+        var a = new dev.primordia.core.voyage.Ledger.Line("post:p1", "Ashfall", 3, false, java.util.Map.of("moonsalt", 40, "emberleaf", 22), "glowcap", 30, 5);
+        var b = new dev.primordia.core.voyage.Ledger.Line("post:p2", "Brine", 5, false, java.util.Map.of("moonsalt", 55), "", 0, 0);
+        var c = new dev.primordia.core.voyage.Ledger.Line("colony:t#1", "Cinder", 6, true, java.util.Map.of(), "moonsalt", 0, 12);
+        l = l.seen(a).seen(b).seen(c);
+        check("newest first", l.lines().get(0) == c && l.lines().get(2) == a);
+        var a2 = new dev.primordia.core.voyage.Ledger.Line("post:p1", "Ashfall", 9, false, java.util.Map.of("moonsalt", 31), "glowcap", 34, 2);
+        var again = l.seen(a2);
+        check("a visit replaces that place's line and nothing else", again.lines().size() == 3 && again.lines().get(0) == a2 && again.lines().get(1) == c && again.lines().get(2) == b);
+        check("the old ledger is unchanged", l.lines().get(2) == a);
+        check("days ago", dev.primordia.core.voyage.Ledger.ago(12, a2) == 3 && dev.primordia.core.voyage.Ledger.ago(1, a2) == 0);
+        var bySalt = again.by("moonsalt");
+        check("sorted by a spice: who buys it best first, then who has it", bySalt.get(0) == b && bySalt.get(1) == a2 && bySalt.get(2) == c);
+        check("no spice: as it was", again.by("") == again.lines());
+        dev.primordia.core.voyage.Ledger full = dev.primordia.core.voyage.Ledger.EMPTY;
+        for (int i = 0; i < dev.primordia.core.voyage.Ledger.KEPT + 5; i++)
+            full = full.seen(new dev.primordia.core.voyage.Ledger.Line("post:" + i, "P" + i, i, false, java.util.Map.of(), "", 0, 0));
+        check("it keeps the newest " + dev.primordia.core.voyage.Ledger.KEPT, full.lines().size() == dev.primordia.core.voyage.Ledger.KEPT && full.lines().get(0).place().equals("post:" + (dev.primordia.core.voyage.Ledger.KEPT + 4)));
+        int mask = dev.primordia.core.progress.StudyLadder.Rung.MEET.bit() | dev.primordia.core.progress.StudyLadder.ABOARD;
+        check("a Lab study is marked, and the ladder neither counts nor pays it", dev.primordia.core.progress.StudyLadder.aboard(mask)
+                && dev.primordia.core.progress.StudyLadder.count(mask) == 1 && dev.primordia.core.progress.StudyLadder.pay(mask, dev.primordia.core.progress.StudyLadder.Rung.IMPRESS) == dev.primordia.core.progress.StudyLadder.Rung.IMPRESS.dna);
+    }
+
+    /** The view of the Chart table and the Lab's bench, and what hangs and stands in it, in large rooms and small ones. */
+    static void litTables() {
+        for (var from : java.util.List.of(ChartShots.CHART, ChartShots.LAB)) for (int deep = 1; deep <= 5; deep++) {
+            java.util.Set<Rooms.Spot> floor = new java.util.HashSet<>();
+            for (int x = 1; x <= deep; x++) for (int z = -2; z <= 2; z++) floor.add(new Rooms.Spot(x, 1, z));
+            Rooms.Spot piece = new Rooms.Spot(0, 1, 0);
+            var l = ChartShots.look(floor, piece, from).orElseThrow();
+            check("the viewer stands over the floor", floor.contains(new Rooms.Spot((int) Math.floor(l.eye()[0]), 1, (int) Math.floor(l.eye()[2]))));
+            check("it is as large as laid out with room enough, and smaller without: " + l.size(), deep >= 4 ? l.size() == 1 : l.size() <= 1 && l.size() > 0.3);
+            for (var s : ChartShots.OTHERS) check("what hangs there is before the viewer", ahead(l, l.place(s.on(), s.right(), s.up())) > 0.2);
+            check("and the picked one too", ahead(l, l.place(ChartShots.CHOSEN.on(), 0, 0)) > 0.2);
+            var stands = ChartShots.stands(floor, piece, l, 9);
+            check("never more stand there than there are places", stands.size() <= ChartShots.STANDING);
+            for (var a : stands) {
+                check("each stands on floor", floor.contains(new Rooms.Spot((int) Math.floor(a[0]), 1, (int) Math.floor(a[2]))));
+                check("and before the viewer", ahead(l, a) >= 1.2);
+                check("and apart", stands.stream().allMatch(b -> a == b || Math.hypot(a[0] - b[0], a[2] - b[2]) >= 0.8));
+            }
+            if (deep >= 4) check("a large room takes all three", stands.size() == ChartShots.STANDING);
+        }
+        check("no view without floor", ChartShots.look(java.util.Set.of(), new Rooms.Spot(0, 1, 0), ChartShots.LAB).isEmpty());
+        check("one place has none beside it", ChartShots.beside(1, 0, java.util.List.of()).stream().allMatch(java.util.Objects::isNull));
+        java.util.List<Integer> before = java.util.List.of();
+        for (int i = 0; i < 12; i++) {
+            var now = ChartShots.beside(6, i % 6, before);
+            check("three others, none twice", new java.util.HashSet<>(now).size() == 3 && !now.contains(null) && !now.contains(i % 6));
+            for (int k = 0; k < before.size(); k++) if (now.contains(before.get(k))) check("one that stays keeps its place", now.get(k).equals(before.get(k)));
+            before = now;
+        }
+        double[] a = {0, 1, 0}, b = {2, 1, 0};
+        check("the way goes from one to the other in a bow", ChartShots.way(a, b, 0, 1)[0] == 0 && ChartShots.way(a, b, 1, 1)[0] == 2 && ChartShots.way(a, b, 0.5, 1)[1] == 1.5);
+        var d = dev.primordia.core.galaxy.deep.ChartGlow.disc();
+        check("the disc is light enough to draw every frame: " + d.rgb().length, d.rgb().length > 500 && d.rgb().length < 9000);
+    }
+
+    /** How far before the viewer a place is. */
+    private static double ahead(ChartShots.Look l, double[] at) {
+        return (at[0] - l.eye()[0]) * l.ahead()[0] + (at[2] - l.eye()[2]) * l.ahead()[1];
     }
 
     /** A cockpit's stations: the pilot and the first {@code stations - 1} of gunner, operator and engine station work. */

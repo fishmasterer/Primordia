@@ -1236,6 +1236,86 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** The Ledger: a post's screen opened there writes its line, a call from afar doesn't, and each player keeps their own. */
+    @GameTest(template = "floor", batch = "inside_ledger", timeoutTicks = 100, skyAccess = true)
+    public static void theLedgerIsWrittenOnlyByBeingThere(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        ServerPlayer other = dev.primordia.neoforge.test.TestPlayers.mock(helper);
+        try {
+            dev.primordia.neoforge.voyage.Ledgers.forTestsForget(p);
+            dev.primordia.neoforge.voyage.Ledgers.forTestsForget(other);
+            var realm = dev.primordia.neoforge.voyage.EmpireRealms.realms(p.server).entrySet().iterator().next();
+            String place = dev.primordia.core.galaxy.EmpireLand.STAR + realm.getValue().home();
+            dev.primordia.neoforge.voyage.Empires.screen(p, dev.primordia.neoforge.voyage.Talks.CALL + realm.getKey());
+            helper.assertTrue(dev.primordia.neoforge.voyage.Ledgers.of(p).lines().isEmpty(), "A call from afar writes nothing");
+            dev.primordia.neoforge.voyage.Empires.screen(p, place);
+            var lines = dev.primordia.neoforge.voyage.Ledgers.of(p).lines();
+            helper.assertTrue(lines.size() == 1 && lines.get(0).place().equals("post:" + place) && !lines.get(0).buys().isEmpty(), "Being there writes what it buys: " + lines);
+            dev.primordia.neoforge.voyage.Empires.screen(p, place);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Ledgers.of(p).lines().size() == 1, "Once a place");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Ledgers.of(other).lines().isEmpty(), "Another player's Ledger is their own");
+            var table = dev.primordia.neoforge.voyage.Ledgers.forTestsTable(p, y.ship);
+            var places = table.getList("Places", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            helper.assertTrue(places.stream().map(x -> (net.minecraft.nbt.CompoundTag) x).filter(x -> x.getString("Id").equals(place) && x.contains("Line") && x.contains("Kind")).count() == 1, "The Chart table shows the post's star and its prices: " + places);
+            helper.assertTrue(table.getCompound("Here").contains("Id"), "And where the ship is");
+        } finally {
+            dev.primordia.neoforge.voyage.Ledgers.forTestsForget(p);
+            other.discard();
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A study at the Lab's bench marks the species' Journal page, and leaving the bench stops it. */
+    @GameTest(template = "floor", batch = "inside_study", timeoutTicks = 100, skyAccess = true)
+    public static void aLabStudyFillsTheJournalPage(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        String species = "primordia:test_studied";
+        try {
+            y.ship.discard();
+            ShipLayout lab = with(collared(), "lab", Rooms.Piece.STUDY_BENCH);
+            ShipEntity s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, y.level, y.pad.above(), lab.withName("Curio"));
+            s.setOnGround(true);
+            helper.assertTrue(Interiors.enter(p, s), "In");
+            dev.primordia.neoforge.voyage.Labs.forTestsBegin(p, species, "Testy", "primordia:hush");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Labs.forTestsStudying(p), "Studying");
+            dev.primordia.neoforge.voyage.Labs.forTestsFinish(p);
+            var rec = dev.primordia.neoforge.data.Journals.get(p).species().get(species);
+            helper.assertTrue(rec != null && dev.primordia.core.progress.StudyLadder.aboard(rec.study()) && rec.befriended() == 0, "Its page is marked studied, and nothing else: " + rec);
+            dev.primordia.neoforge.voyage.Labs.forTestsBegin(p, species + "_2", "Other", "primordia:hush");
+            dev.primordia.neoforge.voyage.Labs.forTestsSecond(p, record(p).plot(), false);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Labs.forTestsStudying(p), "With the Lab cut off, the study stops");
+            // The bench's screen: a wild creature of another world is new, its world hangs over it, and only one aboard can be studied.
+            var planet = dev.primordia.neoforge.voyage.Planets.get("primordia:hush").orElseThrow();
+            var wild = dev.primordia.neoforge.voyage.PlanetLife.species(y.level, planet).get(0);
+            var creature = dev.primordia.neoforge.Primordia.CREATURE.get().create(y.level);
+            creature.setGenome(wild);
+            creature.setPos(s.position().add(0, 2, 0));
+            dev.primordia.neoforge.voyage.Specimens.forTestsStow(s, creature, "primordia:hush");
+            var t = dev.primordia.neoforge.voyage.Labs.forTestsTell(p, s);
+            var row = t.getList("Aboard", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+            var world = t.getList("Worlds", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+            helper.assertTrue(row.getString("Species").equals(wild.id().toString()) && !row.getBoolean("Studied") && row.contains("Body"), "It is there, and new: " + row);
+            helper.assertTrue(world.getString("Id").equals("primordia:hush") && world.getInt("Of") > 0 && !world.getList("Life", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty() && world.contains("Face"), "And its world");
+            helper.assertTrue(world.getList("Life", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getBoolean("Known"), "One that is aboard is no shadow");
+            var bench = Interiors.forTestsTable(p, Rooms.Piece.STUDY_BENCH).orElseThrow();
+            helper.assertTrue(bench.getLongArray("Floor").length > 0, "The view knows the floor");
+            p.setPos(net.minecraft.core.BlockPos.of(bench.getLong("At")).getBottomCenter());
+            dev.primordia.neoforge.voyage.Labs.forTestsAsk(p, "primordia:not_aboard");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.Labs.forTestsStudying(p), "What isn't aboard can't be studied");
+            dev.primordia.neoforge.voyage.Labs.forTestsAsk(p, wild.id().toString());
+            helper.assertTrue(dev.primordia.neoforge.voyage.Labs.forTestsStudying(p), "What is aboard can");
+            dev.primordia.neoforge.voyage.Labs.forTestsFinish(p);
+            helper.assertTrue(dev.primordia.neoforge.voyage.Labs.forTestsTell(p, s).getList("Aboard", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getBoolean("Studied"), "And then it is studied");
+        } finally {
+            dev.primordia.neoforge.voyage.Labs.forTestsForget(p);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** The Engine room: a knocked-out system comes back twice as fast. */
     @GameTest(template = "floor", batch = "inside_engine_room", timeoutTicks = 100, skyAccess = true)
     public static void theEngineRoomMendsSystemsTwiceAsFast(GameTestHelper helper) {

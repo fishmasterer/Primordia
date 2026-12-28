@@ -137,6 +137,26 @@ public final class Globes {
         }).getNow(null));
     }
 
+    /**
+     * How a world looks as a ball, for a picture of it somewhere else than in the sky: its look, its real ground once that is worked out, its
+     * water and what goes round it. Asking has the ground worked out for the next time.
+     */
+    public static CompoundTag face(MinecraftServer server, String world, @Nullable ServerPlayer to) {
+        CompoundTag t = new CompoundTag();
+        boolean home = world.equals(FindShelf.HOME);
+        t.putLong("Seed", world.hashCode());
+        int[] water = Climates.waterOf(server, world);
+        if (water.length == 2) t.putIntArray("Water", water);
+        dev.primordia.core.galaxy.PlanetId.ofDimension(world).map(dev.primordia.core.galaxy.StarPlanets::star).ifPresent(s -> s.ifPresent(a -> prepare(server, a)));
+        Optional<PlanetRecipe> made = home ? Optional.empty() : Landings.rolled(server, world);
+        BallLook look = home ? BallLook.HOME : made.map(r -> BallLooks.of(r, Globes::fromAfar)).or(() -> BallLook.story(world)).orElse(null);
+        if (look != null) t.putIntArray("Look", look.pack());
+        BlockPos middle = home ? homeMiddle(server, to) : BlockPos.ZERO;
+        map(home ? "home " + middle.getX() + " " + middle.getZ() : world).ifPresent(m -> t.putByteArray("Ground", m.pack()));
+        made.flatMap(PlanetRecipe::dealt).ifPresent(c -> t.putIntArray("Heavens", dev.primordia.core.galaxy.PlanetHeavens.pack(c.sky())));
+        return t;
+    }
+
     // ---- home and the story's planets -------------------------------------------------------------------------
 
     /**

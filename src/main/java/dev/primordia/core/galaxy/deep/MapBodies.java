@@ -124,6 +124,11 @@ public final class MapBodies {
         if (ring != null) scene.around(at, ring, light, sun, l.seed);
     }
 
+    /** The moons and the ring of a planet, as they go round it. */
+    public void round(PlanetCharacter.Sky sky, double x, double y, double z, double r, double[] light, int sun, long seed) {
+        scene.around(ball(x, y, z, r), sky, DeepScene.unit(light[0], light[1], light[2]), sun, seed);
+    }
+
     /** Whether every planet asked for so far is as fine as it gets. */
     public boolean ready() {
         return made.values().stream().allMatch(m -> m.next == null);

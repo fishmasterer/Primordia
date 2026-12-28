@@ -48,6 +48,7 @@ public final class Badges {
             once("waymark_taken", 1, 3, 5),
             sum("creature_lifted", 5, 25, 100),
             sum("creature_settled", 3, 15, 50),
+            once("species_studied", 3, 10, 30), // at a ship's Lab bench
             once("sanctuary_species", 5, 10, 20), // Sanctuary.MILESTONES
             // Worlds
             once("colony_founded", 1, 4, 12),

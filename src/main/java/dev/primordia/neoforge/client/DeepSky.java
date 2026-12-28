@@ -227,6 +227,14 @@ final class DeepSky extends DimensionSpecialEffects {
             RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX); // the world is drawn over all of this
         }
 
+        /** Draws what is still open and leaves everything as the game's own drawing wants it, with how near things are kept. */
+        void rest() {
+            flush();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.defaultBlendFunc();
+        }
+
         private void flush() {
             if (open == null) return;
             MeshData m = open.build();
