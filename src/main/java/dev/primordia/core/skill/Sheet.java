@@ -2,7 +2,9 @@ package dev.primordia.core.skill;
 
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * What a player or a hero has learnt: one record for both, and the only one (docs/skills.md). Immutable.
@@ -13,12 +15,16 @@ import java.util.Map;
  * @param skills only those above 0
  * @param today  what one day taught, for no day teaches more than so much
  * @param growth their overall level, attributes and focus
+ * @param talents what they chose, for good
  */
-public record Sheet(Map<Skill, Double> skills, Today today, Growth growth) {
+public record Sheet(Map<Skill, Double> skills, Today today, Growth growth, Set<Talent> talents) {
     public static final Sheet NONE = new Sheet(Map.of(), Today.NONE);
 
     /** Without any growth yet. */
     public Sheet(Map<Skill, Double> skills, Today today) { this(skills, today, Growth.NONE); }
+
+    /** Without any talent. */
+    public Sheet(Map<Skill, Double> skills, Today today, Growth growth) { this(skills, today, growth, Set.of()); }
 
     /** What was learnt on one day of the world, by skill, and how much of that by Minecraft's own ways, which may teach less. */
     public record Today(long day, Map<Skill, Integer> learnt, Map<Skill, Integer> minecraft) {
@@ -53,6 +59,9 @@ public record Sheet(Map<Skill, Double> skills, Today today, Growth growth) {
         EnumMap<Skill, Double> m = new EnumMap<>(Skill.class);
         skills.forEach((s, v) -> { if (v > 0) m.put(s, Math.min(v, Skill.TOP)); }); // what isn't a number is dropped too
         skills = Collections.unmodifiableMap(m);
+        EnumSet<Talent> t = EnumSet.noneOf(Talent.class);
+        t.addAll(talents);
+        talents = Collections.unmodifiableSet(t);
     }
 
     /** How far a skill has come, with the way to the next point as the fraction. */
@@ -74,7 +83,7 @@ public record Sheet(Map<Skill, Double> skills, Today today, Growth growth) {
         Map<Skill, Double> m = new EnumMap<>(Skill.class);
         m.putAll(skills);
         m.put(s, value);
-        return new Sheet(m, today, growth);
+        return new Sheet(m, today, growth, talents);
     }
 
     /** After something brought a skill to {@code value} and counted for {@code n} of what this day may teach. */
@@ -84,11 +93,23 @@ public record Sheet(Map<Skill, Double> skills, Today today, Growth growth) {
 
     /** The same, with {@code ofMinecraft} of it learnt in one of Minecraft's own ways. */
     public Sheet learnt(Skill s, double value, int n, int ofMinecraft, long day) {
-        return new Sheet(with(s, value).skills, today.with(s, n, ofMinecraft, day), growth);
+        return new Sheet(with(s, value).skills, today.with(s, n, ofMinecraft, day), growth, talents);
     }
 
     public Sheet with(Growth g) {
-        return g.equals(growth) ? this : new Sheet(skills, today, g);
+        return g.equals(growth) ? this : new Sheet(skills, today, g, talents);
+    }
+
+    public Sheet with(Talent t) {
+        return with(Set.of(t));
+    }
+
+    /** With these talents too. */
+    public Sheet with(Set<Talent> more) {
+        if (talents.containsAll(more)) return this;
+        Set<Talent> all = EnumSet.copyOf(more);
+        all.addAll(talents);
+        return new Sheet(skills, today, growth, all);
     }
 
     /**

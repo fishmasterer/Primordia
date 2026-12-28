@@ -8,10 +8,12 @@ import dev.primordia.core.civ.rival.WorkshopRules;
 import dev.primordia.core.civ.rival.WorkshopRules.Kind;
 import dev.primordia.core.civ.rival.WorkshopRules.Stop;
 import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.TownWars;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.CityTalkPayload;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -104,7 +106,7 @@ public final class Workshops {
         }
         capital += day.made();
         double pays = WorkshopRules.pays(capital);
-        Money.earn(server, s.owner(), money(pays), MoneyRules.WORKSHOP);
+        Money.earn(server, s.owner(), money(pays * (1 + PartySkills.gift(server, s.owner(), Boon.WORKS))), MoneyRules.WORKSHOP);
         return Optional.of(new Shop(s.owner(), s.city(), s.kind(), capital - pays, day.left(), (int) Math.round(day.made()) - WorkshopRules.COSTS, day.stop()));
     }
 
@@ -170,8 +172,8 @@ public final class Workshops {
         Optional<String> shut = MarketDesk.closed(p, c, t);
         if (shut.isPresent()) return shut;
         if (hostile(p.server, c, t)) return Optional.of(c.name() + " is at war with " + t.name() + ".");
-        int most = WorkshopRules.most(Markets.rank(p.server, p.getUUID()));
-        if (owned(p.server, p.getUUID()) >= most) return Optional.of("You own " + most + (most == 1 ? " workshop" : " workshops") + ", the most your trade rank allows.");
+        int most = WorkshopRules.most(Markets.rank(p.server, p.getUUID())) + (int) PartySkills.gift(p, Boon.WORKSHOPS);
+        if (owned(p.server, p.getUUID()) >= most) return Optional.of("You own " + most + (most == 1 ? " workshop" : " workshops") + ", the most you may.");
         if (all(p.server).stream().filter(s -> s.city().equals(c.id())).count() >= WorkshopRules.IN_CITY) return Optional.of("Every workshop here is taken.");
         return Optional.empty();
     }

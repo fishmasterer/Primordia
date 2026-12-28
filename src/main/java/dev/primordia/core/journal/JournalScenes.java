@@ -379,7 +379,8 @@ public final class JournalScenes {
             new Scene("levels", List.of(
                     step("Whatever you do counts.", "A new level gives you points.", you(Spot.LEFT), bar(0.8, Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Pick a skill. Press Add focus.", "You learn it faster, and further.", you(Spot.MID), key("skills", Spot.ABOVE_MID)),
-                    step("Or press an attribute.", "A point there helps three skills.", you(Spot.LEFT), bar(0.4, Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+                    step("Or press an attribute.", "A point there helps three skills.", you(Spot.LEFT), bar(0.4, Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Choose a talent.", "Two are offered at every 50 points.", you(Spot.LEFT), glyph("icon_level", Spot.RIGHT)))),
             new Scene("tracks", List.of(
                     step("Somebody went by here.", "A good scout finds their tracks.", you(Spot.LEFT), item("minecraft:leather_boots", Spot.RIGHT)),
                     step("Stand by them.", "You read who, how many and how long ago.", you(Spot.MID), item("minecraft:leather_boots", Spot.ABOVE_MID)),
@@ -471,7 +472,7 @@ public final class JournalScenes {
             new Scene("heroes", List.of(
                     step("Raise one of your kin.", "Pick them under People and press Hero.", item("primordia:town_hall", Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)),
                     step("They learn by doing.", "Six skills, each from its own work.", kin(Spot.LEFT), bar(0.6, Spot.ABOVE_MID), wild(Spot.RIGHT)),
-                    step("Choose a talent.", "Two are offered at 50, and two at 100.", you(Spot.LEFT), key("party", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("Choose a talent.", "Two are offered at every 50 points.", you(Spot.LEFT), key("party", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Knocked out, not lost.", "They are back after a day.", item("primordia:nest", Spot.LEFT), kin(Spot.RIGHT)))),
             new Scene("captains", List.of(
                     step("Give a hero some troops.", "Choose Lead a party on their page.", you(Spot.LEFT), key("party", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),

@@ -137,13 +137,13 @@ public final class Captured {
     }
 
     /** A dawn for some captives: those there are too few to guard get away, and some of the others offer to serve. */
-    static Captives dawn(MinecraftServer server, Captives was, int most, Collection<UUID> tell) {
+    static Captives dawn(MinecraftServer server, Captives was, int most, double more, Collection<UUID> tell) {
         if (was.isEmpty()) return was;
-        Captives left = was.atMost(most), now = left.dawn(luck(server));
+        Captives left = was.atMost(most), now = left.dawn(luck(server), more);
         List<UUID> who = new ArrayList<>(tell);
         if (left.size() < was.size()) Notify.eventAll(server, who, "town", "civ.captives.fled", was.size() - left.size());
-        int more = now.willing().size() - left.willing().size();
-        if (more > 0) Notify.eventAll(server, who, "town", "civ.captives.willing", more);
+        int won = now.willing().size() - left.willing().size();
+        if (won > 0) Notify.eventAll(server, who, "town", "civ.captives.willing", won);
         return now;
     }
 

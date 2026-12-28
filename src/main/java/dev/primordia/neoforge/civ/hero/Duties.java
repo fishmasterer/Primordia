@@ -4,7 +4,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
-import dev.primordia.core.civ.hero.HeroGift;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.CityMissions;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -28,6 +28,7 @@ import dev.primordia.neoforge.network.HeroPickPayload;
 import dev.primordia.neoforge.network.HeroPickPayload.Row;
 import dev.primordia.neoforge.network.HeroPickPayload.Who;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.skill.PartySkills;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -108,7 +109,7 @@ public final class Duties {
     private static Row govern(ServerPlayer p, Town t, Hero h, UUID place, Component label, boolean named) {
         Duty d = Duty.of(Duty.Kind.GOVERN, place);
         String stop = Governance.stop(p, t, h, place);
-        int mood = (int) HeroRules.gives(h, HeroGift.LOYALTY), income = (int) Math.round(100 * HeroRules.gives(h, HeroGift.INCOME));
+        int mood = (int) HeroRules.gives(h, Boon.LOYALTY), income = (int) Math.round(100 * HeroRules.gives(h, Boon.INCOME));
         boolean nothing = mood == 0 && income == 0, town = place.equals(t.id());
         Component more = !stop.isEmpty() ? Notify.text("civ.heroes.duty.stop." + stop) : nothing ? Notify.text("civ.heroes.duty.governs_nothing.more") : Notify.text(town ? "civ.heroes.duty.governs_town.more" : "civ.heroes.duty.governs.more", h.level(Skill.PROVIDING), mood, income),
                 brief = named ? Component.literal(Governance.name(p.server, t, place)) : !stop.isEmpty() ? more : nothing ? Notify.text("civ.heroes.duty.governs_nothing") : Notify.text(town ? "civ.heroes.duty.governs_town" : "civ.heroes.duty.governs", mood, income);

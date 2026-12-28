@@ -7,6 +7,7 @@ import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.BlockadeRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.SiegeTuning;
+import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.civ.rival.Civilizations;
@@ -74,14 +75,15 @@ final class Blockade {
         int before = s.bombard, stones = BlockadeRules.stones(before, s.bombard += Sieges.SECOND);
         boolean stone = g.wall() == RivalCityLayout.Wall.STONE;
         SiegeRules.Gate gate = gate(s, g);
+        double blow = stones == 0 ? 1 : 1 + SiegeCamp.besiegers(level, s).stream().mapToDouble(p -> PartySkills.gift(p, Boon.WALLS)).max().orElse(0);
         for (int i = 0; i < stones * with; i++) {
             // One stone at the gate and the next at the wall, or whichever still stands.
             boolean atGate = s.gates[gate.ordinal()] < 1 && ((s.bombard / Sieges.SECOND / SiegeTuning.now().bombardSeconds() + i) % 2 == 0 || s.walls >= 1);
             if (atGate) {
-                double now = s.gates[gate.ordinal()] = AssaultRules.struckGate(s.gates[gate.ordinal()], stone, SiegeTuning.now().catapultBlow());
+                double now = s.gates[gate.ordinal()] = AssaultRules.struckGate(s.gates[gate.ordinal()], stone, blow * SiegeTuning.now().catapultBlow());
                 if (now >= 1) Sieges.tell(server, t, Notify.text("civ.siege.gate_down", gate.name().toLowerCase(java.util.Locale.ROOT), c.name()).withStyle(ChatFormatting.GOLD));
             } else if (s.walls < 1) {
-                s.walls = BlockadeRules.struckWalls(s.walls, stone);
+                s.walls = BlockadeRules.struckWalls(s.walls, stone, blow);
             } else return;
             lands(level, g, gate, atGate);
         }
