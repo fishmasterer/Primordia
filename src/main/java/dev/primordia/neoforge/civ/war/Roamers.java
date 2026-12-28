@@ -1757,6 +1757,11 @@ public final class Roamers {
     private static final ServerScoped<Set<UUID>> PUT = ServerScoped.of(java.util.HashSet::new); // memory-only: whom a test or the Test menu has put somewhere, to be seen there at once
     private static final ServerScoped<Map<UUID, Vec3>> HEADS = ServerScoped.of(HashMap::new); // memory-only: where each bearer walks next, worked out again at every step
 
+    /** Whether a creature is in a party on the open road, which has its own help for one who is stuck ({@link ArmyWalk}). By a city's gate it has none. */
+    public static boolean marches(CreatureEntity c) {
+        return SHOWN.get().values().stream().anyMatch(s -> s.gateway == null && (s.bearer == c || s.column.contains(c)));
+    }
+
     /** The party a creature walks for, if it is one of these. */
     public static Optional<UUID> walksFor(CreatureEntity c) {
         return SHOWN.get().entrySet().stream().filter(e -> e.getValue().bearer == c || e.getValue().column.contains(c)).map(Map.Entry::getKey).findFirst();
