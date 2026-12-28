@@ -30,6 +30,7 @@ The captain is the city's first soldier at work and the priest its first shrine 
 - An ask of the governor's done (`docs/city-missions.md`) gives the governor a lean of +10 too, and a candle one of +2 with the priest.
 - Everybody in the city says who has a job for the town. Numbers: `pay_voice`, `voice_lean` and `voice_letter` in the `missions` part of `civ_tuning.json`.
 - What is really wrong in the city comes before any of these favours: `docs/city-troubles.md`.
+- They also remember help on the road that nobody asked for: `docs/thanks.md`.
 - Kept in the standing's progress under `voices` and `voice_jobs`, so the save format is unchanged.
 
 **Not as in Bannerlord:** its notables also own workshops and caravans, hold power over each other, and can be sent a companion to do their job. A failed

@@ -1878,6 +1878,7 @@ public final class CivTests {
         tavern();
         safety();
         troubles();
+        thanks();
         check("three talks make them known for ten days", CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 14)
                 && !CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 15));
         check("people leave a hungry or a weary city, not one that only grumbles", dev.primordia.core.civ.rival.CrowdTalk.needy(empty)
@@ -1944,6 +1945,21 @@ public final class CivTests {
             boolean words = true;
             for (var k : CityTroubles.Kind.values()) for (String key : new String[]{"troubles.", "troubles.done.", "troubles.lord.", "troubles.new.", "crowd.trouble.", "crowd.helped."}) words &= lang.contains("\"primordia.msg.civ." + key + k.id() + "\"");
             check("each has its words", words);
+        } catch (java.io.IOException e) { check("the lang file reads: " + e, false); }
+    }
+
+    /** Thanks for help nobody asked for. */
+    static void thanks() {
+        var k = dev.primordia.core.civ.rival.Thanks.Kind.values();
+        check("a city's own danger counts for most, a cart for least", java.util.Arrays.stream(k).allMatch(x -> x.city <= dev.primordia.core.civ.rival.Thanks.Kind.CITY.city && x.city >= dev.primordia.core.civ.rival.Thanks.Kind.CART.city));
+        check("somebody remembers each", java.util.Arrays.stream(k).allMatch(x -> x.who != null && x.person > 0 || x.tribe > 0));
+        check("a city that is held grows more loyal by half as much", dev.primordia.core.civ.rival.Thanks.Kind.CITY.loyalty() == 3 && dev.primordia.core.civ.rival.Thanks.Kind.CART.loyalty() == 1);
+        int kept = dev.primordia.core.civ.rival.Thanks.kept(0);
+        check("people speak of it for two weeks, also of a first day's", dev.primordia.core.civ.rival.Thanks.spokenOf(kept, 0) && dev.primordia.core.civ.rival.Thanks.spokenOf(kept, 13) && !dev.primordia.core.civ.rival.Thanks.spokenOf(kept, 14)
+                && !dev.primordia.core.civ.rival.Thanks.spokenOf(0, 0));
+        try {
+            String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            check("each has its words", java.util.Arrays.stream(k).allMatch(x -> java.util.stream.Stream.of("thanks.", "thanks.why.", "crowd.saved.").allMatch(w -> lang.contains("\"primordia.msg.civ." + w + x.id() + "\""))));
         } catch (java.io.IOException e) { check("the lang file reads: " + e, false); }
     }
 

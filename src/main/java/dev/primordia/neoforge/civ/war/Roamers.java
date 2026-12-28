@@ -6,6 +6,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.Thanks;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.PartyWits;
 import dev.primordia.core.field.MeetingRules;
@@ -54,6 +55,7 @@ import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.tribe.RivalSavedData;
 import dev.primordia.neoforge.tribe.RivalLife;
+import dev.primordia.neoforge.tribe.Villages;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.ChatFormatting;
@@ -2188,6 +2190,44 @@ public final class Roamers {
         });
         else sentHome(server, id);
         return fate;
+    }
+
+    /**
+     * Whom a party is a danger to now, for whoever beats it ({@link Thanks}): robbers with nothing yet, to the caravans and carts near them that no
+     * lord guards and that they would dare to stop; a lord, to the tribe or city they came to raid or besiege, once they are near it.
+     */
+    public static List<Thanks.Saved> threatens(MinecraftServer server, Roamer r) {
+        if (r.lord()) return comesFor(server, r).stream().toList();
+        List<Thanks.Saved> out = new ArrayList<>();
+        if (r.band() && r.loot().isEmpty()) {
+            Work w = new Work(server);
+            double own = strength(server, r);
+            for (RivalRoads.Out o : java.util.stream.Stream.concat(w.roads.stream(), w.wagons.stream()).toList()) {
+                RivalCity c = o.kind() == RoadParties.Kind.TRADE && o.at() != null ? w.city(o.from()).orElse(null) : null;
+                if (c == null || !c.dim().equals(r.dim()) || r.from(o.at().x(), o.at().z()) > Thanks.ROAD) continue;
+                Roamer cart = cart(w, o).orElse(null);
+                if (cart != null && (cart.caravan() && Caravans.trade(server, cart.id()).owner().isPresent() || !UnseenFight.dares(own, strength(server, cart)))) continue; // a player's own is no city's
+                if (w.out.values().stream().anyMatch(l -> l.lord() && !l.inside(w.now) && l.dim().equals(r.dim()) && l.from(o.at().x(), o.at().z()) <= RoamRules.GUARDED)) continue;
+                boolean wagon = cart != null && cart.cart() && cart.loot().isPresent();
+                out.add(new Thanks.Saved(wagon ? Thanks.Kind.CART : Thanks.Kind.CARAVAN, c.id(), wagon ? cart.loot().get().from() : c.id()));
+            }
+        }
+        return out.stream().distinct().toList();
+    }
+
+    /** The tribe or city a lord came to raid or besiege, if they are near it. */
+    private static Optional<Thanks.Saved> comesFor(MinecraftServer server, Roamer r) {
+        Purpose p = r.purpose().goal() == Goal.HUNT || r.purpose().goal() == Goal.FLEE ? PLANS.get().getOrDefault(r.id(), r.purpose()) : r.purpose();
+        if (p.goal() != Goal.RAID && p.goal() != Goal.BESIEGE || r.from(p.x(), p.z()) > Thanks.PLACE) return Optional.empty();
+        if (LordRaids.tribe(server, p.target()).isPresent())
+            return Villages.city(server, p.target()).filter(c -> Villages.mends(server, p.target()) == 0).map(c -> new Thanks.Saved(Thanks.Kind.TRIBE, c.id(), p.target()));
+        return RivalCityData.get(server).get(p.target()).filter(c -> !c.castle()).map(c -> new Thanks.Saved(Thanks.Kind.CITY, c.id(), c.id()));
+    }
+
+    /** Whether nobody else is about to do the same to it: a tribe or a city is only saved once the last of them is gone. */
+    public static boolean safe(MinecraftServer server, Thanks.Saved s) {
+        return s.kind() != Thanks.Kind.TRIBE && s.kind() != Thanks.Kind.CITY
+                || Villages.mends(server, s.place()) == 0 && all(server).stream().filter(Roamer::lord).noneMatch(r -> comesFor(server, r).filter(s::equals).isPresent());
     }
 
     /** Robbers a player's army beat, or who gave themselves up, are gone, and nobody looks for them any more. */
