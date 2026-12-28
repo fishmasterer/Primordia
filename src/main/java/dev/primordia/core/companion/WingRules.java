@@ -30,6 +30,8 @@ public final class WingRules {
     static final double TURN = 6.5, TURN_SHARE = 0.22, TURN_COST = 0.012;
     /** Braking: the share of speed kept each tick, down to this speed. */
     static final double BRAKE = 0.93, BRAKED = 0.2;
+    /** The share of speed kept each tick against a ceiling. */
+    static final double SCRAPED = 0.8;
     /** Never faster than this, blocks a tick. */
     public static final double FASTEST = 1.4;
 
@@ -83,9 +85,13 @@ public final class WingRules {
             return new Flight(flat > 0.05 ? Math.toDegrees(Math.atan2(-x, z)) : yaw, flat, up + dy, dy > 0.02 ? Math.max(loft, 4) : loft);
         }
 
-        /** Held back by a wall, a ceiling or the ground: no faster than it really went. */
+        /**
+         * Held back by a wall, a ceiling or the ground: no faster than it really went. A ceiling also scrapes speed off, or one who looks
+         * up would skim along under it for seconds.
+         */
         public Flight stopped(double fore, boolean ceiling) {
-            return new Flight(yaw, Math.min(this.fore, fore), ceiling ? Math.min(0, up) : up, ceiling ? 0 : loft);
+            double kept = Math.min(this.fore, fore);
+            return new Flight(yaw, ceiling ? kept * SCRAPED : kept, ceiling ? Math.min(0, up) : up, ceiling ? 0 : loft);
         }
 
         /** A wingbeat: up at once, whatever it was doing, and a little forward. */
@@ -132,6 +138,16 @@ public final class WingRules {
         }
         return new Flight(f.yaw + turn, Math.max(0, fore), up, Math.max(0, f.loft - 1));
     }
+
+    /**
+     * Whether a press of Jump is the second of two that switch creative flying on or off, and so no wingbeat. On spread wings it never is:
+     * wingbeats come in quick succession, and creative flying hovers, so a glider would hang in the air where it is.
+     *
+     * @param mayFly   the player may fly as in creative
+     * @param gliding  the wings are out
+     * @param sinceOne ticks left in which a second press counts, 0 for none
+     */
+    public static boolean switchesFlying(boolean mayFly, boolean gliding, int sinceOne) { return mayFly && !gliding && sinceOne > 0; }
 
     /** How fast it feels, 0 at cruising speed to 1 at the fastest: the wind and the view go by it. */
     public static double rush(double speed) {

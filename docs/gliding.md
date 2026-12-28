@@ -10,7 +10,9 @@ Any part with the Glide ability gives it. The rules are `core/companion/WingRule
 - **No free flying:** nothing but a wingbeat, heat under Thermal Sails or a push adds height, and `WingTests` flies at random to check it.
 - **Better wings** (the part's tier, I to IV) glide faster (10 to 12.4 blocks a second) and flatter (4.5 to 7.5 blocks along for one down), and
   each beat lifts more (1.6 to 2.5 blocks). It is always three beats. Hollow Bones flatten the glide further.
-- **Landing** never hurts. Walls only take your speed. A blow knocks you off your line.
+- **In creative,** Jump twice from the ground flies as usual, and flying brings the wingbeats back. On spread wings Jump only beats them, however fast you
+  press it: creative flying hovers, so it would leave you hanging by the next tree. To fly from a glide, hold Sneak and press Jump twice.
+- **Landing** never hurts. Walls, trunks and leaves only take your speed, and you fall on past them. A blow knocks you off your line.
 - **What still stops you:** the ground of a siege keeps wings shut, and an apex treats you as it does any flier: with no way to you for 3 seconds
   its hide closes.
 - **Your pack:** winged companions fly beside you. The others are put on open ground below you when they fall 20 blocks behind, so a glide never
