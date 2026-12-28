@@ -198,7 +198,7 @@ public final class RivalCityWorld {
         Optional<RivalCity> c = cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         if (c.isEmpty()) return Optional.empty();
         String role = e.getPersistentData().getString(TAG_ROLE);
-        role = role.startsWith(WORKER) ? "worker" : role.startsWith(HallLords.LORD) || role.startsWith(LordCells.CELL) ? "lord" : role.startsWith(HallCourt.COURT) ? HallCourt.looks(role) : role.equals("militia") || role.equals("honour") || role.equals(Doors.GUARD) ? "guard" : role.equals(Doors.KEEPER) ? KEEPER : role;
+        role = role.startsWith(WORKER) ? "worker" : role.startsWith(HallLords.LORD) || role.startsWith(LordCells.CELL) ? "lord" : role.startsWith(HallCourt.COURT) ? HallCourt.looks(role) : role.equals("militia") || role.equals("honour") || role.equals(Doors.GUARD) ? "guard" : role.equals(Doors.KEEPER) ? KEEPER : dev.primordia.core.civ.rival.CityFolkLook.known(role);
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         String mood = "wary";
         if (town.isPresent()) {
