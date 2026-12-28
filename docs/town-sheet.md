@@ -21,8 +21,8 @@ The one new number. A town needs one guard on a post for every 6 citizens, 2 at 
 for the share of them that it has. Guards without a post count a quarter. Only those at home that day count, so a party on the march leaves the town less safe.
 
 It only helps: at 0 everything is as it was before there was such a number. At 100 a lost raid carries off half as much
-(`TownRaidRules.kept`) and robbers stop its caravans half as often (`RobberyRules.robs`). A city's Security is shown the same way and
-changes nothing yet.
+(`TownRaidRules.kept`) and robbers stop its caravans half as often (`RobberyRules.robs`). A rival city's Security is another
+sum, which its roads move and its people feel: `docs/city-safety.md`.
 
 ## Standing work
 

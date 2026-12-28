@@ -480,11 +480,11 @@ public final class Armies {
             return street;
         }
 
-        /** One of each stack walks behind it, those who are better first. */
+        /** One of each stack walks behind it, those who are better first. In a city or a town nobody does: it is crowded enough. */
         void fall(MinecraftServer server, ServerLevel level, Party p) {
             long day = Garrisons.day(server, p.town());
             int colour = TownSavedData.get(server).get(p.town()).map(t -> Garrisons.colour(server, t)).orElse(0);
-            List<Squad> want = new ArrayList<>(p.roster().stacks().stream().filter(s -> s.fit(day) > 0).sorted(java.util.Comparator.comparing(Squad::rank).reversed()).limit(COLUMN).toList());
+            List<Squad> want = new ArrayList<>(p.roster().stacks().stream().filter(s -> s.fit(day) > 0).sorted(java.util.Comparator.comparing(Squad::rank).reversed()).limit(built(server, p, column.isEmpty() ? 0 : -LEAVE) ? 0 : COLUMN).toList());
             for (Walker w : List.copyOf(column)) {
                 if (!w.creature().isRemoved() && want.removeIf(s -> Roster.alike(s, w.as()))) continue;
                 column.remove(w);
@@ -500,6 +500,16 @@ public final class Armies {
                 column.add(new Walker(s, c, new ArmyWalk(c, walk.led(), creature)));
             }
         }
+    }
+
+    /** How far inside a city's edge a column is put away: one that walks along the edge doesn't come and go. */
+    private static final int LEAVE = 4;
+
+    /** Whether a party is in a city or a town, or no farther out than {@code out} blocks. */
+    private static boolean built(MinecraftServer server, Party p, int out) {
+        if (dev.primordia.neoforge.civ.rival.RivalCityData.get(server).all().stream().anyMatch(c -> c.placed() && c.dim().equals(p.dim()) && c.beyond(p.x(), p.z()) <= out)) return true;
+        return TownSavedData.get(server).all().stream().anyMatch(t -> t.hall().dim().equals(p.dim())
+                && Math.max(Math.abs(p.x() - t.hall().x()), Math.abs(p.z() - t.hall().z())) <= dev.primordia.core.civ.TownWall.farthest(dev.primordia.neoforge.civ.Towns.size(server, t)) + out);
     }
 
     /** How far from a roof the street below it may be. */

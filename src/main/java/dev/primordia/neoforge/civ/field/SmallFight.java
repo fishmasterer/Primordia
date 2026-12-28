@@ -101,6 +101,9 @@ final class SmallFight {
     private int asking;
     /** Who fights the chief alone: another after they died. */
     @Nullable private ServerPlayer opponent;
+    /** The player has nobody with them: it is lost when they die, and nobody's if they get away. */
+    private final boolean lone;
+    private boolean died;
 
     SmallFight(ServerPlayer p, FieldForce own, Vec3 ownBanner, FieldForce foes, Vec3 foesBanner) {
         this(p, own, ownBanner, foes, foesBanner, null);
@@ -108,6 +111,7 @@ final class SmallFight {
 
     SmallFight(ServerPlayer p, FieldForce own, Vec3 ownBanner, FieldForce foes, Vec3 foesBanner, @Nullable Chief chief) {
         this.chief = chief;
+        lone = own.count() == 0;
         player = p.getUUID();
         level = p.serverLevel();
         forces.put(FieldSide.NORTH, own);
@@ -159,7 +163,7 @@ final class SmallFight {
         }
         boolean own = beaten(FieldSide.NORTH), foes = beaten(FieldSide.SOUTH);
         if (own || foes) end(own && foes ? null : own ? FieldSide.SOUTH : FieldSide.NORTH);
-        else if (!here) end(FieldSide.SOUTH); // whoever leaves their own in the middle of a fight has lost it
+        else if (!here) end(lone ? null : FieldSide.SOUTH); // whoever leaves their own in the middle of a fight has lost it; one alone has got away
         else if (quiet >= MeetingRules.QUIET) end(null);
         else for (Fighter f : fighters) {
             aim(f, p);
@@ -213,7 +217,13 @@ final class SmallFight {
         return true;
     }
 
+    /** The player died. */
+    void died() {
+        died = true;
+    }
+
     private boolean beaten(FieldSide side) {
+        if (side == FieldSide.NORTH && lone) return died;
         if (side == FieldSide.SOUTH && !held.isEmpty()) return held.stream().allMatch(f -> f.down) && fighters.stream().allMatch(f -> f.side == FieldSide.NORTH || f.down); // to the last
         return MeetingRules.beaten(forces.get(side).count(), (int) fighters.stream().filter(f -> f.side == side && f.down).count());
     }

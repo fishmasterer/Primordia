@@ -192,6 +192,9 @@ public final class FieldTests {
         check(MeetingRules.yields(9, 3, false) && !MeetingRules.yields(8, 3, false) && !MeetingRules.yields(90, 3, true), "three to one gives way, but for a martial city");
         check(MeetingRules.passage(10, 10, 1000) == 75 && MeetingRules.passage(5, 10, 1000) == 225 && MeetingRules.passage(0, 10, 1000) == 375, "safe passage costs more of a purse the weaker one is");
         check(MeetingRules.passage(5, 10, 0) == MeetingRules.PASSAGE_LEAST && MeetingRules.passage(20, 10, 1000) == 75, "and never nothing");
+        check(MeetingRules.toll(0, 10, 1000) == 31 && MeetingRules.toll(5, 10, 1000) == 19 && MeetingRules.toll(5, 10, 0) == MeetingRules.TOLL_LEAST, "robbers ask an eighth of what a lord would, and never nothing");
+        check(MeetingRules.robbed(1000) == 100 && MeetingRules.robbed(0) == 0, "and take a tenth from one they bring down");
+        check(MeetingRules.alone(20, 0, 1) == 20 && Math.abs(MeetingRules.alone(20, 20, 8) - 800) < 1e-6 && MeetingRules.alone(20, 40, 8) == MeetingRules.alone(20, 20, 8), "one alone is worth their health behind their armour times their blow");
         check(MeetingRules.gives(100, 10, MeetingRules.BAND_SURRENDERS) == 0.5 && MeetingRules.gives(100, 20, MeetingRules.BAND_BRIBES) == 0.5, "robbers give in at even odds where the rule says");
         check(MeetingRules.gives(100, 2, MeetingRules.BAND_SURRENDERS) > 0.75 && MeetingRules.gives(100, 30, MeetingRules.BAND_SURRENDERS) < 0.06 && MeetingRules.gives(10, 10, MeetingRules.BAND_BRIBES) == 0 && MeetingRules.gives(0, 0, MeetingRules.BAND_BRIBES) == 0,
                 "more surely the weaker they are, and never to one no stronger");

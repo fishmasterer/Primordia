@@ -4,6 +4,12 @@
 clock as fast as it can with nobody near any of it, and logs what each job took (`RealmBench`). `-PrealmBench=30/53/67/8/4500` also says
 how many cities, castles and empires, and how far out they lie. Development only: nothing of it runs in a game.
 
+`-PbenchSeed=1` as well plays the same 30 days every time, to the last fight: a change that should change nothing can be checked against main line by line.
+Once a change makes one lord choose otherwise, the rest of the run goes its own way, so compare several seeds for how often something happens. Without
+a seed lords choose as in a game. With one, a new day's jobs run 4 a tick instead of 2 ms of them, so measure cost without.
+
+It logs for each day who is hungry and why, markets under the half of what they settle at, and all troops at home.
+
 Limits: under 2 ms a tick on average, and no tick over 10 ms once Java has warmed up. A tick in which Java cleared its memory is left out.
 
 What it doesn't measure: bodies near players, building in loaded chunks, and choosing the places (the test world is flat).
