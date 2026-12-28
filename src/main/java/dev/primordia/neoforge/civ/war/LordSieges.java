@@ -397,7 +397,7 @@ public final class LordSieges {
             if (n > 0) RivalCities.payStock(server, by.id(), r, n);
         }
         // The lord of a city that is lost has no home any more.
-        w.out.values().removeIf(o -> o.lord() && o.city().equals(c.id()));
+        w.out.values().removeIf(o -> (o.lord() || o.guards()) && o.city().equals(c.id()));
         w.rested.put(c.id(), w.day);
         w.home.remove(c.id());
         // A city players held is theirs no more.

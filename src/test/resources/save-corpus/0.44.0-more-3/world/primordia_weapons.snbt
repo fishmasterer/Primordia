@@ -1,0 +1,58 @@
+{
+    DataVersion: 2,
+    Books: {
+        2509fb36-7580-4871-a155-354a19b4b9ef: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "grinders.93/plain_brow.96/short_jaw.101/plain_hinge.104",
+                    From: "Foeholm",
+                    Id: [I; -1241929148, -452508613, -1862055303, -472633027],
+                    Quality: "inferior",
+                    Won: 1b
+                }
+            ]
+        },
+        40804654-1fef-41a8-945d-ff3cee753f39: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; -1930136816, -247904677, -2107120906, 385866304],
+                    Quality: "plain",
+                    Wearer: [I; 1082148436, 535773608, -1805779140, -294305991],
+                    Won: 1b
+                }
+            ]
+        },
+        55befa84-125e-4253-a24d-d651c15445e8: {
+            Designs: [],
+            Points: {
+                twin_spur: 160.0d
+            },
+            Stamina: 130.0d,
+            Weapons: []
+        },
+        7b378645-b101-4270-a032-0bdb8a470385: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fang_spike.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; 1785186812, 793726841, -1327780408, -32020279],
+                    Quality: "plain",
+                    Wearer: [I; 2067236421, -1325317520, -1607332901, -1975057531],
+                    Won: 1b
+                }
+            ]
+        }
+    },
+    Chiefs: []
+}

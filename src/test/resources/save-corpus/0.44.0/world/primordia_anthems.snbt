@@ -1,0 +1,45 @@
+{
+    DataVersion: 1,
+    Home: {
+        005001ce-c598-4736-86ce-e60ccbbe7549: 19083L,
+        023d45e7-e6d3-42fd-8a8e-cd924ecc6b71: 16462L,
+        10ca4cfd-03b5-4ade-a01a-ff28ebf9a99e: 16462L,
+        1530a327-4ca3-4749-8576-409efea500a2: 9723L,
+        1865b300-39c1-4592-ae26-415134762b01: 16462L,
+        22cf4740-2c60-4722-bcf8-0c97a8c7d1df: 28024L,
+        2aa62c22-d54e-44a9-a4c6-43ea83eb5ec8: 16462L,
+        47b3782e-a477-44ba-b813-4cc15d01d246: 16462L,
+        48f5c7e5-d47c-4ead-9bb1-4462eae315d2: 33841L,
+        4c78ec96-724a-4031-9560-62dfb8d918de: 9723L,
+        50484a56-a679-4f56-8fab-769a154722a5: 9723L,
+        54e6ddf0-b867-4c22-9e1a-88c4069e6eae: 9723L,
+        55734fbb-44ba-4cbf-8ab5-624b28254c02: 16462L,
+        5b13e0d5-7ada-44b2-bd05-328137ce6d2c: 16462L,
+        6b1199e5-7b57-45de-9594-814eb902fce2: 9723L,
+        794994da-c507-4bf4-ae35-9d6ade4ed672: 16462L,
+        7f56a1af-edc1-4278-8abe-a03a220159c9: 19240L,
+        83d1d375-d99d-4cc4-928b-c5dda3c3ac38: 16462L,
+        8a9be9bb-56bb-4493-96ec-8f6fe21d2a9b: 16462L,
+        8ae1dd16-7305-411d-8799-a1f686d5f748: 16462L,
+        8e9ba459-254b-4ee7-ab9c-c5cd28d9bbb7: 20347L,
+        9b9fc031-0566-45f6-ae63-7b55fc47e47f: 36809L,
+        b25ebac2-667d-4058-88b3-b4133df23778: 16462L,
+        c1c2cbfd-4549-4750-bddc-878dcf8c97f6: 16462L,
+        c37e22b6-1141-44ba-8ac3-cf30596cf411: 13900L,
+        cd696c8b-613c-44a3-bf76-d950be7e9a98: 16462L,
+        d5ca802d-52a6-469b-9fb3-459e76341f48: 224L,
+        e4a080ca-9b99-418d-96a1-326cd9d6815d: 40844L,
+        f07f125c-876b-4c65-900b-fd245b09af47: 16462L,
+        f1d78da7-e3a1-4c11-b11d-a9db67dfe761: 12402L,
+        f47f7876-e594-41ad-8f9b-47188682fab3: 28024L,
+        f5ff9053-043e-4267-a2a7-16b73d0b9a23: 16462L,
+        fb864444-25ae-4ea6-a799-09765a4870e0: 12360L,
+        fe0a9d31-f3f0-4b86-b3d2-25c64ed67218: 18608L
+    },
+    Towns: {
+        f9db67c4-ea18-4004-a8a4-2aa13ab39921: {
+            By: "test-mock-player",
+            Tune: "adgjmpsv--------|steady|harp|walk|wind"
+        }
+    }
+}

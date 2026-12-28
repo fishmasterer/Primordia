@@ -156,7 +156,7 @@ public final class ShipClient {
             Minecraft.getInstance().setScreen(new DockScreen(msg));
             return;
         }
-        ShipEditorScreen next = new ShipEditorScreen(msg);
+        ShipBuilderScreen next = new ShipBuilderScreen(msg);
         if (open instanceof ShipEditorScreen old) next.like(old); // brought up to date
         Minecraft.getInstance().setScreen(next);
     }
@@ -227,7 +227,7 @@ public final class ShipClient {
 
     /**
      * Draws a ship from {@link ShipMesh}'s model of its modules, the trim in the owner's species colour. It
-     * banks into turns and noses up or down with its climb, like a plane, and flashes red when hit.
+     * banks into turns and noses up or down with its climb, like a plane. Hits show as {@link HurtLooks} has them.
      */
     public static class ShipRenderer extends EntityRenderer<ShipEntity> {
         public ShipRenderer(EntityRendererProvider.Context ctx) {
@@ -293,7 +293,9 @@ public final class ShipClient {
             // Corsairs fly in raider red.
             int paint = s.getType() == dev.primordia.neoforge.voyage.Voids.CORSAIR.get() ? dev.primordia.neoforge.voyage.Outlook.CORSAIR_PAINT
                     : speciesPaint(s.owner() == null ? null : s.level().getPlayerByUUID(s.owner()));
-            int overlay = OverlayTexture.pack(0, OverlayTexture.v(s.hurtTime > 0));
+            int overlay = OverlayTexture.NO_OVERLAY;
+            boolean whole = s.work() == null;
+            if (whole) glowLevel = s.wear.lamps(partial);
             // The ship being built in a dark yard is lit as in the Shipyard, whatever the hour.
             int lit = WalkClient.lit(s) ? LightTexture.FULL_BRIGHT : light;
             if (HelmClient.inside(s)) ShipCockpit.draw(s, Minecraft.getInstance().getCameraEntity(), partial, pose, buffers, lit, overlay, paint);
@@ -303,6 +305,8 @@ public final class ShipClient {
             }
             else DryDockArm.draw(s, partial, pose, buffers, light, overlay, paint);
             now = ShipAnim.Moment.STILL;
+            glowLevel = 1;
+            if (whole) HurtLooks.draw(s, HelmClient.inside(s) ? ShipCockpit.drawn(s) : s.laid(), partial, pose, buffers);
             pose.popPose();
             // One of the two draws the gangway between them.
             if (s.docked() > s.getId() && s.level().getEntity(s.docked()) instanceof ShipEntity other)

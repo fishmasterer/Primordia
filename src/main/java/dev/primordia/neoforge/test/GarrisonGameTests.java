@@ -1584,7 +1584,7 @@ public final class GarrisonGameTests {
             folk.moveTo(x + 2.5, y + 7, z + 0.5);
             level.addFreshEntity(folk);
             up[0] = folk;
-        }).thenExecuteAfter(130, () -> {
+        }).thenExecuteAfter(230, () -> { // looked at every 100 ticks, and passed over while it is in the air, hopping onto the parapet: so two looks
             helper.assertTrue(up[0].isAlive() && up[0].getY() < y + 3, "One of the people came down: " + up[0].position());
             up[0].discard();
             house.forEach(b -> level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));

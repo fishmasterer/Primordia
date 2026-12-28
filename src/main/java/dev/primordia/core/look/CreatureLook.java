@@ -393,6 +393,8 @@ public final class CreatureLook {
     /** Whether it wears a body from another planet: their eye places lie a little under a painted face. */
     private final boolean alien;
     private final boolean lidless;
+    /** Whether it wears the face of a small swimmer ({@link SeaFace}). */
+    private final boolean sea;
     /** Whether it wears an apex's sculpted body. */
     private final boolean apex;
 
@@ -407,6 +409,7 @@ public final class CreatureLook {
         this.anyGlow = anyGlow;
         String body = dev.primordia.core.part.HomeBodies.body(genome);
         this.apex = ApexLook.of(genome) != null;
+        this.sea = sea;
         this.lidless = sea || body != null && LIDLESS.contains(body);
         this.alien = body != null && !dev.primordia.core.part.HomeBodies.isHome(body) && !body.contains(":kit_apex_");
     }
@@ -584,7 +587,7 @@ public final class CreatureLook {
             if (def == null || !def.slot().is(PartSlot.EYES) || p.seg() < 0.8 || !used.containsKey(p.partId())) continue;
             if (p.moved()) continue; // moved by hand: the painted socket would stay behind
             if (stalked(used.get(p.partId()))) continue; // stalks stand on top of the head; no sockets in its face
-            double[] e = eyeCentre(headW, headH, p.angleDeg(), mouthArt);
+            double[] e = eyeCentre(headW, headH, p.angleDeg(), mouthArt, sea);
             double sin = Math.sin(Math.toRadians(p.angleDeg()));
             List<Double> xs = Math.abs(sin) < 0.2 && !p.mirror() ? List.of(0.0) : p.mirror() ? List.of(e[0], -e[0]) : List.of(Math.signum(sin) * e[0]);
             for (double ex : xs) {
@@ -1109,7 +1112,7 @@ public final class CreatureLook {
                 mouthModel = true;
                 // The jaw hangs just under the head like a chin, leaving room for low, friendly eyes.
                 Vec3 mo = mouthAt == null ? null : mouthAt.pivot().scale(kit.headSize());
-                Frame socket = new Frame(mo == null ? headFrame.at(0, -head.h / 2.0, -head.d / 2.0) : headFrame.at(mo.x(), mo.y(), mo.z()), hRight, hy, hz);
+                Frame socket = new Frame(mo == null ? headFrame.at(0, -head.h / 2.0 + (sea ? 0 : MOUTH_UP), -head.d / 2.0) : headFrame.at(mo.x(), mo.y(), mo.z()), hRight, hy, hz);
                 double unit = kit == null ? 1 : kit.headSize();
                 Mount mount = new Mount(Hold.SOCKET, socket, 1, unit, shifted(socket, p.offset(), 1, unit));
                 mounts.put(i, List.of(mount));
@@ -1276,7 +1279,7 @@ public final class CreatureLook {
                     drawn.add(i);
                     continue;
                 }
-                double[] e = eyeCentre(head.w, head.h, p.angleDeg(), mouthModel);
+                double[] e = eyeCentre(head.w, head.h, p.angleDeg(), mouthModel, sea);
                 double ex = e[0], ey = e[1];
                 // Painted eyes keep about a third of the face's width: on big heads they grow with it.
                 GeoModel.Cube eyeCube = art.geo().bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
@@ -1782,6 +1785,9 @@ public final class CreatureLook {
         return w;
     }
 
+    /** How far up a plain head its mouth sits, in pixels: the jaw is in line with the foot of the head and doesn't hang under it. */
+    private static final double MOUTH_UP = 2;
+
     /** Details placed at or past this spine position sit on the head instead of the neck. */
     static final double HEAD_SEG = 0.84;
 
@@ -1937,9 +1943,10 @@ public final class CreatureLook {
      * Where an eye sits on the head's front face, in pixels from its centre: {x to the side, y up}. Wide, and at
      * or just below the midline, reads young and friendly; the placement angle nudges it up or down.
      */
-    static double[] eyeCentre(int headW, int headH, double angleDeg, boolean mouthModel) {
+    static double[] eyeCentre(int headW, int headH, double angleDeg, boolean mouthModel, boolean sea) {
         double mouthTop = mouthModel ? -headH / 2.0 + 3 : -headH / 2.0 + 1;
-        double ey = clamp(headH / 2.0 * (0.25 - angleDeg / 180.0 * 0.9), mouthTop + 2.5, headH / 2.0 - 3.5);
+        double up = mouthModel && !sea ? MOUTH_UP : 0; // the eyes keep their place over the snout
+        double ey = clamp(headH / 2.0 * (0.25 - angleDeg / 180.0 * 0.9) + up, up + mouthTop + 2.5, headH / 2.0 - 3.5);
         double ex = Math.min(headW / 2.0 - 2, Math.max(3, headW / 2.0 * 0.6));
         return new double[]{ex, ey};
     }

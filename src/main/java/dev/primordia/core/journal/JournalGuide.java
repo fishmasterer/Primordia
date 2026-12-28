@@ -898,10 +898,10 @@ public final class JournalGuide {
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use it by water on any world to hatch your next generation there. It is never used up. The galaxy stays open to play in.",
                     "The Forgeheart, the forge's voice, gives your town the Kindling and fits it to your ship if there is room. Use it over a planet to make it Living at once. Your town has 42 uses, for good. Use the hearth again to hear the Forgeheart.")),
             new Page("shipyard", "The Shipyard", List.of(
-                    "Use the Launch Pad, or a Dock Panel by it, with your ship there, then Change it for the Shipyard. The First ship guide lights what to do. Press a module, then click a gold face to join it. R turns it, F flips it, Mirror builds both sides.",
-                    "The flight check says what is wrong. A red line stops the build. Fix, Add or Go beside a line helps. You need a cockpit, bay door, docking collar, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
+                    "Use the Launch Pad, or a Dock Panel by it, with your ship there, then Change it for the Shipyard. The First ship guide shows how. Take a part under Parts, then click where it glows gold. R turns it, F flips it, Mirror builds both sides.",
+                    "The flight check says what is wrong. A red number stops the build. A button helps. You need a cockpit, bay door, docking collar, reactor, star drive, engine and energy cell, with landing gear to carry the mass.",
                     "Mass takes away speed, turning and reach; engines push back. Point at a number to see why. Every module runs on the reactor's power. You pay for what you add, and what you take off comes back in full.",
-                    "Start from a Dart, a Hauler or an Ark, or from an empty space. Press What do you want? to list what helps. Locked modules say how to get them. Copy makes a share code for a friend.")),
+                    "Start from a Dart, a Hauler or an Ark, or from an empty space. Help me choose lists what helps. Locked modules say how to get them. Copy code makes a share code for a friend.")),
             new Page("dry_dock", "The dry dock and your hangar", List.of(
                     "Press Build and the dry dock puts the ship together, one module every 2 seconds. It takes what it needs from chests within 9 blocks of the pad, then from you. Short of something, it waits, and the pad says what is missing.",
                     "Use the pad to see how far it has got, or to stop. A stopped ship goes back to how it was, and everything taken comes back. Nobody can board a ship while it is being built.",

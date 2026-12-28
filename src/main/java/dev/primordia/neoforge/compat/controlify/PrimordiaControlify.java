@@ -44,7 +44,7 @@ import dev.primordia.neoforge.client.HailScreen;
 import dev.primordia.neoforge.client.JobWheelScreen;
 import dev.primordia.neoforge.client.JournalScreen;
 import dev.primordia.neoforge.client.ReadoutScreen;
-import dev.primordia.neoforge.client.ShipEditorScreen;
+import dev.primordia.neoforge.client.ShipBuilderScreen;
 import dev.primordia.neoforge.client.GalaxyMapScreen;
 import dev.primordia.neoforge.client.TeamScreen;
 import dev.primordia.neoforge.client.TownsScreen;
@@ -189,7 +189,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         // move it; Controlify catches anything thrown here and carries on, and the bindings above still work.
         ScreenProcessorProvider.registerProvider(EditorScreen.class, EditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.editor.ShapeScreen.class, ShapeScreenProcessor::new);
-        ScreenProcessorProvider.registerProvider(ShipEditorScreen.class, ShipEditorScreenProcessor::new);
+        ScreenProcessorProvider.registerProvider(ShipBuilderScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(VehicleEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.YardScreen.class, YardScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(dev.primordia.neoforge.client.DockScreen.class, DockScreenProcessor::new);

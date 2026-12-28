@@ -50,7 +50,7 @@ import java.util.UUID;
  * the mirror, undo, groups and paint are the Shipyard's ({@link ShipEditorScreen}); all that is drawn is its own. What it builds goes to
  * the server, which checks it all again.
  */
-public class VehicleEditorScreen extends ShipEditorScreen {
+public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Over {
     /** What the shelf shows, by what the player is after. */
     private record Tab(String key, List<Group> groups) implements Shelf {
         static final List<Tab> ALL = List.of(new Tab("frame", List.of(Group.BODY, Group.SEATS, Group.ARMOUR)), new Tab("move", List.of(Group.WHEELS, Group.BOAT, Group.AIR, Group.ENGINES)),
@@ -474,9 +474,6 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         return "";
     }
 
-    @Override
-    void wants() {}
-
     /** The words under the bone button. */
     @Override
     List<FinePress> words() {
@@ -640,7 +637,8 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     public boolean keyPressed(int key, int scan, int mods) {
         if (paintSlot < 0 && !typing() && !hasControlDown()) switch (key) {
             case GLFW.GLFW_KEY_TAB -> {
-                allNumbers();
+                numbers = !numbers;
+                Tidepool.click();
                 return true;
             }
             case GLFW.GLFW_KEY_C -> {
@@ -730,16 +728,6 @@ public class VehicleEditorScreen extends ShipEditorScreen {
 
     @Override
     boolean canWalk() {
-        return false;
-    }
-
-    @Override
-    boolean beltShown() {
-        return false;
-    }
-
-    @Override
-    boolean glows() {
         return false;
     }
 

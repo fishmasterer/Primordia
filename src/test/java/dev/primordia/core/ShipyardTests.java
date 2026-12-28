@@ -10,6 +10,7 @@ import dev.primordia.core.voyage.ship.FirstShip;
 import dev.primordia.core.voyage.ship.ShipGoals;
 import dev.primordia.core.voyage.ship.DeckRules;
 import com.google.gson.JsonParser;
+import dev.primordia.core.civ.vehicle.PadCamera;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipDesign;
@@ -31,6 +32,7 @@ import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.FlightCheck.Aboard;
 import dev.primordia.core.voyage.ship.FlightCheck.Code;
 import dev.primordia.core.voyage.ship.FlightCheck.Issue;
+import dev.primordia.core.voyage.ship.HangarBay;
 import dev.primordia.core.voyage.ship.HangarRules;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.ship.Lines;
@@ -133,6 +135,7 @@ public final class ShipyardTests {
             fixes();
             groups();
             onAController();
+            inTheHangar();
             collars();
             bigModules();
             makersRooms();
@@ -2107,6 +2110,10 @@ public final class ShipyardTests {
             check("a step out is one" + on, wall.crossed(wall.at(-0.1, -0.9, 0), wall.at(0.1, -0.9, 0), true));
             check("not one that never reaches it" + on, !hull.crossed(hull.at(0.5, 0, 0), hull.at(0.1, 0, 0), false));
             check("nor past its side" + on, !hull.crossed(hull.at(0.2, 1.3, 0.1), hull.at(-0.2, 1.3, 0.1), false));
+            // Someone on the roof behind the doorway, as high as its upper half, walks on over it: no way in, and no look into the rooms.
+            check("nor off the roof behind it" + on, !hull.crossed(hull.at(-0.2, 0, 1.8), hull.at(0.2, 0, 1.8), false));
+            check("the roof behind it shows the roof" + on, hull.holds(hull.at(-0.5, 0, 0)[0], hull.y() + 1.8, hull.at(-0.5, 0, 0)[2], 0.1)
+                    && !dev.primordia.core.voyage.ShipDoor.fills(-0.5, false, true));
             check("nor over its top" + on, !hull.crossed(hull.at(0.2, 0, 2.6), hull.at(-0.2, 0, 2.6), false));
             double[] l = hull.lands(wall, hull.at(-0.1, 0.95, -0.4)[0], hull.y() - 0.4, hull.at(-0.1, 0.95, -0.4)[2]);
             check("nobody lands in a jamb or under the sill" + on, Math.abs(wall.across(l[0], l[2]) - (dev.primordia.core.voyage.ShipDoor.WIDE / 2 - dev.primordia.core.voyage.ShipDoor.JAMB)) < eps
@@ -2114,6 +2121,10 @@ public final class ShipyardTests {
             double[] far = wall.at(4, 0.2, -3), h = wall.held(far[0], far[1], far[2], true);
             check("on the way through nobody walks off or falls" + on, Math.abs(wall.out(h[0], h[2]) - dev.primordia.core.voyage.ShipDoor.ON) < eps && Math.abs(h[1] - wall.y()) < eps);
         }
+        check("the other side fills the picture for an eye in the doorway, and for one that went through and waits",
+                dev.primordia.core.voyage.ShipDoor.fills(0.05, false, true) && dev.primordia.core.voyage.ShipDoor.fills(-0.5, true, true));
+        check("and for no one before it, beside it or long past it", !dev.primordia.core.voyage.ShipDoor.fills(0.2, true, true)
+                && !dev.primordia.core.voyage.ShipDoor.fills(-0.5, true, false) && !dev.primordia.core.voyage.ShipDoor.fills(-3, true, true));
         // Someone who comes in by the door stands a block in from the wall, facing the room: the doorway is the far face of that wall.
         var w = dev.primordia.core.voyage.ShipDoor.inWall(10.5, 5, 20.5, 0);
         check("a door in a north wall", Math.abs(w.x() - 10.5) < eps && Math.abs(w.z() - 19) < eps && w.oz() == -1 && Math.abs(w.ox()) < eps && w.y() == 5);
@@ -3159,6 +3170,7 @@ public final class ShipyardTests {
             int own = ModuleSkin.current().faces(id).size(), seen = ShipMesh.model(new ShipLayout("x", List.of(new Placed(id, 2, 1, 4)), List.of(), -1, -1)).faces().size();
             check(id + " alone looks as it did: " + seen + " of " + own, seen <= own && seen > own * 0.6);
         }
+        flush(ships);
         for (ShipLayout l : ships.subList(0, 12)) {
             List<Placed> turned = new ArrayList<>(l.modules());
             java.util.Collections.reverse(turned);
@@ -3192,7 +3204,7 @@ public final class ShipyardTests {
             float mid = hinge.at()[front ? 0 : 2], sill = hinge.at()[1], out = hinge.at()[front ? 2 : 0];
             float wide = (float) (dev.primordia.core.voyage.ShipDoor.WIDE * 4), high = (float) (dev.primordia.core.voyage.ShipDoor.HIGH * 8); // sixteenths of a cell 4 blocks wide and 2 high
             check(id + " opens to the front or the right", front || v.open() == Side.RIGHT);
-            boolean clear = true, jambs = false, lintel = false;
+            boolean clear = true, jambs = false, lintel = false, backed = false;
             for (ShipMesh.Box x : v.boxes()) {
                 if (x.moves() != ShipMesh.Moves.STILL) continue;
                 float a0 = front ? x.x0() : x.z0(), a1 = front ? x.x1() : x.z1(), o1 = front ? x.z1() : x.x1();
@@ -3202,13 +3214,56 @@ public final class ShipyardTests {
             for (ModuleVariant.Joint j : Modules.joints(id)) if (j.with().equals("open") && j.sides().equals(Set.of(v.open()))) for (ShipMesh.Box x : j.boxes()) {
                 float a0 = front ? x.x0() : x.z0(), a1 = front ? x.x1() : x.z1(), o0 = front ? x.z0() : x.x0();
                 jambs |= a1 <= mid - wide / 2 + 0.01f && x.y1() >= sill + high - 0.01f && x.y0() <= sill && o0 >= out - 0.01f;
+                backed |= a0 <= mid - wide / 2 + 0.01f && a1 >= mid + wide / 2 - 0.01f && x.y0() <= sill + 0.01f && x.y1() >= sill + high - 0.01f;
                 lintel |= a0 <= mid - wide / 2 && a1 >= mid + wide / 2 && Math.abs(x.y0() - (sill + high)) < 0.01f;
             }
+            check(id + "'s frame is closed behind from sill to lintel, so nobody sees through it from the roof", backed);
             check(id + " has a frame round a doorway two blocks wide and 2.6 high", jambs && lintel);
             // Its ramp is no wider than the doorway, or it would fold up through the jambs.
             check(id + "'s ramp fits between its jambs", v.boxes().stream().filter(x -> x.moves() == ShipMesh.Moves.RAMP).allMatch(x -> (front ? x.x0() : x.z0()) >= mid - wide / 2 - 0.05f && (front ? x.x1() : x.z1()) <= mid + wide / 2 + 0.05f)); // pieces that slide past each other lie a hair apart
         }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
+    }
+
+    /** Nothing on a hull flickers: no two faces lie in one plane over each other, on any part, any two parts together, or a whole ship. */
+    private static void flush(List<ShipLayout> ships) {
+        List<ShipLayout> all = new ArrayList<>(ships);
+        List<String> ids = new ArrayList<>(Modules.ids());
+        java.util.Collections.sort(ids);
+        Random rnd = new Random(77);
+        int pairs = 0;
+        for (int i = 0; i < ids.size(); i++) {
+            Placed one = new Placed(ids.get(i), 2, 1, 3);
+            all.add(new ShipLayout(one.id(), List.of(one), List.of(), -1, -1));
+            // Beside, over and before it in turn, with a part that joins it there: a new part is tried without being named here.
+            ModuleVariant.Size z = one.size();
+            for (int t = 0; t < 40; t++) {
+                int d = (i + t) % 3;
+                Placed two = new Placed(ids.get(rnd.nextInt(ids.size())), 2 + (d == 0 ? z.wide() : 0), 1 + (d == 1 ? z.high() : 0), 3 + (d == 2 ? z.length() : 0), rnd.nextInt(4), rnd.nextBoolean());
+                ShipLayout l = new ShipLayout(one.id() + " and " + two.id(), List.of(one, two), List.of(), -1, -1);
+                if (one.over(two) || l.touching(one).isEmpty()) continue;
+                all.add(l);
+                pairs++;
+                break;
+            }
+        }
+        check("most parts were tried with another: " + pairs + " of " + ids.size(), pairs > ids.size() * 0.8);
+        List<String> bad = all.parallelStream().flatMap(l -> HullFlush.of(ShipMesh.model(l)).stream().limit(1).map(f -> l.name() + ": " + f)).toList();
+        check("no surfaces flicker through each other: " + bad.size() + " of " + all.size() + ", such as " + bad.stream().limit(3).toList(), bad.isEmpty());
+
+        // A strip made to lie a hair out from its plate still does.
+        Modules.REGISTRY.load(Map.of("test:strip", module("{\"kind\": \"structure\", \"name\": \"Strip\", " + ALL_SIDES
+                + ", \"class\": \"A\", \"mass\": 10, \"cost\": {\"minecraft:iron_ingot\": 1}, \"boxes\": [[0, 0, 0, 16, 16, 16, \"hull\"], [4, 1, 4, 8, 16.01, 8, \"trim\"]]}")));
+        try {
+            float plate = -1000, strip = -1000;
+            for (ShipMesh.Face f : ShipMesh.model(new ShipLayout("x", List.of(new Placed("test:strip", 2, 1, 3)), List.of(), -1, -1)).faces()) if (f.side() == 'u') {
+                if (f.box().mat() == ShipMesh.Mat.HULL) plate = Math.max(plate, f.corners()[0][1]);
+                if (f.box().mat() == ShipMesh.Mat.TRIM) strip = Math.max(strip, f.corners()[0][1]);
+            }
+            check("a strip a hair out from its plate stays in front: " + strip + " over " + plate, plate > -1000 && strip - plate >= 0.05f);
+        } finally {
+            Modules.REGISTRY.load(Map.of());
+        }
     }
 
     private static java.util.Set<String> look(ShipLayout l) {
@@ -3503,6 +3558,62 @@ public final class ShipyardTests {
                 && faces.stream().allMatch(c -> DART.at(c.x() + c.side().x, c.y() + c.side().y, c.z() + c.side().z).isPresent()) && new HashSet<>(faces).size() == faces.size());
     }
 
+    /** The hall the Shipyard's screen shows a ship in: it can be seen from where the eye stands, and the ship keeps clear of whatever panel is open. */
+    static void inTheHangar() {
+        for (ShipClass c : ShipClass.values()) {
+            var all = HangarBay.of(c);
+            double a = HangarBay.across(c), b = HangarBay.along(c);
+            check("a class " + c + " hall has room for the whole build space on its painted floor", a * 2 >= c.wide * ShipLayout.ACROSS && b * 2 >= c.length * ShipLayout.ACROSS);
+            check("and a floor under all of it", floored(all, a, b));
+            check("each of its faces has its four corners, a picture and colours", all.stream().allMatch(q -> q.at().length == 12 && q.uv().length == 8 && q.tint().length == 4 && !q.block().isEmpty()));
+        }
+        double[] none = HangarBay.shift(new HangarBay.Free(0, 0, 1, 1)), panel = HangarBay.shift(new HangarBay.Free(0, 0, 0.8, 1));
+        check("the ship stands in the middle, and moves left for a panel at the right", none[0] == 0 && none[1] == 0 && panel[0] < 0 && panel[1] == 0);
+        for (ShipLayout l : List.of(DART, ShipLayout.starter(Hull.ARK))) for (double[] f : new double[][]{{0, 0.05, 1, 0.9}, {0, 0.05, 0.78, 0.9}, {0.2, 0.05, 1, 0.9}, {0, 0.1, 0.45, 0.8}}) for (double aspect : new double[]{16 / 9.0, 4 / 3.0, 1.0}) {
+            var free = new HangarBay.Free(f[0], f[1], f[2], f[3]);
+            check(l.name() + " fits the free part of a screen " + aspect + " from every side", fitsFree(l, free, aspect));
+        }
+    }
+
+    private static float up(HangarBay.Quad q) {
+        float[] p = q.at();
+        return (p[5] - p[2]) * (p[6] - p[3]) - (p[3] - p[0]) * (p[8] - p[5]);
+    }
+
+    private static boolean spans(HangarBay.Quad q, double x, double z) {
+        float[] p = q.at();
+        return Math.min(p[0], p[6]) <= x && Math.max(p[0], p[6]) >= x && Math.min(p[2], p[8]) <= z && Math.max(p[2], p[8]) >= z;
+    }
+
+    private static boolean floored(List<HangarBay.Quad> all, double a, double b) {
+        var floor = all.stream().filter(q -> up(q) > 0 && q.at()[1] == 0 && q.at()[4] == 0 && q.at()[7] == 0).toList();
+        for (double x = 0.5 - a; x < a; x++) for (double z = 0.5 - b; z < b; z++) {
+            double px = x, pz = z;
+            if (floor.stream().noneMatch(q -> spans(q, px, pz))) return false;
+        }
+        return true;
+    }
+
+    private static boolean fitsFree(ShipLayout l, HangarBay.Free f, double aspect) {
+        ShipMesh.Frame m = ShipMesh.model(l).frame();
+        double half = Math.max(4, Math.hypot(m.hl(), m.hw())), tall = m.high(), t = Math.tan(Math.toRadians(HangarBay.FOV / 2));
+        double away = HangarBay.away(half, tall, aspect, f, 1);
+        double[] over = HangarBay.shift(f);
+        for (int yaw = 0; yaw < 360; yaw += 15) {
+            double[] out = new PadCamera(0, 0, 0, 0).out(yaw, 20);
+            double n = Math.hypot(out[0], out[2]);
+            double[] right = {out[2] / n, 0, -out[0] / n}, up = {out[1] * right[2] - out[2] * right[1], out[2] * right[0] - out[0] * right[2], out[0] * right[1] - out[1] * right[0]};
+            for (int i = 0; i < 8; i++) {
+                double[] p = {(i & 1) == 0 ? -m.hw() : m.hw(), (i & 2) == 0 ? -tall / 2 : tall / 2, (i & 4) == 0 ? -m.hl() : m.hl()};
+                double depth = away - (p[0] * out[0] + p[1] * out[1] + p[2] * out[2]);
+                double x = (p[0] * right[0] + p[2] * right[2]) / (depth * t * aspect) + over[0], y = (p[0] * up[0] + p[1] * up[1] + p[2] * up[2]) / (depth * t) + over[1];
+                double sx = (x + 1) / 2, sy = (1 - y) / 2;
+                if (sx < f.left() - 0.02 || sx > f.right() + 0.02 || sy < f.top() - 0.04 || sy > f.bottom() + 0.04) return false;
+            }
+        }
+        return true;
+    }
+
     /** The Shipyard needs no pointer on a controller: what each button does stays wired. */
     static void onAController() throws Exception {
         String pad = Files.readString(Path.of("src/main/resources/assets/controlify/controllers/default_bind/default.json")), at = "src/main/java/dev/primordia/neoforge/";
@@ -3510,8 +3621,8 @@ public final class ShipyardTests {
         String lang = Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
         check("the d-pad goes up and down the decks", pad.contains("\"primordia:ship_deck_up\": { \"button\": \"controlify:button/dpad_up\"") && pad.contains("\"primordia:ship_deck_down\": { \"button\": \"controlify:button/dpad_down\""));
         check("each is named in the settings", lang.contains("\"controlify.binding.primordia.ship_deck_up\"") && lang.contains("\"controlify.binding.primordia.ship_deck_down\""));
-        check("the Shipyard has its own controls", bridge.contains("registerProvider(ShipEditorScreen.class, ShipEditorScreenProcessor::new)"));
-        for (String call : new String[]{"padMove", "padPlace", "padLetGo", "padOrbit", "padZoom", "padGroup", "padDeck", "padUndo"}) check("a button is wired to " + call, does.contains("screen." + call + "("));
+        check("the Shipyard has its own controls", bridge.contains("registerProvider(ShipBuilderScreen.class, ShipEditorScreenProcessor::new)"));
+        for (String call : new String[]{"padMove", "padPlace", "padLetGo", "padOrbit", "padZoom", "padGroup", "padMark", "padDeck", "padUndo"}) check("a button is wired to " + call, does.contains("screen." + call + "("));
     }
 
     static void check(String name, boolean ok) {

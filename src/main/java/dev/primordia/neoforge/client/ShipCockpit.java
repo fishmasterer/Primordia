@@ -52,6 +52,11 @@ final class ShipCockpit {
         return p.variant().map(v -> v.kind() == ModuleKind.STATION).orElse(false);
     }
 
+    /** What {@link #draw} drew of this ship last, straight after it. */
+    static ShipMesh.Model drawn(ShipEntity s) {
+        return s.design() == of && rest != null ? rest : s.laid();
+    }
+
     /** Draws the ship round its viewer. The pose is the ship's. */
     static void draw(ShipEntity s, Entity viewer, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay, int paint) {
         ShipLayout.Placed room = ShipMesh.room(s.design(), Math.min(s.seatOf(viewer), s.model().seats().length - 1)).orElse(null);

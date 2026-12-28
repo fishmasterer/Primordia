@@ -93,7 +93,7 @@ public final class ShipMesh {
         }
 
         /** Whether it is always where it stands still, and there. */
-        boolean stays() {
+        public boolean stays() {
             return moves == Moves.STILL && mat != Mat.FLAME && anims.stream().allMatch(a -> a.does().light());
         }
 
@@ -212,9 +212,10 @@ public final class ShipMesh {
         }
         // Measured by the modules alone, so that how they join never moves a seat or a hit box.
         float[] origin = {-(lo[0] + hi[0]) / 2, -lo[1], -(lo[2] + hi[2]) / 2};
-        faces = moved(joined(l, skin, List.of()), origin);
+        List<List<Face>> set = apart(moved(joined(l, skin, List.of()), origin), moved(tools, origin));
+        faces = set.get(0);
         List<ShipRamp> ramps = l.vehicle() ? List.of() : ShipRamp.of(faces);
-        return new Model(flat(faces, ramps), moved(tools, origin),
+        return new Model(flat(faces, ramps), set.get(1),
                 new Frame((hi[2] - lo[2]) / 32.0, (hi[0] - lo[0]) / 32.0, (hi[1] - lo[1]) / 16.0), seats(l, origin), origin, jets(l, origin), ramps);
     }
 
@@ -384,6 +385,78 @@ public final class ShipMesh {
         }
         for (Box b : necks) for (Face f : neck(b, skin.neck(b.mat()))) if (!covered(f, walls)) faces.add(f);
         return l.vehicle() ? faces : shaded(faces, walls);
+    }
+
+    /** Faces nearer than this in depth, in pixels, flicker through each other, and how far the one behind is set back for it. */
+    private static final float FLUSH = 0.05f, BACK = 0.06f;
+
+    /** A face as it lies in its plane: how far out that is, and from where to where it goes along the other two. */
+    private record Flat(Face face, boolean tool, int along, float out, float at, float a0, float a1, float b0, float b1) {
+        static Flat of(Face f, boolean tool) {
+            float[] lo = f.corners()[0].clone(), hi = lo.clone();
+            for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
+                lo[k] = Math.min(lo[k], c[k]);
+                hi[k] = Math.max(hi[k], c[k]);
+            }
+            int along = f.side() == 'e' || f.side() == 'w' ? 0 : f.side() == 'u' || f.side() == 'd' ? 1 : 2, a = (along + 1) % 3, b = (along + 2) % 3;
+            return new Flat(f, tool, along, f.side() == 'e' || f.side() == 'u' || f.side() == 's' ? 1 : -1, lo[along], lo[a], hi[a], lo[b], hi[b]);
+        }
+
+        float size() {
+            return (a1 - a0) * (b1 - b0);
+        }
+
+        boolean shares(Flat o) {
+            return Math.min(a1, o.a1) - Math.max(a0, o.a0) > 0.01f && Math.min(b1, o.b1) - Math.max(b0, o.b0) > 0.01f;
+        }
+    }
+
+    /**
+     * Who stays in front where faces share a plane: one made to stand a hair out from the rest, then a part before what joins it to
+     * the next, a lamp before plates, then the larger. The rest only keeps it the same whatever order a ship was built in.
+     */
+    private static final Comparator<Flat> FRONT = Comparator.comparingInt((Flat f) -> -Math.round(f.out * f.at * 100))
+            .thenComparing(f -> f.face.cell() < 0).thenComparing(f -> !f.face.box().mat().lit()).thenComparing(f -> -f.size())
+            .thenComparing(Flat::at).thenComparing(Flat::a0).thenComparing(Flat::b0).thenComparing(Flat::a1)
+            .thenComparing(f -> f.face.box().mat()).thenComparing(f -> f.face.v()).thenComparing(f -> f.face.u());
+
+    /**
+     * The same faces with none in the plane of another that looks the same way and shares some of it: neither would be in front, and
+     * they would flicker through each other. One is set back by a hair, too little to see. Parts meet in too many ways for
+     * their files to keep clear of it.
+     *
+     * @return the hull's, then its tools'
+     */
+    private static List<List<Face>> apart(List<Face> faces, List<Face> tools) {
+        List<List<Face>> out = List.of(new ArrayList<>(faces.size()), new ArrayList<>(tools.size()));
+        List<Flat> all = new ArrayList<>(faces.size() + tools.size());
+        for (int i = 0; i < 2; i++) for (Face f : i == 0 ? faces : tools) {
+            // A flame is see-through, and a ramp lies out of its door.
+            if (f.box().mat() == Mat.FLAME || f.box().moves() == Moves.RAMP) out.get(i).add(f);
+            else all.add(Flat.of(f, i == 1));
+        }
+        all.sort(FRONT);
+        Map<Long, List<Flat>> planes = new java.util.HashMap<>();
+        for (Flat f : all) {
+            float at = f.at;
+            for (Flat o = flush(planes, f, at); o != null; o = flush(planes, f, at)) at = f.out > 0 ? Math.min(at, o.at) - BACK : Math.max(at, o.at) + BACK;
+            float[] by = new float[3];
+            by[f.along] = at - f.at;
+            Face set = moved(f.face, by, false);
+            out.get(f.tool ? 1 : 0).add(set);
+            planes.computeIfAbsent(plane(f, at, 0), k -> new ArrayList<>()).add(new Flat(set, f.tool, f.along, f.out, at, f.a0, f.a1, f.b0, f.b1));
+        }
+        return out;
+    }
+
+    private static long plane(Flat f, float at, int next) {
+        return ((long) Math.floor(at / FLUSH) + next) * 128 + f.face.side();
+    }
+
+    /** A face already in its place that this one would flicker with if it lay there, or null. */
+    private static Flat flush(Map<Long, List<Flat>> planes, Flat f, float at) {
+        for (int next = -1; next <= 1; next++) for (Flat o : planes.getOrDefault(plane(f, at, next), List.of())) if (Math.abs(o.at - at) < FLUSH && o.shares(f)) return o;
+        return null;
     }
 
     /** The grid that light is worked out on, in pixels, and how many steps of it a hull shades what is near. */
@@ -692,10 +765,15 @@ public final class ShipMesh {
     }
 
     private static Face moved(Face f, float[] by) {
+        return moved(f, by, true);
+    }
+
+    /** @param all with what it turns about and slides along, as when its whole module moves */
+    private static Face moved(Face f, float[] by, boolean all) {
         if (by[0] == 0 && by[1] == 0 && by[2] == 0) return f;
         float[][] c = new float[4][];
         for (int k = 0; k < 4; k++) c[k] = new float[]{f.corners()[k][0] + by[0], f.corners()[k][1] + by[1], f.corners()[k][2] + by[2]};
-        return new Face(f.box(), f.side(), c, f.w(), f.h(), f.u(), f.v(), f.cell(), f.motions().stream().map(m -> m.moved(by)).toList(), f.open());
+        return new Face(f.box(), f.side(), c, f.w(), f.h(), f.u(), f.v(), f.cell(), all ? f.motions().stream().map(m -> m.moved(by)).toList() : f.motions(), f.open());
     }
 
     /**
@@ -885,9 +963,10 @@ public final class ShipMesh {
         mounted(l).forEach((p, on) -> {
             for (int i = 0; i < on.size() && !built(p) && !out.contains(p); i++) for (Face f : onMount(on.get(i), p, i)) tools.add(fires(placed(f, p), on.get(i), p));
         });
-        List<Face> faces = moved(joined(l, ModuleSkin.current(), out), whole.origin());
+        List<List<Face>> set = apart(moved(joined(l, ModuleSkin.current(), out), whole.origin()), moved(tools, whole.origin()));
+        List<Face> faces = set.get(0);
         List<ShipRamp> ramps = l.vehicle() ? List.of() : ShipRamp.of(faces);
-        return new Model(flat(faces, ramps), moved(tools, whole.origin()), whole.frame(), whole.seats(), whole.origin(), whole.jets(), ramps);
+        return new Model(flat(faces, ramps), set.get(1), whole.frame(), whole.seats(), whole.origin(), whole.jets(), ramps);
     }
 
     /**
