@@ -36,7 +36,7 @@ bundle) weighs itself and all that is in it.
   DataVersion is saved beside the rows, and items are upgraded with it. At most 512 rows, 32 KB a row and 1 MB in all, refused as they are put in. Weights are exact integers.
 - Animals: entity NBT in the same attachment. "Bring animals along" takes those within 16 blocks that the leader tamed (a camel has no owner, so it has to be on their lead), with nothing in the chest and no rider; at most one for each fit troop; given back 8 at a time under a new UUID.
 - `Party.food` stays where it is and is shown as the row Rations (64 to a stack, counted in the load). Dawn eats rations first, then food in the store that isn't
-  marked Kept, cheapest first. While the leader is offline only rations are eaten: nothing touches the store of somebody who isn't on. "Food for n days" counts both.
+  marked Kept, cheapest first. Before that it has something of each kind of food (below). While the leader is offline only rations are eaten: nothing touches the store of somebody who isn't on. "Food for n days" counts both.
 - Its place is saved with it: a party's id or a town's. A party on its way home carries it, to be looked at only, until it arrives. A new party picks it up within
   `GATE` of that Hall and nowhere else. A town that is gone, or that the player has left: whatever is in it can be taken out anywhere, and nothing put in.
 - Parties led by a hero have no store.
@@ -47,6 +47,20 @@ bundle) weighs itself and all that is in it.
 - Moves need the player alive, in the same dimension and within 64 blocks (`PartyRules.WITH`), and no battlefield. Further off it can only be looked at.
 - No party (sent home, or all troops gone): it lies at the Hall. Things can be taken out within 96 blocks of it, and nothing put in. It goes along with the next party.
 - Before Civilization nothing is shown. In Space it stays as long as there is a party.
+
+## A varied table
+
+Bannerlord's parties are happier with more kinds of food, from -2 morale with one kind to 3 and more with six. Minecraft has food of every sort, so here it is five kinds, by the common `c:foods/` tags, so that other
+mods' food counts too (`Fare`): **bread, meat, fish, fruit and vegetables, sweets**.
+
+- A kind counts when there is one item of it for every 8 troops, or part of 8. Each kind that counts lifts the party's morale by 2, so 10 at most, as long as it is there and nobody is hungry. It is a line of its own where the Party screen explains morale.
+- At dawn the troops eat that much of each kind that counts, the plainest first. What that is worth beyond the day's need goes to the rations, so nothing is lost. So a varied table has to be
+  bought or cooked for again and again.
+- **Food to sell** is food like any other: press Keep on it, and nobody eats or sells it. No more than a helping of each kind goes a day while rations last.
+- From three kinds on it teaches Providing at a dawn away from home with 8 troops or more: 150 experience, and 150 more for each kind beyond, all of it for whoever leads and half for the heroes along.
+- Rations are plain and no kind. A party without anything else is as before: there is no loss for it, which is ours. Golden food and what makes ill is no kind, and Kept food is left alone.
+- Not for a garrison, nor for a party led by a hero, which has no goods, nor while the leader is offline.
+- Rival lords have none, so runs without a player are the same. Not playtested. Tests: `CarryTests`, `PartyGoodsGameTests.aVariedTableLiftsMorale`.
 
 ## Death and defeat
 

@@ -106,9 +106,13 @@ public final class PartySkills {
     }
 
     /** Dawn on the road, with so many hurt. */
-    public static void partyDawn(MinecraftServer server, Party party, int hurt) {
+    public static void partyDawn(MinecraftServer server, Party party, int hurt, int table) {
         teach(server, party, Skill.LEADING, HeroRules.led(party.roster().size()));
         teach(server, party, Skill.HEALING, HeroRules.healed(hurt));
+        if (table > 0) {
+            teach(server, party, Skill.PROVIDING, table);
+            heroes(server, party, Skill.PROVIDING, table);
+        }
     }
 
     /** A party they command fought. */
