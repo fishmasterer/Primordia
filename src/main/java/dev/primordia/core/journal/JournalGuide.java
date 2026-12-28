@@ -214,6 +214,7 @@ public final class JournalGuide {
                     "[key:team] is the team menu: see where everyone is, and turn their markers on or off. Whoever sent the first invite leads: they can name the team, pass the lead and remove members. Your team is also in your Journal, under You.")),
             new Page("growing", "Growing stronger", List.of(
                     "All the DNA you earn counts toward your evolution level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
+                    "Your body keeps growing after that. Three rival tribes won make evolution level 6, town level 5 makes level 7, and landing on five kinds of planet makes level 8. Every win on the way makes room for more parts.",
                     "Most DNA comes from firsts. Each species has five: meet one, impress one, defeat one, bond with them, and beat their alpha. The same hunt or meal again pays little.",
                     "Herds of three or more are led by an alpha: bigger, tougher, and carrying an extra part from its biome. Beat one for a sample of that part.",
                     "Use your Goal Scent to sniff out roughly where your next goal lies (your Nest gives you another if you lose it). Each morning brings new instincts: small goals that pay extra DNA.")),
@@ -800,7 +801,8 @@ public final class JournalGuide {
                     "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly. Sneak gets out, or takes you inside high up. Sneak and use the ship for its cargo.",
                     "Use the pad again to call your ship back from anywhere. It is never destroyed: with no hull left it is crippled and keeps all that is aboard. It limps to a dock to be mended, or [key:power] at the helm calls a free tow.",
                     "The gold line at the top of your screen is the stage's goal: reach the Kiln at the heart of the galaxy and rekindle it. Under it are your next steps. Most count for your whole team, so a crew reads the same road.",
-                    "Many planets have no air, or are too hot, cold, heavy or dark for a body. The galaxy map shows how much yours covers, and what would cover the rest. On Hush, a Turtle Shell on your head is enough. Your ship and Landing Beacon shelter you.")),
+                    "Many planets have no air, or are too hot, cold, heavy or dark for a body. The galaxy map shows how much yours covers, and what would cover the rest. On Hush, a Turtle Shell on your head is enough. Your ship and Landing Beacon shelter you.",
+                    "Landing on a new kind of planet raises your complexity cap by 3, up to five times. There are seven kinds: one for each of the six families of life, and one where nothing lives. Any five will do.")),
             new Page("flight", "Flying your ship", List.of(
                     "The ship comes round to where you look. W and S set the throttle, A and D slide, [key:jump] climbs and sprint sinks. Hold [key:look] to look about without steering: let go and the view swings back. On foot the same key evades.",
                     "In first person you sit in a real cockpit, with live screens and open glass. In third person you watch from behind the ship. A heavy ship turns slower: more engines, or more power to them, turn it faster.",
@@ -906,6 +908,7 @@ public final class JournalGuide {
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",
                     "Place buildings on its plots with your Town Blueprint: 4 at first, then 6, 12 and 20 as the planet's level rises. A Workshop near a spice vent makes spice, more beside a House. A Temple cheers beside Houses and sulks beside a Workshop.",
                     "Every dawn it sends goods to the chests by your Launch Pad. At the Outpost block, collect spice or pick a Trade Post to sell to. Raiders come while one of you is online: fly in and fight, or let two Watchtowers stop them.",
+                    "DNA trains your colonists, at the Outpost block. The first training makes them 15% stronger, and they fight when a blight comes. The second makes it 30%, and they guard a colony nobody comes to as well as one more Watchtower.",
                     "A building you raise by hand on a free plot counts here too, as at home, and your town's own designs can be built.",
                     "The Outpost block's Cargo tab sends goods to another colony or home each dawn. Barrels within 8 blocks of the Outpost send, chests there receive.")),
             new Page("terraforming", "Terraforming", List.of(

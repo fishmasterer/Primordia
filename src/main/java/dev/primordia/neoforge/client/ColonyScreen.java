@@ -116,14 +116,36 @@ public class ColonyScreen extends Screen {
             addRenderableWidget(TidepoolButton.tide(Component.literal(">"), b -> nextPlace(1)).bounds(f.right() - 12 - 18, f.y() + LINK_Y, 18, Tidepool.BUTTON_H).theme(T).build());
             return;
         }
+        int dna = training().nextColonistDna();
+        var train = TidepoolButton.tide(Component.literal(dna < 0 ? Tidepool.tr("voyage.colony.train_done") : Tidepool.tr("voyage.colony.train", Tidepool.number(dna))), b -> send("train", ""))
+                .bounds(f.x() + TRAIN_X, y, TRAIN_W, Tidepool.BUTTON_H).theme(T).build();
+        train.active = dna >= 0 && ClientState.dna() >= dna;
+        addRenderableWidget(train);
         if (!data.contains("Spice")) return;
         int rx = f.x() + 178, rw = f.right() - 12 - rx;
-        var take = TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.collect")), b -> send("collect", "")).bounds(rx, y, rw, Tidepool.BUTTON_H).theme(T).primary().build();
+        var take = TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.colony.collect")), b -> send("collect", "")).bounds(f.right() - 12 - 98, y, 98, Tidepool.BUTTON_H).theme(T).primary().build();
         take.active = data.getInt("Stored") > 0;
         addRenderableWidget(take);
         int sy = f.y() + 160;
         addRenderableWidget(TidepoolButton.tide(Component.literal("<"), b -> nextPost(-1)).bounds(rx, sy, 18, Tidepool.BUTTON_H).theme(T).build());
         addRenderableWidget(TidepoolButton.tide(Component.literal(">"), b -> nextPost(1)).bounds(rx + rw - 18, sy, 18, Tidepool.BUTTON_H).theme(T).build());
+    }
+
+    /** Where the button for the colonists' training stands in the bottom row, between Home and Collect. */
+    private static final int TRAIN_X = 90, TRAIN_W = 156;
+
+    /** The town's colonist training, as the server told it. */
+    private dev.primordia.core.tribe.TribeUpgrades.State training() {
+        return new dev.primordia.core.tribe.TribeUpgrades.State(0, java.util.Map.of(), data.getInt("Training"));
+    }
+
+    /** What the next tier does, or what the last one did. */
+    private List<String> trainTip() {
+        var s = training();
+        var next = s.nextColonistDna() < 0 ? s : s.trainColonists();
+        return List.of(Tidepool.tr("voyage.colony.train_tip", next.colonistTier(), dev.primordia.core.tribe.TribeUpgrades.COLONIST_TRAINING_DNA.length, Math.round(next.colonistBonus() * 100)),
+                Tidepool.tr(next.colonistTier() >= dev.primordia.core.tribe.TribeUpgrades.COLONISTS_HOLD ? "voyage.colony.train_tip.hold" : "voyage.colony.train_tip.fight"),
+                Tidepool.tr("voyage.colony.train_tip.dna", Tidepool.number(ClientState.dna())));
     }
 
     /** The tabs there are: the last two only where the server offers them. */
@@ -384,6 +406,8 @@ public class ColonyScreen extends Screen {
             String carries = Tidepool.tr("voyage.colony.route_tip", data.getInt("Carries"));
             tip = data.contains("Mineral") ? List.of(carries, Tidepool.tr("voyage.colony.mineral_tip", ColonyRules.MINERAL, Component.translatable(data.getString("Mineral")).getString())) : List.of(carries);
         }
+
+        if (over(mx, my, f.x() + TRAIN_X, f.bottom() - 28, TRAIN_W, Tidepool.BUTTON_H)) tip = trainTip();
 
         int rx = f.x() + 178, rw = f.right() - 12 - rx, ry = f.y() + 48;
         if (!data.getBoolean("Awake")) {

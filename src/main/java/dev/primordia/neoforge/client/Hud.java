@@ -9,7 +9,6 @@ import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.Order;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.progress.Diet;
-import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.social.Display;
 import dev.primordia.core.social.SocialRules;
@@ -327,8 +326,8 @@ public final class Hud {
      * settles, and a new level lights the whole strand once. Left of the hotbar are your own face, your level and the DNA you can spend.
      */
     static void dnaBar(GuiGraphics g, Minecraft mc) {
-        int lv = DnaRewards.level(ClientState.lifetimeDna());
-        double frac = DnaRewards.milestoneProgress(ClientState.lifetimeDna());
+        int lv = ClientState.shownLevel();
+        double frac = ClientState.levelProgress();
         if (shownLevel >= 0 && lv > shownLevel) { // a new level: the strand starts again from dark, with a glow
             HudAnim.reset("dna");
             HudAnim.of("dna", frac).flash(net.minecraft.Util.getMillis());
@@ -369,7 +368,7 @@ public final class Hud {
     /** How far right the bottom left corner is free: up to the DNA and the level's bare number. */
     private static double cornerFree(Fine f, Minecraft mc) {
         Font font = Tidepool.font();
-        return youLeft(f, mc) - 4 - Math.max(font.width(Tidepool.number(ClientState.dna())) + 9, font.width(String.valueOf(DnaRewards.level(ClientState.lifetimeDna()))));
+        return youLeft(f, mc) - 4 - Math.max(font.width(Tidepool.number(ClientState.dna())) + 9, font.width(String.valueOf(ClientState.shownLevel())));
     }
 
     /** Left of the hotbar: your own face, with your level or size over the DNA you can spend. {@code brief} is for where the words don't fit. */

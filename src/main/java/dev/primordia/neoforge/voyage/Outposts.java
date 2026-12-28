@@ -105,6 +105,28 @@ public final class Outposts {
         });
     }
 
+    /** The town a colonist belongs to, or empty for a creature that is none. */
+    public static Optional<UUID> townOfColonist(CreatureEntity c) {
+        String tag = c.getPersistentData().getString(TAG);
+        int at = tag.indexOf('|');
+        if (at < 0) return Optional.empty();
+        try {
+            return Optional.of(UUID.fromString(tag.substring(0, at)));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty(); // not a town id: not one of ours
+        }
+    }
+
+    /** The colonists of a town's colonies that are loaded now. */
+    public static List<CreatureEntity> loadedColonists(MinecraftServer server, UUID town) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (Outpost o : Voyage.Data.get(server).outposts(town).values()) {
+            ServerLevel level = level(server, o.dim());
+            if (level != null) for (UUID id : o.colonists()) if (level.getEntity(id) instanceof CreatureEntity c) out.add(c);
+        }
+        return out;
+    }
+
     // ---- finding them -----------------------------------------------------------------------------------------
 
     /** Its Outpost block, the centre of its plan. */
@@ -281,7 +303,8 @@ public final class Outposts {
             }
             if (!placed) break;
             c.getPersistentData().putString(TAG, o.town() + "|" + o.key());
-            level.addFreshEntity(c);
+            level.addFreshEntity(c); // its training goes on as it joins (TribeUpgradeData.onJoin)
+            c.setHealth(c.getMaxHealth());
             Ownership.assign(c, Owner.settlement(o.town()));
             c.work.set(c, Job.BUILDER, at);
             list.add(c.getUUID());
@@ -289,7 +312,7 @@ public final class Outposts {
         if (list.size() != o.colonists().size()) Voyage.Data.get(level.getServer()).putOutpost(current(level.getServer(), o).withColonists(list));
     }
 
-    static void colonistDied(CreatureEntity c) {
+    public static void colonistDied(CreatureEntity c) {
         String[] key = c.getPersistentData().getString(TAG).split("\\|", 2);
         if (key.length != 2) return;
         try {

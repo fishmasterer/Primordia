@@ -46,12 +46,12 @@ public final class ClientState {
     public static int lifetimeDna() { return lifetimeDna; }
 
     private static volatile String style = "";
-    /** {social acts, predator acts, apex dealt (0 or 1)}. */
-    private static volatile java.util.List<Integer> stage = java.util.List.of(0, 0, 0);
+    /** {social acts, predator acts, apex dealt (0 or 1), rivals won, town levels, kinds of planet landed on}. */
+    private static volatile java.util.List<Integer> stage = java.util.List.of(0, 0, 0, 0, 0, 0);
 
     public static void set(int newDna, Set<String> newUnlocked, int newLifetime, String newStyle, java.util.List<Integer> newStage) {
         style = newStyle;
-        stage = newStage.size() == 3 ? java.util.List.copyOf(newStage) : java.util.List.of(0, 0, 0);
+        stage = newStage.size() == 6 ? java.util.List.copyOf(newStage) : java.util.List.of(0, 0, 0, 0, 0, 0);
         set(newDna, newUnlocked, newLifetime);
     }
 
@@ -62,6 +62,17 @@ public final class ClientState {
     public static int predatorActs() { return stage.get(1); }
 
     public static boolean apexDealt() { return stage.get(2) == 1; }
+
+    /** How far the later stages have grown your body. */
+    public static dev.primordia.core.progress.BodyGrowth.Ladder grown() {
+        return new dev.primordia.core.progress.BodyGrowth.Ladder(stage.get(3), stage.get(4), stage.get(5));
+    }
+
+    /** Your evolution level as shown, 1 to 8. */
+    public static int shownLevel() { return grown().level(lifetimeDna); }
+
+    /** How far you are to the next one, 0 to 1. */
+    public static double levelProgress() { return grown().progress(lifetimeDna); }
 
     public static void set(int newDna, Set<String> newUnlocked) {
         dna = newDna;

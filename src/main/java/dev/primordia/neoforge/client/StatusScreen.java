@@ -5,6 +5,7 @@ import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.part.CreatureProfile;
 import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.BodyGrowth;
 import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
@@ -98,10 +99,13 @@ public class StatusScreen extends Screen {
 
         int lv = DnaRewards.level(ClientState.lifetimeDna());
         int next = DnaRewards.nextLevelDna(lv);
-        double frac = DnaRewards.milestoneProgress(ClientState.lifetimeDna());
+        var rung = ClientState.grown().next(ClientState.lifetimeDna()).orElse(null); // past level 5, the stage that brings the next level
+        int level = ClientState.shownLevel();
+        double frac = ClientState.levelProgress();
         int ly = py0 + ph + 4;
-        Tidepool.levelBadge(g, font, px0, ly, lv, frac);
-        g.drawString(font, next > 0 ? Tidepool.tr("status.level_of", lv, DnaRewards.MAX_LEVEL) : Tidepool.tr("status.level_max", lv), px0 + 28, ly + 2, T.text(), false);
+        Tidepool.levelBadge(g, font, px0, ly, level, frac);
+        g.drawString(font, next > 0 ? Tidepool.tr("status.level_of", lv, DnaRewards.MAX_LEVEL)
+                : rung != null ? Tidepool.tr("status.level_of", level, BodyGrowth.TOP_LEVEL) : Tidepool.tr("status.level_max", level), px0 + 28, ly + 2, T.text(), false);
         T.bar(g, px0 + 28, ly + 13, pw - 28, frac, T.dna());
         if (mouseX >= px0 && mouseX < px0 + pw && mouseY >= ly && mouseY < ly + 24) {
             DnaRewards.Milestone m = DnaRewards.nextMilestone(ClientState.lifetimeDna());
@@ -110,11 +114,14 @@ public class StatusScreen extends Screen {
                         Tidepool.tr("status.growth", m.number(), DnaRewards.GROWTH_STEPS),
                         Tidepool.tr("status.level.earned", Tidepool.number(ClientState.lifetimeDna()), Tidepool.number(m.to()))));
                 for (String perk : dev.primordia.core.progress.CreatureGoals.stepPerks(m.number())) tip.add("+ " + perk);
+            } else if (rung != null) {
+                tip = List.of(Tidepool.tr("status.level", level), Tidepool.tr("status.rung." + rung.id, ClientState.grown().have(rung), rung.need, rung.level()),
+                        Tidepool.tr("status.rung.room", ClientState.complexityCap(), BodyGrowth.MAX_CAP));
             } else {
                 tip = next > 0
                         ? List.of(Tidepool.tr("status.level", lv), Tidepool.tr("status.level.earned", Tidepool.number(ClientState.lifetimeDna()), Tidepool.number(next)),
                         Tidepool.tr("status.level.next", lv + 1))
-                        : List.of(Tidepool.tr("status.level", lv), Tidepool.tr("status.level.top"));
+                        : List.of(Tidepool.tr("status.level", level), Tidepool.tr("status.level.top"));
             }
         }
 

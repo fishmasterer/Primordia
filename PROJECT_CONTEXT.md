@@ -249,6 +249,10 @@ recap card at each stage change.
   commands (Focus, All in, Fall back) are the wheel's `FIGHT` group: they need a fight (`PackPlan.fighting`, sent to the
   client by `PackFightPayload`), not a whistle. All in turns places and falling back off; both end 5 s after the fight.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.
+- DNA is for your kind in every stage. Levels 1 to 5 are the Creature stage's (`DnaRewards.level`, what every rule goes by). Later growth
+  is kept as keys on the player and raises the complexity cap (`core/progress/BodyGrowth`: 110, rivals won to 125, town levels to 140, five
+  kinds of planet to 155), shown as evolution levels 6 to 8 (`BodyGrowth.Ladder`, `EvolutionData.shownLevel`). `EvolutionData.creatureCap` is the
+  Creature's own room, for the arenas. In Space DNA trains colonists (`docs/colonies.md`).
 - Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
   `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;
   to change a format, append a step and add a case to `SaveGameTests`. Genomes keep their own `format` field.

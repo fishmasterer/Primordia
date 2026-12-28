@@ -6116,6 +6116,44 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.Outposts.forTestsTick(server);
             helper.assertTrue(dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow().colonists().size() == 4, "And another steps out in its place");
 
+            // DNA trains the colonists: those there, those who step out later, and it is kept.
+            dev.primordia.neoforge.tribe.TribeUpgradeData upgrades = dev.primordia.neoforge.tribe.TribeUpgradeData.get(server);
+            var hand = (dev.primordia.neoforge.entity.CreatureEntity) end.getEntity(dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow().colonists().get(0));
+            float untrained = hand.getMaxHealth();
+            p.teleportTo(end, site.getX() + 1.5, site.getY(), site.getZ() + 0.5, 0, 0);
+            Evolution.set(p, Evolution.get(p).withDna(599));
+            helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyDesk.act(p, site, "train", "") && Evolution.get(p).dna() == 599, "599 DNA trains nobody");
+            Evolution.set(p, Evolution.get(p).withDna(1900));
+            helper.assertTrue(dev.primordia.neoforge.voyage.ColonyDesk.act(p, site, "train", "") && Evolution.get(p).dna() == 1300, "The first training costs 600: " + Evolution.get(p).dna());
+            helper.assertTrue(Math.abs(hand.getMaxHealth() - untrained * 1.15) < 0.1 && hand.training() == 1, "A colonist there has 15% more health and a crest: " + untrained + " to " + hand.getMaxHealth());
+            hand.discard();
+            dev.primordia.neoforge.voyage.Outposts.colonistDied(hand);
+            dev.primordia.neoforge.voyage.Outposts.forTestsTick(server);
+            var later = dev.primordia.neoforge.voyage.Outposts.loadedColonists(server, town.id());
+            helper.assertTrue(later.size() == 4 && later.stream().allMatch(c -> c.training() == 1) && later.get(3).getHealth() == later.get(3).getMaxHealth(), "The next to step out is trained too: " + later.stream().map(c -> c.training() + " at " + c.getHealth() + "/" + c.getMaxHealth()).toList());
+
+            // A blight comes while somebody is there: trained colonists go for it.
+            dev.primordia.neoforge.voyage.Climates.forTestsStrike(server, dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow(), dev.primordia.core.voyage.Threats.Kind.BLIGHT);
+            outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
+            dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
+            var sick = dev.primordia.neoforge.voyage.ColonyThreats.forTestsParty(outpost);
+            helper.assertTrue(!sick.isEmpty(), "The blight's sick creatures are there");
+            dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
+            helper.assertTrue(later.stream().allMatch(c -> c.getTarget() != null && sick.contains(c.getTarget())), "Every trained colonist goes for one");
+            sick.forEach(net.minecraft.world.entity.Entity::discard);
+            later.forEach(c -> c.setTarget(null));
+            dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
+            helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyThreats.forTestsWaiting(outpost), "The blight is over");
+
+            int turrets = dev.primordia.neoforge.voyage.ColonyThreats.forTestsTurrets(server, outpost);
+            helper.assertTrue(dev.primordia.neoforge.voyage.ColonyDesk.act(p, site, "train", "") && Evolution.get(p).dna() == 100, "The second costs 1,200: " + Evolution.get(p).dna());
+            helper.assertTrue(dev.primordia.neoforge.voyage.ColonyThreats.forTestsTurrets(server, outpost) == turrets + 1, "Fully trained, they hold off as much as one more turret");
+            helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyDesk.act(p, site, "train", "") && Evolution.get(p).dna() == 100, "There is no third");
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeUpgradeData.FACTORY.deserializer().apply(upgrades.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess())
+                    .forTestsState(town.id()).colonistTier() == 2, "Saved and loaded");
+            upgrades.forTestsForget(town.id()); // what follows counts the turrets there were
+            later.forEach(c -> dev.primordia.neoforge.tribe.TribeUpgradeData.applyColonist(c, dev.primordia.core.tribe.TribeUpgrades.State.NONE));
+
             // Set down at the outpost, the tank fills for free.
             V.putShip(V.ship(p.getUUID()).orElseThrow().withFuel(0));
             there.setOnGround(true);
