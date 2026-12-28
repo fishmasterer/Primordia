@@ -133,6 +133,9 @@ public final class ArenaGuard {
             e.setCancellationResult(InteractionResult.SUCCESS);
             c.tendCopy(p, e.getHand());
         });
+        game.addListener(EventPriority.HIGHEST, (PlayerInteractEvent.EntityInteract e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && Scenes.watches(p)) e.setCanceled(true);
+        });
         // Nobody dies there, so nothing is spent on not dying.
         game.addListener((LivingUseTotemEvent e) -> {
             if (ArenaLevel.borrowed(e.getEntity().level())) e.setCanceled(true);

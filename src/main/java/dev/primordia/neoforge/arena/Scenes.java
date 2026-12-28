@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.primordia.core.arena.ArenaPlan;
 import dev.primordia.core.arena.ColosseumLand;
 import dev.primordia.core.arena.ColosseumPlan;
+import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.contest.ColosseumRules;
 import dev.primordia.core.crown.ArenaRules;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -152,7 +153,7 @@ public final class Scenes {
         Scene s = of(p);
         if (s == null) return;
         boolean was = s.closing < 0;
-        s.here.remove(p.getUUID());
+        if (s.here.remove(p.getUUID())) Fields.bringBelongings(p, s.spot.level()); // what they threw goes with them, also into the save of whoever logs out
         if (s.watchers.remove(p.getUUID()) != null) return;
         s.finish(0);
         if (was) s.fight.left(p, fell);
@@ -167,13 +168,14 @@ public final class Scenes {
     }
 
     /**
-     * The server stops: everyone goes home first, so their file is saved there. On a server of its own that is nobody's choice, so what they were
-     * in counts as never decided. In a game of one's own it is leaving.
+     * The server stops: everyone goes home first, so their file is saved there. That is no choice of a player's, so what they were in counts as
+     * never decided, but for whoever quits the game they host: that is leaving.
      */
     static void stop(MinecraftServer server) {
         for (Scene s : List.copyOf(state.get().scenes)) {
             ServerPlayer p = server.getPlayerList().getPlayer(s.fighter);
-            if (p != null && s.closing < 0 && !server.isDedicatedServer()) guarded(s, () -> s.fight.left(p, false));
+            if (p != null && s.closing < 0 && server.isSingleplayerOwner(p.getGameProfile())) guarded(s, () -> s.fight.left(p, false));
+            s.finish(0); // before anyone goes home, or going would count as leaving
             end(server, s);
         }
     }
@@ -242,6 +244,7 @@ public final class Scenes {
                     if (p == null) continue;
                     if (state.get().fallen.contains(id)) {
                         out(p, true);
+                        p.setHealth(Math.max(p.getHealth(), (float) (p.getMaxHealth() * CompanionRules.REVIVE_HEALTH)));
                         home(p);
                     } else bounds(s, p);
                 }
@@ -358,6 +361,9 @@ public final class Scenes {
             return e.getMessage();
         }
     }
+
+    /** What a server that stops does. */
+    public static void forTestsStop(MinecraftServer server) { stop(server); }
 
     /** Whether the world is open now. */
     public static Optional<ArenaLevel> forTestsLevel() { return ArenaWorld.level(ArenaWorld.Kind.COLOSSEUM); }

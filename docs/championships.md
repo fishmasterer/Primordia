@@ -33,7 +33,7 @@ Each fight has a colosseum of its own in another world, as an apex's challenge h
 - Only the player goes. Their companions, mounts and heroes stay in the city; heroes who fight beside them do so as copies.
 - 80 of the city's people watch, and up to 8 players. The keeper takes a player to a seat while a fight is on. Whoever watches can't strike, be struck, use anything or leave the seats.
 - Holding the key that leaves an apex's arena leaves here too. When it is over everybody may look round for eight seconds. All go back to the very spot they came from.
-- Nobody dies there. Whoever would, by any way but a blow, has lost and is taken home. Whoever logs out has lost too, and logs in where they came from.
+- Nobody dies there. Whoever would, by any way but a blow, has lost and is taken home with some health. Whoever logs out has lost too, and logs in where they came from. What they threw is back in their pack.
 - Two fights go on at once on a server (`colosseumFights` in the server config). Anyone else is told to try again, and pays nothing. A bet is given back if the place can't be made or they can't be brought there.
 - Nothing there can be changed or dropped, nothing lives there and nobody gets in another way.
 
@@ -50,7 +50,7 @@ Each fight has a colosseum of its own in another world, as an apex's challenge h
 - Before each round the player may bet up to 150 on themselves. A bet pays 4, 3, 2.2 and 1.6 times in the four rounds, less 0.3 for each championship won before, and never less than 1.1.
   It is paid only to the champion.
 - The champion gets the prize, their bets, and 12 Influence with the city.
-- There is one try. Being beaten, leaving, giving up and logging out all lose it, and so does resting for more than five minutes between two rounds. After a crash, or when a server of its own stops, it is still open and the bets are given back.
+- There is one try. Being beaten, leaving, giving up and logging out all lose it, and so does resting for more than five minutes between two rounds. After a crash, or when the server stops, it is still open and the bets are given back.
 - During a round nobody else can hurt a fighter, and a fighter hurts nobody else. Whoever climbs into the seats, or stands on something out of reach for five seconds, is put back on the sand. Nobody enters in creative mode or without room for the prize. One player at a time fights in a city's championship, but several can practise.
 
 ## Practice

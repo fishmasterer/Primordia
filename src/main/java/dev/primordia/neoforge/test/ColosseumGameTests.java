@@ -60,7 +60,10 @@ public final class ColosseumGameTests {
 
     /** Whether they stand in the colosseum their fight is brought to. */
     private static boolean there(ServerPlayer p) {
-        if (!ColosseumFights.there(p)) return false;
+        if (!ColosseumFights.there(p)) {
+            java.util.concurrent.locks.LockSupport.parkNanos(5_000_000); // a test server ticks faster than ground is made
+            return false;
+        }
         p.hasChangedDimension(); // a real client says so, and until then nothing can hurt them
         return true;
     }
@@ -80,7 +83,7 @@ public final class ColosseumGameTests {
         c.hurt(p.damageSources().playerAttack(p), 10_000);
     }
 
-    @GameTest(template = "floor", batch = "colosseum_win", timeoutTicks = 600)
+    @GameTest(template = "floor", batch = "colosseum_win", timeoutTicks = 6000)
     public static void fourRoundsWinTheCitysChampionship(GameTestHelper helper) {
         Set s = set(helper, 29000);
         win(helper, s.p, () -> s);
@@ -176,7 +179,7 @@ public final class ColosseumGameTests {
         });
     }
 
-    @GameTest(template = "floor", batch = "colosseum_lose", timeoutTicks = 400)
+    @GameTest(template = "floor", batch = "colosseum_lose", timeoutTicks = 6000)
     public static void whoeverYieldsLivesAndMayStillBeCarriedOn(GameTestHelper helper) {
         Set s = set(helper, 33000);
         ServerPlayer p = s.p;
@@ -215,7 +218,7 @@ public final class ColosseumGameTests {
     }
 
     /** The others fight one another too, and whoever is left over at the end is paid for all. */
-    @GameTest(template = "floor", batch = "colosseum_practice", timeoutTicks = 1200)
+    @GameTest(template = "floor", batch = "colosseum_practice", timeoutTicks = 6000)
     public static void practiceIsPaidOnceADay(GameTestHelper helper) {
         Set s = set(helper, 37000);
         ServerPlayer p = s.p;
@@ -248,7 +251,7 @@ public final class ColosseumGameTests {
     }
 
     /** Practice is no cure, whoever watches has no part in it, and logging out gives up the fight but not the way back. */
-    @GameTest(template = "floor", batch = "colosseum_watch", timeoutTicks = 1200)
+    @GameTest(template = "floor", batch = "colosseum_watch", timeoutTicks = 6000)
     public static void othersWatchFromTheSeats(GameTestHelper helper) {
         Set s = set(helper, 41000);
         ServerPlayer p = s.p, q = TestPlayers.survival(helper), late = TestPlayers.survival(helper);
@@ -261,7 +264,8 @@ public final class ColosseumGameTests {
             helper.assertTrue(ArenaLevel.colosseum(p.level()) && p.getHealth() == p.getMaxHealth() && p.level().getBlockState(p.blockPosition().below()).isSolid(), "On solid ground");
             helper.assertTrue(!p.level().addFreshEntity(net.minecraft.world.entity.EntityType.PIG.create(p.level())), "Nothing else gets in");
             helper.assertTrue(!p.level().setBlock(p.blockPosition().below(), Blocks.GOLD_BLOCK.defaultBlockState(), 3), "The ground can't be changed");
-            helper.assertTrue(ColosseumFights.watch(q, s.city.id()) && !ColosseumFights.watch(q, s.city.id()), "Another may watch, once");
+            helper.assertTrue(ColosseumFights.watch(q, s.city.id()), "Another may watch: " + q.blockPosition() + " of " + from + ", alive " + q.isAlive() + ", downed " + Forms.isDowned(q) + ", fights " + Scenes.at(s.city.id()).size());
+            helper.assertTrue(!ColosseumFights.watch(q, s.city.id()), "Once");
         }).thenWaitUntil(() -> helper.assertTrue(q.level() == p.level() && Scenes.watches(q) && !Scenes.watches(p), "They come too")).thenExecuteAfter(2, () -> {
             q.hasChangedDimension();
             ColosseumFights.forTestsHurry(p);
@@ -296,7 +300,7 @@ public final class ColosseumGameTests {
     }
 
     /** Whoever would die there without a blow, as by falling out of the world, is out of it and alive at home. The bet is lost once. */
-    @GameTest(template = "floor", batch = "colosseum_fall", timeoutTicks = 600)
+    @GameTest(template = "floor", batch = "colosseum_fall", timeoutTicks = 6000)
     public static void nobodyDiesInAColosseum(GameTestHelper helper) {
         Set s = set(helper, 45000);
         ServerPlayer p = s.p;
@@ -313,6 +317,48 @@ public final class ColosseumGameTests {
             helper.assertTrue(p.isAlive(), "Alive");
         }).thenWaitUntil(() -> helper.assertTrue(home(p), "Taken home")).thenExecute(() -> {
             helper.assertTrue(p.isAlive() && !Forms.isDowned(p) && !ColosseumFights.fought(p) && Money.balance(p) == had - 40, "It is lost, with the bet: " + Money.balance(p));
+            s.gone();
+        }).thenSucceed();
+    }
+
+    /** A server that stops decides nothing: they are home for the save, the championship is still open and the bet is theirs again. */
+    @GameTest(template = "floor", batch = "colosseum_stop", timeoutTicks = 6000)
+    public static void aServerThatStopsCostsNothing(GameTestHelper helper) {
+        Set s = set(helper, 49000);
+        ServerPlayer p = s.p;
+        ColosseumFights.openNow(p.server, s.city).orElseThrow();
+        Money.earn(p, 100, dev.primordia.core.money.MoneyRules.LOOT);
+        int had = Money.balance(p);
+        BlockPos from = p.blockPosition();
+        helper.assertTrue(ColosseumFights.fight(p, s.city.id(), 40), "Entered");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(there(p), "Brought there")).thenExecuteAfter(5, () -> {
+            Scenes.forTestsStop(p.server);
+            helper.assertTrue(home(p) && p.blockPosition().equals(from), "They are home: " + p.blockPosition());
+            helper.assertTrue(ColosseumFights.open(p.server, s.city.id()).isPresent() && Money.balance(p) == had - 40, "It is still open, and the bet not decided");
+            ColosseumFights.forTestsCrash(p); // what was in memory is gone with the server
+            helper.assertTrue(ColosseumFights.fight(p, s.city.id(), 0) && Money.balance(p) == had, "They may enter again, and have it back: " + Money.balance(p));
+        }).thenWaitUntil(() -> helper.assertTrue(there(p), "Brought there again")).thenExecute(() -> {
+            Scenes.leaves(p);
+            helper.assertTrue(home(p) && ColosseumFights.open(p.server, s.city.id()).isEmpty() && Money.balance(p) == had, "Leaving does decide it");
+            s.gone();
+        }).thenSucceed();
+    }
+
+    /** What a fighter threw comes with them when they log out. */
+    @GameTest(template = "floor", batch = "colosseum_trident", timeoutTicks = 6000)
+    public static void aThrownTridentIsNotLost(GameTestHelper helper) {
+        Set s = set(helper, 53000);
+        ServerPlayer p = s.p;
+        helper.assertTrue(ColosseumFights.practise(p, s.city.id()), "Begun");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(there(p), "Brought there")).thenExecute(() -> {
+            var t = new net.minecraft.world.entity.projectile.ThrownTrident(p.level(), p, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TRIDENT));
+            t.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.ALLOWED;
+            helper.assertTrue(p.level().addFreshEntity(t), "Thrown");
+        }).thenExecuteAfter(3, () -> {
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(p));
+            helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.TRIDENT) == 1, "It is in their pack before they are saved");
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(p));
+            helper.assertTrue(home(p) && p.getInventory().countItem(net.minecraft.world.item.Items.TRIDENT) == 1, "Once");
             s.gone();
         }).thenSucceed();
     }

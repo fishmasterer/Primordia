@@ -417,12 +417,17 @@ public final class ColosseumFights {
         if (Championships.round(p) >= 0) return "already";
         if (!SESSIONS.get().containsKey(p.getUUID())) {
             if (Scenes.of(p) != null) return "already";
-            if (p.level().players().stream().noneMatch(x -> x == p) || !Colosseums.inside(a, p) && !byKeeper(p, city)) return "keeper";
+            if (p.level().players().stream().noneMatch(x -> x == p) || !by(p, city, a)) return "keeper";
             if (!practice && SESSIONS.get().values().stream().anyMatch(s -> !s.practice() && s.city.equals(city))) return "taken";
             if (!Scenes.hasRoom()) return "room";
         }
         if (p.isCreative()) return "creative";
         return !p.isAlive() || Forms.isDowned(p) || p.isSpectator() || p.isPassenger() || Forms.genome(p).isEmpty() ? "body" : "";
+    }
+
+    private static boolean by(ServerPlayer p, UUID city, Colosseums.Arena a) {
+        String dim = p.level().dimension().location().toString();
+        return RivalCityData.get(p.server).get(city).filter(c -> c.dim().equals(dim)).isPresent() && Colosseums.inside(a, p) || byKeeper(p, city);
     }
 
     private static boolean byKeeper(ServerPlayer p, UUID city) {
@@ -507,7 +512,7 @@ public final class ColosseumFights {
     public static boolean watch(ServerPlayer p, UUID city) {
         Colosseums.Arena a = Colosseums.of(p.server, city).orElse(null);
         if (SESSIONS.get().containsKey(p.getUUID())) return refuse(p, "already");
-        if (a == null || !Colosseums.inside(a, p) && !byKeeper(p, city)) return refuse(p, "keeper");
+        if (a == null || !by(p, city, a)) return refuse(p, "keeper");
         for (Scene s : Scenes.at(city)) if (Scenes.watch(p, s)) return true;
         return refuse(p, "seats");
     }
