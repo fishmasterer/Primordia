@@ -241,6 +241,8 @@ public final class DoorView {
             var type = c.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE).getHolderOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, msg.kind()));
             FarLevel level = new FarLevel(c, ResourceKey.create(Registries.DIMENSION, msg.far()), type, msg.seed());
             level.getChunkSource().updateViewCenter(SectionPos.blockToSectionCoord(msg.there().x()), SectionPos.blockToSectionCoord(msg.there().z()));
+            // Its clock goes with this world's: by a clock that stood at nought, a ship that ever boosted would still be at it, and shake.
+            level.setGameTime(mc().level.getGameTime());
             far = new Far(msg, level);
             if (!mc().getMainRenderTarget().isStencilEnabled()) mc().getMainRenderTarget().enableStencil();
             open(msg.inside());
@@ -437,6 +439,7 @@ public final class DoorView {
         said(p);
         Far f = far;
         if (f != null) {
+            f.level.setGameTime(mc().level.getGameTime());
             for (var en : f.puppets.entrySet()) step(en.getValue(), f.aims.get(en.getKey()));
             walked(p, f);
         } else {
@@ -466,6 +469,7 @@ public final class DoorView {
         e.setYRot(e.getYRot() + net.minecraft.util.Mth.wrapDegrees((float) to[3] - e.getYRot()) * 0.5f);
         e.setXRot((float) to[4]);
         e.tickCount++;
+        if (e instanceof ShipEntity ship) ship.seen();
         if (e instanceof LivingEntity l) {
             l.yBodyRotO = l.yBodyRot;
             l.yHeadRotO = l.yHeadRot;
