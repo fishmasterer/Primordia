@@ -1530,9 +1530,7 @@ Take a city by force: camp, assault, square, governor.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
   - **Should happen:** It goes up to the top. Your party's troops climb it one behind another. A guard nearby comes to push it off.
 - [ ] Fight your way in and beat the defenders.
-  - **Should happen:** Others step in as they fall, and some of both sides lose heart and run. If enough of theirs ran, you go in after them for a last fight at the Hall, the governor with them.
-- [ ] Use the War Banner twice in another assault.
-  - **Should happen:** Your troops pull back, and the camp stands again.
+  - **Should happen:** Some of both sides lose heart and run. If enough of theirs ran, a last fight at the Hall follows, with the governor.
 - [ ] Win, then go through Mercy, Pillage and Devastate.
   - **Should happen:** The governor stands before you, and crates show what each would take.
 
