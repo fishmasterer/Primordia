@@ -117,7 +117,7 @@ public final class RivalCityGameTests {
         var size = RivalCityWorld.builtSize(data.shown(c.id())).orElseThrow();
         int seed = (int) c.id().getLeastSignificantBits();
         var looks = dev.primordia.neoforge.civ.rival.CityLooks.pieces(level, laid);
-        var faults = dev.primordia.core.civ.CityDress.changes(dev.primordia.core.civ.CityDress.untidy(looks, size, seed, java.util.Map.of()), dev.primordia.core.civ.CityDress.plan(looks, size, seed));
+        var faults = dev.primordia.core.civ.CityDress.changes(dev.primordia.core.civ.CityDress.before(looks, size, seed, java.util.Map.of(), 2), dev.primordia.core.civ.CityDress.plan(looks, size, seed));
         helper.assertTrue(faults.size() > 10, "Its first plan had faults: " + faults.size());
         BlockPos[] theirs = new BlockPos[1];
         for (var f : faults) {

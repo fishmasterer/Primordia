@@ -116,7 +116,7 @@ boards lie under its wall. Its quay is no higher over the water than anywhere el
 ### Mending
 
 `RivalCityLayout.BIG_PLAN_VERSION` is saved with each city on a plan. One that stands from an older version is gone over once, as if it
-took the look it has (`BigCityWorld.mend`): it goes from the plan it was built on (`BigCityBuilder.before3`) to today's, a strip at a
+took the look it has (`BigCityWorld.mend`): it goes from the plan it was built on (`BigCityBuilder.build` with that version) to today's, a strip at a
 time, once its ground is loaded and nobody fights over it. Gaps are filled only where they are still empty, so what players put there stays.
 
 Every plan ends with a last look over what stands side by side in it (`PlanTidy`): a lamp or a bell under a hollow roof gets a beam, half a
@@ -151,7 +151,7 @@ on its plan. Before it is a city a planned one has a square fence or palisade wi
   (`SiegeGround.bar`). No defender stands within 32 blocks of open water, and a blow from far outside the locked ground does nothing.
 - **The garrison** mans the attacked side alone. The square's share waits and comes up the streets as the first wave begins,
   and whoever is called back from the wall for a later wave is there at once. Nothing is spawned where no land is loaded.
-- **The last stand** is in the keep's court, by its bell, with five honour guards. They step out once a besieger is within 48 blocks.
+- **The last stand** is in the keep's great hall (`docs/castles.md`), under its bell, with five honour guards. They step out once a besieger is within 48 blocks.
 - **Time.** An assault has a minute more for each 60 blocks over 72 between the gate and the keep.
 - A city that is being built or added to can't be besieged, by players or by lords.
 
