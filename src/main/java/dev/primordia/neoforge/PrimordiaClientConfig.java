@@ -59,6 +59,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.EnumValue<dev.primordia.core.moment.Opening.Length> STAGED_MOMENTS;
     /** The game has shown the ship's opening on this computer, so its skip hint shows from the start. */
     public static final ModConfigSpec.BooleanValue OPENING_SEEN;
+    public static final ModConfigSpec.BooleanValue HIDE_BEHIND_WALLS;
     /** The Spawnling's narrow, murky view, which widens as it grows. */
     public static final ModConfigSpec.BooleanValue POOL_VIEW;
     /** Sunbeams, moving light and a bright surface in the Spawnling's sea. */
@@ -129,6 +130,9 @@ public final class PrimordiaClientConfig {
                 "Turn it off if creatures stand in wrong poses. It changes at once.").define("bodyThreads", true);
         KEY_NAMES_SHOWN = b.comment("How many times each ability and display slot has shown its name on a key press (it stops at 3). Clear it to see the names again.")
                 .define("keyNamesShown", "");
+        HIDE_BEHIND_WALLS = b.comment("Creatures that are wholly behind walls or hills are not drawn, which makes towns faster. Their names are still shown.",
+                        "Turn it off if a creature is missing where you can see it. It changes at once.")
+                .define("hideBehindWalls", true);
         LOOK_MORE_KNOWN = b.comment("Whether you have held Shift on what you look at. Until then its label says that there is more.")
                 .define("lookMoreKnown", false);
         MOMENTS_SEEN = b.comment("Which staged moments you have seen in which world, so that each is shown in full once. Clear it to see them again.")

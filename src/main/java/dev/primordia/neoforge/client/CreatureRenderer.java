@@ -97,11 +97,14 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             genome = RemainsClient.grey(key, genome, gone);
             species = null;
         }
-        float rug = LivedIn.rug(entity, partialTick, poseStack, buffers, packedLight);
+        // Wholly behind walls, and with nothing that lights the ground about it: its body is left out, and what is over its head is drawn.
+        boolean unseen = BodySight.hides(entity, entityRenderDispatcher.camera.getPosition(), buffers)
+                && !lights(species != null ? species.look() : dev.primordia.neoforge.client.look.CreatureLooks.get(genome, rig));
+        float rug = unseen ? 0 : LivedIn.rug(entity, partialTick, poseStack, buffers, packedLight);
         poseStack.pushPose();
         if (rug > 0) poseStack.translate(0, rug, 0);
         VehicleFeel.sit(entity, poseStack, partialTick);
-        renderBody(entity, genome, rig, species, entity.lodCache(), entity.liesStill(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
+        if (!unseen) renderBody(entity, genome, rig, species, entity.lodCache(), entity.liesStill(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
                 entity.isDowned() && !entity.fallsDead(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, overlay(entity, entity.paleness(partialTick)));
         poseStack.popPose();
@@ -109,6 +112,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             int light = packedLight;
             BodyQueue.after(poseStack, buffers, stack -> renderWish(entity, stack, buffers, light));
         }
+    }
+
+    /** Whether a body has parts that glow, and so light the ground about it where the body itself can't be seen. */
+    private static boolean lights(@javax.annotation.Nullable dev.primordia.neoforge.client.look.CreatureLooks.Entry look) {
+        return look != null && look.glow() != null;
     }
 
     /**
