@@ -70,9 +70,26 @@ public final class RivalSavedData extends SavedData {
         return Optional.empty();
     }
 
-    public void put(RivalTribe r) {
-        rivals.put(r.id(), r);
+    /** Keeps a tribe, and returns it as it is kept: one with the name of another rival of the same tribe gets a name of its own. */
+    public RivalTribe put(RivalTribe r) {
+        RivalTribe kept = named(r);
+        rivals.put(r.id(), kept);
         setDirty();
+        return kept;
+    }
+
+    /** Rivals are called after their species, and two of them can be of one. The one that came first keeps the name. */
+    private RivalTribe named(RivalTribe r) {
+        if (r.isFree() || !taken(r, r.name())) return r;
+        for (long n = 0; ; n++) {
+            String name = dev.primordia.core.civ.rival.RivalCityRules.name(r.seed() + n) + " Tribe";
+            if (!taken(r, name)) return r.called(name);
+        }
+    }
+
+    private boolean taken(RivalTribe r, String name) {
+        for (RivalTribe o : rivals.values()) if (!o.id().equals(r.id()) && o.tribe().equals(r.tribe()) && o.name().equalsIgnoreCase(name)) return true;
+        return false;
     }
 
     /** A tribe is gone altogether (tests). */
@@ -159,7 +176,7 @@ public final class RivalSavedData extends SavedData {
         RivalSavedData d = new RivalSavedData();
         for (Tag t : tag.getList("Rivals", Tag.TAG_COMPOUND)) {
             RivalTribe r = read((CompoundTag) t);
-            if (r != null) d.rivals.put(r.id(), r);
+            if (r != null) d.rivals.put(r.id(), d.named(r));
         }
         for (Tag t : tag.getList("Owed", Tag.TAG_COMPOUND)) {
             CompoundTag o = (CompoundTag) t;

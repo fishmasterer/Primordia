@@ -71,6 +71,8 @@ public class CampScreen extends SceneScreen {
     @Nullable private UUID kin;
     private int kinPage;
     @Nullable private String job, rival;
+    /** Whether the view is close to the chosen rival's chief, and not on all of them. */
+    private boolean near;
     /** The hut last looked at, and the style of each, are kept while the game runs. */
     private static String hut = HutKind.DEN.id();
     private static final Map<String, Integer> STYLE = new HashMap<>();
@@ -96,6 +98,7 @@ public class CampScreen extends SceneScreen {
     /** Turns to a page. */
     void show(Page to) {
         page = to;
+        near = false;
         renaming = disbanding = false;
         rebuildWidgets();
     }
@@ -118,6 +121,133 @@ public class CampScreen extends SceneScreen {
 
     /** How a page is looked at: the way from the fire to the viewer, the middle that people stand round, and the view itself. */
     private record Look(double[] dir, double[] middle, CampShots.Shot shot) {}
+
+    // ---- the rivals' chiefs ----------------------------------------------------------------------------------------------
+
+    /** The chiefs round the fire: the view of all of them, and where each stands, or null for a player's tribe, which has no body here. */
+    private record Ring(Look look, List<Vec3> feet) {}
+
+    private String ringFor = "";
+    @Nullable private Ring ring;
+    private final Map<Integer, CampShots.Shot> closeTo = new HashMap<>();
+
+    /** How large the chiefs are drawn. */
+    private static final float CHIEF = 1.1f;
+
+    /** The chiefs' bodies, in the order of the rivals, with null for those without one. */
+    private List<CreatureEntity> chiefs() {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (int i = 0; i < tabs().rivals().size(); i++) {
+            long body = i < scene.rivals().size() ? scene.rivals().get(i).body() : 0;
+            out.add(made("rival " + i, body == 0 ? null : ClientGenomes.get(body)));
+        }
+        return out;
+    }
+
+    private static double drawn(CreatureEntity c) { return CHIEF / Math.max(0.1f, c.getScale() * c.getAgeScale()); }
+
+    /** The corners of somebody who stands there, whichever way they are turned. */
+    private static List<double[]> corners(CreatureEntity c, Vec3 feet) {
+        double tall = Math.max(0.6, c.getBbHeight() * drawn(c)), half = Math.max(tall, size(c) * drawn(c)) / 2;
+        List<double[]> out = new ArrayList<>();
+        for (double x : new double[]{-half, half}) for (double z : new double[]{-half, half}) for (double y : new double[]{0, tall}) out.add(new double[]{feet.x + x, feet.y + y, feet.z + z});
+        return out;
+    }
+
+    /** What of somebody should be in sight. */
+    private static List<Vec3> parts(CreatureEntity c, Vec3 feet) {
+        double tall = Math.max(0.6, c.getBbHeight() * drawn(c));
+        return List.of(feet.add(0, tall * 0.4, 0), feet.add(0, tall * 0.85, 0));
+    }
+
+    /** The view of all these spots, clear of the page's words. */
+    private CampShots.Shot whole(List<double[]> spots, double[] dir, double down, double fov) {
+        return CampShots.whole(spots, dir, down, fov, w / h, Math.min(0.2, 62 / h), Math.min(0.36, (h - low() + 4) / h));
+    }
+
+    /** The view that shows the most of all the chiefs. Each is wholly in it, so it is as far off as that takes. */
+    private Ring ring(List<CreatureEntity> chiefs) {
+        String key = meters() + "#" + chiefs.stream().map(c -> c == null ? 0 : c.getId()).toList() + "#" + w + "#" + h;
+        if (ring != null && key.equals(ringFor)) return ring;
+        ringFor = key;
+        closeTo.clear();
+        BlockPos t = totem.pos(), lit = scene.fire().closerThan(t, 24) ? scene.fire() : t;
+        double[] first = CampShots.dir(t.getX(), t.getZ(), lit.getX(), lit.getZ(), minecraft.player.getYRot());
+        double wide = CampShots.spread(chiefs.stream().filter(c -> c != null).mapToDouble(c -> size(c) * drawn(c)).max().orElse(1)), best = Double.NEGATIVE_INFINITY;
+        for (int eighths : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) for (double closer : new double[]{1, 0.75}) {
+            double[] dir = CampShots.turned(first, eighths), fire = fire(dir);
+            List<double[]> at = CampShots.round(fire, dir, meters(), wide * closer), spots = new ArrayList<>();
+            List<Vec3> feet = new ArrayList<>(), see = new ArrayList<>();
+            spots.add(fire);
+            for (int i = 0; i < chiefs.size(); i++) {
+                CreatureEntity c = chiefs.get(i);
+                Vec3 to = c == null ? null : free(at.get(i), dir);
+                feet.add(to);
+                if (c == null) continue;
+                spots.addAll(corners(c, to));
+                see.addAll(parts(c, to));
+            }
+            for (double down : new double[]{16, 26, 38, 52}) for (double fov : new double[]{55, 70}) {
+                CampShots.Shot s = whole(spots, dir, down, fov);
+                double good = CampView.shows(s, see) - CampShots.trouble(eighths, (down - 16) / 12, 0) - (closer < 1 ? 0.1 : 0) - (fov > 55 ? 0.08 : 0);
+                if (good > best) {
+                    best = good;
+                    ring = new Ring(new Look(dir, fire, s), feet);
+                }
+            }
+        }
+        return ring;
+    }
+
+    /** The best view of one chief, from the side of the fire if that shows them. */
+    private CampShots.Shot close(int i, List<CreatureEntity> chiefs, Ring all) {
+        return closeTo.computeIfAbsent(i, z -> {
+            CreatureEntity c = chiefs.get(i);
+            Vec3 feet = all.feet().get(i);
+            double[] fire = all.look().middle(), f = {feet.x, feet.y, feet.z}, first = CampShots.dir(f[0], f[2], fire[0], fire[2], 0);
+            double best = Double.NEGATIVE_INFINITY;
+            CampShots.Shot found = all.look().shot();
+            for (int eighths : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) for (double down : new double[]{10, 20, 32, 46}) {
+                CampShots.Shot s = whole(corners(c, feet), CampShots.turned(first, eighths), down, 50);
+                double good = CampView.shows(s, parts(c, feet)) - CampShots.trouble(eighths, (down - 10) / 12, 0) - 0.15 * CampShots.smoke(s.eye(), f, fire);
+                for (int k = 0; k < chiefs.size(); k++) {
+                    CreatureEntity o = chiefs.get(k);
+                    if (k == i || o == null) continue;
+                    Vec3 mid = all.feet().get(k).add(0, o.getBbHeight() * drawn(o) / 2, 0);
+                    if (CampShots.inTheWay(s.eye(), s.at(), s.fov(), new double[]{mid.x, mid.y, mid.z}, size(o) * drawn(o) / 2)) good -= 0.5;
+                }
+                if (good > best) {
+                    best = good;
+                    found = s;
+                }
+            }
+            return found;
+        });
+    }
+
+    /** For the pictures: goes close to one rival's chief. */
+    void near(int i) {
+        rival = ids().get(i);
+        near = true;
+        rebuildWidgets();
+    }
+
+    private void gatherRivals() {
+        List<CreatureEntity> chiefs = chiefs();
+        Ring all = ring(chiefs);
+        int on = near ? ids().indexOf(chosen()) : -1;
+        boolean close = on >= 0 && chiefs.get(on) != null;
+        CampShots.Shot shot = close ? close(on, chiefs, all) : all.look().shot();
+        CampView.to(shot);
+        double[] fire = all.look().middle(), eye = all.look().shot().eye(), between = {(fire[0] + eye[0]) / 2, 0, (fire[2] + eye[2]) / 2};
+        List<CampView.Stands> cast = new ArrayList<>();
+        List<Standing> now = new ArrayList<>();
+        Set<Integer> out = new HashSet<>();
+        bodies().values().forEach(c -> out.add(c.getId()));
+        for (int i = 0; i < chiefs.size(); i++)
+            if (chiefs.get(i) != null) stand(cast, now, ids().get(i), chiefs.get(i), all.feet().get(i), close && i == on ? shot.eye() : between, CHIEF);
+        cast(cast, now, out, shot.eye());
+    }
 
     /** The best view of this page: from the fire's side and low if that shows enough, else from further round or higher up. */
     private Look look() {
@@ -159,8 +289,8 @@ public class CampScreen extends SceneScreen {
                 for (double up : new double[]{0.3, 1, 1.9}) out.add(pole.add(dir[0] * 0.8, up, dir[1] * 0.8));
                 if (!scene.fire().equals(totem.pos())) out.add(Vec3.atBottomCenterOf(scene.fire()).add(0, 0.9, 0));
             }
-            case KIN, RIVALS -> {
-                List<double[]> at = page == Page.KIN ? CampShots.rows(middle, dir, Math.max(1, shownKin().size()), size()) : CampShots.round(middle, dir, meters());
+            case KIN -> {
+                List<double[]> at = CampShots.rows(middle, dir, Math.max(1, shownKin().size()), size());
                 for (double[] a : at) for (double up : new double[]{0.4, 0.85}) out.add(free(a, dir).add(0, tall * up, 0));
             }
             default -> {
@@ -203,13 +333,22 @@ public class CampScreen extends SceneScreen {
 
     @Override
     void gather() {
+        CampView.withoutBeam(page == Page.HUTS); // it would hang right before the ground this page is about
+        CampView.withoutSmoke(page == Page.KIN || page == Page.RIVALS);
+        CampView.more(placing() ? this::plot : null);
+        if (page == Page.RIVALS) gatherRivals();
+        else gatherCamp();
+        showGhost();
+    }
+
+    private void gatherCamp() {
         Look look = look();
         CampView.to(page == Page.HUTS ? moved(look.shot()) : look.shot());
         double[] dir = look.dir(), fire = look.middle(), eye = look.shot().eye();
         List<CampView.Stands> cast = new ArrayList<>();
         List<Standing> now = new ArrayList<>();
         Set<Integer> out = new HashSet<>();
-        if (page == Page.KIN || page == Page.RIVALS) bodies().values().forEach(c -> out.add(c.getId()));
+        if (page == Page.KIN) bodies().values().forEach(c -> out.add(c.getId()));
         if (page == Page.KIN) {
             List<Worker> who = shownKin();
             List<double[]> at = CampShots.rows(fire, dir, who.size(), size());
@@ -218,18 +357,7 @@ public class CampScreen extends SceneScreen {
                 stand(cast, now, who.get(i).id().toString(), c, free(at.get(i), dir), eye, c.getScale() * c.getAgeScale());
             }
         }
-        if (page == Page.RIVALS) {
-            List<Rival> all = tabs().rivals();
-            List<double[]> at = CampShots.round(fire, dir, meters());
-            for (int i = 0; i < all.size(); i++) {
-                CreatureEntity c = i < scene.rivals().size() ? made("rival " + i, scene.rivals().get(i).body() == 0 ? null : ClientGenomes.get(scene.rivals().get(i).body())) : null;
-                if (c != null) stand(cast, now, all.get(i).name(), c, free(at.get(i), dir), new double[]{(fire[0] + eye[0]) / 2, 0, (fire[2] + eye[2]) / 2}, 1.1f);
-            }
-        }
         cast(cast, now, out, eye);
-        CampView.withoutBeam(page == Page.HUTS); // it would hang right before the ground this page is about
-        CampView.more(placing() ? this::plot : null);
-        showGhost();
     }
 
     // ---- a hut where it would go -----------------------------------------------------------------------------------------
@@ -622,11 +750,12 @@ public class CampScreen extends SceneScreen {
         int i = tabs().rivals().indexOf(r);
         if (i < scene.rivals().size()) {
             var at = scene.rivals().get(i);
-            low.add(tip(FinePress.gold(tr(WayMark.on(r.name()) ? "unmark" : "mark"), () -> { WayMark.toggle(r.name(), at.dim(), at.camp()); rebuildWidgets(); }), Component.literal(tr("mark_tip"))));
+            low.add(tip(FinePress.gold(tr(WayMark.on(r.name(), at.camp()) ? "unmark" : "mark"), () -> { WayMark.toggle(r.name(), at.dim(), at.camp()); rebuildWidgets(); }), Component.literal(tr("mark_tip"))));
         }
         end(1, low);
         // A met player's tribe: what its chief can be asked.
         List<FinePress> high = new ArrayList<>();
+        if (near) high.add(FinePress.word(tr("all_rivals"), () -> { near = false; rebuildWidgets(); }));
         if (totem.chief()) for (String act : r.acts().isEmpty() ? new String[0] : r.acts().split(","))
             high.add(FinePress.word(Tidepool.tr("tribe.act." + act), () -> {
                 minecraft.player.connection.sendCommand("tribe " + act + (act.equals("friend") || act.equals("challenge") ? " " + r.name() : ""));
@@ -651,8 +780,19 @@ public class CampScreen extends SceneScreen {
 
     @Nullable
     private Rival rival() {
-        for (Rival r : tabs().rivals()) if (r.name().equals(rival)) return r;
-        return nextRival();
+        int i = rivalIds().indexOf(rival);
+        return i < 0 ? nextRival() : tabs().rivals().get(i);
+    }
+
+    /** What each rival is known by here: its name, and a number where two players' tribes have the same one. */
+    private static List<String> rivalIds() {
+        List<String> out = new ArrayList<>();
+        for (Rival r : tabs().rivals()) {
+            String id = r.name();
+            for (int n = 2; out.contains(id); n++) id = r.name() + "#" + n;
+            out.add(id);
+        }
+        return out;
     }
 
     /** The rival furthest on the way to being won. */
@@ -666,7 +806,10 @@ public class CampScreen extends SceneScreen {
         Tidepool.click();
         switch (page) {
             case KIN -> kin = UUID.fromString(id);
-            case RIVALS -> rival = id;
+            case RIVALS -> { // a second click on the same one goes back to all of them
+                near = !near || !id.equals(chosen());
+                rival = id;
+            }
             case HUTS -> { hut = id; turns = 0; }
             case WORK -> job = id;
             default -> { return; }
@@ -680,7 +823,7 @@ public class CampScreen extends SceneScreen {
             case KIN -> tabs().workers().stream().map(k -> k.id().toString()).toList();
             case WORK -> tabs().roles().stream().map(Role::role).toList();
             case HUTS -> tabs().huts().stream().map(Hut::hut).toList();
-            case RIVALS -> tabs().rivals().stream().map(Rival::name).toList();
+            case RIVALS -> rivalIds();
             default -> List.of();
         };
     }
@@ -691,7 +834,7 @@ public class CampScreen extends SceneScreen {
             case KIN -> kin == null ? "" : kin.toString();
             case WORK -> role() == null ? "" : role().role();
             case HUTS -> hut() == null ? "" : hut().hut();
-            default -> rival() == null ? "" : rival().name();
+            default -> rival() == null ? "" : rivalIds().get(tabs().rivals().indexOf(rival()));
         };
     }
 
@@ -916,16 +1059,20 @@ public class CampScreen extends SceneScreen {
             for (String s : lines) f.say(Component.literal(s), EDGE, y += 11 + (y < 30 ? 4 : 0), WHITE, 0);
         }
         Rival r = rival();
-        for (Standing s : standing) for (Rival q : tabs().rivals()) if (q.name().equals(s.id()) && (!howTo || q == r)) {
-            body(s, q.name());
-            tag(s.feet().add(0, s.tall() + 0.6, 0), q.name(), q == r ? GOLD : WHITE, mood(q), Reputation.band(q.won() ? 100 : q.meter()).colour, q == r, q.name());
+        List<String> ids = rivalIds();
+        for (Standing s : standing) {
+            int at = ids.indexOf(s.id());
+            if (at < 0 || howTo && tabs().rivals().get(at) != r) continue;
+            Rival q = tabs().rivals().get(at);
+            body(s, s.id());
+            tag(s.feet().add(0, s.tall() + 0.6, 0), q.name(), q == r ? GOLD : WHITE, mood(q), Reputation.band(q.won() ? 100 : q.meter()).colour, q == r, s.id());
         }
         for (int i = 0; i < tabs().rivals().size(); i++) {
             Rival q = tabs().rivals().get(i);
-            if (!tile(f, i, q == r, q.name())) continue;
+            if (!tile(f, i, q == r, ids.get(i))) continue;
             double x = tileX(i), ty = h - 38;
             var body = i < scene.rivals().size() && scene.rivals().get(i).body() != 0 ? ClientGenomes.get(scene.rivals().get(i).body()) : null;
-            if (body != null) f.framed(FaceStills.Who.of(body), q == r ? "on" : q.name().equals(hot) ? "hot" : "", x, ty);
+            if (body != null) f.framed(FaceStills.Who.of(body), q == r ? "on" : ids.get(i).equals(hot) ? "hot" : "", x, ty);
             else f.box(x + 6, ty + 6, 9, 9, 0xFF000000 | q.colour());
             f.box(x + 1, ty + 23, Fine.FRAME - 2, 2, Reputation.band(q.won() ? 100 : q.meter()).colour);
         }

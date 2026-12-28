@@ -147,6 +147,12 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
                 totemStanding, chiefDownUntil, goodwill, raid, trade, trials, wonBy, where, meeting);
     }
 
+    /** The same tribe under another name. */
+    public RivalTribe called(String other) {
+        return new RivalTribe(id, tribe, index, other, seed, species, diet, colour, camp, members, size, food,
+                totemStanding, chiefDownUntil, goodwill, raid, trade, trials, wonBy, dwelling, meeting);
+    }
+
     /** A new rival at full size with a little food, its Totem up and its chief home. */
     public static RivalTribe appear(UUID id, UUID tribe, int index, String name, long seed, UUID species, Diet diet,
                                     int colour, Tribe.Totem camp, int size) {
