@@ -191,6 +191,8 @@ A colosseum's keeper takes you to a far larger one, made for the city's land. Fi
   - **Should happen:** The prize and the sides are shown, each side with its colour. A moment later you are on the sand before a crowd.
 - [ ] Look at the fighters, then try to stand on the highest things.
   - **Should happen:** Your side is blue, with an arrow over each and an outline. Nothing high can be stood on.
+- [ ] Watch two of them, then face one.
+  - **Should happen:** They circle, draw a blow back over the head, to a side or low, and guard to the side one comes from. At most two go at you.
 - [ ] Win four rounds, with God mode if you like.
   - **Should happen:** Beaten fighters yield and are gone. The prize is under Yours in the Shape view, and your bet is paid.
 - [ ] Use the keeper again and press Practise.
