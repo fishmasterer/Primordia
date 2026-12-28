@@ -8654,7 +8654,7 @@
   "primordia.msg.civ.lord_talk.act.part.hint": "Your army is faster. You part, and they leave you alone for a while.",
   "primordia.msg.civ.lord_talk.act.part.hint_no": "They are faster and want this fight. You can still try to get 72 blocks away.",
   "primordia.msg.civ.lord_talk.act.bargain": "Bargain",
-  "primordia.msg.civ.lord_talk.act.bargain.hint": "Lay credits and goods on the table with their city, as with its chief at the bell.",
+  "primordia.msg.civ.lord_talk.act.bargain.hint": "Lay [money] and goods on the table with their city, as with its chief at the bell.",
   "primordia.msg.civ.lord_talk.act.ransom": "Sell captives",
   "primordia.msg.civ.lord_talk.act.ransom.hint": "They pay for the captives your army has with it, as their city would.",
   "primordia.msg.civ.lord_talk.passed": "You pay %s, and the lords of %s let you be for a day.",

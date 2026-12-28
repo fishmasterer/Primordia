@@ -62,7 +62,7 @@ public final class MeetingRules {
     /** What safe passage costs a leader with so much in their purse, before so much strength. */
     public static int passage(double own, double foes, int purse) {
         double weaker = foes <= 0 ? 0 : 1 - Math.max(0, Math.min(1, own / foes));
-        return (int) Math.max(PASSAGE_LEAST, Math.ceil(Math.max(0, purse) * (PASSAGE + PASSAGE_WEAK * weaker) * PASSAGE_LORD));
+        return (int) Math.max(PASSAGE_LEAST, Math.round(Math.max(0, purse) * (PASSAGE + PASSAGE_WEAK * weaker) * PASSAGE_LORD));
     }
 
     /** One soldier's worth, a Guard being 1. */
