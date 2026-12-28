@@ -1,10 +1,17 @@
 package dev.primordia.core;
 
+import dev.primordia.core.arena.ColosseumLand;
+import dev.primordia.core.arena.ColosseumPlan;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.Colosseum;
+import dev.primordia.core.contest.ColosseumRules;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /** Dependency-free checks for the colosseum (docs/championships.md). Run with {@code ./gradlew colosseumTests}. */
@@ -17,8 +24,65 @@ public final class ColosseumTests {
             ground(c, "front " + front + (along ? " along" : " across") + ": ");
         }
         sites();
+        for (ColosseumLand land : ColosseumLand.values()) scene(land);
+        everyCallerKnowsWhichWorldItMeans();
         System.out.println("Colosseum tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** The one of a land that the fights are brought to. */
+    private static void scene(ColosseumLand land) {
+        String at = land + ": ";
+        ColosseumPlan p = ColosseumPlan.of(land, 7);
+        List<String> names = p.palette();
+        check(names.size() <= 255, at + "its blocks can be numbered");
+        int wide = 45, steep = 0;
+        Set<Long> room = new HashSet<>(), been = new HashSet<>();
+        for (int x = -wide; x <= wide; x++) for (int z = -wide; z <= wide; z++) {
+            if (!ColosseumPlan.onSand(x, z, 1)) continue;
+            if (Math.abs(p.floor(x, z) - p.floor(x + 1, z)) > 1 && ColosseumPlan.onSand(x + 1, z, 1) || Math.abs(p.floor(x, z) - p.floor(x, z + 1)) > 1 && ColosseumPlan.onSand(x, z + 1, 1)) steep++;
+            if (p.open(x, z)) room.add(x * 1000L + z);
+        }
+        check(steep == 0, at + "its slopes can be walked: " + steep);
+        int[] mid = p.near(0, 0);
+        ArrayDeque<int[]> next = new ArrayDeque<>(List.of(mid));
+        while (!next.isEmpty()) {
+            int[] q = next.poll();
+            if (!room.contains(q[0] * 1000L + q[1]) || !been.add(q[0] * 1000L + q[1])) continue;
+            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) next.add(new int[] {q[0] + d[0], q[1] + d[1]});
+        }
+        check(room.size() > 3000 && been.size() >= room.size() * .97, at + been.size() + " of " + room.size() + " spots on the sand can be reached");
+        for (int sides : new int[] {2, 4}) {
+            Set<String> taken = new HashSet<>();
+            for (int s = 0; s < sides; s++) for (int i = 0; i < 4; i++) {
+                double[] q = p.start(s, sides, i, 4);
+                int x = (int) Math.floor(q[0]), z = (int) Math.floor(q[2]), y = (int) q[1];
+                String who = at + "fighter " + i + " of side " + s + " of " + sides;
+                check(been.contains(x * 1000L + z), who + " begins where one can walk");
+                check(!names.get(p.number(x, y - 1, z)).equals("air") && names.get(p.number(x, y, z)).matches("(minecraft:)?(air|water.*)"), who + " stands on the ground: " + names.get(p.number(x, y - 1, z)) + " " + names.get(p.number(x, y, z)));
+                check(taken.add(x + " " + z), who + " has a spot of their own");
+                double yaw = Math.toRadians(q[3]);
+                check(-Math.sin(yaw) * -q[0] + Math.cos(yaw) * -q[2] > 0, who + " looks inward");
+            }
+        }
+        var crowd = p.crowd(ColosseumRules.CROWD);
+        check(crowd.size() == ColosseumRules.CROWD && new HashSet<>(p.seats()).containsAll(crowd), at + "seats for all who come: " + crowd.size());
+        check(crowd.stream().noneMatch(s -> ColosseumPlan.onSand(s.x(), s.z(), 0)), at + "and none on the sand");
+    }
+
+    /** What asks whether a level is the apexes' world must not mean the colosseums' as well: that is {@code ArenaLevel.borrowed}. Sort a new caller before adding it here. */
+    private static void everyCallerKnowsWhichWorldItMeans() {
+        Set<String> apexOnly = Set.of("form/Forms.java", "weapon/Weapons.java", "entity/CreatureEntity.java", "skill/Learning.java"), found = new HashSet<>();
+        Path src = Path.of("src/main/java/dev/primordia/neoforge");
+        try (var files = Files.walk(src)) {
+            for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
+                String name = src.relativize(f).toString().replace('\\', '/');
+                if (!name.startsWith("arena/") && !name.startsWith("test/") && Files.readString(f).contains("ArenaLevel.is(")) found.add(name);
+            }
+        } catch (IOException e) {
+            check(false, "the sources can't be read: " + e);
+        }
+        check(found.equals(apexOnly), "these ask for the apexes' world alone: " + found);
     }
 
     private static String[][][] built(Colosseum c, boolean[] outside) {

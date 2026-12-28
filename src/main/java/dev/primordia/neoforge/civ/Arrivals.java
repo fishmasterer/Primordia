@@ -226,7 +226,7 @@ public final class Arrivals {
     /** Where the south avenue ends, if it is loaded. */
     private static Optional<BlockPos> gate(MinecraftServer server, Town t, ServerLevel level) {
         BlockPos at = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z() + CityPlan.edge(Towns.size(server, t).rings) - 1);
-        return level.isLoaded(at) ? Optional.of(at.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()))) : Optional.empty();
+        return level.isLoaded(at) ? Optional.of(dev.primordia.neoforge.civ.road.Grounds.ground(level, at.getX(), at.getZ())) : Optional.empty();
     }
 
     /** The ground before a building's front. */

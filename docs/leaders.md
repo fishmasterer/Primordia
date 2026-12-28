@@ -68,3 +68,25 @@ with the first rival city met. `Rulers` (neoforge/civ/rival) reads the pages fro
 ## Trying it
 
 Test menu, "A leader falls in battle": `test roam fall`.
+
+## Captive leaders
+
+`neoforge/civ/war/LordCaptives` on `core/civ/roam/CaptiveLord`, saved in `primordia_lord_captives`, tested by `GarrisonGameTests.aCaptiveLeaderIsRansomedOrLetGo`.
+
+A leader who goes down before a player's army and lives (`Fate.DOWN`, in a fight begun from the talk on the road) is that player's
+town's captive, as a beaten lord is in Bannerlord. While they are held their city sends no lord, as while they hide, and they don't
+come back by themselves.
+
+- **Ransom.** Whoever speaks for their side (a chief at the bell, their ruler on the road: `WarTalk`) offers the town's leader two
+  things. *Take ransom*: their side pays the town's fund 100 for each level of their city plus two, a ruler 2.4 times that, and three
+  tenths more for each week held, eight times at most (`CaptiveLord.ransom`; Bannerlord's sum at a fifth, as all our money is).
+- **Let go** for nothing: their city thinks 10 better of the town (Bannerlord's 4, on our larger steps).
+- **Peace** sends them home: each dawn anybody held by a town that is not at war with their side goes free, and so does one whose
+  town is gone.
+
+Ours, not Bannerlord's: nobody is asked at the end of the fight, the leader is simply taken and can be let go at once; there is no
+execution, no escape, and their side always pays when asked instead of making offers by chance. Lords held by other lords, and a
+player held captive, are not built. The cells of a town's jail don't show them yet.
+
+For others: `LordCaptives.held(server, town)`, `of(server, city)`, `captive(server, city)`, `price`, `ransom(server, city)`,
+`release(server, city, goodwill)`.

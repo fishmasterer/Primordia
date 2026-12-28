@@ -9,6 +9,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -16,18 +17,29 @@ import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Opens and closes the one world all arenas stand in, as {@link FieldWorlds} does the battle worlds: opened when a challenge
+ * Opens and closes the world all arenas stand in and the one all colosseums do, as {@link FieldWorlds} does the battle worlds: opened when a challenge
  * needs it, closed when it has stood empty a while, and its files cleared both times. All of it is for the server thread.
  */
 public final class ArenaWorld {
     private ArenaWorld() {}
 
     private static final Logger LOG = LogUtils.getLogger();
+
+    enum Kind {
+        APEX(ArenaLevel.KEY), COLOSSEUM(ArenaLevel.COLOSSEUM);
+
+        final ResourceKey<Level> key;
+
+        Kind(ResourceKey<Level> key) {
+            this.key = key;
+        }
+    }
 
     private static final class Open {
         @Nullable ArenaLevel level;
@@ -36,10 +48,15 @@ public final class ArenaWorld {
         int slots, empty;
     }
 
-    private static final ServerScoped<Open[]> open = ServerScoped.of(() -> new Open[1]); // memory-only: the world as it is open now
+    private static final ServerScoped<Map<Kind, Open>> open = ServerScoped.of(() -> new EnumMap<>(Kind.class)); // memory-only: the worlds as they are open now
 
+    /** The apexes' world. */
     public static Optional<ArenaLevel> level() {
-        return Optional.ofNullable(open.get()[0]).map(o -> o.level);
+        return level(Kind.APEX);
+    }
+
+    static Optional<ArenaLevel> level(Kind kind) {
+        return Optional.ofNullable(open.get().get(kind)).map(o -> o.level);
     }
 
     /** Where an arena is: its world, and its slot there. */
@@ -47,26 +64,26 @@ public final class ArenaWorld {
 
     /** Gives a challenge new ground, opening the world if it is closed. Nothing is made until chunks are asked for. Null if it can't be opened. */
     @Nullable
-    static Spot take(MinecraftServer server, ArenaChunks.Ground ground) {
-        Open o = open.get()[0];
+    static Spot take(MinecraftServer server, Kind kind, ArenaChunks.Ground ground) {
+        Open o = open.get().get(kind);
         if (o == null) {
-            if (!FieldWorlds.clear(server, ArenaLevel.KEY)) return null;
+            if (!FieldWorlds.clear(server, kind.key)) return null;
             o = new Open();
             try {
                 var access = server.registryAccess();
                 var type = access.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "arena")));
                 Map<Integer, ArenaChunks.Ground> grounds = o.grounds;
-                o.level = new ArenaLevel(server, new LevelStem(type, new ArenaChunks(grounds::get, access)));
+                o.level = new ArenaLevel(server, kind.key, new LevelStem(type, new ArenaChunks(grounds::get, access)));
             } catch (RuntimeException e) {
-                LOG.error("Primordia could not open the arena world", e);
+                LOG.error("Primordia could not open the world {}", kind.key.location(), e);
                 return null;
             }
-            server.forgeGetWorldMap().put(ArenaLevel.KEY, o.level);
+            server.forgeGetWorldMap().put(kind.key, o.level);
             server.markWorldsDirty();
-            open.get()[0] = o;
+            open.get().put(kind, o);
             NeoForge.EVENT_BUS.post(new LevelEvent.Load(o.level));
             o.level.setSpawnSettings(false, false);
-            LOG.info("Opened the arena world");
+            LOG.info("Opened {}", kind.key.location());
         }
         o.empty = 0;
         int slot = o.slots++;
@@ -76,13 +93,12 @@ public final class ArenaWorld {
 
     /** A challenge is over: what is still being made of its ground may stay empty. */
     static void done(Spot spot) {
-        Open o = open.get()[0];
-        if (o != null && o.level == spot.level()) o.grounds.remove(spot.slot());
+        for (Open o : open.get().values()) if (o.level == spot.level()) o.grounds.remove(spot.slot());
     }
 
     /** Closes the world once nobody has been in it for a while. */
-    static void tick(MinecraftServer server, boolean wanted) {
-        Open o = open.get()[0];
+    static void tick(MinecraftServer server, Kind kind, boolean wanted) {
+        Open o = open.get().get(kind);
         if (o == null) return;
         if (wanted || !o.level.players().isEmpty()) {
             o.empty = 0;
@@ -93,22 +109,21 @@ public final class ArenaWorld {
         o.level.getChunkSource().removeTicketsOnClosing();
         if (o.level.busy()) return;
         NeoForge.EVENT_BUS.post(new LevelEvent.Unload(o.level));
-        open.get()[0] = null;
-        server.forgeGetWorldMap().remove(ArenaLevel.KEY, o.level);
+        open.get().remove(kind);
+        server.forgeGetWorldMap().remove(kind.key, o.level);
         server.markWorldsDirty();
         try {
             o.level.close();
         } catch (IOException e) {
-            LOG.error("Primordia could not close the arena world cleanly", e);
+            LOG.error("Primordia could not close {} cleanly", kind.key.location(), e);
             return; // its files may still be held; they are cleared before it opens again
         }
-        LOG.info("Closed the arena world");
-        FieldWorlds.clear(server, ArenaLevel.KEY);
+        LOG.info("Closed {}", kind.key.location());
+        FieldWorlds.clear(server, kind.key);
     }
 
-    /** Lets it close on the next tick, once nobody is in it. */
+    /** Lets them close on the next tick, once nobody is in it. */
     public static void forTestsEmpty() {
-        Open o = open.get()[0];
-        if (o != null) o.empty = ArenaRules.GRACE;
+        for (Open o : open.get().values()) o.empty = ArenaRules.GRACE;
     }
 }

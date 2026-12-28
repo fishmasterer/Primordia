@@ -88,7 +88,7 @@ final class WoodLand {
         out.add(Kind.HEART_ROOT, 0, 3, HEART_Z - 2, 3, 0, 1);
     }
 
-    private static void mushroom(ArenaCanvas c, int x, int y, int z, int tall, int wide, boolean red) {
+    static void mushroom(ArenaCanvas c, int x, int y, int z, int tall, int wide, boolean red) {
         for (int h = -1; h < tall; h++) c.disc(x, y + h, z, 1, "mushroom_stem");
         String cap = red ? "red_mushroom_block" : "brown_mushroom_block";
         for (int dx = -wide; dx <= wide; dx++) for (int dz = -wide; dz <= wide; dz++) {

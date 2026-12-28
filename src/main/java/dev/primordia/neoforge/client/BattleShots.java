@@ -114,7 +114,7 @@ final class BattleShots {
             return;
         }
         // The look across the field comes first, and holds the controls.
-        if (arriving < ARRIVES) {
+        if (arriving < ARRIVES || MomentPlayer.playing()) {
             if (++arriving % 16 == 0 && MomentPlayer.playing()) shot(mc, (crowd ? "battle-crowd" : "battle") + "-00-arrival-" + arriving);
             ended = 0;
             return;

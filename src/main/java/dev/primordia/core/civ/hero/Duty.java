@@ -8,7 +8,7 @@ import java.util.UUID;
  *
  * @param of where it is to be done: the city or town at a road's far end, the member or the city's trader who is seen along, the place
  *           that is governed, or the caravan. {@link #NOBODY} where a spot says it all
- * @param x  the spot that is guarded, and {@code z}
+ * @param x  the spot that is guarded, and {@code z}; for {@link Kind#HELP} which trouble it is, by its place in the list of their kinds, and the day they are done
  */
 public record Duty(Kind kind, UUID of, int x, int z) {
     public enum Kind {
@@ -25,7 +25,9 @@ public record Duty(Kind kind, UUID of, int x, int z) {
         /** Governs the town or a city it holds. */
         GOVERN,
         /** Leads a caravan of their player's, which {@code of} names. */
-        CARAVAN;
+        CARAVAN,
+        /** Is away to put right what a city's people asked for ({@link dev.primordia.core.civ.rival.CityTroubles}). */
+        HELP;
 
         /** Whether whoever does it leads a party. */
         public boolean leads() {
@@ -48,9 +50,20 @@ public record Duty(Kind kind, UUID of, int x, int z) {
         return new Duty(kind, of, 0, 0);
     }
 
+    /** Help for a city with a trouble of this kind, done on day {@code until}; 0 where that isn't settled yet. */
+    public static Duty help(UUID city, dev.primordia.core.civ.rival.CityTroubles.Kind trouble, int until) {
+        return new Duty(Kind.HELP, city, trouble.ordinal(), until);
+    }
+
+    /** What trouble a hero is away for. */
+    public Optional<dev.primordia.core.civ.rival.CityTroubles.Kind> trouble() {
+        var all = dev.primordia.core.civ.rival.CityTroubles.Kind.values();
+        return kind == Kind.HELP && x >= 0 && x < all.length ? Optional.of(all[x]) : Optional.empty();
+    }
+
     /** How a screen asks for it: the kind, and what it is about. */
     public String asked() {
-        return kind == Kind.GUARD ? kind.id() + ":" + x + "," + z : of.equals(NOBODY) ? kind.id() : kind.id() + ":" + of;
+        return kind == Kind.HELP ? kind.id() + ":" + of + "," + x : kind == Kind.GUARD ? kind.id() + ":" + x + "," + z : of.equals(NOBODY) ? kind.id() : kind.id() + ":" + of;
     }
 
     /** What a screen asked for; empty if it makes no sense. */
@@ -60,6 +73,10 @@ public record Duty(Kind kind, UUID of, int x, int z) {
             if (k == Kind.GUARD) {
                 String[] at = s[1].split(",", 2);
                 return Optional.of(guard(Integer.parseInt(at[0]), Integer.parseInt(at[1])));
+            }
+            if (k == Kind.HELP) {
+                String[] at = s[1].split(",", 2);
+                return Optional.of(new Duty(k, UUID.fromString(at[0]), Integer.parseInt(at[1]), 0)).filter(d -> d.trouble().isPresent());
             }
             return Optional.of(of(k, s.length < 2 ? NOBODY : UUID.fromString(s[1])));
         } catch (RuntimeException e) {

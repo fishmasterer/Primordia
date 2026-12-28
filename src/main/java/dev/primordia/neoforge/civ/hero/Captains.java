@@ -267,7 +267,7 @@ public final class Captains {
                 if (with != null) yield fights(with) || !with.isAlive() || with.isSpectator() || !p.dim().equals(with.level().dimension().location().toString()) ? null : with.position();
                 yield trader(server, t, d.of()).map(Vec3::atCenterOf).orElse(null);
             }
-            case NONE, GOVERN, CARAVAN -> null;
+            case NONE, GOVERN, CARAVAN, HELP -> null;
         };
     }
 

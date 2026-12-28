@@ -133,8 +133,16 @@ public final class Forms {
         return StatCalculator.profile(dev.primordia.neoforge.arena.ArenaLevel.is(player.level()) ? ArenaBody.of(g) : g, PartDataLoader.INSTANCE);
     }
 
+    /** What a player's body is worth in an arena, wherever they are now. */
+    public static Optional<Stats> arenaStats(ServerPlayer p) {
+        return genome(p).map(g -> arenaStats(p, StatCalculator.profile(ArenaBody.of(g), PartDataLoader.INSTANCE)));
+    }
+
     private static Stats stats(ServerPlayer p, CreatureProfile profile) {
-        if (!dev.primordia.neoforge.arena.ArenaLevel.is(p.level())) return profile.stats();
+        return dev.primordia.neoforge.arena.ArenaLevel.is(p.level()) ? arenaStats(p, profile) : profile.stats();
+    }
+
+    private static Stats arenaStats(ServerPlayer p, CreatureProfile profile) {
         return ArenaBody.of(profile.stats(), profile.complexity(), dev.primordia.core.progress.CreatureGoals.complexityCapFor(dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna()));
     }
 
