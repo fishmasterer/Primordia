@@ -108,8 +108,13 @@ abstract class LitScreen extends Screen implements CampView.Shown {
         this.font = Tidepool.font();
         w = Fine.from(width);
         h = Fine.from(height);
-        if (look.isEmpty() && piece != null) look = ChartShots.look(new HashSet<>(floor), piece, from);
+        if (look.isEmpty() && piece != null) look = from(new HashSet<>(floor));
         look.ifPresent(l -> CampView.to(new CampShots.Shot(l.eye(), l.at(), l.fov())));
+    }
+
+    /** Where the view stands, with this floor before the piece. */
+    Optional<ChartShots.Look> from(java.util.Set<Rooms.Spot> floor) {
+        return ChartShots.look(floor, piece, from);
     }
 
     /** Seconds since it was opened. */

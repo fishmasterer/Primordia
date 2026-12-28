@@ -48,6 +48,7 @@ public final class PrimordiaClient {
         event.registerEntityRenderer(Primordia.DRIFT_MORSEL.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.12f, true));
         event.registerBlockEntityRenderer(Primordia.TOTEM_ENTITY.get(), TotemBeam::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Tops.TOP.get(), TopRenderer::new);
+        event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Beds.BED.get(), BedPlants::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Interiors.PANEL.get(), PanelRenderer::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.goods.Goods.BARTER_STUMP_ENTITY.get(), BarterStumpRenderer::new);
         event.registerBlockEntityRenderer(dev.primordia.neoforge.voyage.Voyage.RELIC_CASE_ENTITY.get(), RelicCaseRenderer::new);

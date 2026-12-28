@@ -202,6 +202,37 @@ public class LivedInGameTests {
         });
     }
 
+    /** What grows aboard: a plant in hand goes into the bed, a ship with one isn't scrapped, and a refit without the Greenhouse leaves one that grew and eight that were ripe in its crate. */
+    @GameTest(template = "floor", batch = "lived_beds", timeoutTicks = 100, skyAccess = true)
+    public static void whatGrowsOutlivesARefit(GameTestHelper helper) {
+        Home h = new Home(helper, "greenhouse");
+        ServerPlayer p = h.p;
+        try {
+            List<dev.primordia.neoforge.voyage.Beds.BedEntity> beds = h.shell.all(Rooms.Piece.PLANTER).stream().map(s -> dev.primordia.core.voyage.ship.GrowBeds.bed(h.shell, s).orElseThrow().at()).distinct()
+                    .map(s -> (dev.primordia.neoforge.voyage.Beds.BedEntity) h.in.getBlockEntity(h.at(s))).toList();
+            for (int i = 0; i < 2; i++) {
+                BlockPos at = beds.get(i).getBlockPos();
+                p.teleportTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(i == 0 ? Items.POPPY : Items.POTATO, 1));
+                h.use(p, at, Direction.UP);
+                helper.assertTrue(beds.get(i).item().is(i == 0 ? Items.POPPY : Items.POTATO) && p.getMainHandItem().isEmpty(), "Out of the hand, into the bed");
+            }
+            dev.primordia.neoforge.voyage.Beds.forTestsDay(beds.get(0));
+            p.getInventory().clearContent();
+            Interiors.leave(p, true);
+            helper.assertTrue(Interiors.forTestsLeftInside(p.server, h.plot).filter("voyage.inside.not_empty"::equals).isPresent(), "A ship with something growing isn't scrapped");
+            Interiors.forTestsRoom(p, h.plot, h.ship.design());
+            helper.assertTrue(beds.get(0).item().is(Items.POPPY) && beds.get(0).ripe() && !beds.get(1).ripe(), "Drawn again, it still grows there");
+            Interiors.forTestsRedraw(p.server, h.plot, ShipLayout.starter(Hull.DART).withName("Curlew"));
+            var held = Crates.forTestsHeld(p.server, h.plot);
+            helper.assertTrue(held.stream().filter(i -> i.is(Items.POPPY)).mapToInt(ItemStack::getCount).sum() == 8 && held.stream().filter(i -> i.is(Items.POTATO)).mapToInt(ItemStack::getCount).sum() == 1, "Eight poppies and one potato are in a crate: " + held);
+            h.in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+        } finally {
+            h.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** A table holds one thing, saved with it, kept from guests; the ship isn't scrapped under it, and a refit brings it to the door. */
     @GameTest(template = "floor", batch = "lived_table", timeoutTicks = 100, skyAccess = true)
     public static void aTableHoldsWhatIsPutOnIt(GameTestHelper helper) {

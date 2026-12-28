@@ -19,7 +19,7 @@ public final class PieceHints {
     private static final Set<Rooms.Piece> SPOKEN = EnumSet.of(Rooms.Piece.DOOR, Rooms.Piece.DISPLAY, Rooms.Piece.HELM, Rooms.Piece.DASH,
             Rooms.Piece.SEAT, Rooms.Piece.CONSOLE, Rooms.Piece.BAY, Rooms.Piece.HATCH, Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.LARDER,
             Rooms.Piece.STOVE, Rooms.Piece.BENCH, Rooms.Piece.GUN_DESK,
-            Rooms.Piece.MEDIC, Rooms.Piece.ENGINE_BOARD, Rooms.Piece.STUDY_BENCH, Rooms.Piece.CHART_TABLE,
+            Rooms.Piece.MEDIC, Rooms.Piece.ENGINE_BOARD, Rooms.Piece.STUDY_BENCH, Rooms.Piece.CHART_TABLE, Rooms.Piece.PLANTER,
             Rooms.Piece.CABINET, Rooms.Piece.TABLE, Rooms.Piece.COUNTER, Rooms.Piece.COUCH);
 
     /** The pieces a Ship Seat can stand before: it does what they do, so it reads as they do. */

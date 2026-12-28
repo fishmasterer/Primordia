@@ -18,10 +18,10 @@ NAMES = tuple(KIT)
 # What each look (Zone.Look) has: the panel at eye height, what is below it, and the three pipes along the top.
 LOOKS = dict(hall=("cream", "char", ("METAL", "TEAL", "METAL")), quarters=("tan", "wood", ("METAL", "RUST", "METAL")), bunks=("teal", "wood", ("METAL", "METAL", "TEAL")),
              galley=("cream", "doors", ("BRASS", "METAL", "BRASS")), engine=("char", "hazard", ("RUST", "BRASS", "RUST")), stores=("blue", "blue", ("METAL", "METAL", "TEAL")),
-             bridge=("dark", "char", ("METAL", "TEAL", "METAL")), clean=("white", "sea", ("PALE", "TEAL", "PALE")))
+             bridge=("dark", "char", ("METAL", "TEAL", "METAL")), clean=("white", "sea", ("PALE", "TEAL", "PALE")), leaf=("white", "sea", ("PALE", "TEAL", "PALE")))
 PADS = dict(cream=0xD6CEBE, tan=0xB0845C, teal=0x2E686C, char=0x434957, blue=0x5A6779, dark=0x495467, white=0xE4E8E4)
 SIGNS = dict(dock="DOCK", bay="BAY", stores="STORES", pens="PENS", bridge="BRIDGE", charts="CHARTS", guns="GUNS", engine="ENGINE", workshop="WORKSHOP",
-             quarters="QUARTERS", bunks="BUNKS", galley="GALLEY", sick_bay="SICK BAY", lab="LAB")
+             quarters="QUARTERS", bunks="BUNKS", galley="GALLEY", sick_bay="SICK BAY", lab="LAB", greenhouse="GREENHOUSE")
 LETTERS = {  # five high, a stencil's
     "A": "010 101 111 101 101", "B": "110 101 110 101 110", "C": "011 100 100 100 011", "D": "110 101 101 101 110", "E": "111 100 110 100 111", "G": "011 100 101 101 011",
     "H": "101 101 111 101 101", "I": "1 1 1 1 1", "K": "101 101 110 101 101", "L": "100 100 100 100 111", "N": "1001 1101 1011 1001 1001", "O": "111 101 101 101 111",
@@ -60,7 +60,7 @@ def panels(r):
         t.box(0, 0, 0, 13, shade(c, 1.1)).box(15, 0, 15, 13, shade(c, 0.66)).box(0, 13, 15, 13, shade(c, 0.6)).box(0, 14, 15, 15, gap).box(0, 14, 15, 14, shade(gap, 0.8))
         if n in ("stores",):
             for y in (3, 5, 7): t.box(4, y, 11, y, shade(c, 0.62))
-        elif n != "clean":
+        elif n not in ("clean", "leaf"):
             for x in (4, 11):
                 for y in (2, 10): t.box(x, y, x, y, shade(c, 0.6))
         t.save(f"ship_trim_mid_{n}")

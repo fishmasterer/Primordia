@@ -92,6 +92,8 @@ public final class Rooms {
         STUDY_BENCH,
         /** In the Chart room: the chart table, which opens the galaxy map for anyone aboard to read. */
         CHART_TABLE,
+        /** In the Greenhouse: a bed that a plant from the hold grows in ({@link GrowBeds}). */
+        PLANTER,
         /** One step of a stair between the decks of one module. */
         STEP,
         /** For looks, in parts fitted out one by one ({@link Fit}): a bank of gauges on a wall, and one that hangs from the ceiling. */
@@ -488,6 +490,14 @@ public final class Rooms {
         }
         Side to = wall == null ? Side.LEFT : wall;
         int next = 0;
+        if (wall == null && c.room == RoomKind.GREENHOUSE) {
+            // Its third bed goes across from the first two, where no four blocks in a row are free.
+            Spot s = c.by(Side.RIGHT, 1, 1, 1);
+            if (out.get(s) == Piece.FREE) {
+                out.put(s, Piece.PLANTER);
+                facing.put(s, Side.RIGHT);
+            }
+        }
         for (int i = 0; i < c.room.pieces.size(); i++) {
             Piece piece = c.room.pieces.get(i);
             while (next < spots.size()) {
