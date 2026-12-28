@@ -277,7 +277,7 @@ public final class ArenaThingGameTests {
             p.setHealth(p.getMaxHealth());
             it[0].setHealth(1);
             it[0].invulnerableTime = 0;
-            it[0].hurt(p.damageSources().playerAttack(p), 1000);
+            it[0].hurt(p.damageSources().genericKill(), 1000); // one it can't dodge: a player's own hit finds nothing in the middle of a dash
             helper.assertTrue(it[0].isDeadOrDying(), land + ": it falls");
             helper.assertTrue(DeathMotion.own(it[0].apexBody()), land + ": it has a death of its own: " + it[0].apexBody());
         }).thenWaitUntil(() -> {
