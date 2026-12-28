@@ -66,10 +66,15 @@ public final class PoolLife {
         return roll < 0.4;
     }
 
-    /** Where one of a shoal swims, beside its middle: along the way it goes, up, and across. */
+    /** Where one of a shoal swims, beside its middle: along the way it goes, up, and across. Each drifts about in it at a pace of its own. */
     public static double[] place(int i, double seconds) {
-        double turn = i * 2.4, out = 0.22 * Math.sqrt(i);
-        return new double[]{Math.cos(turn) * out * 1.6 + 0.06 * Math.sin(seconds + i), Math.sin(i * 1.7) * 0.3 + 0.04 * Math.sin(seconds * 1.4 + i * 2), Math.sin(turn) * out + 0.06 * Math.sin(seconds * 1.3 + i * 2.7)};
+        double turn = i * 2.4, out = 0.27 * Math.sqrt(i), pace = 0.7 + 0.06 * (i * 5 % 11);
+        return new double[]{Math.cos(turn) * out * 1.6 + 0.16 * Math.sin(seconds * pace + i), Math.sin(i * 1.7) * 0.3 + 0.09 * Math.sin(seconds * pace * 0.8 + i * 2), Math.sin(turn) * out + 0.14 * Math.sin(seconds * pace * 1.2 + i * 2.7)};
+    }
+
+    /** How much of the way round to where it is going a shape turns in a tick: some of a shoal are quicker than others. */
+    public static float turns(int i) {
+        return 0.1f + 0.03f * (i * 3 % 5);
     }
 
     /** Ticks a shape has swum already as it comes in: long enough to be in full stroke, and another number for each of a shoal, so that they don't beat as one. */

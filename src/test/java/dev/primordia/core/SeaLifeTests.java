@@ -91,6 +91,21 @@ public final class SeaLifeTests {
         check("bubbles climb from their vent and stay over it", climbs && over && fades);
         check("a shape turns away before it is close enough to make out", PoolLife.PASS_SHY < PoolLife.PASS_AT && PoolLife.PASS_LEAST < PoolLife.PASS_MOST);
         shapesSwim();
+        // A shoal keeps together, but no two of it keep their distance as if they were one body.
+        boolean together = true, loose = true;
+        for (int i = 0; i < 11; i++) for (int j = 0; j < i; j++) {
+            double least = 99, most = 0;
+            for (double t = 0; t < 12; t += 0.1) {
+                double[] p = PoolLife.place(i, t), q = PoolLife.place(j, t);
+                double d = Math.sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]) + (p[2] - q[2]) * (p[2] - q[2]));
+                least = Math.min(least, d);
+                most = Math.max(most, d);
+            }
+            together &= most < 4;
+            loose &= most - least > 0.1;
+        }
+        check("a passing shoal keeps together", together);
+        check("a passing shoal does not move as one body", loose);
     }
 
     /** The shapes at the edge of the murk are never ticked by the game, so all that moves their bodies is {@link PoolLife#swim}. */
