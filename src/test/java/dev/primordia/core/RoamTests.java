@@ -132,7 +132,9 @@ final class RoamTests {
         // Round the end of a wall, one that has come as near a corner as a wide body gets is sent on, and doesn't stand before it.
         Footing.Ground wall = land((x, z) -> x == 36 && z >= 21 && z <= 37 ? 70 : 64);
         WayPlan past = WayPlan.of(wall, none, 42.5, 27.9, 26.5, 29.5);
-        Footing.Spot corner = past.next(wall, 39.3, 20.9), after = past.next(wall, 39.3, 20.8);
+        Footing.Spot corner = past.next(wall, 39.3, 20.8);
+        past.stopped(39.3, 20.8);
+        Footing.Spot after = past.next(wall, 39.3, 20.8);
         check("near a corner it goes on past it: " + past.points() + ", " + corner + ", " + after, Math.hypot(after.x() + 0.5 - 39.3, after.z() + 0.5 - 20.8) > 3);
         check("shut in on every side there is no way", WayPlan.of(land((x, z) -> Math.max(Math.abs(x), Math.abs(z)) < 10 ? 20 : 64), none, 0, 0, 200, 0) == null);
         check("and none over what nobody has loaded", WayPlan.of(land((x, z) -> Footing.Ground.UNKNOWN), none, 0, 0, 200, 0) == null);
