@@ -1013,6 +1013,12 @@ public final class GarrisonGameTests {
             dev.primordia.neoforge.civ.war.WonOver.forTestsForget(server);
             dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
             dev.primordia.neoforge.civ.war.Leaders.forTestsForget(server, all);
+            // Two cities this close together change how far apart the world's cities count as being, which the tests after this one go by.
+            for (var c : List.of(one, two)) {
+                dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, c.id());
+                dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).forget(c.id());
+                dev.primordia.neoforge.civ.rival.RivalCityData.get(server).forgetCity(c.id());
+            }
             dev.primordia.neoforge.civ.war.RealmWars.forTestsForget(server, all);
             dev.primordia.neoforge.civ.war.TownSides.forTestsForget(server, all);
             unmeet(helper, at);
