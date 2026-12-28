@@ -350,6 +350,12 @@ public final class Captains {
         return UnseenFight.strength(Meetings.strength(server, p), RosterRules.morale(Armies.morale(server, p)));
     }
 
+    /** What a party is worth in a fight nobody sees: its strength and morale, with the Tactics and talents of whoever is best at them there. */
+    public static double unseen(MinecraftServer server, Party p) {
+        return strength(server, p) * (1 + SkillRules.unseen(PartySkills.best(server, p, Skill.TACTICS)) + PartySkills.gift(server, p, Boon.UNSEEN)
+                + PartySkills.gift(server, p, Boon.BLOWS) + PartySkills.gift(server, p, Boon.HOLD));
+    }
+
     private static String city(MinecraftServer server, UUID army) {
         return RivalArmies.get(server, army).flatMap(a -> RivalCityData.get(server).get(a.city())).map(RivalCity::name).orElse("");
     }
@@ -383,8 +389,7 @@ public final class Captains {
         Map<UUID, Double> share = new HashMap<>();
         for (Party p : ours) {
             for (Armies.Unit u : Armies.units(server, p)) own.addAll(Collections.nCopies(u.fit(), Map.entry(p, u.squad().id())));
-            share.put(p.id(), strength(server, p) * (1 + SkillRules.unseen(PartySkills.best(server, p, Skill.TACTICS)) + PartySkills.gift(server, p, Boon.UNSEEN)
-                    + PartySkills.gift(server, p, Boon.BLOWS) + PartySkills.gift(server, p, Boon.HOLD)));
+            share.put(p.id(), unseen(server, p));
         }
         for (RivalArmies.Army a : theirs) for (RivalArmies.Unit u : RivalArmies.units(server, a.id())) foes.addAll(Collections.nCopies(u.fit(), Map.entry(a, u)));
         double all = share.values().stream().mapToDouble(v -> v).sum(), against = theirs.stream().mapToDouble(a -> Meetings.strength(server, a)).sum();
@@ -451,8 +456,8 @@ public final class Captains {
         }
     }
 
-    /** What a captain's troops learn from so many foes nobody saw them meet, shared as at home ({@link Garrisons}). */
-    private static void lesson(MinecraftServer server, Party p, int foes, double share) {
+    /** What a party's troops learn from so many foes nobody saw them meet, shared as at home ({@link Garrisons}). {@code share} is their part of it, 0 to 1. */
+    public static void lesson(MinecraftServer server, Party p, int foes, double share) {
         long day = Garrisons.day(server, p.town());
         double all = SquadRules.strength(p.roster().stacks(), day);
         if (all > 0) for (var s : p.roster().stacks()) Armies.learnt(server, p, s.id(), share * SquadRules.lessonUnseen(s.rank().tier(), all, foes) * SquadRules.strength(s, day) / all);
