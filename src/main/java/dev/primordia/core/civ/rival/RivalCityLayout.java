@@ -176,6 +176,38 @@ public final class RivalCityLayout {
         return (int) Math.round(city + (land - city) * ease);
     }
 
+    /** Beside a city the land lies level this far, and then may rise or fall so much a block and stay as it is. */
+    private static final double LEVEL = 2, GENTLE = 0.6;
+    /** The most a bank's foot wanders in and out. */
+    private static final double WANDER = 2.5;
+
+    /**
+     * The height of the bank round a city at a spot {@code d} blocks out, of {@code width} it is wide: the land's own wherever that is gentle
+     * already, so a bank is only where one is needed, and it wanders a little instead of running in steps along a line.
+     */
+    public static int bankHeight(int city, int land, double d, int width, int x, int z) {
+        double from = d + WANDER * wander(x, z) * Math.clamp((d - 1) / 6, 0, 1) * Math.clamp((width - d) / 6, 0, 1);
+        int apart = Math.abs(land - city);
+        double kept = Math.max(0, from - LEVEL) * GENTLE;
+        if (d > width || apart <= kept) return land;
+        double t = Math.clamp(from / (width + 1), 0, 1), to = Math.min(apart, Math.max(kept, apart * t * t * (3 - 2 * t)));
+        return (int) Math.round(city + Math.signum(land - city) * to);
+    }
+
+    /** Smooth over some blocks, from -1 to 1, and the same at a spot every time. */
+    private static double wander(int x, int z) {
+        int grid = 9, gx = Math.floorDiv(x, grid), gz = Math.floorDiv(z, grid);
+        double u = Math.floorMod(x, grid) / (double) grid, v = Math.floorMod(z, grid) / (double) grid;
+        u = u * u * (3 - 2 * u);
+        v = v * v * (3 - 2 * v);
+        double a = knot(gx, gz) + u * (knot(gx + 1, gz) - knot(gx, gz)), b = knot(gx, gz + 1) + u * (knot(gx + 1, gz + 1) - knot(gx, gz + 1));
+        return 2 * (a + v * (b - a)) - 1;
+    }
+
+    private static double knot(int x, int z) {
+        return dev.primordia.core.tribe.CampPlan.h(x, 0, z, 23);
+    }
+
     public static int rowsPerPass(boolean watched) {
         return watched ? PER_PASS : UNWATCHED_PER_PASS;
     }
@@ -190,9 +222,9 @@ public final class RivalCityLayout {
         return half > USUAL_HALF;
     }
 
-    /** How wide the graded ring is round a place {@code half} its width. */
+    /** How wide the graded ring is round a place {@code half} its width. A small city's was {@link #TAPER} once: on a hill it stood on steep steps. */
     public static int bank(int half) {
-        return wide(half) ? WIDE_BANK : TAPER;
+        return WIDE_BANK;
     }
 
     /** The graded ring round a wide place: a hill of thirty blocks beside it is still a slope one can walk. */

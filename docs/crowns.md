@@ -54,7 +54,17 @@ The apex of a lair in the Overworld is a presence (`CreatureEntity.presence`): i
 - **No room.** With every arena in use they stand in line, and the screen says how many groups are ahead.
 - **The apex there** is made fresh from the lair's design, at full health, with more of it for a larger group (`ArenaRules.health`). It is worked out at the lair whose friend each of them is, because the arena is a biome of its own (`Challenges.Challenge`).
 - **Beaten:** everyone still there who did at least a quarter of an even share of the harm, with their pack (`ArenaRules.shared`). Beaten again, it pays a little once a day.
-- **Befriended:** whoever answered it as it wished at least once and is Allied with enough species of its land themselves: one, two in the hard lands, and all of them in the far and deep ones (`Crown.Step`). It takes more trust there too. Three wrong answers lose it. If anyone strikes it, it becomes a fight for all.
+- **Befriended:** whoever won their share of the trial's rows and is Allied with enough species of its land themselves: one, two in the hard lands, and all of them in the far and deep ones (`Crown.Step`). If anyone strikes it, it becomes a fight for all; spikes it runs into don't count.
+- **The trial** (`Trial`, numbers in `TrialRules` and `Crown.Step.trial`). The apex attacks one player for a bout, with its usual moves. Then it turns to them and shows a row of moods, and the next bout is for the next player. Only the one it tests can answer, within 12 blocks and in its sight.
+
+| | Home | Hard | Far | Deep |
+|---|---|---|---|---|
+| Attacks in a bout | 2 | 3 | 4 | 4 |
+| Moods in a row, seconds for each | 1, 6 s | 2, 5 s | 3, 4.5 s | 3, 4 s |
+| Clean rows to win, for one player | 6 | 6 | 6 | 7 |
+| Failed rows running that lose it | 3 | 3 | 4 | 4 |
+
+  Trust is counted in rows. A clean row is worth 0.85 to 1.25 by how the displays compare with its own, companions' help included. It is worth less if the apex made fewer attacks than it should, so hiding wins little. A slip costs a quarter of a row, a light blow half, a heavy one a whole one, and going down a whole one. A blow held off with a brace, parry or shield costs nothing. Its favourite food is worth half a row, twice at most. A larger group needs as much more trust as the apex has more health in a fight. Its phases come at a third and two thirds of the trust. It asks only for displays the player's body can do.
 - **Leaving.** Hold Backspace (`key.primordia.leave_arena`). After a win everyone may stay for 30 seconds.
 - **Only what is a Creature's.** `core/crown/ArenaBody`: a tier IV part counts as tier III, a made weapon above tier I does nothing, and a body more complex than its own DNA allows is cut to it. It holds for what a friend handed over too.
 - **Steps.** `Crown.Step` holds what each step of land makes of its apex: health, attack, moves in a row, rests, held swings and when its signature starts. They are set with `FightModel` for a grown body with no gear and three companions (`FightModel.bare`): a heavy blow takes about 33, 40, 50 and 60% of its health. A held swing lands half a second late; nothing ever lands early. No blow takes more than 85% of anyone's whole health.

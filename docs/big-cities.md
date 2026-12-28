@@ -99,6 +99,14 @@ its strips, at most 4 ms a go.
   as the city is.
 - Its citizens' looks don't change with who holds it yet: `CityLooks.dress` works on the pieces of the square city.
 
+### The land round it
+
+Every city's land is graded over 32 blocks from its wall (`RivalCityLayout.bankHeight`): level at its foot, then no steeper than it must be.
+Land that is gentle already stays as it is, and the bank goes round corners and wanders a little, so it doesn't look like steps. A tree on
+ground that changes is felled whole (`RivalCityWorld.fell`), a lake is held back, and a colosseum outside the wall keeps its own bank.
+`./gradlew runGameTestServer -PcitySamples=8100:12` builds cities on a seed's real land, says what is wrong with how each sits and saves its
+blocks for `tools/town-preview` (`CityLandSampler`). `CityLandGameTests` keeps the two worst cases.
+
 ### In the marsh
 
 A big city there stands two over the land on a deck, as a square one does (docs/city-look.md): piles under its edge, steps at every
@@ -113,10 +121,14 @@ time, once its ground is loaded and nobody fights over it. Gaps are filled only 
 
 Every plan ends with a last look over what stands side by side in it (`PlanTidy`): a lamp or a bell under a hollow roof gets a beam, half a
 bed its other half, a ladder a post to lean on and an open top, a stall whole cloth instead of a carpet on air, a door over water a board,
-and a window onto a wall is bricked up. `CityBuilder.untidy` draws a city without that. The difference between the two is what a square city
+and a window onto a wall is bricked up, in the old town too where something was built up against it since. `CityBuilder.untidy` draws a city without that. The difference between the two is what a square city
 or an old town that stands is given, in the looks, wards and ruins it has (`CityLooks.mend`). A square city from version
-`RivalCityLayout.MENDABLE` on isn't stamped again for it. Players' own buildings are left as they are: a form never changes once a town may stand in it
-(`TownForms.blueprint`).
+`RivalCityLayout.MENDABLE` on isn't stamped again for it. In a player's town a form never changes once a town may stand in it, so what is
+raised now is a tidy form with an id of its own (`TownForms.Form.tidy`), and what stands from before keeps its own.
+
+Up to plan 2 a city with a wall all round took every side of itself for open, so no land was graded round it and a hill could stop up its
+gates (28 Dec playtest: "the entrances are blocked"). One that stands gets its slope after the rest (`BigCityWorld.grade`), but not in a
+chunk outside the wall that holds a chest or eight built blocks.
 `BigCityTests.sound` looks for each kind of fault in every look, land and size.
 
 ### When it changes hands
