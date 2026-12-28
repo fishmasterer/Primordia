@@ -91,7 +91,7 @@ public final class RivalCityWorld {
     public static final String KEEPER = "keeper";
     static final String CHIEF = "chief", CITIZEN = "citizen", WORKER = "worker:", PERFORMER = "performer";
     /** Working citizens shown at most, one per ward building with a trade (living-won-cities-design.md part 2). */
-    public static final int WORKERS = 8;
+    public static final int WORKERS = 9;
     /** A city's folk are shown while a player is this near its bell stone, and hidden past the second. */
     public static final int SHOW_RANGE = 80, HIDE_RANGE = 104;
     /** Ticks before a city whose ground didn't fit tries another spot nearby: soon, while the player is still there. */
@@ -1240,6 +1240,7 @@ public final class RivalCityWorld {
             }
             var phase = dev.primordia.core.civ.rival.CityRoutine.phase(time, index);
             if (rained(level, c) && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
+            if (job.get().name().equals(dev.primordia.core.civ.rival.FolkTalk.Folk.TAVERN.job)) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.OUT; // a tavern is open all night
             switch (phase) {
                 case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
                 case GOING_HOME -> {
