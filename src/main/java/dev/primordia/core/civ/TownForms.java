@@ -268,6 +268,7 @@ public final class TownForms {
         if (ward && level > 1) GrandForms.crown(p, k, kind, level);
         LandShapes.settle(p, k);
         LandShapes.cover(p, k);
+        if (!ward && level > 1) PlanTidy.lamps(p, k); // the plain forms keep the blueprint their ids always named
         if (k.land() != null && k.land().marsh()) p = LandShapes.lifted(p, k, n);
         int top = 0, front = !ward && level > 1 ? GrandForms.OVERHANG : 0;
         Map<Long, String> at = new HashMap<>();

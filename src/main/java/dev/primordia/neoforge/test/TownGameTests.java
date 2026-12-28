@@ -593,6 +593,26 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** A lamp the roof never held falls off a House. It isn't mended for that, or its builders would have no time for anything else. */
+    @GameTest(template = "floor", batch = "town_blueprint")
+    public static void aFallenLampIsNoDamage(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(4, 40, 4)); // over the arenas, where nothing else stands
+        var bp = dev.primordia.neoforge.work.Blueprints.get("primordia:town_form/house_oak").orElseThrow();
+        var order = new dev.primordia.core.work.WorkOrder(java.util.UUID.randomUUID(), dev.primordia.core.ownership.Owner.settlement(java.util.UUID.randomUUID()),
+                "primordia:town_form/house_oak", level.dimension().location().toString(), at.getX(), at.getY(), at.getZ(), 0, true);
+        dev.primordia.neoforge.work.Building.placeAll(level, bp, at, 0);
+        helper.runAfterDelay(5, () -> {
+            var air = dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(order).stream().filter(b -> level.getBlockState(b).isAir()).toList();
+            helper.assertTrue(air.size() == 1, "Its lamp has fallen, and nothing else: " + air);
+            helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.gone(level, order) == 0, "That is no damage");
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), 18);
+            helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.gone(level, order) == 2, "A hole in its floor is, and then the lamp is tried again");
+            for (BlockPos b : dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(order)) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "town_blueprint")
     public static void aBlueprintPlansAHouseOnAPlot(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

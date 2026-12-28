@@ -3918,6 +3918,20 @@ public final class CivTests {
             }
         }
         check("every building keeps its shape at every level and looks different: " + wrong, wrong.isEmpty());
+        // One that hangs from nothing falls. The plain Houses' do, but an id names one blueprint for good (LAND_FREE).
+        java.util.Set<String> falls = new java.util.TreeSet<>();
+        for (String id : TownForms.all().keySet()) for (String end : java.util.List.of("", "/v1", "/v2", "/v3", "/s3")) {
+            var form = TownForms.parse(id + end);
+            if (form.isEmpty()) continue;
+            for (int l = 2; l <= BuildingLevels.MAX; l++) {
+                var bp = BuildingLevels.raised(BuildingLevels.id(id + end, l), form.get().blueprint());
+                java.util.Map<java.util.List<Integer>, String> at = new java.util.HashMap<>();
+                bp.cells().forEach(c -> at.put(java.util.List.of(c.x(), c.y(), c.z()), c.id()));
+                for (var c : bp.cells()) if (c.block().contains("hanging=true") && at.getOrDefault(java.util.List.of(c.x(), c.y() + 1, c.z()), "minecraft:air").equals("minecraft:air"))
+                    falls.add(id + end + " level " + l);
+            }
+        }
+        check("every lamp in a raised building hangs from something: " + falls, falls.isEmpty());
         check("an ordinary id has level 1", BuildingLevels.levelOf("primordia:town_house") == 1 && BuildingLevels.levelOf("primordia:other/l2") == 1 && BuildingLevels.levelOf(null) == 1);
         var problems = new java.util.ArrayList<String>();
         var read = LevelTuning.read(java.util.Map.of("iron", 3.0, "sight", 500.0, "more", -1.0, "nonsense", 1.0), problems);
@@ -4126,7 +4140,7 @@ public final class CivTests {
             "jungle", "9f1be429ea2a6b95a9530d425da9a9610ef91eaf81e2efd74decff1e7fdc39d1");
 
     /** A digest of every raised form in its new look: each look, wood, land, kind, sort and height, and every coat. */
-    private static final String GRAND = "b37c01401dc31a477ef2d0bd5ac64cbbfb48d9259a9470bf657e9b317d24528d";
+    private static final String GRAND = "11413f7ba945c3da2842be2a3ad714fb3f0217fa906ad0bea33df0f2af5ec2d1";
 
     private static String grandForms() {
         try {
