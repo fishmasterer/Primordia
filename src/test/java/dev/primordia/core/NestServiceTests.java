@@ -62,6 +62,7 @@ public final class NestServiceTests {
         check("the same in small steps: " + took + " " + steps, took == Recovery.FOOD && steps == Recovery.TICKS / 20);
         var some = Recovery.atNest(Recovery.TICKS, 0, Recovery.TICKS, 5);
         check("stops where the food ends: " + some, some.waits() && some.took() == 5 && some.left() == Recovery.TICKS * 3 / 4);
+        check("half the time with a Healer or a Sick bay, and no less with both", Recovery.speed(false, false) == 1 && Recovery.speed(true, false) == 2 && Recovery.speed(false, true) == 2 && Recovery.speed(true, true) == 2);
         check("twice as long in Storage", Recovery.intoStorage(Recovery.TICKS) == Recovery.STORAGE_TICKS && Recovery.intoStorage(10) == 20);
     }
 
