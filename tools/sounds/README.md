@@ -8,7 +8,7 @@ Primordia plays only its own sound events (`primordia:*`), defined in `src/main/
 - `synth.py` renders our own files from noise and oscillators (numpy and ffmpeg with libvorbis). No samples or
   recordings go in, so they are original and MIT like the code. `--wav DIR` also writes .wav copies for listening.
 - `calls.py` holds the seven land mouths' voices, `strikes.py` bites and blows, `battle.py` armies: horns, calls, crowds and the noise of a melee,
-  `places.py` the world's background beds and far-off lives, `opening.py` the ship opening, `sleep.py` the long sleep, `dsp.py` what they share.
+  `places.py` the world's background beds and far-off lives, `rooms.py` the rooms of a ship, `opening.py` the ship opening, `sleep.py` the long sleep, `dsp.py` what they share.
   `synth.py` renders them all, on every processor core.
 - `apexes.py` and `apex_beasts.py` make each apex's own voice, warnings and blows, no two of them in the same way. `core/voice/ApexVoice.java`
   says when each is heard; the warnings (`light`, `heavy`) are never used for anything else, because players dodge by them.

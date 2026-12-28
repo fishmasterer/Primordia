@@ -24,6 +24,7 @@ import calls  # noqa: E402
 import opening  # noqa: E402
 import sleep  # noqa: E402
 import places  # noqa: E402
+import rooms  # noqa: E402
 import strikes  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -522,6 +523,7 @@ def render():
     S.update(strikes.render())
     S.update(battle.render())
     S.update(places.render())
+    S.update(rooms.render())
     S.update(opening.render())
     S.update(sleep.render())
     import palette  # the interface, reward and stage-change family (cohesion step 10)
