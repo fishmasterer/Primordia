@@ -6,6 +6,7 @@ import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.LootRules;
 import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.field.FieldForce;
@@ -87,6 +88,24 @@ public final class Captured {
             like.set(i, s);
         }
         return new Caught(c.party, c.who, List.copyOf(like), c.room, List.copyOf(held));
+    }
+
+    /**
+     * Those a beaten side held are free, and so many of each stack go along with the party that freed them, as captives who have offered to
+     * serve (they join as any such do). Never more than there are or than it has room for. Returns how many.
+     */
+    public static int serve(MinecraftServer server, UUID party, List<Squad> freed, List<Integer> want) {
+        Party p = Armies.get(server, party).orElse(null);
+        if (p == null || want.size() != freed.size()) return 0;
+        int room = Math.max(0, CaptiveRules.party(p.roster().size()) - p.captives().size());
+        List<Squad> come = new ArrayList<>();
+        for (int i = 0; i < freed.size(); i++) {
+            int n = Math.min(room, Math.max(0, Math.min(want.get(i), freed.get(i).size())));
+            if (n > 0) come.add(CaptiveRules.captive(freed.get(i)).withSize(n));
+            room -= n;
+        }
+        if (!come.isEmpty()) Armies.hold(server, party, new Captives(Roster.NONE, new Roster(come)));
+        return come.stream().mapToInt(Squad::size).sum();
     }
 
     /** A raid is beaten off: those who fell and live go to the town's Jail, as far as it has room. */

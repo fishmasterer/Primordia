@@ -15,7 +15,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class LevelGround implements CreatureRig.GroundHeight {
     /** Rays start this far above the entity's feet and search this far down. */
-    static final double RAY_UP = 1.0, RAY_DOWN = 2.5;
+    static final double RAY_UP = CreatureRig.LOOK_UP, RAY_DOWN = CreatureRig.LOOK_DOWN;
 
     private final Entity entity;
     private final double ox, oy, oz, cos, sin, scale;
@@ -43,6 +43,7 @@ public final class LevelGround implements CreatureRig.GroundHeight {
         BlockHitResult hit = entity.level().clip(
                 new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
         if (hit.getType() == HitResult.Type.MISS) return -RAY_DOWN;
+        if (hit.isInside()) return 0; // inside a wall there is no ground to step up on: the foot stays level with the others
         return (hit.getLocation().y - oy) / scale;
     }
 }

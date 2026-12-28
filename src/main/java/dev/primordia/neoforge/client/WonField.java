@@ -108,13 +108,15 @@ public final class WonField {
     /** The weapons that are taken. */
     static final Set<Integer> weapons = new HashSet<>();
     static int goods, food;
+    /** How many of each other pile of goods are taken. */
+    static int[] more = {};
 
     static AfterBattlePayload told() {
         return told;
     }
 
     static FieldSpoils.Take take() {
-        return new FieldSpoils.Take(Set.copyOf(weapons), goods, food);
+        return new FieldSpoils.Take(Set.copyOf(weapons), goods, food, java.util.Arrays.stream(more).boxed().toList());
     }
 
     static void take(FieldSpoils.Take t) {
@@ -122,6 +124,8 @@ public final class WonField {
         weapons.addAll(t.weapons());
         goods = t.goods();
         food = t.food();
+        more = new int[told == null ? 0 : told.spoils().more().size()];
+        for (int i = 0; i < more.length && i < t.more().size(); i++) more[i] = t.more().get(i);
     }
 
     /** As it is before anything is chosen: the best that fits. */
@@ -165,7 +169,7 @@ public final class WonField {
     /** It is over: tells the server what is taken, and the player goes home. */
     static void done() {
         if (told == null) return;
-        PacketDistributor.sendToServer(new AfterBattleTakePayload(java.util.Arrays.stream(captives).boxed().toList(), Set.copyOf(weapons), goods, food));
+        PacketDistributor.sendToServer(new AfterBattleTakePayload(java.util.Arrays.stream(captives).boxed().toList(), Set.copyOf(weapons), goods, food, java.util.Arrays.stream(more).boxed().toList()));
         clear();
         Minecraft.getInstance().setScreen(null);
     }

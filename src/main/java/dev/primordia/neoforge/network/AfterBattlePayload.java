@@ -29,9 +29,19 @@ import java.util.List;
  * @param caught  the foes who didn't get away, a stack of each, and {@code held} how many of each go along so far
  * @param spoils  what lies on the field
  * @param bodies  the bodies of the species that are here
+ * @param freed   how many of the last stacks of {@code caught} are no foes: the beaten held them, they are free now, and those who come along serve at once
  */
 public record AfterBattlePayload(String town, List<Line> lines, Numbers numbers, List<Squad> caught, List<Integer> held, FieldSpoils spoils,
-                                 List<Genome> bodies) implements CustomPacketPayload {
+                                 List<Genome> bodies, int freed) implements CustomPacketPayload {
+    public AfterBattlePayload(String town, List<Line> lines, Numbers numbers, List<Squad> caught, List<Integer> held, FieldSpoils spoils, List<Genome> bodies) {
+        this(town, lines, numbers, caught, held, spoils, bodies, 0);
+    }
+
+    /** Whether a stack of {@code caught} is one the beaten held. */
+    public boolean freed(int stack) {
+        return stack >= caught.size() - freed;
+    }
+
     /**
      * One stack of the party.
      *
@@ -74,7 +84,12 @@ public record AfterBattlePayload(String town, List<Line> lines, Numbers numbers,
         b.writeUtf(m.spoils.good());
         b.writeVarInt(m.spoils.goods());
         b.writeVarInt(m.spoils.food());
+        b.writeCollection(m.spoils.more(), (o, p) -> {
+            o.writeUtf(p.item());
+            o.writeVarInt(p.count());
+        });
         b.writeCollection(m.bodies, BODY);
+        b.writeVarInt(m.freed);
     }
 
     private static AfterBattlePayload read(FriendlyByteBuf b) {
@@ -86,8 +101,8 @@ public record AfterBattlePayload(String town, List<Line> lines, Numbers numbers,
         Numbers n = new Numbers(b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt(), b.readInt());
         List<Integer> held = b.readList(FriendlyByteBuf::readVarInt);
         List<Prize> weapons = b.readList(i -> new Prize(Design.parse(i.readUtf()).orElse(Design.FIRST), i.readEnum(Quality.class)));
-        FieldSpoils spoils = new FieldSpoils(weapons, b.readUtf(), b.readVarInt(), b.readVarInt());
-        return new AfterBattlePayload(town, List.copyOf(lines), n, SquadNbt.readAll(t, "Caught"), held, spoils, b.readList(BODY));
+        FieldSpoils spoils = new FieldSpoils(weapons, b.readUtf(), b.readVarInt(), b.readVarInt(), b.readList(i -> new FieldSpoils.Pile(i.readUtf(), i.readVarInt())));
+        return new AfterBattlePayload(town, List.copyOf(lines), n, SquadNbt.readAll(t, "Caught"), held, spoils, b.readList(BODY), b.readVarInt());
     }
 
     @Override
