@@ -198,10 +198,6 @@ final class Assault {
             if (e.isDowned() || running.containsKey(id)) continue;
             if (known.add(id)) {
                 Squad who = n.who.get(id);
-                if (CityGuards.isRelief(e)) {
-                    nerves.more(false, 1);
-                    all++;
-                }
                 nerves.join(id, false, who == null ? CityGuards.isMilitia(e) ? 0 : 1 : who.rank().tier(), false, morale);
             }
             nerves.at(id, CityGuards.placeOf(n, e), e.getX(), e.getY(), e.getZ());
@@ -258,7 +254,7 @@ final class Assault {
         known.remove(e.getUUID());
         hunts.remove(e.getUUID());
         if (nerves != null) nerves.left(e.getUUID());
-        boolean soldier = !CityGuards.isMilitia(e) && !CityGuards.isRelief(e);
+        boolean soldier = !CityGuards.isMilitia(e);
         Squad who = CityGuards.leaves(n, e);
         if (who != null) ran.add(who); else if (soldier) hired++;
     }

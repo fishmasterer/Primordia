@@ -606,7 +606,7 @@ final class Stormers {
         }
         switch (way.kind()) {
             case GATE -> go(c, way.lane().open() ? g.face(way.side(), -4) : way.spot(), 1.5);
-            case BREACH -> go(c, s.breach.face(-4), 1.5);
+            case BREACH -> go(c, way.spot().lerp(way.hold(), 1.5), 1.5); // 4 blocks inside
             case LADDER -> {
                 // Each takes one of that side's ladders by its own number, so that all of them are used.
                 SiegeLadders.Ladder l = way.ladders().get(Math.floorMod(c.getId(), way.ladders().size()));

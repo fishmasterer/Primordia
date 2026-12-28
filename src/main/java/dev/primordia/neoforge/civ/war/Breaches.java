@@ -85,14 +85,19 @@ final class Breaches {
 
     // ---- the wall falls and stands again ---------------------------------------------------------------------------
 
-    /** Opens the breach of a siege whose walls are gone, once its land is there. Returns whether it did. */
+    /** Opens the breach of a siege whose walls are gone, once its land is there, and the second on the gate's other side once they took half as much again. Returns whether it did. */
     static boolean open(MinecraftServer server, ServerLevel level, Sieges.Siege s, Sieges.Geo g) {
-        if (s.breach != null || s.walls < 1 || !g.walled()) return false;
-        SiegeRules.Gate gate = Blockade.gate(s, g);
+        boolean second = s.breach != null;
+        if (s.breach2 != null || s.walls < 1 || second && s.more < 1 || !g.walled()) return false;
+        SiegeRules.Gate gate = second ? s.breach.gate() : Blockade.gate(s, g);
         // On the side of the gate that the camp is nearer to.
-        int side = (gate.dx == 0 ? s.banner.getX() - g.middle().getX() : s.banner.getZ() - g.middle().getZ()) < 0 ? -1 : 1;
+        int side = (second ? -1 : 1) * ((gate.dx == 0 ? s.banner.getX() - g.middle().getX() : s.banner.getZ() - g.middle().getZ()) < 0 ? -1 : 1);
         int[] o = g.line().breach(gate, side);
         BlockPos middle = new BlockPos(g.x() + o[0], g.y(), g.z() + o[1]);
+        if (second && middle.equals(s.breach.middle())) { // the camp was moved: the other one is still on the other side
+            o = g.line().breach(gate, -side);
+            middle = new BlockPos(g.x() + o[0], g.y(), g.z() + o[1]);
+        }
         int reach = AssaultRules.BREACH_HALF + HEAP;
         if (!level.hasChunksAt(middle.offset(-reach, 0, -reach), middle.offset(reach, 0, reach))) return false;
         boolean stone = g.wall() == RivalCityLayout.Wall.STONE;
@@ -112,13 +117,14 @@ final class Breaches {
         }
         Map<BlockPos, BlockState> before = new LinkedHashMap<>();
         for (BlockPos at : after.keySet()) before.put(at, level.getBlockState(at));
-        s.breach = new Breach(gate, middle, before);
+        Breach made = new Breach(gate, middle, before);
+        if (second) s.breach2 = made; else s.breach = made;
         // On the disk before the first block goes: whatever happens to the server, the siege knows what stood there.
         Sieges.Data.get(server).setDirty();
         server.overworld().getDataStorage().save();
         after.forEach((at, now) -> level.setBlock(at, now, QUIETLY));
         level.playSound(null, middle, PrimordiaSounds.RAM_HIT.get(), SoundSource.BLOCKS, 5, 0.4f);
-        Vec3 at = s.breach.face(1);
+        Vec3 at = made.face(1);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (stone ? Blocks.STONE_BRICKS : Blocks.OAK_LOG).defaultBlockState()), at.x, at.y + 2, at.z, 200, 1.8, 2, 1.8, 0.2);
         level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y + 1, at.z, 40, 2, 1.5, 2, 0.02);
         return true;
@@ -132,7 +138,13 @@ final class Breaches {
 
     /** The wall stands again as it did, and whoever was in the gap is put down outside it. The land is loaded for it if it isn't. */
     static void mend(MinecraftServer server, Sieges.Siege s) {
-        Breach b = s.breach;
+        mend(server, s, s.breach2);
+        mend(server, s, s.breach);
+        s.breach = s.breach2 = null;
+        s.more = 0;
+    }
+
+    private static void mend(MinecraftServer server, Sieges.Siege s, Breach b) {
         if (b == null) return;
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
         if (level == null) return;
@@ -142,7 +154,6 @@ final class Breaches {
             if (!now.isAir() && !now.equals(was) && !now.is(Blocks.COBBLESTONE) && !now.is(Blocks.COARSE_DIRT)) level.destroyBlock(at, true);
             level.setBlock(at, was, QUIETLY);
         });
-        s.breach = null;
         Sieges.Data.get(server).setDirty();
         BlockPos out = CityGuards.ground(level, b.face(HEAP));
         AABB gap = new AABB(b.middle()).inflate(AssaultRules.BREACH_HALF + HEAP, HIGH, AssaultRules.BREACH_HALF + HEAP);

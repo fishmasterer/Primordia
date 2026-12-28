@@ -84,7 +84,7 @@ final class EngineCrews {
             if (!pushed && !shoots) continue;
             boolean docked = v.stats().siegeTower() && g.line().towerDocks(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5).isPresent();
             SiegeRules.Gate gate = v.stats().siegeTower() ? side(g, v, towers) : gate(s, g, v);
-            if (docked || pushed && gate == null) { // its work is done
+            if (docked || pushed && (gate == null || s.breach2 != null)) { // its work is done, or two gaps in the wall are enough
                 v.driveAt(null);
                 continue;
             }

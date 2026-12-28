@@ -170,9 +170,10 @@ final class CityGuards {
         }
         for (int i = 0; i < split.gate(); i++) {
             // A breach is held as a gate is, and first of all.
-            boolean gap = s.breach != null && i % 5 == 0;
-            SiegeRules.Gate gate = gap ? s.breach.gate() : gates.get((s.breach == null ? i : i - 1 - i / 5) % gates.size());
-            BlockPos at = ground(level, gap ? s.breach.face(-2) : g.face(gate, -2));
+            List<Breaches.Breach> gaps = s.gaps();
+            Breaches.Breach gap = i % 5 < gaps.size() ? gaps.get(i % 5) : null;
+            SiegeRules.Gate gate = gap != null ? gap.gate() : gates.get((i - Math.min(i % 5 + 1, gaps.size()) - i / 5 * gaps.size()) % gates.size());
+            BlockPos at = ground(level, gap != null ? gap.face(-2) : g.face(gate, -2));
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WARDEN, gate, GuardRules.Line.GATE, at);
             n.reserves.placed(GuardRules.Line.GATE, gate, at);
         }

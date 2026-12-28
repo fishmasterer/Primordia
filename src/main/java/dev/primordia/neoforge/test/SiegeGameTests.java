@@ -1183,12 +1183,24 @@ public final class SiegeGameTests {
             helper.assertTrue(f.siege().wayIn(), "A way in as an open gate is");
             f.timeUp();
             helper.assertTrue(Sieges.forTestsBreach(f.server, f.city).isPresent(), "It stays for the next assault");
+            // Half as much again, and it breaks open on the gate's other side too.
+            Sieges.forTestsWearMore(f.server, f.city, 0.99);
+            Sieges.forTestsCamp(f.level, f.city, 1);
+            helper.assertTrue(Sieges.forTestsSecondBreach(f.server, f.city).isEmpty(), "Not before the walls have taken that");
+            BlockPos other = f.centre.offset(-12, 0, -RING);
+            for (int up = 1; up <= 6; up++) f.level.setBlockAndUpdate(other.above(up), net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState());
+            Sieges.forTestsWearMore(f.server, f.city, 1);
+            Sieges.forTestsCamp(f.level, f.city, 1);
+            helper.assertTrue(Sieges.forTestsSecondBreach(f.server, f.city).filter(other::equals).isPresent() && f.level.getBlockState(other.above()).isAir(), "On the other side: " + Sieges.forTestsSecondBreach(f.server, f.city));
+            Sieges.forTestsReload(f.server, f.city);
+            helper.assertTrue(Sieges.forTestsSecondBreach(f.server, f.city).isPresent() && Sieges.forTestsBreach(f.server, f.city).isPresent(), "Both are saved");
             // Something set down in the gap is not lost with the gap, nor what it holds.
             f.level.setBlockAndUpdate(middle.above(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
             ((net.minecraft.world.level.block.entity.ChestBlockEntity) f.level.getBlockEntity(middle.above())).setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
             f.p.teleportTo(middle.getX() + 0.5, middle.getY() + 1, middle.getZ() + 0.5);
             Sieges.forTestsForget(f.server, f.city);
             helper.assertTrue(land.stream().map(f.level::getBlockState).toList().equals(whole), "The siege over, every block is as it was");
+            helper.assertTrue(f.level.getBlockState(other.above(3)).is(net.minecraft.world.level.block.Blocks.STONE_BRICKS), "On the other side too");
             helper.assertTrue(f.level.noCollision(f.p), "Nobody is left in the wall: " + f.p.position());
             var fell = f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(middle).inflate(8));
             helper.assertTrue(fell.stream().filter(e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND)).mapToInt(e -> e.getItem().getCount()).sum() == 3 && fell.stream().anyMatch(e -> e.getItem().is(net.minecraft.world.item.Items.CHEST)), "The chest and what it held are dropped: " + fell);
@@ -1568,6 +1580,12 @@ public final class SiegeGameTests {
             helper.assertTrue(!Sieges.forTestsWouldSally(f.level, f.city), "Not against somebody without troops");
             party(f, 60);
             helper.assertTrue(!Sieges.forTestsWouldSally(f.level, f.city), "Not against a strong camp");
+            var lord = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(f.server, f.city, f.banner.getX() + 30, f.banner.getZ());
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(f.server, lord.with(new dev.primordia.core.civ.war.Roster(List.of(dev.primordia.core.civ.war.Squad.trained(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.GUARD,
+                    java.util.Optional.empty(), 400, data.get(f.city).orElseThrow().species(), dev.primordia.neoforge.civ.rival.RivalCityWorld.claimant(f.city))))));
+            helper.assertTrue(Sieges.forTestsWouldSally(f.level, f.city), "But with a lord of its side beside the camp it does");
+            dev.primordia.neoforge.civ.war.Roamers.forTestsPut(f.server, lord.at(f.banner.getX() + 300, f.banner.getZ()));
+            helper.assertTrue(!Sieges.forTestsWouldSally(f.level, f.city), "Not while that lord is far off");
             var few = Armies.of(f.p).orElseThrow();
             Armies.forTestsPut(f.server, few.with(new dev.primordia.core.civ.war.Roster(List.of(dev.primordia.core.civ.war.RosterRules.fewer(few.roster().stacks().getFirst(), 59)))));
             helper.assertTrue(Sieges.forTestsWouldSally(f.level, f.city), "But for certain once the troops are gone");
@@ -1994,7 +2012,7 @@ public final class SiegeGameTests {
     }
 
     /** The troops form up by sort before the walls until the horn, go where their leader says, stay there, and leave when told to. */
-    @GameTest(template = "floor", batch = "siege_orders", timeoutTicks = 700)
+    @GameTest(template = "floor", batch = "siege_leader", timeoutTicks = 700)
     public static void aPartyFormsUpAndHearsItsLeader(GameTestHelper helper) {
         Field f = Field.of(helper, 47800);
         BlockPos spot = f.before(32).offset(12, 0, 0);

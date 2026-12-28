@@ -3041,6 +3041,8 @@ public final class CivTests {
         AssaultLanes.Lane gate = new AssaultLanes.Lane("gate", AssaultLanes.OPEN, true, false, false), more = new AssaultLanes.Lane("ladder/EAST", 3 * AssaultLanes.LADDER, true, false, false);
         check("they do beside an open gate, and take three ways at the most", AssaultLanes.taken(List.of(gate, ladder), 26).equals(List.of(gate, ladder)) && AssaultLanes.taken(List.of(gate, ladder, ram, more), 26).equals(List.of(gate, ram, more)));
         check("not even by many ladders where it is broken", AssaultLanes.taken(List.of(more, breach), 26).equals(List.of(breach)));
+        AssaultLanes.Lane second = new AssaultLanes.Lane("breach/2", AssaultLanes.OPEN, true, false, true);
+        check("with two gaps they go in by nothing else", AssaultLanes.taken(List.of(shut, ram, ladder, gate, breach, second), 26).equals(List.of(breach, second)));
         check("none is none", AssaultLanes.taken(List.of(shut), 26).isEmpty());
         check("they wait while something is on its way", !AssaultLanes.goIn(false, false, true));
         check("and go when it is there, when a way is open, or when nothing comes", AssaultLanes.goIn(true, false, true) && AssaultLanes.goIn(false, true, true) && AssaultLanes.goIn(false, false, false));

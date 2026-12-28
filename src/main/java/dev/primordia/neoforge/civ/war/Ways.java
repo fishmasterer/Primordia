@@ -54,7 +54,8 @@ final class Ways {
             w.opened |= open;
             w.all.add(new Way(new Lane("gate/" + gate.name(), open ? AssaultLanes.OPEN : at || comes ? AssaultLanes.RAM : 0, open, comes, false), Kind.GATE, gate, g.face(gate, 2), g.face(gate, WAITS), g.face(gate, -2), List.of()));
         }
-        if (s.breach != null) w.all.add(new Way(new Lane("breach", AssaultLanes.OPEN, true, false, true), Kind.BREACH, s.breach.gate(), s.breach.face(2), s.breach.face(WAITS), s.breach.face(-2), List.of()));
+        for (Breaches.Breach b : s.gaps())
+            w.all.add(new Way(new Lane(b == s.breach ? "breach" : "breach/2", AssaultLanes.OPEN, true, false, true), Kind.BREACH, b.gate(), b.face(2), b.face(WAITS), b.face(-2), List.of()));
         for (SiegeRules.Gate side : SiegeRules.Gate.values()) {
             List<SiegeLadders.Ladder> up = s.ladders.stream().filter(l -> side(l.facing) == side).toList();
             if (up.isEmpty()) continue;
@@ -93,7 +94,7 @@ final class Ways {
         for (Way w : all) {
             double d = switch (w.kind) {
                 case GATE -> Sieges.flat(at, g.face(w.side, 0));
-                case BREACH -> Sieges.flat(at, s.breach.face(0));
+                case BREACH -> Sieges.flat(at, w.spot.lerp(w.hold, 0.5));
                 case TOWER -> Sieges.flat(at, w.spot);
                 case LADDER -> w.ladders.stream().mapToDouble(l -> Sieges.flat(at, Vec3.atBottomCenterOf(l.foot))).min().orElse(POINTS);
             };

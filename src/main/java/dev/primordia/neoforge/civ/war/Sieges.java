@@ -190,6 +190,15 @@ public final class Sieges {
         /** Where its walls have broken open, or null. */
         @javax.annotation.Nullable
         Breaches.Breach breach;
+        /** The second one, on the gate's other side, and how much of what that takes the walls have taken since the first, 0 to 1. */
+        @javax.annotation.Nullable
+        Breaches.Breach breach2;
+        double more;
+
+        /** Where its walls have broken open. */
+        List<Breaches.Breach> gaps() {
+            return breach == null ? List.of() : breach2 == null ? List.of(breach) : List.of(breach, breach2);
+        }
         /** The army that is out on a sally ({@link RivalArmies}). */
         @javax.annotation.Nullable
         UUID sally;
@@ -337,6 +346,8 @@ public final class Sieges {
                 if (s.empty > 0) t.putInt("Empty", s.empty);
                 t.putIntArray("Food", new int[]{s.food, s.holds});
                 if (s.breach != null) t.put("Breach", Breaches.save(s.breach));
+                if (s.breach2 != null) t.put("Breach2", Breaches.save(s.breach2));
+                if (s.more > 0) t.putDouble("More", s.more);
                 if (s.sally != null) t.putUUID("Sally", s.sally);
                 if (s.led != null) t.putUUID("Led", s.led);
                 t.put("Ladders", SiegeLadders.save(s.ladders));
@@ -401,6 +412,8 @@ public final class Sieges {
                     s.holds = food[1];
                 }
                 if (t.contains("Breach", Tag.TAG_COMPOUND)) s.breach = Breaches.load(t.getCompound("Breach"), registries.lookupOrThrow(Registries.BLOCK)).orElse(null);
+                if (t.contains("Breach2", Tag.TAG_COMPOUND)) s.breach2 = Breaches.load(t.getCompound("Breach2"), registries.lookupOrThrow(Registries.BLOCK)).orElse(null);
+                s.more = Math.max(0, Math.min(1, t.getDouble("More")));
                 if (t.hasUUID("Sally")) s.sally = t.getUUID("Sally");
                 if (t.hasUUID("Led")) s.led = t.getUUID("Led");
                 s.ladders.addAll(SiegeLadders.load(t.getList("Ladders", Tag.TAG_COMPOUND)));
@@ -909,7 +922,7 @@ public final class Sieges {
         });
         RivalCities.attacked(server, c.id(), t.id());
         RivalCities.putProgress(server, c.id(), t.id(), AtlasView.FORCE, AtlasView.SIEGE, 1);
-        tell(server, t, Notify.text(own(c, "civ.sieges.has_declared_siege_on"), t.name(), c.name(), Relief.warning(Relief.senders(server, c, t.id())))
+        tell(server, t, Notify.text(own(c, "civ.sieges.has_declared_siege_on"), t.name(), c.name(), !Storm.on(server, siege) ? Relief.warning(Relief.senders(server, c, t.id())) : "")
                 .withStyle(ChatFormatting.GOLD));
         return true;
     }
@@ -1153,7 +1166,7 @@ public final class Sieges {
         if (n.spawned && !still) Sortie.tick(level, s, c, t, g, n, now);
         if (n.spawned && !still) Harbours.patrol(level, s, c, t, g, n, now);
         if (storm) n.fight.second(server, level, s, c, t, g, n, attackers, still);
-        if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
+        if (n.spawned && !Storm.on(server, s)) Relief.tick(server, level, s, c, t, g, n, now);
         n.strongPoint = strongPoint(level, g, t);
         if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
         // A Martial city's sally: guards standing by the War Banner knock it down.
@@ -2023,6 +2036,15 @@ public final class Sieges {
     /** The middle of the breach in a city's wall on the ring, at the city's ground, if there is one. */
     public static Optional<BlockPos> forTestsBreach(MinecraftServer server, UUID city) {
         return on(server, city).map(s -> s.breach).map(Breaches.Breach::middle);
+    }
+
+    /** The same of the second one, and how far the walls are towards it from now on. */
+    public static Optional<BlockPos> forTestsSecondBreach(MinecraftServer server, UUID city) {
+        return on(server, city).map(s -> s.breach2).map(Breaches.Breach::middle);
+    }
+
+    public static void forTestsWearMore(MinecraftServer server, UUID city, double lost) {
+        Data.get(server).on(city).ifPresent(s -> s.more = lost);
     }
 
     /** What the walls have lost, 0 to 1. */

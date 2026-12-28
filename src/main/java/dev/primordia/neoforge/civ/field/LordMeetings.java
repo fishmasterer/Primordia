@@ -94,7 +94,7 @@ public final class LordMeetings {
     }
 
     /** Whether a player is fighting a lord's party. */
-    static boolean fights(UUID player) {
+    public static boolean fights(UUID player) {
         Met m = met.get().get(player);
         return m != null && m.fighting;
     }
