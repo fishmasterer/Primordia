@@ -124,7 +124,8 @@ def hide(kind="bars", skin="scales", belly=0.3, seed=0, face=True):
     return m
 
 
-def limb(skin="scales", seed=0, sock=1.3):
+def limb(skin="scales", seed=0, sock=1.3, joined=False):
+    """A leg's or an arm's hide. joined: the top of the thigh is as dark as the flank it grows out of, and the shin is no paler than the thigh."""
     tx = SKIN[skin]
 
     def m(c):
@@ -133,7 +134,8 @@ def limb(skin="scales", seed=0, sock=1.3):
         t = c.tone + tx(c, seed) * 0.8
         if c.tag == "mark": return (t, D)
         if c.tag == "belly": return (t + 0.5, A)
-        if c.bone == "ik_upper": t += 0.4 * (c.down > 0.6) - 0.3 * (c.down < 0.3)
+        if c.bone in ("ik_haunch", "ik_upper") and joined: t += (1.8 if c.n[1] > 0.5 else 0) + 0.5 * max(0, min(1, (c.y + 5) / 4)) + 0.5 * max(0, min(1, (-7 - c.y) / 3))
+        elif c.bone == "ik_upper": t += 0.4 * (c.down > 0.6) - 0.3 * (c.down < 0.3)
         if c.tag == "shin": t += 0.4 + (0.7 * sock if c.down > 0.45 + hash2(c.fx, c.face == "east", 5) * 0.25 else 0)
         if c.tag == "foot": t += sock
         return (max(0.5, min(3.8, t)), B)
@@ -336,32 +338,43 @@ def eyes_basic():
 
 
 
+def haunch(s, w, d, back=0.0, muscle=True):
+    """The top of a leg, w across and d long, on a bone of its own that stays with the flank while the thigh swings under it: a
+    shoulder leaning in to the body, rounded off above and below. The game paints it and the thigh with the body's own markings. back
+    moves it toward the tail. muscle=False leaves out the swell of the thigh below it, for one with feathers there."""
+    s.bone("ik_haunch", "ik_upper")
+    lean = dict(rot=(0, 0, 8), pivot=(0, -3, 0))
+    s.box("ik_haunch", (-w / 2, -6, -d / 2 + back), (w, 7, d), **lean)
+    s.box("ik_haunch", (-w / 2 + 0.4, -7.6, -d / 2 + 1.5 + back), (w - 1, 3, d - 3), **lean)
+    s.box("ik_haunch", (-w / 2 + 0.4, 0, -d / 2 + 1.5 + back), (w - 1, 2, d - 3), **lean)
+    if muscle: s.box("ik_upper", (-w / 2 + 0.9, -9, -d / 2 + 1.5 + back * 0.5), (w - 2, 5, d - 3))
+
+
 def leg_fast():
     """A runner's leg in fewer pieces: a deep haunch, a thin shin with the heel carried high, three long toes."""
-    s = leg("leg_fast", limb("scales", 4), (5, 10, 6), (3, 11, 3)); n = s.knee
-    s.box("ik_upper", (-3, -7, -5), (6, 9, 10)); s.box("ik_upper", (-2.5, -9.5, -4), (5, 4, 7))
-    s.box("ik_lower", (-1.98, n - 3, -2.6), (4, 5, 5))
-    s.box("ik_lower", (-1.02, n - 7, 0.9), (2, 6, 2), "shin")
+    s = leg("leg_fast", limb("scales", 4, 1.7, joined=True), (4, 10, 5), (3, 11, 3)); n = s.knee
+    haunch(s, 6, 8, 0.6)
+    s.box("ik_lower", (-1.98, n - 2.6, -2.2), (4, 4, 4))
+    s.box("ik_lower", (-1.02, n - 7, 0.7), (2, 6, 2), "shin")
     s.box("ik_foot", (-1.5, 0.4, -1.4), (3, 4, 3), "foot")
     s.box("ik_foot", (-2.02, 0.2, -3.2), (4, 2, 4), "foot")
-    for x, a, l in ((-1.6, 18, 4), (0, 0, 5), (1.6, -18, 4)):
+    for x, a, l in ((-1.6, 18, 3), (0, 0, 4), (1.6, -18, 3)):
         at = dict(rot=(0, a, 0), pivot=(x, 0, -1.5))
         s.box("ik_foot", (x - 1, 0.1 + 0.02 * a / 18, -1.5 - l), (2, 2, l), "foot", **at)
-        s.box("ik_foot", (x - 0.5, 0.05, -3.2 - l), (1, 1, 2), "claw", **at)
+        s.box("ik_foot", (x - 0.5, 0.05, -3.2 - l), (1, 1, 2), "horn", **at)
     leg_done(s, 1.1); grain("leg_fast")
 
 
 def leg_padded():
-    """A soft walker's leg: a long furred thigh, a straight shin with a feathered ankle, and a round pad."""
-    s = leg("leg_padded", limb("fur", 9, 0.7), (6, 10, 7), (4, 10, 4)); n = s.knee
-    s.box("ik_upper", (-3.5, -7, -4.6), (7, 9, 9))
+    """A soft walker's leg: a round furred thigh, a straight shin with a feathered ankle, and a round pad."""
+    s = leg("leg_padded", limb("fur", 9, 1.4, joined=True), (5, 10, 6), (4, 10, 4)); n = s.knee
+    haunch(s, 7, 9)
     s.box("ik_lower", (-2.4, n - 2.4, -2.6), (5, 4, 5))
-    s.box("ik_foot", (-2, 0.4, -2.2), (4, 4, 4), "foot")
-    for r, at in (((0, 0, 0), (-3.5, 0.6, 2.3)), ((0, 0, 0), (-3.5, 0.6, -2.4))):
-        s.plane("ik_foot", at, (7, 5, 0), [".wwwww.", "wwgwwgw", "gwwgwwg", "g.gwg.g", "..g.g.."], FR)
-    for x in (1, -1): s.plane("ik_foot", (x * 2.5, 0.6, -3), (0, 5, 6), ["wwwwww", "wgwwgw", "gwwgww", "g.gw.g", "..g..."], FR)
-    s.box("ik_foot", (-3, 0, -4), (6, 2, 6), "foot")
-    for x in (-2, 0, 2): s.box("ik_foot", (x - 0.98 , 0.02, -5.4 - (x == 0) * 0.6), (2, 2, 2), "claw")
+    s.box("ik_foot", (-2, 0.4, -2), (4, 4, 4), "foot")
+    for z in (2.2, -2.2): s.plane("ik_foot", (-2.5, 0.8, z), (5, 4, 0), ["wwwww", "wgwwg", "gwgww", ".g.g."], FR)
+    for x in (1, -1): s.plane("ik_foot", (x * 2.2, 0.8, -2.5), (0, 4, 5), ["wwwww", "gwwgw", "wgwwg", ".g.g."], FR)
+    s.box("ik_foot", (-2.5, 0, -3.6), (5, 2, 6), "foot")
+    for x in (-1.7, 0, 1.7): s.box("ik_foot", (x - 0.98, 0.02 + (x == 0) * 0.03, -5 - (x == 0) * 0.5), (2, 2, 2), "horn")
     leg_done(s, 1.0); grain("leg_padded")
 
 
