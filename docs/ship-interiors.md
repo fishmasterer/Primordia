@@ -420,10 +420,12 @@ turn a slow, dim red until all power is back.
     the player is told it on walking up. It is worked out from the ship each time and never saved.
   - **What is sent.** Only to players within 12 blocks of an open doorway who may board (dropped past 16): the chunks round the
     other doorway (5 by 5 outside, the ship's own rooms inside) as the game's own chunk packets, two a tick and never more than
-    eight unread, then every block and light change in them, and up to 24 living things within 32 blocks as plain bodies. The
+    eight unread, then every block and light change in them, and up to 24 bodies within 32 blocks, the ship itself always first. The
     server keeps the far chunks loaded while anyone watches. Nothing is sent for a shut door.
   - **What is drawn.** The client keeps the other side in a small world of its own, builds it on one worker thread and draws it
-    only inside the doorway. Beyond the sent land the far land of `FarLand` is drawn when it is at hand.
+    only inside the doorway. That world's clock follows this one's (a boost is timed by it), and the ship seen in it gets its
+    ramp and moving parts from `ShipEntity.seen`. The door's blocks are three high and the doorway 2.6: while it is open
+    `DoorLintel` draws a beam over it in place of the highest ones. Beyond the sent land the far land of `FarLand` is drawn when it is at hand.
   - **Stepping through.** The server decides: when a watcher crosses the frame it moves them to the same spot of the other
     doorway, keeping speed and look, and their companions follow. The client already holds the chunks, so nothing is waited for.
     Riders and passengers of something are not taken through; they are told to get off first. A step straight back
