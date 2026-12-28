@@ -161,7 +161,7 @@ public final class HireScreen extends WordsScreen {
         title(f, view.name(), false);
         title(f, Tidepool.money(view.price()), true);
         int days = view.offer().map(HeroPayload.Offer::days).orElse(0), fund = view.offer().map(HeroPayload.Offer::fund).orElse(0);
-        lines(f, List.of(days == 1 ? tr("where.last", view.place()) : tr("where", view.place(), days)), false, SOFT);
+        lines(f, List.of(days == 1 ? tr("where.last", view.place()) : tr("where", view.place(), days), Tidepool.tr("hero.temper." + view.heart().temper() + ".cares")), false, SOFT);
         lines(f, List.of(tr("wage", Tidepool.number(view.pay())), tr("fund", Tidepool.number(fund))), true, fund < view.price() ? BAD : SOFT);
         does(f);
         for (Standing s : standing) if (s.id().equals("who")) tag(s.feet().add(0, look.top() + 0.15, 0), view.name(), WHITE, trade(), SOFT, false, "");

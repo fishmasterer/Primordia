@@ -44,7 +44,7 @@ public final class HeroRules {
 
     /** After something taught a hero this much experience of a skill, by the sums a player learns by. */
     public static Hero learnt(Hero h, Skill s, int experience, long day, double speed) {
-        return h.with(SkillRules.learnt(h.sheet(), s, experience, false, day, speed * (1 + gives(h, Boon.LESSONS))));
+        return h.with(SkillRules.learnt(h.sheet(), s, experience, false, day, speed * (1 + gives(h, Boon.LESSONS)) * (h.heart().level() > 0 ? 1 + HeroHeart.KEEN : 1)));
     }
 
     /**

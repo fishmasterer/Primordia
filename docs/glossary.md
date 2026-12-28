@@ -145,6 +145,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Hero | One of your kin or a companion with skills of their own, who follows you by name | champion, leader, character |
+| Kind, Honest, Generous, Brave, Fierce; Proud to follow, Content, Unhappy, Had enough | What a hero cares for, and how they feel about following you (`docs/hero-hearts.md`) | trait, relation, morale (that is a party's) |
 | Attribute | Strength, Toughness, Cunning, Charm or Wits: what three skills each come from. 2 to 10 | stat, characteristic |
 | Focus (point) | A point put into one skill, 5 at most: it is learned faster and further | specialisation, skill point |
 | Level | How far you or a hero have come in all, 1 to 50. Not the evolution level, which is called that in full | XP level, rank |

@@ -4,7 +4,10 @@ import dev.primordia.core.civ.hero.CaptainRules;
 import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroBook;
+import dev.primordia.core.civ.hero.HeroHeart;
+import dev.primordia.core.civ.hero.HeroHeart.Temper;
 import dev.primordia.core.civ.hero.HeroRules;
+import dev.primordia.core.civ.rival.TownName.Deed;
 import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.war.Captives;
 import dev.primordia.core.civ.war.PartyDraft;
@@ -55,6 +58,7 @@ final class HeroTests {
         duties();
         captains();
         wits();
+        hearts();
     }
 
     private static Hero hero(int n) {
@@ -84,7 +88,7 @@ final class HeroTests {
         check("what is brought in never lowers a skill", now.of(PLAYER).value(Skill.TRADING) == 90 && now.of(PLAYER).value(Skill.CARVING) == 12 && now.of(new UUID(1, 1)).level(Skill.TRADING) == 150);
         check("and bringing it in again changes nothing", now.adopt(Skill.CARVING, java.util.Map.of(PLAYER, 12.0)).equals(now));
         check("an older world's profit is as much Trading as its rank was", TradeRank.skill(0) == 0 && TradeRank.skill(500) == 75 && TradeRank.skill(1_500) == 112.5 && TradeRank.skill(2_500) == 150 && TradeRank.skill(6_000) == 225 && TradeRank.skill(12_000) == 300 && TradeRank.skill(1e9) == 300);
-        Hero old = new Hero(new UUID(8, 1), PLAYER, Hero.Kind.KIN, "Pip", Sheet.NONE.with(Skill.CLAWS, 30), 90, 0, 0, Duty.NONE, 0);
+        Hero old = new Hero(new UUID(8, 1), PLAYER, Hero.Kind.KIN, "Pip", Sheet.NONE.with(Skill.CLAWS, 30), 90, 0, 0, Duty.NONE, 0, HeroHeart.NONE);
         check("an older world's fighter is as good before their body is seen", old.level(Skill.SHOOTING) == 90 && old.level(Skill.CLAWS) == 90);
         check("and after, with what their body fights with", old.settled(Skill.TAIL).sheet().value(Skill.TAIL) == 90 && old.settled(Skill.TAIL).fought() == 0 && old.settled(Skill.TAIL).level(Skill.CLAWS) == 90 && old.settled(Skill.TAIL).fights(Skill.CLAWS) == Skill.TAIL);
         check("whoever never fought fights as their body does", hero(1).fights(Skill.SHOOTING) == Skill.SHOOTING);
@@ -400,5 +404,55 @@ final class HeroTests {
         PartyDraft d = PartyDraft.road(Roster.NONE.with(s), Roster.NONE, Captives.NONE).with(new PartyDraft.Step(PartyDraft.What.MOVE, true, s.species(), PartyDraft.kind(s), "", 12), 1);
         Squad there = d.other().stacks().getFirst();
         check("handed to a captain on the road, wounds heal no sooner", d.party().isEmpty() && there.size() == 12 && there.fit(1) == s.fit(1) && there.fit(3) == s.fit(3));
+    }
+
+    /** What they make of the town's deeds ({@link HeroHeart}). */
+    private static void hearts() {
+        HeroHeart kind = HeroHeart.of(Temper.KIND), fierce = HeroHeart.of(Temper.FIERCE);
+        java.util.Set<Temper> all = new java.util.HashSet<>();
+        for (int i = 0; i < 200; i++) all.add(Temper.of(new UUID(i, 31 * i)));
+        check("everybody cares for something, and always for the same", all.size() == Temper.values().length && hero(3).heart().temper() == hero(3).heart().temper() && hero(3).heart().feels() == 0);
+        boolean both = true;
+        for (Temper t : Temper.values()) {
+            both &= java.util.Arrays.stream(Deed.values()).anyMatch(d -> t.minds(d) > 0) && java.util.Arrays.stream(Deed.values()).anyMatch(d -> t.minds(d) < 0);
+        }
+        check("everybody can be pleased and upset", both);
+        check("what doesn't concern them changes nothing", kind.did(Deed.BROKE_TREATY, 1, true).equals(kind));
+        HeroHeart one = kind.did(Deed.RAIDED_TRIBE, 1, true);
+        check("a raid upsets a kind one, and they say so", one.feels() == -16 && one.level() == -1 && one.says().equals(java.util.Optional.of(Deed.RAIDED_TRIBE)) && !one.heard());
+        check("a fierce one likes it, and minds mercy but not a small kindness", fierce.did(Deed.RAIDED_TRIBE, 1, true).feels() == 16 && fierce.did(Deed.SPARED_CITY, 1, true).feels() == -30 && fierce.did(Deed.RESCUED, 1, true) == fierce);
+        HeroHeart quiet = one.told(1).refused().did(Deed.RAIDED_CITY, 2, true);
+        check("they don't speak up every day", quiet.feels() == -32 && quiet.says().isEmpty() && quiet.heard());
+
+        HeroHeart last = quiet.did(Deed.RAIDED_CITY, 3, true).did(Deed.RAIDED_CITY, 3, true);
+        check("near the end they always speak, and nobody goes unwarned", last.feels() == -64 && last.level() == -2 && !last.heard() && !last.leaves() && !last.did(Deed.RAIDED_CITY, 9, true).leaves());
+        last = last.told(3);
+        check("nor on the day they were warned", last.warned() == 3 && !last.did(Deed.RAIDED_CITY, 3, true).leaves());
+        HeroHeart goes = last.did(Deed.RAIDED_CITY, 4, true);
+        check("after that once more is too much", goes.leaves() && !goes.heard() && goes.says().isPresent());
+        check("but kin and friends never leave", !last.did(Deed.RAIDED_CITY, 4, false).leaves());
+        check("a promise keeps them, and the next deed breaks it", !goes.promised(4).leaves() && goes.promised(4).did(Deed.RAIDED_CITY, 5, true).leaves() && !goes.promised(4).did(Deed.RAIDED_CITY, 5, true).believes(6));
+        check("what they like makes up for it, and wipes the warning", last.did(Deed.SPARED_CITY, 4, true).warned() == HeroHeart.NEVER && last.did(Deed.SPARED_CITY, 4, true).level() == -1);
+
+        HeroHeart poor = HeroHeart.of(Temper.GENEROUS);
+        int days = 0;
+        for (; poor.level() > -2; days++) poor = poor.dawn(days).did(Deed.UNPAID, days, true).did(Deed.HUNGRY, days, true).told(days);
+        check("a town without money and food has over a week before the warning", days >= 9 && days <= 11);
+        for (int i = 0; i < 20; i++) poor = poor.did(Deed.UNPAID, days + i, true).told(days + i);
+        check("and nobody leaves over that, but over what it chose to do", !poor.leaves() && poor.did(Deed.DEMANDED, days + 30, true).leaves());
+
+        HeroHeart sworn = one.told(1).promised(1);
+        check("a promise helps at once and is worse when broken", sworn.feels() == -6 && sworn.says().isEmpty() && sworn.did(Deed.RAIDED_TRIBE, 5, true).feels() == -38 && sworn.did(Deed.RAIDED_TRIBE, 1 + HeroHeart.HOLDS, true).feels() == -22);
+        HeroHeart fooled = sworn.did(Deed.RAIDED_TRIBE, 5, true).told(5);
+        check("whoever was fooled believes nothing for a while", fooled.promised(6).equals(fooled) && fooled.believes(5 + HeroHeart.HOLDS));
+        HeroHeart far = one;
+        for (int d = 2; d < 40; d++) far = far.dawn(d);
+        check("it wears off, and they stop waiting for an answer", far.feels() == 0 && far.says().isEmpty());
+        check("nobody feels more than all", kind.did(Deed.DEVASTATED, 1, true).did(Deed.DEVASTATED, 2, true).feels() == -HeroHeart.MOST);
+
+        Hero h = hero(1).with(new HeroHeart(Temper.KIND, -60, java.util.Optional.empty(), 1, -1, -1, 1, false, true));
+        check("one of your own who has had enough helps with nothing, a hired one until they go", !h.helps() && h.withPay(20, 0).helps() && hero(1).helps());
+        Hero proud = hero(1).with(new HeroHeart(Temper.KIND, HeroHeart.PROUD, java.util.Optional.empty(), -1, -1, -1, -1, false, true));
+        check("a proud one learns faster", HeroRules.learnt(proud, Skill.TRADING, 500, 1, 1).value(Skill.TRADING) > HeroRules.learnt(hero(1), Skill.TRADING, 500, 1, 1).value(Skill.TRADING));
     }
 }

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Talent;
+import dev.primordia.core.civ.hero.HeroHeart;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.skill.ScoutRules;
@@ -48,6 +49,8 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     @Nullable private Skill choosing;
     private int choosingAt;
     private boolean sure, changed, story;
+    /** Whether the player answers later what the hero has to say. */
+    private boolean later;
     private final List<Hover> hovers = new ArrayList<>();
 
     private record Hover(Tidepool.Rect at, Supplier<List<String>> lines) {}
@@ -88,6 +91,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             s.choosing = null;
             s.story = s.story && s.view.id().equals(was);
             s.sure = false;
+            s.later = s.later && s.view.id().equals(was);
             s.rebuildWidgets();
         } else mc.setScreen(new HeroScreen(msg, mc.screen));
     }
@@ -187,6 +191,18 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             addRenderableWidget(TidepoolButton.of(tr("back"), b -> tell(false), p.cx() - 30, p.bottom() - 24, 60, 18).theme(T));
             return;
         }
+        if (speaks()) {
+            Tidepool.Rect p = popup();
+            int y = p.bottom() - 24, w = (p.w() - 16 - 60 - 8) / 2;
+            var promise = addRenderableWidget(TidepoolButton.of(tr("says.promise"), b -> decide(Action.PROMISE, ""), p.x() + 8, y, w, 18).theme(T));
+            promise.active = view.heart().believes();
+            addRenderableWidget(TidepoolButton.of(tr("says.refuse"), b -> decide(Action.REFUSE, ""), p.x() + 12 + w, y, w, 18).theme(T));
+            addRenderableWidget(TidepoolButton.of(tr("later"), b -> {
+                later = true;
+                rebuildWidgets();
+            }, p.right() - 8 - 60, y, 60, 18).theme(T));
+            return;
+        }
         if (!view.story().isEmpty()) {
             Tidepool.Rect l = who();
             addRenderableWidget(TidepoolButton.of(tr("story"), b -> tell(true), l.right() - 5 - 38, l.y() + 47, 38, 14).theme(T));
@@ -214,6 +230,9 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             b.active = view.why().isEmpty();
         }
     }
+
+    /** Whether they have something to say that the player hasn't answered or put off. */
+    private boolean speaks() { return !later && choosing == null && !story && !view.heart().says().isEmpty(); }
 
     private void tell(boolean on) {
         story = on;
@@ -266,7 +285,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         renderBackground(g, mx, my, partialTick);
         hovers.clear();
-        boolean picks = choosing != null || story;
+        boolean picks = choosing != null || story || speaks();
         Tidepool.Rect f = frame();
         T.panel(g, f);
         T.titlePlate(g, font, Tidepool.fitTitle(font, view.name(), f.w() - 60), f.cx(), f.y() + 4);
@@ -279,6 +298,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             above(g);
             Tidepool.scrim(g, width, height);
             if (story) story(g);
+            else if (speaks()) says(g);
             else choose(g, mx, my);
         }
         for (Renderable r : renderables) r.render(g, mx, my, partialTick);
@@ -286,7 +306,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     }
 
     private boolean focused(Skill s) {
-        return choosing == null && !story && getFocused() instanceof FocusCard c && c.getY() == skill(skills().indexOf(s)).y();
+        return choosing == null && !story && !speaks() && getFocused() instanceof FocusCard c && c.getY() == skill(skills().indexOf(s)).y();
     }
 
     /** Their face, what they are, what they do, what they are paid, and what they wear. */
@@ -309,6 +329,13 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             g.fill(slot.x(), slot.y(), slot.right(), slot.bottom(), 0xFF1D3355);
             if (!s.isEmpty()) g.renderItem(s, slot.x() + 1, slot.y() + 1);
             hovers.add(new Hover(slot, () -> List.of(s.isEmpty() ? Tidepool.tr("hero.outfit.none") : s.getHoverName().getString(), s.isEmpty() ? Tidepool.tr("hero.outfit.how") : "")));
+        }
+        if (!view.heart().temper().isEmpty()) {
+            int level = heart().level(), fy = y + (view.pay() > 0 ? 33 : 22);
+            String temper = Tidepool.tr("hero.temper." + view.heart().temper()), feels = Tidepool.tr("hero.feels." + HeroHeart.word(level));
+            g.drawString(font, Tidepool.fit(font, temper, w), x, fy, 0xFFD5DDEA, false);
+            g.drawString(font, Tidepool.fit(font, feels, w), x, fy + 11, level > 0 ? 0xFF9BE08A : level < 0 ? 0xFFFF9C8A : 0xFFD5DDEA, false);
+            hovers.add(new Hover(new Tidepool.Rect(r.x(), fy - 1, r.w(), 21), () -> List.of(temper, Tidepool.tr("hero.temper." + view.heart().temper() + ".cares"), Tidepool.tr("hero.feels." + HeroHeart.word(level) + ".more" + (level == -2 && view.pay() == 0 ? ".kin" : "")))));
         }
         if (view.pay() > 0) {
             String pay = Tidepool.tr("hero.pay", Tidepool.number(view.pay()));
@@ -381,6 +408,19 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             g.drawString(font, Tidepool.fit(font, name(two.get(i)), r.w() - 12), r.x() + 6, r.y() + 6, T.cardHead(), false);
             NestFrame.wrapped(g, font, does(two.get(i)), r.x() + 6, r.y() + 18, r.w() - 12, T.text());
         }
+    }
+
+    private HeroHeart heart() {
+        return new HeroHeart(null, view.heart().feels(), java.util.Optional.empty(), HeroHeart.NEVER, HeroHeart.NEVER, HeroHeart.NEVER, HeroHeart.NEVER, false, true);
+    }
+
+    /** The pop-up with what they have to say about a deed of the town. */
+    private void says(GuiGraphics g) {
+        Tidepool.Rect p = popup();
+        T.panel(g, p);
+        Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("hero.says.title", view.name()), p.w() - 16), p.cx(), p.y() + 8, T.head(), false);
+        int y = NestFrame.wrapped(g, font, Component.translatable("primordia.msg.civ.heroes.says." + view.heart().says()).getString(), p.x() + 10, p.y() + 24, p.w() - 20, T.text());
+        NestFrame.wrapped(g, font, Tidepool.tr(view.heart().believes() ? "hero.says.how" : "hero.says.doubts"), p.x() + 10, y + 4, p.w() - 20, T.cardHead());
     }
 
     /** The pop-up with their deeds, each with its day: the same story their page as one of the kin told. */

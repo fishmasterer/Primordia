@@ -353,7 +353,7 @@ public final class CaptainGameTests {
         RivalArmies.Army raid = at.send(city, x + 8, z);
         helper.assertTrue(RivalArmies.number(server, raid.id()) >= 8, "Far too many for three");
         Hero mine = at.now();
-        Heroes.forTestsPut(server, new Hero(mine.id(), UUID.randomUUID(), mine.kind(), mine.name(), mine.sheet(), mine.fought(), mine.pay(), mine.unpaid(), mine.duty(), mine.setOut()));
+        Heroes.forTestsPut(server, new Hero(mine.id(), UUID.randomUUID(), mine.kind(), mine.name(), mine.sheet(), mine.fought(), mine.pay(), mine.unpaid(), mine.duty(), mine.setOut(), mine.heart()));
         helper.assertTrue(Captains.heads(server, p, at.town) == null, "They stay where they are");
         Captains.meets(server, p, at.town);
         helper.assertTrue(Armies.get(server, p.id()).equals(java.util.Optional.of(p)), "and nobody touches them");

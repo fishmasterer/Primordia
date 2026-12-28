@@ -281,6 +281,10 @@ public final class JournalScenes {
                     step("Your deeds make you a name.", "You spare a city, or pillage it.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("People talk about it.", "They tell each other what you did.", wild(Spot.LEFT), kin(Spot.RIGHT)),
                     step("They greet you by it.", "Some like it, some don't.", you(Spot.LEFT), glyph("display_dance", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
+            new Scene("hero_hearts", List.of(
+                    step("Heroes watch what you do.", "Each cares for one thing.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), kin(Spot.RIGHT)),
+                    step("They tell you.", "Answer them on their page.", you(Spot.LEFT), key("party", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("Too much, and they go.", "They warn you first.", you(Spot.LEFT), kin(Spot.RIGHT)))),
             new Scene("road_help", List.of(
                     step("Robbers near a cart.", "It is in danger.", item("minecraft:barrel", Spot.LEFT), wild(Spot.RIGHT)),
                     step("Beat them.", "Alone, or with your troops.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),

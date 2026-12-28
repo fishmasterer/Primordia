@@ -101,7 +101,12 @@ public final class CityTakenScreen extends WordsScreen {
             PacketDistributor.sendToServer(new CityTakenActionPayload(msg.city(), picked));
             onClose();
         });
-        lay(words, List.of(), gold, List.of(new Said(loot(picked), WHITE), new Said(cost(picked), picked == Spoils.MERCY ? GOOD : BAD), new Said(Tidepool.tr("taken.next"), SOFT)));
+        List<Said> says = new ArrayList<>(List.of(new Said(loot(picked), WHITE), new Said(cost(picked), picked == Spoils.MERCY ? GOOD : BAD)));
+        CityTakenPayload.Minds minds = msg.minds().get(picked.ordinal());
+        if (!minds.bear().isEmpty()) says.add(new Said(Tidepool.tr("taken.bear", String.join(", ", minds.bear())), BAD));
+        if (!minds.enough().isEmpty()) says.add(new Said(Tidepool.tr("taken.enough", String.join(", ", minds.enough())), BAD));
+        says.add(new Said(Tidepool.tr("taken.next"), SOFT));
+        lay(words, List.of(), gold, says);
     }
 
     // ---- the square --------------------------------------------------------------------------------------------------

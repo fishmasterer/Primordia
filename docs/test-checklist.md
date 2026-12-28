@@ -48,6 +48,23 @@ A city that has had enough of its ruler throws them out.
 - [ ] Press Revolt.
   - **Should happen:** Chat says the city has thrown its ruler out and that they are at war. On the Atlas it no longer belongs to that civilization.
 
+### What heroes think
+
+A hero says so when your town does what they can't bear, and a hired one leaves if it goes on.
+
+**Set it up:** A town with a hired hero beside you who is Kind. You stand at its Hall.
+
+- [ ] Press the Party key (O), click the hero and press Meet.
+  - **Should happen:** By their face it says Kind and Content. Point at it to read what they can't bear.
+- [ ] Press Raid, then open their page again.
+  - **Should happen:** Chat has what they say of it. The page asks for your answer.
+- [ ] Press It had to be done, then Fed up, then Raid.
+  - **Should happen:** They warn you that once more is too much. Their page says Had enough.
+- [ ] Press Next dawn, then Raid.
+  - **Should happen:** They say that they leave at dawn, unless you answer them.
+- [ ] Press Next dawn.
+  - **Should happen:** They are gone, and your Party screen shows them no more.
+
 ## 0.44.0
 
 ### Every time

@@ -47,4 +47,4 @@ daily deeds first.**
 
 Rival cities make no name for themselves, so a 30-day run without a player is the same with and without this, and no run covers it: it is tested by its rules only.
 
-What heroes think of it is not built yet.
+Heroes judge the deeds themselves, not the name (`docs/hero-hearts.md`).

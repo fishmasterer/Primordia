@@ -19,8 +19,9 @@ import java.util.UUID;
  * @param unpaid dawns in a row without it
  * @param duty   what they do away from their player
  * @param setOut how many troops they last set out with, for one who leads a party
+ * @param heart  what they make of what their player's town does
  */
-public record Hero(UUID id, UUID owner, Kind kind, String name, Sheet sheet, double fought, int pay, int unpaid, Duty duty, int setOut) {
+public record Hero(UUID id, UUID owner, Kind kind, String name, Sheet sheet, double fought, int pay, int unpaid, Duty duty, int setOut, HeroHeart heart) {
     public enum Kind {
         /** The player's own species, hatched at their Totem. */
         KIN,
@@ -30,10 +31,11 @@ public record Hero(UUID id, UUID owner, Kind kind, String name, Sheet sheet, dou
     public Hero {
         fought = fought > 0 ? Math.min(fought, Skill.TOP) : 0;
         if (name == null) name = "";
+        if (heart.temper() == null) heart = heart.with(HeroHeart.Temper.of(id));
     }
 
     public static Hero named(UUID id, UUID owner, Kind kind, String name) {
-        return new Hero(id, owner, kind, name, Sheet.NONE, 0, 0, 0, Duty.NONE, 0);
+        return new Hero(id, owner, kind, name, Sheet.NONE, 0, 0, 0, Duty.NONE, 0, HeroHeart.NONE);
     }
 
     /** How far they have come in a skill. The three ways of fighting are one thing to a hero: the best of them. */
@@ -53,11 +55,11 @@ public record Hero(UUID id, UUID owner, Kind kind, String name, Sheet sheet, dou
 
     /** With what they knew of fighting before it was three skills put to the one their body is made for. */
     public Hero settled(Skill body) {
-        return fought == 0 ? this : new Hero(id, owner, kind, name, sheet.with(body, Math.max(fought, sheet.value(body))), 0, pay, unpaid, duty, setOut);
+        return fought == 0 ? this : new Hero(id, owner, kind, name, sheet.with(body, Math.max(fought, sheet.value(body))), 0, pay, unpaid, duty, setOut, heart);
     }
 
     public Hero with(Sheet s) {
-        return s.equals(sheet) ? this : new Hero(id, owner, kind, name, s, fought, pay, unpaid, duty, setOut);
+        return s.equals(sheet) ? this : new Hero(id, owner, kind, name, s, fought, pay, unpaid, duty, setOut, heart);
     }
 
     public Hero withSkill(Skill s, double value) {
@@ -65,18 +67,32 @@ public record Hero(UUID id, UUID owner, Kind kind, String name, Sheet sheet, dou
     }
 
     public Hero called(String n) {
-        return n.equals(name) ? this : new Hero(id, owner, kind, n, sheet, fought, pay, unpaid, duty, setOut);
+        return n.equals(name) ? this : new Hero(id, owner, kind, n, sheet, fought, pay, unpaid, duty, setOut, heart);
     }
 
     public Hero withPay(int credits, int dawnsWithout) {
-        return new Hero(id, owner, kind, name, sheet, fought, credits, dawnsWithout, duty, setOut);
+        return new Hero(id, owner, kind, name, sheet, fought, credits, dawnsWithout, duty, setOut, heart);
     }
 
     public Hero on(Duty d) {
-        return d.equals(duty) ? this : new Hero(id, owner, kind, name, sheet, fought, pay, unpaid, d, setOut);
+        return d.equals(duty) ? this : new Hero(id, owner, kind, name, sheet, fought, pay, unpaid, d, setOut, heart);
     }
 
     public Hero withSetOut(int troops) {
-        return troops == setOut ? this : new Hero(id, owner, kind, name, sheet, fought, pay, unpaid, duty, troops);
+        return troops == setOut ? this : new Hero(id, owner, kind, name, sheet, fought, pay, unpaid, duty, troops, heart);
+    }
+
+    public Hero with(HeroHeart h) {
+        return h.equals(heart) ? this : new Hero(id, owner, kind, name, sheet, fought, pay, unpaid, duty, setOut, h);
+    }
+
+    /** They came for pay, and can go again. */
+    public boolean hired() {
+        return pay != 0;
+    }
+
+    /** Whether they do anything for their player beyond being there. Kin and friends who have had enough don't leave, but they won't help. */
+    public boolean helps() {
+        return hired() || heart.level() > -2;
     }
 }

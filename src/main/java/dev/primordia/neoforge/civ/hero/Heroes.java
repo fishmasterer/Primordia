@@ -9,6 +9,7 @@ import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroBook;
 import dev.primordia.core.skill.Boon;
 import dev.primordia.core.skill.Talent;
+import dev.primordia.core.civ.hero.HeroHeart;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.war.Party;
@@ -107,7 +108,8 @@ public final class Heroes {
                 WorldCodecs.field(Codec.INT, "Pay", 0).forGetter(Hero::pay),
                 WorldCodecs.field(Codec.INT, "Unpaid", 0).forGetter(Hero::unpaid),
                 WorldCodecs.unless(DUTY, "Duty", Duty.NONE).forGetter(Hero::duty),
-                WorldCodecs.unless(Codec.INT, "SetOut", 0).forGetter(Hero::setOut)
+                WorldCodecs.unless(Codec.INT, "SetOut", 0).forGetter(Hero::setOut),
+                WorldCodecs.unless(HeroHearts.CODEC, "Heart", HeroHeart.NONE).forGetter(h -> h.heart().equals(HeroHeart.of(HeroHeart.Temper.of(h.id()))) ? HeroHeart.NONE : h.heart()) // nothing to say of one who feels nothing yet
         ).apply(i, Hero::new));
         private static final Codec<HeroBook> BOOK = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(HERO, () -> SaveBackups.unreadable(NAME)), "Heroes", List.of()).forGetter(b -> List.copyOf(b.heroes().values())),
@@ -183,6 +185,7 @@ public final class Heroes {
             Governance.look(p.server, h);
             Helpers.look(p, h);
             CaravanLeaders.look(p.server, h);
+            HeroHearts.look(p, h);
             if (!(p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c) || !c.isAlive()) {
                 WALKED.get().remove(h.id());
                 continue;
@@ -299,9 +302,9 @@ public final class Heroes {
     }
 
     /** Somebody was hired at a city's Playhouse, with what they already know. */
-    static void hired(MinecraftServer server, UUID owner, CreatureEntity c, Sheet knows, UUID city, long time) {
+    static void hired(MinecraftServer server, UUID owner, CreatureEntity c, Sheet knows, HeroHeart.Temper temper, UUID city, long time) {
         Hero h = add(server, owner, Hero.Kind.COMPANION, c);
-        Data.get(server).update(b -> b.with(h.withPay(HeroRules.PAY, 0).with(knows)).hiredAt(city, time));
+        Data.get(server).update(b -> b.with(h.withPay(HeroRules.PAY, 0).with(knows).with(HeroHeart.of(temper))).hiredAt(city, time));
     }
 
     /** What a hero's hire or pay comes to in this world's money: like troops they cost as much more as any army does. */
@@ -335,7 +338,7 @@ public final class Heroes {
     }
 
     /** A hired hero goes their own way, from wherever they are. */
-    private static void leave(MinecraftServer server, Hero h) {
+    static void leave(MinecraftServer server, Hero h) {
         dismiss(server, h.id());
         Tribes.lost(server, h.id());
         CreatureStorage storage = CreatureStorage.get(server);
@@ -427,6 +430,7 @@ public final class Heroes {
 
     /** Dawn of a town's day teaches the heroes who live there: to govern, whoever governs a place or leads a crew or the garrison, and to heal, its Healers. */
     public static void townDawn(MinecraftServer server, UUID town) {
+        HeroHearts.dawn(server, town);
         for (Hero h : List.copyOf(book(server).heroes().values()))
             if (h.duty().kind() == Duty.Kind.GOVERN && RivalCities.townOf(server, h.owner()).filter(x -> x.id().equals(town)).isPresent()) learn(server, h.id(), Skill.PROVIDING, HeroRules.DAY);
         Tribe t = TribeSavedData.get(server).get(town).orElse(null);
@@ -501,7 +505,7 @@ public final class Heroes {
 
     /** What whoever governs a place gives it. A town that was given to nobody is its leader's own to govern, but a held city needs somebody there. */
     private static double governs(MinecraftServer server, Town town, UUID place, Boon b) {
-        return Governance.of(server, town, place).map(h -> HeroRules.gives(h, b)).orElseGet(() -> {
+        return Governance.of(server, town, place).map(h -> h.helps() ? HeroRules.gives(h, b) : 0.0).orElseGet(() -> {
             if (!place.equals(town.id())) return 0.0;
             Sheet s = dev.primordia.neoforge.skill.Skills.of(server, town.leader());
             return Math.min(b.most, HeroRules.points(s::level, b) + TalentRules.gives(s.talents(), b));
@@ -520,10 +524,10 @@ public final class Heroes {
 
     // ---- what they give ---------------------------------------------------------------------------------------------
 
-    /** A player's heroes who are with them now and on their feet. */
+    /** A player's heroes who are with them now, on their feet and willing to help. */
     public static List<Hero> with(ServerPlayer p) {
-        if (p.level() instanceof dev.primordia.neoforge.civ.field.FieldLevel) return HeroFights.along(p);
-        return owned(p.server, p.getUUID()).stream().filter(h -> p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c && near(p, c)).toList();
+        if (p.level() instanceof dev.primordia.neoforge.civ.field.FieldLevel) return HeroFights.along(p).stream().filter(Hero::helps).toList();
+        return owned(p.server, p.getUUID()).stream().filter(h -> h.helps() && p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c && near(p, c)).toList();
     }
 
     static boolean near(ServerPlayer p, CreatureEntity c) {
