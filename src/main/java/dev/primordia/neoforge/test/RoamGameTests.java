@@ -208,7 +208,7 @@ public final class RoamGameTests {
             for (int i = 0; i < 60 && at.get(lord).inside() == 0; i++) ticks(at, 1);
             Roamer in = at.get(lord);
             helper.assertTrue(in.inside() != 0 && !in.pack().laden() && in.pack().money() > pack.money(), "They sell their goods and captives: " + in.pack());
-            helper.assertTrue(Markets.stock(at.server, at.b, LEATHER) == 3 && Markets.purse(at.server, at.b) == 100000 - (in.pack().money() - pack.money()), "And it is the city that has the goods and pays");
+            helper.assertTrue(Markets.stock(at.server, at.b, LEATHER) == 3 && Markets.purse(at.server, at.b) == 100000 - (in.pack().money() - pack.money()), "And it is the city that has the goods and pays: " + Markets.stock(at.server, at.b, LEATHER) + ", " + Markets.purse(at.server, at.b) + ", " + in.pack() + " of " + pack);
             java.util.function.DoubleSupplier shelves = () -> dev.primordia.core.civ.rival.RivalCityRules.GOODS.stream().mapToDouble(item -> Markets.stock(at.server, at.b, item)).sum();
             double had = shelves.getAsDouble();
             Roamers.forTestsPut(at.server, in.withInside(1));
@@ -1144,6 +1144,7 @@ public final class RoamGameTests {
     }
 
     private static int gates;
+    private static int sieges;
 
     /**
      * The 0.43.0 playtest: a party was gone twenty blocks before the gate. It comes out of a house and by the gate, and goes in the same way.
@@ -1216,6 +1217,83 @@ public final class RoamGameTests {
             helper.assertTrue(wrong.isEmpty(), "By the gate, on their own feet: " + wrong);
             helper.assertTrue(last.size() > 1 && last.values().stream().allMatch(v -> out.applyAsDouble(v) < -2), "Nobody is gone before they are inside: " + last.values().stream().map(out::applyAsDouble).toList());
             held.forEach(k -> level.setChunkForced(k.x, k.z, false));
+            at.leave();
+        }).thenSucceed();
+    }
+
+    /**
+     * The 0.43.0 playtest: a lord who besieged a city only stood there, and then 365 troops were gone at once. Up out of a dip they come before the
+     * gate, tents and engines go up, and the assault is fought at the gate, a few falling at a time, until the camp is taken down.
+     */
+    @GameTest(template = "floor", batch = "roam_siege_seen", timeoutTicks = 9000)
+    public static void aLordsSiegeIsSeen(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var level = helper.getLevel();
+        int row = ++sieges;
+        Land at = land(helper, p, 34_000, row);
+        MinecraftServer server = at.server;
+        RivalCityData data = RivalCityData.get(server);
+        var start = dev.primordia.core.civ.rival.RivalCityRules.start(3);
+        BlockPos mid = helper.absolutePos(new BlockPos(2, 0, 2)).offset(34_000, 0, row * 3000 + 600);
+        data.put(new RivalCity(at.b.id(), at.b.name(), at.b.species(), 0, RivalTrait.MERCHANT, at.b.dim(), mid.getX(), RivalCity.UNPLACED, mid.getZ(), 3, 3,
+                start.citizens(), start.buildings(), start.stock(), 0, -1, List.of(LEATHER), "minecraft:clay_ball", 0, Long.MAX_VALUE, true));
+        RivalCity c = RivalCityWorld.buildNow(level, at.b.id()).orElseThrow(), far = city(helper, "Lastholm", 34_600, row * 3000 + 1000, at.b.species());
+        Set<UUID> all = Set.of(at.a.id(), c.id(), far.id());
+        var walls = dev.primordia.core.civ.war.Walls.of(c.ground(), c.size());
+        var side = walls.gates().get(0);
+        java.util.function.BiFunction<Integer, Integer, BlockPos> spot = (out, aside) -> new BlockPos(c.x() + walls.face(side, out)[0] + (side.dx == 0 ? aside : 0), c.y(), c.z() + walls.face(side, out)[1] + (side.dz == 0 ? aside : 0));
+        List<net.minecraft.world.level.ChunkPos> held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(spot.apply(20, 0)), 6).toList();
+        held.forEach(k -> level.setChunkForced(k.x, k.z, true));
+        // Where they come from the land lies three blocks lower, a step at a time.
+        for (int out = 18; out <= 60; out++) for (int aside = -24; aside <= 24; aside++) for (int up = 0; up > -Math.min(3, (out - 15) / 3); up--) {
+            BlockPos b = spot.apply(out, aside).above(up);
+            level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            if (level.getBlockState(b.below()).isAir()) level.setBlock(b.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+        }
+        p.setNoGravity(true);
+        p.setInvulnerable(true);
+        p.teleportTo(level, spot.apply(24, 0).getX() + 0.5, c.y() + 30, spot.apply(24, 0).getZ() + 0.5, 0, 90);
+        Civilizations.ensure(server, List.of(c, far));
+        RealmWars.forTestsWar(server, at.a.id(), c.id());
+        BlockPos from = spot.apply(48, 5);
+        Roamer lord = Roamers.forTestsLord(server, at.a.id(), from.getX() + 0.5, from.getZ() + 0.5);
+        var home = lord.roster().stacks().get(0).home();
+        Roster many = new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 400, List.of(), at.a.species(), home, 0, 0)));
+        Roamers.forTestsPut(server, lord.with(many).with(new Roamer.Purpose(Goal.BESIEGE, c.id(), from.getX() + 0.5, from.getZ() + 0.5, 0)));
+        java.util.TreeSet<Integer> sizes = new java.util.TreeSet<>();
+        int[] most = new int[7];
+        helper.onEachTick(() -> {
+            int[] seen = LordSieges.forTestsSeen(c.id());
+            for (int i = 0; i < most.length; i++) most[i] = Math.max(most[i], seen[i]);
+            Roamers.get(server, lord.id()).ifPresent(r -> sizes.add(r.roster().fit(dev.primordia.neoforge.clock.WorldClock.day(server))));
+        });
+        java.util.function.Supplier<String> how = () -> java.util.Arrays.toString(LordSieges.forTestsSeen(c.id())) + " most " + java.util.Arrays.toString(most) + " " + Roamers.get(server, lord.id()).map(r -> r.purpose() + " at " + r.x() + ", " + r.z()).orElse("gone") + ", gate " + spot.apply(0, 0) + " " + LordSieges.on(server, c.id());
+        helper.startSequence().thenWaitUntil(() -> {
+            helper.assertTrue(LordSieges.on(server, c.id()).isPresent(), "They come up to the gate and besiege it: " + how.get());
+            var post = spot.apply(14, 0);
+            var b = Roamers.bearer(lord.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Nobody to be seen: " + how.get()));
+            helper.assertTrue(Math.hypot(b.getX() - post.getX() - 0.5, b.getZ() - post.getZ() - 0.5) <= 4, "Before the gate: " + b.position() + " " + how.get());
+        }).thenWaitUntil(() -> {
+            int[] seen = LordSieges.forTestsSeen(c.id());
+            helper.assertTrue(seen[0] > 0 && seen[1] == 0 && seen[2] == 5 && seen[5] > 0, "A fire and people about it, and a bar for whoever is near: " + how.get());
+        }).thenExecute(() -> {
+            var camp = LordSieges.on(server, c.id()).orElseThrow();
+            LordSieges.forTestsCamp(server, new LordSieges.Camp(c.id(), camp.by(), camp.plan(), 2, 0, 1000, 0));
+        }).thenWaitUntil(() -> helper.assertTrue(LordSieges.forTestsSeen(c.id())[0] > 40 && LordSieges.forTestsSeen(c.id())[1] >= 10, "Tents, and a ram: " + how.get())).thenExecute(() -> {
+            var camp = LordSieges.on(server, c.id()).orElseThrow();
+            LordSieges.forTestsCamp(server, new LordSieges.Camp(c.id(), camp.by(), camp.plan(), camp.plan().size() + 1, 0, 48000, 1));
+        }).thenWaitUntil(() -> helper.assertTrue(LordSieges.on(server, c.id()).isEmpty(), "It ends: " + how.get())).thenExecute(() -> {
+            helper.assertTrue(Civilizations.together(server, at.a.id(), c.id()), "The city is theirs");
+            helper.assertTrue(most[1] > 40 && most[2] >= 5 && most[3] >= 6 && most[4] >= 4 && most[6] >= 6, "Engines, and a fight at the gate: " + how.get());
+            helper.assertTrue(sizes.size() >= 10, "They fall a few at a time: " + sizes);
+        }).thenWaitUntil(() -> helper.assertTrue(java.util.Arrays.stream(LordSieges.forTestsSeen(c.id())).sum() == 0, "All of it is packed up: " + how.get())).thenExecute(() -> {
+            held.forEach(k -> level.setChunkForced(k.x, k.z, false));
+            LordSieges.forTestsForget(server, all);
+            RealmWars.forTestsForget(server, all);
+            Roamers.forTestsForget(server, all);
+            RivalCityWorld.forget(server, far.id());
+            RivalActs.Data.get(server).forget(far.id());
+            data.forgetCity(far.id());
             at.leave();
         }).thenSucceed();
     }

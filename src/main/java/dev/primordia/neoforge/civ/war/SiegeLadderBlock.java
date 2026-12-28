@@ -26,7 +26,7 @@ import java.util.Map;
  * each rung asks {@link SiegeLadders}, and one that no assault knows any more takes itself away, so none is left in a
  * city even after a crash. Its {@code FACING} looks away from the wall.
  */
-public class SiegeLadderBlock extends HorizontalDirectionalBlock {
+public class SiegeLadderBlock extends HorizontalDirectionalBlock implements dev.primordia.neoforge.claim.ClaimExempt {
     public static final MapCodec<SiegeLadderBlock> CODEC = simpleCodec(SiegeLadderBlock::new);
     private static final Map<Direction, VoxelShape> SHAPES = Map.of(
             Direction.NORTH, Block.box(0, 0, 13, 16, 16, 16), Direction.SOUTH, Block.box(0, 0, 0, 16, 16, 3),

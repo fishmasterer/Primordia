@@ -2044,6 +2044,10 @@ public final class Sieges {
     }
 
     /** The way in that a defender holds: "gate/NORTH", "breach", "ladder/..", "tower/..", or nothing. */
+    public static BlockPos forTestsPost(CreatureEntity guard) {
+        return CityGuards.postOf(guard);
+    }
+
     public static String forTestsHolds(UUID city, CreatureEntity guard) {
         return LaneGuards.holds(nights.get().get(city), guard.getUUID());
     }

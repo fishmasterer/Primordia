@@ -579,6 +579,7 @@ public final class Roamers {
         MinecraftServer server = w.server;
         RivalCity home = w.city(r.city()).filter(c -> stands(server, c)).orElse(null);
         if (home == null) return null;
+        if (LordSieges.storms(r)) return go(w, r);
         if (r.inside(w.now)) return r;
         if (leaderless(server, r)) { // they take up nothing new, and are home for good once they are there
             if (at(r, home)) {
@@ -838,7 +839,7 @@ public final class Roamers {
             }
             case PATROL, RECRUIT, SUPPLY, HOME, DEFEND, RAID, BESIEGE, GARRISON, MUSTER -> {
                 RivalCity c = w.city(p.target()).orElse(null);
-                if (c != null) return gate(c, r.x(), r.z());
+                if (c != null) return p.goal() == Goal.BESIEGE ? LordCamps.post(w.server, c, r.x(), r.z()) : gate(c, r.x(), r.z());
                 var camp = LordRaids.tribe(w.server, p.target()).orElse(null);
                 if (camp != null) return new double[]{camp.camp().x() + 0.5, camp.camp().z() + 0.5};
             }
@@ -928,12 +929,12 @@ public final class Roamers {
                 if (c.lastDefeatDay() >= w.day && !r.purpose().same(Goal.BESIEGE, c.id())) continue;
                 double there = SquadRules.strength(c.roster() == null ? List.<Squad>of() : c.roster().garrison(), w.day);
                 for (Roamer o : w.out.values()) if (o.lord() && o.from(c.x(), c.z()) <= out(c) + RoamRules.DEFENDS && theirs.contains(o.city())) there += strength(server, o);
-                double[] g = gate(c, r.x(), r.z());
+                double[] g = gate(c, r.x(), r.z()), post = LordCamps.post(server, c, r.x(), r.z());
                 double far = RoamRules.far(r.from(c.x(), c.z()), w.gap);
                 boolean headed = r.purpose().same(Goal.BESIEGE, c.id());
                 double siege = LordSieges.may(server, home, c) ? dev.primordia.core.civ.war.LordSiegeRules.worth(own + friends(w, r, false) + LordArmies.coming(w, r), LordSieges.against(w, c),
-                        c.level(), RoamRules.near(far), headed, headed && at(r, c), full <= 0 ? 1 : (double) troops / full, (double) r.food() / RoamRules.FED) : 0;
-                out.add(new Want(Goal.BESIEGE, c.id(), g[0], g[1], siege));
+                        c.level(), RoamRules.near(far), headed, headed && LordSieges.before(server, r, c), full <= 0 ? 1 : (double) troops / full, (double) r.food() / RoamRules.FED) : 0;
+                out.add(new Want(Goal.BESIEGE, c.id(), post[0], post[1], siege));
                 // Whoever dares to take a city doesn't rob it, and nobody robs one that is besieged.
                 if (!c.castle() && tribes.isEmpty() && siege <= 0 && LordSieges.on(server, c.id()).isEmpty()) out.add(new Want(Goal.RAID, c.id(), g[0], g[1], RoamRules.raid(own, there, far)));
             }
@@ -1451,7 +1452,7 @@ public final class Roamers {
         Hideout h = Hideouts.attacked(server, camp.id()).orElse(null);
         if (h == null) return false;
         UnseenFight fight = UnseenFight.of(strength(server, lord), SquadRules.strength(h.roster().stacks(), WorldClock.day(server)), lord.roster().size(), h.roster().size(), server.overworld().getRandom().nextDouble());
-        change(server, k -> new Kept(k.out().stream().map(r -> r.id().equals(lord.id()) ? r.with(fewer(r.roster(), fight.own())) : r).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+        change(server, k -> k.withOut(k.out().stream().map(r -> r.id().equals(lord.id()) ? r.with(fewer(r.roster(), fight.own())) : r).toList()));
         if (fight.won()) return Hideouts.fallen(server, h.id()).isPresent();
         Hideouts.change(server, h.id(), x -> x.with(fewer(x.roster(), fight.foes())));
         Hideouts.kept(h.id());

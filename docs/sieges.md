@@ -50,6 +50,7 @@ has where everything is and where the viewer stands, and `YardTests` checks it).
 
 - The four plots lie in a row 4 blocks before the banner, on the side of the gate. Your troops stand round a fire behind it.
 - The walls, the gate, those inside and each plot have their name over them, with how they stand. A click says more.
+- What a plot shows in the world comes from `CampModels`: a ram, tower or catapult goes up piece by piece, and made ladders lean on a rack with the real ones to pick up beside it. The rack is bare once they are taken. A vehicle of your own design shows four poles and a deck.
 - Each free plot says Build. A click looks at that plot from nearer by, with a catapult, ram, tower or ladders standing on it as you choose, and what it takes.
 - Assault, Starve them, Meet them outside and Lift the siege are words along the bottom. Each says how it stands, and nothing happens before the gold button.
 - Ladders that are made give their plot to something new: click them once every plot is taken.
@@ -129,6 +130,7 @@ siege tower, or the ladders on one side of the city. Each is worth something to 
 - The gates' guards go to the ways you use. 4 are set aside for each that is quiet, and the rest go by worth. When a way has too many by more than a fifth of all of them, and another too few, one moves every 5 seconds.
 - An open way with 8 or more of you on that side, 4 of them right there, and fewer than 4 guards is lost, until 4 guards stand there again. They take back one at a time, the nearest to a way they still hold: they gather there for up to 10 seconds, then go together. With 8 of you inside they stop taking ways back and stay at their posts.
 - Guards on the wall come down for good when those on foot are under a third of both, or when a way within 16 blocks of them is lost.
+- At a way in they stand in lines across it, each with room for their size, and only where they can walk to. When one falls, the nearest from behind steps up (`GuardLines`).
 - A gate that was opened at its winch is shut again by a guard who stands there for 10 seconds with none of you within 8 blocks.
 
 **Alike on both sides**
@@ -230,18 +232,27 @@ there. A tribute siege of a town's Hall has no banner and no lock: that land is 
 
 ## Lords who besiege
 
-In a war (`docs/wars.md`) rival lords besiege each other's cities by themselves. Nobody has to be near, and no bodies fight: `LordSiegeRules` has
-the sums, by Bannerlord's source, and `LordSieges` keeps the camps. A siege there takes about eight days and here one and a half, so what grows with time grows 4 times as fast.
+In a war (`docs/wars.md`) rival lords besiege each other's cities by themselves. Nobody has to be near: `LordSiegeRules` has
+the sums, by Bannerlord's source, and `LordSieges` keeps the camps. Whoever is near sees it all (below). A siege there takes about eight days and here one and a half, so what grows with time grows 4 times as fast.
 
 - **Beginning.** A lord needs twice what stands against them: the garrison and half its militia, a third more for a palisade and two thirds for stone, and lords of its side who are near. They stay while they have one and a half times that.
 - **Camp.** It stands after 8 minutes. Then come a ram, a tower and a catapult, or a ram and two catapults, 12 to 16 minutes each. A catapult throws a stone a minute, and broken walls count for little.
 - **The city meanwhile.** It is as shut in as by your siege (`Sieges.shut`): it makes and earns nothing, its tribes' goods stay away, its market is closed, no caravan or route gets in or out, nobody joins its garrison, and its lord doesn't set out. It eats from its store. All of the garrison comes out once it is twice as strong as the camp. A lord of its side can come and fight the besiegers, and to them that is worth nearly twice what defending a threatened city is.
-- **The assault.** Every 10 seconds they weigh it: their strength against the garrison's, the walls, their engines and how long it has taken. It is fought out in rounds. Beaten, they may try again.
+- **The assault.** Every 10 seconds they weigh it: their strength against the garrison's, the walls, their engines and how long it has taken. It is fought out in rounds, one every 2 seconds, so a big one takes a minute or two and either side's losses come bit by bit. Once it has begun the lords think of nothing else. Beaten, they may try again. A restart ends the assault with whoever is left, and they weigh the next one.
 - **Hunger.** The besiegers carry 7 days of food and a siege of theirs takes about two, so hunger seldom ends one. A city has at least three days of food when it is founded and is seldom starved out either, but one that was short already may be: at each dawn with an empty store, after at least half a day of siege, a tenth of its garrison is too weak to fight, as under your siege. They are up again two days after it ends.
 - **Taken.** The city joins the lord's civilization; one that stood alone founds one with it. Its garrison is gone, and its own lord with it. Their own kind they spare. Otherwise it is mercy one time in five, pillage three, and devastation one. The lords leave a fair share of their troops and go home.
 - The towns that have met either city hear of the siege as it begins, of an assault that failed, and of the end.
 - **What you keep there.** Your standing with the city is with the city and stays, and so do its voices and what they offer you. Agreements were with its ruler: a treaty or pact with the city that ends with its old side is over, and what the new ruler has agreed with you holds there. A war with the new ruler's side is a war with it too.
 - A camp ends when its last lord leaves or the city is no longer theirs to besiege. With nobody on the server everything stands still.
+
+**What you see of it** (`LordCamps`, shapes in `CampModels`), within 96 blocks:
+
+- The lord stops 14 blocks before the nearest gate they can reach, whatever the ground is like. Tents, a fire and a few troops stand 32 blocks out, and the engines go up piece by piece 22 blocks out as the work goes on.
+- A bar at the top of the screen names the city and what is being built. In an assault it has both sides' numbers.
+- Catapults throw their stones at the wall. They are for show: the wall's own damage is in the sums, and no block is broken.
+- In an assault the ram and the tower roll up, and up to 14 besiegers fight up to 9 defenders before the gate. They can't hurt each other or be hurt. Whoever falls in the sums falls there, one body for its share of them, so the fight always ends as the sums do.
+- Pop-ups say that the siege begins, that they storm the city, and how it ended: how many fell, and how many stay as the garrison. The Journal's News keeps them.
+- Nothing of it is saved. It is built again when somebody comes near, and gone when the camp is.
 
 Worked out over 1,000 sieges of a garrison of 12 behind a palisade: with twice what stands there 82% fall, after 1.7 days, and the besiegers lose three quarters. With three times, nearly all fall, and they lose half.
 
@@ -250,7 +261,7 @@ Worked out over 1,000 sieges of a garrison of 12 behind a palisade: with twice w
 Ours, where Bannerlord does otherwise: it adds a share of the enemy realm's whole strength to what stands against a lord, which matters little with 7 cities. Its lords besiege only
 places that border their own, and here any within 1,500 blocks, which a much larger world would have to change. The limits above are ours too.
 
-Not built: tents and engines to see at the camp, lords who gather for one siege on purpose, and a part for players in it.
+Not built: lords who gather for one siege on purpose, and a part for players in it.
 
 ## Where the numbers come from
 

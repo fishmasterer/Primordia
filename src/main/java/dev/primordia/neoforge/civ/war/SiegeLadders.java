@@ -49,6 +49,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import javax.annotation.Nullable;
+
 /**
  * Siege ladders: a camp makes them, a besieger carries one to a plain stretch of a city's wall and raises it there
  * during an assault. A guard on the wall by its top pushes it off unless somebody stops them. The rungs are blocks, put
@@ -122,7 +124,7 @@ public final class SiegeLadders {
     // ---- raising one -----------------------------------------------------------------------------------------------
 
     /** The ladder in hand: use it on a city's wall during your town's assault. */
-    public static final class LadderItem extends Item {
+    public static final class LadderItem extends Item implements dev.primordia.neoforge.claim.ClaimExempt { // raise() asks whose assault it is
         LadderItem(Properties props) {
             super(props);
         }
@@ -157,16 +159,43 @@ public final class SiegeLadders {
         if (c == null) return Optional.of(Notify.text("civ.siege_ladder.in_an_assault"));
         Sieges.Geo g = Sieges.Geo.of(server, c);
         if (!g.walled()) return Optional.of(Notify.text("civ.siege_ladder.not_the_wall"));
-        BlockPos at = clicked.relative(face);
-        int dx = at.getX() - g.x(), dz = at.getZ() - g.z();
         boolean stone = CityBuilder.stoneWall(RivalCityWorld.kit(level, c), g.size());
+        Fit fit = fit(level, g, stone, clicked.relative(face));
+        if (fit.ladder() == null) {
+            MutableComponent why = Notify.text(fit.no());
+            return Optional.of(where(p, g, stone).map(n -> why.append(" ").append(n)).orElse(why));
+        }
+        Ladder made = fit.ladder();
+        s.ladders.add(made); // known before the first rung goes up
+        BlockState rung = BLOCK.get().defaultBlockState().setValue(SiegeLadderBlock.FACING, made.facing);
+        // Not a block placed by hand, which the locked ground and the city's claim would both take away again at once.
+        boolean caught = level.captureBlockSnapshots;
+        level.captureBlockSnapshots = false;
+        for (int i = 0; i < made.height; i++) level.setBlockAndUpdate(made.foot.above(i), rung);
+        level.captureBlockSnapshots = caught;
+        Sieges.Data.get(server).setDirty();
+        level.playSound(null, made.foot, SoundEvents.LADDER_PLACE, SoundSource.BLOCKS, 1.5f, 0.7f);
+        Notify.bar(p, Notify.Tone.NEWS, "civ.siege_ladder.raised");
+        return Optional.empty();
+    }
+
+    /** A ladder that can stand somewhere, or why none can. */
+    private record Fit(@Nullable Ladder ladder, String no) {
+        static Fit no(String why) {
+            return new Fit(null, "civ.siege_ladder." + why);
+        }
+    }
+
+    /** What a ladder that is held to the wall from {@code at} would be. */
+    private static Fit fit(ServerLevel level, Sieges.Geo g, boolean stone, BlockPos at) {
+        int dx = at.getX() - g.x(), dz = at.getZ() - g.z();
         Optional<AssaultRules.NoLadder> no = g.line().ladderAt(dx, dz, stone);
-        if (no.isPresent()) return Optional.of(Notify.text(switch (no.get()) {
-            case NOT_THE_WALL -> "civ.siege_ladder.not_the_wall";
-            case GATE -> "civ.siege_ladder.gate";
-            case TOWER -> "civ.siege_ladder.tower";
-            case OTHER_SIDE -> "civ.siege_ladder.other_side";
-        }));
+        if (no.isPresent()) return Fit.no(switch (no.get()) {
+            case NOT_THE_WALL -> "not_the_wall";
+            case GATE -> "gate";
+            case TOWER -> "tower";
+            case OTHER_SIDE -> "other_side";
+        });
         SiegeRules.Gate side = g.toward(dx, dz);
         Direction out = Direction.getNearest(side.dx, 0, side.dz), in = out.getOpposite();
         BlockPos foot = at;
@@ -175,18 +204,36 @@ public final class SiegeLadders {
         while (wall <= AssaultRules.LADDER_MOST && level.getBlockState(foot.above(wall)).isAir() && solid(level, foot.above(wall).relative(in))) wall++;
         BlockPos over = foot.above(wall);
         // Up to the top of the wall and one rung past it, with nothing over the head, nor more wall behind this one.
-        if (wall < AssaultRules.LADDER_LEAST) return Optional.of(Notify.text("civ.siege_ladder.not_the_wall"));
-        if (wall > AssaultRules.LADDER_MOST) return Optional.of(Notify.text("civ.siege_ladder.too_high"));
-        if (!level.getBlockState(over).isAir() || !clear(level, over.relative(in)) || !clear(level, over.above().relative(in)) || !clear(level, over.above().relative(in, 2)))
-            return Optional.of(Notify.text("civ.siege_ladder.no_room"));
-        Ladder made = new Ladder(foot, wall + 1, out);
-        s.ladders.add(made); // known before the first rung goes up
-        BlockState rung = BLOCK.get().defaultBlockState().setValue(SiegeLadderBlock.FACING, out);
-        for (int i = 0; i < made.height; i++) level.setBlockAndUpdate(foot.above(i), rung);
-        Sieges.Data.get(server).setDirty();
-        level.playSound(null, foot, SoundEvents.LADDER_PLACE, SoundSource.BLOCKS, 1.5f, 0.7f);
-        Notify.bar(p, Notify.Tone.NEWS, "civ.siege_ladder.raised");
-        return Optional.empty();
+        if (wall < AssaultRules.LADDER_LEAST) return Fit.no("not_the_wall");
+        if (wall > AssaultRules.LADDER_MOST) return Fit.no("too_high");
+        if (!level.getBlockState(over).isAir() || !clear(level, over.relative(in)) || !clear(level, over.above().relative(in)) || !clear(level, over.above().relative(in, 2))) return Fit.no("no_room");
+        return new Fit(new Ladder(foot, wall + 1, out), "");
+    }
+
+    /** How far along the wall a place for a ladder is looked for, and how many are shown. */
+    private static final int LOOKS = 24, SHOWN = 6;
+
+    /** Shows a player who was refused the nearest places where a ladder does go up, and says where the first is. */
+    private static Optional<MutableComponent> where(ServerPlayer p, Sieges.Geo g, boolean stone) {
+        ServerLevel level = p.serverLevel();
+        List<Ladder> all = new ArrayList<>();
+        BlockPos me = p.blockPosition();
+        for (int x = -LOOKS; x <= LOOKS; x++) for (int z = -LOOKS; z <= LOOKS; z++) {
+            BlockPos at = me.offset(x, 0, z);
+            if (!level.isLoaded(at) || g.line().ladderAt(at.getX() - g.x(), at.getZ() - g.z(), stone).isPresent()) continue;
+            // From the ground there, which may lie higher or lower than where they stand.
+            int up = 0;
+            while (up < 6 && !level.getBlockState(at.above(up)).isAir()) up++;
+            Ladder l = fit(level, g, stone, at.above(up)).ladder();
+            if (l != null) all.add(l);
+        }
+        all.sort(java.util.Comparator.comparingDouble(l -> l.foot.distSqr(me)));
+        if (all.isEmpty()) return Optional.empty();
+        for (Ladder l : all.subList(0, Math.min(SHOWN, all.size()))) for (int i = 0; i < l.height; i++)
+            level.sendParticles(p, ParticleTypes.END_ROD, true, l.foot.getX() + 0.5, l.foot.getY() + i + 0.5, l.foot.getZ() + 0.5, 2, 0.15, 0.2, 0.15, 0);
+        BlockPos to = all.get(0).foot;
+        int far = Math.max(1, (int) Math.round(Math.sqrt(to.distSqr(me))));
+        return Optional.of(Notify.text("civ.siege_ladder.nearest", far, dev.primordia.neoforge.civ.Spire.compass(to.getX() - me.getX(), to.getZ() - me.getZ())));
     }
 
     private static boolean solid(ServerLevel level, BlockPos at) {
@@ -253,6 +300,11 @@ public final class SiegeLadders {
         level.addFreshEntity(e);
     }
 
+    /** Whether ladders lie there to be picked up. */
+    static boolean lie(ServerLevel level, BlockPos at) {
+        return !level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(2.5), e -> e.getItem().is(ITEM.get())).isEmpty();
+    }
+
     /** Every ladder of a siege comes down. A chunk that isn't loaded is loaded for it: no rung may stay in a city. */
     static void clear(MinecraftServer server, Sieges.Siege s, boolean back) {
         if (s.ladders.isEmpty()) return;
@@ -287,6 +339,12 @@ public final class SiegeLadders {
 
     public static boolean forTestsRaise(ServerPlayer p, BlockPos clicked, Direction face) {
         return raise(p, clicked, face).isEmpty();
+    }
+
+    /** What somebody is told who can't raise one where they are: where the nearest place is. */
+    public static Optional<MutableComponent> forTestsNearest(ServerPlayer p) {
+        return Sieges.Data.get(p.server).all().stream().filter(s -> Sieges.ground(p.server, s, p)).findFirst().flatMap(s -> RivalCityData.get(p.server).get(s.city))
+                .flatMap(c -> where(p, Sieges.Geo.of(p.server, c), CityBuilder.stoneWall(RivalCityWorld.kit(p.serverLevel(), c), c.size())));
     }
 
     public static int forTestsCount(MinecraftServer server, UUID city) {

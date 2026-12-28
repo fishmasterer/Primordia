@@ -378,11 +378,13 @@ public final class Claims {
         boolean usesBlock = !(p.isSecondaryUseActive() && !p.getItemInHand(e.getHand()).isEmpty());
         // A claim's own functional blocks (a rival city's Hall) run their own checks.
         if (level.getBlockState(pos).getBlock() instanceof ClaimExempt) usesBlock = false;
-        if (usesBlock && denied(p, level.dimension(), pos, action)) {
+        // An item with rules of its own (a siege ladder) says itself why it can't be used there.
+        boolean ruled = p.getItemInHand(e.getHand()).getItem() instanceof ClaimExempt;
+        if (usesBlock && (ruled ? !may(p, level.dimension(), pos, action) : denied(p, level.dimension(), pos, action))) {
             e.setUseBlock(TriState.FALSE);
         }
         // Buckets, flint and steel, bone meal and the like change the land: the same rule as placing.
-        if (!p.getItemInHand(e.getHand()).isEmpty() && !may(p, level.dimension(), pos.relative(e.getFace() == null
+        if (!ruled && !p.getItemInHand(e.getHand()).isEmpty() && !may(p, level.dimension(), pos.relative(e.getFace() == null
                 ? net.minecraft.core.Direction.UP : e.getFace()), ClaimAction.PLACE)) {
             e.setUseItem(TriState.FALSE);
         }

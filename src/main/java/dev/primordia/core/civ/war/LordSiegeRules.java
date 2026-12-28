@@ -129,18 +129,40 @@ public final class LordSiegeRules {
 
     private static Assault assault(int a, double as, int d, double ds, double advantage, double blows, RandomGenerator luck) {
         int as0 = a, ds0 = d;
-        double first = a * as / Math.max(0.01, d * ds);
-        for (int i = 0; i < ROUNDS && a > 0 && d > 0; i++) {
-            if (a * as / (d * ds) < first * GIVES_UP) break;
-            double many = Math.pow(d, 0.3);
-            int ours = 2 * (int) Math.round(1.5 + many), theirs = 2 * (int) Math.round(0.5 + Math.max(1 + blows * many * advantage, (d + 1.0) / (a + 1)));
-            int fell = 0, lost = 0;
-            for (int k = 0; k < ours; k++) if (luck.nextDouble() < 0.9 * falls(as, ds, luck)) fell++;
-            for (int k = 0; k < theirs; k++) if (luck.nextDouble() < falls(ds, as, luck)) lost++;
-            d = Math.max(0, d - fell);
-            a = Math.max(0, a - lost);
+        double first = ratio(a, as, d, ds);
+        for (int i = 0; i < ROUNDS && a > 0 && d > 0 && !givesUp(first, a, as, d, ds); i++) {
+            Round r = round(a, as, d, ds, advantage, blows, luck);
+            d -= r.defenders();
+            a -= r.attackers();
         }
         return new Assault(d == 0 && a > 0, as0 - a, ds0 - d);
+    }
+
+    /** How many fell on each side in one round of an assault. */
+    public record Round(int attackers, int defenders) {}
+
+    /** One round of a lord's assault, for one that is fought out while the world goes on. */
+    public static Round round(int a, double as, int d, double ds, double advantage, RandomGenerator luck) {
+        return round(a, as, d, ds, advantage, BLOWS, luck);
+    }
+
+    private static Round round(int a, double as, int d, double ds, double advantage, double blows, RandomGenerator luck) {
+        double many = Math.pow(d, 0.3);
+        int ours = 2 * (int) Math.round(1.5 + many), theirs = 2 * (int) Math.round(0.5 + Math.max(1 + blows * many * advantage, (d + 1.0) / (a + 1)));
+        int fell = 0, lost = 0;
+        for (int k = 0; k < ours; k++) if (luck.nextDouble() < 0.9 * falls(as, ds, luck)) fell++;
+        for (int k = 0; k < theirs; k++) if (luck.nextDouble() < falls(ds, as, luck)) lost++;
+        return new Round(Math.min(a, lost), Math.min(d, fell));
+    }
+
+    /** The besiegers' strength over the defenders'. */
+    public static double ratio(int a, double as, int d, double ds) {
+        return a * as / Math.max(0.01, d * ds);
+    }
+
+    /** Whether the besiegers have lost too much of what they had over the defenders as they went in ({@code first}, {@link #ratio}). */
+    public static boolean givesUp(double first, int a, double as, int d, double ds) {
+        return ratio(a, as, d, ds) < first * GIVES_UP;
     }
 
     /** In the place of {@link #advantage}: there is no wall. */

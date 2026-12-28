@@ -103,10 +103,12 @@ A strong lord besieges an enemy city, takes it, and it belongs to their side.
 
 - [ ] Press Besiege it.
   - **Should happen:** Chat names a lord and the city. The lord ahead of you walks to its gate, and the name above their bearer says besieging.
-- [ ] Wait until they stand at the gate.
-  - **Should happen:** A red line in chat says that they besiege the city.
+- [ ] Wait until they stand before the gate.
+  - **Should happen:** A pop-up says they besiege the city. Tents and a fire go up, and a bar at the top says what they build.
 - [ ] Press Engines ready, then wait up to two minutes.
-  - **Should happen:** Chat says that the city was taken and what they did with it, or that it held off an assault.
+  - **Should happen:** A ram, a tower and a catapult stand there. A pop-up says they storm the city, and troops fight at the gate.
+- [ ] Watch the bar until the fight ends.
+  - **Should happen:** Both numbers go down step by step. Then pop-ups say who won, how many fell and how many stay as the garrison.
 - [ ] Once it is taken, press Open the war map.
   - **Should happen:** The other side's name stands under the city's name now.
 
@@ -117,13 +119,13 @@ A lord at war calls the other lords of their side, waits for them, and they marc
 **Set it up:** The same land as in Civilizations at war: you stand outside the capital by day, its lord beside you. The cities take a while to build the first time.
 
 - [ ] Press Gather an army.
-  - **Should happen:** A red line in chat says who gathers an army, at which city, and against whom.
+  - **Should happen:** A red pop-up says who gathers an army, at which city, and against whom.
 - [ ] Right-click the bearer before you.
   - **Should happen:** The line says they are gathering an army at that city.
 - [ ] Press All have come, and wait ten seconds.
-  - **Should happen:** Chat says the army marches. The called lord's column now walks right behind the leader's.
+  - **Should happen:** A pop-up says the army marches. The called lord's column now walks right behind the leader's.
 - [ ] Follow them for a while.
-  - **Should happen:** They go to the enemy city together. If it is too strong for them, chat says the army has broken up.
+  - **Should happen:** They go to the enemy city together. If it is too strong for them, a pop-up says the army has broken up.
 
 ### Conquer the world
 
@@ -149,13 +151,13 @@ Your town is a side in the rivals' wars: its leader declares war and makes peace
 **Set it up:** You lead a town and stand in a city it has met, by day. Nothing is agreed between you. The city takes a while to build the first time.
 
 - [ ] Right-click the chief, press Be hard on it, then Declare war, twice.
-  - **Should happen:** A red line in chat says your town has declared war. The chief says it is war.
+  - **Should happen:** A red pop-up says your town has declared war. The chief says it is war.
 - [ ] Right-click the chief again and press Ask for peace.
   - **Should happen:** It is the first button. The chief says yes or no. After a no the button tells you when to ask again.
 - [ ] If the war goes on, press They offer peace. Then right-click the chief.
   - **Should happen:** A green line says they offer peace. The chief now has Accept the peace and Refuse the peace.
 - [ ] Press Accept the peace.
-  - **Should happen:** Chat says the two have made peace. Declare war is greyed out, and says the truce still holds.
+  - **Should happen:** A pop-up says the two have made peace. Declare war is greyed out, and says the truce still holds.
 
 ### Weapons for your troops
 
@@ -665,7 +667,7 @@ Agree to trade with a ruler's land. Caravans on both sides then prefer each othe
 - [ ] Use the governor, by the bell, and press Trade.
   - **Should happen:** It says what an agreement does. You can press Offer a trade agreement.
 - [ ] Press it.
-  - **Should happen:** The governor agrees, and chat says for how many days.
+  - **Should happen:** The governor agrees, and a pop-up says for how many days.
 - [ ] Press Trade again.
   - **Should happen:** It says that the agreement stands and how many days are left. The offer is gone.
 - [ ] Press Open the war map, click that city and point at the line at the bottom left.
@@ -714,7 +716,7 @@ A lord or ruler can die in a battle, and somebody else then leads their city.
 - [ ] Read the name above the bearer before you.
   - **Should happen:** It names the ruler and what they are doing.
 - [ ] Press Leader falls.
-  - **Should happen:** The one in front falls and lies there. Two gold lines in chat say who has fallen and who leads in their place.
+  - **Should happen:** The one in front falls and lies there. Two gold pop-ups say who has fallen and who leads in their place.
 - [ ] Watch the party.
   - **Should happen:** A soldier without a cloak carries the banner now. Its name says they go home without a leader.
 - [ ] Press Lord here.
@@ -726,14 +728,14 @@ Rival sides go to war and make peace by themselves, and their lords fight it on 
 
 **Set it up:** The capital of the lords test, now at war with the nearest city of another side. You stand outside it by day, its lord beside you. The cities take a while to build the first time.
 
-- [ ] Read the chat.
-  - **Should happen:** A red line says which side has gone to war with which.
+- [ ] Watch for the pop-up.
+  - **Should happen:** It says which side has gone to war with which. The Journal's News keeps it.
 - [ ] Press Open the war map, click the capital and point at the line at the bottom left.
   - **Should happen:** It says who the civilization is at war with.
 - [ ] Close the map and press Why that?
   - **Should happen:** The lord's list now has raiding the enemy in it, with what it is worth.
 - [ ] Press Enemy lord.
-  - **Should happen:** Their lord stands ahead. The two go for each other or the weaker runs home. After a fight chat says who beat whom.
+  - **Should happen:** Their lord stands ahead. The two go for each other or the weaker runs home. After a fight a pop-up says who beat whom.
 - [ ] Press Make peace.
   - **Should happen:** A green line says so, and the lords go back to their roads.
 
@@ -1500,7 +1502,7 @@ In a war a lord raids the tribes of the enemy's cities, and another comes to hel
 - [ ] Watch the camp once they stand in it.
   - **Should happen:** Some of its people are gone, and the lord stays.
 - [ ] Wait for 6 minutes.
-  - **Should happen:** Chat says who raided the tribe. The camp smokes, and the lord leaves.
+  - **Should happen:** A pop-up says who raided the tribe. The camp smokes, and the lord leaves.
 
 ### Tribes' carts on the road
 
@@ -1513,7 +1515,7 @@ A tribe's goods go to its city by cart, and whoever takes the cart has them.
 - [ ] Walk beside it for a while.
   - **Should happen:** It drives to its city, and is gone at the gate.
 - [ ] Press Tribe's cart here again, and hit the cart until it breaks.
-  - **Should happen:** 2 crates lie on the road. Chat says its city thinks 10 less of your town.
+  - **Should happen:** 2 crates lie on the road. A pop-up says its city thinks 10 less of your town.
 - [ ] Come closer to the city on the Atlas and point at the line under its name.
   - **Should happen:** Its tribes bring less than before.
 

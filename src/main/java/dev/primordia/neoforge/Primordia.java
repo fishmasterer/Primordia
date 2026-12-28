@@ -403,6 +403,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.RivalArmies.register();
         dev.primordia.neoforge.civ.war.Roamers.register();
         dev.primordia.neoforge.civ.war.Hideouts.register();
+        dev.primordia.neoforge.civ.war.LordCamps.register();
         dev.primordia.neoforge.entity.PackPlan.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
         dev.primordia.neoforge.vanilla.VanillaTies.register(modBus);

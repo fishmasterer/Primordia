@@ -878,6 +878,8 @@ public final class SiegeGameTests {
             helper.assertTrue(made.size() == 1 && made.get(0).stats().ram() && f.town.id().equals(made.get(0).town()) && SiegeCamp.forTestsFrame(f.city, 1) == -1, "The ram stands on its plot, the frame gone: " + made.size());
             helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).refusal().isEmpty(), "The town may attack");
             ladders.forEach(net.minecraft.world.entity.Entity::discard);
+            camp(f, 1);
+            helper.assertTrue(SiegeCamp.forTestsFrame(f.city, 0) == 8, "The rack is bare once the ladders are taken");
             made.forEach(net.minecraft.world.entity.Entity::discard);
             f.done();
             helper.assertTrue(SiegeCamp.forTestsFrame(f.city, 0) == -1, "Nothing is left of the camp");
@@ -1213,6 +1215,50 @@ public final class SiegeGameTests {
         });
     }
 
+    /** The 0.43.0 playtest: "i cant seem to put on the ladder because it says the town doesnt belong to me". With a right click, on land that is the city's. */
+    @GameTest(template = "floor", batch = "siege_ladder_land", timeoutTicks = 200)
+    public static void aLadderGoesUpOnTheCitysOwnLand(GameTestHelper helper) {
+        Field f = Field.of(helper, 48600);
+        helper.runAfterDelay(5, () -> {
+            BlockPos wall = wall(f, true), foot = wall.north();
+            var chunk = dev.primordia.neoforge.claim.Claims.chunk(f.level.dimension(), wall);
+            var city = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, f.city);
+            for (BlockPos b : List.of(wall, foot, wall.west(16), wall.east(16))) dev.primordia.neoforge.claim.Claims.claim(f.server, dev.primordia.neoforge.claim.Claims.chunk(f.level.dimension(), b), city, 0, null);
+            helper.assertTrue(dev.primordia.neoforge.claim.Claims.ownerAt(f.server, f.level.dimension(), foot).filter(city::equals).isPresent(), "It is the city's: " + chunk);
+            f.p.moveTo(Vec3.atBottomCenterOf(foot.north(2)));
+            f.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(SiegeLadders.ITEM.get(), 4));
+            click(f, wall);
+            helper.assertTrue(rungs(f, wall) == 0 && f.p.getMainHandItem().getCount() == 4, "Not before the assault");
+            f.night();
+            f.night();
+            // Nothing else of theirs goes up there.
+            f.p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            f.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.LADDER, 4));
+            click(f, wall);
+            helper.assertTrue(f.level.getBlockState(foot).isAir(), "A plain ladder is a block, and the land is locked");
+            f.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(SiegeLadders.ITEM.get(), 4));
+            click(f, wall);
+            helper.assertTrue(rungs(f, wall) == 6 && f.p.getMainHandItem().getCount() == 3, "In the assault it goes up: " + rungs(f, wall));
+            helper.assertTrue(SiegeLadders.forTestsNearest(f.p).isPresent(), "And whoever is refused is shown where another can");
+            // Sneaking with an empty hand takes it down again.
+            f.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            f.p.setShiftKeyDown(true);
+            click(f, foot);
+            f.p.setShiftKeyDown(false);
+            helper.assertTrue(rungs(f, wall) == 0, "Taken down again: " + rungs(f, wall));
+            dev.primordia.neoforge.claim.Claims.releaseAll(f.server, city);
+            f.timeUp();
+            f.done();
+            wall(f, false);
+            helper.succeed();
+        });
+    }
+
+    private static void click(Field f, BlockPos at) {
+        f.p.gameMode.useItemOn(f.p, f.level, f.p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false));
+    }
+
     /** The besiegers' troops wait for a ram that somebody drives, and go in all at once when it is at the gate; the defenders come to that gate. */
     @GameTest(template = "floor", batch = "siege_wait", timeoutTicks = 200)
     public static void troopsWaitForTheRam(GameTestHelper helper) {
@@ -1230,6 +1276,18 @@ public final class SiegeGameTests {
             helper.assertTrue(Sieges.forTestsSentIn(f.city), "It has come up, so they go in");
             var holds = Sieges.forTestsDefenders(f.level, f.city).stream().map(e -> Sieges.forTestsHolds(f.city, e)).filter(x -> !x.isEmpty()).toList();
             helper.assertTrue(!holds.isEmpty() && holds.stream().allMatch("gate/NORTH"::equals), "The gates' guards all hold that one: " + holds);
+            var line = Sieges.forTestsDefenders(f.level, f.city).stream().filter(e -> !Sieges.forTestsHolds(f.city, e).isEmpty()).toList();
+            var posts = line.stream().map(Sieges::forTestsPost).toList();
+            for (int i = 0; i < posts.size(); i++) for (int j = 0; j < i; j++)
+                helper.assertTrue(Math.max(Math.abs(posts.get(i).getX() - posts.get(j).getX()), Math.abs(posts.get(i).getZ() - posts.get(j).getZ())) >= 2, "Each has room in the lines: " + posts);
+            // One of the front falls: whoever stands behind steps up, and nobody else is sent about for it.
+            BlockPos front = posts.stream().min(java.util.Comparator.comparingInt((BlockPos b) -> b.getZ()).thenComparingInt(b -> Math.abs(b.getX() - f.centre.getX()))).orElseThrow();
+            CreatureEntity falls = line.get(posts.indexOf(front));
+            falls.invulnerableTime = 0;
+            falls.hurt(f.level.damageSources().playerAttack(f.p), 100000);
+            helper.assertTrue(falls.isDowned(), "Knocked out");
+            f.night();
+            helper.assertTrue(line.stream().filter(e -> e != falls).map(Sieges::forTestsPost).filter(front::equals).count() == 1, "Another has its place: " + line.stream().map(Sieges::forTestsPost).toList());
             ram.discard();
             f.done();
             helper.succeed();

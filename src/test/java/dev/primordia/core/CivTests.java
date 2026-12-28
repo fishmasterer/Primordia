@@ -2997,8 +2997,36 @@ public final class CivTests {
 
     /** How a lord besieges a city nobody plays. */
     static void lordSieges() {
+        System.out.println("GuardLines");
+        List<int[]> lines = dev.primordia.core.civ.war.GuardLines.places(20, 2, 2, (x, in) -> Math.abs(x) <= 3);
+        check("they stand in lines across the way in, the middle first", lines.size() == 20 && lines.get(0)[0] == 0 && lines.get(0)[1] == 0 && lines.subList(0, 3).stream().allMatch(x -> x[1] == 0) && lines.get(3)[1] == 2);
+        check("with room between them", lines.stream().allMatch(x -> lines.stream().allMatch(y -> x == y || Math.max(Math.abs(x[0] - y[0]), Math.abs(x[1] - y[1])) >= 2)));
+        check("a small place takes as many as it has room for", dev.primordia.core.civ.war.GuardLines.places(20, 2, 2, (x, in) -> Math.abs(x) <= 1 && in <= 2).size() == 9);
+        check("a wide body needs more room", dev.primordia.core.civ.war.GuardLines.apart(2.6) == 3 && dev.primordia.core.civ.war.GuardLines.apart(0.6) == 2);
+        List<java.util.UUID> guards = java.util.stream.IntStream.range(0, 5).mapToObj(i -> new java.util.UUID(0, i)).toList();
+        var stood = dev.primordia.core.civ.war.GuardLines.take(guards, Map.of(), (id, i) -> Math.abs(id.getLeastSignificantBits() - i));
+        check("everybody has a place of their own", stood.equals(Map.of(guards.get(0), 0, guards.get(1), 1, guards.get(2), 2, guards.get(3), 3, guards.get(4), 4)));
+        List<java.util.UUID> fewer = List.of(guards.get(0), guards.get(2), guards.get(3), guards.get(4));
+        var after = dev.primordia.core.civ.war.GuardLines.take(fewer, stood, (id, i) -> Math.abs(id.getLeastSignificantBits() - i));
+        check("whoever is behind steps up, and the front keeps its place", after.get(guards.get(0)) == 0 && after.get(guards.get(2)) == 1 && new java.util.HashSet<>(after.values()).equals(java.util.Set.of(0, 1, 2, 3)));
         System.out.println("LordSiegeRules");
         check("walls and friends stand against a besieger, and hunger weakens walls", near(LordSiegeRules.against(10, 2, 1, 3), 19.6) && near(LordSiegeRules.against(10, 2, 0, 0), 10));
+        java.util.Random rounds = new java.util.Random(7);
+        int them = 400, us = 65, most = 0, n = 0;
+        while (us > 0 && them > 0 && n++ < 500) {
+            LordSiegeRules.Round r = LordSiegeRules.round(them, 1, us, 1, 0.8, rounds);
+            most = Math.max(most, Math.max(r.attackers(), r.defenders()));
+            them -= r.attackers();
+            us -= r.defenders();
+        }
+        check("an assault takes many small rounds", us == 0 && n >= 10 && most <= 40);
+        check("nothing falls below nobody", LordSiegeRules.round(1, 1, 1, 1, 0.8, rounds).attackers() <= 1);
+        check("they give up once they have lost too much of their lead", LordSiegeRules.givesUp(LordSiegeRules.ratio(100, 1, 50, 1), 10, 1, 50, 1) && !LordSiegeRules.givesUp(LordSiegeRules.ratio(100, 1, 50, 1), 100, 1, 50, 1));
+        for (dev.primordia.core.civ.war.CampWork work : List.of(dev.primordia.core.civ.war.CampWork.RAM, dev.primordia.core.civ.war.CampWork.TOWER, dev.primordia.core.civ.war.CampWork.CATAPULT, dev.primordia.core.civ.war.CampWork.LADDERS)) {
+            List<dev.primordia.core.civ.war.CampModels.Part> parts = dev.primordia.core.civ.war.CampModels.of(work);
+            check(work + " has a shape that stands on the ground", parts.size() >= 8 && parts.stream().allMatch(x -> x.length() > 0 && x.height() > 0 && x.width() > 0)
+                    && Math.abs(parts.stream().mapToDouble(x -> x.up() - x.height() / 2).min().orElse(9)) < 0.3);
+        }
         check("a siege is begun at twice the strength", LordSiegeRules.worth(19.9, 10, 3, 1, false, false, 1, 1) == 0 && LordSiegeRules.worth(20, 10, 3, 1, false, false, 1, 1) > 0);
         check("and kept up at one and a half", LordSiegeRules.worth(15, 10, 3, 1, true, true, 1, 1) > 0 && LordSiegeRules.worth(14.9, 10, 3, 1, true, true, 1, 1) == 0);
         check("it is worth less than defending a city", LordSiegeRules.worth(99, 10, 3, 1, false, false, 1, 1) < 3.5 * 2);

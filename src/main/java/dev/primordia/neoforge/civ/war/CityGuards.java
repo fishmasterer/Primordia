@@ -138,14 +138,26 @@ final class CityGuards {
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WATCHER, gate, GuardRules.Line.WALL, top); // one that can't shoot holds the top as a Warden
             n.reserves.placed(GuardRules.Line.WALL, gate, top);
         }
+        Map<Vec3, List<CreatureEntity>> at = new java.util.LinkedHashMap<>();
         for (int i = 0; i < split.gate(); i++) {
             // A breach is held as a gate is, and first of all.
             boolean gap = s.breach != null && i % 5 == 0;
             SiegeRules.Gate gate = gap ? s.breach.gate() : gates.get((s.breach == null ? i : i - 1 - i / 5) % gates.size());
-            BlockPos at = ground(level, gap ? s.breach.face(-2) : g.face(gate, -2));
-            post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WARDEN, gate, GuardRules.Line.GATE, at);
-            n.reserves.placed(GuardRules.Line.GATE, gate, at);
+            Vec3 hold = gap ? s.breach.face(-2) : g.face(gate, -2);
+            CreatureEntity e = post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WARDEN, gate, GuardRules.Line.GATE, ground(level, hold));
+            if (e == null) n.reserves.placed(GuardRules.Line.GATE, gate, ground(level, hold));
+            else at.computeIfAbsent(hold, k -> new ArrayList<>()).add(e);
         }
+        at.forEach((hold, who) -> { // in lines from the start
+            SiegeRules.Gate gate = duties.get().get(who.getFirst().getUUID()).gate;
+            List<BlockPos> places = LaneGuards.lines(level, hold, false, gate, who, who.size());
+            for (int i = 0; i < who.size(); i++) {
+                BlockPos to = places.get(Math.min(i, places.size() - 1));
+                duties.get().get(who.get(i).getUUID()).post = to;
+                who.get(i).moveTo(Vec3.atBottomCenterOf(to));
+                n.reserves.placed(GuardRules.Line.GATE, gate, to);
+            }
+        });
         for (int i = 0; i < split.square(); i++) {
             SiegeRules.Gate gate = SiegeRules.Gate.values()[i % 4];
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, gate, GuardRules.Line.SQUARE, squareSpot(level, g, gate));
@@ -255,8 +267,8 @@ final class CityGuards {
 
     static BlockPos squareSpot(ServerLevel level, Sieges.Geo g, SiegeRules.Gate gate) {
         int r = dev.primordia.core.civ.rival.RivalCityLayout.SQUARE - 1;
-        return ground(level, new Vec3(g.x() + 0.5 + gate.dx * r + (gate.dx == 0 ? level.random.nextInt(5) - 2 : 0), 0,
-                g.z() + 0.5 + gate.dz * r + (gate.dz == 0 ? level.random.nextInt(5) - 2 : 0)));
+        return ground(level, new Vec3(g.x() + 0.5 + gate.dx * r + (gate.dx == 0 ? level.random.nextInt(9) - 4 : 0), 0,
+                g.z() + 0.5 + gate.dz * r + (gate.dz == 0 ? level.random.nextInt(9) - 4 : 0)));
     }
 
     /** Where the last stand is made, two blocks off its bell. */
@@ -789,6 +801,11 @@ final class CityGuards {
     }
 
     /** The line one in from {@code line}, and a post on it. */
+    /** Where a defender has its post now (tests). */
+    static BlockPos postOf(CreatureEntity e) {
+        return duties.get().get(e.getUUID()).post;
+    }
+
     static BlockPos postOn(ServerLevel level, Duty d, GuardRules.Line line) {
         return switch (line) {
             case WALL -> d.post;
