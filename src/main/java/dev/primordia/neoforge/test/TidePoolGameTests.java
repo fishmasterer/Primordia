@@ -48,6 +48,13 @@ public final class TidePoolGameTests {
         helper.setBlock(NEST, Primordia.NEST.get());
     }
 
+    /** Takes the water from everything in reach of the search for another pool, so one left by an earlier test isn't found. For a batch that runs alone. */
+    private static void drain(GameTestHelper helper) {
+        int far = TidePoolRules.SEA_START_RANGE * 2 + 2;
+        for (BlockPos b : BlockPos.betweenClosed(-far, 1, -far, far + 5, 4, far + 5))
+            if (!helper.getBlockState(b).getFluidState().isEmpty()) helper.getLevel().setBlock(helper.absolutePos(b), Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+    }
+
     private static ServerPlayer player(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -184,6 +191,7 @@ public final class TidePoolGameTests {
                 "Back in the pool at " + p.blockPosition());
         for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
             if (!new BlockPos(x, y, z).equals(NEST)) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        drain(helper);
         TidePool.afterRespawn(p);
         helper.assertFalse(Stages.isSpawnling(p), "Pool gone: no longer a Spawnling");
         helper.assertTrue(Forms.isEvolved(p) && Forms.get(p).stage().equals(Stage.CREATURE), "Hatched on land instead");
@@ -756,10 +764,7 @@ public final class TidePoolGameTests {
         ServerPlayer p = landOwner(helper);
         var parent = Forms.genome(p).orElseThrow();
         helper.assertTrue(TidePool.startNewGeneration(p, nest(helper)), "Starts a new generation");
-        // Everything in reach of the search for another pool, so one left by an earlier test isn't found (this batch runs alone).
-        int far = TidePoolRules.SEA_START_RANGE * 2 + 2;
-        for (BlockPos b : BlockPos.betweenClosed(-far, 1, -far, far + 5, 4, far + 5))
-            if (!helper.getBlockState(b).getFluidState().isEmpty()) helper.getLevel().setBlock(helper.absolutePos(b), Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        drain(helper);
         TidePool.afterRespawn(p);
         helper.assertFalse(Stages.isSpawnling(p), "Pool gone: no longer a Spawnling");
         helper.assertTrue(Forms.genome(p).orElseThrow().equals(parent), "Back in the parent's body, not a new starter");
