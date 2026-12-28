@@ -3,12 +3,18 @@ package dev.primordia.core;
 import dev.primordia.core.arena.ArenaLand;
 import dev.primordia.core.arena.ArenaPlan;
 import dev.primordia.core.arena.ArenaThing;
+import dev.primordia.core.arena.ArenaWorks;
+import dev.primordia.core.arena.ThingRule;
+import dev.primordia.core.arena.Gathering;
+import dev.primordia.core.arena.LairGround;
+import dev.primordia.core.tribe.CampShots;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /** Dependency-free checks for the apexes' arenas (docs/arenas.md). Run with {@code ./gradlew arenaTests}. */
 public final class ArenaTests {
@@ -18,6 +24,10 @@ public final class ArenaTests {
     public static void main(String[] args) {
         for (ArenaLand land : ArenaLand.values()) for (long seed : new long[]{1, 7, 20261228L, -5}) one(land, ArenaPlan.of(land, seed), seed);
         same();
+        lair();
+        gathering();
+        rules();
+        works();
         System.out.println("Arena tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -104,6 +114,7 @@ public final class ArenaTests {
             if (!floor) holes++;
         }
         check(holes == 0, of + holes + " holes in the floor");
+        check(p.things().stream().map(ArenaThing::kind).collect(java.util.stream.Collectors.toSet()).equals(Set.copyOf(land.kinds)), of + "its kinds of things are the ones it names");
         check(p.palette().size() < 80, of + "few kinds of block");
         check(ArenaLand.of(land.design) == land, of + "found by its apex");
     }
@@ -125,5 +136,189 @@ public final class ArenaTests {
             check(a.things().equals(b.things()), land + ": and the same things");
         }
         check(ArenaLand.of("nowhere") == null, "an apex with no arena has none");
+    }
+
+    /** Everyone at a lair stands apart from the others and from the fire, and is in the picture between the words, in a wide window and a narrow one. */
+    private static void lair() {
+        double[] fire = {0.5, 64, 0.5}, dir = {0, 1};
+        for (int of = 1; of <= ArenaPlan.PLAYERS; of++) {
+            int each = of == 1 ? 3 : of == 2 ? 2 : 1;
+            List<double[]> all = new ArrayList<>();
+            for (int i = 0; i < of; i++) {
+                all.add(LairGround.player(i, of));
+                List<double[]> pack = LairGround.pack(i, of, each);
+                check(pack.size() == each, of + " at the lair: a place for each creature");
+                all.addAll(pack);
+            }
+            for (int i = 0; i < all.size(); i++) {
+                double[] a = all.get(i);
+                check(Math.hypot(a[0], a[1]) >= 2.2, of + " at the lair: nobody stands in the fire");
+                for (int k = 0; k < i; k++) check(Math.hypot(a[0] - all.get(k)[0], a[1] - all.get(k)[1]) >= 2.2, of + " at the lair: " + i + " and " + k + " stand apart");
+            }
+            for (double aspect : new double[]{16 / 9.0, 4 / 3.0}) {
+                CampShots.Shot s = LairGround.shot(fire, dir, of, aspect);
+                for (double[] a : all) {
+                    double[] on = on(s, CampShots.spot(fire, dir, a[0], a[1]), aspect);
+                    check(on[0] > 0.03 && on[0] < 0.97 && on[1] > 0.3 && on[1] < 0.86, of + " at the lair: in the picture " + on[0] + " " + on[1]);
+                }
+                double[] apex = on(s, CampShots.spot(fire, dir, LairGround.APEX[0], LairGround.APEX[1]), aspect);
+                check(apex[1] > 0.2 && apex[1] < 0.6, of + " at the lair: the apex is in the picture " + apex[1]);
+            }
+        }
+    }
+
+    /** Where a spot is in a shot, 0 to 1 each way from the top left. */
+    private static double[] on(CampShots.Shot s, double[] p, double aspect) {
+        double[] ahead = unit(s.at()[0] - s.eye()[0], s.at()[1] - s.eye()[1], s.at()[2] - s.eye()[2]), right = unit(-ahead[2], 0, ahead[0]);
+        double[] up = {right[1] * ahead[2] - right[2] * ahead[1], right[2] * ahead[0] - right[0] * ahead[2], right[0] * ahead[1] - right[1] * ahead[0]};
+        double[] v = {p[0] - s.eye()[0], p[1] - s.eye()[1], p[2] - s.eye()[2]};
+        double tall = Math.tan(Math.toRadians(s.fov() / 2)) * dot(v, ahead);
+        return new double[]{(1 + dot(v, right) / (tall * aspect)) / 2, (1 - dot(v, up) / tall) / 2};
+    }
+
+    private static double dot(double[] a, double[] b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+    private static double[] unit(double x, double y, double z) {
+        double l = Math.sqrt(x * x + y * y + z * z);
+        return new double[]{x / l, y / l, z / l};
+    }
+
+    /** What a click on a creature asks for. */
+    private static void gathering() {
+        UUID you = new UUID(0, 1);
+        Gathering.Beast in = new Gathering.Beast(new UUID(0, 2), "Loox", null, true, ""), out = new Gathering.Beast(new UUID(0, 3), "Pip", null, false, ""),
+                hurt = new Gathering.Beast(new UUID(0, 4), "Bramble", null, false, "downed");
+        for (int each = 1; each <= 2; each++) {
+            Gathering g = new Gathering(ArenaLand.GROVE, new Gathering.Apex(null, "Vinefang Stalker", null, 1), you, false, new Gathering.Strength(3, 220, each),
+                    List.of(new Gathering.Guest(you, "Ash", null, true, List.of(in)), new Gathering.Guest(new UUID(0, 9), "Tam", null, false, List.of())), List.of(in, out, hurt), List.of(), 4, 12,
+                    new Gathering.Stops("", "", ""));
+            check(g.ready() && g.readied() == 1, "one of the two is ready");
+            check(g.swap(in).act() == Gathering.Act.LEAVE_BEHIND, "one who comes can be left behind");
+            check((g.swap(out) == null) == (each == 1), "another can come only while there is room, with " + each + " each");
+            check(g.swap(hurt) == null, "one who is hurt can't come");
+        }
+    }
+
+    /** Every kind has a rule, whatever hurts gives time to get away, and nothing takes more than a tenth of an apex. */
+    private static void rules() {
+        for (ArenaThing.Kind k : ArenaThing.Kind.values()) {
+            ThingRule r = ThingRule.of(k);
+            check(r != null, k + " has a rule");
+            if (r == null) continue;
+            check(r.apex() <= 10 && r.others() <= 40, k + " never decides a fight by itself");
+            check(r.others() <= 5 || r.warn() >= 6, k + " gives time to get away");
+            check(!r.by().isEmpty() || r.zone() != null, k + " does something");
+            check(r.zone() != null || r.shape() != ThingRule.Shape.NONE, k + " does something to somebody");
+        }
+    }
+
+    /** Writes down what the things of an arena do. */
+    private static final class Log implements ArenaWorks.Out {
+        final List<String> all = new ArrayList<>();
+
+        @Override
+        public void state(int thing, ArenaThing what, ArenaWorks.State now) { all.add(thing + " " + now); }
+
+        @Override
+        public void strike(int thing, ArenaThing what, ArenaWorks.Body who, int by) { all.add(thing + " strikes " + who.id() + " for " + by); }
+
+        @Override
+        public void zone(int thing, ArenaThing what, ThingRule.Zone zone, ArenaWorks.Body who) { all.add(zone + " " + who.id()); }
+
+        int count(String s) { return (int) all.stream().filter(s::equals).count(); }
+    }
+
+    private static ArenaWorks.Body at(int id, double x, double z, boolean charging) { return new ArenaWorks.Body(id, id == 9, x, 0, z, id == 9 ? 2 : 0.5, charging, false, false); }
+
+    private static ArenaThing thing(ArenaThing.Kind k, int y, int reach, int turn, int from) { return new ArenaThing(k, 0, y, 0, reach, turn, from); }
+
+    private static void works() {
+        // A log is cut, swings after its warning at whoever is in its way, and comes back.
+        ArenaWorks w = new ArenaWorks(List.of(thing(ArenaThing.Kind.LOG, 3, 3, 0, 1)), 1);
+        Log log = new Log();
+        List<ArenaWorks.Body> all = List.of(at(9, 1, 7, false), at(1, 6, 0, false));
+        check(!w.touch(ThingRule.Touch.USED, 0, 3, 0, 1, log), "nobody swings a log by hand");
+        check(!w.touch(ThingRule.Touch.STRUCK, 20, 3, 0, 1, log), "nor from far away");
+        check(w.touch(ThingRule.Touch.STRUCK, 1, 3, 0, 1, log), "a blow cuts it loose");
+        check(!w.touch(ThingRule.Touch.STRUCK, 1, 3, 0, 1, log), "but only once");
+        for (int i = 0; i < 5; i++) w.tick(all, log);
+        check(log.count("0 strikes 9 for 1") == 0, "it warns first");
+        for (int i = 0; i < 20; i++) w.tick(all, log);
+        check(log.count("0 strikes 9 for 1") == 1, "then it hits the apex, once, and says whose it was");
+        check(log.count("0 strikes 1 for 1") == 0, "and nobody beside its way");
+        for (int i = 0; i < 900; i++) w.tick(all, log);
+        check(w.state(0) == ArenaWorks.State.READY, "a log comes back");
+
+        // An apex that charges into a pillar breaks it. Walking past it does nothing.
+        w = new ArenaWorks(List.of(thing(ArenaThing.Kind.PILLAR, 0, 3, 0, 1)), 1);
+        log = new Log();
+        w.tick(List.of(at(9, 0, 4, false)), log);
+        check(w.state(0) == ArenaWorks.State.READY, "a pillar stands when somebody walks past");
+        w.tick(List.of(at(9, 0, 4, true)), log);
+        check(w.state(0) == ArenaWorks.State.SPENT && log.count("0 strikes 9 for 9") == 1, "and breaks on whoever charges into it, also from close by");
+
+        // A snapjaw shuts on whoever is still there, and not on somebody who jumped away.
+        w = new ArenaWorks(List.of(thing(ArenaThing.Kind.SNAPJAW, 0, 2, 0, 1)), 1);
+        log = new Log();
+        w.tick(List.of(at(1, 0, 1, false)), log);
+        for (int i = 0; i < 20; i++) w.tick(List.of(at(1, 0, 9, false)), log);
+        check(log.all.stream().noneMatch(s -> s.contains("strikes")) && w.state(0) == ArenaWorks.State.RESTING, "a snapjaw can be tricked into shutting on nothing");
+
+        // Things for a larger group are used up for a smaller one.
+        List<ArenaThing> two = List.of(thing(ArenaThing.Kind.TOOTH, 20, 3, 0, 1), thing(ArenaThing.Kind.TOOTH, 20, 3, 0, 3));
+        log = new Log();
+        w = new ArenaWorks(two, 2);
+        w.tick(List.of(), log);
+        check(w.state(0) == ArenaWorks.State.READY && w.state(1) == ArenaWorks.State.SPENT && log.count("1 SPENT") == 1, "two players find what is for three used up");
+        check(new ArenaWorks(two, 3).state(1) == ArenaWorks.State.READY, "three find it ready");
+        check(w.over(ThingRule.Touch.SHAKEN, 5, 0, 10, 9, log) == 1, "a roar shakes loose what is left");
+        for (int i = 0; i < 30; i++) w.tick(List.of(at(1, 0, 0, false), at(2, 9, 0, false)), log);
+        check(log.count("0 strikes 1 for 9") == 1 && log.count("0 strikes 2 for 9") == 0, "a tooth falls on whoever is under it, however high it hung");
+
+        // The tide comes and goes by itself. Places only work on those in them.
+        w = new ArenaWorks(List.of(thing(ArenaThing.Kind.TIDE, -2, 50, 0, 1), thing(ArenaThing.Kind.HOT_POOL, -1, 3, 0, 1)), 1);
+        log = new Log();
+        for (int i = 0; i < 1000; i++) w.tick(List.of(at(1, 30, 0, false), at(2, 0, 0, false)), log);
+        check(log.count("FLOOD 1") == 0, "the beach is dry at first");
+        for (int i = 0; i < 3000; i++) w.tick(List.of(at(1, 30, 0, false), at(2, 0, 0, false)), log);
+        check(log.count("0 ACTING") == 2 && log.count("FLOOD 1") > 400, "the tide comes in, and then comes again");
+        check(log.count("WARM 1") == 0 && log.count("WARM 2") == 4000, "a pool warms whoever stands in it");
+
+        // The heart root heals the apex until it is broken, wherever the apex is.
+        w = new ArenaWorks(List.of(thing(ArenaThing.Kind.HEART_ROOT, 3, 3, 0, 1)), 1);
+        log = new Log();
+        w.tick(List.of(at(9, 30, 0, false)), log);
+        check(log.count("HEAL 9") == 1, "the heart root heals the apex");
+        for (int i = 0; i < 12; i++) w.touch(ThingRule.Touch.STRUCK, 0, 3, 0, 1, log);
+        for (int i = 0; i < 5; i++) w.tick(List.of(at(9, 30, 0, false)), log);
+        check(log.count("HEAL 9") == 1 && log.count("0 strikes 9 for 1") == 1 && w.state(0) == ArenaWorks.State.SPENT, "until twelve blows break it");
+
+        // A gong only counts while the apex is under the sand.
+        for (boolean dug : new boolean[]{false, true}) {
+            w = new ArenaWorks(List.of(thing(ArenaThing.Kind.GONG, 0, 3, 0, 1)), 1);
+            log = new Log();
+            w.touch(ThingRule.Touch.USED, 0, 0, 0, 1, log);
+            for (int i = 0; i < 10; i++) w.tick(List.of(new ArenaWorks.Body(9, true, 30, -3, 0, 2, false, false, dug)), log);
+            check(log.count("0 strikes 9 for 1") == (dug ? 1 : 0), "a gong drives out what is under the sand, and nothing else");
+        }
+
+        // In every real arena each thing that can be set off reaches somebody who stands where it strikes.
+        for (ArenaLand land : ArenaLand.values()) {
+            List<ArenaThing> things = ArenaPlan.of(land, 1).things();
+            for (int i = 0; i < things.size(); i++) {
+                ArenaThing t = things.get(i);
+                ThingRule r = ThingRule.of(t.kind());
+                if (r.shape() == ThingRule.Shape.NONE || r.shape() == ThingRule.Shape.WHO || r.shape() == ThingRule.Shape.DUG_IN || r.by().isEmpty()) continue;
+                w = new ArenaWorks(things, 4);
+                log = new Log();
+                ThingRule.Touch how = r.by().iterator().next();
+                for (int n = 0; n < r.hits(); n++) w.touch(how, t.x(), t.y(), t.z(), 1, log);
+                double[] way = ArenaWorks.way(t);
+                double far = r.shape() == ThingRule.Shape.LINE ? 5 : 0, floor = t.kind() == ArenaThing.Kind.TOOTH || r.shape() == ThingRule.Shape.LINE || r.shape() == ThingRule.Shape.NEAREST ? 0 : t.y();
+                List<ArenaWorks.Body> there = List.of(new ArenaWorks.Body(9, true, t.x() + way[0] * far, floor, t.z() + way[1] * far, 2, false, false, false));
+                for (int n = 0; n < r.warn() + 2; n++) w.tick(there, log);
+                check(log.count(i + " strikes 9 for 1") >= 1, land + ": thing " + i + " " + t + " strikes whoever is in its way");
+            }
+        }
     }
 }
