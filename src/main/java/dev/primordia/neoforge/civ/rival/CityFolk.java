@@ -169,6 +169,7 @@ public final class CityFolk {
                 none.or(() -> RivalCities.relation(p.server, c, town.get()) <= RivalCityRules.HOSTILE && !holds(p.server, c, town.get()) ? Optional.of(Notify.text("civ.folk_talk.forge.hostile", c.name())) : Optional.empty())));
         if (f == Folk.TAVERN) CityTavernDesk.page(p, c, town, notes, acts);
         if (f == Folk.GANG) CityGang.page(p, c, town, notes, acts);
+        if (f == Folk.JAILER) CityJailDesk.page(p, c, town, notes, acts);
         if (f.hires() || x.voice().isPresent()) acts.add(action(HIRE, Notify.text("civ.recruits.ask"), Notify.text("civ.recruits.ask.city", c.name()), none));
         if (f == Folk.PORTER) acts.add(crate(p, c, town, none));
         if (f == Folk.SHRINE) acts.add(action(CANDLE, Notify.text("civ.folk_talk.candle"), Notify.text("civ.folk_talk.candle.does", FolkTalk.BLESSED, FolkTalk.GOODWILL), none.or(() -> dark(p, c, town.get()))));
@@ -270,6 +271,16 @@ public final class CityFolk {
                 }
                 case CityGang.GIVE, CityGang.FIGHT -> {
                     Optional<Component> said = x.folk() == Folk.GANG ? CityGang.act(p, c, t, action) : Optional.empty();
+                    if (said.isPresent()) {
+                        first(p, e, x, said.get());
+                        return true;
+                    }
+                }
+                case CityJailDesk.SELL -> {
+                    if (x.folk() == Folk.JAILER && CityJailDesk.sell(p, c, e)) return true;
+                }
+                case CityJailDesk.FREE -> {
+                    Optional<Component> said = x.folk() == Folk.JAILER ? CityJailDesk.free(p, c, t) : Optional.empty();
                     if (said.isPresent()) {
                         first(p, e, x, said.get());
                         return true;
