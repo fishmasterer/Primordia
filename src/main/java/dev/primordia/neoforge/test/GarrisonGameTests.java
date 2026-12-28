@@ -831,13 +831,13 @@ public final class GarrisonGameTests {
             // The leader takes two of the freed, no foes, and some of each kind of goods.
             List<Integer> who = new ArrayList<>(java.util.Collections.nCopies(field.caught().size(), 0));
             who.set(who.size() - 1, 2);
-            int brick = spoils.piles() > 1 && spoils.good(1).equals("minecraft:brick") ? 1 : 0, clay0 = at.p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL), brick0 = at.p.getInventory().countItem(net.minecraft.world.item.Items.BRICK);
+            int brick = spoils.piles() > 1 && spoils.good(1).equals("minecraft:brick") ? 1 : 0, clay0 = dev.primordia.neoforge.civ.war.PartyGoods.count(at.p, s -> s.is(net.minecraft.world.item.Items.CLAY_BALL)), brick0 = dev.primordia.neoforge.civ.war.PartyGoods.count(at.p, s -> s.is(net.minecraft.world.item.Items.BRICK));
             AfterBattle.forTestsShow(at.p);
             AfterBattle.take(at.p, new dev.primordia.neoforge.network.AfterBattleTakePayload(who, java.util.Set.of(), brick == 1 ? 3 : 2, 0, List.of(brick == 1 ? 2 : 3)));
             var now = Armies.of(at.p).orElseThrow().captives();
             helper.assertTrue(now.willing().size() == willing + 2, "Two of the freed come along, offering to serve: " + now);
-            helper.assertTrue(at.p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) == clay0 + 3 && at.p.getInventory().countItem(net.minecraft.world.item.Items.BRICK) == brick0 + 2,
-                    "Three clay and two bricks are taken: " + (at.p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) - clay0) + ", " + (at.p.getInventory().countItem(net.minecraft.world.item.Items.BRICK) - brick0));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.PartyGoods.count(at.p, s -> s.is(net.minecraft.world.item.Items.CLAY_BALL)) == clay0 + 3 && dev.primordia.neoforge.civ.war.PartyGoods.count(at.p, s -> s.is(net.minecraft.world.item.Items.BRICK)) == brick0 + 2,
+                    "Three clay and two bricks are taken: " + (dev.primordia.neoforge.civ.war.PartyGoods.count(at.p, s -> s.is(net.minecraft.world.item.Items.CLAY_BALL)) - clay0) + ", " + (dev.primordia.neoforge.civ.war.PartyGoods.count(at.p, s -> s.is(net.minecraft.world.item.Items.BRICK)) - brick0));
             helper.assertTrue(AfterBattle.forTestsField(at.p.getUUID()).isEmpty(), "And that settles it");
             dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
         }
