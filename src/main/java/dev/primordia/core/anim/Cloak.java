@@ -260,7 +260,7 @@ public final class Cloak {
     }
 
     /** How far along a line from a point a box ends, or 0 if the line misses it. */
-    private static double reach(OrientedBox b, Vec3 from, Vec3 way) {
+    static double reach(OrientedBox b, Vec3 from, Vec3 way) {
         double in = -1e9, end = 1e9;
         Vec3 to = b.center().sub(from);
         Vec3[] axes = {b.ax(), b.ay(), b.az()};
