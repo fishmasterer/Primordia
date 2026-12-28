@@ -938,6 +938,7 @@ public final class LordMeetings {
                 if (fate == Leaders.Fate.DOWN && t != null) dev.primordia.neoforge.civ.war.LordCaptives.take(server, r.city(), t); // one who went down and lives is the town's captive
                 if (p != null && !(fate == Leaders.Fate.DOWN && t != null)) Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.beaten." + (fate == Leaders.Fate.FELL ? "fell" : fate == Leaders.Fate.DOWN ? "down" : Roamers.get(server, r.id()).isPresent() ? "home" : "broken"), who);
             }
+            if (!lords.isEmpty() && p != null) dev.primordia.neoforge.progress.CivFirstEvents.lord(p);
             if (!lords.isEmpty()) Roamers.deserted(server, lords, gone);
             if (t != null) dev.primordia.neoforge.civ.rival.Rescued.thank(server, t, p == null ? t.name() : p.getGameProfile().getName(), saves.stream().filter(x -> Roamers.safe(server, x)).toList());
         }

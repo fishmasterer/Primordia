@@ -1174,9 +1174,22 @@ final class FieldBattle {
             Map<UUID, Double> worth = new HashMap<>(stood);
             worth.keySet().retainAll(here);
             byHand.keySet().retainAll(here);
+            firstOnThisLand(a, worth);
             AfterBattle.won(level.getServer(), forces.get(a), beaten(a, false), beaten(a, true), worth, byHand);
         }
         for (var e : forces.entrySet()) for (var foe : forces.entrySet()) if (foe.getKey() != e.getKey()) e.getValue().fought(level.getServer(), outcome(e.getKey()), foe.getValue());
+    }
+
+    /** Whoever led a real army that beat another real one learns something of the land ({@code CivFirsts}): of friends, each who had a part in it. */
+    private void firstOnThisLand(Army a, Map<UUID, Double> worth) {
+        if (!(level instanceof FieldLevel f)) return;
+        if (forces.entrySet().stream().noneMatch(e -> e.getKey() != a && e.getValue().leaves())) return;
+        List<FieldLedger.Own> owns = forces.get(a).owns();
+        for (FieldLedger.Own own : owns) {
+            if (owns.size() > 1 && worth.getOrDefault(own.leader(), 0.0) <= 0) continue;
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(own.leader());
+            if (p != null) dev.primordia.neoforge.progress.CivFirstEvents.battle(p, f.land());
+        }
     }
 
     /** Those who fought against an army and lie knocked out, unit by unit, or with {@code all} the dead too. */

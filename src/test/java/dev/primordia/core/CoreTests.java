@@ -3530,6 +3530,24 @@ public final class CoreTests {
                 && dev.primordia.core.tribe.TribeUpgrades.total() == tribe + town);
     }
 
+    /** Civilization pays DNA for firsts, each once, and for no more than ten cities. */
+    private static void civFirsts() {
+        java.util.Set<String> had = new java.util.HashSet<>();
+        int all = 0;
+        for (int round = 0; round < 2; round++) {
+            java.util.List<String> keys = new java.util.ArrayList<>(java.util.List.of(dev.primordia.core.progress.CivFirsts.LORD));
+            for (var l : dev.primordia.core.field.FieldLand.values()) keys.add(dev.primordia.core.progress.CivFirsts.land(l));
+            for (int i = 0; i < 53; i++) keys.add(dev.primordia.core.progress.CivFirsts.city(new java.util.UUID(1, i)));
+            for (String k : keys) {
+                all += dev.primordia.core.progress.CivFirsts.pays(had, k);
+                had.add(k);
+            }
+        }
+        check("each first pays once: " + all, all == dev.primordia.core.progress.CivFirsts.ALL);
+        check("and it is a good part of the 3,150 the stage asks for, never all: " + all, all >= 1500 && all < 3150);
+        check("the keys grow no body", dev.primordia.core.progress.BodyGrowth.capBonus(had) == 0);
+    }
+
     /** Evolution levels 6 to 8: the growth of Tribe, Civilization and Space, shown on from the Creature stage's five. */
     private static void ladder() {
         var none = dev.primordia.core.progress.BodyGrowth.Ladder.NONE;
@@ -3568,6 +3586,7 @@ public final class CoreTests {
                 && dev.primordia.core.progress.CreatureGoals.complexityCapFor(9000, java.util.Set.of(dev.primordia.core.progress.BodyGrowth.planetKey("mycel"))) == 113
                 && dev.primordia.core.part.GenomeValidator.MAX_COMPLEXITY == 155 && dev.primordia.core.progress.BodyGrowth.MAX_CAP == 155);
         ladder();
+        civFirsts();
         check("a low level stays low with Tribe wins added on top", dev.primordia.core.progress.CreatureGoals.complexityCapFor(0,
                 java.util.Set.of(dev.primordia.core.progress.BodyGrowth.townLevelKey(1))) == 73);
         // Tier IV: only from a rival city, never from finding a part again.

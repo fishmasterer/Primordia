@@ -536,6 +536,32 @@ public final class GarrisonGameTests {
         }).thenSucceed();
     }
 
+    /** The first battle won on a kind of land, and the first lord beaten, pay their leader DNA. */
+    @GameTest(template = "floor", batch = "battle_first", timeoutTicks = 60000)
+    public static void aFirstWonBattlePaysDna(GameTestHelper helper) {
+        Place at = place(helper, "Firstwall", 0, 0);
+        var city = foeholm(helper, at, 12, 4);
+        var server = at.p.server;
+        var made = dev.primordia.neoforge.civ.war.Roamers.forTestsLord(server, city.id(), at.p.getX() + 6, at.p.getZ());
+        var lord = made.with(new Roster(List.of(made.roster().stacks().getFirst().withSize(2))));
+        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, lord);
+        dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, city.id(), at.town.id());
+        FieldForce own = FieldForce.of(at.p, Presets.ALL.get("starter").apply(UUID.randomUUID()), 0x3F6FD8).orElseThrow();
+        FieldForce foes = dev.primordia.neoforge.civ.field.LordMeetings.forTestsFoes(server, lord.id()).orElseThrow();
+        int dna = dev.primordia.neoforge.data.Evolution.get(at.p).dna();
+        helper.assertTrue(Fields.fight(at.p, dev.primordia.core.field.FieldLand.SNOW, own, foes) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> Fields.soundHorn(at.p))
+                .thenWaitUntil(() -> helper.assertTrue(Fields.decided(at.p) && Fields.leave(at.p), "It ends")).thenExecute(() -> {
+                    try {
+                        int got = dev.primordia.neoforge.data.Evolution.get(at.p).dna() - dna;
+                        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(at.p).growth().contains(dev.primordia.core.progress.CivFirsts.land(dev.primordia.core.field.FieldLand.SNOW)) && got >= dev.primordia.core.progress.CivFirsts.LAND_DNA, "Twelve beat two on snow, a first: " + got);
+                    } finally {
+                        dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, java.util.Set.of(city.id(), at.town.id()));
+                        unmeet(helper, at);
+                    }
+                }).thenSucceed();
+    }
+
     /** A party of so many of a town at its Hall, its leader beside it, and a rival city's army {@code far} off on its way to that town. */
     static UUID meet(GameTestHelper helper, Place at, int own, int citizens, int far) {
         var city = foeholm(helper, at, own, citizens);
@@ -921,7 +947,9 @@ public final class GarrisonGameTests {
         helper.assertTrue(third.purpose().same(dev.primordia.core.civ.roam.Roamer.Goal.FLEE, Armies.of(at.p).orElseThrow().id()), "Two run from eight: " + third.purpose());
         var thirds = dev.primordia.neoforge.civ.war.Roamers.bearer(third.id()).orElseThrow();
         helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, third, thirds), "The next one speaks");
+        int dna = dev.primordia.neoforge.data.Evolution.get(at.p).dna();
         dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, thirds.getId(), "lord:send!");
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(at.p).dna() == dna + dev.primordia.core.progress.CivFirsts.LORD_DNA, "The first lord beaten pays DNA: " + (dev.primordia.neoforge.data.Evolution.get(at.p).dna() - dna));
         helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, third.id()).isEmpty() && dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isEmpty() && !dev.primordia.neoforge.civ.field.Meetings.busy(at.p.getUUID()),
                 "Eight sent at two beat them, and the two are off the roads");
         // Another lord, and this one is fought.

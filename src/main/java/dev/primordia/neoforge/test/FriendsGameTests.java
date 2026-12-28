@@ -97,6 +97,7 @@ public final class FriendsGameTests {
         ServerPlayer friend = friend(helper, at, 10), stranger = beside(helper, at);
         UUID theirs = Armies.of(friend).orElseThrow().id();
         var met = friend.position();
+        String[] first = new String[1];
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(Meetings.forTestsSpeaker(at.p()).isPresent(), "They talk")).thenExecute(() -> {
             helper.assertFalse(RideIn.ride(friend), "There is no battle to ride into yet");
             fight(at.p());
@@ -105,6 +106,7 @@ public final class FriendsGameTests {
         }).thenWaitUntil(() -> helper.assertTrue(at.p().level() instanceof FieldLevel && friend.level() instanceof FieldLevel, "Both are there")).thenExecuteAfter(2, () -> {
             helper.assertTrue(count(at.p()) == 30 && friends(at.p()) == 10, "Thirty are the leader's, and ten a friend's: " + count(at.p()) + ", " + friends(at.p()));
             helper.assertTrue(count(friend) == 10 && friends(friend) == 30, "and the other way round: " + count(friend) + ", " + friends(friend));
+            first[0] = dev.primordia.core.progress.CivFirsts.land(((FieldLevel) at.p().level()).land());
             helper.assertTrue(says(at.p()) && !says(friend), "Only the leader has the say");
             Fields.order(friend, FieldOrderPayload.of(FieldCommand.Say.HOLD, FieldCommand.ALL));
             helper.assertTrue(Fields.forTestsReport(friend).orElseThrow().groups().stream().allMatch(g -> g.told().isPresent()), "A friend orders their own");
@@ -121,6 +123,9 @@ public final class FriendsGameTests {
             helper.assertFalse(Fields.fights(theirs), "They are free again");
             helper.assertTrue(Fields.leave(at.p()), "and all go home");
         }).thenWaitUntil(() -> helper.assertFalse(RivalArmies.held(foes), "The others may go on")).thenExecute(() -> {
+            boolean won = AfterBattle.forTestsField(at.p().getUUID()).isPresent();
+            helper.assertTrue(!won || dev.primordia.neoforge.data.Evolution.get(at.p()).growth().contains(first[0]), "A battle won with a friend is a first on this land too");
+            helper.assertFalse(dev.primordia.neoforge.data.Evolution.get(friend).growth().contains(first[0]), "but not for one who left");
             AfterBattle.forTestsLeft(at.p());
             Teams.leave(friend);
             GarrisonGameTests.unmeet(helper, at);
