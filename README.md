@@ -18,11 +18,11 @@ Minecraft 1.21.1, NeoForge 21.1.268, Java 21. Current version: see `mod_version`
 | Creature | Your own body, built from parts in the editor at your Nest. Befriend or hunt wild species, raise a pack. | Reach level 5 and deal with the apex. |
 | Tribe | Chief of your kin around a Totem. Huts, roles, food, rival tribes. | Win every rival tribe and grow to 14 members. |
 | Civilization | A town around a Town Hall that grows from village to city. Goods, jobs, vehicles, rival cities won by influence, trade or force. | Win every rival city and raise the last banner at the Unity Spire. A star falls and leaves the Star Core. |
-| Voyage | Not playable yet. | |
+| Voyage | Your ship, planets, colonies, spice and the empires of a whole galaxy. | Rekindle the Kiln. The galaxy stays open to play in. |
 
-Every stage has a peaceful, a middle and an aggressive path, shown in green, blue and red. DNA is the one currency
-in every stage. The journal (J) holds what to do next, your pack, every species you have met, your parts, the guide
-and your lineage.
+Every stage has a peaceful, a middle and an aggressive path, shown in green, blue and red. DNA grows your
+body in every stage; credits buy everything else, from Tribe on. The journal (J) holds what to do next, your pack, every species you have met, your parts, the guide
+and your past: what every finished stage gave you.
 
 ## Build and test
 

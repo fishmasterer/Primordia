@@ -233,7 +233,7 @@ public final class Money {
         // What is credited is what was really taken, so the two can never differ.
         int taken = k <= 0 ? 0 : p.getInventory().clearOrCountMatchingItems(s -> s.is(Items.EMERALD), k, p.inventoryMenu.getCraftSlots());
         if (taken <= 0) return refuse(p, "money.no_emeralds");
-        settle(p.server, bank(p.server).change(p.getUUID(), WorldClock.day(p.server), limit(), taken), MoneyRules.EMERALDS, p.getUUID(), null);
+        settle(p.server, bank(p.server).change(p.getUUID(), WorldClock.playedDay(p.server), limit(), taken), MoneyRules.EMERALDS, p.getUUID(), null);
         Notify.bar(p, Notify.Tone.NEWS, "money.changed", taken, text(taken * MoneyRules.EMERALD));
         return true;
     }
@@ -244,7 +244,7 @@ public final class Money {
 
     /** Emeralds a player may still change today. */
     public static int changeable(ServerPlayer p) {
-        return bank(p.server).changeable(p.getUUID(), WorldClock.day(p.server), limit());
+        return bank(p.server).changeable(p.getUUID(), WorldClock.playedDay(p.server), limit());
     }
 
     private static boolean refuse(ServerPlayer p, String key, Object... args) {

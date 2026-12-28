@@ -66,7 +66,7 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
 - **In Civilization** a market keeper sells its goods for credits, and the Fair's buyers pay
   the town fund.
 - **Emeralds** change into credits at a Trade Post or a rival city's market keeper, for 50 each (`MoneyRules.EMERALD`) and never back, up to
-  `emeraldsADay` (64) for each player each day. No price or payout is an emerald. It is still a gem: the third grade of
+  `emeraldsADay` (64) for each player each day played (`WorldClock.playedDay`; sleeping gives no more). No price or payout is an emerald. It is still a gem: the third grade of
   bead, a treasure for the Town Chest beside gold and diamonds, the trader's mark on a Job Board, and a find in old sites.
   Emeralds a route had already sent to a pad before this still unload there.
 - **Downed ships** sometimes drop a little, Spore's rule: by the ship's kind and its owners' strength, paid to whoever

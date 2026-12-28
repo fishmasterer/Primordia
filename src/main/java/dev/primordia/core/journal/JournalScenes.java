@@ -581,13 +581,13 @@ public final class JournalScenes {
                     step("Six pieces make gear.", "Or blocks and lamps.", item("primordia:moonpearl", Spot.LEFT), item("primordia:moonpearl_lamp", Spot.RIGHT)))),
             new Scene("tribes", List.of(
                     step("Find a camp by its smoke.", "Nobody may build inside its ring.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), item("primordia:survey_lens", Spot.ABOVE_LEFT)),
-                    step("Give the chief food, or drop it by the fire.", "Gifts win them as far as Liked.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), wild(Spot.RIGHT)),
+                    step("Give the chief food, or drop it by the fire.", "Gifts win them as far as Friendly.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), wild(Spot.RIGHT)),
                     step("Do what the chief asks.", "A need met is the best thing you can do.", you(Spot.LEFT), item("minecraft:fern", Spot.MID), wild(Spot.RIGHT)),
                     step("Win every camp over.", "Friendly camps join you as allies.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("planet_cities", List.of(
                     step("Walk up to the gate unarmed.", "It opens unless the city dislikes you.", you(Spot.LEFT), item("minecraft:iron_bars", Spot.MID), wild(Spot.RIGHT)),
                     step("Talk to the governor in the hall.", "Do its requests, and it will think better of you.", you(Spot.LEFT), item("minecraft:bundle", Spot.MID), wild(Spot.RIGHT)),
-                    step("Trade at the market.", "At Liked it sells you its own good.", you(Spot.LEFT), item("minecraft:emerald", Spot.MID), wild(Spot.RIGHT)),
+                    step("Trade at the market.", "At Friendly it sells you its own good.", you(Spot.LEFT), item("minecraft:emerald", Spot.MID), wild(Spot.RIGHT)),
                     step("Win every city over.", "Its people start as your allies in space.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("kiln", List.of(
                     step("Earn a Rift drive.", "Chart stars and buy it, or ally with an empire.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), glyph("display_glow", Spot.ABOVE_MID)),

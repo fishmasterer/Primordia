@@ -83,7 +83,7 @@ public final class TownChests {
 
     /** How much more of {@code good} the town's chests may take in today at full value. */
     public static int room(MinecraftServer server, UUID town, Resource good) {
-        return TownSavedData.get(server).ledger(town).room(good, capCitizens(server, town), players(server, town), WorldClock.day(server), Moods.pay(server, town));
+        return TownSavedData.get(server).ledger(town).room(good, capCitizens(server, town), players(server, town), WorldClock.playedDay(server), Moods.pay(server, town));
     }
 
     /** Converts what it can of the chest's items. Returns whether anything changed. */
@@ -93,7 +93,7 @@ public final class TownChests {
         if (town.isEmpty()) return sweepFood(server, tribeAt(server, level, chest.getBlockPos()).map(dev.primordia.core.tribe.Tribe::id), chest);
         UUID id = town.get().id();
         TownSavedData data = TownSavedData.get(server);
-        long today = WorldClock.day(server);
+        long today = WorldClock.playedDay(server);
         int citizens = capCitizens(server, id), players = players(server, id);
         double pay = Moods.pay(server, id);
         TownGoods.Ledger ledger = data.ledger(id), before = ledger;

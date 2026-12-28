@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ.vehicle;
 
 import dev.primordia.core.civ.vehicle.Detour;
+import dev.primordia.neoforge.civ.road.Grounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,7 +36,7 @@ public final class RoadDriver {
         double x = place.x - v.getX(), z = place.z - v.getZ(), far = Math.hypot(x, z);
         boolean behind = far > BEHIND;
         held = behind ? held + 1 : 0;
-        if (behind && lost(level, v, place, held) && dry(level, place)) {
+        if (behind && lost(level, v, place, held) && dry(level, place) && !Grounds.hole(level, place.x, place.z)) {
             v.teleportTo(place.x, place.y, place.z);
             held = 0;
             round.reset();

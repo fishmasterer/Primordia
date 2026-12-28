@@ -4,6 +4,7 @@ import dev.primordia.core.arena.ThingRule.Touch;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -21,6 +22,8 @@ public final class ArenaWorks {
     private static final double NEAR = 1.5;
     /** How far bees go for somebody. */
     private static final double BEES = 18;
+    /** How far the flash of a crystal blinds. */
+    private static final double FLASH = 14;
 
     public enum State { /** Can be used. */ READY, /** About to strike. */ WARNING, /** At work. */ ACTING, /** Used, and not back yet. */ RESTING, /** Used up. */ SPENT }
 
@@ -45,7 +48,7 @@ public final class ArenaWorks {
         void zone(int thing, ArenaThing what, ThingRule.Zone zone, Body who);
     }
 
-    private final List<ArenaThing> things;
+    private final List<ArenaThing> things = new ArrayList<>();
     private final State[] state;
     private final int[] left, hits, by;
     /** Who was in each thing the tick before, so that only stepping into it counts. */
@@ -54,7 +57,7 @@ public final class ArenaWorks {
 
     /** @param players how many go in: things that need a larger group are used up from the start */
     public ArenaWorks(List<ArenaThing> things, int players) {
-        this.things = List.copyOf(things);
+        this.things.addAll(things);
         int n = things.size();
         state = new State[n];
         left = new int[n];
@@ -70,9 +73,32 @@ public final class ArenaWorks {
         }
     }
 
-    public List<ArenaThing> things() { return things; }
+    public List<ArenaThing> things() { return Collections.unmodifiableList(things); }
+
+    /** A thing goes elsewhere or is turned, as a barrel that rolls or a bale that is pushed. */
+    public void move(int thing, int x, int y, int z, int turn) {
+        ArenaThing t = things.get(thing);
+        things.set(thing, new ArenaThing(t.kind(), x, y, z, t.reach(), Math.floorMod(turn, 360), t.from()));
+    }
+
+    /** Whether it would take somebody who stays where they are, if it were set off now. */
+    public boolean wouldTake(int thing, Body who) {
+        ThingRule r = ThingRule.of(things.get(thing).kind());
+        return state[thing] == State.READY && switch (r.shape()) {
+            case ROUND, UNDER, LINE, NEAREST -> !taken(thing, r, List.of(who)).isEmpty();
+            default -> false;
+        };
+    }
+
+    /** Somebody touches this very thing. Whether that did anything. */
+    public boolean touch(Touch how, int thing, int who, Out out) {
+        return state[thing] == State.READY && ThingRule.of(things.get(thing).kind()).by().contains(how) && set(thing, who, out);
+    }
 
     public State state(int thing) { return state[thing]; }
+
+    /** Who set a thing off the last time, or -1. */
+    public int by(int thing) { return by[thing]; }
 
     /** Ticks until a warning, an act or a rest is over. */
     public int left(int thing) { return left[thing]; }
@@ -180,12 +206,12 @@ public final class ArenaWorks {
         ArenaThing t = things.get(i);
         return switch (r.shape()) {
             case NONE -> List.of();
-            case ROUND -> all.stream().filter(b -> !b.dug() && within(t, b)).toList();
+            case ROUND -> all.stream().filter(b -> !b.dug() && within(t, b) || r.by().equals(Set.of(Touch.RAMMED)) && b.id() == by[i]).toList(); // what is only rammed comes down on whoever did, however fast they were
             case UNDER -> all.stream().filter(b -> !b.dug() && off(t, b) <= t.reach() + b.wide() && b.y() <= t.y() + 3).toList();
             case LINE -> all.stream().filter(b -> !b.dug() && b.y() <= t.y() + 6 && along(t, b)).toList();
             case WHO -> all.stream().filter(b -> b.id() == by[i]).toList();
             case NEAREST -> all.stream().filter(b -> !b.dug() && off(t, b) <= BEES).min(Comparator.comparingDouble(b -> off(t, b))).stream().toList();
-            case APEX -> all.stream().filter(b -> b.apex() && (r.zone() == ThingRule.Zone.HEAL || r.zone() == ThingRule.Zone.DRAIN || within(t, b))).toList();
+            case APEX -> all.stream().filter(b -> b.apex() && (r.zone() == ThingRule.Zone.HEAL || r.zone() == ThingRule.Zone.DRAIN || off(t, b) <= (t.kind() == ArenaThing.Kind.CRYSTAL ? FLASH : t.reach() + b.wide()))).toList();
             case DUG_IN -> all.stream().filter(b -> b.apex() && b.dug()).toList();
         };
     }

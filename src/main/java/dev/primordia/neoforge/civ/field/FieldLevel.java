@@ -32,7 +32,7 @@ import java.util.function.BooleanSupplier;
 public final class FieldLevel extends ServerLevel {
     private static final String FOLDER = "battlefield/";
     /** Nobody watches it load. */
-    private static final ChunkProgressListener QUIET = new ChunkProgressListener() {
+    public static final ChunkProgressListener QUIET = new ChunkProgressListener() {
         @Override
         public void updateSpawnPos(ChunkPos pos) {}
 

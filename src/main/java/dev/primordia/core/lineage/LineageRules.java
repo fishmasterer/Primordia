@@ -27,6 +27,12 @@ public final class LineageRules {
         FRIENDLY(Stage.TRIBE, "Welcoming", "Influence wins cities " + LineageRules.TOWN_MARK_PERCENT + "% faster"),
         INDUSTRIOUS(Stage.TRIBE, "Industrious", "Town Chests take in " + LineageRules.TOWN_MARK_PERCENT + "% more a day"),
         AGGRESSIVE(Stage.TRIBE, "Aggressive", "Sieges take a city's square " + LineageRules.TOWN_MARK_PERCENT + "% faster"),
+        // Civilization's say what the stage power of the same path will do in Space (core/voyage/StagePower): nothing on top of it.
+        UNITER(Stage.CIVILIZATION, "Uniter", "Your town's planets fall sick a third as often"),
+        BROKER(Stage.CIVILIZATION, "Broker", "Your colonies make half as much spice again"),
+        VICTOR(Stage.CIVILIZATION, "Victor", "Your colonies are raided a third as often"),
+        /** No city won, or as many one way as another. */
+        SETTLER(Stage.CIVILIZATION, "Settler", "An attribute point and a focus point to place as you like"),
         /** Voyage's mark: you rekindled the Kiln. Its effect is the Starseed, which works on any world. */
         KINDLER(Stage.VOYAGE, "Kindler", "The Starseed hatches your next generation in any water, on any world");
 
@@ -91,6 +97,31 @@ public final class LineageRules {
         return Mark.parse(cardName).filter(m -> Stage.TRIBE.equals(m.stage));
     }
 
+    /** The Civilization mark is the way most of the town's cities were won ({@code Philosophy.civilization}). */
+    public static Mark civilization(Path path) {
+        return switch (path) {
+            case PEACEFUL -> Mark.UNITER;
+            case MIDDLE -> Mark.BROKER;
+            case AGGRESSIVE -> Mark.VICTOR;
+            case NONE -> Mark.SETTLER;
+        };
+    }
+
+    /** The detail line for a Civilization row, such as "9 cities, most won by trade"; the town itself is not one of them. */
+    public static String civilizationDetail(int cities, Path path) {
+        if (cities == 0) return "No other city won";
+        if (cities == 1) return "1 city" + (path == Path.NONE ? "" : ", won by " + way(path));
+        return cities + " cities, " + (path == Path.NONE ? "no one way more than another" : "most won by " + way(path));
+    }
+
+    private static String way(Path path) {
+        return switch (path) {
+            case PEACEFUL -> "influence";
+            case MIDDLE -> "trade";
+            default -> "force";
+        };
+    }
+
     /** The detail line for a Tide Pool row, such as "140 plants, 22 meat". */
     public static String tidePoolDetail(FoodLog food) {
         return food.plant() + " plants, " + food.meat() + " meat";
@@ -101,7 +132,7 @@ public final class LineageRules {
         return socialActs + " friendly acts, " + predatorActs + " hunts";
     }
 
-    /** One finished stage on the Lineage page. */
+    /** One finished stage. {@code day} is -1 where it isn't known: the mark came to a world that was past the stage. */
     public record Row(String stage, Mark mark, String detail, long day, int generation) {}
 
     /**

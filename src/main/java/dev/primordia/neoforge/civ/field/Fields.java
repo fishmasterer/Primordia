@@ -245,14 +245,14 @@ public final class Fields {
     }
 
     /** What is theirs and would be lost with the ground: a trident still lying there, and an animal that was on their shoulder. */
-    static void bringBelongings(ServerPlayer p, ServerLevel field) {
+    public static void bringBelongings(ServerPlayer p, ServerLevel field) {
         for (ThrownTrident t : own(field, ThrownTrident.class, t -> t.getOwner() == p && t.pickup == net.minecraft.world.entity.projectile.AbstractArrow.Pickup.ALLOWED)) {
             FieldGuard.giveBack(p, t.getPickupItemStackOrigin().copy());
             t.discard();
         }
         FieldTrip trip = FieldTrip.of(p).orElse(null);
         ServerLevel to = trip == null ? null : trip.level(p).orElse(null);
-        if (to != null) for (TamableAnimal a : own(field, TamableAnimal.class, a -> p.getUUID().equals(a.getOwnerUUID())))
+        if (to != null) for (TamableAnimal a : own(field, TamableAnimal.class, a -> p.getUUID().equals(a.getOwnerUUID()) && !(a instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.standsFor().isPresent())))
             a.teleportTo(to, trip.x(), trip.y(), trip.z(), Set.of(), a.getYRot(), a.getXRot());
     }
 
@@ -417,6 +417,7 @@ public final class Fields {
                 from = p.position();
             }
             p.stopFallFlying();
+            boolean behind = s.battle != null && dev.primordia.neoforge.nest.CreatureMoves.leavesBehind(p);
             FieldTrip.start(p, from);
             moving.get().add(id);
             try {
@@ -430,6 +431,7 @@ public final class Fields {
                 continue;
             }
             s.arrived.add(id);
+            if (behind) Notify.chat(p, Notify.Tone.HINT, "civ.battlefield.companions");
             if (s.battle == null) s.bar.addPlayer(p); // a battle has a screen of its own (client/BattleHud)
             if (s.battle == null) Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.form_up");
             else Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.form_up_lead", net.minecraft.network.chat.Component.keybind("key.primordia.orders"));

@@ -76,6 +76,7 @@ public final class Deeds {
             if (e.getEntity() instanceof ServerPlayer p) {
                 send(p);
                 changed(p);
+                Lineage.missed(p, Data.get(p.server).peek(p.getUUID()).map(r -> r.paths).orElse(List.of()));
                 oldMarks(p);
             }
         });
@@ -148,11 +149,16 @@ public final class Deeds {
     public static List<Path> paths(ServerPlayer p) {
         List<Path> settled = Data.get(p.server).peek(p.getUUID()).map(r -> r.paths).orElse(List.of());
         if (settled.size() == Philosophy.STAGES.size()) return settled;
+        return Philosophy.paths(Lineage.rows(p), cities(p));
+    }
+
+    /** How each city the player's town holds came to it. */
+    public static List<HeldKind> cities(ServerPlayer p) {
         List<HeldKind> cities = new ArrayList<>();
         RivalCityData held = RivalCityData.get(p.server);
         Voyage.town(p).map(Town::id).ifPresent(t -> held.citiesOf(t).forEach(c ->
                 held.existing(c, t).flatMap(s -> s.held()).ifPresent(h -> cities.add(h.kind()))));
-        return Philosophy.paths(Lineage.rows(p), cities);
+        return cities;
     }
 
     static void settle(ServerPlayer p, List<Path> paths) {
@@ -344,8 +350,11 @@ public final class Deeds {
             int kept = Sanctuaries.of(p.server, town).map(dev.primordia.core.voyage.Sanctuary::counted).orElse(0);
             for (int n = 1; n <= kept; n++) any |= add(p, DeedEvent.SANCTUARY_SPECIES, String.valueOf(n), 1);
             boolean allied = false;
-            for (String empire : EmpireRealms.everyone(p.server).keySet())
-                if (Relations.ledger(p.server).stance(Side.town(town), Empire.side(empire)) == Stance.ALLIED) allied |= add(p, DeedEvent.ALLIANCE, empire, 1);
+            // There are thousands of empires, and a town has dealt with a few: only when it has an ally is it asked which of them that is.
+            Set<Side> allies = new java.util.HashSet<>();
+            Relations.ledger(p.server).relationsOf(Side.town(town)).forEach((s, r) -> { if (r.stance() == Stance.ALLIED && s.is(Empire.SIDE)) allies.add(s); });
+            if (!allies.isEmpty()) for (String empire : EmpireRealms.everyone(p.server).keySet())
+                if (allies.contains(Empire.side(empire))) allied |= add(p, DeedEvent.ALLIANCE, empire, 1);
             if (allied) Voyage.town(p).ifPresent(t -> shareDrives(p, t));
             any |= allied;
             Standing.settleFit(p.server, town);

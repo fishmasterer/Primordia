@@ -129,13 +129,13 @@ public final class Ownership {
     // ---- roster upkeep -----------------------------------------------------------------------------------
 
     private static void joined(EntityJoinLevelEvent e) {
-        if (e.getLevel() instanceof ServerLevel level && e.getEntity() instanceof CreatureEntity c && owner(c).isPresent()) {
+        if (e.getLevel() instanceof ServerLevel level && e.getEntity() instanceof CreatureEntity c && !c.arenaCopy() && owner(c).isPresent()) {
             record(level, c, Roster.State.LOADED);
         }
     }
 
     private static void left(EntityLeaveLevelEvent e) {
-        if (!(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof CreatureEntity c)) return;
+        if (!(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof CreatureEntity c) || c.arenaCopy()) return;
         Entity.RemovalReason why = c.getRemovalReason();
         OwnershipData d = OwnershipData.get(level.getServer());
         if (owner(c).isEmpty() || why == null) return;

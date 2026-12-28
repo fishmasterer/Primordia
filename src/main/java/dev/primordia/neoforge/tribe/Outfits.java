@@ -46,7 +46,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SmithingRecipe;
@@ -63,8 +62,10 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.common.loot.LootModifier;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.ItemAttributeModifierEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -81,7 +82,8 @@ import java.util.UUID;
 
 /**
  * Tribe outfits ({@link OutfitRules}): four Hide pieces that are real armour (armour slots, leather-like armour points,
- * dyeable with any dye, enchantable, repaired with leather), each threaded with a bead at a Smithing Table. A bead
+ * dyeable with any dye, enchantable, repaired with leather). A bead is threaded on one, or on any other armour, at a
+ * Smithing Table, as an armour trim is. A bead
  * gives points in Prowess, Charisma, Gathering or Hardiness, attributes of the mod's own, so they show in the item's
  * tooltip like any armour value and work on anything that wears the piece: the chief, a tribe member or a companion.
  *
@@ -154,9 +156,33 @@ public final class Outfits {
     public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<Bead>> BEAD =
             COMPONENTS.registerComponentType("outfit_bead", b -> b.persistent(Bead.CODEC).networkSynchronized(Bead.STREAM_CODEC));
 
-    /** The bead on this stack, if it is an outfit piece with one. */
+    /** Whether a bead can be threaded on this: anything worn as armour on a head, chest, legs or feet, whoever made it. */
+    public static boolean takesBead(ItemStack s) {
+        return s.getItem() instanceof ArmorItem a && a.getEquipmentSlot().getType() == EquipmentSlot.Type.HUMANOID_ARMOR;
+    }
+
+    /** The bead on this stack, if it is armour with one. */
     public static Optional<Bead> bead(ItemStack s) {
-        return s.getItem() instanceof OutfitItem ? Optional.ofNullable(s.get(BEAD.get())) : Optional.empty();
+        return takesBead(s) ? Optional.ofNullable(s.get(BEAD.get())) : Optional.empty();
+    }
+
+    /** A beaded piece's points, beside what the armour gives by itself. */
+    static void points(ItemAttributeModifierEvent e) {
+        Bead b = bead(e.getItemStack()).orElse(null);
+        if (b == null) return;
+        ArmorItem piece = (ArmorItem) e.getItemStack().getItem();
+        EquipmentSlotGroup worn = EquipmentSlotGroup.bySlot(piece.getEquipmentSlot());
+        e.addModifier(attribute(b.stat()), new AttributeModifier(id("outfit_" + piece.getType().getName()), b.points(), AttributeModifier.Operation.ADD_VALUE), worn);
+        // Hardiness is health, which the game reads for itself: the points go on as a share of the wearer's own.
+        if (b.stat() == Stat.HARDINESS) e.addModifier(Attributes.MAX_HEALTH, new AttributeModifier(id("outfit_health_" + piece.getType().getName()),
+                OutfitRules.bonus(b.points()), AttributeModifier.Operation.ADD_MULTIPLIED_BASE), worn);
+    }
+
+    /** Names the bead under a beaded piece's own name. */
+    static void tip(ItemTooltipEvent e) {
+        bead(e.getItemStack()).ifPresent(b -> e.getToolTip().add(Math.min(1, e.getToolTip().size()),
+                Component.translatable("item.primordia.outfit.bead", Component.translatable("item.primordia." + b.stat().bead),
+                        Component.translatable("item.primordia.outfit.grade." + b.grade())).withStyle(s -> s.withColor(TextColor.fromRgb(b.stat().path.colour & 0xFFFFFF)))));
     }
 
     // ---- the items ---------------------------------------------------------------------------------------------------
@@ -167,33 +193,15 @@ public final class Outfits {
             15, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(Items.LEATHER),
             List.of(new ArmorMaterial.Layer(id("hide"), "", true), new ArmorMaterial.Layer(id("hide"), "_overlay", false)), 0, 0));
 
-    /** A wearable outfit piece: armour, plus its bead's points. */
+    /** A wearable outfit piece: cheap armour that says it can take a bead, as all armour can ({@link #takesBead}). */
     public static class OutfitItem extends ArmorItem {
         public OutfitItem(ArmorItem.Type type) {
             super(HIDE, type, new Item.Properties().durability(type.getDurability(8)));
         }
 
         @Override
-        public ItemAttributeModifiers getDefaultAttributeModifiers(ItemStack stack) {
-            ItemAttributeModifiers base = super.getDefaultAttributeModifiers(stack);
-            Bead b = stack.get(BEAD.get());
-            if (b == null) return base;
-            ItemAttributeModifiers with = base.withModifierAdded(attribute(b.stat()), new AttributeModifier(id("outfit_" + getType().getName()), b.points(),
-                    AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.bySlot(getEquipmentSlot()));
-            // Hardiness is health, which the game reads for itself: the points go on as a share of the wearer's own.
-            return b.stat() != Stat.HARDINESS ? with : with.withModifierAdded(Attributes.MAX_HEALTH, new AttributeModifier(id("outfit_health_" + getType().getName()),
-                    OutfitRules.bonus(b.points()), AttributeModifier.Operation.ADD_MULTIPLIED_BASE), EquipmentSlotGroup.bySlot(getEquipmentSlot()));
-        }
-
-        @Override
         public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
-            Bead b = stack.get(BEAD.get());
-            if (b == null) {
-                lines.add(Component.translatable("item.primordia.outfit.no_bead").withStyle(ChatFormatting.GRAY));
-                return;
-            }
-            lines.add(Component.translatable("item.primordia.outfit.bead", Component.translatable("item.primordia." + b.stat().bead),
-                    Component.translatable("item.primordia.outfit.grade." + b.grade())).withStyle(s -> s.withColor(TextColor.fromRgb(b.stat().path.colour & 0xFFFFFF))));
+            if (bead(stack).isEmpty()) lines.add(Component.translatable("item.primordia.outfit.no_bead").withStyle(ChatFormatting.GRAY));
         }
     }
 
@@ -249,7 +257,7 @@ public final class Outfits {
 
     /** The piece with this bead threaded on (replacing any it had), or empty if that changes nothing or isn't allowed. */
     public static ItemStack thread(ItemStack template, ItemStack base, ItemStack addition) {
-        if (!(template.getItem() instanceof BeadItem bead) || !(base.getItem() instanceof OutfitItem)) return ItemStack.EMPTY;
+        if (!(template.getItem() instanceof BeadItem bead) || !takesBead(base)) return ItemStack.EMPTY;
         int g = grade(addition);
         if (g == 0) return ItemStack.EMPTY;
         Bead b = new Bead(bead.stat, g);
@@ -261,7 +269,7 @@ public final class Outfits {
 
     public static final class BeadRecipe implements SmithingRecipe {
         @Override public boolean isTemplateIngredient(ItemStack s) { return s.getItem() instanceof BeadItem; }
-        @Override public boolean isBaseIngredient(ItemStack s) { return s.getItem() instanceof OutfitItem; }
+        @Override public boolean isBaseIngredient(ItemStack s) { return takesBead(s); }
         @Override public boolean isAdditionIngredient(ItemStack s) { return grade(s) > 0; }
 
         @Override
@@ -504,6 +512,8 @@ public final class Outfits {
             if (e.getTabKey() == CreativeModeTabs.INGREDIENTS) BEADS.values().forEach(b -> e.accept(b.get()));
         });
         NeoForge.EVENT_BUS.addListener(Outfits::hit);
+        NeoForge.EVENT_BUS.addListener((ItemAttributeModifierEvent e) -> points(e));
+        NeoForge.EVENT_BUS.addListener(Outfits::tip); // only ever posted on a client
         NeoForge.EVENT_BUS.addListener(Outfits::interact);
         WorldClock.every(SHARE_TICKS, Outfits::shareWithParty);
     }

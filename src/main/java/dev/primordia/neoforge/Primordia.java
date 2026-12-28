@@ -315,6 +315,8 @@ public final class Primordia {
         Motes.TYPES.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetWorldgen.register(modBus);
         dev.primordia.neoforge.civ.field.FieldGuard.register(modBus);
+        dev.primordia.neoforge.arena.ArenaGuard.register();
+        dev.primordia.neoforge.arena.Arenas.handledBy(land -> new dev.primordia.neoforge.arena.ArenaThings());
         dev.primordia.neoforge.worldgen.PlanetChanges.register(modBus);
         modBus.addListener(Primordia::creativeTab);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, PrimordiaConfig.SPEC);
