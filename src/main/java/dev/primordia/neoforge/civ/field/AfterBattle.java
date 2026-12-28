@@ -65,6 +65,9 @@ public final class AfterBattle {
         final int carried;
         final AfterBattlePayload shown;
         Captured.Caught caught;
+        /** Those the beaten held, and how many of each stack come along to serve. */
+        List<Squad> freed = List.of();
+        List<Integer> come = List.of();
         /** Ticks since it was won, and since it was shown; -1 before. */
         int age, open = -1;
 
@@ -103,32 +106,42 @@ public final class AfterBattle {
             if (good.isEmpty()) good = d.force().ledger().goods(server);
             if (from.isEmpty()) from = d.force().ledger().from(server);
         }
-        // What the beaten carried besides (a lord's pack): their money with the rest, their goods on the pile if it is their kind that lies there, and whoever they held goes free.
+        // What the beaten carried besides (a lord's pack): their money with the rest, their goods on the field with the others, and those they held are free.
         boolean leads = had.leader().kind() == Party.Leader.Kind.PLAYER;
-        int purse = 0, packed = 0, freed = 0;
+        int purse = 0;
+        Map<String, Integer> packed = new java.util.TreeMap<>();
+        List<Squad> freed = new ArrayList<>();
         Set<FieldLedger> asked = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (Captured.Down d : fallen) if (d.force().ledger() != null && !(d.force().ledger() instanceof FieldLedger.Own) && asked.add(d.force().ledger())) {
-            FieldLedger.Carried c = d.force().ledger().carried(server, leads && good.equals(d.force().ledger().goods(server)));
+            FieldLedger.Carried c = d.force().ledger().carried(server, leads);
             purse += c.money();
-            packed += c.goods();
-            freed += c.freed();
+            c.goods().forEach((k, n) -> packed.merge(k, n, Integer::sum));
+            freed.addAll(c.freed());
         }
         int money = PartySkills.loot(server, had, CivTuning.money(LootRules.money(tiers))) + purse;
         if (money > 0) Money.earnFund(server, had.town(), money, MoneyRules.LOOT);
         Party p = Armies.get(server, had.id()).orElse(had);
         UUID leader = p.leader().id();
         boolean player = p.leader().kind() == Party.Leader.Kind.PLAYER;
-        if (freed > 0 && player && server.getPlayerList().getPlayer(leader) != null) Notify.news(server.getPlayerList().getPlayer(leader), Notify.Tone.NEWS, "civ.loot.freed", freed);
+        if (good.isEmpty() && !packed.isEmpty()) good = packed.keySet().iterator().next();
+        int theirs = packed.containsKey(good) ? packed.remove(good) : 0;
         FieldSpoils spoils = new FieldSpoils(player ? CarvingRules.spoils(each, fits(server, leader), Weapons.book(server, leader).known(), RandomGenerator.of("L64X128MixRandom")) : List.of(),
-                player ? good : "", PartySkills.loot(server, had, LootRules.goods(each.size())) + packed, PartySkills.loot(server, had, LootRules.food(each.size())));
+                player ? good : "", PartySkills.loot(server, had, LootRules.goods(each.size())) + theirs, PartySkills.loot(server, had, LootRules.food(each.size())),
+                player ? packed.entrySet().stream().map(e -> new FieldSpoils.Pile(e.getKey(), e.getValue())).toList() : List.of());
         PartySkills.looted(server, had, LootRules.money(tiers), caught.held().stream().mapToInt(n -> n).sum());
-        if (spoils.isEmpty() && caught.isEmpty()) return;
+        if (spoils.isEmpty() && caught.isEmpty() && freed.isEmpty()) return;
         Won before = WON.get().remove(leader);
         if (before != null) settle(server, before);
         ServerPlayer here = server.getPlayerList().getPlayer(leader);
         int carried = FieldSpoils.carried(p.roster().fit(Garrisons.day(server, p.town())));
         int fell = fallen.stream().mapToInt(Captured.Down::n).sum();
-        Won w = new Won(leader, p.id(), here == null ? Level.OVERWORLD : here.level().dimension(), from, spoils, carried, report(server, own.party(), had, p, caught, spoils, fell, money, carried), caught);
+        // Of the freed, as many come along as there is room for beside the foes that are held, the best first; the leader may choose otherwise.
+        int room = caught.isEmpty() ? Math.max(0, CaptiveRules.party(p.roster().size()) - p.captives().size()) : caught.room();
+        List<Integer> come = CaptiveRules.best(freed.stream().map(Squad::size).toList(), freed.stream().map(q -> q.rank().tier()).toList(), Math.max(0, room - caught.held().stream().mapToInt(i -> i).sum()));
+        Won w = new Won(leader, p.id(), here == null ? Level.OVERWORLD : here.level().dimension(), from, spoils, carried, report(server, own.party(), had, p, caught, spoils, fell, money, carried, freed, come, room), caught);
+        w.freed = List.copyOf(freed);
+        w.come = come;
+        if (!freed.isEmpty() && here != null) Notify.news(here, Notify.Tone.NEWS, "civ.loot.freed", freed.stream().mapToInt(Squad::size).sum());
         if (here == null) settle(server, w);
         else WON.get().put(leader, w);
     }
@@ -139,7 +152,8 @@ public final class AfterBattle {
         return p == null ? Set.of() : Weapons.fits(Forms.genome(p));
     }
 
-    private static AfterBattlePayload report(MinecraftServer server, Party before, Party had, Party now, Captured.Caught caught, FieldSpoils spoils, int fell, int money, int carried) {
+    private static AfterBattlePayload report(MinecraftServer server, Party before, Party had, Party now, Captured.Caught caught, FieldSpoils spoils, int fell, int money, int carried,
+                                             List<Squad> freed, List<Integer> come, int room) {
         long day = Garrisons.day(server, now.town());
         List<AfterBattlePayload.Line> lines = new ArrayList<>();
         Map<UUID, Genome> bodies = new LinkedHashMap<>();
@@ -155,11 +169,18 @@ public final class AfterBattle {
             foes.add(new Squad(s.id(), s.rank(), s.troop(), caught.who().get(i).n(), List.of(), s.species(), s.home(), 0, 0));
             bodies.putIfAbsent(s.species(), Garrisons.look(server, s).orElse(caught.who().get(i).force().body()));
         }
+        List<Integer> held = new ArrayList<>(caught.held());
+        for (int i = 0; i < freed.size(); i++) {
+            Squad s = CaptiveRules.captive(freed.get(i));
+            foes.add(s);
+            held.add(come.get(i));
+            Garrisons.look(server, s).ifPresent(b -> bodies.putIfAbsent(s.species(), b));
+        }
         var town = TownSavedData.get(server).get(now.town());
-        var n = new AfterBattlePayload.Numbers(fell, money, caught.room(), had.captives().size(), CaptiveRules.party(now.roster().size()), carried, had.mouths(), now.food(),
+        var n = new AfterBattlePayload.Numbers(fell, money, caught.isEmpty() ? room : caught.room(), had.captives().size(), CaptiveRules.party(now.roster().size()), carried, had.mouths(), now.food(),
                 town.map(t -> Garrisons.colour(server, t)).orElse(0x3F6FD8), caught.isEmpty() ? 0x8A8274 : caught.who().getFirst().force().colour(),
                 now.leader().kind() == Party.Leader.Kind.PLAYER && server.getPlayerList().getPlayer(now.leader().id()) instanceof ServerPlayer p ? Ransoms.more(p) : 0);
-        return new AfterBattlePayload(town.map(t -> t.name()).orElse(""), lines, n, foes, caught.held(), spoils, List.copyOf(bodies.values()));
+        return new AfterBattlePayload(town.map(t -> t.name()).orElse(""), lines, n, foes, held, spoils, List.copyOf(bodies.values()), freed.size());
     }
 
     // ---- showing it ---------------------------------------------------------------------------------------------------
@@ -208,8 +229,13 @@ public final class AfterBattle {
         Won w = WON.get().get(p.getUUID());
         if (w == null || w.open < 0 || w.level != p.level().dimension()) return;
         WON.get().remove(p.getUUID());
-        FieldSpoils.Take t = new FieldSpoils.Take(m.weapons(), m.goods(), m.food());
-        w.caught = Captured.choose(p.server, w.caught, m.captives());
+        FieldSpoils.Take t = new FieldSpoils.Take(m.weapons(), m.goods(), m.food(), m.more());
+        // The foes first, then those who were freed, in one list as they were shown. Together never more than there is room for.
+        int foes = w.caught.who().size();
+        if (m.captives().size() == foes + w.freed.size() && m.captives().stream().allMatch(i -> i >= 0) && m.captives().stream().mapToInt(i -> i).sum() <= Math.max(w.caught.room(), w.shown.numbers().room())) {
+            w.caught = Captured.choose(p.server, w.caught, m.captives().subList(0, foes));
+            w.come = List.copyOf(m.captives().subList(foes, m.captives().size()));
+        }
         if (p.level() instanceof FieldLevel) Fields.leave(p);
         if (w.spoils.allows(t, w.carried)) give(p.server, w, t);
         else settle(p.server, w);
@@ -226,6 +252,11 @@ public final class AfterBattle {
 
     private static void give(MinecraftServer server, Won w, FieldSpoils.Take t) {
         ServerPlayer leader = server.getPlayerList().getPlayer(w.leader);
+        Captured.serve(server, w.party, w.freed, w.come);
+        if (leader != null) for (int i = 0; i < t.more().size() && i < w.spoils.more().size(); i++) {
+            Item more = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(w.spoils.more().get(i).item())).orElse(null);
+            if (more != null) for (int left = t.more().get(i); left > 0; left -= more.getDefaultMaxStackSize()) leader.getInventory().placeItemBackInInventory(new ItemStack(more, Math.min(left, more.getDefaultMaxStackSize())));
+        }
         if (t.food() > 0) Armies.feed(server, w.party, w.spoils.food(t.food()));
         for (int i : t.weapons()) Weapons.take(server, w.leader, w.spoils.weapons().get(i), w.from);
         Item good = t.goods() == 0 || leader == null ? null : BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(w.spoils.good())).orElse(null);

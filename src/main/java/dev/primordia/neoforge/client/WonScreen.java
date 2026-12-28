@@ -85,7 +85,7 @@ public final class WonScreen extends Screen {
         List<String> what = new ArrayList<>();
         if (!s.weapons().isEmpty()) what.add(tr(s.weapons().size() == 1 ? "weapon" : "weapons", s.weapons().size()));
         if (s.food() > 0) what.add(tr("food"));
-        if (s.goods() > 0) what.add(TakeScreen.good(s.good()).toLowerCase(java.util.Locale.ROOT));
+        for (int i = 0; i < s.piles(); i++) if (s.goods(i) > 0) what.add(TakeScreen.good(s.good(i)).toLowerCase(java.util.Locale.ROOT));
         if (!what.isEmpty()) label(g, WonField.on(WonField.over(false), width, height), tr("spoils"), String.join(", ", what));
         weapons(g, art, -1, width, height);
         cost(g, told);

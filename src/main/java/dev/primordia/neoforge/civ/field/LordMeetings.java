@@ -820,17 +820,18 @@ public final class LordMeetings {
                     .orElseGet(() -> RivalCityData.get(server).get(city).map(RivalCity::speciality).orElse(""));
         }
 
-        /** A beaten lord's money, his crates of what he carries most of, and those he held: the winner's, as a lord who beats another has them. */
+        /** A beaten lord's money, his goods, and those he held: the winner's, as a lord who beats another has them. */
         @Override
         public Carried carried(MinecraftServer server, boolean goods) {
-            String good = goods ? goods(server) : null;
-            int money = 0, items = 0, freed = 0;
+            int money = 0;
+            Map<String, Integer> items = new java.util.TreeMap<>();
+            List<Squad> freed = new ArrayList<>();
             for (UUID id : had.keySet()) {
                 if (Roamers.get(server, id).filter(Roamer::lord).isEmpty()) continue;
-                dev.primordia.core.civ.roam.Pack took = Roamers.plundered(server, id, good);
+                dev.primordia.core.civ.roam.Pack took = Roamers.plundered(server, id, goods);
                 money += took.money();
-                items += took.crates().values().stream().mapToInt(Integer::intValue).sum() * dev.primordia.core.civ.rival.TradeRoute.CRATE;
-                freed += took.captives().size();
+                took.crates().forEach((k, n) -> items.merge(k, n * dev.primordia.core.civ.rival.TradeRoute.CRATE, Integer::sum));
+                freed.addAll(took.captives().stacks());
             }
             return new Carried(money, items, freed);
         }

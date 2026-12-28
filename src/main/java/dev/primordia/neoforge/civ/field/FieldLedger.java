@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -42,9 +43,9 @@ public interface FieldLedger {
         return "";
     }
 
-    /** What a beaten side had along besides its troops' own: money, so many of {@link #goods}, and how many it held who go free. */
-    record Carried(int money, int goods, int freed) {
-        public static final Carried NONE = new Carried(0, 0, 0);
+    /** What a beaten side had along besides its troops' own: money, so many of each item, and those it held, who are free now. */
+    record Carried(int money, Map<String, Integer> goods, List<Squad> freed) {
+        public static final Carried NONE = new Carried(0, Map.of(), List.of());
     }
 
     /**

@@ -12,6 +12,10 @@ On the screen: `client/WonField` (the scene and the view), `WonScreen` and `Take
 - **Weapons:** one for every 8 beaten, 6 at most, of a tier that fits who carried them, mostly of a kind the leader's body can wear (`CarvingRules.spoils`).
 - **Food:** 2 for each who fell (`FOOD`).
 - **Goods:** the good the beaten city is known for, one for every 2 who fell (`GOODS`).
+- **What a beaten lord carried** (`FieldLedger.carried`): his money is counted with the money found; every kind of goods in his pack lies
+  there too, a pile of each (`FieldSpoils.more`), a load apiece like any goods; and those he held are free. They are shown after the beaten
+  foes, marked as freed, and those the leader takes along are captives who have already offered to serve (`Captured.serve`), within the same
+  room. The others go home. An army without its player takes the money only.
 - **Not** from an army made up to try a battle, and between two players only captives change hands, so that nothing is made from nothing.
 
 ## What can be taken

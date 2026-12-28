@@ -2400,18 +2400,13 @@ public final class Roamers {
         change(server, k -> new Kept(k.out().stream().filter(x -> !x.id().equals(id) || !x.band()).toList(), k.rested(), k.trouble().stream().filter(t -> t.band().filter(id::equals).isEmpty()).toList(), k.walked(), k.day(), k.home()));
     }
 
-    /**
-     * Whoever beat a party has what it carried: its money, those it held, and its crates of one good (none of them for null). It has them no
-     * more; crates of any other good stay with it.
-     */
-    public static Pack plundered(MinecraftServer server, UUID id, @Nullable String good) {
+    /** Whoever beat a party has what it carried: its money and those it held, and its goods too if they can take them. It has them no more. */
+    public static Pack plundered(MinecraftServer server, UUID id, boolean goods) {
         Pack had = get(server, id).map(Roamer::pack).orElse(Pack.NONE);
-        int crates = good == null ? 0 : had.crates().getOrDefault(good, 0);
-        if (had.money() == 0 && crates == 0 && had.captives().size() == 0) return Pack.NONE;
-        Map<String, Integer> left = new HashMap<>(had.crates());
-        if (crates > 0) left.remove(good);
-        one(server, id, r -> r.with(new Pack(0, left, Roster.NONE, r.pack().stops())));
-        return new Pack(had.money(), crates > 0 ? Map.of(good, crates) : Map.of(), had.captives(), Map.of());
+        Map<String, Integer> crates = goods ? had.crates() : Map.of();
+        if (had.money() == 0 && crates.isEmpty() && had.captives().size() == 0) return Pack.NONE;
+        one(server, id, r -> r.with(new Pack(0, goods ? Map.of() : r.pack().crates(), Roster.NONE, r.pack().stops())));
+        return new Pack(had.money(), crates, had.captives(), Map.of());
     }
 
     /** A lord's party turns for home and stays on that road: it has been out long enough, as far as it knows. */
