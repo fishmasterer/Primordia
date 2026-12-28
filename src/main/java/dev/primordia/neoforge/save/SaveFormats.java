@@ -230,6 +230,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_city_troubles} (Troubles.Data): what is wrong in each rival city, for how many days, and who put the last ones right. */
+    public static final Migrations<CompoundTag> CITY_TROUBLES = Versioned.nbt("city_troubles")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_start} (StartWorld.Data): the valley a new world began in, and whether its first herd came. */
     public static final Migrations<CompoundTag> START = Versioned.nbt("start")
             .step(0, Versioned.introduced())
@@ -1098,6 +1103,10 @@ public final class SaveFormats {
             .build();
     /** War and peace between rival civilizations (docs/wars.md). */
     public static final Migrations<CompoundTag> REALM_WARS = Versioned.nbt("realm_wars")
+            .step(0, Versioned.introduced())
+            .build();
+    /** World data {@code primordia_lord_captives} (LordCaptives): the leaders of rival cities whom a town holds (docs/leaders.md). */
+    public static final Migrations<CompoundTag> LORD_CAPTIVES = Versioned.nbt("lord_captives")
             .step(0, Versioned.introduced())
             .build();
     /** World data {@code primordia_city_captives} (CityCaptives): a town's troops whom a rival city holds (docs/town-wars.md). */

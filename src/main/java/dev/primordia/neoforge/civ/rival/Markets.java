@@ -416,6 +416,15 @@ public final class Markets {
         return c.castle() ? 1 : CityGoods.shelved(food(server, c), enough(server, c));
     }
 
+    /** The food a city is shortest of, of what it is used to have, and the crates of food its market lacks. */
+    record Short(String item, double crates) {}
+
+    static Short shortOf(MinecraftServer server, RivalCity c) {
+        double need = CityGoods.need(c.citizens());
+        String item = Foods.ALL.stream().max(java.util.Comparator.comparingDouble(f -> Math.min(need, CityGoods.rest(c, f, shelves(server, c).land)) - stock(server, c, f))).orElse("");
+        return new Short(item, Math.max(0, enough(server, c) - food(server, c)));
+    }
+
     /** Whole crates of a food that a lord's party may buy there now: never so many that the city's own people go short, and none under siege. */
     public static int forArmies(MinecraftServer server, RivalCity c, String item) {
         if (kind(item) != CityPrices.Kind.FOOD || Sieges.shut(server, c.id())) return 0;

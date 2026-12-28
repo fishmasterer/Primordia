@@ -6,6 +6,7 @@ import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.GreatHall;
 import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.CitySites;
@@ -64,7 +65,9 @@ public final class BigCityTests {
                     CitySize size = shape.ordinal() % 2 == 0 ? CitySize.CITY : CitySize.TOWN;
                     sound(shape + " " + look + " in " + land + " as a " + size, BigCityBuilder.build(CityGround.on(shape, 0), kit(look, land), 11, size));
                 });
+        for (CityKit.Look look : CityKit.Look.values()) for (String land : LANDS) cities.add(() -> castleHall(look, land));
         cities.parallelStream().forEach(Runnable::run);
+        halls();
         corners();
         same();
         square();
@@ -126,8 +129,8 @@ public final class BigCityTests {
                 && w.towerDocks(f[0] + 12 * gate.dx, f[1] + 12 * gate.dz).isEmpty() && w.towerDocks(0, 0).isEmpty());
         int[] s = w.stand();
         boolean floor = true;
-        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) floor &= x == 0 && z == 0 || air(p, s[0] + x, s[2] + 1, s[1] + z) && air(p, s[0] + x, s[2] + 2, s[1] + z) && !air(p, s[0] + x, s[2], s[1] + z);
-        check(name + "the last stand has a floor, and a bell", floor && String.valueOf(p.get(s[0], s[2] + 1, s[1])).contains("bell"));
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) floor &= (air(p, s[0] + x, s[2] + 1, s[1] + z) || p.get(s[0] + x, s[2] + 1, s[1] + z).endsWith("_carpet")) && air(p, s[0] + x, s[2] + 2, s[1] + z) && !air(p, s[0] + x, s[2], s[1] + z);
+        check(name + "the last stand has a floor, and a bell", floor && String.valueOf(p.get(s[0], s[2] + 8, s[1])).startsWith("bell"));
         CityShape.Rect box = on.bounds(CitySize.CITY);
         boolean sides = true, bars = true;
         for (int x = box.x0() - 6; x <= box.x1() + 6; x++) for (int z = box.z0() - 6; z <= box.z1() + 6; z++) {
@@ -345,6 +348,49 @@ public final class BigCityTests {
         check("it reads few columns: " + looks[0], looks[0] < 1800);
     }
 
+    /** A great hall in a city or a castle: its floor is clear, its way in open, and everybody in it has a place to stand that can be walked to. */
+    static void greatHall(String name, CityBuilder.Plan p, GreatHall.Place at, Set<Long> walked) {
+        name += ": the great hall's ";
+        List<String> on = new ArrayList<>();
+        GreatHall.Spot a = GreatHall.CLEAR_FROM, b = GreatHall.CLEAR_TO;
+        for (int x = a.x(); x <= b.x(); x++) for (int z = a.z(); z <= b.z(); z++) for (int y = 0; y <= 6; y++) {
+            int[] o = at.of(new GreatHall.Spot(x, y, z));
+            String is = p.get(o[0], o[1], o[2]);
+            if (y == 0 ? air(p, o[0], o[1], o[2]) : !air(p, o[0], o[1], o[2]) && !(y == 1 && is.endsWith("_carpet"))) on.add(x + "," + y + "," + z + " " + is);
+        }
+        check(name + "floor is clear: " + on.stream().limit(4).toList(), on.isEmpty());
+        List<GreatHall.Spot> stand = new ArrayList<>(List.of(GreatHall.DOOR, GreatHall.DOORSTEP, GreatHall.SEAT, GreatHall.COMING, GreatHall.HOLDING));
+        for (List<GreatHall.Spot> l : List.of(GreatHall.SHOOTERS, GreatHall.BESIDE, GreatHall.GUESTS, GreatHall.GUARDS)) stand.addAll(l);
+        List<String> no = new ArrayList<>();
+        for (GreatHall.Spot s : stand) {
+            int[] o = at.of(s);
+            if (!walked.contains(CityBuilder.Plan.keyOf(o[0], o[1], o[2])) || !air(p, o[0], o[1] + 1, o[2])) no.add(s + " " + p.get(o[0], o[1], o[2]));
+        }
+        check(name + "places can be walked to: " + no, no.isEmpty());
+    }
+
+    /** A castle's great hall, from the road to its gallery. */
+    static void castleHall(CityKit.Look look, String land) {
+        CityBuilder.Plan p = CityBuilder.build(kit(look, land), CitySize.CASTLE, 11);
+        greatHall("castle " + look + " in " + land, p, GreatHall.place(CityGround.SQUARE, CitySize.CASTLE, RivalCityLayout.CASTLE_PLAN_VERSION).orElseThrow(),
+                walk(p, (x, z) -> Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - p.half), 0, 25));
+    }
+
+    /** Which places have one, and that one built before there were any is told apart. */
+    static void halls() {
+        CityGround big = CityGround.on(CityShape.HILL, 1);
+        int v = RivalCityLayout.BIG_PLAN_VERSION;
+        check("a city on a plan has a great hall, a town of it doesn't, nor a square city", GreatHall.place(big, CitySize.CITY, v).isPresent() && GreatHall.place(big, CitySize.TOWN, v).isEmpty()
+                && GreatHall.place(CityGround.SQUARE, CitySize.CITY, v).isEmpty());
+        check("nor one not yet mended", GreatHall.place(big, CitySize.CITY, 3).isEmpty() && GreatHall.place(CityGround.SQUARE, CitySize.CASTLE, 3).isEmpty());
+        for (int turn = 0; turn < 4; turn++) {
+            GreatHall.Place at = GreatHall.place(CityGround.on(CityShape.HILL, turn), CitySize.CITY, v).orElseThrow();
+            CityBuilder.Plan p = BigCityBuilder.build(CityGround.on(CityShape.HILL, turn), kit(CityKit.Look.MERCHANT, ""), 7, CitySize.CITY);
+            int[] step = at.of(new GreatHall.Spot(0, 1, -GreatHall.STEP)), lintel = at.of(new GreatHall.Spot(0, 5, 0));
+            check("turned " + turn + ", its places turn along", p.get(step[0], step[1], step[2]).contains("_stairs") && p.get(lintel[0], lintel[1], lintel[2]).startsWith("iron_bars"));
+        }
+    }
+
     /** Walks in from the road and looks for what can't be reached. */
     static void city(CityShape s, CityKit.Look look, String land, int seed) {
         String name = s + " " + look + (land.isEmpty() ? "" : " in " + land);
@@ -364,6 +410,7 @@ public final class BigCityTests {
         check(name + ": every door can be reached from the gate, not " + shut.size() + " of " + doors[0] + ": " + shut.stream().limit(6).toList(), shut.isEmpty() && doors[0] > 100);
         check(name + ": the square can", walked.contains(CityBuilder.Plan.keyOf(2, 1, 2)));
         check(name + ": the keep's hall can", walked.contains(CityBuilder.Plan.keyOf(s.keepX, s.keepRise + 1, s.keepZ)));
+        greatHall(name, p, GreatHall.place(CityGround.on(s, 0), CitySize.CITY, RivalCityLayout.BIG_PLAN_VERSION).orElseThrow(), walked);
         for (CityShape.SideGate g : s.sideGates())
             check(name + ": the side gate at " + g.x() + " can", walked.contains(CityBuilder.Plan.keyOf(g.x() + (g.east() ? 5 : -5), 1, g.z())));
         check(name + ": nothing stands outside but the tops of its towers: " + out[0] + far.stream().limit(5).toList(), out[0] == 0);

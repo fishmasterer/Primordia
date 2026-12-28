@@ -1387,18 +1387,22 @@ Every town and city has a jail, where its jailer buys your captives and sells yo
 - [ ] Look round the cells.
   - **Should happen:** Nothing floats or blocks the way.
 
-### Lords in the Hall
+### A lord's great hall
 
-A city's lord is in its Hall while they rest at home, and can be talked to.
+A big city's keep and every castle has a great hall, where its lord sits with family, guests and guards who can be talked to.
 
 **Set it up:** You at the bell of a big city. The city takes a while to build the first time.
 
-- [ ] Ask anybody at work the way.
-  - **Should happen:** The lord is in the list, unless they are out on the road.
-- [ ] Go into the Hall and talk to the lord.
-  - **Should happen:** They stand at the back in a cloak, clear of the furniture.
-- [ ] Press Where are the other lords?
+- [ ] Ask anybody at work the way, then go up to the keep.
+  - **Should happen:** The lord is in the list, unless they are out on the road. The keep has four towers, and two guards stand at the hall's open door.
+- [ ] Go into the hall and look round.
+  - **Should happen:** A long clear floor, tables under a gallery on both sides, and a high seat at the far end. Nothing floats or blocks the way.
+- [ ] Talk to the lord, then press Where are the other lords?
   - **Should happen:** Each lord of the same ruler, and where they are. A city on its own has no such button.
+- [ ] Talk to the family, a guest and a guard.
+  - **Should happen:** Each answers, and says whether the lord is in.
+- [ ] Go up a stair to the gallery.
+  - **Should happen:** The stairs are behind the front wall. You can walk along both sides.
 
 ### Cities below
 
@@ -1440,14 +1444,31 @@ Rival cities stand in groups of two or three under one ruler.
 
 **Set it up:** A civilization you have met and like, and you at the bell of its capital. You have a treaty with its ruler.
 
-- [ ] Use the ruler, by the bell.
-  - **Should happen:** It is called Ruler of the civilization, or Governor of the city while the ruler is out on the roads. Bargain can ask it for a war.
+- [ ] Use the governor, by the bell.
+  - **Should happen:** It is called Governor of the city: the ruler sits in the great hall. Bargain can ask it for a war.
 - [ ] Press Its other city, then use the governor there.
   - **Should happen:** It is called Governor of its city. Bargain offers no war here: the ruler decides that, in the capital.
 - [ ] Open the Atlas and come closer to both cities.
   - **Should happen:** Their land has the same colour, and the line under each name, pointed at, names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
   - **Should happen:** It warns you that the city is under treaty. Placing it again breaks the treaty with the ruler.
+
+### People who need help
+
+A city's captain, priest and market keeper ask for help with what is really wrong there.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Cause trouble, then use the Hall and press Its numbers in Towns.
+  - **Should happen:** Security is 8 lower: its guards count for 4 less, and a line for too little food at its market takes 4.
+- [ ] Go to the market keeper.
+  - **Should happen:** They say the shelves are empty and ask for 32 Wheat. Below it says what it costs the city.
+- [ ] Give yourself 32 Wheat and press Hand over.
+  - **Should happen:** The town's fund is paid, a line in chat says they are grateful, and the wheat is on the market's shelves.
+- [ ] Find the captain, press Send a hero and pick one.
+  - **Should happen:** Each hero shows the days they need and how sure they are. The one you send is gone and their page says they help the city.
+- [ ] Talk to people in the street.
+  - **Should happen:** One of them says who filled the market.
 
 ### The war map
 

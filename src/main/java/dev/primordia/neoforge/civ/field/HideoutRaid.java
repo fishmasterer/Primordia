@@ -293,6 +293,8 @@ public final class HideoutRaid {
         Town t = dev.primordia.neoforge.civ.TownSavedData.get(server).get(town).orElse(null);
         if (t == null) return;
         var members = RivalCities.members(server, t);
+        ServerPlayer by = server.getPlayerList().getPlayer(player);
+        dev.primordia.neoforge.civ.rival.Troubles.cleared(server, h, t, by == null ? t.name() : by.getGameProfile().getName());
         Notify.newsAll(server, members, Notify.Tone.NEWS, "civ.hideout.cleared", h.name(), Money.text(chest));
         if (glad.size() == 2) Notify.newsAll(server, members, Notify.Tone.NOTE, "civ.hideout.glad", glad.get(0), glad.get(1), HideoutRules.QUIET);
         ServerPlayer p = server.getPlayerList().getPlayer(player);
