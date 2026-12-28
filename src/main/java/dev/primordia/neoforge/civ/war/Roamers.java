@@ -293,7 +293,7 @@ public final class Roamers {
     }
 
     /** Blocks a second it makes; robbers who carry crates are slower. */
-    static double pace(Roamer r) {
+    public static double pace(Roamer r) {
         if (r.caravan()) return RoadParties.SPEED;
         return PartyRules.march(r.roster().stacks()) * (r.loot().isPresent() ? RoamRules.LADEN : 1);
     }

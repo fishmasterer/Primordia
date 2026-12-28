@@ -66,7 +66,9 @@ The rules are `LordMeetings`; the words about war and peace are `WarTalk`, which
 - **In a war** a player who has an army with them can **Fight**, **Send their troops** to fight without them (settled at once,
   `SentTroops`), or **Tell them to go home**. They go home without a fight only
   before an army three times as strong, and a martial city's lord never does (`MeetingRules.yields`, as for a city's army).
-  Leaving the screen is turning away; a lord does not come after a player by themselves yet.
+  Leaving the screen is turning away, unless the lord would come after them (below).
+- **At peace**, a lord sits down at the bargaining table for their city as its chief does (`Bargains`), when the chief would. In war
+  or peace a lord buys the captives a player's army has with it, at their city's price (`Ransoms`).
 
 While they are spoken to the party stands still, for up to 30 seconds after each word and 90 seconds in all. After that it listens as
 it walks, for five minutes, so that nobody can talk a lord out of a siege or a raid.
@@ -84,8 +86,20 @@ loot are what any field battle gives. When it is over:
 
 A lord whose troops are inside the player's own town can't be fought on the road: they are fought there.
 
-Not built yet: trading with a lord, hiring them, joining their side, demanding their surrender, and the leader's own body on the
-field.
+**A lord comes after a player** (`LordMeetings.look`). A lord at war with a player's town who comes within 40 blocks of that player's
+army, under the open sky, calls out to it if their party (with the lords beside it) is at least as strong; a martial city's lord at
+three quarters (`MeetingRules.wants`). Not one who is running, going home, going for food or troops, or standing before a city, and
+not a party without its leader. The talk opens by itself and the party waits 30 seconds for an answer, then attacks. The player can:
+
+- **Fight**, or **Send their troops**.
+- **Pay for safe passage** from their own purse: 7.5% of it against an equal party, up to 37.5% against one far stronger, 50 at the
+  least (`MeetingRules.passage`; Bannerlord's 5% plus up to 20%, half as much again for a lord). No lord of that side comes after
+  that player again for a day. The town's fund is not touched.
+- **Turn away**, if their army is faster. Getting 72 blocks off does the same.
+
+After any of these that party leaves that player alone for five minutes.
+
+Not built yet: winning a lord over, serving a ruler, taking a beaten leader captive, and the leader's own body on the field.
 
 ## What robbers do
 
