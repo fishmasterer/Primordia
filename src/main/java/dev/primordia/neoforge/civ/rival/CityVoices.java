@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityMissions;
 import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.CityTroubles;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.core.civ.rival.VoiceJobs;
@@ -125,8 +126,10 @@ public final class CityVoices {
         MinecraftServer server = p.server;
         int times = times(server, c, t, r);
         if (times > 0) notes.add(times == 1 ? Notify.text("civ.voices.helped_once", t.name()) : Notify.text("civ.voices.helped", t.name(), times));
+        Optional<CityTroubles.Trouble> trouble = Troubles.asked(server, c, t, r);
+        trouble.ifPresent(x -> Troubles.page(p, c, t, x, notes, acts));
         Optional<VoiceJobs.Job> job = job(server, c, t, r);
-        if (job.isEmpty()) return;
+        if (job.isEmpty() || trouble.isPresent() && carries(server, c, t, r).isEmpty()) return; // what is wrong comes before any favour
         VoiceJobs.Job j = job.get();
         Component reward = Notify.text("civ.voices.reward", Money.text(pay(server)), CityMissions.now().whole("voice_lean"), name(server, c, r));
         if (j.kind() == VoiceJobs.Kind.BRING) {
@@ -166,7 +169,8 @@ public final class CityVoices {
     static List<Component> asking(MinecraftServer server, RivalCity c, Town t, Optional<Voice.Role> but) {
         List<Component> out = new ArrayList<>();
         for (Voice.Role r : Voice.Role.values())
-            if (but.filter(r::equals).isEmpty() && job(server, c, t, r).isPresent() && carries(server, c, t, r).isEmpty()) out.add(Notify.text("civ.voices.has_job", title(server, c, r)));
+            if (but.filter(r::equals).isEmpty()) if (Troubles.asked(server, c, t, r).isPresent()) out.add(Notify.text("civ.voices.has_trouble", title(server, c, r)));
+            else if (job(server, c, t, r).isPresent() && carries(server, c, t, r).isEmpty()) out.add(Notify.text("civ.voices.has_job", title(server, c, r)));
         return out;
     }
 
@@ -181,6 +185,8 @@ public final class CityVoices {
             done(p, l.from(), t, l.by());
             return Optional.of(Notify.text("civ.voices.hand.said", name(server, l.from(), l.by())));
         }
+        CityTroubles.Trouble trouble = r.flatMap(x -> Troubles.asked(server, c, t, x)).orElse(null);
+        if (action.equals(Troubles.GIVE)) return trouble == null ? Optional.empty() : Troubles.give(p, c, t, trouble);
         VoiceJobs.Job j = r.flatMap(x -> job(server, c, t, x)).orElse(null);
         if (j == null) return Optional.empty();
         if (action.equals(GIVE) && j.kind() == VoiceJobs.Kind.BRING && carried(p, j, 0) >= j.count()) {
@@ -197,13 +203,25 @@ public final class CityVoices {
         return Optional.empty();
     }
 
+    /** One of them remembers a town that helped them, and thinks better of it. */
+    static void helped(MinecraftServer server, RivalCity c, Town t, Voice.Role r) {
+        put(server, c.id(), t.id(), VoiceJobs.times(r), times(server, c, t, r) + 1);
+        lean(server, c.id(), t.id(), r, CityMissions.now().whole("voice_lean"));
+    }
+
+    /** Shows who could be sent about the trouble of whoever is spoken to, for a press of {@link Troubles#HERO}. False if it was another button. */
+    static boolean askHero(ServerPlayer p, RivalCity c, Town t, Optional<Voice.Role> r, String action) {
+        if (!action.equals(Troubles.HERO)) return false;
+        r.flatMap(x -> Troubles.asked(p.server, c, t, x)).ifPresent(x -> Troubles.askHero(p, c, x));
+        return true;
+    }
+
     /** One of them was helped: the town's fund is paid, they think better of it, and their city a little. */
     private static void done(ServerPlayer p, RivalCity c, Town t, Voice.Role r) {
         MinecraftServer server = p.server;
         put(server, c.id(), t.id(), VoiceJobs.done(r), (int) window(server, t) + 1);
-        put(server, c.id(), t.id(), VoiceJobs.times(r), times(server, c, t, r) + 1);
+        helped(server, c, t, r);
         int by = CityMissions.now().whole("voice_lean"), pay = pay(server);
-        lean(server, c.id(), t.id(), r, by);
         Money.earnFund(server, t.id(), pay, MoneyRules.MISSION);
         p.level().playSound(null, p.blockPosition(), PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.7f, 1);
         Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.voices.done", p.getGameProfile().getName(), title(server, c, r), Money.text(pay), by);

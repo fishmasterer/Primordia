@@ -125,6 +125,13 @@ public final class Villages {
         Data.get(server).update(s -> s.of(tribe).map(v -> s.with(v.raidedOn(WorldClock.day(server)))).orElse(s));
     }
 
+    /** Somebody helped it build up again: it has mended sooner. */
+    public static void helped(MinecraftServer server, UUID tribe) {
+        long day = WorldClock.day(server);
+        Data.get(server).update(s -> s.of(tribe).filter(v -> v.mends(day) > VillageRules.HELPED)
+                .map(v -> s.with(v.raidedOn(Math.max(0, day + VillageRules.helped(v.mends(day)) - VillageRules.MENDS)))).orElse(s));
+    }
+
     /** Whether what a tribe brings gets to its city: it has something to give, and its last cart wasn't taken on the way. */
     private static boolean brings(MinecraftServer server, RivalTribe r) {
         return gives(server, r) && !state(server).of(r.id()).map(VillageRules.Village::lost).orElse(false);

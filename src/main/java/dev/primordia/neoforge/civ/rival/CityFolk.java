@@ -287,7 +287,10 @@ public final class CityFolk {
                     }
                 }
                 case JOIN -> CityCrowd.join(p, c, t, e);
-                case CityVoices.GIVE, CityVoices.TAKE -> {
+                case Troubles.HERO -> {
+                    if (CityVoices.askHero(p, c, t, x.voice(), action)) return true;
+                }
+                case CityVoices.GIVE, CityVoices.TAKE, Troubles.GIVE -> {
                     Optional<Component> said = CityVoices.act(p, c, t, x.voice(), action);
                     if (said.isPresent()) {
                         first(p, e, x, said.get());
