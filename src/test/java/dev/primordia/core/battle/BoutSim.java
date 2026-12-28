@@ -35,7 +35,7 @@ public final class BoutSim {
     }
 
     public BoutSim(double radius, long seed) {
-        bout = new Bout(radius, seed);
+        bout = new Bout(radius, radius, seed);
         java.util.Arrays.fill(hitAt, -1000);
         java.util.Arrays.fill(turnedAt, -1000);
     }

@@ -228,6 +228,11 @@ public final class Fighter {
         return off(to) <= SoldierMind.gap(this, to) + 0.15;
     }
 
+    /** Whether it is winding up a blow. */
+    public boolean landsAt() {
+        return landsAt >= 0;
+    }
+
     /** Whether it has a shield that still holds. */
     boolean shielded() {
         return arms.shield() && shieldWorn < 1;

@@ -23,8 +23,8 @@ public final class Bout {
     /** The most who strike at one foe in turn; the others wait around them. */
     static final int AT_ONCE = 2;
 
-    /** Blocks from the middle that a fighter's own middle keeps within. */
-    final double radius;
+    /** Blocks from the middle that a fighter's own middle keeps within, along x and along z. */
+    private final double wide, deep;
     private final List<Fighter> all = new ArrayList<>();
     /** A side as those on it have it, whose enemy is everyone who is on another. */
     private final Map<Integer, Army> sides = new HashMap<>();
@@ -33,10 +33,22 @@ public final class Bout {
     private final Map<Fighter, Integer> landsOn = new HashMap<>();
     private int now;
 
-    public Bout(double radius, long seed) {
-        this.radius = radius;
+    public Bout(double wide, double deep, long seed) {
+        this.wide = wide;
+        this.deep = deep;
         melee = new Melee(Melee.Pace.BOUT, new SplittableRandom(seed ^ 0x3e1ee));
         feet = new Footwork(this, new SplittableRandom(seed ^ 0xf007));
+    }
+
+    /** Whether a spot is past the edge of the ring. */
+    boolean outside(double x, double z) {
+        return (x / wide) * (x / wide) + (z / deep) * (z / deep) > 1;
+    }
+
+    /** The way straight out over the edge nearest to a spot. */
+    double[] outward(double x, double z) {
+        double nx = x / (wide * wide), nz = z / (deep * deep), l = Math.max(1e-9, Math.hypot(nx, nz));
+        return new double[] {nx / l, nz / l};
     }
 
     public int now() {

@@ -149,7 +149,7 @@ final class Footwork {
         }
         double x = inZ * hand, z = -inX * hand;
         // Not into the wall: along it the other way.
-        if (Math.hypot(f.x + x * 1.5, f.z + z * 1.5) > bout.radius) {
+        if (bout.outside(f.x + x * 1.5, f.z + z * 1.5)) {
             f.hand = (int) -hand;
             return new double[] {-x, -z};
         }
@@ -175,11 +175,11 @@ final class Footwork {
         if (l < 1e-6) return;
         x /= l;
         z /= l;
-        double r = Math.hypot(f.x + x * 0.6, f.z + z * 0.6);
-        if (r > bout.radius && f.x * x + f.z * z > 0) { // along the wall
-            double at = Math.hypot(f.x, f.z), wx = f.x / at, wz = f.z / at, into = x * wx + z * wz;
-            x -= wx * into;
-            z -= wz * into;
+        double[] out = bout.outward(f.x, f.z);
+        double into = x * out[0] + z * out[1];
+        if (into > 0 && bout.outside(f.x + x * 0.6, f.z + z * 0.6)) { // along the wall
+            x -= out[0] * into;
+            z -= out[1] * into;
         }
         double face = Math.hypot(f.faceX, f.faceZ), ahead = face < 1e-6 ? 1 : (x * f.faceX + z * f.faceZ) / face;
         f.goX = x;

@@ -18,6 +18,9 @@ import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.weapon.Weapons;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.world.damagesource.DamageSource;
+import dev.primordia.core.battle.Side;
+import dev.primordia.core.companion.MoveRules.Phase;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
@@ -78,9 +81,12 @@ public final class ColosseumGameTests {
         return new Set(c, a, p);
     }
 
+    /** A blow of a player's that nobody can turn aside, as one from far off. */
+    static DamageSource sure(ServerPlayer p) { return new DamageSource(p.damageSources().playerAttack(p).typeHolder(), null, p); }
+
     private static void strike(ServerPlayer p, CreatureEntity c) {
         c.invulnerableTime = 0;
-        c.hurt(p.damageSources().playerAttack(p), 10_000);
+        c.hurt(sure(p), 10_000);
     }
 
     @GameTest(template = "floor", batch = "colosseum_win", timeoutTicks = 6000)
@@ -211,7 +217,7 @@ public final class ColosseumGameTests {
             helper.assertTrue(p.isAlive() && !Forms.isDowned(p) && p.getHealth() == p.getMaxHealth(), "They yield and come to no harm: " + p.getHealth());
             float was = foe.getHealth();
             foe.invulnerableTime = 0;
-            foe.hurt(p.damageSources().playerAttack(p), 5);
+            foe.hurt(sure(p), 5);
             p.invulnerableTime = 0;
             p.hurt(foe.damageSources().mobAttack(foe), 5);
             helper.assertTrue(foe.getHealth() == was && p.getHealth() == p.getMaxHealth(), "And are out of it");
@@ -250,6 +256,34 @@ public final class ColosseumGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(beaten[0] == 6 && !ColosseumFights.fought(p), "Over");
             if (!done[0]) helper.assertTrue(Money.balance(p) == had + ColosseumRules.pay(6), "Paid for six: " + (Money.balance(p) - had));
+            done[0] = true;
+            Scenes.leaves(p);
+            helper.assertTrue(home(p), "Home");
+            s.gone();
+        });
+    }
+
+    /** They fight by the bout's rules: blows from every side that are wound up first, and guards. The player and the others are struck. */
+    @GameTest(template = "floor", batch = "colosseum_sides", timeoutTicks = 3000)
+    public static void fightersDrawBackToASideAndGuard(GameTestHelper helper) {
+        Set s = set(helper, 41000);
+        ServerPlayer p = s.p;
+        helper.assertTrue(ColosseumFights.practise(p, s.city.id()), "Begun");
+        java.util.Set<Side> from = java.util.EnumSet.noneOf(Side.class);
+        boolean[] saw = new boolean[3], done = {false};
+        helper.onEachTick(() -> {
+            if (done[0] || !there(p)) return;
+            ColosseumFights.forTestsHurry(p);
+            for (CreatureEntity f : ColosseumFights.foes(p)) {
+                if (f.combatPhase() == Phase.TELL && f.combatSide() != null) from.add(f.combatSide());
+                saw[0] |= f.combatPhase() == Phase.GUARD;
+                saw[1] |= f.getHealth() < f.getMaxHealth();
+            }
+            saw[2] |= p.getHealth() < p.getMaxHealth();
+            p.setHealth(p.getMaxHealth());
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(from.size() == 4 && saw[0] && saw[1] && saw[2], "Sides " + from + ", a guard " + saw[0] + ", others struck " + saw[1] + ", the player struck " + saw[2]);
             done[0] = true;
             Scenes.leaves(p);
             helper.assertTrue(home(p), "Home");

@@ -319,6 +319,8 @@ public class CreatureEntity extends TamableAnimal {
     /** What a tribe's kin or a rival's people wear ({@link dev.primordia.core.look.Dress#pack}), 0 for nothing: only a look. */
     private static final EntityDataAccessor<Integer> DRESS = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** The number of the {@link dev.primordia.core.contest.RingSide} it fights on in a colosseum. Not saved: no fighter is. */
+    /** How well it fights in a bout, 1 to 6; 0 while it is in none. */
+    private static final EntityDataAccessor<Byte> BOUT = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> RING_SIDE = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
     /** How many march behind the flag it carries; 0 for no flag. */
     private static final EntityDataAccessor<Integer> ARMY_FLAG = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
@@ -384,6 +386,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(DRESS, 0);
         builder.define(ARMY_FLAG, 0);
         builder.define(RING_SIDE, (byte) 0);
+        builder.define(BOUT, (byte) 0);
         builder.define(GIVEN_NAME, "");
         builder.define(BELONGS, (byte) 0);
     }
@@ -469,6 +472,11 @@ public class CreatureEntity extends TamableAnimal {
 
     /** The side it fights on in a colosseum, for its colours. */
     public dev.primordia.core.contest.RingSide ringSide() { return dev.primordia.core.contest.RingSide.of(entityData.get(RING_SIDE)); }
+
+    /** How well it fights in a bout by {@code core.battle.Bout}, 1 to 6; 0 while it is in none. */
+    public int bout() { return entityData.get(BOUT); }
+
+    public void setBout(int tier) { entityData.set(BOUT, (byte) tier); }
 
     public void setRingSide(dev.primordia.core.contest.RingSide side) { entityData.set(RING_SIDE, (byte) side.number()); }
 
@@ -3676,7 +3684,7 @@ public class CreatureEntity extends TamableAnimal {
         shove.tick(isDowned() || combatPhase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED);
         // A readable tell before a strike: the body takes the move's pose (see RigAnimator), with angry puffs over
         // the head as a backup cue. Not on a battlefield, where dozens strike at once and their puffs would hide the fight.
-        if (isWindingUp() && tickCount % 3 == 0 && !dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension())) {
+        if (isWindingUp() && tickCount % 3 == 0 && bout() == 0 && !dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension())) {
             level().addParticle(Motes.ANGRY.type(),
                     getX() + (random.nextDouble() - 0.5) * getBbWidth(), getY() + getBbHeight() + 0.3,
                     getZ() + (random.nextDouble() - 0.5) * getBbWidth(), 0, 0.02, 0);
@@ -3695,11 +3703,12 @@ public class CreatureEntity extends TamableAnimal {
             fightsAs = squadMarks();
             fightKit = dev.primordia.core.anim.SquadMarks.troop(fightsAs).map(dev.primordia.core.anim.FightStyle::of).orElse(null);
         }
+        if (bout() > 0 && fightKit == null) fightKit = genome().map(g -> dev.primordia.core.anim.FightStyle.of(g, bout(), dev.primordia.core.weapon.Design.parse(weaponDesign()).map(dev.primordia.core.weapon.Design::family).orElse(null))).orElse(null);
         String body = apexBody();
         animator.apex(body).bare(entityData.get(SHED));
         animator.dies(fallsDead() ? deathTime : -1, isApex());
         if (fallsDead()) yBodyRot = net.minecraft.util.Mth.rotLerp(0.3f, yBodyRot, getYRot());
-        animator.fights(fightKit, isAggressive() || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
+        animator.fights(fightKit, isAggressive() || bout() > 0 || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
         animator.talks(isDowned() ? dev.primordia.core.anim.BodyTalk.NONE : talk(), talkTicks());
         if (talk() == dev.primordia.core.anim.BodyTalk.GLOWING && tickCount % 4 == 0 && talk().inTime(talkTicks())) // for a body with nothing that glows, too
             level().addParticle(net.minecraft.core.particles.ParticleTypes.GLOW, getRandomX(0.7), getRandomY(), getRandomZ(0.7), 0, 0.02, 0);
