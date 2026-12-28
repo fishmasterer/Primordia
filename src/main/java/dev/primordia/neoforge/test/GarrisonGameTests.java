@@ -1409,9 +1409,8 @@ public final class GarrisonGameTests {
             on[0] = true;
             helper.assertTrue(dev.primordia.neoforge.tribe.VillageRaids.forTestsRefusal(at.p, r[0]).isEmpty(), "They may raid it");
             dev.primordia.neoforge.tribe.VillageRaids.forTestsRaid(at.p, r[0], 0);
-        }).thenWaitUntil(() -> helper.assertTrue(camp.get().isEmpty(), "Some of the camp still stand: " + camp.get().size() + ", after losing " + (24 - Armies.of(at.p).map(a -> Armies.number(server, a)).orElse(0)))).thenExecuteAfter(400, () -> {
+        }).thenWaitUntil(() -> helper.assertTrue(camp.get().isEmpty(), "Some of the camp still stand: " + camp.get().size() + ", after losing " + (24 - Armies.of(at.p).map(a -> Armies.number(server, a)).orElse(0)))).thenWaitUntil(() -> helper.assertTrue(laden[0], "They carry its goods to the Totem")).thenExecute(() -> {
             helper.assertTrue(most[0] > 0 && most[0] <= dev.primordia.core.field.MeetingRules.STEP_OUT, "Eight at most fought at once: " + most[0]);
-            helper.assertTrue(laden[0], "They carry its goods to the Totem");
             Party now = Armies.of(at.p).orElseThrow();
             System.out.println("Camp raid: " + Armies.number(server, now) + " of 24 can still fight, beaten after " + took[0] + " ticks");
             helper.assertTrue(now.id().equals(army[0].id()) && Armies.number(server, now) > 0 && now.state() == Party.State.MARCH, "The party is still out");
