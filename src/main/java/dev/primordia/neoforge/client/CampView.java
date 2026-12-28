@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.moment.Ease;
+import dev.primordia.core.civ.war.YardSearch;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -303,8 +304,27 @@ public final class CampView {
         for (Vec3 w : what)
             if (mc.level.clip(new ClipContext(e, w, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS
                     && mc.level.getBlockState(BlockPos.containing(w)).getCollisionShape(mc.level, BlockPos.containing(w)).isEmpty()) seen++;
-        return (double) seen / what.size() - 1.2 * near(s);
+        double aspect = (double) mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
+        // At a Nest on the sea floor the rays go through water, which is nothing solid.
+        return (double) seen / what.size() - 1.2 * near(s) - 0.5 * YardSearch.clutter(s, aspect, GROUND);
     }
+
+    /** The world as {@link YardSearch} asks about it. */
+    static final YardSearch.Ground GROUND = new YardSearch.Ground() {
+        @Override
+        public double floor(double[] at) { return CampView.floor(at).y; }
+
+        @Override
+        public boolean stands(double[] at) {
+            var level = Minecraft.getInstance().level;
+            BlockPos p = BlockPos.containing(at[0], at[1] + 0.6, at[2]);
+            return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()
+                    && !level.getFluidState(p).is(FluidTags.WATER) && !level.getFluidState(p.below()).is(FluidTags.WATER);
+        }
+
+        @Override
+        public boolean open(double[] a, double[] b) { return clear(a, b); }
+    };
 
     /** Whether nothing solid is between two spots. */
     static boolean clear(double[] a, double[] b) {

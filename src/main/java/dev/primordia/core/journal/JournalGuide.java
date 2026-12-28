@@ -424,9 +424,9 @@ public final class JournalGuide {
                     "While no championship is open you can practise against thirty of the garrison. You are paid once a day for how many you beat.")),
             new Page("war_map", "The war map", List.of(
                     "Use the Hall, press Your town, then War map. It is your Atlas with War chosen: each side's borders, the cities you have met, the lords and armies your town can see, and red banners where a siege or raid is due.",
-                    "The list beside it says what is due, what your town has planned and how each civilization stands to you. Click a row to see its place on the map.",
-                    "To pin a plan, press ! and click the map, then write a few words, like Siege here at dusk. Any member may, 12 to a town. Everyone in town hears of it, or reads it when they are next on.",
-                    "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. Click a captain of yours in the list to give them a duty. Guards and vehicles take no orders from the map.",
+                    "What is due is told at the top right. Click a city to read, at the bottom left, who rules its civilization and how it stands to you. Point at that line to read all of it.",
+                    "To pin a plan, press Pin a plan and click the map, then write a few words, like Siege here at dusk. Any member may, 12 to a town. Everyone in town hears of it, or reads it when they are next on.",
+                    "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. Click a captain of yours on the map to give them a duty. Guards and vehicles take no orders from the map.",
                     "Raid at dawn, beside a city on the Atlas, sends your garrison there at the next dawn. If it is as strong as the guards, it brings captives to your Jail and a tenth of the city's goods. The city and its friends think less of you.",
                     "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
             new Page("city_prices", "City prices", List.of(
@@ -677,7 +677,7 @@ public final class JournalGuide {
                     "A hero who is knocked out and gets no help is hurt for a day, then comes back to your Nest, your town or Storage. A hired one wants pay each dawn and leaves after 3 without.")),
             new Page("captains", "Captains and governors", List.of(
                     "One of your heroes can lead a party of their own. Press [key:party], click them, press Give a duty and choose Lead a party. Then move some of your troops over to them. How many they can lead grows with their Leading.",
-                    "Open the war map to see their banner. Click it in the list of parties to give a duty: follow you, guard a place, patrol a road, or go with a townsmate or a city's trader. They go there by themselves, but wait while you are off.",
+                    "Open the war map to see their tent. Click it, then Give a duty: follow you, guard a place, patrol a road, or go with a townsmate or a city's trader. They go there by themselves, but wait while you are off.",
                     "They fight weaker armies that come near, bring home captives and send you what they find. They run from stronger ones. On a road they patrol they drive off robbers. When they are with you they join your battles.",
                     "With many hurt, little food or all the captives they can hold they go home by themselves, and come back once all are well. One who loses is hurt for a day and their troops go home. To end the duty, choose Go home.",
                     "A hero can govern too: one who lives in your town can govern it, and one who is with you can govern a city your town holds. The better their Providing, the more loyal the city or the happier your town. Some talents raise its income.",
