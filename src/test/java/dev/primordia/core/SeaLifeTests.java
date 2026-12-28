@@ -8,6 +8,7 @@ import dev.primordia.core.tidepool.FeedingSpots;
 import dev.primordia.core.tidepool.MicroSwimmers;
 import dev.primordia.core.tidepool.PoolLife;
 import dev.primordia.core.tidepool.PoolLight;
+import dev.primordia.core.tidepool.OpenSea;
 import dev.primordia.core.tidepool.PoolSenses;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.core.tidepool.MicroSwimmers.Role;
@@ -44,8 +45,21 @@ public final class SeaLifeTests {
         crawlingOutTakesABreath();
         crawlingOutShakesAndRuns();
         smallLifeStaysInItsPlace();
+        theOpenSeaDeepensAndStaysClear();
         System.out.println("Sea life tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Past the Tide Pool: whole daylight near the top, less the deeper, and a swimmer always sees something. */
+    static void theOpenSeaDeepensAndStaysClear() {
+        check("daylight is whole near the surface", OpenSea.daylight(0) == 1 && OpenSea.daylight(10) == 1);
+        boolean falls = true;
+        for (int d = 1; d <= OpenSea.LOOK_UP; d++) falls &= OpenSea.daylight(d) <= OpenSea.daylight(d - 1) && OpenSea.daylight(d) > 0.3;
+        check("it fades with depth and never goes out in open water", falls && OpenSea.daylight(40) < 0.8);
+        check("a creature sees further than the biggest Spawnling by day", OpenSea.murk(1, 1, true) > PoolSenses.murk(5, 0));
+        check("less far by night, less still with no light at all", OpenSea.murk(1, 1, true) > OpenSea.murk(0, 1, true) && OpenSea.murk(0, 1, true) > OpenSea.murk(0, 0, true) && OpenSea.murk(0, 0, true) >= 40);
+        check("a body that swims sees further and brighter than one that doesn't", OpenSea.murk(0, 0, true) > OpenSea.murk(0, 0, false) && OpenSea.sight(0, 0, true) > OpenSea.sight(0, 0, false));
+        check("its sight in dark water never fails", OpenSea.sight(0, 0, true) > 0.2 && OpenSea.sight(1, 1, true) <= 1);
     }
 
     static void crawlingOutShakesAndRuns() {
