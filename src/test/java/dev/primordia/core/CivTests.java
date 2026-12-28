@@ -49,6 +49,7 @@ import dev.primordia.core.civ.rival.atlas.Way;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 
+import dev.primordia.core.civ.war.AssaultEnd;
 import dev.primordia.core.civ.war.AssaultLanes;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.BlockadeRules;
@@ -246,6 +247,7 @@ public final class CivTests {
         siegeRules();
         assaultRules();
         assaultLanes();
+        assaultEnd();
         lordSieges();
         campWork();
         squads();
@@ -2995,8 +2997,69 @@ public final class CivTests {
         check("four for the quiet one and the rest by worth: " + java.util.Arrays.toString(share), java.util.Arrays.equals(share, new int[]{5, 4, 11}));
         int[] few = AssaultLanes.share(8, three, List.of(AssaultLanes.Stand.FULL, AssaultLanes.Stand.TOKEN, AssaultLanes.Stand.FULL));
         check("few defenders spare less for it: " + java.util.Arrays.toString(few), few[1] <= 1 && few[0] + few[1] + few[2] == 8);
+        check("with nobody pressing, a few stand where somebody may come and the rest by every gate", java.util.Arrays.equals(AssaultLanes.share(24, three, List.of(AssaultLanes.Stand.UNUSED, AssaultLanes.Stand.TOKEN, AssaultLanes.Stand.UNUSED)), new int[]{7, 11, 6}));
         check("one moves when more than a fifth are wrong", AssaultLanes.move(new int[]{8, 2}, new int[]{5, 5}).filter(m -> m[0] == 0 && m[1] == 1).isPresent() && AssaultLanes.move(new int[]{7, 3}, new int[]{5, 5}).isEmpty());
         check("archers come down when those on foot are under a third", AssaultLanes.comeDown(3, 7) && !AssaultLanes.comeDown(4, 8) && !AssaultLanes.comeDown(0, 0));
+    }
+
+    /** How an assault ends, and that nothing leaves it standing for ever. */
+    static void assaultEnd() {
+        System.out.println("AssaultEnd");
+        check("a small fight has everybody in the world", java.util.Arrays.equals(AssaultEnd.places(30, 40), new int[]{30, 40}));
+        check("a hundred places go by size", java.util.Arrays.equals(AssaultEnd.places(170, 170), new int[]{50, 50}) && java.util.Arrays.equals(AssaultEnd.places(40, 80), new int[]{33, 67}));
+        check("three quarters at most, and none stay empty", java.util.Arrays.equals(AssaultEnd.places(30, 220), new int[]{25, 75}) && java.util.Arrays.equals(AssaultEnd.places(7, 220), new int[]{7, 93}) && java.util.Arrays.equals(AssaultEnd.places(200, 10), new int[]{90, 10}));
+        check("a sixth of those who wait step in, as far as there is room", AssaultEnd.stepIn(60, 30) == 10 && AssaultEnd.stepIn(60, 3) == 3 && AssaultEnd.stepIn(2, 5) == 1 && AssaultEnd.stepIn(0, 5) == 0);
+        check("a tenth has to have run for the hall, four at least and twenty at most", AssaultEnd.hallNeeds(12) == 4 && AssaultEnd.hallNeeds(75) == 8 && AssaultEnd.hallNeeds(600) == 20);
+        check("sixteen against eleven at the most in it", AssaultEnd.hallDefends(40) == 16 && AssaultEnd.hallAttacks(16) == 11 && AssaultEnd.hallAttacks(5) == 4 && AssaultEnd.hallAttacks(1) == 1);
+        AssaultEnd.End none = AssaultEnd.End.NONE;
+        check("it goes on while one stands, waits or still runs", AssaultEnd.walls(1, 0, 0, 0, 60, 9, 1, 0, 0) == none && AssaultEnd.walls(0, 1, 0, 0, 60, 9, 1, 0, 0) == none && AssaultEnd.walls(0, 0, 1, 20, 60, 9, 1, 0, 0) == none);
+        check("then the city falls, or its hall is fought for", AssaultEnd.walls(0, 0, 0, 5, 60, 9, 1, 0, 0) == AssaultEnd.End.TAKEN && AssaultEnd.walls(0, 0, 0, 6, 60, 9, 1, 0, 0) == AssaultEnd.End.HALL);
+        check("a player alone may go on", AssaultEnd.walls(5, 0, 0, 0, 60, 0, 1, 0, 0) == none && AssaultEnd.walls(5, 0, 0, 0, 60, 0, 0, AssaultEnd.LOST, 0) == AssaultEnd.End.LOST);
+        check("nobody of the town near, or nobody falling, calls it off", AssaultEnd.walls(5, 0, 0, 0, 60, 9, 0, AssaultEnd.LEFT, 0) == AssaultEnd.End.CALLED_OFF && AssaultEnd.walls(5, 0, 0, 0, 60, 9, 1, 0, AssaultEnd.QUIET) == AssaultEnd.End.CALLED_OFF);
+        check("the hall is won, lost, or lost by waiting", AssaultEnd.hall(0, 3, 0) == AssaultEnd.End.TAKEN && AssaultEnd.hall(2, 0, 0) == AssaultEnd.End.LOST && AssaultEnd.hall(2, 3, AssaultEnd.HALL_QUIET) == AssaultEnd.End.LOST && AssaultEnd.hall(2, 3, 0) == none);
+        check("hunger takes a garrison's heart", AssaultEnd.morale(0) == 50 && AssaultEnd.morale(3) == 20 && AssaultEnd.morale(9) == 0);
+        // Fought out by numbers alone: who stands strikes, and one in twelve blows fells.
+        for (int[] of : new int[][]{{12, 30}, {60, 40}, {60, 90}, {200, 170}}) {
+            double ran = 0, down = 0, first = 0;
+            for (int seed = 0; seed < 40; seed++) {
+                int[] r = fought(of[0], of[1], seed);
+                ran += r[0] / 40.0;
+                down += r[1] / 40.0;
+                first += r[2] / 40.0;
+            }
+            System.out.printf("  %d behind the wall against %d: %.1f ran and %.1f fell of the defenders, the first ran after %.0f%% were gone%n", of[0], of[1], ran, down, 100 * first / of[0]);
+            check("nobody runs at the first fall, and some do before the end: " + of[0] + " against " + of[1], first >= 0.2 * of[0] && ran < 0.7 * of[0] && (of[1] < of[0] || ran > 0.03 * of[0]));
+        }
+    }
+
+    /** One assault: how many defenders ran, how many fell, and how many had fallen before the first ran (all of them if none did). */
+    private static int[] fought(int defend, int attack, int seed) {
+        var luck = new java.util.SplittableRandom(seed);
+        var nerves = new dev.primordia.core.battle.Nerves(seed, attack, attack, defend, defend);
+        List<java.util.UUID> a = new java.util.ArrayList<>(), d = new java.util.ArrayList<>();
+        for (int i = 0; i < attack; i++) a.add(new java.util.UUID(1, i));
+        for (int i = 0; i < defend; i++) d.add(new java.util.UUID(2, i));
+        for (var id : a) nerves.join(id, true, 1 + luck.nextInt(3), false, 50);
+        for (var id : d) nerves.join(id, false, 1 + luck.nextInt(3), false, 50);
+        for (var id : a) nerves.at(id, "way" + id.getLeastSignificantBits() % 3, 0, 0, 1000 * (id.getLeastSignificantBits() % 3) + id.getLeastSignificantBits());
+        for (var id : d) nerves.at(id, "way" + id.getLeastSignificantBits() % 3, 0, 0, 1000 * (id.getLeastSignificantBits() % 3) + id.getLeastSignificantBits());
+        int ran = 0, fell = 0, first = -1;
+        for (int t = 0; t < 5000 && !a.isEmpty() && !d.isEmpty(); t++) {
+            int by = Math.min(20, a.size()), back = Math.min(20, d.size());
+            for (int i = 0; i < by && !d.isEmpty(); i++) if (luck.nextInt(24) == 0) {
+                nerves.fell(d.remove(luck.nextInt(d.size())), a.get(luck.nextInt(a.size())), false);
+                fell++;
+            }
+            for (int i = 0; i < back && !a.isEmpty() && !d.isEmpty(); i++) if (luck.nextInt(24) == 0) nerves.fell(a.remove(luck.nextInt(a.size())), d.get(luck.nextInt(d.size())), false);
+            for (var s : nerves.second()) {
+                (s.attacks ? a : d).remove(s.id);
+                nerves.left(s.id);
+                if (s.attacks) continue;
+                ran++;
+                if (first < 0) first = fell;
+            }
+        }
+        return new int[]{ran, fell, first < 0 ? defend : first};
     }
 
     static void assaultRules() {
