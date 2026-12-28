@@ -67,10 +67,10 @@ public final class BattleView {
         return watches() ? mc.gameRenderer.getMainCamera().getPosition() : mc.player.getEyePosition();
     }
 
-    /** Whether the use button braces: on a battlefield, with nothing in either hand. */
+    /** Whether the use button braces: on a battlefield or in a fight by sides, with nothing in either hand. */
     static boolean guards(Minecraft mc) {
         LocalPlayer p = mc.player;
-        return p != null && on(mc) && !watches() && mc.options.keyUse.isDown() && p.getMainHandItem().isEmpty() && p.getOffhandItem().isEmpty();
+        return p != null && (on(mc) || HandsClient.on()) && !watches() && mc.options.keyUse.isDown() && p.getMainHandItem().isEmpty() && p.getOffhandItem().isEmpty();
     }
 
     private static boolean on(Minecraft mc) {

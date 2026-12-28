@@ -73,6 +73,7 @@ public final class EvadeClient {
         boolean pressed = false;
         while (EVADE.consumeClick()) pressed = true;
         boolean guard = BattleView.guards(mc);
+        if (held < 0) HandsClient.bracesNoMore();
         if (held < 0) byUse = guard && !guarded && !pressed;
         pressed |= byUse;
         guarded = guard;
@@ -84,6 +85,7 @@ public final class EvadeClient {
         if (held < 0) {
             if (!pressed || !can) return;
             send(EvadePayload.HOLD, 0, 0);
+            HandsClient.braces(p);
             held = 0;
         }
         if (!can) {
@@ -95,6 +97,7 @@ public final class EvadeClient {
             held = -1;
         } else {
             held++;
+            HandsClient.braces(p);
             if (held > TAP_TICKS && state.bracing()) {
                 p.setSprinting(false);
                 faceAttacker(p);

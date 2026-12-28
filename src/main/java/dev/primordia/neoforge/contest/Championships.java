@@ -81,6 +81,8 @@ public final class Championships {
         int round, pause = ContestRules.PAUSE, time, apart;
         CreatureEntity rival;
         Bout bout = Bout.ON;
+        /** The bout that is on, or the last. */
+        RingFight fight;
 
         Session(Contest contest, ServerLevel level, BlockPos middle) {
             this.contest = contest;
@@ -93,6 +95,12 @@ public final class Championships {
 
     public static void register() {
         WorldClock.every(LOOK, Championships::tick);
+        WorldClock.every(1, server -> SESSIONS.get().values().forEach(s -> { if (s.rival != null) s.fight.tick(s.bout == Bout.ON); }));
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
+            if (e.getEntity().level().isClientSide) return;
+            Session s = ours(e.getEntity()) ? of(e.getEntity()) : SESSIONS.get().get(e.getEntity().getUUID());
+            if (s != null && s.fight != null) s.fight.took(e);
+        });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) send(p); });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> { if (e.getEntity() instanceof ServerPlayer p && SESSIONS.get().containsKey(p.getUUID())) lose(p, "left"); });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Championships::struck);
@@ -225,8 +233,10 @@ public final class Championships {
         Fighter f = s.contest.opponent(s.round);
         CreatureEntity c = body(p, f.species()).map(g -> fighter(s, f, g)).orElse(null);
         if (c == null) return; // tried again
-        c.goalSelector.addGoal(0, new SparGoal(c, () -> s.rival == c && s.bout == Bout.ON, () -> p.isAlive() && p.level() == c.level() ? p : null));
         s.level.addFreshEntity(c);
+        s.fight = new RingFight(s.level, Vec3.atBottomCenterOf(s.middle), ContestRules.LEFT - 2, ContestRules.LEFT - 2, s.contest.seed() + s.round);
+        s.fight.add(p, 0);
+        s.fight.add(c, 1, f.grade());
         s.rival = c;
         s.time = s.apart = 0;
         s.bout = Bout.ON;
@@ -282,6 +292,7 @@ public final class Championships {
         if (ours(e.getEntity())) {
             Session s = of(e.getEntity());
             if (s == null || s.bout != Bout.ON || !(by instanceof ServerPlayer p) || SESSIONS.get().get(p.getUUID()) != s) e.setCanceled(true);
+            else s.fight.struck(e);
         } else if (by != null && ours(by)) {
             Session s = of(by);
             if (s == null || s.bout != Bout.ON || SESSIONS.get().get(e.getEntity().getUUID()) != s) e.setCanceled(true);

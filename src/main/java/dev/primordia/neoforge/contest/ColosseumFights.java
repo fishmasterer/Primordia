@@ -102,6 +102,9 @@ public final class ColosseumFights {
     /** Championships are cried in cities no further off than this. */
     private static final double NEWS = 3000;
 
+    /** Blocks from the wall that a fighter's middle keeps. */
+    private static final double EDGE = 2;
+
     private enum State { COMING, WAITING, PAUSE, FIGHT }
 
     /** Somebody in the ring who isn't the player: their number and side. */
@@ -125,6 +128,8 @@ public final class ColosseumFights {
         /** The health they came to practise with, and leave with: it is no cure. */
         float health;
         final List<In> ring = new ArrayList<>();
+        /** The fight that is on, or the last. */
+        RingFight fight;
         final List<CreatureEntity> crowd = new ArrayList<>();
         /** Where the crowd sits, and how many of the seats have been given out. */
         List<ColosseumPlan.Seat> seats;
@@ -160,6 +165,8 @@ public final class ColosseumFights {
         WorldClock.every(100, ColosseumFights::newDay);
         WorldClock.every(20, ColosseumFights::show);
         WorldClock.every(LOOK, ColosseumFights::tick);
+        WorldClock.every(1, server -> SESSIONS.get().values().forEach(s -> { if (s.fight != null) s.fight.tick(s.state == State.FIGHT); }));
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> { if (!e.getEntity().level().isClientSide && fightOf(e.getEntity()) instanceof RingFight f) f.took(e); });
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, ColosseumFights::struck);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ColosseumFights::hurt);
         NeoForge.EVENT_BUS.addListener((LivingChangeTargetEvent e) -> { if (e.getNewAboutToBeSetTarget() != null && isFighter(e.getNewAboutToBeSetTarget())) e.setCanceled(true); });
@@ -527,6 +534,7 @@ public final class ColosseumFights {
         int round = s.round;
         s.match = s.contest.round(round, s.in).stream().filter(m -> m.side(Championship.YOU) >= 0).findFirst().orElseThrow();
         s.mySide = s.match.side(Championship.YOU);
+        open(p, s);
         for (int side = 0; side < s.match.sides().size(); side++) {
             List<Integer> on = s.match.sides().get(side);
             for (int i = 0; i < on.size(); i++) {
@@ -554,6 +562,7 @@ public final class ColosseumFights {
         s.health = p.getHealth();
         Vec3 mid = s.middle();
         p.teleportTo(s.level(), mid.x, mid.y, mid.z, p.getYRot(), 0);
+        open(p, s);
         for (int i = 0; i < ColosseumRules.AT_ONCE; i++) sendIn(p, s);
         ready(p, s);
         Notify.news(p, Notify.Tone.HINT, "contest.city.practice", ColosseumRules.PRACTICE);
@@ -594,8 +603,9 @@ public final class ColosseumFights {
         CreatureEntity c = Championships.fighter(s.level(), f, g, TAG, s.scene.at(at[0], at[1], at[2]), (float) at[3], new UUID(s.city.getLeastSignificantBits(), side), number * 31L + s.round);
         if (c == null) return;
         c.setRingSide(s.practice() ? RingSide.ALONE : RingSide.of(side, s.mySide));
-        c.goalSelector.addGoal(0, new SparGoal(c, () -> s.state == State.FIGHT && in(s, c) != null, () -> foe(s, c, side)));
-        if (s.scene.letIn(() -> s.level().addFreshEntity(c))) s.ring.add(new In(c, number, side));
+        if (!s.scene.letIn(() -> s.level().addFreshEntity(c))) return;
+        s.ring.add(new In(c, number, side));
+        s.fight.add(c, side, f.grade());
     }
 
     private static In in(Session s, Entity e) {
@@ -613,15 +623,15 @@ public final class ColosseumFights {
         return null;
     }
 
-    /** The nearest one still in the ring on another side. */
-    private static LivingEntity foe(Session s, CreatureEntity c, int side) {
-        LivingEntity best = null;
-        if (side != s.mySide && !s.yielded) {
-            ServerPlayer p = player(s);
-            if (p != null && p.isAlive() && p.level() == c.level()) best = p;
-        }
-        for (In i : s.ring) if (i.side != side && (best == null || i.body.distanceToSqr(c) < best.distanceToSqr(c))) best = i.body;
-        return best;
+    private static RingFight fightOf(LivingEntity e) {
+        Session s = isFighter(e) ? of(e) : e instanceof ServerPlayer p ? fighting(p) : null;
+        return s == null ? null : s.fight;
+    }
+
+    /** A new fight on the sand, with the player in it. Edges as {@link ColosseumPlan#onSand} has them. */
+    private static void open(ServerPlayer p, Session s) {
+        s.fight = new RingFight(s.level(), s.scene.at(0, 0, 0), ColosseumPlan.LONG - EDGE, ColosseumPlan.SHORT - EDGE, s.level().getRandom().nextLong());
+        s.fight.add(p, s.mySide);
     }
 
     // ---- while it goes on ---------------------------------------------------------------------------------------------
@@ -824,6 +834,7 @@ public final class ColosseumFights {
         }
         int a = side(s, v), b = side(s, by);
         if (s.state != State.FIGHT || a < 0 || b < 0 || a == b) e.setCanceled(true);
+        else s.fight.struck(e);
     }
 
     /** What a player is in the middle of. Between two rounds they are like anybody else. */
@@ -851,9 +862,11 @@ public final class ColosseumFights {
         ServerPlayer p = player(s);
         if (i == null) {
             s.yielded = true;
+            s.fight.out(v);
             if (p != null && !s.practice()) Notify.news(p, Notify.Tone.NOTE, "contest.city.yield");
             return;
         }
+        s.fight.out(i.body);
         if (e.getSource().getEntity() == p) s.beaten++;
         WorldClock.later(s.server, 1, () -> { if (s.ring.contains(i)) out(s, i); }); // not in the middle of its own blow
         if (s.beaten % 3 == 0) cheer(s);

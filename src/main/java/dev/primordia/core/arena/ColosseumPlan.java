@@ -36,6 +36,9 @@ public final class ColosseumPlan {
         return blocks.free(x, y, z) || blocks.drowned && blocks.get(x, y, z).equals("water");
     }
 
+    /** Blocks from the middle of the sand to its edge, along x and along z. */
+    public static final double LONG = ColosseumBowl.LONG, SHORT = ColosseumBowl.SHORT;
+
     public static ColosseumPlan of(ColosseumLand land, long seed) {
         return new ColosseumPlan(land, seed);
     }

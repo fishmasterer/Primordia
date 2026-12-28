@@ -53,6 +53,11 @@ public final class PrimordiaClientConfig {
     /** When bracing turns the view to the attacker. */
     public enum FaceAttacker { CONTROLLER, ON, OFF }
 
+    public static final ModConfigSpec.EnumValue<BraceSide> BRACE_SIDE;
+
+    /** How a brace finds the side a blow comes from, in the colosseum and other fights by sides. */
+    public enum BraceSide { BY_LOOKING, BY_ITSELF }
+
     /** How loud towns' anthems and horns are, 0 to 100, and the towns and cities that are not to be heard at all. */
     public static final ModConfigSpec.IntValue ANTHEM_VOLUME;
     /** How much of the staged moments (the ship that takes you to the sea, and others) plays. */
@@ -147,6 +152,9 @@ public final class PrimordiaClientConfig {
                 .defineInList("timingHelp", 0, java.util.Arrays.asList(0, 2, 4));
         FACE_ATTACKER = b.comment("Turn to face the attacker while you brace: CONTROLLER (only while a controller is in use), ON or OFF.")
                 .defineEnum("faceAttackerWhileBracing", FaceAttacker.CONTROLLER);
+        BRACE_SIDE = b.comment("In fights by sides, such as the colosseum's: BY_LOOKING braces on the side you last moved the mouse to, and costs no stamina when it is right.",
+                        "BY_ITSELF braces on every side, for stamina, as elsewhere. With a controller it is always by itself.")
+                .defineEnum("braceSide", BraceSide.BY_LOOKING);
         BATTLE_FROM_BEHIND = b.comment("Look from behind your own body when you come to a battlefield. The view you had comes back when you leave, and the perspective key works as always.")
                 .define("battleFromBehind", true);
         ANTHEM_VOLUME = b.comment("How loud towns' anthems and their vehicles' horns are, 0 to 100. 0: never heard.").defineInRange("anthemVolume", 60, 0, 100);

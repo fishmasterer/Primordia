@@ -52,6 +52,7 @@ public final class BattleTests {
         wages(grounds);
         arms();
         bouts();
+        hands();
         turns();
         System.out.println("Battle tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
@@ -840,6 +841,82 @@ public final class BattleTests {
         }
         check("every bout of three against three ends: " + never + " didn't", never == 0);
         check("a club mostly beats a shield: " + clubs + " of " + runs, clubs > 50 && clubs < 90);
+    }
+
+    /** A player draws a blow to a side, holds it, lets go, changes it, and is guarded against and guards by sides. */
+    private static void hands() {
+        Hand h = new Hand();
+        check("a blow is drawn to a side", h.draw(Side.LEFT, 4, 100) && h.drawn() && h.side() == Side.LEFT && h.least() == Hand.LEAST);
+        check("a tap lands by itself once it has been drawn", h.loose() && !h.tick(100 + Hand.LEAST - 1) && !h.tick(100 + Hand.LEAST) && h.lands() && !h.away() && h.tick(100 + Hand.LEAST + Hand.LANDS));
+        check("a quick weapon's blow makes up for the clicks it replaces", h.makes() == 1.5 && Hand.makes(1.2) == 1 && Hand.least(1) == 16);
+        h.done();
+        h.draw(Side.LEFT, 1.6, 200);
+        double plain = h.makes();
+        h.loose();
+        h.tick(240);
+        check("held for long it does more", h.makes() == plain * Hand.HELD);
+        check("one asked for meanwhile waits its turn", h.draw(Side.HIGH, 1.6, 241) && h.side() == Side.LEFT && h.tick(244));
+        h.done();
+        h.tick(245);
+        check("and is drawn then", h.drawn() && h.side() == Side.HIGH && h.away() && h.side() == null);
+        h.draw(Side.LOW, 1.6, 300);
+        check("a scratch breaks nothing off", !h.felt(0.04, 302) && h.drawn());
+        check("a hit does", h.felt(0.06, 303) && !h.drawn());
+        h.draw(Side.LOW, 1.6, 320);
+        h.tick(320);
+        check("but not twice in a row", !h.felt(0.3, 325) && h.drawn());
+        h.away();
+        h.guard(Side.LEFT, 400);
+        h.guard(Side.HIGH, 420);
+        check("a guard takes a moment to go over", h.guard(421, 0) == Side.LEFT && h.guard(421, 2) == Side.HIGH && h.guard(423, 0) == Side.HIGH);
+
+        Aim aim = new Aim();
+        aim.turned(3, 0.2);
+        check("a flick to the right", aim.flicked(1) == Side.RIGHT && aim.flicked(4) == null);
+        for (int i = 0; i < 3; i++) aim.turned(0, 0);
+        check("is soon forgotten", aim.flicked(1) == null);
+        aim.turned(0.5, -4);
+        check("one up", aim.flicked(1) == Side.HIGH);
+        aim.turned(-6, 0);
+        check("one across says neither", aim.flicked(1) == null);
+        check("the way they walk", Aim.pushed(-1, 0, false) == Side.LEFT && Aim.pushed(0, 1, false) == null && Aim.pushed(0, -1, true) == Side.LOW);
+
+        int[] guarded = new int[7], fooled = new int[7];
+        for (int tier = 1; tier <= 6; tier++) for (int i = 0; i < 400; i++) for (int how = 0; how < 2; how++) {
+            Bout b = new Bout(12, 12, i * 7L + tier);
+            Fighter p = b.add(0, 1, new Battle.Body(20, 1, 0.2, 2.5, 0.6), java.util.Set.of(), Arms.NONE), f = b.add(1, tier, new Battle.Body(95, 3.5, 0.13, 1.5, 0.9, 1.6), java.util.Set.of(), Arms.NONE);
+            p.played = true;
+            p.faceZ = 1;
+            f.z = 2;
+            f.faceZ = -1;
+            f.readyAt = 1000;
+            p.own.draw(Side.LEFT, 1.6, 0);
+            for (int t = 0; t < 40 && !p.lands; t++) {
+                if (t == 9 && how == 1) p.own.draw(Side.HIGH, 1.6, b.now());
+                if (t == (how == 1 ? 10 : 0)) p.own.loose();
+                b.tick();
+            }
+            if (!p.lands) continue;
+            boolean met = b.played(p, f).met() == Battle.Met.GUARDED;
+            if (how == 0 && met) guarded[tier]++;
+            if (how == 1 && met) fooled[tier]++;
+        }
+        check("the better ones guard more of what a player draws: " + java.util.Arrays.toString(guarded), guarded[1] > 40 && guarded[6] > guarded[1] + 60 && guarded[6] < 380);
+        check("fewer follow it to another side, and the green hardly ever: " + java.util.Arrays.toString(fooled), fooled[1] < guarded[1] * 0.6 && fooled[3] < guarded[3] * 0.85 && fooled[6] > guarded[6] * 0.7);
+
+        Bout b = new Bout(12, 12, 5);
+        Fighter p = b.add(0, 1, new Battle.Body(20, 1, 0.2, 2.5, 0.6), java.util.Set.of(), Arms.NONE), f = b.add(1, 3, new Battle.Body(95, 3.5, 0.13, 1.5, 0.9, 1.6), java.util.Set.of(), Arms.NONE);
+        p.played = true;
+        p.faceZ = 1;
+        f.z = 2;
+        f.faceZ = -1;
+        f.blow = BlowKind.QUICK;
+        f.side = Side.LEFT;
+        f.readyAt = 1000;
+        p.own.draw(Side.RIGHT, 4, 0);
+        p.own.loose();
+        while (!p.own.lands()) b.tick();
+        check("two blows from the same side cross", b.crossed(f, p) && f.open(b.now() + Melee.CROSSED - 1) && !f.open(b.now() + Melee.CROSSED) && p.own.side() == null && !b.crossed(f, p));
     }
 
     /** A line told to face right about: each takes a new place by a short way, and no end of it swings round. */

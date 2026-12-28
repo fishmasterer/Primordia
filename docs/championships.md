@@ -78,10 +78,37 @@ Until 0.42 a tribe held them at its Totem, with eight fighters and three bouts. 
 | `neoforge/contest/ColosseumFights` | The keeper, the crowd and the fights. A fight is only in memory |
 | `core/arena/ColosseumPlan`, `ColosseumLand`, `ColosseumBowl` | The ground a fight is brought to, block by block, for each land |
 | `neoforge/arena/Scenes`, `Scene` | Making it, and bringing players there and home |
+| `neoforge/contest/RingFight` | A fight by real bodies: walks them, deals the blows and shows them |
+| `neoforge/form/OwnHands`, `client/HandsClient`, `core/battle/Hand`, `Aim` | The player's own blows and braces by sides: what the server does, the keys and marks, and the rules |
+| `core/battle/Bout`, `Footwork` | The rules of a fight of a few: who goes for whom, when they close, circle, wait and strike |
 | `neoforge/contest/ChampionshipsData` | What is open, who has won how many, who was paid for practice. Saved as `primordia_championships` |
 | `client/ColosseumScreen` | The prize, the sides, everybody who entered and the bet |
 | `core/contest/Contest`, `neoforge/contest/Championships` | The Totem's |
 
-`ContestTests` plays them out with guesses at how people fight. With one lord there, iron wins 7% of city championships, diamond 80% and netherite nearly all. With four lords it is none, 31% and 90%.
+`ContestTests` plays them out by the bout's own rules, with a player who swings and avoids blows as guessed. With one lord there, iron wins 27% of city championships, diamond 77% and netherite nearly all. With four lords it is 1%, 31% and 80%.
 
 Tests: `./gradlew colosseumTests contestTests`, `ColosseumGameTests`, `ChampionshipGameTests`. Pictures: the last ones of `-Pshots=shape`.
+
+## How they fight
+
+The blows are the battlefield's ([battle-ai.md](battle-ai.md#close-fighting)), with what each body fights with: the weapon it wears, or else its horns, tail, jaws or arms. `Bout` and `Footwork` do what a battle's ranks
+do there.
+
+- They stay just outside a foe's reach, circle, step in with a blow and out again. The hurt give ground, and a horn keeps shorter weapons off.
+- Two at most strike at one foe in turn. Any others wait round it, or go for somebody else.
+- A blow comes sooner after the last than on a battlefield, does 1.5 times the damage, and is broken off by any hit worth 3.5% of the striker's health (0.4% more for each grade).
+- A blow at a player is drawn back for 14 ticks, 12 from grade IV, and two never land on them within 10 ticks. It glints 6 ticks before it lands: white for one to guard, red for one to step away from.
+- Those who face a player may turn their blow aside, and can't when off balance: then it does 1.5 times as much.
+- They walk straight at a foe in sight, and find a way round what stands between. In water they swim up or down to one.
+
+## How you fight
+
+In these fights your blows and your brace go by sides too, as whoever has the keys says with the mouse. Marks round the crosshair show it: green for your own blow, white where one comes from, red for one to step away from.
+
+- Hold attack to draw a blow back to the side you last moved the mouse to, or else the way you walk. Let go, and it lands 4 ticks later on whoever is before you and in reach. A tap draws it for as long as it must be, 8 ticks or your weapon's own pace, and strikes by itself. Held twice as long it does 1.15 times as much. You walk at 0.8 of your speed meanwhile.
+- Bracing puts a drawn blow away, and a hit for 5% of your health breaks it off, though not twice in 30 ticks.
+- Whoever you draw at sees the side after 8 ticks at grade I and 3 at grade VI, and may brace there. Draw again to another side and few go along: 10%, and 15% more for each grade. Whoever waits for a blow longer than 30 ticks strikes instead.
+- Hold Evade, or use with nothing in hand, to brace on the side you move the mouse to; going over to another takes 3 ticks. The right side stops a blow for no stamina, and the wrong one stops nothing. Just in time it is a parry, as anywhere. A blow of your own from the same side, let go as theirs lands, stops both.
+- Whoever you stop is open for 8 ticks, 11 after a parry, 13 after crossed blows and 16 after a thrust. A blow begun in that time can't be turned aside and does 1.5 times as much.
+- If you only brace for 40 ticks, they come with heavy blows and shoves.
+- With a controller, the left stick picks the side and a brace goes by itself, for stamina. So it does with `braceSide` set to `BY_ITSELF` in the client's config.

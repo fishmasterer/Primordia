@@ -62,7 +62,7 @@ public final class ChampionshipGameTests {
 
     private static boolean strike(ServerPlayer p, CreatureEntity c, float amount) {
         c.invulnerableTime = 0;
-        return c.hurt(p.damageSources().playerAttack(p), amount);
+        return c.hurt(ColosseumGameTests.sure(p), amount);
     }
 
     @GameTest(template = "floor", batch = "contest_win", timeoutTicks = 200)

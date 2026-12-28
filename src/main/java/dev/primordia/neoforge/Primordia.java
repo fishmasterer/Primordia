@@ -369,6 +369,7 @@ public final class Primordia {
         dev.primordia.neoforge.contest.ColosseumFights.register();
         dev.primordia.neoforge.form.PlayerHeavy.register();
         dev.primordia.neoforge.form.Evade.register();
+        dev.primordia.neoforge.form.OwnHands.register();
         dev.primordia.neoforge.form.PlayerShots.register();
         dev.primordia.neoforge.entity.Stuns.register();
         dev.primordia.neoforge.entity.BattleBodies.register();
@@ -854,6 +855,14 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.WingsClient.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.EvadePayload.TYPE, dev.primordia.neoforge.network.EvadePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EvadePayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.HandsPayloads.Does.TYPE, dev.primordia.neoforge.network.HandsPayloads.Does.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.form.OwnHands.handle(p, msg); }));
+        r.playToClient(dev.primordia.neoforge.network.HandsPayloads.On.TYPE, dev.primordia.neoforge.network.HandsPayloads.On.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.HandsClient.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.HandsPayloads.Shown.TYPE, dev.primordia.neoforge.network.HandsPayloads.Shown.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.HandsClient.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.HandsPayloads.Comes.TYPE, dev.primordia.neoforge.network.HandsPayloads.Comes.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.HandsClient.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.EvadeStatePayload.TYPE, dev.primordia.neoforge.network.EvadeStatePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.evadeState(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.PackFightPayload.TYPE, dev.primordia.neoforge.network.PackFightPayload.STREAM_CODEC,

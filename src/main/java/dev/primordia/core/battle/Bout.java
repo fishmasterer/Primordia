@@ -19,12 +19,12 @@ public final class Bout {
     /** The least ticks between two blows that land on one player. */
     static final int APART = 10;
     /** What a blow's damage is multiplied by in a bout: there are fewer than there were of a plain one a second, and many come to nothing. */
-    public static final double TELLS = 1.8;
+    public static final double TELLS = 1.5;
     /** The most who strike at one foe in turn; the others wait around them. */
     static final int AT_ONCE = 2;
 
-    /** Blocks from the middle that a fighter's own middle keeps within. */
-    final double radius;
+    /** Blocks from the middle that a fighter's own middle keeps within, along x and along z. */
+    private final double wide, deep;
     private final List<Fighter> all = new ArrayList<>();
     /** A side as those on it have it, whose enemy is everyone who is on another. */
     private final Map<Integer, Army> sides = new HashMap<>();
@@ -33,10 +33,22 @@ public final class Bout {
     private final Map<Fighter, Integer> landsOn = new HashMap<>();
     private int now;
 
-    public Bout(double radius, long seed) {
-        this.radius = radius;
+    public Bout(double wide, double deep, long seed) {
+        this.wide = wide;
+        this.deep = deep;
         melee = new Melee(Melee.Pace.BOUT, new SplittableRandom(seed ^ 0x3e1ee));
         feet = new Footwork(this, new SplittableRandom(seed ^ 0xf007));
+    }
+
+    /** Whether a spot is past the edge of the ring. */
+    boolean outside(double x, double z) {
+        return (x / wide) * (x / wide) + (z / deep) * (z / deep) > 1;
+    }
+
+    /** The way straight out over the edge nearest to a spot. */
+    double[] outward(double x, double z) {
+        double nx = x / (wide * wide), nz = z / (deep * deep), l = Math.max(1e-9, Math.hypot(nx, nz));
+        return new double[] {nx / l, nz / l};
     }
 
     public int now() {
@@ -96,6 +108,7 @@ public final class Bout {
             if (!wound && f.landsAt >= 0) shows(f);
             if (f.lands) f.turnBlows++;
         }
+        for (Fighter f : all) if (f.up() && f.played) melee.hand(f, now);
         List<Fighter> up = new ArrayList<>(all.size());
         for (Fighter f : all) {
             f.pushX = f.pushZ = 0;
@@ -143,6 +156,24 @@ public final class Bout {
         melee.open(by, now);
     }
 
+    /** Whether a player holds a brace up now, and to which side if it is to one: whoever strikes at them goes by that. */
+    public void guarding(Fighter player, boolean braces, Side side) {
+        player.guardSide = side;
+        if (!braces) return;
+        if (!player.guards(now)) player.guardFrom = now;
+        player.guardUntil = now + 2;
+    }
+
+    /** A player stopped its blow: at the last moment, or on their guard. A thrust that was stopped is stuck for longer. */
+    public void stopped(Fighter by, boolean inTime) {
+        by.openUntil = now + Math.max(inTime ? Melee.IN_TIME : Melee.ON_GUARD, by.arms.wards() ? Melee.STUCK : 0);
+    }
+
+    /** Whether its blow, which lands now, meets one from the same side that a player has let go, so that neither gets through. */
+    public boolean crossed(Fighter by, Fighter player) {
+        return melee.crossed(by, player, now);
+    }
+
     /** Someone was hit for so much of their health. */
     public void struck(Fighter by, Fighter to, double damage) {
         to.by = by;
@@ -153,6 +184,7 @@ public final class Bout {
     public void out(Fighter f) {
         if (!f.up()) return;
         f.fallen = true;
+        f.own.away();
         f.lands = false;
         f.landsAt = -1;
         f.foe = null;

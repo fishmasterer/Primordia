@@ -77,6 +77,9 @@ public final class Evade {
         /** A sidestep asked for while a weapon was still coming back from a blow: it happens as soon as it may. */
         double[] waiting;
         EvadeStatePayload sent;
+        /** What the last hit on a brace came to, and when. */
+        Result met = Result.THROUGH;
+        long metAt = NEVER;
     }
 
     private static final long NEVER = Long.MIN_VALUE / 2;
@@ -310,10 +313,25 @@ public final class Evade {
 
     /** A held key meets a mob's blow: takes the cost and plays it out, and says what is left of the hit. */
     private static Result meet(ServerPlayer p, State s, LivingEntity c, Kind kind, Vec3 from, boolean direct) {
+        s.met = met(p, s, c, kind, from, direct);
+        s.metAt = now(p);
+        return s.met;
+    }
+
+    /** What their brace did to a hit in this tick: {@link Result#THROUGH} if there was none. */
+    public static Result met(Player p) {
+        State s = known(p);
+        return s == null || s.metAt != now(p) ? Result.THROUGH : s.met;
+    }
+
+    private static Result met(ServerPlayer p, State s, LivingEntity c, Kind kind, Vec3 from, boolean direct) {
         Build b = build(p);
         long now = now(p);
         double dx = (from == null ? c.getX() : from.x) - p.getX(), dz = (from == null ? c.getZ() : from.z) - p.getZ();
         if (!b.covers(MoveRules.yawToward(dx, dz) - p.getYRot())) return Result.THROUGH;
+        var held = OwnHands.braced(p);
+        var side = held == null || !(c instanceof CreatureEntity by) || !direct ? null : by.combatSide();
+        if (side != null && !held.meets(side)) return Result.THROUGH; // it comes from another side
         boolean inTime = c instanceof CreatureEntity && s.mayParry && now - s.bracedAt <= EvadeRules.parryWindow(p.connection.latency(), s.help);
         // Heights, not the scale attribute: a big wild body is big by its design.
         boolean big = EvadeRules.tooBig(c.getBbHeight(), p.getScale() * 1.8);
@@ -344,7 +362,7 @@ public final class Evade {
             return Result.PARRIED;
         }
         s.heldAt = now;
-        s.stamina.spend(out.cost() * (out.result() == Result.BROKEN ? 1 : eased(p)), now);
+        if (side == null || out.result() != Result.STOPPED) s.stamina.spend(out.cost() * (out.result() == Result.BROKEN ? 1 : eased(p)), now);
         if (c instanceof CreatureEntity foe && !MoveRules.breaksGuard(kind)) foe.brain().braced(p);
         Prompts.done(p, Prompt.BRACE);
         boolean broken = out.result() == Result.BROKEN;

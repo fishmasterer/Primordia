@@ -104,16 +104,6 @@ final class FieldBattle {
     private static final int GLINT = 6, BITE = 4;
     /** Ticks a shot is drawn back for before it flies: it is seen coming, and they shoot no less often for it. */
     private static final int DRAW = 10;
-    /** The most room a body is given in the ranks, across and along. */
-    private static final double WIDEST = 2, LONGEST = 3.5;
-    /** The most the others press one aside in a tick. */
-    private static final double PRESSED = 0.08;
-    /** What a tick's push has to be for a body on the ground to keep up a speed of 1: the ground takes the rest. */
-    private static final double DRAG = 0.98 / (1 - 0.546);
-    /** The speed, for each block, that a body on the ground needs to slide so far. */
-    private static final double SLIDES = 1 - 0.546;
-    /** Blocks a tick the slowest and fastest species walk at in a battle. */
-    private static final double SLOWEST = 0.09, FASTEST = 0.17;
     /** Orders one player may give in a second. */
     private static final int MOST_ORDERS = 10;
     /** How much higher or lower somebody can stand and still be struck. */
@@ -188,7 +178,7 @@ final class FieldBattle {
             owners.put(army, Owner.settlement(UUID.randomUUID()));
             for (FieldForce.Unit u : force.units()) {
                 CreatureEntity one = create(army, new Soldier(u)); // only to measure
-                built.put(u, body(one, Armies.madeHere(one) ? u.troop() : null));
+                built.put(u, FightBodies.body(one, Armies.madeHere(one) ? u.troop() : null));
                 Armies.forget(one);
                 waiting.put(u, u.count());
             }
@@ -203,7 +193,7 @@ final class FieldBattle {
                 if (u == null) continue;
                 withHero.add(u);
                 CreatureEntity one = create(army, new Soldier(u, h)); // only to measure
-                Fighter f = battle.hero(groups.get(u), u.troop(), h.tier(), body(one, null));
+                Fighter f = battle.hero(groups.get(u), u.troop(), h.tier(), FightBodies.body(one, null));
                 Armies.forget(one);
                 troops.add(f);
                 soldiers.put(f, new Soldier(u, h));
@@ -214,7 +204,7 @@ final class FieldBattle {
                 led.add(army);
                 Fighter f = battle.leader(army, new Battle.Body(leader.getMaxHealth(), leader.getAttributeValue(Attributes.ATTACK_DAMAGE), 0.2, 2.5, leader.getBbWidth()));
                 f.played = true;
-                Forms.genome(leader).ifPresent(g -> f.bulk = bulk(g));
+                Forms.genome(leader).ifPresent(g -> f.bulk = FightBodies.bulk(g));
                 fighters.put(leader.getUUID(), f);
                 bodies.put(f, leader);
             }
@@ -278,30 +268,9 @@ final class FieldBattle {
         return c;
     }
 
-    /**
-     * What a species' body is worth in a battle.
-     *
-     * @param has the troop whose numbers it already has, which a battle puts on by itself; null for none
-     */
-    private static Battle.Body body(CreatureEntity c, @Nullable Troop has) {
-        double[] stands = BodyFit.stands(c.genome().orElseThrow(), c.rig()); // as drawn: its hitbox is slim, to fit through doors
-        double wide = Mth.clamp(stands[0], c.getBbWidth(), WIDEST);
-        double s = c.getAttributeValue(Attributes.MOVEMENT_SPEED) / (has == null ? 1 : has.role().speed());
-        return new Battle.Body(c.getMaxHealth() / (has == null ? 1 : has.health()), c.getAttributeValue(Attributes.ATTACK_DAMAGE) / (has == null ? 1 : has.damage()), Mth.clamp(DRAG * s * s, SLOWEST, FASTEST),
-                Math.max(1.4, wide / 2 + 0.9), wide, Mth.clamp(stands[1], wide, LONGEST));
-    }
-
     /** Whether everyone stands on the field. */
     boolean placed() {
         return placed == troops.size();
-    }
-
-    /** How big a player is as drawn, width times length, as {@link #body} has it for a troop. */
-    private static double bulk(Genome g) {
-        CreatureRig rig = new CreatureRig(g, PartDataLoader.INSTANCE);
-        double[] stands = BodyFit.stands(g, rig);
-        double k = BodyFit.of(g, rig).scale(), wide = Math.min(WIDEST, stands[0] * k);
-        return wide * Mth.clamp(stands[1] * k, wide, LONGEST);
     }
 
     /** Makes the next few. True once everyone stands on the field. */
@@ -539,7 +508,7 @@ final class FieldBattle {
         else if (!drawn.containsKey(f) && now >= ready.getOrDefault(f, 0) - DRAW) drawn.put(f, now + DRAW);
         show(f, by, now);
         if (f.thrownX != 0 || f.thrownZ != 0) { // shoved: it slides so far and comes to rest
-            by.setDeltaMovement(by.getDeltaMovement().add(f.thrownX * SLIDES, 0, f.thrownZ * SLIDES));
+            by.setDeltaMovement(by.getDeltaMovement().add(f.thrownX * FightBodies.SLIDES, 0, f.thrownZ * FightBodies.SLIDES));
             f.thrownX = f.thrownZ = 0;
         }
         if (!fights) return;
@@ -672,9 +641,9 @@ final class FieldBattle {
                 mob.yBodyRot = turn;
                 mob.yHeadRot = turn;
             }
-            double go = Math.hypot(f.goX, f.goZ), walk = goes && go > 1e-6 ? f.pace * f.speed / go * (battle.wades(f) ? FieldWork.WADES : 1) : 0, push = Math.hypot(f.pushX, f.pushZ), pressed = goes && push > 0.005 ? Math.min(1, PRESSED / push) : 0;
+            double go = Math.hypot(f.goX, f.goZ), walk = goes && go > 1e-6 ? f.pace * f.speed / go * (battle.wades(f) ? FieldWork.WADES : 1) : 0, push = Math.hypot(f.pushX, f.pushZ), pressed = goes && push > 0.005 ? Math.min(1, FightBodies.PRESSED / push) : 0;
             double wayX = f.goX * walk + f.pushX * pressed, wayZ = f.goZ * walk + f.pushZ * pressed, pace = Math.hypot(wayX, wayZ);
-            mob.setSpeed((float) (pace / DRAG));
+            mob.setSpeed((float) (pace / FightBodies.DRAG));
             if (pace < 1e-6) {
                 mob.setZza(0);
                 mob.setXxa(0);

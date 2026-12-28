@@ -49,6 +49,20 @@ final class Melee {
     /** Blocks a player has to sprint for a charge, how much more their blow does on one who can't answer it, and ticks they can't strike after a guard. */
     static final double PLAYER_RUN = 8, OPENING = 1.5;
     static final int TURNED = 12;
+    /** Ticks one is open for whose blow a player stopped: on their guard, at the last moment, or with a blow of their own from the same side. */
+    static final int ON_GUARD = 8, IN_TIME = 11, CROSSED = 13;
+    /** And whose thrust it was. */
+    static final int STUCK = 16;
+    /** The chance that one goes along when a player brings a drawn blow over to another side, at tier 0, and more for each. */
+    private static final double FOLLOWS = 0.10, FOLLOWS_TIER = 0.15;
+    /** Ticks one keeps its guard up against a blow that a player only holds back. */
+    private static final int TIRES = 30;
+    /** Ticks more than it takes in which a blow still lands on one who was open when it was begun. */
+    private static final int LATE = 4;
+    /** Ticks of bracing after which a player is struck with what goes through it. */
+    private static final int SITS = 40;
+    /** Blocks further than a player reaches from which one minds the blow they draw. */
+    private static final double MINDS = 1.5;
 
     /**
      * How fast and how touchy a fight is.
@@ -124,6 +138,7 @@ final class Melee {
         f.landsAt = now + wind;
         f.windFrom = now;
         f.side = side(f, f.blow);
+        if (e.played && e.guards(now) && e.guardSide != null && e.guardSide.meets(f.side) && luck.nextDouble() < Skill.changes(f)) f.side = side(f, f.blow); // round the guard they hold up
         warn(f, e, now);
     }
 
@@ -178,11 +193,16 @@ final class Melee {
                 default -> n * 9;
             };
             // Through a guard, or on one who can't step aside.
-            case HEAVY -> helpless < k.wind * 6 / 10 && stops(e, f) ? n * 0.2 : helpless >= k.wind * 6 / 10 || e.guards(now) ? n * 7 : e.landsAt >= 0 && e.foe == f ? n * 0.2 : e.group != null && e.group.stance == Group.Stance.HOLD ? n * 1.5 : n;
-            case SHOVE -> Blows.braced(e) || size(e) > size(f) * TOPPLES * TOPPLES ? 0.02 : helpless > 0 ? n * 0.2 : f.foes >= SoldierMind.CROWD ? n * 9 : e.group != null && e.group.shape == Shape.TIGHT && f.group != null && f.group.stance != Group.Stance.HOLD ? n * 3 : n;
+            case HEAVY -> helpless < k.wind * 6 / 10 && stops(e, f) ? n * 0.2 : helpless >= k.wind * 6 / 10 || e.guards(now) ? sits(e, now) ? n * 12 : n * 7 : e.landsAt >= 0 && e.foe == f ? n * 0.2 : e.group != null && e.group.stance == Group.Stance.HOLD ? n * 1.5 : n;
+            case SHOVE -> Blows.braced(e) || size(e) > size(f) * TOPPLES * TOPPLES ? 0.02 : helpless > 0 ? n * 0.2 : f.foes >= SoldierMind.CROWD ? n * 9 : sits(e, now) ? n * 4 : e.group != null && e.group.shape == Shape.TIGHT && f.group != null && f.group.stance != Group.Stance.HOLD ? n * 3 : n;
             // For a friend to strike.
             case HOLD -> e.pinned(now) || e.leader() || e.played || size(e) > size(f) * TOPPLES * TOPPLES ? 0 : e.foes >= 2 && f.foes < 2 ? n * 7 : 0.05;
         };
+    }
+
+    /** Whether a player has done nothing but brace for a while: that is for the blows which go through it. */
+    private static boolean sits(Fighter e, int now) {
+        return e.played && e.guards(now) && now - e.guardFrom > SITS;
     }
 
     /** Enemies beside its foe whom its sweep would hit too, the nearest first. */
@@ -266,8 +286,7 @@ final class Melee {
     /** One who saw it coming and got it wrong guards the wrong side. Only looks. */
     private void fools(Fighter by, Fighter to, int now) {
         if (by.side == null || to.landsAt >= 0 || now < to.guardUntil || to.steps(now)) return;
-        Side right = by.side.across(), wrong = Side.values()[sides.nextInt(3)];
-        to.guardSide = wrong.ordinal() < right.ordinal() ? wrong : Side.values()[wrong.ordinal() + 1];
+        to.guardSide = other(by.side.across());
         to.fooledFrom = now + Math.max(1, 9 - 2 * to.tier);
         to.fooledUntil = by.landsAt + 1;
     }
@@ -346,13 +365,104 @@ final class Melee {
         boolean charge = by.run >= PLAYER_RUN;
         by.run = 0;
         if (charge) return Blows.stops(to, by) ? new Battle.Blow(Battle.Met.STOPPED, 1.5, false) : new Battle.Blow(Battle.Met.HIT, OPENING, size(to) <= size(by) * TOPPLES * TOPPLES);
-        if (now < to.downUntil || now < to.openUntil || to.pinned(now) || !Blows.front(to, by.x, by.z)) return new Battle.Blow(Battle.Met.HIT, OPENING, false);
-        if (guards(by, to, now) || to.landsAt < 0 && now >= to.guardUntil && !to.steps(now) && luck.nextDouble() < Skill.sees(to) * Skill.answers(to) * HARD) {
+        Side side = by.own.side();
+        if (now < to.downUntil || now < to.openUntil || by.own.caught == to && now <= by.own.caughtUntil && side != null || to.pinned(now) || !Blows.front(to, by.x, by.z)) return new Battle.Blow(Battle.Met.HIT, OPENING, false);
+        if (side != null) { // one they drew back, for all to see
+            if (!to.guards(now) && (by.own.watcher != to || by.own.answer == null && by.own.answersAt >= now) && turns(to, now)) { // it had no time to watch, and has to trust to luck
+                by.turnedAt = now;
+                return turned(by, to, now);
+            }
+            if (!to.guards(now) || !to.shielded() && to.guardSide != null && !to.guardSide.meets(side)) return new Battle.Blow(Battle.Met.HIT, 1, false);
+            by.turnedAt = now;
+            if (!to.shoots) to.foe = by;
+            return turned(by, to, now);
+        }
+        if (guards(by, to, now) || turns(to, now)) {
             by.turnedAt = now;
             if (!to.shoots) to.foe = by;
             return turned(by, to, now);
         }
         return new Battle.Blow(Battle.Met.HIT, 1, false);
+    }
+
+    /** Whether one turns aside a blow it didn't see coming. */
+    private boolean turns(Fighter to, int now) {
+        return to.landsAt < 0 && now >= to.guardUntil && !to.steps(now) && luck.nextDouble() < Skill.sees(to) * Skill.answers(to) * HARD;
+    }
+
+    /** A tick of a player's own hands, and of whoever has the blow they draw coming. Afterwards {@code lands} says whether it lands now. */
+    void hand(Fighter p, int now) {
+        Hand own = p.own;
+        p.lands = own.tick(now);
+        if (own.side() == null) return;
+        if (own.watcher == null || !own.watcher.up()) {
+            Fighter near = null;
+            for (Fighter o : p.army.enemy.fighters) if (o.up() && Blows.front(p, o.x, o.z) && p.off(o) <= SoldierMind.gap(p, o) + MINDS && (near == null || p.off(o) < p.off(near))) near = o;
+            if (near == null) return;
+            watches(p, near, now);
+        }
+        Fighter to = own.watcher;
+        if (own.caught != null && now > own.caughtUntil) { // it is back on its feet
+            own.caught = null;
+            watches(p, to, now);
+        }
+        if (own.side() != own.sees) { // over to another side
+            own.sees = own.side();
+            if (own.follows) own.answersAt = now + slow(to);
+        }
+        if (!own.minds || to.landsAt >= 0 || now < to.downUntil || now < to.openUntil || to.pinned(now) || to.steps(now) || !Blows.front(to, p.x, p.z) || to.guards(now) && to.guardFor != p) return;
+        if (now == own.answersAt || own.answer == null && now > own.answersAt) {
+            own.answer = own.reads ? own.side().across() : other(own.side().across());
+            if (own.tiresAt < 0) own.tiresAt = now + TIRES;
+        }
+        if (own.answer == null) return;
+        if (now > own.tiresAt && !(own.lands() && slow(to) <= Hand.LANDS)) { // then it strikes itself
+            if (now == own.tiresAt + 1) {
+                to.guardUntil = 0;
+                to.readyAt = Math.min(to.readyAt, now);
+            }
+            return;
+        }
+        if (!to.guards(now)) to.guardFrom = now;
+        to.guardFor = p;
+        to.guardUntil = now + 2; // for as long as it is there
+        to.guardSide = own.answer;
+    }
+
+    /** One of them sees it drawn, and makes up its mind. */
+    private void watches(Fighter p, Fighter to, int now) {
+        Hand own = p.own;
+        own.watcher = to;
+        own.sees = own.side();
+        if (now < to.openUntil || now < to.downUntil) {
+            own.caught = to;
+            own.caughtUntil = now + own.least() + Hand.LANDS + LATE;
+        }
+        own.minds = own.caught != to && !to.army.timed && luck.nextDouble() < Skill.sees(to) * HARD * (to.shielded() ? Arms.SHIELDS : 1);
+        own.reads = luck.nextDouble() < Skill.answers(to);
+        own.follows = luck.nextDouble() < FOLLOWS + FOLLOWS_TIER * to.tier;
+        own.answersAt = now + slow(to);
+        own.answer = null;
+        if (own.tired != to || now > own.tiresAt + TIRES) own.tiresAt = -1; // one put away and drawn again doesn't start it afresh
+        own.tired = to;
+    }
+
+    /** Ticks one takes to do something about what it sees a player do. */
+    private static int slow(Fighter f) {
+        return 9 - Math.max(1, Math.min(6, f.tier));
+    }
+
+    private Side other(Side than) {
+        Side wrong = Side.values()[sides.nextInt(3)];
+        return wrong.ordinal() < than.ordinal() ? wrong : Side.values()[wrong.ordinal() + 1];
+    }
+
+    /** Whether a blow meets one that a player has let go from the same side: neither gets through, and its striker is thrown off its balance. */
+    boolean crossed(Fighter by, Fighter p, int now) {
+        if (!p.own.lands() || by.side == null || by.blow == null || !by.blow.guarded() || p.own.side() != by.side.across() || !Blows.front(p, by.x, by.z)) return false;
+        p.own.done();
+        by.openUntil = now + CROSSED;
+        return true;
     }
 
     /** What its weapon does to a blow at that one: by what gets through their hide, and by whether it has room for it. */
@@ -376,6 +486,7 @@ final class Melee {
     private Battle.Blow turned(Fighter by, Fighter to, int now) {
         if (!by.army.timed) {
             open(by, now);
+            if (by.played) by.own.stopped(now, Hand.SHAKEN);
             if (by.arms.wards()) by.openUntil += Arms.THRUST_STUCK;
         }
         if (to.shielded()) wears(by, to, by.blow);
@@ -406,6 +517,10 @@ final class Melee {
     /** It was struck: hard enough, that breaks off the blow it winds up; and whoever holds somebody lets go when anyone else strikes it. */
     void felt(Fighter by, Fighter to, double damage, int now) {
         if (to.army.timed) return;
+        if (to.played) {
+            if (to.own.felt(damage / to.whole, now)) to.brokenAt = now;
+            return;
+        }
         if (to.holds != null && to.holds != by) letGo(to, now);
         if (to.landsAt < 0 || now >= to.landsAt && to.lands) return;
         boolean hard = damage * (pace == Pace.FIELD ? SquadTuning.now().fieldHealth() : 1) >= (pace.breaks + pace.shrugs * to.tier) * to.whole || by.has(Troop.Trait.SHOCK) || by.blow == QUICK && to.blow != null && to.blow.slow && to.tier - by.tier < UNSHAKEN; // a quick one is the answer to a slow one
