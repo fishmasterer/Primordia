@@ -108,7 +108,7 @@ public final class TestTools {
             new String[]{"test born <land|water|underground>", "your species is born to that element"},
             new String[]{"test clocks <full|empty>", "you and your pack have all your breath and wet, or none left"},
             new String[]{"test town size <village|town|city|great_city>", "bring your town, or a new one, to a size: level, buildings and citizens"},
-            new String[]{"test hero <make|skill 50|skill 100|down|heal>", "bring a hero to your side, set every skill of your first hero, hurt them for a day, or make your hurt companions well"},
+            new String[]{"test hero <make|skill 150|skill 300|down|heal>", "bring a hero to your side, set every skill of your first hero, hurt them for a day, or make your hurt companions well"},
             new String[]{"test town stock", "fill your town's stores and its fund"},
             new String[]{"test town arrive", "families on the road reach your town now"},
             new String[]{"test town atlas", "open your map of cities"},

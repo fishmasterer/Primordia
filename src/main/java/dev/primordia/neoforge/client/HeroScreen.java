@@ -3,7 +3,7 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
-import dev.primordia.core.civ.hero.HeroSkill;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.tribe.KinStory;
 import dev.primordia.neoforge.client.ui.FocusCard;
 import dev.primordia.neoforge.client.ui.Theme;
@@ -41,7 +41,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     /** What it was opened over, and goes back to. */
     @Nullable private final Screen under;
     /** The skill whose talents are to be chosen from now, and at which level. */
-    @Nullable private HeroSkill choosing;
+    @Nullable private Skill choosing;
     private int choosingAt;
     private boolean sure, changed, story;
     private final List<Hover> hovers = new ArrayList<>();
@@ -131,17 +131,22 @@ public final class HeroScreen extends Screen implements CampView.Shown {
 
     // ---- widgets -----------------------------------------------------------------------------------------------------
 
-    private int level(HeroSkill s) {
-        return HeroRules.level(view.points().get(s.ordinal()));
+    private int level(Skill s) {
+        return view.knows().level(s);
+    }
+
+    /** One row each: the six they can learn, with their own way of fighting. */
+    private List<Skill> skills() {
+        return HeroRules.SKILLS.stream().map(s -> s.fights() ? view.fights() : s).toList();
     }
 
     @Nullable
-    private HeroPerk had(HeroSkill s, int at) {
+    private HeroPerk had(Skill s, int at) {
         return HeroPerk.pair(s, at).stream().filter(p -> view.perks().contains(p.id())).findFirst().orElse(null);
     }
 
     /** The lowest level at which a skill offers a talent that isn't chosen yet, or 0. */
-    private int open(HeroSkill s) {
+    private int open(Skill s) {
         if (view.about() != About.HERO) return 0;
         return HeroRules.CHOICES.stream().filter(at -> level(s) >= at && had(s, at) == null).findFirst().orElse(0);
     }
@@ -172,7 +177,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             Tidepool.Rect l = who();
             addRenderableWidget(TidepoolButton.of(tr("story"), b -> tell(true), l.right() - 5 - 38, l.y() + 47, 38, 14).theme(T));
         }
-        for (HeroSkill s : HeroSkill.values()) if (open(s) > 0) addRenderableWidget(new FocusCard(skill(s.ordinal()), Component.literal(name(s)), () -> {
+        for (Skill s : skills()) if (open(s) > 0) addRenderableWidget(new FocusCard(skill(skills().indexOf(s)), Component.literal(name(s)), () -> {
             choosing = s;
             choosingAt = open(s);
             rebuildWidgets();
@@ -214,7 +219,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
         return e.name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    static String name(HeroSkill s) {
+    static String name(Skill s) {
         return Tidepool.tr("hero.skill." + s.id());
     }
 
@@ -254,7 +259,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
         who(g);
         Tidepool.Rect first = skill(0);
         T.heading(g, font, Tidepool.tr("hero.skills"), first.x(), first.y() - 13, first.w());
-        for (HeroSkill s : HeroSkill.values()) skill(g, s, !picks && skill(s.ordinal()).contains(mx, my) || focused(s));
+        for (Skill s : skills()) skill(g, s, !picks && skill(skills().indexOf(s)).contains(mx, my) || focused(s));
         if (!view.why().isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr("hero.stop." + view.why()), f.x() + 9, f.bottom() - 31, f.w() - 18 - 54 - 4 - 104 - 6, PartyKit.BAD);
         if (picks) {
             above(g);
@@ -266,8 +271,8 @@ public final class HeroScreen extends Screen implements CampView.Shown {
         if (!picks) for (Hover h : hovers) if (h.at().contains(mx, my)) T.tooltip(g, font, h.lines().get().stream().filter(s -> !s.isEmpty()).toList(), mx, my, width, height);
     }
 
-    private boolean focused(HeroSkill s) {
-        return choosing == null && !story && getFocused() instanceof FocusCard c && c.getY() == skill(s.ordinal()).y();
+    private boolean focused(Skill s) {
+        return choosing == null && !story && getFocused() instanceof FocusCard c && c.getY() == skill(skills().indexOf(s)).y();
     }
 
     /** Their face, what they are, what they do, what they are paid, and what they wear. */
@@ -298,14 +303,14 @@ public final class HeroScreen extends Screen implements CampView.Shown {
         }
     }
 
-    private void skill(GuiGraphics g, HeroSkill s, boolean lit) {
-        Tidepool.Rect r = skill(s.ordinal());
-        int level = level(s), points = view.points().get(s.ordinal()), open = open(s);
+    private void skill(GuiGraphics g, Skill s, boolean lit) {
+        Tidepool.Rect r = skill(skills().indexOf(s));
+        int level = level(s), open = open(s);
         if (lit && open > 0) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
         else T.card(g, r.x(), r.y(), r.w(), r.h());
         if (open > 0) g.fill(r.x() + 2, r.y() + 2, r.right() - 2, r.bottom() - 2, lit ? 0xFFFFDF8E : PartyKit.BRASS);
-        g.drawString(font, Tidepool.fit(font, name(s), 62), r.x() + 5, r.y() + 5, T.cardHead(), false);
-        Tidepool.right(g, font, String.valueOf(level), r.x() + 86, r.y() + 5, T.text(), false);
+        g.drawString(font, Tidepool.fit(font, name(s), 78), r.x() + 5, r.y() + 5, T.cardHead(), false);
+        Tidepool.right(g, font, String.valueOf(level), r.x() + 102, r.y() + 5, T.text(), false);
         int right = r.right() - 5;
         if (open > 0) {
             String say = Tidepool.tr("hero.choose");
@@ -315,13 +320,14 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             PartyKit.pip(g, right - 2, r.y() + 9, had(s, HeroRules.CHOICES.get(i)) != null ? PartyKit.BRASS : 0xFFCBB98F);
             right -= 7;
         }
-        if (right - r.x() - 94 > 8) T.bar(g, r.x() + 91, r.y() + 6, right - r.x() - 94, HeroRules.progress(points), PartyKit.ADDED);
-        hovers.add(new Hover(r, () -> about(s, level, points)));
+        double next = level >= Skill.TOP ? 1 : Math.max(0, view.knows().value(s) - level);
+        if (right - r.x() - 110 > 8) T.bar(g, r.x() + 107, r.y() + 6, right - r.x() - 110, next, PartyKit.ADDED);
+        hovers.add(new Hover(r, () -> about(s, level)));
     }
 
-    private List<String> about(HeroSkill s, int level, int points) {
+    private List<String> about(Skill s, int level) {
         List<String> out = new ArrayList<>(List.of(name(s) + " " + level, Tidepool.tr("hero.skill." + s.id() + ".grows"), Tidepool.tr("hero.skill." + s.id() + ".gives", amount(s, level))));
-        if (level < HeroRules.TOP) out.add("\u00a77" + Tidepool.tr("hero.next", Tidepool.number(points), Tidepool.number(HeroRules.pointsFor(level + 1))));
+        if (level < Skill.TOP) out.add("\u00a77" + Tidepool.tr("hero.next", Tidepool.number((int) HeroRules.experience(view.knows().value(s))), Tidepool.number((int) Math.ceil(HeroRules.experience(level + 1)))));
         for (int at : HeroRules.CHOICES) {
             HeroPerk k = had(s, at);
             out.add(k != null ? "\u00a7a" + name(k) + ": " + does(k) : "\u00a77" + Tidepool.tr("hero.talent.at", at));
@@ -330,9 +336,9 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     }
 
     /** What a skill gives now, as the player reads it: a count, or hundredths. */
-    private static String amount(HeroSkill s, int level) {
-        double n = s.atTop * level / HeroRules.TOP;
-        return s.atTop < 1 ? Math.round(n * 100) + "%" : s == HeroSkill.LEADING ? String.valueOf((int) n) : String.format(java.util.Locale.ROOT, "%.1f", n);
+    private static String amount(Skill s, int level) {
+        double n = HeroRules.gain(s).at(level);
+        return HeroRules.gain(s).atTop() < 1 ? Math.round(n * 100) + "%" : s == Skill.LEADING ? String.valueOf((int) n) : String.format(java.util.Locale.ROOT, "%.1f", n);
     }
 
     /** The pop-up: two talents, of which one can be had. */
@@ -373,7 +379,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     // ---- for pictures ------------------------------------------------------------------------------------------------
 
     /** Opens it over what is open now, with this in it, and with the choice of a skill's talent if one is given. */
-    static void forShots(HeroPayload msg, @Nullable HeroSkill choose) {
+    static void forShots(HeroPayload msg, @Nullable Skill choose) {
         Minecraft mc = Minecraft.getInstance();
         HeroScreen s = new HeroScreen(msg, mc.screen instanceof HeroScreen h ? h.under : mc.screen);
         s.choosing = choose;

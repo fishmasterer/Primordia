@@ -2,7 +2,7 @@ package dev.primordia.neoforge.civ.hero;
 
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroRules;
-import dev.primordia.core.civ.hero.HeroSkill;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.SpaceTests;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -16,15 +16,15 @@ import java.util.List;
 public final class HeroTools {
     private HeroTools() {}
 
-    public static final List<String> WHAT = List.of("make", "skill 50", "skill 100", "down", "heal");
+    public static final List<String> WHAT = List.of("make", "skill 150", "skill 300", "down", "heal");
 
     public static String act(ServerPlayer p, String what) {
         if (what.equals("make")) return make(p);
         Hero h = Heroes.owned(p.server, p.getUUID()).stream().findFirst().orElse(null);
         if (h == null) return SpaceTests.NO + "you have no hero: use test hero make in a town of yours";
         return switch (what) {
-            case "skill 50" -> skills(p, h, 50);
-            case "skill 100" -> skills(p, h, 100);
+            case "skill 150" -> skills(p, h, 150);
+            case "skill 300" -> skills(p, h, 300);
             case "down" -> {
                 if (!(p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c)) yield SpaceTests.NO + h.name() + " isn't near";
                 Fainting.faint(c);
@@ -56,13 +56,13 @@ public final class HeroTools {
     /** Every skill at a level, with nothing chosen yet. */
     private static String skills(ServerPlayer p, Hero h, int level) {
         Hero now = h;
-        for (HeroSkill s : HeroSkill.values()) now = now.withPoints(s, HeroRules.pointsFor(level));
+        for (Skill s : HeroRules.SKILLS) now = now.withSkill(s.fights() ? Heroes.fights(p.server, h) : s, level);
         Heroes.forTestsPut(p.server, now);
         return "Every skill of " + h.name() + " is at " + level;
     }
 
     /** One skill of the first hero at a level, for the Heroes guide. */
-    public static void skill(ServerPlayer p, HeroSkill s, int level) {
-        Heroes.owned(p.server, p.getUUID()).stream().findFirst().ifPresent(h -> Heroes.forTestsPut(p.server, h.withPoints(s, HeroRules.pointsFor(level))));
+    public static void skill(ServerPlayer p, Skill s, int level) {
+        Heroes.owned(p.server, p.getUUID()).stream().findFirst().ifPresent(h -> Heroes.forTestsPut(p.server, h.withSkill(s, level)));
     }
 }

@@ -1,5 +1,6 @@
 package dev.primordia.core.weapon;
 
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.weapon.Piece.Family;
 import dev.primordia.core.weapon.Piece.Slot;
 
@@ -24,22 +25,32 @@ public final class CarvingRules {
 
     // ---- skill and stamina --------------------------------------------------------------------------------------
 
-    /** Everyone has carved a little by the time they lead a tribe: a first claw usually comes out plain. */
-    public static final double FIRST_SKILL = 20, MAX_SKILL = 100;
-    /** Skill for each point learned, less and less toward this much. */
+    /**
+     * How sure a hand is with 0 in Carving, and with all of it: what the odds, the stamina and the learning reckon with. Everyone has
+     * carved a little by the time they lead a tribe, so a first claw usually comes out plain.
+     */
+    public static final double FIRST_HAND = 20, BEST_HAND = 100;
+    /** How much surer a hand gets for each point learned, less and less toward this much. */
     private static final double SKILL_STEP = .2, SKILL_TOWARD = 120;
     public static final int SALVAGE_STAMINA = 10;
 
-    public static double skillAfter(double skill, double points) {
-        return Math.min(MAX_SKILL, SKILL_TOWARD - (SKILL_TOWARD - skill) * Math.exp(-SKILL_STEP * points / 100));
+    /** How sure the hand of somebody is who has come this far in {@link Skill#CARVING}. */
+    public static double hand(double carving) {
+        return FIRST_HAND + (BEST_HAND - FIRST_HAND) * Math.max(0, Math.min(Skill.TOP, carving)) / Skill.TOP;
     }
 
-    public static double maxStamina(double skill) { return 100 + 1.5 * skill; }
+    /** How far somebody has come in {@link Skill#CARVING} after learning so many points. */
+    public static double learnt(double carving, double points) {
+        double hand = Math.min(BEST_HAND, SKILL_TOWARD - (SKILL_TOWARD - hand(carving)) * Math.exp(-SKILL_STEP * points / 100));
+        return Math.max(carving, Skill.TOP * (hand - FIRST_HAND) / (BEST_HAND - FIRST_HAND));
+    }
+
+    public static double maxStamina(double hand) { return 100 + 1.5 * hand; }
 
     public static int makeStamina(Design d) { return 10 + 5 * (d.topTier() - 1); }
 
     /** What {@code ticks} at home give back: all of it over a day. */
-    public static double rest(double skill, long ticks) { return maxStamina(skill) * ticks / 24000; }
+    public static double rest(double hand, long ticks) { return maxStamina(hand) * ticks / 24000; }
 
     // ---- materials ----------------------------------------------------------------------------------------------
 
@@ -114,7 +125,7 @@ public final class CarvingRules {
         return d;
     }
 
-    /** A foe's weapon is as good as someone whose skill matches it would make. */
+    /** A foe's weapon is as good as someone whose hand matches it would make. */
     public static Quality prizeQuality(Design d, RandomGenerator random) { return Quality.roll(Quality.difficulty(d), d, random); }
 
     /** A weapon settled before anyone owns it. */

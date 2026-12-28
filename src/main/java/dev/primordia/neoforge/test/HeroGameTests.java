@@ -4,11 +4,11 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.hero.Hero;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
-import dev.primordia.core.civ.hero.HeroSkill;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.nest.Recovery;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Roles;
+import dev.primordia.core.skill.Skill;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.Primordia;
@@ -132,7 +132,7 @@ public final class HeroGameTests {
         done(helper, p, came, first, second);
     }
 
-    /** What a hero does teaches so much a day, 50 offers a choice of two to its own player, and a hero beside a party makes it bigger. */
+    /** What a hero does teaches so much a day, 150 offers a choice of two to its own player, and a hero beside a party makes it bigger. */
     @GameTest(template = "floor", batch = "hero_learn", timeoutTicks = 100)
     public static void heroesLearnAndGive(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -141,14 +141,14 @@ public final class HeroGameTests {
         CreatureEntity c = companion(helper, p);
         helper.assertTrue(Heroes.name(p, c), "A hero");
         UUID id = c.getUUID();
-        for (int i = 0; i < 5; i++) Heroes.learn(p.server, id, HeroSkill.LEADING, 1_000);
-        helper.assertTrue(Heroes.get(p.server, id).orElseThrow().points(HeroSkill.LEADING) == HeroRules.MOST_A_DAY, "No more than a day teaches");
+        for (int i = 0; i < 5; i++) Heroes.learn(p.server, id, Skill.LEADING, 1_000);
+        helper.assertTrue(Heroes.get(p.server, id).orElseThrow().value(Skill.LEADING) == HeroRules.after(HeroRules.after(0, 1_000), HeroRules.MOST_A_DAY - 1_000), "No more than a day teaches");
         helper.assertTrue(!Heroes.choose(p, id, HeroPerk.MORE_TENTS), "Nothing to choose yet");
         int alone = Armies.most(p.server, t.id());
-        Heroes.forTestsPut(p.server, Heroes.get(p.server, id).orElseThrow().withPoints(HeroSkill.LEADING, HeroRules.pointsFor(50)).withPoints(HeroSkill.FIGHTING, HeroRules.pointsFor(50)));
+        Heroes.forTestsPut(p.server, Heroes.get(p.server, id).orElseThrow().withSkill(Skill.LEADING, 150).withSkill(Skill.CLAWS, 150));
         helper.assertTrue(!Heroes.choose(TestPlayers.mock(helper), id, HeroPerk.MORE_TENTS), "Not a stranger's to choose");
         c.moveTo(p.position());
-        helper.assertTrue(Armies.most(p, t.id()) == alone + 10, "Leading 50 is ten troops more: " + Armies.most(p, t.id()));
+        helper.assertTrue(Armies.most(p, t.id()) == alone + 10, "Leading 150 is ten troops more: " + Armies.most(p, t.id()));
         helper.assertTrue(Heroes.choose(p, id, HeroPerk.MORE_TENTS) && !Heroes.choose(p, id, HeroPerk.DRILLMASTER), "One of the two");
         helper.assertTrue(Armies.most(p, t.id()) == alone + 18, "and eight for the perk: " + Armies.most(p, t.id()));
         float was = c.getMaxHealth();
@@ -227,14 +227,14 @@ public final class HeroGameTests {
         CreatureEntity h = HeroDesk.hire(p).orElseThrow();
         Hero is = Heroes.of(h).orElseThrow();
         int fund = Money.fund(p.server, at.town().id());
-        helper.assertTrue(fund < 5_000 && h.isOwnedBy(p) && is.pay() == HeroRules.PAY && is.points().size() == 2, "Paid for, with the player, and good at two things: " + is);
+        helper.assertTrue(fund < 5_000 && h.isOwnedBy(p) && is.pay() == HeroRules.PAY && is.sheet().skills().size() == 2, "Paid for, with the player, and good at two things: " + is);
         helper.assertTrue(HeroDesk.hire(p).isEmpty() && Money.fund(p.server, at.town().id()) == fund, "Nobody else that week");
         helper.assertTrue(Heroes.forTestsAgain(p.server).equals(Heroes.book(p.server)), "Kept by a save");
         var view = HeroDesk.view(p, h.getUUID()).orElseThrow();
         var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
         dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC.encode(buf, view);
         var got = dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC.decode(buf);
-        helper.assertTrue(got.points().equals(view.points()) && got.task().equals("with") && got.pay() == view.pay() && got.body().equals(view.body()) && !buf.isReadable(), "The page gets all of it");
+        helper.assertTrue(got.knows().equals(view.knows()) && got.fights() == view.fights() && got.task().equals("with") && got.pay() == view.pay() && got.body().equals(view.body()) && !buf.isReadable(), "The page gets all of it");
         Heroes.payDawn(p.server, at.town());
         helper.assertTrue(view.pay() == fund - Money.fund(p.server, at.town().id()) && view.pay() == Math.round(HeroRules.PAY * dev.primordia.core.civ.war.SquadTuning.now().armyCost() * dev.primordia.core.civ.CivTuning.now().moneyScale()), "What the page says is what is paid: " + view.pay());
         helper.assertTrue(Money.fund(p.server, at.town().id()) < fund && Heroes.of(h).orElseThrow().unpaid() == 0, "Paid at dawn");
@@ -277,14 +277,14 @@ public final class HeroGameTests {
         tag.remove("Hired");
         for (var x : tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND)) for (String k : List.of("Pay", "Unpaid", "Day", "Today", "Duty", "SetOut")) ((net.minecraft.nbt.CompoundTag) x).remove(k);
         var book = Heroes.Data.FACTORY.deserializer().apply(tag, helper.getLevel().registryAccess()).get();
-        helper.assertTrue(book.heroes().size() == 2 && book.hired().isEmpty() && book.heroes().values().stream().allMatch(h -> h.pay() == 0 && h.unpaid() == 0 && h.setOut() == 0 && h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE) && !h.points().isEmpty()), "All of them, unpaid by nobody: " + book);
+        helper.assertTrue(book.heroes().size() == 2 && book.hired().isEmpty() && book.heroes().values().stream().allMatch(h -> h.pay() == 0 && h.unpaid() == 0 && h.setOut() == 0 && h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE) && (!h.sheet().skills().isEmpty() || h.fought() > 0)), "All of them, unpaid by nobody: " + book);
         // A duty that can't be read is none: the hero is never lost for it.
         tag = SaveCorpus.read(SaveCorpus.root().resolve("0.40.1/world/primordia_heroes.snbt"));
         var list = tag.getList("Heroes", net.minecraft.nbt.Tag.TAG_COMPOUND);
         list.getCompound(0).getCompound("Duty").putString("Kind", "JUGGLE");
         list.getCompound(1).putString("Duty", "torn");
         book = Heroes.Data.FACTORY.deserializer().apply(tag, helper.getLevel().registryAccess()).get();
-        helper.assertTrue(book.heroes().size() == 2 && book.heroes().values().stream().allMatch(h -> h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE) && !h.points().isEmpty()), "Both are still heroes, with no duty: " + book);
+        helper.assertTrue(book.heroes().size() == 2 && book.heroes().values().stream().allMatch(h -> h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE) && (!h.sheet().skills().isEmpty() || h.fought() > 0)), "Both are still heroes, with no duty: " + book);
 
         ServerPlayer p = TestPlayers.mock(helper);
         TownGameTests.chief(helper, p);
@@ -292,7 +292,7 @@ public final class HeroGameTests {
         CreatureEntity c = companion(helper, p);
         float plain = c.getMaxHealth();
         helper.assertTrue(Heroes.name(p, c), "A hero");
-        Heroes.forTestsPut(p.server, Heroes.of(c).orElseThrow().withPoints(HeroSkill.FIGHTING, HeroRules.pointsFor(50)));
+        Heroes.forTestsPut(p.server, Heroes.of(c).orElseThrow().withSkill(Skill.CLAWS, 150));
         helper.assertTrue(Heroes.choose(p, c.getUUID(), HeroPerk.THICK_HIDE) && c.getMaxHealth() > plain, "Tougher");
         var away = new net.minecraft.nbt.CompoundTag();
         c.saveWithoutId(away);

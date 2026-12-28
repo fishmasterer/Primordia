@@ -40,6 +40,12 @@ import dev.primordia.core.civ.rival.DemandTuning;
 import dev.primordia.core.civ.rival.CityOffers;
 import dev.primordia.core.civ.rival.OfferTuning;
 import dev.primordia.core.civ.rival.*;
+import dev.primordia.core.civ.rival.atlas.Ground;
+import dev.primordia.core.civ.rival.atlas.Lens;
+import dev.primordia.core.civ.rival.atlas.Models;
+import dev.primordia.core.civ.rival.atlas.Realm;
+import dev.primordia.core.civ.rival.atlas.Site;
+import dev.primordia.core.civ.rival.atlas.Way;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 
@@ -1676,31 +1682,60 @@ public final class CivTests {
         }
         check("a broken grid is an empty one", AtlasLand.Grid.unpack(0, 0, 4, 64, new byte[]{1, 2, 3}).side() == 0);
 
-        var realms = java.util.List.of(new AtlasPainter.Realm(0, 0, 200, 0, 0xE0C040),
-                new AtlasPainter.Realm(300, 0, 200, 0, 0xE0C040), new AtlasPainter.Realm(-300, 0, 200, 1, 0x3050C0));
-        check("a nation's cities join up, and two nations meet halfway", AtlasPainter.nation(realms, 150, 0) == 0
-                && AtlasPainter.nation(realms, -140, 0) == 0 && AtlasPainter.nation(realms, -160, 0) == 1
-                && AtlasPainter.nation(realms, 0, 300) == -1);
+        check("heights read back to within a step, from the deepest to the highest", AtlasLand.heightOf(AtlasLand.height(63)) >= 61 && AtlasLand.heightOf(AtlasLand.height(63)) <= 63
+                && AtlasLand.heightOf(AtlasLand.height(-64)) == -64 && AtlasLand.heightOf(AtlasLand.height(400)) > 300 && AtlasLand.heightOf((byte) 0) == AtlasLand.UNKNOWN);
+        check("land read before heights were kept is looked at again", AtlasLand.unseen(new byte[AtlasLand.PER_CHUNK]) && AtlasLand.unseen(chunks.get(AtlasLand.key(0, 0))));
+        for (int x = 0; x < 20; x++) for (int z = -20; z < 20; z++) {
+            byte[] c = java.util.Arrays.copyOf(chunks.get(AtlasLand.key(x, z)), AtlasLand.KEPT);
+            java.util.Arrays.fill(c, AtlasLand.PER_CHUNK, AtlasLand.KEPT, AtlasLand.height(63 + x * 4));
+            chunks.put(AtlasLand.key(x, z), c);
+        }
+        check("a chunk with its heights is done", !AtlasLand.unseen(chunks.get(AtlasLand.key(3, 3))));
+        var high = AtlasLand.grid(chunks, 0, 0, 400);
+        var sent = AtlasLand.Grid.unpack(high.x0(), high.z0(), high.step(), high.side(), high.pack());
+        check("heights come over the network beside the land", sent.same(high) && high.high(200, 0) >= 105 && high.high(-100, 0) == AtlasLand.UNKNOWN && high.high(9000, 0) == AtlasLand.UNKNOWN);
 
-        var land = AtlasLand.grid(chunks, 0, 0, 600);
-        var v = new AtlasPainter.View(384, 196, 4, 0, 0);
-        var none = java.util.List.<AtlasPainter.Mark>of();
-        int[] plain = AtlasPainter.paint(v, land, java.util.List.of(), java.util.List.of(), none);
-        int[] ruled = AtlasPainter.paint(v, land, realms, java.util.List.of(), none);
-        boolean solid = plain.length == 384 * 196;
-        for (int c : plain) solid &= c >>> 24 == 255;
-        check("the map has no holes", solid);
-        int sea = plain[v.py(0) * 384 + v.px(-250)], paper = plain[v.py(0) * 384 + v.px(600)];
-        check("water is blue, unseen land is paper", (sea & 255) > (sea >> 16 & 255) && (paper >> 16 & 255) > (paper & 255) + 30);
-        int changed = 0;
-        for (int i = 0; i < plain.length; i++) if (plain[i] != ruled[i]) changed++;
-        check("borders show, and only over the nations' land", changed > 5000 && plain[v.py(-380) * 384 + v.px(0)] == ruled[v.py(-380) * 384 + v.px(0)]);
-        for (String icon : java.util.List.of("village", "town", "city", "hall", "tent", "spring", "spring_closed", "spring_open", "post", "node", "rumour", "stop", "due", "pin", "member"))
-            AtlasPainter.paint(v, land, realms, java.util.List.of(), java.util.List.of(
-                    new AtlasPainter.Mark(icon, 0, 0, 0xFF0000, -1), new AtlasPainter.Mark(icon, -770, 390, 0xFF0000, -1)));
+        var realms = java.util.List.of(new Realm(0, 0, 200, 0, 0xE0C040),
+                new Realm(300, 0, 200, 0, 0xE0C040), new Realm(-300, 0, 200, 1, 0x3050C0));
+        check("a nation's cities join up, and two nations meet halfway", Realm.at(realms, 150, 0).nation() == 0
+                && Realm.at(realms, -140, 0).nation() == 0 && Realm.at(realms, -160, 0).nation() == 1
+                && Realm.at(realms, 0, 300) == null);
+
+        var rand = new java.util.Random(5);
+        var sites = new java.util.ArrayList<Site>(java.util.List.of(new Site(Site.Kind.HALL, 0, 0, 0x4066C8, "")));
+        for (int i = 0; i < 53; i++) sites.add(new Site(Site.Kind.values()[1 + rand.nextInt(4)], rand.nextInt(600) - 300, rand.nextInt(600) - 300, 0x9452CC, ""));
+        for (int i = 0; i < 273; i++) sites.add(new Site(Site.Kind.CAMP, rand.nextInt(600) - 300, rand.nextInt(600) - 300, 0x9452CC, ""));
+        var ways = java.util.List.of(new Way(java.util.List.of(0, 100, 200), java.util.List.of(0, 40, 0), 2, false));
+        var ground = new Ground(high, sites, realms, ways);
+        boolean cities = true, crowded = false;
+        for (int l = 0; l < Ground.LEVELS; l++) {
+            var shown = ground.shown(l);
+            cities &= shown.stream().filter(s -> sites.get(s.site()).kind() != Site.Kind.CAMP).count() == 54;
+            for (var s : shown) if (sites.get(s.site()).kind() == Site.Kind.CAMP) for (var o : shown)
+                crowded |= o != s && Math.hypot(o.x() - s.x(), o.z() - s.z()) < (o.size() * sites.get(o.site()).kind().room + s.size() * Site.Kind.CAMP.room) * 0.99;
+        }
+        check("every city shows from any distance, and no camp stands in another place's way", cities && !crowded);
+        var empty = new Ground(AtlasLand.Grid.EMPTY, java.util.List.of(), java.util.List.of(), java.util.List.of()).tile(0, 0, 0);
+        check("land nobody has seen is clouds", empty.faces() == 16 * 16 * 5);
         long t = System.nanoTime();
-        for (int i = 0; i < 20; i++) AtlasPainter.paint(v, land, realms, java.util.List.of(), none);
-        System.out.println("  atlas painted in " + (System.nanoTime() - t) / 20_000_000.0 + " ms");
+        var hills = new Ground(high, java.util.List.of(), java.util.List.of(), java.util.List.of());
+        check("land with heights stands as high as it is", hills.high(0, 70, 0) > hills.high(0, 10, 0) + 5 && hills.high(0, -40, 0) == 0);
+        int faces = 0;
+        for (int z = -4; z < 4; z++) for (int x = -4; x < 4; x++) {
+            var tile = ground.tile(0, x, z);
+            faces += tile.faces();
+            check("a tile stays within its own bounds", tile.low() >= -6 && tile.high() < 24);
+        }
+        System.out.println("  64 atlas tiles of " + faces / 64 + " faces laid in " + (System.nanoTime() - t) / 1_000_000 + " ms");
+        check("every place and thing has a model", Models.all().stream().allMatch(m -> m.faces() > 10 && m.low() >= 0 && m.high() < 14));
+
+        for (double off : new double[]{Lens.CLOSEST, 700, 5000, Lens.FARTHEST}) for (double near : new double[]{0, 0.5, 1}) {
+            var lens = new Lens(Lens.level(off), 120, -340, off, 2, near, 9, Lens.LOW);
+            double[] mid = lens.project(lens.x() / lens.wide(), 2, lens.z() / lens.wide(), 200, 110, 240), at = lens.ground(260, 150, 200, 110, 240, 2);
+            check("the middle of the view is what is looked at: " + far + ", " + near, Math.hypot(mid[0] - 200, mid[1] - 110) < 1e-6);
+            double[] back = lens.project(at[0] / lens.wide(), 2, at[1] / lens.wide(), 200, 110, 240);
+            check("a spot on the screen is the spot on the land under it", Math.hypot(back[0] - 260, back[1] - 150) < 1e-6);
+        }
     }
 
     static void atlasView() {

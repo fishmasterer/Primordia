@@ -27,26 +27,26 @@ they chose. None of the numbers is playtested.
 
 ## Skills
 
-Six, 0 to 100, and each grows only by doing it. Level = the root of points / 5. A steady day teaches 1,000 points, and no day more than
-1,500 in one skill, so 50 takes about 13 days and 100 about 50. The day's count is saved with the hero.
+Six, 0 to 300, on a sheet like a player's ([skills](skills.md)), and each grows only by doing it. A steady day teaches 1,000 experience, and no day more than
+1,500 in one skill. A skill takes 5 times the square of a third of it, so 150 takes about 13 days and 300 about 50. The day's count is saved with the hero.
 
-| Skill | Grows by | At 100 it gives |
+| Skill | Grows by | At 300 it gives |
 | --- | --- | --- |
 | Leading | Dawns on the road with a party (all of it with 16 troops), and fights won | 20 more troops in the party |
-| Fighting | Blows at something that fights | 20% more damage of their own |
+| Claws and jaws, Tail and horns or Shooting, whichever their body fights with | Blows at something that fights | 20% more damage of their own |
 | Trading | Trades while they are with the player | 10% off recruits |
-| Governing | Leading a crew or the garrison of the town | 2 loyalty a day in the place they govern |
+| Providing | Governing a place, or leading a crew or the garrison of the town | 2 loyalty a day in the place they govern |
 | Healing | Being a town's Healer, and hurt troops in the party at dawn | A fifth more of the hurt mend each dawn |
 | Scouting | The way they walk with the player | 10% more pace |
 
-At 50 and at 100 a skill offers two talents (`HeroPerk` in code; players never read "perk"), of which one can be had, for good.
+At 150 and at 250 a skill offers two talents (`HeroPerk` in code; players never read "perk"), of which one can be had, for good.
 
 ## Limits
 
 - **Only the best hero with the party counts** for each thing, never the sum. With the party means within 64 blocks and on their feet.
 - Their own damage: at most 40% more, and 20% against another player's side unless the server's war between players is on.
 - Recruits: at most 25% off. Pace: at most 15% more. A party never has more than 170 troops, whatever adds to it.
-- What Governing gives counts only for the place that hero governs.
+- What Providing gives counts only for the place that hero governs.
 - A perk that spares troops counts only in the fights that hero is in.
 
 ## The page
@@ -123,7 +123,7 @@ A governor whose player leaves the team, or whose city is lost, gives up the pla
 ## On a battlefield
 
 `neoforge/civ/hero/HeroFights`. The heroes beside a player, and the captains of parties that join them, fight along on a big battlefield. Each is one of
-the captains of the biggest group that has no hero yet, with that group's arms, as a troop of tier 1 to 5 by their Fighting. They aren't
+the captains of the biggest group that has no hero yet, with that group's arms, as a troop of tier 1 to 5 by how well they fight. They aren't
 counted among the troops.
 
 Who fights there is a copy with an id of its own that carries the hero's (`CreatureEntity.standFor`, `knownAs`), so the hero's talents and own weapon

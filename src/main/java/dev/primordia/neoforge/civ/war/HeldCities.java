@@ -5,6 +5,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.war.HeldRules;
 import dev.primordia.core.civ.war.Roster;
@@ -173,11 +174,18 @@ public final class HeldCities {
         return RivalCities.progress(server, city, town, ROUTE, TAKEN) == WorldClock.day(server) + 1;
     }
 
+    private static Optional<dev.primordia.neoforge.network.PartyPayload.Yard> hall(RivalCity c) {
+        if (c.castle()) return Optional.empty();
+        net.minecraft.core.BlockPos in = new net.minecraft.core.BlockPos(c.x() + RivalCityLayout.CHIEF_HALL[0], c.y() + 1, c.z() + RivalCityLayout.CHIEF_HALL[1]);
+        return Optional.of(new dev.primordia.neoforge.network.PartyPayload.Yard(in, in.south(3)));
+    }
+
     /** Asks a player what becomes of the city they stand in, if that is still open and theirs to say. Returns whether it did. */
     static boolean ask(ServerPlayer p, Town t) {
         RivalCity c = here(p, t).orElse(null);
         if (c == null || !says(p, c.id(), t) || !Roles.may(p.server, t, p.getUUID(), TownRoles.Act.WAR_BANNER)) return false;
-        Net.send(p, new CityTakenPayload(c.id(), c.name(), c.level(), Markets.purse(p.server, c), java.util.Arrays.stream(Resource.values()).map(r -> hidden(c) ? 0 : (int) Math.min(Integer.MAX_VALUE, c.amount(r))).toList()));
+        Net.send(p, new CityTakenPayload(c.id(), c.name(), c.level(), Markets.purse(p.server, c), java.util.Arrays.stream(Resource.values()).map(r -> hidden(c) ? 0 : (int) Math.min(Integer.MAX_VALUE, c.amount(r))).toList(),
+                dev.primordia.neoforge.civ.rival.Civilizations.chief(p.server, c), dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).find(c.species()).map(x -> x.body()), Armies.seen(p), Garrisons.colour(p.server, t), hall(c)));
         return true;
     }
 
