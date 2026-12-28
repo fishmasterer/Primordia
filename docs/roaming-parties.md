@@ -76,6 +76,10 @@ anything. One place does this for a party once a day, and none under siege does.
 **Fights nobody sees** leave some of the fallen hurt for 2 days (`WoundTuning`). The winner takes half of the beaten side's hurt along as captives, one for every 2 troops at most, with all the goods and money
 they carried. A raided tribe's goods travel with the lord too.
 
+**A player's army that beats a lord** has what he carried as well (`LordMeetings.spoils`): the money goes into the town's fund, the goods lie at
+the feet of whoever led the army, and those he held go free. With nobody of the town there (troops sent without their leader) only the money
+comes, and the goods are lost.
+
 **Measured** (`docs/realm-bench.md`, 30 days with 52 lords). Six runs with stops beside six without: 7.2 places taken by lords against 8.7, 5% fewer troops at the end (8275 against 8697), and as
 much hunger (16 days of a hungry city a run against 17). Lords' choices aren't seeded, and places taken went from 3 to 17 between runs of the same game. In five earlier runs, before lords sized up
 whoever they meet, one beaten down to 45% was back at 75% after 3.1 days on average (85 cases). Not playtested.

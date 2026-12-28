@@ -872,6 +872,7 @@ public final class LordMeetings {
                 Component who = Roamers.who(server, r);
                 lords.add(r);
                 gone.put(r.id(), squads.values().stream().filter(s -> r.id().equals(of.get(s.id())) && dead.containsKey(s.id())).map(s -> s.withHurt(List.of()).withSize(dead.get(s.id()))).toList());
+                if (t != null) spoils(server, t, p, r);
                 Leaders.Fate fate = Roamers.beaten(server, r.id(), e.getValue(), Component.literal(t == null ? "" : t.name()));
                 if (fate == Leaders.Fate.DOWN && t != null) dev.primordia.neoforge.civ.war.LordCaptives.take(server, r.city(), t); // one who went down and lives is the town's captive
                 if (p != null && !(fate == Leaders.Fate.DOWN && t != null)) Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.beaten." + (fate == Leaders.Fate.FELL ? "fell" : fate == Leaders.Fate.DOWN ? "down" : Roamers.get(server, r.id()).isPresent() ? "home" : "broken"), who);
@@ -879,6 +880,27 @@ public final class LordMeetings {
             if (!lords.isEmpty()) Roamers.deserted(server, lords, gone);
             if (t != null) dev.primordia.neoforge.civ.rival.Rescued.thank(server, t, p == null ? t.name() : p.getGameProfile().getName(), saves.stream().filter(x -> Roamers.safe(server, x)).toList());
         }
+    }
+
+    /**
+     * A town's army that beats a lord's party has what it carried, as a lord who beats another has: the money goes into the town's fund, the
+     * goods lie where the leader of the army stands, and whoever the lord held goes free.
+     */
+    private static void spoils(MinecraftServer server, Town t, @Nullable ServerPlayer p, Roamer r) {
+        dev.primordia.core.civ.roam.Pack had = Roamers.plundered(server, r.id());
+        int crates = had.crates().values().stream().mapToInt(Integer::intValue).sum(), freed = had.captives().size();
+        if (had.money() == 0 && crates == 0 && freed == 0) return;
+        dev.primordia.neoforge.money.Money.earnFund(server, t.id(), had.money(), dev.primordia.core.money.MoneyRules.LOOT);
+        if (p != null) {
+            had.crates().forEach((id, n) -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse(id)).ifPresent(item -> {
+                for (int i = 0; i < n; i++) net.minecraft.world.level.block.Block.popResource(p.serverLevel(), p.blockPosition(), new net.minecraft.world.item.ItemStack(item, dev.primordia.core.civ.rival.TradeRoute.CRATE));
+            }));
+            Notify.news(p, Notify.Tone.NEWS, "civ.lord_talk.spoils", Roamers.who(server, r), had.money(), crates, freed);
+        }
+    }
+
+    public static void forTestsSpoils(ServerPlayer p, Town t, Roamer r) {
+        spoils(p.server, t, p, r);
     }
 
     // ---- for tests ----------------------------------------------------------------------------------------------------

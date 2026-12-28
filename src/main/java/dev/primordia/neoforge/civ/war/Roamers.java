@@ -2400,6 +2400,13 @@ public final class Roamers {
         change(server, k -> new Kept(k.out().stream().filter(x -> !x.id().equals(id) || !x.band()).toList(), k.rested(), k.trouble().stream().filter(t -> t.band().filter(id::equals).isEmpty()).toList(), k.walked(), k.day(), k.home()));
     }
 
+    /** Whoever beat a party has what it carried: its pack is empty from now on. */
+    public static Pack plundered(MinecraftServer server, UUID id) {
+        Pack had = get(server, id).map(Roamer::pack).orElse(Pack.NONE);
+        if (had.money() > 0 || !had.crates().isEmpty() || had.captives().size() > 0) one(server, id, r -> r.with(new Pack(0, Map.of(), Roster.NONE, r.pack().stops())));
+        return had;
+    }
+
     /** A lord's party turns for home and stays on that road: it has been out long enough, as far as it knows. */
     public static void sentHome(MinecraftServer server, UUID id) {
         MET.get().remove(id);
