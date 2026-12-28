@@ -89,6 +89,13 @@ public final class LowTribes {
         return species(level, home, seed, s, floor).map(body -> EarlyPeoples.of(level, seed, s, LowTribeRules.SIZE, body, null).living(home));
     }
 
+    /** The body of a people of this home, of a species that lives there in herds. Empty if nothing does. */
+    public static Optional<Genome> people(ServerLevel level, Dwelling home, long seed, int x, int z, int floor) {
+        Optional<Genome> body = species(level, home, seed, new RivalRules.Spot(x, z), floor);
+        body.ifPresent(g -> dev.primordia.neoforge.species.SpeciesRegistry.get(level.getServer()).ensureWild(g, g.name()));
+        return body;
+    }
+
     private static Optional<Genome> species(ServerLevel level, Dwelling home, long seed, RivalRules.Spot s, int floor) {
         Holder<Biome> here = level.getUncachedNoiseBiome(s.x() >> 2, floor >> 2, s.z() >> 2);
         ResourceKey<Biome> own = home == Dwelling.WATER ? Biomes.OCEAN : Biomes.DRIPSTONE_CAVES;

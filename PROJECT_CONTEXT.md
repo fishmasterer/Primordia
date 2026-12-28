@@ -96,6 +96,7 @@ Who fights there and how is `core/battle` (`docs/battle-ai.md`): commander, grou
 
 A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). One more tribe lives on the sea floor and one in the caves (`docs/low-tribes.md`), each with Meeting Stones on dry land to trade at (`MeetingStones`, world data `primordia_meeting_stones`): ask a tribe's `dwelling()` before you take its camp for dry land. Any loop over all
 rival tribes must skip the free ones (`RivalTribe.isFree`); any loop where cities act on each other must skip the sleeping (`EarlyCities.asleep`).
+One free city stands on the sea floor and one in the caves (`docs/low-cities.md`, `neoforge/civ/rival/LowCities`): any loop where cities march, trade by road or need open ground must skip what `LowCities.is` says yes to.
 Each rival city has two or three free tribes that belong to it, feed it and go with it (`docs/villages.md`, `neoforge/tribe/Villages`, world data `primordia_villages`). For free tribes that belong to nobody ask `Villages.onTheirOwn`.
 
 Where a creature or a people is at home (land, water, underground, air) is its `Dwelling`: `docs/dwellings.md`. Creatures live by it; a world has one

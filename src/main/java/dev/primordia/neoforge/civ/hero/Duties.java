@@ -123,7 +123,7 @@ public final class Duties {
     }
 
     private static boolean road(MinecraftServer server, Town t, RivalCity c) {
-        return TradeRoutes.isOpen(server, c.id(), t.id()) || Roads.line(server, t.id(), c.id()).isPresent();
+        return !dev.primordia.neoforge.civ.rival.LowCities.is(c) && TradeRoutes.isOpen(server, c.id(), t.id()) || Roads.line(server, t.id(), c.id()).isPresent();
     }
 
     /** Does what a player picked for a hero, if they may. True if the hero's page is worth showing again. */

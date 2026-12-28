@@ -35,7 +35,7 @@ public final class Relief {
         long online = TownSavedData.get(server).onlineDays(town);
         List<Sender> out = new ArrayList<>();
         for (RivalCity o : data.all()) {
-            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim())) continue;
+            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || dev.primordia.neoforge.civ.rival.LowCities.is(o)) continue;
             boolean partners = acts.partner(c.id()).filter(o.id()::equals).isPresent() || acts.partner(o.id()).filter(c.id()::equals).isPresent();
             boolean absorbed = acts.absorbedBy(c.id()).filter(o.id()::equals).isPresent() || acts.absorbedBy(o.id()).filter(c.id()::equals).isPresent();
             if (!SiegeRules.allied(partners, absorbed, o.species().equals(c.species()))) continue;

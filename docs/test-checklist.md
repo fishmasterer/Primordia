@@ -1250,6 +1250,23 @@ Rival cities show up to 80 people living their day.
 - [ ] Look for anyone on a roof, a scaffold or stuck in a wall.
   - **Should happen:** Nobody is.
 
+### Cities below
+
+One city in the caves and one on the sea floor, for you to visit and trade with.
+
+**Set it up:** You before a gatehouse, over a friendly city in the caves. It takes a while to build the first time.
+
+- [ ] Go in and down the stair.
+  - **Should happen:** It comes out in a great cavern with a walled city in it. Its people live in the caves.
+- [ ] Walk its streets, look up at the roof, and use the market keeper.
+  - **Should happen:** Nothing drips or falls from the rock. The keeper trades with you like any other.
+- [ ] Press Sea city. Swim down through the opening in the landing stage.
+  - **Should happen:** A city of prismarine and coral, full of water. Its people swim its streets, and you can breathe by its conduits.
+- [ ] Swim into the bubbles beside the opening.
+  - **Should happen:** They lift you back to the surface.
+- [ ] Open the Atlas and click each of the two.
+  - **Should happen:** Its card says that it is a free city, where it lies and how one gets in.
+
 ### City prices
 
 A city makes and uses goods every day. What it is short of is dear, and every sale moves the price.

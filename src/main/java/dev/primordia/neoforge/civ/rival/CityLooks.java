@@ -141,7 +141,7 @@ public final class CityLooks {
 
     /** A look where a city stands: in its land's style, or in its biome's wood alone where the land has none. */
     private static String palette(ServerLevel level, RivalCity c, CityKit.Look look, String colour) {
-        String land = TownBuildings.landAt(level, new BlockPos(c.x(), c.y(), c.z()));
+        String land = LowCities.is(c) ? Land.of(c.dwelling()).name() : TownBuildings.landAt(level, new BlockPos(c.x(), c.y(), c.z()));
         return land.isEmpty() ? TownForms.paletteIn(biome(level, c), look, colour) : TownForms.paletteOn(land, look, colour);
     }
 
