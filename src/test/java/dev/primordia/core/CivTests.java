@@ -3105,9 +3105,11 @@ public final class CivTests {
         AssaultLanes.Lane shut = new AssaultLanes.Lane("shut", 0, false, false, false), ram = new AssaultLanes.Lane("ram", AssaultLanes.RAM, false, true, false), ladder = new AssaultLanes.Lane("ladder/NORTH", AssaultLanes.LADDER, true, false, false),
                 breach = new AssaultLanes.Lane("breach", AssaultLanes.OPEN, true, false, true);
         check("a large party takes every way in it can use", AssaultLanes.taken(List.of(shut, ram, ladder), 26).equals(List.of(ram, ladder)));
-        check("a small one takes the best", AssaultLanes.taken(List.of(shut, ram, ladder), 25).equals(List.of(ram)));
+        check("a small one takes the best", AssaultLanes.taken(List.of(shut, ram), 25).equals(List.of(ram)));
+        check("and climbs rather than wait at a shut gate for the ram", AssaultLanes.taken(List.of(shut, ram, ladder), 25).equals(List.of(ladder)));
         check("nobody climbs where the wall is broken", AssaultLanes.taken(List.of(shut, ram, ladder, breach), 26).equals(List.of(breach, ram)));
         AssaultLanes.Lane gate = new AssaultLanes.Lane("gate", AssaultLanes.OPEN, true, false, false), more = new AssaultLanes.Lane("ladder/EAST", 3 * AssaultLanes.LADDER, true, false, false);
+        check("but goes by the gate once that is open", AssaultLanes.taken(List.of(ladder, gate), 25).equals(List.of(gate)));
         check("they do beside an open gate, and take three ways at the most", AssaultLanes.taken(List.of(gate, ladder), 26).equals(List.of(gate, ladder)) && AssaultLanes.taken(List.of(gate, ladder, ram, more), 26).equals(List.of(gate, ram, more)));
         check("not even by many ladders where it is broken", AssaultLanes.taken(List.of(more, breach), 26).equals(List.of(breach)));
         AssaultLanes.Lane second = new AssaultLanes.Lane("breach/2", AssaultLanes.OPEN, true, false, true);
