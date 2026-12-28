@@ -21,7 +21,8 @@ public final class SkillsData extends WorldStore<SkillBook> {
     private static final Codec<Skill> SKILL = WorldCodecs.byId(Skill::byId, Skill::id, "skill");
     private static final Codec<Sheet.Today> TODAY = RecordCodecBuilder.create(i -> i.group(
             Codec.LONG.fieldOf("Day").forGetter(Sheet.Today::day),
-            WorldCodecs.field(WorldCodecs.map(SKILL, Codec.INT), "Learnt", Map.of()).forGetter(Sheet.Today::learnt)
+            WorldCodecs.field(WorldCodecs.map(SKILL, Codec.INT), "Learnt", Map.of()).forGetter(Sheet.Today::learnt),
+            WorldCodecs.unless(WorldCodecs.map(SKILL, Codec.INT), "Minecraft", Map.of()).forGetter(Sheet.Today::minecraft)
     ).apply(i, Sheet.Today::new));
 
     /** A sheet, wherever it is kept or sent: a hero's too. */
