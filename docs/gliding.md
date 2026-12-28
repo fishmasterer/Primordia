@@ -20,7 +20,9 @@ Any part with the Glide ability gives it. The rules are `core/companion/WingRule
 - **The view** leans into turns, widens with speed, and from outside stands further off and higher to fit the wings in, and to the outside of
   a turn. Wingtips draw thin white lines in a dive, a tight turn and a wingbeat (`client/WingTrails`).
 - **The body** (`core/anim/Soar`): it points the way it flies with its legs behind it, leans into turns, bends its wingtips under a load, sweeps its
-  wings back in a dive and puts its feet out when the ground is near. `./gradlew glidePreview -Pout=/tmp/glide.png` draws a glide without the game.
+  wings back in a dive and puts its feet out when the ground is near. A body that stands upright lies down level on the air (`CreatureRig.level`),
+  because wings lie in the plane of the back they grow on, and stands up again to land. Flying ahead in creative looks like a glide too; hovering beats
+  the wings. `./gradlew glidePreview -Pout=/tmp/glide.png` draws a glide without the game.
 - **The wings** (`core/look/LocomotionLook.wingPose`) are chains: shoulder, elbow, wrist, and then three fingers, the first with a joint of its own, or eight
   fans of feathers. Each joint trails the one before it, so a beat runs out to the tip; on the way up the wing half closes. On the ground the elbow, wrist and
   fingers fold shut along the side. A skin wing's skin is flat pieces, each tied to three points on the bones (`primordia:skin` in the model: three of

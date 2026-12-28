@@ -133,6 +133,17 @@ public final class ClientForms {
         a.landing(dy < 0 && !p.level().noCollision(p, p.getBoundingBox().expandTowards(dx * 6, Math.min(-2, dy * 7), dz * 6)));
     }
 
+    /** Creative flight slower than this, blocks a tick, hovers on beating wings. */
+    private static final double CRUISE = 0.2;
+
+    /** Whether a player with wings flies ahead in creative: that looks like a glide. Only their own game knows that they fly. */
+    private static boolean cruises(Player p) {
+        double dx = p.getX() - p.xo, dz = p.getZ() - p.zo;
+        var look = net.minecraft.world.phys.Vec3.directionFromRotation(0, p.getYRot());
+        return p.getAbilities().flying && !p.isPassenger() && !p.isSpectator() && dx * look.x + dz * look.z > CRUISE
+                && dev.primordia.neoforge.form.Forms.has(p, dev.primordia.core.companion.Abilities.GLIDE);
+    }
+
     /** Advances every visible player's animation by one tick. */
     public static void tick() {
         var level = Minecraft.getInstance().level;
@@ -143,7 +154,7 @@ public final class ClientForms {
                 f.animator.seed(p.getUUID().getMostSignificantBits() ^ p.getUUID().getLeastSignificantBits());
                 Talk t = talking.get(p.getId());
                 f.animator.talks(talk(p), t == null ? 0 : level.getGameTime() - t.from);
-                boolean glides = dev.primordia.neoforge.form.Movement.isGliding(p);
+                boolean glides = dev.primordia.neoforge.form.Movement.isGliding(p) || cruises(p);
                 if (glides) glide(p, f.animator);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
