@@ -210,12 +210,23 @@ public final class Arena {
         double blow = ArenaRules.things(share * soloHealth(), byThings, a.getMaxHealth());
         if (blow <= 0) return 0;
         float before = a.getHealth();
-        var from = new DamageSource(a.damageSources().generic().typeHolder(), null, by); // theirs, but from nowhere: a falling stone doesn't heed which side they stand on
+        var from = new FromThing(a, by);
         a.invulnerableTime = 0;
         a.hurt(from, (float) blow);
         double did = Math.max(0, before - a.getHealth());
         byThings += did;
         return did;
+    }
+
+    /** What all of the arena's things have done to the apex so far, in health. */
+    public double thingsDid() { return byThings; }
+
+    /**
+     * A blow from one of the arena's things: theirs who set it off, but from nowhere. A falling stone doesn't heed which side they stand on
+     * or whether the apex could get to them, and is not dodged.
+     */
+    public static final class FromThing extends DamageSource {
+        FromThing(CreatureEntity apex, @Nullable LivingEntity by) { super(apex.damageSources().generic().typeHolder(), null, by); }
     }
 
     /** The apex can do nothing for so many ticks, and lies open. Nothing while it is being befriended. */
