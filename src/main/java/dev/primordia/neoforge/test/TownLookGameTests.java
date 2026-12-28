@@ -1295,7 +1295,8 @@ public final class TownLookGameTests {
             switch (stage[0]) {
                 case 0 -> {
                     BigCityGameTests.check(helper, level, now, dev.primordia.core.civ.CitySize.CITY, new BlockPos[2]);
-                    helper.assertFalse(CityLooks.dress(level, now), "Nobody holds it: nothing changes");
+                    helper.assertTrue(CityLooks.dress(level, now), "Its own Playhouse goes up");
+                    helper.assertFalse(CityLooks.dress(level, now), "Nobody holds it: nothing else changes");
                     cities.put(CityStanding.fresh(id, town, 0).withLoyalty(100).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true))));
                     helper.assertTrue(CityLooks.dress(level, now) && cities.work(id).from().isPresent(), "It changes at once, its wall and the rest strip by strip");
                     helper.assertFalse(CityLooks.dress(level, now) || dev.primordia.neoforge.civ.rival.BigCityWorld.building(server, now), "It isn't asked again until that is done, and may be besieged meanwhile");

@@ -244,7 +244,7 @@ public final class Villages {
             RivalCity c = RivalCityData.get(server).get(v.city()).orElse(null);
             if (r == null || c == null || !r.isFree() || EarlyCities.asleep(server, c.id())) continue;
             if (VillageRules.grows(r.members(), r.size(), r.seed(), day)) RivalSavedData.get(server).put(r.freeGrown());
-            if (!VillageRules.cartDue(v.carted(), day) || !gives(server, r) || dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent()) continue;
+            if (!VillageRules.cartDue(v.carted(), day) || !gives(server, r) || dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id())) continue;
             Markets.move(server, c, v.good(), VillageRules.CRATES);
             Data.get(server).update(s -> s.with(v.cartedOn(day)));
         }

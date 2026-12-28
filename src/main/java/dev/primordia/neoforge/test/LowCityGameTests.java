@@ -165,7 +165,14 @@ public final class LowCityGameTests {
         int[] way = LowGround.way(c.ground()), n = new int[3];
         boolean sea = c.dwelling() == Dwelling.WATER;
         Map<String, Integer> wrong = new TreeMap<>();
+        // The ward its people have given to a tavern isn't as the plan has it.
+        var tavern = dev.primordia.neoforge.civ.rival.CityPlanning.shownTavern(level.getServer(), c.id()).map(dev.primordia.core.civ.CityGrid.WARDS::get).orElse(null);
         plan.forEach((x, y, z, b) -> {
+            if (tavern != null && x >= tavern.x0() && x < tavern.x0() + dev.primordia.core.civ.CityGrid.WARD && z >= tavern.z0() && z < tavern.z0() + dev.primordia.core.civ.CityGrid.WARD) {
+                BlockPos in = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
+                if (sea && in.getY() < level.getSeaLevel() && level.getChunk(in).getBlockState(in).isAir()) n[1]++; // no pocket of air in it
+                return;
+            }
             if (Math.max(Math.abs(x - way[0]), Math.abs(z - way[1])) <= LowGround.MOUTH + 1 || x == 0 && z == 0 || Math.max(Math.abs(x), Math.abs(z)) <= 2) return;
             var want = Building.stateOf(b);
             n[0]++;

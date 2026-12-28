@@ -23,7 +23,7 @@ A crate is 16 of one item. A market deals in the 21 goods of `RivalCityRules.GOO
 - **Supply** is what the city is used to having. Each day it goes 15% of the way to the stock. The price looks mostly at the supply, so a
   glut comes on slowly and fades slowly: a store that is doubled in one go brings the price to 0.86 at once, to 0.73 on day 8, and to 0.93 after 40 days.
 - What nobody of a city's home (land, sea or caves) can make reaches it as little as what it wants: `LayerGoods`, [doors.md](doors.md).
-- A besieged city gets nothing in, and only uses.
+- A besieged city gets nothing in, and only uses: under a town's siege and under rival lords' alike (`Sieges.shut`). It sells nothing, and no route delivers there.
 - It is the city's own stock: every town and caravan shares it.
 
 ## Price
@@ -43,7 +43,7 @@ cobblestone to 200 for iron (`CityGoods.WORTH`), and 50 for anything a market do
   the price and pays the price divided by 1.06. A city the town holds takes the same, and a
   Partner takes nothing, which is ours. So a crate sold straight back never makes money.
 - Trouble raises what a city needs: food by 1.6 times after a lost fight, with under 2 days of food or at a festival, and by 2.5 with no food at
-  all; timber, stone, metal, sand, clay, glass and coal by 1.6 at war; everything by 2.5 under another town's siege. The town that lays a siege never gets
+  all; timber, stone, metal, sand, clay, glass and coal by 1.6 at war; everything by 2.5 under a siege by lords or by another town. The town that lays a siege never gets
   its prices.
 - A crate of something to eat adds 48 food to the city's store, so a hungry city can be fed.
 

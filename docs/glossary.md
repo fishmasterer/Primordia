@@ -170,6 +170,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Party | The troops and companions who travel with a player | army, warband |
 | Recruit | A troop on offer in a city, village or tribe, and to hire one | mercenary, draft |
 | Lord | Whoever leads a rival city's troops on the roads; a ruler's own is named Ruler | warlord, marshal |
+| Rulers (in the Journal) | The pages of the civilizations, rulers and lords a town has met (`docs/leaders.md`) | encyclopedia, realms |
 | Robbers | A band that waits by a road for traders nobody guards | brigands, looters, outlaws |
 | Standing | What a city, tribe or one of its people thinks of your town, from -100 to 100, where recruits are offered | reputation, favour |
 | Squad (of a rival city) | Up to eight of a rival city's troops | platoon, unit |
@@ -246,7 +247,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Reserve | What the citizens leave in the stockpile and the fund when they fill wards by themselves | budget, savings |
 | Draft | Buildings pencilled in on the Town plan, in the order they go up. Free until each one starts. Not a Ship Plan, nor "the plan" of a ship | queue, blueprint |
 | Building links | What a town's buildings give or take from standing side by side: mood and money | synergy, adjacency |
-| Playhouse | The town building that entertains citizens | theatre, entertainment building |
+| Playhouse | The town building that entertains citizens. A rival city's has a tavern in it | theatre, entertainment building |
+| Tavern | The counter and tables in a rival city's Playhouse, with the tavern keeper. Soldiers for hire wait there | inn, pub, mercenary |
 | Works (in a town) | The town building that gives jobs, and earns money beside a House; vehicles come from the Workshop | factory |
 | Defences; Field Stakes, Barricade | What is laid by hand before a battle. In code works, but the Works is a town building | field works, fortifications |
 | Civic object; Fountain, Statue, Garden, Bone Arch | A small decoration on a plot that keeps 5 citizens content | ornament, monument |

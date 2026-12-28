@@ -130,6 +130,19 @@ public final class LordSieges {
         return Optional.empty();
     }
 
+    /** Whether lords have let nothing into a city since the last dawn: their camp has stood for half a day or more. */
+    static boolean shutIn(MinecraftServer server, UUID city) {
+        return on(server, city).filter(c -> BlockadeRules.shutIn(c.stood(), 24000)).isPresent();
+    }
+
+    /** A dawn for a city that lords shut in: it ate from its own store, and once that is empty hunger wears its garrison down, as under a town's siege. */
+    static void dayOver(MinecraftServer server, RivalCity c) {
+        Camp camp = on(server, c.id()).orElse(null);
+        if (camp == null || c.amount(Resource.FOOD) > 0) return;
+        int weak = Sieges.starve(server, c, WorldClock.day(server));
+        if (weak > 0) tell(server, List.of(c.id(), camp.by()), "civ.siege.starving", ChatFormatting.GOLD, c.name(), weak);
+    }
+
     /** A city, and a side that gave up a siege of it. */
     private record Lifted(UUID city, UUID side) {}
 
@@ -212,6 +225,7 @@ public final class LordSieges {
             camps.remove(camp);
             Camp next = step(w, camp, look);
             if (next != null) camps.add(next);
+            else Sieges.fed(server, camp.city(), w.day); // its gates are open, and there is food again
         }
         Data.get(server).update(l -> l.equals(camps) ? l : List.copyOf(camps));
     }

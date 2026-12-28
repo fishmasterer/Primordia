@@ -3,7 +3,9 @@ package dev.primordia.neoforge.civ.rival;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.CityDress;
+import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
+import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.CityWards;
 import dev.primordia.core.civ.IncomeTuning;
 import dev.primordia.core.civ.Town;
@@ -12,6 +14,7 @@ import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.rival.CityPlans;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.TavernRules;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.Roles;
@@ -160,7 +163,30 @@ public final class CityPlanning {
     }
 
     static Map<Integer, CityWards.Kind> standing(MinecraftServer server, UUID city) {
-        return CityPlans.wards(built(server, city));
+        return CityPlans.wards(stands(server, city));
+    }
+
+    /** What has been put up, and the Playhouse a town or city keeps by itself. That one counts for nothing: only a holder's plan pays. */
+    private static Map<Integer, TownBuilding> stands(MinecraftServer server, UUID city) {
+        Map<Integer, TownBuilding> built = built(server, city);
+        tavern(server, city).ifPresent(i -> built.put(i, TownBuilding.PLAYHOUSE));
+        return built;
+    }
+
+    /** The ward with the city's own Playhouse ({@link TavernRules#ward}), once it stands as a town. */
+    private static Optional<Integer> tavern(MinecraftServer server, UUID city) {
+        RivalCityData data = RivalCityData.get(server);
+        Optional<RivalCity> c = data.get(city).filter(x -> !x.castle());
+        Optional<CitySize> size = c.flatMap(x -> RivalCityWorld.builtSize(data.shown(city))).map(s -> CityLooks.old(c.get(), s)).filter(s -> s != CitySize.VILLAGE);
+        if (size.isEmpty()) return Optional.empty();
+        Map<Integer, TownBuilding> placed = placed(server, city);
+        // It stays where it stands: a city that takes its holder's look a building a day would move it about.
+        Optional<Integer> stands = placed.containsValue(TownBuilding.PLAYHOUSE) ? Optional.empty()
+                : map(Data.get(server).of(city).shown()).entrySet().stream().filter(e -> e.getValue() == TownBuilding.PLAYHOUSE && !placed.containsKey(e.getKey())).map(Map.Entry::getKey).findFirst();
+        if (stands.isPresent()) return stands;
+        List<CityWards.Kind> own = new ArrayList<>();
+        for (int i = 0; i < CityPlans.WARDS; i++) own.add(CityWards.kindOf(CityLooks.look(server, c.get(), CityDress.WARDS + i), size.get(), CityGrid.WARDS.get(i)));
+        return TavernRules.ward(own, CityPlans.wards(placed));
     }
 
     /** Whether the world has yet to show something. */
@@ -171,7 +197,18 @@ public final class CityPlanning {
     /** The world now shows what stands. */
     static void show(MinecraftServer server, UUID city) {
         Planned p = Data.get(server).of(city);
-        Data.get(server).put(city, new Planned(p.orders(), done(server, city).stream().map(o -> new Order(o.ward(), o.kind(), 0, false)).toList()));
+        Data.get(server).put(city, new Planned(p.orders(), stands(server, city).entrySet().stream().map(e -> new Order(e.getKey(), e.getValue().id, 0, false)).toList()));
+    }
+
+    /** For tests: as if its builders had been. Returns the ward with the tavern. */
+    public static Optional<Integer> forTestsShow(MinecraftServer server, UUID city) {
+        show(server, city);
+        return shownTavern(server, city);
+    }
+
+    /** The ward with a tavern that stands in the world. */
+    public static Optional<Integer> shownTavern(MinecraftServer server, UUID city) {
+        return shown(server, city).entrySet().stream().filter(e -> e.getValue() == CityWards.Kind.TAVERN).map(Map.Entry::getKey).findFirst();
     }
 
     /** The city changed hands: days are counted by another town now, so what was going up is finished. */

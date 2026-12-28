@@ -84,7 +84,7 @@ public final class CityLife {
             case BARRACKS, DRILL -> Use.DRILL;
             case GROVE -> Use.GROVE;
             case HOMES -> Use.HOMES;
-            case PLAYHOUSE -> Use.SQUARE;
+            case PLAYHOUSE, TAVERN -> Use.SQUARE;
         };
     }
 
