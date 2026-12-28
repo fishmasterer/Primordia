@@ -23,7 +23,7 @@ public final class JournalGuide {
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
     public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
-            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "heavy", "burrow", "testmenu");
+            "sneak", "jump", "swaphands", "evade", "style", "orders", "party", "map", "power", "powerleft", "powerright", "powermore", "powerless", "seat", "inside", "dock", "mark", "look", "cut", "boost", "giveup", "team", "skills", "heavy", "burrow", "testmenu");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -535,8 +535,12 @@ public final class JournalGuide {
                     "Fighting only teaches you against something that fights back. Animals in a pen, and whatever comes out of a spawner, teach nothing.",
                     "Minecraft's own ways teach too: mining ore, harvesting, cooking, taming, trading in villages and walking new land. Each day teaches only so much of one skill.",
                     "New skills open with each stage. Your heroes have skills of their own, and for your party only the best of you counts.",
-                    "Scouting finds the tracks of lords, robbers and traders. You see them on the ground and on the Atlas. Stand by them to read what they tell: more with every 25 points.",
                     "Try this: press [key:skills], pick a skill and read how it trains.")),
+            new Page("tracks", "Tracks", List.of(
+                    "Lords, robbers and traders leave tracks on their way. A party with a good scout finds them, and only you see what yours has found.",
+                    "They show as footprints on the ground, and on the Atlas. Stand by them to read what they tell: more with every 25 points.",
+                    "A good scout also sees further, and spots the hideouts of robbers. At night, and in the woods, everybody sees less.",
+                    "Your Scouting grows with each track and hideout you find, on the road with a party, and as you walk new land. The best of you and the heroes beside you counts.")),
             new Page("evade", "Evade", List.of(
                     "Tap [key:evade] to sidestep the way you are moving, or backwards if you stand still. Hits pass through you for a moment.",
                     "Hold [key:evade] to brace. It stops light hits from the front and halves heavy ones; with a shell, plates or armoured legs it stops both. A creature over twice your size hits harder, and its heavy hits can't be held.",
@@ -1136,7 +1140,7 @@ public final class JournalGuide {
             new Chapter("civilization",
                     new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
                     new Group("work", "goods", "wealth", "workshops", "own_caravans", "crews", "crew_goals"),
-                    new Group("people", "mood", "townsfolk", "heroes", "captains", "festivals", "scenes", "anthem"),
+                    new Group("people", "mood", "townsfolk", "heroes", "captains", "tracks", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "low_cities", "charters"),
