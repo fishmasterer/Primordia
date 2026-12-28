@@ -162,7 +162,7 @@ public final class CivTests {
                 case "war_map" -> warMap(p);
                 case "lords" -> lords(p);
                 case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
-                case "leaders", "city_security", "city_troubles", "road_thanks", "deserters" -> lords(p);
+                case "leaders", "city_security", "city_troubles", "road_thanks", "deserters", "unrest" -> lords(p);
                 case "town_wars" -> townWars(p);
                 case "conquest" -> conquest(p);
                 case "caravans" -> caravans(p);
@@ -1223,6 +1223,20 @@ public final class CivTests {
             dev.primordia.neoforge.civ.rival.Troubles.forTestsPut(server, near.id(), all);
             return near.name() + "'s market keeper and captain ask for help";
         }
+        if (what.equals("restless") || what.equals("revolt")) {
+            RivalCity near = RivalCityData.get(server).all().stream().filter(c -> c.dim().equals(p.level().dimension().location().toString()) && dev.primordia.neoforge.civ.rival.Unrest.of(server, c).isPresent())
+                    .min(Comparator.comparingDouble(c -> c.distanceTo(p.getBlockX(), p.getBlockZ()))).orElse(null);
+            if (near == null) return NO + "no city here is ruled from another";
+            String by = RivalCityData.get(server).get(Civilizations.seat(server, near.id())).orElseThrow().name();
+            if (what.equals("revolt")) {
+                dev.primordia.neoforge.civ.rival.Unrest.forTestsRise(server, near.id());
+                return near.name() + " has risen against " + by + " and is of " + Civilizations.label(server, RivalCityData.get(server).get(near.id()).orElseThrow()) + " now";
+            }
+            dev.primordia.neoforge.civ.rival.Unrest.forTestsPut(server, near.id(), dev.primordia.core.civ.rival.CityUnrest.RESTLESS + 1);
+            RivalCityData.get(server).put(near.withStock(dev.primordia.core.sim.Stockpile.of(java.util.Map.of(), dev.primordia.core.sim.Stockpile.DEFAULT_CAP)));
+            dev.primordia.neoforge.civ.rival.Unrest.forTestsDawn(server, near.id());
+            return near.name() + " is hungry. Its loyalty to " + by + " is " + Math.round(dev.primordia.neoforge.civ.rival.Unrest.of(server, near).orElseThrow().loyalty());
+        }
         if (what.equals("deserters")) return dev.primordia.neoforge.civ.war.Roamers.forTestsDesertersNear(p).map(r -> dev.primordia.neoforge.civ.war.Roamers.who(server, r).getString() + ", " + dev.primordia.neoforge.civ.war.Roamers.doing(server, r).getString() + ", " + r.roster().size() + " strong")
                 .orElse(NO + "no rival city with a neighbour is near. Go to one first");
         if (what.equals("scores")) return dev.primordia.neoforge.civ.war.Roamers.forTestsScores(p).orElse(NO + "no lord is on the roads");
@@ -1233,7 +1247,7 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.neoforge.civ.rival.RivalCityData.get(server).rings().wide(dev.primordia.core.civ.roam.RoamRules.REACH) + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared", "trouble", "deserters");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "cart", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer", "enough", "empire", "hideout", "robbed", "cleared", "trouble", "deserters", "restless", "revolt");
 
     /** A town whose leader stands in a city it has met, with nothing agreed between them. */
     private static String conquest(ServerPlayer p) {

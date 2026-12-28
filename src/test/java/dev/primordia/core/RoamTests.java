@@ -5,6 +5,7 @@ import dev.primordia.core.civ.road.Headway;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.road.Trails;
 import dev.primordia.core.civ.road.WayPlan;
+import dev.primordia.core.civ.rival.CityUnrest;
 import dev.primordia.core.civ.roam.Deserters;
 import dev.primordia.core.civ.roam.Hideout;
 import dev.primordia.core.civ.roam.HideoutRules;
@@ -38,6 +39,7 @@ final class RoamTests {
         robbers();
         hideouts();
         deserters();
+        unrest();
         ways();
         war();
         leaders();
@@ -288,6 +290,28 @@ final class RoamTests {
             beside &= h[0] >= 199 && h[0] <= 401 && Math.abs(Math.abs(h[1]) - RoamRules.BESIDE) < 1.5;
         }
         check("they hide beside the middle third of a road", beside);
+    }
+
+    /** A city taken by force and left to live so, day after day: the first day it would rise, or -1 if it settles. */
+    private static int rises(CityUnrest.City c, double mood) {
+        for (int day = 1; day <= 90; day++) if ((c = CityUnrest.dawn(c, mood, day)).ready()) return day;
+        return -1;
+    }
+
+    private static void unrest() {
+        UUID by = new UUID(1, 1), home = new UUID(2, 2);
+        CityUnrest.City own = CityUnrest.own(by), taken = CityUnrest.taken(Optional.empty(), Optional.of(home), by, 0);
+        check("a conquered city resents it, and less each day", taken.resents(0) == 1 && taken.resents(15) == 0.5 && taken.resents(CityUnrest.SETTLED) == 0 && own.resents(0) == 0);
+        check("one that lives well settles", rises(taken, 60) == -1 && rises(taken, 55) == -1);
+        check("one that lives badly is ready to within a week", rises(taken, 40) >= 4 && rises(taken, 40) <= 7 && rises(taken, 20) < rises(taken, 40));
+        check("one of the ruler's own only in misery, and later", rises(own, 40) == -1 && rises(own, 30) == -1 && rises(own, 10) > rises(taken, 10));
+        CityUnrest.City c = taken;
+        for (int day = 1; day <= CityUnrest.SETTLED; day++) c = CityUnrest.dawn(c, 60, day);
+        check("after a month it is theirs", c.since() < 0 && c.home().isEmpty() && !c.restless());
+        check("taken again before that, it still knows its home", CityUnrest.taken(Optional.of(taken), Optional.of(by), new UUID(3, 3), 5).home().equals(Optional.of(home)));
+        check("and is glad to be back", CityUnrest.taken(Optional.of(taken), Optional.of(by), home, 5).equals(CityUnrest.own(home)));
+        CityUnrest.City angry = new CityUnrest.City(10, by, Optional.empty(), -1);
+        check("it rises some day, unless it is kept", CityUnrest.rises(angry, false, 0.1) && !CityUnrest.rises(angry, false, 0.9) && !CityUnrest.rises(angry, true, 0) && !CityUnrest.rises(own, false, 0));
     }
 
     private static void deserters() {

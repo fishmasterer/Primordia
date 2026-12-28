@@ -312,6 +312,23 @@ public final class Civilizations {
         RivalCityWorld.titleChief(server, city);
     }
 
+    /** The civilization a city is in, or that a town took it from. */
+    static Optional<UUID> from(MinecraftServer server, UUID city) {
+        return all(server).stream().filter(c -> c.has(city) || c.lost().contains(city)).map(Civilization::id).findFirst();
+    }
+
+    /** A city threw its ruler out ({@link Unrest}): it is in this civilization from now on, or in one of its own, and the one it left has no claim to it. */
+    static void broke(MinecraftServer server, UUID city, Optional<UUID> home) {
+        Kept k = Data.get(server).get();
+        List<Civilization> all = new ArrayList<>(k.all());
+        all.replaceAll(c -> c.without(city, false));
+        if (home.isPresent()) all.replaceAll(c -> c.id().equals(home.get()) ? c.with(city) : c);
+        else all.add(CivilizationRules.found(List.of(RivalCityData.get(server).get(city).orElseThrow()), all));
+        keep(server, new Kept(all, k.apart()));
+        update(server);
+        RivalCityWorld.titleChief(server, city);
+    }
+
     /** With the empires of the conquest ({@link Conquest}): their capitals are given their rulers. */
     static void founded(MinecraftServer server, List<Civilization> all) {
         keep(server, new Kept(all, Data.get(server).get().apart()));

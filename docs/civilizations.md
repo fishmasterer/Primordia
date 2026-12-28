@@ -38,6 +38,7 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
 - A city that is free again goes back to its civilization while that stands. Otherwise it stands alone.
 - A city that another rival city takes in changes to that city's civilization. What it had agreed by itself is over.
 - With no cities left, a civilization has fallen. Its record stays, with the cities it had.
+- A city that has had enough of its ruler may rise and leave (`docs/unrest.md`).
 
 ## The war map
 

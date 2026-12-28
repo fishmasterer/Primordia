@@ -632,6 +632,10 @@ public final class JournalScenes {
                     step("Strike while it pants.", "Its head is down, its hide open.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("A roar starts a new phase.", "It throws everyone back.", kin(Spot.LEFT), glyph("ability_roar", Spot.ABOVE_RIGHT), wild(Spot.RIGHT)),
                     step("Share the work.", "Each extra player makes it tougher.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("unrest", List.of(
+                    step("Lords conquer a city.", "Its people don't forget.", kin(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Hunger and robbers.", "They blame their ruler.", item("minecraft:bread", Spot.LEFT), wild(Spot.RIGHT)),
+                    step("They throw the ruler out.", "A new war begins.", kin(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("siege_vehicles", List.of(
                     step("Open the siege camp.", "Use your War Banner.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("primordia:vehicle_workshop", Spot.RIGHT)),
                     step("A ram breaks the gate.", "A catapult silences engines.", kin(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:stone", Spot.RIGHT)),

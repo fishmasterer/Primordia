@@ -802,6 +802,12 @@ public final class JournalGuide {
                     "Give an office with the buttons on /town citizens. Press one again to take the office back. A town of one or two players needs none: both of you may do it all.",
                     "Some deeds mark the town's name with every city. Only the leader or the Envoy breaks a pact or a promise. Only the leader or the Marshal besieges a city under treaty. You are asked twice.",
                     "Try this: make the player who likes battles your Marshal, and the one who trades your Treasurer.")),
+            new Page("unrest", "Cities that rise", List.of(
+                    "The cities under one ruler are not always glad of it. One that lords have just conquered resents them for about a month. One that is hungry, crowded or unsafe blames whoever rules it.",
+                    "When its people have had enough they are restless. Your chat says so if you have met that city, people in its streets speak of it, and the Atlas has a line for it.",
+                    "Then any day may see them rise. They throw the ruler out and go home to the side they were conquered from, or stand alone if that is gone. Either way they are at war with the one they left.",
+                    "You have a hand in it. Robbed roads and raided tribes make a city's people angrier with its ruler. Beaten robbers and full markets calm them. A lord of the ruler's near by, or a siege, keeps them quiet for now.",
+                    "If your town is at war with that ruler, a city that rises likes you 15 more. A city you took by force can rise against you too, unless enough of your troops guard it.")),
             new Page("siege_vehicles", "Siege vehicles", List.of(
                     "Use your War Banner to open the siege camp. It has four plots, each for ladders, a ram, a siege tower, a catapult, a war vehicle from your blueprints or one you brought. They are built one after another, faster with more troops in the camp.",
                     "A ram breaks a gate, and a catapult hits engines, then gates. Carry a ladder to a plain stretch of wall and raise it; stand at its top, or a guard pushes it off. A siege tower takes you over to the winch: 10 seconds there open the gate.",
@@ -1187,7 +1193,7 @@ public final class JournalGuide {
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "road_help", "deserters", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),
-                    new Group("sieges", "siege", "siege_ends", "city_taken", "siege_vehicles", "last_stand"),
+                    new Group("sieges", "siege", "siege_ends", "city_taken", "unrest", "siege_vehicles", "last_stand"),
                     new Group("towns", "allies", "town_wars", "conquest"),
                     new Group("end", "spire", "grand_acts")),
             new Chapter("voyage",

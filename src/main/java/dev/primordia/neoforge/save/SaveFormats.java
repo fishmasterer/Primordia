@@ -235,6 +235,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_city_unrest} (Unrest.Data): how each rival city that is ruled from another stands by its ruler, and whom it was conquered from. */
+    public static final Migrations<CompoundTag> CITY_UNREST = Versioned.nbt("city_unrest")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_start} (StartWorld.Data): the valley a new world began in, and whether its first herd came. */
     public static final Migrations<CompoundTag> START = Versioned.nbt("start")
             .step(0, Versioned.introduced())

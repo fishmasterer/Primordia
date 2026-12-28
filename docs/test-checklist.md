@@ -1560,6 +1560,19 @@ Troops of a beaten lord run for good and rob a road near by.
 - [ ] Go back, right-click the bearer, choose Fight and beat them.
   - **Should happen:** Chat says they are gone from the road, that the city's captain is grateful, and what your town's fund gets.
 
+### A city rises against its ruler
+
+A city that has had enough of its ruler throws them out.
+
+**Set it up:** The capital of the lords test. You stand outside it by day. The cities take a while to build the first time.
+
+- [ ] Press Restless city, then go to the city it names and talk to people in the street.
+  - **Should happen:** One of them says it can't go on much longer under the city that rules them.
+- [ ] Look at that city on the Atlas.
+  - **Should happen:** A line says its people are restless and may rise.
+- [ ] Press Revolt.
+  - **Should happen:** Chat says the city has thrown its ruler out and that they are at war. On the Atlas it no longer belongs to that civilization.
+
 ### Lords raid tribes
 
 In a war a lord raids the tribes of the enemy's cities, and another comes to help if one is near.

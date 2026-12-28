@@ -364,6 +364,16 @@ public final class Roamers {
         return Civilizations.of(server, city).map(Civilization::cities).orElse(List.of(city));
     }
 
+    /** A city rises against its ruler ({@code Unrest}): this share of its garrison stays true to them and falls, and its own lord, who is one of its people, makes for home. */
+    public static void rose(MinecraftServer server, UUID city, double falls) {
+        RivalCityData data = RivalCityData.get(server);
+        RivalCity c = data.get(city).orElseThrow();
+        Roster all = new Roster(c.roster().garrison());
+        data.put(c.withGarrison(fewer(all, (int) Math.round(all.size() * falls)).stacks()));
+        long now = WorldClock.now(server);
+        change(server, k -> new Kept(k.out().stream().map(r -> r.lord() && r.city().equals(city) ? r.with(new Purpose(Goal.HOME, city, c.x() + 0.5, c.z() + 0.5, now)) : r).toList(), k.rested(), k.trouble(), k.walked(), k.day()));
+    }
+
     /** The same with the castles their lords hold: all that they defend. */
     static List<UUID> lands(MinecraftServer server, UUID city) {
         List<UUID> cities = realm(server, city), out = new ArrayList<>(cities);
