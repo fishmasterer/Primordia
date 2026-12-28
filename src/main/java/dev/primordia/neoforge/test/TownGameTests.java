@@ -2326,7 +2326,8 @@ public final class TownGameTests {
         var server = p.server;
         var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         UUID id = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
-        var held = withTrait(data.get(id).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(town.hall().x() + 400, 64, town.hall().z());
+        // Far from every other city, its neighbours in the ring too: a robbery counts for the nearest one.
+        var held = withTrait(data.get(id).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(town.hall().x() - 90000, 64, town.hall().z());
         var guarded = held.withGarrison(held.roster().garrison());
         var bare = held.withGarrison(java.util.List.of());
         data.put(bare);
