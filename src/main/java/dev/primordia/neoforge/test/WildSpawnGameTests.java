@@ -549,6 +549,7 @@ public final class WildSpawnGameTests {
     /** A curious creature walks over to a calm player, and after standing by them a while has sniffed them. */
     @GameTest(template = "floor", batch = "approach", timeoutTicks = 400)
     public static void curiousCreatureComesToLook(GameTestHelper helper) {
+        helper.getLevel().setDayTime(6000); // by night a meat-eater turns on a stranger instead, and an earlier test may have left it night
         // Curiosity is fixed by the animal's id: spawn until one is of the curious kind.
         CreatureEntity c = wildOne(helper, "hexapod", 5801, new BlockPos(1, 2, 1));
         while (!dev.primordia.core.social.Approach.curious(c.getUUID().getLeastSignificantBits())) {
