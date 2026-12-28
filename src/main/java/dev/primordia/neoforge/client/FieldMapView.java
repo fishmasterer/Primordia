@@ -142,6 +142,8 @@ final class FieldMapView {
         ground(f, x, y, size);
         for (FieldGroupsPayload.Foe e : BattleOrdersClient.foes()) if (e.count() > 0)
             block(f, x + part(e.x()) * size, y + part(e.z()) * size, e.count(), 0xCB4034, 0xFFC9A2, false, e.now() && !e.broken());
+        for (FieldGroupsPayload.Foe e : BattleOrdersClient.friends()) if (e.count() > 0)
+            block(f, x + part(e.x()) * size, y + part(e.z()) * size, e.count(), 0x4E8F9B, 0xB5E0FF, false, !e.broken());
         for (FieldGroupsPayload.Row r : BattleOrdersClient.groups()) if (r.count() > 0)
             block(f, x + part(r.x()) * size, y + part(r.z()) * size, r.count(), 0x3179CD, 0xB5E0FF, BattleOrdersClient.has(BattleOrdersClient.picked(), r), !r.broken());
         you(f, x, y, size);
@@ -179,6 +181,8 @@ final class FieldMapView {
             ground(f, fx, fy, fs);
             for (FieldGroupsPayload.Foe e : BattleOrdersClient.foes()) if (e.count() > 0)
                 pennant(f, fx + part(e.x()) * fs, fy + part(e.z()) * fs, BattleHud.pennant(false, e.sort(), e.broken() ? GroupMood.RUNNING : e.mood()), e.count(), Fine.THEM_TEXT, e.now());
+            for (FieldGroupsPayload.Foe e : BattleOrdersClient.friends()) if (e.count() > 0)
+                pennant(f, fx + part(e.x()) * fs, fy + part(e.z()) * fs, BattleHud.pennant(true, e.sort(), e.broken() ? GroupMood.RUNNING : e.mood()), e.count(), Fine.US_TEXT, true);
             for (FieldGroupsPayload.Row r : BattleOrdersClient.groups()) if (r.count() > 0)
                 pennant(f, fx + part(r.x()) * fs, fy + part(r.z()) * fs, BattleHud.pennant(true, r.sort(), r.broken() ? GroupMood.RUNNING : r.mood()), r.count(),
                         BattleOrdersClient.has(BattleOrdersClient.picked(), r) ? Fine.NEWS : Fine.US_TEXT, true);

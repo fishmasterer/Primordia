@@ -18,6 +18,16 @@ On the screen: `client/WonField` (the scene and the view), `WonScreen` and `Take
   room. The others go home. An army without its player takes the money only.
 - **Not** from an army made up to try a battle, and between two players only captives change hands, so that nothing is made from nothing.
 
+## With friends
+
+Friends who won a battle together (`docs/battlefields.md`, "Friends") each choose from their own part, on their own screen. `core/civ/war/LootShares` deals each sort
+of thing one at a time to whoever is furthest behind their share, the best first, so that all of it is given and nothing twice.
+
+- **The share** is what the troops of theirs who stood on the field were worth, never a head each, and only for those still there at the end. Troops who only waited don't count.
+- **The money** is the town's, as always, and isn't split.
+- **By hand:** the foes a player brought down with their own blows count for that player's weapons and nobody else's. One who came with no troops has those weapon pieces
+  at once, and nothing of the rest. So has a friend in a fight on the spot.
+
 ## What can be taken
 
 - A player's party takes all that its goods still have room for, up to twice what it can carry (`PartyGoods.loads`, `docs/party-goods.md`): a weapon, 8 food (`FOOD_LOAD`) or one of the good has the room of one
@@ -43,4 +53,4 @@ On the screen: `client/WonField` (the scene and the view), `WonScreen` and `Take
   the player wears for the same way of attacking (`WeaponCompare`, as at a market).
 - The choice goes to the server in one message as the last screen closes, and it is held to the same rules there. One that breaks them gets the best load.
 
-Tests: `GarrisonGameTests.aWonFieldIsChosenFrom`, `captivesAreTakenHeldAndSold`. Pictures: `./gradlew runClient -Pshots=won`.
+Tests: `GarrisonGameTests.aWonFieldIsChosenFrom`, `captivesAreTakenHeldAndSold`, `FriendsGameTests.friendsShareWhatTheyWon`, `CivTests`. Pictures: `./gradlew runClient -Pshots=won`.

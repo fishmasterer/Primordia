@@ -754,6 +754,7 @@ public final class CityTalk {
             letterAct(p, action);
             return;
         }
+        if (dev.primordia.neoforge.civ.field.RideIn.act(p, action)) return;
         if (dev.primordia.neoforge.civ.field.Meetings.act(p, entityId, action)) return; // two armies talk from further off
         if (dev.primordia.neoforge.civ.field.HideoutRaid.act(p, entityId, action)) return;
         if (dev.primordia.neoforge.civ.field.LordMeetings.act(p, entityId, action)) return; // a lord on the road

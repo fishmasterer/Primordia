@@ -219,7 +219,7 @@ A hideout is where bands come from. Rules: `core/civ/roam/Hideout` and `HideoutR
   level 5. A band that is there fights beside them. Two join each dawn for those who fell.
 - **Seen** by scouts from afar (`docs/scouting.md`), and by anybody of a town within 40 blocks. It stays on the Atlas of whoever saw it, in the save too.
 - **The camp** is block displays, as a siege camp's frames are: nothing is placed, and nothing is saved. A barrel stands for every 3 crates.
-- **The attack.** Right-click one of them with a party beside you. Only the best 10 go in (Bannerlord's number), and companions fight along. The robbers fight to
+- **The attack.** Right-click one of them with a party beside you. Only the best 10 go in (Bannerlord's number), and companions fight along, and so do friends who strike a robber (`docs/battlefields.md`, "Friends"). The robbers fight to
   the last. The chief comes last with up to 3 others, and nobody fights while they offer to fight the player alone (20 seconds, then everybody fights). Then only
   the two can hurt each other, and the chief has 2.5 times the health and strikes 1.5 times as hard (3 and 1.75 times at level 5; sums, not playtested). The offer shows both healths. If the chief falls the others give themselves up. A player the chief beats is left at a quarter of their health, and the fight is lost.
 - **Send your troops** has the ten go in without the player (`SentTroops`, `docs/battlefields.md`). The button says how it would go, with the band that is there. They count for what they are worth of the party.

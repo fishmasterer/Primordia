@@ -4,6 +4,7 @@ import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.war.FieldSpoils;
 import dev.primordia.core.civ.war.CaptiveRules;
 import dev.primordia.core.civ.war.LootRules;
+import dev.primordia.core.civ.war.LootShares;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
@@ -35,6 +36,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -49,7 +51,7 @@ import java.util.random.RandomGenerator;
 
 /**
  * What a won fight brings (docs/loot.md). The money is the town's and the best of the caught are the party's as the fight ends. Then whoever led
- * it looks over the field and chooses among all who were caught and all that lies there. Who never gets to that has the best their troops can carry.
+ * it looks over the field and chooses among all who were caught and all that lies there. Friends who fought together have a part each. Who never gets to that has the best their troops can carry.
  */
 public final class AfterBattle {
     private AfterBattle() {}
@@ -93,54 +95,124 @@ public final class AfterBattle {
      * @param fallen all foes who fell, those too
      */
     static void won(MinecraftServer server, FieldForce won, Collection<Captured.Down> down, Collection<Captured.Down> fallen) {
-        if (!(won.ledger() instanceof FieldLedger.Own own)) return;
-        Party had = Armies.get(server, own.party().id()).orElse(null);
-        if (had == null) return;
-        Captured.Caught caught = Captured.won(server, won, down);
+        won(server, won, down, fallen, null, Map.of());
+    }
+
+    /**
+     * The same where friends fought together: each has their own part to choose from (docs/loot.md, "With friends").
+     *
+     * @param worth  what each player's troops who stood there are worth, for those who are still there; null for all who led some
+     * @param byHand the tier of each foe a player felled with their own blows, whose weapons are theirs
+     */
+    static void won(MinecraftServer server, FieldForce won, Collection<Captured.Down> down, Collection<Captured.Down> fallen, @Nullable Map<UUID, Double> worth, Map<UUID, List<Integer>> byHand) {
         // An army made up for a try has nothing, and between players there is only what was theirs: captives.
-        Map<Integer, Integer> tiers = new HashMap<>();
+        List<Captured.Down> foes = fallen.stream().filter(d -> d.force().leaves()).toList();
         List<Integer> each = new ArrayList<>();
+        for (Captured.Down d : foes) each.addAll(Collections.nCopies(d.n(), d.unit().troop().tier()));
         String good = "", from = "";
-        for (Captured.Down d : fallen) if (d.force().ledger() != null && !(d.force().ledger() instanceof FieldLedger.Own)) {
-            tiers.merge(d.unit().troop().tier(), d.n(), Integer::sum);
-            each.addAll(Collections.nCopies(d.n(), d.unit().troop().tier()));
+        for (Captured.Down d : foes) {
             if (good.isEmpty()) good = d.force().ledger().goods(server);
             if (from.isEmpty()) from = d.force().ledger().from(server);
         }
-        double foes = 0;
-        for (Captured.Down d : fallen) if (d.force().ledger() != null && !(d.force().ledger() instanceof FieldLedger.Own)) foes += d.n() * Squad.Rank.at(d.unit().troop().tier()).strength();
-        double ours = own.party().roster().strength(Garrisons.day(server, had.town()));
-        if (ours > 0 && foes >= ours * dev.primordia.core.civ.rival.TownName.ODDS) dev.primordia.neoforge.civ.rival.TownNames.did(server, had.town(), dev.primordia.core.civ.rival.TownName.Deed.BEAT_THE_ODDS);
+        List<FieldLedger.Own> owns = won.owns().stream().filter(o -> Armies.get(server, o.party().id()).isPresent() && (worth == null || worth.getOrDefault(o.leader(), 0.0) > 0)).toList();
+        // Whoever has no troops to share by has the weapons of those they brought down themselves, and so has everybody else before the rest is dealt.
+        List<Integer> left = new ArrayList<>(each);
+        Map<UUID, List<Integer>> own = new HashMap<>();
+        byHand.forEach((player, tiers) -> {
+            List<Integer> theirs = tiers.stream().filter(left::remove).toList();
+            if (owns.stream().anyMatch(o -> o.leader().equals(player))) own.put(player, theirs);
+            else pieces(server, player, theirs, from(foes, server));
+        });
+        if (owns.isEmpty()) return;
+        Party first = Armies.get(server, owns.getFirst().party().id()).orElseThrow();
+        double theirs = foes.stream().mapToDouble(d -> d.n() * Squad.Rank.at(d.unit().troop().tier()).strength()).sum();
+        double ours = won.owns().stream().mapToDouble(o -> o.party().roster().strength(Garrisons.day(server, first.town()))).sum();
+        if (ours > 0 && theirs >= ours * dev.primordia.core.civ.rival.TownName.ODDS) dev.primordia.neoforge.civ.rival.TownNames.did(server, first.town(), dev.primordia.core.civ.rival.TownName.Deed.BEAT_THE_ODDS);
         // What the beaten carried besides (a lord's pack): their money with the rest, their goods on the field with the others, and those they held are free.
-        boolean leads = had.leader().kind() == Party.Leader.Kind.PLAYER;
+        boolean leads = owns.stream().anyMatch(o -> o.party().leader().kind() == Party.Leader.Kind.PLAYER);
         int purse = 0;
         Map<String, Integer> packed = new java.util.TreeMap<>();
         List<Squad> freed = new ArrayList<>();
         Set<FieldLedger> asked = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        for (Captured.Down d : fallen) if (d.force().ledger() != null && !(d.force().ledger() instanceof FieldLedger.Own) && asked.add(d.force().ledger())) {
+        for (Captured.Down d : foes) if (asked.add(d.force().ledger())) {
             FieldLedger.Carried c = d.force().ledger().carried(server, leads);
             purse += c.money();
             c.goods().forEach((k, n) -> packed.merge(k, n, Integer::sum));
             freed.addAll(c.freed());
         }
-        int money = PartySkills.loot(server, had, CivTuning.money(LootRules.money(tiers))) + purse;
-        if (money > 0) Money.earnFund(server, had.town(), money, MoneyRules.LOOT);
+        // The money is the town's, and friends who fight together are of one town.
+        int money = PartySkills.loot(server, first, CivTuning.money(LootRules.money(tiers(each)))) + purse;
+        if (money > 0) Money.earnFund(server, first.town(), money, MoneyRules.LOOT);
+        if (good.isEmpty() && !packed.isEmpty()) good = packed.keySet().iterator().next();
+
+        // Everything else is dealt, each sort of thing by itself, the best first.
+        List<Double> shares = owns.stream().map(o -> worth == null ? 1.0 : worth.get(o.leader())).toList();
+        List<List<Integer>> fell = new LootShares(shares).deal(each), arms = new LootShares(shares).deal(left);
+        List<List<Captured.Down>> caught = new ArrayList<>();
+        for (int i = 0; i < owns.size(); i++) caught.add(new ArrayList<>());
+        LootShares captives = new LootShares(shares), free = new LootShares(shares);
+        for (Captured.Down d : down.stream().sorted(java.util.Comparator.comparingInt((Captured.Down d) -> -d.unit().troop().tier())).toList()) {
+            int[] n = captives.split(d.n());
+            for (int i = 0; i < n.length; i++) if (n[i] > 0) caught.get(i).add(new Captured.Down(d.force(), d.unit(), n[i]));
+        }
+        List<List<Squad>> freedOf = new ArrayList<>();
+        for (int i = 0; i < owns.size(); i++) freedOf.add(new ArrayList<>());
+        for (Squad s : freed) {
+            int[] n = free.split(s.size());
+            for (int i = 0; i < n.length; i++) if (n[i] > 0) freedOf.get(i).add(n[i] == s.size() ? s : s.withSize(n[i]));
+        }
+        List<Map<String, Integer>> packs = new ArrayList<>();
+        for (int i = 0; i < owns.size(); i++) packs.add(new java.util.TreeMap<>());
+        packed.forEach((k, all) -> {
+            int[] n = new LootShares(shares).split(all);
+            for (int i = 0; i < n.length; i++) if (n[i] > 0) packs.get(i).put(k, n[i]);
+        });
+        int count = fallen.stream().mapToInt(Captured.Down::n).sum();
+        for (int i = 0; i < owns.size(); i++) {
+            List<Integer> weapons = new ArrayList<>(own.getOrDefault(owns.get(i).leader(), List.of()));
+            weapons.addAll(arms.get(i));
+            part(server, won, owns.get(i), caught.get(i), fell.get(i), weapons, good, packs.get(i), freedOf.get(i), from, count, money);
+        }
+    }
+
+    private static String from(List<Captured.Down> foes, MinecraftServer server) {
+        return foes.stream().map(d -> d.force().ledger().from(server)).filter(s -> !s.isEmpty()).findFirst().orElse("");
+    }
+
+    private static Map<Integer, Integer> tiers(List<Integer> each) {
+        Map<Integer, Integer> out = new HashMap<>();
+        for (int t : each) out.merge(t, 1, Integer::sum);
+        return out;
+    }
+
+    /** The weapons one who has no troops there finds on those they brought down. They are kept at once: there is nothing to choose between. */
+    private static void pieces(MinecraftServer server, UUID player, List<Integer> beaten, String from) {
+        if (beaten.isEmpty()) return;
+        List<CarvingRules.Prize> found = CarvingRules.spoils(beaten, fits(server, player), Weapons.book(server, player).known(), RandomGenerator.of("L64X128MixRandom"));
+        for (CarvingRules.Prize w : found) Weapons.take(server, player, w, from);
+        ServerPlayer p = server.getPlayerList().getPlayer(player);
+        if (p != null && !found.isEmpty()) Notify.event(p, "town", "civ.loot.by_hand", found.size());
+    }
+
+    /** One party's part of a won field. */
+    private static void part(MinecraftServer server, FieldForce won, FieldLedger.Own own, List<Captured.Down> down, List<Integer> each, List<Integer> weapons, String good, Map<String, Integer> packed, List<Squad> freed, String from, int fell, int money) {
+        Party had = Armies.get(server, own.party().id()).orElse(null);
+        if (had == null) return;
+        Captured.Caught caught = Captured.won(server, new FieldForce(won.body(), won.colour(), won.nature(), List.of(), own), down);
         Party p = Armies.get(server, had.id()).orElse(had);
         UUID leader = p.leader().id();
         boolean player = p.leader().kind() == Party.Leader.Kind.PLAYER;
-        if (good.isEmpty() && !packed.isEmpty()) good = packed.keySet().iterator().next();
         int theirs = packed.containsKey(good) ? packed.remove(good) : 0;
-        FieldSpoils spoils = new FieldSpoils(player ? CarvingRules.spoils(each, fits(server, leader), Weapons.book(server, leader).known(), RandomGenerator.of("L64X128MixRandom")) : List.of(),
+        FieldSpoils spoils = new FieldSpoils(player ? CarvingRules.spoils(weapons, fits(server, leader), Weapons.book(server, leader).known(), RandomGenerator.of("L64X128MixRandom")) : List.of(),
                 player ? good : "", PartySkills.loot(server, had, LootRules.goods(each.size())) + theirs, PartySkills.loot(server, had, LootRules.food(each.size())),
                 player ? packed.entrySet().stream().map(e -> new FieldSpoils.Pile(e.getKey(), e.getValue())).toList() : List.of());
-        PartySkills.looted(server, had, LootRules.money(tiers), caught.held().stream().mapToInt(n -> n).sum());
+        PartySkills.looted(server, had, LootRules.money(tiers(each)), caught.held().stream().mapToInt(n -> n).sum());
         if (spoils.isEmpty() && caught.isEmpty() && freed.isEmpty()) return;
         Won before = WON.get().remove(leader);
         if (before != null) settle(server, before);
         ServerPlayer here = server.getPlayerList().getPlayer(leader);
         // A player's party takes all that its goods have room for, and a hero's what its healthy troops hold.
         int carried = (here == null ? Optional.<Integer>empty() : PartyGoods.loads(here, p.id())).orElse(FieldSpoils.carried(p.roster().fit(Garrisons.day(server, p.town()))));
-        int fell = fallen.stream().mapToInt(Captured.Down::n).sum();
         // Of the freed, as many come along as there is room for beside the foes that are held, the best first; the leader may choose otherwise.
         int room = caught.isEmpty() ? Math.max(0, CaptiveRules.party(p.roster().size()) - p.captives().size()) : caught.room();
         List<Integer> come = CaptiveRules.best(freed.stream().map(Squad::size).toList(), freed.stream().map(q -> q.rank().tier()).toList(), Math.max(0, room - caught.held().stream().mapToInt(i -> i).sum()));
@@ -282,6 +354,11 @@ public final class AfterBattle {
 
     public static void forTestsWon(MinecraftServer server, FieldForce won, Collection<Captured.Down> down) {
         won(server, won, down, down);
+    }
+
+    /** The same where a friend fought beside them. */
+    public static void forTestsShared(MinecraftServer server, FieldForce won, FieldForce friend, Collection<Captured.Down> down, Map<UUID, Double> worth, Map<UUID, List<Integer>> byHand) {
+        won(server, won.with(friend), down, down, worth, byHand);
     }
 
     /** What a leader has yet to choose from. */

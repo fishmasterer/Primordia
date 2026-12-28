@@ -117,6 +117,32 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         return units.stream().filter(u -> u.squad() != null && h.with().contains(u.squad())).max(Comparator.comparing((Unit u) -> !led.contains(u)).thenComparingInt(Unit::count)).orElse(null);
     }
 
+    /** This side with a friend's army beside it: one side, of which each army keeps its own record. */
+    FieldForce with(FieldForce friend) {
+        List<Unit> all = new ArrayList<>(units);
+        all.addAll(friend.units);
+        List<Lead> named = new ArrayList<>(heroes);
+        named.addAll(friend.heroes);
+        List<FieldLedger.Own> owns = new ArrayList<>(owns());
+        owns.addAll(friend.owns());
+        return new FieldForce(body, colour, nature, all, owns.isEmpty() ? ledger : new FieldLedger.Joint(owns), named);
+    }
+
+    /** The players' armies in it. */
+    List<FieldLedger.Own> owns() {
+        return ledger == null ? List.of() : ledger.owns();
+    }
+
+    /** The player's army a unit is from, if it is from any. */
+    Optional<FieldLedger.Own> own(Unit unit) {
+        return ledger == null ? Optional.empty() : ledger.own(unit.squad());
+    }
+
+    /** Whether this is an enemy army that is more than its battle, whose fallen leave something: between players there is only what was theirs. */
+    boolean leaves() {
+        return ledger != null && ledger.owns().isEmpty();
+    }
+
     // ---- what is written down of an army ----------------------------------------------------------------------
 
     /** A creature from the army's own record, or empty for an army made up for this battle. */
@@ -128,14 +154,19 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         return ledger != null && ledger.healer(server);
     }
 
+    /** Whether somebody tends the fallen of a unit: whoever came with it. */
+    boolean healer(MinecraftServer server, Unit unit) {
+        return own(unit).map(o -> o.healer(server)).orElseGet(() -> healer(server));
+    }
+
     /** One of them has fallen. Only an army remembers. */
     void fell(MinecraftServer server, Unit unit, boolean killed) {
         if (ledger != null) ledger.fell(server, unit, killed);
     }
 
-    /** What their side's nerve begins at, above or below what anyone's does. */
-    double nerve(MinecraftServer server) {
-        return ledger == null ? 0 : ledger.nerve(server);
+    /** What a unit's nerve begins at, above or below what anyone's does. */
+    double nerve(MinecraftServer server, Unit unit) {
+        return ledger == null ? 0 : own(unit).map(o -> o.nerve(server)).orElseGet(() -> ledger.nerve(server));
     }
 
     /** How many of a unit have learnt enough for the next rank. */

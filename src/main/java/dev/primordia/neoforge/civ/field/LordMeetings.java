@@ -185,6 +185,7 @@ public final class LordMeetings {
             }
             boolean can = own != null && foes != null && !inTown, yields = can && MeetingRules.yields(us, them, c.trait() == RivalTrait.MARTIAL);
             acts.add(act(FIGHT, "fight", can, can ? "" : inTown ? "_town" : foes == null ? "_none" : "_no"));
+            if (can) friends(p, here, there, notes, acts);
             FieldForce ours = can ? ours(p, foes) : null;
             acts.add(new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours != null ? SentTroops.hint(p, ours, foes).getString() : Notify.text("civ.lord_talk.act.fight.hint" + (inTown ? "_town" : foes == null ? "_none" : "_no")).getString(), ours != null));
             if (!caught) acts.add(act(YIELD, "yield", yields, yields ? "" : own == null ? "_none" : "_no"));
@@ -206,7 +207,15 @@ public final class LordMeetings {
             WarTalk.oath(p, c, t).ifPresent(acts::add);
             WarTalk.war(p, c, t).ifPresent(acts::add);
         } else if (war) notes.add(Notify.text("civ.lord_talk.not_ruler", Civilizations.label(server, c)));
+        if (acts.size() > CityTalkPayload.MAX_ACTIONS && acts.getFirst().id().equals(ABOUT)) acts.removeFirst(); // small talk makes room
         Net.send(p, new CityTalkPayload(speaker, c.id().toString(), Roamers.who(server, r), said, notes, acts));
+    }
+
+    /** Friends near could ride into this fight: a talk says so, and offers to go without them. */
+    private static void friends(ServerPlayer p, int here, int there, List<Component> notes, List<CityTalkPayload.Action> acts) {
+        if (!RideIn.offered(p, here, there)) return;
+        notes.add(RideIn.note(p));
+        acts.add(RideIn.own(Meetings.OWN));
     }
 
     /** The party stands still for the next word, unless talk has kept it long enough already. */
@@ -257,8 +266,8 @@ public final class LordMeetings {
         switch (action) {
             case ABOUT -> page(p, r, c, entity, Notify.text("civ.lord_talk.said.about", Roamers.doing(server, r)));
             case BACK -> page(p, r, c, entity, Notify.text("civ.lord_talk.said.back"));
-            case FIGHT -> {
-                if (t != null && atWar(server, c, t) && !dev.primordia.neoforge.civ.war.TownRaids.lordAt(t.id(), r.id())) start(p, r, c, m);
+            case FIGHT, Meetings.OWN -> {
+                if (t != null && atWar(server, c, t) && !dev.primordia.neoforge.civ.war.TownRaids.lordAt(t.id(), r.id())) start(p, r, c, m, action.equals(Meetings.OWN));
             }
             case SEND -> {
                 if (t == null || !atWar(server, c, t) || dev.primordia.neoforge.civ.war.TownRaids.lordAt(t.id(), r.id())) return true;
@@ -335,6 +344,7 @@ public final class LordMeetings {
         String why = paid ? "_paid" : own == null ? "_no" : "_none";
         acts.add(new CityTalkPayload.Action(FIGHT, Notify.text("civ.lord_talk.act.fight").getString(),
                 Notify.text(lone ? "civ.band_talk.act.fight.hint_alone" : can ? "civ.band_talk.act.fight.hint" : "civ.band_talk.act.hint" + why).getString(), can || lone));
+        if (can) friends(p, here, there, notes, acts);
         FieldForce ours = can ? ours(p, foes) : null;
         acts.add(new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours != null ? SentTroops.hint(p, ours, foes).getString() : Notify.text("civ.band_talk.act.hint" + why).getString(), ours != null));
         if (caught) { // they came for money: there is nothing to ask of them
@@ -390,6 +400,7 @@ public final class LordMeetings {
         boolean can = own != null && foes != null && !paid, lone = own == null && foes != null && !paid;
         String no = Notify.text(paid ? "civ.band_talk.act.hint_paid" : own == null ? "civ.band_talk.act.hint_no" : "civ.band_talk.act.hint_none").getString();
         acts.add(new CityTalkPayload.Action(FIGHT, Notify.text("civ.caravan_talk.act.attack").getString(), can || lone ? Notify.text(lone ? "civ.band_talk.act.fight.hint_alone" : "civ.caravan_talk.act.attack.hint").getString() : no, can || lone));
+        if (can) friends(p, here, there, notes, acts);
         FieldForce ours = can ? ours(p, foes) : null;
         acts.add(new CityTalkPayload.Action(SEND, Notify.text("civ.meeting.act.send").getString(), ours != null ? SentTroops.hint(p, ours, foes).getString() : no, ours != null));
         boolean ask = can && !said_no;
@@ -409,7 +420,7 @@ public final class LordMeetings {
         if (ours == null) return;
         double us = Meetings.ours(p, own), them = strength(server, r), luck = server.overworld().getRandom().nextDouble();
         switch (action) {
-            case FIGHT -> start(p, r, null, m);
+            case FIGHT, Meetings.OWN -> start(p, r, null, m, action.equals(Meetings.OWN));
             case SEND -> {
                 m.fighting = true;
                 SentTroops.fight(p, ours, foes);
@@ -461,7 +472,7 @@ public final class LordMeetings {
         if (ours == null) return;
         double us = Meetings.ours(p, own), them = strength(server, r), luck = server.overworld().getRandom().nextDouble();
         switch (action) {
-            case FIGHT -> start(p, r, null, m);
+            case FIGHT, Meetings.OWN -> start(p, r, null, m, action.equals(Meetings.OWN));
             case SEND -> {
                 begins(server, m, r);
                 SentTroops.fight(p, ours, foes);
@@ -513,7 +524,8 @@ public final class LordMeetings {
         m.saves = with(server, r).stream().flatMap(o -> Roamers.threatens(server, o).stream()).distinct().toList();
     }
 
-    private static void start(ServerPlayer p, Roamer r, RivalCity c, Met m) {
+    /** @param alone no friend may ride in */
+    private static void start(ServerPlayer p, Roamer r, RivalCity c, Met m, boolean alone) {
         MinecraftServer server = p.server;
         Party party = Meetings.ready(p).orElse(null);
         FieldForce foes = party == null ? null : foes(server, r).orElse(null);
@@ -523,10 +535,7 @@ public final class LordMeetings {
         m.beside = Roamers.beside(server, r).stream().map(Roamer::id).toList();
         Roamers.hold(r.id(), WorldClock.now(server) + FIGHTS);
         for (UUID o : m.beside) Roamers.hold(o, WorldClock.now(server) + FIGHTS);
-        if (MeetingRules.battlefield(own.count(), foes.count()) && Fields.fight(p, null, own, foes) == Fields.Answer.COMING) {
-            Notify.bar(p, Notify.Tone.HINT, Fields.Answer.COMING.key());
-            return;
-        }
+        if (RideIn.field(p, own, foes, alone, Roamers.who(server, r))) return;
         m.formed = m.fought = true; // they fight once
         here(p, party, r, own, foes);
     }
@@ -699,11 +708,11 @@ public final class LordMeetings {
         if (r != null && r.band()) {
             FieldForce foes = foes(server, r).orElse(null);
             Notify.news(p, Notify.Tone.DANGER, "civ.lord_talk.they_attack", Roamers.who(server, r));
-            if (Meetings.ready(p).isPresent()) start(p, r, c, m);
+            if (Meetings.ready(p).isPresent()) start(p, r, c, m, false);
             else if (foes != null) alone(p, r, m, foes);
         } else if (c != null) {
             Notify.news(p, Notify.Tone.DANGER, "civ.lord_talk.they_attack", Roamers.who(server, r));
-            start(p, r, c, m);
+            start(p, r, c, m, false);
         }
         if (!m.fighting) end(server, p.getUUID(), m);
     }
@@ -717,7 +726,7 @@ public final class LordMeetings {
     /** One look at a fight that is on: where it got to, and whether it is over. */
     private static void fighting(MinecraftServer server, UUID player, Met m, @Nullable ServerPlayer p) {
         if (Meetings.fightsHere(player)) return;
-        Fields.Phase phase = p == null ? null : Fields.phase(p).orElse(null);
+        Fields.Phase phase = Fields.phaseOf(player).orElse(null); // it goes on without them while a friend is there
         if (phase != null) {
             m.formed |= phase == Fields.Phase.FORMING || phase == Fields.Phase.FOUGHT;
             m.fought |= phase == Fields.Phase.FOUGHT;

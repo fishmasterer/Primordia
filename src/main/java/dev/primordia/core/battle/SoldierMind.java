@@ -256,8 +256,10 @@ final class SoldierMind {
                 }
             }
         }
-        Fighter l = f.army.enemy.leader;
-        if (l != null && l.up() && f.off(l) < Math.min(far, 8) && (l.foes < CROWD + 2 || l == f.foe) && f.off(l) < least + 1) best = l;
+        for (Fighter l : f.army.enemy.leaders) if (l.up() && f.off(l) < Math.min(far, 8) && (l.foes < CROWD + 2 || l == f.foe) && f.off(l) < least + 1) {
+            best = l;
+            least = f.off(l) - 1; // another only if they are nearer still
+        }
         return best;
     }
 

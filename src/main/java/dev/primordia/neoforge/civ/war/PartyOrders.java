@@ -103,6 +103,11 @@ public final class PartyOrders {
         RivalCities.townOf(p.server, p.getUUID()).ifPresentOrElse(t -> Net.send(p, view(p, t, true)), () -> Notify.bar(p, Notify.Tone.NOTE, "civ.party.no_town"));
     }
 
+    /** Whether a party is in a battle its leader may have left: nobody comes to it or goes from it. */
+    private static boolean fights(@javax.annotation.Nullable Party party) {
+        return party != null && dev.primordia.neoforge.civ.field.Fields.fights(party.id());
+    }
+
     /**
      * Does everything a player changed, or nothing: moving to and from the garrison, dismissing, and raising for the town's money.
      * Says what stops it.
@@ -110,7 +115,7 @@ public final class PartyOrders {
     public static boolean settle(ServerPlayer p, Town t, List<PartyDraft.Step> steps) {
         MinecraftServer server = p.server;
         if (steps.isEmpty()) return true;
-        if (dev.primordia.neoforge.civ.field.Fields.phase(p).isPresent() || dev.primordia.neoforge.civ.field.Meetings.fightsHere(p.getUUID())) return no(p, "fighting");
+        if (dev.primordia.neoforge.civ.field.Fields.phase(p).isPresent() || dev.primordia.neoforge.civ.field.Meetings.fightsHere(p.getUUID()) || fights(Armies.of(p).orElse(null))) return no(p, "fighting");
         Roster mine = Armies.of(p).map(Party::roster).orElse(Roster.NONE);
         Captives held = Armies.of(p).map(Party::captives).orElse(Captives.NONE);
         Optional<RivalCity> buyer = Ransoms.buyer(p);
@@ -249,6 +254,7 @@ public final class PartyOrders {
         Hero h = steps.isEmpty() ? null : captain(p, hero).orElse(null);
         if (h == null) return steps.isEmpty();
         Party own = Armies.of(p).orElse(null), other = Captains.party(server, hero).orElse(null);
+        if (fights(own) || fights(other)) return no(p, "fighting");
         if (own != null && !beside(p, own)) return no(p, "apart.army_not_home");
         Roster mine = own == null ? Roster.NONE : own.roster(), theirs = other == null ? Roster.NONE : other.roster();
         // Captives stay with whoever has them.

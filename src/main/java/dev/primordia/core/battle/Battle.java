@@ -80,7 +80,7 @@ public final class Battle {
 
     /** A group starts with more courage than anyone's, or less, for the morale of its army. Whoever joins it later does too. */
     public void hearten(Group g, double nerve) {
-        g.army.morale = nerve;
+        g.morale = nerve;
         for (Fighter f : g.all) if (begun) Fear.begin(f, nerve);
         else f.nerve += nerve;
     }
@@ -106,11 +106,11 @@ public final class Battle {
     public List<Fighter> join(Group g, Troop troop, int count, Body body) {
         List<Fighter> come = create(g, troop, count, body, false);
         if (!begun) {
-            for (Fighter f : come) f.nerve += g.army.morale;
+            for (Fighter f : come) f.nerve += g.morale;
             g.standing.addAll(come);
             return come;
         }
-        for (Fighter f : come) Fear.begin(f, g.army.morale + g.army.odds);
+        for (Fighter f : come) Fear.begin(f, g.morale + g.army.odds);
         double aside = Math.max(20 - size.half(), Math.min(size.half() - 20, g.x * g.army.home.z - g.z * g.army.home.x));
         if (g.standing.isEmpty() && g.coming.isEmpty()) {
             g.standing.addAll(come);
@@ -183,12 +183,21 @@ public final class Battle {
         return f;
     }
 
-    /** The one who leads a side: a rival leader, or a player. */
+    /** One who leads a side: a rival leader, or a player. Friends who fight together all do, and the first of them comes first. */
     public Fighter leader(Army a, Body body) {
         Fighter f = new Fighter(nextFighter++, a, null, 5, body.health, body.damage, body.speed, body.reach, body.wide, body.deep);
-        a.leader = f;
+        a.leaders.add(f);
         a.fighters.add(f);
         return f;
+    }
+
+    /** A player who leads is no longer there. Nobody saw them fall, so nobody loses heart. */
+    public void withdraw(Fighter f) {
+        if (!f.leader()) return;
+        f.fallen = true;
+        f.lands = false;
+        f.foe = null;
+        f.army.leaders.remove(f);
     }
 
     /** Forms both sides up in their zones. Fighters' places say where to make their creatures. */
@@ -211,11 +220,13 @@ public final class Battle {
                     drills.get(g.id).form(a.home.x * (out + back) + fz * left, a.home.z * (out + back) - fx * left, fx, fz);
                 }
             }
-            if (a.leader != null) {
-                a.leader.x = a.leader.lastX = a.home.x * (out + 13);
-                a.leader.z = a.leader.lastZ = a.home.z * (out + 13);
-                a.leader.faceX = fx;
-                a.leader.faceZ = fz;
+            for (int i = 0; i < a.leaders.size(); i++) {
+                Fighter l = a.leaders.get(i);
+                double aside = (i + 1) / 2 * 3 * (i % 2 == 0 ? 1 : -1);
+                l.x = l.lastX = a.home.x * (out + 13) + fz * aside;
+                l.z = l.lastZ = a.home.z * (out + 13) - fx * aside;
+                l.faceX = fx;
+                l.faceZ = fz;
             }
         }
     }
@@ -478,7 +489,7 @@ public final class Battle {
         f.lands = false;
         f.foe = null;
         Army a = f.army;
-        if (f == a.leader) {
+        if (f.leader()) {
             note(a, "leader", knockedOut ? "Leader knocked out" : "Leader down");
             fear.fell(f, f.by);
             return;

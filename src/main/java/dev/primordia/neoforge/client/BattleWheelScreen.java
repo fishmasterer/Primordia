@@ -54,7 +54,7 @@ public class BattleWheelScreen extends Screen implements PadWheel {
     private final long opened = Util.getMillis();
     private final boolean pad;
     /** The horn has the charge's place until the battle starts. It stays there while the wheel is open, so that nobody who points at the horn gives a charge. */
-    private final boolean horn = BattleHud.forming();
+    private final boolean horn = BattleHud.sounds();
     private final List<Who> who = new ArrayList<>();
     /** Which of them is picked, or -1 for the groups picked by key before. */
     private int at = -1, order = -1;

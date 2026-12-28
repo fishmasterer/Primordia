@@ -64,8 +64,8 @@ and closed 30 seconds after the last person leaves. At most two are open at once
    once from behind their line across to the enemy's, in five and a half seconds (`client/moment/ArrivalMoment`, `core/moment/FieldSweep`). Holding Jump skips it, it follows the
    setting for staged moments, and it stops short where the far side hasn't loaded. The screen stays black, for five seconds at most, until the land is built, both armies have come
    and every kind of troop has been drawn once behind the black: painting a kind the first time costs a frame, and would stop the view in mid-way.
-2. **Forming up**, until the leader sounds the horn (B with the orders key held, or the wheel) and for a minute at most. It sounds once everyone stands on the field; where two
-   players lead, both have to ask, and nobody else can hurry or keep them. Banners in a side's colour stand round its zone until then (`FieldRules.rim`) and the battle screen counts down (a bar, for those who only look).
+2. **Forming up**, until the leader sounds the horn (B with the orders key held, or the wheel) and for a minute at most. It sounds once everyone stands on the field, and
+   only for the one whose battle it is, or the next of their friends once they are gone. Banners in a side's colour stand round its zone until then (`FieldRules.rim`) and the battle screen counts down (a bar, for those who only look).
    Whoever steps out is put back, and nobody can be hurt.
 3. **The horn.** Now anyone may go anywhere.
 4. **The edges** have a banner every 16 blocks: blue north, yellow east, red south, green west. More than 30 seconds past them, or 480 blocks from
@@ -214,7 +214,30 @@ For another kind of foe, make its side a `FieldForce` with a `FieldLedger` and c
 
 A player's captains never leave the field by themselves.
 
-Not built yet: paying to pass, yielding, leaving a rearguard, friends joining, loot and prisoners.
+Not built yet: leaving a rearguard.
+
+## Friends
+
+Players of one town fight side by side (`civ/field/RideIn`). Whose meeting it is stays the leader; everybody else is a friend.
+
+- **Who:** anyone of the leader's town (`RivalCities.townOf`) within 96 blocks of where the armies met, in any stage from Creature on, who is in no fight or talk
+  between armies of their own. With no army near they ride in alone. A teammate with a town of their own, an ally and a rival can't come, on either side.
+- **How:** once the leader chooses to fight, or is attacked, each friend near gets a line with **Ride in** to click (`/town ride`). Using the leader's banner bearer asks the
+  same without a chat line. Nobody is taken along unasked. The talk says how many friends are near, and **Fight on your own** keeps them out.
+- **Until the horn.** Each friend who arrives has both sides drawn up anew (`Fields.joined`): the same dice, the same defences, and the orders already given (`FieldBattle.carry`).
+  The battle takes up to as many places as everybody fills, and the best of all the side's troops go first. At least 10 seconds are left to form up after an arrival.
+- **Orders.** Each player orders their own groups. The horn and the captains' plan are the leader's. Friends' groups show on the map and under pennants.
+- **Leaving, logging out, falling.** Whoever falls orders on from behind the line. When somebody leaves, the leader too, their troops fight on under their captains while anyone of
+  the side is there, and how it ends counts for them. Until then that party can't fight elsewhere, be ordered or change its troops (`Fields.fights`). Nobody comes back in. Once
+  nobody of the side is left it is lost; before the horn only for the leader.
+- **Defeat** costs each party its own fallen and morale, and each player their own defences. Winning is shared by strength: `docs/loot.md`.
+- **The foe weighs them:** an army that thinks of attacking counts friends near on your side. They don't make a fight big enough for a battlefield.
+
+**In a fight on the spot** and in a hideout a friend is in it from the first foe they or their companion hurt: the foes go for them from then on, until they die, log out or are 80 blocks away.
+It stays the leader's fight, which is over when the leader leaves, and only the leader answers the chief. Where the leader has no town a teammate may help the same way. The blows of any
+other player, or of their companions, do nothing to either side, and nothing there hurts them.
+
+When a battle had to be fought on the spot because both battlefields were in use, or that one was, the player is told so.
 
 ## Orders
 
