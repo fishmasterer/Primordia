@@ -11,10 +11,13 @@ import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.primordia.core.tidepool.OpenSea;
 import dev.primordia.core.tidepool.PoolLight;
+import dev.primordia.core.tidepool.SeaSurface;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.client.ground.ShaderPack;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.particle.Particle;
@@ -28,10 +31,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -41,6 +47,9 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4fStack;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.IntBinaryOperator;
@@ -62,13 +71,32 @@ public final class PoolWater {
     /** One lit block of seabed: its top's height, how much sky reaches it (0 to 1) and the water over it. */
     private record Bed(int x, float y, int z, float sky, float under) {}
 
-    /** A square of open surface so many blocks wide, and how much water is under it. */
-    private record Top(int x, float y, int z, float deep, int wide) {}
+    /** A square of surface so many blocks wide, how much water is under it (0 under a roof, or if not looked for), and how strongly each corner is lit. */
+    private record Top(int x, float y, int z, float deep, int wide, float a, float b, float c, float d) {
+        /** How strongly it is lit this far along it, both from 0 to 1. */
+        float lit(float x, float z) {
+            return a == b && b == c && c == d ? a : Mth.lerp(x, Mth.lerp(z, a, b), Mth.lerp(z, d, c));
+        }
+    }
+
+    /** The surface over one cell of the sea, when it was looked over and for which height. */
+    private record Cell(Top[] tops, long at, int sheet) {}
 
     private static final List<Bed> BED = new ArrayList<>();
     private static final List<Top> TOPS = new ArrayList<>();
+    /** The sea round a creature in cells of {@link OpenSea#CELL} blocks, by their place, and the places round the eyes, nearest first. */
+    private static final Long2ObjectOpenHashMap<Cell> CELLS = new Long2ObjectOpenHashMap<>();
+    private static final int[][] ROUND = round();
+    /** Cells looked over in a tick at most, and the ticks a cell far off and one close by stay as they were seen. */
+    private static final int LOOKS = 40, OLD = 50, OLD_NEAR = 10;
     private static BlockPos centre;
     private static int age;
+    private static long ticks;
+    /** The height of the block that is the top of the water over the eyes, or {@link #NO_SHEET}. */
+    private static final int NO_SHEET = Integer.MIN_VALUE;
+    private static int sheet = NO_SHEET;
+    /** Whether the game's own water is drawn thin now ({@link #thin}). Chunks are built on other threads. */
+    private static volatile boolean thin;
 
     /** Whether the richer sea is drawn: its setting, and no shader pack. */
     static boolean rich() {
@@ -88,17 +116,28 @@ public final class PoolWater {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
+        boolean now = rich() && PrimordiaConfig.get(PrimordiaClientConfig.SEA_VIEW);
+        if (now != thin) {
+            thin = now;
+            if (mc.level != null) mc.levelRenderer.allChanged();
+        }
         if (mc.isPaused()) return;
         var p = PoolView.swimmer(mc);
-        if (p == null || !PoolView.on() || !rich() || PoolView.sea() && !PoolView.under()) {
+        boolean seen = p != null && PoolView.on() && rich();
+        if (!seen || !PoolView.sea()) CELLS.clear();
+        if (!seen || PoolView.sea() && !PoolView.under()) {
             BED.clear();
             TOPS.clear();
             centre = null;
-            return;
+            sheet = NO_SHEET;
+            if (!seen) return;
         }
         if (nets == null) nets = CompletableFuture.supplyAsync(PoolWater::paint, Util.backgroundExecutor());
         BlockPos here = BlockPos.containing(p.getEyePosition());
-        if (centre == null || ++age > 40 || here.distManhattan(centre) > 3) look(p.level(), here);
+        if (PoolView.sea()) {
+            if (PoolView.under() && (centre == null || ++age > 40 || here.distManhattan(centre) > 3)) look(p.level(), here);
+            cells(p.level(), here);
+        } else if (centre == null || ++age > 40 || here.distManhattan(centre) > 3) look(p.level(), here);
     }
 
     /** Finds the seabed and the surface in every column round the eyes. */
@@ -107,9 +146,12 @@ public final class PoolWater {
         TOPS.clear();
         centre = eye;
         age = 0;
-        int r = Math.min(RANGE, (int) Math.ceil(PoolView.murk()));
+        int r = Math.min(RANGE, (int) Math.ceil(PoolView.murk())), n = 2 * r + 1;
         boolean sea = PoolView.sea();
         int tall = sea ? OpenSea.LOOK_UP : TALL;
+        float[] height = new float[n * n], lit = new float[n * n], deep = new float[n * n];
+        Arrays.fill(height, Float.NaN);
+        Int2IntOpenHashMap tops = new Int2IntOpenHashMap();
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int x = eye.getX() - r; x <= eye.getX() + r; x++)
             for (int z = eye.getZ() - r; z <= eye.getZ() + r; z++) {
@@ -121,39 +163,107 @@ public final class PoolWater {
                 if (y == eye.getY() + tall) continue;
                 for (low = y; low > y - TALL && water(level, m.set(x, low - 1, z)); ) low--;
                 for (high = y; high < y + tall && water(level, m.set(x, high + 1, z)); ) high++;
+                if (high == y + tall) continue;
                 boolean air = level.getBlockState(m.set(x, high + 1, z)).isAir();
                 float top = high + level.getFluidState(m.set(x, high, z)).getHeight(level, m);
-                if (air && !(sea && cell(eye, x, z))) TOPS.add(new Top(x, top - 0.015f, z, top - low, 1));
+                int i = (dx + r) * n + dz + r;
+                height[i] = top;
+                lit[i] = air ? 1 : SeaSurface.covered(level.getBrightness(LightLayer.SKY, m));
+                deep[i] = air ? top - low : 0;
+                if (air) tops.addTo(high, 1);
                 float sky = level.getBrightness(LightLayer.SKY, m.set(x, high + 1, z)) / 15f;
                 BlockState bed = level.getBlockState(m.set(x, low - 1, z));
                 if (air && sky > 0.3f && bed.isFaceSturdy(level, m, Direction.UP)) BED.add(new Bed(x, low, z, sky, top - low));
             }
-        if (sea) far(level, eye);
+        // The water over the eyes is what most of the open columns have the top of.
+        int most = 0;
+        for (var t : tops.int2IntEntrySet()) if (t.getIntValue() > most) {
+            most = t.getIntValue();
+            sheet = t.getIntKey();
+        }
+        SeaSurface.spread(height, lit, n);
+        for (int i = 0; i < n * n; i++) {
+            if (Float.isNaN(height[i]) || lit[i] <= 0) continue;
+            int x = i / n, z = i % n, wx = x + eye.getX() - r, wz = z + eye.getZ() - r;
+            if (sea && !near(Math.floorDiv(wx, OpenSea.CELL), Math.floorDiv(wz, OpenSea.CELL))) continue;
+            float y = height[i];
+            TOPS.add(new Top(wx, y, wz, deep[i], 1, SeaSurface.corner(height, lit, n, x, z, y), SeaSurface.corner(height, lit, n, x, z + 1, y),
+                    SeaSurface.corner(height, lit, n, x + 1, z + 1, y), SeaSurface.corner(height, lit, n, x + 1, z, y)));
+        }
     }
 
-    /** Whether a column's surface is drawn as part of a wide square, being far enough from the eyes. */
-    private static boolean cell(BlockPos eye, int x, int z) {
-        double dx = (Math.floorDiv(x, OpenSea.CELL) + 0.5) * OpenSea.CELL - eye.getX(), dz = (Math.floorDiv(z, OpenSea.CELL) + 0.5) * OpenSea.CELL - eye.getZ();
-        return dx * dx + dz * dz > (RANGE - 4) * (RANGE - 4);
+    /** How far under the game's own surface this one is drawn, and over it from above. */
+    private static final float UNDER = 0.015f;
+
+    /** Whether a cell is near enough under water for its surface to be looked over block by block. */
+    private static boolean near(int cx, int cz) {
+        if (centre == null) return false;
+        double dx = (cx + 0.5) * OpenSea.CELL - centre.getX() - 0.5, dz = (cz + 0.5) * OpenSea.CELL - centre.getZ() - 0.5;
+        // Its furthest corner is inside what is looked over.
+        return dx * dx + dz * dz < (RANGE - 6) * (RANGE - 6);
     }
 
-    /** The surface further off, in wide squares: a creature sees much more of it than a Spawnling does. */
-    private static void far(Level level, BlockPos eye) {
-        int c = OpenSea.CELL, r = OpenSea.SURFACE / c, ex = Math.floorDiv(eye.getX(), c), ez = Math.floorDiv(eye.getZ(), c);
+    private static int[][] round() {
+        int r = OpenSea.SURFACE / OpenSea.CELL + 1;
+        List<int[]> all = new ArrayList<>();
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (x * x + z * z <= r * r) all.add(new int[]{x, z});
+        all.sort(Comparator.comparingInt(c -> c[0] * c[0] + c[1] * c[1]));
+        return all.toArray(int[][]::new);
+    }
+
+    /** Looks over the sea further off a few cells at a time, nearest first: a creature sees much more of it than a Spawnling does. */
+    private static void cells(Level level, BlockPos eye) {
+        ticks++;
+        int ex = Math.floorDiv(eye.getX(), OpenSea.CELL), ez = Math.floorDiv(eye.getZ(), OpenSea.CELL), looks = 0;
+        for (int i = 0; i < ROUND.length && looks < LOOKS; i++) {
+            int cx = ex + ROUND[i][0], cz = ez + ROUND[i][1];
+            long at = ChunkPos.asLong(cx, cz);
+            Cell had = CELLS.get(at);
+            // Not all of them in the same tick again.
+            long old = i < 21 ? OLD_NEAR : OLD + (at * 31 & 15);
+            if (had != null && had.sheet == sheet && ticks - had.at < old) continue;
+            CELLS.put(at, new Cell(cell(level, cx * OpenSea.CELL, cz * OpenSea.CELL), ticks, sheet));
+            looks++;
+        }
+        if (CELLS.size() > ROUND.length * 2) CELLS.long2ObjectEntrySet().removeIf(c -> Math.abs(ChunkPos.getX(c.getLongKey()) - ex) > 16 || Math.abs(ChunkPos.getZ(c.getLongKey()) - ez) > 16);
+    }
+
+    /** The surface in one cell: open water, and what of it goes on under a roof, such as a bank that hangs over. */
+    private static Top[] cell(Level level, int x, int z) {
+        int n = OpenSea.CELL, own = sheet;
+        float[] height = new float[n * n], lit = new float[n * n];
+        int[] high = new int[n * n];
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int cx = ex - r; cx <= ex + r; cx++)
-            for (int cz = ez - r; cz <= ez + r; cz++) {
-                int x = cx * c, z = cz * c;
-                if ((cx - ex) * (cx - ex) + (cz - ez) * (cz - ez) > r * r || !cell(eye, x, z)) continue;
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x + c / 2, z + c / 2) - 1;
-                boolean open = y >= eye.getY();
-                // Open water at every corner, all at one height. By a coast the game's own surface shows instead.
-                for (int k = 0; open && k < 4; k++) {
-                    int at = x + (k >> 1) * (c - 1), to = z + (k & 1) * (c - 1);
-                    open = level.getHeight(Heightmap.Types.MOTION_BLOCKING, at, to) - 1 == y && water(level, m.set(at, y, to));
-                }
-                if (open) TOPS.add(new Top(x, y + level.getFluidState(m).getHeight(level, m) - 0.015f, z, 0, c));
-            }
+        for (int i = 0; i < n * n; i++) {
+            height[i] = Float.NaN;
+            high[i] = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x + i / n, z + i % n) - 1;
+            FluidState top = level.getFluidState(m.set(x + i / n, high[i], z + i % n));
+            if (!top.is(FluidTags.WATER) || !top.isSource() || !level.getFluidState(m.move(0, 1, 0)).isEmpty()) continue;
+            height[i] = high[i] + top.getOwnHeight();
+            lit[i] = 1;
+            if (own == NO_SHEET) own = high[i];
+        }
+        if (own != NO_SHEET) for (int i = 0; i < n * n; i++) {
+            if (lit[i] > 0 || high[i] < own) continue;
+            FluidState top = level.getFluidState(m.set(x + i / n, own, z + i % n));
+            if (!top.is(FluidTags.WATER) || !top.isSource() || water(level, m.move(0, 1, 0))) continue;
+            height[i] = own + top.getOwnHeight();
+            lit[i] = level.getBlockState(m).isAir() ? 1 : SeaSurface.covered(level.getBrightness(LightLayer.SKY, m.move(0, -1, 0)));
+        }
+        SeaSurface.Piece[] pieces = SeaSurface.pieces(height, lit, n);
+        Top[] out = new Top[pieces.length];
+        for (int i = 0; i < out.length; i++) {
+            SeaSurface.Piece p = pieces[i];
+            out[i] = new Top(x + p.x(), p.y(), z + p.z(), 0, p.wide(), p.lit(), p.lit(), p.lit(), p.lit());
+        }
+        return out;
+    }
+
+    /** The colour the game's own water is built with in the overworld: thinner than its own, so a creature sees through the surface from both sides. */
+    public static int thin(int colour, FluidState fluid) {
+        Level level = Minecraft.getInstance().level;
+        if (!thin || level == null || level.dimension() != Level.OVERWORLD || !fluid.is(FluidTags.WATER)) return colour;
+        return colour & 0xFFFFFF | (int) ((colour >>> 24) * OpenSea.THIN) << 24;
     }
 
     private static boolean water(Level level, BlockPos at) {
@@ -208,13 +318,16 @@ public final class PoolWater {
         var stage = e.getStage();
         boolean back = stage == RenderLevelStageEvent.Stage.AFTER_SKY, bed = stage == RenderLevelStageEvent.Stage.AFTER_ENTITIES,
                 front = stage == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS;
-        if (!back && !bed && !front || !PoolView.inPool(e.getCamera()) || !rich()) return;
+        if (!back && !bed && !front || !rich()) return;
+        boolean in = PoolView.inPool(e.getCamera());
+        // From above a creature sees the same water, and for a moment after coming up some of the murk.
+        if (!in && (bed || !PoolView.sea() || !PoolView.on() || back && !PoolView.rises(e.getCamera()) || e.getCamera().getFluidInCamera() != FogType.NONE)) return;
         Minecraft mc = Minecraft.getInstance();
         // Blinded eyes see the game's own short dark, and none of this.
-        if (mc.player == null || mc.player.hasEffect(MobEffects.BLINDNESS) || mc.player.hasEffect(MobEffects.DARKNESS)) return;
+        if (PoolView.swimmer(mc) == null || mc.player.hasEffect(MobEffects.BLINDNESS) || mc.player.hasEffect(MobEffects.DARKNESS)) return;
         float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         Scene s = new Scene(e.getCamera().getPosition(), new Vec3(e.getCamera().getLookVector()), PoolView.water(), PoolView.sun(), PoolView.murk(),
-                (mc.level.getGameTime() % 24000 + partial) / 20.0, PoolLight.slant(mc.level.getTimeOfDay(partial)));
+                (mc.level.getGameTime() % 24000 + partial) / 20.0, PoolLight.slant(mc.level.getTimeOfDay(partial)), PoolView.sunk(partial, in));
         Matrix4fStack view = RenderSystem.getModelViewStack();
         view.pushMatrix();
         view.set(e.getModelViewMatrix());
@@ -227,6 +340,7 @@ public final class PoolWater {
             if (back) murk(s);
             else if (nets != null && nets.isDone() && !nets.isCompletedExceptionally()) {
                 if (bed) seabed(s);
+                else if (!in) above(s);
                 else {
                     surface(s);
                     shafts(s);
@@ -245,10 +359,20 @@ public final class PoolWater {
     }
 
     /** What a frame is drawn by: the eyes and where they look, the water, the time in seconds, and the way the light falls. */
-    record Scene(Vec3 cam, Vec3 look, PoolLight.Water water, double sun, double murk, double seconds, double[] slant) {
+    record Scene(Vec3 cam, Vec3 look, PoolLight.Water water, double sun, double murk, double seconds, double[] slant, double sunk) {
         /** Whether something about here (from the eyes) can be on the screen at all. */
         boolean ahead(double x, double y, double z) {
-            return x * look.x + y * look.y + z * look.z > -1.5;
+            return ahead(x, y, z, 1);
+        }
+
+        /** The same for the middle of something so many blocks wide. */
+        boolean ahead(double x, double y, double z, int wide) {
+            return x * look.x + y * look.y + z * look.z > -0.75 - 0.75 * wide;
+        }
+
+        /** How clearly the world above the sea shows from below, 0 to 1, this steeply up and this far through the water. */
+        double seen(double up, double far) {
+            return PoolView.sea() ? OpenSea.seen(up) * Math.sqrt(PoolLight.through(far, murk * 1.4)) : 0;
         }
 
         /** The cosine of the angle between a way of this length and the sun. */
@@ -277,10 +401,10 @@ public final class PoolWater {
         return Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
 
-    /** Behind everything: the murk's own colours all round. */
+    /** Behind everything: the murk's own colours all round, and the real sky where it shows through a creature's sea. */
     private static void murk(Scene s) {
         RenderSystem.disableDepthTest();
-        RenderSystem.disableBlend();
+        RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         int rings = 16, sides = 24;
@@ -298,7 +422,8 @@ public final class PoolWater {
         double up = Math.PI * ((double) ring / rings - 0.5), round = Math.PI * 2 * side / sides;
         double x = Math.cos(up) * Math.cos(round), y = Math.sin(up), z = Math.cos(up) * Math.sin(round);
         float[] c = PoolLight.murk(s.water, y, s.sunward(x, y, z, 1), s.sun);
-        b.addVertex((float) x * 40, (float) y * 40, (float) z * 40).setColor(c[0], c[1], c[2], 1);
+        double seen = y > 0 && sheet != NO_SHEET ? s.seen(y, Math.max(0, sheet + 1 - s.cam.y) / y) : 0;
+        b.addVertex((float) x * 40, (float) y * 40, (float) z * 40).setColor(c[0], c[1], c[2], (float) (s.sunk * (1 - seen)));
     }
 
     /** The net of light on the seabed, brighter the more sky reaches it. */
@@ -334,27 +459,53 @@ public final class PoolWater {
         return t - Math.floor(t);
     }
 
-    /** The surface from below: the murk's colour far off, the sky overhead, and bright ripples running through it. */
+    /** The surface to draw this frame: from below what is near block by block, and the rest of the sea in its cells. */
+    private static List<Top> tops(Scene s, boolean below, double reach) {
+        if (!PoolView.sea()) return TOPS;
+        SEEN.clear();
+        if (below) SEEN.addAll(TOPS);
+        double most = reach + OpenSea.CELL, half = OpenSea.CELL / 2.0;
+        for (var c : CELLS.long2ObjectEntrySet()) {
+            Cell cell = c.getValue();
+            if (cell.tops.length == 0) continue;
+            int cx = ChunkPos.getX(c.getLongKey()), cz = ChunkPos.getZ(c.getLongKey());
+            double x = cx * OpenSea.CELL + half - s.cam.x, z = cz * OpenSea.CELL + half - s.cam.z;
+            if (x * x + z * z > most * most || below && near(cx, cz) || !s.ahead(x, cell.tops[0].y - s.cam.y, z, OpenSea.CELL)) continue;
+            Collections.addAll(SEEN, cell.tops);
+        }
+        return SEEN;
+    }
+
+    private static final List<Top> SEEN = new ArrayList<>();
+
+    /** How far off the surface is drawn, in blocks. */
+    private static double reach() {
+        return PoolView.sea() ? Math.min(OpenSea.SURFACE, Minecraft.getInstance().gameRenderer.getRenderDistance()) : RANGE;
+    }
+
+    /** The surface from below: the murk's colour far off, the sky overhead, and bright ripples running through it. A creature sees the world above through it. */
     private static void surface(Scene s) {
-        if (TOPS.isEmpty()) return;
+        boolean sea = PoolView.sea();
+        double reach = reach(), range = Math.min(s.murk, reach);
+        List<Top> tops = tops(s, true, range);
+        if (tops.isEmpty()) return;
         RenderSystem.enableDepthTest();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        double reach = PoolView.sea() ? OpenSea.SURFACE : RANGE, range = Math.min(s.murk, reach);
-        for (Top at : TOPS) {
-            float x = (float) (at.x - s.cam.x), y = (float) (at.y - s.cam.y), z = (float) (at.z - s.cam.z);
-            if (y < 0.02 || !s.ahead(x + at.wide * 0.5, y, z + at.wide * 0.5)) continue;
+        for (Top at : tops) {
+            float x = (float) (at.x - s.cam.x), y = (float) (at.y - UNDER - s.cam.y), z = (float) (at.z - s.cam.z);
+            if (y < 0.02 || !s.ahead(x + at.wide * 0.5, y, z + at.wide * 0.5, at.wide)) continue;
             // Close overhead a block fills much of the view, so it is cut finer.
-            int cut = at.wide > 1 ? 1 : x * x + z * z < 16 ? 4 : x * x + z * z < 64 ? 2 : 1;
+            int cut = at.wide > 4 ? x * x + z * z < 64 * 64 ? 2 : 1 : at.wide > 1 ? 1 : x * x + z * z < 16 ? 4 : x * x + z * z < 64 ? 2 : 1;
             for (int i = 0; i < cut * cut; i++)
                 for (int k = 0; k < 4; k++) {
-                    float px = x + (i % cut + (k >> 1)) * at.wide / (float) cut, pz = z + (i / cut + (k == 1 || k == 2 ? 1 : 0)) * at.wide / (float) cut;
+                    float ax = (i % cut + (k >> 1)) / (float) cut, az = (i / cut + (k == 1 || k == 2 ? 1 : 0)) / (float) cut, px = x + ax * at.wide, pz = z + az * at.wide;
                     double far = Math.sqrt(px * px + y * y + pz * pz), up = y / far, sunward = s.sunward(px, y, pz, far), near = Math.sqrt(PoolLight.through(far, Math.min(s.murk * 1.4, reach))), sky = PoolLight.window(up);
                     float[] murk = PoolLight.murk(s.water, up, sunward, s.sun), w = s.water.window(), high = s.water.up();
-                    double glare = s.sun * 0.6 * Math.pow(Math.max(0, sunward), 60);
+                    double glare = s.sun * 0.6 * Math.pow(Math.max(0, sunward), 60), flat = Math.sqrt(px * px + pz * pz);
                     // Out at the edge of what was looked over it goes over into the murk behind it.
-                    float solid = (float) (0.88 * Mth.clamp((range - Math.sqrt(px * px + pz * pz)) / 3, 0, 1));
+                    float solid = (float) (at.lit(ax, az) * (sea ? OpenSea.veil(s.seen(up, far)) * OpenSea.fade(flat, range) : 0.88 * Mth.clamp((range - flat) / 3, 0, 1)));
                     b.addVertex(px, y, pz).setColor(lit(murk[0], high[0], w[0], sky, near, glare * s.water.sun()[0]), lit(murk[1], high[1], w[1], sky, near, glare * s.water.sun()[1]),
                             lit(murk[2], high[2], w[2], sky, near, glare * s.water.sun()[2]), solid);
                 }
@@ -363,20 +514,65 @@ public final class PoolWater {
 
         adds();
         b = pictured(s.net());
-        for (Top at : TOPS) {
-            float x = (float) (at.x - s.cam.x), y = (float) (at.y - s.cam.y - 0.004), z = (float) (at.z - s.cam.z);
-            if (y < 0.02 || !s.ahead(x + at.wide * 0.5, y, z + at.wide * 0.5)) continue;
-            for (int layer = 0; layer < 2; layer++) {
-                double tile = layer == 0 ? WAVES : SWELL, u = wrap(at.x + s.seconds * 0.12 * (layer == 0 ? 1 : -1), tile), v = wrap(at.z + s.seconds * 0.07, tile), one = 1 / tile;
-                for (int k = 0; k < 4; k++) {
-                    int cx = (k >> 1) * at.wide, cz = k == 1 || k == 2 ? at.wide : 0;
-                    double far = Math.sqrt((x + cx) * (x + cx) + y * y + (z + cz) * (z + cz)), sky = PoolLight.window(y / far);
-                    double a = (0.15 + 0.85 * s.sun) * (layer == 0 ? 0.55 : 0.45) * (0.5 + 0.5 * sky) * Math.sqrt(PoolLight.through(far, Math.min(s.murk * 1.3, reach)));
-                    corner(b, x + cx, y, z + cz, u + cx * one, v + cz * one, s.water.sun(), a);
-                }
+        for (Top at : tops) {
+            float x = (float) (at.x - s.cam.x), y = (float) (at.y - UNDER - s.cam.y - 0.004), z = (float) (at.z - s.cam.z);
+            if (y < 0.02 || !s.ahead(x + at.wide * 0.5, y, z + at.wide * 0.5, at.wide)) continue;
+            ripples(b, s, at, x, y, z, sea ? range : reach, true);
+        }
+        finish(b);
+    }
+
+    /** The surface from above: the sea's own colour laid thinly over the game's water, and the same ripples in it. */
+    private static void above(Scene s) {
+        double reach = reach();
+        List<Top> tops = tops(s, false, reach);
+        if (tops.isEmpty()) return;
+        RenderSystem.enableDepthTest();
+        RenderSystem.enablePolygonOffset();
+        RenderSystem.polygonOffset(-1, -4);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        float[] low = s.water.level(), high = s.water.up();
+        for (Top at : tops) {
+            float x = (float) (at.x - s.cam.x), y = (float) (at.y + UNDER - s.cam.y), z = (float) (at.z - s.cam.z);
+            if (y > -0.02 || !s.ahead(x + at.wide * 0.5, y, z + at.wide * 0.5, at.wide)) continue;
+            for (int k = 0; k < 4; k++) {
+                float ax = k >> 1, az = k == 1 || k == 2 ? 1 : 0, px = x + ax * at.wide, pz = z + az * at.wide;
+                b.addVertex(px, y, pz).setColor((low[0] + high[0]) / 2, (low[1] + high[1]) / 2, (low[2] + high[2]) / 2,
+                        (float) (OpenSea.TINT * at.lit(ax, az) * OpenSea.fade(Math.sqrt(px * px + y * y + pz * pz), reach)));
             }
         }
         finish(b);
+        adds();
+        b = pictured(s.net());
+        for (Top at : tops) {
+            float x = (float) (at.x - s.cam.x), y = (float) (at.y + UNDER - s.cam.y), z = (float) (at.z - s.cam.z);
+            if (y > -0.02 || !s.ahead(x + at.wide * 0.5, y, z + at.wide * 0.5, at.wide)) continue;
+            ripples(b, s, at, x, y, z, reach, false);
+        }
+        finish(b);
+        RenderSystem.polygonOffset(0, 0);
+        RenderSystem.disablePolygonOffset();
+    }
+
+    /** Two nets of light running over a square of surface, seen from below or from above. */
+    private static void ripples(BufferBuilder b, Scene s, Top at, float x, float y, float z, double reach, boolean below) {
+        boolean sea = PoolView.sea();
+        for (int layer = 0; layer < 2; layer++) {
+            double tile = layer == 0 ? WAVES : SWELL, u = wrap(at.x + s.seconds * 0.12 * (layer == 0 ? 1 : -1), tile), v = wrap(at.z + s.seconds * 0.07, tile), one = 1 / tile;
+            for (int k = 0; k < 4; k++) {
+                int ax = k >> 1, az = k == 1 || k == 2 ? 1 : 0, cx = ax * at.wide, cz = az * at.wide;
+                double far = Math.sqrt((x + cx) * (x + cx) + y * y + (z + cz) * (z + cz)), up = Math.abs(y) / far;
+                double a = (0.15 + 0.85 * s.sun) * (layer == 0 ? 0.55 : 0.45) * at.lit(ax, az);
+                if (!below) a *= OpenSea.GLINT * OpenSea.fade(far, reach);
+                else {
+                    a *= (0.5 + 0.5 * PoolLight.window(up)) * Math.sqrt(PoolLight.through(far, Math.min(s.murk * 1.3, sea ? OpenSea.SURFACE * 1.3 : reach)));
+                    if (sea) a *= OpenSea.ripples(s.seen(up, far)) * OpenSea.fade(Math.sqrt((x + cx) * (x + cx) + (z + cz) * (z + cz)), reach);
+                }
+                corner(b, x + cx, y, z + cz, u + cx * one, v + cz * one, s.water.sun(), a);
+            }
+        }
     }
 
     private static float lit(float murk, float high, float window, double sky, double near, double glare) {
@@ -393,7 +589,6 @@ public final class PoolWater {
         double range = Math.min(s.murk, RANGE), longest = PoolView.sea() ? OpenSea.SHAFT : 12;
         Vec3 way = new Vec3(s.slant[0], s.slant[1], s.slant[2]);
         for (Top at : TOPS) {
-            if (at.wide > 1) continue;
             PoolLight.Shaft shaft = PoolLight.shaft(Math.floorDiv(at.x, PoolLight.SHAFT_CELL), Math.floorDiv(at.z, PoolLight.SHAFT_CELL));
             if (shaft == null || Mth.floor(shaft.x()) != at.x || Mth.floor(shaft.z()) != at.z || at.deep < 1.5) continue;
             double tall = Math.min(at.deep * 1.1, longest);

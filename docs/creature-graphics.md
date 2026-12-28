@@ -17,7 +17,9 @@ creature stage graphics too? Not just the creature editor".
 - **Shade where parts meet**: under a jaw, behind a leg, round the foot of a spike.
 - **Living eyes**: the highlight sits on the side the sun or moon is on, pupils go wide in the dark, and at night an open eye that
   looks your way shines back from 3 to 40 blocks off.
-- **Grass and flowers that bend** out of a body's way and swing back.
+- **Grass, flowers, bushes, saplings, crops and seagrass that bend** out of a body's way and swing back. A plant has four stems that are
+  pushed one by one (`PlantLean`), and its pictures are cut into blades that bend over from the root (`PlantBend`), so it parts round a
+  body and never tilts as one flat sheet. Bushes give way less than grass, and seagrass is slow to rise.
 - **Giants** (2.2 blocks wide and up) shake the view a little and bring leaves down.
 
 - **Effects of the mod's own** in place of the game's hearts, stars and puffs: bonds, notes in the singer's colour, threats, claw arcs,
@@ -107,7 +109,7 @@ graphics card. Set `LP_NUM_THREADS=2` on such a computer, or the drawing takes e
 - All coats are drawn in one go after the bodies: changing buffers for each body cost more than the coats.
 - From 14 blocks a shadow's pixels are twice as big, and dust and scratches are left out.
 - A far figure is one ready-made mesh for each pose of its design, with no parts of its own to work out.
-- Plants bend within 16 blocks of the camera, at most 160 at a time.
+- Plants bend within 16 blocks of the camera, at most 160 at a time. Only those that lean are cut into blades, finer within 5 blocks.
 
 ## Finer parts
 
