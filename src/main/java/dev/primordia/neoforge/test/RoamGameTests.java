@@ -468,7 +468,7 @@ public final class RoamGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         Land at = land(helper, p, 400, 0);
         var level = helper.getLevel();
-        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2)).offset(0, 0, -200); // clear of every test's box
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2)).offset(0, 0, -5000); // far from every test's box
         List<net.minecraft.world.level.ChunkPos> held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(by.offset(56, 0, 0)), 6).toList();
         held.forEach(c -> level.setChunkForced(c.x, c.z, true));
         p.setNoGravity(true);
