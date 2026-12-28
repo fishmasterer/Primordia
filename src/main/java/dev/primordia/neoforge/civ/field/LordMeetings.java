@@ -203,6 +203,7 @@ public final class LordMeetings {
         }
         if (t != null && speaksForSide(server, c)) {
             acts.addAll(WarTalk.peace(p, c, t));
+            WarTalk.oath(p, c, t).ifPresent(acts::add);
             WarTalk.war(p, c, t).ifPresent(acts::add);
         } else if (war) notes.add(Notify.text("civ.lord_talk.not_ruler", Civilizations.label(server, c)));
         Net.send(p, new CityTalkPayload(speaker, c.id().toString(), Roamers.who(server, r), said, notes, acts));

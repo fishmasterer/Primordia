@@ -302,6 +302,67 @@ public final class RivalAimGameTests {
         }).thenSucceed();
     }
 
+    /** A town swears to a ruler: his wars and his peace are its own, it is paid, and leaving costs it (docs/serving-a-ruler.md). */
+    @GameTest(template = "floor", batch = "rival_aims_oath")
+    public static void aTownServesARuler(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        long today = WorldClock.day(server);
+        BlockPos hall = helper.absolutePos(new BlockPos(2, 1, 2)).offset(AWAY + 150, 0, 15000);
+        Town t = new Town(UUID.randomUUID(), p.getUUID(), "Wheelby", new Town.Hall(helper.getLevel().dimension().location().toString(), hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, today - 10);
+        TownSavedData.get(server).put(t);
+        java.util.Set<UUID> all = new java.util.HashSet<>(List.of(t.id()));
+        try {
+            var ruler = city(helper, t, "Ironwatch", RivalTrait.MARTIAL, AWAY, 15000, UUID.randomUUID(), 40, 900);
+            var foe = city(helper, t, "Coldharbour", RivalTrait.MARTIAL, AWAY + 300, 15000, UUID.randomUUID(), 40, 900);
+            all.add(ruler.id());
+            all.add(foe.id());
+            UUID us = TownSides.id(server, t.id()), his = RealmWars.side(server, ruler.id()), theirs = RealmWars.side(server, foe.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.offers(server, ruler, t) && dev.primordia.neoforge.civ.war.Oaths.of(server, t.id()).isEmpty(), "One who rules a side takes oaths");
+            RivalCities.addRelation(server, ruler.id(), t.id(), -RivalCities.relation(server, ruler, t), "test");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.swearRefusal(p, ruler, t).isPresent() && !dev.primordia.neoforge.civ.war.Oaths.swear(p, ruler, t), "Not from a town he thinks nothing of");
+            RivalCities.addRelation(server, ruler.id(), t.id(), 40, "test");
+            ServerPlayer other = TestPlayers.mock(helper);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.swearRefusal(other, ruler, t).isPresent(), "Only the leader swears");
+            RealmWars.forTestsWar(server, foe.id(), t.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.swearRefusal(p, ruler, t).isPresent(), "Not while the town is at war");
+            RealmWars.forTestsForget(server, all);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.swearRefusal(p, ruler, t).isEmpty() && dev.primordia.neoforge.civ.war.Oaths.swear(p, ruler, t), "A town at peace that he thinks well of swears: " + dev.primordia.neoforge.civ.war.Oaths.swearRefusal(p, ruler, t).map(net.minecraft.network.chat.Component::getString));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.serves(server, t.id(), ruler.id()) && !dev.primordia.neoforge.civ.war.Oaths.serves(server, t.id(), foe.id()) && dev.primordia.neoforge.civ.war.Oaths.forTestsReadsBack(server), "It serves him, and that is kept as written");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.swearRefusal(p, foe, t).isPresent(), "And nobody else");
+            // His war is the town's.
+            helper.assertTrue(TownSides.declareRefusal(p, foe, t).isPresent() && !TownSides.declare(p, foe, t) && RealmWars.state(server).war(us, theirs).isEmpty(), "It declares no war of its own");
+            RealmWars.forTestsWar(server, foe.id(), ruler.id());
+            var war = RealmWars.state(server).war(us, theirs).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The town is not in its ruler's war"));
+            helper.assertTrue(war.a().equals(theirs) && RealmWars.state(server).war(us, his).isEmpty(), "It joins on his side: " + war);
+            helper.assertTrue(TownSides.askRefusal(p, foe, t).isPresent() && TownSides.ask(p, foe, t).isEmpty() && TownSides.price(server, foe, t) == 0, "And asks for no peace of its own");
+            int fund = dev.primordia.neoforge.money.Money.fund(server, t.id());
+            RealmWars.count(server, foe.id(), t.id(), 4, 0, 0);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == fund + 4 * dev.primordia.core.civ.rival.OathRules.HEAD, "It is paid for his enemies it strikes down: " + (dev.primordia.neoforge.money.Money.fund(server, t.id()) - fund));
+            RealmWars.count(server, foe.id(), t.id(), 1000, 0, 0);
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == fund + dev.primordia.core.civ.rival.OathRules.HEADS_A_DAY, "Up to a sum a day: " + (dev.primordia.neoforge.money.Money.fund(server, t.id()) - fund));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.pay(server, t) == dev.primordia.core.civ.rival.OathRules.pay(dev.primordia.neoforge.civ.war.Payroll.tomorrow(server, t)), "At dawn it is paid half its troops' wages");
+            // His peace is the town's.
+            RealmWars.forTestsPeace(server, foe.id(), ruler.id());
+            helper.assertTrue(RealmWars.state(server).war(us, theirs).isEmpty() && RealmWars.state(server).war(his, theirs).isEmpty(), "When he makes peace the town is at peace");
+            // Leaving.
+            RealmWars.forTestsForget(server, all);
+            RealmWars.forTestsWar(server, ruler.id(), foe.id());
+            helper.assertTrue(RealmWars.state(server).war(us, theirs).isPresent(), "In his next war too");
+            int thought = RivalCities.relation(server, ruler, t);
+            helper.assertTrue(!dev.primordia.neoforge.civ.war.Oaths.leave(other, t) && dev.primordia.neoforge.civ.war.Oaths.leave(p, t), "Only the leader breaks the oath");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.of(server, t.id()).isEmpty() && RealmWars.state(server).war(us, theirs).isEmpty() && RealmWars.state(server).war(his, theirs).isPresent(), "The town is at peace with his enemies, and he is not");
+            helper.assertTrue(RealmWars.state(server).truce(us, his, today) && RivalCities.relation(server, ruler, t) == thought - dev.primordia.core.civ.rival.OathRules.BROKEN, "There is a truce between them, and he thinks less of it: " + RivalCities.relation(server, ruler, t));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Oaths.swearRefusal(p, ruler, t).isPresent() && !dev.primordia.neoforge.civ.war.Oaths.swear(p, ruler, t), "Nobody takes its oath again at once");
+        } finally {
+            dev.primordia.neoforge.civ.war.Oaths.forTestsForget(server, t.id());
+            RealmWars.forTestsForget(server, all);
+            TownSides.forTestsForget(server, all);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
     /** A town of players is a side in the wars: declared on while it may be, with a day's warning, standing still while they are away. */
     @GameTest(template = "floor", batch = "rival_aims_town_war")
     public static void playersAreASideInAWar(GameTestHelper helper) {

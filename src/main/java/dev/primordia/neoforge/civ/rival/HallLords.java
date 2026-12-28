@@ -166,6 +166,7 @@ public final class HallLords {
             if (!war && Bargains.open(p, c, t)) acts.add(CityFolk.action(BARGAIN, Notify.text("civ.lord_talk.act.bargain"), Notify.text("civ.hall_lord.bargain.does", c.name()), Optional.empty()));
             if (Civilizations.isSeat(p.server, c.id())) {
                 acts.addAll(WarTalk.peace(p, c, t));
+                WarTalk.oath(p, c, t).ifPresent(acts::add);
                 WarTalk.war(p, c, t).ifPresent(acts::add);
             } else if (war) notes.add(Notify.text("civ.lord_talk.not_ruler", Civilizations.label(p.server, c)));
         }

@@ -6,7 +6,9 @@ import dev.primordia.core.civ.rival.TownWarRules;
 import dev.primordia.core.civ.rival.WarPayRules;
 import dev.primordia.core.civ.rival.WarRules;
 import dev.primordia.neoforge.money.Money;
+import dev.primordia.core.civ.rival.OathRules;
 import dev.primordia.neoforge.civ.war.HeldTowns;
+import dev.primordia.neoforge.civ.war.Oaths;
 import dev.primordia.neoforge.civ.war.RealmWars;
 import dev.primordia.neoforge.civ.war.TownSides;
 import dev.primordia.neoforge.civ.war.WarPayments;
@@ -28,7 +30,8 @@ public final class WarTalk {
     private WarTalk() {}
 
     private static final String WAR = "war", WAR_YES = "war:yes", PEACE = "peace", PEACE_YES = "peace:yes", PEACE_NO = "peace:no", PEACE_PAY = "peace:pay", PEACE_PAY_YES = "peace:pay:yes:",
-            PAY_OFF = "peace:payoff", TOWN_BACK = "town:back", TAKE_IN = "city:back", RANSOM = "captive:ransom:", FREE = "captive:free:";
+            PAY_OFF = "peace:payoff", TOWN_BACK = "town:back", TAKE_IN = "city:back", RANSOM = "captive:ransom:", FREE = "captive:free:",
+            OATH = "oath", OATH_YES = "oath:yes", OATH_LEAVE = "oath:leave", OATH_LEAVE_YES = "oath:leave:yes";
 
     /** What is said back. With {@code more} it is a page of its own that asks once again, under {@code note}; without, the first page again. */
     public record Answer(String said, String note, List<CityTalkPayload.Action> more) {
@@ -37,7 +40,8 @@ public final class WarTalk {
 
     public static boolean is(String action) {
         return action.equals(WAR) || action.equals(WAR_YES) || action.equals(PEACE) || action.equals(PEACE_YES) || action.equals(PEACE_NO) || action.equals(PEACE_PAY) || action.startsWith(PEACE_PAY_YES)
-                || action.equals(PAY_OFF) || action.equals(TOWN_BACK) || action.equals(TAKE_IN) || action.startsWith(RANSOM) || action.startsWith(FREE);
+                || action.equals(PAY_OFF) || action.equals(TOWN_BACK) || action.equals(TAKE_IN) || action.startsWith(RANSOM) || action.startsWith(FREE)
+                || action.equals(OATH) || action.equals(OATH_YES) || action.equals(OATH_LEAVE) || action.equals(OATH_LEAVE_YES);
     }
 
     private static CityTalkPayload.Action action(String id, String label, String hint, Optional<Component> no) {
@@ -112,6 +116,16 @@ public final class WarTalk {
         return Optional.of(action(WAR, "Declare war", "On " + Civilizations.label(p.server, c) + ". Only your town's leader can.", TownSides.declareRefusal(p, c, t)));
     }
 
+    /** The oath a town could swear to this ruler, or the one it could break (docs/serving-a-ruler.md). Nothing with one who rules no side, or while it serves another. */
+    public static Optional<CityTalkPayload.Action> oath(ServerPlayer p, RivalCity c, Town t) {
+        MinecraftServer server = p.server;
+        if (!Oaths.offers(server, c, t)) return Optional.empty();
+        if (Oaths.serves(server, t.id(), c.id()))
+            return Optional.of(action(OATH_LEAVE, "Leave their service", "Your town serves " + Civilizations.label(server, c) + " and is paid " + sum(Oaths.pay(server, t)) + " at dawn. Only your town's leader can end that.", Oaths.leaveRefusal(p, t)));
+        if (Oaths.of(server, t.id()).isPresent()) return Optional.empty();
+        return Optional.of(action(OATH, "Swear to serve them", "Your town fights the wars of " + Civilizations.label(server, c) + " and is paid for it. Only your town's leader can.", Oaths.swearRefusal(p, c, t)));
+    }
+
     private static String theyPay(MinecraftServer server, RivalCity c, Town t) {
         int pay = WarPayments.owes(server, RealmWars.side(server, c.id()), TownSides.id(server, t.id()));
         return pay <= 0 ? "" : " It pays your town " + sum(pay) + " a day for " + WarPayRules.DAYS + " days played, as far as its markets hold that much.";
@@ -130,6 +144,25 @@ public final class WarTalk {
         }
         if (action.startsWith(RANSOM) || action.startsWith(FREE)) return settle(p, t, action, theirs(p.server, c, t));
         switch (action) {
+            case OATH -> {
+                if (Oaths.offers(p.server, c, t) && Oaths.swearRefusal(p, c, t).isEmpty())
+                    return Optional.of(new Answer("You would put " + t.name() + " under our banner? Say it once more and we take your word.", "Your town keeps its land, its fund and the cities it holds. From now on the wars of "
+                            + Civilizations.label(p.server, c) + " are yours and so is its peace: you declare no war and make no peace yourselves. At every dawn one of you is here for, it pays your town half your troops' wages, now "
+                            + sum(Oaths.pay(p.server, t)) + ", and " + sum(OathRules.HEAD) + " for each of its enemies your troops strike down, up to " + sum(OathRules.HEADS_A_DAY) + " a day. Leaving costs you its good opinion (-"
+                            + OathRules.BROKEN + "), and nobody takes your oath for " + OathRules.WAIT + " days.", List.of(new CityTalkPayload.Action(OATH_YES, "Swear the oath", "Its wars begin for you at once.", true))));
+            }
+            case OATH_YES -> {
+                if (Oaths.swear(p, c, t)) return Optional.of(new Answer("Then " + t.name() + " rides with " + c.name() + ". Our enemies are yours. Do not make us regret it."));
+            }
+            case OATH_LEAVE -> {
+                if (Oaths.serves(p.server, t.id(), c.id()) && Oaths.leaveRefusal(p, t).isEmpty())
+                    return Optional.of(new Answer("You would take back your word, " + t.name() + "?", "You are at peace with its enemies at once, and there is a truce of " + OathRules.TRUCE + " days between you and "
+                            + Civilizations.label(p.server, c) + ". It thinks less of your town (-" + OathRules.BROKEN + "), your pay ends, and nobody takes your oath for " + OathRules.WAIT + " days.",
+                            List.of(new CityTalkPayload.Action(OATH_LEAVE_YES, "Break the oath", "There is no taking this back.", true))));
+            }
+            case OATH_LEAVE_YES -> {
+                if (Oaths.serves(p.server, t.id(), c.id()) && Oaths.leave(p, t)) return Optional.of(new Answer("Go, then. " + c.name() + " will remember what your word was worth."));
+            }
             case WAR -> {
                 if (TownSides.mayDeclare(p.server, c, t) && TownSides.declareRefusal(p, c, t).isEmpty())
                     return Optional.of(new Answer("War, " + t.name() + "? Say it once more and it is done.", "It begins at once, and goes on for a day whether you stay or not. The lords of " + Civilizations.label(p.server, c)

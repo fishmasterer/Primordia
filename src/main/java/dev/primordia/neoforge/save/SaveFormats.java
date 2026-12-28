@@ -1129,6 +1129,10 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> LORD_CAPTIVES = Versioned.nbt("lord_captives")
             .step(0, Versioned.introduced())
             .build();
+    /** World data {@code primordia_oaths} (Oaths): the towns of players in the service of a ruler (docs/serving-a-ruler.md). */
+    public static final Migrations<CompoundTag> OATHS = Versioned.nbt("oaths")
+            .step(0, Versioned.introduced())
+            .build();
     /** World data {@code primordia_town_names} (TownNames): what each town is known for by its deeds (docs/town-name.md). */
     public static final Migrations<CompoundTag> TOWN_NAMES = Versioned.nbt("town_names")
             .step(0, Versioned.introduced())

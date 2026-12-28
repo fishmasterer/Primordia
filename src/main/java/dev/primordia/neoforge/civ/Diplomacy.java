@@ -226,6 +226,11 @@ public final class Diplomacy {
         Relation r = relation(server, me, target);
         Optional<String> no = TownDiplomacy.allianceRefusal(met(server, me, target), r.stance(), r.meter(), rivalsEitherWay(server, me, target));
         if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
+        // A town in a ruler's service fights his wars alone: an alliance swears as one or not at all, and for now not at all.
+        for (Town x : List.of(t.get(), o.get())) {
+            Optional<String> ruler = dev.primordia.neoforge.civ.war.Oaths.ruler(server, x.id());
+            if (ruler.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.oath.no_allies", x.name(), ruler.get()); return false; }
+        }
         Data d = Data.get(server);
         if (d.offers.getOrDefault(target, Set.of()).contains(me)) {
             RelationLedger.StanceResult res = Relations.setStance(server, side(me), side(target), Stance.ALLIED);
