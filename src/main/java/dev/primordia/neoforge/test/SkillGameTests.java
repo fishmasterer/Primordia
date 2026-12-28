@@ -242,4 +242,21 @@ public final class SkillGameTests {
         }
         helper.succeed();
     }
+
+    /** The page has what is open, says which part is missing, and arrives whole. */
+    @GameTest(template = "floor", batch = "skill_page", timeoutTicks = 100)
+    public static void theSkillPageShowsWhatIsOpen(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.survival(helper);
+        Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        TestPlayers.ready(p);
+        Skills.set(p.server, p.getUUID(), Skill.CLAWS, 77);
+        var page = dev.primordia.neoforge.civ.hero.HeroDesk.skills(p);
+        var you = page.people().getFirst();
+        helper.assertTrue(you.open().contains(Skill.CLAWS) && !you.open().contains(Skill.TRADING) && you.sheet().level(Skill.CLAWS) == 77, "What a creature can learn, and no more: " + you.open());
+        helper.assertTrue(you.lacks().contains(Skill.SHOOTING) && !you.lacks().contains(Skill.CLAWS), "It has nothing to shoot with: " + you.lacks());
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.SkillPagePayload.STREAM_CODEC.encode(buf, page);
+        helper.assertTrue(dev.primordia.neoforge.network.SkillPagePayload.STREAM_CODEC.decode(buf).equals(page) && buf.readableBytes() == 0, "It arrives whole");
+        helper.succeed();
+    }
 }

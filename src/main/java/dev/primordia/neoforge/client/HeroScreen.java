@@ -339,7 +339,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
     }
 
     /** What a skill gives now, as the player reads it: a count, or hundredths. */
-    private static String amount(Skill s, int level) {
+    static String amount(Skill s, int level) {
         java.util.function.ToDoubleFunction<Skill> of = x -> x == s ? level : 0;
         return switch (s) {
             case LEADING -> String.valueOf((int) HeroRules.points(of, HeroGift.TROOPS));

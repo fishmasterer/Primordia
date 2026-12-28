@@ -72,6 +72,10 @@ public final class ClientSkills {
             Gain x = GAINS.get(i);
             y -= 11;
             int fade = (int) Math.max(8, 255 * Math.min(1, (SHOWN - (now - x.at)) / 800.0)); // text fainter than that is drawn solid
+            if (sheet.level(x.skill) == 1) {
+                Tidepool.right(g, font, Tidepool.tr("skill.look", PlayerFormClient.SKILLS.getTranslatedKeyMessage().getString()), g.guiWidth() - 8, y, fade << 24 | 0xCDBF9F, true);
+                y -= 11;
+            }
             Tidepool.right(g, font, Tidepool.tr("skill.gained", Tidepool.tr("skill." + x.skill.id()), sheet.level(x.skill)), g.guiWidth() - 8, y, fade << 24 | Tidepool.TEXT & 0xFFFFFF, true);
         }
     }

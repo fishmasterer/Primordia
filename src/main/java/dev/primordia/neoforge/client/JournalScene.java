@@ -57,6 +57,13 @@ final class JournalScene implements AutoCloseable {
     /** The look is brought to what is chosen a little at a time: how close, and how far the picture is moved for it. */
     private double close = 1, dx, dy, x = Double.NaN, high;
     private long last;
+    /** Where parts of the creature are on the screen, in GUI pixels, as it was last drawn. */
+    private Marks marks;
+
+    /** The end of its tail, what it shoots with (or its back), its jaws, and its feet. */
+    record Marks(double[] tail, double[] shoots, double[] jaws, double[] feet) {}
+
+    Marks marks() { return marks; }
     private Genome was;
     private CreatureRig rig;
 
@@ -122,6 +129,7 @@ final class JournalScene implements AutoCloseable {
         dy += (toY - dy) * k;
         float scale = (float) (high * 0.85 / size * close);
         stage.dark(who.dark());
+        if (!boxes.isEmpty()) marks = marks(w, h, view(g, x + dx, feet + dy, scale, yaw), body, built, Math.max(1, look.look() == null ? boxes.size() : look.look().bodyBoxes()));
         stage.draw(g, w, h, view(g, x + dx, feet + dy, scale, yaw), scale, yaw, PITCH, size, false, 0, 0, place.hour(), boxes, look, body, time, null);
         RenderSystem.clear(256, Minecraft.ON_OSX); // the country is as deep as it is wide: what is drawn over it starts from a clean slate
     }
@@ -154,6 +162,35 @@ final class JournalScene implements AutoCloseable {
             n++;
         }
         return n == 0 ? null : new float[]{sx / n, sy / n};
+    }
+
+    private static Marks marks(int w, int h, Matrix4f view, Genome body, BodyMesher.Built built, int bodyBoxes) {
+        double[] tail = null, jaws = null, top = null, low = null, shoots = new double[3];
+        List<OrientedBox> boxes = built.boxes();
+        double mid = 0;
+        int n = Math.min(bodyBoxes, boxes.size());
+        for (int i = 0; i < n; i++) mid += boxes.get(i).center().z() / n;
+        for (int i = 0; i < boxes.size(); i++) {
+            var c = boxes.get(i).center();
+            double[] at = {c.x(), c.y(), c.z()};
+            int owner = i < built.owners().size() ? built.owners().get(i) : -1;
+            if (owner >= 0 && owner < body.parts().size()) {
+                var def = PartDataLoader.INSTANCE.get(body.parts().get(owner).partId());
+                if (def.isPresent() && dev.primordia.core.companion.Shot.isRanged(def.get().abilities())) for (int k = 0; k < 3; k++) shoots[k] = shoots[k] == 0 ? at[k] : (shoots[k] + at[k]) / 2;
+            }
+            if (tail == null || at[2] < tail[2]) tail = at;
+            if (jaws == null || at[2] > jaws[2]) jaws = at;
+            // Of all feet, the one nearest the middle.
+            if (low == null || at[1] < low[1] - 0.12 || at[1] < low[1] + 0.12 && Math.abs(at[2]) < Math.abs(low[2])) low = at;
+            if (i >= n) continue;
+            if (top == null || at[1] - Math.abs(at[2] - mid) > top[1] - Math.abs(top[2] - mid)) top = at;
+        }
+        return new Marks(on(w, h, view, tail), on(w, h, view, shoots[0] == 0 && shoots[1] == 0 ? top : shoots), on(w, h, view, jaws), on(w, h, view, low));
+    }
+
+    private static double[] on(int w, int h, Matrix4f view, double[] at) {
+        double[] p = at == null ? null : EditorStage.on(w, h, view, at[0], at[1], at[2]);
+        return p == null ? new double[]{w / 2.0, h / 2.0} : new double[]{p[0] * w, p[1] * h};
     }
 
     private static void stars(GuiGraphics g, int w, int h) {

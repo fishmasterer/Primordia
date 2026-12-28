@@ -69,6 +69,8 @@ public final class PlayerFormClient {
     public static final KeyMapping TEAM = new KeyMapping("key.primordia.team", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
     /** The Party screen: your troops, and your town's garrison while you are near it. */
     public static final KeyMapping PARTY = new KeyMapping("key.primordia.party", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, CATEGORY);
+    /** Your skills, and your heroes'. */
+    public static final KeyMapping SKILLS = new KeyMapping("key.primordia.skills", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_I, CATEGORY);
     /** The Test menu, for operators only: it does nothing for anyone else. */
     public static final KeyMapping TEST_MENU = new KeyMapping("key.primordia.test_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_U, CATEGORY);
     /**
@@ -92,6 +94,7 @@ public final class PlayerFormClient {
             e.register(JOURNAL);
             e.register(TEAM);
             e.register(PARTY);
+            e.register(SKILLS);
             e.register(STYLE_ABILITY);
             e.register(HEAVY);
             e.register(BURROW);
@@ -200,6 +203,7 @@ public final class PlayerFormClient {
             while (JOURNAL.consumeClick()) openJournal();
             while (TEAM.consumeClick()) openTeam();
             while (PARTY.consumeClick()) PartyScreen.ask();
+            while (SKILLS.consumeClick()) SkillScreen.ask();
             while (TEST_MENU.consumeClick()) TestMenuScreen.key();
             while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
             while (ORDERS.consumeClick()) {

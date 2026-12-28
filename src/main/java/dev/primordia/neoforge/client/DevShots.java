@@ -70,6 +70,8 @@ public final class DevShots {
     /** {@code -Pshots=editor}: the creature editor in every mode, country, light and screen size, then all of {@code drag} ({@link EditorShots}). */
     /** {@code -Pshots=shape}: the Shape view ({@link ShapeShots}). */
     static final boolean SHAPE = "shape".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=skills}: the skill page at each stage, a hero's, and tracks on the ground ({@link SkillShots}). */
+    static final boolean SKILLS = "skills".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=scenes}: a creature in the wide country, the Nest and the beach ({@link SceneShots}). */
     static final boolean SCENES = "scenes".equals(System.getProperty("primordia.shots"));
     static final boolean EDITOR = "editor".equals(System.getProperty("primordia.shots"));
@@ -440,6 +442,10 @@ public final class DevShots {
         }
         if (SCENES) {
             if (SceneShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (SKILLS) {
+            if (SkillShots.run(mc, tick)) mc.stop();
             return;
         }
         if (JOURNAL) {

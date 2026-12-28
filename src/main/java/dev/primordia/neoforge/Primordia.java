@@ -668,6 +668,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TotemActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TownCrewsPayload.TYPE, dev.primordia.neoforge.network.TownCrewsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townCrews(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.SkillPagePayload.TYPE, dev.primordia.neoforge.network.SkillPagePayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.skillPage(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HeroPayload.TYPE, dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hero(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HeroPickPayload.TYPE, dev.primordia.neoforge.network.HeroPickPayload.STREAM_CODEC,

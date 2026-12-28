@@ -73,6 +73,19 @@ everything of theirs, so that friends can't train on each other. The last does c
 
 **Against other players**, their packs, heroes, tribes and troops, a skill adds at most 20% damage, and 40% while their towns are at war (`TownWars.between`).
 
+## The page
+
+The Skills key (I) asks the server (`HeroDesk.skills`) for the sheets of the player and all their heroes, and `client/SkillScreen` shows them. The creature stands where its
+stage is at home: in its Nest, at its tribe's camp or before a town's Hall (`EditorStage.Scene`, built in `core/diorama/StageSet`), always at dusk. It works anywhere,
+for the place is a picture and not the player's own.
+
+- The skills of the body are tied to the part they use, and where one is missing the page says what is needed.
+- The others hang as cords from the bone of their attribute, with a bead for every 25 points and a carved one for every 50. Skills of later stages are not shown.
+- What a skill gives comes first in a sentence, then how it trains, and a bar to the next point.
+- It is laid out in units of whole screen dots, at least 700 by 400 of them. A smaller window has a plain list.
+
+Pictures: `./gradlew runClient -Pshots=skills`.
+
 ## Worlds from before the sheet
 
 Everybody keeps what they had, on the new scale.

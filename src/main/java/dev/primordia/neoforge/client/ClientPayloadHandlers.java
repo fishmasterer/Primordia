@@ -182,6 +182,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> KinScreen.got(msg));
     }
 
+    public static void skillPage(dev.primordia.neoforge.network.SkillPagePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> SkillScreen.got(msg));
+    }
+
     public static void hero(dev.primordia.neoforge.network.HeroPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> HeroScreen.got(msg));
     }

@@ -529,6 +529,14 @@ public final class JournalGuide {
                     "Bosses fight in phases. Each new one starts with a roar that throws everyone back and empties the stagger bar. A giant has two: from half health its stomp lands twice, and it throws earth at shooters.",
                     "An apex has three. In the second it links two moves, then rests longer. In the third it rests less and uses its signature move. The Undertow surges through water and pulls you in. The Highwing dives where its shadow falls.",
                     "Every extra player who hurts a boss makes it tougher for that fight, so a crowd doesn't make it easy. Give each of you a job: one takes its eye, one fills the stagger bar, one keeps the others standing.")),
+            new Page("skills", "Skills", List.of(
+                    "You get better at what you do. There are fifteen skills, from 0 to 300, and each grows by being used. Press [key:skills] to see yours on your creature.",
+                    "Skills of the body belong to the parts you wear. Without a tail or horns, or a part that shoots, that skill waits until you grow one. What you learned stays.",
+                    "Fighting only teaches you against something that fights back. Animals in a pen, and whatever comes out of a spawner, teach nothing.",
+                    "Minecraft's own ways teach too: mining ore, harvesting, cooking, taming, trading in villages and walking new land. Each day teaches only so much of one skill.",
+                    "New skills open with each stage. Your heroes have skills of their own, and for your party only the best of you counts.",
+                    "Scouting finds the tracks of lords, robbers and traders. You see them on the ground and on the Atlas. Stand by them to read what they tell: more with every 25 points.",
+                    "Try this: press [key:skills], pick a skill and read how it trains.")),
             new Page("evade", "Evade", List.of(
                     "Tap [key:evade] to sidestep the way you are moving, or backwards if you stand still. Hits pass through you for a moment.",
                     "Hold [key:evade] to brace. It stops light hits from the front and halves heavy ones; with a shell, plates or armoured legs it stops both. A creature over twice your size hits harder, and its heavy hits can't be held.",
@@ -1115,7 +1123,7 @@ public final class JournalGuide {
                     new Group("first", "nest", "editor", "diet", "growing"),
                     new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
-                    new Group("body", "elements", "sea", "caves", "abilities", "style", "stealth"),
+                    new Group("body", "skills", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "remains", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),

@@ -124,6 +124,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Hero | One of your kin or a companion with skills of their own, who follows you by name | champion, leader, character |
+| Attribute | Strength, Toughness, Cunning, Charm or Wits: what three skills each come from | stat, characteristic |
+| Tracks | What lords, robbers and traders leave on the ground; a scout reads them | trail, footprints (for the thing you read) |
 | Skill | One of fifteen things you or a hero learn by doing, 0 to 300: Claws and jaws, Tail and horns, Shooting, Running, Evading, Carving, Scouting, Tactics, Looting, Befriending, Leading, Trading, Building, Providing, Healing. A hero learns six so far | level, stat, XP |
 | Talent | One of two things a hero can choose at 150 and at 250 in a skill, for good. The code calls it a perk (`HeroPerk`) | perk, trait |
 | Captain (hero) | A hero who leads a party of their own | lieutenant, commander |

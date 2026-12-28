@@ -3,18 +3,21 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.network.TracksPayload;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -36,6 +39,8 @@ public final class TracksClient {
 
     /** Half the length of the stretch that shows, how far off it is drawn, and from how near it is read; all in blocks. */
     private static final double HALF = 14, DRAWN = 64, READ = 6;
+    /** The tallest tree that tracks are looked for under. */
+    private static final int TREE = 32;
     /** One foot after the other, and how far apart those who walked side by side are. */
     private static final double STRIDE = 0.9, ABREAST = 1.1;
 
@@ -95,8 +100,10 @@ public final class TracksClient {
 
     /** A pad and three toes, flat on the ground. */
     private static void foot(VertexConsumer out, Matrix4f at, ClientLevel level, Foot f, double fx, double fz, int colour) {
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(f.x), (int) Math.floor(f.z));
-        BlockPos below = BlockPos.containing(f.x, y - 1, f.z);
+        // The game is told of no height that leaves the leaves out, so it is a few steps down from the top of a tree.
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(f.x), (int) Math.floor(f.z));
+        BlockPos.MutableBlockPos below = new BlockPos.MutableBlockPos((int) Math.floor(f.x), y - 1, (int) Math.floor(f.z));
+        for (int i = 0; i < TREE && over(level, below); i++) below.move(0, -1, 0);
         var ground = level.getBlockState(below);
         if (!ground.getFluidState().isEmpty()) return;
         var shape = ground.getCollisionShape(level, below);
@@ -107,6 +114,11 @@ public final class TracksClient {
             double on = f.size * (t == 0 ? 1.75 : 1.5), side = t * f.size * 0.75;
             quad(out, at, f.x + fx * on + fz * side, h, f.z + fz * on - fx * side, fx, fz, f.size * 0.5, f.size * 0.25, colour);
         }
+    }
+
+    private static boolean over(ClientLevel level, BlockPos at) {
+        var s = level.getBlockState(at);
+        return s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.getFluidState().isEmpty() && s.getCollisionShape(level, at).isEmpty();
     }
 
     private static void quad(VertexConsumer out, Matrix4f at, double x, float y, double z, double fx, double fz, double along, double across, int colour) {
@@ -142,10 +154,9 @@ public final class TracksClient {
             }
         }
         if (near == null || near.line().isEmpty()) return;
-        Font font = Tidepool.font();
-        List<FormattedCharSequence> lines = font.split(net.minecraft.network.chat.Component.literal(near.line()), 180);
-        int w = lines.stream().mapToInt(font::width).max().orElse(0) + 12, h = lines.size() * 10 + 7, x = (g.guiWidth() - w) / 2, y = g.guiHeight() / 2 + 24;
-        Tidepool.hudPanel(g, x, y, w, h);
-        for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x + 6, y + 4 + i * 10, Tidepool.TEXT, false);
+        try (Fine f = Fine.open(g)) {
+            double y = f.h / 2 + 18;
+            for (FormattedText line : Tidepool.font().getSplitter().splitLines(near.line(), 200, Style.EMPTY)) f.say(Component.literal(line.getString().strip()), f.w / 2, y += 11, Tidepool.TEXT, 0.5);
+        }
     }
 }
