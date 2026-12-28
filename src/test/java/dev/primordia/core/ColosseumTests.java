@@ -98,9 +98,43 @@ public final class ColosseumTests {
                 check(-Math.sin(yaw) * -q[0] + Math.cos(yaw) * -q[2] > 0, who + " looks inward");
             }
         }
+        lid(p, at);
         var crowd = p.crowd(ColosseumRules.CROWD);
         check(crowd.size() == ColosseumRules.CROWD && new HashSet<>(p.seats()).containsAll(crowd), at + "seats for all who come: " + crowd.size());
         check(crowd.stream().noneMatch(s -> ColosseumPlan.onSand(s.x(), s.z(), 0)), at + "and none on the sand");
+    }
+
+    /** Nobody gets anywhere on the sand, or off it, that a fighter can't follow to or strike at from beside it. */
+    private static void lid(ColosseumPlan p, String at) {
+        List<String> names = p.palette();
+        boolean sea = names.contains("barrier[waterlogged=true]");
+        int high = 0, open = 0, low = 0;
+        String first = "";
+        for (int x = -44; x <= 44; x++) for (int z = -36; z <= 36; z++) {
+            boolean sand = ColosseumPlan.onSand(x, z, 0);
+            if (!sand && !(ColosseumPlan.onSand(x, z, -1))) continue;
+            int floor = p.floor(x, z), lid = p.lid(x, z);
+            if (!sand) { // the wall round it: closed from its top all the way up
+                for (int y = lid; y <= 60; y++) if (names.get(p.number(x, y, z)).equals("air") || names.get(p.number(x, y, z)).equals("water")) open++;
+                if (lid > 60) open++;
+                continue;
+            }
+            if (p.open(x, z) && lid < floor + 3) low++;
+            if (sea) {
+                if (lid > floor + 16) high++;
+                continue;
+            }
+            for (int y = floor + 3; y < 60; y++) { // every top that somebody could stand on, over what can be struck at
+                String under = names.get(p.number(x, y - 1, z)), here = names.get(p.number(x, y, z)), over = names.get(p.number(x, y + 1, z));
+                if (!under.equals("air") && !under.startsWith("water") && !under.startsWith("barrier") && !under.contains("vine") && !under.contains("carpet") && here.equals("air") && over.equals("air")) {
+                    high++;
+                    if (first.isEmpty()) first = x + " " + y + " " + z + " " + under;
+                }
+            }
+        }
+        check(high == 0, at + high + " places out of reach, such as " + first);
+        check(open == 0, at + "a way into the seats: " + open);
+        check(low == 0, at + "room over every open spot on the sand: " + low);
     }
 
     /** What asks whether a level is the apexes' world must not mean the colosseums' as well: that is {@code ArenaLevel.borrowed}. Sort a new caller before adding it here. */

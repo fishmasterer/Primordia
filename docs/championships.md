@@ -53,7 +53,8 @@ Each fight has a colosseum of its own in another world, as an apex's challenge h
   It is paid only to the champion.
 - The champion gets the prize, their bets, and 12 Influence with the city.
 - There is one try. Being beaten, leaving, giving up and logging out all lose it, and so does resting for more than five minutes between two rounds. After a crash, or when the server stops, it is still open and the bets are given back.
-- During a round nobody else can hurt a fighter, and a fighter hurts nobody else. Whoever climbs into the seats, or stands on something out of reach for five seconds, is put back on the sand. Nobody enters in creative mode or without room for the prize. One player at a time fights in a city's championship, but several can practise.
+- During a round nobody else can hurt a fighter, and a fighter hurts nobody else. Nobody gets out of the others' reach: barriers nobody sees close the seats off, and the air over everything on the sand that a fighter couldn't follow onto (`ColosseumLid`). Slopes, tops a block high and narrow ones of two stay open. Wings, gliders and jump packs don't work there. Whoever gets up there all the same is put back on the sand.
+- The player's side is blue, with an arrow over each and an outline. The other sides are red, yellow and pink, and in practice everybody is orange (`RingSide`). A fighter wears the colour as a cloth, and has it on its name and in the list before the round. Nobody enters in creative mode or without room for the prize. One player at a time fights in a city's championship, but several can practise.
 
 ## Practice
 

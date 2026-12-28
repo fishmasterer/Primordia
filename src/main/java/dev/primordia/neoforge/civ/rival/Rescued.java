@@ -5,6 +5,7 @@ import dev.primordia.core.civ.rival.CrowdTalk;
 import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.Thanks;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -31,6 +32,7 @@ public final class Rescued {
     }
 
     private static void thank(MinecraftServer server, Town t, String by, RivalCity c, Thanks.Saved s) {
+        TownNames.did(server, t.id(), TownName.Deed.RESCUED);
         Thanks.Kind k = s.kind();
         long day = WorldClock.day(server);
         int had = Thanks.had(o -> RivalCities.progress(server, c.id(), t.id(), Thanks.ROUTE, o.id()), day);

@@ -127,7 +127,10 @@ public final class LordCaptives {
         if (c == null) return false;
         String who = name(server, c);
         remove(server, city);
-        if (goodwill) RivalCities.addRelation(server, city, c.holder(), CaptiveLord.GOODWILL, "you let its leader go");
+        if (goodwill) {
+            RivalCities.addRelation(server, city, c.holder(), CaptiveLord.GOODWILL, "you let its leader go");
+            dev.primordia.neoforge.civ.rival.TownNames.did(server, c.holder(), dev.primordia.core.civ.rival.TownName.Deed.FREED_LEADER);
+        }
         TownSavedData.get(server).get(c.holder()).ifPresent(t -> RivalActs.tell(server, t, Notify.text(goodwill ? "civ.lord_captive.let_go" : "civ.lord_captive.freed", who).withStyle(ChatFormatting.GOLD)));
         return true;
     }

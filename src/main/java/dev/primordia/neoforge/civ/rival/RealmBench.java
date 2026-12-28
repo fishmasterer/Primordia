@@ -35,6 +35,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -145,7 +146,7 @@ public final class RealmBench {
         for (RivalCity c : data.places()) Villages.forTestsSettle(server, c);
         LOG.info("RealmBench: {} cities of the stage, {} far ones, {} castles", data.stageAtlas(t.id()).size(), data.far(t.id()).size(), data.castles().size());
         for (Civilization c : Civilizations.all(server))
-            LOG.info("RealmBench:   {}: {}", c.name(), c.cities().stream().map(data::get).flatMap(java.util.Optional::stream).map(x -> x.x() + "," + x.z() + (data.outer(x.id()) ? " far" : "") + (x.id().equals(c.capital()) ? " capital" : "")).toList());
+            LOG.info("RealmBench:   {}: {}", c.name(), c.cities().stream().map(data::get).flatMap(Optional::stream).map(x -> x.x() + "," + x.z() + (data.outer(x.id()) ? " far" : "") + (x.id().equals(c.capital()) ? " capital" : "")).toList());
         someone(server);
         if (seed != null) server.overworld().getRandom().setSeed(seed);
         play(server, Integer.parseInt(p[1]));
@@ -171,7 +172,7 @@ public final class RealmBench {
 
     private static void stands(MinecraftServer server, Town t, String when) {
         RivalCityData data = RivalCityData.get(server);
-        List<RivalCity> own = data.stageAtlas(t.id()).stream().map(data::get).flatMap(java.util.Optional::stream).toList();
+        List<RivalCity> own = data.stageAtlas(t.id()).stream().map(data::get).flatMap(Optional::stream).toList();
         LOG.info("RealmBench: {}: {} has {} cities of its own at {}, holds {} places and is {}in the conquest ({}), which has {} cities and {} castles; {} civilizations, {} tribes in all", when, t.name(), own.size(),
                 own.stream().map(c -> c.x() + "," + c.z() + (c.placed() ? "" : "?")).toList(), data.places().stream().filter(c -> RivalActs.holder(server, c.id()).filter(h -> h.id().equals(t.id())).isPresent()).count(),
                 ConquestTowns.in(server, t.id()) ? "" : "not ", Conquest.state(server).stage(), data.all().stream().filter(c -> data.conquest(c.id())).count(),
@@ -335,6 +336,16 @@ public final class RealmBench {
     }
 
     /** The last hour each place was besieged or had less from its tribes, by the world clock. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, dev.primordia.core.civ.war.HeldRules.Spoils>> TOOK = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: a bench's notes
+
+    /** Notes how lords treated a city they conquered, and, with nothing, that the city they treated so has risen. */
+    static void took(UUID city, Optional<dev.primordia.core.civ.war.HeldRules.Spoils> how) {
+        if (!asked()) return;
+        var was = how.isPresent() ? TOOK.get().put(city, how.get()) : TOOK.get().remove(city);
+        if (how.isPresent()) note("city conquered, " + how.get().key(), 1);
+        else if (was != null) note("conquered city rises, " + was.key(), 1);
+    }
+
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> TROUBLED = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: a bench's notes
 
     private static void trouble(MinecraftServer server) {

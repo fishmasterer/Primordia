@@ -188,6 +188,7 @@ public final class Heroes {
                 continue;
             }
             if (!keeps(p, h, c)) continue;
+            if (h.pay() != 0) ForHire.settle(p.server, c);
             c.nameIfKept();
             String name = c.givenName();
             if (!name.isEmpty()) Data.get(p.server).update(b -> b.change(h.id(), x -> x.called(name)));

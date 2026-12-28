@@ -492,11 +492,11 @@ public final class RivalActs {
 
     /** Lords took a city for their own: it answers to them, its old traders stay away, and the towns that courted it hear of it. */
     public static void takenByLords(MinecraftServer server, RivalCity by, RivalCity c) {
-        takenByLords(server, by, c, Optional.empty());
+        takenByLords(server, by, c, Optional.empty(), dev.primordia.core.civ.war.HeldRules.Spoils.PILLAGE);
     }
 
-    /** The same, from the {@code town} that held it. */
-    public static void takenByLords(MinecraftServer server, RivalCity by, RivalCity c, Optional<UUID> town) {
+    /** The same, from the {@code town} that held it, and what they did to it. */
+    public static void takenByLords(MinecraftServer server, RivalCity by, RivalCity c, Optional<UUID> town, dev.primordia.core.civ.war.HeldRules.Spoils how) {
         Data data = Data.get(server);
         List<Town> courting = courting(server, c.id());
         Optional<UUID> from = Civilizations.from(server, c.id());
@@ -506,7 +506,7 @@ public final class RivalActs {
         data.pendingDue.remove(c.id());
         data.setDirty();
         Civilizations.takenBy(server, c.id(), by.id());
-        Unrest.taken(server, c.id(), by.id(), from, town);
+        Unrest.taken(server, c.id(), by.id(), from, town, how);
         for (Town t : courting) RivalCities.addRelation(server, by.id(), t.id(), RivalActRules.ABSORBED_COURTED, "took a city you courted");
     }
 

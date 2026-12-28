@@ -714,6 +714,7 @@ public final class RivalCities {
             out.add(new RivalCityRules.Modifier("You hold " + (cities == 1 ? "a city" : cities + " cities") + (springs == 0 ? "" : springs == 1 ? " and a wellspring" : " and " + springs + " wellsprings"), resent));
         }
         out.addAll(Demands.modifiers(server, c, t));
+        TownNames.modifier(server, c, t).ifPresent(out::add);
         int without = RivalCityRules.relation(Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter(), out);
         Offers.sharedEnemy(server, c, t, without).ifPresent(o -> out.add(RivalCityRules.sharedEnemy(o.name())));
         return out;

@@ -435,6 +435,8 @@ public final class Garrisons {
         if (left[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.left", t.name(), left[0]);
         else if (hungry > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.hungry", t.name(), now.size());
         else if (unpaid[0] > 0) Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.unpaid", t.name(), unpaid[0]);
+        if (unpaid[0] > 0) dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), dev.primordia.core.civ.rival.TownName.Deed.UNPAID);
+        if (hungry > 0) dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), dev.primordia.core.civ.rival.TownName.Deed.HUNGRY);
         Payroll.dawn(server, t, unpaid[0] == 0);
         prune(server);
         DawnRaids.dawn(server, t);

@@ -79,7 +79,7 @@ public final class WingsClient {
         held = jump;
         since = Math.min(99, since + 1);
         gap = Math.max(0, gap - 1);
-        if (p.onGround() || p.isInWater() || p.onClimbable() || p.isPassenger()) {
+        if (Wings.rests(p)) {
             leftFrom = p.getY();
             aloft = 0;
             if (left < WingRules.FLAPS && ++rested >= WingRules.REST_TICKS) {
@@ -97,7 +97,9 @@ public final class WingsClient {
             return;
         }
         Vec3 v = p.getDeltaMovement();
-        boolean flap = pressed && aloft >= WingRules.AIR_TICKS && gap == 0 && left > 0 && !p.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA);
+        boolean switches = pressed && WingRules.switchesFlying(p.mayFly(), flight != null, p.jumpTriggerTime);
+        if (pressed && flight != null) p.jumpTriggerTime = 0; // the game looks at it next
+        boolean flap = pressed && !switches && aloft >= WingRules.AIR_TICKS && gap == 0 && left > 0 && !p.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA);
         if (flight == null) {
             boolean falls = v.y < -0.1 && p.getY() < leftFrom - WingRules.OPENS_BELOW;
             if (!flap && !falls && !Movement.updraft) return;
@@ -107,7 +109,8 @@ public final class WingsClient {
                 PacketDistributor.sendToServer(new Wings.Act(Wings.OPEN));
                 p.playSound(SoundEvents.ARMOR_EQUIP_ELYTRA.value(), 0.35f, 1.1f);
             }
-        } else {
+        } else if (v.equals(Vec3.ZERO)) flight = flight.stopped(0, true); // put back by the server, which is no push upwards
+        else {
             Vec3 push = v.subtract(after);
             if (push.lengthSqr() > 1e-6) flight = flight.pushed(push.x, push.y, push.z);
         }
@@ -147,7 +150,7 @@ public final class WingsClient {
         outWas = out;
         double turn = 0, speed = 0;
         if (flight != null) {
-            if (p.horizontalCollision || p.verticalCollision) flight = flight.stopped(p.horizontalCollision ? Math.hypot(p.getX() - p.xo, p.getZ() - p.zo) : flight.fore(), p.verticalCollision && !p.onGround());
+            flight = Wings.met(p, flight);
             after = p.getDeltaMovement();
             turn = Mth.clamp(Mth.wrapDegrees(p.getYRot() - flight.yaw()) / 30, -1, 1);
             speed = flight.speed();

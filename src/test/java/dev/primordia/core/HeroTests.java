@@ -278,6 +278,8 @@ final class HeroTests {
         check("whoever is for hire knows two skills and no talent, the same each time one looks", two && same);
         check("the better they are the more they ask: " + least + " to " + most, least >= 350 && most <= 475 && least < most);
         check("another comes each week", HeroRules.time(6) == 0 && HeroRules.time(7) == 1);
+        check("and the page counts the days until then", HeroRules.left(0) == 7 && HeroRules.left(6) == 1 && HeroRules.left(7) == 7);
+        check("the better of the two skills comes first", HeroRules.known(Sheet.NONE.with(Skill.BUILDING, 36).with(Skill.TACTICS, 60)).equals(List.of(Skill.TACTICS, Skill.BUILDING)));
         check("more is paid for goods, but not for what was bought there that day", HeroRules.bonus(1_000, 0, 0.15) == 150 && HeroRules.bonus(1_000, 1_000, 0.15) == 0 && HeroRules.bonus(1_000, 600, 0.10) == 40);
         Hero h = HeroRules.learnt(HeroRules.learnt(hero(1), Skill.LEADING, 400, 3, 1), Skill.LEADING, 300, 3, 1);
         check("what a day taught is counted for that day only", h.sheet().growth().raw() == 700 && h.sheet().today().of(Skill.LEADING, 3) == 700 && h.sheet().today().of(Skill.LEADING, 4) == 0);

@@ -277,6 +277,10 @@ public final class JournalScenes {
                     step("They feed their city.", "By cart, every two days.", kin(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("minecraft:bell", Spot.RIGHT)),
                     step("In peace a tribe grows.", "It sends more food.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("A raid drives people away.", "The city gets less food.", kin(Spot.LEFT), wild(Spot.RIGHT)))),
+            new Scene("town_name", List.of(
+                    step("Your deeds make you a name.", "You spare a city, or pillage it.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("People talk about it.", "They tell each other what you did.", wild(Spot.LEFT), kin(Spot.RIGHT)),
+                    step("They greet you by it.", "Some like it, some don't.", you(Spot.LEFT), glyph("display_dance", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("road_help", List.of(
                     step("Robbers near a cart.", "It is in danger.", item("minecraft:barrel", Spot.LEFT), wild(Spot.RIGHT)),
                     step("Beat them.", "Alone, or with your troops.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
@@ -503,6 +507,10 @@ public final class JournalScenes {
                     step("Press [key:party].", "Near your Hall, move troops across.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
                     step("They walk behind you.", "The flag says how many.", you(Spot.LEFT), kin(Spot.MID), item("primordia:war_banner", Spot.ABOVE_MID)),
                     step("Hold [key:orders] to order them.", "Follow, camp or go home.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.RIGHT)))),
+            new Scene("party_goods", List.of(
+                    step("Click Party over your inventory.", "Personal is yours, Party is theirs.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), kin(Spot.RIGHT)),
+                    step("Shift-click to hand things over.", "They are counted, with no slots.", you(Spot.LEFT), item("minecraft:iron_ingot", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Animals carry more.", "Lead them near and bring them along.", you(Spot.LEFT), item("minecraft:lead", Spot.MID), item("minecraft:chest", Spot.RIGHT)))),
             new Scene("meeting", List.of(
                     step("Look for the banner.", "The flag says how many they are.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:red_banner", Spot.ABOVE_RIGHT)),
                     step("Its bearer speaks.", "Fight, scare them off or turn away.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_MID)),

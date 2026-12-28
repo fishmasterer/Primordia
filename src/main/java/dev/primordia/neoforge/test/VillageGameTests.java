@@ -7,18 +7,24 @@ import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.TownName;
 import dev.primordia.core.civ.rival.VillageRules;
+import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.rival.Castles;
+import dev.primordia.neoforge.civ.rival.CityVoices;
 import dev.primordia.neoforge.civ.rival.Civilizations;
+import dev.primordia.neoforge.civ.rival.Dealings;
 import dev.primordia.neoforge.civ.rival.Markets;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.civ.rival.TownNames;
+import dev.primordia.neoforge.civ.war.LordCaptives;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.tribe.RivalSavedData;
@@ -147,8 +153,53 @@ public final class VillageGameTests {
             helper.assertTrue(!helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(here).inflate(6)).isEmpty(), "Its goods lie by the Totem");
             RivalTribe left = RivalSavedData.get(server).get(r.id()).orElseThrow();
             helper.assertTrue(left.size() == VillageRules.raided(r.size()) && left.size() < r.size() && left.members() <= left.size(), "Some of its people are gone for good: " + r.size() + " to " + left.size());
+            helper.assertTrue(TownNames.of(server, t.id()).points(TownName.Side.MERCY) == TownName.Deed.RAIDED_TRIBE.by, "People speak of the raid: " + TownNames.of(server, t.id()));
             Villages.helped(server, r.id());
             helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().size() == left.size() + 1, "Helped, one of them comes back");
+        });
+    }
+
+    /** What a town is known for changes what a city's ruler and voices think of it and say to it, and is kept. */
+    @GameTest(template = "floor", batch = "village_name")
+    public static void aTownIsKnownByItsDeeds(GameTestHelper helper) {
+        with(helper, 7, made -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            var p = TestPlayers.mock(helper);
+            TownGameTests.chief(helper, p);
+            Town t = HeroGameTests.town(helper, p, "Hearth");
+            RivalCityData data = RivalCityData.get(server);
+            RivalCity c = data.get(made.id()).orElseThrow();
+            data.put(data.standing(c.id(), t.id(), 0));
+            TownName.Side cares = TownName.Side.of(c.trait()).orElseThrow();
+            int was = RivalCities.relation(server, c, t);
+            helper.assertTrue(TownNames.known(server, t.id()).isEmpty() && TownNames.lord(server, c, t).isEmpty(), "Nobody has heard of a new town");
+            TownNames.forTestsPut(server, t.id(), new TownName(Map.of(cares, 80), Map.of()));
+            helper.assertTrue(RivalCities.relation(server, c, t) == was + 2 * TownName.RULER, "Its ruler thinks better of it: " + was + " to " + RivalCities.relation(server, c, t));
+            helper.assertTrue(RivalCities.feeling(server, c, t).stream().anyMatch(l -> l.contains(TownNames.known(server, t.id()))), "And the card says why: " + RivalCities.feeling(server, c, t));
+            String kind = TownNames.lord(server, c, t).orElseThrow().getString();
+            helper.assertTrue(kind.contains(t.name()), "They say so: " + kind);
+            TownNames.forTestsPut(server, t.id(), new TownName(Map.of(cares, -80), Map.of()));
+            helper.assertTrue(RivalCities.relation(server, c, t) == was - 2 * TownName.RULER && !TownNames.lord(server, c, t).orElseThrow().getString().equals(kind), "Or the other way round");
+
+            // A voice goes by its own two tempers.
+            var v = c.roster().voices().stream().filter(x -> x.role() == Voice.Role.CAPTAIN).findFirst().orElseThrow();
+            var temper = v.tempers().getFirst();
+            TownName.Side side = TownName.Side.of(temper.mark);
+            TownNames.forTestsPut(server, t.id(), new TownName(Map.of(side, 80 * temper.way), Map.of()));
+            int likes = CityVoices.opinion(server, c, t, v.role()) - RivalCities.relation(server, c, t);
+            TownNames.forTestsPut(server, t.id(), new TownName(Map.of(side, -80 * temper.way), Map.of()));
+            int minds = CityVoices.opinion(server, c, t, v.role()) - RivalCities.relation(server, c, t);
+            helper.assertTrue(likes == 2 * TownName.VOICE && minds == -2 * TownName.VOICE, "The captain likes it, and minds the opposite: " + likes + ", " + minds);
+
+            // Deeds make the name, where they happen.
+            TownNames.forTestsPut(server, t.id(), TownName.NONE);
+            data.put(data.standing(c.id(), t.id(), 0).withTreaty(true));
+            Dealings.forTestsAttacked(server, c.id(), t.id());
+            helper.assertTrue(TownNames.of(server, t.id()).level(TownName.Side.FAITH) == -1, "A broken treaty gets round: " + TownNames.of(server, t.id()));
+            LordCaptives.take(server, c.id(), t);
+            LordCaptives.release(server, c.id(), true);
+            helper.assertTrue(TownNames.of(server, t.id()).points(TownName.Side.MERCY) == TownName.Deed.FREED_LEADER.by, "So does a leader let go");
+            helper.assertTrue(TownNames.forTestsReadsBack(server), "It is kept");
         });
     }
 

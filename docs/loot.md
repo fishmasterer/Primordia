@@ -20,12 +20,13 @@ On the screen: `client/WonField` (the scene and the view), `WonScreen` and `Take
 
 ## What can be taken
 
-- Each healthy troop carries one **load**: a weapon, 8 food (`FOOD_LOAD`) or one of the good. What isn't taken is gone.
+- A player's party takes all that its goods still have room for, up to twice what it can carry (`PartyGoods.loads`, `docs/party-goods.md`): a weapon, 8 food (`FOOD_LOAD`) or one of the good has the room of one
+  item that stacks to 64. A party led by a hero takes one of these for each healthy troop. What isn't taken is gone.
 - Captives: one for every 2 troops, those the party already had counted too. The others go free.
 - **Take all**, and what the screens start with, is the best that fits: weapons, the dearest first, then food, then goods. For captives, the best troops.
 - **Whoever never chooses gets that too**: sent home early, killed, logged off, or with the server stopped. The best captives go along as soon as the
   fight ends, and choosing others swaps them, so nobody is missing from both sides in between.
-- Captives go to the party, food to its pack, goods to the player's bag, and weapons to their own (`docs/weapon-parts.md`). A won weapon is
+- Captives go to the party, food to its pack, goods to what the party carries, and to the player's bag where that has no room, and weapons to their own (`docs/weapon-parts.md`). A won weapon is
   only brought home. It is put on or salvaged at a Nest, like any other, and sold at a market (`docs/city-prices.md`).
 
 ## The scene

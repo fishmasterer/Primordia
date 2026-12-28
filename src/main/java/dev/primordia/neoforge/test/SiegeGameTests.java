@@ -1680,6 +1680,7 @@ public final class SiegeGameTests {
             HeldCities.forTestsLed(f.server, f.city, f.town.id(), f.p.getUUID());
             helper.assertTrue(HeldCities.forTestsDecide(f.p, f.city, f.town.id(), dev.primordia.core.civ.war.HeldRules.Spoils.MERCY)
                     && data.existing(f.city, f.town.id()).orElseThrow().loyalty() == 50, "Mercy costs nothing");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.TownNames.of(f.server, f.town.id()).points(dev.primordia.core.civ.rival.TownName.Side.MERCY) == dev.primordia.core.civ.rival.TownName.Deed.SPARED_CITY.by, "And people hear of it");
 
             var view = PartyOrders.view(f.p, f.town, false);
             helper.assertTrue(view.apart().isEmpty() && view.post().beaten() && view.garrison().size() == all && view.post().needs() == 4, "The Party screen shows them beside the party: " + view.post());
@@ -1942,6 +1943,7 @@ public final class SiegeGameTests {
             f.night();
             helper.assertTrue(f.siege().fighting() && Storm.forTestsRan(f.city)[1] == 0, "and nothing has come of it yet");
             helper.assertTrue(Storm.forTestsRetreat(f.p, f.banner), "Meant");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.TownNames.of(f.server, f.town.id()).points(dev.primordia.core.civ.rival.TownName.Side.COURAGE) == dev.primordia.core.civ.rival.TownName.Deed.CALLED_OFF.by, "And people hear of it");
             for (int i = 0; i < 21 && f.siege().fighting(); i++) f.night();
             helper.assertTrue(!f.siege().fighting() && Sieges.forTestsStormers(f.city).isEmpty(), "It is over, and the camp stands");
             helper.assertTrue(Armies.of(f.p).map(a -> Armies.number(f.server, a)).orElse(0) == 12, "Nobody is lost");
@@ -2363,7 +2365,7 @@ public final class SiegeGameTests {
     }
 
     /** The 0.44.0 game run: a siege tower stood on a steep hillside for a whole assault. Troops heave an engine over steps of two and three blocks, and take it round what is higher. */
-    @GameTest(template = "floor", batch = "siege_rough", timeoutTicks = 2400)
+    @GameTest(template = "floor", batch = "siege_rough", timeoutTicks = 3200)
     public static void troopsBringEnginesOverRoughGround(GameTestHelper helper) {
         Field f = Field.of(helper, 50200);
         VehicleEntity[] engines = new VehicleEntity[2];
@@ -2371,7 +2373,9 @@ public final class SiegeGameTests {
         onceBuilt(helper, f, t -> {
             if (t == 0) {
                 BlockPos flat = onGround(f.level, f.before(34));
-                for (int x = -14; x <= 24; x++) for (int z = -31; z <= -17; z++) {
+                // A way is planned in squares of four blocks. The hill ends where the line before the wall is in a square with the crag, the hardest place, wherever in the world this runs.
+                int end = -17 + Math.floorMod(2 - (f.before(0).getZ() - 17), 4);
+                for (int x = -14; x <= 24; x++) for (int z = -31; z <= end; z++) {
                     // A terrace of two and then three blocks up from where they start, a cut across it, and a crag on the tower's way.
                     int up = z < -27 ? 2 : 5;
                     if (z >= -22 && x >= 5 && x <= 13) up = 12;
@@ -2395,7 +2399,7 @@ public final class SiegeGameTests {
                 for (VehicleEntity v : engines) v.discard();
                 f.done();
                 helper.succeed();
-            } else helper.assertTrue(t < 1700, "Both come to the wall: ram " + engines[0].blockPosition().subtract(f.before(0)) + ", tower " + engines[1].blockPosition().subtract(f.before(0)));
+            } else helper.assertTrue(t < 2500, "Both come to the wall: ram " + engines[0].blockPosition().subtract(f.before(0)) + ", tower " + engines[1].blockPosition().subtract(f.before(0)));
         });
     }
 

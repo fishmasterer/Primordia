@@ -15,6 +15,7 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Captured;
 import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.PartyGoods;
 import dev.primordia.neoforge.civ.war.Ransoms;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.money.Money;
@@ -106,6 +107,10 @@ public final class AfterBattle {
             if (good.isEmpty()) good = d.force().ledger().goods(server);
             if (from.isEmpty()) from = d.force().ledger().from(server);
         }
+        double foes = 0;
+        for (Captured.Down d : fallen) if (d.force().ledger() != null && !(d.force().ledger() instanceof FieldLedger.Own)) foes += d.n() * Squad.Rank.at(d.unit().troop().tier()).strength();
+        double ours = own.party().roster().strength(Garrisons.day(server, had.town()));
+        if (ours > 0 && foes >= ours * dev.primordia.core.civ.rival.TownName.ODDS) dev.primordia.neoforge.civ.rival.TownNames.did(server, had.town(), dev.primordia.core.civ.rival.TownName.Deed.BEAT_THE_ODDS);
         // What the beaten carried besides (a lord's pack): their money with the rest, their goods on the field with the others, and those they held are free.
         boolean leads = had.leader().kind() == Party.Leader.Kind.PLAYER;
         int purse = 0;
@@ -133,7 +138,8 @@ public final class AfterBattle {
         Won before = WON.get().remove(leader);
         if (before != null) settle(server, before);
         ServerPlayer here = server.getPlayerList().getPlayer(leader);
-        int carried = FieldSpoils.carried(p.roster().fit(Garrisons.day(server, p.town())));
+        // A player's party takes all that its goods have room for, and a hero's what its healthy troops hold.
+        int carried = (here == null ? Optional.<Integer>empty() : PartyGoods.loads(here, p.id())).orElse(FieldSpoils.carried(p.roster().fit(Garrisons.day(server, p.town()))));
         int fell = fallen.stream().mapToInt(Captured.Down::n).sum();
         // Of the freed, as many come along as there is room for beside the foes that are held, the best first; the leader may choose otherwise.
         int room = caught.isEmpty() ? Math.max(0, CaptiveRules.party(p.roster().size()) - p.captives().size()) : caught.room();
@@ -255,12 +261,21 @@ public final class AfterBattle {
         Captured.serve(server, w.party, w.freed, w.come);
         if (leader != null) for (int i = 0; i < t.more().size() && i < w.spoils.more().size(); i++) {
             Item more = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(w.spoils.more().get(i).item())).orElse(null);
-            if (more != null) for (int left = t.more().get(i); left > 0; left -= more.getDefaultMaxStackSize()) leader.getInventory().placeItemBackInInventory(new ItemStack(more, Math.min(left, more.getDefaultMaxStackSize())));
+            if (more != null) found(leader, w, more, t.more().get(i));
         }
         if (t.food() > 0) Armies.feed(server, w.party, w.spoils.food(t.food()));
         for (int i : t.weapons()) Weapons.take(server, w.leader, w.spoils.weapons().get(i), w.from);
         Item good = t.goods() == 0 || leader == null ? null : BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(w.spoils.good())).orElse(null);
-        if (good != null) for (int left = t.goods(); left > 0; left -= good.getDefaultMaxStackSize()) leader.getInventory().placeItemBackInInventory(new ItemStack(good, Math.min(left, good.getDefaultMaxStackSize())));
+        if (good != null) found(leader, w, good, t.goods());
+    }
+
+    /** Goods go with the party that won them, and to its leader's pockets where it has no room. */
+    private static void found(ServerPlayer leader, Won w, Item what, int n) {
+        for (int left = n; left > 0; left -= what.getDefaultMaxStackSize()) {
+            ItemStack s = new ItemStack(what, Math.min(left, what.getDefaultMaxStackSize()));
+            PartyGoods.found(leader, w.party, s);
+            if (!s.isEmpty()) leader.getInventory().placeItemBackInInventory(s);
+        }
     }
 
     // ---- for tests ----------------------------------------------------------------------------------------------------
