@@ -633,6 +633,7 @@ public class ShipEntity extends LivingEntity implements Decked {
             ShipLayout.decode(entityData.get(DATA_DESIGN)).ifPresent(d -> {
                 show(d);
                 applyHull(false);
+                wear.reshaped();
             });
         }
         if ((DATA_DESIGN.equals(key) || DATA_WORK.equals(key)) && level().isClientSide) readWork(entityData.get(DATA_WORK));
@@ -1509,8 +1510,8 @@ public class ShipEntity extends LivingEntity implements Decked {
             moveGear();
             tip();
             animate();
-            // A beaten ship smokes, a player's or not: it can be told from a whole one across a fight.
-            if (crippled() || this instanceof Voids.CorsairEntity && getHealth() < 0.4f * getMaxHealth()) smoke();
+            wear.tick(getUUID().getLeastSignificantBits(), Math.max(0, Math.min(1, getHealth() / getMaxHealth())), shieldMax() <= 0 ? 0 : shieldPool() / shieldMax(),
+                    dev.primordia.core.voyage.ship.HullWear.most(model.frame()), () -> dev.primordia.core.voyage.ship.HullWear.quads(model));
             return;
         }
         if (unsettled) settle();
@@ -1876,21 +1877,48 @@ public class ShipEntity extends LivingEntity implements Decked {
     /** Seconds a friend's ship has been patching it up ({@link Crews}). */
     int patching;
 
+    /** Beaten, a player's or not: it smokes, and can be told from a whole one across a fight. */
+    public boolean beaten() {
+        return crippled() || this instanceof Voids.CorsairEntity && getHealth() < 0.4f * getMaxHealth();
+    }
+
     /** Beaten: nothing goes on fighting it. */
     @Override
     public boolean canBeSeenAsEnemy() {
         return !crippled() && super.canBeSeenAsEnemy();
     }
 
-    /** Smoke and sparks out of a crippled hull (client). */
-    private void smoke() {
-        if (random.nextInt(2) != 0) return;
-        double w = model.frame().hw() * 0.7, l = model.frame().hl() * 0.7;
-        Vec3 at = position().add(new Vec3((random.nextDouble() * 2 - 1) * w, model.frame().high() * (0.4 + 0.5 * random.nextDouble()), (random.nextDouble() * 2 - 1) * l)
-                .yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
-        level().addParticle(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 0, 0.03, 0);
-        if (random.nextInt(4) == 0) for (int i = 0; i < 5; i++)
-            level().addParticle(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, random.nextGaussian() * 0.4, random.nextGaussian() * 0.4, random.nextGaussian() * 0.4);
+    /** How it shows the hits it has taken (client). */
+    public final dev.primordia.core.voyage.ship.HullWear wear = new dev.primordia.core.voyage.ship.HullWear();
+
+    /** The way a hit came from, a unit in the world: straight down if nobody knows. */
+    private Vec3 wayOf(DamageSource source) {
+        Vec3 from = source.getSourcePosition();
+        Vec3 way = from == null ? Vec3.ZERO : from.subtract(position().add(0, model.frame().high() / 2, 0));
+        return way.lengthSqr() < 0.01 ? new Vec3(0, 1, 0) : way.normalize();
+    }
+
+    /** A way in the world as the ship has it. */
+    float[] fromWay(Vec3 way) {
+        Vec3 v = way.yRot(getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+        return new float[]{(float) v.x, (float) v.y, (float) v.z};
+    }
+
+    /** Tells everyone in sight that the shield was hit, from where: the game says so only of the hull. */
+    private void wardHit(DamageSource source) {
+        Vec3 way = wayOf(source);
+        dev.primordia.neoforge.network.Net.watching(this, new VoyagePayloads.WardHit(getId(), (float) way.x, (float) way.y, (float) way.z));
+    }
+
+    @Override
+    public void handleDamageEvent(DamageSource source) {
+        super.handleDamageEvent(source);
+        wear.struck(fromWay(wayOf(source)));
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) {
+        return dev.primordia.neoforge.sound.PrimordiaSounds.SHIP_HIT.get();
     }
 
     @Override
@@ -1919,12 +1947,14 @@ public class ShipEntity extends LivingEntity implements Decked {
             invulnerableTime = 20;
             lastHit = tickCount;
             setShieldPool(shieldPool() - hit.shield());
+            wardHit(source);
             return true;
         }
         if (!super.hurt(source, hit.hull())) return false;
         lastHit = tickCount;
         if (hit.shield() > 0 && level() instanceof ServerLevel) {
             setShieldPool(shieldPool() - hit.shield());
+            wardHit(source);
             if (hit.broke()) ShipTools.shieldBroke(this);
         }
         amount = hit.hull();

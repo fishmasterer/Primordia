@@ -65,13 +65,14 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         double arm = Math.min(1.0, (v.sinceThrow + partial) / 4.0);
         if (v.sinceThrow > 20) arm = Math.max(0, 1 - (v.sinceThrow - 20 + partial) / 40.0);
         if (v.design().has(dev.primordia.core.civ.vehicle.VehiclePart.RAM)) arm = v.sinceRam < 20 ? (v.sinceRam + partial) / 20.0 : 0;
-        int overlay = OverlayTexture.pack(0, OverlayTexture.v(v.hurtTime > 0));
+        int overlay = OverlayTexture.NO_OVERLAY;
         if (v.design().frame() != null) {
             ShipClient.ShipRenderer.now = v.rig.at(partial);
             drawFrame(v.design().frame().layout(), pose, buffers, light, overlay);
             ShipClient.ShipRenderer.now = dev.primordia.core.voyage.ship.ShipAnim.Moment.STILL;
             penned(v, partial, pose, buffers, light);
         } else drawAll(v.design(), VehicleMesh.pieces(v.design(), t, moving, arm, v.sails() ? 1 - v.furled(partial) : 1), pose, buffers, light, overlay, t);
+        HurtLooks.draw(v, pose, buffers);
         pose.popPose();
         super.render(v, yaw, partial, pose, buffers, light);
     }

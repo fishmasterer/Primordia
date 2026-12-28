@@ -93,7 +93,7 @@ public final class ShipMesh {
         }
 
         /** Whether it is always where it stands still, and there. */
-        boolean stays() {
+        public boolean stays() {
             return moves == Moves.STILL && mat != Mat.FLAME && anims.stream().allMatch(a -> a.does().light());
         }
 
