@@ -3161,7 +3161,7 @@ public final class ShipyardTests {
             float mid = hinge.at()[front ? 0 : 2], sill = hinge.at()[1], out = hinge.at()[front ? 2 : 0];
             float wide = (float) (dev.primordia.core.voyage.ShipDoor.WIDE * 4), high = (float) (dev.primordia.core.voyage.ShipDoor.HIGH * 8); // sixteenths of a cell 4 blocks wide and 2 high
             check(id + " opens to the front or the right", front || v.open() == Side.RIGHT);
-            boolean clear = true, jambs = false, lintel = false;
+            boolean clear = true, jambs = false, lintel = false, backed = false;
             for (ShipMesh.Box x : v.boxes()) {
                 if (x.moves() != ShipMesh.Moves.STILL) continue;
                 float a0 = front ? x.x0() : x.z0(), a1 = front ? x.x1() : x.z1(), o1 = front ? x.z1() : x.x1();
@@ -3171,8 +3171,10 @@ public final class ShipyardTests {
             for (ModuleVariant.Joint j : Modules.joints(id)) if (j.with().equals("open") && j.sides().equals(Set.of(v.open()))) for (ShipMesh.Box x : j.boxes()) {
                 float a0 = front ? x.x0() : x.z0(), a1 = front ? x.x1() : x.z1(), o0 = front ? x.z0() : x.x0();
                 jambs |= a1 <= mid - wide / 2 + 0.01f && x.y1() >= sill + high - 0.01f && x.y0() <= sill && o0 >= out - 0.01f;
+                backed |= a0 <= mid - wide / 2 + 0.01f && a1 >= mid + wide / 2 - 0.01f && x.y0() <= sill + 0.01f && x.y1() >= sill + high - 0.01f;
                 lintel |= a0 <= mid - wide / 2 && a1 >= mid + wide / 2 && Math.abs(x.y0() - (sill + high)) < 0.01f;
             }
+            check(id + "'s frame is closed behind from sill to lintel, so nobody sees through it from the roof", backed);
             check(id + " has a frame round a doorway two blocks wide and 2.6 high", jambs && lintel);
             // Its ramp is no wider than the doorway, or it would fold up through the jambs.
             check(id + "'s ramp fits between its jambs", v.boxes().stream().filter(x -> x.moves() == ShipMesh.Moves.RAMP).allMatch(x -> (front ? x.x0() : x.z0()) >= mid - wide / 2 - 0.05f && (front ? x.x1() : x.z1()) <= mid + wide / 2 + 0.05f)); // pieces that slide past each other lie a hair apart
