@@ -73,7 +73,7 @@ final class Stops {
         if (r.food() <= 1 || !army && StopRules.worth(laden, hurt, 0) > 0) {
             RivalCity best = null;
             for (RivalCity c : RivalCityData.get(server).all()) {
-                boolean ours = realm.contains(c.id()), atHome = c.id().equals(home.id());
+                boolean ours = realm.contains(c.id()), atHome = c.id().equals(Clans.place(server, home.id()));
                 if (!c.dim().equals(r.dim()) || best != null && r.from(c.x(), c.z()) >= r.from(best.x(), best.z())) continue;
                 if (!atHome && (r.pack().stoppedAt(c.id(), w.day) || !ours && r.pack().money() == 0 || r.food() <= 1 && !spares(c)) || !open(server, home, c, ours)) continue;
                 best = c;
@@ -90,7 +90,7 @@ final class Stops {
         for (UUID id : realm) {
             RivalCity c = w.city(id).filter(x -> x.dim().equals(r.dim()) && open(server, home, x, true)).orElse(null);
             if (c == null) continue;
-            if (!r.pack().stoppedAt(id, w.day) && (pays || id.equals(home.id()))) {
+            if (!r.pack().stoppedAt(id, w.day) && (pays || id.equals(Clans.place(server, home.id())))) {
                 double[] g = Roamers.gate(c, r.x(), r.z());
                 city = better(city, new Want(Goal.RECRUIT, id, g[0], g[1], RoamRules.recruit(troops, full, RoamRules.far(r.from(c.x(), c.z()), w.gap))));
             }
@@ -130,7 +130,7 @@ final class Stops {
 
     /** A lord's party has come into a city or castle: it sells its goods and captives there. */
     static Roamer arrive(MinecraftServer server, Roamer r, RivalCity c) {
-        RivalCity home = RivalCityData.get(server).get(r.city()).orElse(null);
+        RivalCity home = Clans.home(server, r.city()).orElse(null);
         if (home == null || c.castle() || !r.pack().laden() || !open(server, home, c, ours(server, home, c))) return r;
         Pack p = r.pack();
         CityMarket m = CityMarket.of(server, c, null);
@@ -162,7 +162,7 @@ final class Stops {
      */
     static Roamer leave(MinecraftServer server, Roamer r, RivalCity home, RivalCity c, int full) {
         long today = WorldClock.day(server);
-        boolean ours = ours(server, home, c), atHome = c.id().equals(home.id());
+        boolean ours = ours(server, home, c), atHome = c.id().equals(Clans.place(server, home.id()));
         if (r.pack().stoppedAt(c.id(), today) || !open(server, home, c, ours)) return r;
         r = r.with(r.pack().stopped(c.id(), today)).with(StopRules.eased(r.roster(), today));
         if (c.castle()) return r; // it has no market, and its troops are its own

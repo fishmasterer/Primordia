@@ -81,7 +81,7 @@ public final class HallLords {
             if (at.isEmpty()) return;
             CreatureEntity e = RivalCityWorld.spawn(level, c, LORD + of, at.get());
             if (e == null) return;
-            RivalCityData.get(server).get(of).flatMap(x -> SpeciesRegistry.get(server).find(x.species())).ifPresent(s -> e.setGenome(s.body()));
+            dev.primordia.neoforge.civ.war.Clans.home(server, of).flatMap(x -> SpeciesRegistry.get(server).find(x.species())).ifPresent(s -> e.setGenome(s.body()));
             Roamers.dress(server, of, e);
             e.setCustomName(name(server, of));
             e.setCustomNameVisible(true);
@@ -126,7 +126,7 @@ public final class HallLords {
     /** The city whose lord a player speaks to in a Hall, for a screen the talk opened. */
     static Optional<RivalCity> speaks(ServerPlayer p, Entity e) {
         if (e.distanceTo(p) > CityTalk.REACH) return Optional.empty();
-        return RivalCityWorld.cityOf(e).filter(c -> !Sieges.shut(p.server, c)).flatMap(c -> of(e)).flatMap(id -> RivalCityData.get(p.server).get(id));
+        return RivalCityWorld.cityOf(e).filter(c -> !Sieges.shut(p.server, c)).flatMap(c -> of(e)).flatMap(id -> dev.primordia.neoforge.civ.war.Clans.home(p.server, id));
     }
 
     /** A player turns to one of them. */

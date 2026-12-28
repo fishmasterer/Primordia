@@ -258,6 +258,7 @@ public final class RivalActs {
         jobs.add(() -> TradeAgreements.newDay(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.RealmWars.newDay(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.Leaders.newDay(server));
+        jobs.add(() -> dev.primordia.neoforge.civ.war.Clans.newDay(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.LordCaptives.newDay(server));
         for (RivalCity c : RivalCityData.get(server).all()) jobs.add(() -> RivalCityData.get(server).get(c.id()).ifPresent(now -> act(server, now, today, true)));
     }
@@ -370,7 +371,8 @@ public final class RivalActs {
     }
 
     /** A Martial city's raid on another city: beaten off by a holder's guards, otherwise a fifth of its stock goes. */
-    public static void raidCity(MinecraftServer server, RivalCity raider, RivalCity victim) {
+    public static void raidCity(MinecraftServer server, RivalCity of, RivalCity victim) {
+        RivalCity raider = dev.primordia.neoforge.civ.war.Clans.real(server, of);
         Optional<Town> holder = holder(server, victim.id());
         if (holder.isPresent() && (RivalActRules.beatenOff(GuardPosts.manned(server, holder.get(), RivalCityWorld.claimant(victim.id())))
                 || Governors.defends(server, victim.id(), holder.get()))) {
@@ -529,7 +531,8 @@ public final class RivalActs {
 
     // ---- telling ----------------------------------------------------------------------------------------------------
 
-    public static List<Town> townsKnowing(MinecraftServer server, UUID city) {
+    public static List<Town> townsKnowing(MinecraftServer server, UUID of) {
+        UUID city = dev.primordia.neoforge.civ.war.Clans.place(server, of); // who knows a ruler's city knows the lords who live there
         List<Town> out = new ArrayList<>();
         for (Town t : TownSavedData.get(server).all())
             if (RivalCityData.get(server).existing(city, t.id()).map(CityStanding::met).orElse(false)) out.add(t);

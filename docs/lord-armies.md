@@ -22,8 +22,19 @@ food or more, and their side is at war.
 - An army is gathered for the best such siege if it is worth more than **0.2** with everyone, no less than alone, and then by a
   chance of what it is worth, certain from 1.
 - **Whom they call:** lords of their side who are on the roads, in no army, not besieging or running, more than six tenths full, with
-  4 days of food, within 8 usual gaps between cities. The strongest first, up to seven tenths of the side's lords, rounded up, which
+  4 days of food, within 8 usual gaps between cities. Up to seven tenths of the side's lords, rounded up, which
   with 2 or 3 lords is all of them.
+
+## What it costs
+
+Calling lords takes **sway** (`docs/clans.md`). A lord with 100 or less gathers no army.
+
+- Each lord called costs `13 × size × fullness × distance × luck`: size is 0.5 and a hundredth of their strength; fullness 1.5 for a party
+  six tenths full down to 0.5 for a full one; distance 1 for one beside the leader up to 2 across the map (taken as 10 usual gaps); luck 0.75
+  to 1.25, always the same for one lord.
+- Those worth most for their price are called first.
+- Under half cohesion the leader may pay to have it whole again, for up to a quarter of what calling them all costs now. The chance is weighed each
+  hour: greater the more sway they have for it, and twice that before a city they besiege.
 
 ## Gathering
 
@@ -60,8 +71,9 @@ Its lords then think for themselves again at once. The towns that know its side 
 
 ## Ours, not Bannerlord's
 
-- **No influence.** Theirs pays influence for each lord called, which keeps armies from following each other. Here a lord whose army
-  ended gathers no other for **3 days**. Buying cohesion back with influence is left out too.
+- **3 days of rest.** Theirs has only the price of an army to keep one from following another. Here a lord whose army ended gathers no
+  other for 3 days either.
+- **No likes and dislikes** between lords, which there make a call half or twice as dear.
 - **Food.** Their parties carry weeks of food, ours 7 days. So an army waiting at its gathering place is fed from that city, and
   those who joined eat from the leader's food. Their rules of 12 and 15 days of food are 4 days here.
 - **The least strength of 1,000** is left out: needing twice what stands in the city does that work.

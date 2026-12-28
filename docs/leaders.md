@@ -50,8 +50,9 @@ Somebody follows at once, with a new id, a name of their own and their own look.
 - Somebody there to see it sees the leader fall. The body lies there for 20 seconds (`Armies.dies`) and leaves nothing, and the next in
   the column takes up the banner.
 - The towns that know the city hear who fell, against whom, and who leads now.
-- Ours: a capital's heir is the ruler. In Bannerlord the leaders of the three strongest clans stand for the crown, so it can move to
-  another city; here it stays. And a line never runs out: there is always somebody to follow.
+- **A capital's heir rules until the next dawn.** Then the lords of the side choose one of the strongest three, as in Bannerlord, and the capital
+  may move to another city (`docs/clans.md`, "Who rules").
+- Ours: a line never runs out while it has a city, as there is always somebody to follow.
 
 ## Looking them up
 

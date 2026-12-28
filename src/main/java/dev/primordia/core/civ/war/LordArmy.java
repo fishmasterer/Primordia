@@ -38,6 +38,12 @@ public record LordArmy(UUID leader, List<UUID> called, List<UUID> joined, UUID t
         return new LordArmy(leader, called, now, target, place, since, clock, marching, cohesion, day);
     }
 
+    /** Whoever went by one id goes by another. */
+    public LordArmy renamed(UUID was, UUID now) {
+        java.util.function.UnaryOperator<UUID> f = c -> c.equals(was) ? now : c;
+        return new LordArmy(f.apply(leader), called.stream().map(f).toList(), joined.stream().map(f).toList(), target, place, since, clock, marching, cohesion, day);
+    }
+
     public LordArmy without(UUID city) {
         return new LordArmy(leader, called.stream().filter(c -> !c.equals(city)).toList(), joined.stream().filter(c -> !c.equals(city)).toList(), target, place, since, clock, marching, cohesion, day);
     }

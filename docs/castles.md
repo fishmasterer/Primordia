@@ -63,7 +63,7 @@ Who is in it: `docs/city-folk.md`. **From Bannerlord:** a keep with a lord's hal
 
 ### The best claim
 
-Bannerlord's sum for the clan with the best claim, without the vote (`core/civ/rival/FiefRules.merit`):
+Bannerlord's sum for the clan with the best claim (`core/civ/rival/FiefRules.merit`). When lords take a castle in a war, their side also votes on it the next dawn, among the three best claims (`docs/clans.md`):
 
 (30 for each level of the lord's city + a tenth of the strength they lead + 30 if they hold no castle + 30 if they took it + 60 if they rule) / (what all they
 hold is worth + what this is worth), and that times how near it lies to the nearest two places they hold. So holding much counts strongly against a

@@ -77,7 +77,7 @@ public final class WarTalk {
         List<CityTalkPayload.Action> acts = new ArrayList<>();
         Optional<Component> leader = t.leader().equals(p.getUUID()) ? Optional.empty() : Optional.of(Notify.text("civ.town_war.leader", t.name()));
         for (dev.primordia.core.civ.roam.CaptiveLord held : all) {
-            String who = dev.primordia.neoforge.civ.war.LordCaptives.name(p.server, held), of = RivalCityData.get(p.server).get(held.city()).map(RivalCity::name).orElse("?");
+            String who = dev.primordia.neoforge.civ.war.LordCaptives.name(p.server, held), of = dev.primordia.neoforge.civ.war.Clans.home(p.server, held.city()).map(RivalCity::name).orElse("?");
             acts.add(action(RANSOM + held.city(), "Take ransom for " + who + " (" + sum(dev.primordia.neoforge.civ.war.LordCaptives.price(p.server, held)) + ")",
                     who + " of " + of + " is your town's captive. Their side pays this into your town's fund, and they go home. The longer you hold them, the more it pays.", leader));
             acts.add(action(FREE + held.city(), "Let " + who + " go", "For nothing. " + of + " thinks better of your town for it (+" + dev.primordia.core.civ.roam.CaptiveLord.GOODWILL + ").", leader));

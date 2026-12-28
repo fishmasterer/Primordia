@@ -149,7 +149,7 @@ final class TownPatrols {
             if (o.id().equals(r.id()) || o.caravan() || o.cart() || o.inside(w.now) || !o.dim().equals(r.dim()) || o.from(r.x(), r.z()) > PartyWits.SEES * PartyWits.LOOMS) continue;
             // Robbers who lie in wait and raiders at their work go nowhere, so nobody has to catch them.
             if (o.band()) foes.add(waits(w, o, o.purpose().goal() == Goal.LURK));
-            else if (realm.contains(o.city())) friends.add(Roamers.other(w.server, o));
+            else if (Roamers.ours(w.server, realm, o)) friends.add(Roamers.other(w.server, o));
             else if (o.lord() && RealmWars.atWar(w.server, r.city(), o.city())) foes.add(waits(w, o, o.purpose().goal() == Goal.RAID));
         }
         if (foes.isEmpty()) return PartyWits.NOTHING;
@@ -176,7 +176,7 @@ final class TownPatrols {
     /** The lords of its side who are on the way to a village too. */
     private static double coming(Roamers.Work w, RivalCity home, RivalTribe t) {
         List<UUID> realm = Roamers.realm(w.server, home.id());
-        return w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.purpose().same(Goal.DEFEND, t.id()) && realm.contains(o.city())).mapToDouble(o -> Roamers.strength(w.server, o)).sum();
+        return w.out.values().stream().filter(o -> o.lord() && !o.inside(w.now) && o.purpose().same(Goal.DEFEND, t.id()) && Roamers.ours(w.server, realm, o)).mapToDouble(o -> Roamers.strength(w.server, o)).sum();
     }
 
     private static List<RivalTribe> villages(Roamers.Work w, RivalCity home, double range) {

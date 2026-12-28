@@ -84,9 +84,10 @@ public record RulersPage(List<Realm> realms, List<Leader> leaders) {
      * @param relation what they think of the town, -100 to 100, and {@code why} the reasons in words
      * @param since    the day they took over, or -1 for a city's first
      * @param family   whether they are of the family of the one before
+     * @param house    what their family has made of itself
      */
     public record Leader(String id, String name, String rules, String city, String realm, String temper, String likes, String species, Optional<Genome> body, int dress,
-                         int relation, List<String> why, List<String> agreed, List<Place> places, Wars wars, Whereabouts at, long since, boolean family) implements Entry {
+                         int relation, List<String> why, List<String> agreed, List<Place> places, Wars wars, Whereabouts at, long since, boolean family, House house) implements Entry {
         public Leader {
             why = List.copyOf(why);
             agreed = List.copyOf(agreed);
@@ -95,6 +96,14 @@ public record RulersPage(List<Realm> realms, List<Leader> leaders) {
 
         public boolean ruler() { return !rules.isEmpty(); }
     }
+
+    /**
+     * A leader's family (docs/clans.md).
+     *
+     * @param landless whether it has no city: it lives at its ruler's
+     * @param sway     what its word weighs on its own side
+     */
+    public record House(boolean landless, int sway) {}
 
     /** The shelf: each civilization with its ruler and then its lords, whoever stands alone after them, and the fallen last. */
     public List<Entry> shelf() {

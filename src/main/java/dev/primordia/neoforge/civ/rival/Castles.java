@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.clan.ClanRules;
 import dev.primordia.core.civ.rival.AtlasView;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.Civilization;
@@ -13,6 +14,7 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
+import dev.primordia.neoforge.civ.war.Clans;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.util.Notify;
@@ -264,6 +266,28 @@ public final class Castles {
                 .max(Comparator.<RivalCity>comparingDouble(c -> FiefRules.merit(claim(server, castle, c, took), worth, gap)).thenComparing(RivalCity::id));
         to.ifPresent(c -> data.setLord(castle.id(), c.id()));
         return to;
+    }
+
+    /**
+     * How good the claim of a lord of a side is to a place it took (docs/clans.md, "Who gets a place").
+     *
+     * @param lord what they go by, which for whoever leads a city already is that city: it isn't counted as theirs if it is the place itself
+     */
+    public static double merit(MinecraftServer server, RivalCity place, UUID lord, RivalCity capital, UUID took) {
+        RivalCityData data = RivalCityData.get(server);
+        double gap = dev.primordia.core.civ.roam.RoamRules.gap(data.all().stream().filter(c -> c.placed() && c.dim().equals(place.dim())).map(c -> new double[]{c.x(), c.z()}).toList());
+        List<RivalCity> holds = holds(server, place, lord), near = holds.isEmpty() ? List.of(capital) : holds;
+        return FiefRules.merit(new FiefRules.Claim(ClanRules.tier(Clans.standing(server, lord).renown()), dev.primordia.neoforge.civ.war.Roamers.leads(server, lord),
+                (int) holds.stream().filter(RivalCity::castle).count(), lord.equals(took), lord.equals(capital.id()), holds.stream().mapToDouble(c -> worth(server, c)).sum(),
+                FiefRules.away(near.stream().map(c -> c.distanceTo(place.x(), place.z())).toList())), worth(server, place), gap);
+    }
+
+    /** The places a lord holds besides one. */
+    public static List<RivalCity> holds(MinecraftServer server, RivalCity but, UUID lord) {
+        List<RivalCity> out = new ArrayList<>(of(server, lord));
+        RivalCityData.get(server).get(lord).ifPresent(out::add);
+        out.removeIf(c -> c.id().equals(but.id()));
+        return out;
     }
 
     private static FiefRules.Claim claim(MinecraftServer server, RivalCity castle, RivalCity city, Optional<UUID> took) {

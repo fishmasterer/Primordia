@@ -1490,6 +1490,7 @@ public final class Sieges {
         Optional<TownWars.War> war = war(server, s);
         war.ifPresent(w -> RivalCities.leave(server, c.id(), w.defender(), dev.primordia.core.civ.war.PlayerSiegeRules.CITY_LOST, "taken by " + t.name()));
         boolean joined = RivalCities.join(server, c.id(), t.id(), HeldKind.OCCUPIED, SiegeRules.OCCUPIED_JOINS_AT);
+        if (joined && war.isEmpty()) Clans.takenByTown(server, c.id());
         long online = towns.onlineDays(t.id());
         if (joined) {
             RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));

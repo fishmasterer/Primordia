@@ -100,6 +100,11 @@ public record Roamer(UUID id, Kind kind, UUID city, String name, Roster roster, 
         food = Math.max(0, food);
     }
 
+    /** The same party, of a lord who goes by another id now. */
+    public Roamer by(UUID now) {
+        return new Roamer(id, kind, now, name, roster, purpose, dim, x, z, hx, hz, food, setOut, inside, until, loot, pack);
+    }
+
     public Roamer at(double nx, double nz) {
         return nx == x && nz == z ? this : new Roamer(id, kind, city, name, roster, purpose, dim, nx, nz, hx, hz, food, setOut, inside, until, loot, pack);
     }

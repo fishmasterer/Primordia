@@ -5,6 +5,9 @@ import dev.primordia.core.civ.road.Headway;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.road.Trails;
 import dev.primordia.core.civ.road.WayPlan;
+import dev.primordia.core.civ.clan.Clan;
+import dev.primordia.core.civ.clan.ClanRules;
+import dev.primordia.core.civ.clan.VoteRules;
 import dev.primordia.core.civ.rival.CityUnrest;
 import dev.primordia.core.civ.war.HeldRules;
 import dev.primordia.core.civ.rival.RivalTrait;
@@ -25,6 +28,7 @@ import dev.primordia.core.civ.war.Roster;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -378,6 +382,84 @@ final class RoamTests {
         check("a month after it rose it may again", !new CityUnrest.Rose(3, by, Optional.empty(), false).over(32) && new CityUnrest.Rose(3, by, Optional.empty(), false).over(33));
         CityUnrest.City angry = new CityUnrest.City(10, by, Optional.empty(), false, -1);
         check("it rises some day, unless it is kept", CityUnrest.rises(angry, false, 0.1) && !CityUnrest.rises(angry, false, 0.9) && !CityUnrest.rises(angry, true, 0) && !CityUnrest.rises(own, false, 0));
+        clans();
+    }
+
+    private static void clans() {
+        // Families of lords (docs/clans.md).
+        UUID one = new UUID(1, 1), two = new UUID(1, 2), city = new UUID(2, 1);
+        check("a lord goes on for a side that still has a city, and can feed one more", ClanRules.goesOn(1, 0, false) && !ClanRules.goesOn(0, 0, false) && !ClanRules.goesOn(4, ClanRules.STAGE, false)
+                && ClanRules.goesOn(4, ClanRules.STAGE, true) && !ClanRules.goesOn(4, ClanRules.CONQUEST, true));
+        Clan small = new Clan(new UUID(3, 1), one, Optional.of(city), 1, 5), great = new Clan(new UUID(3, 2), one, Optional.empty(), 4, 9), older = new Clan(new UUID(3, 3), one, Optional.empty(), 4, 2);
+        check("a city goes back to the family that had it", ClanRules.gets(List.of(great, small, older), city).equals(Optional.of(small)));
+        check("else to the greatest, and of two to the one that waits longer", ClanRules.gets(List.of(great, small, older), two).equals(Optional.of(older)) && ClanRules.gets(List.of(), two).isEmpty());
+        check("a family whose side is gone goes to the smallest", ClanRules.takesIn(Map.of(one, 3, two, 2, city, 0)).equals(Optional.of(two)) && ClanRules.takesIn(Map.of()).isEmpty());
+        check("which it serves from then", great.serving(two).side().equals(two) && great.serving(two).id().equals(great.id()));
+        check("a side of one city has no family without one, any other on the map one", ClanRules.due(1, 8, false) == 0 && ClanRules.due(5, 8, false) == 1);
+        check("in the conquest some twenty in all, the big sides more and none past what it feeds", ClanRules.due(1, 53, true) == 0 && ClanRules.due(4, 53, true) == 2 && ClanRules.due(8, 53, true) == 3
+                && ClanRules.due(30, 53, true) == ClanRules.CONQUEST);
+        // Renown and sway, by the battles worked through in the notes.
+        for (int level = 1; level <= 5; level++) check("a lord begins with the renown of their city's level " + level, ClanRules.tier(ClanRules.begins(level)) == level);
+        check("tiers", ClanRules.tier(0) == 0 && ClanRules.tier(49.9) == 0 && ClanRules.tier(6150) == 6 && ClanRules.tier(1e9) == 6);
+        double even = ClanRules.renown(ClanRules.Fight.FIELD, 60, 60), hard = ClanRules.renown(ClanRules.Fight.FIELD, 60, 30);
+        check("a harder fight is worth more, and a wall more than a field", hard > even * 1.3 && ClanRules.renown(ClanRules.Fight.ASSAULT, 60, 60) > ClanRules.renown(ClanRules.Fight.CAMP, 60, 60)
+                && ClanRules.renown(ClanRules.Fight.CAMP, 60, 60) > even && ClanRules.renown(ClanRules.Fight.FIELD, 0, 60) == 0);
+        check("no odds are worth more than ten to one", ClanRules.renown(ClanRules.Fight.FIELD, 100, 10) == ClanRules.renown(ClanRules.Fight.FIELD, 100, 1));
+        check("sway for an even fight of sixty", Math.abs(ClanRules.sway(60, 60) - 0.6 * Math.pow(60, 0.75)) < 1e-9 && ClanRules.sway(0, 5) == 0);
+        int near = ClanRules.calls(60, 1, 0, 0.5), far = ClanRules.calls(60, 1, 1, 0.5), worn = ClanRules.calls(60, 0.6, 0, 0.5), big = ClanRules.calls(160, 1, 0, 0.5);
+        check("calling one costs more from afar, worn down or with many troops: " + near + " " + far + " " + worn + " " + big, near > 0 && far > near && worn > near && big > near);
+        check("nobody gathers with less than an army costs, and all begin with enough", ClanRules.begins(0.0) >= ClanRules.NEEDS && 3 * near < ClanRules.NEEDS);
+        check("holding an army costs a quarter of calling it", ClanRules.holds(80, 0) == 20 && ClanRules.holds(80, 100) == 0);
+        check("which nobody pays who can't", ClanRules.pays(5, 5, true) == 0 && ClanRules.pays(-3, 0, true) == 0 && ClanRules.pays(400, 4, true) == 1 && ClanRules.pays(16, 4, false) == 0.5);
+        votes();
+        var poor = new dev.primordia.core.civ.clan.Standing(10, 20).plus(5, -50);
+        check("renown is never lost, sway may fall below nothing", poor.renown() == 15 && poor.sway() == -30 && new dev.primordia.core.civ.clan.Standing(-4, 9999).equals(new dev.primordia.core.civ.clan.Standing(0, dev.primordia.core.civ.clan.Standing.MOST)));
+    }
+
+    /** Who gets a place that a side took. */
+    private static void votes() {
+        UUID a = new UUID(5, 1), b = new UUID(5, 2), c = new UUID(5, 3), d = new UUID(5, 4), king = new UUID(5, 9);
+        var due = new VoteRules.Vote(a, king, b, 4);
+        check("a vote is held the day after", !due.due(4) && due.due(5) && due.renamed(b, c).took().equals(c) && due.renamed(a, c).equals(due));
+        check("three stand, the best claim first", VoteRules.stand(List.of(new VoteRules.Stand(a, 1), new VoteRules.Stand(b, 5), new VoteRules.Stand(c, 3), new VoteRules.Stand(d, 2))).stream().map(VoteRules.Stand::family).toList().equals(List.of(b, c, d)));
+        check("on a side of many nobody holds more than a third", VoteRules.may(1, 6) && !VoteRules.may(2, 6) && VoteRules.may(2, 9) && VoteRules.may(4, 5));
+        List<VoteRules.Stand> stand = List.of(new VoteRules.Stand(a, 10), new VoteRules.Stand(b, 9));
+        var rich = new VoteRules.Voter(king, 500, Map.of());
+        var plain = VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of()), new VoteRules.Voter(d, 10, Map.of(b, 2.0))), rich);
+        check("a close one is backed for 20, and whoever can't pay has no vote: " + plain, plain.winner().equals(a) && plain.paid().equals(Map.of(c, 20.0)) && !plain.overruled());
+        var liked = VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of(b, 2.0))), rich);
+        check("liking counts, and more of it is worth more: " + liked, liked.winner().equals(b) && liked.best().equals(a) && liked.paid().equals(Map.of(c, 100.0)));
+        check("nobody gives more than the least vote if it leaves them too little for an army", VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 170, Map.of(b, 2.0))), rich).paid().equals(Map.of(c, 60.0))
+                && VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 150, Map.of(b, 2.0))), rich).paid().equals(Map.of(c, 20.0)));
+        var against = VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of(b, 2.0))), new VoteRules.Voter(king, 500, Map.of(a, 2.0)));
+        check("a ruler who thinks much more of another goes against it, and pays: " + against, against.winner().equals(a) && against.overruled() && against.paid().get(king) == 3 * VoteRules.POINT);
+        check("but not without the sway for it", !VoteRules.hold(stand, List.of(new VoteRules.Voter(c, 500, Map.of(b, 2.0))), new VoteRules.Voter(king, 50, Map.of(a, 2.0))).overruled());
+        check("with one who may there is no vote", VoteRules.hold(stand.subList(0, 1), List.of(new VoteRules.Voter(c, 500, Map.of())), rich).equals(new VoteRules.Result(a, a, a, Map.of())));
+        // Who rules, once a ruler is dead.
+        Map<UUID, Double> power = Map.of(king, 20.0, a, 60.0, b, 40.0, c, 21.0, d, 30.0);
+        List<VoteRules.Voter> lords = new java.util.ArrayList<>();
+        for (UUID v : power.keySet()) lords.add(new VoteRules.Voter(v, 200, Map.of(king, 0.5)));
+        var next = VoteRules.crown(power, king, lords);
+        check("a weak family that ruled doesn't stand, and the strongest wins: " + next, next.winner().equals(a) && !next.overruled() && next.paid().values().stream().allMatch(x -> x == 20 || x == 60));
+        var stays = VoteRules.crown(Map.of(king, 55.0, a, 60.0, b, 20.0), king, List.of(new VoteRules.Voter(b, 300, Map.of(king, 1.0)), new VoteRules.Voter(c, 300, Map.of(king, 1.0)), new VoteRules.Voter(a, 0, Map.of())));
+        check("nearly as strong, the family that ruled goes on: " + stays, stays.winner().equals(king) && stays.best().equals(a));
+        check("without any votes too", VoteRules.crown(Map.of(king, 50.0, a, 60.0), king, List.of()).winner().equals(king) && VoteRules.crown(Map.of(a, 1.0, b, 2.0), king, List.of()).winner().equals(b));
+        check("with one city left it rules", VoteRules.crown(Map.of(a, 1.0), king, lords).equals(new VoteRules.Result(a, a, a, Map.of())));
+        check("the vote on that is told by its place", new VoteRules.Vote(a, a, b, 1).crown() && !due.crown());
+        java.util.Random luck = new java.util.Random(5);
+        int agree = 0, n = 2000;
+        for (int i = 0; i < n; i++) {
+            List<VoteRules.Stand> three = VoteRules.stand(List.of(new VoteRules.Stand(a, 1 + luck.nextDouble()), new VoteRules.Stand(b, 1 + luck.nextDouble()), new VoteRules.Stand(c, 1 + luck.nextDouble())));
+            List<VoteRules.Voter> who = new java.util.ArrayList<>();
+            for (UUID v : List.of(a, b, c, d, new UUID(6, 1), new UUID(6, 2))) {
+                Map<UUID, Double> likes = new java.util.HashMap<>();
+                for (UUID o : List.of(a, b, c)) likes.put(o, VoteRules.likes(luck.nextInt(6) == 0, luck.nextDouble()));
+                who.add(new VoteRules.Voter(v, 40 + luck.nextInt(200), likes));
+            }
+            VoteRules.Result r = VoteRules.hold(three, who, rich);
+            if (r.most().equals(r.best())) agree++;
+        }
+        check("most votes agree with the best claim, and not all: " + agree + " of " + n, agree > n * 0.6 && agree < n);
     }
 
     private static void deserters() {

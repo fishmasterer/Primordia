@@ -9,7 +9,7 @@ import java.util.UUID;
  * so that when one falls in battle somebody else follows with their own name and look.
  *
  * @param id         theirs alone: an heir has a new one
- * @param city       the city they lead
+ * @param city       the city they lead, or the id of their family if it has none ({@code Clan})
  * @param lookSeed   what their look varies by, set once and never changed
  * @param parentSeed the look seed of the leader before them if they are of that one's family, else 0
  * @param trait      their temperament, which is their city's while they lead it
@@ -19,6 +19,11 @@ import java.util.UUID;
 public record Leader(UUID id, UUID city, String name, long lookSeed, long parentSeed, RivalTrait trait, long since, boolean hiding) {
     public Leader hiding(boolean now) {
         return new Leader(id, city, name, lookSeed, parentSeed, trait, since, now);
+    }
+
+    /** The same, known by another id: of a city they have now, or of their own family. */
+    public Leader leading(UUID now) {
+        return new Leader(id, now, name, lookSeed, parentSeed, trait, since, hiding);
     }
 
     public boolean family() {

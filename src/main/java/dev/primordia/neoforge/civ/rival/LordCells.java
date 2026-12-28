@@ -81,7 +81,7 @@ final class LordCells {
             BlockPos at = free.removeFirst();
             CreatureEntity e = RivalCityWorld.spawn(level, c, CELL + x.city(), at);
             if (e == null) return;
-            RivalCityData.get(server).get(x.city()).flatMap(o -> SpeciesRegistry.get(server).find(o.species())).ifPresent(s -> e.setGenome(s.body()));
+            dev.primordia.neoforge.civ.war.Clans.home(server, x.city()).flatMap(o -> SpeciesRegistry.get(server).find(o.species())).ifPresent(s -> e.setGenome(s.body()));
             Roamers.dress(server, x.city(), e);
             e.setCustomName(Roamers.leader(server, x.city()));
             e.setCustomNameVisible(true);

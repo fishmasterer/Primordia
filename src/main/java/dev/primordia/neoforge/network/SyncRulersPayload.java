@@ -56,6 +56,8 @@ public record SyncRulersPayload(RulersPage page) implements CustomPacketPayload 
             bb.writeEnum(l.at());
             bb.writeLong(l.since());
             bb.writeBoolean(l.family());
+            bb.writeBoolean(l.house().landless());
+            bb.writeInt(l.house().sway());
         });
     }
 
@@ -65,7 +67,8 @@ public record SyncRulersPayload(RulersPage page) implements CustomPacketPayload 
                 bb.readList(FriendlyByteBuf::readUtf), wars(bb), bb.readList(FriendlyByteBuf::readUtf), bb.readUtf()));
         var leaders = b.readList(bb -> new RulersPage.Leader(bb.readUtf(), bb.readUtf(), bb.readUtf(), bb.readUtf(), bb.readUtf(), bb.readUtf(), bb.readUtf(), bb.readUtf(),
                 body(bodies, bb.readVarInt()), bb.readInt(), bb.readInt(), bb.readList(FriendlyByteBuf::readUtf), bb.readList(FriendlyByteBuf::readUtf), places(bb), wars(bb),
-                bb.readEnum(RulersPage.Whereabouts.class), bb.readLong(), bb.readBoolean()));
+                bb.readEnum(RulersPage.Whereabouts.class), bb.readLong(), bb.readBoolean(),
+                new RulersPage.House(bb.readBoolean(), bb.readInt())));
         return new SyncRulersPayload(new RulersPage(realms, leaders));
     }
 

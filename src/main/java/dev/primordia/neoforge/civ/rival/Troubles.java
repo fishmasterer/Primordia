@@ -149,7 +149,7 @@ public final class Troubles {
         List<UUID> realm = Roamers.realm(server, c.id());
         Hideout h = t.kind() == Kind.ROBBERS ? Hideouts.get(server, t.about()).orElse(null) : null;
         if (t.kind() == Kind.ROBBERS && (h == null || Hideouts.busy(h.id()))) return Optional.empty();
-        return Roamers.all(server).stream().filter(r -> r.lord() && realm.contains(r.city()) && r.dim().equals(c.dim()))
+        return Roamers.all(server).stream().filter(r -> r.lord() && realm.contains(dev.primordia.neoforge.civ.war.Clans.place(server, r.city())) && r.dim().equals(c.dim()))
                 .filter(r -> h == null ? r.from(c.x(), c.z()) <= NEAR_CITY : r.from(h.x(), h.z()) <= NEAR_HIDEOUT && Roamers.dares(server, r, h)).findFirst();
     }
 

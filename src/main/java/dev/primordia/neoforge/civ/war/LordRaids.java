@@ -99,6 +99,7 @@ final class LordRaids {
                 return new Went(Step.BEATEN, lord, fell);
             }
             raid.won = true;
+            Clans.won(server, List.of(lord), dev.primordia.core.civ.clan.ClanRules.Fight.CAMP, folk(t), Roamers.strength(server, lord), 0);
         }
         raid.done += VillageRules.raids(Math.max(1, lord.roster().fit(day) - fell)) * PartyRules.STEP;
         if (raid.done < 1) return new Went(Step.GOES_ON, lord, fell);

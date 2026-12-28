@@ -697,7 +697,7 @@ public final class RivalCities {
 
     /** What it thinks of the town beneath a Good Word: a pact, which outlasts one, goes by this. */
     static int trueRelation(MinecraftServer server, RivalCity c, Town t) {
-        int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
+        int meter = Relations.get(server, Side.town(t.id()), Side.city(dev.primordia.neoforge.civ.war.Clans.place(server, c.id()))).meter();
         return RivalCityRules.relation(meter, standing(server, c, t));
     }
 
@@ -813,7 +813,8 @@ public final class RivalCities {
     }
 
     /** An event change to the relation meter, logged for the card. */
-    public static void addRelation(MinecraftServer server, UUID city, UUID town, int amount, String reason) {
+    public static void addRelation(MinecraftServer server, UUID of, UUID town, int amount, String reason) {
+        UUID city = dev.primordia.neoforge.civ.war.Clans.place(server, of); // of a lord without a city, whoever they serve
         Relations.change(server, Side.town(town), Side.city(city), amount);
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(town);

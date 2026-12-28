@@ -241,6 +241,12 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
      * The city with new ways ({@link CityWays}). Its streets stay as they were built: {@link #founded} keeps the
      * trait whose look it stands in.
      */
+    /** The same place, for a lord who lives there and has no city of their own: under their id and with their temperament. Never saved. */
+    public RivalCity as(UUID lord, RivalTrait t) {
+        return new RivalCity(lord, name, species, colour, t, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
+                guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling, castle, ground);
+    }
+
     public RivalCity withTrait(RivalTrait t) {
         return new RivalCity(id, name, species, colour, t, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
                 guardBonus, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster, dwelling, castle, ground);

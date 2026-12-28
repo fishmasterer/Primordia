@@ -42,6 +42,7 @@ import dev.primordia.neoforge.civ.rival.RivalRoads;
 import dev.primordia.neoforge.civ.rival.Safety;
 import dev.primordia.neoforge.civ.rival.Troubles;
 import dev.primordia.neoforge.civ.rival.Unrest;
+import dev.primordia.neoforge.civ.war.Clans;
 import dev.primordia.neoforge.civ.war.Hideouts;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordArmies;
@@ -1846,6 +1847,77 @@ public final class RoamGameTests {
         helper.succeed();
     }
 
+    /** A lord whose city is taken rides on for their side, is a lord like any other, and has the city again once it is back. */
+    @GameTest(template = "floor", batch = "roam_clan")
+    public static void aLordOutlivesTheirCity(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 14);
+        MinecraftServer server = at.server;
+        RivalCity far = city(helper, "Greenholt", AWAY + 600, 14 * 3000, at.b.species());
+        Set<UUID> all = Set.of(at.a.id(), at.b.id(), far.id());
+        try {
+            Civilizations.ensure(server, List.of(at.a));
+            Civilizations.ensure(server, List.of(at.b, far));
+            boolean seat = Civilizations.isSeat(server, at.b.id());
+            RivalCity b = seat ? far : at.b, rest = seat ? at.b : far; // the one that is ruled, and the one it is ruled from
+            UUID own = RealmWars.side(server, b.id());
+            RealmWars.forTestsWar(server, at.a.id(), b.id());
+            String name = Leaders.name(server, b.id());
+            UUID who = Leaders.of(server, b.id()).orElseThrow().id();
+            Roamer lord = Roamers.forTestsLord(server, b.id(), b.x() + 200, b.z());
+
+            LordSieges.forTestsTake(server, b.id(), at.a.id());
+            Roamer now = at.get(lord);
+            var clan = Clans.of(server, now.city()).orElseThrow();
+            helper.assertTrue(clan.side().equals(own) && clan.lost().filter(b.id()::equals).isPresent() && clan.level() == b.level(), "Their family has none now, and knows what it lost: " + clan);
+            helper.assertTrue(Leaders.of(server, clan.id()).orElseThrow().id().equals(who) && Roamers.who(server, now).getString().equals(name + " of " + Civilizations.label(server, rest)) && !Roamers.leaderless(server, now),
+                    "The same lord, of their side: " + Roamers.who(server, now).getString());
+            helper.assertTrue(!Leaders.of(server, b.id()).orElseThrow().id().equals(who), "Somebody else leads the city");
+            helper.assertTrue(Civilizations.together(server, clan.id(), rest.id()) && RealmWars.atWar(server, clan.id(), at.a.id()) && !Civilizations.isSeat(server, clan.id()), "Still theirs, at war with the others, and no ruler");
+            helper.assertTrue(Clans.home(server, clan.id()).orElseThrow().x() == rest.x() && RivalCityData.get(server).get(clan.id()).isEmpty(), "They live at their ruler's, and it is no city of its own");
+            helper.assertTrue(Leaders.forTestsReadsBack(server), "Kept as written");
+            Roamers.forTestsLook(server);
+            helper.assertTrue(at.out(lord) && !Roamers.forTestsWants(server, clan.id()).isEmpty(), "They ride on and find things to do: " + at.get(lord).purpose());
+            Roamer friend = Roamers.forTestsLord(server, rest.id(), rest.x() + 60, rest.z());
+            Roamers.forTestsPut(server, at.get(lord).at(friend.x() + 4, friend.z()));
+            helper.assertTrue(Roamers.beside(server, friend).stream().anyMatch(o -> o.id().equals(lord.id())), "One beside the other fights with them");
+
+            // What their family has won goes with them, and more renown leads more troops.
+            int led = Roamers.full(server, Clans.home(server, clan.id()).orElseThrow());
+            var had = new dev.primordia.core.civ.clan.Standing(6200, 70);
+            Clans.forTestsStanding(server, clan.id(), had);
+            helper.assertTrue(clan.level() >= 5 || Roamers.full(server, Clans.home(server, clan.id()).orElseThrow()) > led, "More troops follow a name like that: " + led);
+
+            // The city is back with its side: its old lord has it.
+            helper.assertTrue(Unrest.forTestsRise(server, b.id()) && Civilizations.together(server, b.id(), rest.id()), "It threw them out and went home");
+            Clans.forTestsDawn(server);
+            helper.assertTrue(Leaders.of(server, b.id()).orElseThrow().id().equals(who) && Clans.of(server, clan.id()).isEmpty() && at.get(lord).city().equals(b.id()), "The lord it had leads it again");
+            helper.assertTrue(Clans.standing(server, b.id()).renown() == had.renown() && Clans.standing(server, clan.id()).renown() != had.renown(), "And is known for what they did: " + Clans.standing(server, b.id()));
+
+            // Without a city there is nobody to follow a lord who falls.
+            LordSieges.forTestsTake(server, b.id(), at.a.id());
+            UUID id = at.get(lord).city();
+            helper.assertTrue(Clans.of(server, id).isPresent(), "Out of it once more");
+            Leaders.forTestsFall(server, id);
+            Roamers.forTestsLook(server);
+            helper.assertTrue(Clans.of(server, id).isEmpty() && !at.out(lord), "Their family ends with them");
+            UUID last = Leaders.of(server, rest.id()).orElseThrow().id();
+            LordSieges.forTestsTake(server, rest.id(), at.a.id());
+            helper.assertTrue(Leaders.of(server, rest.id()).orElseThrow().id().equals(last), "With nobody left to ride for they bend the knee");
+        } finally {
+            Clans.forTestsForget(server, all);
+            LordSieges.forTestsForget(server, all);
+            RealmWars.forTestsForget(server, all);
+            Roamers.forTestsForget(server, all);
+            Leaders.forTestsForget(server, all);
+            at.leave();
+            RivalCityWorld.forget(server, far.id());
+            RivalActs.Data.get(server).forget(far.id());
+            RivalCityData.get(server).forgetCity(far.id());
+        }
+        helper.succeed();
+    }
+
     /** A castle is besieged as a city is, but is no side's last place: it goes to the lord of the winning side with the best claim, and their lords look after it. */
     @GameTest(template = "floor", batch = "roam_war_castle")
     public static void aLordTakesACastle(GameTestHelper helper) {
@@ -1958,6 +2030,60 @@ public final class RoamGameTests {
         }).thenSucceed();
     }
 
+    /** Whoever takes a city has it until the lords of their side have voted. */
+    @GameTest(template = "floor", batch = "roam_war_vote")
+    public static void lordsVoteOnAPlace(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 17);
+        MinecraftServer server = at.server;
+        RivalCity foe = city(helper, "Lastholm", AWAY + 600, 17 * 3000, at.b.species());
+        RivalCity left = city(helper, "Eastholm", AWAY + 900, 17 * 3000, at.b.species()); // so that they aren't beaten yet
+        Set<UUID> all = Set.of(at.a.id(), at.b.id(), foe.id(), left.id());
+        List<UUID> made = new java.util.ArrayList<>();
+        try {
+            Civilizations.ensure(server, List.of(at.a, at.b));
+            Civilizations.ensure(server, List.of(foe, left));
+            if (Civilizations.isSeat(server, foe.id())) {
+                RivalCity seat = foe;
+                foe = left;
+                left = seat;
+            }
+            RealmWars.forTestsWar(server, at.a.id(), foe.id());
+            var side = Civilizations.of(server, at.a.id()).orElseThrow();
+            UUID small = Clans.forTestsJoins(server, side, new dev.primordia.core.civ.clan.Standing(60, 0)), great = Clans.forTestsJoins(server, side, new dev.primordia.core.civ.clan.Standing(7000, 90));
+            made.addAll(List.of(small, great));
+            for (UUID id : List.of(at.a.id(), at.b.id())) Clans.forTestsStanding(server, id, new dev.primordia.core.civ.clan.Standing(200, 300));
+            UUID taker = Leaders.of(server, small).orElseThrow().id(), best = Leaders.of(server, great).orElseThrow().id();
+
+            LordSieges.forTestsTake(server, foe.id(), small);
+            helper.assertTrue(Leaders.of(server, foe.id()).orElseThrow().id().equals(taker) && Clans.of(server, small).isEmpty(), "The lord who took it has it at first");
+            helper.assertTrue(Leaders.forTestsReadsBack(server), "The vote to come is kept as written");
+            Clans.forTestsVote(server);
+            helper.assertTrue(Leaders.of(server, foe.id()).orElseThrow().id().equals(best) && Clans.of(server, great).isEmpty(), "It goes to the far better claim");
+            var out = Clans.landless(server).stream().filter(c -> Leaders.of(server, c.id()).filter(l -> l.id().equals(taker)).isPresent()).findFirst().orElseThrow();
+            made.add(out.id());
+            helper.assertTrue(out.side().equals(side.id()) && Clans.standing(server, out.id()).renown() == 60, "And whoever took it waits for the next, as they were: " + out);
+            double paid = 600 - Clans.standing(server, at.a.id()).sway() - Clans.standing(server, at.b.id()).sway();
+            helper.assertTrue(paid >= 20 && paid <= 200, "A vote costs whoever gives it: " + paid);
+            Clans.forTestsVote(server);
+            helper.assertTrue(Leaders.of(server, foe.id()).orElseThrow().id().equals(best), "They vote once");
+        } finally {
+            Clans.forTestsEnd(server, made);
+            Clans.forTestsForget(server, all);
+            LordSieges.forTestsForget(server, all);
+            RealmWars.forTestsForget(server, all);
+            Roamers.forTestsForget(server, all);
+            Leaders.forTestsForget(server, all);
+            for (RivalCity c : List.of(foe, left)) {
+                RivalCityWorld.forget(server, c.id());
+                RivalActs.Data.get(server).forget(c.id());
+                RivalCityData.get(server).forgetCity(c.id());
+            }
+            at.leave();
+        }
+        helper.succeed();
+    }
+
     /** A lord at war calls the other lords of their side, waits for them, and they march as one; without its leader the army is over. */
     @GameTest(template = "floor", batch = "roam_war_army")
     public static void lordsGatherAnArmy(GameTestHelper helper) {
@@ -1972,7 +2098,13 @@ public final class RoamGameTests {
             Roamer leader = Roamers.forTestsLord(server, at.a.id(), at.a.x() + 40, at.a.z());
             helper.assertTrue(LordArmies.forTestsGather(server, at.a.id(), foe.id()).isEmpty(), "Nobody gathers an army alone");
             Roamer called = Roamers.forTestsLord(server, at.b.id(), at.a.x() + 150, at.a.z());
+            // It takes sway to be listened to.
+            Clans.forTestsStanding(server, at.a.id(), new dev.primordia.core.civ.clan.Standing(200, 100));
+            helper.assertTrue(!LordArmies.heard(server, at.a.id()), "Nobody comes for a lord with too little sway");
+            Clans.forTestsStanding(server, at.a.id(), new dev.primordia.core.civ.clan.Standing(200, 150));
+            helper.assertTrue(LordArmies.heard(server, at.a.id()), "They do for one with more");
             var army = LordArmies.forTestsGather(server, at.a.id(), foe.id()).orElseThrow();
+            helper.assertTrue(Clans.standing(server, at.a.id()).sway() < 150 && Clans.standing(server, at.a.id()).renown() == 200 && Leaders.forTestsReadsBack(server), "Calling them cost some: " + Clans.standing(server, at.a.id()));
             helper.assertTrue(army.called().equals(List.of(at.b.id())) && army.joined().isEmpty() && !army.marching() && LordArmies.forTestsReadsBack(server), "The other lord of their side is called: " + army);
             Roamers.forTestsLook(server);
             helper.assertTrue(at.get(leader).purpose().same(Goal.MUSTER, army.place()) && at.get(called).purpose().same(Goal.FOLLOW, leader.id()),

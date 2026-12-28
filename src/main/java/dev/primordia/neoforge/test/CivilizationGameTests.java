@@ -1,5 +1,9 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.neoforge.civ.war.RealmWars;
+import dev.primordia.neoforge.civ.war.Leaders;
+import dev.primordia.neoforge.civ.war.Clans;
+import dev.primordia.core.civ.clan.Standing;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownStyle;
@@ -123,6 +127,46 @@ public final class CivilizationGameTests {
             var back = Civilizations.Data.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
             helper.assertTrue(back.get().all().equals(Civilizations.all(server)) && back.get().apart().contains(held.id()), "All of it is saved");
         } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** A ruler dies, and the lords choose the next: what was agreed goes along (docs/clans.md). */
+    @GameTest(template = "floor", batch = "civilizations_crown")
+    public static void lordsChooseWhoRules(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY);
+        try {
+            List<RivalCity> cities = new ArrayList<>();
+            for (int i = 0; i < 3; i++) cities.add(city(helper, t, "City " + i, 200 * i, 10 + i));
+            Civilizations.ensure(server, cities);
+            Civilization v = Civilizations.of(server, cities.get(0).id()).orElseThrow();
+            helper.assertTrue(v.cities().size() >= 2, "They stand together: " + v);
+            var data = RivalCityData.get(server);
+            UUID was = v.capital(), next = v.cities().stream().filter(id -> !id.equals(was)).findFirst().orElseThrow();
+            data.put(data.standing(was, t.id(), 0).withTreaty(true));
+
+            // The old family is the strongest: it goes on.
+            Clans.forTestsStanding(server, was, new Standing(9000, 200));
+            Clans.forTestsStanding(server, next, new Standing(60, 200));
+            Leaders.forTestsFall(server, was);
+            helper.assertTrue(Civilizations.seat(server, next).equals(was) && Clans.forTestsVotes(server).stream().anyMatch(x -> x.crown() && x.side().equals(v.id())), "The heir rules until they vote");
+            Clans.forTestsVote(server);
+            helper.assertTrue(Civilizations.seat(server, next).equals(was) && Clans.forTestsVotes(server).stream().noneMatch(x -> x.side().equals(v.id())), "And goes on ruling");
+
+            // Another is by far the strongest now.
+            UUID side = RealmWars.side(server, was);
+            Clans.forTestsStanding(server, was, new Standing(60, 200));
+            for (UUID id : v.cities()) if (!id.equals(was)) Clans.forTestsStanding(server, id, new Standing(id.equals(next) ? 9000 : 60, 200));
+            Leaders.forTestsFall(server, was);
+            Clans.forTestsVote(server);
+            helper.assertTrue(v.cities().stream().allMatch(id -> Civilizations.seat(server, id).equals(next)), "The crown goes to the strongest");
+            helper.assertTrue(Dealings.treaty(server, was, t.id()) && data.standing(next, t.id(), 0).treaty() && !data.standing(was, t.id(), 0).treaty(), "The treaty is the new ruler's");
+            helper.assertTrue(RealmWars.side(server, was).equals(side) && Civilizations.of(server, was).orElseThrow().reign() == v.reign() + 1, "It is the same side, under its next ruler");
+        } finally {
+            Leaders.forTestsForget(server, java.util.Set.copyOf(RivalCityData.get(server).atlas(t.id())));
             cleanUp(helper, t);
         }
         helper.succeed();
