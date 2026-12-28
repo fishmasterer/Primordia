@@ -334,7 +334,8 @@ public final class ArenaThingGameTests {
             Vec3 middle = a.at(t.x() + 0.5, a.plan().ground(t.x(), t.z()), t.z() + 0.5);
             p.moveTo(middle.x, middle.y, middle.z);
             p.setOnGround(true);
-            if (it.distanceTo(p) > 14) it.moveTo(middle.x + 5, middle.y, middle.z);
+            // Far off it doesn't come, and on top of somebody who never steps away it only snaps and shoves.
+            if (it.distanceTo(p) > 14 || it.distanceTo(p) < 4 && it.combatPhase() == MoveRules.Phase.NONE) it.moveTo(middle.x + 5, middle.y, middle.z);
             helper.assertTrue(w.state(grass) == ArenaWorks.State.ACTING, "Not alight yet, last move " + it.brain().lastMove());
         }).thenExecute(() -> Arenas.leaves(p)).thenSucceed();
     }
