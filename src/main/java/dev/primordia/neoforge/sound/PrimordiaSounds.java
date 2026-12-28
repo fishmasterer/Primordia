@@ -551,6 +551,26 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_EMBER_BURST = register("ambient.life.ember_burst");
     /** Spores chime. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LIFE_SPORE_BELL = register("ambient.life.spore_bell");
+    /** Pipes tick. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_PIPES = register("room.pipes");
+    /** Dash blips. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_BLIPS = register("room.blips");
+    /** Star chart chimes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_CHART = register("room.chart");
+    /** Gun desk whirs. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_SERVO = register("room.servo");
+    /** Pot simmers. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_SIMMER = register("room.simmer");
+    /** Medic's station beats. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_PULSE = register("room.pulse");
+    /** Flask bubbles. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_GLASS = register("room.glass");
+    /** Leaves drip. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_LEAVES = register("room.leaves");
+    /** Boards creak. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_BOARDS = register("room.boards");
+    /** Hull groans. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ROOM_HULL = register("room.hull");
     /** Redcrag Ravager stirs. */
     public static final DeferredHolder<SoundEvent, SoundEvent> APEX_RAVAGER_IDLE = register("apex.ravager.idle");
     /** Redcrag Ravager calls far off. */

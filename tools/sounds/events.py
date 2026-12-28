@@ -258,6 +258,12 @@ for _life, _text in LIVES.items():
     EVENTS[f"LIFE_{_life.upper()}"] = (f"ambient.life.{_life}", _text, [(f"primordia:ambient/life/{_life}{n}", 1, 1, 1) for n in (1, 2, 3)],
                                        {"spread": True, "attenuation_distance": 64})
 
+# A ship's rooms (tools/sounds/rooms.py). core/voyage/ship/RoomNoise.java says what is heard in which.
+ROOMS = {"pipes": "Pipes tick", "blips": "Dash blips", "chart": "Star chart chimes", "servo": "Gun desk whirs", "simmer": "Pot simmers", "pulse": "Medic's station beats",
+         "glass": "Flask bubbles", "leaves": "Leaves drip", "boards": "Boards creak", "hull": "Hull groans"}
+for _room, _text in ROOMS.items():
+    EVENTS[f"ROOM_{_room.upper()}"] = (f"room.{_room}", _text, [(f"primordia:room/{_room}{n}", 1, 1, 1) for n in (1, 2, 3)], {"attenuation_distance": 12})
+
 # The apexes (tools/sounds/apexes.py): each its own voice, warnings and blows. core/voice/ApexVoice.java says when each is heard.
 APEXES = {"ravager": "Redcrag Ravager", "stalker": "Vinefang Stalker", "colossus": "Frostmane Colossus", "mire": "Miremother", "hart": "Rootcrown Hart", "mantis": "Goldenreap",
           "sun": "Sunmane Sovereign", "dune": "Dunesting Tyrant", "scree": "Screeback", "wreck": "Wreckback", "bellow": "Nightbellow", "ribwalker": "Ashen Ribwalker",

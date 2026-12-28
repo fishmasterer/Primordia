@@ -19,6 +19,7 @@ import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ShipRules;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.ship.Moves;
+import dev.primordia.core.voyage.ship.RoomNoise;
 import dev.primordia.core.voyage.ship.RoomTrim;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.Combat;
@@ -2214,6 +2215,7 @@ public final class ShipyardTests {
         }
         for (Hull h : Hull.values()) screens(ShipLayout.starter(h));
         trim();
+        noises();
         Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
         check("a ship of plain parts looks as it always did", plain.looks().values().stream().allMatch(k -> k.style() == Inside.PLAIN && k.other() == Inside.PLAIN));
         for (Inside.Detail d : Inside.Detail.values()) if (d != Inside.Detail.BURST) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
@@ -2231,6 +2233,31 @@ public final class ShipyardTests {
             check("there is a model " + m, java.nio.file.Files.exists(at));
             var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
             while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
+        }
+    }
+
+    /** What the rooms sound like: each its own, now and then the hull, and a file for all of it. */
+    private static void noises() throws java.io.IOException {
+        var assets = java.nio.file.Path.of("src/main/resources/assets/primordia");
+        var events = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(assets.resolve("sounds.json"))).getAsJsonObject();
+        for (RoomNoise n : RoomNoise.values()) {
+            var event = events.getAsJsonObject(n.sound());
+            check("a sound " + n.sound(), event != null && event.getAsJsonArray("sounds").size() == 3);
+            for (var s : event.getAsJsonArray("sounds")) check("and its file", java.nio.file.Files.exists(assets.resolve("sounds/" + s.getAsJsonObject().get("name").getAsString().replace("primordia:", "") + ".ogg")));
+        }
+        for (Zone z : Zone.values()) {
+            var r = new java.util.SplittableRandom(z.ordinal());
+            RoomNoise last = null;
+            boolean twice = false;
+            var heard = java.util.EnumSet.noneOf(RoomNoise.class);
+            for (int i = 0; i < 200; i++) {
+                RoomNoise n = RoomNoise.next(z, last, r);
+                twice |= n == RoomNoise.HULL && last == n;
+                if (n != null) heard.add(n);
+                last = n;
+            }
+            boolean bare = z.look == Zone.Look.HALL || z.look == Zone.Look.STORES;
+            check("what is heard in " + z + ": " + heard, !twice && heard.size() == (z == Zone.NONE ? 0 : bare ? 1 : 2));
         }
     }
 

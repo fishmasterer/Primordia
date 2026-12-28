@@ -1682,6 +1682,10 @@ public final class Interiors {
             this.piece = piece;
         }
 
+        public Rooms.Piece piece() {
+            return piece;
+        }
+
         @Override
         protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
             if (player instanceof ServerPlayer p && is(level)) {
