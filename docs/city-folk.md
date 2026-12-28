@@ -9,12 +9,48 @@ Use somebody at work or a door guard with anything in hand, and a citizen in the
 | Who | What they are good for |
 | --- | --- |
 | Stall-holder, smith, farmer, mason | Opens the city's market, with the keeper's prices, stock and purse |
-| Smith | Also which weapons the city has ordered, and what they pay |
+| Smith | Also which weapons the city has ordered, and what they pay, and their forge: weapons are made, taken apart and put on there as at a Nest (`Weapons.atForge`), unless the city is hostile. It costs nothing, as in Bannerlord |
 | Soldier, door guard | The city's recruits, as at the governor |
+| Tavern keeper | Heroes, soldiers for hire, a buyer for captives and a rumour (below) |
 | Porter | Takes a crate for the town's trade route |
 | Shrine keeper | Takes a candle, one a day from each town: whoever lit it heals for 60 seconds, and the city thinks 2 better of the town |
 | Citizen | Says something about the city at once. May ask to come home with you (`docs/city-sheet.md`) |
 | Everybody | News, and the way to the governor, the market and each trade |
+
+## Those who speak for the city
+
+A city's market keeper, captain and priest are people with a name, like Bannerlord's notables (`core/civ/rival/VoiceJobs`, `neoforge/civ/rival/CityVoices`).
+The captain is the city's first soldier at work and the priest its first shrine keeper; where there is none, another worker is. Their names are gold.
+
+- **They remember.** Each thinks of a town as their city does, plus a lean of their own of up to 60 either way. The face on their page is theirs.
+- **They offer troops** by what they think themselves: their second place opens at 10 and the third at 30 (`docs/squads.md`).
+- **They have jobs**, one each in 3 online days, for as long as those last: bring some of an item (a market keeper asks for a crate of what the city wants), or
+  take a message to the market keeper of the nearest other city the town has met. A message can be taken as long as it needs. A job pays the town's fund 250, by the difficulty,
+  and a lean of +10. Whoever gets a message thinks 3 better of the town. There is no penalty for leaving one.
+- An ask of the governor's done (`docs/city-missions.md`) gives the governor a lean of +10 too, and a candle one of +2 with the priest.
+- Everybody in the city says who has a job for the town. Numbers: `pay_voice`, `voice_lean` and `voice_letter` in the `missions` part of `civ_tuning.json`.
+- Kept in the standing's progress under `voices` and `voice_jobs`, so the save format is unchanged.
+
+**Not as in Bannerlord:** its notables also own workshops and caravans, hold power over each other, and can be sent a companion to do their job. A failed
+job costs relation there.
+
+## The tavern
+
+Every town and city has a Playhouse with a tavern in it (`core/civ/CityTavern`): a counter by the door, tables across the aisle and the stage before them. Its keeper is there day
+and night. Rules: `core/civ/rival/TavernRules`; the keeper's buttons: `neoforge/civ/rival/CityTavernDesk`.
+
+- **Where it stands.** In the first ward of houses, else of houses with a garden, shops or gardens. `CityPlanning` puts it up like a ward its holder has planned, once the city
+  stands and is loaded, so cities already in a world get theirs too. It stays in that ward unless the holder puts something else there, and a Playhouse the holder builds takes its place.
+  It counts for nothing in what a city earns or how its people feel. A village has none, nor a castle.
+- **Somebody for hire** (`docs/heroes.md`), the same one as on the Recruits screen.
+- **Soldiers for hire**: a band of 6, 9 or 12 of another city's people, all of one kind and of rank II to IV. Another comes every 3 days, and each town can hire each band once. They
+  cost three times what recruits do, as in Bannerlord, whatever the city thinks of the town as long as it isn't hostile. Their wage is a troop's usual one, where Bannerlord's is half as much again.
+- **Captives** are bought as the governor buys them (`docs/captives.md`).
+- **What's new?** tells which of the cities the town has met pays best today for what this one makes.
+
+**Not as in Bannerlord:** there are no board games, and nobody else sits here to talk to than the city's own people.
+
+## The rest
 
 - **News** comes from `CrowdTalk`. Three different people in a day and the town knows the city's numbers for 10 online days; people at work count.
 - **Help wanted.** Each online day one worker of a city asks a town for a few things of their trade (`RequestRules`), and everybody else says who it is.

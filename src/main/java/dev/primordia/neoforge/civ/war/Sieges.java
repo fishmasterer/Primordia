@@ -1497,22 +1497,42 @@ public final class Sieges {
 
     // ---- hunger --------------------------------------------------------------------------------------------------------
 
-    /** Whether a siege camp has let nothing into a city since the last dawn. */
+    /** Whether a city is besieged, by a town or by rival lords: nothing gets in or out, and it trades with nobody. */
+    public static boolean shut(MinecraftServer server, UUID city) {
+        return on(server, city).isPresent() || LordSieges.on(server, city).isPresent();
+    }
+
+    /** Whether a siege camp, a town's or a lord's, has let nothing into a city since the last dawn. */
     public static boolean shutIn(MinecraftServer server, UUID city) {
-        return on(server, city).filter(s -> Storm.on(server, s) && BlockadeRules.shutIn(s.manned, s.stood)).isPresent();
+        return LordSieges.shutIn(server, city) || on(server, city).filter(s -> Storm.on(server, s) && BlockadeRules.shutIn(s.manned, s.stood)).isPresent();
     }
 
     /** There is food again: whoever hunger laid low is on their feet in two days. */
     private static void fed(MinecraftServer server, Siege s, long today) {
         if (s.empty == 0) return;
         s.empty = 0;
-        RivalCityData.get(server).get(s.city).ifPresent(c -> RivalCityData.get(server).put(c.fed(today + RivalArmies.HEALED)));
+        fed(server, s.city, today);
+    }
+
+    static void fed(MinecraftServer server, UUID city, long today) {
+        RivalCityData.get(server).get(city).ifPresent(c -> RivalCityData.get(server).put(c.fed(today + RivalArmies.HEALED)));
+    }
+
+    /** A dawn with nothing to eat: a tenth of a city's garrison is too weak to fight, and nobody of it mends. Returns how many more those are. */
+    static int starve(MinecraftServer server, RivalCity city, long today) {
+        RivalCity c = city.starving(today + BlockadeRules.LAID_LOW, today);
+        int weak = Math.min(c.guards(today), BlockadeRules.fallOut(dev.primordia.core.civ.rival.Garrisons.home(c).size()));
+        RivalCityData.get(server).put(c.withHurt(weak, today + BlockadeRules.LAID_LOW, today));
+        return weak;
     }
 
     /** A dawn for a city: one that was shut in eats a day of its store, and with nothing left a tenth of its garrison is too weak to fight. Its gates stay shut, as in Bannerlord. */
     public static void dayOver(MinecraftServer server, RivalCity c, boolean shutIn) {
         Siege s = on(server, c.id()).orElse(null);
-        if (s == null) return;
+        if (s == null) {
+            if (shutIn) LordSieges.dayOver(server, c);
+            return;
+        }
         s.stood = s.manned = 0;
         Data.get(server).setDirty();
         Town t = TownSavedData.get(server).get(s.town).orElse(null);
@@ -1528,11 +1548,8 @@ public final class Sieges {
             tell(server, t, Notify.text("civ.siege.hungry", c.name(), s.food).withStyle(ChatFormatting.GRAY));
             return;
         }
-        long today = WorldClock.day(server);
-        c = c.starving(today + BlockadeRules.LAID_LOW, today);
-        int weak = Math.min(c.guards(today), BlockadeRules.fallOut(dev.primordia.core.civ.rival.Garrisons.home(c).size()));
+        int weak = starve(server, c, WorldClock.day(server));
         s.empty++;
-        RivalCityData.get(server).put(c.withHurt(weak, today + BlockadeRules.LAID_LOW, today));
         tell(server, t, (weak > 0 ? Notify.text("civ.siege.starving", c.name(), weak) : Notify.text("civ.siege.nobody_left", c.name())).withStyle(ChatFormatting.GOLD));
     }
 

@@ -206,7 +206,7 @@ the player's side, who begin it. The button says how it would go. The player's o
 Tactics alone and can't be hurt. The fallen die as in any fight nobody sees (`docs/knock-outs.md`). All else is as after a fought one: loot and captives
 to choose from, morale, lessons as a captain's troops have them, and a beaten party goes home. A fight they are forced into, after 30 seconds without an answer, is always fought in person.
 A sent fight always costs more troops than the same one fought: of the winner's 60% fall against 45% between equals, 30% against 20% at 1.5 times the strength and 18% against 8% at twice (battles by the model, 48 each).
-For another kind of foe, make its side a `FieldForce` with a `FieldLedger` and call `SentTroops.fight`.
+For another kind of foe, make its side a `FieldForce` with a `FieldLedger` and call `SentTroops.fight`. If only some of the party go, as into a hideout, only their part of its strength counts.
 
 A player's captains never leave the field by themselves.
 

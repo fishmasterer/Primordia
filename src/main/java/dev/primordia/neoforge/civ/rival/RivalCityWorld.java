@@ -91,7 +91,7 @@ public final class RivalCityWorld {
     public static final String KEEPER = "keeper";
     static final String CHIEF = "chief", CITIZEN = "citizen", WORKER = "worker:", PERFORMER = "performer";
     /** Working citizens shown at most, one per ward building with a trade (living-won-cities-design.md part 2). */
-    public static final int WORKERS = 8;
+    public static final int WORKERS = 9;
     /** A city's folk are shown while a player is this near its bell stone, and hidden past the second. */
     public static final int SHOW_RANGE = 80, HIDE_RANGE = 104;
     /** Ticks before a city whose ground didn't fit tries another spot nearby: soon, while the player is still there. */
@@ -543,7 +543,16 @@ public final class RivalCityWorld {
         int[] s = data.shown(c.id());
         CitySize size = c.size();
         boolean current = s[2] >= RivalCityLayout.PLAN_VERSION;
-        if (current && builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent()) return;
+        boolean stands = builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent();
+        if (current && stands) return;
+        if (stands && s[0] == 0 && s[2] >= RivalCityLayout.MENDABLE) {
+            if (CityLooks.mend(level, c, false)) {
+                data.setShown(c.id(), 0, s[1], RivalCityLayout.PLAN_VERSION);
+                plans.get().remove(c.id());
+                planned.get().remove(c.id());
+            }
+            return;
+        }
         var plan = plan(level, c, size);
         int rows = 2 * plan.half + 1, done = s[0], bank = RivalCityLayout.bank(plan.half), all = rows + rows + 2 * bank;
         if (done < rows) {
@@ -1218,6 +1227,7 @@ public final class RivalCityWorld {
         List<int[]> doors = dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), size);
         List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         long time = level.getDayTime();
+        Map<Integer, dev.primordia.core.civ.rival.Voice.Role> seats = dev.primordia.core.civ.rival.VoiceJobs.seats(jobs(level.getServer(), c, stands).stream().map(Map.Entry::getValue).toList());
         int n = 0;
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(level.getServer(), c.id()));
@@ -1239,6 +1249,7 @@ public final class RivalCityWorld {
             }
             var phase = dev.primordia.core.civ.rival.CityRoutine.phase(time, index);
             if (rained(level, c) && phase == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME;
+            if (job.get().name().equals(dev.primordia.core.civ.rival.FolkTalk.Folk.TAVERN.job)) phase = dev.primordia.core.civ.rival.CityRoutine.Phase.OUT; // a tavern is open all night
             switch (phase) {
                 case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
                 case GOING_HOME -> {
@@ -1257,7 +1268,9 @@ public final class RivalCityWorld {
                         if (walking) level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
                         e = spawn(level, c, role, walking ? door : at);
                         if (e == null) continue;
-                        e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(job.get().name()) + " of " + c.name()).withStyle(ChatFormatting.GRAY));
+                        dev.primordia.core.civ.rival.Voice.Role voice = seats.get(n - 1);
+                        e.setCustomName(voice == null ? net.minecraft.network.chat.Component.literal(job.get().name() + " of " + c.name()).withStyle(ChatFormatting.GRAY)
+                                : net.minecraft.network.chat.Component.empty().append(CityVoices.title(level.getServer(), c, voice)).withStyle(ChatFormatting.YELLOW));
                     }
                     // Work starts once the walk is done; one that couldn't find its way in is simply there by then.
                     if (!walking && e.position().distanceTo(Vec3.atBottomCenterOf(at)) > 8) {
@@ -1377,7 +1390,7 @@ public final class RivalCityWorld {
                 title(level.getServer(), c, e);
                 dressChief(e, Civilizations.colour(level.getServer(), c));
             }
-            case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " market keeper").withStyle(ChatFormatting.YELLOW));
+            case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.empty().append(CityVoices.title(level.getServer(), c, dev.primordia.core.civ.rival.Voice.Role.KEEPER)).withStyle(ChatFormatting.YELLOW));
             default -> {}
         }
         e.restrictTo(role.equals(KEEPER) ? at : new BlockPos(c.x(), c.y(), c.z()), role.equals(KEEPER) ? 2 : CityPlan.PLAZA + 2);
@@ -1494,7 +1507,7 @@ public final class RivalCityWorld {
 
     /** Whether a city trades with nobody because it is besieged; tells the player so (playtest 23 Dec: its keeper went on selling). */
     static boolean shut(ServerPlayer p, UUID city) {
-        if (dev.primordia.neoforge.civ.war.Sieges.on(p.server, city).isEmpty()) return false;
+        if (!dev.primordia.neoforge.civ.war.Sieges.shut(p.server, city)) return false;
         Notify.bar(p, Notify.Tone.NOTE, "civ.rival_city_world.market_shut", RivalCityData.get(p.server).get(city).map(RivalCity::name).orElse("?"));
         return true;
     }

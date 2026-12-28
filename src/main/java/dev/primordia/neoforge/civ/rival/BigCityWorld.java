@@ -211,7 +211,7 @@ public final class BigCityWorld {
 
     /** Whether anybody fights over a city: a siege of a town's or of a lord's. */
     private static boolean fought(MinecraftServer server, RivalCity c) {
-        return dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent() || dev.primordia.neoforge.civ.war.LordSieges.on(server, c.id()).isPresent();
+        return dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id());
     }
 
     /** Whether a city on a plan is being built or added to: it isn't besieged until that is done. */
@@ -235,7 +235,7 @@ public final class BigCityWorld {
             return;
         }
         if (w.to().isEmpty() && stands.isPresent() && old(s)) {
-            mend(level, c, stands.get());
+            mend(level, c);
             return;
         }
         if (stands.filter(b -> b.atLeast(size)).isPresent()) return;
@@ -290,11 +290,10 @@ public final class BigCityWorld {
         return shown[2] < RivalCityLayout.BIG_PLAN_VERSION;
     }
 
-    /** A village or a town built on an older plan is gone over once, as if it took the look it has. Growing into a city has put a city right. */
-    private static void mend(ServerLevel level, RivalCity c, CitySize stands) {
-        RivalCityData data = RivalCityData.get(level.getServer());
-        if (stands.atLeast(CitySize.CITY)) data.setShown(c.id(), 0, stands.ordinal() + 1, RivalCityLayout.BIG_PLAN_VERSION);
-        else restyle(level.getServer(), c.id(), palette(level, c));
+    /** One built on an older plan is gone over once: its old town at one go, then the rest as if it took the look it has. */
+    private static void mend(ServerLevel level, RivalCity c) {
+        if (!CityLooks.mend(level, c, false)) return;
+        restyle(level.getServer(), c.id(), palette(level, c));
     }
 
     private static String palette(ServerLevel level, RivalCity c) {

@@ -5,6 +5,8 @@ import dev.primordia.core.civ.road.Headway;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.civ.road.Trails;
 import dev.primordia.core.civ.road.WayPlan;
+import dev.primordia.core.civ.roam.Hideout;
+import dev.primordia.core.civ.roam.HideoutRules;
 import dev.primordia.core.civ.roam.LeaderRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.roam.RoamRules.Want;
@@ -33,6 +35,7 @@ final class RoamTests {
         threats();
         patrols();
         robbers();
+        hideouts();
         ways();
         war();
         leaders();
@@ -269,6 +272,20 @@ final class RoamTests {
             beside &= h[0] >= 199 && h[0] <= 401 && Math.abs(Math.abs(h[1]) - RoamRules.BESIDE) < 1.5;
         }
         check("they hide beside the middle third of a road", beside);
+    }
+
+    private static void hideouts() {
+        check("more stay at home the bigger the city they rob", HideoutRules.guards(1) == 8 && HideoutRules.guards(5) == 16 && HideoutRules.guards(9) == 16);
+        for (int level = 1; level <= 5; level++) {
+            int[] t = HideoutRules.tiers(level);
+            check("and all of them are of some tier, none above Veteran", java.util.Arrays.stream(t).sum() == HideoutRules.guards(level) && t.length <= 3 && t[0] * 2 > HideoutRules.guards(level));
+        }
+        check("ten go in, the best first", HideoutRules.goIn(List.of(20, 4, 3), List.of(1, 3, 2)).equals(List.of(3, 4, 3)) && HideoutRules.goIn(List.of(2), List.of(1)).equals(List.of(2)));
+        check("a chief alone is tougher, most of all at level 5", HideoutRules.aloneHealth(1) > 1 && HideoutRules.aloneBlow(1) > 1 && HideoutRules.aloneHealth(5) > HideoutRules.aloneHealth(4) && HideoutRules.aloneBlow(5) > HideoutRules.aloneBlow(4));
+        check("a few come with the chief, never more than a third", HideoutRules.about(8) == 2 && HideoutRules.about(16) == 3 && HideoutRules.about(2) == 0);
+        var h = new Hideout(HOME, HOME, new UUID(9, 9), "", 0, 0, "", 1, dev.primordia.core.civ.war.Roster.NONE, HOME, java.util.Map.of(), 8, java.util.Set.of());
+        check("it holds so many crates and no more", h.stashed("a", 5).stashed("b", 20).stashed("a", 1).stash().equals(java.util.Map.of("a", 5, "b", HideoutRules.STASH - 5)));
+        check("it is by a road either way", h.on(new UUID(9, 9), HOME) && h.on(HOME, new UUID(9, 9)) && !h.on(HOME, HOME));
     }
 
     private static void ways() {

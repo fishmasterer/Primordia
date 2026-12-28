@@ -679,7 +679,10 @@ public final class BigCityGameTests {
         int[] n = new int[2];
         List<String> wrong = new ArrayList<>();
         Map<String, Integer> kinds = new java.util.TreeMap<>();
+        // The ward its people have given to a tavern isn't as the plan has it.
+        var tavern = dev.primordia.neoforge.civ.rival.CityPlanning.shownTavern(level.getServer(), c.id()).map(dev.primordia.core.civ.CityGrid.WARDS::get).orElse(null);
         plan.forEach((x, y, z, b) -> {
+            if (tavern != null && x >= tavern.x0() && x < tavern.x0() + dev.primordia.core.civ.CityGrid.WARD && z >= tavern.z0() && z < tavern.z0() + dev.primordia.core.civ.CityGrid.WARD) return;
             BlockPos at = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
             var want = dev.primordia.neoforge.work.Building.stateOf(b);
             if (want.isEmpty() || at.equals(theirs[0])) return;

@@ -170,7 +170,9 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Party | The troops and companions who travel with a player | army, warband |
 | Recruit | A troop on offer in a city, village or tribe, and to hire one | mercenary, draft |
 | Lord | Whoever leads a rival city's troops on the roads; a ruler's own is named Ruler | warlord, marshal |
+| Rulers (in the Journal) | The pages of the civilizations, rulers and lords a town has met (`docs/leaders.md`) | encyclopedia, realms |
 | Robbers | A band that waits by a road for traders nobody guards | brigands, looters, outlaws |
+| Hideout | The robbers' camp by a road, where they keep what they steal until somebody clears it out | lair, den (that is a hut), bandit camp |
 | Standing | What a city, tribe or one of its people thinks of your town, from -100 to 100, where recruits are offered | reputation, favour |
 | Squad (of a rival city) | Up to eight of a rival city's troops | platoon, unit |
 | Tier (of a troop) | How good a troop is, I to VI, shown as pips | level, rank |
@@ -246,7 +248,8 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Reserve | What the citizens leave in the stockpile and the fund when they fill wards by themselves | budget, savings |
 | Draft | Buildings pencilled in on the Town plan, in the order they go up. Free until each one starts. Not a Ship Plan, nor "the plan" of a ship | queue, blueprint |
 | Building links | What a town's buildings give or take from standing side by side: mood and money | synergy, adjacency |
-| Playhouse | The town building that entertains citizens | theatre, entertainment building |
+| Playhouse | The town building that entertains citizens. A rival city's has a tavern in it | theatre, entertainment building |
+| Tavern | The counter and tables in a rival city's Playhouse, with the tavern keeper. Soldiers for hire wait there | inn, pub, mercenary |
 | Works (in a town) | The town building that gives jobs, and earns money beside a House; vehicles come from the Workshop | factory |
 | Defences; Field Stakes, Barricade | What is laid by hand before a battle. In code works, but the Works is a town building | field works, fortifications |
 | Civic object; Fountain, Statue, Garden, Bone Arch | A small decoration on a plot that keeps 5 citizens content | ornament, monument |
@@ -272,7 +275,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Tribe of a city | One of the two or three tribes round a rival city that feed it, and go with it when it changes hands (`docs/villages.md`) | village (that is a small city) |
 | Civilization (rival); capital; ruler | Two or three rival cities under one ruler, named in its own right ("Aurmark"); the city its ruler sits in; who leads them all from there, and on the roads. What a ruler agrees holds for every city of its civilization | kingdom, empire (that is Voyage's), king, seat (a word of the code) |
 | War map; plan | The Atlas with War chosen, opened at the Hall; a short note a member pins on it for the town | battle map; marker, waypoint |
-| Voice (of a city) | One of the four people who speak for a rival city: governor, market keeper, captain, speaker | notable, faction |
+| Voice (of a city) | One of the four people who speak for a rival city: governor, market keeper, captain, priest ("speaker" in code). Each has a name and thinks of your town for themselves | notable, faction |
 | Atlas | The item that shows the land your town has explored, with rival cities, nations' borders and whoever is seen on the roads standing on it | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |

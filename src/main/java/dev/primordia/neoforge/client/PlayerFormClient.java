@@ -280,6 +280,7 @@ public final class PlayerFormClient {
             ClientState.tribe = dev.primordia.neoforge.network.TribeHudPayload.NONE;
             PoolMeetings.clear();
             JournalCatalogue.forget();
+            JournalRulers.forget();
             MoneyClient.clear();
         }
 

@@ -402,6 +402,7 @@ public final class Primordia {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> dev.primordia.neoforge.civ.war.OldSquads.convert(e.getServer()));
         dev.primordia.neoforge.civ.war.RivalArmies.register();
         dev.primordia.neoforge.civ.war.Roamers.register();
+        dev.primordia.neoforge.civ.war.Hideouts.register();
         dev.primordia.neoforge.entity.PackPlan.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
         dev.primordia.neoforge.vanilla.VanillaTies.register(modBus);
@@ -641,6 +642,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.CrownAskPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncHomePayload.TYPE, dev.primordia.neoforge.network.SyncHomePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receiveHome(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.SyncRulersPayload.TYPE, dev.primordia.neoforge.network.SyncRulersPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receiveRulers(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncJournalPayload.TYPE, dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receive(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.TeamActionPayload.TYPE, dev.primordia.neoforge.network.TeamActionPayload.STREAM_CODEC,

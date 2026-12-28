@@ -5,6 +5,8 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.roam.CaravanRules;
+import dev.primordia.core.civ.roam.Hideout;
+import dev.primordia.core.civ.roam.HideoutRules;
 import dev.primordia.core.civ.roam.RoamRules;
 import dev.primordia.core.civ.war.Roster;
 import dev.primordia.core.civ.war.Squad;
@@ -24,6 +26,7 @@ import dev.primordia.neoforge.tribe.Villages;
 import dev.primordia.core.civ.rival.VillageRules;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.war.Hideouts;
 import dev.primordia.neoforge.civ.war.Leaders;
 import dev.primordia.neoforge.civ.war.LordArmies;
 import dev.primordia.neoforge.civ.war.LordSieges;
@@ -207,6 +210,34 @@ public final class RoamGameTests {
             helper.assertTrue(!at.out(band), "Caught or away, they are gone");
             helper.assertTrue(at.get(lord).purpose().goal() != Goal.HUNT, "And the lord has something else to do: " + at.get(lord).purpose());
         } finally {
+            at.leave();
+        }
+        helper.succeed();
+    }
+
+    /** What a band takes goes to its hideout, which stays when the band is gone, is kept in the save, and is left after some days. */
+    @GameTest(template = "floor", batch = "roam_hideout")
+    public static void robbersBringHomeWhatTheyTake(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Land at = land(helper, p, AWAY, 14);
+        Hideout h = null;
+        try {
+            Roamer band = Roamers.forTestsBand(at.server, at.a.id(), at.b.id(), at.a.x() + 150, at.a.z());
+            h = Hideouts.forTestsSettle(at.server, at.a.id(), at.b.id(), band);
+            UUID id = h.id();
+            helper.assertTrue(Hideouts.forTestsSettle(at.server, at.b.id(), at.a.id(), band).id().equals(id), "One hideout for a road, whichever way");
+            helper.assertTrue(h.roster().size() == HideoutRules.guards(at.a.level()) + 1 && Hideouts.band(at.server, h).isPresent(), "Some stay at home with their chief: " + h.roster().size());
+            Roamers.forTestsPut(at.server, band.with(java.util.Optional.of(new Roamer.Loot(at.a.id(), at.b.id(), LEATHER, 4))));
+            ticks(at, 1);
+            helper.assertTrue(!at.out(band) && Hideouts.get(at.server, id).orElseThrow().stash().equals(Map.of(LEATHER, 4)), "Home with it, and it is kept");
+            helper.assertTrue(Hideouts.spot(p, h) && !Hideouts.spot(p, Hideouts.get(at.server, id).orElseThrow()), "Spotted once");
+            helper.assertTrue(Hideouts.forTestsReadsBack(at.server), "It is in the save as it is");
+            Hideouts.forTestsDawn(at.server, h.until());
+            helper.assertTrue(Hideouts.get(at.server, id).isPresent(), "Lived in to its last day");
+            Hideouts.forTestsDawn(at.server, h.until() + 1);
+            helper.assertTrue(Hideouts.get(at.server, id).isEmpty() && Hideouts.forTestsOpen(at.server, at.a.id(), at.b.id(), 99), "Then left, and robbers may come again");
+        } finally {
+            if (h != null) Hideouts.forTestsForget(at.server, h.id());
             at.leave();
         }
         helper.succeed();
@@ -686,6 +717,103 @@ public final class RoamGameTests {
         return false;
     }
 
+    @GameTest(template = "floor", batch = "roam_gate_town", timeoutTicks = 6000)
+    public static void aPartyUsesATownsGate(GameTestHelper helper) {
+        gate(helper, 24_000, 2, java.util.function.UnaryOperator.identity());
+    }
+
+    @GameTest(template = "floor", batch = "roam_gate_village", timeoutTicks = 6000)
+    public static void aPartyWalksIntoAVillage(GameTestHelper helper) {
+        gate(helper, 25_000, 1, java.util.function.UnaryOperator.identity());
+    }
+
+    @GameTest(template = "floor", batch = "roam_gate_castle", timeoutTicks = 6000)
+    public static void aPartyUsesACastlesGate(GameTestHelper helper) {
+        gate(helper, 26_000, 1, RivalCity::newCastle);
+    }
+
+    @GameTest(template = "floor", batch = "roam_gate_big", timeoutTicks = 6000)
+    public static void aPartyUsesABigCitysGate(GameTestHelper helper) {
+        gate(helper, 27_000, 4, c -> c.on(dev.primordia.core.civ.rival.CityGround.on(dev.primordia.core.civ.CityShape.HARBOUR_FORT, 2).seen(true)));
+    }
+
+    private static int gates;
+
+    /**
+     * The 0.43.0 playtest: a party was gone twenty blocks before the gate. It comes out of a house and by the gate, and goes in the same way.
+     * Nobody is put anywhere on the way, and nobody is gone who isn't through a door inside the wall.
+     */
+    private static void gate(GameTestHelper helper, int away, int lv, java.util.function.UnaryOperator<RivalCity> as) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var level = helper.getLevel();
+        Land at = land(helper, p, away, 0);
+        boolean castle = away == 26_000;
+        var start = castle ? dev.primordia.core.civ.rival.RivalCityRules.castleStart(2) : dev.primordia.core.civ.rival.RivalCityRules.start(lv);
+        BlockPos mid = helper.absolutePos(new BlockPos(2, 0, 2)).offset(away, 0, 600 * ++gates); // never where one has stood
+        RivalCityData data = RivalCityData.get(at.server);
+        data.forgetCity(at.a.id()); // a castle is kept apart from the cities
+        data.put(as.apply(new RivalCity(at.a.id(), at.a.name(), at.a.species(), 0, RivalTrait.MERCHANT, at.a.dim(), mid.getX(), RivalCity.UNPLACED, mid.getZ(), lv, castle ? 2 : lv,
+                start.citizens(), start.buildings(), start.stock(), 0, -1, List.of(LEATHER), "minecraft:clay_ball", 0, Long.MAX_VALUE, true)));
+        if (castle) data.setLord(at.a.id(), at.b.id());
+        RivalCity c = RivalCityWorld.buildNow(level, at.a.id()).orElseThrow();
+        helper.assertTrue(castle == (c.size() == dev.primordia.core.civ.CitySize.CASTLE), "What was asked for: " + c.size());
+        var walls = dev.primordia.core.civ.war.Walls.of(c.ground(), c.size());
+        var side = walls.gates().get(0);
+        boolean open = RivalCityWorld.wall(at.server, c) == dev.primordia.core.civ.rival.RivalCityLayout.Wall.NONE;
+        int edge = (int) c.ground().wayOut(side.dx, side.dz, c.size());
+        java.util.function.IntFunction<BlockPos> face = out -> open ? new BlockPos(c.x() + side.dx * (edge + out), c.y() + 1, c.z() + side.dz * (edge + out))
+                : new BlockPos(c.x() + walls.face(side, out)[0], c.y() + 1, c.z() + walls.face(side, out)[1]);
+        List<net.minecraft.world.level.ChunkPos> held = net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(face.apply(0)), 5).toList();
+        held.forEach(k -> level.setChunkForced(k.x, k.z, true));
+        p.setNoGravity(true);
+        p.setInvulnerable(true);
+        p.teleportTo(level, face.apply(12).getX() + 0.5, c.y() + 30, face.apply(12).getZ() + 0.5, 0, 90);
+        java.util.function.ToDoubleFunction<net.minecraft.world.phys.Vec3> out = v -> open ? c.ground().beyond(v.x - c.x() - 0.5, v.z - c.z() - 0.5, c.size()) : walls.out(v.x - c.x() - 0.5, v.z - c.z() - 0.5);
+        java.util.function.Predicate<net.minecraft.world.phys.Vec3> gateway = v -> Math.abs(walls.aside(side, v.x - c.x() - 0.5, v.z - c.z() - 0.5)) <= 6;
+        Roamer lord = Roamers.forTestsLord(at.server, c.id(), face.apply(30).getX() + 0.5, face.apply(30).getZ() + 0.5);
+        Map<UUID, net.minecraft.world.phys.Vec3> last = new java.util.HashMap<>();
+        List<String> wrong = new java.util.ArrayList<>();
+        int[] most = {0};
+        boolean[] on = {false};
+        java.util.function.Supplier<List<CreatureEntity>> all = () -> level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(face.apply(0)).inflate(140), e -> Roamers.forTestsSeen(e).filter(lord.id()::equals).isPresent());
+        helper.onEachTick(() -> {
+            if (!on[0]) return;
+            var now = all.get();
+            most[0] = Math.max(most[0], now.size());
+            for (CreatureEntity e : now) {
+                var v = e.position();
+                var before = last.put(e.getUUID(), v);
+                if (before == null) continue;
+                if (v.distanceTo(before) > 2) wrong.add("put from " + before + " to " + v);
+                if (!open && out.applyAsDouble(before) * out.applyAsDouble(v) < 0 && !gateway.test(v)) wrong.add("over the wall at " + v.subtract(c.x(), c.y(), c.z()));
+            }
+        });
+        java.util.function.Supplier<String> how = () -> all.get().stream().map(e -> "%.1f out, %s".formatted(out.applyAsDouble(e.position()), e.position().subtract(c.x(), c.y(), c.z()))).toList() + " " + wrong;
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            on[0] = true;
+            Roamers.forTestsPut(at.server, lord.with(new dev.primordia.core.civ.roam.Roamer.Purpose(Goal.SUPPLY, c.id(), lord.x(), lord.z(), 0)).withInside(1));
+            ticks(at, 1);
+            helper.assertTrue(!all.get().isEmpty() && all.get().stream().allMatch(e -> out.applyAsDouble(e.position()) < -2), "They come out from inside: " + how.get());
+        }).thenWaitUntil(() -> helper.assertTrue(most[0] > 1 && all.get().size() == most[0] && all.get().stream().allMatch(e -> out.applyAsDouble(e.position()) > 3), "All of them are outside: " + how.get())).thenExecute(() -> {
+            helper.assertTrue(wrong.isEmpty(), "By the gate, on their own feet: " + how.get());
+            on[0] = false;
+            last.clear();
+            Roamers.forTestsPut(at.server, at.get(lord).with(new dev.primordia.core.civ.roam.Roamer.Purpose(Goal.MUSTER, c.id(), 0, 0, 0)).at(face.apply(16).getX() + 0.5, face.apply(16).getZ() + 0.5));
+            most[0] = 0;
+        }).thenExecute(() -> {
+            Roamers.forTestsShow(at.server, lord.id());
+            on[0] = true;
+            helper.assertTrue(all.get().size() > 1 && all.get().stream().allMatch(e -> out.applyAsDouble(e.position()) > 3), "They are before the gate: " + how.get());
+            Roamers.forTestsHome(at.server, lord.id());
+            helper.assertTrue(!at.out(lord) && all.get().size() > 1, "Home, and still to be seen: " + how.get());
+        }).thenWaitUntil(() -> helper.assertTrue(all.get().isEmpty(), "They are all in: " + how.get())).thenExecute(() -> {
+            helper.assertTrue(wrong.isEmpty(), "By the gate, on their own feet: " + wrong);
+            helper.assertTrue(last.size() > 1 && last.values().stream().allMatch(v -> out.applyAsDouble(v) < -2), "Nobody is gone before they are inside: " + last.values().stream().map(out::applyAsDouble).toList());
+            held.forEach(k -> level.setChunkForced(k.x, k.z, false));
+            at.leave();
+        }).thenSucceed();
+    }
+
     /** Two sides weigh each other at dawn: war when there is more to win than to risk, and no new war while a truce holds. */
     @GameTest(template = "floor", batch = "roam_war_dawn")
     public static void sidesGoToWarAndMakePeace(GameTestHelper helper) {
@@ -866,6 +994,25 @@ public final class RoamGameTests {
             int before = LordSieges.on(server, at.b.id()).orElseThrow().work();
             Roamers.forTestsLook(server);
             helper.assertTrue(LordSieges.on(server, at.b.id()).orElseThrow().work() > before && RivalActs.free(server, at.b.id()), "They work on it, and nobody storms with nothing built");
+            // It is as shut in as by a town's siege: nothing is made, traded or brought in, and with its store empty its garrison falls out.
+            RivalCity shut = RivalCityData.get(server).get(at.b.id()).orElseThrow();
+            helper.assertTrue(Sieges.shut(server, shut.id()) && !Sieges.shutIn(server, shut.id()), "Besieged, but not for half a day yet");
+            String clay = "minecraft:clay_ball";
+            Markets.forTestsStock(server, shut, clay, 9);
+            Markets.forTestsAge(server, shut, 1);
+            helper.assertTrue(Markets.stock(server, shut, clay) < 9 && dev.primordia.neoforge.civ.rival.CityMarket.of(server, shut, null).events().contains(dev.primordia.core.civ.rival.CityPrices.Event.SIEGE), "It makes no clay, only uses it: " + Markets.stock(server, shut, clay));
+            var begun = LordSieges.on(server, shut.id()).orElseThrow();
+            LordSieges.forTestsCamp(server, new LordSieges.Camp(shut.id(), begun.by(), begun.plan(), begun.built(), begun.work(), 12000, begun.walls()));
+            helper.assertTrue(Sieges.shutIn(server, shut.id()), "Half a day of siege: nothing got in");
+            long day = dev.primordia.neoforge.clock.WorldClock.day(server);
+            var garrison = List.of(new Squad(UUID.randomUUID(), Squad.Rank.LEVY, java.util.Optional.empty(), 20, List.of(), shut.species(), home, 0, 0));
+            Sieges.dayOver(server, shut.withGarrison(garrison), true);
+            helper.assertTrue(RivalCityData.get(server).get(shut.id()).orElseThrow().equals(shut), "With food left nobody goes hungry");
+            RivalCity empty = shut.withGarrison(garrison).withStock(Stockpile.of(Map.of(), Stockpile.DEFAULT_CAP));
+            Sieges.dayOver(server, empty, true);
+            helper.assertTrue(RivalCityData.get(server).get(shut.id()).orElseThrow().guards(day) == 18, "With none a tenth is too weak to fight: " + RivalCityData.get(server).get(shut.id()).orElseThrow().guards(day));
+            RivalCityData.get(server).put(shut);
+            LordSieges.forTestsCamp(server, begun);
             Roamer help = Roamers.forTestsLord(server, far.id(), at.b.x() + 150, at.b.z());
             Roamers.forTestsPut(server, help.with(new Roster(List.of(new Squad(UUID.randomUUID(), Squad.Rank.VETERAN, java.util.Optional.empty(), 60, List.of(), far.species(), help.roster().stacks().get(0).home(), 0, 0)))));
             Roamers.forTestsLook(server);

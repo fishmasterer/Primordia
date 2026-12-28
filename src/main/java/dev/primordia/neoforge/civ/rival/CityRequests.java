@@ -46,9 +46,14 @@ public final class CityRequests {
         return RivalCityData.get(server).existing(c.id(), t.id()).filter(CityStanding::holds).isPresent();
     }
 
+    /** Whether a city's people ask anything of this town: not where it is hostile to it, or held by another. */
+    static boolean deals(MinecraftServer server, RivalCity c, Town t) {
+        return holds(server, c, t) || !RivalCities.heldByAnother(server, c.id(), t.id()) && RivalCities.relation(server, c, t) > RivalCityRules.HOSTILE;
+    }
+
     /** The same in any city whose people would ask this town: its own, or one that nobody else holds and that isn't hostile to it. */
     public static Optional<Today> wanted(MinecraftServer server, RivalCity c, Town t) {
-        if (!holds(server, c, t) && (RivalCities.heldByAnother(server, c.id(), t.id()) || RivalCities.relation(server, c, t) <= RivalCityRules.HOSTILE)) return Optional.empty();
+        if (!deals(server, c, t)) return Optional.empty();
         long online = TownSavedData.get(server).onlineDays(t.id());
         if (!RequestRules.open(RivalCities.progress(server, c.id(), t.id(), ROUTE, FILLED), online)) return Optional.empty();
         Optional<CitySize> size = RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).filter(z -> z != CitySize.VILLAGE);

@@ -66,7 +66,9 @@ The rules are `LordMeetings`; the words about war and peace are `WarTalk`, which
 - **In a war** a player who has an army with them can **Fight**, **Send their troops** to fight without them (settled at once,
   `SentTroops`), or **Tell them to go home**. They go home without a fight only
   before an army three times as strong, and a martial city's lord never does (`MeetingRules.yields`, as for a city's army).
-  Leaving the screen is turning away; a lord does not come after a player by themselves yet.
+  Leaving the screen is turning away, unless the lord would come after them (below).
+- **At peace**, a lord sits down at the bargaining table for their city as its chief does (`Bargains`), when the chief would. In war
+  or peace a lord buys the captives a player's army has with it, at their city's price (`Ransoms`).
 
 While they are spoken to the party stands still, for up to 30 seconds after each word and 90 seconds in all. After that it listens as
 it walks, for five minutes, so that nobody can talk a lord out of a siege or a raid.
@@ -84,8 +86,20 @@ loot are what any field battle gives. When it is over:
 
 A lord whose troops are inside the player's own town can't be fought on the road: they are fought there.
 
-Not built yet: trading with a lord, hiring them, joining their side, demanding their surrender, and the leader's own body on the
-field.
+**A lord comes after a player** (`LordMeetings.look`). A lord at war with a player's town who comes within 40 blocks of that player's
+army, under the open sky, calls out to it if their party (with the lords beside it) is at least as strong; a martial city's lord at
+three quarters (`MeetingRules.wants`). Not one who is running, going home, going for food or troops, or standing before a city, and
+not a party without its leader. The talk opens by itself and the party waits 30 seconds for an answer, then attacks. The player can:
+
+- **Fight**, or **Send their troops**.
+- **Pay for safe passage** from their own purse: 7.5% of it against an equal party, up to 37.5% against one far stronger, 50 at the
+  least (`MeetingRules.passage`; Bannerlord's 5% plus up to 20%, half as much again for a lord). No lord of that side comes after
+  that player again for a day. The town's fund is not touched.
+- **Turn away**, if their army is faster. Getting 72 blocks off does the same.
+
+After any of these that party leaves that player alone for five minutes.
+
+Not built yet: winning a lord over, serving a ruler, taking a beaten leader captive, and the leader's own body on the field.
 
 ## What robbers do
 
@@ -93,10 +107,30 @@ field.
   walks now. They are 4 to 8 levies of the nearest free tribe within 1,500 blocks that belongs to no city (`docs/villages.md`), or outcasts of the city itself.
 - They hide beside the middle of the road and **wait**. Traders within 96 blocks with no lord within 48 of them: they **go for them**,
   take the day's load (`docs/city-markets.md`; nothing is left on the road, the city that waited goes without, the trader is off the
-  road until tomorrow) and **carry it** back at three quarters of their pace. At the hideout they are gone with it.
+  road until tomorrow) and **carry it** back at three quarters of their pace. The crates stay in the hideout, and the band is off the road.
 - They leave alone traders bound for a city a town holds while nobody of that town is on.
 - A stronger lord within 64 blocks: they **run**, a tenth faster than they walk.
 - A band that has taken nothing is gone after a day, and so is one driven more than 220 blocks from its hideout.
+
+## Hideouts
+
+A hideout is where bands come from. Rules: `core/civ/roam/Hideout` and `HideoutRules`. The record and the camp: `neoforge/civ/war/Hideouts`, saved in
+`primordia_hideouts`. The attack: `neoforge/civ/field/HideoutRaid`, a `SmallFight` with a chief. Tested by `RoamTests`, `RoamGameTests` and `GarrisonGameTests`.
+
+- The first band on a road makes one where it hides, beside the road's middle third. Later bands of that road come from it. There are as many as there may be
+  bands: 2 in a world, 15 in a conquest. One is left after 8 days, or when a city of its road is gone.
+- **Who stays at home:** 6 and 2 more for each level of the city they rob, none above Veteran, and a chief: a Veteran, an Elite from level 3, a Champion at
+  level 5. A band that is there fights beside them. Two join each dawn for those who fell.
+- **Seen** by scouts from afar (`docs/scouting.md`), and by anybody of a town within 40 blocks. It stays on the Atlas of whoever saw it, in the save too.
+- **The camp** is block displays, as a siege camp's frames are: nothing is placed, and nothing is saved. A barrel stands for every 3 crates.
+- **The attack.** Right-click one of them with a party beside you. Only the best 10 go in (Bannerlord's number), and companions fight along. The robbers fight to
+  the last. The chief comes last with up to 3 others, and nobody fights while they offer to fight the player alone (20 seconds, then everybody fights). Then only
+  the two can hurt each other, and the chief has 2.5 times the health and strikes 1.5 times as hard (3 and 1.75 times at level 5; sums, not playtested). The offer shows both healths. If the chief falls the others give themselves up. A player the chief beats is left at a quarter of their health, and the fight is lost.
+- **Send your troops** has the ten go in without the player (`SentTroops`, `docs/battlefields.md`). The button says how it would go, with the band that is there. They count for what they are worth of the party.
+- **When it falls:** loot and captives as after any won fight, the stolen crates on the ground, 50 credits for each who stays at home to the town's fund,
+  5 relation with both cities of the road, the band that is out gone too, and no robbers on that road for 5 days.
+
+Not as in Bannerlord: it can be attacked by day too, robbers don't move between hideouts, and lords don't look for them.
 
 ## Caravans
 
@@ -144,6 +178,7 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
   last walked. It touches no other file. Rival cities, garrisons and armies are read, never written.
 - One pass over at most 10 parties every 2 seconds, each looking at the others, the parties on the roads and its city's few roads.
   Bodies: at most 5 for each party near a player.
+- `primordia_hideouts` (version 1) holds the hideouts, the roads that are quiet after one fell, and the last day looked at.
 - A party, a stack or a report that can't be read is left out alone, and the file is backed up first. A body is never saved; one
   that was, by a crash, is dropped when it loads (`Armies`).
 - **Ground** (`Footing`, `Headway`, `ArmyWalk`). The game's height for a column is the floor of a ravine or an open cave. So nobody comes into the
@@ -157,8 +192,12 @@ a city's, and is a trade cart like theirs. The limit is the player's heroes; the
   stretch before this one ends. One party plans in any tick. Cities' armies and players' parties on their way home or under a captain walk the same way.
   A block of water counts as 1.6 of dry land: a wide river is swum unless a ford or a bridge is near. Everybody in a party swims 3 blocks a second
   (a land animal by itself makes half a block), and a leader who has to wait for someone gets out of the water first.
-- Nobody who belongs to a city or a town hunts animals, though they count as wild: leaders, soldiers, robbers and armies alike.
   Carts keep to the long way too, but drive round what is in front of them as before (`RoadDriver`).
+- Nobody who belongs to a city or a town hunts animals, though they count as wild: leaders, soldiers, robbers and armies alike.
+- **In and out of a city** (`Gateway`). A lord's party in view goes in by the nearest gate it can walk through, or the edge of a village without a wall, and
+  through the nearest house door, one after the other; it comes out the same way. The record is where the party is, so it counts as home
+  meanwhile, and one that sets out waits before the gate until all are there. A city under siege, or one that isn't built or loaded, has no such way: there the bodies
+  come and go at once. So do those that can't get through in 2 minutes, once nobody sees them, and after 5 anyway. Robbers and carts don't use it.
 - On the game test server nobody sets out by themselves; a test sends its own (`Roamers.forTestsLord`, `forTestsBand`, `forTestsCaravan`).
 
 Test menu: **Lords and robbers on the roads**, or `/primordia test roam <lord|robbers|caravan>`.

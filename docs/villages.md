@@ -39,7 +39,7 @@ A tribe gives while its Totem stands, at least half its people are there, and it
 | | How much |
 | --- | --- |
 | Food | A city's own land gives 0.4 of what it eats, and its tribes share out 0.7. With all of them that is 1.1, as every city had before |
-| Goods | One good of its land. A cart brings 2 crates to its city's market every 2 days. None comes in while the city is besieged |
+| Goods | One good of its land. A cart brings 2 crates to its city's market every 2 days. None comes in while the city is besieged, by a town or by lords |
 | Recruits | Its chief's three places (`docs/squads.md`). The garrison takes one a day at most and leaves the first place for others |
 
 A town of 24 with one of two tribes giving goes short in 13 days, and with neither in 6. The city sheet shows both halves of its food.

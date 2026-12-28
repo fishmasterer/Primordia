@@ -6,6 +6,7 @@ import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
+import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.CityWards;
 import dev.primordia.core.civ.Land;
@@ -333,7 +334,7 @@ public final class CityLooks {
             List<String> then = List.copyOf(next);
             // A big one's pieces are its old town; the rest goes by its wall's, a strip at a time.
             var work = changes(c.id(), wait, List.of(now, then, was.shown(), ruins, stood, stand, size, big),
-                    () -> drawn(now, size, seed, stood, was.shown(), big), () -> drawn(then, size, seed, stand, ruins, big));
+                    () -> drawn(now, size, seed, stood, was.shown(), big, true), () -> drawn(then, size, seed, stand, ruins, big, true));
             if (work.isEmpty()) return false; // nothing is written down before it shows
             change(level, c, work.get());
         }
@@ -346,8 +347,32 @@ public final class CityLooks {
         return moved || placed;
     }
 
-    private static CityBuilder.Plan drawn(List<String> pieces, CitySize size, int seed, Map<Integer, CityWards.Kind> placed, List<Integer> ruins, boolean big) {
-        CityBuilder.Plan p = CityRuins.ruined(CityDress.plan(pieces, size, seed, placed), ruins, seed);
+    /**
+     * Goes over a city that stands, or the old town of a big one, for the faults its plan had before {@code PlanTidy}: lamps
+     * hung from nothing, half beds, windows onto a wall. Only what still stands as it was built changes, so what anyone has
+     * put there since stays. Whether it is done; until then it waits for its ground, for a siege to end or for its plans.
+     */
+    static boolean mend(ServerLevel level, RivalCity c, boolean wait) {
+        MinecraftServer server = level.getServer();
+        Optional<CitySize> stands = RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id()));
+        if (stands.isEmpty() || Sieges.on(server, c.id()).isPresent()) return false;
+        boolean big = c.ground().planned();
+        int far = CityShape.OLD_TOWN;
+        if (big ? !RivalCityWorld.ask(level, c.x() - far, c.x() + far, c.z() - far, c.z() + far) : !RivalCityWorld.loaded(level, c.x(), c.z(), RivalCityData.get(server).half(c))) return false;
+        CitySize size = old(c, stands.get());
+        List<String> now = pieces(level, c);
+        List<Integer> ruins = Data.get(server).of(c.id()).map(Dressed::shown).orElse(List.of());
+        var placed = CityPlanning.shown(server, c.id());
+        int seed = seed(c);
+        var work = changes(c.id(), wait, List.of("mend", now, ruins, placed, size, big),
+                () -> drawn(now, size, seed, placed, ruins, big, false), () -> drawn(now, size, seed, placed, ruins, big, true));
+        work.ifPresent(w -> change(level, c, w));
+        return work.isPresent();
+    }
+
+    /** @param tidy whether as it is drawn today, or with the faults it once had */
+    private static CityBuilder.Plan drawn(List<String> pieces, CitySize size, int seed, Map<Integer, CityWards.Kind> placed, List<Integer> ruins, boolean big, boolean tidy) {
+        CityBuilder.Plan p = CityRuins.ruined(tidy ? CityDress.plan(pieces, size, seed, placed) : CityDress.untidy(pieces, size, seed, placed), ruins, seed);
         return big ? oldTown(p, pieces) : p;
     }
 
@@ -444,6 +469,7 @@ public final class CityLooks {
      */
     private static void change(ServerLevel level, RivalCity c, List<CityDress.Change> work) {
         List<BlockPos> set = new ArrayList<>();
+        boolean sea = c.dwelling() == dev.primordia.core.dwell.Dwelling.WATER; // no pockets of air down there
         int quiet = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
         for (CityDress.Change ch : work) {
             BlockPos at = new BlockPos(c.x() + ch.x(), c.y() + ch.y(), c.z() + ch.z());
@@ -453,7 +479,7 @@ public final class CityLooks {
             boolean theirs = ch.was() != null && TownWall.sameButColour(TownWall.id(ch.was()), id);
             if (!theirs && !have.isAir() && !have.canBeReplaced() || level.getBlockEntity(at) instanceof Container box && !box.isEmpty()) continue;
             Optional<BlockState> to = ch.now() == null || TownWall.isAir(ch.now()) ? Optional.of(Blocks.AIR.defaultBlockState()) : Building.stateOf(ch.now());
-            if (to.isPresent() && level.setBlock(at, to.get(), quiet)) set.add(at);
+            if (to.isPresent() && level.setBlock(at, sea ? LowCityWorld.wet(level, at, to.get()) : to.get(), quiet)) set.add(at);
         }
         for (BlockPos at : set) {
             join(level, at, quiet);

@@ -12,9 +12,9 @@ import java.util.Optional;
 public final class FolkTalk {
     private FolkTalk() {}
 
-    /** Whom you talk to. The first seven are the trades of {@link dev.primordia.core.civ.CityWards#job}. */
+    /** Whom you talk to. The first eight are the trades of {@link dev.primordia.core.civ.CityWards#job}. */
     public enum Folk {
-        SMITH("Smith"), FARMER("Farmer"), SHRINE("Shrine keeper"), SOLDIER("Soldier"), PORTER("Porter"), STALL("Stall-holder"), MASON("Mason"), GUARD(""), CITIZEN("");
+        SMITH("Smith"), FARMER("Farmer"), SHRINE("Shrine keeper"), SOLDIER("Soldier"), PORTER("Porter"), STALL("Stall-holder"), MASON("Mason"), TAVERN("Tavern keeper"), GUARD(""), CITIZEN("");
 
         /** The trade's name in a city's wards, or "" for who has none. */
         public final String job;

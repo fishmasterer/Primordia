@@ -293,4 +293,41 @@ public class RecruitGameTests {
     private static List<Integer> needs(Place at, RivalTribe r) {
         return Recruits.view(at.p, r.id(), true).voices().getFirst().slots().stream().map(RecruitsPayload.Slot::needs).toList();
     }
+
+    /** A city's tavern keeper: who looks for work, soldiers for hire once in a while, and a buyer for captives. */
+    @GameTest(template = "floor", batch = "tavern", timeoutTicks = 100)
+    public static void aTavernHasSoldiersForHire(GameTestHelper helper) {
+        Place at = place(helper, "Alewick");
+        ServerPlayer p = at.p();
+        var server = p.server;
+        RivalCity c = at.city(45, 20);
+        var data = RivalCityData.get(server);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityPlanning.forTestsShow(server, c.id()).isEmpty(), "Nothing before the city stands");
+        data.setShown(c.id(), 0, dev.primordia.core.civ.CitySize.TOWN.ordinal() + 1);
+        int ward = dev.primordia.neoforge.civ.rival.CityPlanning.forTestsShow(server, c.id()).orElseThrow();
+        String id = dev.primordia.core.civ.CityGrid.WARDS.get(ward).id();
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityWorld.jobs(server, c, dev.primordia.core.civ.CitySize.TOWN).contains(Map.entry(id, "Tavern keeper")), "Its keeper is at work");
+        var keeper = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(keeper);
+        keeper.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, c.id());
+        keeper.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "worker:" + id);
+
+        Money.forget(server, p.getUUID(), at.town().id());
+        var band = Recruits.band(p, c, at.town()).orElseThrow();
+        int before = Armies.of(p).map(x -> x.roster().size()).orElse(0);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), "folk:band");
+        helper.assertTrue(Armies.of(p).map(x -> x.roster().size()).orElse(0) == before && Recruits.band(p, c, at.town()).isPresent(), "Nobody for nothing");
+        Money.earnFund(server, at.town().id(), band.price() + 10, MoneyRules.WAGES);
+        int fund = Money.fund(server, at.town().id());
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), "folk:band");
+        helper.assertTrue(Armies.of(p).map(x -> x.roster().size()).orElse(0) == before + band.count() && Money.fund(server, at.town().id()) == fund - band.price(), "All of them join, for their price: " + band);
+        helper.assertTrue(Recruits.band(p, c, at.town()).isEmpty(), "Once");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), "folk:news");
+        helper.assertTrue(dev.primordia.neoforge.civ.hero.HeroDesk.waiting(p).isPresent(), "And somebody looks for work, whom the keeper can speak for");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), "folk:hero");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), "folk:captives");
+        keeper.discard();
+        data.setShown(c.id(), 0, 0);
+        done(helper, at, c.id());
+    }
 }

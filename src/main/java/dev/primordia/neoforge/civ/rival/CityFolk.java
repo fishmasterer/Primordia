@@ -12,8 +12,9 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeRoute;
+import dev.primordia.core.civ.rival.Voice;
+import dev.primordia.core.civ.rival.VoiceJobs;
 import dev.primordia.core.civ.rival.WeaponOrders;
-import dev.primordia.core.voice.Voice;
 import dev.primordia.core.weapon.Quality;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.Recruits;
@@ -51,33 +52,38 @@ public final class CityFolk {
     private CityFolk() {}
 
     /** The buttons. A trade's own opens what the governor or the market keeper would. */
-    public static final String MARKET = "folk:market", HIRE = "folk:hire", CRATE = "folk:crate", CANDLE = "folk:candle", GIVE = "folk:give",
+    public static final String MARKET = "folk:market", HIRE = "folk:hire", CRATE = "folk:crate", CANDLE = "folk:candle", FORGE = "folk:forge", GIVE = "folk:give",
             NEWS = "folk:news", WAY = "folk:way", JOIN = "folk:join", BACK = "folk:back";
     /** People at work and guards are counted among those a town has asked, after every citizen. */
     private static final int WORKERS = 10_000, GUARDS = 20_000;
 
     /** Somebody of a city: what they are, the ward they work in or "", and their number among its people. */
-    private record Person(RivalCity city, Folk folk, String ward, int who) {}
+    private record Person(RivalCity city, Folk folk, String ward, int who, Optional<Voice.Role> voice) {}
 
     private static Optional<Person> person(MinecraftServer server, Entity e) {
         RivalCity c = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(server).get(id)).orElse(null);
         if (c == null) return Optional.empty();
         String role = e.getPersistentData().getString(RivalCityWorld.TAG_ROLE);
         int citizen = RivalCityWorld.number(e);
-        if (citizen >= 0) return Optional.of(new Person(c, Folk.CITIZEN, "", citizen));
-        if (role.equals(Doors.GUARD)) return Optional.of(new Person(c, Folk.GUARD, "", GUARDS + Math.floorMod(e.getUUID().hashCode(), 1_000)));
+        if (citizen >= 0) return Optional.of(new Person(c, Folk.CITIZEN, "", citizen, Optional.empty()));
+        if (role.equals(Doors.GUARD)) return Optional.of(new Person(c, Folk.GUARD, "", GUARDS + Math.floorMod(e.getUUID().hashCode(), 1_000), Optional.empty()));
         if (!role.startsWith(RivalCityWorld.WORKER)) return Optional.empty();
         String ward = role.substring(RivalCityWorld.WORKER.length());
         List<Map.Entry<String, CityWards.Job>> all = places(server, c);
         for (int i = 0; i < all.size(); i++)
-            if (all.get(i).getKey().equals(ward)) return Optional.of(new Person(c, Folk.of(all.get(i).getValue().name()).orElse(Folk.CITIZEN), ward, WORKERS + i));
-        return Optional.of(new Person(c, Folk.CITIZEN, ward, WORKERS + all.size())); // the ward was built over since they came to it
+            if (all.get(i).getKey().equals(ward)) return Optional.of(new Person(c, Folk.of(all.get(i).getValue().name()).orElse(Folk.CITIZEN), ward, WORKERS + i, Optional.ofNullable(seats(all).get(i))));
+        return Optional.of(new Person(c, Folk.CITIZEN, ward, WORKERS + all.size(), Optional.empty())); // the ward was built over since they came to it
     }
 
     /** Where the city's people work, as it stands now. */
     private static List<Map.Entry<String, CityWards.Job>> places(MinecraftServer server, RivalCity c) {
         Optional<CitySize> size = RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id()));
         return size.isEmpty() ? List.of() : RivalCityWorld.workplaces(server, c, size.get());
+    }
+
+    /** Which of them speak for the city. */
+    private static Map<Integer, Voice.Role> seats(List<Map.Entry<String, CityWards.Job>> all) {
+        return VoiceJobs.seats(all.stream().map(j -> j.getValue().name()).toList());
     }
 
     /** Whether this is somebody who trades for their city, so that its market can be open at them. */
@@ -94,7 +100,7 @@ public final class CityFolk {
         RivalCities.meet(p);
         if (e instanceof CreatureEntity body) {
             body.getLookControl().setLookAt(p);
-            Voices.say(body, Voice.Utterance.HAPPY);
+            Voices.say(body, dev.primordia.core.voice.Voice.Utterance.HAPPY);
         }
         // Whoever is only passing by says something about their city at once. Those at work say what they do, and the news when asked.
         first(p, e, x.get(), x.get().folk() == Folk.CITIZEN ? CityCrowd.hear(p, x.get().city(), x.get().who(), e) : hello(p, x.get()));
@@ -102,7 +108,13 @@ public final class CityFolk {
     }
 
     private static Component hello(ServerPlayer p, Person x) {
-        return Notify.text("civ.folk_talk." + FolkTalk.hello(x.folk(), relation(p, x.city()), x.who(), WorldClock.day(p.server)), x.city().name());
+        int relation = relation(p, x.city());
+        if (x.voice().isPresent() && relation > RivalCityRules.HOSTILE) {
+            Optional<Town> t = town(p);
+            String id = x.voice().get().id();
+            return t.isPresent() && CityVoices.times(p.server, x.city(), t.get(), x.voice().get()) > 0 ? Notify.text("civ.voices.hello.known", t.get().name()) : Notify.text("civ.voices.hello." + id, x.city().name());
+        }
+        return Notify.text("civ.folk_talk." + FolkTalk.hello(x.folk(), relation, x.who(), WorldClock.day(p.server)), x.city().name());
     }
 
     private static int relation(ServerPlayer p, RivalCity c) {
@@ -116,6 +128,7 @@ public final class CityFolk {
     /** Their page, opening with {@code said}. */
     private static void first(ServerPlayer p, Entity e, Person x, Component said) {
         RivalCity c = x.city();
+        if (x.folk() == Folk.TAVERN) Recruits.speak(p, c, e);
         Optional<Town> town = town(p);
         List<Component> notes = new ArrayList<>();
         List<CityTalkPayload.Action> acts = new ArrayList<>();
@@ -129,6 +142,8 @@ public final class CityFolk {
                             have >= d.request().ask().count() ? Optional.empty() : Optional.of(Notify.text("civ.folk_talk.give.short", have))));
                 } else notes.add(Notify.text("civ.folk_talk.wanted", d.request().job()));
             });
+            x.voice().ifPresent(v -> CityVoices.page(p, c, t, v, notes, acts));
+            notes.addAll(CityVoices.asking(p.server, c, t, x.voice()));
             CityCrowd.asking(p, c, t, e).ifPresent(a -> {
                 notes.add(a.words());
                 acts.add(action(JOIN, Notify.text("civ.folk_talk.join"), Notify.text("civ.folk_talk.join.does", t.name()), a.no()));
@@ -137,7 +152,7 @@ public final class CityFolk {
         trade(p, x, town, notes, acts);
         acts.add(action(NEWS, Notify.text("civ.folk_talk.news"), Notify.text("civ.folk_talk.news.does", c.name()), Optional.empty()));
         if (!places(p.server, c).isEmpty()) acts.add(action(WAY, Notify.text("civ.folk_talk.way"), Notify.text("civ.folk_talk.way.does", c.name()), Optional.empty()));
-        CityTalk.folk(p, c, e, title(x, e), said, notes, acts);
+        CityTalk.folk(p, c, e, title(p.server, x, e), said, notes, acts, x.voice());
     }
 
     /** What their trade adds: a button, and what they can tell of it. */
@@ -149,7 +164,10 @@ public final class CityFolk {
             notes.add(Notify.text("civ.folk_talk.order", Component.translatable("primordia.ui.shape.family." + o.blade().family.id()), Money.text(o.pays(o.likely(), Quality.PLAIN)), o.days()));
         if (f == Folk.MASON) notes.add(Notify.text("civ.folk_talk.site", c.name(), c.level()));
         if (f.trades()) acts.add(action(MARKET, Notify.text("civ.folk_talk.market"), Notify.text("civ.folk_talk.market.does"), none.or(() -> MarketDesk.closed(p, c, town.get()).map(Component::literal))));
-        if (f.hires()) acts.add(action(HIRE, Notify.text("civ.recruits.ask"), Notify.text("civ.recruits.ask.city", c.name()), none));
+        if (f == Folk.SMITH) acts.add(action(FORGE, Notify.text("civ.folk_talk.forge"), Notify.text("civ.folk_talk.forge.does"),
+                none.or(() -> RivalCities.relation(p.server, c, town.get()) <= RivalCityRules.HOSTILE && !holds(p.server, c, town.get()) ? Optional.of(Notify.text("civ.folk_talk.forge.hostile", c.name())) : Optional.empty())));
+        if (f == Folk.TAVERN) CityTavernDesk.page(p, c, town, notes, acts);
+        if (f.hires() || x.voice().isPresent()) acts.add(action(HIRE, Notify.text("civ.recruits.ask"), Notify.text("civ.recruits.ask.city", c.name()), none));
         if (f == Folk.PORTER) acts.add(crate(p, c, town, none));
         if (f == Folk.SHRINE) acts.add(action(CANDLE, Notify.text("civ.folk_talk.candle"), Notify.text("civ.folk_talk.candle.does", FolkTalk.BLESSED, FolkTalk.GOODWILL), none.or(() -> dark(p, c, town.get()))));
     }
@@ -178,11 +196,12 @@ public final class CityFolk {
         return RivalCityData.get(server).existing(c.id(), t.id()).filter(CityStanding::holds).isPresent();
     }
 
-    private static CityTalkPayload.Action action(String id, Component label, Component hint, Optional<Component> no) {
+    static CityTalkPayload.Action action(String id, Component label, Component hint, Optional<Component> no) {
         return new CityTalkPayload.Action(id, label.getString(), no.orElse(hint).getString(), no.isEmpty());
     }
 
-    private static Component title(Person x, Entity e) {
+    private static Component title(MinecraftServer server, Person x, Entity e) {
+        if (x.voice().isPresent()) return CityVoices.title(server, x.city(), x.voice().get());
         return x.folk() == Folk.CITIZEN || x.folk() == Folk.GUARD ? Notify.text("civ.folk_talk.title." + x.folk().id(), x.city().name()) : e.getDisplayName();
     }
 
@@ -190,20 +209,20 @@ public final class CityFolk {
 
     /** A button on one of their screens, checked again here. Whether it was one of theirs. */
     static boolean act(ServerPlayer p, Entity e, String action) {
-        if (!action.startsWith("folk:")) return false;
         Optional<Person> found = person(p.server, e);
+        if (!action.startsWith("folk:") && (!action.startsWith("voice:") || found.isEmpty())) return false;
         if (found.isEmpty() || RivalCityWorld.shut(p, found.get().city().id())) return true;
         Person x = found.get();
         RivalCity c = x.city();
         switch (action) {
             case NEWS -> {
                 Component heard = CityCrowd.hear(p, c, x.who(), e);
-                first(p, e, x, x.folk() == Folk.CITIZEN ? more(p, x) : heard);
+                first(p, e, x, x.folk() == Folk.TAVERN ? CityTavernDesk.rumour(p, c, town(p)).orElse(heard) : x.folk() == Folk.CITIZEN ? more(p, x) : heard);
                 return true;
             }
             case WAY -> {
-                CityTalk.folk(p, c, e, title(x, e), Notify.text("civ.folk_talk.way.said"), ways(p, x),
-                        List.of(action(BACK, Notify.text("civ.folk_talk.thanks"), Notify.text("civ.folk_talk.thanks.does"), Optional.empty())));
+                CityTalk.folk(p, c, e, title(p.server, x, e), Notify.text("civ.folk_talk.way.said"), ways(p, x),
+                        List.of(action(BACK, Notify.text("civ.folk_talk.thanks"), Notify.text("civ.folk_talk.thanks.does"), Optional.empty())), x.voice());
                 return true;
             }
             default -> { }
@@ -219,7 +238,7 @@ public final class CityFolk {
                     }
                 }
                 case HIRE -> {
-                    if (x.folk().hires()) {
+                    if (x.folk().hires() || x.voice().isPresent()) {
                         Recruits.openCity(p, c, e);
                         return true;
                     }
@@ -230,6 +249,7 @@ public final class CityFolk {
                 }
                 case CANDLE -> {
                     if (x.folk() == Folk.SHRINE && light(p, c, t)) {
+                        if (x.voice().isPresent()) CityVoices.lean(p.server, c.id(), t.id(), x.voice().get(), FolkTalk.GOODWILL);
                         first(p, e, x, Notify.text("civ.folk_talk.candle.said", c.name()));
                         return true;
                     }
@@ -240,7 +260,20 @@ public final class CityFolk {
                         return true;
                     }
                 }
+                case FORGE -> {
+                    if (x.folk() == Folk.SMITH && (RivalCities.relation(p.server, c, t) > RivalCityRules.HOSTILE || holds(p.server, c, t)) && dev.primordia.neoforge.weapon.Weapons.atForge(p, e)) return true;
+                }
+                case CityTavernDesk.HERO, CityTavernDesk.BAND, CityTavernDesk.CAPTIVES -> {
+                    if (x.folk() == Folk.TAVERN && CityTavernDesk.act(p, c, t, e, action)) return true;
+                }
                 case JOIN -> CityCrowd.join(p, c, t, e);
+                case CityVoices.GIVE, CityVoices.TAKE -> {
+                    Optional<Component> said = CityVoices.act(p, c, t, x.voice(), action);
+                    if (said.isPresent()) {
+                        first(p, e, x, said.get());
+                        return true;
+                    }
+                }
                 default -> { }
             }
         }
@@ -272,8 +305,14 @@ public final class CityFolk {
         List<Component> out = new ArrayList<>();
         out.add(way(p, Notify.text("civ.folk_talk.place.governor"), c.x() + RivalCityLayout.CHIEF_HALL[0], c.z() + RivalCityLayout.CHIEF_HALL[1]));
         out.add(way(p, Notify.text("civ.folk_talk.place.market"), c.x() + RivalCityLayout.KEEPER[0], c.z() + RivalCityLayout.KEEPER[1]));
+        List<Map.Entry<String, CityWards.Job>> all = places(p.server, c);
+        Map<Integer, Voice.Role> seats = seats(all);
+        seats.forEach((i, r) -> {
+            CityWards.Job j = all.get(i).getValue();
+            if (x.voice().filter(r::equals).isEmpty()) out.add(way(p, CityVoices.title(p.server, c, r), c.x() + j.dx(), c.z() + j.dz()));
+        });
         Set<String> told = new HashSet<>();
-        places(p.server, c).stream().map(Map.Entry::getValue)
+        java.util.stream.IntStream.range(0, all.size()).filter(i -> !seats.containsKey(i)).mapToObj(i -> all.get(i).getValue())
                 .sorted(java.util.Comparator.comparingDouble(j -> Math.hypot(c.x() + j.dx() - p.getX(), c.z() + j.dz() - p.getZ())))
                 .filter(j -> !j.name().equals(x.folk().job) && told.add(j.name()))
                 .forEach(j -> out.add(way(p, Component.literal(j.name()), c.x() + j.dx(), c.z() + j.dz())));
