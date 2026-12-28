@@ -2,6 +2,7 @@ package dev.primordia.core.battle;
 
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldSize;
+import dev.primordia.core.field.FieldWork;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -10,7 +11,7 @@ import java.util.PriorityQueue;
 
 /**
  * A battlefield as the battle AI sees it: height, water, wood and solid things, read once into a grid (docs/battle-ai.md).
- * Spots are in blocks from the field's middle. It never changes once made, so it can be read off the server's thread.
+ * Spots are in blocks from the field's middle. It is made off the server's thread, and afterwards only the works laid on it change ({@link #lay}).
  */
 public final class Ground {
     /** Blocks past the edge that are read too, for whoever steps out. */
@@ -20,7 +21,7 @@ public final class Ground {
     /** How far a body's eyes are over its feet. */
     private static final double EYES = 1.6;
 
-    private static final byte WET = 1, DEEP = 2, WOOD = 4, SOLID = 8;
+    private static final byte WET = 1, DEEP = 2, WOOD = 4, SOLID = 8, STAKES = 16, COVER = 32;
 
     private final int half, wide, cells;
     private final short[] high;
@@ -95,20 +96,52 @@ public final class Ground {
     }
 
     private void weigh() {
-        for (int cz = 0; cz < cells; cz++) for (int cx = 0; cx < cells; cx++) {
-            int solid = 0, wet = 0, deep = 0, wood = 0, low = Integer.MAX_VALUE, top = Integer.MIN_VALUE;
-            for (int z = 0; z < CELL; z++) for (int x = 0; x < CELL; x++) {
-                int i = cx * CELL + x + (cz * CELL + z) * wide;
-                if ((what[i] & SOLID) != 0) solid++;
-                if ((what[i] & WET) != 0) wet++;
-                if ((what[i] & DEEP) != 0) deep++;
-                if ((what[i] & WOOD) != 0) wood++;
-                low = Math.min(low, high[i]);
-                top = Math.max(top, high[i]);
-            }
-            int all = CELL * CELL;
-            cost[cx + cz * cells] = solid * 3 > all ? 0 : 1 + 1.6f * wet / all + 4f * deep / all + 0.5f * wood / all + 0.25f * solid + 0.15f * Math.max(0, top - low - 1);
+        for (int cz = 0; cz < cells; cz++) for (int cx = 0; cx < cells; cx++) weigh(cx, cz);
+    }
+
+    private void weigh(int cx, int cz) {
+        int solid = 0, wet = 0, deep = 0, wood = 0, stakes = 0, low = Integer.MAX_VALUE, top = Integer.MIN_VALUE;
+        for (int z = 0; z < CELL; z++) for (int x = 0; x < CELL; x++) {
+            int i = cx * CELL + x + (cz * CELL + z) * wide;
+            if ((what[i] & SOLID) != 0) solid++;
+            if ((what[i] & WET) != 0) wet++;
+            if ((what[i] & DEEP) != 0) deep++;
+            if ((what[i] & WOOD) != 0) wood++;
+            if ((what[i] & STAKES) != 0) stakes++;
+            low = Math.min(low, high[i]);
+            top = Math.max(top, high[i]);
         }
+        int all = CELL * CELL;
+        cost[cx + cz * cells] = solid * 3 > all ? 0 : 1 + 1.6f * wet / all + 4f * deep / all + 0.5f * wood / all + 0.25f * solid + 0.5f * stakes + 0.15f * Math.max(0, top - low - 1);
+    }
+
+    // ---- works -------------------------------------------------------------------------------------------------
+
+    /** Puts a work on the ground, or takes it off again, and weighs only the squares it stands in anew. */
+    void lay(FieldWork w, boolean stands) {
+        byte is = w.kind() == FieldWork.Kind.STAKES ? STAKES : SOLID | COVER;
+        for (int i = 0; i < FieldWork.LONG; i++) if (inside(w.x(i), w.z(i))) {
+            int at = at(w.x(i), w.z(i));
+            what[at] = (byte) (stands ? what[at] | is : what[at] & ~is);
+        }
+        for (int i = 0; i < FieldWork.LONG; i++) if (inside(w.x(i), w.z(i))) weigh((w.x(i) + half) / CELL, (w.z(i) + half) / CELL);
+    }
+
+    /** Whether stakes stand here. */
+    public boolean staked(double x, double z) {
+        return is(x, z, STAKES);
+    }
+
+    /** Whether a barricade stands here, which is shot over. */
+    public boolean covers(double x, double z) {
+        return is(x, z, COVER);
+    }
+
+    /** Whether one is right behind a barricade from there. */
+    public boolean covered(double x, double z, double fromX, double fromZ) {
+        double dx = fromX - x, dz = fromZ - z, d = Math.hypot(dx, dz);
+        for (double s = 0.75; s < Math.min(d, 3.2); s += 0.75) if (covers(x + dx / d * s, z + dz / d * s)) return true;
+        return false;
     }
 
     private int at(int x, int z) {
@@ -301,6 +334,12 @@ public final class Ground {
 
     /** Which way to walk to get from one spot toward another past what stands in the way: a unit step, turned to {@code hand}'s side when it has to go round. */
     public double[] step(double x, double z, double tx, double tz, int hand) {
+        return step(x, z, tx, tz, hand, false);
+    }
+
+    /** The same, and with {@code wary} round stakes too. */
+    double[] step(double x, double z, double tx, double tz, int hand, boolean wary) {
+        int shuns = wary ? SOLID | STAKES : SOLID;
         double dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz);
         if (d < 1e-6) return new double[]{0, 0};
         dx /= d;
@@ -309,7 +348,7 @@ public final class Ground {
         for (int turn = 0; turn <= 5; turn++) {
             double a = Math.toRadians(turn * 28) * hand;
             double wx = dx * Math.cos(a) - dz * Math.sin(a), wz = dx * Math.sin(a) + dz * Math.cos(a);
-            if (!solid(x + wx * look, z + wz * look) && !solid(x + wx * 0.8, z + wz * 0.8)) return new double[]{wx, wz};
+            if (!is(x + wx * look, z + wz * look, shuns) && !is(x + wx * 0.8, z + wz * 0.8, shuns)) return new double[]{wx, wz};
         }
         return new double[]{-dx, -dz};
     }

@@ -40,6 +40,9 @@ public final class Fighter {
     /** Its blow lands on {@link #foe} this tick: see {@link Battle#land}. */
     public boolean lands;
 
+    /** It has just run onto stakes: it goes down, and is hurt by this much of its health. Told for one tick. */
+    public double staked;
+
     /** The kind of blow it winds up, or made last; null for the plain one at the end of a run. */
     public BlowKind blow;
     /** Blocks a shove throws it this tick. Whoever moves the bodies does that, and sets it back to 0. */

@@ -7,6 +7,7 @@ import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
+import dev.primordia.core.field.FieldWork;
 
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -40,6 +41,7 @@ public final class BattleTests {
         longBodies();
         clueless();
         shots();
+        works();
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
                 Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
         plans(grounds);
@@ -48,6 +50,79 @@ public final class BattleTests {
         wages(grounds);
         System.out.println("Battle tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
+    }
+
+    /** Stakes stop a charge and break, a barricade is walked round and shot over, and captains lay what suits who comes. */
+    private static void works() {
+        FieldWork w = new FieldWork(FieldWork.Kind.STAKES, FieldSide.NORTH, 10, -90, FieldSide.SOUTH), turned = new FieldWork(FieldWork.Kind.STAKES, FieldSide.EAST, 90, 5, FieldSide.WEST);
+        check("a row lies across the way it faces, from the left", w.x(0) == 11 && w.x(2) == 9 && w.z(0) == -90 && turned.x(1) == 90 && turned.z(0) == 6 && turned.z(2) == 4);
+        check("a row belongs in its side's zone or just before it", new FieldWork(FieldWork.Kind.STAKES, FieldSide.NORTH, 0, -96, FieldSide.SOUTH).inZone(FieldSize.LARGE) && !new FieldWork(FieldWork.Kind.STAKES, FieldSide.NORTH, 0, -88, FieldSide.SOUTH).inZone(FieldSize.LARGE)
+                && !new FieldWork(FieldWork.Kind.STAKES, FieldSide.NORTH, 0, 96, FieldSide.SOUTH).inZone(FieldSize.LARGE));
+
+        // Riders told to charge a line behind a whole row of stakes, against the same with none, and with stakes of the riders' own.
+        double[] lost = new double[3];
+        int[] caught = new int[3];
+        for (int seed = 0; seed < 12; seed++) for (int how = 0; how < 3; how++) {
+            BattleSim s = Fights.of(Ground.level(FieldSize.LARGE), side("harriers:24", true), side("platebearers:24", false), seed);
+            if (how > 0) for (int x = -24; x <= 24; x += 3) s.battle.lay(new FieldWork(FieldWork.Kind.STAKES, how == 1 ? FieldSide.NORTH : FieldSide.SOUTH, x, 2 - s.battle.size.between / 2, FieldSide.SOUTH));
+            Group riders = s.battle.armies().get(0).groups().getFirst(), line = s.battle.armies().get(1).groups().getFirst();
+            s.battle.give(line, Order.of(Order.Kind.HOLD, null, null));
+            s.battle.give(riders, Order.of(Order.Kind.CHARGE, null, line));
+            for (int i = 0; i < 1000 && !s.battle.over(); i++) s.tick();
+            for (Fighter f : s.battle.armies().get(0).fighters()) lost[how] += 1 - Math.max(0, f.health) / f.whole;
+            caught[how] += s.staked;
+        }
+        check("a charge runs onto stakes, and never onto its own: " + java.util.Arrays.toString(caught), caught[0] == 0 && caught[1] > 24 && caught[2] == 0);
+        check("and it costs the riders: " + java.util.Arrays.toString(lost), lost[1] > lost[0] + 3);
+
+        Ground g = Ground.level(FieldSize.LARGE);
+        Battle b = new Battle(g, FieldSize.LARGE, 1);
+        Army a = b.army(FieldSide.SOUTH, true, Plan.Nature.city(5)), d = b.army(FieldSide.NORTH, false, Plan.Nature.city(5));
+        Fighter rider = b.group(a, Troop.byId("harriers").orElseThrow(), 1, BattleSim.BODY, false).members().getFirst(), shooter = b.group(d, Troop.byId("sharpeyes").orElseThrow(), 1, BattleSim.BODY, false).members().getFirst();
+        b.lay(w);
+        for (int i = 0; i < FieldWork.STOPS; i++) {
+            check("a row stands until it has stopped enough: " + i, b.works().contains(w) && g.staked(10.5, -89.5) && b.brokenWorks().isEmpty());
+            rider.x = 10.5;
+            rider.z = -88.4;
+            rider.goX = 0;
+            rider.goZ = -1;
+            rider.run = 10;
+            b.stakes(rider);
+            check("the charger is stopped and hurt", rider.staked == FieldWork.HURTS && rider.run == 0);
+            b.stakes(rider);
+            check("once", rider.staked == 0);
+        }
+        check("and then it is gone, and told of once", b.works().isEmpty() && !g.staked(10.5, -89.5) && b.brokenWorks().equals(List.of(w)) && b.brokenWorks().isEmpty());
+
+        FieldWork wall = new FieldWork(FieldWork.Kind.BARRICADE, FieldSide.NORTH, 0, -90, FieldSide.SOUTH);
+        rider.x = 0.5;
+        rider.z = -70;
+        shooter.x = 0.5;
+        shooter.z = -91.5;
+        shooter.faceX = 0;
+        shooter.faceZ = 1;
+        double open = Blows.shot(rider, shooter, g);
+        b.lay(wall);
+        check("a barricade takes half of a shot at whoever is right behind it", Math.abs(Blows.shot(rider, shooter, g) - open * FieldWork.COVER) < 1e-9);
+        shooter.z = -96;
+        check("and of none at who stands further back", Blows.shot(rider, shooter, g) == open);
+        check("it can't be walked through", g.solid(0.5, -89.5) && g.solid(1.5, -89.5) && !g.solid(2.5, -89.5));
+        double[] at = {0.5, -95};
+        for (int i = 0; i < 200 && at[1] < -86; i++) { // as a body goes: along what it touches
+            double[] way = g.step(at[0], at[1], 0.5, -70, 1);
+            if (!g.solid(at[0] + way[0] * 0.1, at[1])) at[0] += way[0] * 0.1;
+            if (!g.solid(at[0], at[1] + way[1] * 0.1)) at[1] += way[1] * 0.1;
+        }
+        check("and is walked round", at[1] >= -86);
+
+        for (String foe : new String[]{"harriers:20 platebearers:20", "sharpeyes:20 platebearers:20", "harriers:10 sharpeyes:10 platebearers:20", "platebearers:40"}) for (boolean came : new boolean[]{true, false}) {
+            BattleSim s = Fights.of(Ground.level(FieldSize.LARGE), side(foe, !came), side(Fights.MIXED, came), 1);
+            Army us = s.battle.armies().get(1);
+            int[] k = Works.kinds(us);
+            List<FieldWork> laid = Works.choose(us);
+            check("the right works against " + foe + ": " + k[0] + " stakes, " + k[1] + " barricades", k[0] > 0 == foe.contains("harriers") && k[1] > 0 == (foe.contains("sharpeyes") || !foe.contains("harriers")) && laid.size() == k[0] + k[1]
+                    && laid.size() <= FieldWork.most(FieldSize.LARGE) / (came ? 2 : 1) && laid.stream().allMatch(l -> l.side() == us.home && l.inZone(FieldSize.LARGE)) && laid.stream().distinct().count() == laid.size());
+        }
     }
 
     private static Fights.Side side(String troops, boolean attacks) {

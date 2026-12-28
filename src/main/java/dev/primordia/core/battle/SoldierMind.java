@@ -281,7 +281,7 @@ final class SoldierMind {
         boolean leaves = Battle.leaves(f);
         if (!leaves || hx == 0 || x * hx < 0) x = Math.max(-most, Math.min(most, x));
         if (!leaves || hz == 0 || z * hz < 0) z = Math.max(-most, Math.min(most, z));
-        double[] s = battle.ground.step(f.x, f.z, x, z, f.hand);
+        double[] s = battle.ground.step(f.x, f.z, x, z, f.hand, f.has(Troop.Trait.FAST) && f.tier >= Blows.MOVE); // the greener ones run onto stakes
         f.goX = s[0];
         f.goZ = s[1];
         f.pace = pace;
@@ -298,7 +298,7 @@ final class SoldierMind {
         if (!g.over(f.x, f.z, to.x, to.z)) return false;
         dx /= d;
         dz /= d;
-        for (double s = 2; s < d - 1.5; s += 1.5) if (g.solid(f.x + dx * s, f.z + dz * s)) return false;
+        for (double s = 2; s < d - 1.5; s += 1.5) if (g.solid(f.x + dx * s, f.z + dz * s) && !g.covers(f.x + dx * s, f.z + dz * s)) return false;
         if ((f.tier >= Blows.SECOND_MOVE || g.height(f.x, f.z) >= g.height(to.x, to.z) + 4) && !g.wooded(f.x, f.z)) return true;
         for (Fighter o : f.army.fighters) if (o != f && o.up()) {
             double along = (o.x - f.x) * dx + (o.z - f.z) * dz;

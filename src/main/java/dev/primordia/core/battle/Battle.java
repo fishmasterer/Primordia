@@ -4,6 +4,7 @@ import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
+import dev.primordia.core.field.FieldWork;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -216,6 +217,61 @@ public final class Battle {
         }
     }
 
+    // ---- works -------------------------------------------------------------------------------------------------
+
+    /** The works that stand, and how many chargers each still stops. */
+    private final java.util.Map<FieldWork, Integer> works = new java.util.LinkedHashMap<>();
+    /** Those that broke since they were last asked for. */
+    private final List<FieldWork> broken = new ArrayList<>();
+
+    /** A work is there when the battle begins. */
+    public void lay(FieldWork w) {
+        if (works.putIfAbsent(w, FieldWork.STOPS) == null) ground.lay(w, true);
+    }
+
+    /** The works that stand. */
+    public java.util.Set<FieldWork> works() {
+        return works.keySet();
+    }
+
+    /** Those that have broken since this was last asked. */
+    public List<FieldWork> brokenWorks() {
+        if (broken.isEmpty()) return List.of();
+        List<FieldWork> out = List.copyOf(broken);
+        broken.clear();
+        return out;
+    }
+
+    /** The work of the other side's that a body is about to run onto, or null. */
+    private FieldWork stakesBefore(Fighter f, double dx, double dz) {
+        double far = f.deep / 2 + 0.4, x = f.x + dx * far, z = f.z + dz * far;
+        if (!ground.staked(x, z)) return null;
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        for (FieldWork w : works.keySet()) if (w.kind() == FieldWork.Kind.STAKES && w.side() != f.army.home)
+            for (int i = 0; i < FieldWork.LONG; i++) if (w.x(i) == bx && w.z(i) == bz) return w;
+        return null;
+    }
+
+    /** Whoever charges onto the other side's stakes goes down there. Their own know the gaps. */
+    void stakes(Fighter f) {
+        f.staked = 0;
+        if (works.isEmpty() || f.run < Blows.RUN_LEAST || !f.has(Troop.Trait.FAST)) return;
+        FieldWork w = stakesBefore(f, f.goX, f.goZ);
+        if (w == null) return;
+        f.run = 0;
+        f.landsAt = -1;
+        f.lands = false;
+        f.staked = FieldWork.HURTS;
+        lastBlow = now;
+        int left = works.get(w) - 1;
+        if (left > 0) works.put(w, left);
+        else {
+            works.remove(w);
+            ground.lay(w, false);
+            broken.add(w);
+        }
+    }
+
     // ---- fighting ----------------------------------------------------------------------------------------------
 
     /** One tick: afterwards every fighter who is up says what it wants. */
@@ -245,6 +301,7 @@ public final class Battle {
         for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && !f.played) {
             soldier.tick(f, now);
             melee.tick(f, now);
+            stakes(f);
         }
         if (now % 4 == 0) fear.tick();
         apart();
@@ -334,7 +391,7 @@ public final class Battle {
 
     /** A player has moved so far since the last tick, at a sprint or not: a charge is a long one. */
     public void moved(Fighter player, double blocks, boolean sprints) {
-        player.run = sprints ? player.run + Math.min(1, blocks) : 0;
+        player.run = sprints && !ground.staked(player.x, player.z) ? player.run + Math.min(1, blocks) : 0;
     }
 
     /** Blocks a player's roar steadies their own within, how much, and ticks before it does again. */

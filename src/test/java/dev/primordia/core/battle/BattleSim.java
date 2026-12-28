@@ -62,8 +62,17 @@ public final class BattleSim {
         }
     }
 
+    /** Chargers that ran onto stakes. */
+    public int staked;
+
     private void move() {
         int now = battle.now();
+        for (Fighter f : all) if (f.up() && f.staked > 0) {
+            staked++;
+            f.downUntil = now + 20;
+            f.health -= f.staked * f.whole;
+            if (f.health <= 0) battle.fell(f, luck.nextDouble() < 0.5);
+        }
         for (int i = 0; i < all.size(); i++) {
             Fighter f = all.get(i);
             if (!f.up()) continue;

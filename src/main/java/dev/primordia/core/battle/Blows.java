@@ -3,6 +3,7 @@ package dev.primordia.core.battle;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.field.FieldWork;
 
 /**
  * What a blow or a shot does on a battlefield beside what it does elsewhere: by the traits of both, by how each stands just then, and by
@@ -57,6 +58,7 @@ public final class Blows {
         boolean front = front(to, by.x, by.z);
         double n = to.has(Troop.Trait.SHIELDED) ? front ? 1 - (1 - SquadRules.SHIELDED_SHOTS) * (shielded(to, true) ? 1 : to.runs ? 0 : Skill.shields(to)) : 1 : SquadTuning.now().edge();
         if (!front) n = Math.max(n, SquadTuning.now().flank());
+        if (ground.covered(to.x, to.z, by.x, by.z)) n *= FieldWork.COVER;
         return (ground.wooded(to.x, to.z) ? n * WOOD : n) * SquadTuning.now().fieldShotHurts();
     }
 

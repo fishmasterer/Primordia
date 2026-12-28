@@ -33,6 +33,33 @@ public final class BattleTables {
         if (want.contains("big")) pace(grounds, 100); // as many as the biggest armies put on the field at once
         if (want.contains("mob")) mob(grounds);
         if (want.contains("wages")) wages(grounds);
+        if (want.contains("works")) works();
+    }
+
+    /** What works are worth: how often each side wins with none, with the defender's, the attacker's and both, and how many chargers stakes catch. */
+    private static void works() {
+        List<FieldPlan> plans = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(FieldPlan::of).toList();
+        for (int how = 0; how < 4; how++) {
+            int lay = how;
+            int[] n = new int[5];
+            IntStream.range(0, 96).parallel().forEach(i -> {
+                BattleSim s = Fights.of(Ground.of(plans.get(i % 3), FieldSize.LARGE), side(MIXES[i / 3 % 4], true), side(MIXES[i / 12 % 4], false), 9000 + i);
+                Army a = s.battle.armies().get(0), d = s.battle.armies().get(1);
+                List<dev.primordia.core.field.FieldWork> all = new ArrayList<>();
+                if ((lay & 1) != 0) all.addAll(Works.choose(d));
+                if ((lay & 2) != 0) all.addAll(Works.choose(a));
+                all.forEach(s.battle::lay);
+                while (!s.battle.over()) s.tick();
+                synchronized (n) {
+                    n[0] += s.battle.won() == a ? 1 : 0;
+                    n[1] += s.battle.won() == d ? 1 : 0;
+                    n[2] += s.staked;
+                    n[3] += s.battle.now() / 20;
+                    n[4] += all.size();
+                }
+            });
+            System.out.printf("works %-9s attacker wins %d, defender %d of 96, %.1f chargers caught a battle, %d s, %.1f works%n", new String[]{"none", "defender", "attacker", "both"}[how], n[0], n[1], n[2] / 96.0, n[3] / 96, n[4] / 96.0);
+        }
     }
 
     private static Fights.Side side(String troops, boolean attacks) {
