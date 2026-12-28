@@ -53,8 +53,11 @@ The apex of a lair in the Overworld is a presence (`CreatureEntity.presence`): i
 - **No room.** With every arena in use they stand in line, and the screen says how many groups are ahead.
 - **The apex there** is made fresh from the lair's design, at full health, with more of it for a larger group (`ArenaRules.health`). It is worked out at the lair whose friend each of them is, because the arena is a biome of its own (`Challenges.Challenge`).
 - **Beaten:** everyone still there who did at least a quarter of an even share of the harm, with their pack (`ArenaRules.shared`). Beaten again, it pays a little once a day.
-- **Befriended:** whoever answered it as it wished at least once and is Allied with its land themselves. Three wrong answers lose it. If anyone strikes it, it becomes a fight for all.
+- **Befriended:** whoever answered it as it wished at least once and is Allied with enough species of its land themselves: one, two in the hard lands, and all of them in the far and deep ones (`Crown.Step`). It takes more trust there too. Three wrong answers lose it. If anyone strikes it, it becomes a fight for all.
 - **Leaving.** Hold Backspace (`key.primordia.leave_arena`). After a win everyone may stay for 30 seconds.
+- **Only what is a Creature's.** `core/crown/ArenaBody`: a tier IV part counts as tier III, a made weapon above tier I does nothing, and a body more complex than its own DNA allows is cut to it. It holds for what a friend handed over too.
+- **Potions** are left at the door: effects wait outside (`Arena.atTheDoor`) and potions, golden apples and tipped arrows can't be used. Food works.
+- **One revive** for each player in a challenge (`ArenaRules.REVIVES`). Whoever falls again is out of it.
 - **From outside,** those at the lair see the apex's health as a bar and hear how it went.
 
 ## Tests

@@ -13,8 +13,22 @@ import java.util.Set;
 public final class Crown {
     private Crown() {}
 
+    private static final int ALL = Integer.MAX_VALUE;
+
     /** How hard a land's apex is, fixed by the land. */
-    public enum Step { HOME, HARD, FAR, DEEP;
+    public enum Step { HOME(1, 1), HARD(2, 1.3), FAR(ALL, 1.6), DEEP(ALL, 1.6);
+        private final int allies;
+        /** How much more trust it takes to befriend its apex than any other creature. */
+        public final double trust;
+
+        Step(int allies, double trust) {
+            this.allies = allies;
+            this.trust = trust;
+        }
+
+        /** With how many of the {@code live} species its apex answers for you must be Allied to befriend it. */
+        public int allies(int live) { return Math.max(1, Math.min(allies, live)); }
+
         /** One to four, as it is shown. */
         public int skulls() { return ordinal() + 1; }
     }
