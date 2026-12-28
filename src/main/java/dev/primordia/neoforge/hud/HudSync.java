@@ -61,6 +61,12 @@ public final class HudSync {
             rapport = best.impress().rapport();
             misses = best.impress().misses();
         }
+        var trial = dev.primordia.neoforge.arena.Trial.of(p);
+        if (trial != null && trial.apex() != null) {
+            impressId = trial.apex().getId();
+            rapport = trial.shown();
+            misses = trial.misses();
+        }
         List<HudStatePayload.Goal> goals = new ArrayList<>();
         for (var goal : dev.primordia.neoforge.progress.LoopGoals.goals(p))
             goals.add(new HudStatePayload.Goal(goal.text(), goal.have(), goal.need()));

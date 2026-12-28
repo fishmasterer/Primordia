@@ -173,7 +173,9 @@ public final class Social {
         dev.primordia.neoforge.civ.influence.Visitors.greet(p, d);
         dev.primordia.neoforge.civ.influence.Festivals.answer(p, d, power);
         int with = power;
-        wooed(p).ifPresent(c -> c.impress().answer(c, p, d, with));
+        var trial = dev.primordia.neoforge.arena.Trial.of(p);
+        if (trial != null) trial.answer(p, d, with);
+        else wooed(p).ifPresent(c -> c.impress().answer(c, p, d, with));
         return true;
     }
 
