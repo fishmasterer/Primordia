@@ -84,11 +84,13 @@ final class VillageTests {
 
     private static void days() {
         int grown = 0, members = 4;
+        int large = 0;
         for (long d = 0; d < 60; d++) if (VillageRules.grows(members, members, 77, d)) {
             members++;
             grown++;
+            if (members == VillageRules.LARGE) large = (int) d;
         }
-        check("one grows every 3 days up to 12", members == VillageRules.MOST && grown == 8 && !VillageRules.grows(3, 4, 77, 0) && !VillageRules.grows(3, 4, 77, 1) && !VillageRules.grows(3, 4, 77, 2));
+        check("one grows every 3 days up to 8, then every 6 up to 12: large on day " + large, large >= 18 && large <= 26 && members == VillageRules.MOST && grown == 8 && !VillageRules.grows(3, 4, 77, 0) && !VillageRules.grows(3, 4, 77, 1) && !VillageRules.grows(3, 4, 77, 2));
         check("half its people and a Totem are enough to give", VillageRules.gives(true, 3, 6) && !VillageRules.gives(true, 2, 6) && !VillageRules.gives(false, 6, 6));
         check("a cart comes every 2 days", !VillageRules.cartDue(5, 6) && VillageRules.cartDue(5, 7));
         boolean sizes = true;
@@ -107,6 +109,11 @@ final class VillageTests {
         check("and makes its city less safe each day until then", VillageRules.unsafe(8) == 2 && VillageRules.unsafe(1) == 16 && VillageRules.unsafe(0) == 0);
         check("a raid takes 7.5 minutes alone, 5 with 16 and about 3.5 with 64", VillageRules.raids(0) == 0 && Math.round(1 / VillageRules.raids(1)) == 9000 && Math.round(1 / VillageRules.raids(16)) == 6000
                 && Math.abs(1 / VillageRules.raids(64) / 1200 - 3.46) < 0.01);
+        check("a raid drives two fifths of a tribe away for good, but never the last two", VillageRules.raided(12) == 7 && VillageRules.raided(10) == 6 && VillageRules.raided(8) == 4 && VillageRules.raided(6) == 3 && VillageRules.raided(5) == 3
+                && VillageRules.raided(4) == 2 && VillageRules.raided(2) == 2 && VillageRules.raided(1) == 1);
+        check("they start as ordinary tribes, whose carts and food are as they always were", VillageRules.level(4) == 1 && VillageRules.level(8) == 1 && VillageRules.crates(4) == VillageRules.CRATES && VillageRules.food(8) == 1);
+        check("a small one sends half, a large one half as much food again and no more goods", VillageRules.crates(3) == 1 && VillageRules.food(3) == 0.5 && VillageRules.crates(9) == 2 && VillageRules.crates(10) == 2 && VillageRules.food(12) == 1.5);
+        check("a large one makes up for half of another, and no city gets more than all", VillageRules.share(2, 2, 1.5) == 0.75 && VillageRules.share(2, 2, 3) == 1);
         check("a city that is gone lets its tribes go", s.without(city).equals(VillageRules.State.NONE));
     }
 }

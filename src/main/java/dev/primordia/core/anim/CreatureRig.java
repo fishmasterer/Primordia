@@ -67,8 +67,9 @@ public final class CreatureRig {
     public CreatureRig(Genome genome, PartLookup parts) {
         this.genome = genome;
         this.longNeck = dev.primordia.core.wild.WildDesigns.longNecked(genome);
-        this.winged = genome.parts().stream().anyMatch(p -> parts.get(p.partId()).map(d -> d.slot().is(dev.primordia.core.part.PartSlot.WING)).orElse(false));
         this.apex = dev.primordia.core.look.ApexLook.of(genome) != null;
+        // An apex's wings are for show: it leaps on its legs.
+        this.winged = !apex && genome.parts().stream().anyMatch(p -> parts.get(p.partId()).map(d -> d.slot().is(dev.primordia.core.part.PartSlot.WING)).orElse(false));
         this.plan = GaitPlanner.plan(GaitPlanner.extractLegs(genome, parts));
         // Many thin legs under a narrow stance would cross, so only two or four stand straight.
         this.splay = plan.legs().size() <= 4 && genome.parts().stream().anyMatch(p -> dev.primordia.core.look.BodyKit.is(p.partId())) ? SCULPTED_SPLAY : SPLAY;
@@ -234,6 +235,42 @@ public final class CreatureRig {
         return new Vec3(0, y, z);
     }
 
+    /**
+     * How far a body is stretched out level by its glide, 0 to 1. The wings lie in the plane of the back they grow on, so a body that
+     * stands upright lies down on the air to spread them level with the ground. It stands up again as its feet reach for the ground.
+     */
+    public double level(Motion m) { return flight(m) * m.glide() * (1 - m.descend()); }
+
+    /**
+     * The spine with every bend straightened by {@code level} (0 as at rest, 1 a level line), at 0 to {@link #STEPS} along it. Straight, its
+     * middle is over the feet, as high as the hips are at rest. A long neck is left as it is at rest, for {@link #neckPose} to level.
+     */
+    private Vec3[] stretched(double level) {
+        Vec3[] out = new Vec3[STEPS + 1];
+        double y = 0, z = 0, ds = genome.spineLength() / STEPS;
+        for (int i = 0; i <= STEPS; i++) {
+            out[i] = new Vec3(0, y, z);
+            double pitch = Math.toRadians(heading(pitchAt(genome.segments(), (double) i / STEPS))) * (1 - level);
+            z += Math.cos(pitch) * ds;
+            y += Math.sin(pitch) * ds;
+        }
+        // Between where its middle is at rest and where it is on the wings.
+        Vec3 middle = spinePoint(0.5).sub(neckRaise(0.5)), to = new Vec3(0, middle.y() + (bodyHeight - middle.y()) * level, middle.z() * (1 - level));
+        Vec3 shift = to.sub(out[STEPS / 2]);
+        for (int i = 0; i <= STEPS; i++) out[i] = out[i].add(shift).add(neckRaise((double) i / STEPS));
+        return out;
+    }
+
+    private static final int STEPS = 32;
+
+    /** A point at s in [0, 1] of a {@link #stretched} spine; null stands for the spine at rest. */
+    private Vec3 spineAt(Vec3[] stretched, double s) {
+        if (stretched == null) return spinePoint(s);
+        double at = Math.max(0, Math.min(1, s)) * STEPS;
+        int i = Math.min(STEPS - 1, (int) at);
+        return stretched[i].add(stretched[i + 1].sub(stretched[i]).scale(at - i));
+    }
+
     /** Bends up to this many degrees stay gentle: the spine turns a quarter of the bend. */
     static final double GENTLE_BEND = 75;
 
@@ -292,12 +329,19 @@ public final class CreatureRig {
      * @param moving      0 = standing still, 1 = walking (blend between idle and walk motion)
      * @param life        reactions and activities layered on top (hurt, eat, work, celebrate, rest, ...)
      * @param soar        what the wings do in a glide, and the lean into its turns
+     * @param rise        which way a leap goes: 1 up off its feet, 0 over the top, -1 down to the ground
      */
     public record Motion(double cyclePhase, double timeSeconds, double bend, double moving,
                          double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
-                         double descend, double touchdown, Soar soar) {
+                         double descend, double touchdown, Soar soar, double rise) {
         public Motion {
             if (life == null) life = Life.NONE;
+        }
+
+        public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
+                      double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
+                      double descend, double touchdown, Soar soar) {
+            this(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, life, descend, touchdown, soar, 0);
         }
 
         public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
@@ -322,7 +366,7 @@ public final class CreatureRig {
         }
 
         public Motion withLife(Life l) {
-            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown, soar);
+            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown, soar, rise);
         }
     }
 
@@ -411,7 +455,9 @@ public final class CreatureRig {
         Terrain fitted = onGround <= 0 ? new Terrain(0, 0) : fitTerrain(ground);
         Terrain terrain = new Terrain(fitted.lift() * onGround, fitted.slope() * onGround);
         Life life = m.life();
-        FightPose fight = life.fight().times(onGround);
+        // A troop lets go of its fight in the air; an apex leaps, swims and dies there, and does it in its own way.
+        FightPose fight = apex ? life.fight() : life.fight().times(onGround);
+        double leaps = m.airborne() * (1 - m.swim()) * (1 - flight(m)), folded = fight.get(FightPose.Ch.FOLD);
         double t = m.timeSeconds(), still = 1 - m.moving();
         double walkBob = -0.02 * Math.cos(2 * Math.PI * 2 * m.cyclePhase()) * m.moving();
         // Resting bodies breathe slower and deeper.
@@ -431,6 +477,9 @@ public final class CreatureRig {
         double bob = (walkBob + breathe) * (1 - m.airborne()) + floatBob + flapBob;
         // Legless bodies slither, and every body undulates while swimming, harder when it swims forward.
         double waveAmp = WAVE * genome.spineLength() * Math.max(plan.legs().isEmpty() ? m.moving() : 0, m.swim() * (0.7 + 0.8 * m.moving()));
+
+        double level = level(m);
+        Vec3[] line = level > 1e-3 ? stretched(level) : null;
 
         // Pass 1: hips and foot targets at the fitted body height.
         int n = plan.legs().size();
@@ -452,7 +501,7 @@ public final class CreatureRig {
         for (int i = 0; i < n; i++) {
             GaitPlanner.LegPhase lp = plan.legs().get(i);
             GaitPlanner.Leg leg = lp.leg();
-            attach[i] = shape(tipped(spinePoint(leg.seg()), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
+            attach[i] = shape(tipped(spineAt(line, leg.seg()), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
             double r = radiusAt(leg.seg());
             hip[i] = attach[i].add(new Vec3(leg.side() * r * 0.8, -r * HIP_DROP, 0));
 
@@ -476,6 +525,7 @@ public final class CreatureRig {
                     hip[i].y() - HANG_FRACTION * leg.reach() + (strokeY * paddle + 0.5 * step.y() * (1 - paddle)) * (1 - m.airborne()),
                     hip[i].z() + strokeZ * paddle - 0.15 * leg.reach() * m.airborne());
             Vec3 hanging = hanging0;
+            if (leaps > 0) hanging = hanging.add(leaping(m.rise(), hip[i], leg, i).sub(hanging).scale(leaps));
             if (fly > 0) {
                 // Flying: front legs fold up under the chest and hind legs trail back along the belly, rocking a
                 // little with each stroke; coming down they swing forward and reach for the ground.
@@ -498,8 +548,12 @@ public final class CreatureRig {
                 target[i] = target[i].add(new Vec3(0, 0.16 * leg.reach() * Math.max(0, Math.sin(s)) * k, 0.22 * leg.reach() * Math.cos(s) * k));
             }
             double feet = leg.seg() > FRONT_LEG_SEG ? fight.get(FightPose.Ch.FEET) : 0, kick = leg.index() == kicks || plan.legs().size() > 2 && leg.seg() <= rearmost + 0.02 ? fight.get(FightPose.Ch.KICK) : 0;
+            feet *= 1 - leaps; // in a leap they have enough to do
+            kick *= 1 - leaps;
             if (feet > 0) target[i] = target[i].add(new Vec3(0, 0.6 * leg.reach() * feet, 0.3 * leg.reach() * feet));
             if (kick > 0) target[i] = target[i].add(new Vec3(0, 0.75 * leg.reach() * kick, -0.95 * leg.reach() * kick));
+            // Drawn in against the body, as those of something that has no more use for them.
+            if (folded > 0) target[i] = target[i].add(new Vec3(hip[i].x() + leg.side() * 0.12 * leg.reach(), hip[i].y() - 0.4 * leg.reach(), hip[i].z() + (i % 2 == 0 ? 0.16 : -0.06) * leg.reach()).sub(target[i]).scale(folded));
             // Dreaming: now and then the paws paddle as if running.
             double dream = dream(life.seed(), t) * life.rest() * onGround;
             if (dream > 0) target[i] = target[i].add(new Vec3(0, 0, 0.12 * leg.reach() * dream * Math.sin(2 * Math.PI * 5 * t + i * 1.7)));
@@ -538,7 +592,7 @@ public final class CreatureRig {
             // It lies on its belly: a dip, a nod or a breath may tip it, but never press any of it into the ground.
             double under = 0;
             for (int i = 0; i <= 16; i++) {
-                Vec3 p = shape(tipped(spinePoint(i / 16.0), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
+                Vec3 p = shape(tipped(spineAt(line, i / 16.0), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
                 under = Math.max(under, terrain.lift() + terrain.slope() * p.z() + radiusAt(i / 16.0) - p.y() - (hop - crouch));
             }
             rise += under * onGround;
@@ -549,7 +603,7 @@ public final class CreatureRig {
         for (int i = 0; i <= 8; i++) {
             // A long neck is added after the body is shaped, so a turn or a slope does not fling its far end about.
             Vec3 raise = neckRaise(i / 8.0);
-            spine.add(shape(tipped(spinePoint(i / 8.0).sub(raise), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead).add(raise).add(down));
+            spine.add(shape(tipped(spineAt(line, i / 8.0).sub(raise), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead).add(raise).add(down));
         }
 
         List<LegPose> legs = new ArrayList<>();
@@ -563,6 +617,20 @@ public final class CreatureRig {
             legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i] && hop < 0.01, fly * m.glide() * (1 - m.descend())));
         }
         return new Pose(spine, legs, bodyHeight + terrain.lift() + rise);
+    }
+
+    /**
+     * Where a foot is in a leap. Off the ground the hind legs push until they are stretched out behind and the front ones fold under the chest;
+     * over the top all of them are drawn up; and on the way down they reach out ahead for the ground, the front ones first.
+     */
+    private Vec3 leaping(double rise, Vec3 hip, GaitPlanner.Leg leg, int i) {
+        boolean front = leg.seg() > FRONT_LEG_SEG && plan.legs().stream().anyMatch(l -> l.leg().seg() <= FRONT_LEG_SEG);
+        double r = leg.reach(), out = leg.side() * r, late = (i % 2 == 0 ? 1 : -1) * 0.07; // never all of them at once
+        Vec3 push = front ? new Vec3(0.25 * splay * out, -0.45 * r, (0.35 + late) * r) : new Vec3(0.35 * splay * out, -0.78 * r, (-0.88 + late) * r),
+                tuck = front ? new Vec3(0.4 * splay * out, (-0.42 + late) * r, 0.3 * r) : new Vec3(0.5 * splay * out, (-0.3 + late) * r, 0.18 * r),
+                reach = front ? new Vec3(0.8 * splay * out, -0.88 * r, (0.42 + late) * r) : new Vec3(0.9 * splay * out, -0.8 * r, (0.55 + late) * r);
+        double k = Math.max(-1, Math.min(1, rise));
+        return hip.add(k > 0 ? tuck.add(push.sub(tuck).scale(smooth(k))) : tuck.add(reach.sub(tuck).scale(smooth(-k))));
     }
 
     /** How far a fighting body goes over its planted feet, of its legs' reach. */

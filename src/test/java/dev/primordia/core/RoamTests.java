@@ -251,12 +251,12 @@ final class RoamTests {
         for (long seed = -50; seed < 50; seed++) sizes &= RoamRules.band(seed) >= RoamRules.BAND_LEAST && RoamRules.band(seed) <= RoamRules.BAND_MOST;
         check("robbers come 4 to 8 strong", sizes);
         List<Roamer> out = new ArrayList<>();
-        for (int i = 0; i < 2; i++) out.add(party(Roamer.Kind.LORD, HOME, Goal.PATROL));
-        check("two lords of one ruler at most", !RoamRules.room(out, Roamer.Kind.LORD, List.of(HOME, SISTER)) && RoamRules.room(out, Roamer.Kind.LORD, List.of(new UUID(5, 5))));
+        for (int i = 0; i < RoamRules.EACH; i++) out.add(party(Roamer.Kind.LORD, HOME, Goal.PATROL));
+        check("a ruler with the usual cities has all their lords out, and nobody has more than twelve", !RoamRules.room(out, Roamer.Kind.LORD, List.of(HOME, SISTER)) && RoamRules.room(out, Roamer.Kind.LORD, List.of(new UUID(5, 5))));
         for (int i = 0; i < 2; i++) out.add(party(Roamer.Kind.BAND, HOME, Goal.LURK));
         check("and two bands", !RoamRules.room(out, Roamer.Kind.BAND, List.of()));
         while (out.size() < RoamRules.MOST) out.add(party(Roamer.Kind.LORD, new UUID(7, out.size()), Goal.PATROL));
-        check("ten parties in a world, whoever they are", !RoamRules.room(out, Roamer.Kind.LORD, List.of(new UUID(8, 8))));
+        check("so many parties in a world, whoever they are", !RoamRules.room(out, Roamer.Kind.LORD, List.of(new UUID(8, 8))));
     }
 
     private static Roamer party(Roamer.Kind kind, UUID city, Goal goal) {
@@ -272,7 +272,7 @@ final class RoamTests {
         List<Want> wants = new ArrayList<>(List.of(more));
         wants.add(new Want(Goal.SUPPLY, HOME, 0, 0, RoamRules.supply(food, 200)));
         wants.add(new Want(Goal.RECRUIT, HOME, 0, 0, RoamRules.recruit(troops, 24, 200)));
-        wants.add(new Want(Goal.HOME, HOME, 0, 0, RoamRules.home(daysOut)));
+        wants.add(new Want(Goal.HOME, HOME, 0, 0, RoamRules.home(daysOut, troops / 24.0)));
         wants.add(new Want(Goal.PATROL, SISTER, 400, 0, RoamRules.patrol(200, 1, Long.MAX_VALUE, 0, 0)));
         return wants;
     }
@@ -282,8 +282,9 @@ final class RoamTests {
         check("with one dawn of food left they go for more", does(lord(1, 24, 0)) == Goal.SUPPLY);
         check("with half their troops gone, or a third, they go for new ones, and with a few gone they keep a road", does(lord(3, 11, 0)) == Goal.RECRUIT && does(lord(3, 16, 0)) == Goal.RECRUIT && does(lord(3, 20, 0)) == Goal.PATROL);
         check("hunger comes before troops", does(lord(0, 5, 0)) == Goal.SUPPLY);
-        check("after four days out they go home", does(lord(3, 24, 3)) == Goal.PATROL && does(lord(3, 24, 4)) == Goal.HOME);
-        check("but not hungry: they eat on the way", does(lord(0, 24, 4)) == Goal.SUPPLY);
+        check("no lord goes home after a few days, only after a month", does(lord(3, 24, RoamRules.TOUR - 1)) == Goal.PATROL && does(lord(3, 24, RoamRules.TOUR)) == Goal.HOME);
+        check("one worn down hires where they can, and goes home where nobody is left to hire", does(lord(3, 5, 0)) == Goal.RECRUIT && RoamRules.home(0, 0.2) > RoamRules.recruit(5, 24, 900) && RoamRules.home(0, 0.5) == 0);
+        check("but not hungry: they eat on the way", does(lord(0, 24, RoamRules.TOUR)) == Goal.SUPPLY);
         check("nothing is worth more for being far away", RoamRules.near(0) == 1 && RoamRules.near(300) == 0.5 && RoamRules.near(900) < RoamRules.near(600));
     }
 

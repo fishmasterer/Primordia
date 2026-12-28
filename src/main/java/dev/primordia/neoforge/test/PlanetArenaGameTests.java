@@ -252,6 +252,7 @@ public final class PlanetArenaGameTests {
 
     private static void surge(GameTestHelper helper, Arena a, ResourceLocation design, double fromX, double z, double foeX, double least, double most) {
         CreatureEntity boss = apex(a, design, fromX, -2, z);
+        boss.goalSelector.removeAllGoals(g -> g instanceof dev.primordia.neoforge.wild.spawn.WaterLifeGoal); // or now and then it swims off to the bottom before it is sent
         CreatureEntity foe = BossBrainGameTests.ally(a, a.player(0, 0, 20), foeX, z);
         int[] rest = {0};
         boolean[] off = {false};

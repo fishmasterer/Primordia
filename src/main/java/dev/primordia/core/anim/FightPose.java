@@ -53,7 +53,9 @@ public record FightPose(double[] of, int key) {
         /** How far a tool in a hand is aimed by the work, and not by the way the forearm points: 0 to 1. */
         AIM,
         /** Out of its shell, which is then not drawn on it: 1 or 0. */
-        BARE
+        BARE,
+        /** Its legs drawn in against its body, as those of something dead: 0 to 1. */
+        FOLD
     }
 
     private static final int N = Ch.values().length;

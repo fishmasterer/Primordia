@@ -1,11 +1,15 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.civ.road.Footing;
+import dev.primordia.core.civ.road.WayPlan;
 import dev.primordia.core.civ.vehicle.CrewOrders;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.SortieRules;
+import dev.primordia.neoforge.civ.road.Grounds;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -34,7 +38,13 @@ final class EngineCrews {
     private static final int LINES_UP = 14;
     /** An engine that has not come this much nearer in so long is stuck: its crew leaves it. */
     private static final double CLOSER = 1;
-    private static final int STUCK = 25 * SiegeRules.SECOND;
+    private static final int STUCK = 60 * SiegeRules.SECOND;
+    /** After so long at one spot they lift it a block higher than the one they always can, and again after as long, up to so many blocks. */
+    private static final int LIFTS = 3 * SiegeRules.SECOND;
+    private static final double LIFT_MOST = 3;
+    /** After so long they take it round whatever is higher than that, until it is this near the end of the way round. */
+    private static final int ROUND = 10 * SiegeRules.SECOND;
+    private static final double THERE = 5, BACK = 5;
 
     /** Whose turn it is on which engine, and where one who walks with it goes. */
     private final Map<UUID, UUID> crew = new HashMap<>();
@@ -43,6 +53,8 @@ final class EngineCrews {
     private final Set<UUID> stuck = new HashSet<>();
     private boolean brings;
     private final Map<UUID, double[]> come = new HashMap<>();
+    /** The way each takes round what it could not be lifted over. */
+    private final Map<UUID, WayPlan> round = new HashMap<>();
 
     boolean has(UUID troop) {
         return crew.containsKey(troop);
@@ -115,7 +127,7 @@ final class EngineCrews {
                 walks.put(c.getUUID(), v.position().add(back).add(-back.z * 0.3 * (i % 2 == 0 ? 1 : -1), 0, back.x * 0.3 * (i % 2 == 0 ? 1 : -1)));
             }
             if (shoots || driver == null || driver instanceof Player) continue;
-            drive(s, g, v, gate, go, own.size());
+            drive(level, s, g, v, gate, go, own.size());
         }
         // An engine that is gone, done or driven by nobody any more lets its crew go.
         for (var e : Map.copyOf(crew).entrySet()) if (!all.contains(e.getValue()) || !(level.getEntity(e.getKey()) instanceof CreatureEntity c) || !c.isAlive() || c.isDowned()) {
@@ -125,8 +137,9 @@ final class EngineCrews {
     }
 
     /** One second of the way to a gate or a wall: round the city if it must, onto the line before it, and then straight at it. */
-    private void drive(Sieges.Siege s, Sieges.Geo g, VehicleEntity v, SiegeRules.Gate gate, boolean go, int crew) {
-        v.crewed(crew >= MOVE_HEAVY);
+    private void drive(ServerLevel level, Sieges.Siege s, Sieges.Geo g, VehicleEntity v, SiegeRules.Gate gate, boolean go, int crew) {
+        double[] been = come.computeIfAbsent(v.getUUID(), k -> new double[]{Double.MAX_VALUE, 0});
+        v.crewed(crew >= MOVE_HEAVY, crew >= MOVE_HEAVY ? Math.min(LIFT_MOST, 1 + (int) been[1] / LIFTS) : 1);
         if (!go) {
             v.driveAt(null);
             return;
@@ -143,9 +156,9 @@ final class EngineCrews {
             double[] way = SortieRules.way(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5, line.x - g.x() - 0.5, line.z - g.z() - 0.5, g.ring());
             to = new Vec3(g.x() + 0.5 + way[0], v.getY(), g.z() + 0.5 + way[1]);
         }
-        v.driveAt(to);
-        double[] been = come.computeIfAbsent(v.getUUID(), k -> new double[]{Double.MAX_VALUE, 0});
         boolean works = v.stats().ram() && left <= v.getBbWidth() / 2 + 3; // at its gate it has nowhere nearer to come
+        if (left > LINES_UP + 1) to = round(level, v, to, to == end ? line : to, been[1]); // no way leads to the foot of the wall, only to the line
+        v.driveAt(to);
         if (works || left < been[0] - CLOSER) {
             been[0] = left;
             been[1] = 0;
@@ -153,6 +166,33 @@ final class EngineCrews {
             stuck.add(v.getUUID());
             v.driveAt(null);
         }
+    }
+
+    /** Where an engine heads that wants to go to a place: straight there, or along a way to the open ground on this side of it, round what has held it up for so long. */
+    private Vec3 round(ServerLevel level, VehicleEntity v, Vec3 straight, Vec3 to, double held) {
+        WayPlan way = round.get(v.getUUID());
+        Footing.Ground ground = Grounds.wide(level, Mth.ceil(v.getBbWidth() / 2));
+        if (way != null) {
+            Footing.Spot last = way.points().getLast();
+            if (way.ends(v.getX(), v.getZ(), to.x, to.z) || Math.hypot(last.x() + 0.5 - v.getX(), last.z() + 0.5 - v.getZ()) < THERE) {
+                round.remove(v.getUUID());
+                way = null;
+            }
+        }
+        // Planned anew after as long again: it may have slid off a ledge, and the old way is up there.
+        if (held >= ROUND && (way == null || held % ROUND == 0) && Grounds.mayPlan(level)) {
+            // From a little way back: it stands against what holds it up, and the square it is in may be on top of that.
+            Vec3 back = v.position().subtract(to.subtract(v.position()).multiply(1, 0, 1).normalize().scale(BACK));
+            way = Grounds.plan(level, ground, back.x, back.z, to.x, to.z);
+            // Where nothing leads there it would only lead off somewhere.
+            if (way != null && Math.hypot(way.points().getLast().x() - to.x, way.points().getLast().z() - to.z) >= Sieges.flat(v.position(), to)) way = null;
+            if (way != null) round.put(v.getUUID(), way);
+            else round.remove(v.getUUID());
+        }
+        if (way == null) return straight;
+        if (v.horizontalCollision) way.stopped(v.getX(), v.getZ());
+        Footing.Spot next = way.next(ground, v.getX(), v.getZ());
+        return new Vec3(next.x() + 0.5, v.getY(), next.z() + 0.5);
     }
 
     /** How far beside a gate's middle a tower comes up: on the side where no breach is. */
@@ -182,5 +222,6 @@ final class EngineCrews {
         }
         crew.clear();
         walks.clear();
+        round.clear();
     }
 }

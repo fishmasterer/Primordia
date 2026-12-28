@@ -67,7 +67,7 @@ public final class RealmBench {
 
     /** Whether it plays the full map of a conquest, and not a small one with the limits of the Civilization stage. */
     public static boolean full() {
-        return asked() && (!ASKED.contains("/") || ASKED.startsWith("plan") || Integer.parseInt(ASKED.split("/")[1]) > 20);
+        return asked() && !ASKED.startsWith("far") && (!ASKED.contains("/") || ASKED.startsWith("plan") || Integer.parseInt(ASKED.split("/")[1]) > 20);
     }
 
     public static void registerIfAsked() {
@@ -126,6 +126,31 @@ public final class RealmBench {
         }
     }
 
+    /** A town's own map in real land, its far cities and all, and days on it: {@code -Dprimordia.realmBench=far/30} on a new world, or {@code far/30/ring} without them. */
+    private static void far(MinecraftServer server) {
+        String[] p = ASKED.split("/");
+        RivalCityData data = RivalCityData.get(server);
+        Long seed = Long.getLong("primordia.benchSeed");
+        if (seed != null) dev.primordia.core.util.Ids.forTestsSeed(seed);
+        Town t = new Town(new UUID(seed == null ? 1 : seed, 7), new UUID(1, 8), "Bench", new Town.Hall(server.overworld().dimension().location().toString(), 0, 64, 0), dev.primordia.core.civ.TownStyle.MERCANTILE, 14, 0);
+        TownSavedData.get(server).put(t);
+        long began = System.nanoTime();
+        RivalCities.ensureRing(server, t);
+        LOG.info("RealmBench: the ring took {} ms", ms(System.nanoTime() - began));
+        Civilizations.ensure(server);
+        if (p.length > 2) data.forBenchNoFar();
+        else LOG.info("RealmBench: a look for a far city took {} ms at most", ms(FarCities.forBench(server, t)));
+        Castles.forBench(server, t);
+        for (RivalCity c : data.places()) if (!data.onMap(c)) data.put(c.at(c.x(), 64, c.z())); // as if somebody had been to each of the ring
+        for (RivalCity c : data.places()) Villages.forTestsSettle(server, c);
+        LOG.info("RealmBench: {} cities of the stage, {} far ones, {} castles", data.stageAtlas(t.id()).size(), data.far(t.id()).size(), data.castles().size());
+        for (Civilization c : Civilizations.all(server))
+            LOG.info("RealmBench:   {}: {}", c.name(), c.cities().stream().map(data::get).flatMap(java.util.Optional::stream).map(x -> x.x() + "," + x.z() + (data.outer(x.id()) ? " far" : "") + (x.id().equals(c.capital()) ? " capital" : "")).toList());
+        someone(server);
+        if (seed != null) server.overworld().getRandom().setSeed(seed);
+        play(server, Integer.parseInt(p[1]));
+    }
+
     /** The same for a world that has a town whose stage is over already: an old save. Started again, it says what still stands. */
     private static void planFor(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
@@ -156,6 +181,10 @@ public final class RealmBench {
     private static void run(MinecraftServer server) {
         if (ASKED.startsWith("plan")) {
             plan(server);
+            return;
+        }
+        if (ASKED.startsWith("far")) {
+            far(server);
             return;
         }
         int[] n = {10, 53, 67, 8, 4500};
@@ -293,6 +322,7 @@ public final class RealmBench {
                     round(Arrays.stream(all).average().orElse(0)), round(all[(int) (DAY * 0.99)]), round(all[(int) DAY - 1]), Arrays.stream(all).filter(m -> m > 10).count(), sweeping[0], out.stream().filter(Roamer::lord).count(), out.stream().filter(Roamer::band).count(),
                     out.stream().filter(Roamer::caravan).count(), out.stream().filter(Roamer::cart).count(), RealmWars.state(server).wars().size(), LordSieges.forTestsCount(server), cities, castles, sides.values().stream().sorted(Comparator.reverseOrder()).toList());
             hungry(server, d);
+            tribes(server, d);
         }
         hot.done = true;
         costs.entrySet().stream().sorted(Comparator.comparingLong(e -> -e.getValue().sum)).limit(14).forEach(e ->
@@ -332,6 +362,20 @@ public final class RealmBench {
             else none.add(c.name() + " " + c.amount(dev.primordia.core.sim.Resource.FOOD) + " of " + RivalCityRules.upkeep(c) + (c.castle() ? " castle" : ""));
         }
         LOG.info("RealmBench food {}: {} cities and {} castles hungry, {} of them besieged, {} with tribes that bring less, filling up again since that ended {}, with nothing wrong {}; {} markets short, the worst {}; {} troops", day, cities, castles, besieged, carts, refilling, none, short_, round(shelves), troops);
+    }
+
+    /** How large the cities' tribes are after a day. */
+    private static void tribes(MinecraftServer server, int day) {
+        int[] of = new int[3];
+        int people = 0, mend = 0;
+        for (var v : Villages.state(server).villages()) {
+            var r = dev.primordia.neoforge.tribe.RivalSavedData.get(server).get(v.tribe()).orElse(null);
+            if (r == null) continue;
+            of[dev.primordia.core.civ.rival.VillageRules.level(r.size())]++;
+            people += r.size();
+            if (Villages.mends(server, r.id()) > 0) mend++;
+        }
+        LOG.info("RealmBench tribes {}: {} small, {} ordinary, {} large, {} people, {} mending from a raid", day, of[0], of[1], of[2], people, mend);
     }
 
     /** The cost of each file, for another bench. */

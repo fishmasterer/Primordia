@@ -60,8 +60,21 @@ public final class RoomTrim {
      * @param model its name
      * @param side  where what is drawn looking north looks
      * @param zone  whose colours it has
+     * @param small whether it is a centrepiece drawn {@link #SMALL} as large, for want of room
      */
-    public record Part(String model, Side side, Zone zone) {}
+    public record Part(String model, Side side, Zone zone, boolean small) {
+        public Part(String model, Side side, Zone zone) {
+            this(model, side, zone, false);
+        }
+
+        /** Whether it hangs round a lamp, and so goes where that is drawn ({@link Lamps#OFF_X}). */
+        public boolean centre() {
+            return model.startsWith("centre_");
+        }
+    }
+
+    /** How large a small centrepiece is: it reaches one block from the middle of the room and not one and a half. */
+    public static final double SMALL = 2 / 3.0;
 
     /** The name of every part there is. */
     public static List<String> models() {
@@ -228,15 +241,28 @@ public final class RoomTrim {
     public static final java.util.Set<Zone> CENTRES = java.util.Collections.unmodifiableSet(java.util.EnumSet.complementOf(java.util.EnumSet.of(Zone.NONE, Zone.BRIDGE, Zone.QUARTERS)));
 
     /**
-     * What hangs round a lamp: the one thing its room is known by, over the first cell of the room only. It needs the block under the
-     * ceiling free to every side of the lamp, so whatever a player builds there takes its place.
+     * What hangs round a lamp: the one thing its room is known by, over the first cell of the room only. It needs the four blocks
+     * under the lamp free, so whatever a player builds there takes its place. With a ladder or anything else beside those it is small.
      */
     public static List<Part> centre(View v, int x, int y, int z) {
         int floor = y - Rooms.UP;
         Zone zone = v.zone(x, floor, z);
         if (!CENTRES.contains(zone) || v.zone(x - Rooms.ACROSS, floor, z) == zone || v.zone(x, floor, z - Rooms.ACROSS) == zone) return List.of();
-        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) if (v.at(x + dx, y - 1, z + dz) != What.AIR) return List.of();
-        return List.of(new Part("centre_" + zone.id, Side.BACK, zone));
+        if (!middled(v, x, y, z)) return List.of();
+        boolean small = false;
+        for (int cx = 1; cx < Rooms.ACROSS; cx++) for (int cz = 1; cz < Rooms.ACROSS; cz++) {
+            What there = v.at(x - Lamps.X + cx, y - 1, z - Lamps.Z + cz);
+            if (there == What.AIR) continue;
+            if (there == What.WALL || Lamps.lit(cx, cz)) return List.of(); // a passage, or something in its place
+            small = true;
+        }
+        return List.of(new Part("centre_" + zone.id, Side.BACK, zone, small));
+    }
+
+    /** Whether a lamp is drawn over the middle of its room: all four blocks there are ceiling. By a stairwell it stays on its own. */
+    public static boolean middled(View v, int x, int y, int z) {
+        for (int cx = 2; cx <= 3; cx++) for (int cz = 2; cz <= 3; cz++) if (v.at(x - Lamps.X + cx, y, z - Lamps.Z + cz) != What.DECK) return false;
+        return true;
     }
 
     /** The lamp that hangs over a bed, from the ceiling. A block put in its place takes it. */

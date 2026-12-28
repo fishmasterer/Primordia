@@ -29,7 +29,7 @@ public final class RivalMoodMarks {
 
     @SubscribeEvent
     public static void world(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || CampView.picture()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui || ClientState.rivalMoods.marks().isEmpty()) return;
         PoseStack pose = e.getPoseStack();

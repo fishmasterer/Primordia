@@ -219,6 +219,12 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
                 chiefDownUntil, goodwill, raid, trade, trials, wonBy, dwelling, meeting) : this;
     }
 
+    /** A free tribe that some left for good: so many are left when nobody is missing. */
+    public RivalTribe freeShrunk(int left) {
+        return isFree() ? new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, Math.min(members, left), left, food, totemStanding,
+                chiefDownUntil, goodwill, raid, trade, trials, wonBy, dwelling, meeting) : this;
+    }
+
     public boolean won() { return wonBy.isPresent(); }
 
     /** Camps are chosen before their chunk is loaded; {@link #UNPLACED} marks one whose blocks aren't built yet. */

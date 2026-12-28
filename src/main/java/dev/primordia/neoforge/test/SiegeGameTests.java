@@ -1656,6 +1656,12 @@ public final class SiegeGameTests {
         });
     }
 
+    /** The troops that the Party screen counts and has no body for, so that nobody would stand there. */
+    private static List<dev.primordia.core.civ.war.Squad> unseen(dev.primordia.neoforge.network.PartyPayload view) {
+        return java.util.stream.Stream.of(view.party(), view.garrison(), view.held().all(), view.jail().all()).flatMap(r -> r.stacks().stream())
+                .filter(s -> view.bodies().stream().noneMatch(b -> b.id().equals(s.species()))).toList();
+    }
+
     @GameTest(template = "floor", batch = "siege_won", timeoutTicks = 200)
     public static void aCityThatWasTakenKeepsTheGarrisonYouLeaveIt(GameTestHelper helper) {
         Field f = Field.of(helper, 34600);
@@ -1677,6 +1683,7 @@ public final class SiegeGameTests {
 
             var view = PartyOrders.view(f.p, f.town, false);
             helper.assertTrue(view.apart().isEmpty() && view.post().beaten() && view.garrison().size() == all && view.post().needs() == 4, "The Party screen shows them beside the party: " + view.post());
+            helper.assertTrue(unseen(view).isEmpty(), "Everybody has a body to stand there with: " + unseen(view));
             var mine = Armies.of(f.p).orElseThrow().roster().stacks().getFirst();
             java.util.UUID species = theirs.species();
             String kind = dev.primordia.core.civ.war.PartyDraft.kind(view.garrison().stacks().stream().filter(s -> s.id().equals(theirs.id())).findFirst().orElseThrow());
@@ -1686,6 +1693,8 @@ public final class SiegeGameTests {
             helper.assertTrue(!PartyOrders.settle(f.p, f.town, List.of(step.apply(dev.primordia.core.civ.war.PartyDraft.What.CAPTURE, theirs.size() + 1))), "Nor are there more of them than there are");
             helper.assertTrue(PartyOrders.settle(f.p, f.town, List.of(step.apply(dev.primordia.core.civ.war.PartyDraft.What.CAPTURE, 3), step.apply(dev.primordia.core.civ.war.PartyDraft.What.DISMISS, 1),
                     new dev.primordia.core.civ.war.PartyDraft.Step(W, true, mine.species(), dev.primordia.core.civ.war.PartyDraft.kind(mine), "", 4))), "Three are captives, one is let go, and four of the party stay");
+            var after = PartyOrders.view(f.p, f.town, false);
+            helper.assertTrue(after.held().size() == 3 && unseen(after).isEmpty(), "The captives too: " + unseen(after));
             helper.assertTrue(home(f).size() == all && Armies.of(f.p).orElseThrow().roster().size() == 12 && Armies.of(f.p).orElseThrow().captives().size() == 3, "Each is where they were sent: " + home(f));
             RivalCity c = data.get(f.city).orElseThrow();
             helper.assertTrue(c.roster().garrison().stream().allMatch(s -> s.size() <= 8) && c.roster().garrison().stream().map(dev.primordia.core.civ.war.Squad::id).distinct().count() == c.roster().garrison().size(), "In squads of eight again");
@@ -2350,6 +2359,43 @@ public final class SiegeGameTests {
                 f.done();
                 helper.succeed();
             }
+        });
+    }
+
+    /** The 0.44.0 game run: a siege tower stood on a steep hillside for a whole assault. Troops heave an engine over steps of two and three blocks, and take it round what is higher. */
+    @GameTest(template = "floor", batch = "siege_rough", timeoutTicks = 2400)
+    public static void troopsBringEnginesOverRoughGround(GameTestHelper helper) {
+        Field f = Field.of(helper, 50200);
+        VehicleEntity[] engines = new VehicleEntity[2];
+        List<BlockPos> hill = new java.util.ArrayList<>();
+        onceBuilt(helper, f, t -> {
+            if (t == 0) {
+                BlockPos flat = onGround(f.level, f.before(34));
+                for (int x = -14; x <= 24; x++) for (int z = -31; z <= -17; z++) {
+                    // A terrace of two and then three blocks up from where they start, a cut across it, and a crag on the tower's way.
+                    int up = z < -27 ? 2 : 5;
+                    if (z >= -22 && x >= 5 && x <= 13) up = 12;
+                    for (int y = 0; y < up; y++) hill.add(new BlockPos(f.before(0).getX() + x, flat.getY() + y, f.before(0).getZ() + z));
+                }
+                hill.forEach(b -> f.level.setBlock(b, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2));
+                at(f, f.before(26).above(6));
+                party(f, 16);
+                engines[0] = f.vehicle(f.before(35).offset(-4, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.RAM);
+                engines[1] = f.vehicle(f.before(35).offset(9, 0, 0), VehiclePart.WAGON, VehiclePart.WHEELS, VehiclePart.SIEGE_TOWER);
+                for (VehicleEntity v : engines) helper.assertTrue(Sieges.inParty(f.level, v), "It belongs to the siege");
+                f.night();
+            }
+            if (t > 0 && t % 20 == 0) {
+                if (f.siege().fighting()) f.night();
+                unhurt(f);
+            }
+            boolean docked = Sieges.forTestsLine(f.server, f.city).towerDocks(engines[1].getX() - f.centre.getX() - 0.5, engines[1].getZ() - f.centre.getZ() - 0.5).isPresent();
+            if (docked && engines[0].position().distanceTo(Vec3.atBottomCenterOf(f.before(0))) < 8) {
+                hill.forEach(b -> f.level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
+                for (VehicleEntity v : engines) v.discard();
+                f.done();
+                helper.succeed();
+            } else helper.assertTrue(t < 1700, "Both come to the wall: ram " + engines[0].blockPosition().subtract(f.before(0)) + ", tower " + engines[1].blockPosition().subtract(f.before(0)));
         });
     }
 

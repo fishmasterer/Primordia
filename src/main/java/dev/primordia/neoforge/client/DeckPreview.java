@@ -45,7 +45,7 @@ public final class DeckPreview {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent e) {
-        if (shown == null || e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return; // see HutStakePreview: survives Sodium
+        if (shown == null || e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || CampView.picture()) return; // see HutStakePreview: survives Sodium
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !mc.level.dimension().equals(where) || mc.level.getGameTime() > until) {
             shown = null;

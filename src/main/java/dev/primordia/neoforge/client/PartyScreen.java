@@ -353,7 +353,7 @@ public final class PartyScreen extends TroopYardScreen {
     /** The body a kind of troop is shown with, all of them the same one, so that all are brighter under the mouse. */
     @Nullable
     private CreatureEntity body(boolean mine, Squad s) {
-        CreatureEntity c = made("troop:" + captives + id(mine, s), body(s.species()).orElse(null));
+        CreatureEntity c = made("troop:" + captives + id(mine, s), body(s.species()).orElseGet(() -> standIn(view.bodies())));
         if (c != null) c.setSquadMarks(SquadMarks.of(captives ? GREY : view.numbers().colour(), false, s.troop().orElse(null)));
         return c;
     }

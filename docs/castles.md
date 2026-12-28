@@ -43,6 +43,7 @@ Who is in it: `docs/city-folk.md`. **From Bannerlord:** a keep with a lord's hal
 ## Where and how many
 
 - 3 with the 7 cities round a town: one in the middle band of distance and two further out. Bannerlord has 67 with its 53 towns.
+- 3 more with the far cities of a newer world (`docs/civilizations.md`).
 - Within 560 blocks of the city whose lord holds it. Never over ground that somebody claimed or built on. If there is no room round one lord, the next is asked.
 - Each has tribes of its own (`docs/villages.md`), which feed it.
 - A town finds a castle by coming near it. From then on the Atlas shows it, with its lord and their side.

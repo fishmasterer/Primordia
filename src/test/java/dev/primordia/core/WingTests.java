@@ -65,6 +65,52 @@ public final class WingTests {
             check("near the ground the feet come out", leg.foot().y() < leg.hip().y() - 0.6 * leg.leg().reach());
     }
 
+    /** However a body stands, in a glide it and its wings are level with the ground, and it stands up again to land without a jump. */
+    private static void level() {
+        double[][] bends = {{0, 40, 120, 120, 20}, {120, 120, 120, 120, 120}, {0, 0, 85, 90, 95}, {60, 100, 100, -100, -20}, {8, 4, 0, 3, 6}};
+        for (double[] bend : bends) for (String wing : java.util.List.of("wing_membrane", "wing_feather", "wing_stub")) for (double at : new double[]{0.4, 0.75}) {
+            String what = java.util.Arrays.toString(bend) + " with " + wing + " at " + at + ": ";
+            java.util.List<dev.primordia.core.genome.SpineSegment> spine = new java.util.ArrayList<>();
+            for (int i = 0; i < 5; i++) spine.add(new dev.primordia.core.genome.SpineSegment(i / 4.0, 0.25, bend[i]));
+            var f = FlightPreview.flier();
+            var g = new dev.primordia.core.genome.Genome(f.format(), f.id(), f.name(), f.author(), spine, 1.5,
+                    java.util.List.of(LookPreview.p("leg_stout", 0.3, 90, true), LookPreview.p(wing, at, 70, true)), f.paint(), 1, 0);
+            var rig = new dev.primordia.core.anim.CreatureRig(g, LookPreview.PARTS);
+            var look = dev.primordia.core.look.CreatureLook.build(g, LookPreview.PARTS, rig, LookPreview.classpathArt());
+            var a = new dev.primordia.core.anim.RigAnimator();
+            java.util.List<dev.primordia.core.anim.Vec3> was = null;
+            double jump = 0;
+            for (int t = 0; t < 110; t++) {
+                boolean ground = t < 5 || t >= 90;
+                a.landing(t >= 70);
+                a.tick(rig.plan(), g.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(0, ground ? 0 : 0.5, ground ? 0 : -0.08, ground, 0, 1, false, false, !ground));
+                var m = a.motion(1);
+                var pose = rig.pose(m, dev.primordia.core.anim.CreatureRig.FLAT);
+                if (was != null) for (int i = 0; i < was.size(); i++) jump = Math.max(jump, pose.spine().get(i).sub(was.get(i)).length());
+                was = pose.spine();
+                if (t != 60) continue;
+                double steep = 0;
+                for (int i = 1; i < was.size(); i++) {
+                    var d = was.get(i).sub(was.get(i - 1));
+                    steep = Math.max(steep, Math.toDegrees(Math.atan2(Math.abs(d.y()), d.z())));
+                }
+                check(what + "the body is level (" + steep + " degrees)", steep < 10);
+                var boxes = dev.primordia.core.anim.BodyMesher.build(g, LookPreview.PARTS, rig, pose, m, 0, look, dev.primordia.core.look.FaceInput.NONE);
+                double low = 9, high = -9, out = 0;
+                for (var b : boxes) if (Math.abs(b.center().x()) > 0.5) { // only wings reach so far out
+                    low = Math.min(low, b.center().y());
+                    high = Math.max(high, b.center().y());
+                    out = Math.max(out, Math.abs(b.center().x()));
+                }
+                check(what + "the wings are level (" + (high - low) + " high, " + out + " out)", high - low < 0.3 * out);
+            }
+            check(what + "nothing jumps (" + jump + ")", jump < 0.45);
+            double up = 0;
+            for (int i = 0; i <= 8; i++) up = Math.max(up, was.get(i).sub(rig.spinePoint(i / 8.0)).length());
+            check(what + "it stands as before once it is down (" + up + ")", up < 0.15);
+        }
+    }
+
     /** The joints of each kind of wing: a beat runs out from the shoulder, the wing folds up small, and both sides do the same. */
     private static void joints() {
         var move = new dev.primordia.core.anim.RigAnimator.Move(0, 0.5, -0.1, false, 0, 1, false, false, true);
@@ -167,6 +213,7 @@ public final class WingTests {
         check("two companions fly either side and behind", right[0] * left[0] < 0 && right[2] < 0 && left[2] < 0);
 
         body();
+        level();
         joints();
 
         if (failures > 0) throw new AssertionError(failures + " failed");

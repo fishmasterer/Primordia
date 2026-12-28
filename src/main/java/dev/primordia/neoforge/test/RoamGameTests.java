@@ -272,7 +272,8 @@ public final class RoamGameTests {
             }
             Roamer after = at.get(lord);
             helper.assertTrue(after.roster().size() == 10 + Offers.BAND && paid, "A band of its people joins, for money: " + after.roster().size() + ", " + after.pack());
-            helper.assertTrue(after.purpose().same(Goal.RECRUIT, at.a.id()), "Then on to their city, not to the camp again: " + after.purpose());
+            // For more troops, or worn down as they are to rest there: either takes them to their own gate.
+            helper.assertTrue(after.purpose().same(Goal.RECRUIT, at.a.id()) || after.purpose().same(Goal.HOME, at.a.id()), "Then on to their city, not to the camp again: " + after.purpose());
             var left = Recruits.forTestsWaiting(at.server, tribe.id()).of("chief");
             helper.assertTrue(left.get(0).who().isPresent() && left.stream().filter(o -> o.who().isEmpty()).count() >= 1, "The first place is left for the player, another is empty: " + left);
         } finally {
@@ -1140,6 +1141,11 @@ public final class RoamGameTests {
                 BlockPos b = bank.offset(x, y, z);
                 was.put(b, level.getBlockState(b));
                 level.setBlock(b, (y == -5 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.WATER).defaultBlockState(), 2);
+            }
+            // What an earlier test in the same world has left standing there, such as the invisible walls round its houses, would hold them up in the water.
+            for (int y = -1; y < 12; y++) for (int x = -4; x < wide + 12; x++) for (int z = -72; z <= 72; z++) {
+                BlockPos b = bank.offset(x, y, z);
+                if (!level.getBlockState(b).isAir()) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
             }
             Roamers.forTestsPut(at.server, lord.at(by.getX() - 0.5, by.getZ() + 0.5));
             ticks(at, 1);

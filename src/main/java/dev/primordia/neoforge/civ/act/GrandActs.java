@@ -306,14 +306,14 @@ public final class GrandActs {
 
     /**
      * The cities on the town's Atlas that nobody holds, its own or another town's, alone or through the city that took them in.
-     * Free cities and Charter cities never count, and neither does one another town besieges now.
+     * Free cities and Charter cities never count, and neither does one another town besieges now, nor the far cities no stage needs.
      */
     private static List<RivalCity> unheld(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
         List<RivalCity> out = new ArrayList<>();
         for (UUID id : data.atlas(t.id())) {
             Optional<RivalCity> c = data.get(id);
-            if (c.isEmpty() || FreeCities.is(server, id) || data.isCharter(id) || RivalCities.holder(server, id).isPresent()
+            if (c.isEmpty() || data.far(t.id()).contains(id) || FreeCities.is(server, id) || data.isCharter(id) || RivalCities.holder(server, id).isPresent()
                     || RivalActs.Data.get(server).absorbedBy(id).flatMap(by -> RivalCities.holder(server, by)).isPresent()
                     || SiegeActs.besiegedByAnother(server, id, t.id())) continue;
             out.add(c.get());

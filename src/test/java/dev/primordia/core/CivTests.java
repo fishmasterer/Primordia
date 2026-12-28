@@ -387,6 +387,28 @@ public final class CivTests {
                 && names.apply(two).stream().noneMatch(g -> g.contains("City 7")));
         two.add(cityAt(8, 9000, 900, 1, 5, 0));
         check("civilizations: until it has a neighbour", names.apply(two).contains(java.util.Set.of("City 7", "City 8")));
+        // Seven past the ring of the first seven: three found one of their own, and the others join those there.
+        boolean shared = true, near = true;
+        for (int k = 0; k < 60; k++) {
+            var inner = new java.util.ArrayList<RivalCity>();
+            var outer = new java.util.ArrayList<RivalCity>();
+            for (int i = 0; i < 14; i++) {
+                double a = order.nextDouble() * 2 * Math.PI, d = i < 7 ? 400 + order.nextInt(1050) : 1450 + order.nextInt(600);
+                (i < 7 ? inner : outer).add(cityAt(i + 1, (int) (Math.cos(a) * d), (int) (Math.sin(a) * d), 1, 5, 0));
+            }
+            var there = CivilizationRules.group(inner, dev.primordia.core.civ.rival.Rings.WIDE);
+            if (there.stream().mapToInt(java.util.List::size).sum() < 7) continue; // one of them stands too far from the rest for a side
+            var joined = CivilizationRules.join(outer, there);
+            int[] size = there.stream().mapToInt(java.util.List::size).toArray();
+            joined.to().values().forEach(i -> size[i]++);
+            shared &= joined.fresh().size() == 3 && joined.to().size() == 4 && java.util.Arrays.stream(size).allMatch(n -> n == 3 || n == 4)
+                    && joined.fresh().stream().noneMatch(joined.to()::containsKey);
+            java.util.Collections.shuffle(outer, order);
+            near &= CivilizationRules.join(outer, there).equals(joined);
+        }
+        check("civilizations: far cities make every side three or four, and one more of three", shared);
+        check("civilizations: the same way in any order", near);
+        check("civilizations: a few that came late found none", CivilizationRules.join(java.util.List.of(ring.get(3), ring.get(4)), java.util.List.of(java.util.List.of(ring.get(0)))).fresh().isEmpty());
         var hermit = cityAt(1, 0, 0, 4, 90, 0).withTrait(RivalTrait.HERMIT);
         check("civilizations: a Hermit city rules only where there is no other", CivilizationRules.largest(java.util.List.of(hermit, cityAt(2, 0, 0, 1, 5, 0).withTrait(RivalTrait.MARTIAL))).orElseThrow() != hermit
                 && CivilizationRules.largest(java.util.List.of(hermit)).orElseThrow() == hermit);
