@@ -122,8 +122,8 @@ Not built yet: winning a lord over, serving a ruler, taking a beaten leader capt
 
 ## Speaking to robbers
 
-Right-click a robber band's bearer and the same talk opens (`LordMeetings`). Alone, a player only hears what they are about. With an
-army along, whatever the town's wars:
+Right-click a robber band's bearer and the same talk opens (`LordMeetings`). Alone, a player hears what they are about and can
+**Fight** them by themselves (below). With an army along, whatever the town's wars:
 
 - **Fight** or **Send your troops**: as against a lord. Beaten robbers are gone from the road, and nobody looks for them any more.
 - **Give yourselves up.** By chance, the likelier the weaker they are beside the army: even odds at a tenth of its strength, almost
@@ -132,7 +132,25 @@ army along, whatever the town's wars:
 - **Pay, and we leave you be.** The same chance with even odds at a fifth. They pay 15 for each of them, which is ours: Bannerlord's
   robbers pay a share of a purse, and ours have none. Whoever took it can't fight them, send troops or ask again for a day.
 
-A no to either ends the asking for five minutes. Robbers don't come after a player by themselves.
+A no to either ends the asking for five minutes.
+
+### Robbers come after a player
+
+Each step a band weighs the players near it as a lord weighs his enemies (`Roamers.wary` on `PartyWits`, with the same sight and
+the same ninety seconds on a chase, after which it leaves that player be for five minutes). A player with an army counts as the
+army; one alone counts as themselves: their health, stretched by their armour, times their blow with what they hold
+(`MeetingRules.alone`). The band goes for one it would dare to fight who is within 96 blocks of where it hides, and runs from a
+stronger one who is near. It begins on nobody under a roof, in Creative, within 128 blocks of their own Hall, or whom it has
+fought or been paid by lately. A lord near by and crates to carry home still come first.
+
+Within 40 blocks it calls out and the talk opens with what it wants: **Pay them**, an eighth of what a lord's safe passage would
+cost and 10 at least (`MeetingRules.toll`), after which that band leaves the player be for a day; **Fight**; or **Send your
+troops**. No answer in thirty seconds and they attack.
+
+One with no army fights them alone where they stand (`SmallFight` with nobody on the player's side). If the player dies the
+robbers take a tenth of their purse (ours: Bannerlord takes a share of the party's gold and makes its leader a prisoner, which
+we leave out). If the player gets 80 blocks away it is nobody's fight. If enough robbers fall they scatter; a player alone takes
+no captives or loot.
 
 ## What robbers do
 
