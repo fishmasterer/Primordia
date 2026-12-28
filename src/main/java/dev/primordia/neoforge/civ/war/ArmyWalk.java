@@ -33,7 +33,7 @@ final class ArmyWalk {
     /** Farther from its bearer than this, up and down too, one has been left behind; one nearer than the second is no trouble wherever it stands. */
     private static final double LEFT = 16, BESIDE = 6;
     /** Blocks a second all of them swim at, not much slower than they walk, and how much faster one swims who has fallen behind. */
-    private static final double SWIM = 3, CATCH_UP = 1.2, SPREAD = 4;
+    private static final double SWIM = 3, CATCH_UP = 1.5, SPREAD = 4;
     /** Looks one that has been left behind has to catch up on its own feet. */
     private static final int LATE = 40;
 
