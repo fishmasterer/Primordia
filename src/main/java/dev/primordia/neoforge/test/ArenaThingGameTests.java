@@ -272,13 +272,14 @@ public final class ArenaThingGameTests {
     private static void dies(GameTestSequence test, GameTestHelper helper, ArenaLand land, ServerPlayer p) {
         CreatureEntity[] it = {null};
         int[] seen = {0};
-        test.thenExecute(() -> {
-            it[0] = Arenas.forTestsArena(p).apex();
+        // The Wreckback may just be holding its door shut, which turns every blow from the front: strike until one lands.
+        test.thenExecute(() -> it[0] = Arenas.forTestsArena(p).apex()).thenWaitUntil(() -> {
             p.setHealth(p.getMaxHealth());
             it[0].setHealth(1);
             it[0].invulnerableTime = 0;
             it[0].hurt(p.damageSources().playerAttack(p), 1000);
             helper.assertTrue(it[0].isDeadOrDying(), land + ": it falls");
+        }).thenExecute(() -> {
             helper.assertTrue(DeathMotion.own(it[0].apexBody()), land + ": it has a death of its own: " + it[0].apexBody());
         }).thenWaitUntil(() -> {
             if (it[0].fallsDead()) seen[0] = Math.max(seen[0], it[0].deathTime);
