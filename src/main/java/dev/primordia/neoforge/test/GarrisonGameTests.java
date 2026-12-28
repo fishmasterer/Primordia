@@ -41,6 +41,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -1307,20 +1308,28 @@ public final class GarrisonGameTests {
         return dev.primordia.neoforge.civ.war.RivalArmies.units(server, army).stream().mapToInt(dev.primordia.neoforge.civ.war.RivalArmies.Unit::fit).sum();
     }
 
+    /** Out of every town and city. */
+    private static final int OUT = 400;
+
+    private static void load(ServerLevel level, int x, int z, boolean on) {
+        for (int cx = x - 48 >> 4; cx <= x + 48 >> 4; cx++) for (int cz = z - 48 >> 4; cz <= z + 48 >> 4; cz++) level.setChunkForced(cx, cz, on);
+    }
+
     /** A party stays in the street while its leader is over a roof, and comes down from one. */
     @GameTest(template = "floor", batch = "garrison_roof", timeoutTicks = 1300)
     public static void aPartyStaysOffTheRoofs(GameTestHelper helper) {
         Place at = place(helper, "Roofwall", 0, 12);
         var server = at.p.server;
         var level = helper.getLevel();
-        int x = at.town.hall().x() + 30, z = at.town.hall().z(), y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int x = at.town.hall().x() + OUT, z = at.town.hall().z();
+        load(level, x, z, true);
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         // A house 13 wide and 7 high with a parapet, on open ground.
         List<net.minecraft.core.BlockPos> house = new ArrayList<>();
         for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) for (int dy = 0; dy <= 7; dy++) {
             boolean rim = Math.max(Math.abs(dx), Math.abs(dz)) == 6;
             if (rim || dy == 6) house.add(new net.minecraft.core.BlockPos(x + dx, y + dy, z + dz));
         }
-        for (int cx = x - 48 >> 4; cx <= x + 48 >> 4; cx++) for (int cz = z - 48 >> 4; cz <= z + 48 >> 4; cz++) level.setChunkForced(cx, cz, true);
         house.forEach(b -> level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.SANDSTONE.defaultBlockState()));
         at.p.setNoGravity(true);
         at.p.moveTo(x - 20, y, z);
@@ -1349,36 +1358,62 @@ public final class GarrisonGameTests {
         }).thenExecuteAfter(120, () -> {
             for (CreatureEntity c : all.get()) helper.assertTrue(c.getY() < y + 3, "All of them came down: " + c.position());
             house.forEach(b -> level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
-            for (int cx = x - 48 >> 4; cx <= x + 48 >> 4; cx++) for (int cz = z - 48 >> 4; cz <= z + 48 >> 4; cz++) level.setChunkForced(cx, cz, false);
+            load(level, x, z, false);
             Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().with(Party.State.HOME));
         }).thenSucceed();
     }
 
-    /** However many kinds of troop a party has, and however they change, eight at most walk behind its banner and nobody is left standing. */
+    /** However many kinds of troop a party has, and however they change, eight at most walk behind its banner and nobody is left standing. In a town the banner goes alone. */
     @GameTest(template = "floor", batch = "garrison_column", timeoutTicks = 200)
     public static void eightAtMostWalkBehindTheBanner(GameTestHelper helper) {
         Place at = place(helper, "Columnwall", 0, 12);
         var server = at.p.server;
+        var level = helper.getLevel();
         var hall = at.town.hall();
-        at.p.moveTo(hall.x() + 3, hall.y(), hall.z() + 3);
+        int x = hall.x() + OUT, z = hall.z();
+        load(level, x, z, true);
+        at.p.setNoGravity(true);
+        at.p.moveTo(x, hall.y(), z);
         Squad like = at.serve(3, FOOT);
         List<Squad> kinds = Troop.all().stream().limit(24).map(t -> Squad.trained(UUID.randomUUID(), like.rank(), java.util.Optional.of(t), 3, like.species(), like.home())).toList();
-        Party army = new Party(UUID.randomUUID(), at.town.id(), Party.Leader.player(at.p.getUUID()), new Roster(kinds.subList(0, 2)), Party.State.MARCH, helper.getLevel().dimension().location().toString(), at.p.getX(), at.p.getZ(), 100, 0, 0, dev.primordia.core.civ.war.Captives.NONE);
-        Armies.forTestsPut(server, army);
-        Armies.forTestsTick(server);
-        Armies.forTestsTick(server);
-        int[][] parts = {{0, 2}, {0, 12}, {0, 24}, {10, 24}, {5, 13}, {0, 24}, {23, 24}, {0, 9}};
-        for (int[] part : parts) {
-            Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().with(new Roster(kinds.subList(part[0], part[1]))));
-            for (int i = 0; i < 3; i++) Armies.forTestsTick(server);
-            long stand = java.util.stream.StreamSupport.stream(helper.getLevel().getAllEntities().spliterator(), false)
-                    .filter(e -> e instanceof CreatureEntity c && !c.isRemoved() && Armies.madeHere(c) && c.groupOwner().filter(dev.primordia.core.ownership.Owner.settlement(army.id())::equals).isPresent()).count();
-            int want = Math.min(8, part[1] - part[0]);
-            helper.assertTrue(Armies.forTestsColumn(army.id()).size() == want && stand == want + 1, part[0] + " to " + part[1] + ": " + want + " and the bearer, but " + stand + " stand there");
-        }
-        Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().with(Party.State.HOME));
-        Armies.forTestsTick(server);
-        helper.succeed();
+        Party army = new Party(UUID.randomUUID(), at.town.id(), Party.Leader.player(at.p.getUUID()), new Roster(kinds.subList(0, 2)), Party.State.CAMP, level.dimension().location().toString(), at.p.getX(), at.p.getZ(), 100, 0, 0, dev.primordia.core.civ.war.Captives.NONE);
+        java.util.function.LongSupplier stand = () -> java.util.stream.StreamSupport.stream(level.getAllEntities().spliterator(), false)
+                .filter(e -> e instanceof CreatureEntity c && !c.isRemoved() && Armies.madeHere(c) && c.groupOwner().filter(dev.primordia.core.ownership.Owner.settlement(army.id())::equals).isPresent()).count();
+        helper.runAfterDelay(40, () -> {
+            Armies.forTestsPut(server, army);
+            Armies.forTestsTick(server);
+            Armies.forTestsTick(server);
+            for (int[] part : new int[][]{{0, 2}, {0, 12}, {0, 24}, {10, 24}, {5, 13}, {0, 24}, {23, 24}, {0, 9}}) {
+                Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().with(new Roster(kinds.subList(part[0], part[1]))));
+                for (int i = 0; i < 3; i++) Armies.forTestsTick(server);
+                int want = Math.min(8, part[1] - part[0]);
+                helper.assertTrue(Armies.forTestsColumn(army.id()).size() == want && stand.getAsLong() == want + 1, part[0] + " to " + part[1] + ": " + want + " and the bearer, but " + stand.getAsLong() + " stand there");
+            }
+            CreatureEntity one = Armies.forTestsColumn(army.id()).getFirst(), bearer = Armies.bearer(army.id()).orElseThrow();
+            helper.assertTrue(!one.shouldBeSaved() && dev.primordia.core.anim.SquadMarks.troop(one.squadMarks()).isPresent() && Armies.leads(at.p, one), "Each is a troop of the player's, and in no save");
+            at.p.moveTo(one.getX() + 2, one.getY(), one.getZ());
+            var click = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(at.p, net.minecraft.world.InteractionHand.MAIN_HAND, one);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(click);
+            helper.assertTrue(click.isCanceled(), "A click on one opens the party");
+
+            // Into the town and out again.
+            at.p.moveTo(hall.x() + 3, hall.y(), hall.z() + 3);
+            bearer.moveTo(hall.x() + 5, hall.y(), hall.z() + 5);
+            Armies.forTestsTick(server);
+            helper.assertTrue(!bearer.isRemoved() && Armies.forTestsColumn(army.id()).isEmpty() && stand.getAsLong() == 1, "In a town only the banner: " + stand.getAsLong());
+            at.p.moveTo(x, hall.y(), z);
+            bearer.moveTo(x, hall.y(), z);
+            Armies.forTestsTick(server);
+            helper.assertTrue(Armies.forTestsColumn(army.id()).size() == 8 && stand.getAsLong() == 9, "and out of it all of them again: " + stand.getAsLong());
+            bearer.discard();
+            at.p.moveTo(hall.x() + 3, hall.y(), hall.z() + 3);
+            Armies.forTestsTick(server);
+            helper.assertTrue(stand.getAsLong() == 0, "Nobody of the column is left behind: " + stand.getAsLong());
+            load(level, x, z, false);
+            Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().with(Party.State.HOME));
+            Armies.forTestsTick(server);
+            helper.succeed();
+        });
     }
 
     /** A party is one bearer and its column in the world, defends nothing at home, eats and mends on the road, and comes home to the garrison. */
@@ -1411,14 +1446,13 @@ public final class GarrisonGameTests {
         Armies.forTestsTick(server);
         CreatureEntity bearer = Armies.bearer(army.id()).orElse(null);
         helper.assertTrue(bearer != null && bearer.armyFlag() == 14 && !bearer.shouldBeSaved() && !bearer.canBeSeenAsEnemy(), "One bearer walks with the number, and nothing hunts it");
-        List<CreatureEntity> column = Armies.forTestsColumn(army.id());
-        helper.assertTrue(column.size() == 2 && column.stream().allMatch(c -> !c.shouldBeSaved() && c.isAlive()) && dev.primordia.core.anim.SquadMarks.troop(column.getFirst().squadMarks()).orElse(null) == better, "One of each stack walks behind it, the best first: " + column.size());
+        helper.assertTrue(Armies.forTestsColumn(army.id()).isEmpty(), "In a town it walks alone");
 
         // Nobody befriends a soldier (0.42.0 playtest: "why can i befriend my party flag holder?"): the leader's click opens the party.
         at.p.teleportTo(level, bearer.getX() + 2, bearer.getY(), bearer.getZ(), 0, 0);
         at.p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
         dev.primordia.neoforge.social.Social.setStance(at.p, true);
-        for (CreatureEntity c : List.of(bearer, column.getFirst())) {
+        for (CreatureEntity c : List.of(bearer)) {
             helper.assertTrue(dev.primordia.neoforge.social.Belongs.toSomebody(c), "It is somebody's");
             for (int i = 0; i < 10; i++) {
                 c.tickCount = i;
@@ -1461,7 +1495,6 @@ public final class GarrisonGameTests {
         Armies.forTestsTick(server);
         double moved = behind.x() - Armies.of(at.p).orElseThrow().x();
         helper.assertTrue(moved > 5 && moved < 20 && Armies.with(at.p).isEmpty(), "It walks after its leader: " + moved);
-        helper.assertTrue(column.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "and nobody of the column is left behind");
         helper.assertFalse(PartyOrders.settle(at.p, at.town, List.of(move(true, foot, 1))), "Nobody goes home from there");
         Armies.order(at.p, Party.State.CAMP);
         double camp = Armies.of(at.p).orElseThrow().x();

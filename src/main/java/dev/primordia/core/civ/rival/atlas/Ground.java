@@ -6,8 +6,10 @@ import dev.primordia.core.civ.rival.AtlasLand.Kind;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The Atlas's land as block columns: hills, woods, water, roads and borders, with clouds over what the town hasn't seen.
@@ -171,6 +173,133 @@ public final class Ground {
     private boolean clear(List<Stand> taken, double x, double z, double room) {
         for (Stand t : taken) if (Math.hypot(t.x - x, t.z - z) < (t.room(sites.get(t.site)) + room * Lens.LARGEST)) return false;
         return true;
+    }
+
+    // ---- where things are among the places ------------------------------------------------------------------------
+
+    /** How far out within a place's drawn ground its real edge comes: at its walls. */
+    private static final double WALLS = 0.75;
+
+    /** How far a place's ground goes as it is drawn from this far, in blocks. */
+    private double wide(Stand s, double far) { return sites.get(s.site).kind().room * s.size * Lens.blocks(far); }
+
+    /** The place a level shows whose real ground a spot in blocks is on, the one it is deepest in, or null. */
+    public Stand in(int level, double x, double z) {
+        Stand best = null;
+        double least = 1;
+        for (Stand s : levels[level].stands) {
+            Site at = sites.get(s.site);
+            double deep = Math.max(Math.abs(x - at.x()), Math.abs(z - at.z())) / at.reach();
+            if (deep > least) continue;
+            least = deep;
+            best = s;
+        }
+        return best;
+    }
+
+    /**
+     * Where to draw what is at a spot, in blocks. Places are drawn much larger than they are, over land that isn't theirs: what is
+     * really within one is drawn within it, and what is outside but would be hidden under it stands just past its edge,
+     * the way it lies. Everywhere else it is the very spot.
+     */
+    public double[] drawn(int level, double far, double x, double z) {
+        Stand s = in(level, x, z);
+        if (s == null) return outside(level, far, x, z, 1);
+        Site at = sites.get(s.site);
+        double dx = x - at.x(), dz = z - at.z(), off = Math.hypot(dx, dz);
+        if (off < 1e-6) return new double[]{x, z};
+        double k = Math.max(Math.abs(dx), Math.abs(dz)) / at.reach() * WALLS * wide(s, far) / off;
+        return new double[]{at.x() + dx * k, at.z() + dz * k};
+    }
+
+    /** The same for what is within no place: {@code gap} is how far past a place's edge it stands, in columns of a place drawn whole. */
+    public double[] outside(int level, double far, double x, double z, double gap) {
+        double[] out = {x, z};
+        for (int i = 0; i < 4; i++) { // past one place it may be under the next
+            Stand over = null;
+            double most = 1 - 1e-6;
+            for (Stand s : levels[level].stands) {
+                Site at = sites.get(s.site);
+                double deep = Math.hypot(out[0] - at.x(), out[1] - at.z()) / (wide(s, far) + gap * Lens.blocks(far));
+                if (deep >= most) continue;
+                most = deep;
+                over = s;
+            }
+            if (over == null) break;
+            Site at = sites.get(over.site);
+            double dx = out[0] - at.x(), dz = out[1] - at.z(), off = Math.hypot(dx, dz);
+            if (off < 1e-6) break;
+            double k = (wide(over, far) + gap * Lens.blocks(far)) / off;
+            out = new double[]{at.x() + dx * k, at.z() + dz * k};
+        }
+        return out;
+    }
+
+    /** The spot that is meant by one on the land as it is drawn, in blocks: on a place's drawn ground it is within the real place. */
+    public double[] meant(int level, double far, double x, double z) {
+        for (Stand s : levels[level].stands) {
+            Site at = sites.get(s.site);
+            double dx = x - at.x(), dz = z - at.z(), wide = wide(s, far);
+            if (Math.hypot(dx, dz) >= wide) continue;
+            double k = Math.min(1, at.reach() / wide);
+            return new double[]{at.x() + dx * k, at.z() + dz * k};
+        }
+        return new double[]{x, z};
+    }
+
+    // ---- beside one place ------------------------------------------------------------------------------------------
+
+    /** The view from beside a place, over whatever land rises before it. */
+    public Lens beside(int level, double far, Stand s) {
+        double room = sites.get(s.site).kind().room * s.size, y = s.y + room * 0.22, w = wide(level), lean = Lens.LOW;
+        double off = new Lens(level, s.x * w, s.z * w, far, y, 1, room, lean).off();
+        for (double d = room * 1.3; d < off; d += 1.5) lean = Math.max(lean, Math.min(Math.toRadians(50), Math.atan2(high(level, s.x, s.z + d) + 2.5 - y, d)));
+        return new Lens(level, s.x * w, s.z * w, far, y, 1, room, lean);
+    }
+
+    /** The sites that would stand before a place, its leader or its names in the view from {@link #beside} it, or close before the eye. */
+    public Set<Integer> before(Lens lens, Stand s) {
+        Set<Integer> out = new HashSet<>();
+        double room = lens.room() * lens.size();
+        for (Stand o : levels[lens.level()].stands) if (o.site != s.site && hides(lens, s, room, o)) out.add(o.site);
+        return out;
+    }
+
+    /** Whether something at a spot, in columns, that reaches so far each way and is so tall would hide a place. */
+    public boolean hides(Lens lens, Stand s, double x, double y, double z, double wide, double tall) {
+        return hides(lens, s, lens.room() * lens.size(), new double[]{x - wide, y, z - wide}, new double[]{x + wide, y + tall, z + wide});
+    }
+
+    private boolean hides(Lens lens, Stand s, double room, Stand o) {
+        Site.Kind k = sites.get(o.site).kind();
+        double size = o.size * lens.size(), wide = k.room * size, tall = k.tall * size;
+        return hides(lens, s, room, new double[]{o.x - wide, o.y, o.z - wide}, new double[]{o.x + wide, o.y + tall, o.z + wide});
+    }
+
+    private static boolean hides(Lens lens, Stand s, double room, double[] low, double[] high) {
+        double[] eye = {lens.eyeX(), lens.eyeY(), lens.eyeZ()};
+        double near = 0;
+        for (int i = 0; i < 3; i++) near += Math.pow(Math.max(0, Math.max(low[i] - eye[i], eye[i] - high[i])), 2);
+        if (near < room * room) return true;
+        for (double a = -1.2; a < 1.3; a += 0.3) for (double up = 0.05; up < 0.9; up += 0.2) for (double b = -0.6; b < 1; b += 0.5)
+            if (meets(eye, new double[]{s.x + a * room, s.y + up * room, s.z + b * room}, low, high)) return true;
+        return false;
+    }
+
+    /** Whether the way from one spot to another goes through a box. */
+    private static boolean meets(double[] from, double[] to, double[] low, double[] high) {
+        double in = 0, out = 1;
+        for (int i = 0; i < 3; i++) {
+            double step = to[i] - from[i];
+            if (Math.abs(step) < 1e-9) {
+                if (from[i] < low[i] || from[i] > high[i]) return false;
+                continue;
+            }
+            double a = (low[i] - from[i]) / step, b = (high[i] - from[i]) / step;
+            in = Math.max(in, Math.min(a, b));
+            out = Math.min(out, Math.max(a, b));
+        }
+        return in < out;
     }
 
     // ---- roads and borders ----------------------------------------------------------------------------------------
