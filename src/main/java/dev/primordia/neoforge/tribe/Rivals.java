@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.core.util.Ids;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -309,7 +310,7 @@ public final class Rivals {
             body = WildSpawns.designFor(level, biomeId, biome, Math.floorMod(seed + n, WildSpawns.SPECIES_PER_BIOME));
         SpeciesRegistry.get(level.getServer()).ensureWild(body, body.name());
         Diet diet = Diet.of(body, PartDataLoader.INSTANCE);
-        return RivalTribe.appear(UUID.randomUUID(), t.id(), index, body.name() + " Tribe", seed, body.id(), diet,
+        return RivalTribe.appear(Ids.next(), t.id(), index, body.name() + " Tribe", seed, body.id(), diet,
                 body.paint().base(), new Tribe.Totem(t.totem().dim(), spot.x(), RivalTribe.UNPLACED, spot.z()),
                 RivalRules.size(config, index));
     }
