@@ -44,7 +44,7 @@ go from round someone has a line in the table below and a check in `InteriorGame
 | Engine Console | engine station | sit down as the engineer. Its screen shows thrust, the warp's charge, hull and energy |
 | Ship Seat | before each of these | the same as what it looks at. It is a low cradle, for any body |
 | Ship Hold | each hold | open the ship's own bay, if you have the Hold right |
-| Lockers and cabinets on the walls | most rooms | open the same hold from there: in the Galley, Workshop, Lab and Sick bay only what belongs in that room (below) |
+| Lockers and cabinets on the walls | most rooms | open the same hold from there: in the Galley, Workshop, Lab and Sick bay on what belongs in that room first (below) |
 | Benches | cabins and the Galley, by the layout | sit down; Sneak gets up |
 | Tables and counters | the same | lay down one thing to show it, and take it up again with an empty hand |
 | Wall screens | bay door, hold, Quarters | read them; the bay door's and the hold's open the hold or say what is outside |
@@ -87,6 +87,9 @@ time someone goes in.
   sea green in the Sick bay and the Lab. Along the top runs a trough of pipes, and dark posts stand where a wall ends.
 - **Every ship**, a maker's too, has a thin lit strip along its walls in the room's colour, and a beam over each doorway that says what is
   through it, with a strip in the light of that room. A floor plan reads by its colours: red is the engines.
+- **Lockers** stand in plain rooms, one to three to most rooms, two blocks high: wood where people live, pale in the Galley, Sick bay and Lab, steel elsewhere.
+  Each opens the ship's hold, as a maker's do ("Lockers on the walls", below). They are where the walls of every plain ship have always had one noted
+  but not shown, so nothing is saved for them and older ships have them too. No picture, trophy or shelf goes over one.
 - **At eye height the panels are flat**, so a picture, a frame or a torch that a player hung on a wall is still seen.
 - **Who lives there shows**, in plain ships: a picture of the crew, notes or a jacket on a wall here and there, a rug in the Quarters, a plant in a
   corner of the rooms to be in, blankets on the bunks and a mug by the levers. None of it is a block. A block or a frame that a player
@@ -362,8 +365,21 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
 - **Locker** (crafted from a chest in a ring of iron): every player has 18 slots of their own on each ship, the same in every
   Locker of it, kept with the ship and not in the block. Nobody sees or takes another's. Placed outside a ship it is only furniture.
 - **Lockers on the walls** (`Holds`) keep nothing of their own: each is a door to the ship's hold, so nothing can be in two places
-  or be lost in a refit. A room with a job shows only its own things and takes only those: food in the Galley, ores, ingots and tools
-  in the Workshop, and so on (item tags `primordia:locker/galley`, `workshop`, `lab`, `sick_bay`, which a pack can change). Elsewhere it is the whole hold.
+  or be lost in a refit. In a room with a job it opens on what is used there: food in the Galley, ores, ingots and tools in the
+  Workshop, and so on (item tags `primordia:locker/galley`, `workshop`, `lab`, `sick_bay`, which a pack can change). If the hold has
+  none of that, it opens on everything.
+- **The hold's screen** (`HoldScreen`, `HoldMenu`, `Racks`) is the same at the hold, at a locker and from outside: an open locker before
+  the eye, drawn with a view of its own over the dimmed room, so it stands alike wherever it is opened.
+  - Each kind of thing stands on the boards once with its total. Things that differ in a name, damage or enchantment are kinds of their
+    own. Four rows of nine; the wheel shows the rest. A kind that is all taken leaves its place empty until the boards are laid out
+    afresh, so nothing moves under the pointer.
+  - Typing leaves only what is called that. "Most first" or "By name". The groups on the left are Everything and the four rooms' own.
+  - A click chooses, a second takes a stack, Shift-click takes one at once and a right click takes a single one; arrows and Enter do the same.
+    The drawer is the player's pack and belt, and works as in any chest: Shift-click puts a stack away, and so does a click on the
+    boards with something carried. The inventory key shuts it unless the box to search in is being typed in.
+  - The slots are the hold's own and the game keeps them up to date, so two players see one hold. What is taken is asked for by a slot
+    that has it, and the server gathers it from all of them, the last first; what the pack has no room for never leaves its slot. How much
+    the hold carries and how it is saved are as they were. Nothing is made from here; the Fitter's Bench does that.
 - **Tables and counters** (`Tops`) keep the one thing laid on them, saved with the ship's rooms. When a refit takes the table away the
   thing lies by the door, as a player's blocks do.
 - **Benches** (`Perch`) seat one body each. The seat is not saved: whoever logs out on one stands beside it on coming back.

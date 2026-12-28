@@ -126,6 +126,9 @@ public final class Primordia {
     /** The Fitter's Bench of a ship's Workshop: a crafting table that knows what is in the hold. */
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.CraftingMenu>> BENCH_MENU =
             MENUS.register("ship_bench", () -> new net.minecraft.world.inventory.MenuType<>(dev.primordia.neoforge.voyage.BenchMenu::new, net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
+    /** A ship's hold, from its own block, a locker or outside. */
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.voyage.HoldMenu>> HOLD_MENU =
+            MENUS.register("ship_hold", () -> new net.minecraft.world.inventory.MenuType<>(dev.primordia.neoforge.voyage.HoldMenu::new, net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
     /** The Nest's Stores tab. */
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<dev.primordia.neoforge.nest.NestStoresMenu>> NEST_STORES_MENU =
             MENUS.register("nest_stores", () -> net.neoforged.neoforge.common.extensions.IMenuTypeExtension.create(dev.primordia.neoforge.nest.NestStoresMenu::new));

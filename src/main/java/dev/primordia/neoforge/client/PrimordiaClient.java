@@ -16,6 +16,7 @@ public final class PrimordiaClient {
         event.register(Primordia.NEST_STORES_MENU.get(), NestStoresScreen::new);
         event.register(Primordia.BENCH_MENU.get(), net.minecraft.client.gui.screens.inventory.CraftingScreen::new);
         event.register(Primordia.TOWN_CHEST_MENU.get(), TownChestScreen::new);
+        event.register(Primordia.HOLD_MENU.get(), HoldScreen::new);
     }
 
     /** The Migration Scent's trail turns toward the Nest site, like a compass needle (vanilla's compass angle). */

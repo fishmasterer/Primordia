@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.voyage.ship.ChartShots;
 import dev.primordia.core.voyage.ship.GrowBeds;
+import dev.primordia.core.voyage.ship.Racks;
 import dev.primordia.core.voyage.ship.FindShelf;
 import dev.primordia.core.voyage.ship.Trophies;
 import dev.primordia.core.voyage.ship.FlightRules;
@@ -2214,6 +2215,7 @@ public final class ShipyardTests {
             looks.addAll(two.looks().values());
         }
         for (Hull h : Hull.values()) screens(ShipLayout.starter(h));
+        racks();
         trim();
         noises();
         Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
@@ -2259,6 +2261,42 @@ public final class ShipyardTests {
             boolean bare = z.look == Zone.Look.HALL || z.look == Zone.Look.STORES;
             check("what is heard in " + z + ": " + heard, !twice && heard.size() == (z == Zone.NONE ? 0 : bare ? 1 : 2));
         }
+    }
+
+    /** The open locker the hold is shown in: at every size of screen all of it is seen, and what is drawn at a place is what is pressed there. */
+    private static void racks() {
+        double[][] sizes = {{854, 480}, {427, 240}, {320, 240}, {640, 360}, {480, 540}, {960, 270}, {1280, 540}, {512, 384}};
+        for (double[] z : sizes) {
+            Racks.View v = Racks.View.of(z[0], z[1]);
+            String on = "racks at " + (int) z[0] + " by " + (int) z[1];
+            boolean seen = true, same = true, clear = true;
+            for (int i = 0; i < Racks.PLACES; i++) for (boolean chosen : new boolean[]{false, true}) {
+                double[] foot = Racks.thing(i, chosen), p = v.on(new double[]{foot[0], foot[1] + Racks.THING / 2, foot[2]});
+                seen &= p[0] > 0.02 && p[0] < 0.98 && p[1] > 0.05 && p[1] < 0.75;
+                same &= Racks.under(v, p[0], p[1]) == i;
+                double[] n = Racks.number(v, i, chosen);
+                clear &= n[1] > p[1] && Math.abs(n[0] - p[0]) < 0.02 / Math.min(1, v.aspect());
+            }
+            for (int i = 0; i < Racks.DRAWER; i++) {
+                double[] p = v.on(Racks.carried(i));
+                seen &= p[0] > 0.02 && p[0] < 0.98 && p[1] < 0.99;
+                same &= Racks.under(v, p[0], p[1]) == Racks.PLACES + i;
+                clear &= Racks.count(v, i)[0] > p[0] && Racks.count(v, i)[1] > p[1];
+            }
+            check(on + ": all of it is on the screen", seen);
+            check(on + ": what is pressed is what is drawn there", same);
+            check(on + ": each number is by its own thing", clear);
+            check(on + ": beside it is nothing", Racks.under(v, 0.001, 0.5) == -1 && Racks.under(v, 0.5, 0.01) == -1);
+            if (!v.cramped()) check(on + ": the words have room beside it", v.on(new double[]{-1.38, 0.5, 2.55})[0] * z[0] > 80);
+        }
+        for (double open : new double[]{0, 0.5, 1}) check("racks: the doors never cover the boards", Racks.doors(open).stream().allMatch(q -> {
+            for (int i = 0; i < 12; i += 3) if (Math.abs(q.at()[i]) < 1.28) return false;
+            return true;
+        }));
+        check("racks: no paint is stretched", java.util.stream.Stream.concat(Racks.built().stream(), Racks.doors(1).stream()).allMatch(q -> {
+            for (float u : q.uv()) if (u < 0 || u > 1.0001) return false;
+            return true;
+        }));
     }
 
     /** What dresses the rooms: every wall a room sees by what the room is for, a word over every doorway, and nothing for what isn't a room's. */
@@ -2314,7 +2352,13 @@ public final class ShipyardTests {
 
                 @Override
                 public boolean taken(int x, int y, int z, Side side) {
-                    return shows(x, y, z, side);
+                    return shows(x, y, z, side) || locker(x, y, z, side);
+                }
+
+                @Override
+                public boolean locker(int x, int y, int z, Side side) {
+                    Rooms.Spot s = new Rooms.Spot(x, y, z);
+                    return shell.at(x, y, z) == Rooms.Piece.WALL && shell.looks().get(s) instanceof Inside.Look k && k.facing() == side && k.detail() == Inside.Detail.LOCKER;
                 }
             };
             shelf(h, shell, v);
@@ -2336,6 +2380,15 @@ public final class ShipyardTests {
                 if (wall) for (Side side : new Side[]{Side.FRONT, Side.RIGHT, Side.BACK, Side.LEFT})
                     if (shell.at(s.x() + side.x, s.y(), s.z() + side.z) == Rooms.Piece.FREE)
                         check(h + "'s wall at " + s + " has a panel to the " + side, on.stream().anyMatch(p -> p.side() == side && p.model().startsWith("panel_")));
+                // A locker is two blocks high, and has its wall to itself.
+                for (RoomTrim.Part p : on) if (p.model().startsWith("locker_")) {
+                    boolean low = p.model().startsWith("locker_low_");
+                    String other = p.model().replace(low ? "_low_" : "_mid_", low ? "_mid_" : "_low_");
+                    int dy = low ? 1 : -1;
+                    check(h + "'s locker at " + s + " is whole", up == (low ? RoomTrim.LOW : RoomTrim.MID) && (shell.at(s.x() + p.side().x, s.y() + dy, s.z() + p.side().z) != Rooms.Piece.FREE
+                            || RoomTrim.wall(v, s.x(), s.y() + dy, s.z(), up + dy, side -> true).stream().anyMatch(o -> o.side() == p.side() && o.model().equals(other))));
+                    check(h + "'s locker has nothing hung on it", on.stream().noneMatch(o -> o.side() == p.side() && (RoomTrim.KEPT.contains(o.model()) || o.model().equals("foot") || o.model().equals("kerb"))));
+                }
                 // A doorway's two halves each say their half of the word, one to each side.
                 for (RoomTrim.Part p : on) if (p.model().startsWith("sign_")) {
                     boolean left = p.model().endsWith("_left");
@@ -2349,6 +2402,7 @@ public final class ShipyardTests {
         }
         check("the starters' rooms are told apart: " + seen, seen.size() >= 4 && !seen.contains(Zone.NONE));
         check("with signs, posts and lights: " + used, used.stream().anyMatch(m -> m.startsWith("sign_")) && used.containsAll(Set.of("post_left", "post_right", "strip", "lintel", "kerb", "plant")));
+        check("and with lockers: " + used, used.stream().anyMatch(m -> m.startsWith("locker_low_")) && used.stream().anyMatch(m -> m.startsWith("locker_mid_")));
     }
 
     /** The centrepieces: one to a room, round its first lamp, and only where nothing is built under the ceiling. */

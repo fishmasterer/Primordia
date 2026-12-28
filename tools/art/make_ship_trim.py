@@ -173,6 +173,12 @@ def make(r):
     for i in range(4):
         y = 11.7 - i * 3.2
         part(f"plate_{i}", [box(3, y, -1.1, 13, y + 2.2, -0.5, "BRASS"), dyed(11.2, y + 0.6, -1.5, 12.2, y + 1.6, -1), box(4, y + 1.2, -1.15, 10, y + 1.6, -1.05, "INK"), box(5.6, y + 0.5, -1.15, 10, y + 0.8, -1.05, "INK")])
+    # A locker two blocks high, a frame and a door with slits, a latch and a name plate. It opens the ship's hold (Interiors.WallBlock).
+    for kind, door, edge in (("wood", "WOOD", "BRASS"), ("steel", "METAL", "KEY"), ("pale", "CREAM", "METAL")):
+        part(f"locker_low_{kind}", [box(1, 0, -0.6, 15, 16, 0, "INK"), box(1, 0, -1.6, 15, 1.4, 0, "CHAR"), box(1.8, 2, -1.2, 14.2, 16, -0.5, door), box(12.6, 3.6, -1.5, 14.6, 5.4, -0.9, edge)]
+             + [box(5, y, -1.25, 11, y + 0.7, -1.1, "INK") for y in (4, 5.8, 7.6)])
+        part(f"locker_mid_{kind}", [box(1, 0, -0.6, 15, 13.6, 0, "INK"), box(1, 13, -1.6, 15, 14.2, 0, "CHAR"), box(1.8, 0, -1.2, 14.2, 12.4, -0.5, door), box(12.6, 9, -1.5, 14.6, 10.8, -0.9, edge),
+                                    box(2.8, 0.4, -1.9, 3.8, 3.4, -1.1, edge), box(6, 9.4, -1.3, 10, 11, -1.1, "PALE")] + [box(5, y, -1.25, 11, y + 0.7, -1.1, "INK") for y in (4, 5.8)])
     # On a deck: a rug thinner than a carpet, and a plant in a pot.
     part("rug", [{"from": [0, 16, 0], "to": [16, 16.6, 16], "faces": {k: {"texture": "#face", "uv": [0, 0, 16, 16] if k == "up" else [0, 0, 16, 1]} for k in ("up", "north", "south", "east", "west")}}], face="ship_trim_plaid")
     r.Tile(0x4C7A32, 14, 71).save("ship_trim_leaf")

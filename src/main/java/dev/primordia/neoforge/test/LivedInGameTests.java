@@ -16,6 +16,8 @@ import dev.primordia.neoforge.voyage.Boards;
 import dev.primordia.neoforge.voyage.BurstPanels;
 import dev.primordia.neoforge.voyage.Crates;
 import dev.primordia.neoforge.voyage.Hangars;
+import dev.primordia.neoforge.voyage.HoldMenu;
+import dev.primordia.neoforge.voyage.Holds;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.Perch;
 import dev.primordia.neoforge.voyage.ShipEntity;
@@ -111,6 +113,36 @@ public class LivedInGameTests {
         throw new IllegalStateException("Nowhere for a " + module);
     }
 
+    /** A plain room's locker is two blocks high, and either opens the hold. The wall beside it is only a wall. */
+    @GameTest(template = "floor", batch = "lived_plain_lockers", timeoutTicks = 100, skyAccess = true)
+    public static void plainRoomsHaveLockersToo(GameTestHelper helper) {
+        Home h = new Home(helper, "hold", "bunk_room");
+        ServerPlayer p = h.p;
+        try {
+            h.ship.bay().setItem(0, new ItemStack(Items.IRON_INGOT, 30));
+            int whole = 0;
+            for (var e : h.shell.looks().entrySet()) {
+                BlockPos at = h.at(e.getKey());
+                var s = h.in.getBlockState(at);
+                if (!s.is(Interiors.WALL.get()) || s.getValue(Interiors.STYLE) != Inside.PLAIN || !h.in.getBlockState(at.below()).is(Interiors.WALL_LOW.get())) continue;
+                Direction face = s.getValue(Interiors.PanelBlock.FACING);
+                boolean locker = s.getValue(Interiors.WallBlock.DETAIL) == Inside.Detail.LOCKER;
+                if (!locker && s.getValue(Interiors.WallBlock.DETAIL) != Inside.Detail.NONE) continue;
+                for (BlockPos b : new BlockPos[]{at, at.below()}) {
+                    h.use(p, b, face);
+                    helper.assertTrue(p.containerMenu != p.inventoryMenu == locker, "The wall at " + e.getKey() + " opens the hold if it has a locker: " + locker);
+                    if (locker) helper.assertTrue(p.containerMenu.slots.get(0).getItem().is(Items.IRON_INGOT), "All of the hold");
+                    p.closeContainer();
+                }
+                if (locker) whole++;
+            }
+            helper.assertTrue(whole > 0, "There is a locker in the rooms of a plain ship");
+        } finally {
+            h.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Every locker is a door to the one hold: the Galley's shows its food, others all of it, and it is the owner's to share. */
     @GameTest(template = "floor", batch = "lived_lockers", timeoutTicks = 100, skyAccess = true)
     public static void lockersOpenTheHoldAsTheirRoomSeesIt(GameTestHelper helper) {
@@ -130,22 +162,18 @@ public class LivedInGameTests {
             Side f = h.shell.looks().get(wall).facing();
             Direction face = Direction.getNearest(f.x, 0, f.z);
             h.use(p, h.at(wall), face);
-            var menu = p.containerMenu;
-            helper.assertTrue(menu != p.inventoryMenu && menu.slots.get(0).getItem().is(Items.BREAD), "The Galley's locker opens on the food");
-            helper.assertTrue(java.util.stream.IntStream.range(0, menu.slots.size() - 36).noneMatch(i -> menu.slots.get(i).getItem().is(Items.IRON_INGOT)), "And the iron isn't shown there");
-            helper.assertTrue(!menu.slots.get(1).mayPlace(new ItemStack(Items.IRON_INGOT)) && menu.slots.get(1).mayPlace(new ItemStack(Items.APPLE)), "Only food goes in here");
-            menu.slots.get(0).remove(4);
+            helper.assertTrue(p.containerMenu instanceof HoldMenu m && m.room() == dev.primordia.core.voyage.ship.RoomKind.GALLEY, "The Galley's locker opens the hold on its food");
+            helper.assertTrue(Holds.uses(dev.primordia.core.voyage.ship.RoomKind.GALLEY, new ItemStack(Items.APPLE)) && !Holds.uses(dev.primordia.core.voyage.ship.RoomKind.GALLEY, new ItemStack(Items.IRON_INGOT)), "Which is not iron");
+            var menu = (HoldMenu) p.containerMenu;
+            helper.assertTrue(menu.slots.get(0).getItem().is(Items.IRON_INGOT) && menu.slots.get(4).getItem().is(Items.BREAD), "All of the hold is behind it");
+            menu.slots.get(4).remove(4);
             helper.assertTrue(bay.getItem(4).getCount() == 5, "What is taken is taken from the hold");
-            menu.slots.get(1).set(new ItemStack(Items.APPLE, 3));
-            helper.assertTrue(bay.countItem(Items.APPLE) == 3 && bay.countItem(Items.IRON_INGOT) == 30, "What is put in is in the hold, over nothing else");
             p.getInventory().clearContent();
-            menu.clicked(0, 0, ClickType.QUICK_MOVE, p);
+            menu.clicked(4, 0, ClickType.QUICK_MOVE, p);
             helper.assertTrue(bay.countItem(Items.BREAD) == 0 && p.getInventory().countItem(Items.BREAD) == 5, "A stack moves over once");
-            // The slot behind the bread is filled with something else from outside: the locker must not hand it out as food.
             bay.setItem(4, new ItemStack(Items.DIAMOND, 2));
-            helper.assertTrue(menu.slots.get(0).getItem().isEmpty() && !menu.slots.get(0).mayPlace(new ItemStack(Items.BREAD)), "What isn't food is neither seen nor covered");
             p.closeContainer();
-            helper.assertTrue(bay.countItem(Items.DIAMOND) == 2 && bay.countItem(Items.APPLE) == 3 && bay.countItem(Items.IRON_INGOT) == 30, "Closing it leaves the hold as it was");
+            helper.assertTrue(bay.countItem(Items.DIAMOND) == 2 && bay.countItem(Items.IRON_INGOT) == 30, "Closing it leaves the hold as it was");
             h.use(p, h.at(wall), face.getOpposite());
             helper.assertTrue(p.containerMenu == p.inventoryMenu, "From behind, a wall is only a wall");
 
@@ -162,6 +190,67 @@ public class LivedInGameTests {
             guest.closeContainer();
             Interiors.forTestsUse(p, Rooms.Piece.BAY);
             helper.assertTrue(p.containerMenu.slots.get(0).getItem().is(Items.IRON_INGOT), "The hold itself shows everything");
+        } finally {
+            guest.teleportTo(h.y.level, h.y.pad.getX() + 0.5, h.y.pad.getY() + 1, h.y.pad.getZ() + 6.5, 0, 0);
+            h.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Taking by kind and putting away, by two players at once, with a full pack and a full hold: whatever is asked for, there is as much of everything after as before. */
+    @GameTest(template = "floor", batch = "lived_hold_menu", timeoutTicks = 100, skyAccess = true)
+    public static void theHoldLosesNothing(GameTestHelper helper) {
+        Home h = new Home(helper, "hold", "hold");
+        ServerPlayer p = h.p, guest = TestPlayers.mock(helper);
+        try {
+            var bay = h.ship.bay();
+            guest.teleportTo(h.in, p.getX(), p.getY(), p.getZ(), 0, 0);
+            guest.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            guest.getInventory().clearContent();
+            Hangars.setCrew(p, CrewRights.MINE.withHold(CrewRights.Access.NAMED).with(guest.getUUID(), "guest"));
+            bay.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+            bay.setItem(1, new ItemStack(Items.COAL, 9));
+            bay.setItem(3, new ItemStack(Items.IRON_INGOT, 40));
+            bay.setItem(5, new ItemStack(Items.IRON_INGOT, 7));
+            ItemStack named = new ItemStack(Items.IRON_INGOT, 3);
+            named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Lucky"));
+            bay.setItem(6, named);
+            Interiors.forTestsUse(p, Rooms.Piece.BAY);
+            Interiors.forTestsUse(guest, Rooms.Piece.BAY);
+            HoldMenu mine = (HoldMenu) p.containerMenu, theirs = (HoldMenu) guest.containerMenu;
+            mine.clickMenuButton(p, HoldMenu.STACK);
+            helper.assertTrue(p.getInventory().countItem(Items.IRON_INGOT) == 64 && bay.getItem(0).getCount() == 47 && bay.getItem(3).isEmpty() && bay.getItem(5).isEmpty(), "A stack comes together from the last places first");
+            helper.assertTrue(bay.getItem(6).getCount() == 3, "One with a name is another kind");
+            theirs.clickMenuButton(guest, 3 * 2 + HoldMenu.STACK);
+            helper.assertTrue(guest.getInventory().isEmpty(), "What someone else has taken is not there to take");
+            theirs.clickMenuButton(guest, HoldMenu.ONE);
+            helper.assertTrue(guest.getInventory().countItem(Items.IRON_INGOT) == 1 && bay.getItem(0).getCount() == 46, "And one is one");
+            for (int id : new int[]{-1, -7, mine.open() * 2, 999, 1002, Integer.MAX_VALUE, Integer.MIN_VALUE}) helper.assertTrue(!mine.clickMenuButton(p, id), "Nothing answers to " + id);
+
+            // A pack with room for five more.
+            for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(i == 8 ? Items.COAL : Items.DIRT, i == 8 ? 59 : 64));
+            mine.clickMenuButton(p, 2 + HoldMenu.STACK);
+            helper.assertTrue(p.getInventory().countItem(Items.COAL) == 64 && bay.getItem(1).getCount() == 4, "What the pack has no room for stays aboard");
+            mine.clickMenuButton(p, HoldMenu.STACK);
+            helper.assertTrue(bay.countItem(Items.IRON_INGOT) == 49, "And all of it if there is none");
+
+            // Putting away what the pointer carries.
+            mine.setCarried(new ItemStack(Items.IRON_INGOT, 20));
+            mine.clickMenuButton(p, HoldMenu.PUT_ONE);
+            helper.assertTrue(mine.getCarried().getCount() == 19 && bay.getItem(0).getCount() == 47, "One goes in");
+            mine.clickMenuButton(p, HoldMenu.PUT);
+            helper.assertTrue(mine.getCarried().isEmpty() && bay.countItem(Items.IRON_INGOT) == 69, "And the rest, to its own kind first");
+            for (int i = 0; i < mine.open(); i++) if (bay.getItem(i).isEmpty()) bay.setItem(i, new ItemStack(Items.STONE, 64));
+            mine.setCarried(new ItemStack(Items.EMERALD, 5));
+            mine.clickMenuButton(p, HoldMenu.PUT);
+            mine.clickMenuButton(p, HoldMenu.PUT_ONE);
+            helper.assertTrue(mine.getCarried().getCount() == 5 && bay.countItem(Items.EMERALD) == 0, "A full hold takes nothing");
+            mine.quickMoveStack(p, HoldMenu.MOST);
+            helper.assertTrue(p.getInventory().countItem(Items.DIRT) == 35 * 64, "By no way in");
+            p.getInventory().setItem(20, ItemStack.EMPTY);
+            p.closeContainer();
+            helper.assertTrue(p.getInventory().countItem(Items.EMERALD) == 5, "Shut, what was carried is back in the pack");
         } finally {
             guest.teleportTo(h.y.level, h.y.pad.getX() + 0.5, h.y.pad.getY() + 1, h.y.pad.getZ() + 6.5, 0, 0);
             h.cleanUp();
