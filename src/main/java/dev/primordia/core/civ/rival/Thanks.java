@@ -1,6 +1,7 @@
 package dev.primordia.core.civ.rival;
 
 import java.util.UUID;
+import java.util.function.ToIntFunction;
 
 /**
  * What a town is thanked for that it did on the road, without anybody having asked (docs/thanks.md): a caravan or a tribe's cart that
@@ -40,10 +41,6 @@ public final class Thanks {
             return name().toLowerCase(java.util.Locale.ROOT);
         }
 
-        /** The loyalty of a city the town holds, which thinks nothing of it apart from that: half as much. */
-        public int loyalty() {
-            return (city + 1) / 2;
-        }
     }
 
     /**
@@ -55,10 +52,42 @@ public final class Thanks {
 
     /** The standing's progress route that keeps the day of the last one of each kind, one more than it was so that 0 is never. */
     public static final String ROUTE = "thanks";
+    /** The same for its tribes, by their id: {@link #tribeKept}. */
+    public static final String TRIBES = "thanks_tribe";
     /** Robbers this near a caravan or a cart are a danger to it, and a lord this near the place they came for. */
     public static final int ROAD = 96, PLACE = 128;
     /** Days in which the city's people speak of it. */
     public static final int SPOKEN_OF = CityTroubles.SPOKEN_OF;
+
+    /** The loyalty of a city the town holds, which thinks nothing of it apart from that: half of what it would have thought. */
+    public static int loyalty(int city) {
+        return (city + 1) / 2;
+    }
+
+    /**
+     * What one more brings on a day that has brought {@code had} already: a city, and each tribe, is thankful once a day, for the largest
+     * of what the town did, so that robbers beside one road are no way to be liked without end.
+     */
+    public static int more(int worth, int had) {
+        return Math.max(0, worth - had);
+    }
+
+    /** The most a city has thanked for on this day, by what it {@link #kept} of each kind. */
+    public static int had(ToIntFunction<Kind> kept, long day) {
+        int most = 0;
+        for (Kind k : Kind.values()) if (kept.applyAsInt(k) == kept(day)) most = Math.max(most, k.city);
+        return most;
+    }
+
+    /** What a tribe has thanked for, with its day, as one number under {@link #TRIBES}. */
+    public static int tribeKept(long day, int thanked) {
+        return kept(day) * 10 + thanked;
+    }
+
+    /** What a tribe that {@link #tribeKept kept} this has thanked for on this day. */
+    public static int tribeHad(int kept, long day) {
+        return kept / 10 == kept(day) ? kept % 10 : 0;
+    }
 
     public static int kept(long day) {
         return (int) day + 1;

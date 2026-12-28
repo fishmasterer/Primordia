@@ -675,6 +675,9 @@ public final class GarrisonGameTests {
             helper.assertTrue(city1.getAsInt() >= c0 + dev.primordia.core.civ.rival.Thanks.Kind.CART.city && tribe1.getAsInt() == t0 + dev.primordia.core.civ.rival.Thanks.Kind.CART.tribe,
                     "City and tribe think better of the town: " + c0 + " to " + city1.getAsInt() + ", " + t0 + " to " + tribe1.getAsInt());
             helper.assertTrue(dev.primordia.neoforge.civ.rival.CityCrowd.forTestsLines(at.p, city).stream().anyMatch(l -> l.key().equals("saved.cart") && l.arg().equals(at.town.name())), "and people there speak of it");
+            int c1 = city1.getAsInt(), t1 = tribe1.getAsInt();
+            beat.accept(true);
+            helper.assertTrue(city1.getAsInt() == c1 && tribe1.getAsInt() == t1, "They thank once a day: " + c1 + " to " + city1.getAsInt() + ", " + t1 + " to " + tribe1.getAsInt());
         } finally {
             dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
             unmeet(helper, at);

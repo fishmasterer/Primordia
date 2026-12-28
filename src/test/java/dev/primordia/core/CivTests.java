@@ -1953,7 +1953,12 @@ public final class CivTests {
         var k = dev.primordia.core.civ.rival.Thanks.Kind.values();
         check("a city's own danger counts for most, a cart for least", java.util.Arrays.stream(k).allMatch(x -> x.city <= dev.primordia.core.civ.rival.Thanks.Kind.CITY.city && x.city >= dev.primordia.core.civ.rival.Thanks.Kind.CART.city));
         check("somebody remembers each", java.util.Arrays.stream(k).allMatch(x -> x.who != null && x.person > 0 || x.tribe > 0));
-        check("a city that is held grows more loyal by half as much", dev.primordia.core.civ.rival.Thanks.Kind.CITY.loyalty() == 3 && dev.primordia.core.civ.rival.Thanks.Kind.CART.loyalty() == 1);
+        check("a city that is held grows more loyal by half as much", dev.primordia.core.civ.rival.Thanks.loyalty(dev.primordia.core.civ.rival.Thanks.Kind.CITY.city) == 3 && dev.primordia.core.civ.rival.Thanks.loyalty(dev.primordia.core.civ.rival.Thanks.Kind.CART.city) == 1);
+        java.util.function.ToIntFunction<dev.primordia.core.civ.rival.Thanks.Kind> day4 = x -> x == dev.primordia.core.civ.rival.Thanks.Kind.CART ? dev.primordia.core.civ.rival.Thanks.kept(4) : x == dev.primordia.core.civ.rival.Thanks.Kind.CITY ? dev.primordia.core.civ.rival.Thanks.kept(3) : 0;
+        int had = dev.primordia.core.civ.rival.Thanks.had(day4, 4);
+        check("a day's largest thanks count, not those of another day", had == dev.primordia.core.civ.rival.Thanks.Kind.CART.city && dev.primordia.core.civ.rival.Thanks.had(day4, 5) == 0 && dev.primordia.core.civ.rival.Thanks.had(x -> 0, 0) == 0);
+        check("one more that day brings only what it is worth more", dev.primordia.core.civ.rival.Thanks.more(dev.primordia.core.civ.rival.Thanks.Kind.CARAVAN.city, had) == 1 && dev.primordia.core.civ.rival.Thanks.more(dev.primordia.core.civ.rival.Thanks.Kind.CART.city, had) == 0 && dev.primordia.core.civ.rival.Thanks.more(dev.primordia.core.civ.rival.Thanks.Kind.CART.city, dev.primordia.core.civ.rival.Thanks.Kind.CITY.city) == 0);
+        check("a tribe keeps its day and its thanks", java.util.Arrays.stream(k).allMatch(x -> dev.primordia.core.civ.rival.Thanks.tribeHad(dev.primordia.core.civ.rival.Thanks.tribeKept(4, x.tribe), 4) == x.tribe) && dev.primordia.core.civ.rival.Thanks.tribeHad(dev.primordia.core.civ.rival.Thanks.tribeKept(4, 8), 5) == 0 && dev.primordia.core.civ.rival.Thanks.tribeHad(0, 0) == 0);
         int kept = dev.primordia.core.civ.rival.Thanks.kept(0);
         check("people speak of it for two weeks, also of a first day's", dev.primordia.core.civ.rival.Thanks.spokenOf(kept, 0) && dev.primordia.core.civ.rival.Thanks.spokenOf(kept, 13) && !dev.primordia.core.civ.rival.Thanks.spokenOf(kept, 14)
                 && !dev.primordia.core.civ.rival.Thanks.spokenOf(0, 0));

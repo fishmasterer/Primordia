@@ -32,19 +32,29 @@ public final class Rescued {
 
     private static void thank(MinecraftServer server, Town t, String by, RivalCity c, Thanks.Saved s) {
         Thanks.Kind k = s.kind();
-        boolean held = CityRequests.holds(server, c, t);
-        int warmer = held ? k.loyalty() : k.city;
-        if (held) RivalCities.addLoyalty(server, c.id(), t.id(), warmer, LoyaltySource.REQUEST, false);
+        long day = WorldClock.day(server);
+        int had = Thanks.had(o -> RivalCities.progress(server, c.id(), t.id(), Thanks.ROUTE, o.id()), day);
+        boolean held = CityRequests.holds(server, c, t), again = RivalCities.progress(server, c.id(), t.id(), Thanks.ROUTE, k.id()) == Thanks.kept(day);
+        int warmer = held ? Thanks.more(Thanks.loyalty(k.city), Thanks.loyalty(had)) : Thanks.more(k.city, had);
+        if (warmer == 0) {
+            // thanked today already
+        } else if (held) RivalCities.addLoyalty(server, c.id(), t.id(), warmer, LoyaltySource.REQUEST, false);
         else warmer = RivalCities.warm(server, c.id(), t.id(), warmer, Notify.text("civ.thanks.why." + k.id()).getString());
-        if (k.who != null) CityVoices.lean(server, c.id(), t.id(), k.who, k.person);
+        boolean person = k.who != null && !again;
+        if (person) CityVoices.lean(server, c.id(), t.id(), k.who, k.person);
         RivalTribe tribe = k.tribe > 0 ? RivalSavedData.get(server).get(s.place()).orElse(null) : null;
-        if (tribe != null) Relations.change(server, Side.tribe(t.id()), Side.tribe(tribe.id()), k.tribe);
-        RivalCities.putProgress(server, c.id(), t.id(), Thanks.ROUTE, k.id(), Thanks.kept(WorldClock.day(server)));
+        int tribeHad = tribe == null ? 0 : Thanks.tribeHad(RivalCities.progress(server, c.id(), t.id(), Thanks.TRIBES, tribe.id().toString()), day);
+        int closer = tribe == null ? 0 : Thanks.more(k.tribe, tribeHad);
+        if (closer > 0) {
+            Relations.change(server, Side.tribe(t.id()), Side.tribe(tribe.id()), closer);
+            RivalCities.putProgress(server, c.id(), t.id(), Thanks.TRIBES, tribe.id().toString(), Thanks.tribeKept(day, k.tribe));
+        }
+        RivalCities.putProgress(server, c.id(), t.id(), Thanks.ROUTE, k.id(), Thanks.kept(day));
         RealmBench.note("thanked for a " + k.id(), warmer);
         List<UUID> members = RivalCities.members(server, t);
         Notify.newsAll(server, members, Notify.Tone.NEWS, "civ.thanks." + k.id(), by, tribe == null ? c.name() : tribe.name(), c.name());
         Component who = k.who != null ? CityVoices.title(server, c, k.who) : Component.literal(tribe == null ? c.name() : tribe.name());
-        Notify.newsAll(server, members, Notify.Tone.NOTE, held ? "civ.thanks.loyal" : "civ.thanks.likes", who, c.name(), warmer);
+        Notify.newsAll(server, members, Notify.Tone.NOTE, "civ.thanks." + (warmer > 0 ? held ? "loyal" : "likes" : person || closer > 0 ? "also" : "again"), who, c.name(), warmer);
     }
 
     /** What people in the street of a city say to somebody of a town that saved one of theirs. */
