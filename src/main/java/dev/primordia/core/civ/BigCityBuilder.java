@@ -39,7 +39,7 @@ public final class BigCityBuilder {
     private final int turn;
     /** Whether the plan's quay or drop is there; without it the wall goes all the way round. */
     private final boolean open;
-    /** The plan's version it is drawn as ({@link RivalCityLayout#BIG_PLAN_VERSION}): before 3 plans weren't gone over, and before 4 a keep had a city's Hall in it. */
+    /** The plan's version it is drawn as ({@link RivalCityLayout#BIG_PLAN_VERSION}): before 3 plans weren't gone over, before 4 a keep had a city's Hall in it, and before 5 its rise was hollow. */
     private final int as;
     private final Random random;
     private CityBuilder.Plan p;
@@ -109,7 +109,7 @@ public final class BigCityBuilder {
     /**
      * As a city was built when {@link RivalCityLayout#BIG_PLAN_VERSION} was {@code as}. Before 3 a tree left out of a village or a town took
      * the walls of the houses near it along, and a shop left out left its awning in the air; before 4 the keep had a city's Hall in it and no
-     * {@link GreatHall}. Only for mending those that stand.
+     * {@link GreatHall}; before 5 there was nothing under the keep's yard, and what was gravel of it fell in. Only for mending those that stand.
      */
     public static CityBuilder.Plan build(CityGround on, CityKit k, int seed, CitySize size, int as) {
         boolean before3 = as < 3;
@@ -814,6 +814,8 @@ public final class BigCityBuilder {
 
     /** How far before the middle of the keep the front of its great hall stands. */
     static final int HALL_FRONT = 9;
+    /** Half the width of the way across its yard, as wide as its gate. */
+    private static final int WAY = 2;
 
     private void buildKeep() {
         int cx = shape.keepX, cz = shape.keepZ, rise = shape.keepRise, r = CityShape.KEEP;
@@ -824,11 +826,15 @@ public final class BigCityBuilder {
                 int top = out == 0 ? rise : rise - 3 * out - (int) (CampPlan.h(cx + x, 3, cz + z, 1) * 2);
                 boolean rim = Math.abs(x) >= r - 1 || Math.abs(z) >= r - 1;
                 for (int y = 0; y <= top; y++) {
-                    if (out == 0 && y < top && !rim) continue; // hollow, and nobody can get in
-                    String b = out > 0 ? y == top ? "grass_block" : "stone" : (y == top ? k.square().at(cx + x, 0, cz + z) : s.at(cx + x, y, cz + z));
+                    boolean inside = out == 0 && y < top && !rim;
+                    if (inside && as < 5) continue; // it was hollow, and gravel in the yard fell in
+                    String b = out > 0 ? y == top ? "grass_block" : "stone" : inside ? "stone" : (y == top ? k.square().at(cx + x, 0, cz + z) : s.at(cx + x, y, cz + z));
                     p.set(cx + x, y, cz + z, b);
                 }
             }
+        // A way with a kerb, in the stone its houses stand on (a street may have gravel or grass in it), from the gate to the great hall's door.
+        if (as >= 5) for (int z = HALL_FRONT + 1; z <= r; z++) for (int x = -WAY - 1; x <= WAY + 1; x++)
+            p.set(cx + x, rise, cz + z, Math.abs(x) > WAY ? k.townKerb() : k.ground().at(cx + x, 0, cz + z));
         CityBuilder.Plan wall = new CityBuilder.Plan(r + 1), hall = new CityBuilder.Plan(r + 1);
         int len = 2 * r + 1, in = r - 4;
         CityWards.Box root = CityWards.Box.of(wall, k, 0, 0, 1, 0);

@@ -145,8 +145,9 @@ public final class RivalCityLayout {
      * The same for a city on a plan ({@code BigCityBuilder}), which isn't stamped again but goes from the plan it was built on to
      * the one there is now, block by block, so what players built there stays (docs/big-cities.md, "Mending"). 3: houses keep
      * their walls and awnings in a village and a town, and what {@code PlanTidy} puts right. 4: the keep has a great hall.
+     * 5: the ground under its yard is solid, and a paved way leads to the door.
      */
-    public static final int BIG_PLAN_VERSION = 4;
+    public static final int BIG_PLAN_VERSION = 5;
 
     /** The same for a castle ({@code CastlePlan}), which is mended as a square city is. 4: its keep is a great hall. */
     public static final int CASTLE_PLAN_VERSION = 4;
