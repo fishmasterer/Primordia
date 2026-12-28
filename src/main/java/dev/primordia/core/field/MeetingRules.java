@@ -66,6 +66,42 @@ public final class MeetingRules {
     }
 
     /**
+     * A caravan before an army that threatens it, by the same chance as robbers ({@link #gives}): it hands its goods over at even odds when it is
+     * three tenths of the army's strength, and pays to go on at half. It pays this share of what it has in money and goods, and no more than the most.
+     */
+    public static final double[] CARAVAN_SURRENDERS = {0.30, 10}, CARAVAN_BRIBES = {0.52, 10};
+    public static final double CARAVAN_BRIBE = 0.05;
+    public static final int CARAVAN_BRIBE_MOST = 2000;
+
+    public static int caravanPays(double worth) {
+        return (int) Math.min(CARAVAN_BRIBE_MOST, Math.round(Math.max(0, worth) * CARAVAN_BRIBE));
+    }
+
+    /** Robbers who have come after somebody ask an eighth of what a lord would for letting them go, and this at least. */
+    public static final int TOLL_LEAST = 10;
+
+    /** What robbers ask of one with so much in their purse, before so much strength. They then leave whoever paid alone as long as a lord's side would. */
+    public static int toll(double own, double foes, int purse) {
+        double weaker = foes <= 0 ? 0 : 1 - Math.max(0, Math.min(1, own / foes));
+        return (int) Math.max(TOLL_LEAST, Math.round(Math.max(0, purse) * (PASSAGE + PASSAGE_WEAK * weaker) / 8));
+    }
+
+    /** The share of their purse robbers take from one they brought down who travelled alone. */
+    public static final double ROBBED = 0.10;
+
+    public static int robbed(int purse) {
+        return (int) Math.round(Math.max(0, purse) * ROBBED);
+    }
+
+    /**
+     * What one who travels alone is worth in a fight, on the measure a troop's health times its blow is: their own health, which armour
+     * stretches as it does in the world (a twenty-fifth less of each blow a point, to four fifths), times their blow with what they hold.
+     */
+    public static double alone(double health, double armour, double blow) {
+        return Math.max(0, health) / (1 - 0.04 * Math.max(0, Math.min(20, armour))) * Math.max(1, blow);
+    }
+
+    /**
      * Robbers before an army that speaks to them. They give themselves up, or pay to be left alone, by chance: even odds when their strength is this share of the
      * army's (the first of each pair), falling off this steeply past it (the second), and never when they are as strong.
      */

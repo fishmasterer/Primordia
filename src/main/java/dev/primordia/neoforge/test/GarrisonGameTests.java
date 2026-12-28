@@ -546,11 +546,11 @@ public final class GarrisonGameTests {
     private static dev.primordia.core.civ.rival.RivalCity foeholm(GameTestHelper helper, Place at, int own, int citizens) {
         var server = at.p.server;
         at.barracks(1);
-        at.serve(own, FOOT);
+        if (own > 0) at.serve(own, FOOT);
         var hall = at.town.hall();
         at.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         at.p.setOnGround(true);
-        at.setOut(helper);
+        if (own > 0) at.setOut(helper); // with none, they go alone
         UUID species = UUID.randomUUID();
         dev.primordia.neoforge.species.SpeciesRegistry.get(server).player(UUID.randomUUID(), species, Presets.ALL.get("starter").apply(species), Presets.ALL.get("starter").apply(species), "Foes", "civilization");
         var city = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), "Foeholm", species, 0xC83A32, dev.primordia.core.civ.rival.RivalTrait.BUILDER, helper.getLevel().dimension().location().toString(),
@@ -602,6 +602,112 @@ public final class GarrisonGameTests {
                     } finally {
                         dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
                         unmeet(helper, at);
+                    }
+                }).thenSucceed();
+    }
+
+    /** A city's caravan is spoken to through its master. An army that attacks it fights its guards where they stand, and a beaten caravan is off the road with its crates lying there. */
+    @GameTest(template = "floor", batch = "meeting_caravan", timeoutTicks = 4800)
+    public static void aCaravanOnTheRoadIsSpokenToAndTaken(GameTestHelper helper) {
+        Place at = place(helper, "Cartwall", 0, 0);
+        var city = foeholm(helper, at, 8, 4);
+        var server = at.p.server;
+        var level = helper.getLevel();
+        java.util.Set<UUID> all = java.util.Set.of(city.id(), at.town.id());
+        var some = dev.primordia.neoforge.civ.war.Roamers.forTestsCaravan(server, city.id(), city.id(), at.p.getX() + 6, at.p.getZ(), java.util.Map.of("minecraft:leather", 3));
+        var caravan = some.with(new Roster(List.of(some.roster().stacks().getFirst().withSize(3)))); // few enough to beat
+        dev.primordia.neoforge.civ.war.Roamers.forTestsPut(server, caravan);
+        Runnable over = () -> {
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at.p.blockPosition()).inflate(32)).forEach(net.minecraft.world.entity.Entity::discard);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+            dev.primordia.neoforge.civ.rival.RivalRoads.forTestsTick(server);
+            unmeet(helper, at);
+        };
+        try {
+            dev.primordia.neoforge.civ.rival.RivalRoads.forTestsTick(server);
+            var master = dev.primordia.neoforge.civ.war.Roamers.bearer(caravan.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("A caravan near a player is there, with its master"));
+            helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.open(at.p, caravan, master), "Its master speaks for it");
+            dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).orElse(-1), "lord:fight!");
+            helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p), "Attacked, its guards fight where they stand");
+        } catch (RuntimeException e) {
+            over.run();
+            throw e;
+        }
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.busy(at.p.getUUID()), "It ends"))
+                .thenExecuteAfter(20, () -> {
+                    try {
+                        helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, caravan.id()).isEmpty() && dev.primordia.neoforge.civ.war.Roamers.bearer(caravan.id()).isEmpty(), "Eight beat three guards, and the caravan is off the road");
+                        int hides = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at.p.blockPosition()).inflate(32)).stream()
+                                .filter(i -> i.getItem().is(net.minecraft.world.item.Items.LEATHER)).mapToInt(i -> i.getItem().getCount()).sum();
+                        helper.assertTrue(hides == 48, "Its three crates lie on the road: " + hides);
+                    } finally {
+                        over.run();
+                    }
+                }).thenSucceed();
+    }
+
+    /**
+     * Robbers go for one who travels alone near where they hide: they come up and want money, and whoever pays is left be. Others who get no
+     * answer in money are fought by the traveller alone, and take a tenth of the purse of one they bring down.
+     */
+    @GameTest(template = "floor", batch = "meeting_band_alone", timeoutTicks = 4800)
+    public static void robbersComeForOneAlone(GameTestHelper helper) {
+        Place at = place(helper, "Lonewall", 0, 0);
+        var city = foeholm(helper, at, 0, 4);
+        var server = at.p.server;
+        var level = helper.getLevel();
+        java.util.Set<UUID> all = java.util.Set.of(city.id(), at.town.id());
+        var hall = at.town.hall();
+        int far = dev.primordia.core.civ.roam.RoamRules.HALL + 40; // nobody is gone for by their own Hall
+        List<net.minecraft.world.level.ChunkPos> ground = new ArrayList<>();
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) ground.add(new net.minecraft.world.level.ChunkPos((hall.x() >> 4) + x, (hall.z() + far >> 4) + z));
+        ground.forEach(c -> level.setChunkForced(c.x, c.z, true));
+        at.p.moveTo(hall.x() + 0.5, level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, hall.x(), hall.z() + far), hall.z() + far + 0.5);
+        dev.primordia.neoforge.money.Money.earn(at.p, 1000, dev.primordia.core.money.MoneyRules.LOOT);
+        dev.primordia.neoforge.civ.field.LordMeetings.forTestsOnRoad(at.p, true);
+        int[] before = new int[1];
+        UUID[] next = new UUID[1];
+        Runnable over = () -> {
+            ground.forEach(c -> level.setChunkForced(c.x, c.z, false));
+            dev.primordia.neoforge.civ.field.LordMeetings.forTestsOnRoad(at.p, false);
+            dev.primordia.neoforge.civ.war.Roamers.forTestsForget(server, all);
+            unmeet(helper, at);
+        };
+        helper.startSequence().thenExecuteAfter(20, () -> { // the ground is there by now
+            try {
+                helper.assertTrue(level.canSeeSky(at.p.blockPosition().above()), "They stand in the open");
+                int purse = dev.primordia.neoforge.money.Money.balance(at.p);
+                var first = dev.primordia.neoforge.civ.war.Roamers.forTestsBand(server, city.id(), city.id(), at.p.getX() + 6, at.p.getZ());
+                dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+                helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, first.id()).map(r -> r.purpose().same(dev.primordia.core.civ.roam.Roamer.Goal.HUNT, at.p.getUUID())).orElse(false), "Robbers go for one alone: "
+                        + dev.primordia.neoforge.civ.war.Roamers.get(server, first.id()).map(r -> r.purpose().toString()).orElse("gone") + " " + dev.primordia.neoforge.civ.field.LordMeetings.travellers(server));
+                helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.forTestsRobbers(at.p), "They come up and call out");
+                dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).orElse(-1), "lord:passage!");
+                int paid = purse - dev.primordia.neoforge.money.Money.balance(at.p);
+                helper.assertTrue(paid >= dev.primordia.core.field.MeetingRules.TOLL_LEAST && paid < purse / 8, "They are paid a small part of the purse: " + paid);
+                helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.spared(at.p.getUUID(), first) && dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).isEmpty(), "And leave whoever paid be");
+                dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+                helper.assertFalse(dev.primordia.neoforge.civ.war.Roamers.get(server, first.id()).map(r -> r.purpose().goal() == dev.primordia.core.civ.roam.Roamer.Goal.HUNT).orElse(true), "They go back to what they were about");
+                dev.primordia.neoforge.civ.war.Roamers.scattered(server, first.id());
+                // Others come, and get a fight.
+                next[0] = dev.primordia.neoforge.civ.war.Roamers.forTestsBand(server, city.id(), city.id(), at.p.getX() - 6, at.p.getZ()).id();
+                dev.primordia.neoforge.civ.war.Roamers.forTestsTick(server);
+                helper.assertTrue(dev.primordia.neoforge.civ.field.LordMeetings.forTestsRobbers(at.p), "The next come up too");
+                dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.LordMeetings.forTestsSpeaker(at.p).orElse(-1), "lord:fight!");
+                helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p), "One alone fights them where they stand");
+                before[0] = dev.primordia.neoforge.money.Money.balance(at.p);
+            } catch (RuntimeException e) {
+                over.run();
+                throw e;
+            }
+        }).thenExecuteAfter(40, () -> at.p.kill())
+                .thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.busy(at.p.getUUID()), "It ends"))
+                .thenExecute(() -> {
+                    try {
+                        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(at.p) == before[0] - dev.primordia.core.field.MeetingRules.robbed(before[0]), "They took a tenth of the purse: " + before[0] + ", " + dev.primordia.neoforge.money.Money.balance(at.p));
+                        helper.assertTrue(dev.primordia.neoforge.civ.war.Roamers.get(server, next[0]).filter(r -> dev.primordia.neoforge.civ.field.LordMeetings.spared(at.p.getUUID(), r)).isPresent(), "And go their way, leaving them be for now");
+                    } finally {
+                        over.run();
                     }
                 }).thenSucceed();
     }
