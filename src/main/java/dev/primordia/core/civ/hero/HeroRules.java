@@ -10,6 +10,7 @@ import dev.primordia.core.skill.TalentRules;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.SplittableRandom;
 import java.util.function.ToDoubleFunction;
@@ -104,6 +105,16 @@ public final class HeroRules {
     /** Which of those stays a day of the world is in. */
     public static long time(long day) {
         return Math.floorDiv(day, STAYS);
+    }
+
+    /** How many days whoever waits on a day of the world still stays, that day too. */
+    public static int left(long day) {
+        return STAYS - Math.floorMod(day, STAYS);
+    }
+
+    /** The two skills somebody for hire is known for, the better one first. */
+    public static List<Skill> known(Sheet knows) {
+        return knows.skills().entrySet().stream().filter(e -> e.getValue() > 0).sorted(Map.Entry.<Skill, Double>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).map(Map.Entry::getKey).toList();
     }
 
     /** What somebody for hire has already learnt: two skills they are known for. {@code body} is the way of fighting theirs is made for. */

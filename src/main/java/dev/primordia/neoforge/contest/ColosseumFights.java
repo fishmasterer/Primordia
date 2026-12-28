@@ -17,6 +17,7 @@ import dev.primordia.core.contest.Championship;
 import dev.primordia.core.contest.ColosseumRules;
 import dev.primordia.core.contest.ContestRules;
 import dev.primordia.core.contest.Fighter;
+import dev.primordia.core.contest.RingSide;
 import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.money.MoneyRules;
@@ -96,7 +97,7 @@ public final class ColosseumFights {
     private static final int CROWD = 12, CROWD_TOP = 5;
     /** How many of the city's people come to their seats at a fight in a second. */
     private static final int SEATED = 12;
-    /** Ticks somebody may stand on something high before they are brought down from it: the others can't get at them there. */
+    /** Ticks somebody may stand out of the others' reach before they are brought down. The colosseum itself lets nobody up there ({@code ColosseumLid}); this is for whoever gets there all the same. */
     private static final int PERCHED = 100;
     /** Championships are cried in cities no further off than this. */
     private static final double NEWS = 3000;
@@ -592,6 +593,7 @@ public final class ColosseumFights {
         if (g == null) return;
         CreatureEntity c = Championships.fighter(s.level(), f, g, TAG, s.scene.at(at[0], at[1], at[2]), (float) at[3], new UUID(s.city.getLeastSignificantBits(), side), number * 31L + s.round);
         if (c == null) return;
+        c.setRingSide(s.practice() ? RingSide.ALONE : RingSide.of(side, s.mySide));
         c.goalSelector.addGoal(0, new SparGoal(c, () -> s.state == State.FIGHT && in(s, c) != null, () -> foe(s, c, side)));
         if (s.scene.letIn(() -> s.level().addFreshEntity(c))) s.ring.add(new In(c, number, side));
     }
