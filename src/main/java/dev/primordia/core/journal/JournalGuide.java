@@ -802,7 +802,7 @@ public final class JournalGuide {
                     "A ram or tower at the wall brings out the city's war wagon, once, from a side gate. Knock it out or bring down its crew. Whoever you beat in an assault stays down.",
                     "A vehicle beaten in a siege or raid is only knocked out. It is towed home after the fight. Use it by a Vehicle Workshop to mend it on the pad for a quarter of its cost. One only damaged mends free at home in 5 minutes.")),
             new Page("last_stand", "A city's last stand", List.of(
-                    "Defenders who lose heart run to the Hall. If a tenth of the garrison got there, their governor leads them in a last fight before it. You go in with up to 11 of yours, against 16 at the most. Beat them all and the city is yours.",
+                    "Defenders who lose heart run to the Hall. If a tenth of the garrison got there, their governor leads them in a last fight there. You go in with up to 11 of yours, against 16 at the most. Beat them all and the city is yours.",
                     "Their governor fights among them, and yields when beaten. The fight goes on until the others are beaten too. If a minute passes without a blow, the city has held out.",
                     "In a war between towns, a held city's governor fights by the bell instead, as a champion. Vehicles only shake it there. Throw two stones at it and it comes for your catapult.",
                     "If enough of them ran, the last fight decides the assault. Lose it and the siege goes back to your camp. Those you beat at the walls are still gone. If too few ran, the city falls at the walls.")),

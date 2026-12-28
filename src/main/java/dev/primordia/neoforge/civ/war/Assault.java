@@ -75,6 +75,8 @@ final class Assault {
     private int hall = -1;
     private int still;
     private double health;
+    /** The middle of the ground the hall is fought for on. */
+    private Vec3 middle;
     boolean governorDown;
     /** Who stood on each side at the last look, those who wait counted (for the bar). */
     int ours, theirs;
@@ -360,7 +362,7 @@ final class Assault {
             stage(level, s, c, g, n, attackers);
             return;
         }
-        Vec3 mid = refuge(g);
+        Vec3 mid = middle == null ? refuge(g) : middle;
         List<LivingEntity> ours = new ArrayList<>(attackers.stream().filter(a -> a.position().distanceTo(mid) <= IN_HALL).toList());
         List<CreatureEntity> foes = foes(level, n);
         n.stormers.inHall(level, n, foes, mid, attackers);
@@ -386,7 +388,8 @@ final class Assault {
 
     /** Both sides take their places. */
     private void stage(ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n, List<LivingEntity> attackers) {
-        HallSpots spots = HallSpots.of(level, g);
+        HallSpots spots = HallSpots.of(level, c, g);
+        middle = spots.middle();
         int many = AssaultEnd.hallDefends(ran() + 1); // the governor is one of them
         CityGuards.governor(level, c, g, n, spots.seat());
         n.pool.clear();
@@ -400,7 +403,7 @@ final class Assault {
             // One who shoots and one on foot in turn, while there are both.
             boolean bow = shots < shoot.size() && shots < AssaultEnd.HALL_SHOOT && (i % 2 == 1 || i - 1 - shots >= foot.size() + hired);
             if (bow) shots++;
-            CityGuards.inHall(level, c, g, n, bow ? GuardRules.Kit.WATCHER : i % 4 == 0 ? GuardRules.Kit.WARDEN : GuardRules.Kit.BRAWLER, spots.defender(level, i, bow));
+            CityGuards.inHall(level, c, g, n, bow ? GuardRules.Kit.WATCHER : i % 4 == 0 ? GuardRules.Kit.WARDEN : GuardRules.Kit.BRAWLER, spots.defender(level, bow ? shots - 1 : i - 1 - shots, bow));
         }
         int room = AssaultEnd.hallAttacks(many), at = 0;
         List<LivingEntity> first = new ArrayList<>(attackers);

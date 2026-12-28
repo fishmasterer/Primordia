@@ -313,7 +313,7 @@ public final class BigCityGameTests {
                 var kit = RivalCityWorld.kit(level, c);
                 int seed = (int) id.getLeastSignificantBits();
                 var now = dev.primordia.core.civ.BigCityBuilder.build(c.ground(), kit, seed, CitySize.TOWN);
-                var was = dev.primordia.core.civ.BigCityBuilder.before3(c.ground(), kit, seed, CitySize.TOWN);
+                var was = dev.primordia.core.civ.BigCityBuilder.build(c.ground(), kit, seed, CitySize.TOWN, 2);
                 int[] n = new int[2];
                 now.forEach((x, y, z, b) -> {
                     if (y < 1 || b.equals("air") || was.get(x, y, z) != null) return;
@@ -337,7 +337,7 @@ public final class BigCityGameTests {
                 return;
             }
             var plan = dev.primordia.core.civ.BigCityBuilder.build(c.ground(), RivalCityWorld.kit(level, c), (int) id.getLeastSignificantBits(), CitySize.TOWN);
-            var was = dev.primordia.core.civ.BigCityBuilder.before3(c.ground(), RivalCityWorld.kit(level, c), (int) id.getLeastSignificantBits(), CitySize.TOWN);
+            var was = dev.primordia.core.civ.BigCityBuilder.build(c.ground(), RivalCityWorld.kit(level, c), (int) id.getLeastSignificantBits(), CitySize.TOWN, 2);
             int[] left = new int[2];
             plan.forEach((x, y, z, b) -> {
                 BlockPos p = new BlockPos(c.x() + x, c.y() + y, c.z() + z);
@@ -590,6 +590,7 @@ public final class BigCityGameTests {
         var gate = w.gates().getFirst();
         java.util.function.BiFunction<Integer, Integer, BlockPos> front = (out, side) -> o.offset(w.face(gate, out)[0] + (gate.dx == 0 ? side : 0), 1, w.face(gate, out)[1] + (gate.dz == 0 ? side : 0));
         crowd(helper, level, c);
+        CastleGameTests.court(helper, level, p, c, List.of("lord:" + id, "court:KIN", "court:OTHER_KIN", "court:GUEST", "court:OTHER_GUEST", "court:GUARD", "court:OTHER_GUARD"));
         // Its camp stands before the great gate.
         helper.assertTrue(!Sieges.declare(p, o.offset(-gate.dx * 170, 1, -gate.dz * 170), true), "Behind it there is no gate to plant a banner before");
         helper.assertTrue(Sieges.declare(p, front.apply(30, 6), true), "Declared before its gate");
@@ -632,12 +633,16 @@ public final class BigCityGameTests {
         }
         helper.assertTrue(Storm.forTestsHall(id), "The walls are won, and the hall is next: " + Storm.forTestsRan(id)[0] + " ran");
         for (int i = 0; i < 11; i++) Sieges.forTestsStep(server, id, false);
-        int[] s = w.stand();
-        BlockPos keep = o.offset(s[0], s[2] + 1, s[1]);
-        var chief = Sieges.forTestsChief(level, id).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The governor stands in the keep"));
-        helper.assertTrue(chief.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(keep)) < 36, "by its hall: " + chief.position() + ", " + keep);
-        long guards = Sieges.forTestsDefenders(level, id).stream().filter(e -> e.distanceTo(chief) < 20).count();
-        helper.assertTrue(guards >= 5 && p.distanceTo(chief) < 30, "with those who ran, and the besiegers face them: " + guards + ", " + p.position());
+        RivalCity now = RivalCityData.get(server).get(id).orElseThrow();
+        var hall = dev.primordia.neoforge.civ.rival.HallCourt.place(server, now).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("It has a great hall"));
+        BlockPos seat = dev.primordia.neoforge.civ.rival.HallCourt.at(now, hall, dev.primordia.core.civ.GreatHall.SEAT), door = dev.primordia.neoforge.civ.rival.HallCourt.at(now, hall, dev.primordia.core.civ.GreatHall.DOORSTEP);
+        var chief = Sieges.forTestsChief(level, id).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("The governor stands in the hall"));
+        helper.assertTrue(chief.distanceToSqr(net.minecraft.world.phys.Vec3.atBottomCenterOf(seat)) < 9, "at the high seat: " + chief.position() + ", " + seat);
+        // Everybody is within its walls, on its floor or its gallery, with those who came in by the door.
+        var room = new net.minecraft.world.phys.AABB(net.minecraft.world.phys.Vec3.atLowerCornerOf(seat), net.minecraft.world.phys.Vec3.atLowerCornerOf(door)).inflate(dev.primordia.core.civ.GreatHall.HALF, 0, dev.primordia.core.civ.GreatHall.HALF).expandTowards(0, 6, 0);
+        var guards = Sieges.forTestsDefenders(level, id);
+        helper.assertTrue(guards.size() >= 5 && guards.stream().allMatch(e -> room.contains(e.position()) && !e.isInWall()), "with those who ran about him: " + guards.stream().map(e -> e.blockPosition().subtract(seat).toShortString() + (e.isInWall() ? " in a wall" : "")).toList());
+        helper.assertTrue(room.contains(p.position()) && p.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(door)) < p.position().distanceTo(chief.position()), "and the besiegers face them from the door: " + p.position().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(seat)));
         SiegeGameTests.down(p, id);
         chief.invulnerableTime = 0;
         chief.hurt(level.damageSources().playerAttack(p), 100_000);

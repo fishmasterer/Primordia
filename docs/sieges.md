@@ -94,7 +94,7 @@ The rules are in `core/civ/war/AssaultEnd`, as in Bannerlord. Nobody holds a squ
 
 - **The hall.** 10 seconds after the walls are won up to 11 of you go in: players and companions first, then the best of your troops. Against you stand those who ran, up to 16
   with the governor, up to 12 of them shooting. The governor yields when beaten. Beat all of them and the city is yours. With all of you down, or no blow for a minute, the assault is lost.
-  Until the great hall is built the fight is before the city's Hall, or its keep in a castle.
+  It is fought in the great hall of a city's keep or a castle (`civ/war/HallSpots`), and on the ground before the Hall of a place that has none.
 - **Nobody is left out.** A defender who has struck nobody for a minute while you are inside goes to look for you. One who can't get to you gives up their place and counts as having run.
 - **A Devout city** rings its second bell once a third of its defenders are gone: all who stand take heart. A **Merchant city** offers to pay you off at half.
 - The bar at the top says how many on each side still fight, those who wait counted.

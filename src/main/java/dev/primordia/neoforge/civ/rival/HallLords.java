@@ -1,9 +1,9 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.core.civ.GreatHall;
 import dev.primordia.core.civ.HallSeats;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.roam.Roamer;
@@ -32,7 +32,8 @@ import java.util.UUID;
 
 /**
  * The lords in a rival city's Hall (docs/city-folk.md): the city's own while they rest at home, and those of its ruler's who are
- * inside its walls for food or troops. A ruler at home stands by the bell instead ({@link Civilizations#chief}). They are talked to as
+ * inside its walls for food or troops. Where the place has a great hall they are in that, with the lord's court ({@link HallCourt}), and so is a
+ * ruler at home, who otherwise stands by the bell ({@link Civilizations#chief}). They are talked to as
  * on the road ({@link dev.primordia.neoforge.civ.field.LordMeetings}), and nobody fights here.
  */
 public final class HallLords {
@@ -46,9 +47,9 @@ public final class HallLords {
 
     /** The cities whose lords are in this city's Hall now, its own first. */
     public static List<UUID> in(MinecraftServer server, RivalCity c) {
-        if (c.castle() || RivalCities.holder(server, c.id()).isPresent() || Sieges.shut(server, c.id())) return List.of();
+        if (c.castle() && HallCourt.place(server, c).isEmpty() || RivalCities.holder(server, c.id()).isPresent() || Sieges.shut(server, c.id())) return List.of();
         List<UUID> out = new ArrayList<>();
-        if (home(server, c.id())) out.add(c.id());
+        if (!c.castle() && home(server, c.id())) out.add(c.id());
         for (Roamer r : Roamers.guests(server, c.id())) if (!out.contains(r.city())) out.add(r.city());
         return out.stream().limit(HallSeats.MOST).toList();
     }
@@ -72,9 +73,11 @@ public final class HallLords {
         }
         if (there.size() == in.size()) return;
         List<BlockPos> seats = seats(level, c);
+        boolean great = HallCourt.place(server, c).isPresent();
         for (UUID of : in) {
             if (there.stream().anyMatch(e -> of(e).filter(of::equals).isPresent())) continue;
-            Optional<BlockPos> at = seats.stream().filter(s -> there.stream().noneMatch(e -> e.distanceToSqr(Vec3.atBottomCenterOf(s)) < 4)).findFirst();
+            // In a great hall the high seat is for whoever's hall it is.
+            Optional<BlockPos> at = seats.stream().skip(great && !of.equals(c.id()) ? 1 : 0).filter(s -> there.stream().noneMatch(e -> e.distanceToSqr(Vec3.atBottomCenterOf(s)) < 4)).findFirst();
             if (at.isEmpty()) return;
             CreatureEntity e = RivalCityWorld.spawn(level, c, LORD + of, at.get());
             if (e == null) return;
@@ -83,18 +86,16 @@ public final class HallLords {
             e.setCustomName(name(server, of));
             e.setCustomNameVisible(true);
             e.restrictTo(at.get(), 1);
-            e.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(door(c)));
+            e.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(HallCourt.door(server, c)));
             e.yBodyRot = e.yBodyRotO = e.yHeadRotO = e.getYHeadRot();
             there.add(e);
         }
     }
 
-    private static BlockPos door(RivalCity c) {
-        return new BlockPos(c.x() + RivalCityLayout.CHIEF_HALL[0], c.y() + 1, c.z() + RivalCityLayout.CHIEF_HALL[1]);
-    }
-
-    /** Where they stand in the Hall as it is built. */
+    /** Where they stand: in a great hall before the high seat and at the ends of the dais, else as there is room in the Hall as it is built. */
     static List<BlockPos> seats(ServerLevel level, RivalCity c) {
+        Optional<GreatHall.Place> hall = HallCourt.place(level.getServer(), c);
+        if (hall.isPresent()) return List.of(HallCourt.at(c, hall.get(), GreatHall.SEAT), HallCourt.at(c, hall.get(), GreatHall.BESIDE.get(2)), HallCourt.at(c, hall.get(), GreatHall.BESIDE.get(3)));
         return HallSeats.find((dx, dz) -> {
             BlockPos at = new BlockPos(c.x() + dx, c.y() + 1, c.z() + dz);
             return !free(level, at.below()) && free(level, at) && free(level, at.above()) && !(level.getBlockState(at).getBlock() instanceof net.minecraft.world.level.block.DoorBlock) && roofed(level, at);
@@ -172,7 +173,7 @@ public final class HallLords {
     }
 
     /** Why they won't say where their friends are, if they won't. */
-    private static Optional<Component> closed(ServerPlayer p, RivalCity c) {
+    static Optional<Component> closed(ServerPlayer p, RivalCity c) {
         return town(p).filter(t -> war(p.server, c, t) || RivalCities.relation(p.server, c, t) <= RivalCityRules.HOSTILE).map(t -> Notify.text("civ.hall_lord.where.no", t.name()));
     }
 
@@ -182,20 +183,14 @@ public final class HallLords {
                 .flatMap(id -> RivalCityData.get(p.server).get(id).stream()).filter(x -> !x.castle()).limit(TELLS).toList();
     }
 
-    /** Where each of the others is now. */
-    private static List<Component> where(ServerPlayer p, RivalCity c) {
-        List<Component> out = new ArrayList<>();
-        for (RivalCity o : others(p, c)) {
-            Component who = name(p.server, o.id());
-            Roamer r = Roamers.lordOf(p.server, o.id()).orElse(null);
-            if (r != null) {
-                int far = (int) Math.round(r.from(p.getX(), p.getZ()));
-                Optional<RivalCity> in = Roamers.within(p.server, r);
-                out.add(in.isPresent() ? Notify.text("civ.hall_lord.where.guest", who, in.get().name())
-                        : Notify.text("civ.hall_lord.where.road", who, far, Where.compass(r.x() - p.getX(), r.z() - p.getZ()), Roamers.doing(p.server, r)));
-            } else out.add(Leaders.hiding(p.server, o.id()) ? Notify.text("civ.hall_lord.where.hiding", who) : Notify.text("civ.hall_lord.where.home", who, o.name()));
-        }
-        return out;
+    /** Where a city's lord is now. */
+    static Component where(ServerPlayer p, RivalCity o) {
+        Component who = name(p.server, o.id());
+        Roamer r = Roamers.lordOf(p.server, o.id()).orElse(null);
+        if (r == null) return Leaders.hiding(p.server, o.id()) ? Notify.text("civ.hall_lord.where.hiding", who) : Notify.text("civ.hall_lord.where.home", who, o.name());
+        int far = (int) Math.round(r.from(p.getX(), p.getZ()));
+        return Roamers.within(p.server, r).map(in -> Notify.text("civ.hall_lord.where.guest", who, in.name()))
+                .orElseGet(() -> Notify.text("civ.hall_lord.where.road", who, far, Where.compass(r.x() - p.getX(), r.z() - p.getZ()), Roamers.doing(p.server, r)));
     }
 
     private static Component about(MinecraftServer server, Entity e, RivalCity c) {
@@ -226,7 +221,7 @@ public final class HallLords {
             case ABOUT -> page(p, e, c, about(p.server, e, c));
             case BACK -> page(p, e, c, Notify.text("civ.lord_talk.said.back"));
             case WHERE -> {
-                if (closed(p, c).isEmpty()) CityTalk.folk(p, c, e, name(p.server, c.id()), Notify.text("civ.hall_lord.where.said"), where(p, c), List.of(back()), Optional.empty());
+                if (closed(p, c).isEmpty()) CityTalk.folk(p, c, e, name(p.server, c.id()), Notify.text("civ.hall_lord.where.said"), others(p, c).stream().map(o -> where(p, o)).toList(), List.of(back()), Optional.empty());
             }
             case BARGAIN -> {
                 if (t != null && !war(p.server, c, t) && Bargains.open(p, c, t)) Bargains.show(p, c, t, e);

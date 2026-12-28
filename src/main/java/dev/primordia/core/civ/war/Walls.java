@@ -6,6 +6,7 @@ import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.GreatHall;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
@@ -289,8 +290,8 @@ public abstract sealed class Walls {
             int[] way = CityGround.turned(0, 1, turn);
             front = java.util.Arrays.stream(SiegeRules.Gate.values()).filter(g -> g.dx == way[0] && g.dz == way[1]).findFirst().orElseThrow();
             shift = CityGround.turned(shape.gateX, 0, turn);
-            int[] at = CityGround.turned(shape.keepX, shape.keepZ + 8, turn);
-            stand = new int[] {at[0], at[1], shape.keepRise};
+            int[] at = GreatHall.place(ground, CitySize.CITY, RivalCityLayout.BIG_PLAN_VERSION).orElseThrow().of(GreatHall.STAND);
+            stand = new int[] {at[0], at[2], shape.keepRise};
             depth = BigCityBuilder.depths(shape);
             int a = 0, b = 0;
             while (shape.has(shape.gateX - a - 1, shape.gateZ)) a++;
