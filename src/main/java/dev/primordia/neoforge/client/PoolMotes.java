@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The small lights in a Spawnling's water ({@link PoolLife}): plankton, bubbles from the vents, the shine round glowing
+ * The small lights in a Spawnling's and a creature's water ({@link PoolLife}): plankton, bubbles from the vents, the shine round glowing
  * flora, and by night a trail of sparks behind whatever swims. {@link PoolWater} draws them with its own light.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
@@ -62,7 +62,7 @@ final class PoolMotes {
     public static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.isPaused()) return;
-        LocalPlayer p = PoolView.spawnling(mc);
+        LocalPlayer p = PoolView.swimmer(mc);
         if (p == null || !PoolView.under() || !PoolWater.rich()) {
             SPARKS.clear();
             LAMPS.clear();
@@ -108,7 +108,7 @@ final class PoolMotes {
             double far = Math.sqrt(s.cam().distanceToSqr(k.x(), k.y(), k.z()));
             double a = PoolLife.twinkle(k.x(), k.z(), s.seconds(), glow) * near(far) * Mth.clamp((r - far) / 1.5, 0, 1);
             // The picture is mostly shine, so the speck in its middle is an eighth of it.
-            spot(b, s, right, up, k.x(), k.y(), k.z(), k.size() * (k.mote() ? 4 + 6 * glow : 4), rgb(k.rgb()), a);
+            spot(b, s, right, up, k.x(), k.y(), k.z(), k.size() * (k.mote() ? 4 + 6 * glow : 4) * (PoolView.sea() ? 1.8 : 1), rgb(k.rgb()), a);
         }
         long now = mc.level.getGameTime();
         for (Spark k : SPARKS) {
