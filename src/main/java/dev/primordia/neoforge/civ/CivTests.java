@@ -375,6 +375,7 @@ public final class CivTests {
         TownGroundLayer.finish(server, t); // the wall stands on it
         TownWallLayer.finish(server, t);
         TownDressLayer.finish(server, t);
+        TownLeaves.finish(server, t);
         return t;
     }
 
@@ -464,7 +465,9 @@ public final class CivTests {
         load(level, hall, CityPlan.edge(Towns.size(server, t).rings) + 16);
         Set<CityPlan.Plot> taken = new HashSet<>();
         TownSavedData.get(server).buildings(t.id()).forEach(b -> taken.addAll(b.plots()));
-        return CityPlan.plots(Towns.size(server, t).rings).stream().filter(q -> !taken.contains(q) && level(level, t, q)).findFirst()
+        Optional<CityPlan.Plot> open = CityPlan.plots(Towns.size(server, t).rings).stream().filter(q -> !taken.contains(q) && level(level, t, q)).findFirst();
+        TownLeaves.finish(server, t); // a trunk dug away with the plot leaves the crown that hung past it
+        return open
                 .map(q -> hall.offset(q.minX() + CityPlan.PLOT / 2, 0, q.minZ() + CityPlan.PLOT / 2));
     }
 
