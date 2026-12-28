@@ -8,6 +8,7 @@ import dev.primordia.core.civ.roam.Roamer;
 import dev.primordia.core.civ.vehicle.CrewOrders;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.road.Grounds;
 import dev.primordia.neoforge.civ.vehicle.RoadDriver;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
@@ -295,7 +296,7 @@ public final class RivalRoads {
         if (!level.isPositionEntityTicking(BlockPos.containing(at.x(), 64, at.z()))) return false;
         Vec3 stand = ground(level, at);
         if (p.vehicle != null) return true; // at water it looks for a way round, until it can be over there unseen
-        if (!level.getFluidState(BlockPos.containing(stand.x, stand.y - 1, stand.z)).isEmpty()) return false;
+        if (!level.getFluidState(BlockPos.containing(stand.x, stand.y - 1, stand.z)).isEmpty() || Grounds.hole(level, stand.x, stand.z)) return false; // over a ravine it goes on unseen
         VehicleEntity v = Vehicles.VEHICLE.get().create(level);
         if (v == null) return false;
         float yaw = CrewOrders.yawTowards(at.dx(), at.dz());
@@ -344,8 +345,8 @@ public final class RivalRoads {
         }
         if (!v.isAlive() || v.knockedOut() || p.crew.stream().noneMatch(c -> c.isAlive() && !c.isDowned())) return false;
         Vec3 to = ground(level, at);
-        // Its place waits for it on dry land, so it never has to jump to keep up.
-        if (p.driver.drive(level, v, to, at.dx(), at.dz()) && level.getFluidState(BlockPos.containing(to.x, to.y - 1, to.z)).isEmpty()) {
+        // Its place waits for it on dry land that is in no ravine, so it never has to jump to keep up.
+        if (p.driver.drive(level, v, to, at.dx(), at.dz()) && level.getFluidState(BlockPos.containing(to.x, to.y - 1, to.z)).isEmpty() && !Grounds.hole(level, to.x, to.z)) {
             p.leaves += 20;
             p.late = true;
         } else p.late = false;
