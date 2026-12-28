@@ -398,12 +398,12 @@ public final class JournalGuide {
             new Page("cities", "Rival cities", List.of(
                     "Your Atlas came with your Town Hall; craft another from a map and a compass. It shows the rival cities around your town: 7 solo, 2 more for each extra member. Sneak-use it to survey for a resource node to claim.",
                     "Win each city your own way. Trade: run routes, then make its market keeper an offer for the city (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
-                    "Hold three quarters of your Atlas and the cities you never attacked surrender, unless another town stands by them. Each city's card on the Atlas shows what it likes and how far along you are.",
+                    "Hold three quarters of your Atlas and the cities you never attacked surrender, unless another town stands by them. Come closer to a city on the Atlas to see what it likes and how far along you are.",
                     "A city that joins you flies your colour at once. Its citizens then rebuild it in your town's look, one building a day. The Hall's Towns page can tell it to keep its own look.",
                     "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.",
                     "Its people talk. Use a citizen with an empty hand to hear one true thing about the city. Ask three in a day and its numbers stay on your Atlas for 10 days. Where life is bad a few may ask to come home with you: sneak-use to agree.")),
             new Page("city_sheet", "The city sheet", List.of(
-                    "Every city runs on the same few numbers. Point at a city you have met on your Atlas to see them on its card, or press Its numbers in Towns for all five and why they move.",
+                    "Every city runs on the same few numbers. Come closer to a city you have met on your Atlas and point at the line under its name to see them, or press Its numbers in Towns for all five and why they move.",
                     "Food is how many days its stores last. Order is the mood of its people. Garrison is its guards who are fit to fight. Militia is the citizens who join when it is under siege.",
                     "You see true numbers for 3 days after one of you was there, for 10 days if you talk to three of its people in a day, or always if the city is Friendly or yours. Otherwise the card only says how it looks from outside.",
                     "Try this: visit the nearest city, then read its card. Look at the Garrison before you plan a siege.")),
@@ -422,11 +422,11 @@ public final class JournalGuide {
                     "You can bet up to 150 on yourself before each round. The bets are paid only if you win it all, and early ones pay more. The champion also gains Influence with the city.",
                     "While no championship is open you can practise against thirty of the garrison. You are paid once a day for how many you beat.")),
             new Page("war_map", "The war map", List.of(
-                    "Use the Hall, press Your town, then War map. It is the War tab of your Atlas too. It shows the borders of each side, the cities you have met, your townsmates and crossed swords where a siege or raid is due.",
+                    "Use the Hall, press Your town, then War map. It is your Atlas with War chosen: each side's borders, the cities you have met, the lords and armies your town can see, and red banners where a siege or raid is due.",
                     "The list beside it says what is due, what your town has planned and how each civilization stands to you. Click a row to see its place on the map.",
                     "To pin a plan, press ! and click the map, then write a few words, like Siege here at dusk. Any member may, 12 to a town. Everyone in town hears of it, or reads it when they are next on.",
                     "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. Click a captain of yours in the list to give them a duty. Guards and vehicles take no orders from the map.",
-                    "Raid at dawn, on a city's card in the Atlas, sends your garrison there at the next dawn. If it is as strong as the guards, it brings captives to your Jail and a tenth of the city's goods. The city and its friends think less of you.",
+                    "Raid at dawn, beside a city on the Atlas, sends your garrison there at the next dawn. If it is as strong as the guards, it brings captives to your Jail and a tenth of the city's goods. The city and its friends think less of you.",
                     "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
             new Page("city_prices", "City prices", List.of(
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, about half the usual price. What it is short of costs twice as much, or more.",
@@ -492,7 +492,7 @@ public final class JournalGuide {
                     "A trader walks after you and waits if you leave it behind. A city that is hostile to you may send robbers after it on the way, so don't go alone.",
                     "A city you hold asks for what it lacks when it is unhappy, for loyalty. Your own citizens do too: put right what they ask for, and your town's mood goes up at once.")),
             new Page("winning", "Winning a city", List.of(
-                    "Fill a city's bar to win it, by Trade (blue), Influence (green) or Force (red). They don't add up: your best one fills the bar and the others are marks on it. Each trait likes some ways and resists others, so read its Atlas card first.",
+                    "Fill a city's bar to win it, by Trade (blue), Influence (green) or Force (red). They don't add up: your best one fills the bar and the others are marks on it. Each trait likes some ways and resists others, so look at it on your Atlas first.",
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
                     "With the bar full by Trade, your leader, a steward or the Treasurer names the keeper one of five prices, once a day. Too low and the city refuses. Far too low and it thinks less of you.",
                     "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
@@ -722,6 +722,12 @@ public final class JournalGuide {
                     "Your town's fund pays them. Set a wage limit there, and once the city has a governor it hires one troop a dawn from each of its voices, as long as the wages stay within it.",
                     "With loyalty under 50 the city pays less, and under 25 nothing. Then it rebels about one day in four, unless one troop for every 6 citizens guards it or you are there. Troops don't make it any more loyal.",
                     "Try this: before you leave a city you have just taken, look at how many troops it needs to stay quiet, and move that many in.")),
+            new Page("conquest", "Conquer the world", List.of(
+                    "When your town has raised the last banner, or its allies have joined it, space is open. Your leader may also conquer the world: use the Hall, press Your town, then Towns.",
+                    "Conquer the world first looks for land, which takes about ten minutes. Then it shows how many cities and castles fit. Open the conquest brings them all in, once in a world, under eight empires.",
+                    "The cities and castles your town holds by then stay safe. What you conquer is safe while nobody of your town is on, but not for longer than 7 real days.",
+                    "The empires fight each other, and may go to war with you while you are on. Allied towns that are both in it are one side. You can leave after 5 days and give back what you conquered.",
+                    "A town that doesn't join is left alone by the empires and by everyone in the conquest. Hold every city and castle of it, with your allies, and the world is yours.")),
             new Page("town_wars", "War with another town", List.of(
                     "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Use the Hall, press Your town, then Towns, and name that town your rival. A full day later you can declare war.",
                     "A war is for one thing: tribute, or one city they have won. Sieges start the day after. For tribute, press Lay siege near their Hall by day. For a city, plant a War Banner near its gate.",
@@ -1123,7 +1129,7 @@ public final class JournalGuide {
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
                     new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field", "colosseum"),
                     new Group("sieges", "siege", "siege_ends", "siege_vehicles", "last_stand"),
-                    new Group("towns", "allies", "town_wars"),
+                    new Group("towns", "allies", "town_wars", "conquest"),
                     new Group("end", "spire", "grand_acts")),
             new Chapter("voyage",
                     new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),

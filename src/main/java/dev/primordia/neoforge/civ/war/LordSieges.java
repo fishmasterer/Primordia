@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.util.ServerScoped;
+import java.util.Map;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.rival.Garrisons;
@@ -127,11 +130,19 @@ public final class LordSieges {
         return Optional.empty();
     }
 
+    /** A city, and a side that gave up a siege of it. */
+    private record Lifted(UUID city, UUID side) {}
+
+    /** When it did: it doesn't come back for a day. Without this a lord between two cities went from one to the other and back, a siege begun and lifted each time. */
+    private static final ServerScoped<Map<Lifted, Long>> LIFTED = ServerScoped.of(java.util.HashMap::new); // memory-only: after a restart they may come a day sooner
+
     /**
      * Whether a lord of {@code home} may besiege a city their side is at war with: one players hold only while that war goes on, not a rival side's last,
      * nor one that somebody else besieges, and only while their own side holds few enough ({@link LordSiegeRules#most}).
      */
     static boolean may(MinecraftServer server, RivalCity home, RivalCity c) {
+        Long lifted = LIFTED.get().get(new Lifted(c.id(), RealmWars.side(server, home.id())));
+        if (lifted != null && WorldClock.now(server) - lifted < LordSiegeRules.AGAIN) return false;
         if (!Roamers.foe(server, home, c) || !RealmWars.atWar(server, home.id(), c.id()) || Sieges.on(server, c.id()).isPresent() || FreeCities.is(server, c.id())
                 || dev.primordia.neoforge.civ.rival.BigCityWorld.building(server, c)) return false;
         if (on(server, c.id()).filter(x -> !RealmWars.side(server, x.by()).equals(RealmWars.side(server, home.id()))).isPresent()) return false;
@@ -215,6 +226,7 @@ public final class LordSieges {
         if (lords.isEmpty()) {
             tell(server, List.of(c.id(), by.id()), "civ.lord_siege.lifted", ChatFormatting.GRAY, c.name());
             RealmBench.note("siege given up, after days", was.stood() / 24000.0);
+            LIFTED.get().put(new Lifted(c.id(), RealmWars.side(server, by.id())), WorldClock.now(server));
             return null;
         }
         Camp camp = was.later(PartyRules.STEP);
@@ -361,6 +373,7 @@ public final class LordSieges {
             return Optional.of("All the engines before " + c.name() + " stand. The assault comes within a minute or two");
         }
         if (!may(server, by, c)) return Optional.empty();
+        LIFTED.get().keySet().removeIf(l -> l.city().equals(c.id()));
         Roamer r = Roamers.forTestsLord(server, by.id(), p.getX() + p.getLookAngle().x * 10, p.getZ() + p.getLookAngle().z * 10);
         int many = Math.max(RoamRules.FULL, (int) Math.ceil(5 * inside(server, c)));
         Squad all = RivalArmies.trooped(server, by, Squad.trained(UUID.randomUUID(), Squad.Rank.GUARD, Optional.empty(), many, by.species(), RivalCityWorld.claimant(by.id())));
@@ -374,11 +387,18 @@ public final class LordSieges {
         return Data.get(server).get().size();
     }
 
+    /** Whoever gave up a siege of these may come back at once. */
+    static void forTestsAgain(Set<UUID> cities) {
+        LIFTED.get().keySet().removeIf(l -> cities.contains(l.city()));
+    }
+
     public static void forTestsCamp(MinecraftServer server, Camp camp) {
+        LIFTED.get().keySet().removeIf(l -> l.city().equals(camp.city()));
         Data.get(server).update(l -> java.util.stream.Stream.concat(l.stream().filter(c -> !c.city().equals(camp.city())), java.util.stream.Stream.of(camp)).toList());
     }
 
     public static void forTestsForget(MinecraftServer server, Set<UUID> cities) {
+        LIFTED.get().keySet().removeIf(l -> cities.contains(l.city()));
         Data.get(server).update(l -> l.stream().filter(c -> !cities.contains(c.city()) && !cities.contains(c.by())).toList());
     }
 

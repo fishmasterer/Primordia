@@ -1,22 +1,42 @@
 # The Atlas
 
-![The Atlas, zoomed in](atlas.png)
+![The land of the Atlas and what stands on it, drawn outside the game](atlas.png)
 
-A painted map of the town's home world. It shows everything and orders nothing.
+The town's home world as a small land of blocks, looked down on from high in the south. It gives no orders of its own except to pin a
+plan, and to choose where a captain stands guard.
 
 - **Land**: chunks within 96 blocks of a member of the town are read as they walk (only chunks already loaded, 12 a
-  second for each player, nearest first) and saved for the whole town. Anywhere else is blank paper. The chunk underfoot is
-  read again, so new buildings and dug land show up in time.
+  second for each player, nearest first) and saved for the whole town, each with its ground and how high it lies. Clouds lie over
+  the rest. The chunk underfoot is read again, so new buildings and dug land show up in time. Land saved before heights were kept
+  gets gentle ones from what it is made of, until someone walks there again.
 - **Older worlds**: land round the Hall, met cities, tribes, Claim Posts and roads that was never recorded is guessed from
   its biomes when the Atlas opens, without loading a chunk, and replaced once someone goes there.
 - **Borders**: each nation's land is washed in its colour. Yours is your town's colour and takes in every city that answers
   to you; so do other towns' you have met. The cities of one civilization share a colour and a border (`docs/civilizations.md`). A border reaches 120 blocks round a
   village, 160 round a town and 200 round a city or a Hall. It only shows who answers to whom: no rule reads it. Rumoured
   cities have none, since a border would give away where they are.
-- **City sheets**: a met city's card shows its Food, Order, Garrison and Militia, or how it looks from outside; your Hall's
-  tooltip shows your own (`docs/city-sheet.md`).
-- **Using it**: drag to move, scroll or + and - to zoom, ? for the key, click a city for its card. The War tab is the town's war map (`docs/civilizations.md`).
+- **What stands on it**: the Hall, cities by their size, other towns, castles, tribes, wellsprings, Claim Posts and wrecks, each a model of
+  blocks in its people's colour. Places that would stand in each other when seen from afar give way to the greater.
+- **Four words** choose what stands in the light: All, Yours, Trade or War. The rest is dimmed.
+- **Getting about**: drag, scroll or + and -, and < and > for the next place, west to east, so a controller reaches everything. A click picks a
+  place; Come closer, or a second click, goes down beside it.
+- **Beside a city** its leader stands before it. The three ways to win it are told with what fills each next, and here you write to
+  the leader or raid at dawn. The line under its name, pointed at, has its Food, Order, Garrison and Militia (`docs/city-sheet.md`). Your
+  Hall shows your own. The server tells of a city's leader only when somebody comes closer, and only of a city that is met.
+- **War** is the town's war map (`docs/civilizations.md`).
 
-`AtlasLand` packs a chunk into 16 bytes (`Kind` is saved by its place in the list: add new ones at the end). `AtlasPainter`
-turns the land, borders, roads and pictures into pixels, with no Minecraft in it. The screen paints again only when the view
-or the news changes. `-Pshots=atlas` founds a town in natural land, visits three cities and takes four pictures.
+## Whom the town sees
+
+`WorldSight.of(server, town)` decides it, and only reads. A lord, an army, robbers or a caravan is on the Atlas while within 200 blocks of
+a member, the Hall, a city or castle the town holds or a party of the town. Lords who joined an army are counted with whoever leads it. A siege
+by rival lords shows if the town has met the city. A city the town hasn't met is never named: its lord is "a lord from afar". It is
+as things stood when the Atlas was opened.
+
+## In code
+
+- `core/civ/rival/atlas/` has no Minecraft in it: `Ground` lays the land in tiles at 13 levels, from 4 blocks a column up, `Models` builds
+  places and figures, `Lens` is the view. `AtlasLandView` lays them on other threads and draws them; `AtlasScreen` is the words.
+- `AtlasLand` packs a chunk into 16 bytes of ground and 16 of heights. `Kind` is saved by its place in the list: add new ones at the end.
+  Heights are saved beside the ground, so older versions still read the land.
+- `-Pshots=atlas` founds a town in natural land, visits three cities and takes pictures of all of the above, a small window among them.
+- `-Pshots=screens` runs the town sheet, the Party screen and the Atlas one after another in one start of the game.

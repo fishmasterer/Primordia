@@ -41,7 +41,7 @@ public final class AtlasLands {
     static final int SIGHT = 6;
     /** Chunks read for one player in one go, every {@link #EVERY} ticks; and guessed for one opening of the Atlas. */
     static final int READS = 12, EVERY = 20, GUESSES = 1000;
-    /** Chunks kept for one town (about 1.5 MB); past it the map stops growing. */
+    /** Chunks kept for one town (about 2.5 MB); past it the map stops growing. */
     static final int MAX_CHUNKS = 65536;
 
     /** The chunks in sight of one, as steps from it, nearest first. */
@@ -127,7 +127,7 @@ public final class AtlasLands {
         int[] top = new int[n * n];
         for (int j = 0; j < n; j++)
             for (int i = 0; i < n; i++) top[j * n + i] = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, i * 4 + 2, j * 4 + 2);
-        byte[] out = new byte[AtlasLand.PER_CHUNK];
+        byte[] out = new byte[AtlasLand.KEPT];
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int j = 0; j < n; j++)
             for (int i = 0; i < n; i++) {
@@ -143,6 +143,7 @@ public final class AtlasLands {
                 int rise = top[Math.min(n - 1, j + 1) * n + Math.min(n - 1, i + 1)] - top[Math.max(0, j - 1) * n + Math.max(0, i - 1)];
                 if (i == 0 || i == n - 1 || j == 0 || j == n - 1) rise = Math.round(rise * 1.5f); // a shorter run at the chunk's rim
                 out[j * n + i] = AtlasLand.cell(kind, kind.water() ? AtlasLand.FLAT : AtlasLand.shadeOf(rise), false);
+                out[AtlasLand.PER_CHUNK + j * n + i] = AtlasLand.height(y);
             }
         return out;
     }
@@ -195,12 +196,17 @@ public final class AtlasLands {
             CompoundTag out = new CompoundTag();
             towns.forEach((id, l) -> {
                 long[] keys = l.chunks.keySet().stream().mapToLong(Long::longValue).sorted().toArray();
-                byte[] cells = new byte[keys.length * AtlasLand.PER_CHUNK];
-                for (int n = 0; n < keys.length; n++) System.arraycopy(l.chunks.get(keys[n]), 0, cells, n * AtlasLand.PER_CHUNK, AtlasLand.PER_CHUNK);
+                byte[] cells = new byte[keys.length * AtlasLand.PER_CHUNK], heights = new byte[cells.length];
+                for (int n = 0; n < keys.length; n++) {
+                    byte[] c = l.chunks.get(keys[n]);
+                    System.arraycopy(c, 0, cells, n * AtlasLand.PER_CHUNK, AtlasLand.PER_CHUNK);
+                    if (c.length == AtlasLand.KEPT) System.arraycopy(c, AtlasLand.PER_CHUNK, heights, n * AtlasLand.PER_CHUNK, AtlasLand.PER_CHUNK);
+                }
                 CompoundTag t = new CompoundTag();
                 t.putString("Dim", l.dim);
                 t.putLongArray("Chunks", keys);
                 t.putByteArray("Cells", cells);
+                t.putByteArray("Heights", heights);
                 out.put(id.toString(), t);
             });
             tag.put("Towns", out);
@@ -213,10 +219,17 @@ public final class AtlasLands {
             for (String id : towns.getAllKeys()) {
                 CompoundTag t = towns.getCompound(id);
                 long[] keys = t.getLongArray("Chunks");
-                byte[] cells = t.getByteArray("Cells");
+                byte[] cells = t.getByteArray("Cells"), heights = t.getByteArray("Heights"); // no heights in worlds from before they were kept
                 Map<Long, byte[]> chunks = new HashMap<>();
-                for (int i = 0; i < keys.length && (i + 1) * AtlasLand.PER_CHUNK <= cells.length; i++)
-                    chunks.put(keys[i], java.util.Arrays.copyOfRange(cells, i * AtlasLand.PER_CHUNK, (i + 1) * AtlasLand.PER_CHUNK));
+                for (int i = 0; i < keys.length && (i + 1) * AtlasLand.PER_CHUNK <= cells.length; i++) {
+                    int from = i * AtlasLand.PER_CHUNK, to = from + AtlasLand.PER_CHUNK;
+                    byte[] c = java.util.Arrays.copyOfRange(cells, from, to);
+                    if (to <= heights.length && heights[from] != 0) {
+                        c = java.util.Arrays.copyOf(c, AtlasLand.KEPT);
+                        System.arraycopy(heights, from, c, AtlasLand.PER_CHUNK, AtlasLand.PER_CHUNK);
+                    }
+                    chunks.put(keys[i], c);
+                }
                 d.towns.put(UUID.fromString(id), new Land(t.getString("Dim"), chunks));
             }
             return d;
