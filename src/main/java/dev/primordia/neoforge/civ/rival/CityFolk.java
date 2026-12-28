@@ -213,7 +213,7 @@ public final class CityFolk {
     /** A button on one of their screens, checked again here. Whether it was one of theirs. */
     static boolean act(ServerPlayer p, Entity e, String action) {
         Optional<Person> found = person(p.server, e);
-        if (!action.startsWith("folk:") && (!action.startsWith("voice:") || found.isEmpty())) return false;
+        if (!action.startsWith("folk:") && !(WarTalk.is(action) && found.filter(x -> x.folk() == Folk.JAILER).isPresent()) && (!action.startsWith("voice:") || found.isEmpty())) return false;
         if (found.isEmpty() || RivalCityWorld.shut(p, found.get().city().id())) return true;
         Person x = found.get();
         RivalCity c = x.city();
@@ -233,6 +233,11 @@ public final class CityFolk {
         Optional<Town> town = town(p);
         if (town.isPresent()) {
             Town t = town.get();
+            Optional<Component> settled = x.folk() == Folk.JAILER ? CityJailDesk.lord(p, c, t, action) : Optional.empty();
+            if (settled.isPresent()) {
+                first(p, e, x, settled.get());
+                return true;
+            }
             switch (action) {
                 case MARKET -> {
                     if (x.folk().trades() && MarketDesk.closed(p, c, t).isEmpty()) {

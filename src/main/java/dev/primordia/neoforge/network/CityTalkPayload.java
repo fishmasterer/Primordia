@@ -22,6 +22,8 @@ public record CityTalkPayload(int entity, String city, Component title, Componen
                               List<Action> actions, int relation, List<String> feeling) implements CustomPacketPayload {
     /** As many buttons as the screen has room for. */
     public static final int MAX_ACTIONS = 10;
+    /** The longest an action's id may be: a word or two and a place's own id. */
+    public static final int MAX_ID = 80;
     /** An action id ending in this closes the screen once pressed (starting a song you then play in the world, a goodbye). */
     public static final String CLOSES = "!";
 
@@ -47,7 +49,7 @@ public record CityTalkPayload(int entity, String city, Component title, Componen
         b.writeVarInt(Math.min(m.actions.size(), MAX_ACTIONS));
         for (int i = 0; i < Math.min(m.actions.size(), MAX_ACTIONS); i++) {
             Action a = m.actions.get(i);
-            b.writeUtf(a.id, 32);
+            b.writeUtf(a.id, MAX_ID);
             b.writeUtf(a.label, 128);
             b.writeUtf(a.hint, 512);
             b.writeBoolean(a.enabled);
@@ -67,7 +69,7 @@ public record CityTalkPayload(int entity, String city, Component title, Componen
         for (int i = 0; i < n; i++) notes.add(ComponentSerialization.STREAM_CODEC.decode(b));
         int k = Math.min(b.readVarInt(), MAX_ACTIONS);
         List<Action> actions = new ArrayList<>();
-        for (int i = 0; i < k; i++) actions.add(new Action(b.readUtf(32), b.readUtf(128), b.readUtf(512), b.readBoolean()));
+        for (int i = 0; i < k; i++) actions.add(new Action(b.readUtf(MAX_ID), b.readUtf(128), b.readUtf(512), b.readBoolean()));
         int relation = b.readVarInt() - 1_000, f = Math.min(b.readVarInt(), 16);
         List<String> feeling = new ArrayList<>();
         for (int i = 0; i < f; i++) feeling.add(b.readUtf(256));

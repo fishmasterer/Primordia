@@ -73,7 +73,10 @@ buttons: `neoforge/civ/rival/CityJailDesk`.
 - **Your people** whom the city took when it stormed a city of yours (`docs/town-wars.md`) are bought back here, for what the governor asks. It works in a war too.
 - **Captives** you bring are bought as the governor buys them (`docs/captives.md`).
 
-**Not as in Bannerlord:** nobody breaks out or bribes a guard. Lords aren't held yet.
+- **Leaders your town holds** (`docs/leaders.md`, "Captive leaders") sit in the cells of the first of its cities to have a jail (`LordCells`), and can be talked to through the bars. The town's leader
+  takes ransom for them or lets them go there, at that city's jailer, or at a jailer of their own side.
+
+**Not as in Bannerlord:** nobody breaks out or bribes a guard.
 
 ## Lords in the Hall
 

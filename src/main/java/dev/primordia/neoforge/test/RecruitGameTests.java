@@ -414,4 +414,56 @@ public class RecruitGameTests {
         data.setShown(c.id(), 0, 0);
         done(helper, at, c.id());
     }
+
+    /** Lords a town holds sit in the jail of a city of its own, and are ransomed at the jailer or let go in their cell. */
+    @GameTest(template = "floor", batch = "city_jail_lords", timeoutTicks = 100)
+    public static void lordsATownHoldsSitInItsJail(GameTestHelper helper) {
+        Place at = place(helper, "Lockwick");
+        ServerPlayer p = at.p();
+        var server = p.server;
+        RivalCity c = at.city(45, 20), one = at.city(400, 20), two = at.city(800, 20);
+        var data = RivalCityData.get(server);
+        data.setShown(c.id(), 0, dev.primordia.core.civ.CitySize.TOWN.ordinal() + 1);
+        dev.primordia.neoforge.civ.rival.CityPlanning.forTestsShow(server, c.id());
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, c.id(), at.town().id(), dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 50);
+        for (RivalCity x : List.of(one, two)) dev.primordia.neoforge.civ.war.LordCaptives.take(server, x.id(), at.town());
+        helper.assertTrue(dev.primordia.neoforge.civ.war.LordCaptives.held(server, at.town().id()).size() == 2, "Both are held");
+        java.util.function.Supplier<List<Entity>> cells = () -> {
+            for (int i = 0; i < 2; i++) dev.primordia.neoforge.civ.rival.RivalCityWorld.forTestsHall(helper.getLevel(), c);
+            return List.copyOf(dev.primordia.neoforge.civ.rival.RivalCityWorld.folk(server, c.id()).stream().filter(e -> e.getPersistentData().getString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE).startsWith("cell:")).toList());
+        };
+        var in = cells.get();
+        helper.assertTrue(in.size() == 2 && in.get(0).distanceTo(in.get(1)) > 2, "Each in a cell of their own: " + in.size());
+
+        int ward = dev.primordia.neoforge.civ.rival.CityPlanning.shown(server, c.id(), dev.primordia.core.civ.CityWards.Kind.JAIL).orElseThrow();
+        var jailer = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(jailer);
+        jailer.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, c.id());
+        jailer.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "worker:" + dev.primordia.core.civ.CityGrid.WARDS.get(ward).id());
+        // What a button is called fits on the wire, both ways: an id too long would throw the player off the server.
+        var talk = new dev.primordia.neoforge.network.CityTalkPayload(1, c.id().toString(), net.minecraft.network.chat.Component.literal("?"), net.minecraft.network.chat.Component.literal("?"), List.of(),
+                dev.primordia.neoforge.civ.rival.WarTalk.peace(p, one, at.town()));
+        helper.assertTrue(talk.actions().stream().anyMatch(a -> a.id().equals("captive:ransom:" + one.id())), "Their own side pays for them");
+        var wire = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), server.registryAccess());
+        dev.primordia.neoforge.network.CityTalkPayload.STREAM_CODEC.encode(wire, talk);
+        helper.assertTrue(dev.primordia.neoforge.network.CityTalkPayload.STREAM_CODEC.decode(wire).actions().equals(talk.actions()), "The page arrives whole");
+        for (var a : talk.actions()) {
+            var pressed = new dev.primordia.neoforge.network.CityTalkActionPayload(1, a.id());
+            dev.primordia.neoforge.network.CityTalkActionPayload.STREAM_CODEC.encode(wire, pressed);
+            helper.assertTrue(dev.primordia.neoforge.network.CityTalkActionPayload.STREAM_CODEC.decode(wire).equals(pressed), "and so does a press");
+        }
+        int had = Money.fund(server, at.town().id());
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, jailer.getId(), "captive:ransom:" + one.id());
+        helper.assertTrue(Money.fund(server, at.town().id()) > had && !dev.primordia.neoforge.civ.war.LordCaptives.captive(server, one.id()), "Ransomed at the jailer");
+        in = cells.get();
+        helper.assertTrue(in.size() == 1, "and gone from the cell: " + in.size());
+        p.moveTo(in.get(0).position());
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, in.get(0).getId(), "captive:free:" + two.id());
+        helper.assertTrue(!dev.primordia.neoforge.civ.war.LordCaptives.captive(server, two.id()) && cells.get().isEmpty(), "Let go in the cell");
+        jailer.discard();
+        dev.primordia.neoforge.civ.rival.RivalCityWorld.forTestsHide(server, c.id());
+        dev.primordia.neoforge.civ.war.LordCaptives.forTestsForget(server, java.util.Set.of(one.id(), two.id()));
+        data.setShown(c.id(), 0, 0);
+        done(helper, at, c.id(), one.id(), two.id());
+    }
 }

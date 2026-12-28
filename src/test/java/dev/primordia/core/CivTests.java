@@ -5044,6 +5044,9 @@ public final class CivTests {
             var held = java.util.Map.of(jail.orElseThrow(), dev.primordia.core.civ.CityWards.Kind.JAIL);
             var jailer = dev.primordia.core.civ.CityWards.job(look, size, dev.primordia.core.civ.CityGrid.WARDS.get(jail.get()), held).orElseThrow();
             check("its jailer has room to stand", jailer.name().equals("Jailer") && open(CityBuilder.build(CityKit.of(look, null, null), size, 7, held), jailer.dx(), jailer.dz()));
+            var cells = dev.primordia.core.civ.CityWards.cells(look, size, dev.primordia.core.civ.CityGrid.WARDS.get(jail.get()), held);
+            var jailed = CityBuilder.build(CityKit.of(look, null, null), size, 7, held);
+            check("a prisoner has room in each of its cells", cells.size() == 5 && cells.stream().allMatch(s -> open(jailed, s[0], s[2])));
             for (int[] at : dev.primordia.core.civ.CityBackStreet.yard(w)) check("thugs have room in the yard", open(plan, at[0], at[1]));
         }
         java.util.Set<dev.primordia.core.civ.rival.GangRules.Kind> jobs = new java.util.HashSet<>();
