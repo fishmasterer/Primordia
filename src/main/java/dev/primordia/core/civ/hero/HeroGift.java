@@ -28,7 +28,7 @@ public enum HeroGift {
     SPARE(0.25),
     /** The party's pace: held under what a rival's party could still catch. */
     PACE(0.15),
-    /** Blocks further off that foes are seen. */
+    /** Blocks further off that foes are seen, on top of what points of Scouting give. */
     SIGHT(64);
 
     public final double most;

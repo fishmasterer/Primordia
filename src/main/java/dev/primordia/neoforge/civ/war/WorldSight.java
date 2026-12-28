@@ -9,6 +9,7 @@ import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.skill.Tracks;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,10 +27,10 @@ import java.util.UUID;
 public final class WorldSight {
     private WorldSight() {}
 
-    /** How far off, in blocks, a party on the road is seen. */
+    /** How far off, in blocks, a party on the road is seen from a town or a city it holds. Players and parties see as far as their scouts do ({@link Tracks#sight}). */
     public static final int SEES = 200;
 
-    public enum Kind { LORD, ARMY, ROBBERS, CARAVAN }
+    public enum Kind { LORD, ARMY, ROBBERS, CARAVAN, TRACKS, HIDEOUT }
 
     /**
      * A party on the road.
@@ -48,7 +49,7 @@ public final class WorldSight {
         RivalCityData data = RivalCityData.get(server);
         String dim = t.hall().dim();
         long now = server.overworld().getGameTime();
-        List<double[]> eyes = eyes(server, data, t, dim);
+        List<Eye> eyes = eyes(server, data, t, dim);
         List<LordArmy> armies = LordArmies.all(server);
 
         List<Siege> sieges = new ArrayList<>();
@@ -62,7 +63,7 @@ public final class WorldSight {
 
         List<Seen> parties = new ArrayList<>();
         for (Roamer r : Roamers.all(server)) {
-            if (!r.dim().equals(dim) || r.inside() > now || eyes.stream().noneMatch(e -> Math.hypot(e[0] - r.x(), e[1] - r.z()) <= SEES)) continue;
+            if (!r.dim().equals(dim) || r.inside() > now || eyes.stream().noneMatch(e -> e.sees(server, dim, r))) continue;
             // Lords in an army stand with whoever leads it, and those before a city are its siege.
             Optional<LordArmy> army = r.lord() ? armies.stream().filter(a -> a.has(r.city())).findFirst() : Optional.empty();
             if (army.isPresent() && army.get().isJoined(r.city())) continue;
@@ -83,17 +84,25 @@ public final class WorldSight {
         return new Sight(parties, sieges);
     }
 
+    /** Somebody who looks out: how far, and whether from a wall, where neither woods nor small numbers hide anyone. */
+    private record Eye(double x, double z, double sight, boolean wall) {
+        boolean sees(MinecraftServer server, String dim, Roamer r) {
+            double far = Math.hypot(x - r.x(), z - r.z());
+            return far <= sight && (wall || RivalCities.level(server, dim).filter(l -> Tracks.shows(l, r.x(), r.z(), Roamers.number(server, r), sight, far)).isPresent());
+        }
+    }
+
     /** Where the town looks out from. */
-    private static List<double[]> eyes(MinecraftServer server, RivalCityData data, Town t, String dim) {
-        List<double[]> out = new ArrayList<>();
-        out.add(new double[]{t.hall().x(), t.hall().z()});
+    private static List<Eye> eyes(MinecraftServer server, RivalCityData data, Town t, String dim) {
+        List<Eye> out = new ArrayList<>();
+        out.add(new Eye(t.hall().x(), t.hall().z(), SEES, true));
         for (UUID m : RivalCities.members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null && !p.isSpectator() && p.level().dimension().location().toString().equals(dim)) out.add(new double[]{p.getX(), p.getZ()});
+            if (p != null && !p.isSpectator() && p.level().dimension().location().toString().equals(dim)) out.add(new Eye(p.getX(), p.getZ(), Tracks.sight(p), false));
         }
-        for (var x : Armies.all(server)) if (x.town().equals(t.id()) && x.dim().equals(dim)) out.add(new double[]{x.x(), x.z()});
-        for (UUID id : data.atlas(t.id())) if (RivalActs.holder(server, id).filter(h -> h.id().equals(t.id())).isPresent()) data.get(id).filter(c -> c.dim().equals(dim)).ifPresent(c -> out.add(new double[]{c.x(), c.z()}));
-        for (RivalCity c : data.castles()) if (c.dim().equals(dim) && RivalActs.holder(server, c.id()).filter(h -> h.id().equals(t.id())).isPresent()) out.add(new double[]{c.x(), c.z()});
+        for (var x : Armies.all(server)) if (x.town().equals(t.id()) && x.dim().equals(dim)) out.add(new Eye(x.x(), x.z(), Tracks.sight(server, x), false));
+        for (UUID id : data.atlas(t.id())) if (RivalActs.holder(server, id).filter(h -> h.id().equals(t.id())).isPresent()) data.get(id).filter(c -> c.dim().equals(dim)).ifPresent(c -> out.add(new Eye(c.x(), c.z(), SEES, true)));
+        for (RivalCity c : data.castles()) if (c.dim().equals(dim) && RivalActs.holder(server, c.id()).filter(h -> h.id().equals(t.id())).isPresent()) out.add(new Eye(c.x(), c.z(), SEES, true));
         return out;
     }
 

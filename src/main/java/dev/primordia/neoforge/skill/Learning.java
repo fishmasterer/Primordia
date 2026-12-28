@@ -1,11 +1,14 @@
 package dev.primordia.neoforge.skill;
 
+import dev.primordia.api.event.CityEvent;
+import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillParts;
 import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageFlow;
+import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.stage.Stages;
@@ -44,6 +47,9 @@ public final class Learning {
         });
         BodySkills.register();
         MinecraftActs.register();
+        Tracks.register();
+        NeoForge.EVENT_BUS.addListener((CityEvent.Met e) -> TownSavedData.get(e.getServer()).get(e.getTown())
+                .ifPresent(t -> PartySkills.teach(e.getServer(), t.leader(), Skill.SCOUTING, ScoutRules.MET)));
     }
 
     /** Whether a skill is open to a player yet: closed ones are hidden and learn nothing. */

@@ -110,6 +110,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientContest.set(msg));
     }
 
+    public static void tracks(dev.primordia.neoforge.network.TracksPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> TracksClient.set(msg));
+    }
+
     public static void skills(dev.primordia.neoforge.network.SkillsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientSkills.set(msg.sheet()));
     }

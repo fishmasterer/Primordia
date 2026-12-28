@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.skill;
 
 import dev.primordia.core.claim.Relation;
+import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillRules;
 import dev.primordia.neoforge.claim.Claims;
@@ -18,11 +19,14 @@ import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
@@ -61,6 +65,10 @@ public final class MinecraftActs {
             if (e.getEntity() instanceof ServerPlayer p) e.setNewSpeed((float) (e.getNewSpeed() * (1 + SkillRules.mining(PartySkills.best(p, Skill.BUILDING)))));
             else if (e.getEntity().level().isClientSide) e.setNewSpeed((float) (e.getNewSpeed() * (1 + SkillRules.mining(clientBuilding))));
         });
+        bus.addListener(EventPriority.LOWEST, (PlayerInteractEvent.RightClickItem e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && !e.isCanceled() && e.getItemStack().is(Items.MAP)) teach(p, Skill.SCOUTING, ScoutRules.MAP);
+        });
+        WorldClock.everyPlayer(20, MinecraftActs::walked);
         bus.addListener(EventPriority.LOWEST, (BabyEntitySpawnEvent e) -> { if (e.getCausedByPlayer() instanceof ServerPlayer p) teach(p, Skill.PROVIDING, SkillRules.BRED); });
         bus.addListener(EventPriority.LOWEST, (AnimalTameEvent e) -> { if (e.getTamer() instanceof ServerPlayer p) teach(p, Skill.BEFRIENDING, SkillRules.TAMED); });
         bus.addListener((TradeWithVillagerEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) teach(p, Skill.TRADING, SkillRules.VILLAGER); });
@@ -117,6 +125,31 @@ public final class MinecraftActs {
                 || !(level.getBlockEntity(e.getPos()) instanceof RandomizableContainerBlockEntity c) || c.getLootTable() == null || !c.canOpen(p)
                 || ChestBlock.isChestBlockedAt(level, e.getPos())) return;
         teach(p, Skill.LOOTING, SkillRules.CHEST);
+    }
+
+    // ---- new land ----------------------------------------------------------------------------------------------------
+
+    /** Where a player has been: the chunk they are in, and the structures they came upon. */
+    private static final class Way {
+        long chunk = Long.MIN_VALUE;
+        final Set<Long> structures = new HashSet<>();
+    }
+
+    private static final ServerScoped<Map<UUID, Way>> WAYS = ServerScoped.perPlayer(HashMap::new); // memory-only: the land itself remembers who lived near it
+
+    private static void walked(ServerPlayer p) {
+        if (p.getAbilities().flying || p.isSpectator() || !Learning.open(p, Skill.SCOUTING)) return;
+        ChunkPos at = p.chunkPosition();
+        Way way = WAYS.get().computeIfAbsent(p.getUUID(), k -> new Way());
+        if (way.chunk == at.toLong()) return;
+        boolean first = way.chunk == Long.MIN_VALUE;
+        way.chunk = at.toLong();
+        LevelChunk chunk = p.serverLevel().getChunkSource().getChunkNow(at.x, at.z);
+        if (first || chunk == null || chunk.getInhabitedTime() > ScoutRules.NEW) return;
+        teach(p, Skill.SCOUTING, ScoutRules.LAND);
+        chunk.getAllReferences().forEach((s, starts) -> {
+            if (s.step() == GenerationStep.Decoration.SURFACE_STRUCTURES) for (long start : starts) if (way.structures.add(start)) teach(p, Skill.SCOUTING, ScoutRules.STRUCTURE);
+        });
     }
 
     // ---- creatures and people ---------------------------------------------------------------------------------------

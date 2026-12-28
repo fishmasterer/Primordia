@@ -627,6 +627,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.UseAbilityPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.GiveUpPayload.TYPE, dev.primordia.neoforge.network.GiveUpPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.GiveUpPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.TracksPayload.TYPE, dev.primordia.neoforge.network.TracksPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.tracks(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SkillsPayload.TYPE, dev.primordia.neoforge.network.SkillsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.skills(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.WeaponBookPayload.TYPE, dev.primordia.neoforge.network.WeaponBookPayload.STREAM_CODEC,

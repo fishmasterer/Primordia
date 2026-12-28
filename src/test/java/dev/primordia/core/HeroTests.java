@@ -16,6 +16,7 @@ import dev.primordia.core.civ.war.RosterRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.UnseenFight;
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Sheet;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillBook;
@@ -38,6 +39,7 @@ final class HeroTests {
     static void run() {
         sheets();
         points();
+        scouting();
         learning();
         choices();
         howMany();
@@ -91,6 +93,23 @@ final class HeroTests {
     }
 
     /** What a point gives and what learning takes ({@link SkillRules}). */
+    private static void scouting() {
+        check("sight by day, by night and at the top", ScoutRules.sight(0, false, 0) == 96 && ScoutRules.sight(0, true, 0) == 48 && Math.abs(ScoutRules.sight(300, false, 0) - 240) < 1e-9 && ScoutRules.sight(300, false, 9_999) == 480);
+        check("a few stay hidden longer, and the woods hide everyone", ScoutRules.shows(100, 1, false) < ScoutRules.shows(100, 100, false) && ScoutRules.shows(100, 100_000, false) == 100 && ScoutRules.shows(100, 100_000, true) == 70);
+        check("a hideout is spotted close by and never past the reach", ScoutRules.hideout(100, 0) == 1 && ScoutRules.hideout(100, 120) == 0 && ScoutRules.hideout(100, 60) == 0.75);
+        check("many leave tracks more often, and longer; snow covers them", ScoutRules.leavesNone(50) == 0 && ScoutRules.lasts(10, 0, false) < ScoutRules.lasts(100, 0, false) && ScoutRules.lasts(9_999, 1, false) == ScoutRules.LONGEST && ScoutRules.lasts(9_999, 1, true) == ScoutRules.LONGEST / 2);
+        check("nobody finds tracks without the skill", !ScoutRules.finds(0, 0, 0, 100, false) && ScoutRules.finds(50, 0, 10, 60, false));
+        check("old, far, small and at night are harder", !ScoutRules.finds(50, 0, 41, 60, false) && !ScoutRules.finds(50, ScoutRules.LONGEST, 10, 60, false) && !ScoutRules.finds(50, 0, 10, 60, true) && ScoutRules.finds(300, ScoutRules.LONGEST, 100, 20, false));
+        check("a fact for each 25 points", !ScoutRules.tells(24, ScoutRules.Fact.SIZE) && ScoutRules.tells(25, ScoutRules.Fact.SIZE) && ScoutRules.tells(250, ScoutRules.Fact.NAME) && !ScoutRules.tells(249, ScoutRules.Fact.NAME));
+        boolean within = true;
+        for (int v = 0; v <= 300; v += 10) for (long seed = -20; seed < 20; seed++) for (int n = 0; n < 40; n++) {
+            int[] a = ScoutRules.about(v, n, seed);
+            within &= a[0] >= 0 && a[0] <= n && n <= a[1] && a[1] - a[0] <= 10;
+        }
+        check("a guess holds the truth, and the top knows it", within && ScoutRules.about(300, 17, 5)[0] == 17 && ScoutRules.about(300, 17, 5)[1] == 17 && ScoutRules.about(0, 17, 5)[1] - ScoutRules.about(0, 17, 5)[0] == 10);
+        check("a lord's track teaches more than a friend's, and standing still nothing", ScoutRules.found(0, 30, ScoutRules.LORD) == 10 * ScoutRules.found(0, 30, 1) && ScoutRules.travelled(0.1, 20, false) == 0 && ScoutRules.travelled(4.3, 30, true) > ScoutRules.travelled(4.3, 30, false));
+    }
+
     private static void points() {
         check("a point costs 30, then 10 and its number more", SkillRules.experience(1) == 30 && SkillRules.experience(2) == 71 && Math.abs(SkillRules.experience(100) - 219_150) < 1 && SkillRules.experience(300) > 4.9e6);
         boolean back = true;

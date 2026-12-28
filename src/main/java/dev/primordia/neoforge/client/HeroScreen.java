@@ -5,6 +5,7 @@ import dev.primordia.core.civ.hero.HeroGift;
 import dev.primordia.core.civ.hero.HeroPerk;
 import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.rival.TradeRank;
+import dev.primordia.core.skill.ScoutRules;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.tribe.KinStory;
 import dev.primordia.neoforge.client.ui.FocusCard;
@@ -345,7 +346,7 @@ public final class HeroScreen extends Screen implements CampView.Shown {
             case TRADING -> Math.round(100 * (1 - TradeRank.cut(1, level))) + "%";
             case PROVIDING -> String.format(java.util.Locale.ROOT, "%.1f", HeroRules.points(of, HeroGift.LOYALTY));
             case HEALING -> Math.round(100 * HeroRules.points(of, HeroGift.MEND)) + "%";
-            case SCOUTING -> Math.round(100 * HeroRules.points(of, HeroGift.PACE)) + "%";
+            case SCOUTING -> String.valueOf((int) ScoutRules.further(level));
             default -> Math.round(100 * HeroRules.points(of, HeroGift.DAMAGE)) + "%";
         };
     }

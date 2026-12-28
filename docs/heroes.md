@@ -37,7 +37,7 @@ Six, 0 to 300, on a sheet like a player's ([skills](skills.md)), and each grows 
 | Trading | Trades while they are with the player | The keeper's cut in cities' markets from 6% down to 3.75% |
 | Providing | Governing a place, or leading a crew or the garrison of the town | 2 loyalty a day and 15% more income in the place they govern |
 | Healing | Being a town's Healer, and hurt troops in the party at dawn | 1% more of the hurt mend each dawn a point, and heroes recover 0.5% faster |
-| Scouting | The way they walk with the player | 10% more pace |
+| Scouting | The way they walk with the player | The party sees 144 blocks further ([scouting](scouting.md)) |
 
 At 150 and at 250 a skill offers two talents (`HeroPerk` in code; players never read "perk"), of which one can be had, for good.
 

@@ -23,6 +23,7 @@ changing what anybody knows. Beside it is what today taught, for the most a day 
 | Evading (player) | A step, hop or brace costs 0.1% less stamina |
 | Befriending | 0.5% more standing from each deed that pleases a species, a tribe or a city |
 | Leading | 0.1 morale a point, and one more troop for each 4 points, 170 at most |
+| Scouting | Their party sees 0.48 blocks further a point, finds tracks and reads more from them ([scouting](scouting.md)) |
 | Tactics | A party led by a hero does 0.1% better in a fight nobody sees |
 | Looting | 0.25% more money, food and goods after a won fight |
 | Providing | Food goes 0.1% further on the road; loyalty and income in the place a hero governs |
@@ -30,7 +31,7 @@ changing what anybody knows. Beside it is what today taught, for the most a day 
 | Building | A tribe's or town's builders work 0.25% faster (by its leader's), a siege camp 0.1%, and the player digs 0.03% faster |
 | Trading | The keeper's cut, 6% down to 3.75%, and for a player their trade rank, one for each 75 points ([city prices](city-prices.md)) |
 | Carving (player) | The odds of good work and the stamina for it ([weapons](weapon-parts.md)) |
-| Leading, a way of fighting, Trading, Providing, Healing, Scouting (heroes) | [Heroes](heroes.md), "Skills" |
+| Leading, a way of fighting, Trading, Providing, Healing (heroes) | [Heroes](heroes.md), "Skills" |
 
 ## Learning by doing
 
@@ -51,6 +52,7 @@ sheet as one change. The numbers are Bannerlord's where it has them; the rest ar
 | Evading | A sidestep that a blow missed by 40, a brace 25, a parry 60 | The same, against Minecraft's mobs |
 
 | Befriending | 40 for each point of standing won | Taming an animal, 200; curing a villager, 750 |
+| Scouting | Tracks and hideouts found, an hour on the road with a party, a city met ([scouting](scouting.md)) | Land nobody has lived near, 10 a chunk; a structure on it, 100; an empty map used, 50 |
 | Leading | A dawn on the road, 1,000 with 16 troops; a fight won, 500; each recruit and each troop made better, 40 | None: it needs followers |
 | Tactics | A fight of a party of theirs won, 1,000, or not, 500 | A pillager raid beaten, 1,000 |
 | Looting | Each credit found after a fight, 1; each captive taken or sold, 40 | A structure's chest nobody had opened, 150 |

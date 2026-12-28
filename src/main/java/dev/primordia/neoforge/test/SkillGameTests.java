@@ -15,6 +15,7 @@ import dev.primordia.neoforge.form.PlayerHeavy;
 import dev.primordia.neoforge.skill.BodySkills;
 import dev.primordia.neoforge.skill.Learning;
 import dev.primordia.neoforge.skill.Skills;
+import dev.primordia.neoforge.skill.Tracks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -27,6 +28,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.List;
 import java.util.Optional;
 
 /** What players learn by doing, and what it gives them ({@link Learning}, {@link BodySkills}). */
@@ -207,6 +209,37 @@ public final class SkillGameTests {
         for (int i = 0; i < 4; i++) all += dev.primordia.neoforge.skill.PartySkills.warmth(p, 1);
         helper.assertTrue(all == 6, "Half as much again, with nothing lost to rounding: " + all);
         helper.assertTrue(dev.primordia.neoforge.skill.PartySkills.warmth(null, 4) == 4, "Nobody's is nobody's");
+        helper.succeed();
+    }
+
+    /** Robbers' tracks and their hideout: found by whoever has the skill, told by how much, and shown to nobody else. */
+    @GameTest(template = "floor", batch = "skill_tracks", timeoutTicks = 200)
+    public static void tracksAreFoundByAScout(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.survival(helper), other = TestPlayers.survival(helper);
+        for (ServerPlayer who : List.of(p, other)) {
+            Forms.set(who, Optional.of(Presets.ALL.get("starter").apply(who.getUUID())));
+            TestPlayers.ready(who);
+        }
+        String dim = p.level().dimension().location().toString();
+        var none = new java.util.UUID(0, 0);
+        var squad = new dev.primordia.core.civ.war.Squad(java.util.UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.GUARD, Optional.empty(), 40, List.of(), none, dev.primordia.core.claim.Claimant.player(none), 0, 0);
+        var robbers = new dev.primordia.core.civ.roam.Roamer(java.util.UUID.randomUUID(), dev.primordia.core.civ.roam.Roamer.Kind.BAND, none, "", new dev.primordia.core.civ.war.Roster(List.of(squad)),
+                new dev.primordia.core.civ.roam.Roamer.Purpose(dev.primordia.core.civ.roam.Roamer.Goal.HOME, none, p.getX(), p.getZ(), 0), dim, p.getX(), p.getZ(), p.getX(), p.getZ(), 0, 0, 0, 0, Optional.empty());
+        try {
+            Tracks.forTestsTrack(p.server, robbers, p.getX() + 5, p.getZ(), 0);
+            Tracks.forTestsLook(p);
+            helper.assertTrue(Tracks.found(p, dim).isEmpty(), "Nobody finds tracks without the skill");
+            Skills.set(p.server, p.getUUID(), Skill.SCOUTING, 130);
+            double before = value(p, Skill.SCOUTING);
+            Tracks.forTestsLook(p);
+            var found = Tracks.found(p, dim);
+            helper.assertTrue(found.size() == 1 && found.get(0).line().contains("Robbers") && !found.get(0).line().contains("enemies"), "At 130 the kind is told, and not yet whether they are enemies: " + found);
+            helper.assertTrue(value(p, Skill.SCOUTING) > before, "Which teaches");
+            Tracks.forTestsLook(p);
+            helper.assertTrue(Tracks.found(p, dim).size() == 1 && Tracks.found(other, dim).isEmpty(), "Once, and only for the one who found them");
+        } finally {
+            Tracks.forTestsForget();
+        }
         helper.succeed();
     }
 }

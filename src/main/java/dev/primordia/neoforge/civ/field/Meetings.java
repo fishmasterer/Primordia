@@ -29,6 +29,7 @@ import dev.primordia.neoforge.entity.BattleFallEvent;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.CityTalkPayload;
 import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.skill.Tracks;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -135,14 +136,14 @@ public final class Meetings {
         if (busy(p.getUUID())) return;
         Party own = ready(p).orElse(null);
         if (own == null) return;
-        double sight = HeroRules.best(Heroes.with(p), HeroGift.SIGHT);
-        List<RivalArmies.Army> near = RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), MeetingRules.LOST + sight).stream().filter(a -> hostile(p.server, own, a)).toList();
+        double sight = Tracks.sight(p);
+        List<RivalArmies.Army> near = RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), sight + MeetingRules.LOST - MeetingRules.SEEN).stream().filter(a -> hostile(p.server, own, a)).toList();
         seen.get().removeIf(s -> s.player.equals(p.getUUID()) && near.stream().noneMatch(a -> a.id().equals(s.army)));
         RivalArmies.Army nearest = null;
         for (RivalArmies.Army a : near) {
             Pair pair = new Pair(p.getUUID(), a.id());
             double far = far(p, a);
-            if (far <= MeetingRules.SEEN + sight && seen.get().add(pair)) sighted(p, a, far);
+            if (Tracks.shows(p.serverLevel(), a.x(), a.z(), number(p.server, a), sight, far) && seen.get().add(pair)) sighted(p, a, far);
             if (!parted.get().containsKey(pair) && !taken(a.id()) && (nearest == null || far < far(p, nearest))) nearest = a;
         }
         // Nobody marches into a cave after someone, and a leader inside is met when they come out.

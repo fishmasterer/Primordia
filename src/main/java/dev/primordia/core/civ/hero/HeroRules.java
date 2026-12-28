@@ -156,7 +156,6 @@ public final class HeroRules {
             case RECOVER -> 0.005 * of.applyAsDouble(Skill.HEALING);
             case LOYALTY -> 2 * of.applyAsDouble(Skill.PROVIDING) / Skill.TOP;
             case INCOME -> 0.0005 * of.applyAsDouble(Skill.PROVIDING);
-            case PACE -> 0.10 * of.applyAsDouble(Skill.SCOUTING) / Skill.TOP;
             default -> 0;
         };
     }
