@@ -75,6 +75,19 @@ public final class MomentTests {
             @Override
             public boolean clear(double[] a, double[] b) { return true; }
         });
+        check("in open water the last view looks where it likes", open.under() == 0);
+        double bank = Math.hypot(HERE.poolX() - HERE.x(), HERE.poolZ() - HERE.z()) + 1; // a wall of earth just past the stone
+        Spots.Ground shut = new Spots.Ground() {
+            @Override
+            public double top(double x, double z) { return 64; }
+
+            @Override
+            public boolean clear(double[] a, double[] b) { return Math.hypot(b[0] - HERE.x(), b[2] - HERE.z()) < bank; }
+        };
+        View last = Opening.view(Opening.CRACK, HERE, Spots.find(HERE, shut), STAND, true);
+        double yaw = Math.toRadians(last.yaw());
+        double[] eye = {last.x(), last.y(), last.z()}, look = {last.x() - Math.sin(yaw) * 3, last.y(), last.z() + Math.cos(yaw) * 3};
+        check("and with a wall there it turns to the water", shut.clear(eye, look));
         check("in a pit there are none", none.beam() == null && none.rise() == null && none.far() == null && none.near() == null);
         for (double t = 0; t < Opening.END; t += 0.1) if (bad(Opening.view(t, HERE, none, STAND, true))) {
             check("and the scene still has a view at " + t, false);

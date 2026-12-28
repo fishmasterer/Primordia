@@ -169,6 +169,27 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /**
+     * Server → client: the Lab's study screen ({@link Labs#tell}): the creatures {@code Aboard}, the {@code Worlds} they are of, and the
+     * species under study with how long it takes yet. {@code Open}: with where the bench is, for a screen that opens.
+     */
+    public record Study(CompoundTag tag) implements CustomPacketPayload {
+        public static final Type<Study> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_study"));
+        public static final StreamCodec<ByteBuf, Study> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.COMPOUND_TAG, Study::tag, Study::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Client → server: study this species at the bench ({@link Labs#begin}). */
+    public record StudyIt(String species) implements CustomPacketPayload {
+        public static final Type<StudyIt> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_study_it"));
+        public static final StreamCodec<ByteBuf, StudyIt> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(64), StudyIt::species, StudyIt::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Client → server: a change to who crews the ship they are in ({@link Berths#act}): add, give, home or list, whom to list (a job's id, or {@link Berths#ANYONE}) and the page of them. */
     public record MateAct(String act, java.util.UUID who, String list, int page) implements CustomPacketPayload {
         public static final Type<MateAct> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "shipmate_act"));

@@ -92,13 +92,13 @@ public final class MarketDesk {
     /** Crates that still count for the town's route today, or -1 with no route. */
     private static int deliveries(ServerPlayer p, RivalCity c, Town t) {
         return !TradeRoutes.isOpen(p.server, c.id(), t.id()) ? -1
-                : Math.max(0, TradeRoute.left(TradeRoutes.grade(p.server, c.id(), t), TradeRoutes.doneToday(p.server, c.id(), t.id())));
+                : TradeRoutes.left(p.server, c, t);
     }
 
     /** A trade as the player sent it: everything is worked out again here, and either all of it happens or none. */
     public static void trade(ServerPlayer p, MarketTradePayload msg) {
         Entity e = p.serverLevel().getEntity(msg.entity());
-        if (e == null || e.distanceTo(p) > CityTalk.REACH || !RivalCityWorld.KEEPER.equals(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) return;
+        if (e == null || e.distanceTo(p) > CityTalk.REACH || !RivalCityWorld.keeps(e.getPersistentData().getString(RivalCityWorld.TAG_ROLE))) return;
         Optional<RivalCity> c = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (c.isEmpty() || t.isEmpty() || RivalCityWorld.shut(p, c.get().id())) return;
@@ -165,6 +165,7 @@ public final class MarketDesk {
             Notify.news(p, Notify.Tone.HINT, "civ.heroes.sold", Money.text(more));
         }
         Markets.traded(p, msg.crates(), each);
+        Doors.passed(p.server, c, sold + bought, Doors.at(p, c) && Doors.toll(p.server, c, t.id()) > 0 ? dev.primordia.core.civ.rival.DoorRules.toll(gets, costs, m.markUp()) : 0);
 
         int counted = 0, won = 0;
         for (var x : msg.crates().entrySet()) {

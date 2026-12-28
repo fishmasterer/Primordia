@@ -6,7 +6,7 @@ with `CityPrices` for what a city is going through and `PriceBand` for the keepe
 `neoforge/civ/rival/Markets` (stock, purses, caravans, prices seen), `CityMarket` (one look at a city's prices), `MarketDesk` (a trade) and
 `client/MarketScreen`. Numbers: the `market` part of `civ_tuning.json`, with `crate` and `mark_up` in its `income` part.
 
-A crate is 16 of one item. A market deals in the 18 goods of `RivalCityRules.GOODS`; a route still takes a crate of anything else, at half the usual pay.
+A crate is 16 of one item. A market deals in the 21 goods of `RivalCityRules.GOODS`; a route still takes a crate of anything else, at half the usual pay.
 
 ## Stock
 
@@ -22,6 +22,7 @@ A crate is 16 of one item. A market deals in the 18 goods of `RivalCityRules.GOO
   of the rest, and 0.3 of what it wants. "Other" goods come with passing traders.
 - **Supply** is what the city is used to having. Each day it goes 15% of the way to the stock. The price looks mostly at the supply, so a
   glut comes on slowly and fades slowly: a store that is doubled in one go brings the price to 0.86 at once, to 0.73 on day 8, and to 0.93 after 40 days.
+- What nobody of a city's home (land, sea or caves) can make reaches it as little as what it wants: `LayerGoods`, [doors.md](doors.md).
 - A besieged city gets nothing in, and only uses.
 - It is the city's own stock: every town and caravan shares it.
 

@@ -126,6 +126,7 @@ public final class RivalCityWorld {
         WorldClock.every(RivalCityLayout.PASS_TICKS, RivalCityWorld::tick);
         WorldClock.every(WIDE_TICKS, RivalCityWorld::buildWide);
         CityLooks.register();
+        Doors.register();
         Colosseums.register();
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && cityOf(e.getEntity()).isPresent() && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
@@ -150,7 +151,7 @@ public final class RivalCityWorld {
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
                 return;
             }
-            if (e.getEntity() instanceof ServerPlayer p && KEEPER.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))) {
+            if (e.getEntity() instanceof ServerPlayer p && keeps(e.getTarget().getPersistentData().getString(TAG_ROLE))) {
                 if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND)
                     cityOf(e.getTarget()).ifPresent(id -> keeperUsed(p, id, p.getItemInHand(e.getHand()), e.getTarget()));
                 e.setCanceled(true);
@@ -179,7 +180,7 @@ public final class RivalCityWorld {
         Optional<RivalCity> c = cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));
         if (c.isEmpty()) return Optional.empty();
         String role = e.getPersistentData().getString(TAG_ROLE);
-        role = role.startsWith(WORKER) ? "worker" : role.equals("militia") || role.equals("honour") ? "guard" : role;
+        role = role.startsWith(WORKER) ? "worker" : role.equals("militia") || role.equals("honour") || role.equals(Doors.GUARD) ? "guard" : role.equals(Doors.KEEPER) ? KEEPER : role;
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         String mood = "wary";
         if (town.isPresent()) {
@@ -191,6 +192,11 @@ public final class RivalCityWorld {
                     ? "hostile" : relation >= 0 ? "friendly" : "wary";
         }
         return Optional.of(new String[] {c.get().name(), role, mood});
+    }
+
+    /** Whether folk in this role trade for their city: its market keeper, or the keeper of its door. */
+    static boolean keeps(String role) {
+        return KEEPER.equals(role) || Doors.KEEPER.equals(role);
     }
 
     public static Optional<UUID> cityOf(Entity e) {
@@ -1381,15 +1387,22 @@ public final class RivalCityWorld {
      */
     @Nullable
     public static CreatureEntity performer(ServerLevel level, RivalCity c, BlockPos at, Vec3 towards) {
+        CreatureEntity e = apart(level, c, PERFORMER, at, towards);
+        if (e != null) e.setCustomName(Notify.text("civ.preaching.set.performer", c.name()));
+        return e;
+    }
+
+    /** One of a city's folk apart from those it shows, at a post, facing {@code towards}: whoever called it out sends it in again. */
+    @Nullable
+    static CreatureEntity apart(ServerLevel level, RivalCity c, String role, BlockPos at, Vec3 towards) {
         boolean showing = shown.get().containsKey(c.id());
-        CreatureEntity e = spawn(level, c, PERFORMER, at);
+        CreatureEntity e = spawn(level, c, role, at);
         if (e == null) return null;
         shown.get().get(c.id()).remove(e.getUUID());
         if (!showing) shown.get().remove(c.id());
         e.restrictTo(at, 1);
         e.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, towards);
         e.yBodyRot = e.yBodyRotO = e.yHeadRotO = e.getYHeadRot();
-        e.setCustomName(Notify.text("civ.preaching.set.performer", c.name()));
         return e;
     }
 
@@ -1499,6 +1512,11 @@ public final class RivalCityWorld {
             }
         }
         CityTalk.keeper(p, c, keeper);
+    }
+
+    /** For tests: a player uses one of the city's keepers with what is in their hand. */
+    public static void forTestsKeeper(ServerPlayer p, UUID city, Entity keeper) {
+        keeperUsed(p, city, p.getMainHandItem(), keeper);
     }
 
     /** The chief talks: where your town stands with the city, what the city values, what it is short of. */

@@ -495,7 +495,8 @@ public final class RivalCityRules {
     public static final List<String> GOODS = List.of("minecraft:oak_log", "minecraft:spruce_log", "minecraft:sand",
             "minecraft:cobblestone", "minecraft:wheat", "minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:leather",
             "minecraft:white_wool", "minecraft:glass", "minecraft:clay_ball", "minecraft:cod", "minecraft:sugar_cane",
-            "minecraft:pumpkin", "minecraft:honeycomb", "minecraft:redstone", "minecraft:coal", "minecraft:string");
+            "minecraft:pumpkin", "minecraft:honeycomb", "minecraft:redstone", "minecraft:coal", "minecraft:string",
+            "minecraft:prismarine_shard", "minecraft:ink_sac", "minecraft:amethyst_shard"); // a contract keeps its good by its place here: only add at the end
 
     /** Three wants and one speciality for a board rotation, from goods not local to it; deterministic per city and rotation. */
     public static Board board(long seed, long rotation, List<String> local) {
@@ -505,6 +506,15 @@ public final class RivalCityRules {
         java.util.Collections.shuffle(pool, r);
         String spec = local.isEmpty() ? GOODS.get(r.nextInt(GOODS.size())) : local.get(r.nextInt(local.size()));
         return new Board(List.copyOf(pool.subList(0, Math.min(3, pool.size()))), spec);
+    }
+
+    /** The board of a city by its home: one below wants only what its home can't make, and sells what it does. */
+    public static Board board(long seed, long rotation, List<String> local, dev.primordia.core.dwell.Dwelling home) {
+        if (LayerGoods.made(home).isEmpty()) return board(seed, rotation, local);
+        Random r = new Random(seed ^ (rotation * 0x2545F4914F6CDD1DL));
+        List<String> pool = new ArrayList<>(LayerGoods.lacks(home));
+        java.util.Collections.shuffle(pool, r);
+        return new Board(List.copyOf(pool.subList(0, 3)), LayerGoods.made(home).get(r.nextInt(LayerGoods.made(home).size())));
     }
 
     public record Board(List<String> wants, String speciality) {}

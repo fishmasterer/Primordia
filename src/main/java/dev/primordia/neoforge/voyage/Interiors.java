@@ -968,6 +968,7 @@ public final class Interiors {
         if (!p.isSpectator() && !(p.getVehicle() instanceof Perch) && !inRoom(p.server, p.position()) && !Doorways.inDoorway(p)) toDoor(p, plot);
         if (!p.isSpectator() && r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.WORKSHOP) && atBench(p, plot))
             Voyage.findBody(p.server, r.get()).ifPresent(Interiors::workshop);
+        Labs.second(p, plot, r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.LAB));
         if (r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY))
             Voyage.findBody(p.server, r.get()).ifPresent(s -> {
                 SickBays.tend(s, p);
@@ -1231,7 +1232,7 @@ public final class Interiors {
                 else Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.room_cut");
             }
             case STUDY_BENCH -> {
-                if (ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.LAB)) Labs.study(p, ship);
+                if (ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.LAB)) Labs.open(p, ship);
                 else Notify.bar(p, Notify.Tone.NOTE, "voyage.inside.room_cut");
             }
             case BAY -> Holds.open(p, ship, null);
@@ -1340,6 +1341,14 @@ public final class Interiors {
         return ship(Voyage.Data.get(p.server), plotOf(p)).map(r -> r.stats().has(dev.primordia.core.voyage.ship.RoomKind.GALLEY)).orElse(false);
     }
 
+    /** Whether a player stands within so many blocks of one of a plot's pieces. */
+    static boolean near(ServerPlayer p, int plot, Rooms.Piece piece, double reach) {
+        Rooms.Corner c = Rooms.corner(plot);
+        for (Rooms.Spot s : shellOf(p.server, plot).all(piece))
+            if (p.distanceToSqr(c.x() + s.x() + 0.5, c.y() + s.y() + 0.5, c.z() + s.z() + 0.5) <= reach * reach + 1) return true;
+        return false;
+    }
+
     /** Whether a player inside is at the Workshop's bench: working it, or within a few blocks. */
     private static boolean atBench(ServerPlayer p, int plot) {
         if (p.containerMenu instanceof BenchMenu b && b.plot == plot) return true;
@@ -1383,7 +1392,26 @@ public final class Interiors {
     private static void chartTable(ServerPlayer p, ShipEntity ship) {
         net.minecraft.nbt.CompoundTag chart = Jumps.chart(p, ship);
         chart.putBoolean("ReadOnly", true);
+        table(p, dev.primordia.core.voyage.ship.Rooms.Piece.CHART_TABLE).ifPresent(at -> chart.put("Table", Ledgers.table(p, ship, at)));
         dev.primordia.neoforge.network.Net.send(p, new VoyagePayloads.Chart(chart));
+    }
+
+    /** The piece of a kind nearest to a player inside a ship, and the floor before it, for a screen that looks at it: "At" and "Floor". */
+    static Optional<net.minecraft.nbt.CompoundTag> table(ServerPlayer p, Rooms.Piece piece) {
+        int plot = plotOf(p);
+        if (plot == 0) return Optional.empty();
+        Rooms.Shell shell = shellOf(p.server, plot);
+        return shell.all(piece).stream().min(java.util.Comparator.comparingDouble(s -> p.distanceToSqr(place(plot, s).getCenter()))).map(s -> {
+            net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+            t.putLong("At", place(plot, s).asLong());
+            t.putLongArray("Floor", AboardBodies.floor(p.serverLevel(), plot, shell).stream().filter(f -> f.y() == s.y() && Math.abs(f.x() - s.x()) <= 5 && Math.abs(f.z() - s.z()) <= 5)
+                    .mapToLong(f -> place(plot, f).asLong()).toArray());
+            return t;
+        });
+    }
+
+    public static Optional<net.minecraft.nbt.CompoundTag> forTestsTable(ServerPlayer p, Rooms.Piece piece) {
+        return table(p, piece);
     }
 
     /** The name of the star or planet a ship is at, or nothing between stars and at the home world. */

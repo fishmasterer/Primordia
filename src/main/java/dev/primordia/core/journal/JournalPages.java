@@ -25,7 +25,7 @@ public final class JournalPages {
         public SpeciesRow {
             if (seen == null) seen = SpeciesRecord.Sighting.NONE;
             if (bond == null) bond = "";
-            study &= dev.primordia.core.progress.StudyLadder.FULL;
+            study &= dev.primordia.core.progress.StudyLadder.FULL | dev.primordia.core.progress.StudyLadder.ABOARD;
             pieces = pieces == null ? Map.of() : Map.copyOf(pieces);
         }
 

@@ -40,7 +40,7 @@ to the server only. What is drawn (light, shadows, dust) goes by where the body 
 
 ## What is still missing below
 
-- **War, sieges, raids and marching armies** between the layers, and a player's own town down there. Roads and traders end at the shore.
+- **War, sieges, raids and marching armies** between the layers, and a player's own town down there. Roads end at the shore, and goods go through a gate ([doors.md](doors.md)).
 - **Other maps:** the Atlas, the compass and the tribe screens show x and z only. A city's Atlas card says where it lies.
 - **Planets** keep their peoples in a record of their own ([planet-peoples.md](planet-peoples.md)), which has no dwelling yet.
 

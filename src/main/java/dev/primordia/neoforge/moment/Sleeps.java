@@ -17,11 +17,14 @@ import dev.primordia.neoforge.start.StartWorld;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.wild.spawn.SpawnProbe;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
@@ -49,6 +52,9 @@ public final class Sleeps {
     /** Where the young one stands when the shell cracks, in blocks before the Nest; and how grown it is. */
     private static final double[] FACES = {1.75, 2.2, 2.7};
     private static final double YOUNG = 0.6;
+    /** What an ordinary animal jumps with: a block and a little. */
+    private static final double STEP_UP = 0.42;
+    private static final ResourceLocation LOW = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "startled");
 
     /** One player's scene. */
     static final class Take {
@@ -301,15 +307,41 @@ public final class Sleeps {
     /** Dry, level ground before the Nest for the young one to stand on, or null. */
     private static Vec3 face(Take t) {
         for (double far : FACES) {
-            Vec3 at = t.ahead(far);
-            BlockPos b = BlockPos.containing(at);
-            for (int y = b.getY() + 1; y >= b.getY() - 1; y--) {
-                BlockPos on = new BlockPos(b.getX(), y, b.getZ());
-                if (!t.level.getBlockState(on.below()).isFaceSturdy(t.level, on.below(), net.minecraft.core.Direction.UP) || !t.level.getFluidState(on).isEmpty()) continue;
-                if (t.level.getBlockState(on).getCollisionShape(t.level, on).isEmpty() && t.level.getBlockState(on.above()).getCollisionShape(t.level, on.above()).isEmpty()) return new Vec3(at.x, y, at.z);
-            }
+            Vec3 at = stand(t.level, t.ahead(far));
+            if (at != null) return at;
         }
         return null;
+    }
+
+    /** Dry ground with room over it here, a block higher or lower at most; or null. */
+    private static Vec3 stand(ServerLevel level, Vec3 at) {
+        BlockPos b = BlockPos.containing(at);
+        for (int y = b.getY() + 1; y >= b.getY() - 1; y--) {
+            BlockPos on = new BlockPos(b.getX(), y, b.getZ());
+            if (!level.getBlockState(on.below()).isFaceSturdy(level, on.below(), net.minecraft.core.Direction.UP) || !level.getFluidState(on).isEmpty()) continue;
+            if (level.getBlockState(on).getCollisionShape(level, on).isEmpty() && level.getBlockState(on.above()).getCollisionShape(level, on.above()).isEmpty()) return new Vec3(at.x, y, at.z);
+        }
+        return null;
+    }
+
+    /**
+     * The way the young one jumps from {@code from}: straight back, or as near to that as has dry ground to land on and run over.
+     * Out of water it would leap high before the player's eyes. Null if there is none. Public for game tests.
+     */
+    public static Vec3 wayOff(ServerLevel level, Vec3 from, Vec3 back) {
+        for (int turn : new int[]{0, 40, -40, 80, -80, 115, -115}) {
+            Vec3 way = back.yRot((float) Math.toRadians(turn));
+            if (stand(level, from.add(way.scale(1.5))) != null && stand(level, from.add(way.scale(3))) != null && stand(level, from.add(way.scale(4.5))) != null) return way;
+        }
+        return null;
+    }
+
+    /** Until the logo is gone it steps up a block and no higher: a body made for jumping would sail across the view at every bank. */
+    private static void keepLow(CreatureEntity c) {
+        var jump = c.getAttribute(Attributes.JUMP_STRENGTH);
+        if (jump == null || jump.getValue() <= STEP_UP) return;
+        jump.addOrUpdateTransientModifier(new AttributeModifier(LOW, STEP_UP - jump.getValue(), AttributeModifier.Operation.ADD_VALUE));
+        dev.primordia.neoforge.clock.WorldClock.later(c.getServer(), 140, () -> jump.removeModifier(LOW));
     }
 
     /** The young one jumps back, and runs to its own. */
@@ -318,11 +350,19 @@ public final class Sleeps {
         t.young = null;
         if (c == null || !c.isAlive()) return;
         c.setNoAi(false);
-        Vec3 away = t.ahead(1).subtract(t.ahead(0));
-        c.setDeltaMovement(away.x * 0.35, 0.34, away.z * 0.35);
-        c.hurtMarked = true;
+        keepLow(c);
+        Vec3 way = wayOff(t.level, c.position(), t.ahead(1).subtract(t.ahead(0)));
+        if (way != null) {
+            c.setDeltaMovement(way.x * 0.35, 0.34, way.z * 0.35);
+            c.hurtMarked = true;
+        }
+        Vec3 dry = way == null ? null : c.position().add(way.scale(4.5));
         CreatureEntity parent = t.parent;
-        dev.primordia.neoforge.clock.WorldClock.later(t.level.getServer(), 22, () -> {
+        // Along the dry ground first, and home from there.
+        if (dry != null) dev.primordia.neoforge.clock.WorldClock.later(t.level.getServer(), 12, () -> {
+            if (c.isAlive()) c.getNavigation().moveTo(dry.x, dry.y, dry.z, 1.35);
+        });
+        dev.primordia.neoforge.clock.WorldClock.later(t.level.getServer(), dry == null ? 22 : 60, () -> {
             if (c.isAlive() && parent != null && parent.isAlive() && parent.level() == c.level()) c.getNavigation().moveTo(parent, 1.35);
         });
     }

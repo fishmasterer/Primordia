@@ -58,6 +58,7 @@ public final class FreeCities {
         Data d = Data.get(server);
         if (d.cities.remove(city) != null) d.setDirty();
         d.holders.remove(city);
+        Doors.forget(server, city);
     }
 
     /** The town holding a free city now, if any. */
@@ -159,6 +160,11 @@ public final class FreeCities {
         return "Free city, held by " + who + ". The town with the fullest bar here (at least " + FreeCityRules.HOLD_MIN
                 + ") holds it and takes double tribute. It never joins anyone and doesn't count for the Spire."
                 + RivalCityData.get(server).get(city).filter(LowCities::is).map(c -> " " + LowCities.where(c)).orElse("");
+    }
+
+    /** For tests: a town holds a free city from now. */
+    public static void forTestsHolder(MinecraftServer server, UUID city, UUID town) {
+        Data.get(server).setHolder(city, town);
     }
 
     /** For tests: raises a pair's free cities now, even if the pair was tried before. */

@@ -709,6 +709,15 @@ public class GalaxyMapScreen extends Screen {
         rebuildWidgets();
     }
 
+    /** Goes to a star of the map, and picks a planet of it if it is one there. For whoever opens the map to be shown a place. */
+    void showPlace(int address, String planet) {
+        Dot d = stars.get(address);
+        if (d == null) return;
+        enter(d);
+        worlds(d).stream().filter(w -> w.id.equals(planet)).findFirst().ifPresent(w -> world = w);
+        rebuildWidgets();
+    }
+
     /** How far off a star's whole system is in the view, moons and all. */
     private double beside(Dot d) {
         double far = ORBIT_OUT + 0.45;

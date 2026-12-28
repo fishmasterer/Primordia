@@ -1271,16 +1271,16 @@ Rival cities show up to 80 people living their day.
 
 One city in the caves and one on the sea floor, for you to visit and trade with.
 
-**Set it up:** You before a gatehouse, over a friendly city in the caves. It takes a while to build the first time.
+**Set it up:** You before a gatehouse, over a friendly city in the caves, with 4 crates of wheat and a trade route to it. It takes a while to build the first time.
 
-- [ ] Go in and down the stair.
-  - **Should happen:** It comes out in a great cavern with a walled city in it. Its people live in the caves.
-- [ ] Walk its streets, look up at the roof, and use the market keeper.
-  - **Should happen:** Nothing drips or falls from the rock. The keeper trades with you like any other.
-- [ ] Press Sea city. Swim down through the opening in the landing stage.
-  - **Should happen:** A city of prismarine and coral, full of water. Its people swim its streets, and you can breathe by its conduits.
-- [ ] Swim into the bubbles beside the opening.
-  - **Should happen:** They lift you back to the surface.
+- [ ] Turn round. In the yard, use the gatekeeper with the wheat, then with an empty hand.
+  - **Should happen:** It takes the crate. Then it names a toll of one part in ten.
+- [ ] Press Grow the gate twice, and look at the yard each time.
+  - **Should happen:** First an awning, a bed and a fire, then a crane, a wall and two guards.
+- [ ] Go through the gatehouse and down the stair. Look round.
+  - **Should happen:** A great cavern with a walled city in it. Its people live in the caves, and nothing drips from the rock.
+- [ ] Press Sea city. Swim down through its opening.
+  - **Should happen:** A city of prismarine and coral. Its people swim, and you can breathe. Bubbles lift you back up.
 - [ ] Open the Atlas and click each of the two.
   - **Should happen:** Its card says that it is a free city, where it lies and how one gets in.
 

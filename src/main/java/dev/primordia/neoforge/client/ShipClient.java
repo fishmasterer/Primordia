@@ -56,7 +56,7 @@ public final class ShipClient {
     public static void openChart(dev.primordia.neoforge.voyage.VoyagePayloads.Chart msg) {
         // An open map keeps its view and flies the ship to where it is now.
         if (Minecraft.getInstance().screen instanceof GalaxyMapScreen open) open.refresh(msg.chart());
-        else Minecraft.getInstance().setScreen(new GalaxyMapScreen(msg.chart()));
+        else Minecraft.getInstance().setScreen(msg.chart().contains("Table") ? new ChartTableScreen(msg.chart()) : new GalaxyMapScreen(msg.chart()));
     }
 
     /** The planets of the star the ship is at have been read: an open map shows them. */
@@ -121,6 +121,12 @@ public final class ShipClient {
     public static void kitchen(dev.primordia.neoforge.voyage.VoyagePayloads.Kitchen msg) {
         if (msg.tag().getBoolean("Open")) Minecraft.getInstance().setScreen(new GalleyScreen(msg.tag()));
         else if (Minecraft.getInstance().screen instanceof GalleyScreen open) open.refresh(msg.tag());
+    }
+
+    /** The Lab's bench: a screen opens, or an open one hears how the study goes. */
+    public static void study(dev.primordia.neoforge.voyage.VoyagePayloads.Study msg) {
+        if (msg.tag().getBoolean("Open")) Minecraft.getInstance().setScreen(new StudyScreen(msg.tag()));
+        else if (Minecraft.getInstance().screen instanceof StudyScreen open) open.refresh(msg.tag());
     }
 
     /** The server opened the Shipyard: the pilot used a pad with their ship parked on it. */

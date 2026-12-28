@@ -68,6 +68,11 @@ public final class TradeRoute {
         return Math.max(0, grade.perDay - done);
     }
 
+    /** The same, where the door on the way ({@link DoorRules}) lets {@code more} through. */
+    public static int left(Grade grade, int done, int more) {
+        return Math.max(0, grade.perDay + more - done);
+    }
+
     // ---- grading the road by riding it -------------------------------------------------------------------------
 
     /** A ride counts only with at least this many samples (one a second), so a short hop never grades a route. */
@@ -88,6 +93,11 @@ public final class TradeRoute {
 
     /** One line for the card and the keeper. */
     public static String describe(Grade grade, int doneToday) {
-        return grade.displayName + ": " + left(grade, doneToday) + " of " + grade.perDay + " deliveries left today";
+        return describe(grade, doneToday, 0);
+    }
+
+    /** The same, where the door on the way lets {@code more} through. */
+    public static String describe(Grade grade, int doneToday, int more) {
+        return grade.displayName + ": " + left(grade, doneToday, more) + " of " + (grade.perDay + more) + " deliveries left today";
     }
 }

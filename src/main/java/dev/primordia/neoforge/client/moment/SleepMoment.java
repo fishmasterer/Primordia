@@ -82,6 +82,9 @@ final class SleepMoment implements Moment {
     }
 
     @Override
+    public boolean alone(double seconds) { return Sleep.title(show.cut.film(seconds)) > 0; }
+
+    @Override
     public boolean canSkip(double seconds) { return show.cut.film(seconds) < Sleep.BREAKS - 0.5; }
 
     @Override

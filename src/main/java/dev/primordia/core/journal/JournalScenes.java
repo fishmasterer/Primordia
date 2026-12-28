@@ -442,7 +442,8 @@ public final class JournalScenes {
             new Scene("low_cities", List.of(
                     step("Two cities lie below.", "One on the sea floor, one in the caves.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("The sea: look for a lit mast.", "Swim down. By a conduit you can breathe.", you(Spot.LEFT), item("minecraft:conduit", Spot.MID), kin(Spot.RIGHT)),
-                    step("The caves: look for a gatehouse.", "Its stair goes down to the streets.", you(Spot.LEFT), item("minecraft:deepslate_brick_stairs", Spot.MID), kin(Spot.RIGHT)))),
+                    step("The caves: look for a gatehouse.", "Its stair goes down to the streets.", you(Spot.LEFT), item("minecraft:deepslate_brick_stairs", Spot.MID), kin(Spot.RIGHT)),
+                    step("Or trade up here, at the gate.", "Wood and wheat go down, prismarine comes up.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("charters", List.of(
                     step("Levels 3 and 5 grant a Charter.", "Ring the Town Hall's bell to level up.", item("primordia:town_hall", Spot.LEFT), item("minecraft:bell", Spot.MID), item("primordia:charter", Spot.RIGHT)),
                     step("Find a node far away.", "256 blocks from your Hall and any city.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("primordia:claim_post", Spot.RIGHT)),

@@ -48,6 +48,10 @@ player's own eyes and leaves out seconds 6 to 26.
 - The night, the winter and the snow are only on the sleeper's screen. The world's clock, weather and blocks don't change.
 - The young one is real: a new young one of the nearest herd of plant-eaters within 64 blocks. With no herd near, or no level
   ground before the Nest, only light comes in.
+- When the shell opens, the young one jumps to dry ground (`Sleeps.wayOff`) and jumps no higher than a block for 7 seconds, so it stays
+  under the logo. The first neighbours (`FirstNeighbours`) aren't sent until the player is out of the shell.
+- While the logo shows, the rest of the screen stays hidden, and a message that comes then waits (`Moment.alone`). The sea opening
+  does the same, and its last view turns to the side with the most open water (`Spots.under`).
 - Everyone within 96 blocks sees the shell grow and fall open. A friend who picks land at the same Nest, for the same length,
   before second 16 sleeps under the same shell; each wakes when they push.
 - Leaving in the middle finishes it: they come back hatched. A crash before second 26.5 has changed nothing, and the Nest

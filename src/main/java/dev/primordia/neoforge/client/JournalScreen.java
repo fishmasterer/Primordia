@@ -1125,13 +1125,13 @@ public class JournalScreen extends Screen {
         for (var d : taste(body).likes()) likes.line(d.displayName).icon("heart_social");
     }
 
-    private static dev.primordia.core.social.Taste taste(dev.primordia.core.genome.Genome body) {
+    static dev.primordia.core.social.Taste taste(dev.primordia.core.genome.Genome body) {
         var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
         return dev.primordia.core.social.Taste.generate(body.id().getMostSignificantBits() ^ body.id().getLeastSignificantBits(),
                 dev.primordia.core.social.SocialRules.powers(body, parts), dev.primordia.core.progress.Diet.of(body, parts));
     }
 
-    private static String itemName(String id) {
+    static String itemName(String id) {
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id)).getDescription().getString();
     }
 
@@ -1213,7 +1213,7 @@ public class JournalScreen extends Screen {
     private void fieldNotes(Head h, JournalPages.SpeciesRow s, dev.primordia.core.genome.Genome body) {
         var q = h.left("notes", Tidepool.tr("journal.species.notes")).word(Tidepool.tr("journal.species.notes_word")).brief(0);
         q.words(Tidepool.tr("journal.species.band." + s.band().name().toLowerCase(java.util.Locale.ROOT)));
-        if (s.befriended() >= 1 && body != null) {
+        if ((s.befriended() >= 1 || dev.primordia.core.progress.StudyLadder.aboard(s.study())) && body != null) {
             var taste = taste(body);
             for (var d : taste.likes()) q.line("heart_social", Tidepool.tr("journal.species.likes") + " " + d.displayName, "");
             q.line(Tidepool.tr("journal.species.likes") + " " + itemName(taste.food())).pic(item(taste.food()));

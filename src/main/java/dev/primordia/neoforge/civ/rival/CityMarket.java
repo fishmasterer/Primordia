@@ -68,7 +68,19 @@ public final class CityMarket {
     /** The same for one of a town's players, whose Trading, or that of a hero with them, lowers the keeper's cut. */
     public static CityMarket of(net.minecraft.server.level.ServerPlayer p, RivalCity c, UUID town) {
         CityMarket m = of(p.server, c, town);
-        return new CityMarket(p.server, c, m.events, dev.primordia.core.civ.rival.TradeRank.cut(m.markUp, PartySkills.best(p, Skill.TRADING)));
+        CityMarket theirs = new CityMarket(p.server, c, m.events, dev.primordia.core.civ.rival.TradeRank.cut(m.markUp, PartySkills.best(p, Skill.TRADING)));
+        return Doors.at(p, c) ? theirs.tolled(town) : theirs;
+    }
+
+    /** The same prices at the city's door, with the toll this town pays there ({@link Doors}). */
+    CityMarket tolled(UUID town) {
+        double toll = Doors.toll(server, city, town);
+        return toll == 0 ? this : new CityMarket(server, city, events, markUp + toll);
+    }
+
+    /** The keeper's cut each way, with any toll. */
+    double markUp() {
+        return markUp;
     }
 
     public Set<CityPrices.Event> events() {

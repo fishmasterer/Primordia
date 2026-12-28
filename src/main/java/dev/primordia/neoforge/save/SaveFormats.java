@@ -210,6 +210,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_doors} (Doors.Data): the crates that went through the door of each city below, and how much of it is up. */
+    public static final Migrations<CompoundTag> DOORS = Versioned.nbt("doors")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_villages} (Villages.Data): the tribes that belong to each rival city, and how many were looked for round it. */
     public static final Migrations<CompoundTag> VILLAGES = Versioned.nbt("villages")
             .step(0, Versioned.introduced())
@@ -481,6 +486,7 @@ public final class SaveFormats {
             .step(10, SaveFormats::voyageWater)
             .step(11, SaveFormats::voyageRooms)
             .step(12, SaveFormats::voyageOldMarks)
+            .step(13, SaveFormats::voyageLedger)
             .build();
 
     /** Chunk attachment {@code primordia:painted_biomes} (Tinting): the biomes a ship painted, by cells four blocks square. */
@@ -604,6 +610,15 @@ public final class SaveFormats {
     static CompoundTag voyageRooms(CompoundTag in) {
         if (!in.contains("Rooms")) in.put("Rooms", new net.minecraft.nbt.ListTag());
         if (!in.contains("Returns")) in.put("Returns", new net.minecraft.nbt.ListTag());
+        return in;
+    }
+
+    /**
+     * v13 (the Chart room's Ledger): each player's memory of the posts and colonies they visited. Older saves have none:
+     * nobody has seen a price yet, which is what an empty Ledger reads as.
+     */
+    static CompoundTag voyageLedger(CompoundTag in) {
+        if (!in.contains("Ledger")) in.put("Ledger", new net.minecraft.nbt.ListTag());
         return in;
     }
 
