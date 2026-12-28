@@ -6042,6 +6042,7 @@
   "primordia.msg.civ.town_raids.army_set_out": "%s's army of %s has set out to raid %s at dusk. It comes from the %s. Meet it on the way, or man your posts.",
   "primordia.msg.civ.town_raids.army_beaten": "%s is safe for now: the army from %s has turned back, and there will be no raid.",
   "primordia.msg.civ.town_raids.messenger_from_martial_city": "A messenger from %s: its war party means to raid %s at dusk tomorrow. Man your posts.",
+  "primordia.msg.civ.held_town.can_now": "New: a rival ruler at war with %s can now besiege it and take it. It falls only if their troops hold its square for %s minutes with nobody of yours in it. Nothing you built or own is lost, and you can win it back. The server setting townsCanBeTaken turns this off.",
   "primordia.msg.civ.held_town.assault": "%s besieges %s with %s troops! If they hold your square for %s minutes with nobody of yours in it, the town is theirs.",
   "primordia.msg.civ.held_town.taken": "%s has fallen to %s. %s of their troops hold it. Nothing you built is touched, but you can't build or recruit there and its income is theirs. Retake it at your square by night with a War Banner, buy it back at their chief, or make peace. It comes back by itself after %s days played.",
   "primordia.msg.civ.held_town.retaken": "%s is yours again: the troops of %s are beaten.",

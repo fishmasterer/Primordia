@@ -480,6 +480,7 @@ public final class CivilizationGameTests {
             for (RivalCity c : List.of(a, b)) dev.primordia.neoforge.species.SpeciesRegistry.get(server).player(UUID.randomUUID(), c.species(), body, body, body.name(), "TRIBAL");
             var bell = RivalCityWorld.spawn(helper.getLevel(), a, "chief", helper.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2)));
             var other = RivalCityWorld.spawn(helper.getLevel(), b, "chief", helper.absolutePos(new net.minecraft.core.BlockPos(3, 1, 3)));
+            bell.refreshBelonging(); // as every creature does each second: they belong to no tribe
             helper.assertTrue(dev.primordia.core.look.Dress.unpack(bell.dress(), 0).job() == dev.primordia.core.look.Dress.Job.RULER && other.dress() == 0, "The ruler has a cloak and crown, a governor hasn't: " + bell.dress() + " " + other.dress());
             helper.assertTrue(dev.primordia.core.look.Dress.unpack(bell.dress(), 0).face() == Civilizations.look(server, a.id()) && Civilizations.look(server, a.id()) != Civilizations.look(server, b.id()), "The ruler has a look of their own");
             bell.discard();

@@ -391,6 +391,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.vehicle.Vehicles.register(modBus);
         dev.primordia.neoforge.civ.war.GuardPosts.register(modBus);
         dev.primordia.neoforge.civ.war.Sieges.register(modBus);
+        dev.primordia.neoforge.civ.war.HeldTowns.register();
         dev.primordia.neoforge.civ.war.TownRaids.register();
         dev.primordia.neoforge.civ.war.WhistleOrders.register();
         dev.primordia.neoforge.civ.war.Armies.register();

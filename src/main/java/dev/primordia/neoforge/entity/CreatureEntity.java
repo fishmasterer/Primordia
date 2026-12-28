@@ -1384,7 +1384,8 @@ public class CreatureEntity extends TamableAnimal {
                 groupOwner().filter(o -> o.kind() == dev.primordia.core.ownership.Owner.Kind.SETTLEMENT && getServer() != null
                         && dev.primordia.neoforge.tribe.TribeSavedData.get(getServer()).get(o.id()).isPresent()).isPresent());
         if (b.ordinal() != entityData.get(BELONGS)) entityData.set(BELONGS, (byte) b.ordinal());
-        if (b == dev.primordia.core.tribe.Belonging.NONE) setDress(0); // it left its clothes with its tribe
+        // It left its clothes with its tribe. A lord and a ruler belong to a city, not a tribe, and keep theirs.
+        if (b == dev.primordia.core.tribe.Belonging.NONE && dress() != 0 && !dev.primordia.core.look.Dress.unpack(dress(), 0).noble()) setDress(0);
     }
 
     /** The creature's own name, or "" if it has none (wild creatures, and anything not yet named). */
