@@ -403,6 +403,14 @@ Each has a recommendation, and the plan above assumes it.
    Recommended: keep it and let the full model in 0.8.1 set the number.
 4. **Tide Pool after Tribe.** Settled: the owner asked for the Tide Pool first, and it is built.
 
+## Decided, not started
+
+Agreed with the owner, and to be built only when they say so.
+
+- **A Peaceful town in the conquest can lose places too** (decided 29 Dec 2026). Today a town set Peaceful can go for the conquest and
+  take places, while rivals spare it unless it wronged them (`RivalMinds`, `TownSides`), so it never loses one. That makes Peaceful the
+  safest way to conquer. How it loses them is still to be designed. See `docs/town-wars.md`.
+
 ## Unplanned ideas
 
 Kept so they are not lost. None is scheduled.

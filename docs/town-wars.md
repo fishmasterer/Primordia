@@ -24,6 +24,8 @@ At dawn a rival side weighs one neighbour as always. Players can be that neighbo
   spared town shields no ally: protection is for towns that all keep the peace,
 - the server allows hostile rivals (not Peaceful difficulty).
 
+Decided, not started: a Peaceful town that is in the conquest is to be able to lose places too (`ROADMAP.md`, "Decided, not started").
+
 What the ruler thinks of the town counts as the dislike in the sum, and being that ruler's nemesis adds 25 of 100. So the nemesis is the
 side most likely to choose you, not a clock of its own.
 
