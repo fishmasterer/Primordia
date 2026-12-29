@@ -12,7 +12,8 @@ final class Session {
     private let standIn: StandInWindow, synthetic: Bool, game: Game?
     private var source: MediaSource?, target: Target?
     private let video = VideoEncoder(), audio = AudioEncoder(), input = Input(), bridge = Bridge()
-    private var most = 8_000_000
+    private var level = Level.balanced, choice = "auto", shape: Double?, resizes = 0
+    private var poorFor = 0, goodFor = 0, patience = 15, wentUp = Date.distantPast, sentLast = 0
     private let encodeQ = DispatchQueue(label: "encode", qos: .userInteractive), audioQ = DispatchQueue(label: "audio.encode", qos: .userInteractive)
     private var last: (CVPixelBuffer, CMTime)? // encodeQ
     private var lastSent = CMTime.zero // encodeQ
@@ -71,7 +72,7 @@ final class Session {
         switch t {
         case "ping":
             send(["t": "pong", "c": num("c") ?? 0, "s": Date().timeIntervalSince1970 * 1000])
-            if let r = num("rtt"), let b = num("best"), let l = num("lost"), let n = num("received") { adapt(rtt: r, best: b, lost: l, received: n) }
+            if let r = num("rtt"), let b = num("best"), let l = num("lost"), let n = num("received") { adapt(rtt: r, best: b, lost: l, received: n, fps: num("fps") ?? 0) }
         case "tap":
             guard let x = num("x"), let y = num("y"), var g = target else { return }
             if let f = Target.currentFrame(g.id) { g.frame = f }
@@ -82,7 +83,10 @@ final class Session {
             input.move(x, y, in: g)
         case "report": log("phone: \(m.filter { $0.key != "v" && $0.key != "t" }.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))")
         case "game": if let g = m["m"] as? [String: Any] { bridge.pass(g) }
-        case "quality": if let q = num("max") { most = Int(min(max(q, 800_000), 8_000_000)); if video.bitrate > most { video.setBitrate(most) } }
+        case "picture":
+            if let a = num("aspect"), a > 0, abs(min(max(a, 1.5), 2.3) - (shape ?? 0)) > 0.03 { shape = min(max(a, 1.5), 2.3); resizes = 0 }
+            if let c = m["choice"] as? String, c != choice || !pictureAsked { pictureAsked = true; choice = c; patience = 15; use(Level(rawValue: c) ?? .sharp) } else { tellLevel() }
+        case "quality": if let q = num("max") { choice = "old"; use(q < 2_000_000 ? .saver : .balanced) } // pages from before "picture"
         case "bye": end("phone left")
         case "stop": onStop?(); end("stopped from the phone")
         case "retry": hadGame = false; game?.retry(); game?.start()
@@ -119,14 +123,49 @@ final class Session {
     }
     /// Once a second, from the phone's ping: slow down when the link shows strain (replies getting slower, or lost packets),
     /// otherwise climb back. The browser's own estimate only follows what we send, so by itself it would drag a calm picture down.
-    private func adapt(rtt: Double, best: Double, lost: Double, received: Double) {
-        let strained = rtt > best + 60 || lost > max(3, received * 0.02)
+    private func adapt(rtt: Double, best: Double, lost: Double, received: Double, fps: Double) {
+        // A phone's radio naps while the picture stands still, and its replies are late then. That says nothing about the link.
+        let strained = lost > max(3, received * 0.02) || rtt > best + 60 && (received > 30 || sentLast > 20)
         lock.lock(); let est = estimate; lock.unlock()
         var b = video.bitrate
         if strained { b = min(b * 3 / 4, est > 0 ? est : b); calm = 0 } else { calm += 1; if calm > 2 { b = b * 11 / 10 } }
-        b = min(max(b, 600_000), most)
+        b = min(max(b, 600_000), level.most)
         if strained { log(String(format: "link strained: rtt=%.0f best=%.0f lost=%.0f of %.0f, target %d", rtt, best, lost, received, b / 1000)) }
         if b != video.bitrate { video.setBitrate(b) }
+        if choice == "auto", source != nil { chooseLevel(strained: strained, fps: fps) }
+    }
+    /// Auto: a step softer when the link or the phone cannot keep up for a few seconds, a step sharper after a calm while.
+    /// Each time sharper turns out too much, wait twice as long before the next try.
+    private func chooseLevel(strained: Bool, fps: Double) {
+        let b = video.bitrate, slow = sentLast > level.fps * 3 / 4 && fps > 0 && fps < Double(sentLast) * 0.7
+        poorFor = b < level.least || slow ? poorFor + 1 : 0
+        if poorFor >= 4, let l = level.below {
+            if Date().timeIntervalSince(wentUp) < 60 { patience = min(patience * 2, 240) }
+            use(l)
+        } else if let l = level.above {
+            goodFor = !strained && !slow && b >= min(level.most, l.least * 3 / 2) ? goodFor + 1 : 0
+            if goodFor >= patience { wentUp = Date(); use(l) }
+        }
+    }
+    private var pictureAsked = false
+    private func tellLevel() { send(["t": "picture", "level": level.rawValue]) }
+    private func use(_ l: Level) {
+        poorFor = 0; goodFor = 0
+        if l != level { log("picture: \(l.rawValue) (\(choice))") }
+        // Sharp needs more from its first picture on. The next strain takes it back if that was too much.
+        level = l; video.setBitrate(min(max(video.bitrate, l.least * 2), l.most))
+        source?.set(l); tellLevel()
+    }
+    /// The game's window takes the phone's shape. 600 points are 1200 real lines on a Retina screen: a whole number of the game's
+    /// menu steps (240 lines), so menus keep their size and every pixel can be sent as it is drawn.
+    private static let points = isDev ? Double(ProcessInfo.processInfo.environment["PRIMORDIA_POINTS"] ?? "") ?? 600 : 600
+    private func fitWindow(_ t: Target) -> Bool {
+        guard let shape, bridge.up, !t.isStandIn, t.titleBar > 0, resizes < 3 else { return false }
+        let w = (Self.points * shape / 2).rounded() * 2
+        guard abs(t.content.width - w) > 3 || abs(t.content.height - Self.points) > 3 else { return false }
+        resizes += 1; Input.resize(t.pid, to: CGSize(width: w, height: Self.points + t.titleBar))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.pickSource() }
+        return true
     }
 
     private func pickSource() {
@@ -156,9 +195,10 @@ final class Session {
                     }
                 } else { standIn.hide() }
                 guard let t, !ended else { return }
+                if fitWindow(t) { return }
                 if source != nil, let o = target, o.id == t.id, o.frame.size == t.frame.size { return }
                 if !t.isStandIn, seat == nil { Input.front(t.pid) }
-                await use(WindowSource(t), t, t.name)
+                await use(WindowSource(t, level), t, t.name)
             } catch {
                 log("capture: \(error)")
                 send(["t": "problem", "text": "The Mac has not allowed screen recording for Primordia Link yet."])
@@ -177,7 +217,7 @@ final class Session {
         do {
             try await s.start()
             if ended { s.stop(); return }
-            source = s; target = t; onSource?(name); send(["t": "source", "name": name, "test": t?.isStandIn ?? true, "quality": true])
+            source = s; target = t; s.set(level); onSource?(name); send(["t": "source", "name": name, "test": t?.isStandIn ?? true, "quality": true])
         } catch { log("capture: could not start: \(error)"); send(["t": "problem", "text": "The Mac could not capture the window: \(error.localizedDescription)"]) }
     }
 
@@ -193,7 +233,7 @@ final class Session {
             if (CMClockGetTime(CMClockGetHostTimeClock()) - lastSent).seconds > 0.5 { repeatLast() }
         }
         lock.lock(); let c = nCaptured, s = nSent, b = bytes, e = encodeMs, a = nAudio
-        nCaptured = 0; nSent = 0; bytes = 0; encodeMs = 0; nAudio = 0; lock.unlock()
+        sentLast = s; nCaptured = 0; nSent = 0; bytes = 0; encodeMs = 0; nAudio = 0; lock.unlock()
         let enc = s > 0 ? e / Double(s) : 0
         send(["t": "mac", "captured": c, "sent": s, "encodeMs": enc, "target": video.bitrate])
         if ticks % 5 == 0 { log(String(format: "mac: captured=%d sent=%d audio=%d kbps=%d target=%d capture-to-sent=%.1fms bright=%.2f", c, s, a, b * 8 / 1000, video.bitrate / 1000, enc, Brightness.now ?? -1)) }

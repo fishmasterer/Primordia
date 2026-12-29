@@ -152,7 +152,7 @@ async function connect() {
 }
 function drop() {
   controls.bridge(false);
-  const p = pc; pc = null; channel = null; prev = null; best = Infinity; trueDelay = []; still = 0; repairs = [];
+  const p = pc; pc = null; channel = null; prev = null; link.stats = {}; best = Infinity; trueDelay = []; still = 0; repairs = [];
   if (p) { p.onconnectionstatechange = null; p.close(); }
 }
 function lost(why) {
@@ -174,8 +174,9 @@ function receive(m) {
       break;
     }
     case 'mac': mac = m; break;
+    case 'picture': level = m.level; showPicture(); break;
     case 'state': showState(m); break;
-    case 'source': isTest = m.test; trueDelay = []; $('qrow').hidden = !m.quality; if (m.quality) sendQuality(); if (m.test) note('Showing the test picture'); break;
+    case 'source': isTest = m.test; trueDelay = []; $('qrow').hidden = !m.quality; if (m.quality) sendPicture(); if (m.test) note('Showing the test picture'); break;
     case 'bridge': controls.bridge(m.up); break;
     case 'game': controls.receive(m.m); break;
     case 'problem': note(m.text, 0); break;
@@ -203,9 +204,23 @@ $('stop').addEventListener('click', () => {
 $('sound').addEventListener('click', () => {
   audio.muted = !audio.muted; $('sound').textContent = audio.muted ? 'Off' : 'On'; $('sound').setAttribute('aria-pressed', !audio.muted);
 });
-let saver = false; try { saver = localStorage.saver === '1'; } catch { /* private window */ }
-function sendQuality() { $('quality').textContent = saver ? 'Save data' : 'Best'; send('quality', { max: saver ? 1500000 : 8000000 }); }
-$('quality').addEventListener('click', () => { saver = !saver; try { localStorage.saver = saver ? '1' : '0'; } catch { /* private window */ } sendQuality(); });
+// How sharp the picture is. Auto lets the Mac choose from how well the link keeps up.
+const PICTURE = { auto: 'Auto', sharp: 'Sharp', balanced: 'Balanced', saver: 'Save data' };
+let choice = 'auto', level = ''; try { choice = localStorage.picture || (localStorage.saver === '1' ? 'saver' : 'auto'); } catch { /* private window */ }
+if (!PICTURE[choice]) choice = 'auto';
+function showPicture() { $('quality').textContent = PICTURE[choice] + (choice === 'auto' && PICTURE[level] ? `: ${PICTURE[level].toLowerCase()}` : ''); }
+/** The part of the screen the picture may fill: all of it but the notch, and as much on the other side to stay in the middle. Only known when held sideways. */
+function aspect() {
+  const w = innerWidth, h = innerHeight, e = $('edge').getBoundingClientRect();
+  return w > h ? +((w - 2 * Math.max(e.left, w - e.right, 0)) / h).toFixed(3) : 0;
+}
+function sendPicture() { showPicture(); send('picture', { choice, aspect: aspect() }); }
+$('quality').addEventListener('click', () => {
+  const all = Object.keys(PICTURE); choice = all[(all.indexOf(choice) + 1) % all.length];
+  try { localStorage.picture = choice; } catch { /* private window */ } sendPicture();
+});
+// Turning the phone, or the browser's bars coming and going. Not every pixel of it: the game window follows.
+let settle = 0; addEventListener('resize', () => { clearTimeout(settle); settle = setTimeout(() => { if (!$('qrow').hidden) sendPicture(); }, 1500); });
 
 const HOW = { 'Stick, aim': 'Aim with the crosshair. Buttons attack and use.', 'Stick, tap': 'Tap to use or place. Hold to attack or break.', 'Arrows, tap': 'Arrows walk. Tap to use, hold to attack or break.' };
 function showControls() { $('scheme').textContent = controls.schemeName(); $('how').textContent = HOW[controls.schemeName()]; $('lookspeed').textContent = controls.speedName(); }
@@ -218,7 +233,7 @@ $('csheet').addEventListener('click', e => { if (e.target === $('csheet')) $('cs
 
 $('again').addEventListener('click', () => { if (action) action(); });
 // The numbers let the Mac pick a bitrate the connection can carry.
-function ping(lost = 0, received = 0) { send('ping', { c: now(), rtt, best: Number.isFinite(best) ? best : rtt, lost, received }); }
+function ping(lost = 0, received = 0) { send('ping', { c: now(), rtt, best: Number.isFinite(best) ? best : rtt, lost, received, fps: link.stats.fps || 0 }); }
 
 // The test picture carries the time it was drawn as 24 black and white blocks; read it back for the true delay.
 const cv = document.createElement('canvas'); cv.width = 24; cv.height = 1;

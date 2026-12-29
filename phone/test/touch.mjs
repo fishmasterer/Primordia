@@ -67,6 +67,11 @@ await jobs({ [A + 'ability1']: { name: 'Dance', on: true, lit: true }, [A + 'abi
 check('a button takes its new name and glows', await seen('ability1') === 'Dance|key lit|', await seen('ability1')); check('a cooldown counts', await seen('ability2') === 'Call|key|3', await seen('ability2'));
 check('one that does nothing is dim', /key off/.test(await seen('heavy')), await seen('heavy')); check('the fourth display only when there is one', await seen('display4') === 'none', await seen('display4')); check('social key', await seen('stance') !== 'none', 0);
 await jobs({ [A + 'ability2']: { name: 'Call', on: true } }); check('and ends', await seen('ability2') === 'Call|key|', await seen('ability2'));
+// How sharp the picture is.
+await js(`window.sent = []; send = (t, d) => sent.push({ t, ...d }); choice = 'auto'; receive({ v: 1, t: 'source', name: 'x', test: false, quality: true }); receive({ v: 1, t: 'picture', level: 'sharp' }); 0`);
+check('the phone says its shape and choice', await js(`JSON.stringify(sent.find(m => m.t === 'picture'))`) === JSON.stringify({ t: 'picture', choice: 'auto', aspect: await js('+(innerWidth / innerHeight).toFixed(3)') }), await js('JSON.stringify(sent)'));
+check('auto says what it chose', await js(`$('quality').textContent`) === 'Auto: sharp', await js(`$('quality').textContent`));
+await js(`$('quality').click(); $('quality').click(); 0`); check('a tap goes on to the next', await js(`$('quality').textContent + sent.at(-1).choice + localStorage.picture`) === 'Balancedbalancedbalanced', await js(`$('quality').textContent`));
 // The menu, with the controls up: every row can be reached, and Stop takes two taps.
 await js(`receive({ v: 1, t: 'bridge', up: true }); window.stops = 0; window.realFinish = finish; window.finish = () => stops++; 0`); await state('world', 'afoot');
 const mid = async id => JSON.parse(await js(`(() => { const r = $('${id}').getBoundingClientRect(); return JSON.stringify([r.x + r.width / 2, r.y + r.height / 2]); })()`));

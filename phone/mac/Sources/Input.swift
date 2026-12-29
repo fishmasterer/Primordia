@@ -15,6 +15,19 @@ final class Input {
         if AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &w) == .success { for e in (w as? [AXUIElement] ?? []) { AXUIElementPerformAction(e, kAXRaiseAction as CFString) } }
     }
 
+    /// Gives an app's window a new size, keeping it on the screen.
+    static func resize(_ pid: pid_t, to size: CGSize) {
+        let app = AXUIElementCreateApplication(pid); AXUIElementSetMessagingTimeout(app, 0.5)
+        var w: CFTypeRef?, s = size
+        guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &w) == .success, let v = AXValueCreate(.cgSize, &s),
+              let e = (w as? [AXUIElement])?.first(where: { // Java also lists a small window of its own that cannot change
+                  var can: DarwinBoolean = false; return AXUIElementIsAttributeSettable($0, kAXSizeAttribute as CFString, &can) == .success && can.boolValue }) else { return }
+        if seat == nil, let f = NSScreen.main?.frame, var p = Optional(CGPoint(x: (f.width - s.width) / 2, y: max(40, (f.height - s.height) / 2))), let at = AXValueCreate(.cgPoint, &p) {
+            AXUIElementSetAttributeValue(e, kAXPositionAttribute as CFString, at)
+        }
+        AXUIElementSetAttributeValue(e, kAXSizeAttribute as CFString, v)
+    }
+
     /// x and y run from 0 to 1 across the streamed picture. Returns why nothing was clicked, or nil when it was.
     func tap(_ x: Double, _ y: Double, in t: Target) -> String? {
         guard Self.allowed else { return "no-permission" }

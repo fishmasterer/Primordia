@@ -3,6 +3,17 @@ import AVFoundation
 import CoreVideo
 import ScreenCaptureKit
 
+/// How sharp the stream is: lines from top to bottom, pictures a second, the most it may use, and below what it is not worth having.
+enum Level: String, CaseIterable {
+    case saver, balanced, sharp
+    var lines: Int { [.saver: 540, .balanced: 720, .sharp: 1200][self]! }
+    var fps: Int { self == .saver ? 30 : 60 }
+    var most: Int { [.saver: 2_000_000, .balanced: 8_000_000, .sharp: 14_000_000][self]! }
+    var least: Int { [.saver: 0, .balanced: 1_200_000, .sharp: 3_000_000][self]! }
+    var below: Level? { self == .sharp ? .balanced : self == .balanced ? .saver : nil }
+    var above: Level? { self == .saver ? .balanced : self == .balanced ? .sharp : nil }
+}
+
 /// Where pictures and sound come from.
 protocol MediaSource: AnyObject {
     var onVideo: ((CVPixelBuffer, CMTime) -> Void)? { get set }
@@ -10,7 +21,9 @@ protocol MediaSource: AnyObject {
     var onStopped: ((String) -> Void)? { get set }
     func start() async throws
     func stop()
+    func set(_ l: Level)
 }
+extension MediaSource { func set(_ l: Level) {} }
 
 /// The window being streamed. `content` excludes the title bar, in global points with the origin at the top left.
 struct Target: Equatable {
@@ -37,7 +50,9 @@ final class WindowSource: NSObject, MediaSource, SCStreamOutput, SCStreamDelegat
     private var stream: SCStream?
     private let vq = DispatchQueue(label: "capture.video", qos: .userInteractive), aq = DispatchQueue(label: "capture.audio", qos: .userInteractive)
 
-    init(_ t: Target) { target = t }
+    private var level: Level
+
+    init(_ t: Target, _ l: Level) { target = t; level = l }
 
     /// The game window if there is one: the phone's own copy first, otherwise any open Minecraft.
     static func findGame(prefer: pid_t?) async throws -> Target? {
@@ -54,28 +69,39 @@ final class WindowSource: NSObject, MediaSource, SCStreamOutput, SCStreamDelegat
         return other
     }
 
-    /// Fits inside 1280x720 with even sides.
-    static func outputSize(_ s: CGSize) -> (Int, Int) {
-        let k = min(1280 / s.width, 720 / s.height)
+    /// So many lines with even sides, but never more than the window really has.
+    static func outputSize(_ s: CGSize, _ lines: Int) -> (Int, Int) {
+        let k = min(Double(lines) / s.height, NSScreen.screens.map(\.backingScaleFactor).max() ?? 1)
         return (Int((s.width * k / 2).rounded()) * 2, Int((s.height * k / 2).rounded()) * 2)
     }
 
     func start() async throws {
         let all = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
         guard let w = all.windows.first(where: { $0.windowID == target.id }) else { throw NSError(domain: "window is gone", code: 1) }
-        let c = SCStreamConfiguration(), size = Self.outputSize(target.content.size)
-        c.width = size.0; c.height = size.1
-        c.sourceRect = CGRect(x: 0, y: target.titleBar, width: target.content.width, height: target.content.height)
-        c.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
-        c.minimumFrameInterval = CMTime(value: 1, timescale: 60); c.queueDepth = 5
-        c.showsCursor = true; c.ignoreShadowsSingleWindow = true; c.scalesToFit = true
-        c.capturesAudio = true; c.sampleRate = 48000; c.channelCount = 2; c.excludesCurrentProcessAudio = false
+        let c = configuration()
         let s = SCStream(filter: SCContentFilter(desktopIndependentWindow: w), configuration: c, delegate: self)
         try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: vq)
         try s.addStreamOutput(self, type: .audio, sampleHandlerQueue: aq)
         try await s.startCapture()
         stream = s
-        log("capture: \"\(target.name)\" \(Int(target.content.width))x\(Int(target.content.height)) -> \(size.0)x\(size.1)")
+        log("capture: \"\(target.name)\" \(Int(target.content.width))x\(Int(target.content.height)) -> \(c.width)x\(c.height)")
+    }
+    /// Changes the sharpness without a gap in the sound.
+    func set(_ l: Level) {
+        guard l != level else { return }
+        level = l
+        let c = configuration()
+        stream?.updateConfiguration(c) { e in log(e.map { "capture: could not change: \($0)" } ?? "capture: now \(c.width)x\(c.height), \(l.fps) a second") }
+    }
+    private func configuration() -> SCStreamConfiguration {
+        let c = SCStreamConfiguration(), size = Self.outputSize(target.content.size, level.lines)
+        c.width = size.0; c.height = size.1
+        c.sourceRect = CGRect(x: 0, y: target.titleBar, width: target.content.width, height: target.content.height)
+        c.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+        c.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(level.fps)); c.queueDepth = 5
+        c.showsCursor = true; c.ignoreShadowsSingleWindow = true; c.scalesToFit = true
+        c.capturesAudio = true; c.sampleRate = 48000; c.channelCount = 2; c.excludesCurrentProcessAudio = false
+        return c
     }
     func stop() { onVideo = nil; onAudio = nil; onStopped = nil; stream?.stopCapture { _ in }; stream = nil }
     func stream(_ s: SCStream, didStopWithError e: Error) { onStopped?(e.localizedDescription) }
