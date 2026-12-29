@@ -188,6 +188,8 @@ final class EditorStageTests {
         PartDefinition able = parts.stream().filter(d -> !d.abilities().isEmpty()).findFirst().orElseThrow();
         String ability = able.abilities().iterator().next();
         check("the search finds parts by what they let you do", PartCategories.search(parts, ability, s -> s).contains(able));
+        check("and by what kind of part they are, whatever they are called", PartCategories.search(parts, "mouth", s -> "Fangs").stream().anyMatch(d -> d.id().contains(":mouth_")));
+        partsHaveNames();
         check("and finds each only once", new HashSet<>(PartCategories.search(parts, "a", s -> s)).size() == PartCategories.search(parts, "a", s -> s).size());
     }
 
@@ -216,5 +218,20 @@ final class EditorStageTests {
     private static void boxesTurnWithTheBody() {
         OrientedBox b = box(0, 1, 1, 0.25).turned(Math.PI / 2, 0.5);
         check("a box ahead is at the side after a quarter turn, and raised", b.center().distanceTo(new Vec3(1, 1.5, 0)) < 1e-9 && Math.abs(b.az().x() - 1) < 1e-9);
+    }
+
+    /** A part's id starting with its kind reads backwards ("Leg fast"), so each of those has a name of its own. */
+    private static void partsHaveNames() {
+        try {
+            String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            java.util.List<String> without = new java.util.ArrayList<>();
+            for (String f : new java.io.File("src/main/resources/data/primordia/parts").list()) {
+                String id = f.replace(".json", "");
+                if (id.matches("(leg|arm|mouth|eyes|ears|fin|wing|detail|head|body|torso|horns?)_.*") && !lang.contains("\"part.primordia." + id + "\"")) without.add(id);
+            }
+            check("every part has a name that reads well " + without, without.isEmpty());
+        } catch (java.io.IOException e) {
+            check("lang file readable", false);
+        }
     }
 }

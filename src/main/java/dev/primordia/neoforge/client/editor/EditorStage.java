@@ -802,8 +802,12 @@ public final class EditorStage {
      * @param view the creature's own space to the screen
      */
     static void outline(GuiGraphics g, int w, int h, Matrix4f view, List<OrientedBox> boxes, CreatureLooks.Entry look, int ground, int ink) {
+        // The pose here is the creature's own, turned and scaled: the ground is the screen's.
+        g.pose().pushPose();
+        g.pose().setIdentity();
         g.fill(0, 0, w, h, ground);
         g.flush();
+        g.pose().popPose();
         // The ground is behind all of the creature, however far back its tail reaches.
         RenderSystem.clear(256, Minecraft.ON_OSX);
         RenderSystem.enableDepthTest();

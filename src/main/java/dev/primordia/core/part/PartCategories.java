@@ -76,6 +76,8 @@ public final class PartCategories {
     public static List<PartDefinition> search(Collection<PartDefinition> parts, String query, Function<String, String> name) {
         String q = query.trim().toLowerCase(Locale.ROOT);
         List<PartDefinition> out = filter(parts, Category.ALL, "", q, name);
+        // "Fangs" are found by "mouth" too: the id says what kind of part it is where the name doesn't.
+        if (!q.isEmpty()) for (PartDefinition d : parts) if (!out.contains(d) && d.id().substring(d.id().indexOf(':') + 1).replace('_', ' ').contains(q)) out.add(d);
         for (PartDefinition d : parts) if (!out.contains(d) && d.abilities().stream().anyMatch(a -> name.apply(a).toLowerCase(Locale.ROOT).contains(q))) out.add(d);
         return out;
     }
