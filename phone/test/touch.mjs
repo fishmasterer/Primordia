@@ -59,6 +59,13 @@ await put(1, ...JSON.parse(await js(`(() => { const r = $('more').getBoundingCli
 await state('chat', null, true); await cmd('Input.insertText', { text: 'hi there' }); await sleep(50); m = await heard(); check('typing', m.map(k => k.s || '').join('') === 'hi there', m);
 await cmd('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 }); await cmd('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(50); m = await heard(); check('Backspace and Enter', m.map(k => k.code).join() === '259,257', m);
 await js(`receive({ v: 1, t: 'game', m: { t: 'hello', keys: [{ id: 'key.primordia.give_up', name: 'Give up' }] } })`); await state('world', 'downed'); await heard(); await put(1, ...await middle('key.primordia.give_up')); m = await heard(); await js(`receive({ v: 1, t: 'bridge', up: false })`); check('losing the game lets go', keys(m) === 'give_up+' && keys(m = await heard()) === 'give_up-', m); await lift(1);
+// The menu, with the controls up: every row can be reached, and Stop takes two taps.
+await js(`receive({ v: 1, t: 'bridge', up: true }); window.stops = 0; window.realFinish = finish; window.finish = () => stops++; 0`); await state('world', 'afoot');
+const mid = async id => JSON.parse(await js(`(() => { const r = $('${id}').getBoundingClientRect(); return JSON.stringify([r.x + r.width / 2, r.y + r.height / 2]); })()`));
+await put(1, ...await mid('menu')); await lift(1); await sleep(300); check('the crest opens the menu', await js(`!$('sheet').hidden`), 0);
+for (const id of ['stop', 'back', 'sound']) check(id + ' is on the screen and on top', await js(`(() => { const r = $('${id}').getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!e && $('${id}').contains(e) && r.bottom <= innerHeight; })()`), JSON.stringify(await mid(id)));
+await put(1, ...await mid('stop')); await lift(1); await sleep(300); check('first tap asks', await js(`$('stop').textContent`) === 'Save and stop', await js(`$('stop').textContent`));
+await js(`receive({ v: 1, t: 'bridge', up: false })`); await sleep(50);
 check('no controls without the game', await js(`$('touch').hidden`), 0);
 if (process.argv[2]) writeFileSync(process.argv[2], all.map(o => JSON.stringify(o)).join('\n') + '\n');
 console.log(failed ? `${failed} failed` : 'all passed'); await close(); process.exit(failed ? 1 : 0);
