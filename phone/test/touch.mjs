@@ -78,6 +78,11 @@ const mid = async id => JSON.parse(await js(`(() => { const r = $('${id}').getBo
 await put(1, ...await mid('menu')); await lift(1); await sleep(300); check('the crest opens the menu', await js(`!$('sheet').hidden`), 0);
 for (const id of ['stop', 'back', 'sound']) check(id + ' is on the screen and on top', await js(`(() => { const r = $('${id}').getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!e && $('${id}').contains(e) && r.bottom <= innerHeight; })()`), JSON.stringify(await mid(id)));
 await put(1, ...await mid('stop')); await lift(1); await sleep(300); check('first tap asks', await js(`$('stop').textContent`) === 'Save and stop', await js(`$('stop').textContent`));
+// Back on Android.
+const back = () => js(`!dispatchEvent(new Event('primordia-back', { cancelable: true }))`); await heard();
+check('Back closes the menu first', await back() && await js(`$('sheet').hidden`) && !(await heard()).length, 0);
+check('then is Escape', await back(), 0); m = await heard(); check('in the game', JSON.stringify(m).includes('256'), m);
+check('and leaves the app from the start screen', await js(`(() => { $('start').hidden = false; const r = dispatchEvent(new Event('primordia-back', { cancelable: true })); $('start').hidden = true; return r; })()`), 0);
 await js(`receive({ v: 1, t: 'bridge', up: false })`); await sleep(50);
 check('no controls without the game', await js(`$('touch').hidden`), 0);
 if (process.argv[2]) writeFileSync(process.argv[2], all.map(o => JSON.stringify(o)).join('\n') + '\n');

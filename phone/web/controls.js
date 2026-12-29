@@ -330,6 +330,8 @@ function Controls(tell, picture, spark) {
     },
     speedName: () => speed, nextSpeed() { speed = next(Object.keys(SPEEDS), speed); store('turning', speed); return speed; },
     schemeName: () => SCHEMES[scheme].name, nextScheme() { letGo(); scheme = next(Object.keys(SCHEMES), scheme); store('scheme', scheme); loadMine(); view(); draw(); return SCHEMES[scheme].name; },
+    /** Android's Back button: closes what is open here, or is Escape in the game. */
+    back() { if (moving) el('done').click(); else if (document.activeElement === box) box.blur(); else if (up) press(ESCAPE); },
     arrange() { letGo(); moving = true; el('tools').hidden = false; choose(''); },
   };
 }

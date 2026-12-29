@@ -5,6 +5,7 @@ const $ = id => document.getElementById(id);
 const video = $('video'), audio = $('audio');
 let pc = null, channel = null, wanted = false, attempt = 0, retryTimer = 0, noteTimer = 0;
 let misses = 0, showMs = 0, rtt = 0, best = Infinity, clockOffset = 0, mac = {}, isTest = false, prev = null, trueDelay = [];
+const inApp = /PrimordiaApp\//.test(navigator.userAgent); // the Android app, which brings its own way to the Mac
 const now = () => performance.timeOrigin + performance.now();
 window.link = { stats: {}, events: [] }; // for looking at from a debugger
 
@@ -159,7 +160,7 @@ function lost(why) {
   drop();
   if (!wanted) return;
   if (++misses < 2) wait('Finding your Mac', '', { progress: 0.03 });
-  else wait('Can\'t reach your Mac', why && why.length < 120 && !/fetch|load failed|network/i.test(why) ? why + '.' : 'Turn on Tailscale on this phone and on your Mac, and keep the Mac\'s lid open.', { button: 'Try now', run: () => { clearTimeout(retryTimer); connect(); } });
+  else wait('Can\'t reach your Mac', why && why.length < 120 && !/fetch|load failed|network/i.test(why) ? why + '.' : inApp ? 'The computer you play on may be off or asleep. Ask whoever it belongs to.' : 'Turn on Tailscale on this phone and on your Mac, and keep the Mac\'s lid open.', { button: 'Try now', run: () => { clearTimeout(retryTimer); connect(); } });
   clearTimeout(retryTimer);
   retryTimer = setTimeout(() => { if (wanted && !document.hidden) connect(); }, 2000);
 }
@@ -357,11 +358,18 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('pagehide', () => send('bye'));
 
+// The Android app's Back button. While nothing is being played it is not taken, and leaves the app.
+addEventListener('primordia-back', e => {
+  if (!$('start').hidden || !$('wait').hidden) return;
+  e.preventDefault();
+  if (!$('sheet').hidden || !$('csheet').hidden) $('sheet').hidden = $('csheet').hidden = true; else controls.back();
+});
+
 // Is the Mac there? Asked while the start screen shows.
 async function checkMac() {
   if ($('start').hidden || wanted || document.hidden) return;
   let ok = false; try { ok = (await fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(4000) })).ok; } catch { /* not there */ }
   if ($('start').hidden || wanted || $('play').textContent !== 'Play') return;
-  $('sub').textContent = ok ? 'Your Mac is ready' : 'Can\'t reach your Mac. Is Tailscale on?'; $('dot').className = 'dot ' + (ok ? 'ok' : 'bad');
+  $('sub').textContent = ok ? 'Your Mac is ready' : inApp ? 'Can\'t reach the computer you play on. It may be off or asleep.' : 'Can\'t reach your Mac. Is Tailscale on?'; $('dot').className = 'dot ' + (ok ? 'ok' : 'bad');
 }
 setInterval(checkMac, 6000); checkMac(); look();
