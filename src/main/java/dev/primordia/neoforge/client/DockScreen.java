@@ -35,7 +35,7 @@ import java.util.UUID;
  * button is the likeliest thing to do with the one that is picked, and the words under it are the rest. To change a ship it opens the
  * Shipyard ({@link ShipBuilderScreen}). While the dry dock is at work the same page shows how far it has got.
  */
-public class DockScreen extends Screen implements YardView.Over {
+public class DockScreen extends Screen implements YardView.Over, Slides {
     private enum Kind { OUT, AWAY, NEW }
 
     /** One card: a ship, and for one in the hangar its row there. */
@@ -401,6 +401,12 @@ public class DockScreen extends Screen implements YardView.Over {
         turning = Fine.from(my) < foot() - 4;
         return turning;
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        return Slides.picture(this, x, y, foot() - 4);
+    }
+
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {

@@ -19,7 +19,7 @@ import net.minecraft.network.chat.Component;
  * The Ship Display's full view (docs/ship-interiors.md, "Wall screens"): the ship itself as it stands or flies now, under its own sky,
  * with where it is, where it is bound, its hull and energy, and how its door is. All of it stays live while it is open.
  */
-public class ShipStatusScreen extends Screen {
+public class ShipStatusScreen extends Screen implements Slides {
     private final ShipLayout ship;
     private final ShipDoor.State door;
     private final long opened = Util.getMillis();
@@ -109,6 +109,12 @@ public class ShipStatusScreen extends Screen {
         f.bar(9, YardDraw.EDGE + 40, y + 1, wide, colour, Math.clamp(share, 0, 1));
         f.say(Component.literal(Math.round(share * 100) + "%"), YardDraw.EDGE + 48 + wide, y, YardDraw.WHITE, 0);
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        return Slides.covered(this, x, y) ? dev.primordia.core.phone.Finger.Slide.WHEEL : dev.primordia.core.phone.Finger.Slide.DRAG;
+    }
+
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {

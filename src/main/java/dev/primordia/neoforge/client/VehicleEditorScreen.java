@@ -555,6 +555,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         String waits = sound() ? waits() : "";
         if (!waits.isEmpty()) y = YardDraw.lines(f, waits, x, y, room, YardDraw.BAD) + 2;
         numbersTo = 0;
+        if (!numbers && Touch.on()) f.say(YardDraw.text(Tidepool.tr("vehicle.editor.tap_numbers")), x, y, YardDraw.SOFT, 0);
         if (!numbers) return;
         for (Number n : numbers(mine == null ? design : from, shown())) {
             f.say(YardDraw.text(n.name()), x, y, YardDraw.SOFT, 0);
@@ -630,6 +631,12 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         onVehicle = false;
+        // A phone has no Tab: a tap on the bars shows all the numbers, and one more hides them.
+        if (Touch.on() && button == 0 && paintSlot < 0 && carried == null && Fine.from(mx) < YardDraw.EDGE + 120 && Fine.from(my) >= 36 && Fine.from(my) < 39 + 3 * YardDraw.LINE) {
+            numbers = !numbers;
+            Tidepool.click();
+            return true;
+        }
         return super.mouseClicked(mx, my, button);
     }
 

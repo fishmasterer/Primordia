@@ -41,7 +41,7 @@ import java.util.UUID;
  * vehicles or starters. The bone button is the likeliest thing to do with the one that is picked, and the words under it are the rest. To
  * change parts it opens the editor ({@link VehicleEditorScreen}).
  */
-public class YardScreen extends Screen implements YardView.Over {
+public class YardScreen extends Screen implements YardView.Over, Slides {
     /** What a card can be. */
     private enum Kind { MINE, PASTED, GARAGE, TOWN, LOST, STARTER }
 
@@ -531,6 +531,12 @@ public class YardScreen extends Screen implements YardView.Over {
         turning = Fine.from(my) < foot() - 4;
         return turning;
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        return Slides.picture(this, x, y, foot() - 4);
+    }
+
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {

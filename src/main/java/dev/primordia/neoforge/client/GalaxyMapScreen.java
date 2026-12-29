@@ -60,7 +60,7 @@ import java.util.TreeMap;
  * <p>What the server sent ({@link dev.primordia.neoforge.voyage.Jumps#chart}) decides everything shown; the server
  * checks each hop and jump again.
  */
-public class GalaxyMapScreen extends Screen {
+public class GalaxyMapScreen extends Screen implements Slides {
     private static final Theme T = Theme.VOYAGE;
     /** The side panel: its size, and the room inside its edge. */
     private static final int SIDE_W = 150, SIDE_H = 248, EDGE = 11, LISTED = 4;
@@ -938,7 +938,7 @@ public class GalaxyMapScreen extends Screen {
         if (super.mouseClicked(mx, my, button)) return true;
         if (!onMap(mx, my)) return false;
         held = true;
-        if (button != 0 || busy()) return true;
+        if (button != 0 || busy() || Touch.sliding()) return true; // a finger that moves the map picks nothing
         World w = system ? worldAt(mx, my) : null;
         if (w != null) {
             world = w;
@@ -969,6 +969,12 @@ public class GalaxyMapScreen extends Screen {
         held = false;
         return super.mouseReleased(mx, my, button);
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        return Slides.covered(this, x, y) ? dev.primordia.core.phone.Finger.Slide.NONE : onMap(x, y) ? dev.primordia.core.phone.Finger.Slide.DRAG : dev.primordia.core.phone.Finger.Slide.WHEEL;
+    }
+
 
     /** Out among the stars a drag moves the galaxy and a right drag turns it; beside a star both turn. */
     @Override

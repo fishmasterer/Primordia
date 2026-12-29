@@ -42,6 +42,8 @@ import dev.primordia.core.weapon.WeaponBook;
 import dev.primordia.neoforge.client.ClientWeapons;
 import dev.primordia.neoforge.client.ClientState;
 import dev.primordia.neoforge.client.CreatureRenderer;
+import dev.primordia.neoforge.client.Slides;
+import dev.primordia.neoforge.client.Touch;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.SaveGenomePayload;
@@ -82,7 +84,7 @@ import java.util.Locale;
  *
  * <p>Everything edits a local draft; Save sends it to the server, which re-validates and charges DNA.
  */
-public class EditorScreen extends Screen {
+public class EditorScreen extends Screen implements Slides {
     static final int[] PALETTE = {
             0x6B5A3E, 0xC9A227, 0x2E2A24, 0x3E6B5A, 0xE0D8B0, 0x1E2A24, 0x3A3460, 0xA040C0,
             0x8A9A50, 0xB04030, 0x2F5D8C, 0xD87A2C, 0xE8E4DA, 0x5A5A5A, 0x7FB8A8, 0x4A2C1E};
@@ -109,7 +111,7 @@ public class EditorScreen extends Screen {
     private boolean pressedBody;
 
     // Direct manipulation (0.12 editor overhaul): what the left mouse is dragging.
-    private enum Drag { NONE, ORBIT, PART, HANDLE, SPINE_HEAD, SPINE_TAIL, VERTEBRA, KNEE, WEAPON }
+    private enum Drag { NONE, ORBIT, PART, HANDLE, SPINE_HEAD, SPINE_TAIL, VERTEBRA, KNEE, WEAPON, WALK }
     /** The selected vertebra (spine control point), or -1 when a part is selected instead. */
     private int vertebra = -1;
     /** Which of the selected thing's tools is open ("move", "size"...), or "" for none. */
@@ -759,6 +761,7 @@ public class EditorScreen extends Screen {
 
     private void togglePen() {
         pen = !pen;
+        hop = false;
         camera.turnTo(pen ? 110 : EditorCamera.YAW, pen ? 28 : EditorCamera.PITCH); // from the side, so that the dummy ahead hides nothing
         penState.x = penState.z = penState.y = penState.vy = penState.floor = penState.heading = 0;
         held.clear();
@@ -852,6 +855,31 @@ public class EditorScreen extends Screen {
     public PartPlacement forTestsPart(String partId) {
         return draft.parts().stream().filter(p -> p.partId().equals(partId)).reduce((a, b) -> b).orElse(null);
     }
+
+    /** Development screenshots: well inside where there is any part (0), the body (-1) or nothing (-2) on the screen, or null. */
+    public double[] forTestsSpot(int owner) {
+        List<double[]> all = new ArrayList<>();
+        for (int y = 60; y < shelfY - 40; y += 3) for (int x = 60; x < width - 60; x += 3) {
+            int is = ownerAt(x, y);
+            if (inPreview(x, y) && !handleAt(x, y) && (owner >= 0 ? is >= 0 : is == owner)) all.add(new double[]{x, y});
+        }
+        return all.isEmpty() ? null : all.get(all.size() / 2);
+    }
+
+    private boolean handleAt(double x, double y) {
+        double[][] spine = spineHandles(), part = partHandle();
+        return vertebraAt(x, y) >= 0 || spine != null && (near(spine[0], x, y) || near(spine[1], x, y)) || part != null && near(part[1], x, y) || near(kneeHandle(), x, y);
+    }
+
+    /** Development screenshots: the foot of a tile of the shelf, counted from the left when nothing is scrolled. */
+    public double[] forTestsTile(int i) { return new double[]{shelf.getX() + 24 + i * 49, shelf.getY() + shelf.getHeight() - 8}; }
+
+    /** Development screenshots: how far the view is turned, how far the shelf is scrolled, and how far the creature is from the pen's middle. */
+    public double[] forTestsNow() { return new double[]{camera.yaw(), shelf == null ? 0 : shelf.scrolled(), Math.hypot(penState.x, penState.z)}; }
+
+    public Genome forTestsDraft() { return draft; }
+
+    public void forTestsPen() { togglePen(); }
 
     /** Development screenshots: the country and the light to stand in; null for where the player is. */
     public void forTestsStage(dev.primordia.core.diorama.Setting setting, dev.primordia.core.diorama.Daylight light) {
@@ -2412,7 +2440,8 @@ public class EditorScreen extends Screen {
             int turn = (held.contains(GLFW.GLFW_KEY_A) || held.contains(GLFW.GLFW_KEY_LEFT) || padTurn > 0 ? 1 : 0)
                     - (held.contains(GLFW.GLFW_KEY_D) || held.contains(GLFW.GLFW_KEY_RIGHT) || padTurn < 0 ? 1 : 0);
             double v = Math.max(0.02, st.speed()) * TestPen.BLOCKS_PER_SPEED;
-            penState.update(dt, fwd, turn, held.contains(GLFW.GLFW_KEY_SPACE) || padJump, st.speed(), st.jump(), rig.plan().frequency(v), stage == null ? TestPen.FLAT : stage::floor);
+            penState.update(dt, fwd, turn, held.contains(GLFW.GLFW_KEY_SPACE) || padJump || hop, st.speed(), st.jump(), rig.plan().frequency(v), stage == null ? TestPen.FLAT : stage::floor);
+            hop = false;
             if (penState.moving || penState.airborne()) mood.wake();
             motion = new CreatureRig.Motion(penState.cycle, time, -0.35 * penState.turnRate, penState.moving ? 1 : 0,
                     1, penState.airborne() ? 1 : 0, 0, 0, 0, 0);
@@ -2837,15 +2866,16 @@ public class EditorScreen extends Screen {
     }
 
     /** How near a part, in pixels, the empty space beside it still takes it: feelers and claws are thin. */
-    private static final int REACH = 2;
+    private static final int REACH = 2, FINGER_REACH = 4;
 
     /** The drawn box under the mouse, or one of a part just beside it, or -1. */
     private int boxAt(double mx, double my) {
         EditorGeometry.Hit hit = pick(mx, my, false);
         if (hit != null) return hit.box();
+        int reach = Touch.on() ? FINGER_REACH : REACH;
         for (int k = 0; k < 8; k++) {
             double a = Math.PI * k / 4;
-            hit = pick(mx + REACH * Math.cos(a), my + REACH * Math.sin(a), false);
+            hit = pick(mx + reach * Math.cos(a), my + reach * Math.sin(a), false);
             if (hit != null && ownerOf(hit.box()) >= 0) return hit.box();
         }
         return -1;
@@ -2994,7 +3024,12 @@ public class EditorScreen extends Screen {
     }
 
     private static boolean near(double[] p, double mx, double my) {
-        return near(p, mx, my, 5);
+        return near(p, mx, my, Touch.on() ? 9 : 5);
+    }
+
+    /** Whether it is on the handle itself, which goes before what lies under it. */
+    private static boolean onTop(double[] p, double mx, double my) {
+        return near(p, mx, my, Touch.on() ? 5 : 3);
     }
 
     private static boolean near(double[] p, double mx, double my, double reach) {
@@ -3003,13 +3038,13 @@ public class EditorScreen extends Screen {
 
     /** Whether the mouse is on a handle of the spine: anywhere near it, but over a part only on the handle itself, so the part can be taken. */
     private boolean onSpine(double[] p, double mx, double my) {
-        return near(p, mx, my) && (near(p, mx, my, 3) || ownerAt(mx, my) < 0);
+        return near(p, mx, my) && (onTop(p, mx, my) || ownerAt(mx, my) < 0);
     }
 
     /** Whether the mouse is on a handle of the selected part: anywhere near it, but over another part only on the handle itself. */
     private boolean onOwn(double[] p, double mx, double my) {
         if (!near(p, mx, my)) return false;
-        if (near(p, mx, my, 3)) return true;
+        if (onTop(p, mx, my)) return true;
         int owner = ownerAt(mx, my);
         return owner < 0 || owner == selected;
     }
@@ -3160,7 +3195,7 @@ public class EditorScreen extends Screen {
             return true;
         }
         if (pen || button != 0) {
-            drag = Drag.ORBIT;
+            drag = pen && button == 0 && Touch.on() ? Drag.WALK : Drag.ORBIT;
             return true;
         }
         double[][] sh = spineHandles();
@@ -3168,7 +3203,7 @@ public class EditorScreen extends Screen {
         double[] kh = vertebra >= 0 ? null : kneeHandle();
         int vi = vertebraAt(mx, my);
         long now = Util.getMillis();
-        boolean doubleClick = now - lastClick < 350 && Math.hypot(mx - lastClickX, my - lastClickY) < 4;
+        boolean doubleClick = now - lastClick < 350 && Math.hypot(mx - lastClickX, my - lastClickY) < (Touch.on() ? 12 : 4);
         lastClick = now;
         lastClickX = mx;
         lastClickY = my;
@@ -3252,6 +3287,8 @@ public class EditorScreen extends Screen {
             case ORBIT -> {
                 camera.turn(dx * 1.5, dy);
             }
+            // In the test pen a finger is the stick: it walks and turns the way it was slid from where it came down.
+            case WALK -> padWalk(my < pressY - STICK ? 1 : my > pressY + STICK ? -1 : 0, mx < pressX - STICK ? 1 : mx > pressX + STICK ? -1 : 0, false);
             case WEAPON -> {
                 if (moved && weaponAt(selected) != null) carryWeapon(weaponAt(selected), mx, my);
             }
@@ -3352,6 +3389,10 @@ public class EditorScreen extends Screen {
         }
         Drag was = drag;
         drag = Drag.NONE;
+        if (was == Drag.WALK) {
+            padWalk(0, 0, false);
+            hop = !moved; // a tap jumps
+        }
         if (was == Drag.WEAPON) dropWeapon();
         boolean r = super.mouseReleased(mx, my, button);
         if (pressSnapshot != null && !pressSnapshot.equals(draft)) {
@@ -3511,6 +3552,16 @@ public class EditorScreen extends Screen {
     /** Test pen walking from a stick: -1..1 forward and turn (left is positive), plus jump. */
     private int padFwd, padTurn;
     private boolean padJump;
+    /** A finger's tap in the pen: one jump. */
+    private boolean hop;
+    /** How far a finger slides, in GUI pixels, before it walks or turns. */
+    private static final int STICK = 8;
+
+    /** Over the creature a slide does what the mouse's drag does there, whatever {@link #clicked} takes hold of; everywhere else it goes through a list. */
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        return inPreview(x, y) ? dev.primordia.core.phone.Finger.Slide.DRAG : dev.primordia.core.phone.Finger.Slide.WHEEL;
+    }
 
     public boolean inTestPen() {
         return pen;

@@ -58,7 +58,7 @@ import java.util.UUID;
  * hut where it would go, and Rivals has the other chiefs round your fire, the warmest nearest. A town's people and their work are
  * {@link TownLifeScreen}'s, and founding a tribe is {@link FoundScreen}'s. The server checks everything asked for and sends the screen's facts again.
  */
-public class CampScreen extends SceneScreen {
+public class CampScreen extends SceneScreen implements Slides {
     /** Where things are, sent just before the screen opens. */
     public static CampScenePayload scene = CampScenePayload.EMPTY;
 
@@ -536,6 +536,19 @@ public class CampScreen extends SceneScreen {
     private static final double SLIP = 4;
 
     @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        double at = Fine.from(y);
+        return placing() && !Slides.covered(this, x, y) && at > 4 && at < Math.min(wordsY(), factsY()) - 3 ? dev.primordia.core.phone.Finger.Slide.DRAG : dev.primordia.core.phone.Finger.Slide.WHEEL;
+    }
+
+    @Override
+    public boolean keepsPointer() { return placing(); }
+
+    /** Where a finger last put the hut. */
+    @Nullable private BlockPos touched;
+
+
+    @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
         if (!held) return super.mouseDragged(x, y, button, dx, dy);
         double nx = Fine.from(x), ny = Fine.from(y);
@@ -559,7 +572,12 @@ public class CampScreen extends SceneScreen {
         dragged = false;
         if (put) {
             aim();
-            build();
+            BlockPos at = chosenSpot();
+            if (Touch.on() && at != null && (touched == null || touched.distManhattan(at) > 4)) touched = at; // it shows there first, and a second tap builds it
+            else {
+                touched = null;
+                build();
+            }
         }
         return true;
     }

@@ -46,7 +46,7 @@ import java.util.UUID;
  * city's leader waits and the three ways to win it are told. Four words choose what stands in the light: all of it, what is
  * yours, trade, or war.
  */
-public class AtlasScreen extends Screen {
+public class AtlasScreen extends Screen implements Slides {
     private static final int EDGE = PlaceScreen.EDGE, WHITE = PlaceScreen.WHITE, SOFT = PlaceScreen.SOFT, GOLD = PlaceScreen.GOLD, GOOD = PlaceScreen.GOOD, BAD = PlaceScreen.BAD;
     private static final int FREE = 0xE8DFC4, WAR = 0xC03A32, ALLY = 0x3E8E4E, PLAN = 0xE6BC3C;
 
@@ -1002,6 +1002,12 @@ public class AtlasScreen extends Screen {
         pressY = py;
         return true;
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        return Slides.covered(this, x, y) ? dev.primordia.core.phone.Finger.Slide.NONE : dev.primordia.core.phone.Finger.Slide.DRAG;
+    }
+
 
     @Override
     public boolean mouseDragged(double px, double py, int button, double dx, double dy) {

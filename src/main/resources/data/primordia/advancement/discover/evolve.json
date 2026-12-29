@@ -4,7 +4,9 @@
       "id": "primordia:genetic_sample"
     },
     "title": "New Look",
-    "description": "Right-click your Nest and save a new body in the editor",
+    "description": {
+      "translate": "primordia.advancement.discover.evolve"
+    },
     "frame": "task",
     "show_toast": true,
     "announce_to_chat": false,

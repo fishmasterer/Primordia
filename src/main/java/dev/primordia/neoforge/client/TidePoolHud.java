@@ -69,6 +69,9 @@ public final class TidePoolHud {
     public static double cardTop(Fine f) { return f.h / 2 - 40; }
 
     /** Pictures of the two parts on the card; made when a card opens and let go when it closes. */
+    /** How many parts there are to choose from now. */
+    static int offered() { return SwimParts.offerAt(ClientState.spawnling.offer()).size(); }
+
     private static PartThumbs pictures;
     private static final int CARD = 126, ROW = 27;
 
@@ -96,7 +99,7 @@ public final class TidePoolHud {
                 var def = PartDataLoader.INSTANCE.get(id).orElse(null);
                 if (def != null) pictures.draw(g, def, self.genome, (int) Math.round(x + Fine.FRAME / 2.0), (int) Math.round(y + Fine.FRAME / 2.0), Fine.FRAME - 5);
                 double tx = x + Fine.FRAME + 5;
-                int key = f.key(PadKeys.cap(PlayerFormClient.ABILITY[PartOffers.FIRST_KEY + i]), tx, y - 1, false);
+                int key = f.key(PadKeys.named(PlayerFormClient.ABILITY[PartOffers.FIRST_KEY + i]), tx, y - 1, false);
                 int room = (int) (f.w - X - tx);
                 f.say(Component.literal(Tidepool.fit(Tidepool.font(), Progression.prettyPart(id), room - key - 4)), tx + key + 4, y + 1, 0xFFFFFFFF, 0);
                 f.say(Component.literal(Tidepool.fit(Tidepool.font(), Tidepool.tr("hud.offer." + name), room)), tx, y + 12, 0xFFA8D8D0, 0);
@@ -128,14 +131,14 @@ public final class TidePoolHud {
     }
 
     /** Its zap and its ink, if it has them, right of the hotbar where a land body's abilities are. */
-    private static java.util.List<Hud.Power> powers(Minecraft mc) {
+    static java.util.List<Hud.Power> powers(Minecraft mc) {
         var out = new java.util.ArrayList<Hud.Power>();
         var self = ClientForms.self().orElse(null);
         if (self == null || mc.level == null) return out;
         long now = mc.level.getGameTime();
         for (var p : TidePoolLife.powers(self.genome)) {
             int left = TidePoolLife.rechargeLeft(p, waterUsed[p.ordinal()], now);
-            out.add(new Hud.Power(p == TidePoolLife.Power.INK ? "ability_acid" : "ability_sparks", PadKeys.cap(PlayerFormClient.ABILITY[p.key]), (double) left / p.recharge, (left + 19) / 20, true, false, -1, ""));
+            out.add(new Hud.Power(p == TidePoolLife.Power.INK ? "ability_acid" : "ability_sparks", PlayerFormClient.ABILITY[p.key], (double) left / p.recharge, (left + 19) / 20, true, false, -1, "", Tidepool.tr("phone." + p.name().toLowerCase(java.util.Locale.ROOT))));
         }
         return out;
     }

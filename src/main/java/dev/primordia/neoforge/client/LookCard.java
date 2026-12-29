@@ -397,7 +397,7 @@ public final class LookCard {
         for (Component line : w.pressing) pressing.add(Tidepool.fit(font, line.getString(), (int) most));
         boolean stacked = first > most; // too long for one line: each piece gets its own
         boolean hint = !w.more.isEmpty() && !PrimordiaConfig.get(PrimordiaClientConfig.LOOK_MORE_KNOWN);
-        String key = Component.translatable(EvadeClient.onController.getAsBoolean() ? "primordia.look.more_pad" : "primordia.look.more_key").getString();
+        String key = Touch.on() ? Touch.label(Minecraft.getInstance().options.keyShift) : Component.translatable(EvadeClient.onController.getAsBoolean() ? "primordia.look.more_pad" : "primordia.look.more_key").getString();
         int bar = c == null ? 0 : (int) Math.max(40, Math.min(90, font.width(name) * 0.9));
         double wide = Math.max(font.width(name), Math.max(bar, stacked ? 0 : first));
         if (stacked) for (Bit b : w.first) wide = Math.max(wide, Math.min(most, b.width()));

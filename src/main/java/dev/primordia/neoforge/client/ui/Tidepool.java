@@ -512,7 +512,7 @@ public final class Tidepool {
      * shown in Good or Bad. Kept on screen.
      */
     public static void tooltip(GuiGraphics g, Font font, List<String> lines, int mx, int my, int screenW, int screenH) {
-        if (lines.isEmpty()) return;
+        if (lines.isEmpty() || dev.primordia.neoforge.client.Touch.quiet()) return;
         int w = 0;
         for (String l : lines) w = Math.max(w, font.width(l));
         w += 14;
@@ -522,6 +522,11 @@ public final class Tidepool {
         if (y + h > screenH - 2) y = screenH - 2 - h;
         x = Math.max(2, x);
         y = Math.max(2, y);
+        if (dev.primordia.neoforge.client.Touch.on()) {
+            int[] at = dev.primordia.neoforge.client.Touch.clear(mx, my, w, h, screenW, screenH);
+            x = at[0];
+            y = at[1];
+        }
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         g.blitSprite(sprite("tooltip"), x, y, w, h);

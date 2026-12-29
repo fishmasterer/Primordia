@@ -13,7 +13,7 @@ import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 /** The colours on the editor's paint shelf: a box of shades, a strip of hues under it, and the ready and recent colours beside them. */
-final class PaintBox extends AbstractWidget {
+final class PaintBox extends AbstractWidget implements dev.primordia.neoforge.client.Slides {
     static final int H = 58, SHADE_W = 92, SHADE_H = 44, HUE_Y = 48, HUE_H = 9, SW_X = SHADE_W + 8, SW = 12, PITCH = 13, COLS = 8, W = SW_X + COLS * PITCH;
 
     private final int[] palette;
@@ -76,6 +76,9 @@ final class PaintBox extends AbstractWidget {
             if (mx >= swatchX(i) && mx < swatchX(i) + SW && my >= swatchY(i) && my < swatchY(i) + SW) return i;
         return -1;
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) { return dev.primordia.core.phone.Finger.Slide.DRAG; }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {

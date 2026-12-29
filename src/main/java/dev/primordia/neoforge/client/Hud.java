@@ -601,8 +601,11 @@ public final class Hud {
         return now < PlayerFormClient.heavyUsed + PlayerFormClient.heavyTicks || ShotClient.on();
     }
 
-    /** What stands right of the hotbar: a picture with its key, how much of its wait is left (0 to 1) and the seconds, and its pips (-1 for none). */
-    record Power(String glyph, String key, double left, int seconds, boolean usable, boolean lit, int pips, String name) {}
+    /** What stands right of the hotbar: a picture with its key, how much of its wait is left (0 to 1) and the seconds, and its pips (-1 for none).
+     *  {@code says} is what it is called, for a phone's button; {@code name} the same while the HUD teaches it, else nothing. */
+    record Power(String glyph, KeyMapping of, double left, int seconds, boolean usable, boolean lit, int pips, String name, String says) {
+        String key() { return Hud.key(of); }
+    }
 
     /** Fine pixels from one of them to the next, at most and at least, and from one row of them to the one above. */
     private static final double POWER_STEP = 25, POWER_LEAST = 22.5, POWER_ROW = 33;
@@ -620,6 +623,7 @@ public final class Hud {
 
     /** {@code stance}: the picture in the ring before them, or null for no ring. */
     static void strip(GuiGraphics g, Minecraft mc, java.util.List<Power> all, @org.jetbrains.annotations.Nullable String stance) {
+        if (PhoneBridge.connected()) return; // its own buttons stand there, and tell the same (PhoneButtons)
         long now = mc.level.getGameTime();
         int ring = stance == null ? 0 : 1;
         boolean aside = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.LEFT || mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR;
@@ -653,7 +657,7 @@ public final class Hud {
         f.alpha(1);
         if (p.seconds > 0) f.say(Component.literal(String.valueOf(p.seconds)), px + Fine.FRAME / 2.0 + 0.5, py + 6, 0xFFFFE7A3, 0.5);
         if (p.pips >= 0) f.pips(p.pips, SocialRules.MAX_POWER, Fine.GOLD, px + (Fine.FRAME - SocialRules.MAX_POWER * 5) / 2.0 + 0.5, py - 5);
-        cap(f, p.key, px + Fine.FRAME / 2.0, py + 17);
+        cap(f, p.key(), px + Fine.FRAME / 2.0, py + 17);
         if (!p.name.isEmpty()) f.say(Component.literal(p.name), Math.min(px + Fine.FRAME / 2.0, f.w - 3 - Tidepool.font().width(p.name) / 2.0), py - (p.pips >= 0 ? 16 : 11), 0xFFFFFAEA, 0.5);
     }
 
@@ -662,7 +666,7 @@ public final class Hud {
         if (!key.isEmpty()) f.key(key, x - Fine.keyWide(key) / 2.0 - 0.5, y, false);
     }
 
-    private static java.util.List<Power> displays(Minecraft mc, long now) {
+    static java.util.List<Power> displays(Minecraft mc, long now) {
         var out = new java.util.ArrayList<Power>();
         var form = ClientForms.self().orElse(null);
         if (form == null) return out;
@@ -671,13 +675,13 @@ public final class Hud {
         for (Display d : Display.values()) {
             int power = powers.get(d);
             long left = Math.max(0, SocialRules.DISPLAY_COOLDOWN_TICKS - (now - PlayerFormClient.lastDisplay[d.ordinal()]));
-            out.add(new Power("display_" + d.name().toLowerCase(java.util.Locale.ROOT), key(PlayerFormClient.ABILITY[d.ordinal()]), left / (double) SocialRules.DISPLAY_COOLDOWN_TICKS, 0,
-                    power > 0, d == wished, power > 0 ? power : -1, KeyLearning.showing(4 + d.ordinal(), now) ? d.displayName : ""));
+            out.add(new Power("display_" + d.name().toLowerCase(java.util.Locale.ROOT), PlayerFormClient.ABILITY[d.ordinal()], left / (double) SocialRules.DISPLAY_COOLDOWN_TICKS, 0,
+                    power > 0, d == wished, power > 0 ? power : -1, KeyLearning.showing(4 + d.ordinal(), now) ? d.displayName : "", d.displayName));
         }
         return out;
     }
 
-    private static java.util.List<Power> abilities(long now) {
+    static java.util.List<Power> abilities(long now) {
         var out = new java.util.ArrayList<Power>();
         Set<String> has = PlayerFormClient.selfAbilities();
         for (int i = 0; i < PlayerFormClient.ABILITY.length; i++) {
@@ -685,15 +689,15 @@ public final class Hud {
             if (a == null || !a.availableWith(has)) continue;
             boolean runsHot = i == ShotClient.KEY && ShotClient.mine() != null; // a shot heats up instead
             int left = runsHot ? ShotClient.strain.left(now) : a.cooldownLeft(PlayerFormClient.lastUsed[i], now);
-            out.add(new Power(StatusScreen.glyph(i, has), key(PlayerFormClient.ABILITY[i]), left / (double) Math.max(1, runsHot ? ShotClient.strain.coolTicks() : a.cooldownTicks), (left + 19) / 20,
-                    true, i == ShotClient.KEY && ShotClient.on(), -1, KeyLearning.showing(i, now) ? a.displayName : ""));
+            out.add(new Power(StatusScreen.glyph(i, has), PlayerFormClient.ABILITY[i], left / (double) Math.max(1, runsHot ? ShotClient.strain.coolTicks() : a.cooldownTicks), (left + 19) / 20,
+                    true, i == ShotClient.KEY && ShotClient.on(), -1, KeyLearning.showing(i, now) ? a.displayName : "", a.displayName));
         }
         var self = ClientForms.self().orElse(null);
         if (self != null && PlayerFormClient.hasHeavy(self.genome)) { // the Heavy key (plan C3), only for a body with a heavy part move
             int wait = PlayerFormClient.heavyTicks, left = (int) Math.max(0, PlayerFormClient.heavyUsed + wait - now);
-            out.add(new Power("ability_heavy", key(PlayerFormClient.HEAVY), left / (double) wait, (left + 19) / 20, true, false, -1, ""));
+            out.add(new Power("ability_heavy", PlayerFormClient.HEAVY, left / (double) wait, (left + 19) / 20, true, false, -1, "", ""));
         }
-        if (ClientState.style() != StageGoals.Style.NONE) out.add(new Power("ability_style", key(PlayerFormClient.STYLE_ABILITY), 0, 0, true, false, -1, ""));
+        if (ClientState.style() != StageGoals.Style.NONE) out.add(new Power("ability_style", PlayerFormClient.STYLE_ABILITY, 0, 0, true, false, -1, "", ""));
         return out;
     }
 
