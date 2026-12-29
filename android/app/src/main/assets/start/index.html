@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Primordia</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body { height: 100%; overflow: hidden; background: #070D10; }
+  img, canvas, .panel, button { image-rendering: pixelated; }
+  #scene { position: fixed; inset: 0; background: url(scene.png) 50% 100% / cover; image-rendering: pixelated; }
+  #scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#070D1000 30%, #070D10B0); }
+  main { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  #logo { width: 303px; height: 90px; }
+  .panel { border: 24px solid transparent; border-image: url(panel.png) 8 fill / 24px round; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 100%; }
+  button { border: 15px solid transparent; border-image: url(button_primary.png) 5 fill / 15px round; background: none; padding: 0 14px; min-width: 200px; min-height: 60px; }
+  button:active { filter: brightness(1.25); }
+  canvas { display: block; }
+  [hidden] { display: none !important; }
+  #dots { display: flex; gap: 9px; }
+  #dots i { width: 9px; height: 9px; background: #1B7F73; animation: tide 1.2s steps(2) infinite; }
+  #dots i:nth-child(2) { animation-delay: .2s } #dots i:nth-child(3) { animation-delay: .4s }
+  @keyframes tide { 50% { background: #5CE1CF } }
+  @media (max-height: 420px) { #logo { width: 202px; height: 60px } main { gap: 10px } }
+</style></head>
+<body><div id="scene"></div>
+<main>
+  <img id="logo" src="logo.png" alt="Primordia">
+  <section class="panel" aria-live="polite">
+    <canvas id="heading" role="img"></canvas>
+    <canvas id="words" role="img"></canvas>
+    <div id="dots"><i></i><i></i><i></i></div>
+    <button id="act"><canvas id="label" role="img"></canvas></button>
+  </section>
+</main>
+<script>
+// The game's own two faces, drawn from its glyph sheets on whole pixels.
+const FACES = {
+  title: {src: "title.png", w: 10, h: 12, space: 4, rows: ["ABCDEFGHIJKLMNOP", "QRSTUVWXYZabcdef", "ghijklmnopqrstuv", "wxyz0123456789!%", "&'()+,-./:?·"]},
+  body: {src: "body.png", w: 8, h: 9, space: 3, rows: ["ABCDEFGHIJKLMNOP", "QRSTUVWXYZabcdef", "ghijklmnopqrstuv", "wxyz0123456789.,", ":;'\"!?-+=/()[]%&", "#<>*_·…"]},
+};
+const loaded = Promise.all(Object.values(FACES).map(async f => {
+  const img = new Image(); img.src = f.src; await img.decode();
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+  const g = c.getContext("2d", {willReadFrequently: true}); g.drawImage(img, 0, 0);
+  f.sheet = c; f.glyphs = {};
+  f.rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    const d = g.getImageData(x * f.w, y * f.h, f.w, f.h).data;
+    let wide = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3]) wide = Math.max(wide, (i / 4) % f.w + 1);
+    f.glyphs[ch] = {x: x * f.w, y: y * f.h, wide};
+  }));
+}));
+function write(id, text, face, scale, color, most) {
+  const el = document.getElementById(id), f = FACES[face], lines = [""];
+  const width = s => [...s].reduce((n, ch) => n + (ch === " " ? f.space : (f.glyphs[ch] || f.glyphs["?"]).wide + 1), 0);
+  for (const word of text.split(" ")) {
+    const next = lines.at(-1) ? lines.at(-1) + " " + word : word;
+    if (width(next) * scale > most && lines.at(-1)) lines.push(word); else lines[lines.length - 1] = next;
+  }
+  const step = f.h + 2;
+  el.width = Math.max(1, ...lines.map(width)); el.height = lines.length * step;
+  el.style.width = el.width * scale + "px"; el.style.height = el.height * scale + "px";
+  el.setAttribute("aria-label", text);
+  const g = el.getContext("2d");
+  lines.forEach((line, n) => {
+    let x = Math.floor((el.width - width(line)) / 2);
+    for (const ch of line) {
+      if (ch === " ") { x += f.space; continue; }
+      const q = f.glyphs[ch] || f.glyphs["?"];
+      g.drawImage(f.sheet, q.x, q.y, q.wide, f.h, x, n * step, q.wide, f.h);
+      x += q.wide + 1;
+    }
+  });
+  g.globalCompositeOperation = "source-in"; g.fillStyle = color; g.fillRect(0, 0, el.width, el.height);
+}
+const SCREENS = {
+  welcome: ["Welcome", "Tap the invite link your friend sent you, or copy it and paste it here.", "Paste invite", "paste"],
+  connecting: ["Finding the game", "This takes a few seconds."],
+  slow: ["Still looking", "Check that this phone is online.", "Try again", "retry"],
+  refused: ["Invite needed", "This invite has been used, has run out or was taken back. Ask your friend for a new one, copy it and paste it here.", "Paste invite", "paste"],
+  asleep: ["No answer", "You're connected, but your friend's computer isn't answering. It may be off or asleep.", "Try again", "retry"],
+  failed: ["Something went wrong", "The connection could not start.", "Try again", "retry"],
+};
+let now = ["connecting", ""];
+async function show(name, detail) {
+  now = [name, detail];
+  await loaded;
+  const [heading, words, label, to] = SCREENS[name], most = Math.min(innerWidth - 96, 520);
+  write("heading", heading, "title", 3, "#E9C46A", most);
+  write("words", name === "welcome" && detail ? detail + " " + words : words, "body", 2, "#F1EBDD", most);
+  document.getElementById("dots").hidden = !!label;
+  const act = document.getElementById("act");
+  act.hidden = !label;
+  if (label) { write("label", label, "body", 3, "#2A1B05", most); act.onclick = () => location.href = "app://" + to; }
+}
+addEventListener("resize", () => show(...now));
+</script></body></html>

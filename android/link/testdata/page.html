@@ -1,0 +1,23 @@
+<!doctype html>
+<html><head><title>stand-in phone page</title></head>
+<body style="margin:0;background:#000"><video id="v" autoplay playsinline style="width:100vw"></video>
+<script>
+window.seen = {direct: 0};
+(async () => {
+  const pc = window.pc = new RTCPeerConnection({iceServers: []});   // what the real page does: no servers of its own
+  pc.addTransceiver("video", {direction: "recvonly"});
+  pc.addTransceiver("audio", {direction: "recvonly"});
+  const s = new MediaStream();
+  pc.ontrack = e => { s.addTrack(e.track); document.getElementById("v").srcObject = s; };
+  const ch = window.ch = pc.createDataChannel("touch", {ordered: true});
+  window.trips = [];
+  ch.onmessage = e => window.trips.push(performance.now() - JSON.parse(e.data).at);
+  ch.onopen = () => setInterval(() => ch.send(JSON.stringify({t: "move", x: 0.5, y: 1, at: performance.now()})), 50);
+  pc.onicecandidate = async e => {
+    if (e.candidate) return;
+    const r = await fetch("/offer", {method: "POST", body: JSON.stringify(pc.localDescription)});
+    await pc.setRemoteDescription(await r.json());
+  };
+  await pc.setLocalDescription(await pc.createOffer());
+})();
+</script></body></html>

@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' version '8.13.0' }
+
+android {
+    namespace 'dev.primordia.play'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'dev.primordia.play'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+    }
+    // Every update must be signed with the same key, or phones refuse it. The key is not in this repository.
+    def key = System.getenv('PRIMORDIA_KEYSTORE')
+    signingConfigs {
+        if (key) release {
+            storeFile file(key)
+            storePassword System.getenv('PRIMORDIA_KEYSTORE_PASSWORD')
+            keyAlias 'primordia'
+            keyPassword System.getenv('PRIMORDIA_KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes {
+        release {
+            ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+            if (key) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    packaging { jniLibs { useLegacyPackaging true } } // a smaller download
+}
+
+dependencies {
+    implementation files('libs/link.aar')
+    testImplementation 'junit:junit:4.13.2'
+}

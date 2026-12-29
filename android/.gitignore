@@ -1,0 +1,6 @@
+.tools/
+app/libs/
+.gradle/
+build/
+local.properties
+*.jks
