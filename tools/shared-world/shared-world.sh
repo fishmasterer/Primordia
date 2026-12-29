@@ -19,6 +19,8 @@ DIR="${PRIMORDIA_SHARED_DIR:-${HOME:?}/primordia-phone/shared-world}"
 PORT="${PRIMORDIA_SHARED_PORT:-47700}"
 MEMORY="${PRIMORDIA_SHARED_MEMORY:-4G}"
 IDLE="${PRIMORDIA_SHARED_IDLE:-300}"     # seconds with nobody in before it stops by itself; 0 never
+VIEW="${PRIMORDIA_SHARED_VIEW:-8}"         # chunks of land each player sees; the Mac's graphics chip is what runs out first
+SIMULATION="${PRIMORDIA_SHARED_SIMULATION:-6}" # chunks round each player in which creatures live
 KEEP="${PRIMORDIA_SHARED_KEEP:-12}"      # backups
 PATIENCE="${PRIMORDIA_SHARED_PATIENCE:-600}" # seconds a start may take; a new world takes longest
 
@@ -76,22 +78,20 @@ put_mod() {
   fi
 }
 
-# What must hold for the world to be out of everybody else's reach is written again before each start; the rest only once.
+# What must hold for the world to be out of everybody else's reach, and what is set above, is written again before each start; the rest only once.
 properties() {
   local f="$SERVER/server.properties"
   [ -f "$f" ] || cat > "$f" <<P
 motd=Primordia
 difficulty=normal
 max-players=8
-view-distance=10
-simulation-distance=8
 spawn-protection=0
 allow-flight=true
 max-tick-time=180000
 network-compression-threshold=-1
 sync-chunk-writes=false
 P
-  grep -vE '^(server-ip|server-port|online-mode|enforce-secure-profile|enable-rcon|enable-query|level-name)=' "$f" > "$f.part"
+  grep -vE '^(server-ip|server-port|online-mode|enforce-secure-profile|enable-rcon|enable-query|level-name|view-distance|simulation-distance)=' "$f" > "$f.part"
   cat >> "$f.part" <<P
 server-ip=127.0.0.1
 server-port=$PORT
@@ -100,6 +100,8 @@ enforce-secure-profile=false
 enable-rcon=false
 enable-query=false
 level-name=world
+view-distance=$VIEW
+simulation-distance=$SIMULATION
 P
   mv "$f.part" "$f"
 }
@@ -254,8 +256,6 @@ limit_test() {
 level-seed=${SEED:-20261228}
 motd=Limit test
 max-players=8
-view-distance=10
-simulation-distance=8
 allow-flight=true
 max-tick-time=-1
 network-compression-threshold=-1

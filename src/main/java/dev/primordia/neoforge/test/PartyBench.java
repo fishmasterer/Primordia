@@ -14,6 +14,7 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.field.FieldForce;
 import dev.primordia.neoforge.civ.field.FieldLevel;
 import dev.primordia.neoforge.civ.field.Fields;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.progress.WildSpawns;
 import dev.primordia.neoforge.stage.StageSkip;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -31,6 +32,7 @@ import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -43,6 +45,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
@@ -64,6 +67,10 @@ public final class PartyBench {
     /** The circle players fly over the city, in blocks, and how long once round it takes in ticks. */
     private static final double ROUND = 28;
     private static final int LAP = 900;
+    /** How far from the middle of a battle they watch it. */
+    private static final double WATCH = 26, CROWD = 16, REACH = 6;
+    /** This many with a foe in {@link #REACH} is a battle joined. */
+    private static final int CLASH = 30;
 
     private static final Deque<BooleanSupplier> steps = new ArrayDeque<>();
     private static final List<EmbeddedChannel> channels = new ArrayList<>();
@@ -72,7 +79,10 @@ public final class PartyBench {
     private static RivalCity city;
     private static long began;
     private static double lastTick;
-    private static boolean touring;
+    private static boolean touring, watching;
+    private static Vec3 fight, thick;
+    private static long seen, looks, fought;
+    private static int fighting;
 
     public static void registerIfAsked() {
         String asked = System.getProperty(PROPERTY);
@@ -85,6 +95,7 @@ public final class PartyBench {
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, (ServerTickEvent.Pre e) -> {
             answer();
             if (touring) tour();
+            if (watching) watch();
             began = System.nanoTime();
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (ServerTickEvent.Post e) -> {
@@ -177,16 +188,23 @@ public final class PartyBench {
         rest(200);
         then(() -> {
             LOG.info("PartyBench: the horn: {}", Fields.soundHorn(players().getFirst()));
-            int i = 0;
-            for (ServerPlayer p : players()) { // above and behind the middle of the field, looking down on it
-                p.getAbilities().flying = true;
-                p.onUpdateAbilities();
-                p.teleportTo(p.serverLevel(), p.getX() + 3 * i++, p.getY() + 9, p.getZ(), p.getYRot(), 20);
-            }
+            fight = null;
+            fighting = 0;
+            watching = true;
         });
-        rest(300); // the armies meet
+        // They start far apart, and march for a minute or more before a blow falls.
+        int[] marched = {0};
+        steps.add(() -> {
+            if (fighting < CLASH && ++marched[0] < 3 * MINUTE) return false;
+            LOG.info("PartyBench: {} troops have a foe in reach after {} ticks", fighting, marched[0]);
+            return true;
+        });
+        rest(100);
         measure("battle", MINUTE);
-        then(() -> players().forEach(Fields::leave));
+        then(() -> {
+            watching = false;
+            players().forEach(Fields::leave);
+        });
         rest(100);
     }
 
@@ -195,6 +213,7 @@ public final class PartyBench {
         long[] from = {0};
         steps.add(() -> {
             from[0] = System.currentTimeMillis();
+            seen = looks = fought = 0;
             note("measuring", what, null);
             return true;
         });
@@ -218,6 +237,10 @@ public final class PartyBench {
             int near = 0;
             for (var e : players().getFirst().serverLevel().getAllEntities()) near++;
             o.addProperty("entities", near);
+            if (looks > 0) { // of each player, on average
+                o.addProperty("troopsInView", seen / looks);
+                o.addProperty("troopsFighting", fought / looks);
+            }
             note("measured", what, o);
             return true;
         });
@@ -248,6 +271,46 @@ public final class PartyBench {
                 p.onUpdateAbilities();
             }
             p.teleportTo(server.overworld(), x, city.y() + 14, z, (float) Math.toDegrees(turn) + 90, 25);
+        }
+    }
+
+    /** Where most troops are within {@link #CROWD} blocks. */
+    private static Vec3 thickest(List<Vec3> troops) {
+        return troops.stream().max(Comparator.comparingLong(t -> round(troops, t))).orElseThrow();
+    }
+
+    private static long round(List<Vec3> troops, Vec3 at) {
+        return troops.stream().filter(t -> t.distanceToSqr(at) < CROWD * CROWD).count();
+    }
+
+    /** Everyone goes slowly round the thick of the battle, above the heads, looking into it from their own side of it. */
+    private static void watch() {
+        List<ServerPlayer> all = players();
+        if (!(all.getFirst().level() instanceof FieldLevel level)) return;
+        List<CreatureEntity> bodies = new ArrayList<>();
+        for (var e : level.getAllEntities()) if (e instanceof CreatureEntity c && c.isAlive()) bodies.add(c);
+        if (bodies.isEmpty()) return;
+        List<Vec3> troops = bodies.stream().map(CreatureEntity::position).toList();
+        if (fight == null || server.getTickCount() % 20 == 0) {
+            List<Vec3> close = bodies.stream().filter(a -> bodies.stream().anyMatch(b -> a.distanceToSqr(b) < REACH * REACH && Fields.foes(a, b).orElse(false))).map(CreatureEntity::position).toList();
+            fighting = close.size();
+            thick = thickest(fighting >= CLASH / 2 ? close : troops);
+        }
+        fight = fight == null ? thick : fight.lerp(thick, 0.03);
+        for (int i = 0; i < all.size(); i++) {
+            ServerPlayer p = all.get(i);
+            if (p.level() != level) continue;
+            double turn = 2 * Math.PI * (server.getTickCount() % (2 * LAP) / (2.0 * LAP) + i / (double) all.size());
+            if (!p.getAbilities().flying) {
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+            }
+            p.teleportTo(level, fight.x + WATCH * Math.cos(turn), fight.y + 10, fight.z + WATCH * Math.sin(turn), (float) Math.toDegrees(turn) + 90, 20);
+            Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
+            // Within 30 degrees of where they look is on the screen whatever its shape.
+            for (Vec3 t : troops) if (t.subtract(eye).normalize().dot(look) > 0.866 && t.distanceToSqr(eye) < 64 * 64) seen++;
+            looks++;
+            fought += fighting;
         }
     }
 
