@@ -643,6 +643,11 @@ public final class CreatureLook {
         look.joined = joined;
         look.fitWorn((rig.spinePoint(SHOULDER).y() + rig.radiusAt(SHOULDER)));
         look.lift = look.lift(parts, rig); // before it is dressed: the cloth round its feet would count as the body's
+        if (!sea || look.kit != null) { // small swimmers keep theirs until they have a new shape
+            CreatureRig.Motion still = new CreatureRig.Motion(0, 0, 0, 0);
+            CreatureRig.Pose stands = rig.pose(still, CreatureRig.FLAT, look.lift);
+            CleanCoat.paint(atlas, ramps, g, parts, look.mesh(parts, rig, stands, still, 0, FaceInput.NONE), stands.spine(), rig::radiusAt);
+        }
         if (troop.dress().on()) look.dress(parts, rig);
         if (look.kit != null || !troop.worn().isEmpty()) { // its parts are seated as it stands at rest, not as it happens to be seen first
             CreatureRig.Motion rest = new CreatureRig.Motion(0, 0, 0, 0);

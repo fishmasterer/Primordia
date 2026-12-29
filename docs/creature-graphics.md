@@ -135,6 +135,17 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
 - **Iris colours** are an animal's ambers, browns, greens and greys, never bright blue or cyan.
 - After `fine.py`, run `tools/art/make_tiers.py` with the parts' names for their levels 2 and 3.
 
+## The coat every creature wears
+
+Sky, 29 Dec 2026, on four art styles taken from popular mods: "let's go with conblemon's style". `core/look/CleanCoat` paints it, from our own art, over the
+finished sheet of every creature but the small swimmers of the sea, which wait for a new shape.
+
+- Which of the three colours a texel has, its lines and its markings stay as drawn. Its shade is worked out anew from where it is on the body at rest: soft
+  patches in half steps, lighter tops, darker feet and spine, a dark line round fins and leaves. So the shading runs on from box to box, and hardly any speckle is left.
+- Colours come out fuller and brighter than picked, but keep their hue. A neon green is held back so that it doesn't glare.
+- Eyes, lids and what no box shows at rest keep the shades they were drawn in. Pupils, highlights, teeth and claws are fixed as before.
+- `LivingSkin`'s corner shading and all light effects go on top. A design takes 2 to 3 ms more to make, once, when it is first seen.
+
 ## Standing on the ground
 
 All of a body shows over the ground, whatever its shape (Sky, 27 Dec 2026: "half of the body is in the water"). `CreatureRig` lays a body with no legs on the
