@@ -111,9 +111,28 @@ public final class LivingSkinTests {
                         Math.abs(a.at().y() - b.at().y()) < 1e-6 && Math.abs(a.at().x() * Math.signum(a.eye().ax().dot(across)) - b.at().x() * Math.signum(b.eye().ax().dot(across))) < 0.3);
             }
         }
+        coat();
         System.out.println("Living skin tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
+
+    /** Every creature is painted in clean steps of its own colours, whatever colour was picked: an orange doesn't turn red, nor a yellow brown. */
+    private static void coat() {
+        for (int rgb : new int[]{0xE08030, 0xF0C030, 0x80FF20, 0x3F5560, 0xC03030, 0x8040C0, 0x20A0A0, 0xF070B0}) {
+            String name = Integer.toHexString(rgb);
+            Genome g = dev.primordia.core.part.HomeBodies.wear(LookPreview.starter(new Paint(rgb, 0xE8E0D0, 0x302020, "calm")), "kit_home_stalker", PARTS);
+            Img sheet = Made.of(g).look.atlas();
+            java.util.Map<Integer, Integer> many = new java.util.HashMap<>();
+            for (int c : sheet.argb()) if (Img.alpha(c) > 128 && java.awt.Color.RGBtoHSB(c >> 16 & 255, c >> 8 & 255, c & 255, null)[1] > 0.3) many.merge(c & 0xFFFFFF, 1, Integer::sum);
+            int most = many.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).orElseThrow().getKey();
+            float turn = Math.abs(hue(most) - hue(rgb));
+            check(name + " stays its own colour: " + Integer.toHexString(most), Math.min(turn, 1 - turn) < 0.05);
+            Img again = Made.of(g).look.atlas();
+            check(name + " is painted alike each time", java.util.Arrays.equals(sheet.argb(), again.argb()));
+        }
+    }
+
+    private static float hue(int rgb) { return java.awt.Color.RGBtoHSB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, null)[0]; }
 
     /** Trained kin's war paint lies on the sides of a box that is drawn, and inside its edges. */
     private static void warPaint(Genome g, Made m) {
