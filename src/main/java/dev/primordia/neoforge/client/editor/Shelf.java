@@ -278,12 +278,14 @@ final class Shelf extends AbstractWidget implements dev.primordia.neoforge.clien
         g.pose().popPose();
     }
 
-    /** A finger slides the row along, one pixel for one, whatever is on it; up off the shelf it carries a tile to the creature. */
+    /** A finger slides the row along, one pixel for one, whatever is on it; up off the shelf it carries a tile to the creature, even if it set off along the row. */
     private boolean swiping;
+    /** The tile the slide began on. */
+    private Tile began;
 
     @Override
     public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
-        swiping = Math.abs(dx) >= Math.abs(dy) || dy > 0;
+        swiping = Math.abs(dx) > 2 * Math.abs(dy) || dy > 0;
         return dev.primordia.core.phone.Finger.Slide.DRAG;
     }
 
@@ -296,8 +298,13 @@ final class Shelf extends AbstractWidget implements dev.primordia.neoforge.clien
         // The start of a slide picks nothing by itself.
         boolean slide = dev.primordia.neoforge.client.Touch.sliding();
         swiping &= slide;
-        if (swiping || slide && tiles.get(i).body() != null) return true;
         Tile t = tiles.get(i);
+        began = t;
+        if (swiping || slide && t.body() != null) {
+            pressX = mx;
+            pressY = my;
+            return true;
+        }
         place.cursor = i;
         if (t.body() != null) {
             press(t);
@@ -331,9 +338,15 @@ final class Shelf extends AbstractWidget implements dev.primordia.neoforge.clien
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
         if (swiping) {
-            place.scroll -= dx;
-            clamp();
-            return true;
+            if (my >= getY() - 4 || began == null || began.body() != null) {
+                place.scroll -= dx;
+                clamp();
+                return true;
+            }
+            swiping = false;
+            carrying = false;
+            pressedMade = began.made();
+            pressed = began.line() != null && usable.test(chosen(began)) ? chosen(began) : null;
         }
         if (pressed == null && pressedMade == null) return false;
         if (!carrying && Math.hypot(mx - pressX, my - pressY) > 4) carrying = true;

@@ -861,9 +861,14 @@ public class EditorScreen extends Screen implements Slides {
         List<double[]> all = new ArrayList<>();
         for (int y = 60; y < shelfY - 40; y += 3) for (int x = 60; x < width - 60; x += 3) {
             int is = ownerAt(x, y);
-            if (inPreview(x, y) && vertebraAt(x, y) < 0 && (owner >= 0 ? is >= 0 : is == owner)) all.add(new double[]{x, y});
+            if (inPreview(x, y) && !handleAt(x, y) && (owner >= 0 ? is >= 0 : is == owner)) all.add(new double[]{x, y});
         }
         return all.isEmpty() ? null : all.get(all.size() / 2);
+    }
+
+    private boolean handleAt(double x, double y) {
+        double[][] spine = spineHandles(), part = partHandle();
+        return vertebraAt(x, y) >= 0 || spine != null && (near(spine[0], x, y) || near(spine[1], x, y)) || part != null && near(part[1], x, y) || near(kneeHandle(), x, y);
     }
 
     /** Development screenshots: the foot of a tile of the shelf, counted from the left when nothing is scrolled. */
