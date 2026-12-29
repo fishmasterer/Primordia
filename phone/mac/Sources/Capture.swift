@@ -10,6 +10,7 @@ enum Level: String, CaseIterable {
     var fps: Int { self == .saver ? 30 : 60 }
     var most: Int { [.saver: 2_000_000, .balanced: 8_000_000, .sharp: 14_000_000][self]! }
     var least: Int { [.saver: 0, .balanced: 1_200_000, .sharp: 3_000_000][self]! }
+    var order: Int { Self.allCases.firstIndex(of: self)! }
     var below: Level? { self == .sharp ? .balanced : self == .balanced ? .saver : nil }
     var above: Level? { self == .saver ? .balanced : self == .balanced ? .sharp : nil }
 }
@@ -54,8 +55,8 @@ final class WindowSource: NSObject, MediaSource, SCStreamOutput, SCStreamDelegat
 
     init(_ t: Target, _ l: Level) { target = t; level = l }
 
-    /// The game window if there is one: the phone's own copy first, otherwise any open Minecraft.
-    static func findGame(prefer: pid_t?) async throws -> Target? {
+    /// The window of this one game. Several may be open, for other players. Without `only`: any open Minecraft, for tests.
+    static func findGame(_ prefer: pid_t?, only: Bool) async throws -> Target? {
         let c = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
         var other: Target?
         for w in c.windows where w.isOnScreen && w.windowLayer == 0 && w.frame.width > 300 && w.frame.height > 200 {
@@ -63,7 +64,7 @@ final class WindowSource: NSObject, MediaSource, SCStreamOutput, SCStreamDelegat
             let full = c.displays.contains { $0.frame.width == w.frame.width && w.frame.height >= $0.frame.height - 40 }
             let t = Target(id: w.windowID, pid: a.processID, name: w.title ?? "Minecraft", isStandIn: false, frame: w.frame, titleBar: full ? 0 : 28)
             if a.processID == prefer { return t }
-            if seat != nil { continue }
+            if only { continue }
             other = other ?? t
         }
         return other

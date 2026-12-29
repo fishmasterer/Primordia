@@ -46,7 +46,9 @@ try {
   if (nav.errorText) console.log('could not open the page:', nav.errorText);
   for (let i = 0; i < 40 && await js('typeof connect') !== 'function'; i++) await sleep(250);
   if (await js('typeof connect') !== 'function') console.log('page did not load:', await js('location.href + " | " + document.title + " | " + document.body.innerText.slice(0, 300)'));
-  await touch([{ x: 333, y: 160 }]);
+  // NAME=<player> goes to the shared world, otherwise the game is played alone.
+  if (process.env.NAME) await js(`player = '${process.env.NAME}'; 0`);
+  await touch([JSON.parse(await js(`(() => { const r = $('${process.env.NAME ? 'shared' : 'play'}').getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()`))]);
   for (let i = 0; i < +secs; i++) {
     await sleep(1000);
     if (i % 3 === 2 || i === +secs - 1) console.log(await js('JSON.stringify({state: pc && pc.connectionState, ...link.stats, status: $("s1").textContent, note: $("note").hidden ? "" : $("note").textContent, overlay: $("start").hidden ? "" : $("sub").textContent, wait: $("wait").hidden ? "" : $("wtitle").textContent + " / " + $("wsub").textContent})'));

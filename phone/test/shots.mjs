@@ -9,7 +9,8 @@ const named = { heavy: 'Heavy move', evade: 'Evade (tap to sidestep, hold to bra
   boost: 'Boost a ship', cut_throttle: "Cut a ship's throttle", look_around: 'Look around without steering', dock: 'Dock with a ship, or undock', ship_power: 'Ship power, play for a city', give_up: 'Give up while downed (hold)' };
 const bridge = (kind, ctx, typing = false) => `controls.bridge(true); controls.receive(${JSON.stringify({ t: 'hello', keys: Object.entries(named).map(([k, name]) => ({ id: 'key.primordia.' + k, name })) })}); controls.receive(${JSON.stringify({ t: 'state', kind, ctx, typing, gui: { w: 427, h: 240 } })});`;
 const screens = {
-  start: `climb = 0.02; place();`,
+  start: `climb = 0.02; place();`, startnamed: `climb = 0.02; place(); player = 'TidePool_7'; showWho();`, naming: `climb = 0.02; place(); $('shared').click();`, taken: `refused('Someone is already playing as Sky. Choose another name.');`, full: `refused('The Mac is full: 3 people are playing. Try again later.');`,
+  sharedstart: `mode = 'shared'; wanted = true; $('start').hidden = true; showState({state:'starting', step:'world', elapsed: 7, usual: 60});`,
   starting: `wanted = true; $('start').hidden = true; showState({state:'starting', elapsed: 7, usual: 13}); climb = 0.54; place();`,
   unreachable: `wanted = true; $('start').hidden = true; pc = null; misses = 3; const f = connect; connect = () => {}; lost();`,
   failed: `wanted = true; $('start').hidden = true; showState({state:'failed', text:'Another game is open on the Mac. Close it there first.'});`,

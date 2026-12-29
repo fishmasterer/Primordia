@@ -5,7 +5,10 @@ import Security
 /// Line to the game itself. The mod listens on this Mac when it is started with -Dprimordia.phone, and takes one JSON object per line (docs/phone.md).
 /// This side only passes messages along, and lets go of every key when the phone is gone.
 final class Bridge {
-    static let port: UInt16 = isDev ? UInt16(ProcessInfo.processInfo.environment["PRIMORDIA_BRIDGE"] ?? "") ?? 47810 : 47810
+    /// The game played alone listens here, the ones in the shared world on the numbers after it.
+    static let solo: UInt16 = isDev ? UInt16(ProcessInfo.processInfo.environment["PRIMORDIA_BRIDGE"] ?? "") ?? 47810 : 47810
+    private let port: UInt16
+    init(port: UInt16) { self.port = port }
     /// The game only listens to someone who knows this. Made once, kept in a file only this user can read.
     static let token: String = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Primordia Link"), f = dir.appendingPathComponent("game-token")
@@ -16,11 +19,11 @@ final class Bridge {
         FileManager.default.createFile(atPath: f.path, contents: Data(t.utf8), attributes: [.posixPermissions: 0o600])
         return t
     }()
-    static var javaArguments: String { "-Dprimordia.phone=\(port) -Dprimordia.phone.token=\(token)" }
+    static func javaArguments(_ port: UInt16) -> [String] { ["-Dprimordia.phone=\(port)", "-Dprimordia.phone.token=\(token)"] }
 
     /// A message from the game, and whether there is a game to talk to.
     var onMessage: (([String: Any]) -> Void)?, onUp: ((Bool) -> Void)?
-    private(set) var up = false { didSet { if up != oldValue { log("game bridge: \(up ? "connected" : "gone")"); onUp?(up) } } }
+    private(set) var up = false { didSet { if up != oldValue { log("game bridge \(port): \(up ? "connected" : "gone")"); onUp?(up) } } }
 
     private var link: NWConnection?, rest = Data(), down = Set<String>(), pointer: [String: Any]?
     private static let passed: Set<String> = ["move", "look", "key", "ptr", "scroll", "text", "press", "view"]
@@ -28,13 +31,13 @@ final class Bridge {
     /// Called every second while the game runs; does nothing when already connected.
     func connect() {
         guard link == nil else { return }
-        let c = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: Self.port)!, using: .tcp); link = c
+        let c = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!, using: .tcp); link = c
         (c.parameters.defaultProtocolStack.transportProtocol as? NWProtocolTCP.Options)?.noDelay = true
         c.stateUpdateHandler = { [weak self, weak c] s in
             guard let self, let c, c === link else { return }
             switch s {
             case .ready: write(["t": "hello", "v": 1, "token": Self.token]); read(c)
-            case .failed, .waiting: close() // not listening: an older version of the mod, or still loading
+            case .failed, .waiting: if up { log("game bridge \(port): \(s)") }; close() // not listening: an older version of the mod, or still loading
             default: break
             }
         }
@@ -50,7 +53,7 @@ final class Bridge {
                 if t == "hello" { up = true }
                 if up { onMessage?(m) }
             }
-            if done || e != nil || rest.count > 1 << 20 { close() } else { read(c) }
+            if done || e != nil || rest.count > 1 << 20 { log("game bridge \(port): ended done=\(done) error=\(e.map { "\($0)" } ?? "-") waiting=\(rest.count)"); close() } else { read(c) }
         }
     }
     /// From the phone.
@@ -66,7 +69,12 @@ final class Bridge {
         if var p = pointer { p["p"] = "cancel"; write(p) }
         write(["t": "move", "x": 0, "y": 0, "run": false]); down = []; pointer = nil
     }
-    func close() { letGo(); let c = link; link = nil; rest = Data(); up = false; c?.send(content: nil, isComplete: true, completion: .contentProcessed { _ in c?.cancel() }) }
+    func close() {
+        letGo(); let c = link; link = nil; rest = Data(); up = false
+        // One that never got through has to be cancelled at once: left waiting it would still connect later, and the game drops the line it has for a new one.
+        guard let c else { return }
+        if c.state == .ready { c.send(content: nil, isComplete: true, completion: .contentProcessed { _ in c.cancel() }) } else { c.cancel() }
+    }
     private func write(_ m: [String: Any]) {
         guard let d = try? JSONSerialization.data(withJSONObject: m), d.count < 8000 else { return }
         link?.send(content: d + [10], completion: .idempotent)

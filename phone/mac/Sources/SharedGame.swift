@@ -1,0 +1,144 @@
+import AppKit
+import CryptoKit
+
+/// The world several players share: a server on this Mac that only this Mac can reach (docs/shared-world.md). The script does the work.
+/// It backs the world up at each start, and the server saves and stops by itself when nobody has been in for 5 minutes.
+enum SharedWorld {
+    static let folder = supportFolder.appendingPathComponent("Shared World")
+    static let port = isDev ? 47701 : 47700
+    /// Starts it unless it runs, and comes back when it can be joined. Nil when it went well, otherwise why not. Slow: not for the main queue.
+    static func start(_ mod: URL) -> String? {
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/bash")
+        p.arguments = [Bundle.main.resourceURL!.appendingPathComponent("shared-world.sh").path, "start", "--mod", mod.path]
+        p.environment = ProcessInfo.processInfo.environment.merging(["PRIMORDIA_SHARED_DIR": folder.path, "PRIMORDIA_SHARED_PORT": "\(port)", "PRIMORDIA_SHARED_VIEW": "8", "PRIMORDIA_SHARED_SIMULATION": "6"]) { $1 }
+        // A file and not a pipe: the server outlives the script and would keep a pipe open.
+        let said = supportFolder.appendingPathComponent("shared-world.log"); FileManager.default.createFile(atPath: said.path, contents: nil)
+        guard let out = try? FileHandle(forWritingTo: said) else { return "The shared world could not start." }
+        p.standardOutput = FileHandle.nullDevice; p.standardError = out; p.standardInput = FileHandle.nullDevice
+        do { try p.run() } catch { return "The shared world could not start." }
+        p.waitUntilExit()
+        if p.terminationStatus == 0 { return nil }
+        let words = (try? String(contentsOf: said, encoding: .utf8)) ?? ""
+        log("shared world: \(p.terminationStatus) \(words)")
+        let why = words.split(separator: "\n").last.map { String($0.prefix(160)) } ?? ""
+        return p.terminationStatus == 3 ? "The shared world has not been set up on the Mac yet." : "The shared world did not start. \(why)"
+    }
+}
+
+/// One player's copy of the game, in the shared world. It has a folder of its own, takes the mod from the phone's own copy so that everybody
+/// has the same one, and starts without Prism Launcher, which can only open an instance once.
+final class SharedGame: Game {
+    static let games = supportFolder.appendingPathComponent("Shared Games")
+    let name: String, slot: Int
+    init(name: String, slot: Int) { self.name = name; self.slot = slot }
+
+    /// Letters, digits and underscores. The server knows players by their name alone.
+    static func allowed(_ n: String) -> Bool { n.range(of: "^[A-Za-z0-9_]{3,16}$", options: .regularExpression) != nil }
+
+    /// How the player with this name wrote it the first time.
+    static func spelling(_ n: String) -> String {
+        guard let was = try? String(contentsOf: games.appendingPathComponent("\(n.lowercased())/name.txt"), encoding: .utf8), was.lowercased() == n.lowercased() else { return n }
+        return was
+    }
+    override var tag: String { " \(name.lowercased())" }
+    override var workFolder: URL { Self.games.appendingPathComponent(name.lowercased()) }
+    override var bridgePort: UInt16 { Bridge.solo + UInt16(slot) + (isDev ? 20 : 0) }
+    override var usualKey: String { "startSeconds shared" }
+    override var patience: Double { 700 } // a new world takes the server a while
+    override var stays: Bool { false }
+    override var neverOpened: String { "The game did not open." }
+
+    override func open() {
+        state = .starting(Date()); step = "world"
+        let folder = workFolder, port = bridgePort
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            var problem: String?, make: Process?
+            if let mod = Self.mod() {
+                problem = SharedWorld.start(mod)
+                if problem == nil { do { make = try Self.prepare(folder, mod, self?.name ?? "", port) } catch { log("shared game: \(error)"); problem = "The game could not be prepared on the Mac." } }
+            } else { problem = "The \(Game.instance) game copy is missing on the Mac." }
+            DispatchQueue.main.async {
+                guard let self, case .starting = self.state else { return }
+                self.step = nil
+                if let problem { self.state = .failed(problem); return }
+                do { try make?.run() } catch { log("shared game: \(error)"); self.state = .failed("The game did not start.") }
+            }
+        }
+    }
+
+    // MARK: starting it
+    private static func mod() -> URL? {
+        let all = (try? FileManager.default.contentsOfDirectory(at: Game.folder.appendingPathComponent("minecraft/mods"), includingPropertiesForKeys: nil)) ?? []
+        return all.first { $0.lastPathComponent.hasPrefix("primordia-") && $0.pathExtension == "jar" }
+    }
+    private static let prism = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PrismLauncher")
+    private struct Missing: Error { let what: String }
+
+    private static func prepare(_ d: URL, _ mod: URL, _ name: String, _ port: UInt16) throws -> Process {
+        let f = FileManager.default, solo = Game.folder.appendingPathComponent("minecraft"), mods = d.appendingPathComponent("mods"), jar = mods.appendingPathComponent(mod.lastPathComponent)
+        try f.createDirectory(at: mods, withIntermediateDirectories: true)
+        if !f.contentsEqual(atPath: mod.path, andPath: jar.path) {
+            for old in try f.contentsOfDirectory(at: mods, includingPropertiesForKeys: nil) where old.lastPathComponent.hasPrefix("primordia-") { try f.removeItem(at: old) }
+            try f.copyItem(at: mod, to: jar)
+        }
+        try Data(name.utf8).write(to: d.appendingPathComponent("name.txt"))
+        let options = d.appendingPathComponent("options.txt")
+        if !f.fileExists(atPath: options.path) {
+            // Settings as in the game played alone, the first time.
+            // The far view and the clouds cost the Mac most, and the server only sends 8 chunks around a player.
+            let own = ["renderDistance": "8", "simulationDistance": "6", "renderClouds": "\"false\"", "entityDistanceScaling": "0.75", "pauseOnLostFocus": "false"]
+            let was = (try? String(contentsOf: solo.appendingPathComponent("options.txt"), encoding: .utf8))?.split(separator: "\n").map(String.init) ?? []
+            let kept = was.filter { l in !own.keys.contains { l.hasPrefix($0 + ":") } }
+            try (kept + own.map { "\($0.key):\($0.value)" }).joined(separator: "\n").appending("\n").write(to: options, atomically: true, encoding: .utf8)
+            try? f.createDirectory(at: d.appendingPathComponent("config"), withIntermediateDirectories: true)
+            try? f.copyItem(at: solo.appendingPathComponent("config/primordia-client.toml"), to: d.appendingPathComponent("config/primordia-client.toml"))
+        }
+        let out = d.appendingPathComponent("out.txt"); f.createFile(atPath: out.path, contents: nil)
+        let p = Process(), h = try FileHandle(forWritingTo: out)
+        p.executableURL = try java(); p.currentDirectoryURL = d; p.standardOutput = h; p.standardError = h; p.standardInput = FileHandle.nullDevice
+        // The same as Prism would run, with a name in place of an account.
+        p.arguments = ["-XstartOnFirstThread", "-Xmx3g", "-Xms512m", "-XX:+UnlockDiagnosticVMOptions", "-XX:-UseBASE64Intrinsics"] + Bridge.javaArguments(port) + [
+            "-cp", try classPath().joined(separator: ":"), "io.github.zekerzhayard.forgewrapper.installer.Main",
+            "--username", name, "--version", minecraft, "--gameDir", d.path, "--assetsDir", prism.appendingPathComponent("assets").path, "--assetIndex", "17",
+            "--uuid", offlineID(name), "--accessToken", "0", "--userType", "legacy", "--versionType", "release",
+            "--fml.neoForgeVersion", neoForge, "--fml.fmlVersion", "4.0.45", "--fml.mcVersion", minecraft, "--fml.neoFormVersion", "20240808.144430",
+            "--launchTarget", "forgeclient", "--width", "1280", "--height", "720", "--quickPlayMultiplayer", "127.0.0.1:\(SharedWorld.port)"]
+        return p
+    }
+    private static let minecraft = "1.21.1", neoForge = "21.1.268"
+    private static func java() throws -> URL {
+        for s in ["java/java-runtime-delta/jre.bundle/Contents/Home/bin/java", "java/java-runtime-delta/bin/java"] {
+            let u = prism.appendingPathComponent(s); if FileManager.default.isExecutableFile(atPath: u.path) { return u }
+        }
+        throw Missing(what: "java")
+    }
+    /// The id the game gives a name that plays without an account.
+    private static func offlineID(_ name: String) -> String {
+        var h = Array(Insecure.MD5.hash(data: Data("OfflinePlayer:\(name)".utf8))); h[6] = h[6] & 0x0f | 0x30; h[8] = h[8] & 0x3f | 0x80
+        return h.map { String(format: "%02x", $0) }.joined()
+    }
+    /// What Prism has downloaded for its own instance, read from its lists.
+    private static func classPath() throws -> [String] {
+        let libraries = prism.appendingPathComponent("libraries")
+        func path(_ n: String) -> String {
+            var c = n.components(separatedBy: ":"), ext = "jar"
+            if let l = c.last, let at = l.firstIndex(of: "@") { ext = String(l[l.index(after: at)...]); c[c.count - 1] = String(l[..<at]) }
+            return libraries.appendingPathComponent("\(c[0].replacingOccurrences(of: ".", with: "/"))/\(c[1])/\(c[2])/\(c[1])-\(c[2])\(c.count > 3 ? "-\(c[3])" : "").\(ext)").path
+        }
+        var order: [String] = [], all: [String: String] = [:]
+        for file in ["org.lwjgl3/3.3.3", "net.minecraft/\(minecraft)", "net.neoforged/\(neoForge)"] {
+            guard let j = try JSONSerialization.jsonObject(with: Data(contentsOf: prism.appendingPathComponent("meta/\(file).json"))) as? [String: Any] else { throw Missing(what: file) }
+            for l in j["libraries"] as? [[String: Any]] ?? [] {
+                if let rules = l["rules"] as? [[String: Any]], !rules.contains(where: { r in
+                    let os = (r["os"] as? [String: Any])?["name"] as? String; return r["action"] as? String == "allow" && (os == nil || os == "osx-arm64") }) { continue }
+                guard let n = l["name"] as? String else { continue }
+                var k = n.components(separatedBy: ":"); k.remove(at: 2)
+                let key = k.joined(separator: ":"); if all[key] == nil { order.append(key) }; all[key] = path(n) // a later list has the newer one
+            }
+        }
+        order.append("minecraft"); all["minecraft"] = path("com.mojang:minecraft:\(minecraft):client")
+        let paths = order.compactMap { all[$0] }
+        if let gone = paths.first(where: { !FileManager.default.fileExists(atPath: $0) }) { throw Missing(what: gone) }
+        return paths
+    }
+}

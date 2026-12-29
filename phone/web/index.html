@@ -50,9 +50,13 @@
   p { margin: 0; color: var(--text); }
 
   /* Start */
-  #start { position: fixed; inset: 0; padding: var(--t) var(--r) var(--b) var(--l); display: flex; flex-direction: column; align-items: center; text-align: center; cursor: pointer; }
+  #start { position: fixed; inset: 0; padding: var(--t) var(--r) var(--b) var(--l); display: flex; flex-direction: column; align-items: center; text-align: center; }
   #start .logo { width: calc(101px * var(--ls, 4)); height: calc(30px * var(--ls, 4)); margin-top: 1vh; flex: none; }
   #start .tag { margin: calc(-7px * var(--ls, 4) + 2 * var(--p)) 0 calc(7 * var(--p)); color: var(--cream); text-shadow: var(--p) var(--p) 0 var(--wood); }
+  #ways { display: flex; gap: calc(5 * var(--p)); } #ways .btn { width: calc(100 * var(--p)); font-size: calc(12 * var(--p)); padding-top: 0; white-space: nowrap; }
+  #who { min-height: 40px; margin-top: calc(4 * var(--p)); padding: 0 calc(3 * var(--p)); color: var(--text); }
+  #nsheet input { width: calc(100 * var(--p)); min-height: 44px; color: var(--text); font-size: max(16px, calc(12 * var(--p))); padding: 0 calc(2 * var(--p)); border-radius: 0; appearance: none; -webkit-appearance: none; background: none; outline-offset: 2px; }
+  #nhow { color: var(--muted); min-height: calc(24 * var(--p)); } #nhow.bad { color: var(--sand); }
   #start .state { margin-top: auto; max-width: min(calc(190 * var(--p)), 100%); padding: 0 calc(3 * var(--p)); }
   #start .turn { display: none; }
   .dot { display: inline-block; width: calc(3 * var(--p)); height: calc(3 * var(--p)); margin-right: calc(4 * var(--p)); vertical-align: calc(1 * var(--p)); background: var(--muted); }
@@ -121,6 +125,7 @@
   #typing { position: fixed; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
 
   @media (orientation: portrait) {
+    #ways { flex-direction: column; } #ways .btn { width: calc(116 * var(--p)); }
     #start .tag { margin-bottom: 0; } #start .logo { margin-top: 13vh; }
     #start .state { margin-top: calc(7 * var(--p)); }
     #start .turn { display: block; margin: auto 0 calc(7 * var(--p)); color: var(--cream); text-shadow: var(--p) var(--p) 0 var(--wood); }
@@ -173,10 +178,18 @@
   <img class="logo" src="logo.png" alt="Primordia">
   <p class="tag">From tide pool to the stars</p>
   <p class="turn">Turn your phone sideways to play</p>
-  <button id="play" class="btn play ui">Play</button>
+  <div id="ways"><button id="play" class="btn play ui">Solo</button><button id="shared" class="btn play ui">Shared world</button></div>
+  <button id="who" class="chip ui" hidden></button>
   <p class="state chip ui"><i id="dot" class="dot"></i><span id="sub">Looking for your Mac</span></p>
 </div>
 
+<form id="nsheet" class="sheet" hidden>
+  <div class="panel ui" role="dialog" aria-label="Your name">
+    <div class="row"><label for="name">Your name</label><input id="name" class="well ui" maxlength="16" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></div>
+    <p id="nhow"></p>
+    <div class="ends"><button id="nback" type="button" class="btn ui">Back</button><button id="njoin" class="btn gold ui">Join</button></div>
+  </div>
+</form>
 <div id="sheet" class="sheet" hidden>
   <div class="panel ui" role="dialog" aria-label="Menu">
     <div class="row"><span>Sound</span><button id="sound" class="btn ui" aria-pressed="true">On</button></div>

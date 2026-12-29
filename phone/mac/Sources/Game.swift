@@ -1,8 +1,9 @@
 import AppKit
 
-/// The phone's own copy of the game: a separate Prism Launcher instance, started when a phone connects and closed a while
-/// after it leaves. Only a game this app started is ever closed. Main queue.
-final class Game {
+/// A game that a phone plays, started when the phone connects and closed a while after it leaves. This one is for playing alone:
+/// a separate Prism Launcher instance with its own worlds. `SharedGame` is one player's copy in the shared world.
+/// Only a game this app started is ever closed. Main queue.
+class Game {
     static let instance = "Primordia Phone"
     static var folder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PrismLauncher/instances/\(instance)")
@@ -10,31 +11,42 @@ final class Game {
     static var installed: Bool { FileManager.default.fileExists(atPath: folder.appendingPathComponent("instance.cfg").path) }
 
     enum State: Equatable { case stopped, starting(Date), running, closing(Date), failed(String) }
-    private(set) var state = State.stopped { didSet { if state != oldValue { log("game: \(state)"); changed?() } } }
+    var state = State.stopped { didSet { if state != oldValue { log("game\(tag): \(state)"); changed?() } } }
+    /// What sets one player's game apart from another's.
+    var tag: String { "" }
+    var workFolder: URL { Self.folder.appendingPathComponent("minecraft") }
+    var bridgePort: UInt16 { Bridge.solo }
+    /// Something other than the game itself that is being waited for.
+    var step: String?
+    /// Seconds a start may take, and whether it stays open without a phone.
+    var patience: Double { 240 }
+    var stays: Bool { Self.keepRunning }
     var changed: (() -> Void)?
     private(set) var pid: pid_t?
     private(set) var closesAt: Date?
     private var launchAgain = false, asked = 0
 
     // Remembered across app restarts, so a game started earlier is still recognised as ours.
-    private var ownedPid: pid_t { get { pid_t(settings.integer(forKey: "startedGamePid")) } set { settings.set(Int(newValue), forKey: "startedGamePid") } }
+    private var ownedPid: pid_t { get { pid_t(settings.integer(forKey: "startedGamePid" + tag)) } set { settings.set(Int(newValue), forKey: "startedGamePid" + tag) } }
     /// Seconds the last start took, for the progress shown on the phone.
-    private var usual: Double { let t = settings.double(forKey: "startSeconds"); return t > 0 ? t : 40 }
+    var usualKey: String { "startSeconds" }
+    private var usual: Double { let t = settings.double(forKey: usualKey); return t > 0 ? t : 40 }
     static var graceMinutes: Int { get { max(1, settings.object(forKey: "graceMinutes") as? Int ?? 5) } set { settings.set(newValue, forKey: "graceMinutes") } }
     static var keepRunning: Bool { get { settings.bool(forKey: "keepGameRunning") } set { settings.set(newValue, forKey: "keepGameRunning") } }
 
-    /// Finds the instance's Java process by its working folder.
-    static func findProcess() -> pid_t? {
+    /// Finds the game's Java process by its working folder.
+    func findProcess() -> pid_t? { Self.javaProcesses().first { $0.folder == workFolder.path }?.pid }
+    static func javaProcesses() -> [(pid: pid_t, folder: String)] {
         var pids = [pid_t](repeating: 0, count: 8192)
         let n = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
-        let want = folder.appendingPathComponent("minecraft").path
+        var all: [(pid_t, String)] = []
         for p in pids.prefix(Int(max(0, n))) where p > 0 && Target.isJava(p) {
             var i = proc_vnodepathinfo()
             guard proc_pidinfo(p, PROC_PIDVNODEPATHINFO, 0, &i, Int32(MemoryLayout<proc_vnodepathinfo>.size)) > 0 else { continue }
             let cwd = withUnsafePointer(to: &i.pvi_cdir.vip_path) { $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) } }
-            if cwd == want { return p }
+            all.append((p, cwd))
         }
-        return nil
+        return all
     }
 
     func start() {
@@ -44,7 +56,10 @@ final class Game {
         case .stopped, .failed: break
         }
         closesAt = nil
-        if let p = Self.findProcess() { pid = p; state = .running; return }
+        if let p = findProcess() { pid = p; state = .running; return }
+        open()
+    }
+    func open() {
         guard Self.installed else { state = .failed("The \(Self.instance) game copy is missing on the Mac."); return }
         guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.prismID) != nil else { state = .failed("Prism Launcher is not installed on the Mac."); return }
         state = .starting(Date()); asked = 0
@@ -70,7 +85,7 @@ final class Game {
         let open = NSRunningApplication.runningApplications(withBundleIdentifier: Self.prismID)
         if Self.anyJava() { state = .failed("Another game is open on the Mac. Close it there first."); return }
         if open.contains(where: \.isActive), Date().timeIntervalSince(lastTouch) < 120 { state = .failed("Someone is using Prism Launcher on the Mac. Quit it there first."); return }
-        log("game: Prism is open and did not react, closing it and opening it again")
+        log("game\(tag): Prism is open and did not react, closing it and opening it again")
         open.forEach { $0.terminate() }
         waitForPrism(20)
     }
@@ -81,13 +96,13 @@ final class Game {
         var lines = old.components(separatedBy: "\n"), args = ""
         let on = lines.contains("OverrideJavaArgs=true")
         if on, let l = lines.first(where: { $0.hasPrefix("JvmArgs=") }) { args = String(l.dropFirst(8)).trimmingCharacters(in: CharacterSet(charactersIn: "\"")) }
-        args = (args.split(separator: " ").filter { !$0.hasPrefix("-Dprimordia.phone") }.map(String.init) + [Bridge.javaArguments]).joined(separator: " ")
+        args = (args.split(separator: " ").filter { !$0.hasPrefix("-Dprimordia.phone") }.map(String.init) + Bridge.javaArguments(bridgePort)).joined(separator: " ")
         lines.removeAll { $0.hasPrefix("JvmArgs=") || $0.hasPrefix("OverrideJavaArgs=") }
-        guard let g = lines.firstIndex(of: "[General]") else { log("game: could not read instance.cfg, touch controls stay simple"); return }
+        guard let g = lines.firstIndex(of: "[General]") else { log("game\(tag): could not read instance.cfg, touch controls stay simple"); return }
         lines.insert(contentsOf: ["OverrideJavaArgs=true", "JvmArgs=\(args)"], at: g + 1)
         let new = lines.joined(separator: "\n")
         // Compared without order, so nothing is written when nothing changed.
-        if Set(new.components(separatedBy: "\n")) != Set(old.components(separatedBy: "\n")) { try? new.write(to: f, atomically: true, encoding: .utf8); log("game: turned on the phone line to the game") }
+        if Set(new.components(separatedBy: "\n")) != Set(old.components(separatedBy: "\n")) { try? new.write(to: f, atomically: true, encoding: .utf8); log("game\(tag): turned on the phone line to the game") }
     }
     private func waitForPrism(_ left: Int) {
         guard case .starting = state else { return }
@@ -95,18 +110,16 @@ final class Game {
         guard left > 0 else { state = .failed("Prism Launcher on the Mac needs to be closed and opened again."); return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.waitForPrism(left - 1) }
     }
-    private static func anyJava() -> Bool {
-        var pids = [pid_t](repeating: 0, count: 8192)
-        let n = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
-        return pids.prefix(Int(max(0, n))).contains { $0 > 0 && Target.isJava($0) }
-    }
+    /// Any but the shared world's own, which Prism has nothing to do with.
+    private static func anyJava() -> Bool { javaProcesses().contains { !$0.folder.hasPrefix(supportFolder.path) } }
 
     /// The first window of the game is on screen.
     func windowAppeared() {
         guard case .starting(let t) = state else { return }
-        let s = Date().timeIntervalSince(t); settings.set(s, forKey: "startSeconds")
-        log(String(format: "game: window after %.1f s", s)); state = .running
+        let s = Date().timeIntervalSince(t); settings.set(s, forKey: usualKey)
+        log(String(format: "game%@: window after %.1f s", tag, s)); state = .running
     }
+    var neverOpened: String { "The game did not open. Prism Launcher on the Mac may be asking something." }
     var progress: (elapsed: Double, usual: Double)? {
         if case .starting(let t) = state { return (Date().timeIntervalSince(t), usual) }
         return nil
@@ -115,8 +128,8 @@ final class Game {
     /// Asks the game to quit the way Cmd-Q does, which saves the world.
     func close(_ why: String) {
         guard let p = pid, state == .running || progress != nil else { return }
-        guard p == ownedPid else { log("game: not started by this app, left open"); return }
-        log("game: closing (\(why))"); closesAt = nil; asked = 0; state = .closing(Date())
+        guard p == ownedPid else { log("game\(tag): not started by this app, left open"); return }
+        log("game\(tag): closing (\(why))"); closesAt = nil; asked = 0; state = .closing(Date())
         if NSRunningApplication(processIdentifier: p)?.terminate() != true { kill(p, SIGTERM) }
     }
 
@@ -125,25 +138,25 @@ final class Game {
         let alive = pid.map { kill($0, 0) == 0 } ?? false
         switch state {
         case .starting(let t):
-            if pid == nil, let p = Self.findProcess() { pid = p; ownedPid = p; log("game: process \(p)") }
-            else if pid != nil, !alive { gone(.failed("The game stopped while starting. Prism Launcher on the Mac shows why.")) }
+            if pid == nil, let p = findProcess() { pid = p; ownedPid = p; log("game\(tag): process \(p)") }
+            else if pid != nil, !alive { gone(.failed("The game stopped while starting.")) }
             else if pid == nil, wasOpen, Date().timeIntervalSince(t) > 6 { reopenPrism(lastTouch) }
-            else if Date().timeIntervalSince(t) > 240 { state = .failed("The game did not open. Prism Launcher on the Mac may be asking something.") }
+            else if Date().timeIntervalSince(t) > patience { state = .failed(neverOpened) }
         case .running:
             if !alive { gone(.stopped); return }
-            if phone || Self.keepRunning || pid != ownedPid { closesAt = nil; return }
+            if phone || stays || pid != ownedPid { closesAt = nil; return }
             var from = closesAt ?? Date().addingTimeInterval(Double(Self.graceMinutes) * 60)
             // Someone is playing it at the Mac: wait until they have stopped.
             if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { from = max(from, lastTouch.addingTimeInterval(Double(Self.graceMinutes) * 60)) }
             if closesAt != from { closesAt = from; changed?() }
             if Date() >= from { close("no phone for \(Self.graceMinutes) min") }
         case .closing(let t):
-            if !alive { log(String(format: "game: closed after %.1f s", Date().timeIntervalSince(t))); gone(.stopped); return }
+            if !alive { log(String(format: "game%@: closed after %.1f s", tag, Date().timeIntervalSince(t))); gone(.stopped); return }
             let s = Date().timeIntervalSince(t)
-            if s > 60, asked == 0 { asked = 1; log("game: still open after 60 s, asking again (SIGTERM, still saves)"); kill(pid!, SIGTERM) }
-            if s > 150, asked == 1 { asked = 2; log("game: HUNG after 150 s, forcing it to close (SIGKILL). The last moments may not be saved."); kill(pid!, SIGKILL) }
+            if s > 60, asked == 0 { asked = 1; log("game\(tag): still open after 60 s, asking again (SIGTERM, still saves)"); kill(pid!, SIGTERM) }
+            if s > 150, asked == 1 { asked = 2; log("game\(tag): HUNG after 150 s, forcing it to close (SIGKILL). The last moments may not be saved."); kill(pid!, SIGKILL) }
         case .stopped, .failed:
-            if let p = Self.findProcess() { pid = p; state = .running } // still open from before, or opened by hand
+            if let p = findProcess() { pid = p; state = .running } // still open from before, or opened by hand
         }
     }
     private func gone(_ s: State) {

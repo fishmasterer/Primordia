@@ -11,7 +11,7 @@ final class Session {
 
     private let standIn: StandInWindow, synthetic: Bool, game: Game?
     private var source: MediaSource?, target: Target?
-    private let video = VideoEncoder(), audio = AudioEncoder(), input = Input(), bridge = Bridge()
+    private let video = VideoEncoder(), audio = AudioEncoder(), input = Input(), bridge: Bridge
     private var level = Level.balanced, choice = "auto", shape: Double?, resizes = 0
     private var poorFor = 0, goodFor = 0, patience = 15, wentUp = Date.distantPast, sentLast = 0
     private let encodeQ = DispatchQueue(label: "encode", qos: .userInteractive), audioQ = DispatchQueue(label: "audio.encode", qos: .userInteractive)
@@ -27,6 +27,7 @@ final class Session {
 
     init?(bindAddress: String, standIn: StandInWindow, synthetic: Bool, game: Game?) {
         guard let t = WebRTCTransport(bindAddress: bindAddress) else { return nil }
+        bridge = Bridge(port: game?.bridgePort ?? Bridge.solo)
         transport = t; self.standIn = standIn; self.synthetic = synthetic; self.game = game
         t.onOpen = { [weak self] in DispatchQueue.main.async { self?.opened() } }
         t.onClose = { [weak self] in DispatchQueue.main.async { self?.end("connection closed") } }
@@ -85,7 +86,7 @@ final class Session {
         case "game": if let g = m["m"] as? [String: Any] { bridge.pass(g) }
         case "picture":
             if let a = num("aspect"), a > 0, abs(min(max(a, 1.5), 2.3) - (shape ?? 0)) > 0.03 { shape = min(max(a, 1.5), 2.3); resizes = 0 }
-            if let c = m["choice"] as? String, c != choice || !pictureAsked { pictureAsked = true; choice = c; patience = 15; use(Level(rawValue: c) ?? .sharp) } else { tellLevel() }
+            if let c = m["choice"] as? String, c != choice || !pictureAsked { pictureAsked = true; choice = c; patience = 15; use(wanted) } else { tellLevel() }
         case "quality": if let q = num("max") { choice = "old"; use(q < 2_000_000 ? .saver : .balanced) } // pages from before "picture"
         case "bye": end("phone left")
         case "stop": onStop?(); end("stopped from the phone")
@@ -97,6 +98,7 @@ final class Session {
     /// Tells the phone what is going on: starting, playing, closed or failed.
     func sendState() {
         var m: [String: Any] = ["t": "state", "battery": Power.onBattery]
+        if let s = game?.step { m["step"] = s }
         if source != nil { m["state"] = "playing" }
         else if let game {
             switch game.state {
@@ -142,12 +144,21 @@ final class Session {
         if poorFor >= 4, let l = level.below {
             if Date().timeIntervalSince(wentUp) < 60 { patience = min(patience * 2, 240) }
             use(l)
-        } else if let l = level.above {
+        } else if let l = level.above, l.order <= ceiling.order {
             goodFor = !strained && !slow && b >= min(level.most, l.least * 3 / 2) ? goodFor + 1 : 0
             if goodFor >= patience { wentUp = Date(); use(l) }
         }
     }
     private var pictureAsked = false
+    /// The sharpest there is room for on the Mac, with everybody who is playing.
+    var ceiling = Level.sharp {
+        didSet {
+            guard ceiling != oldValue else { return }
+            resizes = 0 // the window's size goes with it
+            if level.order > ceiling.order || choice != "auto" { use(wanted) }
+        }
+    }
+    private var wanted: Level { let l = Level(rawValue: choice) ?? .sharp; return l.order > ceiling.order ? ceiling : l }
     private func tellLevel() { send(["t": "picture", "level": level.rawValue]) }
     private func use(_ l: Level) {
         poorFor = 0; goodFor = 0
@@ -158,12 +169,14 @@ final class Session {
     }
     /// The game's window takes the phone's shape. 600 points are 1200 real lines on a Retina screen: a whole number of the game's
     /// menu steps (240 lines), so menus keep their size and every pixel can be sent as it is drawn.
-    private static let points = isDev ? Double(ProcessInfo.processInfo.environment["PRIMORDIA_POINTS"] ?? "") ?? 600 : 600
+    /// 360 points are 720 lines: less to draw when the Mac has three games to run.
+    private var points: Double { isDev ? Double(ProcessInfo.processInfo.environment["PRIMORDIA_POINTS"] ?? "") ?? usualPoints : usualPoints }
+    private var usualPoints: Double { ceiling == .sharp ? 600 : 360 }
     private func fitWindow(_ t: Target) -> Bool {
         guard let shape, bridge.up, !t.isStandIn, t.titleBar > 0, resizes < 3 else { return false }
-        let w = (Self.points * shape / 2).rounded() * 2
-        guard abs(t.content.width - w) > 3 || abs(t.content.height - Self.points) > 3 else { return false }
-        resizes += 1; Input.resize(t.pid, to: CGSize(width: w, height: Self.points + t.titleBar))
+        let w = (points * shape / 2).rounded() * 2
+        guard abs(t.content.width - w) > 3 || abs(t.content.height - points) > 3 else { return false }
+        resizes += 1; Input.resize(t.pid, to: CGSize(width: w, height: points + t.titleBar), slot: Int(game?.bridgePort ?? Bridge.solo) - Int(Bridge.solo))
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.pickSource() }
         return true
     }
@@ -174,8 +187,14 @@ final class Session {
         Task { @MainActor in
             defer { switching = false }
             if synthetic { if source == nil { await use(SyntheticSource(), nil, "Test picture (synthetic)") }; return }
+            if blind, let game {
+                if game.pid != nil, bridge.up { game.windowAppeared(); hadGame = true; if source == nil { await use(SyntheticSource(), nil, "Test picture (blind)") }; return }
+                if source != nil { source?.stop(); source = nil; onSource?("") }
+                if case .stopped = game.state, !hadGame { game.start() }
+                return
+            }
             do {
-                var t = try await WindowSource.findGame(prefer: seat?.pid ?? game?.pid)
+                var t = try await WindowSource.findGame(seat?.pid ?? game?.pid, only: seat != nil || game != nil)
                 if let game {
                     if let t, t.pid == game.pid { game.windowAppeared() }
                     if t == nil {

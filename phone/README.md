@@ -47,6 +47,8 @@ open -n "phone/mac/.build/Primordia Link.app" --args --synthetic --web "$PWD/pho
 phone/mac/build.sh --dev
 ```
 
+`--blind` builds an unsigned test copy that opens real games but streams a test picture, so it needs no permissions either. Start it with `PRIMORDIA_BLIND=1` and `--dev`.
+
 `--web` serves the page from the source folder, so page changes need no rebuild.
 
 ## On the phone
@@ -63,12 +65,28 @@ Without HTTPS the address is the short name, such as `http://my-mac/`. Chrome re
 | Part | Choice |
 |---|---|
 | Window | The game from the "Primordia Phone" Prism instance, otherwise a Java window titled "Minecraft…". A test window with `--test-window` |
-| Capture | ScreenCaptureKit, up to 60 fps, scaled to fit 1280x720, with that app's sound |
+| Capture | ScreenCaptureKit, up to 60 fps, 1200 lines high in the phone's own shape, with that game's sound. 720 or 540 lines on a weak link, or by choice on the phone |
 | Encoding | Hardware H.264 (VideoToolbox, low-latency mode), Opus sound |
 | Transport | WebRTC through [libdatachannel](https://github.com/paullouisageneau/libdatachannel), behind the `Transport` protocol |
 | Reachability | Web server on 127.0.0.1, published with `tailscale serve` while the app runs. Media goes over UDP bound to the Tailscale address. Never `funnel` |
 
-One phone at a time: a second one takes over from the first.
+### Solo and the shared world
+
+The start screen offers two ways to play:
+
+- **Solo** opens the phone's own copy, with its own worlds. One phone at a time: a second one takes over from the first.
+- **Shared world** asks for a name and joins a world everybody shares. The world knows players by their name alone (3 to 16 letters, digits or underscores), so anyone who can open the page can use any name that is not being played.
+
+Each shared player gets a game of their own on the Mac, with its own window, sound and line to the phone (`47810` + 1, 2, …), started with Java directly because Prism opens an instance only once. Their folders are in `~/Library/Application Support/Primordia Link/Shared Games/`. They take the mod from the Primordia Phone copy.
+
+The world runs on a server that only this Mac can reach (`127.0.0.1:47700`), started by [`shared-world.sh`](../tools/shared-world/shared-world.sh) when somebody joins. It is backed up at each start, and saves and stops by itself after 5 minutes with nobody in. Set it up once, which means accepting Minecraft's EULA:
+
+```bash
+PRIMORDIA_SHARED_DIR="$HOME/Library/Application Support/Primordia Link/Shared World" tools/shared-world/shared-world.sh setup --mod <the mod's jar> --accept-eula
+```
+
+- Three can play at once, solo included. With three, every picture steps down to 720 lines. A fourth is told that the Mac is full.
+- For two or more, Stage Manager has to be off: it shrinks every window but the one in front.
 
 While a phone is connected, the app keeps the display awake and sets the built-in brightness to zero. The display must stay awake: macOS stops drawing windows when it sleeps. A small guard process restores the brightness and stops publishing if the app crashes.
 

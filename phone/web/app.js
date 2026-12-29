@@ -19,10 +19,12 @@ function note(text, ms = 4000) {
   if (text && ms) noteTimer = setTimeout(() => { $('note').hidden = true; }, ms);
 }
 // The start screen: one button, and one line about how things stand. `ok`: true, false, or null for neither.
-function overlay(sub, ok = null, button = 'Play') {
+let only = '', said = false;
+function overlay(sub, ok = null, button = '') {
   $('sub').textContent = sub; $('dot').className = 'dot' + (ok === null ? '' : ok ? ' ok' : ' bad');
-  $('play').textContent = button; $('play').classList.toggle('long', button.length > 5);
-  $('start').hidden = false; $('sheet').hidden = $('csheet').hidden = true; climbTo(0); look();
+  // 'Continue' goes on with what was being played; otherwise there is the choice.
+  only = button; $('play').textContent = button || 'Solo'; $('play').classList.toggle('long', button.length > 5); $('shared').hidden = !!button; showWho();
+  said = !!sub; $('start').hidden = false; $('sheet').hidden = $('csheet').hidden = $('nsheet').hidden = true; climbTo(0); look();
 }
 /** What is behind: the scene until the game shows, dimmed when something is wrong. */
 function look() {
@@ -78,9 +80,9 @@ function showState(m) {
     case 'playing': wait(''); break;
     case 'starting': {
       const left = m.usual ? Math.ceil(m.usual - m.elapsed) : 0;
-      wait(m.elapsed < 3 ? 'Waking the launcher' : 'Opening Primordia', (left > 3 ? `About ${left} seconds` : 'Almost there') + (battery && '.' + battery), { progress: m.usual ? Math.min(0.97, m.elapsed / m.usual) : null }); break;
+      wait(m.step === 'world' ? 'Waking the shared world' : m.elapsed < 3 && mode === 'solo' ? 'Waking the launcher' : 'Opening Primordia', (left > 3 ? `About ${left} seconds` : m.step === 'world' ? 'The first time takes a few minutes' : 'Almost there') + (battery && '.' + battery), { progress: m.usual ? Math.min(0.97, m.elapsed / m.usual) : null }); break;
     }
-    case 'closing': wait('Saving your world', 'The game starts again by itself if you stay here.'); break;
+    case 'closing': wait(mode === 'shared' ? 'Closing the game' : 'Saving your world', 'The game starts again by itself if you stay here.'); break;
     case 'closed': wait('Game closed', 'It was closed on your Mac.', { button: 'Play again', run: () => send('retry') }); break;
     case 'failed': wait('The game did not open', m.text, { button: 'Try again', run: () => send('retry') }); break;
   }
@@ -88,7 +90,7 @@ function showState(m) {
 
 async function post(path, body) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  if (!r.ok) throw new Error(await r.text());
+  if (!r.ok) throw Object.assign(new Error(await r.text()), { no: r.status === 409 });
   return r.json();
 }
 
@@ -124,7 +126,7 @@ async function connect() {
   const mine = ++attempt;
   drop();
   try {
-    const offer = await post('/api/offer', {});
+    const offer = await post('/api/offer', mode === 'shared' ? { mode, name: player, phone } : { mode, phone });
     if (mine !== attempt) return;
     const p = pc = new RTCPeerConnection();
     p.ontrack = e => {
@@ -148,7 +150,8 @@ async function connect() {
     await post('/api/answer', { id: offer.id, sdp: p.localDescription.sdp });
     setTimeout(() => { if (p === pc && p.connectionState !== 'connected') lost(); }, 10000);
   } catch (e) {
-    if (mine === attempt) lost(e.message);
+    if (mine !== attempt) return;
+    if (e.no) refused(e.message); else lost(e.message);
   }
 }
 function drop() {
@@ -183,12 +186,17 @@ function receive(m) {
     case 'problem': note(m.text, 0); break;
     case 'tapFailed':
       note(m.why === 'no-permission' ? 'Touch is off. On your Mac, open Primordia Link\'s menu and choose Allow Touch Control.' : 'Another window was in the way. Tap again.'); break;
-    case 'replaced': finish('Another phone took over, or your Mac disconnected this one', 'Play here'); break;
+    case 'replaced': finish('Another phone took over, or your Mac disconnected this one'); break;
   }
 }
-function finish(sub, button) {
+/** The Mac says no: full, or the name is taken. Trying again by itself would not help. */
+function refused(why) {
+  finish(why, false);
+  if (/name/i.test(why)) askName(why);
+}
+function finish(sub, ok = null) {
   wanted = false; clearTimeout(retryTimer); attempt++; drop(); state = '';
-  note(''); wait(''); overlay(sub, null, button);
+  note(''); wait(''); overlay(sub, ok);
 }
 
 // The menu behind the crest.
@@ -200,7 +208,7 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('shee
 $('stop').addEventListener('click', () => {
   // Two taps, so a stray thumb does not end the game.
   if (!asked) { $('stop').textContent = 'Save and stop'; $('stop').classList.add('asked'); $('back').textContent = 'Back'; asked = setTimeout(calmStop, 4000); return; }
-  calmStop(); send('stop'); setTimeout(() => finish('Your Mac is saving your world', 'Play again'), 150);
+  calmStop(); send('stop'); setTimeout(() => finish(mode === 'shared' ? 'You left the shared world' : 'Your Mac is saving your world'), 150);
 });
 $('sound').addEventListener('click', () => {
   audio.muted = !audio.muted; $('sound').textContent = audio.muted ? 'Off' : 'On'; $('sound').setAttribute('aria-pressed', !audio.muted);
@@ -337,7 +345,25 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 let wake = null;
 async function keepScreenOn() { try { wake = await navigator.wakeLock.request('screen'); } catch { /* needs HTTPS */ } }
 
-$('start').addEventListener('click', () => {
+// Playing alone in a world of one's own, or with others in the shared one, where the name says who you are.
+let mode = 'solo', player = '', phone = '';
+try { player = localStorage.player || ''; phone = localStorage.phone || ''; } catch { /* private window */ }
+if (!phone) { phone = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.phone = phone; } catch { /* private window */ } }
+const NAME = /^[A-Za-z0-9_]{3,16}$/, RULE = '3 to 16 letters, digits or underscores. The world remembers you by this name.';
+function showWho() { $('who').hidden = !!only || !player; $('who').textContent = `Shared as ${player}. Change`; }
+function askName(why = '') { $('name').value = player; $('nhow').textContent = why ? `${why.replace(/\.$/, '')}.` : RULE; $('nhow').classList.toggle('bad', !!why); $('nsheet').hidden = false; }
+$('shared').addEventListener('click', () => { if (player) begin('shared'); else { askName(); $('name').focus(); } });
+$('who').addEventListener('click', () => { askName(); $('name').focus(); });
+$('nback').addEventListener('click', () => { $('name').blur(); $('nsheet').hidden = true; });
+$('nsheet').addEventListener('submit', e => {
+  e.preventDefault(); const n = $('name').value.trim();
+  if (!NAME.test(n)) { $('nhow').textContent = RULE; $('nhow').classList.add('bad'); return; }
+  player = n; try { localStorage.player = n; } catch { /* private window */ }
+  $('name').blur(); $('nsheet').hidden = true; begin('shared');
+});
+$('play').addEventListener('click', () => begin(only ? mode : 'solo'));
+function begin(how) {
+  mode = how;
   $('start').hidden = true;
   // Everything that needs a tap happens here, while the browser still counts this as one.
   // iPhones refuse to start even a silent video without a tap in Low Power Mode, and then show one still frame.
@@ -350,7 +376,7 @@ $('start').addEventListener('click', () => {
   keepScreenOn();
   if (!wanted || !pc) { wanted = true; misses = 0; wait('Finding your Mac', '', { progress: 0.03 }); connect(); }
   look();
-});
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !wanted) return;
   keepScreenOn();
@@ -360,6 +386,7 @@ addEventListener('pagehide', () => send('bye'));
 
 // The Android app's Back button. While nothing is being played it is not taken, and leaves the app.
 addEventListener('primordia-back', e => {
+  if (!$('nsheet').hidden) { e.preventDefault(); $('nback').click(); return; }
   if (!$('start').hidden || !$('wait').hidden) return;
   e.preventDefault();
   if (!$('sheet').hidden || !$('csheet').hidden) $('sheet').hidden = $('csheet').hidden = true; else controls.back();
@@ -369,7 +396,7 @@ addEventListener('primordia-back', e => {
 async function checkMac() {
   if ($('start').hidden || wanted || document.hidden) return;
   let ok = false; try { ok = (await fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(4000) })).ok; } catch { /* not there */ }
-  if ($('start').hidden || wanted || $('play').textContent !== 'Play') return;
+  if ($('start').hidden || wanted || only || said) return;
   $('sub').textContent = ok ? 'Your Mac is ready' : inApp ? 'Can\'t reach the computer you play on. It may be off or asleep.' : 'Can\'t reach your Mac. Is Tailscale on?'; $('dot').className = 'dot ' + (ok ? 'ok' : 'bad');
 }
-setInterval(checkMac, 6000); checkMac(); look();
+setInterval(checkMac, 6000); checkMac(); showWho(); look();

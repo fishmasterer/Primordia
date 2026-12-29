@@ -10,6 +10,8 @@ let seat: (pid: pid_t, port: UInt16)? = {
     guard isDev, let p = pid_t(e["PRIMORDIA_GAME_PID"] ?? ""), let w = UInt16(e["PRIMORDIA_PORT"] ?? "") else { return nil }
     return (p, w)
 }()
+/// Real games but the test picture in place of theirs: tests everything else with an unsigned dev copy, which needs no permissions.
+let blind = isDev && ProcessInfo.processInfo.environment["PRIMORDIA_BLIND"] != nil
 let appName = isDev ? "Primordia Link Dev" : "Primordia Link"
 let settings = isDev ? UserDefaults(suiteName: "local.primordia.link.dev")! : UserDefaults.standard
 
@@ -24,17 +26,31 @@ private let logFile: FileHandle? = {
     let h = try? FileHandle(forWritingTo: u); _ = try? h?.seekToEnd(); return h
 }()
 private let logQ = DispatchQueue(label: "log"), stamp: DateFormatter = { let f = DateFormatter(); f.dateFormat = "MM-dd HH:mm:ss.SSS"; return f }()
-func log(_ s: String) { let now = Date(); logQ.async { let l = "\(stamp.string(from: now)) \(s)\n"; try? logFile?.write(contentsOf: Data(l.utf8)); print(l, terminator: "") } }
+func log(_ s: String) { let now = Date(); logQ.async { let l = "\(stamp.string(from: now)) \(s)\n"; try? logFile?.write(contentsOf: Data(l.utf8)); print(l, terminator: ""); if isDev { fflush(stdout) } } }
+
+/// One player: a game, and the phone that plays it while it is connected.
+final class Seat {
+    let game: Game?; var session: Session?, phone = "", source = "", leftAt = Date()
+    init(_ g: Game?) { game = g }
+    /// Nil for the one who plays alone.
+    var name: String? { (game as? SharedGame)?.name }
+    var connected: Bool { session?.connected == true }
+}
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let synthetic = CommandLine.arguments.contains("--synthetic"), testWindow = CommandLine.arguments.contains("--test-window")
     let web = WebServer(), tail = Tailscale(), power = Power()
     lazy var standIn = StandInWindow()
-    lazy var game: Game? = synthetic || testWindow || seat != nil ? nil : Game()
-    var info: Tailscale.Info?, session: Session?, sourceName = "", problem: String?
+    /// The first is for playing alone and always there. The others are players in the shared world.
+    lazy var seats = [Seat(synthetic || testWindow || seat != nil ? nil : Game())]
+    var solo: Seat { seats[0] }
+    /// As many as this Mac can draw; from the third on everybody's picture is softer.
+    static let mostPlayers = 3
+    var info: Tailscale.Info?, problem: String?
     var item: NSStatusItem!
     var signals: [DispatchSourceSignal] = []
-    var streaming: Bool { session?.connected == true }
+    var streaming: Bool { seats.contains(where: \.connected) }
+    var playing: Bool { seats.contains { $0.connected && !$0.source.isEmpty } }
     var webRoot: URL {
         if let i = CommandLine.arguments.firstIndex(of: "--web"), i + 1 < CommandLine.arguments.count { return URL(fileURLWithPath: CommandLine.arguments[i + 1]) }
         return Bundle.main.resourceURL!.appendingPathComponent("web")
@@ -52,16 +68,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         WebRTCTransport.setUpLogging()
         web.handler = { [weak self] r, done in DispatchQueue.main.async { self?.handle(r, done) } }
         web.start { [weak self] e in DispatchQueue.main.async { log("web: \(e)"); self?.problem = "Another copy is already running"; self?.updateIcon() } }
-        game?.changed = { [weak self] in self?.session?.sendState(); self?.updateIcon() }
+        watch(solo)
+        if solo.game != nil { // games left open by an earlier run of this app are closed in time too
+            for g in Game.javaProcesses() where g.folder.hasPrefix(SharedGame.games.path + "/") {
+                let n = (g.folder as NSString).lastPathComponent; if SharedGame.allowed(n) { newSeat(SharedGame.spelling(n)).game?.start() }
+            }
+        }
         power.watch()
         checkTailscale()
         // Also how it recovers when Tailscale or the network goes away and comes back.
         Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.checkTailscale() }
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self else { return }
-            power.update(streaming: streaming); game?.tick(phone: streaming, lastTouch: power.lastTouch)
+            power.update(streaming: streaming)
+            for s in seats { s.game?.tick(phone: s.connected, lastTouch: power.lastTouch) }
+            seats.removeAll { s in
+                guard s !== self.solo, s.session == nil else { return false }
+                if case .failed? = s.game?.state { return true }
+                return s.game?.state == .stopped
+            }
         }
-        if !synthetic {
+        if !synthetic, !blind {
             if !CGPreflightScreenCaptureAccess() { CGRequestScreenCaptureAccess() }
             if !Input.allowed { Input.ask() }
         }
@@ -86,7 +113,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.performClick(nil)
     }
     func applicationWillTerminate(_ n: Notification) {
-        session?.end("app quit"); Brightness.restore("quit"); tail.stop(); log("quit"); logQ.sync {}
+        for s in seats { s.session?.end("app quit") }; Brightness.restore("quit"); tail.stop(); log("quit"); logQ.sync {}
     }
 
     func checkTailscale() {
@@ -109,19 +136,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case ("POST", "/api/offer"):
             // Requiring JSON makes browsers check with us before another site can send this.
             guard r.headers["content-type"]?.hasPrefix("application/json") == true else { return done(.text(415, "JSON only")) }
-            guard let ip = info?.ip, let s = Session(bindAddress: ip, standIn: standIn, synthetic: synthetic, game: game) else { return done(.text(503, "Tailscale is not running on the Mac")) }
-            if let old = session { old.send(["t": "replaced"]); old.end("another phone took over") }
-            session = s
-            s.onConnected = { [weak self] in guard let self else { return }; log("phone connected"); game?.retry(); power.update(streaming: true); updateIcon() }
-            s.onSource = { [weak self] n in self?.sourceName = n; self?.updateIcon() }
-            s.onStop = { [weak self] in if !Game.keepRunning { self?.game?.close("stopped from the phone") } }
+            guard let ip = info?.ip else { return done(.text(503, "Tailscale is not running on the Mac")) }
+            let j = (try? JSONSerialization.jsonObject(with: r.body)) as? [String: String] ?? [:], phone = String((j["phone"] ?? "").prefix(64))
+            let place: Seat
+            switch find(j, phone) { case .success(let p): place = p; case .failure(let no): return done(.text(409, no.why)) }
+            guard let s = Session(bindAddress: ip, standIn: standIn, synthetic: synthetic, game: place.game) else { return done(.text(503, "Tailscale is not running on the Mac")) }
+            if let old = place.session { old.send(["t": "replaced"]); old.end("another phone took over") }
+            place.session = s; place.phone = phone; s.ceiling = ceiling
+            s.onConnected = { [weak self] in guard let self else { return }; log("phone connected\(place.game?.tag ?? "")"); place.game?.retry(); share(); power.update(streaming: true); updateIcon() }
+            s.onSource = { [weak self] n in place.source = n; self?.updateIcon() }
+            s.onStop = { if place.game?.stays == false { place.game?.close("stopped from the phone") } }
             s.onEnded = { [weak self, weak s] _ in
-                guard let self, let s, session === s else { return }
-                session = nil; sourceName = ""; game?.cancelRestart(); power.update(streaming: false); updateIcon()
+                guard let self, let s, place.session === s else { return }
+                place.session = nil; place.source = ""; place.leftAt = Date(); place.game?.cancelRestart(); share(); power.update(streaming: streaming); updateIcon()
             }
             s.transport.makeOffer { sdp in done(sdp.map { .json(["id": s.id, "sdp": $0]) } ?? .text(500, "Could not start")) }
         case ("POST", "/api/answer"):
-            guard let j = try? JSONSerialization.jsonObject(with: r.body) as? [String: String], let s = session, j["id"] == s.id, let a = j["sdp"], s.transport.accept(answer: a) else { return done(.text(400, "Bad answer")) }
+            guard let j = try? JSONSerialization.jsonObject(with: r.body) as? [String: String], let s = seats.compactMap(\.session).first(where: { $0.id == j["id"] }), let a = j["sdp"], s.transport.accept(answer: a) else { return done(.text(400, "Bad answer")) }
             done(.json(["ok": true]))
         case ("GET", _), ("HEAD", _):
             let types = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "png": "image/png", "webmanifest": "application/manifest+json"]
@@ -134,16 +165,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    // MARK: players
+    struct No: Error { let why: String }
+    /// Whose game this phone wants, making a place in the shared world for somebody new.
+    func find(_ j: [String: String], _ phone: String) -> Result<Seat, No> {
+        guard j["mode"] == "shared", solo.game != nil else { return room(besides: solo).map { .failure($0) } ?? .success(solo) }
+        guard let given = j["name"], SharedGame.allowed(given) else { return .failure(No(why: "A name has 3 to 16 letters, digits or underscores")) }
+        // Names that differ only in capitals would be two players to the server, so the first spelling stays.
+        let name = SharedGame.spelling(given)
+        let known = seats.first { $0.name?.lowercased() == name.lowercased() }
+        if let k = known, k.session != nil, k.phone != phone || phone.isEmpty { return .failure(No(why: "Someone is already playing as \(k.name ?? name). Choose another name.")) }
+        if let no = room(besides: known) { return .failure(no) }
+        return .success(known ?? newSeat(name))
+    }
+    /// Why another player does not fit, or nil. Games that nobody plays any more make way.
+    func room(besides s: Seat?) -> No? {
+        let others = seats.filter { $0 !== s && $0.session != nil }
+        if others.count >= Self.mostPlayers { return No(why: "The Mac is full: \(Self.mostPlayers) people are playing. Try again later.") }
+        // Stage Manager shrinks every window but the one in front, and those cannot be streamed.
+        if !others.isEmpty, UserDefaults(suiteName: "com.apple.WindowManager")?.bool(forKey: "GloballyEnabled") == true { return No(why: "Someone is playing. For two at once, Stage Manager has to be off on the Mac.") }
+        let open = seats.filter { $0 !== s && $0.game?.state != .stopped }
+        if open.count >= Self.mostPlayers { open.filter { $0.session == nil }.min { $0.leftAt < $1.leftAt }?.game?.close("somebody else wants to play") }
+        return nil
+    }
+    func newSeat(_ name: String) -> Seat {
+        let taken = Set(seats.compactMap { ($0.game as? SharedGame)?.slot })
+        let s = Seat(SharedGame(name: name, slot: (1...9).first { !taken.contains($0) }!)); seats.append(s); watch(s); return s
+    }
+    func watch(_ s: Seat) { s.game?.changed = { [weak self, weak s] in s?.session?.sendState(); self?.updateIcon() } }
+    var ceiling: Level { seats.filter(\.connected).count >= Self.mostPlayers ? .balanced : .sharp }
+    func share() { let c = ceiling; for s in seats { s.session?.ceiling = c } }
+
     // MARK: menu
-    var canRecord: Bool { synthetic || CGPreflightScreenCaptureAccess() }
+    var canRecord: Bool { synthetic || blind || CGPreflightScreenCaptureAccess() }
     /// Why the game did not open, unless something is being played anyway.
-    var gameProblem: String? { if case .failed(let why)? = game?.state, !(streaming && !sourceName.isEmpty) { return why }; return nil }
+    var gameProblem: String? { if !playing { for s in seats { if case .failed(let why)? = s.game?.state { return why } } }; return nil }
     var status: String {
         if let problem { return problem }
         if info == nil { return "Waiting for Tailscale" }
         if !canRecord { return "Screen Recording is off" }
         if gameProblem != nil { return "The game could not open" }
-        if streaming { return sourceName.isEmpty ? "Phone connected" : "Phone is playing" }
+        let n = seats.filter(\.connected).count
+        if n > 1 { return "\(n) phones are playing" }
+        if n == 1 { return playing ? "Phone is playing" : "Phone connected" }
         return "Ready for your phone"
     }
     /// The smaller lines under the status.
@@ -152,21 +216,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if problem != nil { d.append("Quit this one and use the other") }
         else if info == nil { d.append("Open Tailscale on this Mac and sign in") }
         else if !canRecord { d.append("Turn it on so your phone can show the game") }
-        if let g = gameStatus { d.append(g.hasSuffix(".") ? String(g.dropLast()) : g) }
+        for s in seats { if let g = gameStatus(s) { d.append(g.hasSuffix(".") ? String(g.dropLast()) : g) } }
         if Power.onBattery { d.append("On battery, this Mac may sleep while it waits") }
         return d
     }
-    var gameStatus: String? {
-        guard let game else { return nil }
+    func gameStatus(_ s: Seat) -> String? {
+        guard let game = s.game else { return nil }
+        let its = s.name.map { "\($0)'s game" } ?? "The game"
         switch game.state {
-        case .stopped: return streaming ? "The game is closed" : problem == nil && info != nil && canRecord ? "The game opens when a phone connects" : nil
-        case .starting: return "The game is starting"
-        case .closing: return "The game is saving and closing"
+        case .stopped: return s !== solo || seats.count > 1 ? nil : streaming ? "The game is closed" : problem == nil && info != nil && canRecord ? "The game opens when a phone connects" : nil
+        case .starting: return game.step == "world" ? "The shared world is starting" : "\(its) is starting"
+        case .closing: return "\(its) is saving and closing"
         case .failed(let why): return why
         case .running:
-            guard let t = game.closesAt else { return "The game is open" }
+            guard let t = game.closesAt else { return "\(its) is open" }
             let m = Int((max(0, t.timeIntervalSinceNow) / 60).rounded(.up))
-            return m > 1 ? "The game closes in \(m) minutes" : "The game closes in less than a minute"
+            return m > 1 ? "\(its) closes in \(m) minutes" : "\(its) closes in less than a minute"
         }
     }
     func updateIcon() {
@@ -186,14 +251,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             addAddress(m, "Copy Phone Address", i.url, #selector(copyAddress)).toolTip = "Open this address in your phone's browser"
             addAddress(m, "Copy Number Address", i.numberURL, #selector(copyNumber)).toolTip = "Use this one if your phone cannot find the first"
         }
-        let canClose = game?.state == .running && !streaming
-        if session != nil || canClose { m.addItem(.separator()) }
-        if session != nil { add(m, "Disconnect Phone", #selector(disconnect)) }
-        if canClose { add(m, "Close Game Now", #selector(closeGame)) }
+        let closable = seats.filter { $0.game?.state == .running && !$0.connected }, there = seats.filter { $0.session != nil }
+        if !closable.isEmpty || !there.isEmpty { m.addItem(.separator()) }
+        for s in there { add(m, s.name.map { "Disconnect \($0)" } ?? "Disconnect Phone", #selector(disconnect(_:))).representedObject = s }
+        for s in closable { add(m, s.name.map { "Close \($0)'s Game Now" } ?? "Close Game Now", #selector(closeGame(_:))).representedObject = s }
         m.addItem(.separator())
         add(m, "Keep Screen Dark While Playing", #selector(toggleDark), Power.darkWhileStreaming)
         add(m, "Keep Screen Dark While Waiting", #selector(toggleWaiting), Power.darkWhileWaiting)
-        if game != nil {
+        if solo.game != nil {
             m.addItem(.separator())
             add(m, "Keep Game Running", #selector(toggleKeep), Game.keepRunning)
             let sub = NSMenu(); sub.autoenablesItems = false
@@ -221,13 +286,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func toggleWaiting() { Power.darkWhileWaiting.toggle(); power.update(streaming: streaming) }
     @objc func toggleKeep() { Game.keepRunning.toggle() }
     @objc func setGrace(_ i: NSMenuItem) { Game.graceMinutes = i.tag }
-    @objc func closeGame() { game?.close("from the menu") }
+    @objc func closeGame(_ i: NSMenuItem) { (i.representedObject as? Seat)?.game?.close("from the menu") }
     @objc func toggleLogin() {
         do { if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() } else { try SMAppService.mainApp.register() } } catch { log("login item: \(error)") }
         log("login item: \(SMAppService.mainApp.status == .enabled ? "on" : "off")")
         if SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
-    @objc func disconnect() { session?.send(["t": "replaced"]); session?.end("disconnected from the menu") }
+    @objc func disconnect(_ i: NSMenuItem) { let s = (i.representedObject as? Seat)?.session; s?.send(["t": "replaced"]); s?.end("disconnected from the menu") }
     @objc func openRecording() { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!) }
     @objc func openAccess() { Input.ask() }
 }
