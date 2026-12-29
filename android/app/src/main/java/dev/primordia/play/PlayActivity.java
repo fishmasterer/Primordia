@@ -2,11 +2,13 @@ package dev.primordia.play;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageInfo;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -43,6 +45,7 @@ import org.json.JSONObject;
 public final class PlayActivity extends Activity {
     private static final String START = "file:///android_asset/start/index.html";
     private static final long SLOW = 20_000, AWAY = 5 * 60_000;
+    private static final int OLDEST_WEB_VIEW = 90;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     /** Opening and closing the connection may take a moment and must keep their order. */
@@ -129,7 +132,10 @@ public final class PlayActivity extends Activity {
     private void join(String text) {
         Invite invite = Invite.read(text);
         if (invite == null) {
-            if (!playing) showStart("welcome", "That isn't a Primordia invite.");
+            if (!playing) {
+                disconnect(); // or it would go on to say how the old one is doing
+                showStart("welcome", "That isn't a Primordia invite.");
+            }
             return;
         }
         // The same invite tapped again: the key is spent, but this phone is already in.
@@ -157,6 +163,10 @@ public final class PlayActivity extends Activity {
             showStart("welcome", "");
             return;
         }
+        if (tooOld()) {
+            showStart("old", "");
+            return;
+        }
         String key = saved.getString("key", ""), name = saved.getString("name", "primordia-friend");
         int mine = attempt;
         since = System.currentTimeMillis();
@@ -173,6 +183,26 @@ public final class PlayActivity extends Activity {
                 main.post(() -> { if (mine == attempt) showStart("failed", String.valueOf(e.getMessage())); });
             }
         });
+    }
+
+    /** Web views from before 2021 cannot see the phone's networks from an app like this one, and so never start the picture. */
+    private static boolean tooOld() {
+        PackageInfo view = WebView.getCurrentWebViewPackage();
+        if (view == null || view.versionName == null) return false;
+        try {
+            return Integer.parseInt(view.versionName.split("\\.")[0]) < OLDEST_WEB_VIEW;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private void updateWebView() {
+        PackageInfo view = WebView.getCurrentWebViewPackage();
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + (view == null ? "com.google.android.webview" : view.packageName))));
+        } catch (ActivityNotFoundException e) {
+            connect();
+        }
     }
 
     private void disconnect() {
@@ -238,6 +268,7 @@ public final class PlayActivity extends Activity {
             if ("app".equals(to.getScheme())) {
                 if (onStartPage) {
                     if ("paste".equals(to.getHost())) paste();
+                    else if ("update".equals(to.getHost())) updateWebView();
                     else if ("retry".equals(to.getHost())) connect();
                 }
                 return true;
@@ -299,7 +330,7 @@ public final class PlayActivity extends Activity {
         super.onStart();
         main.removeCallbacks(away);
         web.onResume();
-        if (left) connect();
+        if (left || screen.equals("old")) connect();
         left = false;
     }
 

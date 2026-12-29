@@ -9,7 +9,8 @@ final class BuildInfo {
     static String control(Context context) {
         try {
             Process p = new ProcessBuilder("getprop", "debug.primordia.control").start();
-            return new String(p.getInputStream().readAllBytes()).trim();
+            String line = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream())).readLine();
+            return line == null ? "" : line.trim();
         } catch (java.io.IOException e) {
             return "";
         }

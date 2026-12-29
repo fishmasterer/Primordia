@@ -54,3 +54,6 @@ cd link && go test ./...                 # a pretend Tailscale network, a stand-
 
 A release is `assembleRelease` with `PRIMORDIA_KEYSTORE` and `PRIMORDIA_KEYSTORE_PASSWORD` set. Every update has to be signed with the
 same key, or phones refuse it.
+
+An emulator without hardware help is too slow to judge the picture by; `LINK_PICTURE=none` tries the touches alone. Android 11's own
+first web view (83) finds no network from an app built for Android 11 or later. The app asks for an update below version 90.

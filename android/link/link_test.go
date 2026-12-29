@@ -11,7 +11,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -81,14 +83,33 @@ func standInMac(t *testing.T, control string) string {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		io.WriteString(w, standInPage)
 	})
-	mux.HandleFunc("/offer", func(w http.ResponseWriter, r *http.Request) {
-		answer, err := play(t, api, r.Body, video, sound)
+	var mu sync.Mutex
+	open := map[string]*webrtc.PeerConnection{}
+	mux.HandleFunc("/api/offer", func(w http.ResponseWriter, r *http.Request) {
+		if o := r.Header.Get("Origin"); o != "http://"+ip+":8081" { // Primordia Link checks it too
+			t.Errorf("origin %q", o)
+		}
+		pc, err := offer(t, api, video, sound)
 		if err != nil {
 			t.Error(err)
 			http.Error(w, err.Error(), 500)
 			return
 		}
-		json.NewEncoder(w).Encode(answer)
+		mu.Lock()
+		defer mu.Unlock()
+		id := strconv.Itoa(len(open))
+		open[id] = pc
+		json.NewEncoder(w).Encode(map[string]string{"id": id, "sdp": pc.LocalDescription().SDP})
+	})
+	mux.HandleFunc("/api/answer", func(w http.ResponseWriter, r *http.Request) {
+		var a struct{ ID, SDP string }
+		json.NewDecoder(r.Body).Decode(&a)
+		mu.Lock()
+		defer mu.Unlock()
+		if err := open[a.ID].SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeAnswer, SDP: a.SDP}); err != nil {
+			t.Error(err)
+		}
+		io.WriteString(w, "{}")
 	})
 	ln, err := mac.Listen("tcp", ":8081")
 	if err != nil {
@@ -102,7 +123,7 @@ func testMedia(t *testing.T) (video, sound string) {
 	dir := t.TempDir()
 	video, sound = filepath.Join(dir, "v.ivf"), filepath.Join(dir, "a.ogg")
 	picture := "testsrc2=size=1280x720:rate=60"
-	if own := os.Getenv("LINK_PICTURE"); own != "" { // an emulator without hardware help cannot take that much
+	if own := os.Getenv("LINK_PICTURE"); own != "" && own != "none" { // an emulator without hardware help cannot take that much
 		picture = "testsrc2=" + own
 	}
 	out, err := exec.Command("ffmpeg", "-loglevel", "error",
@@ -115,11 +136,7 @@ func testMedia(t *testing.T) (video, sound string) {
 	return video, sound
 }
 
-func play(t *testing.T, api *webrtc.API, offer io.Reader, video, sound string) (*webrtc.SessionDescription, error) {
-	var want webrtc.SessionDescription
-	if err := json.NewDecoder(offer).Decode(&want); err != nil {
-		return nil, err
-	}
+func offer(t *testing.T, api *webrtc.API, video, sound string) (*webrtc.PeerConnection, error) {
 	pc, err := api.NewPeerConnection(webrtc.Configuration{})
 	if err != nil {
 		return nil, err
@@ -132,40 +149,39 @@ func play(t *testing.T, api *webrtc.API, offer io.Reader, video, sound string) (
 			return nil, err
 		}
 	}
-	pc.OnDataChannel(func(c *webrtc.DataChannel) {
-		c.OnMessage(func(m webrtc.DataChannelMessage) { c.SendText(string(m.Data)) })
-	})
+	c, err := pc.CreateDataChannel("touch", nil)
+	if err != nil {
+		return nil, err
+	}
+	c.OnMessage(func(m webrtc.DataChannelMessage) { c.SendText(string(m.Data)) })
 	connected, done := make(chan struct{}), make(chan struct{})
+	var first, last sync.Once // it may lose the phone for a moment and connect again
 	pc.OnConnectionStateChange(func(s webrtc.PeerConnectionState) {
 		switch s {
 		case webrtc.PeerConnectionStateConnected:
-			close(connected)
+			first.Do(func() { close(connected) })
 		case webrtc.PeerConnectionStateClosed, webrtc.PeerConnectionStateFailed:
-			select {
-			case <-done:
-			default:
-				close(done)
-			}
+			last.Do(func() { close(done) })
 		}
 	})
-	if err := pc.SetRemoteDescription(want); err != nil {
-		return nil, err
-	}
-	answer, err := pc.CreateAnswer(nil)
+	sdp, err := pc.CreateOffer(nil)
 	if err != nil {
 		return nil, err
 	}
 	gathered := webrtc.GatheringCompletePromise(pc)
-	if err := pc.SetLocalDescription(answer); err != nil {
+	if err := pc.SetLocalDescription(sdp); err != nil {
 		return nil, err
 	}
 	<-gathered
 	go func() {
 		<-connected
+		if os.Getenv("LINK_PICTURE") == "none" { // touches alone
+			return
+		}
 		go loop(done, 0, sound, v, a, true)
 		loop(done, frameTime(video), video, v, a, false)
 	}()
-	return pc.LocalDescription(), nil
+	return pc, nil
 }
 
 func frameTime(ivf string) time.Duration {
