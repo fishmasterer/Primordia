@@ -41,6 +41,12 @@ phone/mac/build.sh --unsigned
 open -n "phone/mac/.build/Primordia Link.app" --args --synthetic --web "$PWD/phone/web"
 ```
 
+`--dev` builds a separate signed test app that can run beside the installed one, on other ports. Each signing may ask for the keychain: choose Always Allow.
+
+```bash
+phone/mac/build.sh --dev
+```
+
 `--web` serves the page from the source folder, so page changes need no rebuild.
 
 ## On the phone
@@ -56,7 +62,7 @@ Without HTTPS the address is the short name, such as `http://my-mac/`. Chrome re
 
 | Part | Choice |
 |---|---|
-| Window | A Java process whose window title starts with "Minecraft", otherwise a test window |
+| Window | The game from the "Primordia Phone" Prism instance, otherwise a Java window titled "Minecraft…". A test window with `--test-window` |
 | Capture | ScreenCaptureKit, up to 60 fps, scaled to fit 1280x720, with that app's sound |
 | Encoding | Hardware H.264 (VideoToolbox, low-latency mode), Opus sound |
 | Transport | WebRTC through [libdatachannel](https://github.com/paullouisageneau/libdatachannel), behind the `Transport` protocol |
@@ -65,6 +71,21 @@ Without HTTPS the address is the short name, such as `http://my-mac/`. Chrome re
 One phone at a time: a second one takes over from the first.
 
 While a phone is connected, the app keeps the display awake and sets the built-in brightness to zero. The display must stay awake: macOS stops drawing windows when it sleeps. A small guard process restores the brightness and stops publishing if the app crashes.
+
+### The game
+
+The app plays a Prism Launcher instance named exactly **Primordia Phone**, so the phone has its own worlds. Make it by copying a working instance in Prism, without its saves.
+
+- The game starts when a phone connects and closes a few minutes after the last one leaves (5 by default, in the menu). **Keep Game Running** turns that off.
+- It is asked to quit normally, so Minecraft saves. Only a hung game is forced: a stronger request after 60 seconds, a kill after 150, both logged.
+- A game you started yourself is never closed.
+
+### Left running
+
+- **Keep Screen Dark While Waiting** also darkens the screen between sessions. Using the Mac's own keyboard or trackpad brings it back.
+- **Start at Login** brings the app back after a restart, once someone has logged in.
+- The Mac is kept awake on mains power. On battery it may sleep, and the menu and the phone say so.
+- If Tailscale drops, the address is published again when it returns.
 
 ### Messages
 
@@ -77,9 +98,12 @@ JSON over a WebRTC data channel, each with `"v": 1` and a type `"t"`. Unknown ty
 | `ping` `c` | Answered with `pong`. No message for 6 seconds ends the session |
 | `report` | Phone-side numbers, written to the Mac's log |
 | `bye` | The page is closing |
+| `stop` | Stop playing and close the game |
+| `retry` | Try starting the game again |
 
 | From the Mac | Meaning |
 |---|---|
+| `state` `state` `battery` | `starting`, `playing`, `closing`, `closed` or `failed` |
 | `source` `name` `test` | What is being streamed |
 | `mac` | Capture and encoding numbers, once a second |
 | `clicked` `x` `y` | Where a click landed in the test window |
@@ -88,6 +112,10 @@ JSON over a WebRTC data channel, each with `"v": 1` and a type `"t"`. Unknown ty
 | `replaced` | Another phone took over |
 
 The log is `~/Library/Logs/Primordia Link.log`.
+
+### iPhones
+
+Safari may refuse to start even a silent video without a tap (Low Power Mode does this), and then shows one still frame while everything else looks healthy. The page therefore starts picture and sound inside the first tap, and asks for another tap if that is refused.
 
 ## Checks
 
