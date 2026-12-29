@@ -133,8 +133,8 @@ async function everySecond() {
       fps: +(dec / dt).toFixed(1), received: +((v.framesReceived - b.framesReceived) / dt).toFixed(1), dropped: v.framesDropped || 0,
       kbps: Math.round(bytes * 8 / dt / 1000), rtt: +rtt.toFixed(1), jitterMs: +jitter.toFixed(1), decodeMs: +decode.toFixed(1),
       encodeMs: +(mac.encodeMs || 0).toFixed(1), lost: v.packetsLost, width: v.frameWidth, height: v.frameHeight,
-      // Added up from its parts: drawing and capture (about 8 ms, checked against the test window), encode, travel, decode and show.
-      delay: Math.round(8 + (mac.encodeMs || 0) + rtt / 2 + (showMs || jitter + decode)), showMs: +showMs.toFixed(1),
+      // Added up from its parts: drawing and capture (about 17 ms, checked against the test window), encode, travel, decode and show.
+      delay: Math.round(17 + (mac.encodeMs || 0) + rtt / 2 + (showMs || jitter + decode)), showMs: +showMs.toFixed(1),
       // Drawn on the Mac to shown here, measured from the test picture.
       trueDelay: sorted.length ? sorted[sorted.length >> 1] : null, trueDelay95: sorted.length ? sorted[Math.floor(sorted.length * 0.95)] : null,
       audioSamples: a ? a.totalSamplesReceived : 0, audioPackets: a ? a.packetsReceived : 0, audioLost: a ? a.packetsLost : 0,
