@@ -4,6 +4,12 @@ import ServiceManagement
 
 /// A test copy that can run next to the normal app: own port, address, log and settings.
 let isDev = CommandLine.arguments.contains("--dev")
+/// Tests with several games at once: a dev copy for one game (its process) on one port, reached on this Mac only and not published.
+let seat: (pid: pid_t, port: UInt16)? = {
+    let e = ProcessInfo.processInfo.environment
+    guard isDev, let p = pid_t(e["PRIMORDIA_GAME_PID"] ?? ""), let w = UInt16(e["PRIMORDIA_PORT"] ?? "") else { return nil }
+    return (p, w)
+}()
 let appName = isDev ? "Primordia Link Dev" : "Primordia Link"
 let settings = isDev ? UserDefaults(suiteName: "local.primordia.link.dev")! : UserDefaults.standard
 
@@ -24,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let synthetic = CommandLine.arguments.contains("--synthetic"), testWindow = CommandLine.arguments.contains("--test-window")
     let web = WebServer(), tail = Tailscale(), power = Power()
     lazy var standIn = StandInWindow()
-    lazy var game: Game? = synthetic || testWindow ? nil : Game()
+    lazy var game: Game? = synthetic || testWindow || seat != nil ? nil : Game()
     var info: Tailscale.Info?, session: Session?, sourceName = "", problem: String?
     var item: NSStatusItem!
     var signals: [DispatchSourceSignal] = []
@@ -92,7 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 info = i
                 guard let i else { tail.stop(); updateIcon(); return }
                 web.hosts = ["localhost", "127.0.0.1", i.name, String(i.name.split(separator: ".")[0]), i.ip]
-                if changed { tail.publish(i) } else { tail.keepUp() }
+                if seat == nil { if changed { tail.publish(i) } else { tail.keepUp() } }
                 updateIcon()
             }
         }

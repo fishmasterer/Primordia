@@ -136,7 +136,7 @@ final class Session {
             defer { switching = false }
             if synthetic { if source == nil { await use(SyntheticSource(), nil, "Test picture (synthetic)") }; return }
             do {
-                var t = try await WindowSource.findGame(prefer: game?.pid)
+                var t = try await WindowSource.findGame(prefer: seat?.pid ?? game?.pid)
                 if let game {
                     if let t, t.pid == game.pid { game.windowAppeared() }
                     if t == nil {
@@ -157,7 +157,7 @@ final class Session {
                 } else { standIn.hide() }
                 guard let t, !ended else { return }
                 if source != nil, let o = target, o.id == t.id, o.frame.size == t.frame.size { return }
-                if !t.isStandIn { Input.front(t.pid) }
+                if !t.isStandIn, seat == nil { Input.front(t.pid) }
                 await use(WindowSource(t), t, t.name)
             } catch {
                 log("capture: \(error)")

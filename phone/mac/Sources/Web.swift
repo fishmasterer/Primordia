@@ -9,7 +9,7 @@ struct Response { var status = 200, type = "text/plain; charset=utf-8", body = D
 
 /// A very small web server that listens on 127.0.0.1 only. `tailscale serve` is what makes it reachable from the phone.
 final class WebServer {
-    static let port: UInt16 = isDev ? 8788 : 8787
+    static let port: UInt16 = seat?.port ?? (isDev ? 8788 : 8787)
     var handler: ((Request, @escaping (Response) -> Void) -> Void)?
     /// Names this server answers to. Anything else is refused, so other web sites cannot reach it through the phone's browser.
     var hosts: Set<String> = ["localhost", "127.0.0.1"]

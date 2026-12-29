@@ -48,6 +48,7 @@ final class WindowSource: NSObject, MediaSource, SCStreamOutput, SCStreamDelegat
             let full = c.displays.contains { $0.frame.width == w.frame.width && w.frame.height >= $0.frame.height - 40 }
             let t = Target(id: w.windowID, pid: a.processID, name: w.title ?? "Minecraft", isStandIn: false, frame: w.frame, titleBar: full ? 0 : 28)
             if a.processID == prefer { return t }
+            if seat != nil { continue }
             other = other ?? t
         }
         return other

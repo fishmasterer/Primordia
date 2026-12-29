@@ -94,6 +94,9 @@
     -webkit-mask: url(signs.png) calc(var(--i) * -16 * var(--k)) 0 / auto calc(16 * var(--k)) no-repeat; mask: url(signs.png) calc(var(--i) * -16 * var(--k)) 0 / auto calc(16 * var(--k)) no-repeat; }
   .key.on { background-image: url(ui-key-on.png); } .key.on i { background: #fff; }
   .key span { position: absolute; top: 100%; left: 50%; transform: translate(-50%, -7px); font: 9px/11px "Primordia Body", system-ui; color: var(--text); text-shadow: 1px 0 var(--ink), -1px 0 var(--ink), 0 1px var(--ink), 0 -1px var(--ink); white-space: nowrap; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  .key u { position: absolute; left: calc(2 * var(--k)); top: calc(1 * var(--k)); width: calc(18 * var(--k)); height: calc(18 * var(--k)); display: grid; place-items: center; pointer-events: none; text-decoration: none;
+    font: 14px/1 "Primordia Title", system-ui; color: #fff; text-shadow: 0 2px #000, 2px 0 #000, -2px 0 #000, 0 -2px #000; background: linear-gradient(#070d10b0, #070d10b0) bottom / 100% calc(100% * var(--from, 0)) no-repeat; }
+  .key.off i { opacity: .3; } .key.lit::after { content: ""; position: absolute; inset: calc(-1 * var(--k)); border: calc(1.5 * var(--k)) solid #ffd76a; box-shadow: 0 0 12px 2px #ffd76acc; pointer-events: none; }
   .named .key span, .moving .key span { opacity: 1; }
   #stick { position: fixed; width: calc(52 * var(--k)); height: calc(52 * var(--k)); margin: calc(-26 * var(--k)); background: url(ui-stick.png) 0 0 / 100% 100%; image-rendering: pixelated; }
   #stick > .key { --k: inherit; width: calc(26 * var(--k)); height: calc(27 * var(--k)); left: calc(13 * var(--k)); top: calc(13 * var(--k)); }
