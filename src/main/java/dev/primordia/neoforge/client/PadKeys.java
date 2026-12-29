@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-/** What keys are called on a controller. The Controlify bridge fills it in; without Controlify every key keeps its own name. */
+/** What keys are called on a controller, or on a phone ({@link Touch}). The Controlify bridge fills it in; without Controlify every key keeps its own name. */
 public final class PadKeys {
     private PadKeys() {}
 
@@ -40,18 +40,20 @@ public final class PadKeys {
     /** Whether to show the details that Shift shows: on a controller, sneaking does. */
     static boolean details() {
         var p = Minecraft.getInstance().player;
-        return shown || Screen.hasShiftDown() || p != null && p.isShiftKeyDown() && EvadeClient.onController.getAsBoolean();
+        return shown || Screen.hasShiftDown() || p != null && p.isShiftKeyDown() && (Touch.on() || EvadeClient.onController.getAsBoolean());
     }
 
-    /** The name of a key's button while a controller is in use. The key settings go on showing keys. */
+    /** The name of a key's button while a controller or a phone is in use. The key settings go on showing keys. */
     public static Optional<Component> button(KeyMapping k) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.screen instanceof KeyBindsScreen) return Optional.empty();
+        if (names.apply(k).isEmpty() && Touch.on()) return Optional.of(Component.literal(Touch.label(k)));
         return names.apply(k).map(Component::literal);
     }
 
     /** A key's name for the corner of a slot: one or two letters, or a sign for a button with a long name. */
     static String cap(KeyMapping k) {
+        if (Touch.on()) return ""; // the phone has its own button for it
         String s = k.getTranslatedKeyMessage().getString();
         if (names.apply(k).isPresent()) {
             s = sign(s);
@@ -60,6 +62,9 @@ public final class PadKeys {
         }
         return s.length() > 2 ? s.substring(0, 1) : s;
     }
+
+    /** The same, but where one button is asked for the phone's says which. */
+    static String named(KeyMapping k) { return Touch.on() ? Touch.label(k) : cap(k); }
 
     /** Whether a press of a key came from a controller: it is down, but not on the keyboard or the mouse. */
     static boolean pressedOnPad(KeyMapping k) {

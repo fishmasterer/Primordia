@@ -85,6 +85,9 @@ public class TownWheelScreen extends Screen implements PadWheel {
     }
 
     @Override
+    public boolean touchPoints() { return order >= 0; }
+
+    @Override
     public void padConfirm() {
         give();
     }

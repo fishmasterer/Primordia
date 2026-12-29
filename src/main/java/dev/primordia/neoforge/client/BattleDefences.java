@@ -149,7 +149,7 @@ public final class BattleDefences {
 
     /** "Right click", or whatever key it has been moved to. */
     private static String button(KeyMapping key, String usual) {
-        return key.isDefault() ? Tidepool.tr("battle.key." + usual) : key.getTranslatedKeyMessage().getString();
+        return key.isDefault() && !Touch.on() ? Tidepool.tr("battle.key." + usual) : key.getTranslatedKeyMessage().getString();
     }
 
     private static boolean is(ItemStack s) {

@@ -278,13 +278,14 @@ public final class PartyGoodsScreen extends AbstractContainerScreen<PartyGoodsMe
         }
         PartyGoodsPayload.Row r = at(x, y);
         beast = "";
+        boolean again = Touch.on() && r != null && r.id() == chosen; // a second tap takes a stack
         chosen = r == null ? 0 : r.id();
         buttons();
         if (r == null) return true;
         Tidepool.click();
         if (r.id() != RATIONS && head.where().takes()) {
             if (button == 1) send(Action.TAKE, r.id(), 1);
-            else if (hasShiftDown()) send(Action.TAKE, r.id(), r.one().getMaxStackSize());
+            else if (hasShiftDown() || again) send(Action.TAKE, r.id(), r.one().getMaxStackSize());
         }
         return true;
     }

@@ -48,7 +48,7 @@ import java.util.function.Supplier;
  * A city the town holds is far away, so it is drawn as a map with north at the top, and so is the town where the player can't see all of it.
  * The server checks everything and sends the screen again.
  */
-public class PlannerScreen extends Screen {
+public class PlannerScreen extends Screen implements Slides {
     private static final Theme T = Theme.CIV;
     private static final int GAP = 4;
     /** The strip's pictures at their largest, its room round them, and the gap before the last two. */
@@ -689,6 +689,12 @@ public class PlannerScreen extends Screen {
         went = 0;
         return true;
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        return !world || Slides.covered(this, x, y) || in(strip(), x, y) || in(plate(), x, y) || !menu.isEmpty() && in(card, x, y) ? dev.primordia.core.phone.Finger.Slide.NONE : dev.primordia.core.phone.Finger.Slide.DRAG;
+    }
+
 
     /** Dragging moves the town, and with the other button turns it. */
     @Override

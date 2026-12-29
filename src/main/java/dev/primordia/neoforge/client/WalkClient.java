@@ -530,7 +530,7 @@ public final class WalkClient {
             case "Right Button" -> "RMB";
             case "Left Button" -> "LMB";
             case "Middle Button" -> "MMB";
-            default -> s.startsWith("D-pad ") ? s.substring(6) : s.length() > 6 && PadKeys.button(k).isEmpty() ? s.substring(0, 6) : s;
+            default -> s.startsWith("D-pad ") ? s.substring(6) : s.length() > 6 && !Touch.on() && PadKeys.button(k).isEmpty() ? s.substring(0, 6) : s;
         };
     }
 

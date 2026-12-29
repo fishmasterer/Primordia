@@ -18,7 +18,7 @@ import java.util.function.Supplier;
  * sixteen starter swatches and the colours used lately. The editor puts its own buttons (which colour, pattern,
  * hex, Revert, Done) over the card's free spaces; this widget only takes clicks on its own areas.
  */
-public final class PaintPicker extends AbstractWidget {
+public final class PaintPicker extends AbstractWidget implements dev.primordia.neoforge.client.Slides {
     public static final int W = 232, H = 150;
     // Areas, relative to the card's corner.
     static final int SV_X = 8, SV_Y = 26, SV_W = 150, SV_H = 48;
@@ -129,6 +129,9 @@ public final class PaintPicker extends AbstractWidget {
         // The rest of the card is left to the buttons over it (the editor keeps such clicks off the preview).
         return false;
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) { return dev.primordia.core.phone.Finger.Slide.DRAG; }
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {

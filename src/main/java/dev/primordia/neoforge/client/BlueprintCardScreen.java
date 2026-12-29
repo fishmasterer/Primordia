@@ -23,7 +23,7 @@ import java.util.Optional;
  * effect, and arrows to pick another building. "Use this" sets the blueprint; then right-click a plot to build it.
  * "Copy this plot" makes what stands where the player is the town's own plan for the kind ({@link OwnPlans}).
  */
-public class BlueprintCardScreen extends Screen {
+public class BlueprintCardScreen extends Screen implements Slides {
     private static final Theme T = Theme.VOYAGE;
     private static final int W = 300, H = 200, GOOD = 0xFF3E8E4E;
 
@@ -80,6 +80,12 @@ public class BlueprintCardScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         Tidepool.scrim(g, width, height);
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        return Slides.covered(this, x, y) ? dev.primordia.core.phone.Finger.Slide.WHEEL : dev.primordia.core.phone.Finger.Slide.DRAG;
+    }
+
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {

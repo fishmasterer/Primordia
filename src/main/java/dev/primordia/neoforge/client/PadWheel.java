@@ -20,6 +20,14 @@ public interface PadWheel {
     /** The top button: the rest of what the wheel holds, where that is more than fits at once. */
     default void padMore() {}
 
+    /** The phone's button that opened the wheel is let go ({@link Touch}): gives what the finger slid to, and stays open if it slid nowhere. */
+    default void touchLetGo() {
+        if (touchPoints()) padConfirm();
+    }
+
+    /** Whether anything is pointed at that letting go would give. */
+    boolean touchPoints();
+
     /** Pointing state shared by the wheels. */
     final class Aim {
         private static final float PUSH = 0.5f;

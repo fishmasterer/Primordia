@@ -4,7 +4,9 @@
       "id": "minecraft:bone"
     },
     "title": "Kindred Spirits",
-    "description": "Team up with another player: sneak and right-click them with an empty hand",
+    "description": {
+      "translate": "primordia.advancement.discover.kinship"
+    },
     "frame": "task",
     "show_toast": true,
     "announce_to_chat": false,

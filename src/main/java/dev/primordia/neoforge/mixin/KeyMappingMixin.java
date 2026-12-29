@@ -1,4 +1,4 @@
-package dev.primordia.neoforge.mixin.controlify;
+package dev.primordia.neoforge.mixin;
 
 import dev.primordia.neoforge.client.PadKeys;
 import net.minecraft.client.KeyMapping;
@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** While a controller is in use, a hint that names a key names the button instead. */
+/** While a controller or a phone is in use, a hint that names a key names the button instead. */
 @Mixin(KeyMapping.class)
 public abstract class KeyMappingMixin {
     @Inject(method = "getTranslatedKeyMessage", at = @At("HEAD"), cancellable = true)

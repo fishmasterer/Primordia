@@ -498,7 +498,7 @@ public class HoldScreen extends Screen implements MenuAccess<HoldMenu> {
         if (under < 0 || button > 1) return false;
         if (under >= Racks.PLACES) {
             Slot s = menu.slots.get(HoldMenu.MOST + under - Racks.PLACES);
-            minecraft.gameMode.handleInventoryMouseClick(menu.containerId, s.index, button, hasShiftDown() ? ClickType.QUICK_MOVE : ClickType.PICKUP, minecraft.player);
+            minecraft.gameMode.handleInventoryMouseClick(menu.containerId, s.index, button, hasShiftDown() || Touch.on() && menu.getCarried().isEmpty() ? ClickType.QUICK_MOVE : ClickType.PICKUP, minecraft.player);
             return true;
         }
         if (!menu.getCarried().isEmpty()) {

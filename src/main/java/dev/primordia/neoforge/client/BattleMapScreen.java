@@ -18,7 +18,7 @@ import javax.annotation.Nullable;
  * The battlefield from above (docs/battlefields.md, "The map"). The same clicks, numbers and letters as with the orders key held, at any
  * distance. The battle goes on meanwhile.
  */
-public class BattleMapScreen extends Screen {
+public class BattleMapScreen extends Screen implements Slides {
     /** GUI pixels a drag has to be before it draws a line. */
     private static final double DRAWN = 5;
 
@@ -68,6 +68,12 @@ public class BattleMapScreen extends Screen {
         }
         return true;
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        return on(x, y) ? dev.primordia.core.phone.Finger.Slide.DRAG : dev.primordia.core.phone.Finger.Slide.NONE;
+    }
+
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {

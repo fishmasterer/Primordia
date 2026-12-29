@@ -34,3 +34,5 @@ where they are plugged in, or by Controlify's id if the system doesn't say.
 - A key that does another job in some mode gets a binding of its own for it, with its own context, as Walk mode's do.
 - Name keys with `KeyMapping.getTranslatedKeyMessage()` or `Component.keybind`, never as text; in a slot's corner use `PadKeys.cap`.
 - It has to fit 320 by 240, the smallest a window's GUI gets.
+- A finger on a phone plays it too: what is dragged with the mouse says so through `Slides`, and a hint that names a key or the mouse needs words for
+  touch when the rules don't give any ([phone.md](phone.md), "A finger on a screen").

@@ -30,7 +30,7 @@ import java.util.Optional;
  * The bargaining table with a city's chief ({@code docs/city-dealings.md}): the two of them in a hall ({@link Hall}), what is offered on the table
  * between them with its name under it, and one bar for how fair it is. Asking for something opens one short list and nothing more.
  */
-public final class BargainScreen extends Screen {
+public final class BargainScreen extends Screen implements Slides {
     private static final int BONE = 0xFFFFFAEA, SAND = 0xFFC9B894, GOLD = 0xFFF0C766, GOOD = 0xFF8FD6A0, BAD = 0xFFF0A08A;
     /** How many rows a list shows, and how wide it is, in fine pixels. */
     private static final int ROWS = 6, LIST_W = 116, ROW = 13;
@@ -216,11 +216,19 @@ public final class BargainScreen extends Screen {
         list();
     }
 
+    /** Only a list to swipe; a finger held still moves more at once. */
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) { return dev.primordia.core.phone.Finger.Slide.WHEEL; }
+
+    @Override
+    public boolean holdIsShift() { return true; }
+
     private void step(boolean theirs, String what, int by) {
+        boolean more = hasShiftDown() || Touch.shift();
         Map<String, Integer> side = theirs ? gets : gives;
-        int n = side.getOrDefault(what, 0), many = what.equals(CREDITS) ? hasShiftDown() ? 10 : n >= 10_000 ? 1_000 : 100 : hasShiftDown() ? 4 : 1;
+        int n = side.getOrDefault(what, 0), many = what.equals(CREDITS) ? more ? 10 : n >= 10_000 ? 1_000 : 100 : more ? 4 : 1;
         // Credits go to round hundreds, so a sum that was made fair is easy to round off.
-        int to = !what.equals(CREDITS) || hasShiftDown() ? n + by * many : by > 0 ? (n / many + 1) * many : (n + many - 1) / many * many - many;
+        int to = !what.equals(CREDITS) || more ? n + by * many : by > 0 ? (n / many + 1) * many : (n + many - 1) / many * many - many;
         to = Math.min(to, most(theirs, what));
         if (to <= 0) side.remove(what);
         else side.put(what, to);

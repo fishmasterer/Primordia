@@ -20,7 +20,7 @@ import java.util.List;
  * It scrolls when there is more than there is room for. The mouse, the arrow keys and a stick all go over the same items. Lay it out anew by
  * {@link #clear} and then adding to it from the top; it keeps its place.
  */
-public final class Board extends AbstractWidget {
+public final class Board extends AbstractWidget implements dev.primordia.neoforge.client.Slides {
     public static final int WHITE = 0xFFFFFAEA, SOFT = 0xFFC9B894, GOLD = Fine.NEWS;
     private static final ResourceLocation PLANKS = ResourceLocation.withDefaultNamespace("textures/block/dark_oak_planks.png");
 
@@ -304,6 +304,13 @@ public final class Board extends AbstractWidget {
 
     private void drag(double mouseX, double mouseY) {
         held.drag.to(Math.clamp((Fine.from(mouseX) - fx - held.x) / held.wide, 0, 1), Math.clamp((Fine.from(mouseY) - fy + scroll - held.y) / held.high, 0, 1));
+    }
+
+    /** What is there to be dragged is, and the rest is swiped. */
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        Item i = over(x, y);
+        return i != null && i.drag != null ? dev.primordia.core.phone.Finger.Slide.DRAG : dev.primordia.core.phone.Finger.Slide.WHEEL;
     }
 
     /** Whether something on it is being dragged. */

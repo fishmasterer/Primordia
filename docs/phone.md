@@ -12,7 +12,7 @@ Nothing here exists unless the game is started for it:
 -Dprimordia.phone.token=<secret>        optional: the first line must then be a hello with this token
 ```
 
-With the property set the game also stops pausing when its window is not in front.
+With the property set the game also stops pausing when its window is not in front. When the phone goes away in the world, the pause menu comes up.
 
 ## The line
 
@@ -28,26 +28,60 @@ over 8 KB is dropped, and so is one that makes no sense; a `t` that is not known
 | `{"t":"move","x":0.4,"y":1,"run":true}` | The left thumb: `x` to the right, `y` ahead, each -1 to 1. Sent about 20 times a second while held, and once with zeros on letting go. A stick not heard from for a second is let go. |
 | `{"t":"look","dx":3.5,"dy":-1}` | Turns the view by that many degrees; `dy` above zero looks down. Only in the world. |
 | `{"t":"key","id":"key.primordia.heavy","down":true}` | Presses or lets go a key binding, by the name Minecraft gives it. While a screen is up the press goes to the screen as that binding's key, so the inventory's button also shuts the inventory. |
-| `{"t":"ptr","p":"down","x":0.5,"y":0.5,"b":0}` | A finger on a screen as the pointer: `p` is `down`, `move`, `up` or `cancel`, `x` and `y` are fractions of the picture, `b` is 0 for the left button and 1 for the right. |
-| `{"t":"scroll","x":0.5,"y":0.5,"dx":0,"dy":1}` | The wheel, where the fingers are. In the world it changes the slot in hand. |
+| `{"t":"ptr","p":"down","x":0.5,"y":0.5,"b":0}` | A finger, on a screen or in the world: `p` is `down`, `move`, `up` or `cancel`, `x` and `y` are fractions of the picture, `b` is 0 for one finger and 1 for the right button. See "A finger on a screen" and "A finger in the world". |
+| `{"t":"scroll","x":0.5,"y":0.5,"dx":0,"dy":1}` | The wheel, where the fingers are. In the world it changes the slot in hand, or what the ship's belt tool or a battle's shape is set to. |
 | `{"t":"text","s":"Rex"}` | Types into whatever has the caret. |
 | `{"t":"press","code":257,"mods":0}` | A key that is no letter, by its GLFW code: Enter 257, Escape 256, Backspace 259, Tab 258, the arrows 262 to 265. Escape in the world opens the pause menu. Function keys are refused. |
-| `{"t":"view","gui":3}` | The GUI scale the phone would like. |
+| `{"t":"view","gui":3,"scheme":"tap"}` | The GUI scale the phone would like (0 or left out: as it is), and how the world is played: `crosshair` (left out: this), `tap` or `dpad`. The scheme only picks the words of the hints: "press Use" for the crosshair, "tap it" for the other two. |
 
 ### Game to phone
 
 | Line | When |
 | --- | --- |
-| `{"t":"hello","v":1,"mod":"0.45.0","keys":[{"id":"key.jump","name":"Jump","cat":"Movement"},…]}` | After the phone's hello. `name` is in the game's own words, for the phone's buttons. |
-| `{"t":"state","world":true,"screen":null,"kind":"world","ctx":"afoot","typing":false,"slot":0,"gui":{"w":427,"h":240}}` | After the hello and whenever any of it changes. |
+| `{"t":"hello","v":1,"mod":"0.45.0","caps":["world_ptr","scheme","buttons"],"keys":[{"id":"key.jump","name":"Jump","cat":"Movement"},…]}` | After the phone's hello. `caps` is what this game can do that an older one could not: `world_ptr`, a `ptr` in the world is a tap or a hold there; `scheme`, the `view` line's `scheme`; `buttons`, the state's `buttons`. `name` is a short name for the phone's button, and the one the hints use. |
+| `{"t":"state","world":true,"screen":null,"kind":"world","ctx":"afoot","typing":false,"slot":0,"gui":{"w":427,"h":240},"buttons":{"key.primordia.ability1":{"name":"Dance","on":true,"lit":true,"wait":3},…}}` | After the hello and whenever any of it changes. |
 
 `kind` is `world`, `title`, `pause`, `chat`, `wheel`, `editor`, `map`, `container` or `menu`, for the phone to pick its gestures
 by. `ctx` says what the player is doing, as the controller's bindings tell it apart (`PrimordiaControlify`): `afoot`, `crew`,
 `helm`, `power`, `walk` or `downed`. `typing` asks for the phone's keyboard.
 
+### The buttons
+
+`buttons`, while there is a player, has the keys whose job changes (`client/PhoneButtons`): the four abilities, Heavy, Style and Stance. `name` is what the button
+says now; without it, its name from the hello. `on` is false while it does nothing, so it may be hidden or dim. `lit` marks the one that is asked for, or a mode
+that is on, and is left out when false. `wait` is the seconds until it works again, left out at none. The HUD's own dials right of the hotbar are not drawn while
+a phone is connected, so its buttons are the only place these show.
+
+## A finger on a screen
+
+The phone sends one finger as it is (`b` 0, at once), and the game tells what it means (`core/phone/Finger`, `client/Touch`):
+
+- **A tap** clicks where the finger came down, when it is lifted. It finds a button up to 4 GUI pixels away, or 10 if nothing else took it.
+- **A slide** turns the wheel over a list, and is a drag where a screen says so (`client/Slides`): maps, sliders, what turns, a stack between two slots.
+- **A finger held still** shows what a mouse resting there would. The phone then sends `cancel` and a click with `b` 1. That is the right button, or a click
+  with Shift on a screen whose `holdIsShift` is true. In the ship and vehicle editors it picks one more part, and takes nothing off.
+- **Two fingers** are a drag with `b` 1, and a pinch is `scroll`.
+- **Two quick taps on a slot** send the stack across.
+- **In the creature editor** a drag takes hold of what the mouse would (`EditorScreen.clicked` decides for both, with more room round a handle for a finger),
+  a swipe goes along the shelf, a slide up off it carries the part, and in the test pen one finger walks and a tap jumps.
+- `cancel` never clicks. With no finger down the pointer waits off the screen, so nothing looks pointed at.
+- **A wheel** opens while its key is down. Slide to an order and lift, or tap the key and then tap the order.
+
+A new screen needs nothing if it has buttons and lists. If something on it is dragged with the mouse, it implements `Slides`; if something is only on a
+key, it needs a button too; what Shift does is also asked of `Touch.shift()`.
+
+## A finger in the world
+
+While `kind` is `world`, with `world_ptr` among the `caps` (`client/WorldTouch`): `down` and `up` is a tap, which hits a creature and uses or places on
+anything else under the finger. Held still for 250 ms it is the attack button held on that spot, which breaks a block, and moves then shift the spot. When the
+finger sets off before that, the phone sends `cancel` and then `look`. A phone that plays by the crosshair sends no `ptr` in the world.
+
+## Words
+
+Hints name the phone's buttons and fingers while a phone is there (`core/phone/TouchWords`, `mixin/ClientLanguageMixin`): clicks become taps by rule, and
+`assets/primordia/touch_words.json` has the lines that need words of their own, by their key in the lang file (`<key>#tap` for the tap schemes only) and the
+buttons' short names (`label:<key binding>`). `./gradlew phoneTests` goes over every line of the lang file and fails on one that still names a key or the mouse.
+
 ## What is not done yet
 
-- Holding the attack button to break a block needs the game's window to hold the mouse, as it does when it is in front.
 - A binding with a modifier key counts as down only while that modifier is.
-- The wheels open while their key is held: the app keeps the key down until the next touch.
-- Hints still name keyboard keys. `PhoneBridge.connected()` is there for them to ask.
