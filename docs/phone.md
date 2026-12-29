@@ -62,6 +62,8 @@ The phone sends one finger as it is (`b` 0, at once), and the game tells what it
   with Shift on a screen whose `holdIsShift` is true. In the ship and vehicle editors it picks one more part, and takes nothing off.
 - **Two fingers** are a drag with `b` 1, and a pinch is `scroll`.
 - **Two quick taps on a slot** send the stack across.
+- **In the creature editor** a drag takes hold of what the mouse would (`EditorScreen.clicked` decides for both, with more room round a handle for a finger),
+  a swipe goes along the shelf, a slide up off it carries the part, and in the test pen one finger walks and a tap jumps.
 - `cancel` never clicks. With no finger down the pointer waits off the screen, so nothing looks pointed at.
 - **A wheel** opens while its key is down. Slide to an order and lift, or tap the key and then tap the order.
 
@@ -83,4 +85,3 @@ buttons' short names (`label:<key binding>`). `./gradlew phoneTests` goes over e
 ## What is not done yet
 
 - A binding with a modifier key counts as down only while that modifier is.
-- The creature editor (`EditorScreen`, `ShapeScreen`) has only what every screen has.

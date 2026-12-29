@@ -24,7 +24,7 @@ import java.util.function.Supplier;
  * its DNA cost or a lock. The tiers of a part share its tile, with a number to press for each; the best one is picked at first.
  * Click a part to add it where it fits, or drag it out onto the creature to put it exactly there. Made weapons lie on it the same way, one tile each.
  */
-final class Shelf extends AbstractWidget {
+final class Shelf extends AbstractWidget implements dev.primordia.neoforge.client.Slides {
     /**
      * A whole body.
      *
@@ -112,6 +112,8 @@ final class Shelf extends AbstractWidget {
     /** Tiles at least this tall also have the part's name. */
     static final int NAMED = 60;
 
+    double scrolled() { return place.scroll; }
+
     private int stride() { return tileW + GAP; }
 
     private int maxScroll() { return Math.max(0, tiles.size() * stride() - GAP - width); }
@@ -150,7 +152,7 @@ final class Shelf extends AbstractWidget {
         int i = at(mx, my);
         if (i < 0 || tiles.get(i).line() == null || tiles.get(i).line().size() < 2) return null;
         double x = mx - getX() + place.scroll - i * stride() - 3, y = my - getY();
-        return x < 0 || x >= tiles.get(i).line().size() * TIER_W || y >= 12 ? null : tiles.get(i).line().get((int) (x / TIER_W));
+        return x < 0 || x >= tiles.get(i).line().size() * TIER_W || y >= (dev.primordia.neoforge.client.Touch.on() ? 16 : 12) ? null : tiles.get(i).line().get((int) (x / TIER_W));
     }
 
     /** The part pointed at, or null. */
@@ -276,12 +278,25 @@ final class Shelf extends AbstractWidget {
         g.pose().popPose();
     }
 
+    /** A finger slides the row along, one pixel for one, whatever is on it; up off the shelf it carries a tile to the creature. */
+    private boolean swiping;
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        swiping = Math.abs(dx) >= Math.abs(dy) || dy > 0;
+        return dev.primordia.core.phone.Finger.Slide.DRAG;
+    }
+
     // ---- the mouse ------------------------------------------------------------------------------------------------
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         int i = active && visible && button == 0 ? at(mx, my) : -1;
         if (i < 0) return false;
+        // The start of a slide picks nothing by itself.
+        boolean slide = dev.primordia.neoforge.client.Touch.sliding();
+        swiping &= slide;
+        if (swiping || slide && tiles.get(i).body() != null) return true;
         Tile t = tiles.get(i);
         place.cursor = i;
         if (t.body() != null) {
@@ -295,7 +310,7 @@ final class Shelf extends AbstractWidget {
             carrying = false;
             return true;
         }
-        PartDefinition tier = tierAt(mx, my);
+        PartDefinition tier = slide ? null : tierAt(mx, my);
         if (tier != null) {
             // A number picks that tier; the tile then adds it.
             if (usable.test(tier)) {
@@ -315,6 +330,11 @@ final class Shelf extends AbstractWidget {
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (swiping) {
+            place.scroll -= dx;
+            clamp();
+            return true;
+        }
         if (pressed == null && pressedMade == null) return false;
         if (!carrying && Math.hypot(mx - pressX, my - pressY) > 4) carrying = true;
         if (carrying && pressedMade != null) host.carry(pressedMade, mx, my);
@@ -324,6 +344,7 @@ final class Shelf extends AbstractWidget {
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
+        swiping = false;
         if (pressed == null && pressedMade == null) return false;
         PartDefinition d = pressed;
         Made m = pressedMade;

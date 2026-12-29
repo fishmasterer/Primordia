@@ -242,6 +242,7 @@ final class TouchShots {
         chest(mc);
         menus(mc);
         editors(mc);
+        creature(mc);
         maps(mc);
     }
 
@@ -428,6 +429,71 @@ final class TouchShots {
         tap(() -> gui(60 / dev.primordia.neoforge.client.ui.Fine.from(1), 50 / dev.primordia.neoforge.client.ui.Fine.from(1)));
         check("a tap on the bars shows the numbers", () -> ShipEditorScreen.numbers);
         shot(mc, "18-workshop-numbers");
+        close(mc);
+    }
+
+    private static dev.primordia.neoforge.client.editor.EditorScreen body() { return screen(dev.primordia.neoforge.client.editor.EditorScreen.class); }
+
+    private static Spot spot(int owner) {
+        return () -> body().forTestsSpot(owner) instanceof double[] p ? gui(p[0], p[1]) : null;
+    }
+
+    private static Spot tile(int i) {
+        return () -> gui(body().forTestsTile(i)[0], body().forTestsTile(i)[1]);
+    }
+
+    private static dev.primordia.core.genome.Genome draft;
+
+    /** Notes the draft and the view, to be told from what they are after the next touch. */
+    private static void note(int what) {
+        step(6, () -> {
+            draft = body().forTestsDraft();
+            from = body().forTestsNow()[what];
+        });
+    }
+
+    private static void creature(Minecraft mc) {
+        step(4, () -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, EditorShots.sample())));
+        step(30, () -> {});
+        shot(mc, "25-creature");
+        note(0);
+        drag(spot(-2), () -> {
+            double[] p = on(spot(-2));
+            return new double[] {p[0] + 0.1, p[1]};
+        });
+        check("a drag beside the creature turns it", () -> Math.abs(body().forTestsNow()[0] - from) > 5 && body().forTestsDraft().equals(draft));
+        note(0);
+        drag(spot(0), () -> {
+            double[] p = on(spot(0));
+            return new double[] {p[0] + 0.08, p[1] + 0.02};
+        });
+        check("a drag moves a part", () -> !body().forTestsDraft().equals(draft) && body().forTestsDraft().parts().size() == draft.parts().size());
+        shot(mc, "26-creature-part");
+        note(1);
+        drag(tile(4), tile(1));
+        check("a swipe goes through the shelf and takes nothing", () -> body().forTestsNow()[1] > from && body().forTestsDraft().equals(draft));
+        note(1);
+        tap(tile(1));
+        check("a tap on the shelf adds a part", () -> body().forTestsDraft().parts().size() > draft.parts().size());
+        hold(tile(2));
+        shot(mc, "27-creature-tile-held");
+        note(1);
+        drag(tile(1), spot(-1));
+        check("a tile is dragged onto the body", () -> !body().forTestsDraft().equals(draft));
+        step(4, () -> body().forTestsPen());
+        step(20, () -> {
+            from = body().forTestsNow()[2];
+            ptr("down", 0.5, 0.45, 0);
+        });
+        for (int i = 1; i <= 6; i++) {
+            double y = 0.45 - i * 0.03;
+            step(1, () -> ptr("move", 0.5, y, 0));
+        }
+        step(20, () -> DevShots.shot(mc, "touch-28-creature-pen"));
+        step(1, () -> ptr("up", 0.5, 0.27, 0));
+        check("a finger walks it in the pen", () -> body().forTestsNow()[2] > from + 0.2);
+        step(2, () -> from = body().forTestsNow()[2]);
+        check("and it stops when the finger is lifted", () -> Math.abs(body().forTestsNow()[2] - from) < 0.3);
         close(mc);
     }
 

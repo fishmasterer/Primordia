@@ -121,7 +121,7 @@ public final class PhoneTests {
     }
 
     /** What nobody with only a phone can do or see. */
-    private static final Pattern NO_PHONE = Pattern.compile("(?i:click|\\bmouse\\b|\\bscroll|\\bshift (does|moves|to|for)\\b|\\bctrl\\b|\\benter opens|\\besc\\b|\\bhover (the|over a)|on hover|arrow keys|\\bcursor\\b|keyboard|delete (removes|takes)|\\(delete\\)|press delete"
+    private static final Pattern NO_PHONE = Pattern.compile("(?i:click|\\bmouse\\b|\\bscroll|\\bshift (does|moves|to|for)\\b|\\bctrl\\b|\\benter opens|\\besc\\b|\\bhover (the|over a)|on hover|arrow keys|\\bcursor\\b|keyboard|delete (removes|takes)|\\(delete\\)|press delete|(?-i: \\([A-Z]\\)\\.$)"
             + "|(ability|power|jump|every|which|their|number|side) keys?\\b)|\\b(press|hold) [B-HJ-Z]\\b|\\bPress [B-Z]\\b|\\bPress Tab\\b");
     private static final Pattern FILLED = Pattern.compile("%(?:\\d\\$)?s|\\[money]");
 

@@ -66,6 +66,8 @@ public final class TouchWords {
     public static String say(String key, String words, Scheme scheme) {
         String own = scheme == Scheme.TAP ? OWN.getOrDefault(key + "#tap", OWN.get(key)) : OWN.get(key);
         if (own != null) return own;
+        // Many a tip ends with its key.
+        if (key.contains("primordia")) words = words.replaceAll(" \\([A-Z]\\)(?=\\.$)", "");
         if (!key.contains("primordia") || !words.contains("lick") && !words.contains(" key")) return words;
         for (Rule[] rules : world(key) ? new Rule[][] {WORLD, BOTH} : new Rule[][] {BOTH})
             for (Rule r : rules) words = r.from.matcher(words).replaceAll(scheme == Scheme.TAP ? r.tap : r.button);
