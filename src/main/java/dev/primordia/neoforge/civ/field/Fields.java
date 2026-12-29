@@ -187,6 +187,14 @@ public final class Fields {
         return a;
     }
 
+    /** A battle that others are in from the start, on the first one's side, whatever town they are of (PartyBench). */
+    public static Answer forTestsTogether(List<ServerPlayer> all, dev.primordia.core.field.FieldLand land, FieldForce own, FieldForce enemy) {
+        ServerPlayer host = all.getFirst();
+        Answer a = fight(host, land, own, enemy, true);
+        if (a == Answer.COMING) for (ServerPlayer p : all) if (p != host) ride(p, host.getUUID());
+        return a;
+    }
+
     /** The battle a player asked for that friends may still ride into: where it was met. */
     static Optional<Vec3> open(UUID host) {
         return stands.get().stream().filter(s -> s.open && host.equals(s.host)).map(s -> s.at).findFirst();

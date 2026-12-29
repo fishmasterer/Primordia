@@ -37,6 +37,12 @@ neoForge {
                 systemProperty 'primordia.warBench', project.property('warBench')
                 systemProperty 'primordia.warBench.to', file('build').absolutePath
             }
+            // ./gradlew runServer -PpartyBench=4 -PstandIns takes 1 to 4 made-up players through the busy scene of the limit test (PartyBench, docs/shared-world.md).
+            if (project.hasProperty('partyBench')) {
+                jvmArgument '-Xmx4G'
+                systemProperty 'primordia.partyBench', project.property('partyBench')
+                systemProperty 'primordia.partyBench.standIns', project.hasProperty('standIns').toString()
+            }
         }
         // Headless server that runs the mod's in-game tests and exits: ./gradlew runGameTestServer
         gameTestServer {
