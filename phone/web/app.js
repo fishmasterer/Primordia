@@ -51,6 +51,34 @@ async function post(path, body) {
   return r.json();
 }
 
+const apple = /^Apple/.test(navigator.vendor); // Safari, and every browser on iPhone
+function setBuffer(r, ms) {
+  if ('jitterBufferTarget' in r) r.jitterBufferTarget = ms;
+  if (ms !== null && 'playoutDelayHint' in r) r.playoutDelayHint = ms / 1000;
+}
+
+// Frames can arrive and be decoded while the screen shows an old one. The test picture always moves, so it can be checked:
+// when it stands still, try one repair after another and tell the Mac which one worked.
+let still = 0, repairs = [], lastLook = '', shown = 0;
+const small = document.createElement('canvas'); small.width = 32; small.height = 18;
+const smallCx = small.getContext('2d', { willReadFrequently: true });
+const REPAIRS = [
+  ['play', () => video.play()],
+  ['reattach', () => { const t = video.srcObject.getVideoTracks()[0]; video.srcObject = null; video.srcObject = new MediaStream([t]); return video.play(); }],
+  ['buffer100', () => pc.getReceivers().filter(r => r.track.kind === 'video').forEach(r => setBuffer(r, 100))],
+  ['reload', () => { video.load(); return video.play(); }],
+];
+function checkMoving(fps) {
+  if (!isTest || !video.videoWidth || document.hidden) return;
+  smallCx.drawImage(video, 0, 0, 32, 18);
+  const look = smallCx.getImageData(0, 0, 32, 18).data.join();
+  still = look === lastLook && fps > 20 ? still + 1 : 0; lastLook = look;
+  if (still >= 3 && repairs.length < REPAIRS.length) {
+    const [name, run] = REPAIRS[repairs.length]; repairs.push(name); still = 0;
+    try { Promise.resolve(run()).catch(() => {}); } catch { /* try the next one */ }
+  }
+}
+
 async function connect() {
   const mine = ++attempt;
   drop();
@@ -60,12 +88,11 @@ async function connect() {
     const p = pc = new RTCPeerConnection();
     p.ontrack = e => {
       const r = e.receiver;
-      // Play as soon as possible instead of building a safety buffer.
-      if ('jitterBufferTarget' in r) r.jitterBufferTarget = 0;
-      if ('playoutDelayHint' in r) r.playoutDelayHint = 0;
+      // Play as soon as possible instead of building a safety buffer. Not on iPhone: Safari can freeze the picture then.
+      if (!apple) setBuffer(r, 0);
       const el = e.track.kind === 'video' ? video : audio;
       el.srcObject = new MediaStream([e.track]);
-      el.play().catch(() => { if (el === audio) overlay('Tap for sound', 'Your phone needs one more tap to play sound.'); });
+      el.play().catch(e => { if (e.name === 'NotAllowedError') overlay('Tap to play', 'Your phone needs one more tap to show the picture and play sound.'); });
     };
     p.ondatachannel = e => {
       channel = e.channel;
@@ -84,7 +111,7 @@ async function connect() {
   }
 }
 function drop() {
-  const p = pc; pc = null; channel = null; prev = null; best = Infinity; trueDelay = [];
+  const p = pc; pc = null; channel = null; prev = null; best = Infinity; trueDelay = []; still = 0; repairs = [];
   if (p) { p.onconnectionstatechange = null; p.close(); }
 }
 function lost(why) {
@@ -145,6 +172,7 @@ function readTestClock(shownAt) {
 if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
   let n = 0;
   const onFrame = (_, meta) => {
+    shown++;
     // From the last packet of a frame arriving to the frame being on screen.
     if (meta.receiveTime) { const d = meta.expectedDisplayTime - meta.receiveTime; if (d >= 0 && d < 2000) showMs += (d - showMs) / 30; }
     if (++n % 6 === 0) readTestClock(performance.timeOrigin + (meta.expectedDisplayTime || performance.now()));
@@ -179,8 +207,11 @@ async function everySecond() {
       trueDelay: sorted.length ? sorted[sorted.length >> 1] : null, trueDelay95: sorted.length ? sorted[Math.floor(sorted.length * 0.95)] : null,
       audioSamples: a ? a.totalSamplesReceived : 0, audioPackets: a ? a.packetsReceived : 0, audioLost: a ? a.packetsLost : 0,
       audioConcealed: a ? a.concealedSamples : 0, audioEnergy: a ? +(a.totalAudioEnergy || 0).toFixed(5) : 0,
+      still, repairs: repairs.join('+') || 'none', shown, paused: video.paused, ready: video.readyState, at: +video.currentTime.toFixed(1),
+      soundPaused: audio.paused, screen: `${innerWidth}x${innerHeight}`, ua: apple ? (navigator.userAgent.match(/OS ([\d_]+).*Version\/([\d.]+)/) || []).slice(1).join('/') : 'other',
     };
-    $('status').textContent = `${isTest && st.trueDelay !== null ? st.trueDelay : st.delay} ms · ${(st.kbps / 1000).toFixed(1)} Mbps · ${Math.round(st.fps)} fps`;
+    checkMoving(st.fps);
+    $('status').textContent = still >= 2 ? 'Picture stuck, fixing…' : `${isTest && st.trueDelay !== null ? st.trueDelay : st.delay} ms · ${(st.kbps / 1000).toFixed(1)} Mbps · ${Math.round(st.fps)} fps`;
     if (++reports % 5 === 0) send('report', st);
   }
   prev = s;
@@ -223,7 +254,9 @@ async function keepScreenOn() { try { wake = await navigator.wakeLock.request('s
 $('start').addEventListener('click', () => {
   $('start').hidden = true;
   // Everything that needs a tap happens here, while the browser still counts this as one.
-  if (audio.srcObject) audio.play().catch(() => {}); else { audio.srcObject = new MediaStream(); audio.play().catch(() => {}); }
+  // iPhones refuse to start even a silent video without a tap in Low Power Mode, and then show one still frame.
+  try { navigator.audioSession.type = 'playback'; } catch { /* only Safari has it: play sound with the silent switch on */ }
+  for (const el of [video, audio]) { el.srcObject ||= new MediaStream(); el.play().catch(() => {}); }
   const el = document.documentElement;
   if (el.requestFullscreen && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches && matchMedia('(pointer: coarse)').matches) {
     el.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {});
