@@ -1,0 +1,112 @@
+{
+    DataVersion: 1,
+    Beaten: [
+        {
+            By: [I; -852033267, 749947997, -1438786224, 449220109],
+            Day: 0L,
+            Id: [I; -1475509003, 975588492, -2049186256, 44714135]
+        }
+    ],
+    Called: [],
+    Places: [
+        {
+            Day: 0L,
+            Forced: -1L,
+            Place: [I; -1475509003, 975588492, -2049186256, 44714135],
+            Voices: [
+                {
+                    Id: "chief",
+                    Slots: [
+                        {
+                            Age: 0,
+                            Troop: ""
+                        },
+                        {
+                            Age: 0,
+                            Troop: "domehead"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "domehead"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            Day: 0L,
+            Forced: -1L,
+            Place: [I; 615019666, 1341014187, -2111327215, 726357491],
+            Voices: [
+                {
+                    Id: "chief",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "meadow_levy"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "domehead"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "domehead"
+                        }
+                    ]
+                },
+                {
+                    Id: "captain",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "shellbacks"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "platebearers"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "platebearers"
+                        }
+                    ]
+                },
+                {
+                    Id: "keeper",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "shellbacks"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "platebearers"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "platebearers"
+                        }
+                    ]
+                },
+                {
+                    Id: "speaker",
+                    Slots: [
+                        {
+                            Age: 2,
+                            Troop: "shellbacks"
+                        },
+                        {
+                            Age: 0,
+                            Troop: "platebearers"
+                        },
+                        {
+                            Age: 1,
+                            Troop: "platebearers"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

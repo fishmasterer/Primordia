@@ -1,0 +1,51 @@
+{
+    DataVersion: 2,
+    Day: 0L,
+    Home: [],
+    Out: [
+        {
+            City: [I; -1320447515, -912504480, -1927388387, -1610402147],
+            Dim: "minecraft:overworld",
+            Food: 0,
+            HideX: -7697244.5d,
+            HideZ: 7788852.5d,
+            Id: [I; 388317498, -364101197, -1199514642, -1880473714],
+            Inside: 0L,
+            Kind: "CART",
+            Loot: {
+                Crates: 2,
+                From: [I; -492623673, 1838370757, -509577996, 572855054],
+                Item: "minecraft:leather",
+                To: [I; -1320447515, -912504480, -1927388387, -1610402147]
+            },
+            Name: "Zanvale Tribe",
+            Purpose: {
+                Goal: "deliver",
+                Since: 12903L,
+                Target: [I; -1320447515, -912504480, -1927388387, -1610402147],
+                X: -7697126.5d,
+                Z: 7788852.5d
+            },
+            SetOut: 0L,
+            Stacks: [
+                {
+                    Home: "city/b14b91e5-c99c-4960-8d1e-631da003369d",
+                    Hurt: [L;],
+                    Id: [I; 643297856, -1990243852, -2107187941, 1749516212],
+                    Rank: "LEVY",
+                    Size: 2,
+                    Species: [I; 584460723, -109491267, -1961444836, -896601774],
+                    Troop: "shellbacks",
+                    Unpaid: 0,
+                    Xp: 0
+                }
+            ],
+            Until: 0L,
+            X: -7697494.5d,
+            Z: 7758852.5d
+        }
+    ],
+    Rested: {},
+    Trouble: [],
+    Walked: {}
+}

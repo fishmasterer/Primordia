@@ -1,0 +1,251 @@
+{
+    DataVersion: 1,
+    Members: [
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 316209817, -1010807883, -1926309890, 1651026675],
+            LastSeen: 2000L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: -7697433.5d,
+            Y: -60.0d,
+            Z: 7758760.5d
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Entity: [I; 1004679535, 1744914937, -1500573225, 790693397],
+            LastSeen: 2000L,
+            Name: "Army of Foeholm",
+            Owner: "settlement:daa59ab6-2c0b-4d3c-ab9c-930b2b8cf198",
+            State: "LOADED",
+            X: -7697420.5d,
+            Y: -60.0d,
+            Z: 7758789.5d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; -1975041508, -743354659, -1215718013, 1515904127],
+            LastSeen: 3374L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: -11.200000166893005d,
+            Y: 69.0d,
+            Z: -63.0d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; -1093984015, -1376434127, -1359550921, -1650610953],
+            LastSeen: 3374L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: -9.600000143051147d,
+            Y: 69.0d,
+            Z: -63.0d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; 1714987860, 1431455334, -1092875415, -2009980613],
+            LastSeen: 3374L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: -8.00000011920929d,
+            Y: 69.0d,
+            Z: -63.0d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; -2044949229, 639192970, -1107692178, -1381833029],
+            LastSeen: 3374L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: -6.400000095367432d,
+            Y: 69.0d,
+            Z: -63.0d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; 1521946507, 275006669, -1645696045, 427269389],
+            LastSeen: 3375L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: -4.800000071525574d,
+            Y: 69.0d,
+            Z: -63.0d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; -1849856156, 1155351596, -1674645361, 889352998],
+            LastSeen: 3375L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: -3.200000047683716d,
+            Y: 69.0d,
+            Z: -63.0d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; 1782638374, -1553445773, -1074999480, -2040079943],
+            LastSeen: 3375L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: -1.600000023841858d,
+            Y: 68.0d,
+            Z: -63.0d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; 418752390, 865619524, -1142705930, 139625563],
+            LastSeen: 3375L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: 0.0d,
+            Y: 68.0d,
+            Z: -63.0d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; 800132046, -1920513062, -1239908322, -2817774],
+            LastSeen: 3376L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: 1.600000023841858d,
+            Y: 68.0d,
+            Z: -63.0d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; 1117945675, 837963309, -1133907453, 226815934],
+            LastSeen: 3376L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: 3.200000047683716d,
+            Y: 68.0d,
+            Z: -63.0d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; 1181159734, -1892790610, -1462524142, -251175589],
+            LastSeen: 3376L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: 4.800000071525574d,
+            Y: 68.0d,
+            Z: -63.0d
+        },
+        {
+            Dimension: "primordia:battlefield/meadow",
+            Entity: [I; -211576785, -1476836782, -2061037103, -943213339],
+            LastSeen: 3376L,
+            Name: "Starter",
+            Owner: "settlement:cba680fc-60ba-400e-bc2c-39254501c4c4",
+            State: "LOADED",
+            X: 6.400000095367432d,
+            Y: 68.0d,
+            Z: -63.0d
+        }
+    ],
+    Settlements: [
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1572023687, -1547612314, -1338008639, 1248001152],
+            Leader: [I; 1661565590, 624837437, -1351240759, 632642755],
+            Name: "Slipway",
+            Species: [I; -1572023687, -1547612314, -1338008639, 1248001152],
+            X: -7697505,
+            Y: -59,
+            Z: 7758711
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 123935945, -545764155, -1747205637, 388988844],
+            Leader: [I; 1258960368, 292900130, -2005951324, 1339720437],
+            Name: "Slipway",
+            Species: [I; 123935945, -545764155, -1747205637, 388988844],
+            X: -7697481,
+            Y: -59,
+            Z: 7758711
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 256470659, 750142105, -1466404581, 1870586619],
+            Leader: [I; 2052390931, 1420577728, -1986637744, -107662693],
+            Name: "test-mock-player Tribe",
+            Species: [I; 256470659, 750142105, -1466404581, 1870586619],
+            X: -7697517,
+            Y: -59,
+            Z: 7758724
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 1191962752, -444645325, -1570075132, 22407922],
+            Leader: [I; 633506660, -750500059, -1313217785, -1698831965],
+            Name: "Oakmere",
+            Species: [I; 1191962752, -444645325, -1570075132, 22407922],
+            X: -7697493,
+            Y: -59,
+            Z: 7758737
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -1323049881, 577848895, -2052534013, -1306786028],
+            Leader: [I; -1120109860, -1738128810, -1284932804, -1348525710],
+            Name: "Oakmere",
+            Species: [I; -1323049881, 577848895, -2052534013, -1306786028],
+            X: -7697457,
+            Y: -59,
+            Z: 7758737
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -251942767, -462077540, -1491807541, 866582768],
+            Leader: [I; 1699444528, 1012026578, -1524133056, 1886784035],
+            Name: "Slipway",
+            Species: [I; -251942767, -462077540, -1491807541, 866582768],
+            X: -7697433,
+            Y: -59,
+            Z: 7758737
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 581273954, -1549188376, -2092686431, -1771632410],
+            Leader: [I; 295633882, -861256056, -1498092989, 1288477569],
+            Name: "Slipway",
+            Species: [I; 581273954, -1549188376, -2092686431, -1771632410],
+            X: -7697457,
+            Y: -59,
+            Z: 7758750
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; 1587807692, 726157609, -1689837317, -657125963],
+            Leader: [I; 566206373, -1791341838, -2041683627, -1571825489],
+            Name: "Oakmere",
+            Species: [I; 1587807692, 726157609, -1689837317, -657125963],
+            X: -7697445,
+            Y: -59,
+            Z: 7758750
+        },
+        {
+            Dimension: "minecraft:overworld",
+            Id: [I; -15870453, -1279573495, -1750613849, 1705840560],
+            Leader: [I; 1698194895, -284670489, -1771177128, 2118720951],
+            Name: "Fieldmeet",
+            Species: [I; -15870453, -1279573495, -1750613849, 1705840560],
+            X: -7697433,
+            Y: -59,
+            Z: 7758750
+        }
+    ]
+}

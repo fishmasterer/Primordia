@@ -1,0 +1,308 @@
+{
+    DataVersion: 2,
+    Adopted: 1b,
+    Sheets: {
+        0362a44b-835d-4a58-89e5-6cd8a49cb855: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "creature",
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        17585198-ceed-46d0-90f7-a11b096374ae: {
+            Growth: {
+                Attributes: {
+                    toughness: 1
+                },
+                Focus: {
+                    running: 1
+                },
+                Gifts: [
+                    "civilization",
+                    "creature",
+                    "tide_pool",
+                    "tribe"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        187d30f0-561f-4aaa-a909-3c7b712d9190: {
+            Growth: {
+                Attributes: {
+                    toughness: 1
+                },
+                Focus: {
+                    running: 1
+                },
+                Gifts: [
+                    "creature",
+                    "tide_pool",
+                    "tribe"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        192b1615-f61c-4191-8c07-a8e173e8536b: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "creature",
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        1a3d9239-d3aa-4f0a-9f92-200add0a9e19: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        2e75bb8d-32ea-48b6-84ad-0c412d192b40: {
+            Growth: {
+                Attributes: {
+                    toughness: 1
+                },
+                Focus: {
+                    running: 1
+                },
+                Gifts: [
+                    "civilization",
+                    "creature",
+                    "tide_pool",
+                    "tribe"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        364b2ff5-a431-4a3f-ba2f-a012dae37c96: {
+            Growth: {
+                Attributes: {
+                    charm: 1
+                },
+                Focus: {
+                    scouting: 1
+                },
+                Gifts: [
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        5e98435b-9de9-4a63-a447-4f94588a4097: {
+            Growth: {
+                Attributes: {
+                    toughness: 1
+                },
+                Focus: {
+                    running: 1
+                },
+                Gifts: [
+                    "creature",
+                    "tide_pool",
+                    "tribe"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        5f6c2979-add5-400b-82b8-5d43e9ecf581: {
+            Growth: {
+                Attributes: {
+                    toughness: 1
+                },
+                Focus: {
+                    running: 1
+                },
+                Gifts: [
+                    "creature",
+                    "tide_pool",
+                    "tribe"
+                ],
+                Raw: 500.0d
+            },
+            Skills: {
+                tactics: 13.925504331878834d
+            },
+            Today: {
+                Day: 0L,
+                Learnt: {
+                    tactics: 500
+                }
+            }
+        },
+        8e47536a-5f00-487e-af34-2df5f382d827: {
+            Growth: {
+                Attributes: {
+                    toughness: 1
+                },
+                Focus: {
+                    running: 1
+                },
+                Gifts: [
+                    "creature",
+                    "tide_pool",
+                    "tribe"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        8ebb50fb-09cf-4144-8c2c-b4d5c89b8262: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        912cf1d3-d2a2-4273-91bd-eb9e4e37af2f: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "tide_pool"
+                ],
+                Raw: 3000.0d
+            },
+            Skills: {
+                claws: 18.0d
+            },
+            Today: {
+                Day: 0L,
+                Learnt: {
+                    claws: 3000
+                }
+            }
+        },
+        9d8eb33e-24e7-40eb-95e6-2c449a3af511: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "tide_pool"
+                ],
+                Raw: 800.0d
+            },
+            Skills: {
+                befriending: 15.325103174603175d
+            },
+            Today: {
+                Day: 0L,
+                Learnt: {
+                    befriending: 800
+                }
+            }
+        },
+        ae0e0711-a169-4a09-94e1-1279092d2cf0: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "creature",
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        b439d3e0-51dc-484f-8937-bfc27f54419b: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        c4164c73-8c49-4af2-93ee-0de8adf4fcc4: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "creature",
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        c819a3ce-d515-4616-8208-3508b25761b6: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        d8de378c-481f-4066-9827-2a074f360d51: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        de7c8b42-a53e-40fb-bf5a-3c8895309707: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        f37c127f-4cc0-4709-a15b-17ebaa6a0a64: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        },
+        fb361cd1-e986-46f7-8192-5789df5884c0: {
+            Growth: {
+                Attributes: {},
+                Focus: {},
+                Gifts: [
+                    "creature",
+                    "tide_pool"
+                ],
+                Raw: 0.0d
+            },
+            Skills: {}
+        }
+    }
+}

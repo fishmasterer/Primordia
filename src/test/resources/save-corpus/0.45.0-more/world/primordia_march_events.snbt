@@ -1,0 +1,21 @@
+{
+    DataVersion: 1,
+    Players: {
+        0b037bf5-1b56-48bc-8ca3-99c5336eb833: {
+            Asks: "spoilt",
+            Last: {
+                spoilt: 0L
+            },
+            Next: 3L,
+            Since: 0L
+        },
+        f74b6816-1548-4642-8db3-5f6b99296112: {
+            Asks: "spoilt",
+            Last: {
+                spoilt: 0L
+            },
+            Next: 2L,
+            Since: 0L
+        }
+    }
+}

@@ -1,0 +1,115 @@
+{
+    DataVersion: 2,
+    Leaned: [],
+    Players: {
+        17585198-ceed-46d0-90f7-a11b096374ae: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-species-tools6385/0"
+                ]
+            },
+            Sums: {}
+        },
+        19e5f3c8-3fa3-4138-a19b-f199b2def506: {
+            Paid: {
+                alliance: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                alliance: [
+                    "primordia:vashti"
+                ],
+                empire_met: [
+                    "primordia:vashti"
+                ]
+            },
+            Sums: {}
+        },
+        2e75bb8d-32ea-48b6-84ad-0c412d192b40: {
+            Paid: {
+                gloam_beaten: 1
+            },
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {
+                gloam_beaten: 1
+            }
+        },
+        2f819786-19f9-47a6-8581-ffcf98cae1bf: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                empire_met: [
+                    "primordia:lumen"
+                ]
+            },
+            Sums: {}
+        },
+        38a184c5-d8a8-44b6-9a8a-2ec6347d1633: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        3c529ad6-c33d-46b2-9f3e-abeee5a18498: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        58fb5ce8-5fe0-44cb-9710-809debe21d19: {
+            Paid: {},
+            Paths: [
+                "NONE",
+                "MIDDLE",
+                "NONE",
+                "NONE"
+            ],
+            Philosophy: "merchant",
+            PowerDay: -1L,
+            Subjects: {},
+            Sums: {}
+        },
+        5ca4e6d5-dde6-42a9-aea4-8f4199739c6e: {
+            Paid: {},
+            Paths: [],
+            Philosophy: "",
+            PowerDay: -1L,
+            Subjects: {
+                planet_landed: [
+                    "primordia:galaxy/gametest-rough/0"
+                ]
+            },
+            Sums: {}
+        }
+    }
+}

@@ -1,0 +1,43 @@
+{
+    DataVersion: 5,
+    Sieges: [
+        {
+            Banner: [I; -7648834, -59, 7759136],
+            Builds: [],
+            Camp: 20,
+            City: [I; -675484918, 735325350, -1790197219, 2042163639],
+            Declared: 0L,
+            Dim: "minecraft:overworld",
+            Engines: [],
+            Food: [I; 4, 4],
+            GateEAST: 0.0d,
+            GateNORTH: 0.0d,
+            GateSOUTH: 0.0d,
+            GateWEST: 0.0d,
+            Harbour: [I;],
+            Ladders: [],
+            Meter: 0.0d,
+            Nights: 0,
+            OpenEAST: 0b,
+            OpenNORTH: 0b,
+            OpenSOUTH: 0b,
+            OpenWEST: 0b,
+            Phase: "DECLARED",
+            Seen: -1L,
+            Stood: [I; 20, 0],
+            Town: [I; -193043757, 1409960964, -1348534619, -1858953499]
+        }
+    ],
+    Worn: [
+        {
+            City: [I; -1164546575, 751467194, 939375594, 1502021979],
+            Day: 0L,
+            Lost: 0.30000000000000004d
+        },
+        {
+            City: [I; 1970361481, -780055160, -1126281980, -1517752228],
+            Day: 0L,
+            Lost: 1.0d
+        }
+    ]
+}

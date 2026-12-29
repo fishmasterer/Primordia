@@ -1,0 +1,122 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 300,
+        lifetime_dna: 200,
+        stages: {
+            creature: {
+                goals: {
+                    nether_lair: {
+                        dealt: 1b
+                    }
+                }
+            }
+        },
+        unlocked: [
+            "primordia:ears_round",
+            "primordia:eyes_basic",
+            "primordia:ears_long",
+            "primordia:soul_howl",
+            "primordia:leg_stout",
+            "primordia:ears_pointed",
+            "primordia:mouth_basic"
+        ]
+    },
+    "primordia:journal": {
+        bodies: [
+            {
+                body: {
+                    author: "bc649955-f219-456d-8b8f-416aa49599c2",
+                    format: 1,
+                    id: "3a598a64-4784-463f-9d34-4e314c0d1262",
+                    name: "test-mock-player",
+                    parts: [
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.25d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            seg: 0.75d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 30.0d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            seg: 0.95d
+                        }
+                    ],
+                    spine: {
+                        length: 1.2d,
+                        segments: [
+                            {
+                                radius: 0.25d,
+                                t: 0.0d
+                            },
+                            {
+                                pitch: -5.0d,
+                                radius: 0.4d,
+                                t: 0.5d
+                            },
+                            {
+                                pitch: 10.0d,
+                                radius: 0.25d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        book_given: 1b,
+        chronicle: [
+            {
+                detail: "stages/ready",
+                kind: "milestone",
+                subject: "Your Kind Is Ready"
+            },
+            {
+                detail: "Landborn",
+                kind: "stage",
+                subject: "tide_pool"
+            },
+            {
+                detail: "Adaptive",
+                kind: "stage",
+                subject: "creature"
+            },
+            {
+                detail: "stages/united",
+                kind: "milestone",
+                subject: "The Tribe Stands"
+            },
+            {
+                detail: "town",
+                kind: "founded",
+                subject: "Slipway"
+            },
+            {
+                detail: "Settler",
+                kind: "stage",
+                subject: "civilization"
+            }
+        ],
+        data_version: 3,
+        dna_by_source: {
+            eating: 1
+        },
+        extras: {
+            unread: [
+                "chronicle"
+            ]
+        }
+    }
+}

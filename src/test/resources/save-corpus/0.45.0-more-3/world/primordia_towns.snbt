@@ -1,0 +1,166 @@
+{
+    DataVersion: 4,
+    Buildings: [],
+    Ledgers: [
+        {
+            Cap: 1000L,
+            Day: -1L,
+            Materials: 0L,
+            MaterialsOver: 0,
+            MaterialsToday: 0,
+            MoneyOver: 0,
+            MoneyToday: 0,
+            Town: [I; -1479315048, -1062190226, -1980605967, 1535872710],
+            Wealth: 0L
+        }
+    ],
+    Looks: {},
+    Moods: [
+        {
+            Angry: 0,
+            Civic: 0,
+            CivicCount: 0,
+            Low: 0,
+            Mood: 30.5904d,
+            Promise: {
+                Day: 7L,
+                Source: "FOOD",
+                Value: -15
+            },
+            Timed: {
+                FestivalDay: -1L,
+                FestivalStars: 0,
+                PartyDay: -1L,
+                RaidBeaten: 0b,
+                RaidDay: -1L
+            },
+            Town: [I; 637195733, 119230306, -1689326629, 2117269930],
+            Unrest: {
+                Cause: "FOOD",
+                Days: 0,
+                Held: 0b,
+                Kind: "CALM",
+                Since: -1L,
+                Value: 0
+            },
+            Walls: 0b
+        }
+    ],
+    OnlineDays: {
+        25fad5d5-071b-4f62-9b4e-ebdb7e32f9aa: 7L
+    },
+    Posts: [],
+    Towns: [
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7758852],
+            Id: [I; 1870630937, -858371080, -1688152590, -1071906446],
+            Leader: [I; 49347752, -1823323669, -1110308305, -2088730468],
+            Level: 0,
+            Name: "Givewell",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697507, -59, 7758852],
+            Id: [I; -849140783, 1699433961, -2103458153, 337300981],
+            Leader: [I; 548798930, -1997912598, -1921987483, -1480647829],
+            Level: 0,
+            Name: "Rightwell",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697495, -59, 7758852],
+            Id: [I; -2038587532, -40284897, -1124636624, -1180294499],
+            Leader: [I; -1699095309, 655052149, -1440317249, 725441814],
+            Level: 0,
+            Name: "Askwell",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697483, -59, 7758852],
+            Id: [I; 1754565624, -1614591462, -1756639074, 2101518895],
+            Leader: [I; 291047428, 236995327, -1554116027, 1430346604],
+            Level: 0,
+            Name: "Truceford",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697471, -59, 7758852],
+            Id: [I; 747664026, 1367297474, -1216667388, 1710918638],
+            Leader: [I; -489883543, -1190442652, -1349468778, -1846285210],
+            Level: 0,
+            Name: "Pursewick",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697459, -59, 7758852],
+            Id: [I; 195799636, -370064960, -1715803826, -846017329],
+            Leader: [I; 1654021691, -1497283339, -1206223511, -2137884287],
+            Level: 0,
+            Name: "Tithebury",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697447, -59, 7758852],
+            Id: [I; 1126474481, 1472678541, -1979374583, 864698021],
+            Leader: [I; -1661334963, -713863594, -1284906688, 215052492],
+            Level: 0,
+            Name: "Pactwell",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697435, -59, 7758852],
+            Id: [I; 425933787, -29012242, -1314979317, -249408954],
+            Leader: [I; -1133164780, 1682850405, -2046695710, 1995602772],
+            Level: 0,
+            Name: "Strikemoor",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697519, -59, 7758865],
+            Id: [I; 173195824, 1103775051, -1513199986, -743315057],
+            Leader: [I; 31333892, 1285049922, -2067140479, 484929829],
+            Level: 0,
+            Name: "Offerwell",
+            Style: "MERCANTILE"
+        },
+        {
+            CitizensAtFounding: 0,
+            Dim: "minecraft:overworld",
+            FoundedDay: 0L,
+            Hall: [I; -7697495, -59, 7758878],
+            Id: [I; 637195733, 119230306, -1689326629, 2117269930],
+            Leader: [I; 845408973, 1709592407, -1459651375, -883436120],
+            Level: 0,
+            Name: "Moodhold",
+            Style: "MERCANTILE"
+        }
+    ],
+    Version: 2
+}

@@ -1,0 +1,22 @@
+{
+    DataVersion: 1,
+    Places: {
+        5215e414-ed51-ab68-269a-e213047e4fa1: 2
+    },
+    Villages: [
+        {
+            Carted: 1L,
+            City: [I; 1377166356, -313414808, 647684627, 75386785],
+            Good: "minecraft:leather",
+            Raided: -1L,
+            Tribe: [I; -492670713, 1740332996, -1334532822, 803464953]
+        },
+        {
+            Carted: 1L,
+            City: [I; 1377166356, -313414808, 647684627, 75386785],
+            Good: "minecraft:leather",
+            Raided: -1L,
+            Tribe: [I; -492670713, 1740332996, -1334532822, 803464953]
+        }
+    ]
+}

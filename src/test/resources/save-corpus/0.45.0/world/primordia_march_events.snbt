@@ -1,0 +1,21 @@
+{
+    DataVersion: 1,
+    Players: {
+        30224fa4-0014-47fb-a015-d8a25446b1e1: {
+            Asks: "debt",
+            City: "6c2326c7-e805-6f1a-d2c1-3fde877b953b",
+            Last: {
+                debt: 0L
+            },
+            Next: 4L,
+            Since: 0L
+        },
+        c6185c2d-efa6-460b-828f-c0ee13aebbdd: {
+            Last: {
+                share: 0L
+            },
+            Next: 4L,
+            Since: 0L
+        }
+    }
+}

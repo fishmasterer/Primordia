@@ -1,0 +1,24 @@
+{
+    DataVersion: 2,
+    Books: {
+        8a279aa3-b617-497e-b1e1-3f0160236c65: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {
+                ram_fist: 6.2d
+            },
+            Stamina: 110.0d,
+            Weapons: []
+        },
+        a33754ce-e0a0-48d6-a631-8c09b6fc483e: {
+            Designs: [],
+            Points: {
+                twin_spur: 160.0d
+            },
+            Stamina: 130.0d,
+            Weapons: []
+        }
+    },
+    Chiefs: []
+}

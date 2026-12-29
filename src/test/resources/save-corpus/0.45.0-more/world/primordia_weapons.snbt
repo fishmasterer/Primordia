@@ -1,0 +1,122 @@
+{
+    DataVersion: 2,
+    Books: {
+        029ccafe-654c-4918-9c76-dc566b869902: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    Enchants: {
+                        fire_aspect: 1,
+                        sharpness: 3
+                    },
+                    From: "test",
+                    Id: [I; -1048516679, 1684620595, -2099920844, 1961654630],
+                    Quality: "plain",
+                    Wearer: [I; 43830014, 1699498264, -1669931946, 1803983106],
+                    Won: 1b
+                }
+            ]
+        },
+        29720aa0-a59f-4454-8f67-c6627f2bc719: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "long_hook.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test",
+                    Id: [I; 1540341552, 939672829, -1802354534, -1221505708],
+                    Quality: "plain",
+                    Wearer: [I; 695339680, -1516288940, -1889024414, 2133575449],
+                    Won: 1b
+                }
+            ]
+        },
+        30a0482f-49b0-4669-b45e-7d66c8b1206f: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "grinders.98/plain_brow.97/broad_jaw.105/stub_hinge.103",
+                    From: "Foeholm",
+                    Id: [I; -1393336714, 113329550, -1354033622, 69270740],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        3107b77e-2336-495e-9124-ff19e0df1134: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "barbed_spike.104/horn_ring.100/stout_bone.101/no_spur.106",
+                    From: "Redcrag",
+                    Id: [I; -226714035, 2043757895, -1619893831, -883562796],
+                    Quality: "plain",
+                    Wearer: [I; 822589310, 590760286, -1859846375, -522251980],
+                    Won: 1b
+                }
+            ]
+        },
+        34d1c268-2a0b-4d12-a589-a3aef827968d: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "pellet.91/plain_muzzle.108/short_barrel.108/plain_sac.106",
+                    From: "Velelvin Tribe",
+                    Id: [I; 1372142984, 1376537913, -1836979946, 819263681],
+                    Quality: "inferior",
+                    Won: 1b
+                },
+                {
+                    Design: "tail_mace.93/ring_collar.109/stout_tail.103/disc_root.98",
+                    From: "Velelvin Tribe",
+                    Id: [I; 248397319, -1608562882, -1481970558, -1251660280],
+                    Quality: "plain",
+                    Won: 1b
+                }
+            ]
+        },
+        54962718-ca2a-40e2-afca-ee39b6d48b13: {
+            Designs: [],
+            Points: {},
+            Stamina: 130.0d,
+            Weapons: [
+                {
+                    Design: "fang_spike.110/plain_cuff.104/short_bone.90/no_spur.93",
+                    From: "Caravan of Foeholm",
+                    Id: [I; 488592702, -304132472, -1323388799, 1552565801],
+                    Quality: "inferior",
+                    Won: 1b
+                }
+            ]
+        },
+        a54ad27a-f148-43b0-8868-b630e613d3ce: {
+            Designs: [
+                "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100"
+            ],
+            Points: {},
+            Stamina: 120.0d,
+            Weapons: [
+                {
+                    Design: "hooked_rake.100/plain_cuff.100/forearm.100/no_spur.100",
+                    From: "test-survivor",
+                    Id: [I; 1674502431, -1304608285, -1233488252, 139771077],
+                    Quality: "plain",
+                    Wearer: [I; -1521823110, -246922320, -2006403536, -434908210]
+                }
+            ]
+        }
+    },
+    Chiefs: [
+        "f4594705-5f06-4f87-b259-e46fcd0762e1"
+    ]
+}

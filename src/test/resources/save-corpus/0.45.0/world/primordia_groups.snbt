@@ -1,0 +1,63 @@
+{
+    DataVersion: 1,
+    Groups: [
+        {
+            dimension: "minecraft:overworld",
+            id: "20516c70-f034-458c-b394-ad8a5ea5edc3",
+            last_day: 1L,
+            members: [
+                {
+                    id: "57e79bc8-c47b-6334-58b4-e7fc77014001",
+                    role: "gatherer",
+                    species: "df1bc99a-18af-40d2-921a-fab40114b703"
+                },
+                {
+                    id: "111bc8f9-405e-75f3-247a-24c711039849",
+                    role: "builder",
+                    species: "df1bc99a-18af-40d2-921a-fab40114b703"
+                },
+                {
+                    id: "78108d9e-aea3-9e5a-6993-af9b65791443",
+                    role: "gatherer",
+                    species: "df1bc99a-18af-40d2-921a-fab40114b703"
+                },
+                {
+                    id: "14b7152d-6cf9-d52e-59c0-5e03922105ac",
+                    role: "hunter",
+                    species: "df1bc99a-18af-40d2-921a-fab40114b703"
+                },
+                {
+                    id: "c369d04c-b9ba-7bf8-9338-7277436f2d30",
+                    role: "builder",
+                    species: "df1bc99a-18af-40d2-921a-fab40114b703"
+                },
+                {
+                    id: "faea2bdc-a30d-e1b1-3063-d4fe8b353042",
+                    role: "trader",
+                    species: "df1bc99a-18af-40d2-921a-fab40114b703"
+                },
+                {
+                    id: "e9d4343a-f086-deb9-6a28-b21bd10d1830",
+                    role: "gatherer",
+                    species: "df1bc99a-18af-40d2-921a-fab40114b703"
+                },
+                {
+                    id: "0092a8c0-9f47-bc0e-d74a-a3e772042e71",
+                    role: "builder",
+                    species: "df1bc99a-18af-40d2-921a-fab40114b703"
+                }
+            ],
+            name: "Test tribe",
+            owner: "species:df1bc99a-18af-40d2-921a-fab40114b703",
+            species: "df1bc99a-18af-40d2-921a-fab40114b703",
+            stock: {
+                amounts: {
+                    food: 80L
+                }
+            },
+            x: -7697483,
+            y: -59,
+            z: 7759216
+        }
+    ]
+}
