@@ -5,8 +5,8 @@
   * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body { height: 100%; overflow: hidden; background: #070D10; }
   img, canvas, .panel, button { image-rendering: pixelated; }
-  #scene { position: fixed; inset: 0; background: url(scene.png) 50% 100% / cover; image-rendering: pixelated; }
-  #scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#070D1000 30%, #070D10B0); }
+  #scene { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: url(scene.png) 50% 100% / cover; image-rendering: pixelated; }
+  #scene::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(#070D1000 30%, #070D10B0); }
   main { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
     padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
   #logo { width: 303px; height: 90px; }
@@ -50,11 +50,11 @@ const loaded = Promise.all(Object.values(FACES).map(async f => {
   }));
 }));
 function write(id, text, face, scale, color, most) {
-  const el = document.getElementById(id), f = FACES[face], lines = [""];
+  const el = document.getElementById(id), f = FACES[face], lines = [""], last = () => lines[lines.length - 1];
   const width = s => [...s].reduce((n, ch) => n + (ch === " " ? f.space : (f.glyphs[ch] || f.glyphs["?"]).wide + 1), 0);
   for (const word of text.split(" ")) {
-    const next = lines.at(-1) ? lines.at(-1) + " " + word : word;
-    if (width(next) * scale > most && lines.at(-1)) lines.push(word); else lines[lines.length - 1] = next;
+    const next = last() ? last() + " " + word : word;
+    if (width(next) * scale > most && last()) lines.push(word); else lines[lines.length - 1] = next;
   }
   const step = f.h + 2;
   el.width = Math.max(1, ...lines.map(width)); el.height = lines.length * step;

@@ -6,6 +6,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
@@ -55,18 +56,23 @@ public final class PlayActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullscreenDone;
 
     private volatile Connection connection;
+    private volatile String interfaceName = "";
     private int attempt;          // counts up so that an answer for an earlier try is not taken for this one's
     private long since;
     private boolean onStartPage, startPageReady, playing, left;
     private String screen = "welcome", detail = "";
 
     private final ConnectivityManager.NetworkCallback network = new ConnectivityManager.NetworkCallback() {
-        @Override public void onAvailable(Network n) { changed(); }
-        @Override public void onLinkPropertiesChanged(Network n, LinkProperties p) { changed(); }
-        @Override public void onLost(Network n) { changed(); }
-        private void changed() {
+        @Override public void onLinkPropertiesChanged(Network n, LinkProperties p) {
+            changed(p.getInterfaceName() == null ? "" : p.getInterfaceName());
+        }
+
+        @Override public void onLost(Network n) { changed(""); }
+
+        private void changed(String name) {
+            interfaceName = name;
             Connection c = connection;
-            if (c != null) c.networkChanged();
+            if (c != null) c.networkChanged(name);
         }
     };
 
@@ -95,6 +101,11 @@ public final class PlayActivity extends Activity {
         frame = new FrameLayout(this);
         frame.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(frame);
+        if (android.os.Build.VERSION.SDK_INT >= 30) { // behind the camera too: the pages keep clear of it by themselves
+            WindowManager.LayoutParams look = getWindow().getAttributes();
+            look.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+            getWindow().setAttributes(look);
+        }
         getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(network);
 
         showStart("connecting", "");
@@ -156,6 +167,7 @@ public final class PlayActivity extends Activity {
                 home.mkdirs();
                 Connection c = Link.open(home.getPath(), name, key, computer, BuildInfo.control(this), new AndroidPhone());
                 connection = c;
+                c.networkChanged(interfaceName);
                 main.post(() -> { if (mine == attempt) watch(); });
             } catch (Exception e) {
                 main.post(() -> { if (mine == attempt) showStart("failed", String.valueOf(e.getMessage())); });
@@ -252,7 +264,9 @@ public final class PlayActivity extends Activity {
         }
 
         @Override public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail gone) {
-            recreate();
+            // Android stops a page's process when memory is short, or it crashes. Not at once again if it keeps happening.
+            frame.removeView(web);
+            main.postDelayed(PlayActivity.this::recreate, 1000);
             return true;
         }
 
@@ -269,6 +283,7 @@ public final class PlayActivity extends Activity {
             fullscreen = view;
             fullscreenDone = done;
             frame.addView(view, new FrameLayout.LayoutParams(-1, -1));
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE); // the page asks for it, and a web view cannot
         }
 
         @Override public void onHideCustomView() {
@@ -276,6 +291,7 @@ public final class PlayActivity extends Activity {
             frame.removeView(fullscreen);
             fullscreen = null;
             fullscreenDone.onCustomViewHidden();
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         }
     }
 
@@ -308,11 +324,12 @@ public final class PlayActivity extends Activity {
         super.onDestroy();
     }
 
-    /** Back is the game's Escape on the phone page; it only leaves the app from the start page. */
+    /** The phone page may take Back for itself, by {@code preventDefault()} on the event. If it does not, the app steps aside. */
     @SuppressLint("GestureBackNavigation")
     @Override public void onBackPressed() {
         if (onStartPage) super.onBackPressed();
-        else web.evaluateJavascript("dispatchEvent(new CustomEvent('primordia-back'))", null);
+        else web.evaluateJavascript("dispatchEvent(new CustomEvent('primordia-back', {cancelable: true}))",
+                free -> { if (!"false".equals(free)) moveTaskToBack(true); });
     }
 
     @Override public void onWindowFocusChanged(boolean focus) {

@@ -24,7 +24,7 @@ final class AndroidPhone implements Phone {
                     all.put(new JSONObject().put("name", i.getName()).put("index", i.getIndex()).put("mtu", i.getMTU())
                             .put("up", i.isUp()).put("loopback", i.isLoopback()).put("addrs", addresses));
                 } catch (Exception gone) {
-                    // It went away while being asked.
+                    Log.w("Primordia", "skipped " + i.getName(), gone); // it went away while being asked
                 }
             }
         } catch (Exception e) {

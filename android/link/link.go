@@ -20,6 +20,7 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
+	"os"
 	"sync"
 	"time"
 
@@ -82,6 +83,11 @@ func Open(dir, name, key, target, control string, phone Phone) (*Connection, err
 		netmon.RegisterInterfaceGetter(func() ([]netmon.Interface, error) { return interfaces(phone.Interfaces()) })
 	}
 	envknob.SetNoLogsNoSupport() // a friend's phone sends no logs to Tailscale
+	// It still wants a folder for them, and stops the whole app if it finds none, as inside Android's sandbox.
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	os.Setenv("TS_LOGS_DIR", dir)
 
 	l := &Connection{target: at, secret: random(), state: StateStarting, started: make(chan struct{})}
 	l.ctx, l.stop = context.WithCancel(context.Background())
@@ -118,13 +124,18 @@ func (l *Connection) Detail() string {
 	return l.detail
 }
 
-// NetworkChanged is to be called when the phone moves between Wi-Fi and mobile data: Android tells the app and not Go.
-func (l *Connection) NetworkChanged() {
+// NetworkChanged is to be called when the phone moves between Wi-Fi and mobile data, or goes offline: Android tells the app and not
+// Go. name is the interface in use now ("wlan0"), empty for none.
+func (l *Connection) NetworkChanged(name string) {
+	defaultInterface(name)
 	select {
 	case <-l.started:
-	default:
-		return // it looks at the network as it starts
+		l.lookAgain()
+	default: // join does it once it has started
 	}
+}
+
+func (l *Connection) lookAgain() {
 	if sys := l.ts.Sys(); sys != nil {
 		if m, ok := sys.NetMon.GetOK(); ok {
 			m.InjectEvent()
@@ -194,6 +205,7 @@ func (l *Connection) join() {
 		l.set(StateFailed, err.Error())
 		return
 	}
+	l.lookAgain() // the network may have come up while it started
 	lc, err := l.ts.LocalClient()
 	if err != nil {
 		l.set(StateFailed, err.Error())

@@ -16,9 +16,9 @@ The page needs no change. Both doors ask for a secret made anew at each start, a
 `app/` (Java) is one web view: its own start page (`assets/start`) until the phone is connected, the phone page after that.
 
 What the page may rely on: the browser's name ends in `PrimordiaApp/1`, sound may start without a tap, and the phone's Back button
-arrives as a `primordia-back` event on `window`.
+arrives as a `primordia-back` event on `window`, which leaves the app unless the page calls `preventDefault()`.
 
-What the computer has to do: offer its Tailscale address (100.x) among its WebRTC candidates, on UDP ports the rule below lets through.
+What the computer has to do: offer its Tailscale address (100.x) among its WebRTC candidates, on the UDP ports 47820 to 47839, which the rule below lets through.
 
 ## Invites
 
@@ -33,7 +33,7 @@ rule for `*` has to become one for the owner's own devices first:
 "tagOwners": {"tag:primordia-friend": ["autogroup:admin"]},
 "grants": [
   {"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
-  {"src": ["tag:primordia-friend"], "dst": ["<the Mac's 100.x address>"], "ip": ["tcp:8081", "udp:<the Mac app's ports>"]},
+  {"src": ["tag:primordia-friend"], "dst": ["<the Mac's 100.x address>"], "ip": ["tcp:8081", "udp:47820-47839"]},
 ],
 ```
 

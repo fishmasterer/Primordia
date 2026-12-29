@@ -101,8 +101,12 @@ func standInMac(t *testing.T, control string) string {
 func testMedia(t *testing.T) (video, sound string) {
 	dir := t.TempDir()
 	video, sound = filepath.Join(dir, "v.ivf"), filepath.Join(dir, "a.ogg")
+	picture := "testsrc2=size=1280x720:rate=60"
+	if own := os.Getenv("LINK_PICTURE"); own != "" { // an emulator without hardware help cannot take that much
+		picture = "testsrc2=" + own
+	}
 	out, err := exec.Command("ffmpeg", "-loglevel", "error",
-		"-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=60", "-f", "lavfi", "-i", "sine=frequency=440",
+		"-f", "lavfi", "-i", picture, "-f", "lavfi", "-i", "sine=frequency=440",
 		"-map", "0:v", "-t", "4", "-c:v", "libvpx", "-deadline", "realtime", "-cpu-used", "8", "-b:v", "6M", "-g", "60", video,
 		"-map", "1:a", "-t", "4", "-c:a", "libopus", "-page_duration", "20000", sound).CombinedOutput()
 	if err != nil {
@@ -158,10 +162,23 @@ func play(t *testing.T, api *webrtc.API, offer io.Reader, video, sound string) (
 	<-gathered
 	go func() {
 		<-connected
-		go loop(done, time.Second/60, sound, v, a, true)
-		loop(done, time.Second/60, video, v, a, false)
+		go loop(done, 0, sound, v, a, true)
+		loop(done, frameTime(video), video, v, a, false)
 	}()
 	return pc.LocalDescription(), nil
+}
+
+func frameTime(ivf string) time.Duration {
+	f, err := os.Open(ivf)
+	if err != nil {
+		return time.Second
+	}
+	defer f.Close()
+	_, h, err := ivfreader.NewWith(f)
+	if err != nil {
+		return time.Second
+	}
+	return time.Second * time.Duration(h.TimebaseNumerator) / time.Duration(h.TimebaseDenominator)
 }
 
 func loop(done chan struct{}, frame time.Duration, path string, v, a *webrtc.TrackLocalStaticSample, isSound bool) {
@@ -370,7 +387,7 @@ func TestInterfaces(t *testing.T) {
 
 // TestServe is no test: it keeps the pretend network and the stand-in Mac up to try the app against, and says how to get there.
 //
-//	LINK_SERVE=10m go test -run TestServe -v -timeout 0
+//	LINK_SERVE=10m LINK_PICTURE=size=320x180:rate=10 go test -run TestServe -v -timeout 0
 func TestServe(t *testing.T) {
 	long, err := time.ParseDuration(os.Getenv("LINK_SERVE"))
 	if err != nil {
