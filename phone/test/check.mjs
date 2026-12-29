@@ -49,7 +49,7 @@ try {
   await touch([{ x: 333, y: 160 }]);
   for (let i = 0; i < +secs; i++) {
     await sleep(1000);
-    if (i % 3 === 2 || i === +secs - 1) console.log(await js('JSON.stringify({state: pc && pc.connectionState, ...link.stats, status: $("status").textContent, note: $("note").hidden ? "" : $("note").textContent, overlay: $("start").hidden ? "" : $("title").textContent, wait: $("wait").hidden ? "" : $("wtitle").textContent + " / " + $("wsub").textContent})'));
+    if (i % 3 === 2 || i === +secs - 1) console.log(await js('JSON.stringify({state: pc && pc.connectionState, ...link.stats, status: $("s1").textContent, note: $("note").hidden ? "" : $("note").textContent, overlay: $("start").hidden ? "" : $("sub").textContent, wait: $("wait").hidden ? "" : $("wtitle").textContent + " / " + $("wsub").textContent})'));
   }
   const at = async s => { const [x, y] = s.split(',').map(Number); return JSON.parse(await js(`(() => { const p = picture(); return JSON.stringify({ x: p.x + ${x} * p.w, y: p.y + ${y} * p.h }); })()`)); };
   if (process.env.INTERACTIVE) {
@@ -69,9 +69,12 @@ try {
   if (drag) { const a = await at('0.4,0.4'), [dx, dy] = drag.split(',').map(Number), b = await at(`${0.4 + dx},${0.4 + dy}`); await touch(Array.from({ length: 11 }, (_, i) => ({ x: a.x + (b.x - a.x) * i / 10, y: a.y + (b.y - a.y) * i / 10 }))); await sleep(500); }
   if (shot) writeFileSync(shot, Buffer.from((await cmd('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
   if (process.env.STOP) {
-    const r = JSON.parse(await js('(() => { const r = $("stop").getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()'));
-    await touch([r]); await sleep(500); await touch([r]); await sleep(1500);
-    console.log('after stop:', await js('$("title").textContent + " / " + $("sub").textContent'));
+    const middle = async id => JSON.parse(await js(`(() => { const r = $("${id}").getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()`));
+    await touch([await middle('menu')]); await sleep(500);
+    if (shot) writeFileSync(shot.replace('.png', '-menu.png'), Buffer.from((await cmd('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
+    const r = await middle('stop');
+    await touch([r]); await sleep(500); await touch([await middle("stop")]); await sleep(1500);
+    console.log('after stop:', await js('$("sub").textContent'));
   }
   await cmd('Page.navigate', { url: 'about:blank' }); await sleep(1000);
 } catch (e) { console.log('FAILED', e.message); } finally {

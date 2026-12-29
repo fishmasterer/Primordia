@@ -16,32 +16,70 @@ function note(text, ms = 4000) {
   $('note').textContent = text; $('note').hidden = !text;
   if (text && ms) noteTimer = setTimeout(() => { $('note').hidden = true; }, ms);
 }
-function overlay(title, sub) {
-  $('title').textContent = title; $('sub').textContent = sub; $('start').hidden = false;
+// The start screen: one button, and one line about how things stand. `ok`: true, false, or null for neither.
+function overlay(sub, ok = null, button = 'Play') {
+  $('sub').textContent = sub; $('dot').className = 'dot' + (ok === null ? '' : ok ? ' ok' : ' bad');
+  $('play').textContent = button; $('play').classList.toggle('long', button.length > 5);
+  $('start').hidden = false; $('sheet').hidden = true; climbTo(0); look();
 }
+/** What is behind: the scene until the game shows, dimmed when something is wrong. */
+function look() {
+  const covered = !$('start').hidden || !$('wait').hidden;
+  $('scene').hidden = !covered; $('scene').classList.toggle('night', $('start').hidden && $('wait').classList.contains('halt'));
+  $('menu').hidden = $('turn').hidden = covered || !wanted;
+  if (covered) stroll();
+}
+
+// The title scene runs from tide pool to rocket. It drifts near the pool on the start screen and climbs while the game starts.
+let climb = 0, goal = 0, strolling = 0;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fit() {
+  const w = innerWidth, h = innerHeight, sc = Math.max(Math.ceil(w / 400), Math.ceil(h / 180));
+  document.documentElement.style.setProperty('--sc', sc);
+  document.documentElement.style.setProperty('--ls', Math.max(2, Math.min(Math.floor(w * 0.86 / 101), Math.floor(h * (w > h ? 0.33 : 0.2) / 30), 6)));
+  place();
+}
+function place() { const sc = +document.documentElement.style.getPropertyValue('--sc'); $('scene').style.transform = `translateX(${-Math.round(climb * (400 * sc - innerWidth))}px)`; }
+function climbTo(x) { goal = x; if (calm) { climb = x; place(); } }
+function stroll() {
+  if (strolling || calm) return;
+  let last = performance.now();
+  const step = t => {
+    if ($('scene').hidden) { strolling = 0; return; }
+    const dt = Math.min(0.1, (t - last) / 1000); last = t;
+    const to = $('start').hidden ? goal : 0.16 - 0.16 * Math.cos(t / 14000);
+    climb += (to - climb) * Math.min(1, dt * 0.9); place();
+    strolling = requestAnimationFrame(step);
+  };
+  strolling = requestAnimationFrame(step);
+}
+addEventListener('resize', fit); fit();
 
 // One full-screen message at a time while there is no picture. `action` is what the button does.
 let action = null;
 function wait(title, sub = '', { progress = null, button = '', run = null } = {}) {
-  $('wait').hidden = !title; if (!title) return;
+  $('wait').hidden = !title; $('wait').classList.toggle('halt', progress === null);
+  if (!title) return look();
+  if (progress !== null) climbTo(progress);
+  $('sheet').hidden = true;
   $('wtitle').textContent = title; $('wsub').textContent = sub;
   $('bar').hidden = progress === null; $('bar').firstElementChild.style.width = `${(progress || 0) * 100}%`;
-  $('again').hidden = !button; $('again').textContent = button; action = run;
+  $('again').hidden = !button; $('again').textContent = button; action = run; look();
 }
 let state = '';
 function showState(m) {
-  const battery = m.battery ? ' The Mac is on battery, so it may go to sleep later.' : '';
-  if (m.battery && m.state === 'playing' && state !== 'playing') note('The Mac is on battery. Plug it in to keep playing.');
+  const battery = m.battery ? ' Your Mac is on battery, so plug it in soon.' : '';
+  if (m.battery && m.state === 'playing' && state !== 'playing') note('Your Mac is on battery. Plug it in to keep playing.');
   state = m.state;
   switch (m.state) {
     case 'playing': wait(''); break;
     case 'starting': {
       const left = m.usual ? Math.ceil(m.usual - m.elapsed) : 0;
-      wait('Starting the game', (left > 3 ? `About ${left} seconds left.` : 'Almost there.') + battery, { progress: m.usual ? Math.min(0.97, m.elapsed / m.usual) : null }); break;
+      wait(m.elapsed < 3 ? 'Waking the launcher' : 'Opening Primordia', (left > 3 ? `About ${left} seconds` : 'Almost there') + (battery && '.' + battery), { progress: m.usual ? Math.min(0.97, m.elapsed / m.usual) : null }); break;
     }
-    case 'closing': wait('Saving and closing the game', 'It starts again by itself if you stay here.'); break;
-    case 'closed': wait('Game closed', 'The game was closed on the Mac.', { button: 'Start again', run: () => send('retry') }); break;
-    case 'failed': wait('The game did not start', m.text, { button: 'Try again', run: () => send('retry') }); break;
+    case 'closing': wait('Saving your world', 'The game starts again by itself if you stay here.'); break;
+    case 'closed': wait('Game closed', 'It was closed on your Mac.', { button: 'Play again', run: () => send('retry') }); break;
+    case 'failed': wait('The game did not open', m.text, { button: 'Try again', run: () => send('retry') }); break;
   }
 }
 
@@ -92,12 +130,12 @@ async function connect() {
       if (!apple) setBuffer(r, 0);
       const el = e.track.kind === 'video' ? video : audio;
       el.srcObject = new MediaStream([e.track]);
-      el.play().catch(e => { if (e.name === 'NotAllowedError') overlay('Tap to play', 'Your phone needs one more tap to show the picture and play sound.'); });
+      el.play().catch(e => { if (e.name === 'NotAllowedError') overlay('Your phone needs one more tap for picture and sound', null, 'Continue'); });
     };
     p.ondatachannel = e => {
       channel = e.channel;
       channel.onmessage = m => receive(JSON.parse(m.data));
-      channel.onopen = () => { misses = 0; note(''); $('status').hidden = false; ping(); };
+      channel.onopen = () => { misses = 0; note(''); ping(); };
       channel.onclose = () => { if (p === pc) lost(); };
     };
     p.onconnectionstatechange = () => { if (p === pc && ['failed', 'closed'].includes(p.connectionState)) lost(); };
@@ -115,10 +153,10 @@ function drop() {
   if (p) { p.onconnectionstatechange = null; p.close(); }
 }
 function lost(why) {
-  drop(); $('status').hidden = true;
+  drop();
   if (!wanted) return;
-  if (++misses < 2) wait('Connecting to your Mac');
-  else wait('Mac not reachable', why && why.length < 120 && !/fetch|load failed|network/i.test(why) ? why + '. Still trying.' : 'Check that Tailscale is on, on this phone and on the Mac, and that the Mac is awake with its lid open. Still trying.');
+  if (++misses < 2) wait('Finding your Mac', '', { progress: 0.03 });
+  else wait('Can\'t reach your Mac', why && why.length < 120 && !/fetch|load failed|network/i.test(why) ? why + '.' : 'Turn on Tailscale on this phone and on your Mac, and keep the Mac\'s lid open.', { button: 'Try now', run: () => { clearTimeout(retryTimer); connect(); } });
   clearTimeout(retryTimer);
   retryTimer = setTimeout(() => { if (wanted && !document.hidden) connect(); }, 2000);
 }
@@ -134,23 +172,36 @@ function receive(m) {
     }
     case 'mac': mac = m; break;
     case 'state': showState(m); break;
-    case 'source': isTest = m.test; trueDelay = []; if (m.test) note('Showing the test picture.'); break;
+    case 'source': isTest = m.test; trueDelay = []; $('qrow').hidden = !m.quality; if (m.quality) sendQuality(); if (m.test) note('Showing the test picture'); break;
     case 'problem': note(m.text, 0); break;
     case 'tapFailed':
-      note(m.why === 'no-permission' ? 'The Mac has not allowed touch control yet (Accessibility).' : 'Another window was covering the game. Tap again.'); break;
-    case 'replaced': finish('Disconnected', 'Another phone connected, or this one was disconnected on the Mac.'); break;
+      note(m.why === 'no-permission' ? 'Touch is off. On your Mac, open Primordia Link\'s menu and choose Allow Touch Control.' : 'Another window was in the way. Tap again.'); break;
+    case 'replaced': finish('Another phone took over, or your Mac disconnected this one', 'Play here'); break;
   }
 }
-function finish(title, sub) {
+function finish(sub, button) {
   wanted = false; clearTimeout(retryTimer); attempt++; drop(); state = '';
-  $('status').hidden = $('stop').hidden = true; note(''); wait('');
-  overlay(title, sub + ' Tap to connect again.');
+  note(''); wait(''); overlay(sub, null, button);
 }
+
+// The menu behind the crest.
+let asked = 0;
+function calmStop() { clearTimeout(asked); asked = 0; $('stop').textContent = 'Stop'; $('stop').classList.remove('asked'); $('back').textContent = 'Keep playing'; }
+$('menu').addEventListener('click', () => { calmStop(); $('sheet').hidden = false; });
+$('back').addEventListener('click', () => { $('sheet').hidden = true; });
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = true; });
 $('stop').addEventListener('click', () => {
   // Two taps, so a stray thumb does not end the game.
-  if ($('stop').textContent !== 'Stop') { send('stop'); $('stop').textContent = 'Stop'; setTimeout(() => finish('Stopped', 'The Mac saves your world and closes the game.'), 150); return; }
-  $('stop').textContent = 'Tap again to stop'; setTimeout(() => { $('stop').textContent = 'Stop'; }, 3000);
+  if (!asked) { $('stop').textContent = 'Save and stop'; $('stop').classList.add('asked'); $('back').textContent = 'Back'; asked = setTimeout(calmStop, 4000); return; }
+  calmStop(); send('stop'); setTimeout(() => finish('Your Mac is saving your world', 'Play again'), 150);
 });
+$('sound').addEventListener('click', () => {
+  audio.muted = !audio.muted; $('sound').textContent = audio.muted ? 'Off' : 'On'; $('sound').setAttribute('aria-pressed', !audio.muted);
+});
+let saver = false; try { saver = localStorage.saver === '1'; } catch { /* private window */ }
+function sendQuality() { $('quality').textContent = saver ? 'Save data' : 'Best'; send('quality', { max: saver ? 1500000 : 8000000 }); }
+$('quality').addEventListener('click', () => { saver = !saver; try { localStorage.saver = saver ? '1' : '0'; } catch { /* private window */ } sendQuality(); });
+
 $('again').addEventListener('click', () => { if (action) action(); });
 // The numbers let the Mac pick a bitrate the connection can carry.
 function ping(lost = 0, received = 0) { send('ping', { c: now(), rtt, best: Number.isFinite(best) ? best : rtt, lost, received }); }
@@ -211,7 +262,8 @@ async function everySecond() {
       soundPaused: audio.paused, screen: `${innerWidth}x${innerHeight}`, ua: apple ? (navigator.userAgent.match(/OS ([\d_]+).*Version\/([\d.]+)/) || []).slice(1).join('/') : 'other',
     };
     checkMoving(st.fps);
-    $('status').textContent = still >= 2 ? 'Picture stuck, fixing…' : `${isTest && st.trueDelay !== null ? st.trueDelay : st.delay} ms · ${(st.kbps / 1000).toFixed(1)} Mbps · ${Math.round(st.fps)} fps`;
+    $('s1').textContent = `${isTest && st.trueDelay !== null ? st.trueDelay : st.delay} ms`; $('s2').textContent = Math.round(st.fps); $('s3').textContent = (st.kbps * 0.00045).toFixed(1);
+    if (still >= 2) note('The picture is stuck. Fixing it.');
     if (++reports % 5 === 0) send('report', st);
   }
   prev = s;
@@ -243,8 +295,12 @@ video.addEventListener('pointerup', e => {
   const t = touch; touch = null;
   if (t.moved) return;
   const p = picture(), x = (t.x0 - p.x) / p.w, y = (t.y0 - p.y) / p.h;
-  if (x >= 0 && x <= 1 && y >= 0 && y <= 1) send('tap', { x, y });
+  if (x >= 0 && x <= 1 && y >= 0 && y <= 1) { send('tap', { x, y }); spark(t.x0, t.y0); }
 });
+function spark(x, y) {
+  const s = $('spark'); s.style.left = `${Math.round(x)}px`; s.style.top = `${Math.round(y)}px`;
+  s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');
+}
 video.addEventListener('pointercancel', () => { touch = null; });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -262,7 +318,8 @@ $('start').addEventListener('click', () => {
     el.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {});
   }
   keepScreenOn();
-  if (!wanted || !pc) { wanted = true; misses = 0; $('stop').hidden = false; wait('Connecting to your Mac'); connect(); }
+  if (!wanted || !pc) { wanted = true; misses = 0; wait('Finding your Mac', '', { progress: 0.03 }); connect(); }
+  look();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !wanted) return;
@@ -270,3 +327,12 @@ document.addEventListener('visibilitychange', () => {
   if (!pc || !['connected', 'connecting', 'new'].includes(pc.connectionState)) connect();
 });
 addEventListener('pagehide', () => send('bye'));
+
+// Is the Mac there? Asked while the start screen shows.
+async function checkMac() {
+  if ($('start').hidden || wanted || document.hidden) return;
+  let ok = false; try { ok = (await fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(4000) })).ok; } catch { /* not there */ }
+  if ($('start').hidden || wanted || $('play').textContent !== 'Play') return;
+  $('sub').textContent = ok ? 'Your Mac is ready' : 'Can\'t reach your Mac. Is Tailscale on?'; $('dot').className = 'dot ' + (ok ? 'ok' : 'bad');
+}
+setInterval(checkMac, 6000); checkMac(); look();
