@@ -1,0 +1,57 @@
+{
+    DataVersion: 1,
+    Chiefs: {
+        0397176a-152d-44be-9a2c-8808cef8fffd: {
+            Next: 0L,
+            Open: {
+                Prize: "shears.108/ridge_brow.108/slim_jaw.93/thorn_hinge.106",
+                Quality: "plain",
+                Rivals: [
+                    {
+                        From: "Quarbarrow Tribe",
+                        Grade: 1,
+                        Name: "Riadrous",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 2,
+                        Name: "Hohe",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    },
+                    {
+                        From: "Nybo Tribe",
+                        Grade: 2,
+                        Name: "Dras",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Vorix Tribe",
+                        Grade: 3,
+                        Name: "Ziag",
+                        Species: [I; 595410215, 1466731751, 913059240, -405316081]
+                    },
+                    {
+                        From: "Yarix Tribe",
+                        Grade: 4,
+                        Name: "Dith",
+                        Species: [I; 1335291525, 1867000418, -544141566, -784889887]
+                    },
+                    {
+                        From: "Quarbarrow Tribe",
+                        Grade: 1,
+                        Name: "Krai",
+                        Species: [I; -1250148307, 294999453, -22040874, 1921957609]
+                    },
+                    {
+                        From: "Velelvin Tribe",
+                        Grade: 3,
+                        Name: "Hilok",
+                        Species: [I; -510266997, 695268120, -1479241680, 1542383804]
+                    }
+                ],
+                Seed: 3633005392842457779L
+            }
+        }
+    }
+}

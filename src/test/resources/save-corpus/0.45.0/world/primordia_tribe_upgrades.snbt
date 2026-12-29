@@ -1,0 +1,18 @@
+{
+    DataVersion: 2,
+    Tribes: [
+        {
+            ColonistTier: 0,
+            KinTier: 1,
+            Mastery: {
+                builder: 1,
+                gatherer: 1,
+                guard: 1,
+                healer: 1,
+                hunter: 2,
+                trader: 1
+            },
+            Tribe: [I; -1086881050, 15290166, -1095926879, -308457825]
+        }
+    ]
+}

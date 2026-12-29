@@ -1,0 +1,50 @@
+{
+    DataVersion: 1,
+    Home: {
+        0fc350a8-8e0b-451a-be93-c6b1bf77f438: 12827L,
+        138bc812-0109-4ee8-ad29-3f496c722797: 11643L,
+        151072c5-e203-4caa-a573-5f8681c37a53: 20843L,
+        15d33c2a-158d-4f5c-863d-11664176cf54: 20843L,
+        19e5f3c8-3fa3-4138-a19b-f199b2def506: 7108L,
+        2326f73f-677a-4445-ae28-2b6ca0b88e97: 16599L,
+        2cd04bd8-3713-42c7-8557-db99d2002603: 38820L,
+        2e75bb8d-32ea-48b6-84ad-0c412d192b40: 43L,
+        2f819786-19f9-47a6-8581-ffcf98cae1bf: 7108L,
+        38a184c5-d8a8-44b6-9a8a-2ec6347d1633: 14851L,
+        3c529ad6-c33d-46b2-9f3e-abeee5a18498: 8921L,
+        49b7d572-7584-4438-9f74-d392f1328340: 29762L,
+        55a822f4-a4a4-4207-b386-5f419e5c632a: 20843L,
+        58fb5ce8-5fe0-44cb-9710-809debe21d19: 20628L,
+        5c295eaa-0ff3-4acc-8893-c55940b8d768: 20843L,
+        5f6c2979-add5-400b-82b8-5d43e9ecf581: 127L,
+        5ffd384a-48d6-4d9b-aa3b-1e70dbf4906b: 28632L,
+        603e40d3-cad5-44b5-ae4b-55d7e9779e02: 20843L,
+        63d5d1a4-bee3-43ec-b932-dc544288d5dd: 20843L,
+        6b39511f-c431-4b71-bff7-7def2fbcfbb2: 20843L,
+        6e2f068a-359a-48ef-9d4c-e7b7e9e41e93: 20843L,
+        7de41c2a-33b1-4ab5-8611-0e5aed3c511e: 20843L,
+        7f7c96a5-1c44-441f-acb3-b7ca05a3e013: 20843L,
+        86221e38-3fd3-4585-ad18-45f03c4c79a3: 38820L,
+        8796e6b0-a464-408e-adcf-24b652037967: 42003L,
+        8ccd02c5-016b-48dc-9cbb-5f2848d81e0b: 11585L,
+        9e245f41-26b8-4f98-9626-d315836cf0a7: 21803L,
+        a23446ae-ac60-4813-94b6-a9d90821902c: 7108L,
+        a9591f40-0051-440e-a862-c1ac676d1016: 20843L,
+        a98f2b40-d5d9-47bf-82a0-59f9dfbcfdd7: 20843L,
+        cb1b065e-619e-49a2-96c5-72586d4542ac: 20843L,
+        d138f25d-8eac-4219-a6cf-bbaa286526ab: 7108L,
+        d2d535b6-4217-4df9-aeab-d821339c706c: 20843L,
+        d465dbf3-3e9a-4cf1-ac6a-1ad4fa7088c4: 29762L,
+        da97b4c1-1278-47db-9fb6-3cedf1f42beb: 7108L,
+        e3213a2c-a428-41a1-a8ee-694a7fbf351a: 20843L,
+        ec385428-571a-44b6-8ba2-fbae27c990ff: 30441L,
+        ef75fae8-8941-4ae9-b415-a83bdf35d22a: 42155L,
+        f4b2c175-1fa4-47ac-9721-cefc28374fff: 20843L
+    },
+    Towns: {
+        a03f4c54-c135-4679-91be-fc0f26f86226: {
+            By: "test-mock-player",
+            Tune: "adgjmpsv--------|steady|harp|walk|wind"
+        }
+    }
+}

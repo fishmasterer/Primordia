@@ -1,0 +1,52 @@
+{
+    DataVersion: 1,
+    AllyGifts: [],
+    Beaten: {},
+    CordonDay: {},
+    CordonFirsts: [],
+    FirstSales: {},
+    Glut: {},
+    LastDawn: 1L,
+    News: [
+        {
+            A: "primordia:young_galaxy_4_90",
+            B: "",
+            Day: 3L,
+            Kind: "STAR_SETTLED",
+            Planet: "#4"
+        },
+        {
+            A: "primordia:realm_3",
+            B: "town:b5395e9a-57ff-4910-87e5-4e453310be1a",
+            Day: 0L,
+            Kind: "STAR_GIVEN",
+            Planet: "#18"
+        },
+        {
+            A: "primordia:korrund",
+            B: "",
+            Day: 1L,
+            Kind: "STAR_SETTLED",
+            Planet: "#72"
+        }
+    ],
+    Owners: {
+        "primordia:brumal": "primordia:korrund",
+        "primordia:hush": "primordia:vashti",
+        "primordia:loft": "primordia:vashti",
+        "primordia:scald": "primordia:korrund",
+        "primordia:selke": "primordia:lumen",
+        "primordia:verdance": "primordia:tessellate"
+    },
+    PartyDay: {},
+    Sites: {
+        "primordia:hush": {
+            Dim: "minecraft:the_nether",
+            Pos: -264475423460835199L
+        }
+    },
+    Stock: {},
+    Stores: {
+        "2ac2b363-72a2-4693-a04f-594a1d30fb47|primordia:galaxy/gametest-governed/0": [L; 0L, 1L]
+    }
+}

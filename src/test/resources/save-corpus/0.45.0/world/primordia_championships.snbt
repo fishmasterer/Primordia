@@ -1,0 +1,113 @@
+{
+    DataVersion: 1,
+    Bets: {
+        1d6ce4d1-081e-4184-9b8e-39408761a94f: 40
+    },
+    Day: 0L,
+    Open: {
+        aacb21c4-cfd3-4311-b7fa-bbbe54bb4ee8: {
+            City: [I; -1429528124, -808238319, -1208304706, 1421561576],
+            Day: 0L,
+            Lords: 1,
+            Prize: {
+                Design: "razor_fan.109/plate_muzzle.107/long_barrel.99/round_sac.108",
+                Quality: "plain"
+            },
+            Rivals: [
+                {
+                    From: "Testholm",
+                    Grade: 5,
+                    Name: "Chesian",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 4,
+                    Name: "Shekresh",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Peshok",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Sekrez",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Sheeposh",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Kreekreeth",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 3,
+                    Name: "Chiash",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Sen",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Chesek",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Siash",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Shopeth",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Piak",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Kreereen",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 2,
+                    Name: "Chon",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                },
+                {
+                    From: "Testholm",
+                    Grade: 1,
+                    Name: "Krerian",
+                    Species: [I; 465008566, 1191660103, -1148547948, -1872734313]
+                }
+            ],
+            Seed: -5169700003140582823L
+        }
+    },
+    Practised: {},
+    Won: {}
+}

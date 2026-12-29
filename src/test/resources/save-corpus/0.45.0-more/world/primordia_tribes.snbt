@@ -1,0 +1,153 @@
+{
+    DataVersion: 1,
+    Intake: {},
+    MilestonesPaid: {
+        0b037bf5-1b56-48bc-8ca3-99c5336eb833: 8
+    },
+    Tribes: [
+        {
+            Chief: [I; -1662712827, 473581459, -1780965951, -2051527467],
+            Copy: {
+                Abilities: [],
+                Diet: "OMNIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 2,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 0,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; 1397577594, 452543001, -1181738510, -471183326],
+            JoinCounter: 1L,
+            Larders: 0,
+            Members: [
+                {
+                    Id: [I; 330606838, 1338327079, -1897122752, -649108504],
+                    Joined: 0L,
+                    Kind: "KIN",
+                    Role: "idle"
+                }
+            ],
+            Name: "Test Tribe",
+            NextFreeHatch: 2000L,
+            Peak: 1,
+            StarvingDays: 0,
+            Totem: [I; -7697436, -59, 7759020]
+        },
+        {
+            Chief: [I; 1823857729, 790775090, -2036630750, 1924997899],
+            Copy: {
+                Abilities: [],
+                Diet: "OMNIVORE",
+                Style: "KINDRED"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 15,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; 1350726331, -614053180, -1387579372, 242075257],
+            JoinCounter: 0L,
+            Larders: 0,
+            Members: [],
+            Name: "Camp Test Tribe",
+            NextFreeHatch: 2000L,
+            Peak: 0,
+            StarvingDays: 0,
+            Totem: [I; -7697496, -59, 7759150]
+        },
+        {
+            Chief: [I; 753976873, -1121630272, -1227309570, 418933629],
+            Copy: {
+                Abilities: [
+                    "primordia:swim"
+                ],
+                Body: {
+                    author: "2cf0c629-bd25-47c0-b6d8-bdfe18f86b7d",
+                    evolution: {
+                        generation: 2
+                    },
+                    format: 1,
+                    id: "d75a715b-c902-40bf-ac45-d0a8944a0927",
+                    name: "test-mock-player",
+                    paint: {
+                        accent: "#69F5AD",
+                        base: "#8A8330",
+                        detail: "#302E1D",
+                        pattern: "spots"
+                    },
+                    parts: [
+                        {
+                            part: "primordia:fin_tail",
+                            scale: 0.9304203424703537d,
+                            seg: 0.0d
+                        },
+                        {
+                            part: "primordia:mouth_basic",
+                            scale: 0.96324376463722d,
+                            seg: 1.0d
+                        },
+                        {
+                            angle: 39.56373340427891d,
+                            mirror: 1b,
+                            part: "primordia:eyes_basic",
+                            scale: 0.859414779164968d,
+                            seg: 0.9225306873309929d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.3d
+                        },
+                        {
+                            angle: 90.0d,
+                            mirror: 1b,
+                            part: "primordia:leg_stout",
+                            scale: 0.8d,
+                            seg: 0.7d
+                        }
+                    ],
+                    spine: {
+                        length: 0.6147493396393879d,
+                        segments: [
+                            {
+                                radius: 0.154d,
+                                t: 0.0d
+                            },
+                            {
+                                radius: 0.289d,
+                                t: 0.5d
+                            },
+                            {
+                                radius: 0.209d,
+                                t: 1.0d
+                            }
+                        ]
+                    }
+                },
+                Diet: "OMNIVORE",
+                Style: "NONE"
+            },
+            Dens: 0,
+            Dim: "minecraft:overworld",
+            FinishedHuts: 0,
+            Food: 300,
+            FoundedDay: 0L,
+            FreeHatched: 0,
+            Id: [I; -1479595933, -979941480, -1992791946, 257583299],
+            JoinCounter: 0L,
+            Larders: 0,
+            Members: [],
+            Name: "test-mock-player Tribe",
+            NextFreeHatch: 46968L,
+            Peak: 0,
+            StarvingDays: 0,
+            Totem: [I; -7697461, -60, 7765149]
+        }
+    ],
+    Version: 1
+}

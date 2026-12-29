@@ -1,0 +1,46 @@
+{
+    DataVersion: 6,
+    LastRaid: {},
+    LastThief: {},
+    Owed: [
+        {
+            Dna: 150,
+            Player: [I; 1450941806, 190268567, -2140053094, 522691667]
+        }
+    ],
+    Rivals: [
+        {
+            Camp: [I; -7697434, 2, 7758979],
+            ChiefDownUntil: 0L,
+            Colour: 8016436,
+            Diet: "OMNIVORE",
+            Dim: "minecraft:overworld",
+            Dwelling: "water",
+            Food: 40,
+            Goodwill: 0,
+            Id: [I; 0, 5, 387276959, 2096007246],
+            Index: 0,
+            Members: 6,
+            Name: "Lumpid Tribe",
+            Raid: [I; 0, 0],
+            Seed: 5L,
+            Size: 6,
+            Species: [I; -234343174, 1879618080, -1740003174, 1371596612],
+            Totem: 1b,
+            Trade: {
+                Deal: 0,
+                DealDay: -1L,
+                Deliveries: 0,
+                LastDay: -1L,
+                LastTick: -9223372036854775808L,
+                Missed: 0,
+                Started: 0b
+            },
+            TrialRetryAt: -1L,
+            TrialsPassed: 0,
+            Tribe: [I; 0, 0, 0, 0]
+        }
+    ],
+    SpoilsOwed: [],
+    Version: 1
+}

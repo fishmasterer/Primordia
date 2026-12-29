@@ -1,0 +1,13 @@
+{
+    DataVersion: 1,
+    Cities: {
+        7bfa2921-cb67-41d1-8cd7-b481c0ae0088: {
+            Home: "f1a5fdbf-7de3-784d-0000-000000000000",
+            Loyalty: 40.0d,
+            Ruler: "79a216cc-89c1-388c-0000-000000000001",
+            Since: 3L,
+            Town: 0b
+        }
+    },
+    Rose: {}
+}
