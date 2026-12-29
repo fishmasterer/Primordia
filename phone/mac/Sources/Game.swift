@@ -56,6 +56,7 @@ final class Game {
     private var wasOpen = false
     /// A second copy of Prism should hand the request to the one already open.
     private func launch() {
+        listenForPhone()
         guard let prism = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.prismID) else { return }
         let c = NSWorkspace.OpenConfiguration(); c.arguments = ["--launch", Self.instance]; c.createsNewApplicationInstance = true; c.activates = false
         NSWorkspace.shared.openApplication(at: prism, configuration: c) { [weak self] _, e in
@@ -72,6 +73,21 @@ final class Game {
         log("game: Prism is open and did not react, closing it and opening it again")
         open.forEach { $0.terminate() }
         waitForPrism(20)
+    }
+    /// Adds the mod's phone settings to this instance's own Java arguments. Done just before Prism opens, because it reads them then.
+    private func listenForPhone() {
+        let f = Self.folder.appendingPathComponent("instance.cfg")
+        guard let old = try? String(contentsOf: f, encoding: .utf8) else { return }
+        var lines = old.components(separatedBy: "\n"), args = ""
+        let on = lines.contains("OverrideJavaArgs=true")
+        if on, let l = lines.first(where: { $0.hasPrefix("JvmArgs=") }) { args = String(l.dropFirst(8)).trimmingCharacters(in: CharacterSet(charactersIn: "\"")) }
+        args = (args.split(separator: " ").filter { !$0.hasPrefix("-Dprimordia.phone") }.map(String.init) + [Bridge.javaArguments]).joined(separator: " ")
+        lines.removeAll { $0.hasPrefix("JvmArgs=") || $0.hasPrefix("OverrideJavaArgs=") }
+        guard let g = lines.firstIndex(of: "[General]") else { log("game: could not read instance.cfg, touch controls stay simple"); return }
+        lines.insert(contentsOf: ["OverrideJavaArgs=true", "JvmArgs=\(args)"], at: g + 1)
+        let new = lines.joined(separator: "\n")
+        // Compared without order, so nothing is written when nothing changed.
+        if Set(new.components(separatedBy: "\n")) != Set(old.components(separatedBy: "\n")) { try? new.write(to: f, atomically: true, encoding: .utf8); log("game: turned on the phone line to the game") }
     }
     private func waitForPrism(_ left: Int) {
         guard case .starting = state else { return }

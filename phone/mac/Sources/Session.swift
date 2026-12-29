@@ -11,7 +11,8 @@ final class Session {
 
     private let standIn: StandInWindow, synthetic: Bool, game: Game?
     private var source: MediaSource?, target: Target?
-    private let video = VideoEncoder(), audio = AudioEncoder(), input = Input()
+    private let video = VideoEncoder(), audio = AudioEncoder(), input = Input(), bridge = Bridge()
+    private var most = 8_000_000
     private let encodeQ = DispatchQueue(label: "encode", qos: .userInteractive), audioQ = DispatchQueue(label: "audio.encode", qos: .userInteractive)
     private var last: (CVPixelBuffer, CMTime)? // encodeQ
     private var lastSent = CMTime.zero // encodeQ
@@ -50,6 +51,9 @@ final class Session {
         guard !connected, !ended else { return }
         connected = true; lastHeard = Date(); onConnected?()
         standIn.onClick = { [weak self] p in self?.send(["t": "clicked", "x": p.x, "y": p.y]) }
+        // Each side only hears what the other says, so either can be newer.
+        bridge.onUp = { [weak self] up in self?.send(["t": "bridge", "up": up]) }
+        bridge.onMessage = { [weak self] m in self?.send(["t": "game", "m": m]) }
         pickSource()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
     }
@@ -77,6 +81,8 @@ final class Session {
             if let f = Target.currentFrame(g.id) { g.frame = f }
             input.move(x, y, in: g)
         case "report": log("phone: \(m.filter { $0.key != "v" && $0.key != "t" }.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))")
+        case "game": if let g = m["m"] as? [String: Any] { bridge.pass(g) }
+        case "quality": if let q = num("max") { most = Int(min(max(q, 800_000), 8_000_000)); if video.bitrate > most { video.setBitrate(most) } }
         case "bye": end("phone left")
         case "stop": onStop?(); end("stopped from the phone")
         case "retry": hadGame = false; game?.retry(); game?.start()
@@ -118,7 +124,7 @@ final class Session {
         lock.lock(); let est = estimate; lock.unlock()
         var b = video.bitrate
         if strained { b = min(b * 3 / 4, est > 0 ? est : b); calm = 0 } else { calm += 1; if calm > 2 { b = b * 11 / 10 } }
-        b = min(max(b, 600_000), 8_000_000)
+        b = min(max(b, 600_000), most)
         if strained { log(String(format: "link strained: rtt=%.0f best=%.0f lost=%.0f of %.0f, target %d", rtt, best, lost, received, b / 1000)) }
         if b != video.bitrate { video.setBitrate(b) }
     }
@@ -169,12 +175,14 @@ final class Session {
         do {
             try await s.start()
             if ended { s.stop(); return }
-            source = s; target = t; onSource?(name); send(["t": "source", "name": name, "test": t?.isStandIn ?? true])
+            source = s; target = t; onSource?(name); send(["t": "source", "name": name, "test": t?.isStandIn ?? true, "quality": true])
         } catch { log("capture: could not start: \(error)"); send(["t": "problem", "text": "The Mac could not capture the window: \(error.localizedDescription)"]) }
     }
 
     private func tick() {
         if Date().timeIntervalSince(lastHeard) > 6 { end("phone went quiet"); return }
+        if Date().timeIntervalSince(lastHeard) > 2.5 { bridge.letGo() }
+        if game?.pid != nil || isDev && ProcessInfo.processInfo.environment["PRIMORDIA_BRIDGE"] != nil { bridge.connect() }
         ticks += 1
         if ticks % 2 == 0 || source == nil { pickSource() }
         sendState()
@@ -192,6 +200,7 @@ final class Session {
     func end(_ why: String) {
         guard !ended else { return }
         ended = true; log("session ended: \(why)")
+        bridge.onUp = nil; bridge.onMessage = nil; bridge.close()
         timer?.invalidate(); source?.stop(); source = nil; standIn.onClick = nil; standIn.hide()
         encodeQ.async { [video] in video.stop() }
         transport.close()

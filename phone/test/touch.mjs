@@ -1,0 +1,51 @@
+// Plays on the touch controls with several fingers and checks what the game would hear: node --experimental-websocket touch.mjs [file for the messages]
+import { writeFileSync } from 'node:fs';
+import { open, sleep } from './browser.mjs';
+const { cmd, js, url, close } = await open();
+await cmd('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+await cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+await cmd('Page.navigate', { url }); await sleep(700);
+await js(`window.sent = []; channel = { readyState: 'open', send: s => { const m = JSON.parse(s); if (m.t === 'game') sent.push(m.m); } }; wanted = true; $('start').hidden = true; showState({ state: 'playing' });
+  Object.defineProperty(video, 'videoWidth', { value: 1280 }); Object.defineProperty(video, 'videoHeight', { value: 720 });`);
+const state = (kind, ctx = null, typing = false) => js(`receive({ v: 1, t: 'game', m: { t: 'state', kind: '${kind}', ctx: ${ctx ? `'${ctx}'` : null}, typing: ${typing}, slot: 0, gui: { w: 427, h: 240 } } })`);
+await js(`receive({ v: 1, t: 'bridge', up: true }); receive({ v: 1, t: 'game', m: { t: 'hello', keys: ['heavy', 'evade', 'ability1', 'actions', 'journal', 'give_up'].map(k => ({ id: 'key.primordia.' + k, name: k })) } })`);
+const all = [], down = new Map(); let failed = 0;
+const fingers = type => cmd('Input.dispatchTouchEvent', { type, touchPoints: [...down].map(([id, [x, y]]) => ({ id, x, y })) });
+const put = async (id, x, y) => { down.set(id, [x, y]); await fingers('touchStart'); await sleep(20); };
+const slide = async (id, x, y, n = 8) => { const [a, b] = down.get(id); for (let i = 1; i <= n; i++) { down.set(id, [a + (x - a) * i / n, b + (y - b) * i / n]); await fingers('touchMove'); await sleep(12); } await sleep(20); };
+const lift = async id => { const [x, y] = down.get(id); down.delete(id); await cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, x, y }] }); await sleep(40); };
+const heard = async () => { const m = JSON.parse(await js('JSON.stringify(sent.splice(0))')); all.push(...m); return m; };
+const middle = async id => JSON.parse(await js(`(() => { const r = document.querySelector('[data-id="${id}"]').getBoundingClientRect(); return JSON.stringify([r.x + r.width / 2, r.y + r.height / 2]); })()`));
+const check = (what, ok, got) => { if (!ok) failed++; console.log(ok ? 'ok  ' : 'FAIL', what, ok ? '' : JSON.stringify(got).slice(0, 500)); };
+const keys = m => m.filter(k => k.t === 'key').map(k => k.id.replace(/key\.(primordia\.)?/, '') + (k.down ? '+' : '-')).join(' '), ptrs = m => m.filter(k => k.t === 'ptr').map(k => k.p[0] + k.b).join(' ');
+let m;
+
+await state('world', 'afoot'); await heard();
+await put(1, 120, 280); await slide(1, 120, 235); await sleep(200); m = await heard();
+check('stick forward walks, about 20 times a second', m.filter(k => k.t === 'move').length >= 5 && m.at(-1).y > 0.8 && Math.abs(m.at(-1).x) < 0.1 && !m.at(-1).run, m);
+await slide(1, 120, 200); await sleep(80); m = await heard(); check('past the rim runs', m.at(-1).run && m.at(-1).y === 1, m);
+await put(2, 500, 150); await slide(2, 600, 170); m = await heard(); const turn = m.filter(k => k.t === 'look').reduce((a, k) => [a[0] + k.dx, a[1] + k.dy], [0, 0]);
+check('turning while walking', m.some(k => k.t === 'move') && turn[0] > 24 && turn[0] < 34 && turn[1] > 4 && turn[1] < 8, turn);
+const at = await middle('key.attack'); await put(3, ...at); await slide(3, at[0] - 60, at[1]); m = await heard();
+check('attack held with a third finger, and aims', keys(m) === 'attack+' && m.some(k => k.t === 'look' && k.dx < 0), m);
+await lift(3); check('attack let go', keys(m = await heard()) === 'attack-', m);
+await lift(2); await lift(1); m = await heard(); check('stick let go stops', m.filter(k => k.t === 'move').at(-1).y === 0, m); await sleep(150); check('and stays quiet', (m = await heard()).length === 0, m);
+await put(1, ...await middle('key.sneak')); await lift(1); check('sneak stays on', keys(m = await heard()) === 'sneak+', m); await put(1, ...await middle('key.sneak')); await lift(1); check('sneak off', keys(m = await heard()) === 'sneak-', m);
+const slot = i => [422 + (-91 + 1 + 20 * i + 10) * 693.3 / 427, 372]; for (const i of [2, 5]) { await put(1, ...slot(i)); await lift(1); check(`slot ${i + 1}`, keys(m = await heard()) === `hotbar.${i + 1}+ hotbar.${i + 1}-`, m); }
+await put(1, ...await middle('pause')); await lift(1); check('pause is Escape', (m = await heard()).length === 1 && m[0].code === 256, m);
+await put(1, 120, 280); await slide(1, 120, 230); await put(2, ...await middle('key.jump')); await heard(); await state('container'); m = await heard();
+check('a screen opening lets go of all', keys(m) === 'jump-' && m.some(k => k.t === 'move' && k.y === 0), m); await lift(1); await lift(2); m = await heard(); check('fingers left over do nothing', m.length === 0, m);
+
+await put(1, 400, 200); await lift(1); m = await heard(); check('tap on a screen clicks there', ptrs(m) === 'm0 d0 u0' && Math.abs(m[1].x - (400 - 75.3) / 693.3) < 0.01, m);
+await put(1, 300, 200); await slide(1, 400, 220); await lift(1); m = await heard(); check('drag', /^m0 d0( m0)+ u0$/.test(ptrs(m)), m);
+await put(1, 300, 200); await sleep(600); await lift(1); check('long press is a right click', ptrs(m = await heard()) === 'm0 d1 u1', m);
+await put(1, 350, 200); await put(2, 450, 200); await heard(); await slide(2, 560, 200, 16); m = await heard(); check('pinch out scrolls up', m.filter(k => k.t === 'scroll').reduce((a, k) => a + k.dy, 0) >= 3 && !ptrs(m), m); await lift(2); await lift(1); check('and does not click', !ptrs(m = await heard()), m);
+await state('editor'); await heard(); await put(1, 350, 200); await put(2, 400, 200); await heard(); for (let i = 1; i < 9; i++) { down.set(1, [350 + i * 6, 200]); down.set(2, [400 + i * 6, 200]); await fingers('touchMove'); await sleep(12); } await lift(1); await lift(2); check('two fingers turn the model', /^d1( m1)+ u1$/.test(ptrs(m = await heard())), m);
+await state('world', 'afoot'); await heard(); await put(1, ...await middle('key.primordia.actions')); await lift(1); await state('wheel'); check('wheel stays open after the tap', keys(m = await heard()) === 'actions+', m);
+await put(1, 422, 100); await lift(1); await sleep(150); m = await heard(); check('picking from the wheel', ptrs(m) === 'm0 d0 u0' && keys(m) === 'actions-' && m.at(-1).t === 'key', m);
+await state('chat', null, true); await cmd('Input.insertText', { text: 'hi there' }); await sleep(50); m = await heard(); check('typing', m.map(k => k.s || '').join('') === 'hi there', m);
+await cmd('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 }); await cmd('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(50); m = await heard(); check('Backspace and Enter', m.map(k => k.code).join() === '259,257', m);
+await state('world', 'downed'); await heard(); await put(1, ...await middle('key.primordia.give_up')); m = await heard(); await js(`receive({ v: 1, t: 'bridge', up: false })`); check('losing the game lets go', keys(m) === 'give_up+' && keys(m = await heard()) === 'give_up-', m); await lift(1);
+check('no controls without the game', await js(`$('touch').hidden`), 0);
+if (process.argv[2]) writeFileSync(process.argv[2], all.map(o => JSON.stringify(o)).join('\n') + '\n');
+console.log(failed ? `${failed} failed` : 'all passed'); await close(); process.exit(failed ? 1 : 0);

@@ -129,58 +129,82 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     // MARK: menu
+    var canRecord: Bool { synthetic || CGPreflightScreenCaptureAccess() }
+    /// Why the game did not open, unless something is being played anyway.
+    var gameProblem: String? { if case .failed(let why)? = game?.state, !(streaming && !sourceName.isEmpty) { return why }; return nil }
     var status: String {
         if let problem { return problem }
         if info == nil { return "Waiting for Tailscale" }
-        if !synthetic, !CGPreflightScreenCaptureAccess() { return "Needs the Screen Recording switch" }
-        if streaming {
-            if !sourceName.isEmpty { return "Phone is playing" }
-            return game?.progress != nil ? "Phone connected, starting the game" : "Phone connected"
-        }
+        if !canRecord { return "Screen Recording is off" }
+        if gameProblem != nil { return "The game could not open" }
+        if streaming { return sourceName.isEmpty ? "Phone connected" : "Phone is playing" }
         return "Ready for your phone"
+    }
+    /// The smaller lines under the status.
+    var details: [String] {
+        var d: [String] = []
+        if problem != nil { d.append("Quit this one and use the other") }
+        else if info == nil { d.append("Open Tailscale on this Mac and sign in") }
+        else if !canRecord { d.append("Turn it on so your phone can show the game") }
+        if let g = gameStatus { d.append(g.hasSuffix(".") ? String(g.dropLast()) : g) }
+        if Power.onBattery { d.append("On battery, this Mac may sleep while it waits") }
+        return d
     }
     var gameStatus: String? {
         guard let game else { return nil }
         switch game.state {
-        case .stopped: return "Game: closed, opens when a phone connects"
-        case .starting: return "Game: starting"
-        case .closing: return "Game: saving and closing"
+        case .stopped: return streaming ? "The game is closed" : problem == nil && info != nil && canRecord ? "The game opens when a phone connects" : nil
+        case .starting: return "The game is starting"
+        case .closing: return "The game is saving and closing"
         case .failed(let why): return why
         case .running:
-            guard let t = game.closesAt else { return "Game: open" }
-            let s = max(0, t.timeIntervalSinceNow)
-            return s > 60 ? "Game: closes in \(Int((s / 60).rounded(.up))) min" : "Game: closes in less than a minute"
+            guard let t = game.closesAt else { return "The game is open" }
+            let m = Int((max(0, t.timeIntervalSinceNow) / 60).rounded(.up))
+            return m > 1 ? "The game closes in \(m) minutes" : "The game closes in less than a minute"
         }
     }
     func updateIcon() {
-        item.button?.image = NSImage(systemSymbolName: streaming ? "iphone.radiowaves.left.and.right" : info == nil || problem != nil ? "iphone.slash" : "iphone", accessibilityDescription: appName)
-        item.button?.toolTip = "\(appName): \(status)"
+        let stuck = problem != nil || info == nil || !canRecord
+        let icon = (gameProblem != nil ? Crest.problem : streaming ? .playing : stuck ? .problem : .idle).image
+        icon.accessibilityDescription = "\(appName): \(status)"
+        item.button?.image = icon; item.button?.toolTip = "\(appName): \(status)"
     }
     func menuNeedsUpdate(_ m: NSMenu) {
         m.removeAllItems(); m.autoenablesItems = false
-        note(m, status)
-        if let g = gameStatus { note(m, g) }
-        if Power.onBattery { note(m, "On battery: the Mac may sleep while waiting") }
-        if !synthetic, !CGPreflightScreenCaptureAccess() { add(m, "Open Screen Recording Settings…", #selector(openRecording)) }
-        if !synthetic, !Input.allowed { add(m, "Allow Touch Control…", #selector(openAccess)) }
-        m.addItem(.separator())
-        if let i = info { add(m, "Copy Phone Address (\(i.url))", #selector(copyAddress)) }
-        if let i = info { add(m, "Copy Number Address (\(i.numberURL))", #selector(copyNumber)) }
+        let top = m.addItem(withTitle: status, action: nil, keyEquivalent: ""); top.isEnabled = false
+        top.view = StatusHeader(crest: webRoot.appendingPathComponent("crest.png"), title: status, details: details)
+        if !canRecord { add(m, "Open Screen Recording Settings…", #selector(openRecording)).image = Self.warning }
+        if !synthetic, !Input.allowed { add(m, "Allow Touch Control…", #selector(openAccess)).image = Self.warning }
+        if let i = info {
+            m.addItem(.separator())
+            addAddress(m, "Copy Phone Address", i.url, #selector(copyAddress)).toolTip = "Open this address in your phone's browser"
+            addAddress(m, "Copy Number Address", i.numberURL, #selector(copyNumber)).toolTip = "Use this one if your phone cannot find the first"
+        }
+        let canClose = game?.state == .running && !streaming
+        if session != nil || canClose { m.addItem(.separator()) }
         if session != nil { add(m, "Disconnect Phone", #selector(disconnect)) }
-        if let game, game.state == .running, !streaming { add(m, "Close Game Now", #selector(closeGame)) }
+        if canClose { add(m, "Close Game Now", #selector(closeGame)) }
         m.addItem(.separator())
-        add(m, "Keep Screen Dark While Streaming", #selector(toggleDark), Power.darkWhileStreaming)
+        add(m, "Keep Screen Dark While Playing", #selector(toggleDark), Power.darkWhileStreaming)
         add(m, "Keep Screen Dark While Waiting", #selector(toggleWaiting), Power.darkWhileWaiting)
         if game != nil {
+            m.addItem(.separator())
             add(m, "Keep Game Running", #selector(toggleKeep), Game.keepRunning)
             let sub = NSMenu(); sub.autoenablesItems = false
             for n in [1, 5, 15, 30] { let i = add(sub, n == 1 ? "1 Minute" : "\(n) Minutes", #selector(setGrace(_:)), n == Game.graceMinutes); i.tag = n }
             let i = m.addItem(withTitle: "Close Game After Phone Leaves", action: nil, keyEquivalent: ""); i.submenu = sub; i.isEnabled = !Game.keepRunning
         }
+        m.addItem(.separator())
         if !isDev { add(m, "Start at Login", #selector(toggleLogin), SMAppService.mainApp.status == .enabled) }
-        m.addItem(.separator()); add(m, "Quit \(appName)", #selector(quit)).keyEquivalent = "q"
+        add(m, "Quit \(appName)", #selector(quit)).keyEquivalent = "q"
     }
-    func note(_ m: NSMenu, _ t: String) { m.addItem(withTitle: t, action: nil, keyEquivalent: "").isEnabled = false }
+    static let warning = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Needs attention")
+    /// The address sits under the title, so it can also be read and typed by hand.
+    func addAddress(_ m: NSMenu, _ t: String, _ address: String, _ a: Selector) -> NSMenuItem {
+        let i = add(m, t, a)
+        if #available(macOS 14.4, *) { i.subtitle = address } else { i.title = "\(t) (\(address))" }
+        return i
+    }
     @discardableResult func add(_ m: NSMenu, _ t: String, _ a: Selector, _ on: Bool = false) -> NSMenuItem {
         let i = m.addItem(withTitle: t, action: a, keyEquivalent: ""); i.target = self; i.state = on ? .on : .off; return i
     }

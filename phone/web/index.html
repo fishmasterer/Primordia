@@ -83,6 +83,25 @@
   @keyframes spark { from { opacity: 1; transform: scale(2); } to { opacity: 0; transform: scale(1); } }
   #turn { display: none; }
 
+  /* Touch controls. controls.js places the buttons. */
+  #touch { position: fixed; inset: 0; touch-action: none; }
+  #pad > button { position: fixed; display: grid; place-items: center; width: calc(24px * var(--k)); height: calc(24px * var(--k)); margin: calc(-12px * var(--k)); opacity: .68; touch-action: none;
+    background: url(ui-medallion.png) 0 0 / 100% 100%; image-rendering: pixelated; }
+  #pad > button::before { content: ""; position: absolute; inset: -4px; } /* a little more to hit */
+  #pad > button.on { opacity: 1; filter: brightness(1.35); }
+  #pad > button.top { background: none; width: 48px; height: 48px; margin: -24px; opacity: .8; filter: drop-shadow(0 2px 0 #070d10); }
+  #pad > button.top.on { opacity: 1; filter: brightness(1.35); }
+  #pad i { display: block; width: calc(var(--n) * var(--s) * 1px); height: calc(var(--n) * var(--s) * 1px); background: url(signs.png) calc(var(--i) * -16px * var(--s)) 0 / auto calc(16px * var(--s)); pointer-events: none; }
+  #pad .flip i { transform: scaleY(-1); }
+  #pad span { position: absolute; top: 100%; left: 50%; transform: translate(-50%, -9px); font: 9px/11px "Primordia Body", system-ui; color: var(--text); text-shadow: 1px 0 var(--ink), -1px 0 var(--ink), 0 1px var(--ink), 0 -1px var(--ink); white-space: nowrap; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  #pad.named span { opacity: 1; }
+  #stick { position: fixed; width: 120px; height: 120px; margin: -60px; opacity: .3; pointer-events: none; background: url(ui-medallion_rim.png) 0 0 / 100% 100%; image-rendering: pixelated; }
+  #stick i { position: absolute; left: 36px; top: 36px; width: 48px; height: 48px; background: url(ui-medallion.png) 0 0 / 100% 100%; image-rendering: pixelated; }
+  #stick.on { opacity: .75; } #stick.run { filter: brightness(1.35); }
+  #esc, #keys { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: max(env(safe-area-inset-left) - 38px, 8px); min-height: 44px; border-width: calc(5 * var(--p)); padding: 0 calc(3 * var(--p)); opacity: .85; }
+  #keys { top: calc(env(safe-area-inset-top) + 60px); }
+  #typing { position: fixed; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
+
   @media (orientation: portrait) {
     #start .tag { margin-bottom: 0; } #start .logo { margin-top: 13vh; }
     #start .state { margin-top: calc(7 * var(--p)); }
@@ -90,7 +109,7 @@
     #start { padding-bottom: calc(var(--b) + 3vh); }
     #wait:not(.halt) { padding-bottom: calc(var(--b) + 5vh); }
     #turn:not([hidden]) { display: block; position: fixed; left: 0; right: 0; top: calc(50% + 28.125vw + 20px); text-align: center; color: var(--muted); }
-    #menu { right: 10px; }
+    #menu { right: 10px; } #touch.play { visibility: hidden; }
     #sheet, #wait { padding-left: 10px; padding-right: 10px; }
   }
   @media (orientation: landscape) and (max-height: 345px) { .scene { bottom: -36px; } }
@@ -102,6 +121,12 @@
 <audio id="audio" autoplay></audio>
 <p id="turn" hidden>Turn your phone sideways</p>
 <button id="menu" aria-label="Menu" hidden><img src="crest.png" alt=""></button>
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <div id="pad"></div>
+  <button id="esc" class="btn ui">Back</button><button id="keys" class="btn ui">Type</button>
+</div>
+<input id="typing" aria-label="Type into the game" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" tabindex="-1">
 <div id="spark"></div>
 
 <div class="scene" id="scene"></div>
@@ -128,11 +153,13 @@
   <div class="panel ui" role="dialog" aria-label="Menu">
     <div class="row"><span>Sound</span><button id="sound" class="btn ui" aria-pressed="true">On</button></div>
     <div class="row" id="qrow" hidden><span>Picture</span><button id="quality" class="btn ui">Best</button></div>
+    <div class="row" id="lrow" hidden><span>Turning</span><button id="lookspeed" class="btn ui">Normal</button></div>
     <div class="well ui"><span><b id="s1">-</b>Delay</span><span><b id="s2">-</b>Frames</span><span><b id="s3">-</b>GB/hour</span></div>
     <div class="ends"><button id="stop" class="btn ui">Stop</button><button id="back" class="btn gold ui">Keep playing</button></div>
   </div>
 </div>
 <div id="note" class="chip ui" role="status" hidden></div>
+<script src="controls.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

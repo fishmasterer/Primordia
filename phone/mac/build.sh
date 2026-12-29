@@ -9,7 +9,7 @@ C="$APP/Contents"
 rm -rf "$APP"; mkdir -p "$C/MacOS" "$C/Resources"
 xcrun swiftc -swift-version 5 -O -target arm64-apple-macosx14.0 Sources/*.swift -o "$C/MacOS/$EXE" \
   -I Sources/CRTC -Xcc -I"$D/include" -Xcc -DRTC_STATIC -L"$D/lib" -ldatachannel -ljuice -lusrsctp -lsrtp2 -lmbedtls -lmbedx509 -lmbedcrypto -leverest -lp256m -lc++
-sed "s/>PrimordiaLink</>$EXE</" Info.plist > "$C/Info.plist"; cp -R ../web "$C/Resources/web"
+sed "s/>PrimordiaLink</>$EXE</" Info.plist > "$C/Info.plist"; cp -R ../web "$C/Resources/web"; cp art/AppIcon.icns "$C/Resources/"
 ID="Primordia Link Local Signing"
 if [[ "$1" == --unsigned ]]; then # for --synthetic runs, which need no permissions
   codesign -s - --force "$APP" 2>/dev/null; echo "built: $PWD/$APP"; exit 0

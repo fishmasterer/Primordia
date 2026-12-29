@@ -11,6 +11,7 @@ window.link = { stats: {}, events: [] }; // for looking at from a debugger
 function send(t, data) {
   if (channel && channel.readyState === 'open') channel.send(JSON.stringify({ v: VERSION, t, ...data }));
 }
+const controls = Controls(m => send('game', { m }), picture, (x, y) => spark(x, y));
 function note(text, ms = 4000) {
   clearTimeout(noteTimer);
   $('note').textContent = text; $('note').hidden = !text;
@@ -27,6 +28,7 @@ function look() {
   const covered = !$('start').hidden || !$('wait').hidden;
   $('scene').hidden = !covered; $('scene').classList.toggle('night', $('start').hidden && $('wait').classList.contains('halt'));
   $('menu').hidden = $('turn').hidden = covered || !wanted;
+  controls.show(!covered && wanted);
   if (covered) stroll();
 }
 
@@ -149,6 +151,7 @@ async function connect() {
   }
 }
 function drop() {
+  controls.bridge(false);
   const p = pc; pc = null; channel = null; prev = null; best = Infinity; trueDelay = []; still = 0; repairs = [];
   if (p) { p.onconnectionstatechange = null; p.close(); }
 }
@@ -173,6 +176,8 @@ function receive(m) {
     case 'mac': mac = m; break;
     case 'state': showState(m); break;
     case 'source': isTest = m.test; trueDelay = []; $('qrow').hidden = !m.quality; if (m.quality) sendQuality(); if (m.test) note('Showing the test picture'); break;
+    case 'bridge': controls.bridge(m.up); break;
+    case 'game': controls.receive(m.m); break;
     case 'problem': note(m.text, 0); break;
     case 'tapFailed':
       note(m.why === 'no-permission' ? 'Touch is off. On your Mac, open Primordia Link\'s menu and choose Allow Touch Control.' : 'Another window was in the way. Tap again.'); break;
@@ -187,7 +192,7 @@ function finish(sub, button) {
 // The menu behind the crest.
 let asked = 0;
 function calmStop() { clearTimeout(asked); asked = 0; $('stop').textContent = 'Stop'; $('stop').classList.remove('asked'); $('back').textContent = 'Keep playing'; }
-$('menu').addEventListener('click', () => { calmStop(); $('sheet').hidden = false; });
+$('menu').addEventListener('click', () => { calmStop(); $('sheet').hidden = false; $('lrow').hidden = !controls.on; controls.letGo(); });
 $('back').addEventListener('click', () => { $('sheet').hidden = true; });
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = true; });
 $('stop').addEventListener('click', () => {
@@ -201,6 +206,9 @@ $('sound').addEventListener('click', () => {
 let saver = false; try { saver = localStorage.saver === '1'; } catch { /* private window */ }
 function sendQuality() { $('quality').textContent = saver ? 'Save data' : 'Best'; send('quality', { max: saver ? 1500000 : 8000000 }); }
 $('quality').addEventListener('click', () => { saver = !saver; try { localStorage.saver = saver ? '1' : '0'; } catch { /* private window */ } sendQuality(); });
+
+$('lookspeed').textContent = controls.speedName();
+$('lookspeed').addEventListener('click', () => { $('lookspeed').textContent = controls.nextSpeed(); });
 
 $('again').addEventListener('click', () => { if (action) action(); });
 // The numbers let the Mac pick a bitrate the connection can carry.
@@ -278,7 +286,7 @@ function picture() {
 }
 let touch = null;
 video.addEventListener('pointerdown', e => {
-  if (touch || !e.isPrimary) return;
+  if (touch || !e.isPrimary || controls.on) return;
   try { video.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
   touch = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, at: e.timeStamp, moved: false };
 });

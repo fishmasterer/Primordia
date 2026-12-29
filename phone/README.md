@@ -110,12 +110,26 @@ JSON over a WebRTC data channel, each with `"v": 1` and a type `"t"`. Unknown ty
 | `tapFailed` `why` | `no-permission` or `covered` |
 | `problem` `text` | Something to show the player |
 | `replaced` | Another phone took over |
+| `bridge` `up` | Whether the game itself is listening (see Touch controls) |
+| `game` `m` | A message from the game, passed on as it is |
+
+From the phone, `game` `m` goes to the game the same way, and `quality` `max` caps the bitrate in bits a second.
 
 The log is `~/Library/Logs/Primordia Link.log`.
 
 ### iPhones
 
 Safari may refuse to start even a silent video without a tap (Low Power Mode does this), and then shows one still frame while everything else looks healthy. The page therefore starts picture and sound inside the first tap, and asks for another tap if that is refused.
+
+### Touch controls
+
+The mod listens on 127.0.0.1 port 47810 when it is started with `-Dprimordia.phone`, and takes walking, turning, buttons, touches and typing as JSON lines (`docs/phone.md`). The app adds that setting, and a random token kept in `~/Library/Application Support/Primordia Link/game-token`, to the "Primordia Phone" copy's own Java arguments just before Prism opens. `Bridge.swift` passes messages along and lets go of everything when the phone leaves or goes quiet for 2.5 seconds.
+
+`web/controls.js` draws the controls and picks them by what the game says is going on. Button places are in `LAYOUT`. With an older mod there is no bridge: the buttons stay hidden, a tap clicks and a drag moves the mouse.
+
+### Art
+
+`art.py` makes the page's pictures and fonts, and the app icon, out of the mod's own. Run it again when those change. Everything is drawn at whole multiples of its pixels.
 
 ## Checks
 
@@ -128,3 +142,15 @@ node --experimental-websocket phone/test/check.mjs http://my-mac/ 15
 ```bash
 phone/test/dark.sh http://my-mac/
 ```
+
+These two need no app. The first plays on the touch controls with several fingers and checks every message; the second photographs every screen at phone sizes.
+
+```bash
+node --experimental-websocket phone/test/touch.mjs
+```
+
+```bash
+node --experimental-websocket phone/test/shots.mjs design picture-of-the-game.png
+```
+
+`test/fake-game.py` stands in for the mod's side of the touch controls.
