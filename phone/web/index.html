@@ -88,6 +88,7 @@
   #touch { position: fixed; inset: 0; touch-action: none; }
   .key { position: absolute; width: calc(22 * var(--k)); height: calc(23 * var(--k)); background: url(ui-key.png) 0 0 / 100% 100%; image-rendering: pixelated; touch-action: none; }
   #pad > .key, #top > .key { position: fixed; margin: calc(-11.5 * var(--k)) calc(-11 * var(--k)); }
+  #top:not(.two) > .key span { left: auto; right: 100%; top: 50%; transform: translate(-3px, -50%); } /* names beside them, as they stand in a column */
   .key::before { content: ""; position: absolute; inset: -4px; } .key.small::before { inset: -7px; } /* a little more to hit */
   .key i { position: absolute; left: calc(3 * var(--k)); top: calc(2 * var(--k)); width: calc(16 * var(--k)); height: calc(16 * var(--k)); background: #0d0f0f; pointer-events: none;
     -webkit-mask: url(signs.png) calc(var(--i) * -16 * var(--k)) 0 / auto calc(16 * var(--k)) no-repeat; mask: url(signs.png) calc(var(--i) * -16 * var(--k)) 0 / auto calc(16 * var(--k)) no-repeat; }

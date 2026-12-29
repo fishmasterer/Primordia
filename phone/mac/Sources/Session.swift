@@ -143,6 +143,8 @@ final class Session {
                         // Nothing to show yet, or no longer. The phone shows the state instead.
                         if source != nil { source?.stop(); source = nil; target = nil; encodeQ.async { self.last = nil }; onSource?("") }
                         if case .stopped = game.state, !hadGame { game.start() }
+                        // Stage Manager shrinks the game into its side strip when another app comes to the front.
+                        if let pid = game.pid { Input.front(pid) }
                         return
                     }
                     hadGame = true
@@ -155,7 +157,7 @@ final class Session {
                 } else { standIn.hide() }
                 guard let t, !ended else { return }
                 if source != nil, let o = target, o.id == t.id, o.frame.size == t.frame.size { return }
-                if !t.isStandIn { NSRunningApplication(processIdentifier: t.pid)?.activate(options: [.activateAllWindows]) }
+                if !t.isStandIn { Input.front(t.pid) }
                 await use(WindowSource(t), t, t.name)
             } catch {
                 log("capture: \(error)")

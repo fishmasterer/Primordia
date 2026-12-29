@@ -41,6 +41,7 @@ final class WebRTCTransport: Transport {
     init?(bindAddress: String) {
         let id: Int32 = bindAddress.withCString { addr in
             var c = rtcConfiguration(); c.bindAddress = addr; c.disableAutoNegotiation = true; c.mtu = 1280
+            c.portRangeBegin = 47820; c.portRangeEnd = 47839 // UDP; a small fixed range, so that a Tailscale rule for guests can name it
             return rtcCreatePeerConnection(&c)
         }
         guard id >= 0 else { return nil }

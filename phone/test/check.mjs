@@ -8,7 +8,7 @@ import { join } from 'node:path';
 const [url, secs = '15', shot = '', tap = '', drag = ''] = process.argv.slice(2);
 const dir = mkdtempSync(join(tmpdir(), 'primordia-check-'));
 const chrome = spawn('/usr/bin/arch',
-  ['-arm64', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--mute-audio', '--window-position=0,40', '--window-size=700,460', '--no-default-browser-check', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  ['-arm64', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '--remote-debugging-port=0', ...(process.env.HEADLESS ? ['--headless=new', '--use-mock-keychain'] : []), `--user-data-dir=${dir}`, '--no-first-run', '--mute-audio', '--window-position=0,40', '--window-size=700,460', '--no-default-browser-check', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 try {
   const port = await new Promise((ok, no) => {
@@ -39,7 +39,7 @@ try {
     poke('touchEnd', []);
   };
   await cmd('Runtime.enable'); await cmd('Log.enable'); await cmd('Page.enable');
-  await cmd('Emulation.setDeviceMetricsOverride', { width: 667, height: 320, deviceScaleFactor: 2, mobile: true });
+  await cmd('Emulation.setDeviceMetricsOverride', { width: +(process.env.W || 667), height: +(process.env.H || 320), deviceScaleFactor: 2, mobile: true });
   await cmd('Emulation.setTouchEmulationEnabled', { enabled: true });
   await cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'Element.prototype.requestFullscreen = undefined' }); // a full-screen test window would cover the Mac
   const nav = (await cmd('Page.navigate', { url })).result;
@@ -60,6 +60,11 @@ try {
       if (c === 'quit') break;
       if (c === 'tap') { await touch([await at(a)]); await sleep(300); console.log('tapped', a); }
       if (c === 'shot') { writeFileSync(a, Buffer.from((await cmd('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); console.log('saved', a); }
+      // On the touch controls: key <id> [ms to hold] | walk dx,dy ms (points from the stick's middle) | js <expression>
+      if (c === 'js') console.log(await js(a));
+      if (c === 'key') { const [k, ms = 60] = a.split(' '), r = JSON.parse(await js(`(() => { const e = document.querySelector('#pad [data-id="${k}"], #top [data-id="${k}"], #more[data-id="${k}"]') || $('${k}'); if (!e) return 'null'; const r = e.getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()`));
+        if (r) { poke('touchStart', [r]); await sleep(+ms); poke('touchEnd', []); await sleep(200); } console.log(r ? 'pressed' : 'NO SUCH KEY', a); }
+      if (c === 'walk') { const [d, ms] = a.split(' '), [dx, dy] = d.split(',').map(Number), r = JSON.parse(await js(`(() => { const r = $('stick').getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()`)); poke('touchStart', [r]); for (let i = 1; i <= 6; i++) { await sleep(16); poke('touchMove', [{ x: r.x + dx * i / 6, y: r.y + dy * i / 6 }]); } await sleep(+ms); poke('touchEnd', []); await sleep(100); console.log('walked', a); }
       if (c === 'stats') console.log(await js('JSON.stringify({ ...link.stats, state, wait: $("wait").hidden ? "" : $("wtitle").textContent + " / " + $("wsub").textContent })'));
       if (c === 'drag') { const f = await at('0.4,0.4'), [dx, dy] = a.split(',').map(Number), t = await at(`${0.4 + dx},${0.4 + dy}`); await touch(Array.from({ length: 21 }, (_, i) => ({ x: f.x + (t.x - f.x) * i / 20, y: f.y + (t.y - f.y) * i / 20 }))); console.log('dragged', a); }
       if (c === 'stop') { process.env.STOP = '1'; break; }

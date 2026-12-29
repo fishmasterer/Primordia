@@ -15,8 +15,8 @@ const SETS = {
 };
 /** Where the middle of each key is, in points from the bottom corner of the safe area: [x, y, large]. Negative x counts from the left. */
 const PLACES = {
-  'key.jump': [32, 110, 1], 'key.sneak': [32, 41, 1], 'key.attack': [100, 76, 1], 'key.use': [168, 76, 1],
-  heavy: [150, 18], evade: [100, 18], ability3: [86, 134], ability2: [136, 134], ability1: [186, 134], style_ability: [32, 168],
+  'key.jump': [32, 110, 1], 'key.sneak': [32, 41, 1], 'key.attack': [100, 82, 1], 'key.use': [168, 82, 1],
+  heavy: [150, 28], evade: [100, 28], ability3: [86, 134], ability2: [136, 134], ability1: [186, 134], style_ability: [32, 168],
   boost: [32, 110, 1], cut_throttle: [32, 41, 1], dock: [86, 134], ship_power: [136, 134], look_around: [150, 18],
   power_more: [100, 126, 1], power_less: [100, 26, 1], power_left: [166, 76, 1], power_right: [34, 76, 1], give_up: [100, 76, 1], stick: [-80, 80], pad: [-88, 88],
 };
@@ -107,14 +107,16 @@ function Controls(tell, picture, spark) {
     // Names show for a moment whenever the keys change.
     if (fresh) { clearTimeout(naming); layer.classList.toggle('named', set.length > 0); naming = setTimeout(() => layer.classList.remove('named'), 6000); }
   }
-  /** The small keys go beside the game's compass, which has the middle of the top edge, and "..." at the end of the game's own bar. */
+  /** The small keys go down the right edge under the crest, clear of the game's goals, compass and tribe along the top: one column, or two
+   *  where the screen is too low for one above the player's own keys. "..." goes at the end of the game's own bar. */
   function drawTop(world) {
-    const top = el('top'), p = picture(), g = game && game.gui || { w: 427, h: 240 }, k = p.w / g.w, x = p.x + (g.w / 2 + 92) * k, room = innerWidth - 62 - x;
+    const top = el('top'), p = picture(), g = game && game.gui || { w: 427, h: 240 }, k = p.w / g.w;
     top.hidden = !world; el('more').hidden = !world; if (!world) return;
-    const list = TOP.filter(([id]) => !id.startsWith(P) || names[id] || moving), step = Math.min(46, room / list.length);
+    const list = TOP.filter(([id]) => !id.startsWith(P) || names[id] || moving), step = 36, tall = innerHeight - 190 * fit() - 50 >= step * list.length;
+    top.classList.toggle('two', !tall);
     top.replaceChildren(...list.map(([id, s, name], i) => {
       const b = document.createElement('button'); b.dataset.id = id; b.className = 'key small'; b.setAttribute('aria-label', name); b.innerHTML = `<i style="--i:${SIGNS.indexOf(s)}"></i><span>${name}</span>`;
-      b.style.cssText = `--k:${crisp(33, 22)}px;left:${Math.round(x + step * (i + 0.5))}px;top:calc(env(safe-area-inset-top) + 24px);opacity:${own('all', 'clear', 0.72)}`; return b;
+      b.style.cssText = `--k:${crisp(33, 22)}px;right:calc(max(env(safe-area-inset-right), 12px) + ${32 + (tall ? 0 : (i % 2) * 44)}px);top:calc(env(safe-area-inset-top) + ${70 + (tall ? i * step : (i >> 1) * 42)}px);opacity:${own('all', 'clear', 0.72)}`; return b;
     }));
     const m = el('more'); m.style.cssText = `left:${Math.round(p.x + (g.w / 2 + 91) * k)}px;top:${Math.round(p.y + (g.h - 22) * k)}px;width:${Math.round(22 * k)}px;height:${Math.round(22 * k)}px`;
   }

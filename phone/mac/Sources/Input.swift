@@ -6,13 +6,22 @@ final class Input {
     static var allowed: Bool { AXIsProcessTrusted() }
     static func ask() { AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) }
 
+    /// Brings an app to the front. macOS often ignores `activate` from an app that is not in front itself, but not the accessibility way.
+    static func front(_ pid: pid_t) {
+        NSRunningApplication(processIdentifier: pid)?.activate(options: [.activateAllWindows])
+        let app = AXUIElementCreateApplication(pid); AXUIElementSetMessagingTimeout(app, 0.5)
+        AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+        var w: CFTypeRef?
+        if AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &w) == .success { for e in (w as? [AXUIElement] ?? []) { AXUIElementPerformAction(e, kAXRaiseAction as CFString) } }
+    }
+
     /// x and y run from 0 to 1 across the streamed picture. Returns why nothing was clicked, or nil when it was.
     func tap(_ x: Double, _ y: Double, in t: Target) -> String? {
         guard Self.allowed else { return "no-permission" }
         let c = t.content, p = CGPoint(x: c.minX + min(max(x, 0), 0.999) * c.width, y: c.minY + min(max(y, 0), 0.999) * c.height)
         // Something else may be on top of the game; never click on that.
         guard Self.topWindow(at: p) == t.id else {
-            NSRunningApplication(processIdentifier: t.pid)?.activate(options: [.activateAllWindows])
+            Self.front(t.pid)
             return "covered"
         }
         post(.mouseMoved, p); post(.leftMouseDown, p)
