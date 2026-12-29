@@ -22,7 +22,7 @@ finds it open wider stops it. That is also why it can take players at their word
 
 It exits with 0 when it worked, 1 when it failed, 2 for wrong use, 3 when it isn't set up, 4 when it must be stopped first, and says why
 on stderr. Settings are environment variables: `PRIMORDIA_SHARED_DIR` (`~/primordia-phone/shared-world`), `_PORT` (47700), `_MEMORY` (4G),
-`_IDLE` (300 seconds, 0 for never), `_KEEP` (12 backups), and `PRIMORDIA_JAVA`.
+`_IDLE` (300 seconds, 0 for never), `_VIEW` and `_SIMULATION` (8 and 6 chunks, below), `_KEEP` (12 backups), and `PRIMORDIA_JAVA`.
 
 **Status.** `state` is `not_set_up`, `stopped`, `starting`, `ready`, `stopping`. From `ready` on there are `players` (names), `tickMs` (of the
 50 there are: above that the world runs slow), `memoryMb`, `emptySeconds`, `port` and `at` (ms since 1970, written every 2 seconds). The
@@ -42,7 +42,8 @@ Each phone has its own copy of the game, in a folder of its own: two running gam
 prismlauncher --launch "<that phone's instance>" --offline "<player name>" --server 127.0.0.1:47700
 ```
 
-(`--offline` is in Prism Launcher's current code; `--help` says whether an older one has it.) For Solo, leave `--server` out and open the
+(`--offline` came with Prism Launcher 10.0.0. Without it, start the game's Java directly with `--username <name>
+--quickPlayMultiplayer 127.0.0.1:47700`: the same player to the server.) For Solo, leave `--server` out and open the
 phone's own save. Join only after `start` has come back.
 
 - **The name is the player.** The server knows somebody by their name alone: their creature, Nest, tribe and town hang on it. So the app keeps
@@ -61,11 +62,28 @@ the same port (stop the shared world first), and `PartyBench` runs it:
 
 1. It builds a city, then writes `waiting` `for player 1`. Start the first copy of the game now, and the next each time it asks.
 2. Everyone flies round over the roofs of the city with its people out: 45 seconds to settle, then a minute measured.
-3. Everyone is in one battle of 300 a side, 200 of them on the field at once: a minute measured. Then it asks for the next player.
+3. Everyone is in one battle of 300 a side, 200 of them on the field at once. The armies march for a minute or two; once they have met everyone goes slowly round the thick of it, looking in: a minute
+   measured. `troopsInView` says how many were on each player's screen and `troopsFighting` how many had a foe in reach. Then it asks for the next player.
 
-It takes about 4 minutes for each number of players and stops when done, or when nobody has come for 15 minutes. `server/party-bench.jsonl` has a
+It takes about 5 minutes for each number of players and stops when done, or when nobody has come for 15 minutes. `server/party-bench.jsonl` has a
 line for each thing it does. A `measured` line has the server's ticks for that minute, and `from` and `to` in ms since 1970, so that the Mac's
 load and the stream can be laid beside it. For the games' side start each copy with `-Dprimordia.frameLog=<file>`: a line a second of
 time, frames a second, the longest wait for a frame in ms, and whether it is in a world.
 
 `STAND_INS=1` in front makes the players up, which tries the server's side without a game.
+
+### What it found
+
+The spare Mac (M4, 16 GB) on 29 Dec 2026, Primordia 0.45.0, over the city, with view 10 and simulation 8. Each phone's picture was 720 lines high.
+
+| Phones | Frames a second, the worst phone | Graphics chip | Server's tick (of 50 ms) | Memory free |
+| --- | --- | --- | --- | --- |
+| 1 | 58 | 39% | 5.6 ms | 78% |
+| 2 | 58 | 83% | 9.6 ms | 69% |
+| 3 | about 50, dipping to 36 | 91% | 29 ms | 49% |
+| 4 | about 22 | 82% | 93 ms, the world at under half speed | 30% |
+
+- **Two phones run well, three sometimes, four don't.** The graphics chip is what runs out. A 1,200-line picture costs nearly the same (43% for one phone), so
+  what is in view counts and not its size. That is why the shared world now shows 8 chunks and has creatures living in 6; what this gains is not measured yet.
+- The server by itself costs the same for 1 to 4 players (made-up ones, in the cloud). On the Mac it slows because the games take the processor from it.
+- The battle was not measured fairly: the test looked at it before the armies had met. It waits for that now.
