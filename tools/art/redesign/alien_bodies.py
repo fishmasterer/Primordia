@@ -877,7 +877,7 @@ def leg_raptor():
     for x in (-1.6, -0.5, 0.6):
         s.box("ik_foot", (x, 0, -5), (1, 1, 3))
         s.box("ik_foot", (x, 0, -6), (1, 1, 1), "claw")
-    s.box("ik_foot", (-2.6, 1, -4), (1, 3, 1), "claw", rot=(35, 0, 0), pivot=(-2, 1.5, -2.5))
+    s.box("ik_foot", (-2.1, 1, -2.4), (1, 3, 1), "claw", rot=(35, 0, 0), pivot=(-1.6, 1.5, -1.9))  # against the foot, not beside it
     leg_done(s, 1.15, glow=True)
 
 
