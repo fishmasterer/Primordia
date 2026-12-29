@@ -4,7 +4,7 @@ const VERSION = 1;
 const $ = id => document.getElementById(id);
 const video = $('video'), audio = $('audio');
 let pc = null, channel = null, wanted = false, attempt = 0, retryTimer = 0, noteTimer = 0;
-let showMs = 0, rtt = 0, best = Infinity, clockOffset = 0, mac = {}, isTest = false, prev = null, trueDelay = [];
+let misses = 0, showMs = 0, rtt = 0, best = Infinity, clockOffset = 0, mac = {}, isTest = false, prev = null, trueDelay = [];
 const now = () => performance.timeOrigin + performance.now();
 window.link = { stats: {}, events: [] }; // for looking at from a debugger
 
@@ -18,6 +18,31 @@ function note(text, ms = 4000) {
 }
 function overlay(title, sub) {
   $('title').textContent = title; $('sub').textContent = sub; $('start').hidden = false;
+}
+
+// One full-screen message at a time while there is no picture. `action` is what the button does.
+let action = null;
+function wait(title, sub = '', { progress = null, button = '', run = null } = {}) {
+  $('wait').hidden = !title; if (!title) return;
+  $('wtitle').textContent = title; $('wsub').textContent = sub;
+  $('bar').hidden = progress === null; $('bar').firstElementChild.style.width = `${(progress || 0) * 100}%`;
+  $('again').hidden = !button; $('again').textContent = button; action = run;
+}
+let state = '';
+function showState(m) {
+  const battery = m.battery ? ' The Mac is on battery, so it may go to sleep later.' : '';
+  if (m.battery && m.state === 'playing' && state !== 'playing') note('The Mac is on battery. Plug it in to keep playing.');
+  state = m.state;
+  switch (m.state) {
+    case 'playing': wait(''); break;
+    case 'starting': {
+      const left = m.usual ? Math.ceil(m.usual - m.elapsed) : 0;
+      wait('Starting the game', (left > 3 ? `About ${left} seconds left.` : 'Almost there.') + battery, { progress: m.usual ? Math.min(0.97, m.elapsed / m.usual) : null }); break;
+    }
+    case 'closing': wait('Saving and closing the game', 'It starts again by itself if you stay here.'); break;
+    case 'closed': wait('Game closed', 'The game was closed on the Mac.', { button: 'Start again', run: () => send('retry') }); break;
+    case 'failed': wait('The game did not start', m.text, { button: 'Try again', run: () => send('retry') }); break;
+  }
 }
 
 async function post(path, body) {
@@ -45,7 +70,7 @@ async function connect() {
     p.ondatachannel = e => {
       channel = e.channel;
       channel.onmessage = m => receive(JSON.parse(m.data));
-      channel.onopen = () => { note(''); $('status').hidden = false; ping(); };
+      channel.onopen = () => { misses = 0; note(''); $('status').hidden = false; ping(); };
       channel.onclose = () => { if (p === pc) lost(); };
     };
     p.onconnectionstatechange = () => { if (p === pc && ['failed', 'closed'].includes(p.connectionState)) lost(); };
@@ -65,7 +90,8 @@ function drop() {
 function lost(why) {
   drop(); $('status').hidden = true;
   if (!wanted) return;
-  note(why && why.length < 120 && !/fetch|load failed/i.test(why) ? why + '. Trying again…' : 'Looking for your Mac… Check that Tailscale is on.', 0);
+  if (++misses < 2) wait('Connecting to your Mac');
+  else wait('Mac not reachable', why && why.length < 120 && !/fetch|load failed|network/i.test(why) ? why + '. Still trying.' : 'Check that Tailscale is on, on this phone and on the Mac, and that the Mac is awake with its lid open. Still trying.');
   clearTimeout(retryTimer);
   retryTimer = setTimeout(() => { if (wanted && !document.hidden) connect(); }, 2000);
 }
@@ -80,13 +106,25 @@ function receive(m) {
       break;
     }
     case 'mac': mac = m; break;
-    case 'source': isTest = m.test; trueDelay = []; note(m.test ? 'Showing the test picture. Open Primordia on the Mac to play.' : m.name); break;
+    case 'state': showState(m); break;
+    case 'source': isTest = m.test; trueDelay = []; if (m.test) note('Showing the test picture.'); break;
     case 'problem': note(m.text, 0); break;
     case 'tapFailed':
       note(m.why === 'no-permission' ? 'The Mac has not allowed touch control yet (Accessibility).' : 'Another window was covering the game. Tap again.'); break;
-    case 'replaced': wanted = false; drop(); $('status').hidden = true; overlay('Disconnected', 'Tap to connect this phone again.'); break;
+    case 'replaced': finish('Disconnected', 'Another phone connected, or this one was disconnected on the Mac.'); break;
   }
 }
+function finish(title, sub) {
+  wanted = false; clearTimeout(retryTimer); attempt++; drop(); state = '';
+  $('status').hidden = $('stop').hidden = true; note(''); wait('');
+  overlay(title, sub + ' Tap to connect again.');
+}
+$('stop').addEventListener('click', () => {
+  // Two taps, so a stray thumb does not end the game.
+  if ($('stop').textContent !== 'Stop') { send('stop'); $('stop').textContent = 'Stop'; setTimeout(() => finish('Stopped', 'The Mac saves your world and closes the game.'), 150); return; }
+  $('stop').textContent = 'Tap again to stop'; setTimeout(() => { $('stop').textContent = 'Stop'; }, 3000);
+});
+$('again').addEventListener('click', () => { if (action) action(); });
 // The numbers let the Mac pick a bitrate the connection can carry.
 function ping(lost = 0, received = 0) { send('ping', { c: now(), rtt, best: Number.isFinite(best) ? best : rtt, lost, received }); }
 
@@ -189,7 +227,7 @@ $('start').addEventListener('click', () => {
     el.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {});
   }
   keepScreenOn();
-  if (!wanted || !pc) { wanted = true; note('Connecting to your Mac…', 0); connect(); }
+  if (!wanted || !pc) { wanted = true; misses = 0; $('stop').hidden = false; wait('Connecting to your Mac'); connect(); }
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !wanted) return;

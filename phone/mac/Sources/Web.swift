@@ -9,7 +9,7 @@ struct Response { var status = 200, type = "text/plain; charset=utf-8", body = D
 
 /// A very small web server that listens on 127.0.0.1 only. `tailscale serve` is what makes it reachable from the phone.
 final class WebServer {
-    static let port: UInt16 = 8787
+    static let port: UInt16 = isDev ? 8788 : 8787
     var handler: ((Request, @escaping (Response) -> Void) -> Void)?
     /// Names this server answers to. Anything else is refused, so other web sites cannot reach it through the phone's browser.
     var hosts: Set<String> = ["localhost", "127.0.0.1"]
@@ -63,10 +63,10 @@ final class WebServer {
 final class Tailscale {
     struct Info { let name, ip: String; let https: Bool
         /// Certificates only cover the full name. Without them Chrome refuses the full name over plain HTTP, but accepts the short one.
-        var url: String { https ? "https://\(name)/" : "http://\(name.split(separator: ".")[0])/" }
+        var url: String { https && !isDev ? "https://\(name)/" : "http://\(name.split(separator: ".")[0])\(isDev ? ":8080" : "")/" }
     }
     private var child: Process?, hold = Pipe()
-    private static let tool = ["/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"]
+    private static let tool = ([ProcessInfo.processInfo.environment["PRIMORDIA_TAILSCALE"]].compactMap { isDev ? $0 : nil } + ["/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"])
         .first { FileManager.default.isExecutableFile(atPath: $0) }
 
     private static func process(_ args: [String]) -> Process? {
@@ -90,7 +90,7 @@ final class Tailscale {
         stop()
         guard let tool = Self.tool else { return }
         let p = Process(); p.executableURL = Bundle.main.executableURL
-        p.arguments = [Guard.flag, tool, "serve", i.https ? "--https=443" : "--http=80", "http://127.0.0.1:\(WebServer.port)"]
+        p.arguments = [Guard.flag, "\(getpid())"] + (isDev ? ["--dev"] : ["--normal"]) + [tool, "serve", isDev ? "--http=8080" : i.https ? "--https=443" : "--http=80", "http://127.0.0.1:\(WebServer.port)"]
         let out = Pipe(); p.standardOutput = out; p.standardError = out; p.standardInput = hold
         out.fileHandleForReading.readabilityHandler = { h in
             let d = h.availableData
@@ -111,7 +111,8 @@ final class Tailscale {
 /// restores the brightness.
 enum Guard {
     static let flag = "--guard"
-    static func run(_ args: [String]) -> Never {
+    static func run(_ all: [String]) -> Never {
+        let owner = pid_t(all[0]) ?? 0, args = Array(all.dropFirst(2))
         for s in [SIGINT, SIGTERM, SIGHUP] { signal(s, SIG_IGN) } // it ends with the app, not before
         let p = Process(); p.executableURL = URL(fileURLWithPath: args[0]); p.arguments = Array(args.dropFirst())
         p.environment = ProcessInfo.processInfo.environment.merging(["TAILSCALE_BE_CLI": "1"]) { $1 }
@@ -121,9 +122,9 @@ enum Guard {
         while case let d = FileHandle.standardInput.availableData, !d.isEmpty {}
         p.terminationHandler = nil
         p.terminate()
-        // Only this app going away counts; when it is merely republishing, it is still there and still streaming.
+        // When the app is merely republishing, it is still there and still streaming.
         usleep(300_000)
-        if NSRunningApplication.runningApplications(withBundleIdentifier: "local.primordia.link").allSatisfy({ $0.processIdentifier == getpid() }) { Power.restore() }
+        if kill(owner, 0) != 0 { Brightness.restore("the app is gone") }
         p.waitUntilExit(); exit(0)
     }
 }

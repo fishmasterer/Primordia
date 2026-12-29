@@ -39,15 +39,18 @@ final class WindowSource: NSObject, MediaSource, SCStreamOutput, SCStreamDelegat
 
     init(_ t: Target) { target = t }
 
-    /// The game window if there is one: a Java process whose window title starts with "Minecraft".
-    static func findGame() async throws -> Target? {
+    /// The game window if there is one: the phone's own copy first, otherwise any open Minecraft.
+    static func findGame(prefer: pid_t?) async throws -> Target? {
         let c = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: false)
-        for w in c.windows where w.title?.hasPrefix("Minecraft") == true && w.frame.width > 300 && w.frame.height > 200 {
-            guard let a = w.owningApplication, Target.isJava(a.processID) else { continue }
+        var other: Target?
+        for w in c.windows where w.isOnScreen && w.windowLayer == 0 && w.frame.width > 300 && w.frame.height > 200 {
+            guard let a = w.owningApplication, Target.isJava(a.processID), a.processID == prefer || w.title?.hasPrefix("Minecraft") == true else { continue }
             let full = c.displays.contains { $0.frame.width == w.frame.width && w.frame.height >= $0.frame.height - 40 }
-            return Target(id: w.windowID, pid: a.processID, name: w.title!, isStandIn: false, frame: w.frame, titleBar: full ? 0 : 28)
+            let t = Target(id: w.windowID, pid: a.processID, name: w.title ?? "Minecraft", isStandIn: false, frame: w.frame, titleBar: full ? 0 : 28)
+            if a.processID == prefer { return t }
+            other = other ?? t
         }
-        return nil
+        return other
     }
 
     /// Fits inside 1280x720 with even sides.

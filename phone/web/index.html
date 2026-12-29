@@ -26,6 +26,14 @@
   #start img { width: 88px; height: 88px; border-radius: 20px; }
   #start b { font-size: 24px; }
   #start span { color: #9fc0b4; max-width: 34ch; }
+  #stop { position: fixed; right: calc(env(safe-area-inset-right) + 8px); top: calc(env(safe-area-inset-top) + 6px); min-width: 44px; min-height: 36px; padding: 6px 12px;
+    border: 0; border-radius: 8px; background: #0009; color: inherit; font: inherit; font-size: 14px; }
+  #wait { position: fixed; inset: 0; padding: 24px; background: #071a22; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+  #wait b { font-size: 22px; }
+  #wait span { color: #9fc0b4; max-width: 38ch; }
+  #bar { width: min(280px, 60vw); height: 6px; border-radius: 3px; background: #123340; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; background: #73d966; transition: width 1s linear; }
+  #again { min-height: 44px; padding: 8px 22px; border: 0; border-radius: 10px; background: #73d966; color: #071a22; font: inherit; font-weight: 600; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -33,6 +41,8 @@
 <video id="video" playsinline muted autoplay disablepictureinpicture></video>
 <audio id="audio" autoplay></audio>
 <div id="status" hidden></div>
+<div id="wait" role="status" hidden><b id="wtitle"></b><div id="bar"><i></i></div><span id="wsub"></span><button id="again" hidden></button></div>
+<button id="stop" hidden>Stop</button>
 <div id="note" role="status" hidden></div>
 <button id="start"><img src="icon-192.png" alt=""><b id="title">Tap to start</b><span id="sub">Turn your phone sideways for the full picture.</span></button>
 <script src="app.js"></script>

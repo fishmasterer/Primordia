@@ -1,4 +1,5 @@
 // Opens the phone page in a throwaway Google Chrome that pretends to be a phone, starts the stream and prints what arrives.
+// With INTERACTIVE=1 it stays open and reads commands from standard input: tap x,y | drag dx,dy | shot file | stats | stop | quit.
 // Run: node --experimental-websocket check.mjs <address> [seconds] [screenshot.png] [tap x,y (0..1)] [drag dx,dy (0..1)]
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -48,12 +49,30 @@ try {
   await touch([{ x: 333, y: 160 }]);
   for (let i = 0; i < +secs; i++) {
     await sleep(1000);
-    if (i % 3 === 2 || i === +secs - 1) console.log(await js('JSON.stringify({state: pc && pc.connectionState, ...link.stats, status: $("status").textContent, note: $("note").hidden ? "" : $("note").textContent, overlay: !$("start").hidden})'));
+    if (i % 3 === 2 || i === +secs - 1) console.log(await js('JSON.stringify({state: pc && pc.connectionState, ...link.stats, status: $("status").textContent, note: $("note").hidden ? "" : $("note").textContent, overlay: $("start").hidden ? "" : $("title").textContent, wait: $("wait").hidden ? "" : $("wtitle").textContent + " / " + $("wsub").textContent})'));
   }
   const at = async s => { const [x, y] = s.split(',').map(Number); return JSON.parse(await js(`(() => { const p = picture(); return JSON.stringify({ x: p.x + ${x} * p.w, y: p.y + ${y} * p.h }); })()`)); };
+  if (process.env.INTERACTIVE) {
+    const { createInterface } = await import('node:readline');
+    console.log('ready');
+    for await (const line of createInterface({ input: process.stdin })) {
+      const [c, a] = line.trim().split(/ (.*)/);
+      if (c === 'quit') break;
+      if (c === 'tap') { await touch([await at(a)]); await sleep(300); console.log('tapped', a); }
+      if (c === 'shot') { writeFileSync(a, Buffer.from((await cmd('Page.captureScreenshot', { format: 'png' })).result.data, 'base64')); console.log('saved', a); }
+      if (c === 'stats') console.log(await js('JSON.stringify({ ...link.stats, state, wait: $("wait").hidden ? "" : $("wtitle").textContent + " / " + $("wsub").textContent })'));
+      if (c === 'drag') { const f = await at('0.4,0.4'), [dx, dy] = a.split(',').map(Number), t = await at(`${0.4 + dx},${0.4 + dy}`); await touch(Array.from({ length: 21 }, (_, i) => ({ x: f.x + (t.x - f.x) * i / 20, y: f.y + (t.y - f.y) * i / 20 }))); console.log('dragged', a); }
+      if (c === 'stop') { process.env.STOP = '1'; break; }
+    }
+  }
   if (tap) { await touch([await at(tap)]); await sleep(1200); console.log('tap', tap, '->', await js('JSON.stringify(link.events.filter(e => e.t === "clicked" || e.t === "tapFailed").slice(-1))')); }
   if (drag) { const a = await at('0.4,0.4'), [dx, dy] = drag.split(',').map(Number), b = await at(`${0.4 + dx},${0.4 + dy}`); await touch(Array.from({ length: 11 }, (_, i) => ({ x: a.x + (b.x - a.x) * i / 10, y: a.y + (b.y - a.y) * i / 10 }))); await sleep(500); }
   if (shot) writeFileSync(shot, Buffer.from((await cmd('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
+  if (process.env.STOP) {
+    const r = JSON.parse(await js('(() => { const r = $("stop").getBoundingClientRect(); return JSON.stringify({ x: r.x + r.width / 2, y: r.y + r.height / 2 }); })()'));
+    await touch([r]); await sleep(500); await touch([r]); await sleep(1500);
+    console.log('after stop:', await js('$("title").textContent + " / " + $("sub").textContent'));
+  }
   await cmd('Page.navigate', { url: 'about:blank' }); await sleep(1000);
 } catch (e) { console.log('FAILED', e.message); } finally {
   chrome.kill(); await sleep(800); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); process.exit(0);

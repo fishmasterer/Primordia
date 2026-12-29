@@ -6,16 +6,16 @@ final class Session {
     static let protocolVersion = 1
     let id = UUID().uuidString
     let transport: WebRTCTransport
-    var onConnected: (() -> Void)?, onEnded: ((String) -> Void)?, onSource: ((String) -> Void)?
+    var onConnected: (() -> Void)?, onEnded: ((String) -> Void)?, onSource: ((String) -> Void)?, onStop: (() -> Void)?
     private(set) var connected = false
 
-    private let standIn: StandInWindow, synthetic: Bool
+    private let standIn: StandInWindow, synthetic: Bool, game: Game?
     private var source: MediaSource?, target: Target?
     private let video = VideoEncoder(), audio = AudioEncoder(), input = Input()
     private let encodeQ = DispatchQueue(label: "encode", qos: .userInteractive), audioQ = DispatchQueue(label: "audio.encode", qos: .userInteractive)
     private var last: (CVPixelBuffer, CMTime)? // encodeQ
     private var lastSent = CMTime.zero // encodeQ
-    private var timer: Timer?, ticks = 0, switching = false, ended = false
+    private var timer: Timer?, ticks = 0, switching = false, ended = false, hadGame = false
     private var lastHeard = Date(), lastKey = Date.distantPast
 
     // Counted on several queues, reported once a second.
@@ -23,9 +23,9 @@ final class Session {
     private var nCaptured = 0, nSent = 0, bytes = 0, encodeMs = 0.0, nAudio = 0, estimate = 0
     private var calm = 0
 
-    init?(bindAddress: String, standIn: StandInWindow, synthetic: Bool) {
+    init?(bindAddress: String, standIn: StandInWindow, synthetic: Bool, game: Game?) {
         guard let t = WebRTCTransport(bindAddress: bindAddress) else { return nil }
-        transport = t; self.standIn = standIn; self.synthetic = synthetic
+        transport = t; self.standIn = standIn; self.synthetic = synthetic; self.game = game
         t.onOpen = { [weak self] in DispatchQueue.main.async { self?.opened() } }
         t.onClose = { [weak self] in DispatchQueue.main.async { self?.end("connection closed") } }
         t.onMessage = { [weak self] d in DispatchQueue.main.async { self?.received(d) } }
@@ -78,8 +78,26 @@ final class Session {
             input.move(x, y, in: g)
         case "report": log("phone: \(m.filter { $0.key != "v" && $0.key != "t" }.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))")
         case "bye": end("phone left")
+        case "stop": onStop?(); end("stopped from the phone")
+        case "retry": hadGame = false; game?.retry(); game?.start()
         default: break
         }
+    }
+
+    /// Tells the phone what is going on: starting, playing, closed or failed.
+    func sendState() {
+        var m: [String: Any] = ["t": "state", "battery": Power.onBattery]
+        if source != nil { m["state"] = "playing" }
+        else if let game {
+            switch game.state {
+            case .starting: m["state"] = "starting"; if let p = game.progress { m["elapsed"] = p.elapsed; m["usual"] = p.usual }
+            case .running: m["state"] = "starting"
+            case .closing: m["state"] = "closing"
+            case .stopped: m["state"] = hadGame ? "closed" : "starting"
+            case .failed(let why): m["state"] = "failed"; m["text"] = why
+            }
+        } else { m["state"] = "starting" }
+        send(m)
     }
 
     private func keyframe() {
@@ -112,8 +130,17 @@ final class Session {
             defer { switching = false }
             if synthetic { if source == nil { await use(SyntheticSource(), nil, "Test picture (synthetic)") }; return }
             do {
-                var t = try await WindowSource.findGame()
-                if t == nil {
+                var t = try await WindowSource.findGame(prefer: game?.pid)
+                if let game {
+                    if let t, t.pid == game.pid { game.windowAppeared() }
+                    if t == nil {
+                        // Nothing to show yet, or no longer. The phone shows the state instead.
+                        if source != nil { source?.stop(); source = nil; target = nil; encodeQ.async { self.last = nil }; onSource?("") }
+                        if case .stopped = game.state, !hadGame { game.start() }
+                        return
+                    }
+                    hadGame = true
+                } else if t == nil {
                     standIn.show()
                     let id = CGWindowID(standIn.window.windowNumber), w = standIn.window
                     if let f = Target.currentFrame(id) {
@@ -149,7 +176,8 @@ final class Session {
     private func tick() {
         if Date().timeIntervalSince(lastHeard) > 6 { end("phone went quiet"); return }
         ticks += 1
-        if ticks % 2 == 0 { pickSource() }
+        if ticks % 2 == 0 || source == nil { pickSource() }
+        sendState()
         encodeQ.async { [weak self] in
             guard let self else { return }
             if (CMClockGetTime(CMClockGetHostTimeClock()) - lastSent).seconds > 0.5 { repeatLast() }
@@ -158,7 +186,7 @@ final class Session {
         nCaptured = 0; nSent = 0; bytes = 0; encodeMs = 0; nAudio = 0; lock.unlock()
         let enc = s > 0 ? e / Double(s) : 0
         send(["t": "mac", "captured": c, "sent": s, "encodeMs": enc, "target": video.bitrate])
-        if ticks % 5 == 0 { log(String(format: "mac: captured=%d sent=%d audio=%d kbps=%d target=%d capture-to-sent=%.1fms bright=%.2f", c, s, a, b * 8 / 1000, video.bitrate / 1000, enc, Power.brightness ?? -1)) }
+        if ticks % 5 == 0 { log(String(format: "mac: captured=%d sent=%d audio=%d kbps=%d target=%d capture-to-sent=%.1fms bright=%.2f", c, s, a, b * 8 / 1000, video.bitrate / 1000, enc, Brightness.now ?? -1)) }
     }
 
     func end(_ why: String) {
