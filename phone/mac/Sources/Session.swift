@@ -20,7 +20,8 @@ final class Session {
 
     // Counted on several queues, reported once a second.
     private let lock = NSLock()
-    private var nCaptured = 0, nSent = 0, bytes = 0, encodeMs = 0.0, nAudio = 0, rate = 0
+    private var nCaptured = 0, nSent = 0, bytes = 0, encodeMs = 0.0, nAudio = 0, estimate = 0
+    private var calm = 0
 
     init?(bindAddress: String, standIn: StandInWindow, synthetic: Bool) {
         guard let t = WebRTCTransport(bindAddress: bindAddress) else { return nil }
@@ -29,7 +30,7 @@ final class Session {
         t.onClose = { [weak self] in DispatchQueue.main.async { self?.end("connection closed") } }
         t.onMessage = { [weak self] d in DispatchQueue.main.async { self?.received(d) } }
         t.onKeyframeNeeded = { [weak self] in DispatchQueue.main.async { self?.keyframe() } }
-        t.onBandwidth = { [weak self] b in self?.adapt(b) }
+        t.onBandwidth = { [weak self] b in guard let self else { return }; lock.lock(); estimate = b; lock.unlock() }
         video.output = { [weak self] d, pts in
             guard let self else { return }
             transport.sendVideo(d, at: pts.seconds)
@@ -64,7 +65,9 @@ final class Session {
         lastHeard = Date()
         func num(_ k: String) -> Double? { (m[k] as? Double).flatMap { $0.isFinite ? $0 : nil } }
         switch t {
-        case "ping": send(["t": "pong", "c": num("c") ?? 0, "s": Date().timeIntervalSince1970 * 1000])
+        case "ping":
+            send(["t": "pong", "c": num("c") ?? 0, "s": Date().timeIntervalSince1970 * 1000])
+            if let r = num("rtt"), let b = num("best"), let l = num("lost"), let n = num("received") { adapt(rtt: r, best: b, lost: l, received: n) }
         case "tap":
             guard let x = num("x"), let y = num("y"), var g = target else { return }
             if let f = Target.currentFrame(g.id) { g.frame = f }
@@ -90,12 +93,16 @@ final class Session {
         let now = CMClockGetTime(CMClockGetHostTimeClock())
         if (now - lastSent).seconds > 0.1 { lastSent = now; video.encode(px, now) }
     }
-    private func adapt(_ estimate: Int) {
-        let b = min(max(Int(Double(estimate) * 0.85), 600_000), 8_000_000)
-        lock.lock(); let sending = rate; lock.unlock()
-        // The estimate follows what we send, so a calm picture drags it down. That says nothing about the link: keep the headroom.
-        if b < video.bitrate, sending < video.bitrate * 7 / 10, estimate > sending * 6 / 5 { return }
-        if abs(b - video.bitrate) > video.bitrate / 20 { video.setBitrate(b) }
+    /// Once a second, from the phone's ping: slow down when the link shows strain (replies getting slower, or lost packets),
+    /// otherwise climb back. The browser's own estimate only follows what we send, so by itself it would drag a calm picture down.
+    private func adapt(rtt: Double, best: Double, lost: Double, received: Double) {
+        let strained = rtt > best + 60 || lost > max(3, received * 0.02)
+        lock.lock(); let est = estimate; lock.unlock()
+        var b = video.bitrate
+        if strained { b = min(b * 3 / 4, est > 0 ? est : b); calm = 0 } else { calm += 1; if calm > 2 { b = b * 11 / 10 } }
+        b = min(max(b, 600_000), 8_000_000)
+        if strained { log(String(format: "link strained: rtt=%.0f best=%.0f lost=%.0f of %.0f, target %d", rtt, best, lost, received, b / 1000)) }
+        if b != video.bitrate { video.setBitrate(b) }
     }
 
     private func pickSource() {
@@ -148,7 +155,7 @@ final class Session {
             if (CMClockGetTime(CMClockGetHostTimeClock()) - lastSent).seconds > 0.5 { repeatLast() }
         }
         lock.lock(); let c = nCaptured, s = nSent, b = bytes, e = encodeMs, a = nAudio
-        nCaptured = 0; nSent = 0; bytes = 0; encodeMs = 0; nAudio = 0; rate = b * 8; lock.unlock()
+        nCaptured = 0; nSent = 0; bytes = 0; encodeMs = 0; nAudio = 0; lock.unlock()
         let enc = s > 0 ? e / Double(s) : 0
         send(["t": "mac", "captured": c, "sent": s, "encodeMs": enc, "target": video.bitrate])
         if ticks % 5 == 0 { log(String(format: "mac: captured=%d sent=%d audio=%d kbps=%d target=%d capture-to-sent=%.1fms bright=%.2f", c, s, a, b * 8 / 1000, video.bitrate / 1000, enc, Power.brightness ?? -1)) }

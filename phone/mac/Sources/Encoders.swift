@@ -55,9 +55,7 @@ final class VideoEncoder {
         VTCompressionSessionPrepareToEncodeFrames(s)
         lock.lock(); session = s; wantKeyframe = true; let b = bitrate; lock.unlock()
         apply(b, to: s)
-        var hw: CFTypeRef?
-        VTSessionCopyProperty(s, key: kVTCompressionPropertyKey_UsingHardwareAcceleratedVideoEncoder, allocator: nil, valueOut: &hw)
-        log("encoder: \(w)x\(h) hardware=\((hw as? Bool).map { "\($0)" } ?? "unknown")")
+        log("encoder: \(w)x\(h), hardware")
     }
     func stop() {
         lock.lock(); let s = session; session = nil; lock.unlock()

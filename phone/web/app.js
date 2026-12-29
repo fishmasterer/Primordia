@@ -4,7 +4,7 @@ const VERSION = 1;
 const $ = id => document.getElementById(id);
 const video = $('video'), audio = $('audio');
 let pc = null, channel = null, wanted = false, attempt = 0, retryTimer = 0, noteTimer = 0;
-let rtt = 0, best = Infinity, clockOffset = 0, mac = {}, isTest = false, prev = null, trueDelay = [];
+let showMs = 0, rtt = 0, best = Infinity, clockOffset = 0, mac = {}, isTest = false, prev = null, trueDelay = [];
 const now = () => performance.timeOrigin + performance.now();
 window.link = { stats: {}, events: [] }; // for looking at from a debugger
 
@@ -87,7 +87,8 @@ function receive(m) {
     case 'replaced': wanted = false; drop(); $('status').hidden = true; overlay('Disconnected', 'Tap to connect this phone again.'); break;
   }
 }
-function ping() { send('ping', { c: now() }); }
+// The numbers let the Mac pick a bitrate the connection can carry.
+function ping(lost = 0, received = 0) { send('ping', { c: now(), rtt, best: Number.isFinite(best) ? best : rtt, lost, received }); }
 
 // The test picture carries the time it was drawn as 24 black and white blocks; read it back for the true delay.
 const cv = document.createElement('canvas'); cv.width = 24; cv.height = 1;
@@ -106,6 +107,8 @@ function readTestClock(shownAt) {
 if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
   let n = 0;
   const onFrame = (_, meta) => {
+    // From the last packet of a frame arriving to the frame being on screen.
+    if (meta.receiveTime) { const d = meta.expectedDisplayTime - meta.receiveTime; if (d >= 0 && d < 2000) showMs += (d - showMs) / 30; }
     if (++n % 6 === 0) readTestClock(performance.timeOrigin + (meta.expectedDisplayTime || performance.now()));
     video.requestVideoFrameCallback(onFrame);
   };
@@ -114,10 +117,11 @@ if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
 
 async function everySecond() {
   if (!pc || !channel) return;
-  ping();
   const s = {};
   for (const r of (await pc.getStats()).values()) if (r.type === 'inbound-rtp') s[r.kind] = r;
   const v = s.video, a = s.audio;
+  const old = prev && prev.video;
+  if (v && old) ping(Math.max(0, v.packetsLost - old.packetsLost), v.packetsReceived - old.packetsReceived); else ping();
   if (!v) return;
   if (prev && prev.video && v.timestamp > prev.video.timestamp) {
     const b = prev.video, dt = (v.timestamp - b.timestamp) / 1000, out = v.jitterBufferEmittedCount - b.jitterBufferEmittedCount, dec = v.framesDecoded - b.framesDecoded;
@@ -129,8 +133,8 @@ async function everySecond() {
       fps: +(dec / dt).toFixed(1), received: +((v.framesReceived - b.framesReceived) / dt).toFixed(1), dropped: v.framesDropped || 0,
       kbps: Math.round(bytes * 8 / dt / 1000), rtt: +rtt.toFixed(1), jitterMs: +jitter.toFixed(1), decodeMs: +decode.toFixed(1),
       encodeMs: +(mac.encodeMs || 0).toFixed(1), lost: v.packetsLost, width: v.frameWidth, height: v.frameHeight,
-      // Capture to decoded, added up from its parts.
-      delay: Math.round((mac.encodeMs || 0) + rtt / 2 + jitter + decode),
+      // Added up from its parts: drawing and capture (about 8 ms, checked against the test window), encode, travel, decode and show.
+      delay: Math.round(8 + (mac.encodeMs || 0) + rtt / 2 + (showMs || jitter + decode)), showMs: +showMs.toFixed(1),
       // Drawn on the Mac to shown here, measured from the test picture.
       trueDelay: sorted.length ? sorted[sorted.length >> 1] : null, trueDelay95: sorted.length ? sorted[Math.floor(sorted.length * 0.95)] : null,
       audioSamples: a ? a.totalSamplesReceived : 0, audioPackets: a ? a.packetsReceived : 0, audioLost: a ? a.packetsLost : 0,
