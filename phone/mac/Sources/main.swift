@@ -92,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 info = i
                 guard let i else { tail.stop(); updateIcon(); return }
                 web.hosts = ["localhost", "127.0.0.1", i.name, String(i.name.split(separator: ".")[0]), i.ip]
-                if changed || !tail.publishing { tail.publish(i) }
+                if changed { tail.publish(i) } else { tail.keepUp() }
                 updateIcon()
             }
         }
@@ -165,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !synthetic, !Input.allowed { add(m, "Allow Touch Control…", #selector(openAccess)) }
         m.addItem(.separator())
         if let i = info { add(m, "Copy Phone Address (\(i.url))", #selector(copyAddress)) }
+        if let i = info { add(m, "Copy Number Address (\(i.numberURL))", #selector(copyNumber)) }
         if session != nil { add(m, "Disconnect Phone", #selector(disconnect)) }
         if let game, game.state == .running, !streaming { add(m, "Close Game Now", #selector(closeGame)) }
         m.addItem(.separator())
@@ -185,6 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     @objc func quit() { NSApp.terminate(nil) }
     @objc func copyAddress() { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(info?.url ?? "", forType: .string) }
+    @objc func copyNumber() { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(info?.numberURL ?? "", forType: .string) }
     @objc func toggleDark() { Power.darkWhileStreaming.toggle(); power.update(streaming: streaming) }
     @objc func toggleWaiting() { Power.darkWhileWaiting.toggle(); power.update(streaming: streaming) }
     @objc func toggleKeep() { Game.keepRunning.toggle() }

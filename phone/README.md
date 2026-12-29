@@ -47,6 +47,7 @@ open -n "phone/mac/.build/Primordia Link.app" --args --synthetic --web "$PWD/pho
 
 1. Install Tailscale and sign in to the same account as the Mac.
 2. Open the address shown in the app's menu, and tap to start.
+   If the phone says the server can't be found, use the number address from the menu instead, such as `http://100.x.y.z:8081/`.
 3. Add it to the home screen from the browser's share or menu button.
 
 Without HTTPS the address is the short name, such as `http://my-mac/`. Chrome refuses the full `ts.net` name over plain HTTP. If HTTPS certificates are turned on in the Tailscale admin console (DNS page), the app switches to `https://` and the full name by itself.

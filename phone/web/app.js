@@ -140,7 +140,7 @@ function readTestClock(shownAt) {
   const px = cx.getImageData(0, 0, 24, 1).data;
   let ms = 0; for (let i = 0; i < 24; i++) if (px[i * 4 + 1] > 128) ms |= 1 << i;
   const d = ((Math.floor(shownAt + clockOffset) & 0xffffff) - ms + 0x1000000) & 0xffffff;
-  if (d < 5000) { trueDelay.push(d); if (trueDelay.length > 300) trueDelay.shift(); }
+  trueDelay.push(d); if (trueDelay.length > 100) trueDelay.shift();
 }
 if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
   let n = 0;
@@ -166,7 +166,9 @@ async function everySecond() {
     const jitter = out > 0 ? (v.jitterBufferDelay - b.jitterBufferDelay) / out * 1000 : 0;
     const decode = dec > 0 && v.totalDecodeTime !== undefined ? (v.totalDecodeTime - b.totalDecodeTime) / dec * 1000 : 0;
     const bytes = v.bytesReceived - b.bytesReceived + (a && prev.audio ? a.bytesReceived - prev.audio.bytesReceived : 0);
-    const sorted = [...trueDelay].sort((x, y) => x - y);
+    // Some browsers (iPhone) misread the blocks. Only believe readings that agree with each other.
+    let sorted = [...trueDelay].sort((x, y) => x - y);
+    if (sorted.length < 10 || sorted[Math.floor(sorted.length * 0.9)] - sorted[Math.floor(sorted.length * 0.1)] > 100 || sorted[sorted.length >> 1] > 2000) sorted = [];
     const st = link.stats = {
       fps: +(dec / dt).toFixed(1), received: +((v.framesReceived - b.framesReceived) / dt).toFixed(1), dropped: v.framesDropped || 0,
       kbps: Math.round(bytes * 8 / dt / 1000), rtt: +rtt.toFixed(1), jitterMs: +jitter.toFixed(1), decodeMs: +decode.toFixed(1),

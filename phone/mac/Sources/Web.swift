@@ -62,10 +62,13 @@ final class WebServer {
 /// `serve` runs under a small guard process (see Guard), so publishing ends when the app does, even in a crash. Never uses `funnel`.
 final class Tailscale {
     struct Info { let name, ip: String; let https: Bool
+        /// For phones that cannot look up the Mac's name. `serve` only answers web requests by name, so this is a plain TCP door.
+        static let numberPort = isDev ? 8089 : 8081
+        var numberURL: String { "http://\(ip):\(Self.numberPort)/" }
         /// Certificates only cover the full name. Without them Chrome refuses the full name over plain HTTP, but accepts the short one.
         var url: String { https && !isDev ? "https://\(name)/" : "http://\(name.split(separator: ".")[0])\(isDev ? ":8080" : "")/" }
     }
-    private var child: Process?, hold = Pipe()
+    private var children: [[String]: (Process, Pipe)] = [:], wanted: [[String]] = []
     private static let tool = ([ProcessInfo.processInfo.environment["PRIMORDIA_TAILSCALE"]].compactMap { isDev ? $0 : nil } + ["/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"])
         .first { FileManager.default.isExecutableFile(atPath: $0) }
 
@@ -88,21 +91,37 @@ final class Tailscale {
     }
     func publish(_ i: Info) {
         stop()
+        wanted = [[isDev ? "--http=8080" : i.https ? "--https=443" : "--http=80", "http://127.0.0.1:\(WebServer.port)"],
+                  ["--tcp=\(Info.numberPort)", "tcp://127.0.0.1:\(WebServer.port)"]]
+        keepUp()
+    }
+    /// Starts what is missing, one at a time: Tailscale refuses two changes at once.
+    func keepUp() {
+        children = children.filter { $0.value.0.isRunning }
+        guard let w = wanted.first(where: { children[$0] == nil }) else { return }
+        run(w)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, let next = wanted.first(where: { self.children[$0] == nil }) else { return }
+            run(next)
+        }
+    }
+    private func run(_ what: [String]) {
         guard let tool = Self.tool else { return }
         let p = Process(); p.executableURL = Bundle.main.executableURL
-        p.arguments = [Guard.flag, "\(getpid())"] + (isDev ? ["--dev"] : ["--normal"]) + [tool, "serve", isDev ? "--http=8080" : i.https ? "--https=443" : "--http=80", "http://127.0.0.1:\(WebServer.port)"]
-        let out = Pipe(); p.standardOutput = out; p.standardError = out; p.standardInput = hold
+        p.arguments = [Guard.flag, "\(getpid())", isDev ? "--dev" : "--normal", tool, "serve"] + what
+        let out = Pipe(), open = Pipe(); p.standardOutput = out; p.standardError = out; p.standardInput = open
         out.fileHandleForReading.readabilityHandler = { h in
             let d = h.availableData
-            if d.isEmpty { h.readabilityHandler = nil } else { log("tailscale: " + String(decoding: d, as: UTF8.self).replacingOccurrences(of: "\n", with: " ")) }
+            if d.isEmpty { h.readabilityHandler = nil; return }
+            for l in String(decoding: d, as: UTF8.self).split(separator: "\n") where !l.hasPrefix("Warning: client version") && !l.hasPrefix("Press") { log("tailscale: \(l)") }
         }
-        do { try p.run(); child = p } catch { log("tailscale: serve did not start (\(error))") }
+        do { try p.run(); children[what] = (p, open) } catch { log("tailscale: serve did not start (\(error))") }
     }
-    var publishing: Bool { child?.isRunning ?? false }
     func stop() {
-        try? hold.fileHandleForWriting.close(); hold = Pipe()
-        if let c = child, c.isRunning { c.waitUntilExit() }
-        child = nil
+        wanted = []
+        for c in children.values { try? c.1.fileHandleForWriting.close() }
+        for c in children.values where c.0.isRunning { c.0.waitUntilExit() }
+        children = [:]
     }
 }
 
