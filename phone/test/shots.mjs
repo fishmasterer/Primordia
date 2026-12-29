@@ -14,6 +14,7 @@ const screens = {
   unreachable: `wanted = true; $('start').hidden = true; pc = null; misses = 3; const f = connect; connect = () => {}; lost();`,
   failed: `wanted = true; $('start').hidden = true; showState({state:'failed', text:'Another game is open on the Mac. Close it there first.'});`,
   closed: `wanted = true; $('start').hidden = true; showState({state:'closed'});`,
+  tapscheme: play + bridge('world', 'afoot') + 'controls.nextScheme();', arrows: play + bridge('world', 'afoot') + 'controls.nextScheme(); controls.nextScheme();', moving: play + bridge('world', 'afoot') + 'controls.arrange();', schemes: play + bridge('world', 'afoot') + `$('menu').click(); $('tocontrols').click();`,
   afoot: play + bridge('world', 'afoot'), helm: play + bridge('world', 'helm'), downed: play + bridge('world', 'downed'), screen: play + bridge('container', null, true), controlsmenu: play + bridge('world', 'afoot') + `$('menu').click();`,
   playing: play, menu: play + `$('menu').click();`, asking: play + `$('menu').click(); $('stop').click();`, stopped: `finish('Your Mac is saving your world', 'Play again');`,
 };
@@ -26,6 +27,7 @@ for (const [size, [w, h, dpr, left, right, top, bottom]] of Object.entries(sizes
     if (only.length && !only.some(o => `${name}-${size}`.includes(o))) continue;
     await cmd('Page.navigate', { url }); await sleep(450); await js(code); await sleep(name === 'starting' ? 1100 : 250);
     writeFileSync(join(out, `${name}-${size}.png`), Buffer.from((await cmd('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
+    await js('localStorage.clear()');
   }
 }
 await close(); process.exit(0);

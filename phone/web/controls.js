@@ -1,187 +1,281 @@
 'use strict';
-// Touch controls. While you play: a stick where the left thumb lands, buttons for the right one, and turning everywhere else.
-// On the game's own screens the whole picture is touched directly. What the game understands is in docs/phone.md of the mod.
+// Touch controls in the manner of Minecraft's own touch version: grey keys, a square stick, and a choice of three schemes.
+// On the game's screens each finger goes to the game as it is. What the game understands is in docs/phone.md of the mod.
 
-/** Where each button's middle is, in points from a corner of the safe area. Kept in localStorage.layout too, so they can be moved later. */
-const LAYOUT = {
-  'key.attack': ['br', 48, 52, 3], 'key.jump': ['br', 48, 128], 'key.primordia.heavy': ['br', 102, 106], 'key.primordia.evade': ['br', 124, 52],
-  'key.primordia.style_ability': ['br', 48, 186], 'key.primordia.ability3': ['br', 100, 178], 'key.primordia.ability2': ['br', 145, 147], 'key.primordia.ability1': ['br', 173, 102], 'key.use': ['br', 182, 48],
-  'key.primordia.boost': ['br', 48, 128], 'key.primordia.cut_throttle': ['br', 102, 106], 'key.primordia.look_around': ['br', 182, 48], 'key.primordia.dock': ['br', 100, 178], 'key.primordia.ship_power': ['br', 48, 186],
-  'key.primordia.give_up': ['br', 48, 52, 3], 'key.sneak': ['bl', 24, 190],
-  pause: ['tr', 54, 24], 'key.inventory': ['tr', 104, 24], 'key.primordia.journal': ['tr', 154, 24], 'key.primordia.actions': ['tr', 204, 24],
-};
-/** Sign: its cell in signs.png, its size in pixels, and how many times larger to draw it. */
-const SIGN = {
-  'key.attack': [0, 9, 4], 'key.primordia.heavy': [1, 16, 2], 'key.primordia.evade': [2, 9, 3], 'key.jump': [3, 9, 3], 'key.sneak': [3, 9, 3], 'key.use': [4, 9, 3], 'key.primordia.style_ability': [8, 16, 2],
-  'key.primordia.actions': [9, 16, 2], 'key.primordia.journal': [10, 16, 2], 'key.inventory': [11, 9, 3], pause: [12, 9, 3], 'key.primordia.boost': [2, 9, 3], 'key.primordia.cut_throttle': [13, 9, 3],
-  'key.primordia.look_around': [14, 9, 3], 'key.primordia.dock': [15, 9, 3], 'key.primordia.ship_power': [16, 16, 2], 'key.primordia.give_up': [17, 9, 4], lunge: [5, 16, 2], roar: [6, 16, 2], dash: [7, 16, 2], other: [18, 9, 3],
-};
-const TOP = ['pause', 'key.inventory', 'key.primordia.journal', 'key.primordia.actions'], P = 'key.primordia.';
+const P = 'key.primordia.', ESCAPE = 256, ENTER = 257, BACKSPACE = 259;
+const SCHEMES = { aim: { name: 'Stick, aim', wire: 'crosshair' }, tap: { name: 'Stick, tap', wire: 'tap' }, dpad: { name: 'Arrows, tap', wire: 'dpad' } };
+/** Which keys show, by what the player is doing. */
+const MOVES = ['heavy', 'evade', 'ability1', 'ability2', 'ability3', 'style_ability'].map(k => P + k);
 const SETS = {
-  afoot: ['key.attack', 'key.jump', P + 'heavy', P + 'evade', P + 'ability1', P + 'ability2', P + 'ability3', P + 'style_ability', 'key.use', 'key.sneak', ...TOP],
-  helm: ['key.attack', P + 'boost', P + 'cut_throttle', P + 'look_around', P + 'dock', P + 'ship_power', ...TOP],
-  downed: [P + 'give_up', 'pause'],
-  other: ['key.attack', 'key.jump', 'key.use', 'key.sneak', ...TOP],
+  afoot: ['key.attack', 'key.use', 'key.jump', 'key.sneak', ...MOVES],
+  helm: ['key.attack', 'boost', 'cut_throttle', 'dock', 'ship_power', 'look_around'].map(k => k.startsWith('key') ? k : P + k),
+  power: ['power_left', 'power_right', 'power_more', 'power_less', 'ship_power'].map(k => P + k),
+  downed: [P + 'give_up'],
+  other: ['key.attack', 'key.use', 'key.jump', 'key.sneak'],
 };
-const OWN = { 'key.attack': 'Attack', 'key.jump': 'Jump', 'key.use': 'Use', 'key.sneak': 'Sneak', 'key.inventory': 'Inventory', pause: 'Pause', [P + 'style_ability']: 'Style', [P + 'look_around']: 'Look', [P + 'cut_throttle']: 'Cut throttle', [P + 'boost']: 'Boost', [P + 'dock']: 'Dock', [P + 'give_up']: 'Give up' };
-const ESCAPE = 256, ENTER = 257, BACKSPACE = 259;
+/** Where the middle of each key is, in points from the bottom corner of the safe area: [x, y, large]. Negative x counts from the left. */
+const PLACES = {
+  'key.jump': [32, 110, 1], 'key.sneak': [32, 41, 1], 'key.attack': [100, 76, 1], 'key.use': [168, 76, 1],
+  heavy: [150, 18], evade: [100, 18], ability3: [86, 134], ability2: [136, 134], ability1: [186, 134], style_ability: [32, 168],
+  boost: [32, 110, 1], cut_throttle: [32, 41, 1], dock: [86, 134], ship_power: [136, 134], look_around: [150, 18],
+  power_more: [100, 126, 1], power_less: [100, 26, 1], power_left: [166, 76, 1], power_right: [34, 76, 1], give_up: [100, 76, 1], stick: [-80, 80], pad: [-88, 88],
+};
+/** With no Attack and Use keys, Primordia's own two big moves take their place. */
+const TAP_PLACES = { heavy: [100, 76, 1], evade: [168, 76, 1] };
+const SIGN = { 'key.attack': 'attack', 'key.use': 'use', 'key.jump': 'jump', 'key.sneak': 'sneak', style_ability: 'ability_style', boost: 'run', cut_throttle: 'stop', dock: 'dock', ship_power: 'ability_stun', look_around: 'look', give_up: 'down', heavy: 'heavy', evade: 'evade' };
+const TURNED = { power_right: 90, power_less: 180, power_left: 270 };
+const OWN = { 'key.attack': 'Attack', 'key.jump': 'Jump', 'key.use': 'Use', 'key.sneak': 'Sneak', style_ability: 'Style', cut_throttle: 'Cut throttle', look_around: 'Look' };
+const TOP = [[P + 'actions', 'wheel', 'Actions'], [P + 'journal', 'book', 'Journal'], ['key.chat', 'chat', 'Chat'], ['pause', 'pause', 'Pause']];
+const SPEEDS = { Slow: 0.2, Normal: 0.32, Fast: 0.5 }; // degrees for each point the finger moves
 
 function Controls(tell, picture, spark) {
-  const el = id => document.getElementById(id), layer = el('touch'), pad = el('pad'), stick = el('stick'), box = el('typing');
+  const el = id => document.getElementById(id), layer = el('touch'), pad = el('pad'), stick = el('stick'), cross = el('cross'), box = el('typing'), ring = el('ring');
   const store = (k, v) => { try { if (v === undefined) return localStorage[k]; localStorage[k] = v; } catch { /* private window */ } };
-  let layout = LAYOUT; try { layout = { ...LAYOUT, ...JSON.parse(store('layout') || '{}') }; } catch { /* keep the usual one */ }
-  let up = false, visible = false, names = {}, game = null, drawn = '', naming = 0;
+  const short = id => id.startsWith(P) ? id.slice(P.length) : id;
+  let scheme = store('scheme') in SCHEMES ? store('scheme') : 'aim', speed = store('turning') in SPEEDS ? store('turning') : 'Normal';
+  let up = false, visible = false, names = {}, caps = [], game = null, drawn = '', naming = 0, moving = false, chosen = '';
   const key = (id, down) => tell({ t: 'key', id, down }), press = code => tell({ t: 'press', code, mods: 0 });
-  const playing = () => game && game.kind === 'world';
-  const buzz = () => { if (navigator.vibrate) navigator.vibrate(8); };
+  const playing = () => game && game.kind === 'world', buzz = () => { if (navigator.vibrate) navigator.vibrate(8); };
+  const view = () => tell({ t: 'view', scheme: SCHEMES[scheme].wire });
+
+  // The player's own arrangement, one for each scheme: {key: {x, y, size, clear}, all: {size, clear}}.
+  let mine = {};
+  const loadMine = () => { try { mine = JSON.parse(store('layout.' + scheme) || '{}') || {}; } catch { mine = {}; } };
+  const saveMine = () => store('layout.' + scheme, JSON.stringify(mine));
+  loadMine();
+  stick.firstElementChild.style.setProperty('--i', SIGNS.indexOf('run'));
+  // The arrows: corners are quarter turns of one sign.
+  cross.innerHTML = [['corner', 0], ['up', 0], ['corner', 90], ['up', 270], ['sneak', 0], ['up', 90], ['corner', 270], ['up', 180], ['corner', 180]]
+    .map(([s, turn]) => `<button class="key ${s === 'corner' ? 'corner' : ''}" ${s === 'sneak' ? 'data-id="key.sneak" aria-label="Sneak"' : ''}><i style="--i:${SIGNS.indexOf(s)};transform:rotate(${turn}deg)"></i></button>`).join('');
+  const own = (id, k, usual) => mine[id] && mine[id][k] !== undefined ? mine[id][k] : mine.all && mine.all[k] !== undefined ? mine.all[k] : usual;
+  /** Small phones get everything a little smaller. */
+  const fit = () => Math.min(1, innerWidth / 780);
+  function place(id) {
+    const s = short(id), [x, y, large] = scheme !== 'aim' && TAP_PLACES[s] || PLACES[s], m = mine[s] || {};
+    return { x: m.x !== undefined ? m.x : x, y: m.y !== undefined ? m.y : y, size: (large ? 58 : 44) * own(s, 'size', 1) * fit(), clear: own(s, 'clear', 0.72) };
+  }
+  /** Rounded so that every pixel of the art is a whole number of the screen's own. */
+  const crisp = (size, art) => { const d = devicePixelRatio || 1; return Math.max(1, Math.round(size * d / art)) / d; };
+  function put(e, id, art) {
+    const p = place(id), k = crisp(art === 22 ? p.size : art * 2.7 * own(short(id), 'size', 1) * fit(), art), left = p.x < 0, f = fit();
+    e.style.cssText = `--k:${k}px;opacity:${p.clear};bottom:calc(env(safe-area-inset-bottom) + ${Math.round(p.y * f)}px);${left ? 'left' : 'right'}:calc(max(env(safe-area-inset-${left ? 'left' : 'right'}), 12px) + ${Math.round(Math.abs(p.x) * f)}px)`;
+  }
 
   // What each finger is doing, by pointer id.
   const fingers = new Map(), held = new Set();
-  let walk = null, beat = 0, sneaking = false, wheel = '', wheelTimer = 0;
-
-  const SPEEDS = { Slow: 0.2, Normal: 0.32, Fast: 0.5 }; // degrees for each point the finger moves
-  let speed = store('turning') in SPEEDS ? store('turning') : 'Normal';
-
+  let walk = null, beat = 0, sneaking = false, lastAhead = 0;
   function hold(id) { if (!held.has(id)) { held.add(id); key(id, true); } }
   function free(id) { if (held.delete(id)) key(id, false); }
-  function letGo() {
-    for (const f of fingers.values()) if (f.what === 'point' && f.down) tell({ t: 'ptr', p: 'cancel', x: f.fx, y: f.fy, b: f.b });
-    for (const f of fingers.values()) { clearTimeout(f.timer); if (f.button) f.button.classList.remove('on'); }
-    fingers.clear(); for (const id of [...held]) free(id);
-    stopWalking(); wheel = ''; clearTimeout(wheelTimer); setSneak(false);
+  function letGo(keep) {
+    for (const [n, f] of fingers) {
+      if (f === keep) continue;
+      if (f.down) tell({ t: 'ptr', p: 'cancel', x: f.fx, y: f.fy, b: f.b });
+      clearTimeout(f.timer); if (f.button) f.button.classList.remove('on'); fingers.delete(n);
+    }
+    for (const id of [...held]) if (!keep || id !== keep.id) free(id);
+    pair = null; ring.className = ''; stopWalking(); setSneak(false);
   }
-  function setSneak(on) { sneaking = on; if (on) hold('key.sneak'); else free('key.sneak'); const b = pad.querySelector('[data-id="key.sneak"]'); if (b) b.classList.toggle('on', on); }
+  function setSneak(on) { sneaking = on; if (on) hold('key.sneak'); else free('key.sneak'); for (const b of layer.querySelectorAll('[data-id="key.sneak"]')) b.classList.toggle('on', on); }
 
   // Drawing
   function label(id) {
-    if (OWN[id]) return OWN[id];
+    const s = short(id); if (OWN[s]) return OWN[s];
     const n = names[id] || '', a = n.match(/^Ability \d+ \((.+)\)$/);
-    return a ? a[1] : n.replace(/\s*[(/:,].*$/, '');
+    return a ? a[1] : n.replace(/\s*[(/:,].*$/, '').replace(/ (a ship|with a ship|while downed)$/, '');
   }
-  function sign(id) { return SIGN[id] || SIGN[label(id).toLowerCase()] || SIGN.other; }
+  function sign(id) {
+    const s = short(id), w = label(id).toLowerCase(), i = [SIGN[s], w, 'ability_' + w, s.startsWith('power_') ? 'up' : 'ability_style'].map(n => SIGNS.indexOf(n)).find(n => n >= 0);
+    return `<i style="--i:${i}${TURNED[s] ? `;transform:rotate(${TURNED[s]}deg)` : ''}"></i>`;
+  }
   function draw() {
-    const on = up && visible && !!game, world = on && playing();
-    layer.hidden = !on; layer.classList.toggle('play', !!world);
-    el('esc').hidden = !on || world || game.kind === 'title'; el('keys').hidden = !on || !game.typing; stick.hidden = !world || game.ctx === 'downed';
-    const set = !world ? [] : (SETS[game.ctx] || SETS.other).filter(id => !id.startsWith(P) || names[id]), now = set.join() + JSON.stringify(names).length;
+    const on = visible && (up && !!game || moving), world = on && (playing() || moving), tap = scheme !== 'aim';
+    layer.hidden = !on; layer.classList.toggle('play', !!world); layer.classList.toggle('moving', moving);
+    el('esc').hidden = !on || world || game.kind === 'title'; el('keys').hidden = !on || world || !game.typing;
+    const ctx = moving && !playing() ? 'afoot' : game && game.ctx;
+    const steer = world && ctx !== 'downed' && ctx !== 'power'; stick.hidden = !steer || scheme === 'dpad'; cross.hidden = !steer || scheme !== 'dpad';
+    const set = !world ? [] : (SETS[ctx] || SETS.other).filter(id => (!id.startsWith(P) || names[id] || moving) && !(tap && ctx !== 'helm' && ['key.attack', 'key.use'].includes(id)) && !(scheme === 'dpad' && id === 'key.sneak'));
+    const now = [scheme, moving, chosen, world, innerWidth, innerHeight, video.videoWidth, JSON.stringify([mine, names, game && game.gui]), ...set].join();
     if (now === drawn) return;
-    drawn = now; pad.replaceChildren(...set.map(id => {
-      const [corner, x, y, k = 2] = layout[id], [i, n, s] = sign(id), b = document.createElement('button');
-      b.dataset.id = id; b.setAttribute('aria-label', label(id)); b.className = (corner[0] === 't' ? 'top' : '') + (id === 'key.sneak' ? ' flip' : '');
-      b.style.cssText = `--k:${k};--i:${i};--n:${n};--s:${s};${corner[0] === 't' ? 'top' : 'bottom'}:calc(env(safe-area-inset-${corner[0] === 't' ? 'top' : 'bottom'}) + ${y}px);${corner[1] === 'l' ? 'left' : 'right'}:calc(max(env(safe-area-inset-${corner[1] === 'l' ? 'left' : 'right'}), 12px) + ${x}px)`;
-      const name = document.createElement('span'); name.textContent = label(id); b.append(document.createElement('i'), name); return b;
+    const fresh = !drawn.includes(set.join()) || !set.length; drawn = now;
+    pad.replaceChildren(...set.map(id => {
+      const b = document.createElement('button'); b.dataset.id = id; b.className = 'key'; b.innerHTML = sign(id) + '<span></span>'; b.lastChild.textContent = label(id); b.setAttribute('aria-label', label(id));
+      put(b, id, 22); if (id === 'key.sneak' && sneaking) b.classList.add('on'); if (id === chosen) b.classList.add('chosen'); return b;
     }));
-    restStick();
-    // Names show for a moment whenever the buttons change.
-    clearTimeout(naming); pad.classList.toggle('named', set.length > 0); naming = setTimeout(() => pad.classList.remove('named'), 6000);
+    put(stick, 'stick', 52); put(cross, 'pad', 66); restStick();
+    if (chosen === 'stick') stick.classList.add('chosen'); cross.classList.toggle('chosen', chosen === 'pad');
+    drawTop(world);
+    // Names show for a moment whenever the keys change.
+    if (fresh) { clearTimeout(naming); layer.classList.toggle('named', set.length > 0); naming = setTimeout(() => layer.classList.remove('named'), 6000); }
   }
-  function restStick() { stick.className = ''; stick.style.cssText = `left:calc(max(env(safe-area-inset-left), 12px) + 74px);bottom:calc(env(safe-area-inset-bottom) + 76px)`; stick.firstElementChild.style.transform = ''; }
+  /** The small keys go beside the game's compass, which has the middle of the top edge, and "..." at the end of the game's own bar. */
+  function drawTop(world) {
+    const top = el('top'), p = picture(), g = game && game.gui || { w: 427, h: 240 }, k = p.w / g.w, x = p.x + (g.w / 2 + 92) * k, room = innerWidth - 62 - x;
+    top.hidden = !world; el('more').hidden = !world; if (!world) return;
+    const list = TOP.filter(([id]) => !id.startsWith(P) || names[id] || moving), step = Math.min(46, room / list.length);
+    top.replaceChildren(...list.map(([id, s, name], i) => {
+      const b = document.createElement('button'); b.dataset.id = id; b.className = 'key small'; b.setAttribute('aria-label', name); b.innerHTML = `<i style="--i:${SIGNS.indexOf(s)}"></i><span>${name}</span>`;
+      b.style.cssText = `--k:${crisp(33, 22)}px;left:${Math.round(x + step * (i + 0.5))}px;top:calc(env(safe-area-inset-top) + 24px);opacity:${own('all', 'clear', 0.72)}`; return b;
+    }));
+    const m = el('more'); m.style.cssText = `left:${Math.round(p.x + (g.w / 2 + 91) * k)}px;top:${Math.round(p.y + (g.h - 22) * k)}px;width:${Math.round(22 * k)}px;height:${Math.round(22 * k)}px`;
+  }
+  addEventListener('resize', () => draw());
 
   // Walking
-  const REACH = 48;
-  function startWalking(f) { walk = { x: 0, y: 0, run: false }; stick.className = 'on'; stick.style.cssText = `left:${f.x0}px;top:${f.y0}px`; beat = setInterval(sendWalk, 50); }
+  const reach = () => stick.offsetWidth * 0.36;
+  function restStick() { if (walk) return; stick.classList.remove('on', 'run'); stick.style.transform = ''; stick.lastElementChild.style.transform = ''; for (const c of cross.children) c.classList.remove('on', 'show'); }
+  function startWalking(f) {
+    walk = { x: 0, y: 0, run: false }; beat = setInterval(sendWalk, 50);
+    if (scheme === 'dpad') return;
+    const r = stick.getBoundingClientRect(); stick.classList.add('on'); // it comes to where the thumb lands
+    stick.style.transform = `translate(${Math.round(f.x0 - r.x - r.width / 2)}px,${Math.round(f.y0 - r.y - r.height / 2)}px)`;
+  }
   function sendWalk() { if (walk) tell({ t: 'move', x: +walk.x.toFixed(3), y: +walk.y.toFixed(3), run: walk.run }); }
   function steer(f, x, y) {
-    let dx = x - f.x0, dy = y - f.y0; const d = Math.hypot(dx, dy), far = Math.min(1, d / REACH);
-    const strength = far < 0.15 ? 0 : (far - 0.15) / 0.85;
-    // Past the rim and mostly forward: run.
-    walk = { x: d ? dx / d * strength : 0, y: d ? -dy / d * strength : 0, run: d > REACH * 1.3 && -dy > Math.abs(dx) * 0.7 };
-    if (d > REACH) { dx *= REACH / d; dy *= REACH / d; }
-    stick.firstElementChild.style.transform = `translate(${Math.round(dx)}px,${Math.round(dy)}px)`; stick.classList.toggle('run', walk.run);
+    if (scheme === 'dpad') return arrows(f, x, y);
+    let dx = x - f.x0, dy = y - f.y0; const R = reach(), d = Math.hypot(dx, dy), far = Math.min(1, d / R), strength = far < 0.15 ? 0 : (far - 0.15) / 0.85;
+    // Pushed to the top: run.
+    walk = { x: d ? dx / d * strength : 0, y: d ? -dy / d * strength : 0, run: -dy > R * 1.1 && -dy > Math.abs(dx) * 1.4 };
+    if (d > R) { dx *= R / d; dy *= R / d; }
+    stick.lastElementChild.style.transform = `translate(${Math.round(dx)}px,${Math.round(dy)}px)`; stick.classList.toggle('run', walk.run);
+  }
+  /** The arrows are nine squares, the middle one being Sneak. The corners show once Forward or Back is held. */
+  function arrows(f, x, y) {
+    const r = cross.getBoundingClientRect(), cell = v => Math.max(-1, Math.min(1, Math.floor(v * 3) - 1)), cx = cell((x - r.x) / r.width), cy = cell((y - r.y) / r.height);
+    if (f.cx === cx && f.cy === cy) return;
+    f.cx = cx; f.cy = cy; if (!cx && !cy) { walk = { x: 0, y: 0, run: false }; } else walk = { x: cx, y: -cy, run: f.run && cy < 0 };
+    [...cross.children].forEach((c, i) => { const ix = i % 3 - 1, iy = Math.floor(i / 3) - 1; if (ix || iy) c.classList.toggle('on', ix === cx && iy === cy); c.classList.toggle('show', cy !== 0 && iy === cy && ix !== 0); });
+    sendWalk();
   }
   function stopWalking() { clearInterval(beat); if (!walk) return; walk = null; tell({ t: 'move', x: 0, y: 0, run: false }); restStick(); }
 
   /** Which slot of the game's own bar a point is on. The bar is 182 by 22 of the game's pixels, at the bottom in the middle. */
   function slotAt(x, y) {
-    const p = picture(), g = game.gui || { w: 427, h: 240 }, k = p.w / g.w, i = Math.floor(((x - p.x) / k - g.w / 2 + 91) / 20.3);
-    return y > p.y + p.h - Math.max(26 * k, 44) && i >= 0 && i < 9 ? i : -1;
+    const p = picture(), g = game.gui || { w: 427, h: 240 }, k = p.w / g.w, i = Math.floor(((x - p.x) / k - g.w / 2 + 90) / 20);
+    return y > p.y + p.h - Math.max(24 * k, 44) && i >= 0 && i < 9 ? i : -1;
   }
   const share = (x, y) => { const p = picture(); return { x: +Math.min(1, Math.max(0, (x - p.x) / p.w)).toFixed(4), y: +Math.min(1, Math.max(0, (y - p.y) / p.h)).toFixed(4) }; };
+  function ptr(f, p, x = f.x, y = f.y) { const q = share(x, y); f.fx = q.x; f.fy = q.y; f.down = p === 'down' || p === 'move' && f.down; tell({ t: 'ptr', p, ...q, b: f.b }); }
 
-  // On a screen of the game
-  function ptr(f, p, x = f.x, y = f.y) { const q = share(x, y); f.fx = q.x; f.fy = q.y; tell({ t: 'ptr', p, ...q, b: f.b }); }
-  function pick(f) {
-    f.b = 0; ptr(f, 'down'); ptr(f, 'up'); spark(f.x, f.y);
-    if (wheel) { const id = wheel; wheel = ''; setTimeout(() => free(id), 80); }
-  }
+  // Two fingers on a screen: a pinch is the wheel, moving together is the right button held.
   let pair = null;
   function startPair() {
     const two = [...fingers.values()].filter(f => f.what === 'point'); if (two.length !== 2) return;
-    for (const f of two) { clearTimeout(f.timer); if (f.down) ptr(f, 'cancel'); f.down = false; f.what = 'pair'; }
-    pair = { two, gap: 0, x: 0, y: 0, rest: 0, rx: 0, ry: 0, turning: false }; measure(pair, true);
+    for (const f of two) { clearTimeout(f.timer); if (f.down) ptr(f, 'cancel'); f.what = 'pair'; }
+    pair = { two, is: '', rest: 0 }; Object.assign(pair, middle(two)); pair.gap0 = pair.gap; pair.x0 = pair.x; pair.y0 = pair.y;
   }
-  function measure(p, first) {
-    const [a, b] = p.two, gap = Math.hypot(a.x - b.x, a.y - b.y), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
-    if (!first) {
-      p.rest += (gap - p.gap) / 28; const q = share(x, y), zoom = Math.trunc(p.rest);
-      if (zoom) { p.rest -= zoom; tell({ t: 'scroll', ...q, dy: zoom, dx: 0 }); }
-      if (game.kind === 'editor') { // turn the model round, as the right mouse button does
-        if (!p.turning && Math.hypot(x - p.x0, y - p.y0) > 10) { p.turning = true; tell({ t: 'ptr', p: 'down', ...q, b: 1 }); }
-        if (p.turning) tell({ t: 'ptr', p: 'move', ...q, b: 1 });
-      } else {
-        p.rx += (x - p.x) / 28; p.ry += (y - p.y) / 28; const sx = Math.trunc(p.rx), sy = Math.trunc(p.ry);
-        if (sx || sy) { p.rx -= sx; p.ry -= sy; tell({ t: 'scroll', ...q, dy: sy, dx: sx }); }
-      }
-      p.q = q;
-    } else { p.x0 = x; p.y0 = y; p.q = share(x, y); }
-    p.gap = gap; p.x = x; p.y = y;
+  const middle = ([a, b]) => ({ gap: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  function movePair() {
+    const p = pair, was = p.gap; Object.assign(p, middle(p.two)); p.q = share(p.x, p.y);
+    if (!p.is) {
+      if (Math.abs(p.gap - p.gap0) > 22) p.is = 'pinch';
+      else if (Math.hypot(p.x - p.x0, p.y - p.y0) > 12) { p.is = 'drag'; tell({ t: 'ptr', p: 'down', ...share(p.x0, p.y0), b: 1 }); }
+    }
+    if (p.is === 'drag') tell({ t: 'ptr', p: 'move', ...p.q, b: 1 });
+    if (p.is === 'pinch') { p.rest += (p.gap - was) / 28; const n = Math.trunc(p.rest); if (n) { p.rest -= n; tell({ t: 'scroll', ...p.q, dy: n, dx: 0 }); } }
+  }
+  function endPair(gone) {
+    if (!pair) return;
+    if (pair.is === 'drag') tell({ t: 'ptr', p: gone ? 'cancel' : 'up', ...pair.q, b: 1 });
+    for (const o of pair.two) o.what = 'done'; pair = null;
   }
 
   // Fingers
   layer.addEventListener('pointerdown', e => {
-    if (e.target.closest('#esc, #keys')) return;
+    if (e.target.closest('#esc, #keys, #tools')) return;
     e.preventDefault();
-    const x = e.clientX, y = e.clientY, f = { x0: x, y0: y, x, y, at: e.timeStamp, moved: false }; fingers.set(e.pointerId, f);
+    const x = e.clientX, y = e.clientY, f = { x0: x, y0: y, x, y, b: 0, moved: false, what: 'done' }; fingers.set(e.pointerId, f);
     try { layer.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
+    if (moving) return pickUp(f, e.target);
     if (!playing()) {
-      f.what = 'point'; f.b = 0; ptr(f, 'move');
-      f.timer = setTimeout(() => { if (f.moved || f.what !== 'point') return; f.b = 1; ptr(f, 'down'); ptr(f, 'up'); f.what = 'done'; buzz(); spark(f.x, f.y); }, 480);
+      f.what = 'point'; ptr(f, 'down'); spark(x, y);
+      f.timer = setTimeout(() => { if (f.moved || f.what !== 'point') return; ptr(f, 'cancel'); f.b = 1; ptr(f, 'down'); ptr(f, 'up'); f.what = 'done'; buzz(); }, 480);
       startPair(); return;
     }
-    const b = e.target.closest('#pad button');
+    const on = e.target.closest('.key, #more'), b = stick.contains(on) ? null : on;
+    if (b && b.closest('#cross')) { // a second tap on Forward runs
+      if (b.dataset.id === 'key.sneak') { setSneak(!sneaking); buzz(); return; }
+      if (walk) return;
+      const ahead = b === cross.children[1]; f.run = ahead && e.timeStamp - lastAhead < 350; lastAhead = ahead ? e.timeStamp : 0;
+      f.what = 'walk'; buzz(); startWalking(f); arrows(f, x, y); return;
+    }
     if (b) {
-      f.what = 'button'; f.button = b; f.id = b.dataset.id; buzz();
-      if (f.id === 'key.sneak') { f.button = null; setSneak(!sneaking); f.what = 'done'; return; }
-      b.classList.add('on');
-      if (f.id === 'pause') { press(ESCAPE); f.id = ''; }
-      else if (f.id === P + 'actions') {
-        // Held for as long as the wheel is open, so the thumb is free to pick.
-        const id = f.id; f.id = ''; hold(id); wheel = id; clearTimeout(wheelTimer);
-        wheelTimer = setTimeout(() => { if (wheel && game.kind !== 'wheel') { free(wheel); wheel = ''; } }, 1500);
-      } else hold(f.id);
+      f.id = b.dataset.id; buzz();
+      if (f.id === 'key.sneak') { setSneak(!sneaking); return; }
+      f.what = 'button'; f.button = b; b.classList.add('on');
+      if (f.id === 'pause') { press(ESCAPE); f.id = ''; } else hold(f.id);
       return;
     }
-    if (x < innerWidth * 0.38 && !walk && game.ctx !== 'downed') { f.what = 'walk'; startWalking(f); return; }
+    if (scheme !== 'dpad' && !stick.hidden && !walk && (on || x < innerWidth * 0.4 && y > innerHeight * 0.25 && slotAt(x, y) < 0)) { f.what = 'walk'; startWalking(f); return; }
     f.what = 'look'; f.slot = slotAt(x, y);
+    if (scheme !== 'aim' && f.slot < 0 && game.ctx !== 'helm') { // held still: break or keep hitting what is there
+      ring.style.cssText = `left:${x}px;top:${y}px`; ring.className = 'on';
+      f.timer = setTimeout(() => { if (f.moved) return; f.what = 'work'; buzz(); if (caps.includes('world_ptr')) ptr(f, 'down'); else { f.id = 'key.attack'; hold(f.id); } }, 300);
+    }
   });
   layer.addEventListener('pointermove', e => {
     const f = fingers.get(e.pointerId); if (!f) return;
-    const x = e.clientX, y = e.clientY, dx = x - f.x, dy = y - f.y;
-    if (!f.moved && Math.hypot(x - f.x0, y - f.y0) < (f.what === 'button' ? 12 : f.what === 'look' && f.slot < 0 ? 2 : 8) && f.what !== 'walk' && f.what !== 'pair') return;
+    const x = e.clientX, y = e.clientY, dx = x - f.x, dy = y - f.y, slop = { button: 12, look: f.slot < 0 && scheme === 'aim' ? 2 : 8, point: 6, work: 12, carry: 4 }[f.what] || 0;
+    if (!f.moved && Math.hypot(x - f.x0, y - f.y0) < slop) return;
     const first = !f.moved; f.moved = true; f.x = x; f.y = y;
     switch (f.what) {
       case 'walk': steer(f, x, y); break;
-      // A thumb that holds a button turns the view as well, to aim while attacking.
-      case 'look': case 'button': if (!first || f.what === 'look') tell({ t: 'look', dx: +(dx * SPEEDS[speed]).toFixed(3), dy: +(dy * SPEEDS[speed]).toFixed(3) }); break;
-      case 'pair': if (pair) measure(pair); break;
-      case 'point': clearTimeout(f.timer); if (!f.down) { f.down = true; ptr(f, 'down', f.x0, f.y0); } ptr(f, 'move'); break;
+      case 'button': if (game.kind === 'wheel') { f.b = 0; tell({ t: 'ptr', p: 'move', ...share(x, y), b: 0 }); break; } // sliding to a choice on the wheel it opened
+      // falls through: a thumb that holds a key turns the view as well, to aim while attacking
+      case 'look': case 'work':
+        if (f.what === 'look') { clearTimeout(f.timer); ring.className = ''; }
+        if (f.what === 'work' && f.down) ptr(f, 'move');
+        else if (!first || f.what === 'look') tell({ t: 'look', dx: +(dx * SPEEDS[speed]).toFixed(3), dy: +(dy * SPEEDS[speed]).toFixed(3) }); break;
+      case 'pair': if (pair) movePair(); break;
+      case 'point': clearTimeout(f.timer); ptr(f, 'move'); break;
+      case 'carry': carry(f, x, y); break;
     }
   });
   function lift(e) {
     const f = fingers.get(e.pointerId); if (!f) return;
-    fingers.delete(e.pointerId); clearTimeout(f.timer);
-    if (f.button) f.button.classList.remove('on');
+    fingers.delete(e.pointerId); clearTimeout(f.timer); if (f.button) f.button.classList.remove('on');
     const gone = e.type === 'pointercancel';
     switch (f.what) {
       case 'walk': stopWalking(); break;
       case 'button': if (f.id) free(f.id); break;
-      case 'look': if (!f.moved && !gone && f.slot >= 0) { key(`key.hotbar.${f.slot + 1}`, true); key(`key.hotbar.${f.slot + 1}`, false); buzz(); } break;
-      case 'point': if (f.down) ptr(f, gone ? 'cancel' : 'up'); else if (!gone) pick(f); break;
-      case 'pair': if (pair) { if (pair.turning) tell({ t: 'ptr', p: gone ? 'cancel' : 'up', ...pair.q, b: 1 }); for (const o of pair.two) o.what = 'done'; pair = null; } break;
+      case 'look':
+        ring.className = ''; if (f.moved || gone) break;
+        if (f.slot >= 0) { key(`key.hotbar.${f.slot + 1}`, true); key(`key.hotbar.${f.slot + 1}`, false); buzz(); }
+        else if (scheme !== 'aim' && game.ctx !== 'helm') { spark(f.x, f.y); if (caps.includes('world_ptr')) { ptr(f, 'down'); ptr(f, 'up'); } else { key('key.use', true); key('key.use', false); } }
+        break;
+      case 'work': ring.className = ''; if (f.down) ptr(f, gone ? 'cancel' : 'up'); else free(f.id); break;
+      case 'point': ptr(f, gone ? 'cancel' : 'up'); break;
+      case 'pair': endPair(gone); break;
+      case 'carry': saveMine(); break;
     }
   }
   layer.addEventListener('pointerup', lift); layer.addEventListener('pointercancel', lift);
-  el('esc').addEventListener('click', () => { press(ESCAPE); if (wheel) { const id = wheel; wheel = ''; setTimeout(() => free(id), 80); } });
+  el('esc').addEventListener('click', () => press(ESCAPE));
+
+  // Moving the keys about
+  function pickUp(f, target) {
+    const b = target.closest('#pad .key, #stick, #cross'); if (!b) { choose(''); return; }
+    const id = b === stick ? 'stick' : b === cross ? 'pad' : b.dataset.id; choose(id); f.what = 'carry'; f.id = id; f.from = place(id);
+  }
+  function carry(f, x, y) {
+    const s = fit(), left = f.from.x < 0, m = mine[short(f.id)] ||= {}, clamp = (v, a, b) => Math.round(Math.max(a, Math.min(b, v)));
+    m.x = clamp(f.from.x + (left ? -1 : 1) * (f.x0 - x) / s * (left ? 1 : 1), ...(left ? [-innerWidth / s + 60, -20] : [0, innerWidth / s - 60]));
+    m.y = clamp(f.from.y + (f.y0 - y) / s, 10, innerHeight / s - 40); draw();
+  }
+  function choose(id) {
+    chosen = id; const s = id ? short(id) : 'all';
+    el('what').textContent = id ? id === 'stick' ? 'Stick' : id === 'pad' ? 'Arrows' : label(id) || s.replace(/_/g, ' ') : 'All buttons';
+    el('size').value = own(s, 'size', 1) * 100; el('clear').value = own(s, 'clear', 0.72) * 100; draw();
+  }
+  for (const k of ['size', 'clear']) {
+    el(k).addEventListener('input', () => {
+      const v = el(k).value / 100; if (chosen) (mine[short(chosen)] ||= {})[k] = v;
+      else { for (const m of Object.values(mine)) delete m[k]; (mine.all ||= {})[k] = v; }
+      draw();
+    });
+    el(k).addEventListener('change', saveMine);
+  }
+  el('reset').addEventListener('click', () => { mine = {}; saveMine(); choose(''); });
+  el('done').addEventListener('click', () => { moving = false; chosen = ''; el('tools').hidden = true; draw(); });
 
   // Typing. The hidden box always holds a few letters, so that Backspace has something to delete; what changes in it goes to the game.
   const FILL = '....'; let was = FILL;
@@ -197,25 +291,28 @@ function Controls(tell, picture, spark) {
   // The picture moves up into what the keyboard leaves free.
   if (window.visualViewport) visualViewport.addEventListener('resize', () => {
     const v = visualViewport, open = document.activeElement === box && v.height < innerHeight - 80;
-    document.getElementById('video').style.height = open ? `${v.height}px` : ''; scrollTo(0, 0);
+    el('video').style.height = open ? `${v.height}px` : ''; scrollTo(0, 0);
   });
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
   addEventListener('blur', () => { if (document.activeElement !== box) letGo(); });
+  const next = (all, now) => all[(all.indexOf(now) + 1) % all.length];
 
   return {
-    get on() { return up; }, letGo,
-    show(v) { if (visible && !v) letGo(); visible = v; draw(); },
+    get on() { return up; }, letGo: () => letGo(),
+    show(v) { if (visible && !v) { letGo(); moving = false; el('tools').hidden = true; } visible = v; draw(); },
     bridge(v) { if (up === v) return; if (!v) { letGo(); game = null; box.blur(); } up = v; draw(); },
     receive(m) {
-      if (m.t === 'hello') { names = Object.fromEntries((m.keys || []).map(k => [k.id, k.name])); draw(); }
+      if (m.t === 'hello') { names = Object.fromEntries((m.keys || []).map(k => [k.id, k.name])); caps = m.caps || []; view(); draw(); }
       if (m.t !== 'state') return;
       const before = game; game = m;
-      if (before && (before.kind !== m.kind || before.ctx !== m.ctx)) { const w = m.kind === 'wheel' ? wheel : ''; if (w) held.delete(w); letGo(); if (w) { wheel = w; held.add(w); } }
+      // Whatever was held belongs to what was there before, except the finger that opened a wheel: letting go picks from it.
+      if (before && (before.kind !== m.kind || before.ctx !== m.ctx)) letGo(m.kind === 'wheel' ? [...fingers.values()].find(f => f.what === 'button' && f.id) : undefined);
       if (m.typing && !(before && before.typing)) openKeys(); else if (!m.typing && document.activeElement === box) box.blur();
       draw();
     },
-    speedName: () => speed,
-    nextSpeed() { const all = Object.keys(SPEEDS); speed = all[(all.indexOf(speed) + 1) % all.length]; store('turning', speed); return speed; },
+    speedName: () => speed, nextSpeed() { speed = next(Object.keys(SPEEDS), speed); store('turning', speed); return speed; },
+    schemeName: () => SCHEMES[scheme].name, nextScheme() { letGo(); scheme = next(Object.keys(SCHEMES), scheme); store('scheme', scheme); loadMine(); view(); draw(); return SCHEMES[scheme].name; },
+    arrange() { letGo(); moving = true; el('tools').hidden = false; choose(''); },
   };
 }

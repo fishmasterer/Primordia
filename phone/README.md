@@ -125,7 +125,7 @@ Safari may refuse to start even a silent video without a tap (Low Power Mode doe
 
 The mod listens on 127.0.0.1 port 47810 when it is started with `-Dprimordia.phone`, and takes walking, turning, buttons, touches and typing as JSON lines (`docs/phone.md`). The app adds that setting, and a random token kept in `~/Library/Application Support/Primordia Link/game-token`, to the "Primordia Phone" copy's own Java arguments just before Prism opens. `Bridge.swift` passes messages along and lets go of everything when the phone leaves or goes quiet for 2.5 seconds.
 
-`web/controls.js` draws the controls and picks them by what the game says is going on. Button places are in `LAYOUT`. With an older mod there is no bridge: the buttons stay hidden, a tap clicks and a drag moves the mouse.
+`web/controls.js` draws the controls in the manner of Minecraft's touch version (three schemes, movable keys; all art is our own) and picks them by what the game says is going on. Button places are in `PLACES`. With an older mod there is no bridge: the buttons stay hidden, a tap clicks and a drag moves the mouse.
 
 ### Art
 

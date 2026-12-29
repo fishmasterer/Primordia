@@ -21,7 +21,7 @@ function note(text, ms = 4000) {
 function overlay(sub, ok = null, button = 'Play') {
   $('sub').textContent = sub; $('dot').className = 'dot' + (ok === null ? '' : ok ? ' ok' : ' bad');
   $('play').textContent = button; $('play').classList.toggle('long', button.length > 5);
-  $('start').hidden = false; $('sheet').hidden = true; climbTo(0); look();
+  $('start').hidden = false; $('sheet').hidden = $('csheet').hidden = true; climbTo(0); look();
 }
 /** What is behind: the scene until the game shows, dimmed when something is wrong. */
 function look() {
@@ -63,7 +63,7 @@ function wait(title, sub = '', { progress = null, button = '', run = null } = {}
   $('wait').hidden = !title; $('wait').classList.toggle('halt', progress === null);
   if (!title) return look();
   if (progress !== null) climbTo(progress);
-  $('sheet').hidden = true;
+  $('sheet').hidden = $('csheet').hidden = true;
   $('wtitle').textContent = title; $('wsub').textContent = sub;
   $('bar').hidden = progress === null; $('bar').firstElementChild.style.width = `${(progress || 0) * 100}%`;
   $('again').hidden = !button; $('again').textContent = button; action = run; look();
@@ -193,8 +193,8 @@ function finish(sub, button) {
 let asked = 0;
 function calmStop() { clearTimeout(asked); asked = 0; $('stop').textContent = 'Stop'; $('stop').classList.remove('asked'); $('back').textContent = 'Keep playing'; }
 $('menu').addEventListener('click', () => { calmStop(); $('sheet').hidden = false; $('lrow').hidden = !controls.on; controls.letGo(); });
-$('back').addEventListener('click', () => { $('sheet').hidden = true; });
-$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = true; });
+$('back').addEventListener('click', () => { $('sheet').hidden = $('csheet').hidden = true; });
+$('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = $('csheet').hidden = true; });
 $('stop').addEventListener('click', () => {
   // Two taps, so a stray thumb does not end the game.
   if (!asked) { $('stop').textContent = 'Save and stop'; $('stop').classList.add('asked'); $('back').textContent = 'Back'; asked = setTimeout(calmStop, 4000); return; }
@@ -207,8 +207,14 @@ let saver = false; try { saver = localStorage.saver === '1'; } catch { /* privat
 function sendQuality() { $('quality').textContent = saver ? 'Save data' : 'Best'; send('quality', { max: saver ? 1500000 : 8000000 }); }
 $('quality').addEventListener('click', () => { saver = !saver; try { localStorage.saver = saver ? '1' : '0'; } catch { /* private window */ } sendQuality(); });
 
-$('lookspeed').textContent = controls.speedName();
-$('lookspeed').addEventListener('click', () => { $('lookspeed').textContent = controls.nextSpeed(); });
+const HOW = { 'Stick, aim': 'Aim with the crosshair. Buttons attack and use.', 'Stick, tap': 'Tap to use or place. Hold to attack or break.', 'Arrows, tap': 'Arrows walk. Tap to use, hold to attack or break.' };
+function showControls() { $('scheme').textContent = controls.schemeName(); $('how').textContent = HOW[controls.schemeName()]; $('lookspeed').textContent = controls.speedName(); }
+$('tocontrols').addEventListener('click', () => { $('sheet').hidden = true; showControls(); $('csheet').hidden = false; });
+$('scheme').addEventListener('click', () => { controls.nextScheme(); showControls(); });
+$('lookspeed').addEventListener('click', () => { controls.nextSpeed(); showControls(); });
+$('arrange').addEventListener('click', () => { $('csheet').hidden = true; controls.arrange(); });
+$('cback').addEventListener('click', () => { $('csheet').hidden = true; });
+$('csheet').addEventListener('click', e => { if (e.target === $('csheet')) $('csheet').hidden = true; });
 
 $('again').addEventListener('click', () => { if (action) action(); });
 // The numbers let the Mac pick a bitrate the connection can carry.
