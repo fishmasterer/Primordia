@@ -10,12 +10,18 @@ A Mac menu bar app, **Primordia Link**, streams the game window to a web page on
 
 Needs an Apple silicon Mac with macOS 14 or later, the Xcode command line tools, `cmake`, and Tailscale running.
 
+Once per Mac, make the signing key that lets macOS keep the app's permissions across rebuilds:
+
+```bash
+phone/mac/signing-key.sh
+```
+
 ```bash
 phone/mac/build.sh
 ```
 
 ```bash
-open "phone/mac/.build/Primordia Link.app"
+open "$HOME/Applications/Primordia Link.app"
 ```
 
 The first build fetches and compiles two libraries into `mac/.deps/` (about 2 minutes). Nothing is installed on the Mac.
@@ -25,7 +31,11 @@ macOS asks for two permissions, both under System Settings > Privacy & Security:
 - **Screen & System Audio Recording**: to capture the game's picture and sound
 - **Accessibility**: to turn taps into mouse clicks
 
-The app is not signed with a developer certificate, so **every rebuild needs both switched off and on again**. To work on everything except window capture and clicks without any permission, run it with a built-in test picture:
+To work on everything except window capture and clicks without any permission, use an unsigned build with a built-in test picture:
+
+```bash
+phone/mac/build.sh --unsigned
+```
 
 ```bash
 open -n "phone/mac/.build/Primordia Link.app" --args --synthetic --web "$PWD/phone/web"
