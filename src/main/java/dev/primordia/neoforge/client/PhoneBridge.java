@@ -445,6 +445,7 @@ public final class PhoneBridge {
                 rightDown = false;
                 if (!Touch.held(s)) Touch.release(s, x, y, 1);
                 else if (!rightMoved && phase == PhoneWire.Phase.UP) Touch.heldTap(s, x, y);
+                if (Minecraft.getInstance().screen == s) Touch.carries(s, x, y);
             }
         }
     }

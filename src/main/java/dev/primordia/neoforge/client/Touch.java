@@ -130,7 +130,14 @@ public final class Touch {
     static void up(Screen s, double x, double y) {
         look(s);
         finger.up(x, y);
-        if (Minecraft.getInstance().screen == s) park(s);
+        if (Minecraft.getInstance().screen == s && !carries(s, x, y)) park(s);
+    }
+
+    /** What was just taken up from a slot is seen over the finger's place, and not on the slot as if it were still there. */
+    static boolean carries(Screen s, double x, double y) {
+        if (!(s instanceof AbstractContainerScreen<?> c) || c.getMenu().getCarried().isEmpty()) return false;
+        PhoneBridge.point(x, y - 12);
+        return true;
     }
 
     static void cancel(Screen s) {
