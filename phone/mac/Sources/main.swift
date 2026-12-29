@@ -106,7 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let ip = info?.ip, let s = Session(bindAddress: ip, standIn: standIn, synthetic: synthetic, game: game) else { return done(.text(503, "Tailscale is not running on the Mac")) }
             if let old = session { old.send(["t": "replaced"]); old.end("another phone took over") }
             session = s
-            s.onConnected = { [weak self] in guard let self else { return }; log("phone connected"); power.update(streaming: true); updateIcon() }
+            s.onConnected = { [weak self] in guard let self else { return }; log("phone connected"); game?.retry(); power.update(streaming: true); updateIcon() }
             s.onSource = { [weak self] n in self?.sourceName = n; self?.updateIcon() }
             s.onStop = { [weak self] in if !Game.keepRunning { self?.game?.close("stopped from the phone") } }
             s.onEnded = { [weak self, weak s] _ in

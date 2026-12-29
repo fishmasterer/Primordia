@@ -47,13 +47,14 @@ final class Game {
         if let p = Self.findProcess() { pid = p; state = .running; return }
         guard Self.installed else { state = .failed("The \(Self.instance) game copy is missing on the Mac."); return }
         guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.prismID) != nil else { state = .failed("Prism Launcher is not installed on the Mac."); return }
-        state = .starting(Date()); reopened = false; asked = 0
+        state = .starting(Date()); asked = 0
+        wasOpen = !NSRunningApplication.runningApplications(withBundleIdentifier: Self.prismID).isEmpty
         launch()
     }
 
     private static let prismID = "org.prismlauncher.PrismLauncher"
-    private var reopened = false
-    /// A second copy of Prism hands the request to the one already open.
+    private var wasOpen = false
+    /// A second copy of Prism should hand the request to the one already open.
     private func launch() {
         guard let prism = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.prismID) else { return }
         let c = NSWorkspace.OpenConfiguration(); c.arguments = ["--launch", Self.instance]; c.createsNewApplicationInstance = true; c.activates = false
@@ -61,13 +62,14 @@ final class Game {
             if let e { DispatchQueue.main.async { self?.state = .failed("Prism Launcher did not open: \(e.localizedDescription)") } }
         }
     }
-    /// macOS clears old files out of the temporary folder. A Prism that has been open for days loses its socket that way
-    /// and never hears the request. Closing and opening it again helps, and is only done when no game at all is running.
-    private func reopenPrism() {
-        reopened = true
+    /// Prism 9.4 on a Mac never hears that request, not even when just opened. Closing it and opening it again works.
+    /// Only done when no game at all is running, and nobody is using Prism on the Mac.
+    private func reopenPrism(_ lastTouch: Date) {
+        wasOpen = false
         let open = NSRunningApplication.runningApplications(withBundleIdentifier: Self.prismID)
-        guard !open.isEmpty, !Self.anyJava() else { return }
-        log("game: Prism did not react, closing it and opening it again")
+        if Self.anyJava() { state = .failed("Another game is open on the Mac. Close it there first."); return }
+        if open.contains(where: \.isActive), Date().timeIntervalSince(lastTouch) < 120 { state = .failed("Someone is using Prism Launcher on the Mac. Quit it there first."); return }
+        log("game: Prism is open and did not react, closing it and opening it again")
         open.forEach { $0.terminate() }
         waitForPrism(20)
     }
@@ -109,7 +111,7 @@ final class Game {
         case .starting(let t):
             if pid == nil, let p = Self.findProcess() { pid = p; ownedPid = p; log("game: process \(p)") }
             else if pid != nil, !alive { gone(.failed("The game stopped while starting. Prism Launcher on the Mac shows why.")) }
-            else if pid == nil, !reopened, Date().timeIntervalSince(t) > 25 { reopenPrism() }
+            else if pid == nil, wasOpen, Date().timeIntervalSince(t) > 6 { reopenPrism(lastTouch) }
             else if Date().timeIntervalSince(t) > 240 { state = .failed("The game did not open. Prism Launcher on the Mac may be asking something.") }
         case .running:
             if !alive { gone(.stopped); return }
