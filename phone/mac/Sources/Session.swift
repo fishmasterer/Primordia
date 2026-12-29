@@ -1,0 +1,165 @@
+import AppKit
+import AVFoundation
+
+/// One connected phone: picks the source, encodes, sends, and handles what the phone sends back. Main queue unless noted.
+final class Session {
+    static let protocolVersion = 1
+    let id = UUID().uuidString
+    let transport: WebRTCTransport
+    var onConnected: (() -> Void)?, onEnded: ((String) -> Void)?, onSource: ((String) -> Void)?
+    private(set) var connected = false
+
+    private let standIn: StandInWindow, synthetic: Bool
+    private var source: MediaSource?, target: Target?
+    private let video = VideoEncoder(), audio = AudioEncoder(), input = Input()
+    private let encodeQ = DispatchQueue(label: "encode", qos: .userInteractive), audioQ = DispatchQueue(label: "audio.encode", qos: .userInteractive)
+    private var last: (CVPixelBuffer, CMTime)? // encodeQ
+    private var lastSent = CMTime.zero // encodeQ
+    private var timer: Timer?, ticks = 0, switching = false, ended = false
+    private var lastHeard = Date(), lastKey = Date.distantPast
+
+    // Counted on several queues, reported once a second.
+    private let lock = NSLock()
+    private var nCaptured = 0, nSent = 0, bytes = 0, encodeMs = 0.0, nAudio = 0, rate = 0
+
+    init?(bindAddress: String, standIn: StandInWindow, synthetic: Bool) {
+        guard let t = WebRTCTransport(bindAddress: bindAddress) else { return nil }
+        transport = t; self.standIn = standIn; self.synthetic = synthetic
+        t.onOpen = { [weak self] in DispatchQueue.main.async { self?.opened() } }
+        t.onClose = { [weak self] in DispatchQueue.main.async { self?.end("connection closed") } }
+        t.onMessage = { [weak self] d in DispatchQueue.main.async { self?.received(d) } }
+        t.onKeyframeNeeded = { [weak self] in DispatchQueue.main.async { self?.keyframe() } }
+        t.onBandwidth = { [weak self] b in self?.adapt(b) }
+        video.output = { [weak self] d, pts in
+            guard let self else { return }
+            transport.sendVideo(d, at: pts.seconds)
+            let ms = (CMClockGetTime(CMClockGetHostTimeClock()).seconds - pts.seconds) * 1000
+            lock.lock(); nSent += 1; bytes += d.count; encodeMs += ms; lock.unlock()
+        }
+        audio?.output = { [weak self] d, t in
+            guard let self else { return }
+            transport.sendAudio(d, sampleTime: t)
+            lock.lock(); nAudio += 1; bytes += d.count; lock.unlock()
+        }
+        // An offer nobody answers must not linger.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in if let self, !connected { end("phone never connected") } }
+    }
+
+    private func opened() {
+        guard !connected, !ended else { return }
+        connected = true; lastHeard = Date(); onConnected?()
+        standIn.onClick = { [weak self] p in self?.send(["t": "clicked", "x": p.x, "y": p.y]) }
+        pickSource()
+        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
+    }
+
+    func send(_ o: [String: Any]) {
+        var m = o; m["v"] = Self.protocolVersion
+        if let d = try? JSONSerialization.data(withJSONObject: m) { transport.sendMessage(d) }
+    }
+
+    /// Messages are JSON objects {"v":1,"t":"<type>",...}. Unknown types are ignored so older Macs survive newer pages.
+    private func received(_ d: Data) {
+        guard let m = try? JSONSerialization.jsonObject(with: d) as? [String: Any], m["v"] as? Int == Self.protocolVersion, let t = m["t"] as? String else { return }
+        lastHeard = Date()
+        func num(_ k: String) -> Double? { (m[k] as? Double).flatMap { $0.isFinite ? $0 : nil } }
+        switch t {
+        case "ping": send(["t": "pong", "c": num("c") ?? 0, "s": Date().timeIntervalSince1970 * 1000])
+        case "tap":
+            guard let x = num("x"), let y = num("y"), var g = target else { return }
+            if let f = Target.currentFrame(g.id) { g.frame = f }
+            if let why = input.tap(x, y, in: g) { send(["t": "tapFailed", "why": why]) }
+        case "move":
+            guard let x = num("dx"), let y = num("dy"), abs(x) <= 1, abs(y) <= 1, var g = target else { return }
+            if let f = Target.currentFrame(g.id) { g.frame = f }
+            input.move(x, y, in: g)
+        case "report": log("phone: \(m.filter { $0.key != "v" && $0.key != "t" }.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))")
+        case "bye": end("phone left")
+        default: break
+        }
+    }
+
+    private func keyframe() {
+        guard Date().timeIntervalSince(lastKey) > 0.25 else { return }
+        lastKey = Date(); video.requestKeyframe()
+        encodeQ.async { [weak self] in self?.repeatLast() }
+    }
+    /// Screen capture sends nothing while the picture stands still, so resend the last frame when needed.
+    private func repeatLast() {
+        guard let (px, _) = last else { return }
+        let now = CMClockGetTime(CMClockGetHostTimeClock())
+        if (now - lastSent).seconds > 0.1 { lastSent = now; video.encode(px, now) }
+    }
+    private func adapt(_ estimate: Int) {
+        let b = min(max(Int(Double(estimate) * 0.85), 600_000), 8_000_000)
+        lock.lock(); let sending = rate; lock.unlock()
+        // The estimate follows what we send, so a calm picture drags it down. That says nothing about the link: keep the headroom.
+        if b < video.bitrate, sending < video.bitrate * 7 / 10, estimate > sending * 6 / 5 { return }
+        if abs(b - video.bitrate) > video.bitrate / 20 { video.setBitrate(b) }
+    }
+
+    private func pickSource() {
+        guard !switching, !ended else { return }
+        switching = true
+        Task { @MainActor in
+            defer { switching = false }
+            if synthetic { if source == nil { await use(SyntheticSource(), nil, "Test picture (synthetic)") }; return }
+            do {
+                var t = try await WindowSource.findGame()
+                if t == nil {
+                    standIn.show()
+                    let id = CGWindowID(standIn.window.windowNumber), w = standIn.window
+                    if let f = Target.currentFrame(id) {
+                        t = Target(id: id, pid: getpid(), name: "Test picture", isStandIn: true, frame: f, titleBar: w.frame.height - w.contentLayoutRect.height)
+                    }
+                } else { standIn.hide() }
+                guard let t, !ended else { return }
+                if source != nil, let o = target, o.id == t.id, o.frame.size == t.frame.size { return }
+                if !t.isStandIn { NSRunningApplication(processIdentifier: t.pid)?.activate(options: [.activateAllWindows]) }
+                await use(WindowSource(t), t, t.name)
+            } catch {
+                log("capture: \(error)")
+                send(["t": "problem", "text": "The Mac has not allowed screen recording for Primordia Link yet."])
+            }
+        }
+    }
+    @MainActor private func use(_ s: MediaSource, _ t: Target?, _ name: String) async {
+        source?.stop(); source = nil
+        s.onVideo = { [weak self] px, pts in
+            guard let self else { return }
+            lock.lock(); nCaptured += 1; lock.unlock()
+            encodeQ.async { self.last = (px, pts); if pts > self.lastSent { self.lastSent = pts; self.video.encode(px, pts) } }
+        }
+        s.onAudio = { [weak self] a, at in self?.audioQ.async { self?.audio?.push(a, at: at) } }
+        s.onStopped = { [weak self] why in DispatchQueue.main.async { log("capture stopped: \(why)"); self?.source = nil; self?.target = nil } }
+        do {
+            try await s.start()
+            if ended { s.stop(); return }
+            source = s; target = t; onSource?(name); send(["t": "source", "name": name, "test": t?.isStandIn ?? true])
+        } catch { log("capture: could not start: \(error)"); send(["t": "problem", "text": "The Mac could not capture the window: \(error.localizedDescription)"]) }
+    }
+
+    private func tick() {
+        if Date().timeIntervalSince(lastHeard) > 6 { end("phone went quiet"); return }
+        ticks += 1
+        if ticks % 2 == 0 { pickSource() }
+        encodeQ.async { [weak self] in
+            guard let self else { return }
+            if (CMClockGetTime(CMClockGetHostTimeClock()) - lastSent).seconds > 0.5 { repeatLast() }
+        }
+        lock.lock(); let c = nCaptured, s = nSent, b = bytes, e = encodeMs, a = nAudio
+        nCaptured = 0; nSent = 0; bytes = 0; encodeMs = 0; nAudio = 0; rate = b * 8; lock.unlock()
+        let enc = s > 0 ? e / Double(s) : 0
+        send(["t": "mac", "captured": c, "sent": s, "encodeMs": enc, "target": video.bitrate])
+        if ticks % 5 == 0 { log(String(format: "mac: captured=%d sent=%d audio=%d kbps=%d target=%d capture-to-sent=%.1fms bright=%.2f", c, s, a, b * 8 / 1000, video.bitrate / 1000, enc, Power.brightness ?? -1)) }
+    }
+
+    func end(_ why: String) {
+        guard !ended else { return }
+        ended = true; log("session ended: \(why)")
+        timer?.invalidate(); source?.stop(); source = nil; standIn.onClick = nil; standIn.hide()
+        encodeQ.async { [video] in video.stop() }
+        transport.close()
+        onEnded?(why)
+    }
+}

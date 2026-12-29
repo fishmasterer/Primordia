@@ -1,0 +1,129 @@
+import AppKit
+import Network
+
+struct Request { let method, path: String; let headers: [String: String]; let body: Data }
+struct Response { var status = 200, type = "text/plain; charset=utf-8", body = Data()
+    static func text(_ s: Int, _ t: String) -> Response { Response(status: s, body: Data(t.utf8)) }
+    static func json(_ o: Any) -> Response { Response(type: "application/json", body: (try? JSONSerialization.data(withJSONObject: o)) ?? Data()) }
+}
+
+/// A very small web server that listens on 127.0.0.1 only. `tailscale serve` is what makes it reachable from the phone.
+final class WebServer {
+    static let port: UInt16 = 8787
+    var handler: ((Request, @escaping (Response) -> Void) -> Void)?
+    /// Names this server answers to. Anything else is refused, so other web sites cannot reach it through the phone's browser.
+    var hosts: Set<String> = ["localhost", "127.0.0.1"]
+    private var listener: NWListener?
+    private let q = DispatchQueue(label: "web")
+
+    func start(_ failed: @escaping (String) -> Void) {
+        let p = NWParameters.tcp
+        p.requiredLocalEndpoint = .hostPort(host: "127.0.0.1", port: .init(rawValue: Self.port)!)
+        p.allowLocalEndpointReuse = true
+        do { listener = try NWListener(using: p) } catch { failed("\(error)"); return }
+        listener?.stateUpdateHandler = { if case .failed(let e) = $0 { failed("\(e)") } }
+        listener?.newConnectionHandler = { [weak self] c in guard let self else { return }; c.start(queue: q); read(c, Data()) }
+        listener?.start(queue: q)
+    }
+
+    private func read(_ c: NWConnection, _ got: Data) {
+        c.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] d, _, end, err in
+            guard let self else { return }
+            var all = got; if let d { all.append(d) }
+            if let r = Self.parse(all) { route(r) { self.send($0, r.method == "HEAD", c) } }
+            else if end || err != nil || all.count > 262_144 { c.cancel() }
+            else { read(c, all) }
+        }
+    }
+    private static func parse(_ d: Data) -> Request? {
+        guard let e = d.range(of: Data("\r\n\r\n".utf8)), let head = String(data: d[..<e.lowerBound], encoding: .utf8) else { return nil }
+        let lines = head.components(separatedBy: "\r\n"), first = lines[0].split(separator: " ")
+        guard first.count >= 2 else { return nil }
+        var h: [String: String] = [:]
+        for l in lines.dropFirst() { if let i = l.firstIndex(of: ":") { h[l[..<i].lowercased()] = l[l.index(after: i)...].trimmingCharacters(in: .whitespaces) } }
+        let n = Int(h["content-length"] ?? "0") ?? 0, body = d[e.upperBound...]
+        guard n >= 0, body.count >= n else { return nil }
+        return Request(method: String(first[0]), path: String(first[1].split(separator: "?").first ?? "/"), headers: h, body: Data(body.prefix(n)))
+    }
+    private func route(_ r: Request, _ done: @escaping (Response) -> Void) {
+        let host = (r.headers["host"] ?? "").lowercased(), name = host.split(separator: ":").first.map(String.init) ?? ""
+        guard hosts.contains(name) else { return done(.text(403, "Unknown host")) }
+        if let o = r.headers["origin"], URLComponents(string: o)?.host?.lowercased() != name { return done(.text(403, "Wrong origin")) }
+        handler?(r, done) ?? done(.text(404, "Not found"))
+    }
+    private func send(_ r: Response, _ headOnly: Bool, _ c: NWConnection) {
+        var out = Data("HTTP/1.1 \(r.status) \(r.status == 200 ? "OK" : "Error")\r\nContent-Type: \(r.type)\r\nContent-Length: \(r.body.count)\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n".utf8)
+        if !headOnly { out.append(r.body) }
+        c.send(content: out, contentContext: .finalMessage, isComplete: true, completion: .contentProcessed { _ in c.cancel() })
+    }
+}
+
+/// Uses the installed Tailscale: reads this Mac's name and address, and publishes the web server inside the tailnet.
+/// `serve` runs under a small guard process (see Guard), so publishing ends when the app does, even in a crash. Never uses `funnel`.
+final class Tailscale {
+    struct Info { let name, ip: String; let https: Bool
+        /// Certificates only cover the full name. Without them Chrome refuses the full name over plain HTTP, but accepts the short one.
+        var url: String { https ? "https://\(name)/" : "http://\(name.split(separator: ".")[0])/" }
+    }
+    private var child: Process?, hold = Pipe()
+    private static let tool = ["/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"]
+        .first { FileManager.default.isExecutableFile(atPath: $0) }
+
+    private static func process(_ args: [String]) -> Process? {
+        guard let tool else { return nil }
+        let p = Process(); p.executableURL = URL(fileURLWithPath: tool); p.arguments = args
+        p.environment = ProcessInfo.processInfo.environment.merging(["TAILSCALE_BE_CLI": "1"]) { $1 }
+        return p
+    }
+    static func info() -> Info? {
+        guard let p = process(["status", "--json"]) else { return nil }
+        let out = Pipe(); p.standardOutput = out; p.standardError = FileHandle.nullDevice
+        guard (try? p.run()) != nil else { return nil }
+        let d = out.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
+        guard let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], j["BackendState"] as? String == "Running",
+              let s = j["Self"] as? [String: Any], let n = s["DNSName"] as? String,
+              let ip = (s["TailscaleIPs"] as? [String])?.first(where: { $0.contains(".") }) else { return nil }
+        let certs = j["CertDomains"] as? [String] ?? []
+        return Info(name: n.trimmingCharacters(in: ["."]).lowercased(), ip: ip, https: !certs.isEmpty)
+    }
+    func publish(_ i: Info) {
+        stop()
+        guard let tool = Self.tool else { return }
+        let p = Process(); p.executableURL = Bundle.main.executableURL
+        p.arguments = [Guard.flag, tool, "serve", i.https ? "--https=443" : "--http=80", "http://127.0.0.1:\(WebServer.port)"]
+        let out = Pipe(); p.standardOutput = out; p.standardError = out; p.standardInput = hold
+        out.fileHandleForReading.readabilityHandler = { h in
+            let d = h.availableData
+            if d.isEmpty { h.readabilityHandler = nil } else { log("tailscale: " + String(decoding: d, as: UTF8.self).replacingOccurrences(of: "\n", with: " ")) }
+        }
+        do { try p.run(); child = p } catch { log("tailscale: serve did not start (\(error))") }
+    }
+    var publishing: Bool { child?.isRunning ?? false }
+    func stop() {
+        try? hold.fileHandleForWriting.close(); hold = Pipe()
+        if let c = child, c.isRunning { c.waitUntilExit() }
+        child = nil
+    }
+}
+
+/// The app starts a second copy of itself as `--guard <command>`. It runs the command and waits. Its standard input is a pipe
+/// held open by the app, so when the app goes away for any reason the pipe closes, and the guard stops the command and
+/// restores the brightness.
+enum Guard {
+    static let flag = "--guard"
+    static func run(_ args: [String]) -> Never {
+        for s in [SIGINT, SIGTERM, SIGHUP] { signal(s, SIG_IGN) } // it ends with the app, not before
+        let p = Process(); p.executableURL = URL(fileURLWithPath: args[0]); p.arguments = Array(args.dropFirst())
+        p.environment = ProcessInfo.processInfo.environment.merging(["TAILSCALE_BE_CLI": "1"]) { $1 }
+        p.standardInput = FileHandle.nullDevice
+        p.terminationHandler = { _ in exit(0) } // the app notices and starts it again
+        do { try p.run() } catch { print("could not start: \(error)"); exit(1) }
+        while case let d = FileHandle.standardInput.availableData, !d.isEmpty {}
+        p.terminationHandler = nil
+        p.terminate()
+        // Only this app going away counts; when it is merely republishing, it is still there and still streaming.
+        usleep(300_000)
+        if NSRunningApplication.runningApplications(withBundleIdentifier: "local.primordia.link").allSatisfy({ $0.processIdentifier == getpid() }) { Power.restore() }
+        p.waitUntilExit(); exit(0)
+    }
+}

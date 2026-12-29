@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Primordia</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Primordia">
+<meta name="theme-color" content="#071a22">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; color: #dcefe6; overflow: hidden; overscroll-behavior: none;
+    font: 16px/1.4 -apple-system, system-ui, Roboto, sans-serif; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; touch-action: none; }
+  #status { position: fixed; left: calc(env(safe-area-inset-left) + 8px); top: calc(env(safe-area-inset-top) + 6px); padding: 2px 8px; border-radius: 6px;
+    background: #0009; font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none; }
+  #note { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); max-width: 90vw; padding: 8px 14px;
+    border-radius: 8px; background: #000c; font-size: 14px; text-align: center; pointer-events: none; }
+  #start { position: fixed; inset: 0; border: 0; width: 100%; padding: 24px; background: #071a22; color: inherit; font: inherit; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; text-align: center; }
+  #start img { width: 88px; height: 88px; border-radius: 20px; }
+  #start b { font-size: 24px; }
+  #start span { color: #9fc0b4; max-width: 34ch; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<video id="video" playsinline muted autoplay disablepictureinpicture></video>
+<audio id="audio" autoplay></audio>
+<div id="status" hidden></div>
+<div id="note" role="status" hidden></div>
+<button id="start"><img src="icon-192.png" alt=""><b id="title">Tap to start</b><span id="sub">Turn your phone sideways for the full picture.</span></button>
+<script src="app.js"></script>
+</body>
+</html>

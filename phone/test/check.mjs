@@ -1,0 +1,60 @@
+// Opens the phone page in a throwaway Google Chrome that pretends to be a phone, starts the stream and prints what arrives.
+// Run: node --experimental-websocket check.mjs <address> [seconds] [screenshot.png] [tap x,y (0..1)] [drag dx,dy (0..1)]
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const [url, secs = '15', shot = '', tap = '', drag = ''] = process.argv.slice(2);
+const dir = mkdtempSync(join(tmpdir(), 'primordia-check-'));
+const chrome = spawn('/usr/bin/arch',
+  ['-arm64', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--mute-audio', '--window-position=0,40', '--window-size=700,460', '--no-default-browser-check', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+try {
+  const port = await new Promise((ok, no) => {
+    let b = ''; chrome.stderr.on('data', d => { b += d; const m = b.match(/ws:\/\/127\.0\.0\.1:(\d+)/); if (m) ok(m[1]); });
+    setTimeout(() => no(new Error('Chrome did not start: ' + b.slice(-400))), 20000);
+  });
+  const tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+  if (process.env.DEBUG) console.log(tabs.map(t => t.type + ' ' + t.url));
+  const page = tabs.find(t => t.type === 'page' && t.url === 'about:blank');
+  const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; });
+  let id = 0; const waiting = new Map();
+  ws.onmessage = m => {
+    const d = JSON.parse(m.data);
+    if (d.id) { waiting.get(d.id)?.(d); waiting.delete(d.id); }
+    else if (d.method === 'Runtime.exceptionThrown') console.log('PAGE ERROR', d.params.exceptionDetails.exception?.description);
+    else if (d.method === 'Log.entryAdded') console.log('PAGE LOG', d.params.entry.text, d.params.entry.url || '');
+  };
+  const cmd = (method, params = {}) => new Promise((r, no) => {
+    waiting.set(++id, r); ws.send(JSON.stringify({ id, method, params }));
+    setTimeout(() => no(new Error('no answer to ' + method)), 10000).unref();
+  });
+  const js = async e => { const r = (await cmd('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true })).result; return r.exceptionDetails ? 'ERR ' + r.exceptionDetails.exception?.description : r.result.value; };
+  // Not waited for: Chrome only answers once the page has drawn.
+  const poke = (type, touchPoints) => { cmd('Input.dispatchTouchEvent', { type, touchPoints }).catch(() => {}); };
+  const touch = async pts => {
+    poke('touchStart', [pts[0]]); await sleep(30);
+    for (const p of pts.slice(1)) { poke('touchMove', [p]); await sleep(16); }
+    poke('touchEnd', []);
+  };
+  await cmd('Runtime.enable'); await cmd('Log.enable'); await cmd('Page.enable');
+  await cmd('Emulation.setDeviceMetricsOverride', { width: 667, height: 320, deviceScaleFactor: 2, mobile: true });
+  await cmd('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'Element.prototype.requestFullscreen = undefined' }); // a full-screen test window would cover the Mac
+  const nav = (await cmd('Page.navigate', { url })).result;
+  if (nav.errorText) console.log('could not open the page:', nav.errorText);
+  for (let i = 0; i < 40 && await js('typeof connect') !== 'function'; i++) await sleep(250);
+  if (await js('typeof connect') !== 'function') console.log('page did not load:', await js('location.href + " | " + document.title + " | " + document.body.innerText.slice(0, 300)'));
+  await touch([{ x: 333, y: 160 }]);
+  for (let i = 0; i < +secs; i++) {
+    await sleep(1000);
+    if (i % 3 === 2 || i === +secs - 1) console.log(await js('JSON.stringify({state: pc && pc.connectionState, ...link.stats, status: $("status").textContent, note: $("note").hidden ? "" : $("note").textContent, overlay: !$("start").hidden})'));
+  }
+  const at = async s => { const [x, y] = s.split(',').map(Number); return JSON.parse(await js(`(() => { const p = picture(); return JSON.stringify({ x: p.x + ${x} * p.w, y: p.y + ${y} * p.h }); })()`)); };
+  if (tap) { await touch([await at(tap)]); await sleep(1200); console.log('tap', tap, '->', await js('JSON.stringify(link.events.filter(e => e.t === "clicked" || e.t === "tapFailed").slice(-1))')); }
+  if (drag) { const a = await at('0.4,0.4'), [dx, dy] = drag.split(',').map(Number), b = await at(`${0.4 + dx},${0.4 + dy}`); await touch(Array.from({ length: 11 }, (_, i) => ({ x: a.x + (b.x - a.x) * i / 10, y: a.y + (b.y - a.y) * i / 10 }))); await sleep(500); }
+  if (shot) writeFileSync(shot, Buffer.from((await cmd('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
+  await cmd('Page.navigate', { url: 'about:blank' }); await sleep(1000);
+} catch (e) { console.log('FAILED', e.message); } finally {
+  chrome.kill(); await sleep(800); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); process.exit(0);
+}
