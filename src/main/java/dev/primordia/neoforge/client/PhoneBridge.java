@@ -70,9 +70,12 @@ public final class PhoneBridge {
     private static long moveAt;
     private static final Set<KeyMapping> held = new HashSet<>();
     private static Map<String, KeyMapping> byName;
-    private static boolean pointerDown;
-    private static int pointerButton;
+    /** The right button of the pointer: two fingers that drag, or one held still. A single finger is {@link Touch}'s. */
+    private static boolean rightDown, rightMoved;
     private static double pointerX, pointerY;
+    /** Frames so far, the one a finger last came down in, and the screen of the last. */
+    private static long frame, downAt = -1;
+    private static Screen seen;
     private static String lastState = "";
 
     public static boolean on() {
@@ -168,9 +171,7 @@ public final class PhoneBridge {
                 if (greeted) inbox.add(() -> greet(this));
                 return;
             }
-            if (greeted) inbox.add(() -> {
-                if (link == this) handle(m);
-            });
+            if (greeted) inbox.add(new Take(this, m));
         }
 
         private void write() {
@@ -208,6 +209,18 @@ public final class PhoneBridge {
         }
     }
 
+    /** What a phone said, for the game's own thread. */
+    private record Take(Link from, Msg said) implements Runnable {
+        @Override
+        public void run() {
+            if (link == from) handle(said);
+        }
+
+        boolean lifts() {
+            return said instanceof PhoneWire.Pointer p && p.phase() == PhoneWire.Phase.UP;
+        }
+    }
+
     private static boolean same(String a, String b) {
         return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
     }
@@ -218,7 +231,17 @@ public final class PhoneBridge {
     public static void frame(RenderFrameEvent.Pre e) {
         if (PORT == 0) return;
         if (!started) start();
-        for (Runnable r; (r = inbox.poll()) != null; ) r.run();
+        frame++;
+        Screen now = Minecraft.getInstance().screen;
+        if (now != seen) {
+            seen = now;
+            if (now != null && link != null) Touch.opened(now);
+        }
+        // A finger lifted in the frame it came down in waits for the next, so that the screen has seen where it was.
+        for (Runnable r; (r = inbox.peek()) != null && !(downAt == frame && r instanceof Take t && t.lifts()); ) {
+            inbox.poll();
+            r.run();
+        }
     }
 
     @SubscribeEvent
@@ -257,11 +280,15 @@ public final class PhoneBridge {
         for (KeyMapping k : Minecraft.getInstance().options.keyMappings) {
             JsonObject o = new JsonObject();
             o.addProperty("id", k.getName());
-            o.addProperty("name", Component.translatable(k.getName()).getString());
+            o.addProperty("name", Touch.label(k));
             o.addProperty("cat", Component.translatable(k.getCategory()).getString());
             keys.add(o);
         }
         hello.add("keys", keys);
+        JsonArray caps = new JsonArray();
+        caps.add("world_ptr");
+        caps.add("scheme");
+        hello.add("caps", caps);
         l.say(hello.toString());
         lastState = state();
         l.say(lastState);
@@ -299,7 +326,8 @@ public final class PhoneBridge {
             }
             case PhoneWire.Press v -> press(mc, v.code(), v.mods());
             case PhoneWire.View v -> {
-                if (mc.options.guiScale().get() != v.gui()) {
+                if (v.scheme() != null) Touch.scheme = v.scheme();
+                if (v.gui() > 0 && mc.options.guiScale().get() != v.gui()) {
                     mc.options.guiScale().set(v.gui());
                     mc.resizeDisplay();
                 }
@@ -314,6 +342,14 @@ public final class PhoneBridge {
         }
         KeyMapping k = byName.get(v.id());
         if (k == null) return;
+        if (mc.screen instanceof PadWheel w) {
+            // The button that opened a wheel is let go: what the finger slid to is given. A quick tap leaves the wheel up, to be tapped.
+            if (!v.down() && held.remove(k)) {
+                k.setDown(false);
+                w.touchLetGo();
+            } else if (v.down()) mc.screen.onClose();
+            return;
+        }
         if (mc.screen != null) {
             // A screen is up: bindings are deaf, but the screen itself may know the key (the inventory's key shuts the inventory).
             InputConstants.Key bound = k.getKey();
@@ -348,53 +384,63 @@ public final class PhoneBridge {
         }, "phone keyReleased", s.getClass().getCanonicalName());
     }
 
-    /** A finger on a screen: the pointer goes where it is, and its touch is the button. */
+    /** A finger on the picture: in the world it touches what is there, and on a screen the pointer goes where it is. */
     private static void pointer(Minecraft mc, PhoneWire.Pointer v) {
         Screen s = mc.screen;
         Window w = mc.getWindow();
-        // The game reads the pointer in the window's own points; screens are handed GUI pixels.
-        mc.mouseHandler.xpos = v.x() * w.getScreenWidth();
-        mc.mouseHandler.ypos = v.y() * w.getScreenHeight();
-        double x = v.x() * w.getGuiScaledWidth(), y = v.y() * w.getGuiScaledHeight();
-        double dx = x - pointerX, dy = y - pointerY;
-        pointerX = x;
-        pointerY = y;
+        double x = v.x() * w.getGuiScaledWidth(), y = v.y() * w.getGuiScaledHeight(), dx = x - pointerX, dy = y - pointerY;
+        point(x, y);
+        if (v.phase() == PhoneWire.Phase.DOWN) downAt = frame;
         if (s == null) {
-            pointerDown = false;
+            rightDown = false;
+            if (v.button() == 0) WorldTouch.finger(v.phase(), v.x(), v.y());
             return;
         }
-        String name = s.getClass().getCanonicalName();
-        switch (v.phase()) {
-            case DOWN -> {
-                if (pointerDown) release(s, x, y);
-                pointerDown = true;
-                pointerButton = v.button();
-                int b = pointerButton;
-                Screen.wrapScreenError(() -> {
-                    s.mouseMoved(x, y);
-                    if (!ClientHooks.onScreenMouseClickedPre(s, x, y, b)) ClientHooks.onScreenMouseClickedPost(s, x, y, b, s.mouseClicked(x, y, b));
-                }, "phone mouseClicked", name);
-            }
-            case MOVE -> {
-                int b = pointerButton;
-                Screen.wrapScreenError(() -> {
-                    s.mouseMoved(x, y);
-                    if (pointerDown && !ClientHooks.onScreenMouseDragPre(s, x, y, b, dx, dy) && !s.mouseDragged(x, y, b, dx, dy))
-                        ClientHooks.onScreenMouseDragPost(s, x, y, b, dx, dy);
-                }, "phone mouseDragged", name);
-            }
-            case UP, CANCEL -> {
-                if (pointerDown) release(s, x, y);
-            }
+        WorldTouch.stop();
+        if (v.phase() != PhoneWire.Phase.DOWN && rightDown || v.phase() == PhoneWire.Phase.DOWN && v.button() == 1) right(s, v.phase(), x, y, dx, dy);
+        else switch (v.phase()) {
+            case DOWN -> Touch.down(s, x, y);
+            case MOVE -> Touch.move(s, x, y);
+            case UP -> Touch.up(s, x, y);
+            case CANCEL -> Touch.cancel(s);
         }
     }
 
-    private static void release(Screen s, double x, double y) {
-        pointerDown = false;
-        int b = pointerButton;
-        Screen.wrapScreenError(() -> {
-            if (!ClientHooks.onScreenMouseReleasedPre(s, x, y, b)) ClientHooks.onScreenMouseReleasedPost(s, x, y, b, s.mouseReleased(x, y, b));
-        }, "phone mouseReleased", s.getClass().getCanonicalName());
+    /** Puts the pointer somewhere on the screen, in GUI pixels. The game reads it in the window's own points. */
+    static void point(double x, double y) {
+        Minecraft mc = Minecraft.getInstance();
+        Window w = mc.getWindow();
+        mc.mouseHandler.xpos = x * w.getScreenWidth() / w.getGuiScaledWidth();
+        mc.mouseHandler.ypos = y * w.getScreenHeight() / w.getGuiScaledHeight();
+        pointerX = x;
+        pointerY = y;
+    }
+
+    private static void right(Screen s, PhoneWire.Phase phase, double x, double y, double dx, double dy) {
+        String name = s.getClass().getCanonicalName();
+        switch (phase) {
+            case DOWN -> {
+                rightDown = true;
+                rightMoved = false;
+                if (Touch.held(s)) return; // it is told on the way up, if it isn't a drag
+                Screen.wrapScreenError(() -> {
+                    s.mouseMoved(x, y);
+                    Touch.press(s, x, y, 1);
+                }, "phone mouseClicked", name);
+            }
+            case MOVE -> {
+                rightMoved = true;
+                Screen.wrapScreenError(() -> {
+                    s.mouseMoved(x, y);
+                    if (!ClientHooks.onScreenMouseDragPre(s, x, y, 1, dx, dy) && !s.mouseDragged(x, y, 1, dx, dy)) ClientHooks.onScreenMouseDragPost(s, x, y, 1, dx, dy);
+                }, "phone mouseDragged", name);
+            }
+            case UP, CANCEL -> {
+                rightDown = false;
+                if (!Touch.held(s)) Touch.release(s, x, y, 1);
+                else if (!rightMoved && phase == PhoneWire.Phase.UP) Touch.heldTap(s, x, y);
+            }
+        }
     }
 
     private static void scroll(Minecraft mc, PhoneWire.Scroll v) {
@@ -407,12 +453,15 @@ public final class PhoneBridge {
             return;
         }
         Window w = mc.getWindow();
-        mc.mouseHandler.xpos = v.x() * w.getScreenWidth();
-        mc.mouseHandler.ypos = v.y() * w.getScreenHeight();
-        double x = v.x() * w.getGuiScaledWidth(), y = v.y() * w.getGuiScaledHeight();
+        wheel(s, v.x() * w.getGuiScaledWidth(), v.y() * w.getGuiScaledHeight(), v.dx(), v.dy());
+    }
+
+    /** Turns the wheel over a place on a screen, in GUI pixels. */
+    static void wheel(Screen s, double x, double y, double dx, double dy) {
+        Minecraft mc = Minecraft.getInstance();
+        point(x, y);
         Screen.wrapScreenError(() -> {
-            if (!ClientHooks.onScreenMouseScrollPre(mc.mouseHandler, s, v.dx(), v.dy()) && !s.mouseScrolled(x, y, v.dx(), v.dy()))
-                ClientHooks.onScreenMouseScrollPost(mc.mouseHandler, s, v.dx(), v.dy());
+            if (!ClientHooks.onScreenMouseScrollPre(mc.mouseHandler, s, dx, dy) && !s.mouseScrolled(x, y, dx, dy)) ClientHooks.onScreenMouseScrollPost(mc.mouseHandler, s, dx, dy);
         }, "phone mouseScrolled", s.getClass().getCanonicalName());
     }
 
@@ -430,8 +479,12 @@ public final class PhoneBridge {
         for (KeyMapping k : held) k.setDown(false);
         held.clear();
         Minecraft mc = Minecraft.getInstance();
-        if (pointerDown && mc.screen != null) release(mc.screen, pointerX, pointerY);
-        pointerDown = false;
+        WorldTouch.stop();
+        if (mc.screen != null) {
+            Touch.cancel(mc.screen);
+            if (rightDown) Touch.release(mc.screen, pointerX, pointerY, 1);
+        }
+        rightDown = false;
         lastState = "";
     }
 
@@ -449,7 +502,7 @@ public final class PhoneBridge {
         String ctx = mc.player == null ? null : ctx();
         if (ctx == null) o.add("ctx", com.google.gson.JsonNull.INSTANCE);
         else o.addProperty("ctx", ctx);
-        o.addProperty("typing", s instanceof ChatScreen || s != null && s.getFocused() instanceof EditBox b && b.canConsumeInput());
+        o.addProperty("typing", s instanceof ChatScreen || s != null && s.getFocused() instanceof EditBox b && b.canConsumeInput() || s instanceof JournalScreen j && j.typing());
         o.addProperty("slot", mc.player == null ? 0 : mc.player.getInventory().selected);
         JsonObject gui = new JsonObject();
         gui.addProperty("w", mc.getWindow().getGuiScaledWidth());

@@ -18,7 +18,7 @@ import java.util.Map;
  * both blueprint tools behave alike. The finished building turns in 3D; arrows pick another; "Use this" sets the plans,
  * then right-click a block to plan it there.
  */
-public class PlansCardScreen extends Screen {
+public class PlansCardScreen extends Screen implements Slides {
     private static final Theme T = Theme.VOYAGE;
     private static final int W = 300, H = 200;
 
@@ -60,6 +60,12 @@ public class PlansCardScreen extends Screen {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         Tidepool.scrim(g, width, height);
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        return Slides.covered(this, x, y) ? dev.primordia.core.phone.Finger.Slide.WHEEL : dev.primordia.core.phone.Finger.Slide.DRAG;
+    }
+
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {

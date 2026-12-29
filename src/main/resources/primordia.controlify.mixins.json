@@ -5,8 +5,7 @@
   "plugin": "dev.primordia.neoforge.mixin.controlify.WithControlify",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "ControlifyMixin",
-    "KeyMappingMixin"
+    "ControlifyMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -74,7 +74,7 @@ import java.util.Set;
  * <p>The flight check runs on every change, and offers a way to mend each line ({@link ShipFixes}); the ship only changes when the player does it.
  * Everything edits a local layout; Build sends it to the server, which checks it all again, takes what is new and gives back what came off.
  */
-public abstract class ShipEditorScreen extends Screen {
+public abstract class ShipEditorScreen extends Screen implements Slides {
     private static final int[] PALETTE = {
             0xF2F4F6, 0xC8CED6, 0x8A929E, 0x3A4048, 0x1E2228, 0xE8D9A8, 0xD8A23A, 0xC8553A,
             0x9A2E2A, 0x7A3E8A, 0x3A5AA8, 0x2E8CA0, 0x3E9A6A, 0x8AB84A, 0xE87A9A, 0x5A3A26};
@@ -2448,6 +2448,17 @@ public abstract class ShipEditorScreen extends Screen {
     }
 
     @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        if (!inPreview(x, y) || overWidget(x, y)) return dev.primordia.core.phone.Finger.Slide.WHEEL;
+        // What is in the hand goes with the finger, and is put down where that is lifted.
+        return paintSlot < 0 && (carried != null || proposal != null) ? dev.primordia.core.phone.Finger.Slide.POINT : dev.primordia.core.phone.Finger.Slide.DRAG;
+    }
+
+    @Override
+    public boolean keepsPointer() { return carried != null || proposal != null; }
+
+
+    @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
         if (down && Math.hypot(mx - pressX, my - pressY) > 4) moved = true;
         if (orbiting || rightDown && moved) {
@@ -2513,7 +2524,9 @@ public abstract class ShipEditorScreen extends Screen {
                     selected = p;
                 }
                 beltSlot = -1;
-                remove();
+                // A finger rests on a part to read about it, so there only the button takes it off.
+                if (Touch.on()) rebuildWidgets();
+                else remove();
             }
             return true;
         }

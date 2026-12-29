@@ -50,8 +50,8 @@ public final class PhoneWire {
     /** A key that is no letter: Enter, Escape, Backspace, Tab and the arrows, by their GLFW codes. */
     public record Press(int code, int mods) implements Msg {}
 
-    /** The GUI scale the phone would like, 1 to 6. */
-    public record View(int gui) implements Msg {}
+    /** How the phone plays: the GUI scale it would like, 1 to 6 or 0 to leave it, and how it touches the world, or null to leave that. */
+    public record View(int gui, TouchWords.Scheme scheme) implements Msg {}
 
     public static Optional<Msg> read(String line) {
         if (line == null || line.isEmpty() || line.length() > MAX_LINE) return Optional.empty();
@@ -73,7 +73,11 @@ public final class PhoneWire {
                 case "scroll" -> new Scroll(clamp(num(o, "x", 0.5f), 0, 1), clamp(num(o, "y", 0.5f), 0, 1), clamp(num(o, "dx", 0), -20, 20), clamp(num(o, "dy", 0), -20, 20));
                 case "text" -> typed(text(o, "s", ""));
                 case "press" -> press((int) num(o, "code", -1), (int) num(o, "mods", 0));
-                case "view" -> new View((int) clamp(num(o, "gui", 0), 0, 6));
+                case "view" -> new View((int) clamp(num(o, "gui", 0), 0, 6), switch (text(o, "scheme", "")) {
+                    case "crosshair" -> TouchWords.Scheme.CROSSHAIR;
+                    case "tap", "dpad" -> TouchWords.Scheme.TAP;
+                    default -> null;
+                });
                 default -> null;
             });
         } catch (RuntimeException e) {

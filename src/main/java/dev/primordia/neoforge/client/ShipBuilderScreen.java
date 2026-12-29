@@ -569,6 +569,7 @@ public final class ShipBuilderScreen extends ShipEditorScreen {
     /** The keys that do something now, in the middle of the foot. */
     private void hints() {
         List<Hint> all = new ArrayList<>();
+        boolean touch = Touch.on();
         Hint esc = new Hint("Esc", Tidepool.tr("voyage.editor.key.close"), this::back);
         if (popup != null) {
             if (popup == Popup.VIEW) all.add(new Hint("V", Tidepool.tr("voyage.editor.key.next_view"), this::turnView));
@@ -600,7 +601,7 @@ public final class ShipBuilderScreen extends ShipEditorScreen {
         } else if (place == Place.PARTS) {
             boolean inner = listed != null || goal != null || goals || !searched.isBlank();
             all.add(new Hint(Tidepool.tr("voyage.editor.key.click"), Tidepool.tr(lists() ? "voyage.editor.key.take" : "voyage.editor.key.open"), null));
-            if (lists() && listed != Sort.SHIPS && goal == null) all.add(new Hint("Q", Tidepool.tr("voyage.editor.key.next_mark"), null));
+            if (!touch && lists() && listed != Sort.SHIPS && goal == null) all.add(new Hint("Q", Tidepool.tr("voyage.editor.key.next_mark"), null));
             all.add(new Hint("F", Tidepool.tr("voyage.editor.search"), this::search));
             all.add(inner ? new Hint("Esc", Tidepool.tr("voyage.editor.key.all_parts"), this::back) : esc);
         } else if (place == Place.CHECK) {
@@ -1409,7 +1410,7 @@ public final class ShipBuilderScreen extends ShipEditorScreen {
 
     private void keysPage() {
         String[][] any = {{"1 2 3 4", "places"}, {"V", "next_view"}, {"PgUp", "deck_up"}, {"PgDn", "deck_down"}, {"M", "mirror"}, {"C", "next_problem"}, {"N", "next_number"}, {"Z", "undo"}, {"Y", "redo"}, {"Tab", "walk"}, {"Esc", "back"}};
-        String[][] part = {{"Click", "pick_place"}, {"Drag", "move_or_turn"}, {"R", "turn"}, {"F", "flip"}, {"Q", "next_mark"}, {"G", "copy"}, {"J", "paint_it"}, {"Del", "take_off"}, {"Shift", "more"}};
+        String[][] part = {{Tidepool.tr("voyage.editor.key.click"), "pick_place"}, {Tidepool.tr("voyage.editor.key.drag"), "move_or_turn"}, {"R", "turn"}, {"F", "flip"}, {"Q", "next_mark"}, {"G", "copy"}, {"J", "paint_it"}, {"Del", "take_off"}, {"Shift", "more"}};
         boolean two = over.wide() > 300;
         double start = over.down(), half = two ? (over.wide() - 12) / 2 : over.wide(), y = start;
         int side = 0;
@@ -1420,6 +1421,7 @@ public final class ShipBuilderScreen extends ShipEditorScreen {
             over.put(x, y, half, 14, title, (f, ax, ay, aw, hot) -> f.say(Component.literal(title), ax, ay, Board.GOLD, 0));
             y += 14;
             for (String[] k : all) {
+                if (Touch.noKey(k[0])) continue;
                 String says = Tidepool.tr("voyage.editor.keys." + k[1]);
                 over.put(x, y, half, 15, k[0] + ": " + says, (f, ax, ay, aw, hot) -> {
                     f.key(k[0], ax, ay, false);

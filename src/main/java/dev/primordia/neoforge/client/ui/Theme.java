@@ -175,7 +175,7 @@ public record Theme(String prefix, int text, int muted, int head, int dna, int t
     /** A tooltip on this theme's card: first line in the heading colour, '+'/'-' lines in good/bad. */
     public void tooltip(GuiGraphics g, Font font, java.util.List<String> lines, int mx, int my, int sw, int sh) {
         if (prefix.isEmpty()) { Tidepool.tooltip(g, font, lines, mx, my, sw, sh); return; }
-        if (lines.isEmpty()) return;
+        if (lines.isEmpty() || dev.primordia.neoforge.client.Touch.quiet()) return;
         int w = 0;
         for (String l : lines) w = Math.max(w, font.width(l));
         w += 12;
@@ -185,6 +185,11 @@ public record Theme(String prefix, int text, int muted, int head, int dna, int t
         if (y + h > sh - 2) y = sh - 2 - h;
         x = Math.max(2, x);
         y = Math.max(2, y);
+        if (dev.primordia.neoforge.client.Touch.on()) {
+            int[] at = dev.primordia.neoforge.client.Touch.clear(mx, my, w, h, sw, sh);
+            x = at[0];
+            y = at[1];
+        }
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         blit(g, "card", x, y, w, h);

@@ -168,6 +168,9 @@ public class BattleWheelScreen extends Screen implements PadWheel {
     }
 
     @Override
+    public boolean touchPoints() { return order >= 0; }
+
+    @Override
     public void padConfirm() {
         give();
     }
@@ -207,11 +210,14 @@ public class BattleWheelScreen extends Screen implements PadWheel {
     @Override
     public boolean mouseClicked(double x, double y, int button) {
         int i = rowAt(x, y);
-        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) padMore();
+        // A finger turns to them with a tap in the middle.
+        boolean turn = button == GLFW.GLFW_MOUSE_BUTTON_RIGHT
+                || Touch.on() && i < 0 && Math.hypot(Fine.from(x - width / 2.0), Fine.from(y) - middle(Fine.from(height))) < DEAD;
+        if (turn) padMore();
         else if (i >= 0) pick(i);
         lastX = x + 100; // points again
         point(x, y);
-        if (button != GLFW.GLFW_MOUSE_BUTTON_RIGHT && order >= 0) give();
+        if (!turn && order >= 0) give();
         return true;
     }
 
@@ -295,10 +301,11 @@ public class BattleWheelScreen extends Screen implements PadWheel {
         List<String> does = plans() ? List.of() : told().stream().map(r -> r.told().map(k -> Tidepool.tr("battle.does." + k.name().toLowerCase(Locale.ROOT))).orElseGet(() -> Tidepool.tr("battle.does.captain"))).distinct().toList();
         if (does.size() == 1) f.say(Component.literal(Tidepool.fit(font, does.get(0), 2 * INNER - 10)), cx, cy - 1, QUIET, 0.5);
         String says = Tidepool.tr(more ? "battle.wheel.back" : "battle.wheel.more"), key = PadKeys.sign(PadKeys.more.get().orElse("Y"));
-        int wide = pad ? Fine.keyWide(key) : 9;
+        boolean touch = Touch.on();
+        int wide = touch ? -4 : pad ? Fine.keyWide(key) : 9;
         double x = Math.round(cx - (wide + 4 + font.width(says)) / 2.0);
         if (pad) f.key(key, x, cy + 12, false);
-        else f.sprite("mouse_right", x, cy + 11, 18, 26);
+        else if (!touch) f.sprite("mouse_right", x, cy + 11, 18, 26);
         f.say(Component.literal(says), x + wide + 4, cy + 13, PLAIN, 0);
     }
 
@@ -330,6 +337,7 @@ public class BattleWheelScreen extends Screen implements PadWheel {
             if (words) f.say(text, left + icon + 3, y + 4, on ? Fine.NEWS : count == 0 && sort ? QUIET : PLAIN, 0);
         }
         double left = first - step / 2 - 4, right = first + (who.size() - 0.5) * step + 4;
+        if (Touch.on()) return;
         if (!pad) {
             f.sprite("mouse_wheel", left - 9, y + 1, 18, 26);
             return;

@@ -38,7 +38,7 @@ import java.util.Set;
  *
  * <p>Opened by the Creature Journal item or the J key; the server sends the pages ({@link JournalPages.Snapshot}) each time.
  */
-public class JournalScreen extends Screen {
+public class JournalScreen extends Screen implements Slides {
     public enum Tab {
         YOU("you"), HOME("home"), PACK("pack"), SPECIES("species"), PARTS("parts"), GUIDE("guide"), LINEAGE("lineage"), PLANETS("planets"), RELICS("relics"),
         CATALOGUE("catalogue"), DEEDS("deeds"), NEWS("news"), CROWN("crown"), RULERS("rulers"), SEARCH("search");
@@ -324,6 +324,11 @@ public class JournalScreen extends Screen {
             }
         } else search("");
         return true;
+    }
+
+    /** Whether letters are wanted now: the search, or a note. For a phone's keyboard. */
+    boolean typing() {
+        return noteKey != null || tab == Tab.SEARCH;
     }
 
     /** What is typed in now, so that the keys on the screen don't cover it. */
@@ -702,7 +707,7 @@ public class JournalScreen extends Screen {
         if (noteKey != null) endNote(true);
         if (button != 0) return super.mouseClicked(mx, my, button);
         for (Link l : List.copyOf(links)) {
-            if (!l.r().contains(mx, my)) continue;
+            if (Touch.sliding() || !l.r().contains(mx, my)) continue;
             if (l.sound()) Tidepool.click();
             l.go().run();
             return true;
@@ -710,6 +715,14 @@ public class JournalScreen extends Screen {
         if (tab != Tab.SEARCH && my < wordsY() - 4) turning = true;
         return true;
     }
+
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
+        boolean list = tab == Tab.SEARCH || y >= wordsY() - 4 || tab == Tab.GUIDE && x < LIST_W + 12
+                || tab != Tab.GUIDE && (rollBox[0] != null && rollBox[0].contains(x, y) || rollBox[1] != null && rollBox[1].contains(x, y));
+        return list ? dev.primordia.core.phone.Finger.Slide.WHEEL : dev.primordia.core.phone.Finger.Slide.DRAG;
+    }
+
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {

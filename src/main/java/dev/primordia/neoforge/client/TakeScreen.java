@@ -40,7 +40,7 @@ import java.util.Locale;
  * the world between them. First the captives, then the spoils; one with nothing in it is left out. Nothing is settled before
  * the last Done, and the server goes over it again.
  */
-public final class TakeScreen extends Screen {
+public final class TakeScreen extends Screen implements Slides {
     private static final int TOP = 40, ROW = 27, EDGE = 10;
 
     private enum Kind { CAPTIVE, WEAPON, GOODS, FOOD }
@@ -201,8 +201,15 @@ public final class TakeScreen extends Screen {
         rebuildWidgets();
     }
 
+    /** Only a list to swipe; a finger held still moves more at once. */
+    @Override
+    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) { return dev.primordia.core.phone.Finger.Slide.WHEEL; }
+
+    @Override
+    public boolean holdIsShift() { return true; }
+
     private static int amount() {
-        return hasControlDown() ? Integer.MAX_VALUE : hasShiftDown() ? 5 : 1;
+        return hasControlDown() ? Integer.MAX_VALUE : hasShiftDown() || Touch.shift() ? 5 : 1;
     }
 
     private void all(boolean take) {

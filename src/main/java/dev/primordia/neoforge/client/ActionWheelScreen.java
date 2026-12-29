@@ -191,6 +191,9 @@ public class ActionWheelScreen extends Screen implements PadWheel {
     }
 
     @Override
+    public boolean touchPoints() { return hovered >= 0; }
+
+    @Override
     public void padConfirm() {
         Action a = hovered >= 0 && hovered < entries.size() ? entries.get(hovered) : null;
         onClose();

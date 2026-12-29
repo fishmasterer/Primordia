@@ -43,6 +43,8 @@ public final class Fine implements AutoCloseable {
 
     /** GUI pixels to a fine one at a GUI scale. */
     static double unit(double scale) {
+        // On a phone thin letters are as large as all others, even if a dot of the art then covers no whole pixels.
+        if (scale > 2 && dev.primordia.neoforge.client.Touch.on()) return 1;
         return 2 * Math.max(1, Math.floor(scale / 2)) / scale;
     }
 
@@ -241,6 +243,7 @@ public final class Fine implements AutoCloseable {
 
     /** A key of the keyboard with its letter, gold while {@code on}, {@link #KEY_H} high. Returns its width. */
     public int key(String letter, double x, double y, boolean on) {
+        if (dev.primordia.neoforge.client.Touch.noKey(letter)) return 0;
         int wide = keyWide(letter);
         run(on ? "key_on" : "key", x, y, wide * 2 + 2, KEY_H * 2 + 4, 0, wide * 2 + 2);
         g.setColor(1, 1, 1, 1);
@@ -252,6 +255,7 @@ public final class Fine implements AutoCloseable {
 
     /** How wide the key of a letter is. */
     public static int keyWide(String letter) {
+        if (dev.primordia.neoforge.client.Touch.noKey(letter)) return 0;
         return Math.max(10, Tidepool.font().width(letter) + 5);
     }
 
