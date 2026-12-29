@@ -264,19 +264,28 @@ public final class WarBench {
         ServerPlayer p = players.get(1);
         town = new Town(UUID.randomUUID(), p.getUUID(), "Bench", new Town.Hall(level.dimension().location().toString(), -9000, 64, -9000), TownStyle.MERCANTILE, 14, 0);
         TownSavedData.get(server).put(town);
+        List<RivalCity> whole = wholeCities(server, town, 2);
+        if (!whole.isEmpty()) crowd = whole.getFirst();
+        if (whole.size() > 1) target = whole.get(1);
+    }
+
+    /** Cities of a town's ring, built whole at the size of a city: as many as are asked for, if so many stand. */
+    static List<RivalCity> wholeCities(MinecraftServer server, Town town, int want) {
+        ServerLevel level = server.overworld();
+        List<RivalCity> out = new ArrayList<>();
         RivalCityData data = RivalCityData.get(server);
         var s = RivalCityRules.start(4);
         for (UUID id : RivalCities.ensureRing(server, town)) {
-            if (target != null) break;
+            if (out.size() >= want) break;
             data.put(data.get(id).orElseThrow().grown(4, 40, s.buildings(), s.stock()));
             BigCities.forTestsSettle(level, data.get(id).orElseThrow());
             if (RivalCityWorld.buildNow(level, id).isEmpty()) continue;
             RivalCity c = data.get(id).orElseThrow();
             if (c.size() != CitySize.CITY) continue;
             LOG.info("WarBench: {} stands at {}, {}, on the plan {}", c.name(), c.x(), c.z(), c.ground().shape());
-            if (crowd == null) crowd = c;
-            else target = c;
+            out.add(c);
         }
+        return out;
     }
 
     /** The full map of a conquest, after 12 days of its wars. */
@@ -397,11 +406,11 @@ public final class WarBench {
         return ((com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean()).getCurrentThreadAllocatedBytes();
     }
 
-    private static double at(List<Double> sorted, double share) {
+    static double at(List<Double> sorted, double share) {
         return sorted.get(Math.min(sorted.size() - 1, (int) Math.ceil(share * sorted.size()) - 1));
     }
 
-    private static double round(double d) {
+    static double round(double d) {
         return Math.round(d * 100) / 100.0;
     }
 

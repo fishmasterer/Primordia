@@ -347,6 +347,8 @@ public final class Primordia {
         dev.primordia.neoforge.civ.rival.RealmBench.registerIfAsked(); // development only: -PrealmBench
         dev.primordia.neoforge.test.FieldBench.registerIfAsked(); // development only: -PfieldBench
         dev.primordia.neoforge.test.WarBench.registerIfAsked(); // development only: -PwarBench
+        dev.primordia.neoforge.test.PartyBench.registerIfAsked(); // development only: -PpartyBench
+        dev.primordia.neoforge.phone.SharedWorld.registerIfAsked(); // the world several phones share
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
         dev.primordia.neoforge.progress.BodyGrowthEvents.register();
