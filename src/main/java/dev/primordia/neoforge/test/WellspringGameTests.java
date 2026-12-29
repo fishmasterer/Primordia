@@ -482,10 +482,13 @@ public final class WellspringGameTests {
         VehicleEntity theirs = vehicle(helper, stranger, in.offset(0, 0, -2), null, "v_tap_rig"), v = vehicle(helper, t, in.offset(0, 0, 2), null, "v_tap_rig");
         var d = WellspringWorld.Data.get(server);
         p.startRiding(v, true);
+        long today = dev.primordia.neoforge.clock.WorldClock.day(server);
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(d.load(v.getUUID()).filter(l -> l.n() == 3).isPresent(), "It loads what the cave has: " + d.load(v.getUUID()) + " " + now(helper, s) + ", at " + v.position() + " ridden by " + v.getPassengers() + ", posts "
                 + TownSavedData.get(server).posts(t.id()))).thenExecute(() -> {
             var r = now(helper, s).root();
-            helper.assertTrue(r.store() == 0 && r.parked() && r.reached() && now(helper, s).store() == 0, "From the cave's own store, and the place is kept: " + r);
+            // The tests share one clock: if a day broke while it loaded, the cave has gained a dawn's spice.
+            boolean dawn = dev.primordia.neoforge.clock.WorldClock.day(server) != today;
+            helper.assertTrue((r.store() == 0 || dawn && r.store() == WellspringTuning.now().caveRefill()) && r.parked() && r.reached() && now(helper, s).store() == 0, "From the cave's own store, and the place is kept: " + r);
             helper.assertTrue(d.load(theirs.getUUID()).isEmpty(), "Another town's vehicle gets nothing");
             theirs.discard();
             p.stopRiding();
