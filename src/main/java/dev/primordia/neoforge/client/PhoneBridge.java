@@ -288,6 +288,7 @@ public final class PhoneBridge {
         JsonArray caps = new JsonArray();
         caps.add("world_ptr");
         caps.add("scheme");
+        caps.add("buttons");
         hello.add("caps", caps);
         l.say(hello.toString());
         lastState = state();
@@ -360,6 +361,11 @@ public final class PhoneBridge {
             return;
         }
         if (v.down()) {
+            // A song hears its notes as they are played, not at the end of the tick.
+            if (RhythmClient.active()) for (int i = 0; i < 3; i++) if (k == PlayerFormClient.ABILITY[i]) {
+                RhythmClient.press(i, mc.level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(false));
+                return;
+            }
             held.add(k);
             k.setDown(true);
             k.clickCount++;
@@ -446,7 +452,8 @@ public final class PhoneBridge {
     private static void scroll(Minecraft mc, PhoneWire.Scroll v) {
         Screen s = mc.screen;
         if (s == null) {
-            if (mc.player != null && v.dy() != 0) {
+            // The belt's tools and a battle's shapes have the wheel first.
+            if (mc.player != null && v.dy() != 0 && !ClientHooks.onMouseScroll(mc.mouseHandler, v.dx(), v.dy())) {
                 var inventory = mc.player.getInventory();
                 inventory.selected = Math.floorMod(inventory.selected - (int) Math.signum(v.dy()), 9);
             }
@@ -486,6 +493,8 @@ public final class PhoneBridge {
         }
         rightDown = false;
         lastState = "";
+        // Nobody is at the game now: it waits, as when its window is left.
+        if (mc.player != null && mc.screen == null) mc.pauseGame(false);
     }
 
     // ---- what the game says ----
@@ -508,6 +517,7 @@ public final class PhoneBridge {
         gui.addProperty("w", mc.getWindow().getGuiScaledWidth());
         gui.addProperty("h", mc.getWindow().getGuiScaledHeight());
         o.add("gui", gui);
+        if (mc.player != null) o.add("buttons", PhoneButtons.json(mc));
         return o.toString();
     }
 

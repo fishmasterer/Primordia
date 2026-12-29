@@ -158,6 +158,8 @@ public final class DevShots {
     static final boolean VALLEY = "valley".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=below}: finds, giants and bosses of the sea and the caves, in an ordinary world ({@link BelowShots}). */
     static final boolean BELOW = "below".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=touch}: a phone's fingers in the world and on the screens, over the phone's own line ({@link TouchShots}). */
+    static final boolean TOUCH = "touch".equals(System.getProperty("primordia.shots"));
     /** Whether the game was started for any of them. Not a list of the names: every new one would have to change the same line. */
     static final boolean ENABLED = System.getProperty("primordia.shots") != null;
     static boolean worldRequested;
@@ -313,6 +315,10 @@ public final class DevShots {
         }
         if (WON) {
             WonShots.tick(mc, tick);
+            return;
+        }
+        if (TOUCH) {
+            TouchShots.tick(mc, tick);
             return;
         }
         if (MARKET) {
@@ -1511,7 +1517,7 @@ public final class DevShots {
     }
 
     /** Your own ship on the pad, two more in the hangar. */
-    private static net.minecraft.nbt.CompoundTag devYard() {
+    static net.minecraft.nbt.CompoundTag devYard() {
         var yard = new net.minecraft.nbt.CompoundTag();
         yard.putUUID("Owner", java.util.UUID.randomUUID());
         yard.putBoolean("Mine", true);

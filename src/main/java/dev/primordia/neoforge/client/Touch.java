@@ -93,7 +93,8 @@ public final class Touch {
 
     /** What the phone's button for a key says. */
     public static String label(KeyMapping k) {
-        return TouchWords.label(k.getName(), Component.translatable(k.getName()).getString());
+        String now = PhoneButtons.label(k);
+        return now != null ? now : TouchWords.label(k.getName(), Component.translatable(k.getName()).getString());
     }
 
     private static final java.util.Set<String> KEYS = java.util.Set.of("Esc", "Del", "Tab", "PgUp", "PgDn", "Shift", "Ctrl", "Enter", "1 2 3 4");

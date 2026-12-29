@@ -2365,6 +2365,11 @@ public abstract class ShipEditorScreen extends Screen implements Slides {
                 pressX = mx;
                 pressY = my;
             }
+            if (button == 1 && Touch.on() && !orbiting && inPreview(mx, my) && !overPicker(mx, my) && moduleAt(mx, my) instanceof Placed p) { // a held finger, for more than one
+                if (!painting.remove(p)) painting.add(p);
+                Tidepool.click();
+                rebuildWidgets();
+            }
             return orbiting;
         }
         // Offered in the place of another: a click on the ship takes it.
@@ -2519,14 +2524,17 @@ public abstract class ShipEditorScreen extends Screen implements Slides {
             if (click && (carried != null || proposal != null)) letGo();
             else if (click) {
                 Placed p = moduleAt(mx, my);
+                beltSlot = -1;
+                // A finger rests on a part to read about it or to pick it as well, so there only the button takes it off.
+                if (Touch.on()) {
+                    more(p);
+                    return true;
+                }
                 if (!chosen.contains(p)) {
                     chosen.clear();
                     selected = p;
                 }
-                beltSlot = -1;
-                // A finger rests on a part to read about it, so there only the button takes it off.
-                if (Touch.on()) rebuildWidgets();
-                else remove();
+                remove();
             }
             return true;
         }
@@ -2577,6 +2585,20 @@ public abstract class ShipEditorScreen extends Screen implements Slides {
             return true;
         }
         return false;
+    }
+
+    /** Picks one more module, or one less. */
+    void more(@Nullable Placed p) {
+        if (p == null) return;
+        if (selected != null) chosen.add(selected);
+        selected = null;
+        if (!chosen.remove(p)) chosen.add(p);
+        if (chosen.size() == 1) {
+            selected = chosen.iterator().next();
+            chosen.clear();
+        }
+        Tidepool.click();
+        rebuildWidgets();
     }
 
     void zoomBy(double k) {

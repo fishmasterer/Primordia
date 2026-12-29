@@ -86,7 +86,7 @@ final class PlannerShots {
                 new Shot("planner-6-village", () -> open(dev.primordia.core.civ.CitySize.VILLAGE.rings).show(0, TownBuilding.HOUSE), -140, 0));
     }
 
-    private static PlannerScreen open(int rings) {
+    static PlannerScreen open(int rings) {
         PlannerScreen s = new PlannerScreen(town(Math.min(rings, CityPlan.MAX_RINGS)));
         Minecraft.getInstance().setScreen(s);
         return s;

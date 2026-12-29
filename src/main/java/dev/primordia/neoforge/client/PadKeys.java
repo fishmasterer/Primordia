@@ -63,6 +63,9 @@ public final class PadKeys {
         return s.length() > 2 ? s.substring(0, 1) : s;
     }
 
+    /** The same, but where one button is asked for the phone's says which. */
+    static String named(KeyMapping k) { return Touch.on() ? Touch.label(k) : cap(k); }
+
     /** Whether a press of a key came from a controller: it is down, but not on the keyboard or the mouse. */
     static boolean pressedOnPad(KeyMapping k) {
         if (names.apply(k).isEmpty()) return false;

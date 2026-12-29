@@ -39,7 +39,7 @@ public final class WorldTouch {
     private static final long HOLD = 250;
 
     /** From the picture back into the world, seen from the camera. */
-    private static final Matrix4f back = new Matrix4f();
+    static final Matrix4f back = new Matrix4f();
     private static Vec3 eye = Vec3.ZERO;
     private static boolean known;
 

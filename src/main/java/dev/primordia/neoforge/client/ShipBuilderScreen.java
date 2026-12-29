@@ -618,6 +618,7 @@ public final class ShipBuilderScreen extends ShipEditorScreen {
             all.add(new Hint("V", Tidepool.tr("voyage.editor.key.view"), this::turnOrView));
             all.add(new Hint("H", Tidepool.tr("voyage.editor.key.all_keys"), () -> pop(Popup.KEYS)));
             if (!undo.isEmpty()) all.add(new Hint("Z", Tidepool.tr("voyage.editor.undo"), this::undo));
+            if (Touch.on() && !redo.isEmpty()) all.add(new Hint("Y", Tidepool.tr("voyage.editor.keys.redo"), this::redo));
             all.add(new Hint("Esc", Tidepool.tr(leaving > 0 ? "voyage.editor.leave_anyway" : "voyage.editor.leave"), this::onClose));
         }
         double gap = 16, wide = wide(all, gap);
@@ -1421,7 +1422,7 @@ public final class ShipBuilderScreen extends ShipEditorScreen {
             over.put(x, y, half, 14, title, (f, ax, ay, aw, hot) -> f.say(Component.literal(title), ax, ay, Board.GOLD, 0));
             y += 14;
             for (String[] k : all) {
-                if (Touch.noKey(k[0])) continue;
+                if (Touch.noKey(k[0]) && !k[1].equals("more")) continue; // a finger picks more than one as well
                 String says = Tidepool.tr("voyage.editor.keys." + k[1]);
                 over.put(x, y, half, 15, k[0] + ": " + says, (f, ax, ay, aw, hot) -> {
                     f.key(k[0], ax, ay, false);
@@ -1820,15 +1821,7 @@ public final class ShipBuilderScreen extends ShipEditorScreen {
         if (button == 0 && paintSlot < 0 && !overWidget(mx, my) && carried == null && proposal == null) {
             Placed p = moduleAt(mx, my);
             if (p != null && hasShiftDown()) { // one more, or one less
-                if (selected != null) chosen.add(selected);
-                selected = null;
-                if (!chosen.remove(p)) chosen.add(p);
-                if (chosen.size() == 1) {
-                    selected = chosen.iterator().next();
-                    chosen.clear();
-                }
-                Tidepool.click();
-                rebuildWidgets();
+                more(p);
                 return true;
             }
             closes = p == null && place != null && selected == null && chosen.isEmpty();
