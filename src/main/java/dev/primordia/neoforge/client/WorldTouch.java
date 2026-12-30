@@ -9,6 +9,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -62,7 +63,7 @@ public final class WorldTouch {
     private static Vec3 eye = Vec3.ZERO;
     private static boolean known;
 
-    private static boolean down, picking;
+    private static boolean down, picking, tapping;
     /** Whether the phone did the waiting itself; it is then also told how a block's breaking goes. */
     private static boolean waited, tells;
     private static float x, y;
@@ -315,10 +316,14 @@ public final class WorldTouch {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null || mc.gameMode == null || !known) return;
-        acting(p, () -> {
+        tapping = true;
+        float[] way = towards(p);
+        tapping = false;
+        acting(p, way, () -> {
             picking = true;
             mc.gameRenderer.pick(1);
             picking = false;
+            if (mc.hitResult instanceof BlockHitResult h) mc.hitResult = through(p, p.getEyePosition(1), p.getViewVector(1), p.blockInteractionRange(), h);
             Entity who = mc.hitResult instanceof EntityHitResult h ? h.getEntity() : null;
             if (!alive(who)) mc.startUseItem();
             else if (points(p)) interact(mc, (EntityHitResult) mc.hitResult);
@@ -344,13 +349,26 @@ public final class WorldTouch {
         });
     }
 
+    /** What a tap on grass or a flower is for: a Nest, a chest or a door that stands behind it, or else the plant itself. */
+    private static BlockHitResult through(LocalPlayer p, Vec3 from, Vec3 way, double reach, BlockHitResult first) {
+        if (first.getType() != HitResult.Type.BLOCK || p.isShiftKeyDown()) return first;
+        BlockState plant = p.level().getBlockState(first.getBlockPos());
+        if (!(plant.canBeReplaced() || plant.is(BlockTags.FLOWERS)) || !plant.getCollisionShape(p.level(), first.getBlockPos()).isEmpty()) return first;
+        BlockHitResult behind = p.level().clip(new ClipContext(from, from.add(way.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        if (behind.getType() != HitResult.Type.BLOCK) return first;
+        BlockState there = p.level().getBlockState(behind.getBlockPos());
+        return there.hasBlockEntity() || there.getMenuProvider(p.level(), behind.getBlockPos()) != null || there.is(BlockTags.DOORS) || there.is(BlockTags.TRAPDOORS)
+                || there.is(BlockTags.FENCE_GATES) || there.is(BlockTags.BEDS) ? behind : first;
+    }
+
     /** The turn and tilt with which the player's own eyes look at what is under the finger. From behind the player the camera sees past them, so what it sees comes first. */
     private static float[] towards(LocalPlayer p) {
         Vector3f far = back.transformProject(new Vector3f(x * 2 - 1, 1 - y * 2, 0.9f));
         Vec3 way = new Vec3(far.x, far.y, far.z).normalize(), from = p.getEyePosition(1);
         Vec3 to = way;
         if (eye.distanceToSqr(from) >= 0.25) {
-            Vec3 seen = p.level().clip(new ClipContext(eye, eye.add(way.scale(FAR)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p)).getLocation();
+            BlockHitResult first = p.level().clip(new ClipContext(eye, eye.add(way.scale(FAR)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
+            Vec3 seen = (tapping ? through(p, eye, way, p.blockInteractionRange() + eye.distanceTo(from), first) : first).getLocation();
             var who = ProjectileUtil.getEntityHitResult(p, eye, seen, new AABB(eye, seen).inflate(1), e -> e.isPickable() && !e.isSpectator() && e.getRootVehicle() != p.getRootVehicle(), eye.distanceToSqr(seen));
             to = (who != null ? who.getLocation() : seen).add(way.scale(0.01)).subtract(from).normalize();
         }
@@ -358,8 +376,10 @@ public final class WorldTouch {
     }
 
     /** Does something towards the finger that the server hears of. It is told of the turn too, as it looks along the player's eyes itself, and of the turn back. */
-    private static void acting(LocalPlayer p, Runnable what) {
-        turned(p, towards(p), () -> {
+    private static void acting(LocalPlayer p, Runnable what) { acting(p, towards(p), what); }
+
+    private static void acting(LocalPlayer p, float[] way, Runnable what) {
+        turned(p, way, () -> {
             looks(p);
             what.run();
         });

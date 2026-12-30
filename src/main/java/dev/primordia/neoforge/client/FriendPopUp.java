@@ -120,7 +120,7 @@ public final class FriendPopUp {
         double by = y + IN + PICTURE + IN, half = (WIDE - 2 * IN - 2) / 2.0;
         // Swap is narrower than the other: its word is short.
         double wide = Math.round(half * 0.82), rest = WIDE - 2 * IN - 2 - wide;
-        button(f, Tidepool.tr("who_rests.swap"), keyed() ? PadKeys.named(PlayerFormClient.ORDERS) : "", x + IN, by, wide, 0, touched == FriendCall.SWAP, true);
+        button(f, Tidepool.tr("who_rests.swap"), keyed() && !Touch.on() ? PadKeys.named(PlayerFormClient.ORDERS) : "", x + IN, by, wide, 0, touched == FriendCall.SWAP, true);
         button(f, Tidepool.tr("who_rests.to_box"), "", x + IN + wide + 2, by, rest, call.gone(), touched == FriendCall.BOX, false);
         places = new double[][] {{(x + IN) / f.w, by / f.h, (wide + 1) / f.w, BUTTON / f.h}, {(x + IN + wide + 1) / f.w, by / f.h, (rest + 1) / f.w, BUTTON / f.h}};
         drawnAt = Util.getMillis();

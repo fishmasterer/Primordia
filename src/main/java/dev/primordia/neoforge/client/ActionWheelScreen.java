@@ -20,7 +20,7 @@ import java.util.List;
 public class ActionWheelScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
 
-    enum Action { JOURNAL, STANCE, STYLE, HEAVY, EVADE, SHIP_POWER, PARTY, TEAM, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT, DARK, SLEEP, COOK, CRAFT }
+    enum Action { JOURNAL, STANCE, STYLE, HEAVY, EVADE, SHIP_POWER, PARTY, TEAM, ORDERS, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT, DARK, SLEEP, COOK, CRAFT }
 
     private final List<Action> entries = new ArrayList<>();
     private final PadWheel.Aim aim = new PadWheel.Aim();
@@ -45,6 +45,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
                 || mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && v.stats().voice() > 0) entries.add(Action.SHIP_POWER);
         if (mc.player != null && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.form.Forms.get(mc.player).stage())) entries.add(Action.PARTY);
         entries.add(Action.TEAM);
+        if (Touch.on() && !BattleOrdersClient.on() && PlayerFormClient.orders()) entries.add(Action.ORDERS); // a controller has a button for it, a phone hasn't
         entries.add(Action.CAMERA);
         if (DeepClient.atHelm() || BattleOrdersClient.on() && !BattleHud.siege()) entries.add(Action.MAP);
         if (WalkClient.on()) entries.add(Action.DARK);
@@ -113,6 +114,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
     private static void icon(GuiGraphics g, Action a, int x, int y) {
         switch (a) {
             case JOURNAL -> g.renderItem(new ItemStack(Items.WRITABLE_BOOK), x, y);
+            case ORDERS -> g.renderItem(new ItemStack(dev.primordia.neoforge.Primordia.BONE_WHISTLE.get()), x, y);
             case CAMERA -> g.renderItem(new ItemStack(Items.SPYGLASS), x, y);
             case MAP -> g.renderItem(new ItemStack(Items.FILLED_MAP), x, y);
             case CUT -> g.renderItem(new ItemStack(Items.BARRIER), x, y);
@@ -217,6 +219,7 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case CRAFT -> ask(dev.primordia.neoforge.civ.vehicle.Aboard.Ask.CRAFT);
             case PARTY -> PartyScreen.ask();
             case TEAM -> PlayerFormClient.openTeam();
+            case ORDERS -> PlayerFormClient.openOrders();
             case CAMERA -> cycleCamera();
             case MAP -> {
                 if (BattleOrdersClient.on()) Minecraft.getInstance().setScreen(new BattleMapScreen());

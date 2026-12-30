@@ -99,6 +99,8 @@ hold, moves shift the spot. A phone that plays by the crosshair sends no `ptr` i
 
 Food counts only while the player can eat it, and a bow only with an arrow. On open air, or a block out of reach, a hold uses any other item that does something.
 
+A tap on grass or a flower goes to a Nest, a chest, a door or the like behind it, if there is one within reach. A hold still breaks the plant.
+
 The Bone Whistle and the Survey Lens are for pointing, so a tap and a hold both use them on whatever is under the finger, once, up to their own range, and hit
 nothing. The server looks along the player's eyes for them: the game sends it the turn towards the finger before each such use and the turn back after it, and
 `phone/FingerLook` has the head follow at once.

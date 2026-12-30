@@ -208,9 +208,7 @@ public final class PlayerFormClient {
             while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
             while (ORDERS.consumeClick()) {
                 if (BattleOrdersClient.on()) continue; // it is held down there, for your groups
-                if (WhistleOrdersScreen.whistle() || ClientState.packFight.fighting() || OldBonesClient.any())
-                    mc.setScreen(WhistleOrdersScreen.whistle() && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.form.Forms.get(mc.player).stage())
-                            ? new TownWheelScreen() : new WhistleOrdersScreen());
+                if (orders()) openOrders();
                 else mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("primordia.ui.wheel.need_whistle"), true);
             }
             while (STANCE.consumeClick()) toggleStance();
@@ -297,6 +295,15 @@ public final class PlayerFormClient {
     }
 
     // The actions behind the keys, shared with the action wheel (ActionWheelScreen).
+
+    /** Whether there is anything on the order wheel now. */
+    static boolean orders() { return WhistleOrdersScreen.whistle() || ClientState.packFight.fighting() || OldBonesClient.any(); }
+
+    static void openOrders() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(WhistleOrdersScreen.whistle() && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.form.Forms.get(mc.player).stage())
+                ? new TownWheelScreen() : new WhistleOrdersScreen());
+    }
 
     static void useStyleAbility() {
         PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);

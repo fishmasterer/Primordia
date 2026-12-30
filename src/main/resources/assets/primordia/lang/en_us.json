@@ -2737,6 +2737,7 @@
  "primordia.ui.actions.heavy": "Heavy move",
  "primordia.ui.actions.evade": "Sidestep",
  "primordia.ui.actions.team": "Team menu",
+ "primordia.ui.actions.orders": "Orders",
  "primordia.ui.actions.camera": "Camera view",
  "primordia.ui.actions.battle_map": "Battle map",
  "primordia.ui.actions.cut": "Cut the throttle",
