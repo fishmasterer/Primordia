@@ -26,10 +26,11 @@ function shot(name) {
 
 /** Runs a script in the page that `door` (an abstract socket on the phone) shows. */
 async function evaluate(door, script, pick = () => true) {
-  adb("forward", "tcp:9333", "localabstract:" + door);
-  const page = (await (await fetch("http://127.0.0.1:9333/json")).json()).find(p => p.type === "page" && pick(p));
+  const port = door.startsWith("chrome") ? 9334 : 9333; // of its own, or a kept connection answers for the other
+  adb("forward", "tcp:" + port, "localabstract:" + door);
+  const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(p => p.type === "page" && pick(p));
   if (!page) throw new Error("no page");
-  const ws = new WebSocket(`ws://127.0.0.1:9333/devtools/page/${page.id}`);
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/devtools/page/${page.id}`);
   try {
     return await new Promise((done, fail) => {
       setTimeout(() => fail(new Error("the page did not answer")), 10_000);
@@ -109,17 +110,18 @@ function serveJoinPage() {
   return server;
 }
 
-async function main() {
+async function main(net) {
   const android = sh("getprop ro.build.version.release"), view = sh("dumpsys webviewupdate | grep -m1 'Current WebView package'").replace(/.*: /, "");
   log(`Android ${android}, web view ${view}`);
   const tooOld = Number(view.match(/, (\d+)\./)[1]) < 90;
   sh("svc power stayon true; settings put system accelerometer_rotation 0; settings put system user_rotation 0; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; settings put secure immersive_mode_confirmations confirmed");
-  const net = await network();
   net.reverse();
   const dead = net.invite.replace(/k=[^&]+/, "k=tskey-auth-spent");
   sh(`setprop debug.primordia.control ${net.control}`);
 
+  adb("logcat", "-c");
   adb("install", "-r", debugApk);
+  forget();
   log("ok   installed");
   open();
   await screen("Welcome", 60);
@@ -171,7 +173,7 @@ async function main() {
 
   // The whole way in from the join page, in Chrome.
   if (sh("pm list packages com.android.chrome")) {
-    const server = serveJoinPage();
+    net.page ||= serveJoinPage();
     forget(); sh(`pm grant com.android.chrome android.permission.POST_NOTIFICATIONS 2>/dev/null; am set-debug-app --persistent com.android.chrome; echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line`);
     const [, c, k] = net.invite.match(/c=([^&]+)&k=([^&]+)/);
     sh(`am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d 'http://localhost:8099/#c=${c}&k=${k}'`);
@@ -188,7 +190,6 @@ async function main() {
     await tap(inChrome, "open", top);
     await sleep(3000); shot("10-after-join");
     await playing(90, "11-joined-from-the-page");
-    server.close();
   } else log("skip no Chrome on this phone");
   log("ok   no crash:", !/FATAL EXCEPTION[\s\S]*primordia/.test(adb("logcat", "-d", "-b", "crash")));
 
@@ -202,7 +203,17 @@ async function main() {
   }
 }
 
-main().then(() => { log("PASSED"); process.exit(0); }, e => {
+/** A phone just started restarts Google's own services once, and Android stops every app that was using them. */
+const takenAlong = () => new RegExp(`Killing \\d+:${APP}/.*in dying proc com\\.google\\.`).test(adb("logcat", "-d"));
+
+(async () => {
+  const net = await network();
+  try { await main(net); } catch (e) {
+    if (!takenAlong()) throw e;
+    log("again: Android restarted Google's services and stopped the app with them,", e.message);
+    await main(net);
+  }
+})().then(() => { log("PASSED"); process.exit(0); }, e => {
   log("FAILED", e.message);
   try { shot("failed"); } catch {}
   try { console.log(adb("logcat", "-d").split("\n").filter(l => /primordia|chromium|AndroidRuntime|DEBUG  /.test(l)).slice(-60).join("\n")); } catch {}
