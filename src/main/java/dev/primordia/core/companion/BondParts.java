@@ -28,6 +28,9 @@ public final class BondParts {
     /** The most that all of a companion's grown parts make of the Might it was born with. A full bond's 20% more health and attack made 1.2 of it. */
     public static final double MOST_MIGHT = 1.3;
 
+    /** The most after so many parts: a share of it at each tier, so that one strong pick doesn't leave the later tiers without a choice. */
+    static double most(int grown) { return 1 + (MOST_MIGHT - 1) * Math.min(1, (grown + 1) / 5.0); }
+
     private static final Set<String> HORNS = Set.of("horn_single", "horns_ram", "detail_horns", "detail_antlers");
     private static final Set<String> TAILS = Set.of("tail_blade", "detail_tail_club");
     /** Where they grow: one of each is offered while there is one, so that the three differ at a glance. */
@@ -70,7 +73,7 @@ public final class BondParts {
         Genome with = GenomeEdits.addPart(body, def);
         Stats now = StatCalculator.profile(body, parts).stats(), then = StatCalculator.profile(with, parts).stats();
         return Math.abs(then.speed() - now.speed()) < 1e-6 && Math.abs(then.jump() - now.jump()) < 1e-6
-                && Might.of(with, parts, 0) <= MOST_MIGHT * Might.of(without(body, grown), parts, 0);
+                && Might.of(with, parts, 0) <= most(grown.size() + 1) * Might.of(without(body, grown), parts, 0);
     }
 
     /** The body as it was before its bond gave it anything: what its young are born with. */

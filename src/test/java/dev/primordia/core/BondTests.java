@@ -110,6 +110,7 @@ public final class BondTests {
         var lookup = RealParts.PARTS;
         int full = 0, all = 0;
         var counts = new java.util.TreeMap<Integer, Integer>();
+        var sizes = new java.util.TreeMap<String, Integer>();
         double attack = 0, might = 0, mostMight = 0;
         boolean three = true, same = true, moves = true, capped = true, undone = true;
         for (int row : new int[] {0, 1, 4, 5, 7, 10, 12}) for (int k = 0; k < 3; k++) for (long seed = 1; seed <= 4; seed++) {
@@ -121,6 +122,7 @@ public final class BondTests {
                 var offer = BondParts.offer(body, grown, lookup, seed);
                 same &= offer.equals(BondParts.offer(body, grown, lookup, seed)) && new java.util.HashSet<>(offer).size() == offer.size();
                 three &= tier > 2 || offer.size() == 3;
+                sizes.merge(tier + ": " + offer.size(), 1, Integer::sum);
                 if (offer.isEmpty()) break;
                 String pick = offer.get(rng.nextInt(offer.size()));
                 body = dev.primordia.core.genome.GenomeEdits.addPart(body, lookup.get(pick).orElseThrow());
@@ -139,7 +141,7 @@ public final class BondTests {
             might += more;
             mostMight = Math.max(mostMight, more);
         }
-        System.out.printf("Of 84, by how many grown: " + counts + "%n");
+        System.out.printf("Of 84, by how many grown: " + counts + ", choices at each tier: " + sizes + "%n");
         System.out.printf("Bond parts: %d of %d bodies grow four; +%.1f attack and %.2fx the Might on average, %.2fx at most%n", full, all, attack / all, might / all, mostMight);
         check("three at the first two tiers", three);
         check("the same three until it has picked, each once", same);
