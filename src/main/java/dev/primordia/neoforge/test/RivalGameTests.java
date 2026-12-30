@@ -847,6 +847,7 @@ public final class RivalGameTests {
         for (int i = 0; i < 4; i++) dev.primordia.neoforge.tribe.RivalMusic.forTestsAnswer(p, true);
         helper.assertTrue(!dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()) && RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "Four good calls pass");
         dev.primordia.neoforge.tribe.RivalMusic.reset();
+        cleanUp(server, t); // left standing, the next test here would find this rival and not its own
         helper.succeed();
     }
 
