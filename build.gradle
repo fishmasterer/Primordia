@@ -1048,6 +1048,34 @@ tasks.register('lowCityTests', JavaExec) {
 }
 tasks.named('check') { dependsOn 'lowCityTests' }
 
+// What a phone needs to play Primordia through the Zalith app (docs/phone-pack.md): a small updater, and the pack that carries it.
+// It has its own source set, as it is not part of the mod: ./gradlew phonePack writes build/distributions/primordia-phone.zip.
+sourceSets { phonePack }
+neoForge { addModdingDependenciesTo(sourceSets.phonePack) }
+dependencies { testImplementation sourceSets.phonePack.output }
+tasks.register('phoneUpdaterJar', Jar) {
+    archiveBaseName = 'primordia-updater'
+    archiveVersion = ''
+    from sourceSets.phonePack.output
+}
+tasks.register('phonePack', Zip) {
+    group = 'build'
+    description = 'Builds the pack that installs Primordia in the Zalith app on an Android phone.'
+    archiveBaseName = 'primordia-phone'
+    archiveVersion = ''
+    var versions = [minecraft: project.minecraft_version, neoforge: project.neo_version]
+    inputs.properties versions
+    from('src/phonePack/pack') { filesMatching('mcbbs.packmeta') { expand versions } }
+    from(tasks.named('phoneUpdaterJar')) { into 'overrides/mods' }
+}
+tasks.register('phonePackTests', JavaExec) {
+    group = 'verification'
+    description = "Runs the tests of the phone pack's updater: a new version, no internet, a broken download."
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.phonepack.UpdaterTests'
+}
+tasks.named('check') { dependsOn 'phonePackTests' }
+
 // The plain tests run side by side with --configuration-cache (CI does). The slowest go first, so none is left running
 // alone at the end, and each keeps to one garbage collector thread: they would fight over the cores otherwise.
 var slowTests = ['planetTests', 'shipyardDockTests', 'shipyardJoinTests', 'civTests', 'planetSkyTests']

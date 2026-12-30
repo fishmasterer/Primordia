@@ -28,6 +28,12 @@ with zipfile.ZipFile("Play-Primordia.zip", "w") as z:
     z.writestr(info, open(src, "rb").read())
 PY
 { echo "$NAME"; [ -n "$NOTES" ] && echo "$NOTES"; } > latest.txt
+# What the phone pack checks its download against (docs/phone-pack.md). Other mods' lines stay.
+mkdir -p phone
+touch phone/mods.txt
+SUM="$(python3 -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "builds/$NAME")"
+{ echo "$SUM  builds/$NAME"; grep -v '  builds/primordia-' phone/mods.txt || true; } > phone/mods.new
+mv phone/mods.new phone/mods.txt
 git add -A
 git commit -q -m "Publish $NAME"
 git -c push.negotiate=true push -q origin main

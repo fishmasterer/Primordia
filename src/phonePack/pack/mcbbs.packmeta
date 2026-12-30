@@ -1,0 +1,19 @@
+{
+  "manifestType": "minecraftModpack",
+  "manifestVersion": 2,
+  "name": "Primordia",
+  "version": "1",
+  "author": "Primordia team",
+  "description": "Primordia. Gets the newest version each time it starts.",
+  "url": "",
+  "forceUpdate": false,
+  "origins": [],
+  "addons": [
+    { "id": "game", "version": "${minecraft}" },
+    { "id": "neoforge", "version": "${neoforge}" }
+  ],
+  "libraries": [],
+  "files": [],
+  "settings": { "install_mods": true, "install_resourcepack": true },
+  "launchInfo": { "minMemory": 4096, "launchArgument": [], "javaArgument": [] }
+}
