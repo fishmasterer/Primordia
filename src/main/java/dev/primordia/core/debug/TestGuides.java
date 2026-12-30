@@ -39,7 +39,7 @@ public final class TestGuides {
     /** The headings of the menu's list. Entries that share one stand together, whatever their constant is called. */
     static final String TRIBE = "Tribe", TOWN = "Town", PEOPLE = "Town", CITIES = "Other cities", WAR = "War", BODY = "Your creature";
     /** The release being worked on. */
-    private static final String NEXT = "0.39.0", ARMIES = "0.41.0", SPOILS = "0.42.0", MADE = "0.43.0", ROBBED = "0.44.0", RISEN = "0.45.0";
+    private static final String NEXT = "0.39.0", ARMIES = "0.41.0", SPOILS = "0.42.0", MADE = "0.43.0", ROBBED = "0.44.0", RISEN = "0.45.0", KEPT_UP = "0.46.0";
 
     /** The release after it. */
     private static final String ELEMENTS = "0.41.0";
@@ -67,7 +67,7 @@ public final class TestGuides {
                     List.of(new Shortcut("Born to the sea", "test born water", "Your species has gills and no lungs"), new Shortcut("Born to land", "test born land", "Your species has lungs and no gills"),
                             new Shortcut("Born to caves", "test born underground", "Your species sees in the dark and is dazzled by day"), new Shortcut("Fill the clocks", "test clocks full", "All your breath and wet, and your pack's"),
                             new Shortcut("Empty the clocks", "test clocks empty", "No breath or wet left, for your pack too"), NIGHT)),
-            new Guide("keeping_up", "Companions keep up", BODY, RISEN, "Companions that follow you find you again after a sea, a glide or a death.",
+            new Guide("keeping_up", "Companions keep up", BODY, KEPT_UP, "Companions that follow you find you again after a sea, a glide or a death.",
                     "A level 3 Nest with creatures and the parts for sea, land and caves. Call three companions out, and add wings for the glide.",
                     List.of(step("Swim or take a boat right across a sea with three companions.", "They swim beside you, and are put beside you when you get far ahead. None goes to the Nest."),
                             step("Glide a long way over trees with companions that have no wings, then land.", "None shows up in a treetop on the way. About 2 seconds after you land they are beside you, unhurt."),

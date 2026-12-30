@@ -7,7 +7,7 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
-## 0.45.0
+## 0.46.0
 
 ### Every time
 
@@ -30,6 +30,17 @@ Companions that follow you find you again after a sea, a glide or a death.
   - **Should happen:** None shows up in a treetop on the way. About 2 seconds after you land they are beside you, unhurt.
 - [ ] Leave a following companion far away, die and respawn.
   - **Should happen:** It comes to you within a few seconds. One told to stay doesn't.
+
+## 0.45.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
 
 ### What people say of your town
 
