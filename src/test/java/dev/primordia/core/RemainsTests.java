@@ -45,7 +45,21 @@ final class RemainsTests {
 
     static PartDefinition def(String id) { return PARTS.get("primordia:" + id).orElseThrow(); }
 
+    /** Old bones: any body leaves some, on the ground, of its own size, and the same ones each time. */
+    private static void skeletons() {
+        for (Genome g : BonesSheet.bodies()) {
+            var rig = new dev.primordia.core.anim.CreatureRig(g, BonesSheet.PARTS);
+            var laid = dev.primordia.core.remains.Skeleton.lay(g, BonesSheet.PARTS, rig, null);
+            check("bones: enough of them, and not too many to draw", laid.boxes().size() > 40 && laid.boxes().size() < 260);
+            check("bones: all on the ground", laid.boxes().stream().allMatch(b -> b.center().y() > -0.1 && b.center().y() < 1.6 * g.maxRadius() + 0.5));
+            check("bones: as long as the body was", laid.length() > g.spineLength() && laid.length() < g.spineLength() * 4);
+            check("bones: the same each time", laid.equals(dev.primordia.core.remains.Skeleton.lay(g, BonesSheet.PARTS, rig, null)));
+        }
+        check("bones: a horn stays, an eye doesn't", dev.primordia.core.remains.Skeleton.keeps(def("detail_horns")) && !dev.primordia.core.remains.Skeleton.keeps(def("eyes_glow")));
+    }
+
     static void run() {
+        skeletons();
         // Used up (playtest: emptied and fed-on bodies stayed)
         check("remains: taken and fed on crumbles", RemainsRules.spent(0, RemainsRules.BITES - 1));
         check("remains: eaten clean with no takes crumbles", RemainsRules.spent(0, 0));

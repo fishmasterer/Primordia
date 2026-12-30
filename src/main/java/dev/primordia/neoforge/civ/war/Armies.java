@@ -600,7 +600,7 @@ public final class Armies {
         }
     }
 
-    private static void putAway(UUID army) {
+    public static void putAway(UUID army) {
         Bearer b = BEARERS.get().remove(army);
         if (b == null) return;
         unmake(b.creature);

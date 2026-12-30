@@ -208,7 +208,7 @@ public final class PlayerFormClient {
             while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
             while (ORDERS.consumeClick()) {
                 if (BattleOrdersClient.on()) continue; // it is held down there, for your groups
-                if (WhistleOrdersScreen.whistle() || ClientState.packFight.fighting())
+                if (WhistleOrdersScreen.whistle() || ClientState.packFight.fighting() || OldBonesClient.any())
                     mc.setScreen(WhistleOrdersScreen.whistle() && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.form.Forms.get(mc.player).stage())
                             ? new TownWheelScreen() : new WhistleOrdersScreen());
                 else mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("primordia.ui.wheel.need_whistle"), true);

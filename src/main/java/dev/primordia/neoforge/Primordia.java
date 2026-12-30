@@ -84,6 +84,11 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.remains.RemainsEntity>of(dev.primordia.neoforge.remains.RemainsEntity::new, MobCategory.MISC)
                     .sized(1.0f, 0.5f).clientTrackingRange(8).updateInterval(20).build("remains"));
 
+    /** A player's old bones, with what they carried when they died (see remains.OldBones). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.remains.BonesEntity>> OLD_BONES_ENTITY = ENTITIES.register("old_bones",
+            () -> EntityType.Builder.<dev.primordia.neoforge.remains.BonesEntity>of(dev.primordia.neoforge.remains.BonesEntity::new, MobCategory.MISC)
+                    .sized(1.5f, 0.7f).fireImmune().clientTrackingRange(8).updateInterval(20).build("old_bones"));
+
     /** The Spit ability's glob (see form.SpitGlob). Sized and tracked like vanilla llama spit. */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.form.SpitGlob>> SPIT = ENTITIES.register("spit",
             () -> EntityType.Builder.<dev.primordia.neoforge.form.SpitGlob>of(dev.primordia.neoforge.form.SpitGlob::new, MobCategory.MISC)
@@ -289,6 +294,11 @@ public final class Primordia {
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.moment.LeftThings.NONE)
                     .serialize(dev.primordia.neoforge.moment.LeftThings.CODEC).copyOnDeath().build());
 
+    /** What lies in a player's old bones, and where ({@code neoforge.remains.OldBones}). */
+    public static final Supplier<AttachmentType<java.util.List<dev.primordia.neoforge.remains.OldBones.Bones>>> OLD_BONES = ATTACHMENTS.register("old_bones",
+            () -> AttachmentType.<java.util.List<dev.primordia.neoforge.remains.OldBones.Bones>>builder(() -> java.util.List.of())
+                    .serialize(dev.primordia.neoforge.remains.OldBones.CODEC, l -> !l.isEmpty()).copyOnDeath().build());
+
     /** What a player's party carries (docs/party-goods.md). */
     public static final Supplier<AttachmentType<dev.primordia.neoforge.civ.war.GoodsStore>> PARTY_GOODS = ATTACHMENTS.register("party_goods",
             () -> AttachmentType.builder(() -> new dev.primordia.neoforge.civ.war.GoodsStore())
@@ -360,6 +370,7 @@ public final class Primordia {
         dev.primordia.neoforge.wild.FirstNeighbours.register();
         dev.primordia.neoforge.voice.Voices.register();
         dev.primordia.neoforge.form.Forms.register();
+        dev.primordia.neoforge.remains.OldBones.register(modBus);
         dev.primordia.neoforge.dwell.PlayerElements.register();
         dev.primordia.neoforge.entity.Handling.register();
         dev.primordia.neoforge.stage.Stages.register();

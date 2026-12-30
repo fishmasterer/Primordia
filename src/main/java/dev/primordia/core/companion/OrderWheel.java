@@ -18,7 +18,7 @@ import java.util.Set;
 public final class OrderWheel {
     private OrderWheel() {}
 
-    public enum Group { PACK, TEAM, TRIBE, GUARDS, FIGHT, CHIEF, CREW }
+    public enum Group { PACK, TEAM, TRIBE, GUARDS, FIGHT, CHIEF, CREW, BONES }
 
     public enum Entry {
         FOLLOW(Group.PACK), STAY(Group.PACK), HUNT(Group.PACK), CALL_BACK(Group.PACK),
@@ -36,7 +36,9 @@ public final class OrderWheel {
         DIET_POWER(Group.CHIEF), PATH_POWER(Group.CHIEF),
         /** A town's orders to one of its {@link Crew}s: work near a spot first, come with me, stand round me, go home, work late, and all of it over. */
         WORK_HERE(Group.CREW), COME_ALONG(Group.CREW), GATHER_ROUND(Group.CREW), GO_HOME(Group.CREW), CREW_LATE(Group.CREW),
-        BACK_TO_WORK(Group.CREW);
+        BACK_TO_WORK(Group.CREW),
+        /** A companion fetches what lies in your old bones: only while there are any, and without a whistle too, as that lies in them. */
+        FETCH(Group.BONES);
 
         public final Group group;
 
@@ -117,6 +119,18 @@ public final class OrderWheel {
         return out;
     }
 
+    /** The same, and while you have old bones the pack can be sent to them. */
+    public static List<Crew> crews(boolean fighting, java.util.Collection<String> ids, boolean bones) {
+        List<Crew> out = crews(fighting, ids);
+        if (bones) out.replaceAll(c -> {
+            if (!c.id().equals("pack")) return c;
+            List<Entry> orders = new ArrayList<>(c.orders());
+            orders.add(Entry.FETCH);
+            return new Crew(c.id(), c.who(), c.jobs(), c.icon(), List.copyOf(orders));
+        });
+        return out;
+    }
+
     public static Optional<Crew> crew(String id) {
         return CREWS.stream().filter(c -> c.id().equals(id)).findFirst();
     }
@@ -141,6 +155,13 @@ public final class OrderWheel {
         List<Entry> out = new ArrayList<>();
         if (fighting) for (Entry e : Entry.values()) if (e.group == Group.FIGHT) out.add(e);
         if (whistle) out.addAll(forStage(stage));
+        return out;
+    }
+
+    /** The same, and with old bones of yours lying somewhere, sending for them too. */
+    public static List<Entry> now(String stage, boolean whistle, boolean fighting, boolean bones) {
+        List<Entry> out = now(stage, whistle, fighting);
+        if (bones) out.add(Entry.FETCH);
         return out;
     }
 

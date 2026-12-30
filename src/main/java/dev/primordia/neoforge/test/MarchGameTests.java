@@ -78,6 +78,10 @@ public final class MarchGameTests {
         double before = spirit(p);
         MarchTalk.forTestsLook(p);
         helper.assertTrue(MarchTalk.log(p.server, p.getUUID()).asks().isEmpty() && spirit(p) == before - 4, "Then they settle it: " + was + ", " + before + ", " + spirit(p));
+        // Its walkers follow the player about, and to a Healer in the next test they are raiders close by.
+        java.util.UUID party = Armies.of(p).orElseThrow().id();
+        Armies.forTestsPut(p.server, Armies.of(p).orElseThrow().with(dev.primordia.core.civ.war.Roster.NONE));
+        Armies.putAway(party);
         helper.succeed();
     }
 

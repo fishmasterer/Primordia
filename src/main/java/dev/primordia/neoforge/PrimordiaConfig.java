@@ -22,7 +22,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends Double>> WILD_BUCKET_ODDS;
     public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
     public static final ModConfigSpec.BooleanValue NEW_GENERATIONS;
-    public static final ModConfigSpec.BooleanValue RAIDS;
+    public static final ModConfigSpec.BooleanValue RAIDS, OLD_BONES;
     public static final ModConfigSpec.BooleanValue BOARDING;
     public static final ModConfigSpec.IntValue BOARDINGS;
     public static final ModConfigSpec.IntValue PERSONAL_VEHICLES;
@@ -138,6 +138,8 @@ public final class PrimordiaConfig {
                 "the pool by it, grow up, and crawl back ashore in their own body.").define("newGenerations", true);
         RAIDS = b.comment("Night raids on Nests and tribes (wild packs and hostile rivals). Also off on Peaceful or with doMobSpawning false.")
                 .define("raids", true);
+        OLD_BONES = b.comment("A player who dies leaves a skeleton that keeps what they carried until they dig it up. Off: it drops, as in the plain game.")
+                .define("oldBones", true);
         BOARDING = b.comment("Boarding AI ships that are adrift. Off: an adrift ship only offers terms (cargo for passage).")
                 .define("boarding", true);
         BOARDINGS = b.comment("Boardings that can be on at once. Each draws an adrift ship's rooms in a plot of its own until it ends.")
