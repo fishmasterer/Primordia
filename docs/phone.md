@@ -97,7 +97,11 @@ hold, moves shift the spot. A phone that plays by the crosshair sends no `ptr` i
 | Any other creature, person or player | hits it | the same as your own, and never hits |
 | A block, a boat, a stand, a frame, or nothing | uses it, or places on it | eats or draws what is in the hand; else breaks it |
 
-Food counts only while the player can eat it, and a bow only with an arrow.
+Food counts only while the player can eat it, and a bow only with an arrow. On open air, or a block out of reach, a hold uses any other item that does something.
+
+The Bone Whistle and the Survey Lens are for pointing, so a tap and a hold both use them on whatever is under the finger, once, up to their own range, and hit
+nothing. The server looks along the player's eyes for them: the game sends it the turn towards the finger before each such use and the turn back after it, and
+`phone/FingerLook` has the head follow at once.
 
 In Creative the first block goes 500 ms later than that, and a finger lifted before then does nothing. A phone that has sent `held` is told how the
 breaking goes: `{"t":"dig","p":0.35}`, from 0 to 1, at most once a tick and only when it changes. 1 is a block broken, and 0 none being broken.

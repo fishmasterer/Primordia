@@ -360,6 +360,7 @@ public final class Primordia {
         dev.primordia.neoforge.test.PartyBench.registerIfAsked(); // development only: -PpartyBench
         dev.primordia.neoforge.phone.SharedWorld.registerIfAsked(); // the world several phones share
         dev.primordia.neoforge.phone.Resting.register();
+        dev.primordia.neoforge.phone.FingerLook.register();
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
         dev.primordia.neoforge.progress.BodyGrowthEvents.register();

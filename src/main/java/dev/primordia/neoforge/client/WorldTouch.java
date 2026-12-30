@@ -15,12 +15,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -50,6 +52,9 @@ public final class WorldTouch {
     private static final long HOLD = 250;
     /** How much longer it rests in Creative before the first block goes, as one touch breaks a block there. */
     private static final long CREATIVE = 500;
+
+    /** How far away a thing is still pointed at, in blocks: as far as a whistle shows a crew where to go. */
+    private static final double FAR = 64;
 
     /** From the picture back into the world, seen from the camera. */
     static final Matrix4f back = new Matrix4f();
@@ -140,6 +145,12 @@ public final class WorldTouch {
             done = true;
             return;
         }
+        // An item to point with, wherever it points, and on open air anything else that does something.
+        boolean points = points(mc.player), open = on == null || on.getType() == HitResult.Type.MISS;
+        if ((points || open && !uses(mc.player)) && sends(mc) || points) {
+            done = true;
+            return;
+        }
         if (uses(mc.player)) {
             use(mc);
             return;
@@ -166,7 +177,7 @@ public final class WorldTouch {
     /** Does what there is to do with somebody: feed, trade, ride, greet, stroke. False if this game knows of nothing. */
     private static boolean interact(Minecraft mc, EntityHitResult on) {
         boolean[] any = {false};
-        turned(mc.player, towards(mc.player), () -> {
+        acting(mc.player, () -> {
             for (InteractionHand h : InteractionHand.values()) {
                 var r = mc.gameMode.interactAt(mc.player, on.getEntity(), on, h);
                 if (!r.consumesAction()) r = mc.gameMode.interact(mc.player, on.getEntity(), h);
@@ -179,10 +190,28 @@ public final class WorldTouch {
         return any[0];
     }
 
+    /** Whether what is in the hand is there to point at things, near and far, and not to hit them. */
+    private static boolean points(LocalPlayer p) {
+        var i = p.getMainHandItem().getItem();
+        return i instanceof dev.primordia.neoforge.progress.BoneWhistleItem || i instanceof dev.primordia.neoforge.voyage.PlanetLife.SurveyLensItem;
+    }
+
+    /** Uses what is in the main hand towards the finger, once, and no block there. False if it does nothing. */
+    private static boolean sends(Minecraft mc) {
+        if (mc.player.getMainHandItem().isEmpty() || mc.player.isHandsBusy()) return false;
+        boolean[] any = {false};
+        acting(mc.player, () -> {
+            var r = mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            any[0] = r.consumesAction();
+            if (r.shouldSwing()) mc.player.swing(InteractionHand.MAIN_HAND);
+        });
+        return any[0];
+    }
+
     /** Eats or draws what is in the hand, whatever lies under the finger: the game's own use would open a door there first. */
     private static void use(Minecraft mc) {
         InteractionHand hand = mc.player.getMainHandItem().isEmpty() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-        turned(mc.player, towards(mc.player), () -> mc.gameMode.useItem(mc.player, hand));
+        acting(mc.player, () -> mc.gameMode.useItem(mc.player, hand));
         if (!mc.player.isUsingItem()) {
             done = true;
             return;
@@ -280,12 +309,13 @@ public final class WorldTouch {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null || mc.gameMode == null || !known) return;
-        turned(p, towards(p), () -> {
+        acting(p, () -> {
             picking = true;
             mc.gameRenderer.pick(1);
             picking = false;
             Entity who = mc.hitResult instanceof EntityHitResult h ? h.getEntity() : null;
             if (!alive(who)) mc.startUseItem();
+            else if (points(p)) interact(mc, (EntityHitResult) mc.hitResult);
             else if (!friend(who, p)) mc.startAttack();
         });
         mc.gameRenderer.pick(1);
@@ -312,10 +342,26 @@ public final class WorldTouch {
     private static float[] towards(LocalPlayer p) {
         Vector3f far = back.transformProject(new Vector3f(x * 2 - 1, 1 - y * 2, 0.9f));
         Vec3 way = new Vec3(far.x, far.y, far.z).normalize(), from = p.getEyePosition(1);
-        double reach = Math.max(p.blockInteractionRange(), p.entityInteractionRange()) + eye.distanceTo(from);
-        HitResult seen = p.level().clip(new ClipContext(eye, eye.add(way.scale(reach)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
-        Vec3 to = eye.distanceToSqr(from) < 0.25 ? way : seen.getLocation().add(way.scale(0.01)).subtract(from).normalize();
+        Vec3 to = way;
+        if (eye.distanceToSqr(from) >= 0.25) {
+            Vec3 seen = p.level().clip(new ClipContext(eye, eye.add(way.scale(FAR)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p)).getLocation();
+            var who = ProjectileUtil.getEntityHitResult(p, eye, seen, new AABB(eye, seen).inflate(1), e -> e.isPickable() && !e.isSpectator() && e.getRootVehicle() != p.getRootVehicle(), eye.distanceToSqr(seen));
+            to = (who != null ? who.getLocation() : seen).add(way.scale(0.01)).subtract(from).normalize();
+        }
         return new float[] {(float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90, (float) (-Math.asin(Mth.clamp(to.y, -1, 1)) * Mth.RAD_TO_DEG)};
+    }
+
+    /** Does something towards the finger that the server hears of. It is told of the turn too, as it looks along the player's eyes itself, and of the turn back. */
+    private static void acting(LocalPlayer p, Runnable what) {
+        turned(p, towards(p), () -> {
+            looks(p);
+            what.run();
+        });
+        looks(p);
+    }
+
+    private static void looks(LocalPlayer p) {
+        p.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot(p.getYRot(), p.getXRot(), p.onGround()));
     }
 
     /** Does something as if the player looked that way, and turns them back. */
