@@ -57,11 +57,22 @@ public final class CampView {
     public interface Shown {}
 
     /** Somebody standing in the picture: whose body, where its feet are, which way it looks and how large it is. */
-    public record Stands(CreatureEntity body, Vec3 at, float yaw, float scale, @Nullable Walk walk) {
+    public record Stands(CreatureEntity body, Vec3 at, float yaw, float scale, @Nullable Walk walk, @Nullable java.util.function.Supplier<Shows> shows) {
+        public Stands(CreatureEntity body, Vec3 at, float yaw, float scale, @Nullable Walk walk) { this(body, at, yaw, scale, walk, null); }
+
         public Stands(CreatureEntity body, Vec3 at, float yaw, float scale) { this(body, at, yaw, scale, null); }
 
-        Stands going(Walk walk) { return new Stands(body, at, yaw, scale, walk); }
+        Stands going(Walk walk) { return new Stands(body, at, yaw, scale, walk, shows); }
+
+        /** The same, and it shows what it thinks. */
+        Stands showing(java.util.function.Supplier<Shows> what) { return new Stands(body, at, yaw, scale, walk, what); }
     }
+
+    /** What somebody shows with their body: how it is held, the eyes, and how far it has turned from where it looks, in degrees. */
+    public record Shows(dev.primordia.core.anim.FightPose pose, dev.primordia.core.look.Quirks.Eye eyes, float turned) {}
+
+    /** The eyes of the one who is drawn now, or null for their own. */
+    @Nullable static dev.primordia.core.look.Quirks.Eye eyes;
 
     /** On the way to where it stands: from where, since when and for how long, in milliseconds. */
     public record Walk(Vec3 from, long since, long takes) {
@@ -589,6 +600,13 @@ public final class CampView {
         TroopLooks.Look look = TroopLooks.of(s.body());
         if (look == null || look.rig() == null) return;
         CreatureEntity c = s.body();
+        double time = Util.getMillis() / 1000.0 + ((c.getUUID().hashCode() ^ s.at().hashCode()) & 1023) / 100.0; // not all in one breath
+        if (s.shows() != null) {
+            Shows show = s.shows().get();
+            moves = new CreatureRig.Motion(0, time, 0, 0).withLife(dev.primordia.core.anim.Life.NONE.fighting(show.pose(), null));
+            eyes = show.eyes();
+            s = new Stands(c, s.at(), s.yaw() + show.turned(), s.scale());
+        }
         // Its eyes go by its head, which is turned with the body for as long as it is drawn.
         float head = c.yHeadRot, headO = c.yHeadRotO, x = c.getXRot(), xO = c.xRotO;
         c.yHeadRot = c.yHeadRotO = s.yaw();
@@ -597,11 +615,11 @@ public final class CampView {
         pose.pushPose();
         try {
             pose.translate(s.at().x - cam.x, s.at().y - cam.y, s.at().z - cam.z);
-            double time = Util.getMillis() / 1000.0 + ((c.getUUID().hashCode() ^ s.at().hashCode()) & 1023) / 100.0; // not all in one breath
             float lit = LIT.getOrDefault(c, 0.0).floatValue(); // paler and a little larger under the mouse
             CreatureRenderer.renderBody(c, look.genome(), look.rig(), moves != null ? moves : new CreatureRig.Motion(0, time, 0, 0), 0, 0, s.yaw(), false, s.scale() * (1 + 0.04f * lit), s.at().x, s.at().y, s.at().z,
                     cam, false, pose, buffers, lit(mc, s.at().add(0, 0.5, 0)), OverlayTexture.pack(OverlayTexture.u(0.2f * lit), OverlayTexture.v(false)));
         } finally {
+            eyes = null;
             pose.popPose();
             c.yHeadRot = head;
             c.yHeadRotO = headO;

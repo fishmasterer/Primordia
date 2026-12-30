@@ -88,7 +88,7 @@ public final class JournalGuide {
                     "Why can't I place my Totem? It needs a Nest of yours close by, evolution level 5 and the apex dealt with, and 300 DNA. It can't be near a village, another tribe's land or a stranger's Nest. The message says which it is.",
                     "Why are kin leaving? They are hungry. Put food in the Totem, and give Gatherers or Hunters more hands on the Work page.",
                     "How do I get more kin? Use an egg on the Totem. If the tribe is full, build a Den first. Your own companions join when you bring them to the Totem.",
-                    "How do I win a rival tribe? Play music for it, trade with it, or beat its chief. See Rival tribes. You can win each one a different way.",
+                    "How do I win a rival tribe? Play music for it and meet its want, or beat its chief. See Rival tribes. You can win each one a different way.",
                     "When can I build a town? With all five rivals won and 14 members. The two needn't come in any order.")),
             new Page("ask_town", "Your town", List.of(
                     "Why does a gatehouse or its roof look cut in half? It isn't finished. Citizens raise the wall a few columns at a time, gates first, and only while you are near. Stay close for a few minutes and it fills in.",
@@ -244,7 +244,7 @@ public final class JournalGuide {
                     "You can also do it by hand. The chief uses an egg on the Totem to hatch kin, for the usual food, and keeps the egg. Use a tool on a member to pin it to that job: a hoe for a gatherer, an axe for a builder, a sword for a hunter.")),
             new Page("jobs", "Jobs", List.of(
                     "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
-                    "Traders walk loads to friendly camps. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
+                    "Traders come along with crates on their backs when you trade. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
                     "The Work page shows what each job does, what it brought in today and who holds it. Kin choose their own; press - or + to fix a count, Let kin choose to hand it back. Click a kin to give it the job, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
                     "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
@@ -270,7 +270,7 @@ public final class JournalGuide {
                     "Nobody burns, mends or takes down a room. Take its block away and it stops being the hut, but you get a stake that costs no food.")),
             new Page("rivals", "Rival tribes", List.of(
                     "Five other tribes live nearby from the day you found yours. A free tribe that was already here may be one of them. Pick one and a way to win it.",
-                    "Each rival has one meter. Meet its want, play for it, trade and bring gifts to fill it. Take turns between them: the same thing over and over soon counts for nothing. At 90 it offers to join: use its Totem with an empty hand. Or conquer it: break its Totem and beat its chief.",
+                    "Each rival has one meter. Meet its want, play for it and bring gifts to fill it. Take turns between them: the same thing over and over soon counts for nothing. At 90 it offers to join: use its Totem with an empty hand. Or conquer it: break its Totem and beat its chief.",
                     "A chief fights nobody until you or your kin strike it. Then it fights as a champion: a stagger bar, heavy moves, and a call to its guards at half health. It won't leave its camp. Walk away and it is soon whole again.",
                     "Bring kin to a raid. Each guard goes for one of them, and up to three at a time fight the chief while the rest take on guards. Guards beside their chief are harder to hurt, and they run when it falls.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, stone bricks, a bell and a banner.",
@@ -282,10 +282,10 @@ public final class JournalGuide {
                     "Your very first performance opens with three slow lessons that can't fail. If something hits you, the song only pauses and that call starts again.",
                     "Use an instrument on your own Totem to practise. Pass 3 of the 4 songs and you are Rehearsed that day: your gatherers work faster, and your next performance forgives one more slip.")),
             new Page("rival_trade", "Trading with a rival tribe", List.of(
-                    "Trade warms a rival too. With a Larder and a Trader, loads of food go out by themselves, 6 each, but Traders alone take a rival no further than 55.",
-                    "Deals do more. A rival asks for one at a time, with a deadline: a load is worth 6, a rush 9 and a big order of two loads 15. A load is 16 items, or 3 buckets of water.",
-                    "Bring the goods to the rival's Totem, or hand them to a Trader. The next deal comes at once. One that lapses costs nothing, and another takes its place.",
-                    "After about two deals the chief names a price for a pact, in loads. Greet the chief to haggle: you have 3 tries a day, and a chief that likes you gives more ground. A pact warms the rival by 30, once.",
+                    "A rival tribe has goods you may lack, and lacks others. Greet its chief and choose Trade. A hostile chief won't. Trading wins nobody over: it is for the goods, and it is how markets work later on.",
+                    "Their goods lie on the left mat and yours on the right, in crates of 16. Pick a crate and use + and - to lay some down. Watch the chief: they nod when the swap is fair. Nothing changes hands until you press Trade.",
+                    "Low, fair and high tell you what a good is worth there today. A tribe pays most for what it is short of. Each crate you take makes the next one dearer, and each you give is worth less. It evens out over some days.",
+                    "Goods count if they are in your bag, on a Trader or in a companion's saddlebags near by. Use goods on a Trader to load it: it carries 4 crates and comes along. Use it with an empty hand to get them back.",
                     "Greeting a chief opens a talk at any time. Ask who they are and what they want, give food or play for them. Hold the Chief's Staff to demand tribute. They remember what you last did to them for three days.")),
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall. Teammates may share a town or each found their own, and their towns are allied.",

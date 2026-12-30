@@ -56,7 +56,7 @@ public final class CityTalk {
             RECRUITS = "recruits", PEOPLE = "people", CAPTIVES = "captives", RAID = "raid_dawn", CALL_OFF = "raid_dawn:off",
             FREE = "captives:free";
     /** Further than this from the speaker and a button press is ignored. */
-    static final double REACH = 8;
+    public static final double REACH = 8;
 
     // ---- the chief --------------------------------------------------------------------------------------------------
 

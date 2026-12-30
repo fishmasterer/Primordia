@@ -39,6 +39,25 @@ and leaves the water once it is out of sight. A Spawnling that has held still fo
 worked out from its height (`Kind.fearsStep`), so what you see is what you get. The Nipper, Leechling and Linkworm are the exceptions: they
 are small or thin but dangerous for longer.
 
+## The show (`core/tidepool/PoolJoy`, `client/PoolJoys`)
+
+What pays off is seen and heard by the player it happened to, each bigger moment with a bigger show: a bite, a kill or a hunter driven off,
+a size-up, a glowing morsel, a growth step. Sparks fly, the body swells and springs back, the edge of the screen glows in the body's
+colour, the view widens for a moment and DNA flies to its count. The glow only ever eases, so moments close together make one long glow and never a flicker.
+The client setting `spawnlingRewards` (0 to 200, usually 100) says how strong it all is; at 0 only the sounds are left.
+
+- **Runs of bites.** Bites within 3 seconds of each other ring up the scale, with richer colours, up to 8. A run that ends says nothing and costs nothing.
+- **Glowing morsels** (`GlowMorsels`). Two in each step, a tenth and just over half of the way through it, always. Each is put by the nearest hunter
+  (or brings one), shines from 20 blocks off, stays until it is eaten, and is worth three bites to any mouth. It says nothing about the diet.
+- **Weeds.** Swimming fast through kelp, seagrass or sea pickles shakes 3 bits loose at once, every 8 seconds at most. The weeds then shed nothing
+  by themselves for 6, so it is the same food, sooner.
+- **Hunters** driven off pale and yelp, deeper the bigger they are. Small swimmers scatter in a shimmer.
+
+Nothing here is a draw of luck, a countdown or a streak to keep, and it must stay so.
+
+**The zoom-out test** (`core/tidepool/SeaZoom`, client setting `spawnlingZoom`, off). The drawn seabed is 2.8 times its own size to a hatchling and eases
+down with each step to its own at full size. Fewer pieces are drawn while they are big. Blocks and swimmers keep their size.
+
 ## How it plays
 
 - **Hatching.** The first use of a Nest offers Begin in the Sea or Begin on Land. The sea needs a pool by the Nest.

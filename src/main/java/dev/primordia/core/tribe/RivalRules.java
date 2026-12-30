@@ -88,40 +88,27 @@ public final class RivalRules {
      */
     public static final int ROOM_PER_WIN = 1;
 
-    // ---- trade ---------------------------------------------------------------------------------------------
-    /** Points of trade ({@link RivalTribe.Trade}) from which a rival's chief talks of a pact ({@link PactRules}): about two deals. */
-    public static final int PACT_POINTS = 4;
-    /** A Trader's delivery counts at most once every 5 minutes; extras are thanks, not progress. */
-    public static final long DELIVERY_GAP_TICKS = 5 * 60 * 20;
-    /**
-     * Items in one load of a deal ({@link TradeDeals}): a big order is two. A load is a
-     * real errand (six loads of meat are a hunt), so a hand-carried route is effort, not a spammed click.
-     */
+    // ---- loads by hand, and food from friends ---------------------------------------------------------------------------------------------
+    /** Items in one load of what a Hungry rival wants: a real errand, so that it is effort and not a spammed click. */
     public static final int HAND_LOAD = 16;
 
     /** The hand load for an ask: water buckets don't stack, so a load of water is a few buckets. */
     public static int handLoad(Ask ask) {
         return ask == Ask.WATER ? 3 : HAND_LOAD;
     }
-    /** Food points a day a won trade route adds to the tribe. */
+    /** Food points a day a tribe won by trade adds, in a save from when that could be done. */
     public static final int ROUTE_FOOD_PER_DAY = 15;
     /**
      * Food points a tribe befriended by music brings as a gift each dusk while the alliance lasts (Spore: allied
-     * tribes come over with food). Less than a trade route's, which was worked for with goods.
+     * tribes come over with food).
      */
     public static final int FRIEND_GIFT_FOOD = 10;
-    /**
-     * Food points a Trader takes from the tribe's store for one delivery. Traders set out by day whenever a route's
-     * next delivery can count, one rival each, and never to a hostile one (Civilization's trade caravans: a route
-     * costs goods, and you can't trade with someone you're at war with).
-     */
-    public static final int DELIVERY_FOOD = 10;
     /** Whether it is something to eat. */
     public static boolean isFood(Ask ask) {
         return ask == Ask.MEAT || ask == Ask.FISH || ask == Ask.BERRIES || ask == Ask.CROPS;
     }
 
-    /** What a rival can ask a Trader to carry. The day's ask rotates through the ones its diet allows. */
+    /** What a rival can want brought by hand ({@link RivalTribe#wantAsk}), of what its diet allows. */
     public enum Ask { MEAT, FISH, BERRIES, CROPS, WOOD, STONE, WOOL, BONES, WATER }
 
     // ---- music (the befriending route; the rules of a performance are in MusicRules) --------------------------
@@ -136,8 +123,8 @@ public final class RivalRules {
 
     // ---- stance (from the relations ledger meter, -100..100) --------------------------------------------------
     public enum Mood { FRIENDLY, WARY, HOSTILE }
-    /** Meter changes: a delivery, a gift, and an attack on their camp. Songs and wants: {@link RivalWants}. */
-    public static final int METER_DELIVERY = 6, METER_GIFT = 4, METER_ATTACK = -25;
+    /** Meter changes: a gift, and an attack on their camp. Songs and wants: {@link RivalWants}. */
+    public static final int METER_GIFT = 4, METER_ATTACK = -25;
     /** Meter changes for one of their guards or raiders falling, and for food taken from their store. */
     public static final int METER_GUARD = -10, METER_THEFT = -15;
     /** Items lifted from a rival camp's barrel in one go that count as a full {@link #METER_THEFT}; fewer cost less. */
@@ -168,8 +155,7 @@ public final class RivalRules {
     /**
      * Gifts warm a rival but can't win it (playtest: "I can just spam food at their Totem to ally with them"): only
      * {@link #GIFTS_IN_A_ROW} count before something else is done for it, and gifts alone lift the relation no higher than {@link #GIFT_METER_CAP},
-     * short of joining. So do Traders' standing runs on their own (playtest: "only a matter of time"). Wants, songs,
-     * deals and the pact carry it the rest of the way.
+     * short of joining. Wants and songs carry it the rest of the way.
      */
     public static final int GIFTS_IN_A_ROW = 3, GIFT_METER_CAP = 55;
 
@@ -281,7 +267,7 @@ public final class RivalRules {
         return Math.min(members, RAID_MIN + rng.nextInt(RAID_MAX - RAID_MIN + 1) + extraRaiders(won));
     }
 
-    /** The asks a rival of this diet makes, in rotation order. */
+    /** What a rival of this diet may want brought. */
     public static List<Ask> asksFor(Diet diet) {
         return switch (diet) {
             case HERBIVORE -> List.of(Ask.BERRIES, Ask.WOOD, Ask.CROPS, Ask.STONE, Ask.WOOL);
@@ -289,12 +275,6 @@ public final class RivalRules {
             case OMNIVORE -> List.of(Ask.MEAT, Ask.BERRIES, Ask.WOOD, Ask.FISH, Ask.CROPS, Ask.STONE);
             case NONE -> List.of(Ask.WOOD, Ask.STONE, Ask.WOOL, Ask.BONES);
         };
-    }
-
-    /** What the rival asks for on {@code day}: rotates daily, offset by the rival's seed so rivals differ. */
-    public static Ask askOn(Diet diet, long seed, long day) {
-        List<Ask> asks = asksFor(diet);
-        return asks.get((int) Math.floorMod(day + seed, (long) asks.size()));
     }
 
     /** Goodwill after one day of fading. */

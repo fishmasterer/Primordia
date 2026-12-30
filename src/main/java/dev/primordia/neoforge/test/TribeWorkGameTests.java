@@ -1231,34 +1231,6 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
-    /** A trader at a rival's camp is seen to set its load down before it turns for home. */
-    @GameTest(template = "floor", batch = "tribe_trader_gives", timeoutTicks = 300)
-    public static void aTraderSetsItsLoadDown(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        long was = helper.getLevel().getDayTime(), day = was - Math.floorMod(was, 24_000L) + 1_000;
-        List<CreatureEntity> kin = new ArrayList<>();
-        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
-        CreatureEntity trader = kin.get(0);
-        t = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), 500, List.of(new TribeMember(trader.getUUID(), TribeMember.Kind.KIN, Roles.TRADER, 1)),
-                0, 1, 0, t.freeHatched(), t.nextFreeHatch(), 0, 0, 1);
-        TribeSavedData.get(server).put(t);
-        UUID tid = t.id();
-        dev.primordia.neoforge.tribe.TraderWalk.forTestsSend(t, trader, UUID.randomUUID(), trader.blockPosition().east(2));
-        boolean[] seen = new boolean[2];
-        helper.onEachTick(() -> {
-            helper.getLevel().setDayTime(day);
-            seen[0] |= trader.activity() == dev.primordia.core.anim.Activity.GIVE;
-            seen[1] |= !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Display.BlockDisplay.class, trader.getBoundingBox().inflate(3)).isEmpty();
-        });
-        helper.succeedWhen(() -> {
-            helper.assertTrue(seen[0], "It holds its load out, not " + trader.activity() + " " + dev.primordia.neoforge.job.Activities.of(trader.getUUID()));
-            helper.assertTrue(seen[1], "and sets it down");
-            helper.assertTrue(trader.activity() != dev.primordia.core.anim.Activity.GIVE && !dev.primordia.neoforge.tribe.Rivals.forTestsTraderAway(trader.getUUID()), "then it is done");
-            helper.getLevel().setDayTime(was);
-            cleanUp(helper, TribeSavedData.get(server).get(tid).orElseThrow());
-        });
-    }
-
     /** One of a road crew digs at its road head, with a breather now and then. */
     @GameTest(template = "floor", batch = "tribe_road_digs", timeoutTicks = 400)
     public static void aRoadCrewDigs(GameTestHelper helper) {
@@ -1283,12 +1255,11 @@ public final class TribeWorkGameTests {
     }
 
     /**
-     * Playtest 0.25.8: "the traders should ask the player for the items to send to the tribes". The chief hands a
-     * Trader the load a rival asks for and it counts; the camp's fires don't burn its members; and a rival's member
-     * reads as its tribe's on the look card, with the instruments it listens to.
+     * The chief loads whole crates onto a Trader, who comes along with them where all can see, and gives them back to an empty hand; the camp's
+     * fires don't burn its members; and a member reads as its tribe's on the look card.
      */
     @GameTest(template = "floor", batch = "tribe_trader_hand")
-    public static void chiefHandsATraderALoad(GameTestHelper helper) {
+    public static void theChiefLoadsATrader(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
         List<CreatureEntity> kin = new ArrayList<>();
@@ -1299,33 +1270,24 @@ public final class TribeWorkGameTests {
         TribeSavedData.get(server).put(t);
         dev.primordia.core.tribe.RivalTribe r = dev.primordia.neoforge.tribe.Rivals.appear(server, t).get(0);
         dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.tribe(r.tribe()), dev.primordia.core.faction.Side.tribe(r.id()), 100);
-        var ask = r.askToday(dev.primordia.neoforge.clock.WorldClock.day(server));
-        var item = switch (ask) {
-            case MEAT -> net.minecraft.world.item.Items.BEEF;
-            case FISH -> net.minecraft.world.item.Items.COD;
-            case BERRIES -> net.minecraft.world.item.Items.SWEET_BERRIES;
-            case CROPS -> net.minecraft.world.item.Items.WHEAT;
-            case WOOD -> net.minecraft.world.item.Items.OAK_LOG;
-            case STONE -> net.minecraft.world.item.Items.COBBLESTONE;
-            case WOOL -> net.minecraft.world.item.Items.WHITE_WOOL;
-            case BONES -> net.minecraft.world.item.Items.BONE;
-            case WATER -> net.minecraft.world.item.Items.WATER_BUCKET;
-        };
-        int load = dev.primordia.core.tribe.RivalRules.handLoad(ask);
-        chief.getInventory().clearContent();
-        if (ask == dev.primordia.core.tribe.RivalRules.Ask.WATER) for (int i = 0; i < load; i++) chief.getInventory().setItem(i, new net.minecraft.world.item.ItemStack(item));
-        else chief.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(item, load - 1));
-        if (ask != dev.primordia.core.tribe.RivalRules.Ask.WATER) {
-            helper.assertTrue(dev.primordia.neoforge.tribe.Rivals.giveTrader(chief, trader, chief.getInventory().getItem(0)), "The Trader answers a short load");
-            helper.assertTrue(chief.getInventory().getItem(0).getCount() == load - 1, "A short load isn't taken");
-            chief.getInventory().setItem(0, new net.minecraft.world.item.ItemStack(item, load));
-        }
-        helper.assertTrue(dev.primordia.neoforge.tribe.Rivals.giveTrader(chief, trader, chief.getInventory().getItem(0)), "The Trader takes a full load");
-        helper.assertTrue(!chief.getInventory().contains(new net.minecraft.world.item.ItemStack(item)), "The load left the chief's inventory");
-        var after = dev.primordia.neoforge.tribe.RivalSavedData.get(server).get(r.id()).orElseThrow();
-        helper.assertTrue(after.trade().deliveries() == dev.primordia.core.tribe.TradeDeals.Kind.LOAD.worth || dev.primordia.neoforge.tribe.Rivals.forTestsTraderAway(trader.getUUID()),
-                "The load counts, or is on the road: " + after.trade().deliveries());
-        helper.assertTrue(!dev.primordia.neoforge.tribe.Rivals.giveTrader(chief, trader, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)),
+        var inv = chief.getInventory();
+        var log = net.minecraft.world.item.Items.OAK_LOG;
+        inv.clearContent();
+        inv.setItem(0, new net.minecraft.world.item.ItemStack(log, 15));
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeTrade.load(chief, trader, inv.getItem(0)) && inv.countItem(log) == 15 && trader.pouch.isEmpty(), "Less than a crate isn't taken");
+        inv.setItem(0, new net.minecraft.world.item.ItemStack(log, 40));
+        inv.setItem(1, new net.minecraft.world.item.ItemStack(log, 40));
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeTrade.load(chief, trader, inv.getItem(0)) && inv.countItem(log) == 16 && trader.pouch.countItem(log) == 64, "Four crates go on its back: " + trader.pouch.countItem(log));
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.follows(trader), "and it comes along");
+        helper.assertTrue(trader.crates().size() == 4, "with its crates to be seen: " + trader.crates());
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeTrade.load(chief, trader, inv.getItem(1)) && inv.countItem(log) == 16, "A fifth stays with the chief");
+        int row = dev.primordia.core.tribe.TribeMarket.GOODS.indexOf("minecraft:oak_log");
+        chief.setPos(trader.getX(), trader.getY(), trader.getZ() + 1);
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeTrade.forTestsLook(chief, r).rows().get(row).mine() == 5, "Both loads are there to trade with");
+        inv.selected = 8;
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeTrade.load(chief, trader, net.minecraft.world.item.ItemStack.EMPTY) && inv.countItem(log) == 80 && trader.pouch.isEmpty(), "An empty hand gets it all back");
+        helper.assertTrue(!dev.primordia.neoforge.tribe.TribeGoals.follows(trader) && trader.crates().isEmpty(), "and it goes home");
+        helper.assertTrue(!dev.primordia.neoforge.tribe.TribeTrade.load(chief, trader, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD)),
                 "Anything else is left to the usual click");
         // The camp's fires don't burn its members.
         helper.assertTrue(TribeCombat.campfireSafe(trader), "A member is safe at the fire");
@@ -1336,7 +1298,6 @@ public final class TribeWorkGameTests {
         chief.setPos(trader.getX(), trader.getY(), trader.getZ() + 1);
         var look = dev.primordia.neoforge.network.LookQueryPayload.answer(chief, trader.getId()).orElseThrow();
         helper.assertTrue(look.tribe().equals(t.name()) && look.rival().isEmpty(), "Kin read as the tribe's: " + look);
-        dev.primordia.neoforge.tribe.Rivals.forTestsForget(server, t.id(), trader.getUUID());
         cleanUp(helper, t);
         helper.succeed();
     }

@@ -25,7 +25,7 @@ import java.util.Optional;
  * Talking with a rival tribe's chief on the talk screen a city's chief uses (Sky, 25 Dec 2026: "expand on the
  * dialogue between player and tribes, especially the chief"). Greeting the chief opens it: the chief speaks by mood
  * in its tribe's voice and brings up what the player's tribe last did to it ({@link ChiefMemory}). The player can ask
- * who its tribe is and what it wants, give the food in hand, start a song with the instrument in hand, demand tribute
+ * who its tribe is and what it wants, swap goods ({@link TribeTrade}), give the food in hand, start a song with the instrument in hand, demand tribute
  * with the Chief's Staff out, or leave. Each does just what the same thing does at the rival's Totem; the words are
  * in {@link RivalChiefTalk}.
  */
@@ -35,30 +35,8 @@ public final class RivalChiefScreen {
     /** Every button here starts with this, so {@code CityTalk.act} can hand it on. A trailing "!" closes the screen. */
     static final String PREFIX = "rc:";
     static final String WHO = PREFIX + "who", WANT = PREFIX + "want", GIFT = PREFIX + "gift", PLAY = PREFIX + "play" + CityTalkPayload.CLOSES,
-            DEMAND = PREFIX + "demand", BYE = PREFIX + "bye" + CityTalkPayload.CLOSES, RECRUITS = PREFIX + "recruits", RAID = PREFIX + "raid" + CityTalkPayload.CLOSES;
-
-    /**
-     * More choices on a rival chief's screen from elsewhere, such as a trade pact: {@code actions} adds buttons (ids
-     * starting with {@link #PREFIX}) above Leave; {@code act} handles a press and returns the chief's answer to show,
-     * or empty if the id isn't its own. The screen refreshes after a press either way.
-     */
-    public interface Choice {
-        List<CityTalkPayload.Action> actions(ServerPlayer p, RivalTribe r);
-
-        Optional<String> act(ServerPlayer p, RivalTribe r, String action);
-
-        /** What the chief adds to its greeting about this, or empty. Not asked of a won tribe's chief or a hostile one. */
-        default Optional<String> greeting(ServerPlayer p, RivalTribe r) {
-            return Optional.empty();
-        }
-    }
-
-    private static final List<Choice> CHOICES = new java.util.concurrent.CopyOnWriteArrayList<>();
-
-    /** Adds a {@link Choice} to every rival chief's screen. Call once, at startup. */
-    public static void add(Choice c) {
-        CHOICES.add(c);
-    }
+            DEMAND = PREFIX + "demand", BYE = PREFIX + "bye" + CityTalkPayload.CLOSES, RECRUITS = PREFIX + "recruits", RAID = PREFIX + "raid" + CityTalkPayload.CLOSES,
+            TRADE = PREFIX + "trade";
 
     /** The chief greeted: its greeting, and what it remembers. */
     public static void open(ServerPlayer p, Entity chief, RivalTribe r) {
@@ -68,8 +46,6 @@ public final class RivalChiefScreen {
         if (!r.won()) {
             Optional<RivalChiefTalk.Deed> seen = ChiefMemory.recall(p.server, r.id());
             if (seen.isPresent()) said += " " + RivalChiefTalk.remember(r.name(), r.personality(), seen.get(), salt + 3);
-            if (mood != RivalRules.Mood.HOSTILE)
-                for (Choice c : CHOICES) said += c.greeting(p, r).map(g -> " " + g).orElse("");
         }
         show(p, chief, r, said, List.of());
     }
@@ -129,6 +105,11 @@ public final class RivalChiefScreen {
                 dev.primordia.neoforge.civ.war.Recruits.openTribe(p, r, e);
                 return true;
             }
+            case TRADE -> {
+                if (!TribeTrade.swaps(p.server, r)) break;
+                TribeTrade.open(p, e, r);
+                return true;
+            }
             case RAID -> {
                 VillageRaids.start(p, r);
                 return true;
@@ -138,16 +119,7 @@ public final class RivalChiefScreen {
                 p.displayClientMessage(Component.literal(title(r) + ": \u201C" + line + "\u201D"), true);
                 return true;
             }
-            default -> {
-                for (Choice c : CHOICES) {
-                    Optional<String> said = c.act(p, r, action);
-                    if (said.isPresent()) {
-                        RivalTribe now = RivalSavedData.get(p.server).get(r.id()).orElse(r);
-                        show(p, e, now, said.get(), List.of());
-                        return true;
-                    }
-                }
-            }
+            default -> { }
         }
         open(p, e, RivalSavedData.get(p.server).get(r.id()).orElse(r));
         return true;
@@ -188,8 +160,10 @@ public final class RivalChiefScreen {
         acts.add(act(WHO, "Who are you?", "Ask about its tribe.", talks ? null : quiet));
         boolean town = dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).isPresent();
         if (town) acts.add(act(RECRUITS, Notify.text("civ.recruits.ask").getString(), Notify.text("civ.recruits.ask.tribe", r.name()).getString(), talks ? null : quiet));
+        if (TribeTrade.swaps(p.server, r)) acts.add(act(TRADE, Notify.text("tribe.trade.ask").getString(), Notify.text("tribe.trade.ask.tip").getString(),
+                TribeTrade.refusal(p, r).map(Component::getString).orElse(null)));
         if (!won && city == null) { // a city's tribe is dealt with through its city
-            acts.add(act(WANT, "What you want?", "What it wants carried today, and the songs it listens to.", talks ? null : quiet));
+            acts.add(act(WANT, "What you want?", "What it is short of, and the songs it listens to.", talks ? null : quiet));
             boolean food = held.get(DataComponents.FOOD) != null;
             acts.add(act(GIFT, "Give food", "Hand over one " + held.getHoverName().getString() + ". Gift Bundles go on its Totem.",
                     !deals ? noDeal : !food ? "Hold food in your hand to give it." : Rivals.giftsLeft(p.server, r) == 0 ? "Its belly is full. Play for them first." : null));
@@ -202,7 +176,6 @@ public final class RivalChiefScreen {
         }
         if (town && city != null) acts.add(act(RAID, Notify.text("tribe.raid.ask").getString(), Notify.text("tribe.raid.ask.tip", city.name(), VillageRules.MENDS).getString(),
                 VillageRaids.refusal(p, r).map(Component::getString).orElse(null)));
-        for (Choice c : CHOICES) acts.addAll(c.actions(p, r));
         acts.add(act(BYE, "Leave", "Say goodbye.", null));
 
         CityTalkPayload talk = new CityTalkPayload(chief.getId(), r.id().toString(), Component.literal(title(r)), Component.literal(said), notes, acts);
@@ -242,7 +215,7 @@ public final class RivalChiefScreen {
     }
 
     private static String ask(ServerPlayer p, RivalTribe r) {
-        return r.won() ? "" : r.askToday(WorldClock.day(p.server)).name().toLowerCase(Locale.ROOT);
+        return TribeTrade.shortOf(p.server, r);
     }
 
     /** The player tribe this rival neighbours. */

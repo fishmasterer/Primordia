@@ -10,6 +10,7 @@ import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.form.PlayerForm;
 import dev.primordia.neoforge.tidepool.MicroSwimmer;
 import dev.primordia.neoforge.tidepool.TidePool;
+import dev.primordia.neoforge.debug.PoolScenes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -31,8 +32,8 @@ final class PoolShots {
     private PoolShots() {}
 
     /** The pool's middle, high over the land, and the half-width and depth of its water. */
-    static final BlockPos AT = new BlockPos(400, 180, 400);
-    private static final int HALF = 24, DEEP = 8;
+    static final BlockPos AT = PoolScenes.AT;
+    private static final int HALF = PoolScenes.HALF, DEEP = PoolScenes.DEEP;
 
     private static PlayerForm form;
     private static EvolutionData evolution;
@@ -117,7 +118,7 @@ final class PoolShots {
             case 1060 -> DevShots.shot(mc, "pool-9-crawling-out-title");
             case 1160 -> DevShots.shot(mc, "pool-10-recap-card");
             case 1170 -> onServer.accept(p -> {
-                fill(p.serverLevel(), HALF + 6, -DEEP - 2, 4, Blocks.AIR);
+                PoolScenes.fill(p.serverLevel(), HALF + 6, -DEEP - 2, 4, Blocks.AIR);
                 if (form == null) return;
                 p.setData(Primordia.FORM, form);
                 Evolution.set(p, evolution);
@@ -135,32 +136,7 @@ final class PoolShots {
         return false;
     }
 
-    /** A box of sand with water in it, a flat middle, and ledges with weeds and coral that climb to a shore all round. */
-    static void dig(ServerLevel level) {
-        // Sand needs something under it, or the floor of a pool in the sky falls out.
-        for (BlockPos b : BlockPos.betweenClosed(AT.offset(-HALF - 6, -DEEP - 2, -HALF - 6), AT.offset(HALF + 6, -DEEP - 2, HALF + 6))) level.setBlock(b, Blocks.STONE.defaultBlockState(), 2);
-        fill(level, HALF + 6, -DEEP - 1, 0, Blocks.SAND);
-        fill(level, HALF, -DEEP, 0, Blocks.WATER);
-        for (int x = -HALF; x <= HALF; x++) for (int z = -HALF; z <= HALF; z++) {
-            double far = Math.hypot(x, z);
-            int rise = (int) Math.round(Math.max(0, (far - 6) * 0.33 + 1.3 * Math.sin(x * 0.55) * Math.cos(z * 0.45 + 1))), pick = Math.floorMod(x * 31 + z * 17 + x * z, 23);
-            rise = far < 5 ? 0 : Math.min(DEEP - 1, rise);
-            for (int y = 0; y < rise; y++) level.setBlock(AT.offset(x, -DEEP + y, z), (pick < 4 ? Blocks.STONE : pick < 8 ? Blocks.GRAVEL : Blocks.SAND).defaultBlockState(), 2);
-            if (far < 3) continue;
-            BlockPos on = AT.offset(x, -DEEP + rise, z);
-            if (pick % 5 == 0) level.setBlock(on, Blocks.SEAGRASS.defaultBlockState(), 2);
-            else if (pick == 1 && rise < 5) level.setBlock(on, Blocks.TUBE_CORAL.defaultBlockState(), 2);
-            else if (pick == 2 && rise < 5) level.setBlock(on, Blocks.FIRE_CORAL_FAN.defaultBlockState(), 2);
-            else if (pick == 3 && far > 5) {
-                int tall = DEEP - rise - 2;
-                for (int y = 0; y < tall; y++) level.setBlock(on.above(y), (y == tall - 1 ? Blocks.KELP : Blocks.KELP_PLANT).defaultBlockState(), 2);
-            }
-        }
-    }
-
-    private static void fill(ServerLevel level, int half, int low, int high, net.minecraft.world.level.block.Block block) {
-        for (BlockPos b : BlockPos.betweenClosed(AT.offset(-half, low, -half), AT.offset(half, high, half))) level.setBlock(b, block.defaultBlockState(), 2);
-    }
+    static void dig(ServerLevel level) { PoolScenes.dig(level); }
 
     /** To a growth step, near the bottom and looking along it. */
     static void grow(ServerPlayer p, int step) {

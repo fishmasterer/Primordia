@@ -9,7 +9,7 @@ import java.util.UUID;
 
 /**
  * One rival tribe near a player's tribe: a wild species with a small camp (Totem, Den, food store) that the player
- * wins by raid, trade or the chief's trials (Tribe stage spec, "The goal: rival tribes"). Immutable; every change
+ * wins by raid or over by peace (Tribe stage spec, "The goal: rival tribes"). Immutable; every change
  * returns an {@link Outcome} with the new record, the relation meter change for the ledger and any DNA earned.
  *
  * <p>By peace there is one way: its meter, which everything done for it moves, until it offers to join
@@ -18,7 +18,7 @@ import java.util.UUID;
  *
  * @param tribe       the player's tribe this rival faces, or {@link #NOBODY} for a free tribe (see {@link #isFree})
  * @param index       0, 1 or 2: which wave it came in
- * @param seed        rotation seed for the daily asks and trials
+ * @param seed        seed for what it wants, has to swap and performs
  * @param species     the wild species it is made of (the founder genome's id), for the ledger and member bodies
  * @param colour      species colour for screens, 0xRRGGBB
  * @param members     living members, the chief not counted
@@ -39,30 +39,20 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     /**
-     * What it was brought. {@code deliveries} is points (saved as "Deliveries": a Trader's run is one, a filled deal its
-     * {@link TradeDeals.Kind#worth}); from {@link RivalRules#PACT_POINTS} its chief talks of a pact. Then the last day a
-     * point came, deals lapsed in a row, whether any trade has started, and the game tick of the last counted Trader run
-     * ({@link Long#MIN_VALUE} for none), for the 5-minute gap. {@code deal} is the number of the rival's current deal
-     * and {@code dealDay} the day it was posted, -1 while none is posted yet ({@link TradeDeals}).
+     * What passed between it and the tribe in goods (docs/tribe-market.md): whether anything ever did, what a save from before the
+     * market still owes it ({@link #settled}), and what it holds since it was last traded with, empty before that.
      */
-    public record Trade(int deliveries, long lastDay, int missedInARow, boolean started, long lastTick, int deal, long dealDay) {
-        public static final Trade NONE = new Trade(0, -1, 0, false, Long.MIN_VALUE, 0, -1);
+    public record Trade(boolean started, Settle settle, Optional<TribeMarket.Stock> stock) {
+        public static final Trade NONE = new Trade(false, Settle.NOTHING, Optional.empty());
 
-        /** A route as saved before deals: its first deal is posted when next asked for. */
-        public Trade(int deliveries, long lastDay, int missedInARow, boolean started, long lastTick) {
-            this(deliveries, lastDay, missedInARow, started, lastTick, 0, -1);
-        }
-
-        /** Whether a Trader run at game tick {@code now} would count: none yet, or the gap has passed. */
-        public boolean ready(long now) {
-            return lastTick == Long.MIN_VALUE || now - lastTick >= RivalRules.DELIVERY_GAP_TICKS || now < lastTick;
-        }
-
-        /** Game ticks until the next Trader run can count (0 when it can now). */
-        public long waitTicks(long now) {
-            return ready(now) ? 0 : lastTick + RivalRules.DELIVERY_GAP_TICKS - now;
+        public Trade {
+            if (settle == null) settle = Settle.NOTHING;
+            if (stock == null) stock = Optional.empty();
         }
     }
+
+    /** What is left of requests and pacts in a save from before the market: a request to call off, or a pact that waited for its price and is honoured. */
+    public enum Settle { NOTHING, REQUEST, PACT }
 
     /**
      * The performances: good ones so far, and the game tick of the last, good or bad; -1 before any has been tried. (Before
@@ -76,7 +66,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     /**
      * What has passed on the way to joining: whether its want was ever met and the last day it was; hand loads brought
-     * toward a Hungry one's want and the day they came; the last day its champion won; whether the pact is paid; the
+     * toward a Hungry one's want and the day they came; the last day its champion won; whether a pact was made, in an older save; the
      * last day it enjoyed a song; the chief's visits; and {@code owed}, meter a rival from an older save still gets for
      * its songs and loads ({@link RivalWants#cameTo}). Days are -1 for never.
      *
@@ -279,7 +269,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     /** Whether the player has dealt with it enough to have learnt its hidden trait. */
     public boolean hiddenKnown() {
-        return won() || meeting.met() || goodwill > 0 || raid.guardsDefeated() + raid.chiefDefeats() > 0 || trade.deliveries() > 0
+        return won() || meeting.met() || goodwill > 0 || raid.guardsDefeated() + raid.chiefDefeats() > 0 || trade.started()
                 || trials.tried() || !totemStanding;
     }
 
@@ -343,74 +333,16 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     // ---- trade ------------------------------------------------------------------------------------------------
 
-    /** Whether the tribe can run a trade route to this rival: needs a Larder and at least one Trader. */
-    public static boolean canTrade(int larders, int traders) {
-        return larders > 0 && traders > 0;
+    /** The tribe swapped goods with it and it holds {@code after} now. It feels no warmer for it. */
+    public RivalTribe traded(TribeMarket.Stock after) {
+        return withTrade(new Trade(true, trade.settle(), Optional.of(after)));
     }
 
-    /**
-     * A Trader's standing run arrived (food from the store): at most one every {@link RivalRules#DELIVERY_GAP_TICKS};
-     * extras are thanks, not progress. {@code day} is the world day; {@code now} the game tick. The caller keeps the
-     * meter a run adds under what Traders alone can reach ({@link RivalRules#giftMeter}).
-     */
-    public Outcome deliver(long day, long now) {
-        return deliver(day, now, false);
-    }
-
-    /**
-     * As {@link #deliver(long, long)}; {@code byHand} is the current deal filled (by the chief at the Totem, or by a
-     * Trader the chief handed the goods): it counts at once with no gap, warms the rival by the deal's worth, and the
-     * next deal is posted. While the chief waits on a pact ({@link #pactReady}) no other deal is open.
-     */
-    public Outcome deliver(long day, long now, boolean byHand) {
-        if (won()) return new Outcome(this, 0, 0);
-        if (!byHand) {
-            if (!trade.ready(now)) return new Outcome(this, 0, 0);
-            Trade t = new Trade(trade.deliveries() + 1, day, trade.missedInARow(), true, now, trade.deal(), trade.dealDay());
-            return new Outcome(withTrade(t), personality().deliveryMeter(), 0);
-        }
-        if (pactReady()) return new Outcome(this, 0, 0);
-        TradeDeals.Deal d = dealOn(day);
-        Trade t = new Trade(trade.deliveries() + d.worth(), day, 0, true, trade.lastTick(), trade.deal() + 1, day);
-        return new Outcome(withTrade(t), dealMeter(d), 0);
-    }
-
-    /** The meter a deal is worth: a Trader's run for a plain load, and more for a big order or a rush. */
-    public int dealMeter(TradeDeals.Deal d) {
-        return personality().deliveryMeter() * d.worth() / TradeDeals.Kind.LOAD.worth;
-    }
-
-    /** The deal open on {@code day}: the one posted, or the next one posted today if none is yet. */
-    public TradeDeals.Deal dealOn(long day) {
-        long posted = trade.dealDay() < 0 ? day : trade.dealDay();
-        return TradeDeals.deal(diet, nether(), seed, trade.deal(), posted);
-    }
-
-    /** Dusk for its deals: one not yet posted is posted, and one on its last day lapses and the next is posted for tomorrow. */
-    public Outcome tradeDayEnd(long day) {
-        if (won() || pactReady()) return new Outcome(this, 0, 0);
-        if (trade.dealDay() < 0)
-            return new Outcome(withTrade(new Trade(trade.deliveries(), trade.lastDay(), trade.missedInARow(), trade.started(),
-                    trade.lastTick(), trade.deal(), day)), 0, 0);
-        if (dealOn(day).open(day + 1)) return new Outcome(this, 0, 0);
-        return new Outcome(withTrade(new Trade(trade.deliveries(), trade.lastDay(), trade.started() ? trade.missedInARow() + 1 : 0,
-                trade.started(), trade.lastTick(), trade.deal() + 1, day + 1)), 0, 0);
-    }
-
-    /** What the rival trades for on {@code day}: its open deal's goods. */
-    public RivalRules.Ask askToday(long day) {
-        return dealOn(day).ask();
-    }
-
-    /** Enough has been traded for its chief to talk of a pact, and none is made yet. */
-    public boolean pactReady() {
-        return !won() && !meeting.pact() && trade.deliveries() >= RivalRules.PACT_POINTS;
-    }
-
-    /** The pact paid: a large, single warmth. */
-    public Outcome sealPact() {
-        if (!pactReady()) return new Outcome(this, 0, 0);
-        return new Outcome(with(meeting.sealed()), RivalWants.PACT, 0);
+    /** What a save from before the market left open is closed: a pact that waited for its price is honoured for nothing. */
+    public Outcome settled() {
+        RivalTribe r = withTrade(new Trade(trade.started(), Settle.NOTHING, trade.stock()));
+        boolean pact = trade.settle() == Settle.PACT && !won() && !meeting.pact();
+        return pact ? new Outcome(r.with(meeting.sealed()), RivalWants.PACT, 0) : new Outcome(r, 0, 0);
     }
 
     // ---- its want, and joining --------------------------------------------------------------------------------
@@ -465,15 +397,13 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     /** Whether it offers to join at this meter. */
     public boolean offers(int meter) { return !won() && RivalWants.offers(meter); }
 
-    /** The chief accepts its offer: it joins by the way they mostly came to it. */
+    /** The chief accepts its offer: it joins as a friend. */
     public Outcome join(int meter) {
         return offers(meter) ? win(peaceRoute(), 0) : new Outcome(this, 0, 0);
     }
 
-    /** How it would join by peace: by trade after a pact, or with loads and no songs; else by music. */
-    public Route peaceRoute() {
-        return meeting.pact() || trials.passed() == 0 && trade.deliveries() > 0 ? Route.TRADE : Route.TRIALS;
-    }
+    /** How it joins by peace. Tribes won by {@link Route#TRADE} are from before Dec 2026, when that was a way of its own. */
+    public Route peaceRoute() { return Route.TRIALS; }
 
     private RivalTribe with(Meeting m) {
         return new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, members, size, food, totemStanding, chiefDownUntil,
@@ -575,7 +505,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return wonBy.orElse(null) == Route.RAID ? Math.max(0, Math.min(members, room)) : 0;
     }
 
-    /** Food a day a won trade route keeps adding to the tribe. */
+    /** Food a day a tribe won by trade, in an older save, keeps adding. */
     public int routeFoodPerDay() {
         return wonBy.orElse(null) == Route.TRADE ? RivalRules.ROUTE_FOOD_PER_DAY : 0;
     }

@@ -5,6 +5,7 @@ import dev.primordia.core.tidepool.MicroSwimmers;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.debug.PoolScenes;
 import dev.primordia.neoforge.tidepool.DriftMorsel;
 import dev.primordia.neoforge.tidepool.FeedingSpot;
 import dev.primordia.neoforge.tidepool.MicroSwimmer;
@@ -192,6 +193,42 @@ public final class SeaLifeGameTests {
         dev.primordia.neoforge.tidepool.DriftFood.eatNearby(p);
         helper.assertTrue(plant.isAlive() && plant.getDeltaMovement().x < -0.02, "A plant bit comes to a grazer: " + plant.getDeltaMovement());
         helper.assertTrue(meat.getDeltaMovement().x < 0.02, "Meat it can't eat stays: " + meat.getDeltaMovement());
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life_glow")
+    public static void aGlowingMorselWaitsAndIsWorthThreeBites(GameTestHelper helper) {
+        pool(helper, 9);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(5.5, 1.5, 5.5)));
+        dev.primordia.neoforge.tidepool.GlowMorsels.tick(p);
+        helper.assertTrue(dev.primordia.neoforge.tidepool.GlowMorsels.now(p) == null, "None for a Spawnling that has eaten nothing");
+        wear(p, "primordia:mouth_grazer");
+        p.setHealth(1);
+        var food = TidePool.data(p).food();
+        dev.primordia.neoforge.tidepool.DriftFood.eatGlow(p, p.position());
+        helper.assertTrue(TidePool.data(p).growth() == 3 * TidePoolRules.PLANT_GROWTH && p.getHealth() == 4, "Three bites: " + TidePool.data(p).growth() + ", " + p.getHealth());
+        helper.assertTrue(TidePool.data(p).food().equals(food), "It says nothing about the diet");
+        drain(helper, 9);
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life_weeds")
+    public static void shakenWeedsLetGoOnce(GameTestHelper helper) {
+        pool(helper, 9);
+        ServerPlayer p = spawnling(helper);
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(5, 1, 5));
+        p.moveTo(at.getX() + 0.5, at.getY() + 0.3, at.getZ() + 0.5);
+        helper.getLevel().setBlock(at, net.minecraft.world.level.block.Blocks.SEAGRASS.defaultBlockState(), 2);
+        p.setKnownMovement(new Vec3(0.12, 0, 0));
+        dev.primordia.neoforge.tidepool.DriftFood.brush(p);
+        int slow = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(2)).size();
+        p.setSprinting(true);
+        dev.primordia.neoforge.tidepool.DriftFood.brush(p);
+        dev.primordia.neoforge.tidepool.DriftFood.brush(p);
+        int bits = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(2)).size();
+        helper.assertTrue(slow == 0 && bits == dev.primordia.core.tidepool.PoolJoy.WEED_BITS, "Only at speed, and once: " + slow + ", " + bits);
+        drain(helper, 9);
         done(helper, p);
     }
 
@@ -584,5 +621,40 @@ public final class SeaLifeGameTests {
         click(p, fry);
         helper.assertTrue(!fry.isAlive() && TidePool.data(p).growth() == growth, "No growth for a bite's kill");
         done(helper, p);
+    }
+
+    /** The scenes of the Spawnling's film ({@code -Pshots=joy}): room to swim, everything there and in reach, and a creature on land after them. */
+    @GameTest(template = "floor", batch = "sea_life_scenes", timeoutTicks = 200)
+    public static void theFilmsScenesStand(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.teleportTo(level, PoolScenes.AT.getX(), PoolScenes.AT.getY() + 3, PoolScenes.AT.getZ(), 0, 0);
+        PoolScenes.dig(level);
+        helper.assertTrue(TidePool.startInSea(p, PoolScenes.AT), "A pool to start in");
+        var all = new net.minecraft.world.phys.AABB(PoolScenes.AT).inflate(48);
+        for (var scene : PoolScenes.Reward.values()) {
+            PoolScenes.set(p, scene);
+            helper.assertTrue(level.noCollision(p, p.getBoundingBox()) && level.getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), scene + ": stuck at " + p.position());
+            var goals = new java.util.ArrayList<net.minecraft.world.entity.Entity>(level.getEntitiesOfClass(DriftMorsel.class, all));
+            goals.addAll(level.getEntitiesOfClass(MicroSwimmer.class, all));
+            int want = switch (scene) { case BITES -> 11; case SCHOOL -> 6; case HUNTER -> 5; default -> 1; };
+            helper.assertTrue(goals.size() == want, scene + ": " + goals.size() + " things there");
+            for (var e : goals) {
+                Vec3 way = e.position().subtract(p.position());
+                helper.assertTrue(way.z > 0 && p.hasLineOfSight(e), scene + ": nothing seen of " + e);
+                for (int i = 0; i <= 10; i++) helper.assertTrue(level.noCollision(p, p.getBoundingBox().move(way.scale(i / 10.0))), scene + ": something stands before " + e);
+            }
+        }
+        PoolScenes.empty(p);
+        BlockPos feet = helper.absolutePos(new BlockPos(3, 1, 3));
+        helper.assertTrue(PoolScenes.smallCreature(p, feet), "A creature");
+        helper.assertTrue(!TidePool.isSpawnling(p) && p.blockPosition().closerThan(feet, 2), "On land where it was put: " + p.position());
+        dev.primordia.neoforge.entity.NestBlock.hatch(p); // as the Creatures pictures do
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(!TidePool.isSpawnling(p) && p.blockPosition().closerThan(feet, 2), "Still one, and still there: " + p.position());
+            for (BlockPos b : BlockPos.betweenClosed(feet.offset(-9, 0, -14), feet.offset(9, 1, 6))) if (level.getBlockState(b).getBlock() instanceof net.minecraft.world.level.block.BushBlock) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
+            for (BlockPos b : BlockPos.betweenClosed(PoolScenes.AT.offset(-30, -10, -30), PoolScenes.AT.offset(30, 0, 30))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
+            done(helper, p);
+        });
     }
 }

@@ -85,7 +85,7 @@ On the sea floor (`neoforge/tribe/SeaCamp`):
   twice as far out. The world's own tribe of that layer comes first if it is near. Where none has room, one of the land settles instead. Rivals a tribe has stay as they are when it moves.
 - They are won as any rival. Their camps are those of the free tribes below, with the size of their place.
 - **Who gets at whom** (`LowTribeRules.meet`): people of the sea meet only people of the sea; land and caves meet each other. It decides raids, allies who come to help,
-  robbers between camps and whether a Trader walks. A load for a camp it can't walk to is worked out in the background.
+  robbers between camps.
 - **Raids in the sea** come from every side, up to 8 blocks over the ground, and the warning says so.
 - **Raids by people of the caves** on a camp under cover come by its caves. With no way in they dig one (`neoforge/tribe/Breach`): 14 long, 3 wide and 3 high, through natural
   rock only, never through anything built or beside water, and not with `mobGriefing` off. It closes when the raid ends, but on nobody. Raiders of the land still wait outside.

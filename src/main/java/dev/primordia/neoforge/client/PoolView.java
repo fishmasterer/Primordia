@@ -204,6 +204,11 @@ public final class PoolView {
         return 1 - open * day;
     }
 
+    /** How many times its own size the drawn seabed is now ({@link dev.primordia.core.tidepool.SeaZoom}); 1 unless the test is on. */
+    static double zoom(double partial) {
+        return shown < 0 || sea || !PrimordiaConfig.get(PrimordiaClientConfig.POOL_ZOOM) ? 1 : dev.primordia.core.tidepool.SeaZoom.scale(shown(partial));
+    }
+
     private static double shown(double partial) {
         return Mth.lerp(partial, shownWas, shown);
     }

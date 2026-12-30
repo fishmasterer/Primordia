@@ -23,7 +23,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -31,8 +30,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BarrelBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -407,21 +404,6 @@ public class MarketScreen extends TroopYardScreen {
                 if (id.startsWith(STALL) || id.startsWith(CART)) good(pose, buffers, light, stack(id.substring(2)), c[1], c[2] + size);
             }
         }
-        pose.popPose();
-    }
-
-    /** What a crate holds, on top of it. */
-    private void good(PoseStack pose, MultiBufferSource buffers, int light, ItemStack what, double x, double y) {
-        boolean block = what.getItem() instanceof BlockItem && minecraft.getItemRenderer().getModel(what, minecraft.level, null, 0).isGui3d();
-        pose.pushPose();
-        pose.translate(x, y + (block ? 0.2 : 0.14), 0);
-        if (block) pose.scale(0.8f, 0.8f, 0.8f);
-        else { // it leans back a little, with its front to the viewer
-            pose.mulPose(Axis.XP.rotationDegrees(-35));
-            pose.mulPose(Axis.YP.rotationDegrees(180));
-            pose.scale(0.55f, 0.55f, 0.55f);
-        }
-        minecraft.getItemRenderer().renderStatic(what, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffers, minecraft.level, 0);
         pose.popPose();
     }
 

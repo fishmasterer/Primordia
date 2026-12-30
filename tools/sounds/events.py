@@ -72,6 +72,16 @@ EVENTS = {
     "TIDE_GIANT": ("tidepool.giant", "Something huge drifts near", [("primordia:pool/giant1", 1, 1, 1), ("primordia:pool/giant2", 1, 1, 1)], {"attenuation_distance": 32}),
     "TIDE_SURFACE": ("tidepool.surface", "Water breaks into air", [("primordia:pool/surface", 1, 1, 1)], {}),
     "TIDE_BREATH": ("tidepool.breath", "Spawnling takes its first breath", [("primordia:pool/breath", 1, 1, 1)], {}),
+    "TIDE_CRUNCH": ("tidepool.crunch", "Plant bit crunches", [("primordia:pool/crunch1", 1, 1, 1), ("primordia:pool/crunch2", 1, 1, 1), ("primordia:pool/crunch3", 1, 1, 1)], {}),
+    "TIDE_SNAP": ("tidepool.snap", "Jaws snap", [("primordia:pool/snap1", 1, 1, 1), ("primordia:pool/snap2", 1, 1, 1), ("primordia:pool/snap3", 1, 1, 1)], {}),
+    "TIDE_NOTE": ("tidepool.note", "Bites chime", [("primordia:pool/note", 1, 1, 1)], {}),
+    "TIDE_POP": ("tidepool.size_up", "Spawnling grows a little", [("primordia:pool/pop", 1, 1, 1)], {}),
+    "TIDE_STEP": ("tidepool.step", "Spawnling grows", [("primordia:pool/step", 1, 1, 1)], {}),
+    "TIDE_RUSTLE": ("tidepool.rustle", "Weeds shake loose", [("primordia:pool/rustle", 1, 1, 1)], {}),
+    "TIDE_DART": ("tidepool.scatter", "Small swimmers scatter", [("primordia:pool/dart", 1, 1, 1)], {}),
+    "TIDE_YELP": ("tidepool.yelp", "Hunter yelps", [("primordia:pool/yelp1", 1, 1, 1), ("primordia:pool/yelp2", 1, 1, 1)], {}),
+    "TIDE_GLOW": ("tidepool.glow", "Glowing morsel bursts", [("primordia:pool/glow", 1, 1, 1)], {}),
+    "TIDE_SPARK": ("tidepool.dna", "DNA collects", [("primordia:pool/spark", 1, 1, 1)], {}),
     "SPINES": ("defence.spines", "Spines prick", [("enchant.thorns.hit", 1, 1, 1)], {"spread": True}),
 
     # ---- combat and moves ------------------------------------------------------------------------------
