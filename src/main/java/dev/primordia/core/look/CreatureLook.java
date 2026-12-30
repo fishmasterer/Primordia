@@ -1499,7 +1499,7 @@ public final class CreatureLook {
             else {
                 LegSeat seat = seat(art, pose.legs(), leg, spine, rig, lp.scale(), lp.shape().width());
                 leg = seat.pose();
-                LocomotionLook.leg(out, art, at, leg, spine, seat.size(), lp.shape().width());
+                LocomotionLook.leg(out, art, at, leg, spine, seat.size(), lp.shape().width(), seat.stout());
             }
             // An apex's feet are so big that they stand in one another: each leg is a hair bigger than the last, they don't flicker through one another.
             if (apex) for (int b = first; b < out.size(); b++) out.set(b, bigger(out.get(b), nth * LEG_HAIR));
@@ -1519,8 +1519,8 @@ public final class CreatureLook {
         return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0]);
     }
 
-    /** A leg as it is drawn on this body, and the size of its art. */
-    private record LegSeat(CreatureRig.LegPose pose, double size) {}
+    /** A leg as it is drawn on this body, the size of its art, and how much thicker than that its bones are so that they look able to carry the body. */
+    private record LegSeat(CreatureRig.LegPose pose, double size, double stout) {}
 
     /** How far a drawn knee stands out of the line from hip to foot, of how far the walk bends it: any more and front and hind thighs fold into one another. */
     private static final double KNEE_OUT = 0.5;
@@ -1546,8 +1546,8 @@ public final class CreatureLook {
         }
         for (CreatureRig.LegPose other : legs) if (other.leg().side() == leg.leg().side() && Math.abs(other.leg().seg() - seg) > 0.01)
             room = Math.min(room, Math.abs(other.leg().seg() - seg) * genome.spineLength());
-        double size = Math.max(0.6, k);
-        if (w > 0 && d > 0) size = Math.min(size, Math.max(0.5 * size, Math.min(THIGH_ROOM * room / (d * thick), THIGH_ACROSS * wide / (w * thick))));
+        double size = thigh(w, d, room, wide, k, thick);
+        double stout = stout(art, thigh(w, d, room, wide, 1, 1), wide, room); // for a leg nobody has sized: what a player sets comes on top
         Vec3 outward = Vec3.UP.cross(spine.tangentAt(seg).flatDir()).normalize().scale(leg.leg().side() >= 0 ? 1 : -1);
         double in = clamp(wide / 2 - (0.5 - THIGH_OUT) * w * size * thick - r * 0.8, -0.6 * r, 0.3 * r);
         Vec3 by = outward.scale(in), hip = leg.hip().add(by).add(new Vec3(0, THIGH_UP * r, 0)), foot = leg.foot().add(by);
@@ -1557,7 +1557,32 @@ public final class CreatureLook {
             Vec3 on = leg.hip().add(by).add(line.scale(clamp(knee.sub(leg.hip().add(by)).dot(line) / l2, 0, 1)));
             knee = on.add(knee.sub(on).scale(KNEE_OUT));
         }
-        return new LegSeat(new CreatureRig.LegPose(leg.leg(), leg.shoulder(), hip, knee, foot, leg.planted(), leg.trail()), size);
+        return new LegSeat(new CreatureRig.LegPose(leg.leg(), leg.shoulder(), hip, knee, foot, leg.planted(), leg.trail()), size, stout);
+    }
+
+    /** How big a leg {@code k} times its size and {@code thick} times as thick is drawn, for its thigh to fit the body. */
+    private static double thigh(double w, double d, double room, double wide, double k, double thick) {
+        double size = Math.max(0.6, k);
+        return w > 0 && d > 0 ? Math.min(size, Math.max(0.5 * size, Math.min(THIGH_ROOM * room / (d * thick), THIGH_ACROSS * wide / (w * thick)))) : size;
+    }
+
+    /**
+     * How thick a shin has to be to look able to carry the body, of the body's width: so much, and more the stockier its art is
+     * for its length. A strider's comes to about a fifth, a pillar's to nearly a third.
+     */
+    private static final double SHIN = 0.17, SHIN_BUILD = 0.3, SHIN_MOST = 0.32;
+    /** The most a leg's bones are thickened, less the slenderer its shin is made (a strider's stay slim), and the most of the room to the next leg that a shin may take. */
+    private static final double STOUT_MOST = 1.8, STOUT_BUILD = 1.9, SHIN_ROOM = 0.5;
+
+    /** How much thicker than its art a leg's bones are drawn on this body, when its art is {@code size} times as big as it was made: 1 or more. */
+    private static double stout(PartArt art, double size, double wide, double room) {
+        List<GeoModel.Cube> shin = art.geo().bone("ik_lower").map(GeoModel.Bone::cubes).orElse(List.of());
+        if (shin.isEmpty()) return 1;
+        Vec3 c = shin.get(0).size();
+        double across = Math.sqrt(c.x() * c.z());
+        if (across <= 0) return 1;
+        double build = across / Math.max(1, c.y()), most = Math.min(SHIN_MOST, SHIN + SHIN_BUILD * build) * wide;
+        return clamp(Math.min(most, SHIN_ROOM * room) / (across * PX * size), 1, Math.min(STOUT_MOST, 1 + STOUT_BUILD * build));
     }
 
     /** How a part of a troop's line was settled on this body: moved by so much along its root's own axes, and drawn so much smaller about its root. */

@@ -12,6 +12,7 @@ import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
 
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -320,11 +321,18 @@ final class LocomotionLook {
      * Further cubes on a bone keep their size and ride at the same fraction of the bone's length.
      */
     static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k) {
-        leg(out, art, at, leg, spine, k, 1);
+        leg(out, art, at, leg, spine, k, 1, 1);
     }
 
-    /** As above, with the bones {@code thick} times as thick (the leg's Width slider); the foot keeps its size. */
     static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k, double thick) {
+        leg(out, art, at, leg, spine, k, thick, 1);
+    }
+
+    /**
+     * As above, with the bones {@code thick} times as thick (the leg's Width slider); the foot keeps its size. {@code stout} is how
+     * much thicker thigh and shin are made for the body they carry: the haunch is sized to it already, and the foot grows a third as much.
+     */
+    static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k, double thick, double stout) {
         GeoModel.Bone upper = art.geo().bone("ik_upper").orElse(null);
         GeoModel.Bone lower = art.geo().bone("ik_lower").orElse(null);
         GeoModel.Bone foot = art.geo().bone("ik_foot").orElse(null);
@@ -335,16 +343,23 @@ final class LocomotionLook {
         int side = leg.leg().side() >= 0 ? 1 : -1;
         Vec3 fwd = spine.tangentAt(leg.leg().seg());
         Vec3 flat = fwd.flatDir();
-        double s = Math.max(0.3, k);
+        double bones = Math.max(0.3, k), s = bones * (2 + stout) / 3;
         GeoModel.Cube sole = foot.cubes().get(0);
         double footH = sole.size().y() * PX * s;
         // The shin ends high enough that its tilted corners never dip below the sole (thick shins on thin feet).
         GeoModel.Cube shin = lower.cubes().get(0);
-        Vec3 ankle = leg.foot().add(new Vec3(0, Math.max(footH, (shin.size().z() / 2 + 0.5) * PX * s), 0));
+        Vec3 ankle = leg.foot().add(new Vec3(0, Math.max(footH, (shin.size().z() / 2 + 0.5) * PX * bones * stout), 0));
+        for (int i = 0; i < 3 && stout > 1; i++) { // nor the knuckles and spurs of one made thicker: raised, it tilts more, so again
+            List<OrientedBox> tried = new ArrayList<>();
+            bone(tried, at, lower, leg.knee(), ankle, flat, side, bones * thick * stout);
+            double low = leg.foot().y();
+            for (OrientedBox b : tried) low = Math.min(low, b.center().y() - Math.abs(b.ax().y()) * b.hx() - Math.abs(b.ay().y()) * b.hy() - Math.abs(b.az().y()) * b.hz());
+            ankle = ankle.add(new Vec3(0, leg.foot().y() - low, 0));
+        }
         // The thigh starts 2 px up inside the body so the joint never shows a gap.
-        bone(out, at, upper, leg.hip().add(new Vec3(0, 2 * PX, 0)), leg.knee(), flat, side, s * thick);
-        bone(out, at, lower, leg.knee(), ankle, flat, side, s * thick);
-        art.geo().bone("ik_haunch").ifPresent(haunch -> haunch(out, at, haunch, leg, flat, side, s * thick));
+        bone(out, at, upper, leg.hip().add(new Vec3(0, 2 * PX, 0)), leg.knee(), flat, side, bones * thick * thigh(upper, art.geo().bone("ik_haunch").orElse(null), stout));
+        bone(out, at, lower, leg.knee(), ankle, flat, side, bones * thick * stout);
+        art.geo().bone("ik_haunch").ifPresent(haunch -> haunch(out, at, haunch, leg, flat, side, bones * thick));
         // The foot: model space with the sole's bottom on the ground under the ankle.
         Vec3 outward = Vec3.UP.cross(flat).normalize().scale(side);
         double bottom = sole.origin().y();
@@ -368,6 +383,16 @@ final class LocomotionLook {
                     Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false)));
         }
     }
+
+    /** How much thicker a thigh is made when its shin grows {@code stout} times as thick: never so much that it bursts out of its haunch. */
+    private static double thigh(GeoModel.Bone upper, GeoModel.Bone haunch, double stout) {
+        if (haunch == null || haunch.cubes().isEmpty()) return Math.sqrt(stout);
+        Vec3 u = upper.cubes().get(0).size(), h = haunch.cubes().get(0).size();
+        return Math.max(1, Math.min(stout, THIGH_IN * Math.min(h.x() / Math.max(1, u.x()), h.z() / Math.max(1, u.z()))));
+    }
+
+    /** The most of its haunch's thickness that a thigh takes up. */
+    private static final double THIGH_IN = 0.95;
 
     private static Vec3 map(Vec3 v, Vec3 outward, Vec3 top, Vec3 toes) {
         return outward.scale(v.x()).add(top.scale(v.y())).add(toes.scale(-v.z()));

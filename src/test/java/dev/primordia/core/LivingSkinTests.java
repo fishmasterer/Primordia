@@ -51,11 +51,50 @@ public final class LivingSkinTests {
 
     private static int sum(int c) { return (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); }
 
+    /** Legs nobody has sized look able to carry their body, a strider's stay slender, and more Width never makes them thinner. */
+    private static void legs() throws IOException {
+        for (String kit : List.of("primordia:kit_home_brute", "primordia:kit_home_sabrecat", "primordia:kit_home_stalker")) {
+            double stout = shin(kit, "leg_stout", 1), strider = shin(kit, "leg_strider", 1);
+            check(kit + ": a stout shin is thick enough for the body: " + stout, stout > 0.2);
+            check(kit + ": a strider's shin is slender: " + strider + " by " + stout, strider < 0.75 * stout);
+            double wide = shin(kit, "leg_stout", 1.4);
+            check(kit + ": legs made wider are never thinner: " + wide / stout, wide > 0.99 * stout);
+        }
+    }
+
+    /** How thick a creature's shins are, of its body's width. */
+    private static double shin(String kit, String leg, double width) throws IOException {
+        var legs = RealParts.PARTS.get("primordia:" + leg).orElseThrow();
+        Genome plain = LookPreview.starter(Paint.DEFAULT);
+        Genome g = dev.primordia.core.part.HomeBodies.wear(plain.withParts(plain.parts().stream().map(p -> !p.partId().contains("leg_") ? p
+                : new dev.primordia.core.genome.PartPlacement(legs.id(), p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape().withWidth(width))).toList()), kit, RealParts.PARTS);
+        CreatureRig rig = new CreatureRig(g, RealParts.PARTS);
+        CreatureLook look = CreatureLook.build(g, RealParts.PARTS, rig, RealParts.art());
+        var still = new CreatureRig.Motion(0, 0, 0, 0);
+        var mesh = look.mesh(RealParts.PARTS, rig, rig.pose(still, CreatureRig.FLAT, look.lift()), still, 0, FaceInput.NONE);
+        double low = 1e9, high = -1e9, thick = 0;
+        List<OrientedBox> own = new java.util.ArrayList<>();
+        for (int i = 0; i < mesh.owners().size(); i++) {
+            int w = mesh.owners().get(i);
+            if (w >= 0 && g.parts().get(w).partId().equals(legs.id())) own.add(mesh.boxes().get(i));
+        }
+        for (OrientedBox b : own) {
+            low = Math.min(low, b.center().y());
+            high = Math.max(high, b.center().y());
+        }
+        for (OrientedBox b : own) { // the shaft that crosses a third of the way up
+            double off = b.center().y() - (low + (high - low) * 0.35);
+            if (Math.abs(b.ay().y()) > 0.6 && Math.abs(off) < b.hy() * Math.abs(b.ay().y()) && b.hy() > 0.12) thick = Math.max(thick, 2 * Math.sqrt(b.hx() * b.hz()));
+        }
+        return thick / (2 * g.maxRadius());
+    }
+
     public static void main(String[] args) throws IOException {
         if (args.length > 0) {
             preview(args[0]);
             return;
         }
+        legs();
         // Every home body has two eyes: not one more, turned sideways between its face and its mouth.
         for (String kit : dev.primordia.core.part.HomeBodies.ALL) {
             Genome g = dev.primordia.core.part.HomeBodies.wear(LookPreview.starter(Paint.DEFAULT), kit, PARTS);
