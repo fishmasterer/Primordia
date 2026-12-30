@@ -385,6 +385,7 @@ function begin(how) {
   look();
 }
 document.addEventListener('visibilitychange', () => {
+  send('hidden', { on: document.hidden });
   if (document.hidden || !wanted) return;
   keepScreenOn();
   if (!pc || !['connected', 'connecting', 'new'].includes(pc.connectionState)) connect();

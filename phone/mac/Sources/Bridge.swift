@@ -50,12 +50,16 @@ final class Bridge {
             while let n = rest.firstIndex(of: 10) {
                 let line = rest[rest.startIndex..<n]; rest = Data(rest[(n + 1)...])
                 guard let m = try? JSONSerialization.jsonObject(with: line) as? [String: Any], let t = m["t"] as? String else { continue }
-                if t == "hello" { up = true }
+                if t == "hello" { up = true; caps = Set(m["caps"] as? [String] ?? []); if away { tellAway() } }
                 if up { onMessage?(m) }
             }
             if done || e != nil || rest.count > 1 << 20 { log("game bridge \(port): ended done=\(done) error=\(e.map { "\($0)" } ?? "-") waiting=\(rest.count)"); close() } else { read(c) }
         }
     }
+    /// The phone has gone quiet, or is back. A game that knows about it lets go of everything, pauses and keeps the player safe (docs/phone.md).
+    var away = false { didSet { if away != oldValue { log("game bridge \(port): phone \(away ? "away" : "back")"); if away { letGo() }; tellAway() } } }
+    private var caps = Set<String>()
+    private func tellAway() { if up, caps.contains("away") { write(["t": "away", "on": away]) } }
     /// The phone keeps nothing pressed, and nothing more of it gets through.
     func shut() { letGo(); closed = true }
     private var closed = false

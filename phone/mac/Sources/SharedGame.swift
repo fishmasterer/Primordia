@@ -6,6 +6,8 @@ import CryptoKit
 enum SharedWorld {
     static let folder = supportFolder.appendingPathComponent("Shared World")
     static let port = isDev ? 47701 : 47700
+    /// The mod the server runs with.
+    static var mod: URL? { SharedGame.mod(in: folder.appendingPathComponent("server/mods")) }
     /// Starts it unless it runs, and comes back when it can be joined. Nil when it went well, otherwise why not. Slow: not for the main queue.
     static func start(_ mod: URL) -> String? {
         let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/bash")
@@ -76,9 +78,8 @@ final class SharedGame: Game {
     override var usualKey: String { alone == nil ? "startSeconds shared" : "startSeconds solo" }
     override var patience: Double { 700 } // a new world takes the server a while
     override var stays: Bool { false }
-    /// The shared world goes on without the phone, so the character would stand there with nobody to look after it. A phone counts as
-    /// gone after 6 seconds of silence, so this makes 15. A solo game pauses instead and can wait.
-    override var grace: Double { alone == nil ? 9 : super.grace }
+    /// The shared world cannot pause, and the mod keeps the player safe for 6 minutes at most: never more than 5 there.
+    override var grace: Double { alone == nil ? min(300, super.grace) : super.grace }
     override var neverOpened: String { "The game did not open." }
 
     override func open() {
@@ -88,6 +89,8 @@ final class SharedGame: Game {
             var problem: String?, make: Process?
             if let mod = Self.mod() {
                 problem = alone ? SoloWorld.make(folder.appendingPathComponent("saves"), mod) : SharedWorld.start(mod)
+                // The server's own file: were it still running with an older one, the two could not talk.
+                let mod = alone ? mod : SharedWorld.mod ?? mod
                 if problem == nil { do { make = try Self.prepare(folder, mod, name, port, alone, wide, high) } catch { log("shared game: \(error)"); problem = "The game could not be prepared on the Mac." } }
             } else { problem = "The \(Game.instance) game copy is missing on the Mac." }
             DispatchQueue.main.async {
@@ -100,8 +103,8 @@ final class SharedGame: Game {
     }
 
     // MARK: starting it
-    static func mod() -> URL? {
-        let all = (try? FileManager.default.contentsOfDirectory(at: Game.folder.appendingPathComponent("minecraft/mods"), includingPropertiesForKeys: nil)) ?? []
+    static func mod(in mods: URL = Game.folder.appendingPathComponent("minecraft/mods")) -> URL? {
+        let all = (try? FileManager.default.contentsOfDirectory(at: mods, includingPropertiesForKeys: nil)) ?? []
         return all.first { $0.lastPathComponent.hasPrefix("primordia-") && $0.pathExtension == "jar" }
     }
     private static let prism = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PrismLauncher")

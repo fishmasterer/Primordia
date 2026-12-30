@@ -6,7 +6,7 @@ ids = {"heavy": "Heavy move", "evade": "Evade (tap to sidestep, hold to brace)",
        "style_ability": "Play-style ability", "stance": "Social stance", "actions": "Action wheel", "orders": "Order wheel", "journal": "Journal", "galaxy_map": "Galaxy map", "party": "Party",
        "skills": "Skills", "team": "Team menu", "ship_power": "Ship power", "boost": "Boost a ship", "cut_throttle": "Cut a ship's throttle", "look_around": "Look around without steering",
        "dock": "Dock with a ship, or undock", "give_up": "Give up while downed", "burrow": "Burrow", "leave_arena": "Leave an arena"}
-hello = {"t": "hello", "v": 1, "mod": "fake", "keys": [{"id": "key.primordia." + k, "name": n, "cat": "Primordia"} for k, n in ids.items()]}
+hello = {"t": "hello", "v": 1, "mod": "fake", "caps": ["away"], "keys": [{"id": "key.primordia." + k, "name": n, "cat": "Primordia"} for k, n in ids.items()]}
 state, client, counts = {"t": "state", "world": True, "screen": None, "kind": "world", "ctx": "afoot", "typing": False, "slot": 0, "gui": {"w": 427, "h": 240}}, None, {}
 
 

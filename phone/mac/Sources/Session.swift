@@ -18,7 +18,7 @@ final class Session {
     private var last: (CVPixelBuffer, CMTime)? // encodeQ
     private var lastSent = CMTime.zero // encodeQ
     private var timer: Timer?, ticks = 0, switching = false, ended = false, hadGame = false
-    private var lastHeard = Date(), lastKey = Date.distantPast
+    private var lastHeard = Date(), hidden: Date?, lastKey = Date.distantPast
 
     // Counted on several queues, reported once a second.
     private let lock = NSLock()
@@ -74,7 +74,10 @@ final class Session {
         guard let m = try? JSONSerialization.jsonObject(with: d) as? [String: Any], m["v"] as? Int == Self.protocolVersion, let t = m["t"] as? String else { return }
         lastHeard = Date()
         func num(_ k: String) -> Double? { (m[k] as? Double).flatMap { $0.isFinite ? $0 : nil } }
+        if t != "hidden", hidden == nil { bridge.away = false }
         switch t {
+        case "hidden": // another app is in front on the phone, or its screen is off
+            hidden = m["on"] as? Bool == true ? hidden ?? Date() : nil; bridge.away = hidden != nil
         case "ping":
             send(["t": "pong", "c": num("c") ?? 0, "s": Date().timeIntervalSince1970 * 1000])
             if let r = num("rtt"), let b = num("best"), let l = num("lost"), let n = num("received") { adapt(rtt: r, best: b, lost: l, received: n, fps: num("fps") ?? 0) }
@@ -263,8 +266,9 @@ final class Session {
     }
 
     private func tick() {
-        if Date().timeIntervalSince(lastHeard) > 6 { end("phone went quiet"); return }
-        if Date().timeIntervalSince(lastHeard) > 2.5 { bridge.letGo() }
+        let quiet = Date().timeIntervalSince(hidden ?? lastHeard)
+        if quiet > 6 { end(hidden == nil ? "phone went quiet" : "phone put away"); return }
+        if quiet > 2.5 { bridge.away = true }
         if game?.pid != nil || isDev && ProcessInfo.processInfo.environment["PRIMORDIA_BRIDGE"] != nil { bridge.connect() }
         ticks += 1
         judge(fence.verdict(at: Date()))
