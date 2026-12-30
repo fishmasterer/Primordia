@@ -26,8 +26,8 @@ import java.util.UUID;
 public final class Resting {
     private Resting() {}
 
-    /** Ticks it lasts at most: after joining and while the phone is away, and once the phone is back. */
-    static final int LONG = 1200, BACK = 200;
+    /** Ticks it lasts at most: after joining, while the phone is away (the app closes the game after 5 minutes of that), and once it is back. */
+    static final int JOINED = 1200, AWAY = 7200, BACK = 200;
     /** Blocks along the ground that count as walking off. Falling and turning the head don't. */
     private static final double STEP = 0.5, JUMP = 8;
 
@@ -39,7 +39,7 @@ public final class Resting {
         var bus = NeoForge.EVENT_BUS;
         bus.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (SharedWorld.on() && e.getEntity() instanceof ServerPlayer p) {
-                begin(p, LONG, false);
+                begin(p, JOINED, false);
                 Notify.bar(p, Notify.Tone.NOTE, "phone.safe_until_you_move");
             }
         });
@@ -60,7 +60,7 @@ public final class Resting {
         if (!SharedWorld.on()) return;
         Rest now = resting.get().get(p.getUUID());
         if (on == (now != null && now.away)) return;
-        begin(p, on ? LONG : BACK, on);
+        begin(p, on ? AWAY : BACK, on);
     }
 
     static void begin(ServerPlayer p, int ticks, boolean away) {

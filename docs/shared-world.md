@@ -60,7 +60,8 @@ which is `CO_OP` unless changed.
 Only in the shared world (`phone/Resting`), nothing but another player can hurt somebody, and no creature goes for them:
 
 - **from joining until they first walk, hit or use something**, for a minute at most, as the game may be in before its picture is on the phone;
-- **while their phone is away**, for a minute at most. The app says so (`away` in [phone.md](phone.md)), and logs them out soon after;
+- **while their phone is away**, for 6 minutes at most. The app says so (`away` in [phone.md](phone.md)). Their character stays in the world, and the app closes
+  the game after 5 minutes;
 - **when the phone is back**, for 10 seconds or until they do something.
 
 Another player still can, where the world's `hostility` lets them, so that nobody gets out of a duel by switching their phone off.
