@@ -2985,7 +2985,7 @@ public class CreatureEntity extends TamableAnimal {
     /** A creature living at its Nest or in a tribe doesn't teleport to its owner (see also the follow goal in registerGoals). */
     @Override
     public boolean shouldTryTeleportToOwner() {
-        return followsOwner() && !elements.waits() && !ownerInAnotherPrize() && super.shouldTryTeleportToOwner();
+        return followsOwner() && !elements.waits() && !ownerInAnotherPrize() && !LostCompanions.holdsBack(this) && super.shouldTryTeleportToOwner();
     }
 
     /** Whether the owner is inside a boarded prize this creature isn't in: it only crosses by the door, with them. */
@@ -3426,6 +3426,7 @@ public class CreatureEntity extends TamableAnimal {
     /** After a death, companions that were with the player get up and join them where they respawned. */
     public static int bringCompanions(ServerPlayer owner, boolean fromEnd) {
         if (fromEnd) return 0;
+        LostCompanions.diedAway(owner); // those further off follow, once they stand there
         var death = owner.getLastDeathLocation().orElse(null);
         if (death == null || owner.getServer() == null) return 0;
         ServerLevel where = owner.getServer().getLevel(death.dimension());
@@ -3510,7 +3511,8 @@ public class CreatureEntity extends TamableAnimal {
     /** Minecraft's follow-teleport, made safe for big bodies (see {@link Unstick#landing}). */
     @Override
     public void tryToTeleportToOwner() {
-        if (getOwner() != null) teleportNear(getOwner().blockPosition(), 2);
+        if (getOwner() == null || teleportNear(getOwner().blockPosition(), 2)) return;
+        if (getOwner() instanceof ServerPlayer p && LostCompanions.atSea(p)) LostCompanions.swimBeside(this, p);
     }
 
     /**
@@ -3604,7 +3606,7 @@ public class CreatureEntity extends TamableAnimal {
         else if (isDowned()) downedTicks = Math.max(downedTicks, ticks);
     }
 
-    private void revive(Player by) {
+    void revive(Player by) {
         BossThreat.gotUp(by, this);
         entityData.set(DOWNED, false);
         downedTicks = 0;

@@ -138,7 +138,11 @@ public final class Ownership {
         if (!(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof CreatureEntity c) || c.arenaCopy()) return;
         Entity.RemovalReason why = c.getRemovalReason();
         OwnershipData d = OwnershipData.get(level.getServer());
-        if (owner(c).isEmpty() || why == null) return;
+        if (owner(c).isEmpty()) return;
+        if (why == null) { // its chunk sleeps: the game lets go of the creatures in it first, and gives the reason only afterwards, when nobody is told
+            record(level, c, Roster.State.UNLOADED);
+            return;
+        }
         switch (why) {
             case KILLED, DISCARDED -> {
                 d.removeMember(c.getUUID());

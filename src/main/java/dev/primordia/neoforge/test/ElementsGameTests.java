@@ -268,6 +268,43 @@ public final class ElementsGameTests {
                 .thenSucceed();
     }
 
+    /** With its owner off across the sea a land companion doesn't turn back, and one that waited ashore comes after them. */
+    @GameTest(template = "floor", timeoutTicks = 300, batch = "sea_crossing")
+    public static void aLandCompanionCrossesTheSea(GameTestHelper helper) {
+        shore(helper);
+        ServerPlayer owner = wearing(helper, "gill_slits");
+        owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 2.5)));
+        CreatureEntity pet = at(helper, 5.5, 4, 2.5);
+        pet.tame(owner);
+        pet.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+        BlockPos sea = new BlockPos(-32, 3, 2);
+        for (int y = 0; y < 5; y++) helper.setBlock(sea.above(y), y == 0 ? Blocks.WATER : Blocks.AIR);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(pet.onGround() && !pet.isInWater(), "It stands ashore"))
+                .thenExecuteAfter(25, () -> {
+                    owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(sea.getX() + 0.5, 3, 2.5)));
+                    owner.baseTick();
+                    helper.assertTrue(owner.isInWater(), "Setup: the owner swims");
+                    dunk(helper, pet);
+                    pet.elements().clock(1);
+                    pet.elements().secondForTest();
+                    helper.assertFalse(pet.elements().waits(), "It turned back on a crossing");
+                    owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 2.5)));
+                    owner.setOnGround(false);
+                    for (int i = 0; i < 3; i++) owner.baseTick(); // it sees that its eyes are under a tick late
+                    dunk(helper, pet);
+                    pet.elements().clock(1);
+                    pet.elements().secondForTest();
+                    helper.assertTrue(pet.elements().waits(), "By the shore it waits, as before");
+                    owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(sea.getX() + 0.5, 3, 2.5)));
+                    owner.baseTick();
+                    pet.elements().secondForTest();
+                    helper.assertFalse(pet.elements().waits(), "It should come after them");
+                    helper.setBlock(sea, Blocks.STONE);
+                })
+                .thenSucceed();
+    }
+
     /** Left to float at the top of deep water by itself, a land companion's time runs without a break, and then it goes ashore and waits. */
     @GameTest(template = "floor", timeoutTicks = 600)
     public static void aFloatingCompanionTiresToo(GameTestHelper helper) {

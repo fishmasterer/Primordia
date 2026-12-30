@@ -184,24 +184,172 @@ public final class WingsGameTests {
         });
     }
 
-    /** One on foot, left behind by a glide, is put on the ground near its owner and never sent home for it. */
+    /** Holds the ground {@code far} blocks along x loaded and gives where that is. */
+    private static net.minecraft.world.phys.Vec3 away(GameTestHelper helper, ServerPlayer p, double far, boolean on) {
+        var at = new net.minecraft.world.phys.Vec3(p.getX() + far, p.getY(), p.getZ());
+        var chunk = new net.minecraft.world.level.ChunkPos(BlockPos.containing(at));
+        helper.getLevel().setChunkForced(chunk.x, chunk.z, on);
+        return at;
+    }
+
+    private static CreatureEntity walker(GameTestHelper helper, ServerPlayer p) {
+        CreatureEntity c = companion(helper, p, Presets.ALL.get("hexapod").apply(UUID.randomUUID()));
+        c.setNoGravity(true); // the far ground of the test world is whatever it is
+        return c;
+    }
+
+    /** One on foot stays where it is while its owner glides, isn't sent home for it, and joins them once they have been down for a moment. */
     @GameTest(template = "floor", batch = "recall")
     public static void aGlideLeavesNobodyBehind(GameTestHelper helper) {
         ServerPlayer p = flier(helper);
-        CreatureEntity c = companion(helper, p, Presets.ALL.get("hexapod").apply(UUID.randomUUID()));
-        c.setNoAi(false);
-        // Where it stands must be loaded, or the pass can't see it: how far the arena's own chunks reach depends on where it lies.
-        var far = new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(p.getX() + 90, p.getY(), p.getZ()));
-        helper.getLevel().setChunkForced(far.x, far.z, true);
+        CreatureEntity c = walker(helper, p);
+        var far = away(helper, p, 90, true);
+        p.setData(Primordia.HOME, java.util.List.of(net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(BlockPos.ZERO))));
         helper.runAfterDelay(20, () -> {
-            c.setPos(p.getX() + 90, p.getY(), p.getZ());
+            c.setPos(far);
             Wings.act(p, Wings.OPEN);
+            for (int i = 0; i < 10; i++) LostCompanions.pass(p.server);
+            helper.assertTrue(!c.isRemoved() && c.position().equals(far), "It should stay where it is during the glide");
+            helper.assertFalse(c.shouldTryTeleportToOwner(), "And not try to reach its owner in the air");
+            p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5)));
+            Wings.act(p, Wings.FOLD);
             LostCompanions.pass(p.server);
-            helper.getLevel().setChunkForced(far.x, far.z, false);
-            helper.assertFalse(c.isRemoved(), "It was sent home");
-            helper.assertTrue(c.distanceTo(p) < 12, "It should be under its owner, not " + c.distanceTo(p) + " blocks off");
+            helper.assertTrue(c.position().equals(far), "Its owner is still falling");
+            p.setOnGround(true);
+            LostCompanions.pass(p.server);
+            helper.assertTrue(c.position().equals(far), "A touch of the ground isn't a landing");
+            LostCompanions.pass(p.server);
+            away(helper, p, 90, false);
+            p.setData(Primordia.HOME, java.util.List.of());
+            helper.assertTrue(!c.isRemoved() && c.distanceTo(p) < 8, "It should be with its owner, not " + c.distanceTo(p) + " blocks off");
+            helper.assertTrue(c.fallDistance == 0 && c.getHealth() == c.getMaxHealth(), "And unhurt");
             c.discard();
             helper.succeed();
         });
+    }
+
+    /** A winged one that fell behind is beside its gliding owner again. */
+    @GameTest(template = "floor", batch = "recall")
+    public static void aWingedCompanionCatchesUpInTheAir(GameTestHelper helper) {
+        ServerPlayer p = flier(helper);
+        for (int x = -1; x < 8; x++) for (int y = 1; y < 9; y++) for (int z = -1; z < 8; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 5, 3.5)));
+        CreatureEntity c = companion(helper, p, winged());
+        var far = away(helper, p, 60, true);
+        helper.runAfterDelay(20, () -> {
+            c.setPos(far);
+            Wings.act(p, Wings.OPEN);
+            LostCompanions.pass(p.server);
+            away(helper, p, 60, false);
+            helper.assertTrue(c.distanceTo(p) < 6, "It should fly beside its owner, not " + c.distanceTo(p) + " blocks off");
+            c.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Joined treetops are no ground to put a companion on, however wide they are. */
+    @GameTest(template = "floor", batch = "recall")
+    public static void treetopsAreNoLanding(GameTestHelper helper) {
+        ServerPlayer p = flier(helper);
+        var leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (int x = -4; x < 11; x++) for (int z = -4; z < 11; z++) for (int y = 5; y < 13; y++)
+            helper.setBlock(new BlockPos(x, y, z), y == 7 ? leaves : Blocks.AIR.defaultBlockState());
+        CreatureEntity c = walker(helper, p);
+        BlockPos top = helper.absolutePos(new BlockPos(3, 8, 3));
+        helper.assertTrue(dev.primordia.neoforge.entity.Unstick.landing(helper.getLevel(), c, top, 1, true, Integer.MAX_VALUE) == null, "It would be put on the leaves");
+        helper.setBlock(new BlockPos(5, 7, 5), Blocks.OAK_PLANKS);
+        helper.assertTrue(dev.primordia.neoforge.entity.Unstick.landing(helper.getLevel(), c, top, 1, true, Integer.MAX_VALUE) != null, "A floor among the leaves is a floor");
+        c.discard();
+        for (int x = -4; x < 11; x++) for (int z = -4; z < 11; z++) helper.setBlock(new BlockPos(x, 7, z), Blocks.AIR);
+        helper.succeed();
+    }
+
+    /** Far out at sea every kind of body is put in the water beside its own owner, its head out of it unless it breathes there, and nobody else's is. */
+    @GameTest(template = "floor", batch = "recall", timeoutTicks = 300)
+    public static void companionsCrossTheSea(GameTestHelper helper) {
+        ServerPlayer p = flier(helper), other = TestPlayers.mock(helper);
+        other.moveTo(p.position());
+        other.setOnGround(true);
+        for (int x = -4; x < 11; x++) for (int z = -4; z < 11; z++) for (int y = 1; y < 9; y++)
+            helper.setBlock(new BlockPos(x, y, z), y < 5 ? Blocks.WATER : Blocks.AIR);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 4.2, 3.5)));
+        p.baseTick();
+        helper.assertTrue(p.isInWater(), "Setup: the owner swims");
+        java.util.List<CreatureEntity> pack = new ArrayList<>();
+        for (String body : new String[]{"hexapod", "starter", "crawler", "winged", "big", "fish"}) {
+            Genome g = switch (body) {
+                case "winged" -> winged();
+                case "big" -> dev.primordia.core.genome.GenomeEdits.reshape(Presets.ALL.get("starter").apply(UUID.randomUUID()), 2.6, 0.6);
+                case "fish" -> Presets.ALL.get("starter").apply(UUID.randomUUID());
+                default -> Presets.ALL.get(body).apply(UUID.randomUUID());
+            };
+            CreatureEntity c = companion(helper, p, g);
+            if (body.equals("fish")) c.setDwelling(dev.primordia.core.dwell.Dwelling.WATER);
+            c.setNoGravity(true);
+            pack.add(c);
+        }
+        CreatureEntity theirs = walker(helper, other);
+        var far = away(helper, p, 80, true);
+        helper.runAfterDelay(20, () -> {
+            for (CreatureEntity c : pack) c.setPos(far);
+            theirs.setPos(p.position().add(12, 0, 0));
+            var stood = theirs.position();
+            for (int i = 0; i < 2; i++) LostCompanions.pass(p.server);
+            away(helper, p, 80, false);
+            for (CreatureEntity c : pack) {
+                String who = c.genome().map(Genome::name).orElse("?") + " " + c.getBbWidth() + " wide";
+                helper.assertTrue(!c.isRemoved() && c.distanceTo(p) < 9, who + " should swim beside its owner, not " + c.distanceTo(p) + " blocks off");
+                c.baseTick();
+                helper.assertTrue(c.isInWater(), who + " should be in the water, at " + helper.relativeVec(c.position()));
+                helper.assertTrue(c.livesInWater() || c.getEyeY() > helper.absoluteVec(new net.minecraft.world.phys.Vec3(0, 4.88, 0)).y, who + " should have its head out of the water: eyes " + c.getEyeHeight() + " up, at " + helper.relativeVec(c.position()));
+                c.setNoGravity(false);
+            }
+            helper.assertTrue(theirs.position().equals(stood), "Somebody else's companion was moved");
+            theirs.discard();
+        });
+        helper.runAfterDelay(220, () -> { // ten seconds of swimming on their own
+            for (CreatureEntity c : pack) {
+                String who = c.genome().map(Genome::name).orElse("?") + " " + c.getBbWidth() + " wide";
+                helper.assertTrue(!c.isRemoved() && c.distanceTo(p) < 20 && c.getHealth() == c.getMaxHealth(), who + " should swim by its owner unhurt: " + c.getHealth() + " of " + c.getMaxHealth() + ", at " + helper.relativeVec(c.position()));
+            }
+            pack.forEach(CreatureEntity::discard);
+            for (int x = -4; x < 11; x++) for (int z = -4; z < 11; z++) for (int y = 1; y < 5; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+            helper.succeed();
+        });
+    }
+
+    /** After a death even one whose land has unloaded comes to its owner, and one told to stay doesn't. */
+    @GameTest(template = "floor", batch = "recall", timeoutTicks = 1200)
+    public static void deathLeavesNoFollowerBehind(GameTestHelper helper) {
+        ServerPlayer p = flier(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5)));
+        CreatureEntity c = walker(helper, p), stays = walker(helper, p);
+        stays.setOrder(dev.primordia.core.companion.Order.STAY);
+        UUID id = c.getUUID(), other = stays.getUUID();
+        var far = away(helper, p, 700, true);
+        var level = helper.getLevel();
+        p.setOnGround(false);
+        Wings.act(p, Wings.OPEN); // so that they don't come back by themselves
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(BlockPos.containing(far)), "Waiting for the far land"))
+                .thenExecute(() -> {
+                    c.setPos(far);
+                    stays.setPos(far);
+                })
+                .thenExecuteAfter(5, () -> away(helper, p, 700, false))
+                .thenWaitUntil(() -> helper.assertTrue(level.getEntity(id) == null, "Waiting for it to unload"))
+                .thenExecute(() -> {
+                    Wings.act(p, Wings.FOLD);
+                    p.setLastDeathLocation(Optional.of(net.minecraft.core.GlobalPos.of(level.dimension(), p.blockPosition())));
+                    CreatureEntity.bringCompanions(p, false);
+                    p.setOnGround(true);
+                    for (int i = 0; i < 2; i++) LostCompanions.pass(p.server);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(level.getEntity(id) instanceof CreatureEntity back && back.distanceTo(p) < 8, "It should come to its owner"))
+                .thenExecute(() -> {
+                    helper.assertTrue(!(level.getEntity(other) instanceof CreatureEntity s) || s.distanceTo(p) > 600, "One told to stay stays");
+                    level.getEntity(id).discard();
+                })
+                .thenSucceed();
     }
 }
