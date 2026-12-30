@@ -121,7 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.performClick(nil)
     }
     func applicationWillTerminate(_ n: Notification) {
-        for s in seats { s.session?.end("app quit") }; Brightness.restore("quit"); tail.stop(); SoloBackup.finish(); log("quit"); logQ.sync {}
+        for s in seats { s.session?.end("app quit") }; Brightness.restore("quit"); tail.stop(); SoloBackup.finish(); finishPlayLog(); log("quit"); logQ.sync {}
     }
 
     func checkTailscale() {
@@ -163,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case ("POST", "/api/answer"):
             guard let s = seats.compactMap(\.session).first(where: { $0.id == j["id"] as? String }), let a = j["sdp"] as? String, s.transport.accept(answer: a) else { return done(.text(400, "Bad answer")) }
             done(.json(["ok": true]))
+        case ("GET", "/players"), ("GET", "/players/data"): whoPlays(r, done)
         case ("GET", _), ("HEAD", _):
             let types = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "png": "image/png", "webmanifest": "application/manifest+json"]
             let name = r.path == "/" ? "index.html" : String(r.path.dropFirst())
@@ -185,11 +186,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let a = j["aspect"] as? Double, a.isFinite { (place.game as? SharedGame)?.shape = min(max(a, 1.5), 2.3) }
         if let p = j["px"] as? Double { (place.game as? SharedGame)?.lines = Session.lines(p) }
         place.session = s; place.phone = phone; s.ceiling = ceiling
-        s.onConnected = { [weak self] in guard let self else { return }; log("phone connected\(place.game?.tag ?? "")"); place.game?.retry(); share(); power.update(streaming: true, phones: phoneGames); updateIcon() }
+        s.onConnected = { [weak self] in guard let self else { return }; log("phone connected\(place.game?.tag ?? "")"); noteSolo(place, s.id, began: true); place.game?.retry(); share(); power.update(streaming: true, phones: phoneGames); updateIcon() }
         s.onSource = { [weak self] n in place.source = n; self?.updateIcon() }
         s.onStop = { if place.game?.stays == false { place.game?.close("stopped from the phone") } }
         s.onEnded = { [weak self, weak s] _ in
             guard let self, let s, place.session === s else { return }
+            noteSolo(place, s.id, began: false)
             place.session = nil; place.source = ""; place.leftAt = Date(); place.game?.cancelRestart(); share(); power.update(streaming: streaming, phones: phoneGames); updateIcon()
         }
         s.transport.makeOffer { sdp in done(sdp.map { .json(["id": s.id, "sdp": $0]) } ?? .text(500, "Could not start")) }
@@ -296,6 +298,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         for s in there { add(m, s.label.map { "Disconnect \($0)" } ?? "Disconnect Phone", #selector(disconnect(_:))).representedObject = s }
         for s in closable { add(m, s.label.map { "Close \($0)'s Game Now" } ?? "Close Game Now", #selector(closeGame(_:))).representedObject = s }
         addPlayers(m)
+        addPlayLog(m)
         m.addItem(.separator())
         add(m, "Keep Screen Dark While Playing", #selector(toggleDark), Power.darkWhileStreaming)
         add(m, "Keep Screen Dark While Waiting", #selector(toggleWaiting), Power.darkWhileWaiting)
@@ -327,7 +330,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !sub.items.isEmpty { m.addItem(.separator()); m.addItem(withTitle: "Players", action: nil, keyEquivalent: "").submenu = sub }
     }
     @objc func movePlayer(_ i: NSMenuItem) { if let a = i.representedObject as? [String] { players.move(a[0], a[1]) } }
-    @objc func forget(_ i: NSMenuItem) { if let k = i.representedObject as? String { players.forget(k) } }
+    @objc func forget(_ i: NSMenuItem) { if let k = i.representedObject as? String { players.forget(k); playLogDevices.remove(k) } }
     @objc func showSave(_ i: NSMenuItem) {
         guard let f = i.representedObject as? String else { return }
         NSWorkspace.shared.open((f == Players.main ? Game.folder.appendingPathComponent("minecraft") : SharedGame.solos.appendingPathComponent(f)).appendingPathComponent("saves"))

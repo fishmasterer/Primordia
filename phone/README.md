@@ -172,6 +172,12 @@ node --experimental-websocket phone/test/check.mjs http://my-mac/ 15
 phone/test/dark.sh http://my-mac/
 ```
 
+**Who's playing** (`PlayLog.swift`, `PlayLogPage.swift`, `web/owner/players.html`). `/players` on the number address shows who is in now, each player's visits and time, and what the world has counted about them. It opens on this Mac and on devices ticked under **Devices That Can See It** in the menu; none are at first, and to all others it answers 404. Visits come from the shared server's own logs, so they go back as far as those do; solo games are noted from now on in `Solo Visits.jsonl`. The font is Lexend, under the licence beside the page. The rules are tried by `test/playlog`, also on Linux:
+
+```
+swiftc phone/mac/Sources/PlayLog.swift phone/test/playlog/main.swift -o "$TMPDIR/playlog" && "$TMPDIR/playlog"
+```
+
 A Solo save is copied each time its game closes, to `~/Library/Application Support/Primordia Link/Solo Backups/<main, or the phone's folder>/solo-<date>.tar.gz`. The last five are kept (`SoloBackup.swift`, tried by `test/backup`). To put one back, close the game, move its `saves` folder aside and unpack the copy in its place.
 
 While somebody plays Minecraft at the Mac itself, with a controller too, the screen stays on (`Screen.swift`, tried by `test/screen`).
