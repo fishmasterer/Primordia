@@ -63,3 +63,6 @@ same key, or phones refuse it.
 
 An emulator without hardware help is too slow to judge the picture by; `LINK_PICTURE=none` tries the touches alone. Android 11's own
 first web view (83) finds no network from an app built for Android 11 or later. The app asks for an update below version 90.
+
+The start page is loaded from a file, so web views newer than that emulator's refuse it what they refuse any file page, such as reading
+a canvas's pixels. Open `app/src/main/assets/start/index.html` in a current Chromium and call `show("welcome", "")` after changing it.
