@@ -320,9 +320,9 @@ final class TouchShots {
         });
         step(20, () -> from = wolf(mc).getHealth());
         tap(place(() -> wolf(mc).position().add(0, 0.45, 0)));
-        check("a tap never hurts your own", () -> wolf(mc).getHealth() >= from && !wolf(mc).isInSittingPose());
+        check("a tap never hurts your own", () -> wolf(mc).getHealth() >= from && !sits(mc));
         rest(place(() -> wolf(mc).position().add(0, 0.45, 0)), 40);
-        check("a hold tells it to sit, once", () -> wolf(mc).getHealth() >= from && wolf(mc).isInSittingPose());
+        check("a hold tells it to sit, once", () -> wolf(mc).getHealth() >= from && sits(mc));
         server(mc, p -> {
             p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.Wolf.class, new AABB(FEET).inflate(12)).forEach(net.minecraft.world.entity.Entity::discard);
             p.serverLevel().setBlock(CHEST, Blocks.CHEST.defaultBlockState(), 3);
@@ -360,6 +360,11 @@ final class TouchShots {
             say("{\"t\":\"ptr\",\"p\":\"down\",\"x\":" + p[0] + ",\"y\":" + p[1] + ",\"b\":0,\"held\":true}");
         });
         step(ticks, () -> ptr("up", finger[0], finger[1], 0));
+    }
+
+    /** Whether the wolf was told to sit: only the server knows, as without a mind of its own it never takes the pose. */
+    private static boolean sits(Minecraft mc) {
+        return mc.getSingleplayerServer().getLevel(mc.level.dimension()).getEntity(wolf(mc).getId()) instanceof net.minecraft.world.entity.animal.Wolf w && w.isOrderedToSit();
     }
 
     private static net.minecraft.world.entity.animal.Wolf wolf(Minecraft mc) {

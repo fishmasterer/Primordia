@@ -233,6 +233,14 @@ public final class DevShots {
             rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
             rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
             rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+            // What an earlier run left there would be in the way.
+            if (mc.getLevelSource().levelExists("primordia-shots")) {
+                try (var old = mc.getLevelSource().createAccess("primordia-shots")) {
+                    old.deleteLevel();
+                } catch (java.io.IOException stuck) {
+                    com.mojang.logging.LogUtils.getLogger().warn("The last run's world is still there", stuck);
+                }
+            }
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
