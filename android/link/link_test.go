@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"os"
 	"os/exec"
@@ -374,6 +375,39 @@ func TestDoorsAreShutToOthers(t *testing.T) {
 		if r.StatusCode != http.StatusForbidden {
 			t.Errorf("%s answered %d", path, r.StatusCode)
 		}
+	}
+}
+
+func TestSleepingComputerIsTold(t *testing.T) {
+	url, _ := network(t)
+	mac := &tsnet.Server{Dir: t.TempDir(), Hostname: "mac", ControlURL: url, AuthKey: inviteKey, Logf: logger.Discard, UserLogf: logger.Discard}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	st, err := mac.Up(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mac.Close() // the network still knows it, and it no longer answers
+	l, err := Open(t.TempDir(), "friend", inviteKey, st.TailscaleIPs[0].String()+":8081", url, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	for l.State() != StateReady {
+		if ctx.Err() != nil {
+			t.Fatal(l.State(), l.Detail())
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	jar, _ := cookiejar.New(nil)
+	start := time.Now()
+	r, err := (&http.Client{Jar: jar, Timeout: time.Minute}).Get(l.URL())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Body.Close()
+	if took := time.Since(start); r.StatusCode != http.StatusBadGateway || took > dialLimit+5*time.Second {
+		t.Errorf("answered %d after %v", r.StatusCode, took)
 	}
 }
 

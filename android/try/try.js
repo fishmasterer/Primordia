@@ -158,6 +158,15 @@ async function main() {
   await tap(inApp, "act");
   await playing(90, "7-joined-by-trying-again");
 
+  // The computer sleeps: the phone joins, and nobody answers there.
+  sh(`pm clear ${APP}`);
+  open(net.invite.replace(/c=[^&]+/, "c=100.64.0.99:8081"));
+  await screen("No answer", 60, "off or asleep");
+  await sleep(1000); shot("8-computer-asleep");
+  await tap(inApp, "act");
+  await screen("Finding the game", 10);
+  await screen("No answer", 60);
+
   // The whole way in from the join page, in Chrome.
   if (sh("pm list packages com.android.chrome")) {
     const server = serveJoinPage();
@@ -167,13 +176,13 @@ async function main() {
     const inChrome = script => evaluate("chrome_devtools_remote", script, p => p.url.includes(":8099"));
     await until("the join page", 60, () => inChrome(`!document.getElementById("join").hidden`));
     await inChrome(`document.getElementById("name").value = "Mia"`);
-    await sleep(2000); shot("8-join-page");
+    await sleep(2000); shot("9-join-page");
     // Chrome's own bar is above the page: what the screen has more than the page, less the bar at the bottom.
     const top = await inChrome(`(outerHeight - innerHeight) * devicePixelRatio`);
     log("     Chrome's bar:", top);
     await tap(inChrome, "open", top);
-    await sleep(3000); shot("9-after-join");
-    await playing(90, "10-joined-from-the-page");
+    await sleep(3000); shot("10-after-join");
+    await playing(90, "11-joined-from-the-page");
     server.close();
   } else log("skip no Chrome on this phone");
   log("ok   no crash:", !/FATAL EXCEPTION[\s\S]*primordia/.test(adb("logcat", "-d", "-b", "crash")));
@@ -183,7 +192,7 @@ async function main() {
     adb("uninstall", APP);
     try { adb("install", publishedApk); } catch (e) { log("skip the published app does not fit this emulator:", String(e.stderr || e.message).slice(0, 200)); return; }
     open();
-    await sleep(20_000); shot("11-published-app");
+    await sleep(20_000); shot("12-published-app");
     log("ok   published app runs, process", sh(`pidof ${APP}`), sh(`dumpsys package ${APP} | grep -m1 versionName`), "(see the picture for its words)");
   }
 }

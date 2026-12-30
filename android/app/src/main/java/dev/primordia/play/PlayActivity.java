@@ -60,6 +60,7 @@ public final class PlayActivity extends Activity {
 
     private volatile Connection connection;
     private volatile String interfaceName = "";
+    private volatile int opened;  // the attempt that the connection belongs to
     private int attempt;          // counts up so that an answer for an earlier try is not taken for this one's
     private long since;
     private boolean onStartPage, startPageReady, playing, left;
@@ -171,14 +172,15 @@ public final class PlayActivity extends Activity {
         int mine = attempt;
         since = System.currentTimeMillis();
         showStart("connecting", "");
+        watch(); // from now, not from when the connection opens: that may be what takes long
         worker.execute(() -> {
             try {
                 File home = new File(getFilesDir(), dir);
                 home.mkdirs();
                 Connection c = Link.open(home.getPath(), name, key, computer, BuildInfo.control(this), new AndroidPhone());
+                opened = mine;
                 connection = c;
                 c.networkChanged(interfaceName);
-                main.post(() -> { if (mine == attempt) watch(); });
             } catch (Exception e) {
                 main.post(() -> { if (mine == attempt) showStart("failed", String.valueOf(e.getMessage())); });
             }
@@ -220,8 +222,8 @@ public final class PlayActivity extends Activity {
     private void watch() {
         main.removeCallbacks(watch);
         Connection c = connection;
-        if (c == null) return;
-        String state = c.state();
+        if (opened != attempt) c = null; // still the one before, on its way out
+        String state = c == null ? Link.StateStarting : c.state();
         if (state.equals(Link.StateReady)) {
             if (!playing) {
                 playing = true;

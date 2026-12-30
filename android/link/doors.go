@@ -2,6 +2,7 @@ package link
 
 import (
 	"bytes"
+	"context"
 	"crypto/subtle"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/pion/turn/v5"
 )
@@ -24,6 +26,8 @@ const (
 	turnUser  = "phone"
 	turnRealm = "primordia"
 	pageLimit = 8 << 20 // the largest page the script is put into
+
+	dialLimit, answerLimit = 15 * time.Second, 30 * time.Second
 )
 
 // listen opens the two doors on this phone, the web proxy and the relay.
@@ -95,7 +99,12 @@ func (f *farSide) AllocateConn(turn.AllocateConnConfig) (net.Conn, error) {
 func (l *Connection) handler() http.Handler {
 	origin := &url.URL{Scheme: "http", Host: l.target.String()}
 	proxy := &httputil.ReverseProxy{
-		Transport: &http.Transport{DialContext: l.ts.Dial, MaxIdleConns: 8},
+		// Limits, so that a computer that is off is told from a slow one: the web view would show the old screen for as long as it waits.
+		Transport: &http.Transport{DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+			ctx, cancel := context.WithTimeout(ctx, dialLimit)
+			defer cancel()
+			return l.ts.Dial(ctx, network, address)
+		}, ResponseHeaderTimeout: answerLimit, MaxIdleConns: 8},
 		Rewrite: func(r *httputil.ProxyRequest) {
 			r.SetURL(origin)
 			r.Out.Host = origin.Host
