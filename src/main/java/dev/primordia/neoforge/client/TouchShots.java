@@ -342,6 +342,19 @@ final class TouchShots {
         step(20, () -> {});
         rest(place(() -> new Vec3(-0.5, -59.6, 3.1)), 60);
         check("with nothing to eat for the full, it breaks the block", () -> mc.level.getBlockState(CHEST).isAir());
+        server(mc, p -> {
+            p.getInventory().clearContent();
+            p.serverLevel().setBlock(CHEST, Blocks.CHEST.defaultBlockState(), 3);
+            p.serverLevel().setBlock(CHEST.north(), Blocks.SHORT_GRASS.defaultBlockState(), 2);
+        });
+        step(20, () -> {});
+        tap(place(() -> new Vec3(-0.5, -59.7, 2.5)));
+        check("a tap on grass opens the chest behind it", () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen);
+        step(4, () -> { if (mc.player.containerMenu != mc.player.inventoryMenu) mc.player.closeContainer(); });
+        server(mc, p -> {
+            p.serverLevel().setBlock(CHEST.north(), Blocks.AIR.defaultBlockState(), 3);
+            p.serverLevel().setBlock(CHEST, Blocks.AIR.defaultBlockState(), 3);
+        });
         for (boolean hold : new boolean[] {false, true}) {
             server(mc, p -> {
                 p.getInventory().setItem(p.getInventory().selected, new ItemStack(dev.primordia.neoforge.Primordia.BONE_WHISTLE.get()));
@@ -446,6 +459,15 @@ final class TouchShots {
         shot(mc, "08-wheel-tapped");
         check("a tap picks from the wheel", () -> !(mc.screen instanceof ActionWheelScreen));
         close(mc);
+        server(mc, p -> p.getInventory().setItem(p.getInventory().selected, new ItemStack(dev.primordia.neoforge.Primordia.BONE_WHISTLE.get())));
+        step(20, () -> {});
+        press("key.primordia.actions");
+        shot(mc, "07-wheel-whistle");
+        step(2, () -> ActionWheelScreen.run(ActionWheelScreen.Action.ORDERS));
+        check("its Orders opens the order wheel", () -> mc.screen instanceof WhistleOrdersScreen || mc.screen instanceof TownWheelScreen);
+        close(mc);
+        server(mc, p -> p.getInventory().setItem(p.getInventory().selected, ItemStack.EMPTY));
+        step(20, () -> {});
         step(8, () -> key("key.primordia.actions", true));
         step(6, () -> ptr("down", 0.5, 0.5, 0));
         step(1, () -> ptr("move", 0.55, 0.45, 0));
