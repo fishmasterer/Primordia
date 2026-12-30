@@ -1,8 +1,8 @@
 // Tries the app on the emulator that adb sees, the way a friend's first start goes, against a pretend network (link/link_test.go,
-// TestServe). Usage: node try.js <debug apk> <published apk, or -> <join page folder>. Needs Node 22 (WebSocket) and adb, no packages.
+// TestServe). Usage: node try.js <debug apk> <published apk, or -> <join page folder> <an older published apk>. Needs Node 22 (WebSocket) and adb, no packages.
 // It reads the app's page through the web view's own debugging door, and keeps a picture of every step in shots/.
 const {execFileSync, spawn} = require("child_process"), fs = require("fs"), http = require("http"), path = require("path");
-const [debugApk, publishedApk, joinPage] = process.argv.slice(2);
+const [debugApk, publishedApk, joinPage, olderApk] = process.argv.slice(2);
 const APP = "dev.primordia.play", SHOTS = path.join(__dirname, "shots");
 const adb = (...a) => execFileSync("adb", a, {encoding: "utf8", timeout: 240_000, maxBuffer: 1e8}).trim();
 const sh = cmd => adb("shell", cmd);
@@ -192,15 +192,19 @@ async function main(net) {
     await playing(90, "11-joined-from-the-page");
   } else log("skip no Chrome on this phone");
   log("ok   no crash:", !/FATAL EXCEPTION[\s\S]*primordia/.test(adb("logcat", "-d", "-b", "crash")));
+}
 
-  // The very file friends download. It only knows the real network, where nothing is asked of it, so: does it open?
-  if (publishedApk !== "-") {
-    adb("uninstall", APP);
-    try { adb("install", publishedApk); } catch (e) { log("skip the published app does not fit this emulator:", String(e.stderr || e.message).slice(0, 200)); return; }
-    open();
-    await sleep(20_000); shot("12-published-app");
-    log("ok   published app runs, process", sh(`pidof ${APP}`), sh(`dumpsys package ${APP} | grep -m1 versionName`), "(see the picture for its words)");
-  }
+/** The very file friends download, put over an older one as an update. It only knows the real network, where nothing is asked of it, so: does it open? */
+async function published() {
+  if (publishedApk === "-") return;
+  adb("uninstall", APP);
+  const version = () => sh(`dumpsys package ${APP} | grep -m1 versionName`).trim();
+  try { adb("install", olderApk); } catch (e) { log("skip the published app does not fit this emulator:", String(e.stderr || e.message).slice(0, 200)); return; }
+  const before = version();
+  open(); await sleep(8_000);
+  adb("install", "-r", publishedApk);
+  open(); await sleep(20_000); shot("12-published-app");
+  log("ok   published app runs, process", sh(`pidof ${APP}`), "updated from", before, "to", version(), "(see the picture for its words)");
 }
 
 /** A phone just started restarts Google's own services once, and Android stops every app that was using them. */
@@ -213,6 +217,7 @@ const takenAlong = () => new RegExp(`Killing \\d+:${APP}/.*in dying proc com\\.g
     log("again: Android restarted Google's services and stopped the app with them,", e.message);
     await main(net);
   }
+  await published();
 })().then(() => { log("PASSED"); process.exit(0); }, e => {
   log("FAILED", e.message);
   try { shot("failed"); } catch {}

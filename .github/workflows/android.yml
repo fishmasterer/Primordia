@@ -82,8 +82,9 @@ jobs:
       - name: Try the app
         run: |
           curl -sfL -o published.apk https://raw.githubusercontent.com/fishmasterer/primordia-builds/main/docs/Primordia.apk
+          curl -sfL -o older.apk https://raw.githubusercontent.com/fishmasterer/primordia-builds/aaafc69821029a7c886443f7ae2d50c69a3f54c7/docs/Primordia.apk # 0.1.2
           android/build-join.sh "$PWD/app-debug.apk" "$PWD/page"
-          node android/try/try.js app-debug.apk published.apk page
+          node android/try/try.js app-debug.apk published.apk page older.apk
       - name: Pictures, small, in the log
         if: always()
         run: |
