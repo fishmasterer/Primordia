@@ -270,8 +270,10 @@ public final class ChiefPowers {
         for (CreatureEntity c : s.level.getEntitiesOfClass(CreatureEntity.class, new AABB(s.at, s.at).inflate(r, 3, r),
                 c -> !s.caught.contains(c.getUUID()) && c.position().subtract(s.at).horizontalDistance() <= r && snares(c))) {
             s.caught.add(c.getUUID());
-            c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ChiefPower.SNARE_HOLD_TICKS, 6));
-            c.getNavigation().stop();
+            if (!dev.primordia.neoforge.apexmove.ApexPowers.handled(c)) { // an apex's move just had hold of it
+                c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ChiefPower.SNARE_HOLD_TICKS, 6));
+                c.getNavigation().stop();
+            }
             particles(s.level, ParticleTypes.CRIT, c.position().add(0, 0.5, 0), 16, 0.5, 0.3);
             sound(s.level, c.position(), SoundEvents.TRIPWIRE_CLICK_ON, 1f, 0.6f);
             c.invulnerableTime = 0;

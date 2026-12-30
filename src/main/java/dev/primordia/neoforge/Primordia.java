@@ -383,6 +383,7 @@ public final class Primordia {
         dev.primordia.neoforge.contest.Championships.register();
         dev.primordia.neoforge.contest.ColosseumFights.register();
         dev.primordia.neoforge.form.PlayerHeavy.register();
+        dev.primordia.neoforge.apexmove.ApexPowers.register();
         dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.OwnHands.register();
         dev.primordia.neoforge.form.PlayerShots.register();
@@ -656,6 +657,11 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.instinctPrompt(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseDisplayPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.ApexMoveAskPayload.TYPE, dev.primordia.neoforge.network.ApexMoveAskPayload.STREAM_CODEC, dev.primordia.neoforge.network.ApexMoveAskPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.ApexMovesPayload.TYPE, dev.primordia.neoforge.network.ApexMovesPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ApexMoveClient.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.ApexMovePosePayload.TYPE, dev.primordia.neoforge.network.ApexMovePosePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ApexMoveClient.poses(msg)));
         r.playToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.TYPE, dev.primordia.neoforge.network.UseStyleAbilityPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseStyleAbilityPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.OpenJournalPayload.TYPE, dev.primordia.neoforge.network.OpenJournalPayload.STREAM_CODEC,

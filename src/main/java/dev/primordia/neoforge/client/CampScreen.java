@@ -693,6 +693,7 @@ public class CampScreen extends SceneScreen implements Slides {
         low.add(FinePress.plaque(Tidepool.tr("tribe.take_meal"), () -> send(TotemActionPayload.TAKE_MEAL, "")));
         List<FinePress> high = new ArrayList<>();
         if (totem.chief() && ClientContest.open() != null) high.add(FinePress.word(Tidepool.tr("contest.title"), () -> minecraft.setScreen(new ContestScreen(totem.pos(), this))));
+        high.add(FinePress.word(Tidepool.tr("trophies.title"), () -> minecraft.setScreen(new TrophiesScreen(this))));
         if (totem.chief() && !TownTabs.on()) high.add(FinePress.word(Tidepool.tr("tribe.rename"), () -> { renaming = true; rebuildWidgets(); }));
         end(1, low);
         end(0, high);

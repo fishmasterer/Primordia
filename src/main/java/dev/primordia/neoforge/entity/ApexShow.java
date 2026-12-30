@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** Server side: shows what an apex's moves look like ({@link ApexFx}) to everyone near it. */
-final class ApexShow {
+public final class ApexShow {
     private ApexShow() {}
 
     /** Numbers those that are over by themselves, so that no two look the same. */
@@ -39,7 +39,7 @@ final class ApexShow {
     }
 
     /** What the ground is made of here. */
-    static Dye ground(Level level, Vec3 at) {
+    public static Dye ground(Level level, Vec3 at) {
         BlockPos p = BlockPos.containing(at.x, at.y + 0.1, at.z);
         for (int down = 0; down < 4; down++) {
             BlockState s = level.getBlockState(p.below(down));

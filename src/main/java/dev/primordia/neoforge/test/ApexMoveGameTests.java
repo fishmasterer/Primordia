@@ -1,0 +1,301 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.stage.Stage;
+import dev.primordia.core.tribe.ApexMove;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.apexmove.ApexPowers;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.stage.CreatureProgress.Goals.Hunts;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+/** The apexes' own moves ({@link ApexPowers}): when they are a player's to use, what each does, and whom they leave alone. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class ApexMoveGameTests {
+    private ApexMoveGameTests() {}
+
+    /** Far over the ground, so that nothing of another test is near. */
+    private static final int UP = 40;
+
+    /** Somebody in the Tribe stage who has dealt with these lands' apexes, on a floor of stone, looking along +z. */
+    private static ServerPlayer with(GameTestHelper helper, ApexMove... moves) {
+        for (int x = -3; x < 11; x++) for (int z = 0; z < 22; z++) for (int y = -1; y < 6; y++) helper.setBlock(new BlockPos(x, UP + y, z), y < 0 ? Blocks.STONE : Blocks.AIR);
+        ServerPlayer p = TestPlayers.survival(helper);
+        TestPlayers.ready(p);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        stage(p, Stage.TRIBE);
+        Hunts h = Hunts.NONE;
+        for (ApexMove m : moves) h = h.withDealt(m.land, m.helpful);
+        won(p, h);
+        p.moveTo(helper.absoluteVec(new Vec3(4.5, UP, 2.5)));
+        p.setOnGround(true);
+        look(p, 0, 0);
+        return p;
+    }
+
+    private static void stage(ServerPlayer p, String stage) { p.setData(Primordia.FORM, Forms.get(p).withStage(stage)); }
+
+    private static void won(ServerPlayer p, Hunts h) {
+        var d = Evolution.get(p);
+        Evolution.set(p, d.withGoals(d.goals().withApexDealt().withHunts(h)));
+    }
+
+    /** Which way they look in the test's own directions. */
+    private static void look(ServerPlayer p, float yaw, float pitch) {
+        p.setYRot(yaw);
+        p.setYHeadRot(yaw);
+        p.setXRot(pitch);
+    }
+
+    private static CreatureEntity creature(GameTestHelper helper, double x, double z) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, UP, 1));
+        c.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        c.setNoAi(true);
+        c.moveTo(helper.absoluteVec(new Vec3(x, UP, z)));
+        c.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(60);
+        c.setHealth(c.getMaxHealth());
+        return c;
+    }
+
+    private static void ticks(ServerPlayer p, int n) {
+        for (int i = 0; i < n; i++) {
+            ApexPowers.tick(p);
+            ApexPowers.forTestsCarry(p.server);
+        }
+    }
+
+    private static double lost(LivingEntity e) { return e.getMaxHealth() - e.getHealth(); }
+
+    private static void done(GameTestHelper helper, ServerPlayer p) {
+        ApexPowers.forTestsReset(p);
+        helper.getLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(40, 10, 40)).forEach(CreatureEntity::discard);
+        helper.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(40, 10, 40)).forEach(ItemEntity::discard);
+        for (int x = -3; x < 11; x++) for (int z = 0; z < 22; z++) for (int y = -1; y < 6; y++) helper.setBlock(new BlockPos(x, UP + y, z), Blocks.AIR);
+        helper.succeed();
+    }
+
+    /** Won in the Creature stage and locked; a tribe or the crown unlocks them all, and they share one rest. */
+    @GameTest(template = "floor", batch = "apex_move_unlock")
+    public static void movesWaitForATribeOrTheCrown(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.FURROW, ApexMove.SHELL);
+        stage(p, Stage.CREATURE);
+        helper.assertTrue(ApexPowers.earned(p).size() == 2 && !ApexPowers.unlocked(p) && !ApexPowers.use(p), "Theirs, and locked");
+        Hunts h = Evolution.get(p).goals().hunts();
+        won(p, h.withCrown("HUNTER"));
+        helper.assertTrue(ApexPowers.unlocked(p), "The crown unlocks them");
+        won(p, h);
+        stage(p, Stage.TRIBE);
+        helper.assertTrue(ApexPowers.unlocked(p) && ApexPowers.ready(p) == ApexMove.FURROW, "So does a tribe, and the first is ready");
+        helper.assertFalse(ApexPowers.choose(p, ApexMove.ROLL), "Not one they never won");
+        helper.assertTrue(ApexPowers.choose(p, ApexMove.SHELL) && ApexPowers.ready(p) == ApexMove.SHELL, "Another is ready");
+        helper.assertTrue(ApexPowers.use(p) && !ApexPowers.choose(p, ApexMove.FURROW), "No change while one is under way");
+        ticks(p, ApexMove.SHELL_LASTS + 1);
+        helper.assertTrue(!ApexPowers.forTestsBusy(p) && ApexPowers.restLeft(p) == ApexMove.FIGHTING_WAIT, "Then it rests: " + ApexPowers.restLeft(p));
+        helper.assertTrue(ApexPowers.choose(p, ApexMove.FURROW) && !ApexPowers.use(p), "And so does every other");
+        won(p, new Hunts(java.util.Set.of("COAST"), ""));
+        helper.assertTrue(ApexPowers.ready(p) == null, "An old save's apex, and nobody knows how it ended");
+        ApexPowers.tell(p, "COAST", true);
+        ApexPowers.tell(p, "COAST", false);
+        helper.assertTrue(ApexPowers.ready(p) == ApexMove.ANCHOR, "Said once, and it stands");
+        done(helper, p);
+    }
+
+    /** The tongue brings what lies about and what is ripe, and nothing from a chest. */
+    @GameTest(template = "floor", batch = "apex_move_tongue")
+    public static void longTongueBringsThingsHome(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.LONG_TONGUE);
+        helper.assertFalse(ApexPowers.use(p), "Nothing there, and nothing spent");
+        helper.assertTrue(ApexPowers.restLeft(p) == 0, "It doesn't rest");
+        for (int i = 0; i < 3; i++) {
+            Vec3 at = helper.absoluteVec(new Vec3(4.2 + 0.3 * i, UP, 11));
+            ItemEntity e = new ItemEntity(helper.getLevel(), at.x, at.y, at.z, new ItemStack(i == 0 ? Items.BONE : i == 1 ? Items.STICK : Items.FLINT, 5), 0, 0, 0);
+            e.setNoPickUpDelay();
+            helper.getLevel().addFreshEntity(e);
+        }
+        aim(helper, p, new Vec3(4.5, UP, 11));
+        helper.assertTrue(ApexPowers.use(p), "It has them");
+        ticks(p, 14);
+        helper.assertTrue(p.getInventory().countItem(Items.BONE) == 5 && p.getInventory().countItem(Items.STICK) == 5 && p.getInventory().countItem(Items.FLINT) == 5, "All three stacks came");
+        helper.assertTrue(ApexPowers.restLeft(p) == ApexMove.HELPFUL_WAIT, "It rests");
+        ApexPowers.forTestsReset(p);
+        BlockPos crop = new BlockPos(4, UP, 9);
+        helper.setBlock(crop.below(), Blocks.FARMLAND);
+        helper.setBlock(crop, ((CropBlock) Blocks.WHEAT).getStateForAge(7));
+        aim(helper, p, new Vec3(4.5, UP + 0.4, 9.5));
+        helper.assertTrue(ApexPowers.use(p), "Ripe wheat");
+        ticks(p, 14);
+        helper.assertTrue(p.getInventory().countItem(Items.WHEAT) == 1 && helper.getBlockState(crop).is(Blocks.WHEAT) && !((CropBlock) Blocks.WHEAT).isMaxAge(helper.getBlockState(crop)), "Picked, and sown again");
+        done(helper, p);
+    }
+
+    private static void aim(GameTestHelper helper, ServerPlayer p, Vec3 at) {
+        Vec3 way = helper.absoluteVec(at).subtract(p.getEyePosition());
+        look(p, (float) Math.toDegrees(Math.atan2(-way.x, way.z)), (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
+    }
+
+    /** A tunnel through stone that stops at ore, at a chest and at what an iron pickaxe can't break. */
+    @GameTest(template = "floor", batch = "apex_move_ram")
+    public static void ramLeavesATunnelAndStopsAtOre(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.RAM);
+        for (int x = 0; x < 9; x++) for (int y = 0; y < 4; y++) for (int z = 4; z < 9; z++) helper.setBlock(new BlockPos(x, UP + y, z), Blocks.STONE);
+        for (int x = 0; x < 9; x++) for (int y = 0; y < 4; y++) helper.setBlock(new BlockPos(x, UP + y, 9), Blocks.IRON_ORE);
+        aim(helper, p, new Vec3(4.5, UP + p.getEyeHeight(), 14));
+        helper.assertTrue(ApexPowers.use(p), "Off it goes");
+        for (int i = 0; i < 40 && ApexPowers.forTestsBusy(p); i++) { // a mock player isn't moved by its own game
+            Vec3 step = p.getDeltaMovement().multiply(1, 0, 1);
+            p.setPos(p.position().add(step));
+            ApexPowers.tick(p);
+        }
+        for (int z = 4; z < 8; z++) for (int y = 0; y < 2; y++) helper.assertBlockPresent(Blocks.AIR, new BlockPos(4, UP + y, z));
+        helper.assertBlockPresent(Blocks.IRON_ORE, new BlockPos(4, UP, 9));
+        helper.assertBlockPresent(Blocks.STONE, new BlockPos(1, UP, 6));
+        helper.assertTrue(!ApexPowers.forTestsBusy(p) && ApexPowers.restLeft(p) > 0, "Ore stops it");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(9), e -> e.getItem().is(Items.COBBLESTONE)).size() > 0, "What it broke lies there");
+        ApexPowers.forTestsReset(p);
+        for (var hard : new net.minecraft.world.level.block.Block[]{Blocks.OBSIDIAN, Blocks.CHEST, Blocks.WATER}) {
+            p.moveTo(helper.absoluteVec(new Vec3(4.5, UP, 2.5)));
+            for (int x = 3; x < 6; x++) for (int y = 0; y < 3; y++) helper.setBlock(new BlockPos(x, UP + y, 3), hard);
+            helper.assertFalse(ApexPowers.use(p), "Not through " + hard);
+            for (int x = 3; x < 6; x++) for (int y = 0; y < 3; y++) helper.setBlock(new BlockPos(x, UP + y, 3), Blocks.AIR);
+        }
+        done(helper, p);
+    }
+
+    /** The first ore broken brings its vein, and only its own. */
+    @GameTest(template = "floor", batch = "apex_move_slates")
+    public static void slatesBringTheWholeVein(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.SLATES);
+        BlockPos at = new BlockPos(4, UP, 4);
+        for (int i = 0; i < 5; i++) helper.setBlock(at.east(i), i == 3 ? Blocks.DEEPSLATE_IRON_ORE : Blocks.IRON_ORE);
+        helper.setBlock(at.above(), Blocks.COAL_ORE);
+        helper.assertTrue(ApexPowers.use(p), "It waits for an ore");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WOODEN_PICKAXE));
+        helper.setBlock(at.offset(0, 0, 4), Blocks.IRON_ORE);
+        p.gameMode.destroyBlock(helper.absolutePos(at.offset(0, 0, 4)));
+        ticks(p, 3);
+        helper.assertBlockPresent(Blocks.IRON_ORE, at.east());
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        p.gameMode.destroyBlock(helper.absolutePos(at));
+        ticks(p, 5);
+        for (int i = 0; i < 5; i++) helper.assertBlockPresent(Blocks.AIR, at.east(i));
+        helper.assertBlockPresent(Blocks.COAL_ORE, at.above());
+        int raw = helper.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(9), e -> e.getItem().is(Items.RAW_IRON)).stream().mapToInt(e -> e.getItem().getCount()).sum();
+        helper.assertTrue(raw == 5 && ApexPowers.restLeft(p) == ApexMove.HELPFUL_WAIT, "One for each: " + raw);
+        done(helper, p);
+    }
+
+    /** Dropped, walked away from, hauled back to: with companions, and not out of a fight. */
+    @GameTest(template = "floor", batch = "apex_move_anchor")
+    public static void anchorHaulsBack(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.ANCHOR);
+        Vec3 home = p.position();
+        helper.assertTrue(ApexPowers.use(p) && ApexPowers.restLeft(p) == 0, "Dropped, and it doesn't rest yet");
+        p.moveTo(helper.absoluteVec(new Vec3(4.5, UP, 18.5)));
+        CreatureEntity foe = creature(helper, 6.5, 18.5);
+        p.hurt(p.damageSources().mobAttack(foe), 1);
+        helper.assertFalse(ApexPowers.use(p), "Not right after a blow");
+        ApexPowers.forTestsReset(p);
+        p.moveTo(home);
+        helper.assertTrue(ApexPowers.use(p), "Dropped again");
+        p.moveTo(helper.absoluteVec(new Vec3(4.5, UP, 18.5)));
+        helper.assertTrue(ApexPowers.use(p) && p.position().distanceTo(home) < 0.1, "Hauled back: " + p.position().subtract(home));
+        helper.assertTrue(ApexPowers.restLeft(p) == ApexMove.HELPFUL_WAIT, "Now it rests");
+        done(helper, p);
+    }
+
+    /** The tongue brings a foe up to them, an apex stays where it is, and no second move takes hold at once. */
+    @GameTest(template = "floor", batch = "apex_move_lash")
+    public static void lashYanksAFoeAndNoApex(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.TONGUE_LASH);
+        CreatureEntity foe = creature(helper, 4.5, 13);
+        aim(helper, p, new Vec3(4.5, UP + foe.getBbHeight() / 2, 13));
+        helper.assertTrue(ApexPowers.use(p), "Caught");
+        ticks(p, 14);
+        double gap = foe.position().distanceTo(p.position()) - (foe.getBbWidth() + p.getBbWidth()) / 2;
+        helper.assertTrue(Math.abs(gap - ApexMove.LASH_FRONT) < 0.4 && lost(foe) > 0, "Two blocks before them: " + gap + ", lost " + lost(foe));
+        ApexPowers.forTestsRested(p);
+        foe.moveTo(helper.absoluteVec(new Vec3(4.5, UP, 13)));
+        helper.assertTrue(ApexPowers.use(p), "Again");
+        ticks(p, 14);
+        helper.assertTrue(foe.position().distanceTo(p.position()) > 9, "It hurts, and moves nobody twice in ten seconds");
+        ApexPowers.forTestsReset(p);
+        foe.discard();
+        CreatureEntity apex = creature(helper, 4.5, 13);
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        Vec3 stood = apex.position();
+        aim(helper, p, new Vec3(4.5, UP + apex.getBbHeight() / 2, 13));
+        helper.assertTrue(ApexPowers.use(p), "An apex too");
+        ticks(p, 14);
+        helper.assertTrue(apex.position().distanceTo(stood) < 0.1, "stays where it is");
+        done(helper, p);
+    }
+
+    /** The line throws the wild aside, and touches no other player and nobody's companion. */
+    @GameTest(template = "floor", batch = "apex_move_furrow")
+    public static void furrowThrowsTheWildAside(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.FURROW), other = TestPlayers.survival(helper);
+        TestPlayers.ready(other);
+        other.moveTo(helper.absoluteVec(new Vec3(4.5, UP, 6)));
+        aim(helper, p, new Vec3(4.5, UP + p.getEyeHeight(), 14));
+        CreatureEntity wild = creature(helper, 5, 9), pet = creature(helper, 4.5, 8), far = creature(helper, 9.5, 9);
+        pet.setTame(true, false);
+        pet.setOwnerUUID(other.getUUID());
+        Vec3 stood = wild.position();
+        float health = other.getHealth();
+        helper.assertTrue(ApexPowers.use(p), "Ripped");
+        ticks(p, 24);
+        helper.assertTrue(lost(wild) > 0 && wild.position().subtract(stood).horizontalDistance() > 3, "Thrown: " + wild.position().subtract(stood) + ", lost " + lost(wild));
+        helper.assertTrue(lost(pet) == 0 && lost(far) == 0 && other.getHealth() == health, "A pet, another player and who stands aside are not hit");
+        done(helper, p);
+    }
+
+    /** Rolling hits each once; shut in the shell nothing gets through but some of an apex's blow, and then it bursts. */
+    @GameTest(template = "floor", batch = "apex_move_shell")
+    public static void rollAndShell(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.ROLL);
+        CreatureEntity foe = creature(helper, 4.5, 3.2);
+        helper.assertTrue(ApexPowers.use(p), "Rolls");
+        ticks(p, 3);
+        double once = lost(foe);
+        ticks(p, 5);
+        helper.assertTrue(once > 0 && lost(foe) == once && p.getDeltaMovement().horizontalDistance() > 0.25, "Hit once: " + once + ", " + lost(foe));
+        ApexPowers.forTestsReset(p);
+        won(p, Hunts.NONE.withDealt("COAST", false));
+        foe.setHealth(foe.getMaxHealth());
+        helper.assertTrue(ApexPowers.use(p), "Shut");
+        ticks(p, 5);
+        p.setHealth(p.getMaxHealth());
+        p.invulnerableTime = 0;
+        p.hurt(p.damageSources().mobAttack(foe), 6);
+        helper.assertTrue(p.getHealth() == p.getMaxHealth(), "Nothing gets through");
+        CreatureEntity apex = creature(helper, 9, 12);
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        p.invulnerableTime = 0;
+        p.hurt(p.damageSources().mobAttack(apex), 8);
+        double through = lost(p);
+        helper.assertTrue(through > 0 && through < 4, "but some of an apex's blow: " + through);
+        Vec3 stood = foe.position();
+        ticks(p, ApexMove.SHELL_LASTS + 10);
+        helper.assertTrue(lost(foe) > 0 && foe.position().distanceTo(stood) > 3, "And out it bursts: " + foe.position().subtract(stood));
+        helper.assertTrue(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > 0, "They can walk again");
+        done(helper, p);
+    }
+}

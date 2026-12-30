@@ -134,6 +134,8 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         bind(api, category, "glow", PlayerFormClient.GLOW, iconId("display_glow"), NOT_ABOARD);
         icon(api, "ability_heavy");
         key(api, category, "heavy", PlayerFormClient.HEAVY, "ability_heavy");
+        icon(api, "trophy_skull");
+        key(api, category, "apex_move", PlayerFormClient.APEX_MOVE, "trophy_skull");
         bind(api, category, "burrow", PlayerFormClient.BURROW, iconId("ability_heavy"), NOT_ABOARD);
         key(api, category, "team_menu", PlayerFormClient.TEAM, "team");
         key(api, category, "ship_power", PlayerFormClient.SHIP_POWER, "display_glow");

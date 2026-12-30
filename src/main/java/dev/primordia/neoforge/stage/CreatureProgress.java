@@ -55,6 +55,16 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
             public NetherLair withCalmed() { return new NetherLair(has, x, z, dealt, true); }
         }
 
+        /** Which apex's move is ready ({@link dev.primordia.core.tribe.ApexMove}), by its land, and the tick of the world's clock their rest ends, and whether they were told that their moves are ready. */
+        public record Move(String ready, long rests, boolean told) {
+            public static final Move NONE = new Move("", 0, false);
+            public static final Codec<Move> CODEC = RecordCodecBuilder.create(i -> i.group(
+                    Codec.STRING.optionalFieldOf("ready", "").forGetter(Move::ready),
+                    Codec.LONG.optionalFieldOf("rests", 0L).forGetter(Move::rests),
+                    Codec.BOOL.optionalFieldOf("told", false).forGetter(Move::told)
+            ).apply(i, Move::new));
+        }
+
         /**
          * The apexes of the Overworld's lands beyond the stage's own, which are optional.
          *
@@ -66,7 +76,7 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
          * @param bare  whether they took the crown's crest off
          * @param clawed the lands whose apex they beat with neither armour nor weapon
          */
-        public record Hunts(Set<String> dealt, String land, Set<String> befriended, Set<String> defeated, String crown, boolean bare, Set<String> clawed) {
+        public record Hunts(Set<String> dealt, String land, Set<String> befriended, Set<String> defeated, String crown, boolean bare, Set<String> clawed, Move move) {
             public static final Hunts NONE = new Hunts(Set.of(), "");
             private static final Codec<Set<String>> NAMES = Codec.STRING.listOf().xmap(Set::copyOf, List::copyOf);
             public static final Codec<Hunts> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -76,10 +86,11 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
                     NAMES.optionalFieldOf("defeated", Set.of()).forGetter(Hunts::defeated),
                     Codec.STRING.optionalFieldOf("crown", "").forGetter(Hunts::crown),
                     Codec.BOOL.optionalFieldOf("bare", false).forGetter(Hunts::bare),
-                    NAMES.optionalFieldOf("clawed", Set.of()).forGetter(Hunts::clawed)
+                    NAMES.optionalFieldOf("clawed", Set.of()).forGetter(Hunts::clawed),
+                    Move.CODEC.optionalFieldOf("move", Move.NONE).forGetter(Hunts::move)
             ).apply(i, Hunts::new));
 
-            public Hunts(Set<String> dealt, String land) { this(dealt, land, Set.of(), Set.of(), "", false, Set.of()); }
+            public Hunts(Set<String> dealt, String land) { this(dealt, land, Set.of(), Set.of(), "", false, Set.of(), Move.NONE); }
 
             public Hunts {
                 dealt = Set.copyOf(dealt);
@@ -91,24 +102,32 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
             /** Whether the lair on their map still has an apex they haven't dealt with. */
             public boolean on() { return !land.isEmpty() && !dealt.contains(land); }
 
-            public Hunts to(String next) { return new Hunts(dealt, next, befriended, defeated, crown, bare, clawed); }
+            public Hunts to(String next) { return new Hunts(dealt, next, befriended, defeated, crown, bare, clawed, move); }
 
             /** Dealt with, nobody knows how: an old save's. */
-            public Hunts withDealt(String done) { return new Hunts(with(dealt, done), land, befriended, defeated, crown, bare, clawed); }
+            public Hunts withDealt(String done) { return new Hunts(with(dealt, done), land, befriended, defeated, crown, bare, clawed, move); }
 
             /** Dealt with one way or the other. The first way stands: a land is never both. */
             public Hunts withDealt(String done, boolean calmed) {
                 if (dealt.contains(done)) return this;
-                return new Hunts(with(dealt, done), land, calmed ? with(befriended, done) : befriended, calmed ? defeated : with(defeated, done), crown, bare, clawed);
+                return new Hunts(with(dealt, done), land, calmed ? with(befriended, done) : befriended, calmed ? defeated : with(defeated, done), crown, bare, clawed, move);
             }
 
-            public Hunts withCrown(String kind) { return new Hunts(dealt, land, befriended, defeated, kind, bare, clawed); }
+            /** An old save's land, whose way its player says once. */
+            public Hunts withWay(String done, boolean calmed) {
+                if (!dealt.contains(done) || befriended.contains(done) || defeated.contains(done)) return this;
+                return new Hunts(dealt, land, calmed ? with(befriended, done) : befriended, calmed ? defeated : with(defeated, done), crown, bare, clawed, move);
+            }
+
+            public Hunts withMove(Move next) { return new Hunts(dealt, land, befriended, defeated, crown, bare, clawed, next); }
+
+            public Hunts withCrown(String kind) { return new Hunts(dealt, land, befriended, defeated, kind, bare, clawed, move); }
 
             /** With the crest put on or taken off. */
-            public Hunts withBare(boolean off) { return new Hunts(dealt, land, befriended, defeated, crown, off, clawed); }
+            public Hunts withBare(boolean off) { return new Hunts(dealt, land, befriended, defeated, crown, off, clawed, move); }
 
             /** Beaten with neither armour nor weapon. */
-            public Hunts withClawed(String done) { return new Hunts(dealt, land, befriended, defeated, crown, bare, with(clawed, done)); }
+            public Hunts withClawed(String done) { return new Hunts(dealt, land, befriended, defeated, crown, bare, with(clawed, done), move); }
 
             private static Set<String> with(Set<String> all, String one) {
                 Set<String> out = new HashSet<>(all);
