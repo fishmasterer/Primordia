@@ -91,7 +91,7 @@ public final class HutLife {
     public static List<Place> huts(ServerLevel level, Tribe t, HutKind kind) {
         return cached(level, t.id() + "/hut/" + kind.id(), () -> {
             List<UUID> orders = new ArrayList<>();
-            for (HutPlan h : TribeRoles.work(level.getServer(), t).huts()) if (h.done() && h.kind() == kind) orders.add(h.order());
+            for (HutPlan h : TribeHuts.here(level.getServer(), t)) if (h.done() && h.kind() == kind) orders.add(h.order());
             return orders;
         });
     }
