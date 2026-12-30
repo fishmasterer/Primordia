@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /** Client to server: a player asks for the page of one of their tribe, gives it a job ({@code job}), takes it into their pack, makes it a hero, or goes back to the camp's screen. The server checks it all again. */
 public record KinActionPayload(Action action, UUID id, String job) implements CustomPacketPayload {
-    public enum Action { ASK, JOB, PACK, HERO, BACK }
+    public enum Action { ASK, JOB, PACK, HERO, BACK, GROW }
 
     public static final Type<KinActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_action"));
     public static final StreamCodec<FriendlyByteBuf, KinActionPayload> STREAM_CODEC = StreamCodec.of((b, m) -> {

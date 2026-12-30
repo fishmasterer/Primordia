@@ -544,8 +544,8 @@ public final class Tribes {
     // ---- kin --------------------------------------------------------------------------------------------------
 
     /**
-     * Brings the tribe's copy of its chief up to the chief's current body, diet and abilities, so kin hatched after
-     * the chief evolves look like the chief does now. Called when the chief saves a body at a Nest, and before any
+     * Brings the tribe's copy of its chief up to the chief's current body, diet and abilities, so kin look like the
+     * chief does now: new ones hatch so, and the living grow into it ({@link JobBodyData#grow}). Called when the chief saves a body at a Nest, and before any
      * hatch while the chief is online (which also mends tribes founded before this refresh existed). The style stays.
      */
     public static void refreshCopy(ServerPlayer chief) {
@@ -644,7 +644,7 @@ public final class Tribes {
     private static CreatureEntity spawnKin(ServerLevel level, Tribe t, BlockPos at, int upDown) {
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
-        c.setGenome(t.copy().body());
+        c.setGenome(t.copy().body() == null ? null : dev.primordia.core.tribe.JobBodies.unspent(t.copy().body()));
         // Kin hatch as hatchlings and grow up over a day, as eggs from breeding do (0.16.0 playtest: they came out
         // fully grown). Feeding speeds it up; hatchlings don't take a role until grown (TribeRoles.recheck).
         c.hatchYoung(dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
@@ -663,7 +663,6 @@ public final class Tribes {
         c.setReefHome(sea);
         level.addFreshEntity(c);
         Ownership.assign(c, Owner.settlement(t.id()));
-        TribeUpgradeData.applyKin(c, TribeUpgradeData.of(level.getServer(), t.id())); // kin training (0.17)
         KinStories.tell(level.getServer(), c.getUUID(), dev.primordia.core.tribe.KinStory.Kind.HATCHED, "");
         c.celebrate();
         return c;
@@ -735,8 +734,10 @@ public final class Tribes {
         dev.primordia.neoforge.civ.Crews.forget(server, t.id());
         dev.primordia.neoforge.civ.war.Garrisons.forget(server, t.id());
         dev.primordia.neoforge.civ.Townsfolk.forget(server, t.id());
+        int spent = JobBodyData.forget(server, t.id());
         Rivals.forget(server, t.id()); // their camps stay standing as ruins
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (chief != null && spent > 0) Evolution.get(chief).spend(-spent).ifPresent(d -> Evolution.set(chief, d));
         if (chief != null) Notify.event(chief, "tribe", "tribe.tribes.has_disbanded_totem_stands", t.name(), TribeRules.FOUNDING_DNA);
     }
 
@@ -880,13 +881,13 @@ public final class Tribes {
                     (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).ability, evo.dna(), TribeRules.FOUNDING_DNA,
                     joining, Math.min(TribeRules.BASE_FOOD_CAP, nest.map(NestBlockEntity::food).orElse(0)),
                     0, TribeRules.populationCap(0, maxMembers()), 0, TribeRules.BASE_FOOD_CAP, false, TribeRules.FREE_KIN, 0,
-                    true, 0, 0, List.of(), cardView(p), 0, 0, dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
+                    true, 0, List.of(), cardView(p), 0, 0, dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         } else {
             Tribe t = tribe.get();
             boolean chief = t.chief().equals(p.getUUID());
             boolean hearthbound = t.copy().effectiveStyle() == StageGoals.Style.KINDRED;
             String refusal = !chief ? "Only the chief can hatch kin."
-                    : t.paidHatchRefusal(evo.dna(), maxMembers(p.server, t.id()), hearthbound).map(Tribes::hatchRefusal).orElse("");
+                    : t.paidHatchRefusal(maxMembers(p.server, t.id()), hearthbound).map(Tribes::hatchRefusal).orElse("");
             List<dev.primordia.neoforge.network.OpenTotemPayload.Member> members = new ArrayList<>();
             for (TribeMember m : t.members()) {
                 var e = level.getEntity(m.id());
@@ -897,7 +898,7 @@ public final class Tribes {
             StageGoals.Style s = t.copy().effectiveStyle();
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), true, t.name(), refusal, s.displayName, s.ability,
                     evo.dna(), TribeRules.FOUNDING_DNA, 0, 0, t.population(), t.cap(maxMembers(p.server, t.id())), t.food(), foodCap(p.server, t), t.starving(),
-                    TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), TribeRules.HATCH_DNA, members,
+                    TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), members,
                     chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t), dev.primordia.core.civ.war.RosterRules.eats(dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.id()).roster().size()), chief ? ChiefPowers.view(p) : dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         }
         if (p.connection.hasChannel(msg)) { // test players have no client
@@ -938,8 +939,6 @@ public final class Tribes {
         List<TribeRoles.RoleRow> rows = TribeRoles.rows(server, t.id());
         for (TribeRoles.RoleRow r : rows)
             roles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Role(r.role(), r.unlocked(), r.hint(), r.target(), r.count(),
-                    TribeUpgradeData.of(server, t.id()).rank(r.role()),
-                    dev.primordia.core.tribe.TribeUpgrades.shownMasteryDna(TribeUpgradeData.of(server, t.id()), r.role(), TribeUpgradeData.hasTown(server, t.id())),
                     r.icon(), r.locked(), dev.primordia.neoforge.job.JobToday.of(server, t.id(), r.role()), r.weapon()));
         List<TribeRoles.Worker> ws = TribeRoles.workers(server, t, rows.stream().map(TribeRoles.RoleRow::role).toList());
         List<dev.primordia.neoforge.network.TotemTabsPayload.Worker> workers = new ArrayList<>();
@@ -984,8 +983,6 @@ public final class Tribes {
         }
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
                 TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.needed(),
-                TribeUpgradeData.of(server, t.id()).kinTier(),
-                dev.primordia.core.tribe.TribeUpgrades.shownKinDna(TribeUpgradeData.of(server, t.id()), TribeUpgradeData.hasTown(server, t.id())),
                 TribeRoles.work(server, t).auto(), new dev.primordia.neoforge.network.TotemTabsPayload.Needs(n.foodDays(), n.materials(), n.safety(), n.pulling(), n.hands()),
                 workers, dev.primordia.neoforge.civ.JobBoards.Data.get(server).of(t.id()).size(), dev.primordia.neoforge.civ.JobBoards.jobsFirst(p),
                 campLine(server, t));
@@ -1070,7 +1067,6 @@ public final class Tribes {
             case FREE_PENDING -> "Your first kin are still hatching.";
             case FULL -> "The tribe is full. Build a Den for more room.";
             case NO_FOOD -> "Not enough food in the Totem.";
-            case NO_DNA -> "Not enough DNA.";
         };
     }
 
@@ -1181,9 +1177,6 @@ public final class Tribes {
                 try { CrewOrders.home(p, id, UUID.fromString(text.substring(0, bar)), text.substring(bar + 1)); }
                 catch (IllegalArgumentException ignored) {}
             });
-            case dev.primordia.neoforge.network.TotemActionPayload.UPGRADE -> totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id))
-                    .filter(t -> t.chief().equals(p.getUUID()))
-                    .ifPresent(t -> { if (text.equals("kin")) TribeUpgradeData.trainKin(p); else if (text.startsWith("mastery:")) TribeUpgradeData.master(p, text.substring(8)); });
             case dev.primordia.neoforge.network.TotemActionPayload.BUILD_HUT -> totem.tribe().ifPresent(id -> buildHut(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.CANCEL_HUT -> totem.tribe().ifPresent(id ->
                     TribeHuts.progress(p.server, id).ifPresent(h -> TribeHuts.cancel(p, id, h.order())));
@@ -1208,26 +1201,22 @@ public final class Tribes {
                 ? s.substring(0, dev.primordia.neoforge.network.TotemActionPayload.MAX_NAME) : s;
     }
 
-    /** A paid kin hatch by the chief: food from the Totem and DNA from the chief. */
+    /** A kin the chief hatches for food from the Totem. */
     public static boolean hatchPaid(ServerPlayer p, UUID tribeId) {
         TribeSavedData data = TribeSavedData.get(p.server);
         Optional<Tribe> found = data.get(tribeId).filter(t -> t.chief().equals(p.getUUID()));
         if (found.isEmpty()) return false;
         Tribe t = refreshed(p.server, found.get());
         boolean hearthbound = t.copy().effectiveStyle() == StageGoals.Style.KINDRED;
-        EvolutionData evo = Evolution.get(p);
-        Optional<Tribe.HatchRefusal> r = t.paidHatchRefusal(evo.dna(), maxMembers(p.server, t.id()), hearthbound);
+        Optional<Tribe.HatchRefusal> r = t.paidHatchRefusal(maxMembers(p.server, t.id()), hearthbound);
         ServerLevel level = levelOf(p.server, t);
         if (r.isPresent() || level == null || t.copy().body() == null) {
             r.ifPresent(x -> dev.primordia.neoforge.util.Notify.bar(p, Component.literal(hatchRefusal(x)).withStyle(ChatFormatting.RED)));
             return false;
         }
-        Optional<EvolutionData> paid = evo.spend(TribeRules.HATCH_DNA);
-        if (paid.isEmpty()) return false;
         CreatureEntity kin = spawnKin(level, t);
         if (kin == null) return false;
         if (dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(t.id()).isEmpty()) kin.hatchYoung(TribeRules.PAID_KIN_GROWTH_TICKS);
-        Evolution.set(p, paid.get());
         data.put(t.hatchPaid(kin.getUUID(), maxMembers(p.server, t.id()), hearthbound));
         return true;
     }
