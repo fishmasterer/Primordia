@@ -32,6 +32,7 @@ public final class NestFeatures {
         NestDawnPay.register();
         NestScouts.register();
         PackSkills.register();
+        CreatureStorage.register();
         Fainting.register();
         NestTravels.register();
     }

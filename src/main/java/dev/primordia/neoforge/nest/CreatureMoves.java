@@ -140,6 +140,8 @@ public final class CreatureMoves {
         var s = CreatureRecord.summary(t);
         var bond = new dev.primordia.core.companion.Bond();
         if (s.bondTimes().length > 0) bond.load(s.bondTimes(), s.want(), s.favourite());
+        if (place == OpenCreaturesPayload.STORAGE)
+            r = r.health(CreatureStorage.shownHealth(t, dev.primordia.neoforge.clock.WorldClock.now(p.server)));
         return r.might(dev.primordia.neoforge.entity.Mights.stored(p, r.genome(), bond));
     }
 
@@ -148,7 +150,7 @@ public final class CreatureMoves {
         var genome = summary.genome().flatMap(g -> GenomeCodecs.GENOME.parse(NbtOps.INSTANCE, g).result());
         String name = t.getString(CreatureEntity.TAG_GIVEN_NAME);
         if (name.isEmpty()) name = genome.map(dev.primordia.core.genome.Genome::name).orElse("?");
-        return new Row(place, t.getUUID("UUID"), name, genome, -1, true).service(summary.nestDays()); // stored: health not shown
+        return new Row(place, t.getUUID("UUID"), name, genome, -1, true).service(summary.nestDays()); // health: see row(p, place, t)
     }
 
     /** A move from the Creatures tab. Refusals are told on the action bar; the tab is sent again either way. */

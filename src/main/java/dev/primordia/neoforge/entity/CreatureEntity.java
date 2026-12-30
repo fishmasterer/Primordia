@@ -2034,6 +2034,7 @@ public class CreatureEntity extends TamableAnimal {
             brain.tick();
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 40)) growWithOwner();
+            if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, dev.primordia.core.companion.Resting.STEP)) dev.primordia.neoforge.nest.PackSkills.rest(this);
             // Never fights one its owner is winning over.
             if (ownerIsWooing(getTarget())) setTarget(null);
             if (noRoomFor > 0) noRoomFor--;

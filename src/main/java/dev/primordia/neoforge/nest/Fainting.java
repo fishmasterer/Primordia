@@ -152,6 +152,7 @@ public final class Fainting {
         c.nameIfKept();
         CompoundTag tag = new CompoundTag();
         c.saveWithoutId(tag);
+        CreatureStorage.markHealth(tag, Recovery.WAKES_AT);
         c.discard();
         Recovering r = new Recovering(tag, nest, resident && nest != null, hero ? (int) (Recovery.TICKS / (1 + Heroes.recovers(server, owner))) : nest == null ? Recovery.STORAGE_TICKS : Recovery.TICKS);
         CreatureStorage.get(server).recover(owner, r);
@@ -164,6 +165,7 @@ public final class Fainting {
         CreatureStorage storage = CreatureStorage.get(server);
         CompoundTag tag = storage.take(owner, id);
         if (tag == null) return;
+        CreatureStorage.markHealth(tag, Recovery.WAKES_AT);
         ServerPlayer p = server.getPlayerList().getPlayer(owner);
         GlobalPos nest = p != null && Nests.hasHome(p) ? p.getData(Primordia.HOME).get(0) : null;
         if (nest != null && !stands(server, owner, nest)) nest = null;
@@ -316,7 +318,8 @@ public final class Fainting {
         for (ServerPlayer p : level.players()) if (p.isSleeping()) sleptBy(p, storage, (int) Math.min(hours, Recovery.TICKS));
     }
 
-    static void sleptBy(ServerPlayer p, CreatureStorage storage, int ticks) {
+    public static void sleptBy(ServerPlayer p, CreatureStorage storage, int ticks) {
+        storage.slept(p.getUUID(), ticks);
         for (Recovering r : storage.recovering(p.getUUID())) {
             boolean there = r.nest == null || r.nest.dimension().equals(p.level().dimension())
                     && Math.hypot(r.nest.pos().getX() - p.getX(), r.nest.pos().getZ() - p.getZ()) <= dev.primordia.core.nest.NestLevels.radius(Math.max(1, NestLedger.level(p.server, r.nest)));

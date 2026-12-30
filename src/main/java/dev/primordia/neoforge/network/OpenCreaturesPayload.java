@@ -84,6 +84,10 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
             return new Row(place, id, name, genome, health, here, role, seasoned, clock, genome.isEmpty() ? 0 : dev.primordia.core.companion.Might.shown(might), hero);
         }
 
+        public Row health(float health) {
+            return new Row(place, id, name, genome, health, here, role, seasoned, clock, might, hero);
+        }
+
         public Row hero(boolean hero) {
             return new Row(place, id, name, genome, health, here, role, seasoned, clock, might, hero);
         }

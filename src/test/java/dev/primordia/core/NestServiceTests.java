@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.companion.FieldSkills;
+import dev.primordia.core.companion.Resting;
 import dev.primordia.core.nest.NestHealing;
 import dev.primordia.core.nest.NestRoles.Rating;
 import dev.primordia.core.nest.NestScouting;
@@ -93,6 +94,17 @@ public final class NestServiceTests {
         check("a food point per 4 health: " + food, food == 5);
     }
 
+    /** Hurt companions get well by themselves: in Storage within a day, beside their owner more slowly and only after a fight. */
+    private static void resting() {
+        check("a day in Storage heals all of it", Resting.inBox(0, Resting.BOX_TICKS) == 1 && Resting.inBox(0.5f, Resting.BOX_TICKS) == 1);
+        check("half a day heals half", Math.abs(Resting.inBox(0.25f, Resting.BOX_TICKS / 2) - 0.75f) < 1e-6);
+        check("no time, or a clock put back, takes nothing away", Resting.inBox(0.4f, 0) == 0.4f && Resting.inBox(0.4f, -5000) == 0.4f);
+        check("not in a fight, nor just after a blow", !Resting.mends(10_000, 0, true) && !Resting.mends(Resting.QUIET_TICKS - 1, 0, false)
+                && Resting.mends(Resting.QUIET_TICKS, 0, false));
+        float all = Resting.step(20) * Resting.WITH_YOU_TICKS / Resting.STEP;
+        check("beside its owner it is slower than Storage, and gets there", Math.abs(all - 20) < 1e-3 && Resting.WITH_YOU_TICKS > Resting.BOX_TICKS);
+    }
+
     public static void main(String[] args) {
         check("ten days make it Seasoned", NestService.seasoned(Map.of(Roles.GUARD, NestService.DAYS, Roles.HUNTER, NestService.DAYS - 1)).equals(List.of(Roles.GUARD)));
         var body = Map.of(Roles.GUARD, new Rating(Roles.GUARD, 0.8, 1), Roles.HUNTER, new Rating(Roles.HUNTER, 0.5, 0), Roles.GATHERER, new Rating(Roles.GATHERER, 1, 3));
@@ -116,6 +128,7 @@ public final class NestServiceTests {
         check("a better Scout sees farther", NestScouting.range(1) == 64 && NestScouting.range(3) == 128 && NestScouting.range(4) > NestScouting.range(3));
         fieldSkills();
         recovery();
+        resting();
         travel();
         System.out.println("Nest service tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
