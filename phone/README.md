@@ -136,6 +136,12 @@ JSON over a WebRTC data channel, each with `"v": 1` and a type `"t"`. Unknown ty
 
 From the phone, `game` `m` goes to the game the same way, and `quality` `max` caps the bitrate in bits a second.
 
+### Bad connections
+
+- **Falling behind** (`Backlog.swift`). Twenty times a second the Mac sends a beat on a data channel of its own, `beat`, and the page sends it straight back. When one is 200 ms late the Mac makes no new pictures until the phone has caught up, so nothing piles up on the way. How the beats came back says whether the link got slower (the bitrate and the picture follow at once), was only gone for a moment, or simply got longer. The page asks for the channel with `beats` in its offer; an older page gets none.
+- **Bitrate and size** (`Session.adapt`, `chooseLevel`). Strain takes the bitrate down once a second, calm brings it back. Auto and Sharp both go to a smaller picture when there is too little for the one they have, Sharp a little later, and go back up.
+- **The sign.** "Weak connection" shows after two bad seconds and goes after four good ones (`judgeLink` in `app.js`).
+
 The log is `~/Library/Logs/Primordia Link.log`.
 
 ### iPhones
@@ -178,6 +184,18 @@ node --experimental-websocket phone/test/shots.mjs design picture-of-the-game.pn
 
 ```bash
 phone/test/players.sh
+```
+
+`badlink.sh` shows the picture on a bad connection: suddenly slow, gone for four seconds, losing packets, and far away. No game and no permissions are needed, only `build.sh --blind` first. It will not run while somebody is playing, and stops when somebody begins. `badlink.mjs` is the bad connection by itself.
+
+```bash
+phone/test/badlink.sh sharp slow stall lossy far
+```
+
+`test/backlog` checks the rule for holding the picture back:
+
+```bash
+swiftc phone/mac/Sources/Backlog.swift phone/test/backlog/main.swift -o "$TMPDIR/backlog" && "$TMPDIR/backlog"
 ```
 
 `test/fence` checks when a player counts as having left the world:

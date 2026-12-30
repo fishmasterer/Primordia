@@ -13,7 +13,7 @@ final class Session {
     private var source: MediaSource?, target: Target?
     private let video = VideoEncoder(), audio = AudioEncoder(), input = Input(), bridge: Bridge
     private var level = Level.balanced, choice = "auto", shape: Double?, lines = 1200.0, resizes = 0
-    private var poorFor = 0, goodFor = 0, patience = 15, wentUp = Date.distantPast, sentLast = 0
+    private var poorFor = 0, goodFor = 0, patience = 10, wentUp = Date.distantPast, sentLast = 0
     private let encodeQ = DispatchQueue(label: "encode", qos: .userInteractive), audioQ = DispatchQueue(label: "audio.encode", qos: .userInteractive)
     private var last: (CVPixelBuffer, CMTime)? // encodeQ
     private var lastSent = CMTime.zero // encodeQ
@@ -24,9 +24,10 @@ final class Session {
     private let lock = NSLock()
     private var nCaptured = 0, nSent = 0, bytes = 0, encodeMs = 0.0, nAudio = 0, estimate = 0
     private var calm = 0
+    private var backlog = Backlog(), beats: Timer?, held = false, nHeld = 0 // held: under the lock
 
-    init?(bindAddress: String, standIn: StandInWindow, synthetic: Bool, game: Game?) {
-        guard let t = WebRTCTransport(bindAddress: bindAddress) else { return nil }
+    init?(bindAddress: String, beats: Bool, standIn: StandInWindow, synthetic: Bool, game: Game?) {
+        guard let t = WebRTCTransport(bindAddress: bindAddress, beats: beats) else { return nil }
         bridge = Bridge(port: game?.bridgePort ?? Bridge.solo)
         transport = t; self.standIn = standIn; self.synthetic = synthetic; self.game = game
         t.onOpen = { [weak self] in DispatchQueue.main.async { self?.opened() } }
@@ -34,6 +35,7 @@ final class Session {
         t.onMessage = { [weak self] d in DispatchQueue.main.async { self?.received(d) } }
         t.onKeyframeNeeded = { [weak self] in DispatchQueue.main.async { self?.keyframe() } }
         t.onBandwidth = { [weak self] b in guard let self else { return }; lock.lock(); estimate = b; lock.unlock() }
+        t.onBeat = { [weak self] n in DispatchQueue.main.async { self?.backlog.back(n, at: Self.clock); self?.keepUp() } }
         video.output = { [weak self] d, pts in
             guard let self else { return }
             transport.sendVideo(d, at: pts.seconds)
@@ -62,7 +64,31 @@ final class Session {
         }
         pickSource()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
+        beats = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            transport.sendBeat(backlog.beat(at: Self.clock)); keepUp()
+        }
     }
+    private static var clock: Double { CMClockGetTime(CMClockGetHostTimeClock()).seconds }
+    /// Twenty times a second. Whatever is sent while the link is stuck only waits in it, and everything after that comes late.
+    private func keepUp() {
+        guard !ended, backlog.judge(at: Self.clock, alive: Date().timeIntervalSince(lastHeard) < 1.5) else { return }
+        let now = Self.clock, h = backlog.held; lock.lock(); held = h; lock.unlock()
+        if h { nHeld += 1; return }
+        // A hiccup only costs a few pictures. A longer one tells what the link can carry.
+        let long = backlog.length(at: now), was = video.bitrate, part = backlog.share ?? 0.5
+        if long > 0.25, part < 0.9 {
+            calm = 0; video.setBitrate(max(floor, min(was, Int(Double(was) * 0.8 * part))))
+            if choice == "auto" || choice == "sharp" { var l = level; while video.bitrate < least(l), let b = l.below { l = b }; if l != level { use(l, keep: true) } }
+        }
+        if long > 0.25 { log(String(format: "picture held for %.0f ms, %.0f%% got through, usual %.0f ms, target %d", long * 1000, part * 100, backlog.usual * 1000, video.bitrate / 1000)) }
+        // Starting afresh, the phone stops asking for what got lost on the way.
+        if long > 0.5 { video.requestKeyframe() }
+        encodeQ.async { [weak self] in self?.repeatLast() }
+    }
+    private var isHeld: Bool { lock.lock(); defer { lock.unlock() }; return held }
+    /// The least worth trying. The smallest picture still works with less.
+    private var floor: Int { level == .saver ? 300_000 : 600_000 }
 
     func send(_ o: [String: Any]) {
         var m = o; m["v"] = Self.protocolVersion
@@ -94,7 +120,7 @@ final class Session {
         case "picture":
             if let a = num("aspect"), a > 0, abs(min(max(a, 1.5), 2.3) - (shape ?? 0)) > 0.03 { shape = min(max(a, 1.5), 2.3); resizes = 0 }
             if let p = num("px") { let l = Self.lines(p); if l != lines { lines = l; resizes = 0 } }
-            if let c = m["choice"] as? String, c != choice || !pictureAsked { pictureAsked = true; choice = c; patience = 15; use(wanted) } else { tellLevel() }
+            if let c = m["choice"] as? String, c != choice || !pictureAsked { pictureAsked = true; choice = c; patience = 10; use(wanted) } else { tellLevel() }
         case "quality": if let q = num("max") { choice = "old"; use(q < 2_000_000 ? .saver : .balanced) } // pages from before "picture"
         case "bye": end("phone left")
         case "stop": onStop?(); end("stopped from the phone")
@@ -139,7 +165,7 @@ final class Session {
     }
     /// Screen capture sends nothing while the picture stands still, so resend the last frame when needed.
     private func repeatLast() {
-        guard let (px, _) = last else { return }
+        guard let (px, _) = last, !isHeld else { return }
         let now = CMClockGetTime(CMClockGetHostTimeClock())
         if (now - lastSent).seconds > 0.1 { lastSent = now; video.encode(px, now) }
     }
@@ -147,20 +173,21 @@ final class Session {
     /// otherwise climb back. The browser's own estimate only follows what we send, so by itself it would drag a calm picture down.
     private func adapt(rtt: Double, best: Double, lost: Double, received: Double, fps: Double) {
         // A phone's radio naps while the picture stands still, and its replies are late then. That says nothing about the link.
-        let strained = lost > max(3, received * 0.02) || rtt > best + 60 && (received > 30 || sentLast > 20)
+        let strained = backlog.held || lost > max(3, received * 0.02) || rtt > max(best, backlog.usual.isFinite ? backlog.usual * 1000 : 0) + 100 && (received > 30 || sentLast > 20)
         lock.lock(); let est = estimate; lock.unlock()
         var b = video.bitrate
         if strained { b = min(b * 3 / 4, est > 0 ? est : b); calm = 0 } else { calm += 1; if calm > 2 { b = b * 11 / 10 } }
-        b = min(max(b, 600_000), level.most)
+        b = min(max(b, floor), level.most)
         if strained { log(String(format: "link strained: rtt=%.0f best=%.0f lost=%.0f of %.0f, target %d", rtt, best, lost, received, b / 1000)) }
         if b != video.bitrate { video.setBitrate(b) }
-        if choice == "auto", source != nil { chooseLevel(strained: strained, fps: fps) }
+        if choice == "auto" || choice == "sharp", source != nil { chooseLevel(strained: strained, fps: fps) }
     }
     /// Auto: a step softer when the link or the phone cannot keep up for a few seconds, a step sharper after a calm while.
+    /// Sharp does the same, but holds on for longer: a small whole picture beats a big one in blocks.
     /// Each time sharper turns out too much, wait twice as long before the next try.
     private func chooseLevel(strained: Bool, fps: Double) {
         let b = video.bitrate, slow = sentLast > level.fps * 3 / 4 && fps > 0 && fps < Double(sentLast) * 0.7
-        poorFor = b < level.least || slow ? poorFor + 1 : 0
+        poorFor = b < least(level) || slow ? poorFor + 1 : 0
         if poorFor >= 4, let l = level.below {
             if Date().timeIntervalSince(wentUp) < 60 { patience = min(patience * 2, 240) }
             use(l)
@@ -169,6 +196,7 @@ final class Session {
             if goodFor >= patience { wentUp = Date(); use(l) }
         }
     }
+    private func least(_ l: Level) -> Int { choice == "sharp" && l == .sharp ? l.least * 2 / 3 : l.least }
     private var pictureAsked = false
     /// The sharpest there is room for on the Mac, with everybody who is playing.
     var ceiling = Level.sharp {
@@ -180,11 +208,12 @@ final class Session {
     }
     private var wanted: Level { let l = Level(rawValue: choice) ?? .sharp; return l.order > ceiling.order ? ceiling : l }
     private func tellLevel() { send(["t": "picture", "level": level.rawValue]) }
-    private func use(_ l: Level) {
+    /// `keep`: the bitrate is right as it is.
+    private func use(_ l: Level, keep: Bool = false) {
         poorFor = 0; goodFor = 0
         if l != level { log("picture: \(l.rawValue) (\(choice))") }
         // Sharp needs more from its first picture on. The next strain takes it back if that was too much.
-        level = l; video.setBitrate(min(max(video.bitrate, l.least * 2), l.most))
+        level = l; if !keep { video.setBitrate(min(max(video.bitrate, l.least * 2), l.most)) }
         source?.set(l); tellLevel()
     }
     /// How many lines to draw for a phone with so many: the same, because the least bit of stretching on the phone makes every edge soft.
@@ -254,7 +283,7 @@ final class Session {
         s.onVideo = { [weak self] px, pts in
             guard let self else { return }
             lock.lock(); nCaptured += 1; lock.unlock()
-            encodeQ.async { self.last = (px, pts); if pts > self.lastSent { self.lastSent = pts; self.video.encode(px, pts) } }
+            encodeQ.async { self.last = (px, pts); if pts > self.lastSent, !self.isHeld { self.lastSent = pts; self.video.encode(px, pts) } }
         }
         s.onAudio = { [weak self] a, at in self?.audioQ.async { self?.audio?.push(a, at: at) } }
         s.onStopped = { [weak self] why in DispatchQueue.main.async { log("capture stopped: \(why)"); self?.source = nil; self?.target = nil } }
@@ -281,7 +310,8 @@ final class Session {
         lock.lock(); let c = nCaptured, s = nSent, b = bytes, e = encodeMs, a = nAudio
         sentLast = s; nCaptured = 0; nSent = 0; bytes = 0; encodeMs = 0; nAudio = 0; lock.unlock()
         let enc = s > 0 ? e / Double(s) : 0
-        send(["t": "mac", "captured": c, "sent": s, "encodeMs": enc, "target": video.bitrate])
+        send(["t": "mac", "captured": c, "sent": s, "encodeMs": enc, "target": video.bitrate, "held": nHeld > 0 || backlog.held])
+        nHeld = 0
         if ticks % 5 == 0 { log(String(format: "mac: captured=%d sent=%d audio=%d kbps=%d target=%d capture-to-sent=%.1fms bright=%.2f", c, s, a, b * 8 / 1000, video.bitrate / 1000, enc, Brightness.now ?? -1)) }
     }
 
@@ -289,7 +319,7 @@ final class Session {
         guard !ended else { return }
         ended = true; log("session ended: \(why)")
         bridge.onUp = nil; bridge.onMessage = nil; bridge.close()
-        timer?.invalidate(); source?.stop(); source = nil; standIn.onClick = nil; standIn.hide()
+        timer?.invalidate(); beats?.invalidate(); source?.stop(); source = nil; standIn.onClick = nil; standIn.hide()
         encodeQ.async { [video] in video.stop() }
         transport.close()
         onEnded?(why)

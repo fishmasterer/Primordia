@@ -176,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let ip = info?.ip else { return done(.text(503, "Tailscale is not running on the Mac")) }
         let place: Seat
         switch find(j, phone) { case .success(let p): place = p; case .failure(let no): return done(.text(409, no.why)) }
-        guard let s = Session(bindAddress: ip, standIn: standIn, synthetic: synthetic, game: place.game) else { return done(.text(503, "Tailscale is not running on the Mac")) }
+        guard let s = Session(bindAddress: ip, beats: (j["beats"] as? Int ?? 0) > 0, standIn: standIn, synthetic: synthetic, game: place.game) else { return done(.text(503, "Tailscale is not running on the Mac")) }
         if let old = place.session { old.send(["t": "replaced"]); old.end("another phone took over") }
         // One game at a time for each phone: it may have gone from one to the other without a goodbye.
         for o in seats where o !== place && o.phone == phone { o.session?.end("the phone plays something else") }

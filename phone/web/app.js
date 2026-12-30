@@ -4,7 +4,7 @@ const VERSION = 1;
 const $ = id => document.getElementById(id);
 const video = $('video'), audio = $('audio');
 let pc = null, channel = null, wanted = false, attempt = 0, retryTimer = 0, noteTimer = 0;
-let misses = 0, showMs = 0, rtt = 0, best = Infinity, clockOffset = 0, mac = {}, isTest = false, prev = null, trueDelay = [];
+let misses = 0, showMs = 0, rtt = 0, best = Infinity, quickest = Infinity, answers = [], clockOffset = 0, mac = {}, isTest = false, prev = null, trueDelay = [];
 const inApp = /PrimordiaApp\//.test(navigator.userAgent); // the Android app, which brings its own way to the Mac
 const now = () => performance.timeOrigin + performance.now();
 window.link = { stats: {}, events: [] }; // for looking at from a debugger
@@ -127,7 +127,7 @@ async function connect() {
   const mine = ++attempt;
   drop();
   try {
-    const offer = await post('/api/offer', mode === 'shared' ? { mode, name: player, phone, aspect: aspect(), px: px() } : { mode, phone, aspect: aspect(), px: px() });
+    const offer = await post('/api/offer', mode === 'shared' ? { mode, name: player, phone, aspect: aspect(), px: px(), beats: 1 } : { mode, beats: 1, phone, aspect: aspect(), px: px() });
     if (mine !== attempt) return;
     const p = pc = new RTCPeerConnection();
     p.ontrack = e => {
@@ -139,6 +139,8 @@ async function connect() {
       el.play().catch(e => { if (e.name === 'NotAllowedError') overlay('Your phone needs one more tap for picture and sound', null, 'Continue'); });
     };
     p.ondatachannel = e => {
+      // Sent straight back, so that the Mac knows how far behind the picture is.
+      if (e.channel.label === 'beat') { const b = e.channel; b.onmessage = m => { if (b.readyState === 'open') b.send(m.data); }; return; }
       channel = e.channel;
       channel.onmessage = m => receive(JSON.parse(m.data));
       channel.onopen = () => { misses = 0; note(''); ping(); if (document.hidden) send('hidden', { on: true }); };
@@ -156,8 +158,8 @@ async function connect() {
   }
 }
 function drop() {
-  controls.bridge(false);
-  seenAt = performance.now(); const p = pc; pc = null; channel = null; prev = null; link.stats = {}; best = Infinity; trueDelay = []; still = 0; repairs = [];
+  controls.bridge(false); asked = []; poor = 0; $('weak').hidden = true;
+  seenAt = performance.now(); const p = pc; pc = null; channel = null; prev = null; link.stats = {}; best = quickest = Infinity; answers = []; trueDelay = []; still = 0; repairs = [];
   if (p) { p.onconnectionstatechange = null; p.close(); }
 }
 function lost(why) {
@@ -174,8 +176,10 @@ function receive(m) {
   link.events.push(m); if (link.events.length > 200) link.events.shift();
   switch (m.t) {
     case 'pong': {
-      const t = now(); rtt = t - m.c;
-      if (rtt <= best + 1) { best = Math.min(best, rtt); clockOffset = m.s - (m.c + t) / 2; } // Mac clock minus ours
+      const t = now(); rtt = t - m.c; asked = asked.filter(c => c > m.c);
+      // The best of the last while, not of all time: a phone that goes from Wi-Fi to a slower network must not count as strained for ever.
+      answers.push(rtt); if (answers.length > 12) answers.shift(); best = Math.min(...answers);
+      if (rtt <= quickest + 1) { quickest = Math.min(quickest, rtt); clockOffset = m.s - (m.c + t) / 2; } // Mac clock minus ours
       break;
     }
     case 'mac': mac = m; break;
@@ -203,14 +207,14 @@ function finish(sub, ok = null) {
 }
 
 // The menu behind the crest.
-let asked = 0;
-function calmStop() { clearTimeout(asked); asked = 0; $('stop').textContent = 'Stop'; $('stop').classList.remove('asked'); $('back').textContent = 'Keep playing'; }
+let sure = 0;
+function calmStop() { clearTimeout(sure); sure = 0; $('stop').textContent = 'Stop'; $('stop').classList.remove('asked'); $('back').textContent = 'Keep playing'; }
 $('menu').addEventListener('click', () => { calmStop(); $('sheet').hidden = false; $('lrow').hidden = !controls.on; controls.letGo(); });
 $('back').addEventListener('click', () => { $('sheet').hidden = $('csheet').hidden = true; });
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').hidden = $('csheet').hidden = true; });
 $('stop').addEventListener('click', () => {
   // Two taps, so a stray thumb does not end the game.
-  if (!asked) { $('stop').textContent = 'Save and stop'; $('stop').classList.add('asked'); $('back').textContent = 'Back'; asked = setTimeout(calmStop, 4000); return; }
+  if (!sure) { $('stop').textContent = 'Save and stop'; $('stop').classList.add('asked'); $('back').textContent = 'Back'; sure = setTimeout(calmStop, 4000); return; }
   calmStop(); send('stop'); setTimeout(() => finish(mode === 'shared' ? 'You left the shared world' : 'Your Mac is saving your world'), 150);
 });
 $('sound').addEventListener('click', () => {
@@ -220,7 +224,7 @@ $('sound').addEventListener('click', () => {
 const PICTURE = { auto: 'Auto', sharp: 'Sharp', balanced: 'Balanced', saver: 'Save data' };
 let choice = 'auto', level = ''; try { choice = localStorage.picture || (localStorage.saver === '1' ? 'saver' : 'auto'); } catch { /* private window */ }
 if (!PICTURE[choice]) choice = 'auto';
-function showPicture() { $('quality').textContent = PICTURE[choice] + (choice === 'auto' && PICTURE[level] ? `: ${PICTURE[level].toLowerCase()}` : ''); }
+function showPicture() { $('quality').textContent = PICTURE[choice] + ((choice === 'auto' || choice === 'sharp') && level !== choice && PICTURE[level] ? `: ${PICTURE[level].toLowerCase()}` : ''); }
 /** The part of the screen the picture may fill: all of it but the notch, and as much on the other side to stay in the middle. Only known when held sideways. */
 function aspect() {
   const w = innerWidth, h = innerHeight, e = $('edge').getBoundingClientRect();
@@ -247,7 +251,16 @@ $('csheet').addEventListener('click', e => { if (e.target === $('csheet')) $('cs
 
 $('again').addEventListener('click', () => { if (action) action(); });
 // The numbers let the Mac pick a bitrate the connection can carry.
-function ping(lost = 0, received = 0) { send('ping', { c: now(), rtt, best: Number.isFinite(best) ? best : rtt, lost, received, fps: link.stats.fps || 0 }); }
+let asked = [], poor = 0;
+function ping(lost = 0, received = 0) {
+  if (channel && channel.readyState === 'open') { const c = now(); asked.push(c); judgeLink(lost, received); send('ping', { c, rtt, best: Number.isFinite(best) ? best : rtt, lost, received, fps: link.stats.fps || 0 }); }
+}
+/** The sign comes up after two bad seconds, and goes after four good ones. A phone's radio naps while the picture stands still: late answers mean nothing then. */
+function judgeLink(lost, received) {
+  const bad = now() - asked[0] > 1500 || mac.held || lost > Math.max(5, received * 0.05) || rtt > best + 150 && received > 30;
+  poor = bad ? Math.min(poor + 1, 5) : Math.max(0, poor - 1);
+  if (poor >= 2 || !poor) $('weak').hidden = !poor || !$('wait').hidden || !$('start').hidden;
+}
 
 // The test picture carries the time it was drawn as 24 black and white blocks; read it back for the true delay.
 const cv = document.createElement('canvas'); cv.width = 24; cv.height = 1;

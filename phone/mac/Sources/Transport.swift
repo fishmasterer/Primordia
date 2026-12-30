@@ -9,21 +9,25 @@ protocol Transport: AnyObject {
     var onKeyframeNeeded: (() -> Void)? { get set }
     /// The phone's estimate of what the link can carry, in bits per second.
     var onBandwidth: ((Int) -> Void)? { get set }
+    /// A beat came back from the phone.
+    var onBeat: ((Int) -> Void)? { get set }
     /// H.264 access unit, NAL units prefixed with 4-byte lengths. Time in seconds on the host clock.
     func sendVideo(_ data: Data, at time: Double)
     /// One Opus packet. Time in 48 kHz samples.
     func sendAudio(_ data: Data, sampleTime: UInt32)
     func sendMessage(_ data: Data)
+    /// A tiny message the phone sends straight back. One that gets lost is not sent again.
+    func sendBeat(_ n: Int)
     func close()
 }
 
 /// WebRTC through libdatachannel. Media sockets are bound to the Tailscale address only.
 final class WebRTCTransport: Transport {
     var onOpen: (() -> Void)?, onClose: (() -> Void)?, onMessage: ((Data) -> Void)?
-    var onKeyframeNeeded: (() -> Void)?, onBandwidth: ((Int) -> Void)?
+    var onKeyframeNeeded: (() -> Void)?, onBandwidth: ((Int) -> Void)?, onBeat: ((Int) -> Void)?
 
     private let pc: Int32
-    private var video: Int32 = -1, audio: Int32 = -1, channel: Int32 = -1
+    private var video: Int32 = -1, audio: Int32 = -1, channel: Int32 = -1, beat: Int32 = -1
     private var closed = false
     private var offerReady: ((String?) -> Void)?
 
@@ -38,7 +42,8 @@ final class WebRTCTransport: Transport {
         rtcInitLogger(RTC_LOG_WARNING) { _, m in if let m { log("rtc: \(String(cString: m))") } }
     }
 
-    init?(bindAddress: String) {
+    /// `beats`: only for a page that knows them, an older one would take their channel for the one with the messages.
+    init?(bindAddress: String, beats: Bool) {
         let id: Int32 = bindAddress.withCString { addr in
             var c = rtcConfiguration(); c.bindAddress = addr; c.disableAutoNegotiation = true; c.mtu = 1280
             c.portRangeBegin = 47820; c.portRangeEnd = 47839 // UDP; a small fixed range, so that a Tailscale rule for guests can name it
@@ -55,7 +60,7 @@ final class WebRTCTransport: Transport {
         packetizer(video, ssrc: 1001, payload: 102, clock: 90000, rtcSetH264Packetizer)
         packetizer(audio, ssrc: 1002, payload: 111, clock: 48000, rtcSetOpusPacketizer)
         for t in [video, audio] { rtcChainRtcpSrReporter(t); register(t) }
-        rtcChainRtcpNackResponder(video, 1024)
+        rtcChainRtcpNackResponder(video, 512)
         rtcChainPliHandler(video) { id, _ in WebRTCTransport.find(id)?.onKeyframeNeeded?() }
         rtcChainRembHandler(video) { id, bps, _ in WebRTCTransport.find(id)?.onBandwidth?(Int(bps)) }
 
@@ -64,6 +69,13 @@ final class WebRTCTransport: Transport {
             guard let m, let t = WebRTCTransport.find(id) else { return }
             // Negative size means a null-terminated text message.
             t.onMessage?(size < 0 ? Data(bytes: m, count: strlen(m)) : Data(bytes: m, count: Int(size)))
+        }
+        if beats {
+            var i = rtcDataChannelInit(); i.reliability.unordered = true; i.reliability.unreliable = true; i.reliability.maxRetransmits = 0
+            beat = rtcCreateDataChannelEx(pc, "beat", &i); register(beat)
+            rtcSetMessageCallback(beat) { id, m, size, _ in
+                if let m, size < 0, let n = Int(String(cString: m)) { WebRTCTransport.find(id)?.onBeat?(n) }
+            }
         }
         rtcSetOpenCallback(channel) { id, _ in WebRTCTransport.find(id)?.onOpen?() }
         rtcSetStateChangeCallback(pc) { id, s, _ in
@@ -119,12 +131,16 @@ final class WebRTCTransport: Transport {
         var s = data; s.append(0)
         s.withUnsafeBytes { _ = rtcSendMessage(channel, $0.bindMemory(to: CChar.self).baseAddress, -1) }
     }
+    func sendBeat(_ n: Int) {
+        guard !closed, beat >= 0, rtcIsOpen(beat) else { return }
+        _ = rtcSendMessage(beat, String(n), -1)
+    }
     /// Not to be called from one of the callbacks above: hop to another queue first.
     func close() {
         guard !closed else { return }
         closed = true
-        onOpen = nil; onClose = nil; onMessage = nil; onKeyframeNeeded = nil; onBandwidth = nil
+        onOpen = nil; onClose = nil; onMessage = nil; onKeyframeNeeded = nil; onBandwidth = nil; onBeat = nil
         rtcClosePeerConnection(pc); rtcDeletePeerConnection(pc)
-        Self.lock.lock(); for i in [pc, video, audio, channel] { Self.byID[i] = nil }; Self.lock.unlock()
+        Self.lock.lock(); for i in [pc, video, audio, channel, beat] { Self.byID[i] = nil }; Self.lock.unlock()
     }
 }

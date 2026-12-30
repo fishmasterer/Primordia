@@ -136,21 +136,47 @@ final class WindowSource: NSObject, MediaSource, SCStreamOutput, SCStreamDelegat
 final class SyntheticSource: MediaSource {
     var onVideo: ((CVPixelBuffer, CMTime) -> Void)?, onAudio: (([Float], Double) -> Void)?, onStopped: ((String) -> Void)?
     private var timers: [DispatchSourceTimer] = []
-    private var pool: CVPixelBufferPool?, cache: CVMetalTextureCache?
+    private var pool: CVPixelBufferPool?, cache: CVMetalTextureCache?, size = (w: 1280, h: 720)
+    private let lock = NSLock()
+    /// PRIMORDIA_BUSY=1: a picture as hard to send as a moving game, for tests on a bad connection.
+    private let busy: [UInt32]? = ProcessInfo.processInfo.environment["PRIMORDIA_BUSY"] == nil ? nil : (0..<(1 << 18)).map { _ in
+        let v = UInt32.random(in: 90...150); return 0xff000000 | v << 16 | (v + .random(in: 0...24)) << 8 | v
+    }
+    private var frame = 0
+
+    private func makePool() {
+        CVPixelBufferPoolCreate(nil, nil, [kCVPixelBufferWidthKey: size.w, kCVPixelBufferHeightKey: size.h, kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_32BGRA,
+                                           kCVPixelBufferMetalCompatibilityKey: true, kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &pool)
+    }
+    func set(_ l: Level) {
+        lock.lock(); defer { lock.unlock() }
+        let h = l.lines, w = h * 16 / 9 / 2 * 2
+        if h != size.h { size = (w, h); makePool() }
+    }
+    /// Ground that slides past, with a band in it that is new in every picture.
+    private func fill(_ px: CVPixelBuffer, _ w: Int, _ h: Int, _ now: Double) {
+        guard let busy else { return }
+        CVPixelBufferLockBaseAddress(px, []); defer { CVPixelBufferUnlockBaseAddress(px, []) }
+        let p = CVPixelBufferGetBaseAddress(px)!.assumingMemoryBound(to: UInt32.self), row = CVPixelBufferGetBytesPerRow(px) / 4, shift = Int(now * 400), top = h / 4, tall = h / 2
+        frame += 1; let band = top + frame * 37 % tall
+        for y in top..<top + tall { let new = y >= band && y < band + tall / 16 ? frame &* 7919 : 0; for x in 0..<w { p[y * row + x] = busy[((y / 5) * 1031 + (x + shift) / 5 + new) & 0x3ffff] } }
+    }
 
     func start() async throws {
-        CVPixelBufferPoolCreate(nil, nil, [kCVPixelBufferWidthKey: 1280, kCVPixelBufferHeightKey: 720, kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_32BGRA,
-                                           kCVPixelBufferMetalCompatibilityKey: true, kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &pool)
+        makePool()
         CVMetalTextureCacheCreate(nil, nil, TestPicture.device, nil, &cache)
         every(1.0 / 60) { [weak self] in
-            guard let self, let pool, let cache else { return }
+            guard let self else { return }
+            lock.lock(); let pool = pool, size = size; lock.unlock()
+            guard let pool, let cache else { return }
             var px: CVPixelBuffer?, tex: CVMetalTexture?
             CVPixelBufferPoolCreatePixelBuffer(nil, pool, &px)
             guard let px else { return }
-            CVMetalTextureCacheCreateTextureFromImage(nil, cache, px, nil, .bgra8Unorm, 1280, 720, 0, &tex)
+            CVMetalTextureCacheCreateTextureFromImage(nil, cache, px, nil, .bgra8Unorm, size.w, size.h, 0, &tex)
             guard let tex, let t = CVMetalTextureGetTexture(tex) else { return }
             let now = CMClockGetTime(CMClockGetHostTimeClock())
             let cb = TestPicture.draw(into: t); cb.commit(); cb.waitUntilCompleted()
+            fill(px, size.w, size.h, now.seconds)
             onVideo?(px, now)
         }
         let t0 = CMClockGetTime(CMClockGetHostTimeClock()).seconds; var n: Int64 = 0

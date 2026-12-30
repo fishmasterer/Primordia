@@ -97,7 +97,7 @@ function Controls(tell, picture, spark) {
     const ctx = moving && !playing() ? 'afoot' : game && game.ctx;
     const steer = world && ctx !== 'downed' && ctx !== 'power'; stick.hidden = !steer || scheme === 'dpad'; cross.hidden = !steer || scheme !== 'dpad';
     const set = !world ? [] : (SETS[ctx] || SETS.other).filter(id => (!id.startsWith(P) || names[id] || moving) && (short(id) !== 'display4' || job(id).on || moving) && (short(id) !== 'stance' || caps.includes('buttons')) && !(tap && ctx !== 'helm' && ['key.attack', 'key.use'].includes(id)) && !(scheme === 'dpad' && id === 'key.sneak'));
-    const now = [scheme, moving, chosen, world, innerWidth, innerHeight, video.videoWidth, JSON.stringify([mine, names, game && game.gui]), ...set, ...set.map(id => job(id).name)].join();
+    const now = [scheme, moving, chosen, world, innerWidth, innerHeight, ...Object.values(picture()).map(Math.round), JSON.stringify([mine, names, game && game.gui]), ...set, ...set.map(id => job(id).name)].join();
     if (now === drawn) return jobs();
     const fresh = !drawn.includes(set.join()) || !set.length; drawn = now;
     pad.replaceChildren(...set.map(id => {
@@ -133,9 +133,10 @@ function Controls(tell, picture, spark) {
       const b = document.createElement('button'); b.dataset.id = id; b.className = 'key small'; b.setAttribute('aria-label', name); b.innerHTML = `<i style="--i:${SIGNS.indexOf(s)}"></i><span>${name}</span>`;
       b.style.cssText = `--k:${crisp(33, 22)}px;right:calc(max(env(safe-area-inset-right), 12px) + ${32 + (tall ? 0 : (i % 2) * 44)}px);top:calc(env(safe-area-inset-top) + ${70 + (tall ? i * step : (i >> 1) * 42)}px);opacity:${own('all', 'clear', 0.72)}`; return b;
     }));
-    const m = el('more'); m.style.cssText = `left:${Math.round(p.x + (g.w / 2 + 91) * k)}px;top:${Math.round(p.y + (g.h - 22) * k)}px;width:${Math.round(22 * k)}px;height:${Math.round(22 * k)}px`;
+    const m = el('more'); m.style.cssText = `left:${Math.round(p.x + (g.w / 2 + 91) * k)}px;top:${Math.round(p.y + p.h - 22 * k)}px;width:${Math.round(22 * k)}px;height:${Math.round(22 * k)}px`;
   }
-  addEventListener('resize', () => draw());
+  // The keys at the game's own bar and goals go where the picture is, and that changes without the window: its first frame, another shape, the keyboard.
+  addEventListener('resize', () => draw()); el('video').addEventListener('resize', () => draw());
 
   // Walking
   const reach = () => stick.offsetWidth * 0.36;
@@ -308,7 +309,7 @@ function Controls(tell, picture, spark) {
   // The picture moves up into what the keyboard leaves free.
   if (window.visualViewport) visualViewport.addEventListener('resize', () => {
     const v = visualViewport, open = document.activeElement === box && v.height < innerHeight - 80;
-    el('video').style.height = open ? `${v.height}px` : ''; scrollTo(0, 0);
+    el('video').style.height = open ? `${v.height}px` : ''; scrollTo(0, 0); draw();
   });
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });

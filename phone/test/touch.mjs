@@ -6,7 +6,7 @@ await cmd('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, devic
 await cmd('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
 await cmd('Page.navigate', { url }); await sleep(700);
 await js(`window.sent = []; channel = { readyState: 'open', send: s => { const m = JSON.parse(s); if (m.t === 'game') sent.push(m.m); } }; wanted = true; $('start').hidden = true; showState({ state: 'playing' });
-  Object.defineProperty(video, 'videoWidth', { value: 1280 }); Object.defineProperty(video, 'videoHeight', { value: 720 });`);
+  Object.defineProperty(video, 'videoWidth', { configurable: true, value: 1280 }); Object.defineProperty(video, 'videoHeight', { value: 720 });`);
 const state = (kind, ctx = null, typing = false) => js(`receive({ v: 1, t: 'game', m: { t: 'state', kind: '${kind}', ctx: ${ctx ? `'${ctx}'` : null}, typing: ${typing}, slot: 0, gui: { w: 427, h: 240 } } })`);
 await js(`receive({ v: 1, t: 'bridge', up: true }); receive({ v: 1, t: 'game', m: { t: 'hello', keys: ['heavy', 'evade', 'ability1', 'actions', 'journal', 'give_up'].map(k => ({ id: 'key.primordia.' + k, name: k })) } })`);
 const all = [], down = new Map(); let failed = 0;
@@ -67,6 +67,21 @@ await jobs({ [A + 'ability1']: { name: 'Dance', on: true, lit: true }, [A + 'abi
 check('a button takes its new name and glows', await seen('ability1') === 'Dance|key lit|', await seen('ability1')); check('a cooldown counts', await seen('ability2') === 'Call|key|3', await seen('ability2'));
 check('one that does nothing is dim', /key off/.test(await seen('heavy')), await seen('heavy')); check('the fourth display only when there is one', await seen('display4') === 'none', await seen('display4')); check('social key', await seen('stance') !== 'none', 0);
 await jobs({ [A + 'ability2']: { name: 'Call', on: true } }); check('and ends', await seen('ability2') === 'Call|key|', await seen('ability2'));
+// "..." opens the inventory: at the right end of the game's own bar, whatever happens to the picture.
+const bar = () => js(`(() => { const r = $('more').getBoundingClientRect(), p = picture(), k = p.w / gui, top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return JSON.stringify({ there: !$('more').hidden && !$('touch').hidden && Math.abs(r.x - (p.x + (gui / 2 + 91) * k)) < 2 && Math.abs(r.bottom - (p.y + p.h)) < 2 && Math.round(p.h) === innerHeight, onTop: top === $('more'), r: [r.x, r.y, r.width, r.height].map(Math.round), p }); })()`);
+await js('window.gui = 427');
+const inventory = async what => { const b = JSON.parse(await bar()); check('the inventory button ' + what, b.there && b.onTop, b); };
+await state('world', 'afoot'); await inventory('in the world');
+await js(`window.full = visualViewport.height; Object.defineProperty(visualViewport, 'height', { configurable: true, get: () => window.vh || full }); 0`);
+await state('chat', null, true); await js(`window.vh = 190; visualViewport.dispatchEvent(new Event('resize')); 0`); // the keyboard comes up
+await state('world', 'afoot'); await js(`window.vh = 0; visualViewport.dispatchEvent(new Event('resize')); 0`); await sleep(100); // the world is back before the keyboard is gone
+await inventory('after typing');
+const wide = () => js(`receive({ v: 1, t: 'game', m: { t: 'state', kind: 'world', ctx: 'afoot', typing: false, slot: 0, gui: { w: gui = 455, h: 240 } } }); 0`);
+await wide(); await js(`Object.defineProperty(video, 'videoWidth', { configurable: true, value: 1364 }); video.dispatchEvent(new Event('resize')); 0`); await sleep(100); await inventory('after the picture took another shape');
+await state('container'); await wide(); await inventory('after a screen');
+await js(`receive({ v: 1, t: 'bridge', up: false }); receive({ v: 1, t: 'bridge', up: true }); 0`); await wide(); await inventory('after coming back');
+await js(`note('Somebody has something to say that goes on for a good while, to be wide', 0); 0`); await inventory('with a note up'); await js(`note(''); 0`);
+await js(`Object.defineProperty(video, 'videoWidth', { configurable: true, value: 1280 }); 0`);
 // How sharp the picture is.
 await js(`window.sent = []; send = (t, d) => sent.push({ t, ...d }); choice = 'auto'; receive({ v: 1, t: 'source', name: 'x', test: false, quality: true }); receive({ v: 1, t: 'picture', level: 'sharp' }); 0`);
 check('the phone says its shape and choice', await js(`JSON.stringify(sent.find(m => m.t === 'picture'))`) === JSON.stringify({ t: 'picture', choice: 'auto', aspect: await js('+(innerWidth / innerHeight).toFixed(3)'), px: await js('Math.round(innerHeight * devicePixelRatio)') }), await js('JSON.stringify(sent)'));
