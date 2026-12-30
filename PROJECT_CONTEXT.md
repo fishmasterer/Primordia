@@ -73,6 +73,8 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   `tools/play/publish-build.sh build/libs/primordia-<version>.jar "short what's-new line"`.
   It pushes the jar to the public repo fishmasterer/primordia-builds (builds/ + latest.txt);
   `tools/play/Play Primordia.command` downloads the newest one on every launch.
+  Android phones with the phone pack do the same (`docs/phone-pack.md`). A release PR made by hand there changes
+  `phone/mods.txt` too: the new jar's sha256, two spaces, `builds/<jar>`.
 
 ## Status
 All four earlier stages are built and on main: Tide Pool, Creature, Tribe and Civilization. Voyage is being built
