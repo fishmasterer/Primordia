@@ -170,6 +170,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.tribe.TribeCards.NAME, SaveFormats.TRIBE_CARDS, dev.primordia.neoforge.tribe.TribeCards.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeSavedData.NAME, SaveFormats.TRIBES, dev.primordia.neoforge.tribe.TribeSavedData.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeUpgradeData.NAME, SaveFormats.TRIBE_UPGRADES, dev.primordia.neoforge.tribe.TribeUpgradeData.FACTORY);
+        world(dev.primordia.neoforge.tribe.JobBodyData.NAME, SaveFormats.TRIBE_BODIES, dev.primordia.neoforge.tribe.JobBodyData.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeWorkData.NAME, SaveFormats.TRIBE_WORK, dev.primordia.neoforge.tribe.TribeWorkData.FACTORY);
 
         world(dev.primordia.neoforge.wild.events.WildEventData.NAME, SaveFormats.WILD_EVENTS, dev.primordia.neoforge.wild.events.WildEventData.FACTORY);

@@ -14,8 +14,7 @@ import java.util.UUID;
  * so the core tests can check them.
  *
  * <ul>
- *   <li>Kin have {@link #KIN_SHARE} of their body's health and attack, so the chief stays the strongest in the
- *       village until it trains them. Kin training raises the share ({@link TribeUpgrades#KIN_TRAINING_BONUS}).</li>
+ *   <li>Kin are as strong as the body they have, so the way to better fighters is a better body for them ({@link JobBodies}).</li>
  *   <li>Hunters and guards fight with their role skill: each 0.1 of skill above or below 1.0 is 5% attack. A member
  *       holding a weapon ({@link Weapon}) hits that much harder; a guard with the shield (Watch Post) takes
  *       the armour of {@link #SHIELD_ARMOUR}.</li>
@@ -27,8 +26,6 @@ import java.util.UUID;
 public final class TribeCombatRules {
     private TribeCombatRules() {}
 
-    /** Kin health and attack as a share of their body's (spec: 75%). */
-    public static final double KIN_SHARE = 0.75;
     /** Attack per point of fighting skill away from 1.0: skill 1.5 is +25%, skill 0.5 is -25%. */
     public static final double ATTACK_PER_SKILL = 0.5;
     /** Armour a guard's shield gives. */
@@ -54,14 +51,6 @@ public final class TribeCombatRules {
     }
     /** The tool the healer carries. */
     public static final String HEALER_TOOL = "tribe_healer_staff";
-
-    /**
-     * Kin health and attack as an attribute multiplier change from their body's (ADD_MULTIPLIED_BASE): -0.25 untrained,
-     * then -0.10, +0.05 and +0.20 with the three Tribe training tiers: fully trained kin outgrow a 75% share.
-     */
-    public static double kinShareDelta(TribeUpgrades.State training) {
-        return KIN_SHARE - 1 + training.kinBonus();
-    }
 
     /** Whether a role fights with its skill. */
     public static boolean fighter(String role) {

@@ -8,7 +8,7 @@ import java.util.UUID;
 /**
  * What Civilization pays a creature in DNA: only for firsts, so there is nothing to farm. Each city won ({@link #CITIES} of
  * them), the first lord beaten, and the first battle won on each kind of land. In all it is about three fifths of what the stage
- * asks for in training and mastery (3,150). Kept as keys on the player beside those of {@link BodyGrowth}. Starting values, not playtested.
+ * asks for in training its people (3,150, until bodies for jobs took its place). Kept as keys on the player beside those of {@link BodyGrowth}. Starting values, not playtested.
  */
 public final class CivFirsts {
     private CivFirsts() {}
