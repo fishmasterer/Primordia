@@ -39,7 +39,7 @@ import java.util.function.Supplier;
  * whoever and whatever is in it, two lines about what is chosen with its buttons at their end, and for some pages a shelf. The Totem's
  * and the town's are {@link SceneScreen}s, the Nest's {@link NestSceneScreen}s.
  */
-abstract class PlaceScreen extends Screen implements CampView.Shown {
+abstract class PlaceScreen extends Screen implements CampView.Shown, Busy {
     static final int EDGE = 9, STEP = Fine.FRAME + 5, WHITE = 0xFFFFFAEA, SOFT = 0xFFCDBF9F, GOLD = 0xFFF0C766, GOOD = 0xFF8FD08A, BAD = 0xFFF09A7C;
 
     /** The size of the window, in fine pixels. */
@@ -256,6 +256,11 @@ abstract class PlaceScreen extends Screen implements CampView.Shown {
         if (b != null && b.id().equals(hot)) return b.who();
         List<Body> named = people.stream().filter(q -> q.id().equals(hot)).toList();
         return named.stream().map(Body::who).distinct().count() == 1 ? named.get(0).who() : null; // or all of one kind of troop
+    }
+
+    @Override
+    public void busy(Places to) {
+        for (Spot s : pressable) to.fine(s.x(), s.y(), s.w(), s.h());
     }
 
     @Override

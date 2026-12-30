@@ -77,6 +77,11 @@ public final class PhoneBridge {
     private static long frame, downAt = -1;
     private static Screen seen;
     private static String lastState = "";
+    /** Where the screen has something to tap, on which screen, and how many ticks ago that was looked at. */
+    private static JsonArray busy;
+    private static Screen busyOn;
+    private static int busyFor;
+    private static final int BUSY_TICKS = 5;
     private static boolean away;
 
     public static boolean on() {
@@ -296,6 +301,7 @@ public final class PhoneBridge {
         caps.add("world_ptr");
         caps.add("scheme");
         caps.add("buttons");
+        caps.add("busy");
         caps.add("away");
         hello.add("caps", caps);
         l.say(hello.toString());
@@ -529,6 +535,14 @@ public final class PhoneBridge {
         if (s == null) o.add("screen", com.google.gson.JsonNull.INSTANCE);
         else o.addProperty("screen", s.getClass().getSimpleName());
         o.addProperty("kind", kind(mc, s));
+        // Looked at a few times a second, or at once on a new screen: a list that is swiped along would say it every tick.
+        if (s == null) busy = null;
+        else if (busy == null || s != busyOn || ++busyFor >= BUSY_TICKS) {
+            busy = Busy.of(s);
+            busyFor = 0;
+        }
+        busyOn = s;
+        if (busy != null) o.add("busy", busy);
         String ctx = mc.player == null ? null : ctx();
         if (ctx == null) o.add("ctx", com.google.gson.JsonNull.INSTANCE);
         else o.addProperty("ctx", ctx);

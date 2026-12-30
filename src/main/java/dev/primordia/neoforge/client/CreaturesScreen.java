@@ -50,7 +50,7 @@ import static dev.primordia.neoforge.network.OpenCreaturesPayload.STORAGE;
  * are the other things that can be done, and a face can be dragged onto the name of another list. In storage a mark in the "Best at" row sorts by
  * that work. The server checks every move and sends the tab again.
  */
-public class CreaturesScreen extends Screen implements Slides {
+public class CreaturesScreen extends Screen implements Slides, Busy {
     private OpenCreaturesPayload view;
     @Nullable private UUID selected;
     /** The list shown, which is the one the picked creature is in. */
@@ -399,6 +399,12 @@ public class CreaturesScreen extends Screen implements Slides {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    @Override
+    public void busy(Places to) {
+        for (int i = 0; i < places(); i++) if (shown(i)) to.fine(faceX(i) - 2, faceY(i) - 3, Fine.FRAME + 5, ROW + 1);
+        if (sorts()) for (int i = 0; i < SORTS.size(); i++) to.fine(sortX(i) - 2, sortY() - 3, 13, 14);
     }
 
     @Override

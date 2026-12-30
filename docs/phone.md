@@ -39,12 +39,19 @@ over 8 KB is dropped, and so is one that makes no sense; a `t` that is not known
 
 | Line | When |
 | --- | --- |
-| `{"t":"hello","v":1,"mod":"0.45.0","caps":["world_ptr","scheme","buttons","away"],"keys":[{"id":"key.jump","name":"Jump","cat":"Movement"},…]}` | After the phone's hello. `caps` is what this game can do that an older one could not: `world_ptr`, a `ptr` in the world is a tap or a hold there; `scheme`, the `view` line's `scheme`; `buttons`, the state's `buttons`. `name` is a short name for the phone's button, and the one the hints use. |
+| `{"t":"hello","v":1,"mod":"0.45.0","caps":["world_ptr","scheme","buttons","busy","away"],"keys":[{"id":"key.jump","name":"Jump","cat":"Movement"},…]}` | After the phone's hello. `caps` is what this game can do that an older one could not: `world_ptr`, a `ptr` in the world is a tap or a hold there; `scheme`, the `view` line's `scheme`; `buttons`, the state's `buttons`; `busy`, its `busy`. `name` is a short name for the phone's button, and the one the hints use. |
 | `{"t":"state","world":true,"screen":null,"kind":"world","ctx":"afoot","typing":false,"slot":0,"gui":{"w":427,"h":240},"buttons":{"key.primordia.ability1":{"name":"Dance","on":true,"lit":true,"wait":3},…}}` | After the hello and whenever any of it changes. |
 
 `kind` is `world`, `title`, `pause`, `chat`, `wheel`, `editor`, `map`, `container` or `menu`, for the phone to pick its gestures
 by. `ctx` says what the player is doing, as the controller's bindings tell it apart (`PrimordiaControlify`): `afoot`, `crew`,
 `helm`, `power`, `walk` or `downed`. `typing` asks for the phone's keyboard.
+
+### Busy
+
+`busy`, while a screen is up, is where it has something to tap: `[[x,y,w,h],…]` as fractions of the picture, at most 100, for the phone to keep its own buttons
+off. It is sent again when the layout changes, four times a second at most. Widgets, a list's rows and a container's panel are found by themselves; a screen that
+draws other places to tap says where through `client/Busy`. A widget that fills more than 0.6 of the picture is left out, and so is what stands in a scene, such
+as a creature or a star.
 
 ### The buttons
 

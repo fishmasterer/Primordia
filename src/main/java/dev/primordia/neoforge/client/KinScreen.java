@@ -41,7 +41,7 @@ import java.util.UUID;
  * and its story in small words at the left, and what can be decided about it along the bottom. Opened from the camp's Kin page
  * ({@link CampScreen#meet}) or a town's People page, and goes back there. The server tells everything and checks what is asked for ({@code KinPage}).
  */
-public class KinScreen extends Screen implements CampView.Shown {
+public class KinScreen extends Screen implements CampView.Shown, Busy {
     private static final int EDGE = 9, STEP = Fine.FRAME + 5, WHITE = 0xFFFFFAEA, SOFT = 0xFFCDBF9F, GOLD = 0xFFF0C766, BAD = 0xFFF09A7C;
     /** How often the page asks how its kin is, in ticks. */
     private static final int ASK = 30;
@@ -252,6 +252,11 @@ public class KinScreen extends Screen implements CampView.Shown {
         if (page == null || my < shelfY() - 1 || my >= shelfY() + Fine.FRAME + 2 || mx < EDGE) return -1;
         int i = (int) ((mx - EDGE) / STEP);
         return i < page.jobs().size() && mx - EDGE - i * STEP < Fine.FRAME ? i : -1;
+    }
+
+    @Override
+    public void busy(Places to) {
+        if (page != null) for (int i = 0; i < page.jobs().size(); i++) to.fine(EDGE + i * STEP, shelfY() - 1, Fine.FRAME, Fine.FRAME + 3);
     }
 
     @Override

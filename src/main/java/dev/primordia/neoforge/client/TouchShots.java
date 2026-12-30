@@ -338,6 +338,7 @@ final class TouchShots {
         press("key.primordia.journal");
         shot(mc, "05-journal");
         check("the Journal's button opens it", () -> mc.screen instanceof JournalScreen);
+        check("and the phone is told where its tabs are", () -> state.contains("\"busy\":[["));
         drag(at(0.7, 0.7), at(0.7, 0.3));
         shot(mc, "06-journal-swiped");
         close(mc);
