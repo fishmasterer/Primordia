@@ -306,6 +306,7 @@ public final class PhoneBridge {
         caps.add("busy");
         caps.add("card");
         caps.add("dig");
+        caps.add("hold_use");
         caps.add("away");
         hello.add("caps", caps);
         l.say(hello.toString());
