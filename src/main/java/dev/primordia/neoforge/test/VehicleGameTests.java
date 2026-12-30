@@ -2093,6 +2093,8 @@ public final class VehicleGameTests {
      * A crop in the shade pops off as soon as the one beside it is cut, so the reaper test failed whenever that thread was behind.
      */
     private static void lit(GameTestHelper helper, Runnable then) {
+        // Not by ticks alone: 60 of them passed in a tenth of a second in CI, before that thread had come to the field.
+        TestLight.settle(helper.getLevel(), helper.absolutePos(new BlockPos(-3, 0, -3)), helper.absolutePos(new BlockPos(11, 9, 11)));
         lit(helper, then, 0);
     }
 
