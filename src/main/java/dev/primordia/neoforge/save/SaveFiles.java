@@ -86,6 +86,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.worldgen.RuntimePlanetData.NAME, SaveFormats.RUNTIME_PLANETS, dev.primordia.neoforge.worldgen.RuntimePlanetData.FACTORY);
         world(dev.primordia.neoforge.voyage.people.PlanetPeoplesData.NAME, SaveFormats.PLANET_PEOPLES, dev.primordia.neoforge.voyage.people.PlanetPeoplesData.FACTORY);
         world(dev.primordia.neoforge.worldgen.Seas.NAME, SaveFormats.SEAS, dev.primordia.neoforge.worldgen.Seas.FACTORY);
+        world(dev.primordia.neoforge.progress.WildLooks.NAME, SaveFormats.WILD_LOOKS, dev.primordia.neoforge.progress.WildLooks.FACTORY);
         world(dev.primordia.neoforge.voyage.space.DeepShips.NAME, SaveFormats.DEEP, dev.primordia.neoforge.voyage.space.DeepShips.FACTORY);
         world(dev.primordia.neoforge.weapon.WeaponsData.NAME, SaveFormats.WEAPONS, dev.primordia.neoforge.weapon.WeaponsData.FACTORY);
         world(dev.primordia.neoforge.civ.rival.Colosseums.Data.NAME, SaveFormats.COLOSSEUMS, dev.primordia.neoforge.civ.rival.Colosseums.Data.FACTORY);
