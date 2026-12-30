@@ -255,6 +255,30 @@ are swapped for a wild mouth of the right diet. The `more_<habitat>.json` merge 
 the overworld and Nether habitats (diggers, striders, scavengers, bark crawlers, den stalkers, river brutes,
 snow hoppers, mud tanks, shell tanks, ember skitters and more).
 
+### Species that belong to their land
+
+In a world begun since 0.46, a home-world species is made for the land its biome is (`core/wild/Land`): grass, forest,
+dark forest, desert, jungle, snow, swamp, shore or hills. The land weights the draw and never fixes it, so every species
+still comes from the seed and no two worlds match:
+
+- **Kind of animal.** Each body plan has two sculpted bodies of different kinds (a scaled grazer and a woolly one). The
+  land says how likely each kind is: snow has furred mammals and birds and nothing cold-blooded, a desert mostly reptiles
+  and insects, a swamp amphibians first, a jungle all five. The plans a land has no body for come last in its order, and a
+  niche with several plans takes the one that suits the land most often.
+- **Mouth and legs** that belong on that kind (a beak on a bird), taken only from the biome's own parts.
+- **Coat.** One of the land's six coats, a shade its own, in place of the cold or hot tint.
+- **Size.** Some species are small ones (0.55 to 0.8 of the size drawn): half of a shore's, a sixth of the snow's.
+
+**No wild species is bigger than the size limit of 3 blocks long, 2 wide and 2 tall, and none is made bigger than it was
+drawn.** Sky's rule (30 Dec 2026): the big animals of a world are its giants and apexes, and a wild species as big as they
+are would take the menace out of them. It also keeps every species the size tribes, cities and packs are built for.
+
+Before 0.46 about 85% of species wore their plan's mammal body, because the starter mouth and legs suit a mammal.
+
+A world begun before 0.46 keeps its species exactly as they were: their looks come from the seed each time, so the way
+they are made is world data (`primordia_wild_looks`, settled as the overworld first opens). The Nether, the planets, the
+sea and caves have looks of their own and no land. `WildLandTests` counts what each land comes to hold.
+
 Within a species, each herd wears one of six colour morphs (plain, warm, cool, dusky, olive and a rare dark one),
 and each animal is a shade lighter or darker. The morph is a tint over the species' paint, synced to clients and
 saved with the creature; wild creatures from older saves get one when they load.
