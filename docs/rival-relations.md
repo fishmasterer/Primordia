@@ -22,7 +22,7 @@ is that every choice about one rival costs or earns something with another, and 
   wary or hostile by the tribe's id. Personality nudges the number, never the mood. Rivals past the fifth and Nether
   ones are rolled (`RivalPersonality.startMeter`). Rivals already settled keep their meter.
 - Taking food from their store costs 15, a fallen guard 10 and a raider killed at your camp 5; the Totem or the chief falling still costs 25.
-- **A hostile rival needs food before music**, on the day itself (a counted gift, or a load of what it trades). The
+- **A hostile rival needs food before music**, on the day itself (a counted gift). The
   others listen at once. Being turned away costs nothing.
 - **A gift buys a minute's peace.** A hostile camp holds off for 60 seconds after a counted gift, unless the chief's side
   strikes one of them.
@@ -43,14 +43,11 @@ is that every choice about one rival costs or earns something with another, and 
 
 Rules: `core/tribe/RivalWants` and `RivalTribe` (`Meeting`). Game side: `neoforge/tribe/RivalMeetings`, `RivalMusic`,
 `RivalRaids`. By peace there is one way to win a rival and many ways to walk it: its relation meter. At **90** it
-offers to join, and the chief accepts at its Totem with an empty hand. Counting songs or trade points wins nothing.
+offers to join, and the chief accepts at its Totem with an empty hand. Counting songs wins nothing, and swapping goods (`docs/tribe-market.md`) warms nobody.
 
 | Deed | Warms by |
 |---|---|
 | Gift | as before, 3 a day, never past 55 |
-| Trader's run | 6, never past 55 by itself |
-| Deal by the chief | 6 a load, 9 a rush, 15 a big order (`docs/trade-deals.md`) |
-| Pact, once | 30 |
 | Good song | 12 alone, 20 with kin, 30 with a full band; a third of that for the second and third each day, then it has heard enough (a Musical one still hears more until its want is met) |
 | What it wants most | 50 the first time, 15 on any later day |
 | Another rival won | 10 to each of the rest |
@@ -88,7 +85,7 @@ What each wants, by its place (`RivalKind`):
 - Names for display: meter <= -50 "feud", >= 10 "friends", otherwise nothing shown.
 
 ### Ripples
-When the player tribe's meter with rival A changes by `d` because of a **deliberate act** (delivery, passed or
+When the player tribe's meter with rival A changes by `d` because of a **deliberate act** (passed or
 failed trial, gift, guard defeated, attack on the camp, theft from their store), every other placed, unwon rival B
 reacts once:
 
@@ -107,7 +104,7 @@ reacts once:
 | A was won by | A's feud partner | A's friend |
 |---|---|---|
 | Raid (camp destroyed) | +20 | -25 |
-| Trade or Trials (ally) | -15 | +15 |
+| Peace (ally; in old saves also Trade) | -15 | +15 |
 
 ### What the player sees
 - The rival card and Totem rivals tab gain one line per relationship: "Feud with the <name>" or "Friends with the
@@ -117,14 +114,14 @@ reacts once:
 - A ripple that does not change the mood is silent.
 
 ### Guardrail
-No route is ever closed for good. A feud can push a rival to Hostile, which pauses Trade with it (existing rule),
+No route is ever closed for good. A feud can push a rival to Hostile, whose chief won't trade,
 but a Hostile rival always takes food, and once fed that day it listens, so the way back always exists. Add a unit test that walks the
 worst case: ally the feud partner by trials, then recover the other rival to Friendly by gifts and trials.
 
 ## Part 2: living alliances
 
 ### Who is an ally
-A rival won by **Trade** or **Trials**. On that win:
+A rival won by peace (**Trials**, or **Trade** in saves from before Dec 2026). On that win:
 - raise the meter to at least `RelationRules.ALLY_MIN` (70) and set the ledger stance to `ALLIED`;
 - the camp stays populated and visible (today a won rival's camp members stop showing; an ally's must stay, and
   must not be attackable by accident: tribe members never target them, and they never target the tribe).

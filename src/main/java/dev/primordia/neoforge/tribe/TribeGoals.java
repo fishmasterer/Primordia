@@ -67,7 +67,6 @@ public final class TribeGoals {
         NeoForge.EVENT_BUS.addListener(TribeGoals::chiefAttacks);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, TribeGoals::trapped); // before anything counts it as a kill
         NeoForge.EVENT_BUS.addListener(TribeGoals::died);
-        TraderWalk.register(); // trade runs to a near camp are walked
         TribeLife.register(); // camp life: the dusk gathering, sleep, chats, play, the welcome home
         // Gatherers walk the fields they farm, so tribe members never trample farmland.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent e) -> {
@@ -87,7 +86,6 @@ public final class TribeGoals {
         goals.addGoal(ROLE_PRIORITY, new Healers.HealGoal(c));
         goals.addGoal(ORDER_PRIORITY - 1, new Healers.CarryGoal(c)); // whatever the order
         goals.addGoal(ROLE_PRIORITY, new Fishers.FishGoal(c)); // brief T3
-        goals.addGoal(ROLE_PRIORITY, new TraderWalk.WalkGoal(c));
         RivalLife.add(c, goals); // a rival camp's members keep a day of their own
         goals.addGoal(ROLE_PRIORITY, new TownJobs.MineGoal(c)); // the town's own jobs, from its job boards
         goals.addGoal(ROLE_PRIORITY, new TownJobs.CryGoal(c));

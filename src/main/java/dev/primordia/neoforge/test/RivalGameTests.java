@@ -364,12 +364,18 @@ public final class RivalGameTests {
         Tribe t = tribe(helper, 1);
         RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3));
         r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(), r.camp(), r.members(), r.size(), r.food(),
-                true, 0, 0, null, new RivalTribe.Trade(12, 3, 0, true, 50), new RivalTribe.Trials(2, -1), null);
+                true, 0, 0, null, null, new RivalTribe.Trials(2, -1), null);
         RivalSavedData.get(server).put(r);
         var file = RivalSavedData.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
         file.putInt(dev.primordia.neoforge.save.Versioned.TAG, 3);
+        for (var x : file.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND)) { // as it was saved then
+            var trade = new net.minecraft.nbt.CompoundTag();
+            trade.putInt("Deliveries", 12);
+            trade.putBoolean("Started", true);
+            ((net.minecraft.nbt.CompoundTag) x).put("Trade", trade);
+        }
         RivalTribe old = RivalSavedData.load(file, server.registryAccess()).get(r.id()).orElseThrow();
-        helper.assertTrue(old.meeting().owed() == 60 && old.pactReady() && old.trials().passed() == 2, "Two songs of three, and twelve points: " + old.meeting());
+        helper.assertTrue(old.meeting().owed() == 60 && old.trade().settle() == RivalTribe.Settle.PACT && old.trials().passed() == 2, "Two songs of three, and twelve points: " + old.meeting());
         RivalSavedData.get(server).put(old);
         meter(server, old, 12);
         Rivals.forTestsPayOwed(server, old);
@@ -452,7 +458,8 @@ public final class RivalGameTests {
     @GameTest(template = "floor", batch = "rivals")
     public static void rivalSavesAndLoads(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        RivalTribe r = Rivals.appear(server, tribe(helper, 1)).get(0).deliver(3, 0).rival().gift().rival();
+        RivalTribe r = Rivals.appear(server, tribe(helper, 1)).get(0).gift().rival()
+                .traded(dev.primordia.core.tribe.TribeMarket.fresh(java.util.List.of("minecraft:wheat"), java.util.List.of("minecraft:oak_log"), 3));
         CompoundTag tag = new RivalSavedData().save(new CompoundTag(), server.registryAccess());
         RivalSavedData d = new RivalSavedData();
         d.put(r);

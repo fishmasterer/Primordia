@@ -15,7 +15,7 @@ public final class RivalWants {
     public static final int MET = 50, AGAIN = 15;
     /** The Proud one's champion beat the chief's kin: it liked the fight all the same, once a day. */
     public static final int GOOD_FIGHT = 10;
-    /** The pact with its chief, once. */
+    /** A pact that waited for its price in a save from before Dec 2026, honoured once ({@link RivalTribe#settled}). */
     public static final int PACT = 30;
     /** What each rival won adds to every one not yet won, on top of their feuds and friendships. */
     public static final int WORD_SPREADS = 10;

@@ -11,8 +11,8 @@ import java.util.UUID;
 /**
  * The card a tribe earns by how it won its rivals, after Spore's tribal consequence traits: Aggressive, Industrious and
  * Friendly, each giving one ability (Spore gave Fire Bombs, Ad Blitz and the like) and later the first city's kind.
- * Raids make a tribe Aggressive, trade makes it Industrious, the chief's trials make it Friendly; the route won most
- * decides, and an even split is Industrious, Spore's mixed outcome.
+ * Raids make a tribe Aggressive and friendship makes it Welcoming; a mix of the two, 3 to 2 of five, makes it Industrious, Spore's
+ * mixed outcome.
  */
 public enum TribeCard {
     AGGRESSIVE(Route.RAID, "Aggressive", "War Drums", "Members near the Totem gain Strength and Speed for a minute."),
@@ -39,31 +39,29 @@ public enum TribeCard {
         throw new IllegalArgumentException(String.valueOf(route));
     }
 
-    /** The card for these wins (route → rivals won by it): the route won most, a tie is Industrious, none is empty. */
     /**
-     * As {@link #decide(Map)}, but a tie between raiding and the trials goes the way the tribe's old camps lean
+     * As {@link #decide(Map)}, but as many raids as friendships go the way the tribe's old camps lean
      * ({@code lean} above 0 Welcoming, below 0 Aggressive; docs/home-finds.md). Old camps count for nothing else.
      */
     public static Optional<TribeCard> decide(Map<Route, Integer> wins, int lean) {
-        Optional<TribeCard> card = decide(wins);
-        if (lean == 0 || card.isEmpty() || card.get() != INDUSTRIOUS) return card;
-        int top = 0;
-        for (Route r : Route.values()) top = Math.max(top, wins.getOrDefault(r, 0));
-        Route leaned = lean > 0 ? Route.TRIALS : Route.RAID;
-        return wins.getOrDefault(leaned, 0) == top ? Optional.of(of(leaned)) : card;
+        int raids = wins.getOrDefault(Route.RAID, 0), friends = wins.getOrDefault(Route.TRIALS, 0);
+        if (lean != 0 && raids == friends && raids >= Math.max(1, wins.getOrDefault(Route.TRADE, 0))) return Optional.of(lean > 0 ? FRIENDLY : AGGRESSIVE);
+        return decide(wins);
     }
 
+    /**
+     * The card for these wins (route to rivals won by it), empty for none: the route won most, unless a third or more were won
+     * another way, which is a mix. Rivals won by trade, which older saves have, count as they did.
+     */
     public static Optional<TribeCard> decide(Map<Route, Integer> wins) {
-        Route best = null;
-        int top = 0;
-        boolean tie = false;
+        Route best = Route.RAID;
+        int all = 0;
         for (Route r : Route.values()) {
-            int n = wins.getOrDefault(r, 0);
-            if (n > top) { best = r; top = n; tie = false; }
-            else if (n == top && n > 0) tie = true;
+            all += wins.getOrDefault(r, 0);
+            if (wins.getOrDefault(r, 0) > wins.getOrDefault(best, 0)) best = r;
         }
-        if (best == null) return Optional.empty();
-        return Optional.of(tie ? INDUSTRIOUS : of(best));
+        if (all == 0) return Optional.empty();
+        return Optional.of((all - wins.getOrDefault(best, 0)) * 3 >= all ? INDUSTRIOUS : of(best));
     }
 
     /**

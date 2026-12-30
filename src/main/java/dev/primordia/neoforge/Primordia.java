@@ -638,6 +638,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.cityTalk(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.MarketPayload.TYPE, dev.primordia.neoforge.network.MarketPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.MarketScreen.open(msg)));
+        r.playToClient(dev.primordia.neoforge.network.TribeTradePayload.TYPE, dev.primordia.neoforge.network.TribeTradePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TribeTradeScreen.open(msg)));
+        r.playToServer(dev.primordia.neoforge.network.TribeSwapPayload.TYPE, dev.primordia.neoforge.network.TribeSwapPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.TribeSwapPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.BargainPayload.TYPE, dev.primordia.neoforge.network.BargainPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BargainScreen.open(msg)));
         r.playToClient(dev.primordia.neoforge.network.BargainNoPayload.TYPE, dev.primordia.neoforge.network.BargainNoPayload.STREAM_CODEC,

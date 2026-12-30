@@ -494,9 +494,17 @@ public final class TribeTests {
         check("no wins, no card", dev.primordia.core.tribe.TribeCard.decide(w).isEmpty());
         w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 2);
         w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 1);
+        check("two to one is a mix, and so Industrious", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 3);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 2);
+        check("three to two is Industrious, and so is two to three", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS
+                && dev.primordia.core.tribe.TribeCard.decide(java.util.Map.of(dev.primordia.core.tribe.RivalTribe.Route.RAID, 2, dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 3)).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
+        check("four to one is Welcoming", dev.primordia.core.tribe.TribeCard.decide(java.util.Map.of(dev.primordia.core.tribe.RivalTribe.Route.RAID, 1, dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 4)).orElseThrow() == dev.primordia.core.tribe.TribeCard.FRIENDLY);
+        check("old wins by trade still count", dev.primordia.core.tribe.TribeCard.decide(java.util.Map.of(dev.primordia.core.tribe.RivalTribe.Route.TRADE, 4, dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 1)).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 4);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 1);
         check("mostly raids is Aggressive", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.AGGRESSIVE);
         w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 1);
-        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRADE, 1);
         check("an even split is Industrious", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
         w.clear();
         w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 3);
@@ -647,22 +655,21 @@ public final class TribeTests {
                 r -> dev.primordia.core.progress.FoundingGoals.tribeGoals(new dev.primordia.core.progress.FoundingGoals.TribeState(
                         8, 9, 200, 54, false, false, 14, 1, 9, 0, 3, r.words(), 1, null, r));
         var unpicked = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe",
-                "the Mossback Tribe, about 230 blocks north-east", "", 0, 0, "", "", ""));
+                "the Mossback Tribe, about 230 blocks north-east", "", 0, 0, "", ""));
         check("no route yet: the two ways " + unpicked, unpicked.get(0).text().equals("Win the Mossback Tribe, about 230 blocks north-east: play for them at their Totem, or conquer it"));
-        var noFlute = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "", 0, 0, "", "", "", "Reed Flute", ""));
+        var noFlute = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "", 0, 0, "", "", "Reed Flute", ""));
         check("an instrument they want comes first " + noFlute, noFlute.get(0).text().equals("Craft a Reed Flute: the Mossback Tribe want to hear it"));
-        var trading = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trade", 2, 10, "berries",
-                "Larder", "+300 food store, unlocks Traders"));
-        check("trade: build the Larder first " + trading, trading.get(0).text().equals("Build a Larder: +300 food store, unlocks Traders"));
-        check("trade: the one meter, by name " + trading, trading.get(1).text().equals("Win over the Mossback Tribe: play for them at their Totem")
+        var trading = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 2, 10, "Drum Circle", "a place to play"));
+        check("build the Drum Circle first " + trading, trading.get(0).text().equals("Build a Drum Circle: a place to play"));
+        check("the one meter, by name " + trading, trading.get(1).text().equals("Win over the Mossback Tribe: play for them at their Totem")
                 && trading.get(1).have() == 2 && trading.get(1).need() == 10);
-        var trials = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 30, 90, "", "", "", "", "bring them 32 berries in one day"));
+        var trials = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 30, 90, "", "", "", "bring them 32 berries in one day"));
         check("what it wants, and how far it has warmed " + trials, trials.get(0).text().equals("Win over the Mossback Tribe: bring them 32 berries in one day") && trials.get(0).have() == 30);
-        var wants = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "the Mossback Tribe, 90 blocks east", "", 0, 0, "", "", "", "", "bring them 32 berries in one day"));
+        var wants = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "the Mossback Tribe, 90 blocks east", "", 0, 0, "", "", "", "bring them 32 berries in one day"));
         check("before it warms " + wants, wants.get(0).text().equals("Win the Mossback Tribe, 90 blocks east: bring them 32 berries in one day, or conquer it"));
-        var joins = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 90, 90, "", "", "", "", "sing"));
+        var joins = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 90, 90, "", "", "", "sing"));
         check("at 90 it offers " + joins, joins.get(0).text().equals("The Mossback Tribe offer to join: use their Totem with an empty hand"));
-        var raid = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "raid", 1, 2, "", "", ""));
+        var raid = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "raid", 1, 2, "", ""));
         check("raid line " + raid, raid.get(0).text().equals("Conquer the Mossback Tribe: break their Totem, beat their chief"));
     }
 

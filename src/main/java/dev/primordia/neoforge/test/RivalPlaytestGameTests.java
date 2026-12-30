@@ -80,7 +80,7 @@ public final class RivalPlaytestGameTests {
         // Once the rival is won, its camp is no longer closed land.
         RivalSavedData.get(helper.getLevel().getServer()).put(new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(),
                 r.diet(), r.colour(), r.camp(), r.members(), r.size(), r.food(), true, 0, 0, null, null, null,
-                java.util.Optional.of(RivalTribe.Route.TRADE)));
+                java.util.Optional.of(RivalTribe.Route.TRIALS)));
         String won = NestLedger.placeRefusal(p, helper.getLevel(), helper.absolutePos(new BlockPos(1, 1, 1)));
         helper.assertTrue(!won.equals("entity.nest_block.rival_land"), "a won rival's land is open: " + won);
         cleanUp(helper, t);

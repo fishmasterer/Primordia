@@ -26,6 +26,9 @@ public final class TribeMarket {
     /** What the goods of a tribe's own land it lays out, at most, beside what its people make. */
     public static final int LAND_GOODS = 2;
 
+    /** Crates a Trader carries on its back. A companion with saddlebags carries what they hold. */
+    public static final int CARRIES = 4;
+
     /** What tribes deal in: a city's goods, without those that take a sea, a deep cave or redstone to get. */
     public static final List<String> GOODS = RivalCityRules.GOODS.stream().filter(g -> !List.of("minecraft:prismarine_shard", "minecraft:amethyst_shard",
             "minecraft:ink_sac", "minecraft:redstone", "minecraft:copper_ingot").contains(g)).toList();
