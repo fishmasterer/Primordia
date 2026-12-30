@@ -3,8 +3,9 @@ import Foundation
 import CryptoKit
 #endif
 
-/// Who played when, and what the world has counted about them, for the owner's page (PlayLogPage.swift). It keeps no list of its own for the shared
-/// world: the server's log files have every coming and going since the world was made. Only solo games, which no server sees, are written down here.
+/// Who played when, and what the world has counted about them, for the owner's page (PlayLogPage.swift). Visits to the shared world are read from the
+/// server's log files. The server throws old ones away (it keeps 7 for a day, and each start makes one), so every visit that is over is copied to a
+/// list that only ever grows. Solo games, which no server sees, are written down as they end.
 /// Foundation only, so `test/playlog` runs anywhere. Not thread-safe: use it from one queue.
 final class PlayLog {
     struct Visit: Equatable { var player: String, from: Date, to: Date?, solo = false
@@ -13,9 +14,35 @@ final class PlayLog {
     /// What tests and measurements play as.
     static func made(up n: String) -> Bool { n.range(of: "^(test_phone|test_one|test_two|standin[0-9]+)$", options: [.regularExpression, .caseInsensitive]) != nil }
 
-    private let world: URL, solo: URL
-    /// `world` is the shared world's folder, `solo` the file for solo games.
-    init(world: URL, solo: URL) { self.world = world; self.solo = solo }
+    private let world: URL, kept: URL, solo: URL
+    /// `world` is the shared world's folder, `kept` the file for visits to it that are over, `solo` the one for solo games.
+    init(world: URL, kept: URL, solo: URL) { self.world = world; self.kept = kept; self.solo = solo }
+
+    // MARK: lists on disk, a line of JSON for each visit
+    private static func add(_ visits: [Visit], to file: URL) {
+        var d = Data()
+        for v in visits {
+            guard let to = v.to else { continue }
+            var o: [String: Any] = ["player": v.player, "from": ms(v.from), "to": ms(to)]; if v.guess { o["guess"] = true }
+            guard let l = try? JSONSerialization.data(withJSONObject: o, options: .sortedKeys) else { continue }
+            d.append(l); d.append(10)
+        }
+        guard !d.isEmpty else { return }
+        if !FileManager.default.fileExists(atPath: file.path) { FileManager.default.createFile(atPath: file.path, contents: nil) }
+        guard let h = try? FileHandle(forUpdating: file) else { return }
+        defer { try? h.close() }
+        guard let end = try? h.seekToEnd() else { return }
+        // A line cut short by a crash must not swallow the next one.
+        if end > 0, (try? h.seek(toOffset: end - 1)) != nil, let last = try? h.read(upToCount: 1), last != Data([10]) { d.insert(10, at: 0) }
+        _ = try? h.seekToEnd(); try? h.write(contentsOf: d)
+    }
+    private static func visits(in file: URL, solo: Bool) -> [Visit] {
+        guard let d = try? Data(contentsOf: file) else { return [] }
+        return d.split(separator: 10).compactMap { l in
+            guard let j = try? JSONSerialization.jsonObject(with: Data(l)) as? [String: Any], let n = j["player"] as? String, let a = (j["from"] as? NSNumber)?.doubleValue, let b = (j["to"] as? NSNumber)?.doubleValue else { return nil }
+            return Visit(player: n, from: Date(timeIntervalSince1970: a / 1000), to: Date(timeIntervalSince1970: b / 1000), solo: solo, guess: j["guess"] as? Bool ?? false)
+        }
+    }
 
     // MARK: the server's log
     enum What: Equatable { case came(String), left(String), started(Date?) } // started: and when the line before was written
@@ -73,7 +100,7 @@ final class PlayLog {
         return (j["state"] as? String == "ready" && now.timeIntervalSince(at) < 20 ? j["players"] as? [String] ?? [] : nil, at)
     }
 
-    /// Visits to the shared world, oldest first.
+    /// Visits to the shared world, oldest first. Also writes down those that are over: call it now and then, also when nobody looks.
     func shared(now: Date = Date()) -> [Visit] {
         var done: [Visit] = [], open: [String: Date] = [:], last: Date?
         func close(_ n: String, _ at: Date, guess: Bool = false) { if let f = open.removeValue(forKey: n) { done.append(Visit(player: n, from: f, to: max(f, at), guess: guess)) } }
@@ -87,6 +114,13 @@ final class PlayLog {
             }
             last = p.last
         }
+        // What the log itself ended is certain and is kept. The rest below may still turn out otherwise.
+        struct Key: Hashable { let player: String, from: Int }
+        func key(_ v: Visit) -> Key { Key(player: v.player, from: Self.ms(v.from)) }
+        var seen = Set<Key>()
+        let before = Self.visits(in: kept, solo: false).filter { seen.insert(key($0)).inserted }
+        let new = done.filter { !Self.made(up: $0.player) && seen.insert(key($0)).inserted }
+        Self.add(new, to: kept); done = before + new
         let s = status(now)
         for (n, f) in open {
             // Somebody may have joined since the word was written.
@@ -100,20 +134,12 @@ final class PlayLog {
     private var alone: [String: Visit] = [:]
     func soloBegan(_ id: String, _ player: String, _ at: Date = Date()) { alone[id] = Visit(player: player, from: at, to: nil, solo: true) }
     func soloEnded(_ id: String, _ at: Date = Date()) {
-        guard let v = alone.removeValue(forKey: id), !Self.made(up: v.player),
-              var d = try? JSONSerialization.data(withJSONObject: ["player": v.player, "from": Self.ms(v.from), "to": Self.ms(at)] as [String: Any], options: .sortedKeys) else { return }
-        d.append(10)
-        if !FileManager.default.fileExists(atPath: solo.path) { FileManager.default.createFile(atPath: solo.path, contents: nil) }
-        guard let h = try? FileHandle(forWritingTo: solo) else { return }
-        _ = try? h.seekToEnd(); try? h.write(contentsOf: d); try? h.close()
+        guard var v = alone.removeValue(forKey: id), !Self.made(up: v.player) else { return }
+        v.to = at; Self.add([v], to: solo)
     }
     /// A phone that drops out and is back within 3 minutes was there all along.
     func soloVisits() -> [Visit] {
-        let text = (try? String(contentsOf: solo, encoding: .utf8)) ?? ""
-        let was = text.split(separator: "\n").compactMap { l -> Visit? in
-            guard let j = try? JSONSerialization.jsonObject(with: Data(l.utf8)) as? [String: Any], let n = j["player"] as? String, let a = (j["from"] as? NSNumber)?.doubleValue, let b = (j["to"] as? NSNumber)?.doubleValue else { return nil }
-            return Visit(player: n, from: Date(timeIntervalSince1970: a / 1000), to: Date(timeIntervalSince1970: b / 1000), solo: true)
-        }
+        let was = Self.visits(in: solo, solo: true)
         var out: [Visit] = []
         for v in (was + alone.values.filter { !Self.made(up: $0.player) }).sorted(by: { $0.from < $1.from }) {
             if let i = out.lastIndex(where: { $0.player == v.player }), let e = out[i].to, v.from.timeIntervalSince(e) < 180 { out[i].to = v.to.map { max(e, $0) } }

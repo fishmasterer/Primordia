@@ -172,7 +172,7 @@ node --experimental-websocket phone/test/check.mjs http://my-mac/ 15
 phone/test/dark.sh http://my-mac/
 ```
 
-**Who's playing** (`PlayLog.swift`, `PlayLogPage.swift`, `web/owner/players.html`). `/players` on the number address shows who is in now, each player's visits and time, and what the world has counted about them. It opens on this Mac and on devices ticked under **Devices That Can See It** in the menu; none are at first, and to all others it answers 404. Visits come from the shared server's own logs, so they go back as far as those do; solo games are noted from now on in `Solo Visits.jsonl`. The font is Lexend, under the licence beside the page. The rules are tried by `test/playlog`, also on Linux:
+**Who's playing** (`PlayLog.swift`, `PlayLogPage.swift`, `web/owner/players.html`). `/players` on the number address shows who is in now, each player's visits and time, and what the world has counted about them. It opens on this Mac and on devices ticked under **Devices That Can See It** in the menu; none are at first, and to all others it answers 404. Visits come from the shared server's own logs. It keeps only 7 old logs for a day, so three times a minute the app copies the visits that are over to `Shared Visits.jsonl` in its support folder, a line each (`{"from":…,"player":"…","to":…}`, in ms since 1970); solo games go to `Solo Visits.jsonl`. The font is Lexend, under the licence beside the page. The rules are tried by `test/playlog`, also on Linux:
 
 ```
 swiftc phone/mac/Sources/PlayLog.swift phone/test/playlog/main.swift -o "$TMPDIR/playlog" && "$TMPDIR/playlog"

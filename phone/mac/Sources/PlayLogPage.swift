@@ -1,7 +1,7 @@
 import AppKit
 
 private let playLogQ = DispatchQueue(label: "play log", qos: .userInitiated)
-private let playLog = PlayLog(world: SharedWorld.folder, solo: supportFolder.appendingPathComponent("Solo Visits.jsonl")) // on `playLogQ` only
+private let playLog = PlayLog(world: SharedWorld.folder, kept: supportFolder.appendingPathComponent("Shared Visits.jsonl"), solo: supportFolder.appendingPathComponent("Solo Visits.jsonl")) // on `playLogQ` only
 
 /// The owner's page of who plays and when. It opens on this Mac, and on devices ticked in the menu. To everybody else it isn't there.
 extension AppDelegate {
@@ -19,6 +19,8 @@ extension AppDelegate {
         if r.from == nil || r.from == info?.ip { return answer() }
         identify(r, "") { [self] who in !who.isEmpty && playLogDevices.contains(who) ? answer() : done(.text(404, "Not found")) }
     }
+    /// Called every now and then, so that visits are written down before the server throws its old logs away.
+    static func keepPlayLog() { playLogQ.async { _ = playLog.shared() } }
     /// Solo games are noted here, since no server sees them.
     func noteSolo(_ s: Seat, _ id: String, began: Bool) {
         guard s.name == nil, s.game != nil else { return }

@@ -10,7 +10,7 @@ func says(_ at: String, _ what: String, _ who: String = "Server thread/INFO") ->
 func write(_ s: String, _ u: URL) { try! Data(s.utf8).write(to: u) }
 func zip(_ u: URL) { let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/gzip"); p.arguments = ["-f", u.path]; try! p.run(); p.waitUntilExit() }
 func status(_ at: Date, _ who: [String], _ state: String = "ready") { try! JSONSerialization.data(withJSONObject: ["state": state, "at": Int(at.timeIntervalSince1970 * 1000), "players": who] as [String: Any]).write(to: root.appendingPathComponent("status.json")) }
-let start = "Starting minecraft server version 1.21.1", solo = root.appendingPathComponent("solo.jsonl")
+let start = "Starting minecraft server version 1.21.1", solo = root.appendingPathComponent("solo.jsonl"), kept = root.appendingPathComponent("kept.jsonl")
 
 // Yesterday evening: one visit, one over midnight into the next file, and somebody who types what the server says.
 write(says("29Dec2026 20:00:00", start) + says("29Dec2026 20:01:00", "Azz joined the game") + says("29Dec2026 20:05:00", "<Azz> Sky joined the game") + says("29Dec2026 20:06:00", "Sky joined the game", "Render thread/INFO")
@@ -21,7 +21,7 @@ write(says("30Dec2026 00:10:00", "Azz left the game") + says("30Dec2026 10:00:00
 let latest = logs.appendingPathComponent("latest.log")
 write(says("30Dec2026 12:00:00", start) + says("30Dec2026 12:01:00", "Azz joined the game") + says("30Dec2026 12:02:00", "Thayn joined the game") + "[30Dec2026 12:03:00.000] [Server thread/INFO] [net.minecraft.server.Minec", latest)
 write("nonsense", logs.appendingPathComponent("debug.log"))
-let log = PlayLog(world: root, solo: solo)
+let log = PlayLog(world: root, kept: kept, solo: solo)
 status(t("30Dec2026 12:30:00"), ["Azz"])
 var v = log.shared(now: t("30Dec2026 12:30:01"))
 ok("one visit each", v.count == 5)
@@ -43,10 +43,25 @@ write(says("30Dec2026 14:00:00", start) + says("30Dec2026 14:01:00", "Thayn join
 v = log.shared(now: t("30Dec2026 15:00:00"))
 ok("a new log in place of the old one", v.count == 7 && v.last == .init(player: "Thayn", from: t("30Dec2026 14:01:00"), to: t("30Dec2026 14:05:00")))
 
+// The server throws old logs away.
+let was = v
+for n in ["2026-12-29-1", "2026-12-30-1"] { try! m.removeItem(at: logs.appendingPathComponent(n + ".log.gz")) }
+ok("visits outlive the logs they were in", log.shared(now: t("30Dec2026 15:00:00")) == was && PlayLog(world: root, kept: kept, solo: solo).shared(now: t("30Dec2026 15:00:00")) == was)
+func lines() -> Int { try! String(contentsOf: kept, encoding: .utf8).split(separator: "\n").count }
+ok("each is written down once", lines() == was.count)
+write(says("30Dec2026 15:10:00", start) + says("30Dec2026 15:11:00", "Azz joined the game"), latest)
+status(t("30Dec2026 15:11:30"), ["Azz"]); _ = log.shared(now: t("30Dec2026 15:11:31"))
+ok("one going on is not written down yet", lines() == was.count)
+_ = log.shared(now: t("30Dec2026 15:13:00")) // the server's word is old, so for now it looks over
+write(says("30Dec2026 15:10:00", start) + says("30Dec2026 15:11:00", "Azz joined the game") + says("30Dec2026 15:20:00", "Azz left the game"), latest)
+let cut = try! FileHandle(forWritingTo: kept); _ = try! cut.seekToEnd(); try! cut.write(contentsOf: Data(#"{"from":17"#.utf8)); try! cut.close()
+v = log.shared(now: t("30Dec2026 15:21:00"))
+ok("nor on a guess, and a line cut short spoils no other", v == was + [.init(player: "Azz", from: t("30Dec2026 15:11:00"), to: t("30Dec2026 15:20:00"))] && log.shared(now: t("30Dec2026 15:21:00")) == v)
+
 log.soloBegan("a", "Sky", t("30Dec2026 16:00:00")); log.soloEnded("a", t("30Dec2026 16:10:00"))
 log.soloBegan("b", "Sky", t("30Dec2026 16:11:00")); log.soloEnded("b", t("30Dec2026 16:20:00")); log.soloEnded("b"); log.soloEnded("never began")
 log.soloBegan("c", "Sky", t("30Dec2026 18:00:00"))
-let s = PlayLog(world: root, solo: solo).soloVisits()
+let s = PlayLog(world: root, kept: kept, solo: solo).soloVisits()
 ok("solo games are kept, and a dropped line is one visit", s == [.init(player: "Sky", from: t("30Dec2026 16:00:00"), to: t("30Dec2026 16:20:00"), solo: true)])
 ok("and one going on", log.soloVisits().last?.to == nil && log.soloVisits().count == 2)
 
