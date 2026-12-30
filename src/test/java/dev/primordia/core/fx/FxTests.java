@@ -74,6 +74,7 @@ public final class FxTests {
             case ANCHOR -> new float[]{30, 6, -95, 95, 11, 1.1f};
             case BARREL -> new float[]{30, 0.36f};
             case STAVES -> new float[]{30};
+            case MOORED -> new float[]{30, 1};
             case BALL -> new float[]{30, 2.3f, 0.95f};
             case SLATE -> new float[]{6, -0.9f, 7, 11, 40};
             case ROCKS -> new float[]{1, 14, 18};

@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -85,6 +86,12 @@ public final class CampLookGameTests {
         // The test's cage may have its roof over the Totem, and a camp under a roof has no land to wear. A block set and taken
         // away has the world count its height anew.
         for (int y = 8; y < 40; y++) was.put(totem.above(y), level.getBlockState(totem.above(y)));
+        // Nor may anything stay up in the sky that another test left there (arenas are 80 blocks up): the whole camp needs open land.
+        for (BlockPos c : BlockPos.betweenClosed(totem.offset(-R, 0, -R), totem.offset(R, 0, R)))
+            for (int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ()) - 1; y > totem.getY() + 7; y--) {
+                BlockPos p = c.atY(y);
+                if (!level.getBlockState(p).isAir()) was.putIfAbsent(p, level.getBlockState(p));
+            }
         UUID id = UUID.randomUUID(), chief = UUID.randomUUID();
         Tribe t = new Tribe(id, chief, "Look Tribe", new Tribe.Totem(level.dimension().location().toString(), totem.getX(), totem.getY(), totem.getZ()),
                 new ChiefCopy(null, Diet.HERBIVORE, Set.of(), StageGoals.Style.KINDRED), 100, List.of(), 0, 1, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);

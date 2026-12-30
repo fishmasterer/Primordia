@@ -13,14 +13,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The action wheel: the keys a controller has no button left for (journal, stance, play-style ability, heavy move,
+ * The action wheel: the keys a controller has no button left for (journal, stance, play-style ability, heavy move, apex move,
  * team menu, camera) on one held button, drawn as the order wheel is. Point with the stick or mouse and let go; letting
  * go in the middle does nothing. The game doesn't pause. The keyboard keeps a key for each, so this is unbound there.
  */
 public class ActionWheelScreen extends Screen implements PadWheel {
     static final int RING = 72, DEAD = 18, DISC = RING + 17;
 
-    enum Action { JOURNAL, STANCE, STYLE, HEAVY, EVADE, SHIP_POWER, PARTY, TEAM, ORDERS, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT, DARK, SLEEP, COOK, CRAFT }
+    enum Action { JOURNAL, STANCE, STYLE, HEAVY, APEX_MOVE, CHANGE_MOVE, EVADE, SHIP_POWER, PARTY, TEAM, ORDERS, CAMERA, MAP, CUT, SEAT, INSIDE, DOCK, BELT, DARK, SLEEP, COOK, CRAFT }
 
     private final List<Action> entries = new ArrayList<>();
     private final PadWheel.Aim aim = new PadWheel.Aim();
@@ -38,6 +38,8 @@ public class ActionWheelScreen extends Screen implements PadWheel {
         if (formed || !aboard && mc.player != null && dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) entries.add(Action.STANCE);
         if (formed) entries.add(Action.STYLE);
         if (formed && !ClientState.socialStance && PlayerFormClient.hasHeavy(ClientForms.self().get().genome)) entries.add(Action.HEAVY);
+        if (formed && ApexMoveClient.mine.unlocked() && ApexMoveClient.ready() != null) entries.add(Action.APEX_MOVE);
+        if (formed && ApexMoveClient.changes()) entries.add(Action.CHANGE_MOVE);
         if (mc.player != null && EvadeClient.usable(mc.player)) entries.add(Action.EVADE);
         if (mc.player != null && mc.player.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity s && s.getControllingPassenger() == mc.player
                 && (s.crippled() || !ShipClient.deeds().philosophy().isEmpty())
@@ -126,6 +128,8 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case STANCE -> Tidepool.glyph(g, ClientState.socialStance ? "stance_combat" : "stance_social", x, y);
             case STYLE -> Tidepool.glyph(g, "ability_style", x, y);
             case HEAVY -> Tidepool.glyph(g, "ability_heavy", x, y);
+            case APEX_MOVE -> Tidepool.glyph(g, ApexMoveClient.glyph(ApexMoveClient.ready()), x, y);
+            case CHANGE_MOVE -> Tidepool.glyph(g, "trophy_skull", x, y);
             case EVADE -> Tidepool.glyph(g, "ability_dash", x, y);
             case SHIP_POWER -> Tidepool.glyph(g, "display_glow", x, y);
             case PARTY -> g.renderItem(new ItemStack(Items.WHITE_BANNER), x, y);
@@ -138,37 +142,44 @@ public class ActionWheelScreen extends Screen implements PadWheel {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        int cx = width / 2, cy = height / 2, n = entries.size();
-        hovered = aim.wedge(mouseX, mouseY, cx, cy, n, DEAD);
+        hovered = aim.wedge(mouseX, mouseY, width / 2, height / 2, entries.size(), DEAD);
+        ring(g, font, width, height, entries.size(), hovered, i -> label(entries.get(i)), (i, x, y) -> icon(g, entries.get(i), x, y), i -> false, Tidepool.tr("actions.hint"));
+    }
+
+    /** Draws the picture of one place on a ring. */
+    interface Icon { void at(int i, int x, int y); }
+
+    /** A ring of so many places round the middle of the screen, the one pointed at named in the middle; {@code lit} are those that glow by themselves. */
+    static void ring(GuiGraphics g, net.minecraft.client.gui.Font font, int width, int height, int n, int hovered, java.util.function.IntFunction<String> label, Icon icon, java.util.function.IntPredicate lit, String hint) {
+        int cx = width / 2, cy = height / 2;
         for (int dy = -DISC; dy <= DISC; dy++) {
             int half = (int) Math.sqrt(DISC * DISC - dy * dy);
             g.fill(cx - half, cy + dy, cx + half, cy + dy + 1, 0x58070D10);
         }
         for (int i = 0; i < n; i++) {
-            Action a = entries.get(i);
             double sin = Math.sin(Math.toRadians(i * 360.0 / n)), cos = Math.cos(Math.toRadians(i * 360.0 / n));
             int x = cx + (int) Math.round(sin * RING), y = cy - (int) Math.round(cos * RING);
             boolean on = i == hovered;
-            if (on) g.blitSprite(Tidepool.sprite("slot_glow"), x - 17, y - 17, 34, 34);
+            if (on || lit.test(i)) g.blitSprite(Tidepool.sprite("slot_glow"), x - 17, y - 17, 34, 34);
             Tidepool.medallion(g, x - 12, y - 12, false);
-            icon(g, a, x - 8, y - 8);
+            icon.at(i, x - 8, y - 8);
             Tidepool.medallionRim(g, x - 12, y - 12, false);
-            String text = label(a);
+            String text = label.apply(i);
             int w = font.width(text);
             int lx = Math.abs(sin) < 0.3 ? x - w / 2 : sin > 0 ? x + 17 : x - 17 - w;
             int ly = Math.abs(sin) < 0.3 ? (cos > 0 ? y - 25 : y + 17) : y - 4;
             lx = Math.max(4, Math.min(width - w - 4, lx));
             g.fill(lx - 3, ly - 2, lx + w + 3, ly + 10, on ? 0xD0070D10 : 0x90070D10);
             if (on) g.renderOutline(lx - 4, ly - 3, w + 8, 14, Tidepool.SAND);
-            g.drawString(font, text, lx, ly, on ? Tidepool.GILT : Tidepool.TEXT, false);
+            g.drawString(font, text, lx, ly, on || lit.test(i) ? Tidepool.GILT : Tidepool.TEXT, false);
         }
         if (hovered >= 0 && hovered < n) {
-            String name = Tidepool.fit(font, label(entries.get(hovered)), 2 * (RING - 16));
+            String name = Tidepool.fit(font, label.apply(hovered), 2 * (RING - 16));
             Tidepool.glowText(g, font, name, cx - font.width(name) / 2, cy - 4, Tidepool.GILT, Tidepool.GILT_SHADOW);
         } else {
             g.fill(cx - 2, cy - 2, cx + 2, cy + 2, Tidepool.MUTED);
         }
-        Tidepool.centred(g, font, Tidepool.tr("actions.hint"), cx, Math.min(height - 12, cy + DISC + 14), Tidepool.TEXT, true);
+        Tidepool.centred(g, font, hint, cx, Math.min(height - 12, cy + DISC + 14), Tidepool.TEXT, true);
     }
 
     @Override
@@ -208,6 +219,8 @@ public class ActionWheelScreen extends Screen implements PadWheel {
             case STANCE -> PlayerFormClient.toggleStance();
             case STYLE -> PlayerFormClient.useStyleAbility();
             case HEAVY -> PlayerFormClient.useHeavy();
+            case APEX_MOVE -> ApexMoveClient.use();
+            case CHANGE_MOVE -> Minecraft.getInstance().setScreen(new ApexMoveScreen(false));
             case EVADE -> { if (Minecraft.getInstance().player != null) EvadeClient.step(Minecraft.getInstance().player); }
             case SHIP_POWER -> {
                 var me = Minecraft.getInstance().player;
