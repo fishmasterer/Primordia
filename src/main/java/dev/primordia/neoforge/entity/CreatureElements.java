@@ -167,11 +167,19 @@ public final class CreatureElements {
             return;
         }
         if (waits) {
-            if (reaches(layer(owner))) waits = false;
-        } else if (clock >= 1 && !sentIn && !reaches(layer(owner)) && back() != null) {
+            if (reaches(layer(owner)) || crossing(owner)) waits = false;
+        } else if (clock >= 1 && !sentIn && !reaches(layer(owner)) && !crossing(owner) && back() != null) {
             waits = true;
             if (owner instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, body().breathesAir() ? "elements.waits_ashore" : "elements.waits_in_water", c.getName().getString());
         }
+    }
+
+    /** Whether its owner swims off along the top of the water, away from its bank. It breathes up there too, so it goes with them. */
+    private boolean crossing(LivingEntity owner) {
+        if (!body().breathesAir() || !owner.isInWater() || edge == null) return false;
+        double dx = owner.getX() - edge.getX() - 0.5, dz = owner.getZ() - edge.getZ() - 0.5;
+        return Math.hypot(dx, dz) > dev.primordia.core.companion.CompanionRules.CROSSING_FROM
+                && c.level().getFluidState(BlockPos.containing(owner.getEyePosition()).above()).isEmpty();
     }
 
     /** Its owner tells it to follow: one that waited at the edge comes after them, whatever it costs. */

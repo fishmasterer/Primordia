@@ -154,6 +154,12 @@ public final class PhoneTests {
         }
         for (String key : TouchWords.keys()) {
             if (key.startsWith("label:")) continue;
+            if (key.startsWith("hold:")) {
+                String line = game.get(key.substring(5));
+                check("touch_words.json: " + key + " is a line about somebody to hold a finger on", line != null && TouchWords.say(key.substring(5), line, Scheme.TAP).toLowerCase().contains("hold a finger on")
+                        && !TouchWords.say(key.substring(5), line, Scheme.CROSSHAIR).toLowerCase().contains("hold a finger on"));
+                continue;
+            }
             String of = key.endsWith("#tap") ? key.substring(0, key.length() - 4) : key;
             check("touch_words.json: " + key + " is a line of the game's", game.containsKey(of));
             if (game.containsKey(of)) check("touch_words.json: " + key + " has the same blanks", filled(game.get(of)).equals(filled(TouchWords.say(of, game.get(of), key.equals(of) ? Scheme.CROSSHAIR : Scheme.TAP))));

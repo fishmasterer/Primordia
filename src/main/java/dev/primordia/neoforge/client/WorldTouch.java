@@ -12,7 +12,10 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.TridentItem;
@@ -35,9 +38,9 @@ import org.joml.Vector3f;
 import javax.annotation.Nullable;
 
 /**
- * A finger on the world itself, as in Bedrock's touch controls (docs/phone.md): a tap uses, places or hits what is under it, and a finger held still breaks
- * the block there, or draws the bow and eats what is in the hand. The game acts on what the player looks at, so for as long as it takes the player is taken to
- * look where the finger is; the view itself doesn't turn.
+ * A finger on the world itself, as in Bedrock's touch controls (docs/phone.md): a tap hits a creature and uses or places on anything else under it, and a finger
+ * held still does what there is to do with a creature, eats or draws what is in the hand, or breaks the block there. The game acts on what the player looks at,
+ * so for as long as it takes the player is taken to look where the finger is; the view itself doesn't turn.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class WorldTouch {
@@ -58,6 +61,8 @@ public final class WorldTouch {
     private static boolean waited, tells;
     private static float x, y;
     private static long since;
+    /** Whether this finger has done what it came for, and rests on for nothing. */
+    private static boolean done;
     /** The key that is held for the finger, or null. */
     @Nullable private static KeyMapping held;
     /** The block the held finger breaks and what it was, and what the phone was told of it last. */
@@ -92,7 +97,7 @@ public final class WorldTouch {
                 if (tile >= 0 && TidePoolHud.tileAt(px, py) != tile) TidePoolHud.touched = -1; // slid off it: nothing is chosen
             }
             case UP -> {
-                boolean tap = down && held == null && !waited && Util.getMillis() - since < HOLD + 100; // one that rested and did nothing yet is no tap
+                boolean tap = down && held == null && !done && !waited && Util.getMillis() - since < HOLD + 100; // one that rested and did nothing yet is no tap
                 stop();
                 if (tile >= 0) {
                     if (TidePoolHud.tileAt(px, py) == tile) TidePoolHud.take(tile);
@@ -105,6 +110,7 @@ public final class WorldTouch {
     /** Lets go of whatever the finger held. */
     static void stop() {
         down = false;
+        done = false;
         TidePoolHud.touched = -1;
         if (held != null) held.setDown(false);
         held = null;
@@ -120,36 +126,86 @@ public final class WorldTouch {
             stop();
             return;
         }
+        if (held == mc.options.keyUse && !mc.player.isUsingItem()) { // eaten up: the next bite, or enough
+            held.setDown(false);
+            held = null;
+            if (!uses(mc.player)) done = true;
+        }
         long rests = Util.getMillis() - since - (waited ? 0 : HOLD);
-        if (held != null || rests < 0) return;
-        KeyMapping key = uses(mc.player) ? mc.options.keyUse : mc.options.keyAttack;
-        if (key == mc.options.keyAttack && rests < CREATIVE && mc.player.isCreative() && onBlock(mc)) {
+        if (done || held != null || rests < 0 || !known) return;
+        HitResult on = under(mc);
+        Entity who = on instanceof EntityHitResult h ? h.getEntity() : null;
+        boolean alive = alive(who);
+        if (alive && interact(mc, (EntityHitResult) on)) {
+            done = true;
+            return;
+        }
+        if (uses(mc.player)) {
+            use(mc);
+            return;
+        }
+        if (alive && (!(who instanceof Enemy) || friend(who, mc.player))) { // a hold is for being kind: only a monster is hit by it
+            done = true;
+            return;
+        }
+        if (rests < CREATIVE && mc.player.isCreative() && on instanceof BlockHitResult && on.getType() == HitResult.Type.BLOCK) {
             tell(rests / (double) CREATIVE);
             return;
         }
-        held = key;
+        held = mc.options.keyAttack;
         held.setDown(true);
         mc.gameRenderer.pick(1);
         aim(mc);
         // The first blow is a click of its own, as with a mouse: a block's breaking goes on from it.
-        if (held == mc.options.keyAttack) mc.startAttack();
+        mc.startAttack();
     }
 
-    /** Whether a block is what lies under the finger. */
-    private static boolean onBlock(Minecraft mc) {
-        if (!known) return false;
+    /** Somebody, and no stand for armour. */
+    private static boolean alive(@Nullable Entity who) { return who instanceof LivingEntity && !(who instanceof ArmorStand); }
+
+    /** Does what there is to do with somebody: feed, trade, ride, greet, stroke. False if this game knows of nothing. */
+    private static boolean interact(Minecraft mc, EntityHitResult on) {
+        boolean[] any = {false};
+        turned(mc.player, towards(mc.player), () -> {
+            for (InteractionHand h : InteractionHand.values()) {
+                var r = mc.gameMode.interactAt(mc.player, on.getEntity(), on, h);
+                if (!r.consumesAction()) r = mc.gameMode.interact(mc.player, on.getEntity(), h);
+                if (!r.consumesAction()) continue;
+                if (r.shouldSwing()) mc.player.swing(h);
+                any[0] = true;
+                return;
+            }
+        });
+        return any[0];
+    }
+
+    /** Eats or draws what is in the hand, whatever lies under the finger: the game's own use would open a door there first. */
+    private static void use(Minecraft mc) {
+        InteractionHand hand = mc.player.getMainHandItem().isEmpty() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        turned(mc.player, towards(mc.player), () -> mc.gameMode.useItem(mc.player, hand));
+        if (!mc.player.isUsingItem()) {
+            done = true;
+            return;
+        }
+        held = mc.options.keyUse;
+        held.setDown(true);
+    }
+
+    /** What lies under the finger. */
+    @Nullable
+    private static HitResult under(Minecraft mc) {
         HitResult before = mc.hitResult;
         Entity who = mc.crosshairPickEntity;
-        boolean[] block = {false};
+        HitResult[] found = {null};
         turned(mc.player, towards(mc.player), () -> {
             picking = true;
             mc.gameRenderer.pick(1);
             picking = false;
-            block[0] = mc.hitResult instanceof BlockHitResult && mc.hitResult.getType() == HitResult.Type.BLOCK;
+            found[0] = mc.hitResult;
         });
         mc.hitResult = before;
         mc.crosshairPickEntity = who;
-        return block[0];
+        return found[0];
     }
 
     /** Notes the block that a held finger works on now. */
@@ -211,47 +267,34 @@ public final class WorldTouch {
         return false;
     }
 
-    /** Whether what is in the hand is something that is held to use it: food, a bow, a shield. */
+    /** Whether what is in the hand is something that is held to use it, and can be used now: food for the hungry, a bow with an arrow, a shield. */
     private static boolean uses(LocalPlayer p) {
-        for (InteractionHand h : InteractionHand.values()) {
-            ItemStack i = p.getItemInHand(h);
-            if (!i.isEmpty()) return i.getUseDuration(p) > 0;
-        }
-        return false;
+        ItemStack i = p.getMainHandItem().isEmpty() ? p.getOffhandItem() : p.getMainHandItem();
+        if (i.isEmpty() || i.getUseDuration(p) <= 0) return false;
+        var food = i.getFoodProperties(p);
+        if (food != null) return p.canEat(food.canAlwaysEat());
+        return !(i.getItem() instanceof ProjectileWeaponItem) || CrossbowItem.isCharged(i) || !p.getProjectile(i).isEmpty();
     }
 
     private static void tap() {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null || mc.gameMode == null || !known) return;
-        float[] at = towards(p);
-        turned(p, at, () -> {
+        turned(p, towards(p), () -> {
             picking = true;
             mc.gameRenderer.pick(1);
             picking = false;
             Entity who = mc.hitResult instanceof EntityHitResult h ? h.getEntity() : null;
-            if (who instanceof Enemy && !p.isShiftKeyDown()) mc.startAttack();
-            else if (!(who instanceof LivingEntity) || p.isShiftKeyDown()) mc.startUseItem();
-            else {
-                // Somebody who has nothing to do with a use, and is nobody's friend, is hit.
-                boolean any = false;
-                for (InteractionHand h : InteractionHand.values()) {
-                    var r = mc.gameMode.interactAt(p, who, (EntityHitResult) mc.hitResult, h);
-                    if (!r.consumesAction()) r = mc.gameMode.interact(p, who, h);
-                    if (!r.consumesAction()) continue;
-                    if (r.shouldSwing()) p.swing(h);
-                    any = true;
-                    break;
-                }
-                if (!any && !friend(who, p)) mc.startAttack();
-            }
+            if (!alive(who)) mc.startUseItem();
+            else if (!friend(who, p)) mc.startAttack();
         });
         mc.gameRenderer.pick(1);
     }
 
+    /** Whether a finger never hurts them: your own, your team's, anybody's pet, and the kin of a tribe or town. */
     private static boolean friend(Entity who, LocalPlayer me) {
-        return who.isAlliedTo(me) || who instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null
-                || who instanceof dev.primordia.neoforge.entity.CreatureEntity c && BattleHud.ours(c);
+        return who.isAlliedTo(me) || who instanceof Player && ClientState.teammates.mates().stream().anyMatch(m -> m.entityId() == who.getId()) || who instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null
+                || who instanceof dev.primordia.neoforge.entity.CreatureEntity c && (c.belonging() == dev.primordia.core.tribe.Belonging.KIN || BattleHud.ours(c));
     }
 
     /** The end of the game's own look at what is ahead: while a finger holds, it looks again, along the finger. */
