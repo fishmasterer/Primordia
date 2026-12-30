@@ -50,7 +50,15 @@ public final class OldBonesClient {
     private static final Long2ObjectOpenHashMap<Laid> LAID = new Long2ObjectOpenHashMap<>();
     private static List<Vec3> places = List.of();
 
-    public static void receive(OldBones.Places msg) { places = msg.at(); }
+    /** Whether any lie anywhere, in another world too. */
+    private static boolean any;
+
+    public static void receive(OldBones.Places msg) {
+        places = msg.at();
+        any = msg.any();
+    }
+
+    static boolean any() { return any; }
 
     /** The nearest of this player's bones, or null. */
     private static Vec3 nearest(Vec3 to) {
@@ -111,6 +119,7 @@ public final class OldBonesClient {
         @SubscribeEvent
         public static void left(ClientPlayerNetworkEvent.LoggingOut e) {
             places = List.of();
+            any = false;
             LAID.clear();
         }
 

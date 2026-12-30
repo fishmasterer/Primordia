@@ -53,6 +53,10 @@ public record WhistleOrderPayload(int order, String crew) implements CustomPacke
             dev.primordia.neoforge.entity.PackPlan.give(p, e);
             return;
         }
+        if (e == OrderWheel.Entry.FETCH) {
+            dev.primordia.neoforge.remains.BoneFetch.send(p);
+            return;
+        }
         if (!OrderWheel.offered(dev.primordia.neoforge.form.Forms.get(p).stage(), e)) return;
         if (!(p.getMainHandItem().getItem() instanceof BoneWhistleItem) && !(p.getOffhandItem().getItem() instanceof BoneWhistleItem)) return;
         if (e.group == OrderWheel.Group.CREW) {
@@ -81,7 +85,7 @@ public record WhistleOrderPayload(int order, String crew) implements CustomPacke
             case POSTS -> WhistleOrders.give(p, WhistleRules.Order.POSTS, OrderWheel.troops(crew));
             case CLOSE_UP -> WhistleOrders.give(p, WhistleRules.Order.CLOSE_UP, OrderWheel.troops(crew));
             case SPREAD_OUT -> WhistleOrders.give(p, WhistleRules.Order.SPREAD_OUT, OrderWheel.troops(crew));
-            case FOCUS, ALL_IN, FALL_BACK -> {} // given above: they need no whistle
+            case FOCUS, ALL_IN, FALL_BACK, FETCH -> {} // given above: they need no whistle
         }
     }
 }

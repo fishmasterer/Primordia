@@ -99,11 +99,11 @@ public final class OldBones {
     /** One thing that can't be read, say from a mod that is gone, doesn't take the rest with it. */
     private static void unreadable(String why) { LogUtils.getLogger().warn("Some of what lies in a player's old bones can't be read and is lost: {}", why); }
 
-    /** Server to client: where its player's bones lie in the world they are in, nearest first. For the scent and the birds. */
-    public record Places(List<Vec3> at) implements CustomPacketPayload {
+    /** Server to client: where its player's bones lie in the world they are in, nearest first, for the scent and the birds; and whether any lie anywhere. */
+    public record Places(List<Vec3> at, boolean any) implements CustomPacketPayload {
         public static final Type<Places> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "old_bones"));
         private static final StreamCodec<ByteBuf, Vec3> POINT = StreamCodec.composite(ByteBufCodecs.DOUBLE, Vec3::x, ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
-        public static final StreamCodec<ByteBuf, Places> STREAM_CODEC = POINT.apply(ByteBufCodecs.list(SENT)).map(Places::new, Places::at);
+        public static final StreamCodec<ByteBuf, Places> STREAM_CODEC = StreamCodec.composite(POINT.apply(ByteBufCodecs.list(SENT)), Places::at, ByteBufCodecs.BOOL, Places::any, Places::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
@@ -132,6 +132,7 @@ public final class OldBones {
         bus.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> { if (e.getEntity() instanceof ServerPlayer p) tell(p); });
         bus.addListener((PlayerEvent.PlayerRespawnEvent e) -> { if (e.getEntity() instanceof ServerPlayer p && !e.isEndConquered()) back(p); });
         WorldClock.everyPlayer(EVERY, OldBones::look);
+        BoneFetch.register();
     }
 
     public static List<Bones> of(ServerPlayer p) { return p.getData(Primordia.OLD_BONES); }
@@ -264,6 +265,7 @@ public final class OldBones {
         Bones b = of(p).getLast();
         if (b.at().dimension() == p.level().dimension()) Notify.news(p, Notify.Tone.NOTE, "remains.bones.back");
         else Notify.news(p, Notify.Tone.NOTE, "remains.bones.back_elsewhere");
+        if (BoneFetch.has(p)) Notify.news(p, Notify.Tone.HINT, "remains.bones.can_fetch", dev.primordia.neoforge.progress.Keys.orders());
     }
 
     /** The nearest of a player's bones in the world they are in, or null. */
@@ -274,7 +276,7 @@ public final class OldBones {
 
     private static void tell(ServerPlayer p) {
         Net.send(p, new Places(of(p).stream().filter(b -> b.at().dimension() == p.level().dimension())
-                .map(Bones::place).sorted(Comparator.comparingDouble(v -> v.distanceToSqr(p.position()))).limit(SENT).toList()));
+                .map(Bones::place).sorted(Comparator.comparingDouble(v -> v.distanceToSqr(p.position()))).limit(SENT).toList(), !of(p).isEmpty()));
     }
 
     // ---- getting it back -------------------------------------------------------------------------------------------

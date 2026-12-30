@@ -1,9 +1,11 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.progress.GoalScent;
+import dev.primordia.neoforge.remains.BoneFetch;
 import dev.primordia.neoforge.remains.BonesEntity;
 import dev.primordia.neoforge.remains.OldBones;
 import net.minecraft.core.BlockPos;
@@ -181,5 +183,59 @@ public final class OldBonesGameTests {
             rules.getRule(GameRules.RULE_KEEPINVENTORY).set(was, helper.getLevel().getServer());
             helper.assertTrue(count(p[0], Items.BREAD) == 1 && OldBones.of(p[0]).size() == 2, "With the bag kept, nothing is left behind");
         }).thenSucceed();
+    }
+
+    /** Sent from the order wheel with no whistle, the player's own companion brings everything, once; broken off, it all stays in the bones. */
+    @GameTest(template = "floor", batch = "old_bones", timeoutTicks = 300)
+    public static void aCompanionFetchesFromTheBones(GameTestHelper helper) {
+        ServerPlayer[] p = {carrier(helper, new Vec3(2.5, 2, 2.5))};
+        kill(p[0]);
+        p[0] = again(p[0]);
+        Vec3 at = helper.absoluteVec(new Vec3(5.5, 2, 5.5));
+        p[0].moveTo(at.x, at.y, at.z);
+        p[0].setOnGround(true);
+        p[0].getInventory().clearContent();
+        ServerPlayer other = TestPlayers.survival(helper);
+        other.moveTo(at.x, at.y, at.z);
+        CreatureEntity theirs = companion(helper, other);
+        helper.assertTrue(!fetch(p[0]) && !theirs.away(), "Another player's companion doesn't go");
+        CreatureEntity mine = companion(helper, p[0]);
+        helper.assertTrue(!fetch(other) && !BoneFetch.out(other), "Another player has nothing to send for");
+        helper.assertTrue(fetch(p[0]), "It goes, with no whistle in hand");
+        for (int i = 0; i < 5; i++) BoneFetch.pass(p[0]);
+        helper.assertTrue(mine.away() && !theirs.away() && !mine.travelsWithOwner() && OldBones.of(p[0]).size() == 1 && p[0].getInventory().isEmpty(), "It is gone, and the things are still in the bones");
+        BoneFetch.stop(p[0]);
+        helper.assertTrue(!mine.away() && mine.holdAt() == null && mine.travelsWithOwner() && !BoneFetch.out(p[0]) && OldBones.of(p[0]).size() == 1 && p[0].getInventory().isEmpty(), "Broken off, nothing is lost");
+        helper.assertTrue(fetch(p[0]), "It can be sent again");
+        for (int i = 0; i < 40 && BoneFetch.out(p[0]); i++) BoneFetch.pass(p[0]);
+        helper.assertTrue(!mine.away() && mine.isAlive() && mine.distanceTo(p[0]) < 8 && mine.holdAt() == null, "It is back beside them: " + mine.distanceTo(p[0]));
+        helper.assertTrue(OldBones.of(p[0]).isEmpty() && count(p[0], Items.IRON_INGOT) == 66 && p[0].getInventory().getItem(0).is(Items.DIAMOND_PICKAXE)
+                && count(other, Items.IRON_INGOT) == 0, "with everything, once: " + p[0].getInventory().items);
+        helper.assertTrue(!fetch(p[0]), "Then there is nothing to fetch");
+        // Dug up by hand while it is out: it comes back with nothing.
+        kill(p[0]);
+        p[0] = again(p[0]);
+        p[0].moveTo(at.x, at.y, at.z);
+        mine.rejoin(p[0]);
+        helper.assertTrue(fetch(p[0]), "Off once more");
+        for (int i = 0; i < 4; i++) BoneFetch.pass(p[0]);
+        helper.assertTrue(OldBones.giveBack(p[0], OldBones.of(p[0]).getFirst().id()), "They dig it up themselves");
+        int had = count(p[0], Items.IRON_INGOT);
+        BoneFetch.pass(p[0]);
+        helper.assertTrue(!BoneFetch.out(p[0]) && !mine.away() && count(p[0], Items.IRON_INGOT) == had && had == 66, "Nothing is doubled: " + had);
+        helper.succeed();
+    }
+
+    private static CreatureEntity companion(GameTestHelper helper, ServerPlayer owner) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 2, 4));
+        c.setGenome(Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
+        c.tame(owner);
+        return c;
+    }
+
+    /** As the client asks for it. Whether one is off now. */
+    private static boolean fetch(ServerPlayer p) {
+        dev.primordia.neoforge.network.WhistleOrderPayload.give(p, dev.primordia.core.companion.OrderWheel.Entry.FETCH);
+        return BoneFetch.out(p);
     }
 }
