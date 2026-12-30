@@ -349,6 +349,7 @@ public final class Primordia {
         dev.primordia.neoforge.test.WarBench.registerIfAsked(); // development only: -PwarBench
         dev.primordia.neoforge.test.PartyBench.registerIfAsked(); // development only: -PpartyBench
         dev.primordia.neoforge.phone.SharedWorld.registerIfAsked(); // the world several phones share
+        dev.primordia.neoforge.phone.Resting.register();
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
         dev.primordia.neoforge.progress.BodyGrowthEvents.register();
@@ -843,6 +844,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.HatchChoicePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.SkipOpeningPayload.TYPE, dev.primordia.neoforge.network.SkipOpeningPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.SkipOpeningPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.PhoneAwayPayload.TYPE, dev.primordia.neoforge.network.PhoneAwayPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PhoneAwayPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.PushShellPayload.TYPE, dev.primordia.neoforge.network.PushShellPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.PushShellPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SleepPayload.TYPE, dev.primordia.neoforge.network.SleepPayload.STREAM_CODEC,

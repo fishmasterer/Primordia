@@ -55,6 +55,16 @@ phone's own save. Join only after `start` has come back.
 New players begin as in a world of their own. Whether they can hurt each other is `hostility` in `server/config/primordia-server.toml`,
 which is `CO_OP` unless changed.
 
+## When nobody is at the phone
+
+Only in the shared world (`phone/Resting`), nothing but another player can hurt somebody, and no creature goes for them:
+
+- **from joining until they first walk, hit or use something**, for a minute at most, as the game may be in before its picture is on the phone;
+- **while their phone is away**, for a minute at most. The app says so (`away` in [phone.md](phone.md)), and logs them out soon after;
+- **when the phone is back**, for 10 seconds or until they do something.
+
+Another player still can, where the world's `hostility` lets them, so that nobody gets out of a duel by switching their phone off.
+
 ## The limit test
 
 How many phones can one Mac host while a lot goes on? `limit-test --mod <jar> 4` starts another server, on a new world of its own on

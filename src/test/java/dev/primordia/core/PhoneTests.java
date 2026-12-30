@@ -64,6 +64,8 @@ public final class PhoneTests {
         check("Escape may be pressed", m instanceof Press v && v.code() == 256 && v.mods() == 0);
         check("F3 and F2 may not", PhoneWire.read("{\"t\":\"press\",\"code\":292}").isEmpty() && PhoneWire.read("{\"t\":\"press\",\"code\":291}").isEmpty());
 
+        check("a phone says it is away, and back", PhoneWire.read("{\"t\":\"away\",\"on\":true}").orElse(null) instanceof PhoneWire.Away a && a.on()
+                && PhoneWire.read("{\"t\":\"away\"}").orElse(null) instanceof PhoneWire.Away b && !b.on());
         check("a hello carries its token", PhoneWire.read("{\"t\":\"hello\",\"v\":1,\"token\":\"abc\"}").orElse(null) instanceof PhoneWire.Hello h && h.version() == 1 && h.token().equals("abc"));
         check("an unknown message is nothing", PhoneWire.read("{\"t\":\"dance\"}").isEmpty());
         check("what is no JSON is nothing", PhoneWire.read("move 1 2").isEmpty() && PhoneWire.read("[1]").isEmpty() && PhoneWire.read("").isEmpty() && PhoneWire.read(null).isEmpty());

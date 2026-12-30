@@ -10455,6 +10455,7 @@
   "primordia.msg.civ.vehicles.trial.no_room_past": "The pad is taken, and there is no room for it past its end.",
   "primordia.ui.vehicle.editor.replace": "Replace it",
   "primordia.ui.phone.spark": "Zap",
+  "primordia.msg.phone.safe_until_you_move": "You are safe until you move.",
   "primordia.ui.phone.ink": "Ink",
   "primordia.ui.phone.offer": "Part %s",
   "primordia.ui.phone.drum": "Drum",

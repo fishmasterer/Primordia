@@ -33,6 +33,12 @@ public final class SharedWorld {
 
     private static long lastSomebody;
 
+    /** Whether this server is that world. */
+    static boolean on() {
+        String to = System.getProperty(PROPERTY);
+        return to != null && !to.isBlank();
+    }
+
     public static void registerIfAsked() {
         String to = System.getProperty(PROPERTY);
         if (to == null || to.isBlank()) return;

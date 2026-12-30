@@ -77,6 +77,7 @@ public final class PhoneBridge {
     private static long frame, downAt = -1;
     private static Screen seen;
     private static String lastState = "";
+    private static boolean away;
 
     public static boolean on() {
         return PORT > 0;
@@ -204,6 +205,7 @@ public final class PhoneBridge {
                 if (link == this) {
                     link = null;
                     letGo();
+                    away(true);
                 }
             });
         }
@@ -256,6 +258,11 @@ public final class PhoneBridge {
         }
     }
 
+    @SubscribeEvent
+    public static void joined(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingIn e) {
+        if (PORT != 0 && away) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.PhoneAwayPayload(true)); // it dropped out on the way in
+    }
+
     /** The stick, laid over whatever the keys said this tick. */
     @SubscribeEvent
     public static void move(MovementInputUpdateEvent e) {
@@ -289,10 +296,19 @@ public final class PhoneBridge {
         caps.add("world_ptr");
         caps.add("scheme");
         caps.add("buttons");
+        caps.add("away");
         hello.add("caps", caps);
         l.say(hello.toString());
         lastState = state();
         l.say(lastState);
+        away(false);
+    }
+
+    /** Tells the server whether somebody is at this game: the shared world keeps those safe who aren't (phone.Resting). */
+    private static void away(boolean now) {
+        if (now == away) return;
+        away = now;
+        if (Minecraft.getInstance().getConnection() != null) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.PhoneAwayPayload(now));
     }
 
     private static void handle(Msg m) {
@@ -324,6 +340,10 @@ public final class PhoneBridge {
                         if (!ClientHooks.onScreenCharTypedPre(s, c, 0) && !s.charTyped(c, 0)) ClientHooks.onScreenCharTypedPost(s, c, 0);
                     }, "phone charTyped", s.getClass().getCanonicalName());
                 }
+            }
+            case PhoneWire.Away v -> {
+                if (v.on() && !away) letGo();
+                away(v.on());
             }
             case PhoneWire.Press v -> press(mc, v.code(), v.mods());
             case PhoneWire.View v -> {

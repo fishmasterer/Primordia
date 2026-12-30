@@ -21,7 +21,7 @@ public final class PhoneWire {
     public static final float MAX_LOOK = 90;
     public static final int MAX_TEXT = 256;
 
-    public sealed interface Msg permits Hello, Move, Look, Key, Pointer, Scroll, Text, Press, View {}
+    public sealed interface Msg permits Hello, Move, Look, Key, Pointer, Scroll, Text, Press, View, Away {}
 
     public record Hello(int version, String token) implements Msg {}
 
@@ -53,6 +53,9 @@ public final class PhoneWire {
     /** How the phone plays: the GUI scale it would like, 1 to 6 or 0 to leave it, and how it touches the world, or null to leave that. */
     public record View(int gui, TouchWords.Scheme scheme) implements Msg {}
 
+    /** The phone has dropped out, or is back. The app is still there. */
+    public record Away(boolean on) implements Msg {}
+
     public static Optional<Msg> read(String line) {
         if (line == null || line.isEmpty() || line.length() > MAX_LINE) return Optional.empty();
         JsonObject o;
@@ -78,6 +81,7 @@ public final class PhoneWire {
                     case "tap", "dpad" -> TouchWords.Scheme.TAP;
                     default -> null;
                 });
+                case "away" -> new Away(flag(o, "on"));
                 default -> null;
             });
         } catch (RuntimeException e) {
