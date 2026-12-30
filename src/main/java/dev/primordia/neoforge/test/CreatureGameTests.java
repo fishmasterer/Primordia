@@ -891,6 +891,38 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** What a fall costs a player, as the game counts it once the mod has had its say. A new player can't be hurt yet, so it is asked and not tried. */
+    private static double fallHurtsBy(ServerPlayer p, double blocks) {
+        var fall = new net.neoforged.neoforge.event.entity.living.LivingFallEvent(p, (float) blocks, 1);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(fall);
+        return (fall.getDistance() - p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SAFE_FALL_DISTANCE)) * fall.getDamageMultiplier();
+    }
+
+    /** Your own body, small and large, with none to six of the springiest legs: landing its own jump a block lower is free, a real fall isn't. */
+    @GameTest(template = "floor")
+    public static void youLandYourOwnJump(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        Genome base = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        var jumper = PartDataLoader.INSTANCE.get("primordia:leg_jumper").orElseThrow();
+        var jumpStrength = net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH;
+        double highest = 0;
+        for (double size : new double[]{0.5, 1, 2}) {
+            Genome g = base.withParts(base.parts().stream().map(pl -> GenomeEdits.withScale(pl, pl.scale() * size)).toList());
+            for (int legs = 0; legs <= 6; legs++) {
+                if (legs > 0) g = GenomeEdits.addPart(g, jumper);
+                dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(g));
+                double jump = p.getAttributeValue(jumpStrength), up = dev.primordia.core.companion.CompanionRules.jumpHeight(jump, p.getGravity());
+                highest = Math.max(highest, jump);
+                String at = " (size " + size + ", " + legs + " more legs, jump " + jump + ")";
+                helper.assertTrue(fallHurtsBy(p, up + 1) <= 0, "Landing its own jump a block lower shouldn't hurt" + at);
+                helper.assertTrue(fallHurtsBy(p, up + 8) > 0, "A long fall still hurts" + at);
+            }
+        }
+        helper.assertTrue(highest > 0.9, "The most legs should reach the highest jump, not " + highest);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void abilitiesComeFromParts(GameTestHelper helper) {
         ServerPlayer owner = playerNear(helper);

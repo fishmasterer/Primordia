@@ -491,7 +491,12 @@ public final class Forms {
     }
 
     private static void fall(LivingFallEvent e) {
-        if (e.getEntity() instanceof Player p && has(p, Abilities.GLIDE)) e.setDamageMultiplier(0);
+        if (!(e.getEntity() instanceof Player p)) return;
+        if (has(p, Abilities.GLIDE)) e.setDamageMultiplier(0);
+        // Your own jump never hurts to land, a block lower included. Measured here, not as an attribute: low gravity makes every jump higher.
+        double forgiven = CompanionRules.playerFallForgiven(p.getAttributeValue(Attributes.JUMP_STRENGTH) + p.getJumpBoostPower(), p.getGravity(),
+                p.getAttributeValue(Attributes.SAFE_FALL_DISTANCE));
+        e.setDistance((float) Math.max(0, e.getDistance() - forgiven));
     }
 
     /** Bites from an evolved player hit harder on an opening or from behind; downed players can't be hurt except by /kill. */
