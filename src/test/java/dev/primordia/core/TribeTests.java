@@ -53,6 +53,7 @@ public final class TribeTests {
         campTools();
         tribeExtras();
         campShots();
+        swapShots();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -736,6 +737,32 @@ public final class TribeTests {
     }
 
     /** Where the Totem's screen looks from, and where people stand in it. */
+    /** The two mats at the sizes of window there are, a phone's among them: all of it in the picture, and the crates apart in their order. */
+    static void swapShots() {
+        double[] middle = {0.5, 64, 0.5}, dir = {0, 1};
+        for (int[] window : new int[][]{{320, 180}, {427, 240}, {480, 216}, {640, 360}, {960, 540}, {860, 360}}) for (double lift : new double[]{0, 2, 4.5}) {
+            double aspect = (double) window[0] / window[1];
+            int fits = dev.primordia.core.tribe.SwapShots.fits(window[0]);
+            var shot = dev.primordia.core.tribe.SwapShots.shot(middle, dir, fits, aspect, lift);
+            String at = window[0] + "x" + window[1] + " from " + lift + " higher: ";
+            double last = -1;
+            for (int i = 0; i < dev.primordia.core.tribe.SwapShots.THEIRS + fits; i++) {
+                boolean mine = i >= dev.primordia.core.tribe.SwapShots.THEIRS;
+                double[] c = dev.primordia.core.tribe.SwapShots.crate(mine, mine ? i - dev.primordia.core.tribe.SwapShots.THEIRS : i, fits);
+                double[] spot = dev.primordia.core.tribe.CampShots.spot(middle, dir, c[0], c[1]), on = dev.primordia.core.tribe.CampShots.seen(shot, spot, aspect);
+                check("swap: " + at + "crate " + i + " is in the picture, over the words, right of the one before " + java.util.Arrays.toString(on),
+                        on[0] > last + 20.0 / window[0] && on[0] < 0.99 && on[1] > 0.2 && on[1] < 0.85);
+                last = on[0];
+            }
+            for (double[] who : new double[][]{dev.primordia.core.tribe.SwapShots.chief(fits), dev.primordia.core.tribe.SwapShots.player(fits), dev.primordia.core.tribe.SwapShots.trader(fits)}) {
+                double[] head = dev.primordia.core.tribe.CampShots.spot(middle, dir, who[0], who[1]);
+                head[1] += dev.primordia.core.tribe.SwapShots.PLAYER;
+                double[] on = dev.primordia.core.tribe.CampShots.seen(shot, head, aspect);
+                check("swap: " + at + "everybody's head is in the picture " + java.util.Arrays.toString(on), on[0] > 0 && on[0] < 1 && on[1] > 0 && on[1] < 1);
+            }
+        }
+    }
+
     static void campShots() {
         double[] totem = {0.5, 64, 0.5}, fire = {0.5, 64, 4.5}, dir = dev.primordia.core.tribe.CampShots.dir(0.5, 0.5, 0.5, 4.5, 90);
         check("camp view: it looks from the fire's side", Math.abs(dir[0]) < 1e-9 && Math.abs(dir[1] - 1) < 1e-9);

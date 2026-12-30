@@ -159,8 +159,7 @@ final class EarlyGuides {
                     List.of(step("Walk into the camp and use the chief with an empty hand.", "A talk opens. You can ask who they are and what they want."),
                             step("Use their Totem with the food in your hand.", "They like you more. The number changes on the Totem's screen."),
                             step("Use their Totem with the Hide Drum.", "The chief plays a beat and you play it back. The first song begins with three slow lessons."),
-                            step("Use the chief with an empty hand and press Trade. Pick crates on both mats and lay some down with +.", "The chief turns away, tilts its head or nods, by what you offer."),
-                            step("Press Trade when it nods.", "Your goods are gone and theirs are in your bag. Their number on the Totem's screen is the same as before."),
+                            step("Use the chief again and press Trade. Lay crates on both mats with + until it nods, then press Trade.", "It turns away or tilts its head at less. The goods change hands, and its number stays as it was."),
                             step("Hit the chief.", "It fights back as a champion, its guards join in, and none of them leaves the camp.")),
                     List.of(HEAL, GOD, DAWN, new Shortcut("Raid on you", "test raid tribe", "A rival tribe raids your village"), CLEAR)));
 }

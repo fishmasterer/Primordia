@@ -756,10 +756,8 @@ Win five tribes by music or force, and swap goods with them.
   - **Should happen:** They like you more. The number changes on the Totem's screen.
 - [ ] Use their Totem with the Hide Drum.
   - **Should happen:** The chief plays a beat and you play it back. The first song begins with three slow lessons.
-- [ ] Use the chief with an empty hand and press Trade. Pick crates on both mats and lay some down with +.
-  - **Should happen:** The chief turns away, tilts its head or nods, by what you offer.
-- [ ] Press Trade when it nods.
-  - **Should happen:** Your goods are gone and theirs are in your bag. Their number on the Totem's screen is the same as before.
+- [ ] Use the chief again and press Trade. Lay crates on both mats with + until it nods, then press Trade.
+  - **Should happen:** It turns away or tilts its head at less. The goods change hands, and its number stays as it was.
 - [ ] Hit the chief.
   - **Should happen:** It fights back as a champion, its guards join in, and none of them leaves the camp.
 
