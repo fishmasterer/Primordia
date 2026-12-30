@@ -95,7 +95,7 @@ public final class GiantSongs {
         Town t = TownSavedData.get(server).get(v.town()).orElse(null);
         if (t == null || !Preaching.anyoneOn(server, t)) return;
         int reach = FleetTuning.now().reach();
-        CreatureEntity g = level.getEntitiesOfClass(CreatureEntity.class, v.getBoundingBox().inflate(reach), c -> c.isGiant() && !c.roams() && !c.isTame() && c.isAlive() && c.distanceTo(v) <= reach)
+        CreatureEntity g = level.getEntitiesOfClass(CreatureEntity.class, v.getBoundingBox().inflate(reach), c -> c.isGiant() && !c.roams() && !c.isTame() && c.isAlive() && dev.primordia.neoforge.tribe.TribeGiants.tribe(c) == null && c.distanceTo(v) <= reach)
                 .stream().min(Comparator.comparingDouble(c -> c.distanceToSqr(v))).orElse(null);
         if (g == null) return;
         long now = WorldClock.now(server);

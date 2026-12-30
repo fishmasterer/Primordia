@@ -229,11 +229,17 @@ public final class Progression {
         // A human (unhatched) earns no creature-stage credit: no alpha or apex goals and no Genetic Samples (0.15.7).
         if (credited != null && !dev.primordia.neoforge.form.Forms.isEvolved(credited)) credited = null;
         boolean snared = dev.primordia.neoforge.tribe.ChiefPowers.tookGiant(victim);
+        List<ServerPlayer> hunters = victim instanceof CreatureEntity g && g.isGiant() && !g.isTame() ? Giants.hunters(g) : List.of();
+        // One of the kin struck last: the hunt is still its hunters'.
+        if (credited == null && !hunters.isEmpty() && killer instanceof CreatureEntity kin && dev.primordia.neoforge.tribe.TribeRoles.tribeOf(kin).isPresent()) credited = hunters.getFirst();
         if (victim instanceof CreatureEntity ranked && !ranked.isTame() && (ranked.isAlpha() || ranked.isApex() || ranked.isGiant()) && credited != null) {
             if (ranked.isApex()) { // one in its arena counts for its whole group (Challenges)
                 if (ranked.arena() == null) Goals.apexDealt(credited, ranked, "defeated");
             }
-            else if (ranked.isGiant()) Giants.felled(credited, ranked, !snared && dev.primordia.neoforge.home.HomeFindWork.giantPays(credited, ranked));
+            else if (ranked.isGiant()) {
+                Giants.felled(credited, ranked, !snared && dev.primordia.neoforge.home.HomeFindWork.giantPays(credited, ranked));
+                for (ServerPlayer p : hunters) if (p != credited) Giants.reward(p, ranked, !snared && dev.primordia.neoforge.home.HomeFindWork.giantPays(p, ranked));
+            }
             else Goals.alphaDealt(credited, ranked);
         }
         if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent() && credited != null) {

@@ -10,6 +10,9 @@ import dev.primordia.core.tribe.RoleAssignment;
 import dev.primordia.core.tribe.RoleAssignment.Member;
 import dev.primordia.core.tribe.RoleAssignment.Unlocks;
 import dev.primordia.core.tribe.RoleSkills;
+import dev.primordia.core.civ.vehicle.GiantCharm;
+import dev.primordia.core.tribe.TribeGiantRules;
+import dev.primordia.core.tribe.TribeLifeRules;
 import dev.primordia.core.tribe.TribeOrder;
 import dev.primordia.core.tribe.TribeTactics;
 import dev.primordia.core.tribe.TribeWork;
@@ -26,6 +29,7 @@ public final class TribeWorkTests {
 
     public static void main(String[] args) {
         skills();
+        giants();
         unlocks();
         assignment();
         orders();
@@ -36,6 +40,20 @@ public final class TribeWorkTests {
         tactics();
         System.out.println("Tribe work tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Giants by a camp: the way round it, the song and the morning. */
+    static void giants() {
+        double b = TribeGiantRules.BERTH;
+        check("a giant may pass a camp at a distance, not through it", TribeGiantRules.clear(-100, b + 1, 100, b + 1) && !TribeGiantRules.clear(-100, 10, 100, 10));
+        check("nor end its walk there", !TribeGiantRules.clear(100, 0, 20, 0) && !TribeGiantRules.clear(20, 0, 20, 0));
+        check("one that is there already may only walk off", TribeGiantRules.clear(20, 0, 50, 5) && !TribeGiantRules.clear(20, 0, -90, 0));
+        check("a chief alone needs four songs, one with a full band two", 4 * TribeGiantRules.song(0) >= GiantCharm.NEEDED && 3 * TribeGiantRules.song(0) < GiantCharm.NEEDED
+                && 2 * TribeGiantRules.song(3) >= GiantCharm.NEEDED && TribeGiantRules.song(9) == TribeGiantRules.song(3));
+        long m = TribeGiantRules.morning(24_000 * 3 + 18_000);
+        check("a guest stays the night and goes in the morning", m == 24_000 * 3 + TribeLifeRules.NIGHT_TO && !TribeGiantRules.leaves(m - 1, m) && TribeGiantRules.leaves(m, m));
+        check("one that comes at dawn stays the next night too", TribeGiantRules.morning(24_000 * 3 + 23_500) == 24_000 * 4 + TribeLifeRules.NIGHT_TO);
+        check("a clock turned back doesn't keep it", TribeGiantRules.leaves(0, m));
     }
 
     /** Charge and Hold: what a line does to a charge, who goes for whom, and how a raid fights. */

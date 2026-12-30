@@ -4,7 +4,7 @@ Spore's epic creatures roam this stage too, and its religious vehicles can tame 
 giants (`core/progress/GiantRules`). Rules: `core/civ/vehicle/GiantCharm`, tested by `./gradlew vehicleTests`; world side:
 `neoforge/civ/vehicle/GiantSongs`.
 
-- They wander in near players of this stage as near those of the Creature stage, under the same server setting, `roamingGiants`.
+- They wander in near players of this stage as near those of the Creature and Tribe stages (`docs/tribe-giants.md`), under the same server setting, `roamingGiants`.
 - A wild giant goes for any vehicle on the ground with someone aboard that comes within 12 blocks, rival cities' too. Rival drivers don't
   go round one, as in Spore, so a giant on a road can stop their raiders. A town's vehicle is spared unless one of its members is within 64 blocks,
   so nobody can set a giant on a crew left at work.

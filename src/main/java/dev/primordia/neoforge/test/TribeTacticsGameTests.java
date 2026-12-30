@@ -53,7 +53,7 @@ public final class TribeTacticsGameTests {
     private TribeTacticsGameTests() {}
 
     /** A field, the tribe that fights on it and its chief, who can't be fought. */
-    private record Field(GameTestHelper helper, BlockPos at, int half, ServerPlayer chief, Tribe tribe, List<CreatureEntity> kin) {
+    record Field(GameTestHelper helper, BlockPos at, int half, ServerPlayer chief, Tribe tribe, List<CreatureEntity> kin) {
         ServerLevel level() { return helper.getLevel(); }
 
         Vec3 spot(double x, double z) { return Vec3.atBottomCenterOf(at).add(x, 0, z); }
@@ -72,7 +72,7 @@ public final class TribeTacticsGameTests {
         for (BlockPos p : BlockPos.betweenClosed(a, b)) if (level.getBlockState(p) != s) level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
-    private static Field field(GameTestHelper helper, int half, int kin) {
+    static Field field(GameTestHelper helper, int half, int kin) {
         ServerLevel level = helper.getLevel();
         Tactics.reset();
         BlockPos at = helper.absolutePos(new BlockPos(4, 41, 4));
@@ -206,7 +206,7 @@ public final class TribeTacticsGameTests {
         }));
     }
 
-    private static RivalTribe rival(Field f, int x, int members) {
+    static RivalTribe rival(Field f, int x, int members) {
         var server = f.level().getServer();
         RivalTribe r = Rivals.appear(server, f.tribe).get(0);
         r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(),

@@ -347,9 +347,13 @@ public final class RivalMusic {
 
     /**
      * The player played an instrument by using it. During a performance it is only music (the keys play the song);
-     * otherwise it may answer a home camp's call. Returns false if it did nothing special.
+     * otherwise a giant in earshot listens ({@link TribeGiants}), or it may answer a home camp's call. Returns false if it did nothing special.
      */
     public static boolean played(ServerPlayer p, Instrument inst) {
+        if (Songs.of(p.getUUID()).isEmpty() && TribeGiants.sing(p)) {
+            phrase(p.serverLevel(), p.position(), inst, 1.0f);
+            return true;
+        }
         if (Songs.of(p.getUUID()).isEmpty()) return dev.primordia.neoforge.home.HomeCamps.played(p, inst);
         phrase(p.serverLevel(), p.position(), inst, 1.0f);
         return true;

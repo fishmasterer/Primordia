@@ -1143,7 +1143,7 @@ public class CreatureEntity extends TamableAnimal {
         double range = band.attackRange();
         if (isGiant() && isAquatic()) return false; // a Drifting Giant hunts nobody
         if (isGiant()) { // a giant goes for any stranger close by, but never notices one sneaking past
-            return dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null && dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
+            return !dev.primordia.neoforge.tribe.TribeGiants.charmed(this) && dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
         } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
             range = band == dev.primordia.core.social.Reputation.Band.ALLIED || band == dev.primordia.core.social.Reputation.Band.FRIENDLY ? 0 : 16;
             if (arena != null) range = ARENA_RANGE; // they came to fight it
@@ -1282,7 +1282,7 @@ public class CreatureEntity extends TamableAnimal {
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
                 e -> (!isTame() && groupOwner == null && !roams && (isGiant() ? !isAquatic() : diet().eatsMeat()) && !(e instanceof CreatureEntity)
-                        && dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null)
+                        && !(isGiant() && (dev.primordia.neoforge.tribe.TribeGiants.charmed(this) || dev.primordia.neoforge.tribe.TribeGiants.byCamp((ServerLevel) level(), e.getX(), e.getZ()))))
                         || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
     }
 

@@ -75,6 +75,7 @@ public final class Tribes {
         TribeRivalry.register();
         NightProwlers.register();
         DuskRitual.register();
+        TribeGiants.register();
         KinStories.register();
         TribeView.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));

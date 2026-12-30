@@ -26,7 +26,8 @@ import java.util.UUID;
 /**
  * The dusk ritual on the server ({@link RitualRules}): a chief who stands by the Totem during the dusk gathering
  * leads a feast; the members dancing round the hearth are blessed with speed until the next dusk, and that night's
- * prowlers are one fewer. Once a day. Not saved: a restart forgets only today's ritual.
+ * prowlers are one fewer. After a giant's fall the meat is already there ({@link TribeGiants}): a great feast costs no food and is
+ * a bigger night, with the same blessing. Once a day. Not saved: a restart forgets only today's ritual.
  */
 public final class DuskRitual {
     private DuskRitual() {}
@@ -56,7 +57,7 @@ public final class DuskRitual {
             BlockPos totem = Tribes.totemPos(t);
             if (chief.distanceToSqr(totem.getX() + 0.5, totem.getY(), totem.getZ() + 0.5) > RitualRules.NEAR * RitualRules.NEAR) continue;
             int stood = STOOD.get().merge(t.id(), 20, Integer::sum);
-            if (stood == 20) Notify.bar(chief, Notify.Tone.NEWS, "tribe.dusk_ritual.tribe_gathers_round_for");
+            if (stood == 20) Notify.bar(chief, Notify.Tone.NEWS, TribeWorkData.get(server).greatFeast(t.id()) ? "tribe.dusk_ritual.great_begins" : "tribe.dusk_ritual.tribe_gathers_round_for");
             level.sendParticles(ParticleTypes.NOTE, totem.getX() + 0.5, totem.getY() + 2.5, totem.getZ() + 0.5, 2, 0.6, 0.3, 0.6, 1);
             if (stood % 60 == 0) level.playSound(null, totem, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.NEUTRAL, 1.0f, 0.9f + stood / 1000f);
             if (stood >= RitualRules.HOLD_TICKS) hold(server, level, t, chief);
@@ -67,24 +68,32 @@ public final class DuskRitual {
     public static boolean hold(MinecraftServer server, ServerLevel level, Tribe t, ServerPlayer chief) {
         long day = WorldClock.day(server);
         STOOD.get().remove(t.id());
-        if (!RitualRules.canHold(day, HELD.get().getOrDefault(t.id(), Long.MIN_VALUE), t.food(), t.population())) {
+        boolean great = TribeWorkData.get(server).greatFeast(t.id());
+        if (!RitualRules.canHold(day, HELD.get().getOrDefault(t.id(), Long.MIN_VALUE), great ? Integer.MAX_VALUE : t.food(), t.population())) {
             if (chief != null) Notify.bar(chief, Notify.Tone.DANGER, "tribe.dusk_ritual.not_enough_food_for", RitualRules.feast(t.population()));
             HELD.get().put(t.id(), day); // once a day, fed or not
             return false;
         }
         HELD.get().put(t.id(), day);
-        Tribes.takeFood(server, t.id(), RitualRules.feast(t.population()));
+        if (great) TribeWorkData.get(server).greatFeast(t.id(), false);
+        else Tribes.takeFood(server, t.id(), RitualRules.feast(t.population()));
         int blessed = 0;
         for (var m : t.members())
             if (level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive()) {
                 c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, RitualRules.BLESSING_TICKS, 0, false, true));
                 c.celebrate();
+                if (great) level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 3, 0.3, 0.2, 0.3, 0);
                 blessed++;
             }
         BlockPos totem = Tribes.totemPos(t);
         level.sendParticles(ParticleTypes.FLAME, totem.getX() + 0.5, totem.getY() + 1, totem.getZ() + 0.5, 30, 1.5, 0.5, 1.5, 0.02);
         level.playSound(null, totem, PrimordiaSounds.TRIBE_HORN.get(), SoundSource.NEUTRAL, 1.2f, 1.0f);
-        if (chief != null) Notify.event(chief, "tribe", "tribe.dusk_ritual.feasts_dances_food_members", t.name(), RitualRules.feast(t.population()), blessed);
+        if (great) {
+            level.sendParticles(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, totem.getX() + 0.5, totem.getY() + 1.5, totem.getZ() + 0.5, 12, 0.6, 0.4, 0.6, 0.02);
+            level.sendParticles(ParticleTypes.FLAME, totem.getX() + 0.5, totem.getY() + 2, totem.getZ() + 0.5, 90, 3, 1.2, 3, 0.05);
+            level.playSound(null, totem, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.NEUTRAL, 1.6f, 0.7f);
+            for (ServerPlayer p : TribeTools.side(server, t)) Notify.event(p, "tribe", "tribe.dusk_ritual.great_feast", t.name(), blessed);
+        } else if (chief != null) Notify.event(chief, "tribe", "tribe.dusk_ritual.feasts_dances_food_members", t.name(), RitualRules.feast(t.population()), blessed);
         return true;
     }
 
