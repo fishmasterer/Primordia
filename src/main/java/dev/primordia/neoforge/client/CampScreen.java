@@ -1072,7 +1072,7 @@ public class CampScreen extends SceneScreen implements Slides {
         if (howTo) {
             int wide = (int) Math.min(300, w * 0.75);
             List<String> lines = new ArrayList<>();
-            for (String route : new String[]{"raid", "trade", "trials"})
+            for (String route : new String[]{"raid", "trials"})
                 for (var part : font.getSplitter().splitLines(Tidepool.tr("tribe.how." + route), wide, net.minecraft.network.chat.Style.EMPTY)) lines.add(part.getString().strip());
             f.box(EDGE - 4, y + 12, wide + 8, lines.size() * 11 + 5, 0xB0160F0B);
             for (String s : lines) f.say(Component.literal(s), EDGE, y += 11 + (y < 30 ? 4 : 0), WHITE, 0);

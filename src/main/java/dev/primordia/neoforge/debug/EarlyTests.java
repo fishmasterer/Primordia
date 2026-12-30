@@ -278,6 +278,7 @@ final class EarlyTests {
         if (r.diet().accepts(false)) food.add(Items.BREAD);
         if (r.diet().accepts(true)) food.add(Items.COOKED_BEEF);
         for (Item i : food) give(p, i, 16);
+        for (String good : dev.primordia.neoforge.tribe.TribeTrade.wants(p.server, r)) give(p, net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(good)), 64);
         return r.name() + " camp straight north of you. If you don't see it, it is built in a few seconds";
     }
 }

@@ -202,10 +202,10 @@ public final class MarketDesk {
     // ---- what the player has at hand --------------------------------------------------------------------------------
 
     /** One place goods can be. */
-    record Slot(Container of, int at) {
-        ItemStack get() { return of.getItem(at); }
+    public record Slot(Container of, int at) {
+        public ItemStack get() { return of.getItem(at); }
 
-        void set(ItemStack s) {
+        public void set(ItemStack s) {
             of.setItem(at, s);
             of.setChanged();
         }
@@ -222,12 +222,12 @@ public final class MarketDesk {
         return out;
     }
 
-    static Item item(String id) {
+    public static Item item(String id) {
         return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
     }
 
     /** Only plain goods count: a named or marked stack is never sold by mistake. */
-    private static boolean plain(ItemStack s, Item item) {
+    public static boolean plain(ItemStack s, Item item) {
         return s.is(item) && s.getComponentsPatch().isEmpty();
     }
 

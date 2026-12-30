@@ -69,112 +69,33 @@ public final class GuardrailGameTests {
         TribeSavedData.get(server).remove(t.id());
     }
 
-    /** The rival's relation set friendly, as gifts would make it: Traders don't visit hostile rivals. */
-    private static void befriend(GameTestHelper helper, RivalTribe r) {
-        dev.primordia.neoforge.faction.Relations.change(helper.getLevel().getServer(), dev.primordia.core.faction.Side.tribe(r.tribe()),
-                dev.primordia.core.faction.Side.tribe(r.id()), 100);
-    }
-
+    /** Trade stopped being a way to win: what an old save was owed is marked once, and trading starts afresh. */
     @GameTest(template = "floor", batch = "guardrails")
-    public static void traderCarriesOneDeliveryEveryFiveMinutes(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        Tribe t = tradingTribe(helper, 50);
-        RivalTribe r = Rivals.appear(server, t).get(0);
-        dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.tribe(r.tribe()),
-                dev.primordia.core.faction.Side.tribe(r.id()), 20 - Rivals.meter(server, r)); // friendly, and not yet as warm as Traders alone make it
-        Rivals.traderRuns(server, t);
-        RivalTribe after = RivalSavedData.get(server).get(r.id()).orElseThrow();
-        helper.assertTrue(after.trade().deliveries() == 1, "one delivery, had " + after.trade().deliveries());
-        int food = TribeSavedData.get(server).get(t.id()).orElseThrow().food();
-        helper.assertTrue(food == 50 - RivalRules.DELIVERY_FOOD, "the run cost food, store " + food);
-        // Every rival settles at founding, so a second run may go to another rival; never to this one within 5 minutes.
-        int othersBefore = otherDeliveries(server, t, r);
-        Rivals.traderRuns(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
-        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trade().deliveries() == 1, "only one every 5 minutes");
-        int others = otherDeliveries(server, t, r) - othersBefore;
-        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == food - others * RivalRules.DELIVERY_FOOD,
-                "no second charge for this rival");
-        cleanUp(helper, t);
+    public static void oldTradeRoutesAreSettled(GameTestHelper helper) {
+        helper.assertTrue(upgraded(3, false) == RivalTribe.Settle.REQUEST, "A tribe that asked for loads says it has stopped");
+        helper.assertTrue(upgraded(4, false) == RivalTribe.Settle.PACT, "A pact waiting on its price is honoured");
+        helper.assertTrue(upgraded(12, true) == RivalTribe.Settle.REQUEST, "One already sealed isn't honoured twice");
+        helper.assertTrue(upgraded(0, false) == RivalTribe.Settle.NOTHING, "One never traded with is owed nothing");
         helper.succeed();
     }
 
-    private static int otherDeliveries(net.minecraft.server.MinecraftServer server, Tribe t, RivalTribe r) {
-        int n = 0;
-        for (RivalTribe o : RivalSavedData.get(server).of(t.id())) if (!o.id().equals(r.id())) n += o.trade().deliveries();
-        return n;
-    }
-
-    @GameTest(template = "floor", batch = "guardrails")
-    public static void noTraderNoFoodNoRun(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        Tribe t = tradingTribe(helper, RivalRules.DELIVERY_FOOD - 1);
-        RivalTribe r = Rivals.appear(server, t).get(0);
-        dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.tribe(r.tribe()),
-                dev.primordia.core.faction.Side.tribe(r.id()), 20 - Rivals.meter(server, r));
-        Rivals.traderRuns(server, t);
-        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trade().deliveries() == 0, "an empty store sends nobody");
-        cleanUp(helper, t);
-        helper.succeed();
-    }
-
-    @GameTest(template = "floor", batch = "guardrails")
-    public static void traderDeliveryEveryFiveMinutesButHandLoadsAtOnce(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        helper.assertTrue(Rivals.isAsk(RivalRules.Ask.MEAT, new ItemStack(Items.BEEF)), "beef is meat");
-        helper.assertTrue(Rivals.isAsk(RivalRules.Ask.WOOD, new ItemStack(Items.OAK_LOG)), "a log is wood");
-        helper.assertFalse(Rivals.isAsk(RivalRules.Ask.MEAT, new ItemStack(Items.WHEAT)), "wheat isn't meat");
-        Tribe t = tradingTribe(helper, 0);
-        RivalTribe r = Rivals.appear(server, t).get(0);
-        helper.assertTrue(Rivals.deliver(server, r.id()), "the first delivery counts");
-        helper.assertFalse(Rivals.deliver(server, r.id()), "a second one within 5 minutes doesn't");
-        helper.assertTrue(Rivals.deliver(server, r.id(), true), "the chief's own load counts at once");
-        cleanUp(helper, t);
-        helper.succeed();
-    }
-
-    @GameTest(template = "floor", batch = "guardrails")
-    public static void aHandLoadTakesSixteenFromTheInventory(GameTestHelper helper) {
-        net.minecraft.server.level.ServerPlayer p = TestPlayers.mock(helper);
-        ItemStack held = new ItemStack(Items.OAK_LOG, 10);
-        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
-        p.getInventory().add(new ItemStack(Items.BIRCH_PLANKS, 10));
-        helper.assertTrue(Rivals.askCount(p, RivalRules.Ask.WOOD) == 20, "counts wood across the inventory, had " + Rivals.askCount(p, RivalRules.Ask.WOOD));
-        Rivals.takeAsk(p, RivalRules.Ask.WOOD, held, RivalRules.handLoad(RivalRules.Ask.WOOD));
-        helper.assertTrue(held.isEmpty() && Rivals.askCount(p, RivalRules.Ask.WOOD) == 4, "held stack first, then the rest: 4 left");
-        helper.succeed();
-    }
-
-    @GameTest(template = "floor", batch = "guardrails")
-    public static void oldTradeDeliveriesLoadAsPoints(GameTestHelper helper) {
-        net.minecraft.nbt.CompoundTag trade = new net.minecraft.nbt.CompoundTag();
-        trade.putInt("Deliveries", 3);
-        trade.putBoolean("Started", true);
-        net.minecraft.nbt.CompoundTag rival = new net.minecraft.nbt.CompoundTag();
+    /** What the upgrade makes of a rival with this many points on the old trade route. */
+    private static RivalTribe.Settle upgraded(int points, boolean pact) {
+        var trade = new net.minecraft.nbt.CompoundTag();
+        trade.putInt("Deliveries", points);
+        trade.putBoolean("Started", points > 0);
+        var rival = new net.minecraft.nbt.CompoundTag();
         rival.put("Trade", trade);
-        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        var meeting = new net.minecraft.nbt.CompoundTag();
+        meeting.putBoolean("Pact", pact);
+        rival.put("Meeting", meeting);
+        var list = new net.minecraft.nbt.ListTag();
         list.add(rival);
-        net.minecraft.nbt.CompoundTag file = new net.minecraft.nbt.CompoundTag();
+        var file = new net.minecraft.nbt.CompoundTag();
         file.put("Rivals", list);
-        net.minecraft.nbt.CompoundTag once = dev.primordia.neoforge.save.SaveFormats.rivalTradePoints(file.copy());
-        RivalTribe.Trade t = dev.primordia.neoforge.tribe.RivalSavedData.readTrade(
-                once.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getCompound("Trade"));
-        helper.assertTrue(t.deliveries() == 6 && t.deal() == 0 && t.dealDay() == -1 && t.started(), "three deliveries are six points: " + t);
-        net.minecraft.nbt.CompoundTag twice = dev.primordia.neoforge.save.SaveFormats.rivalTradePoints(once.copy());
-        helper.assertTrue(twice.equals(once), "the step leaves an upgraded file alone");
-        helper.succeed();
-    }
-
-    @GameTest(template = "floor", batch = "guardrails")
-    public static void aPactWarmsAndNinetyWins(GameTestHelper helper) {
-        RivalTribe r = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "R", 1, UUID.randomUUID(), Diet.OMNIVORE, 0,
-                new Tribe.Totem("minecraft:overworld", 0, 0, 0), 6);
-        for (int i = 0; !r.pactReady() && i < RivalRules.PACT_POINTS; i++) r = r.deliver(0, 0, true).rival();
-        helper.assertTrue(r.pactReady() && !r.won(), "A few deals, and its chief talks of a pact");
-        RivalTribe.Outcome o = r.sealPact();
-        helper.assertTrue(!o.won() && o.meterDelta() == dev.primordia.core.tribe.RivalWants.PACT && !o.rival().pactReady(), "the pact warms it, once");
-        var joined = o.rival().join(dev.primordia.core.tribe.RivalWants.JOIN);
-        helper.assertTrue(joined.rival().wonBy().orElse(null) == RivalTribe.Route.TRADE && joined.dna() == RivalRules.WIN_DNA, "at 90 it joins, by trade");
-        helper.succeed();
+        var once = dev.primordia.neoforge.save.SaveFormats.rivalMarket(file);
+        if (!dev.primordia.neoforge.save.SaveFormats.rivalMarket(once.copy()).equals(once)) throw new net.minecraft.gametest.framework.GameTestAssertException("The step leaves an upgraded file alone");
+        return RivalSavedData.readTrade(once.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getCompound("Trade")).settle();
     }
 
     @GameTest(template = "floor", batch = "guardrails")
