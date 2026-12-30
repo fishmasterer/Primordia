@@ -437,7 +437,7 @@ public final class TidePool {
     public static void applyStats(ServerPlayer p) {
         int step = data(p).step();
         modifier(p, Attributes.MAX_HEALTH, "health", health(step) - 20, AttributeModifier.Operation.ADD_VALUE);
-        modifier(p, Attributes.SCALE, "scale", TidePoolRules.scale(step) - 1, AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.SCALE, "scale", TidePoolRules.scaleAt(data(p).growth()) - 1, AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.ARMOR, "armor", -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         modifier(p, Attributes.ARMOR_TOUGHNESS, "toughness", -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         modifier(p, Attributes.WATER_MOVEMENT_EFFICIENCY, "swim", 1.0, AttributeModifier.Operation.ADD_VALUE);

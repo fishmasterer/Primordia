@@ -71,7 +71,10 @@ public final class SeaDefence {
         if (biter instanceof MicroSwimmer m && m.kind() != dev.primordia.core.tidepool.MicroSwimmers.Kind.OLD_ONE)
             WaterPowers.byPart(() -> m.hurt(p.damageSources().thorns(p), thorns));
         else biter.hurt(p.damageSources().source(net.minecraft.world.damagesource.DamageTypes.THORNS), thorns);
-        if (biter instanceof MicroSwimmer m) m.wary();
+        if (biter instanceof MicroSwimmer m) {
+            m.wary();
+            m.drivenOff(p);
+        }
         else if (biter instanceof Mob mob) mob.setTarget(null);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.SPINES.get(), SoundSource.PLAYERS, 0.4f, 1.8f);
     }
@@ -97,6 +100,7 @@ public final class SeaDefence {
             if (m.kind() == dev.primordia.core.tidepool.MicroSwimmers.Kind.OLD_ONE) m.hurt(p.damageSources().magic(), dose);
             else WaterPowers.byPart(() -> m.hurt(p.damageSources().indirectMagic(p, p), dose));
             m.wary();
+            m.drivenOff(p);
             any = true;
         }
         if (any) p.serverLevel().sendParticles(ParticleTypes.SNEEZE,

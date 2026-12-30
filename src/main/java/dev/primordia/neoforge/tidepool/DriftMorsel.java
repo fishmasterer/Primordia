@@ -67,6 +67,15 @@ public class DriftMorsel extends Entity implements ItemSupplier {
         if (!level().isClientSide && ++age > (life > 0 ? life : isMeat() ? MEAT_LIFE : PLANT_LIFE)) discard();
     }
 
+    /** Drawn toward a mouth, for a moment: the pull is given again as long as the mouth is near. */
+    public void pull(Vec3 mouth) {
+        Vec3 to = mouth.subtract(position());
+        double far = to.length();
+        if (far < 1e-3) return;
+        setDeltaMovement(to.scale(Math.min(dev.primordia.core.tidepool.TidePoolRules.PULL_SPEED, far) / far));
+        hasImpulse = true;
+    }
+
     /** Makes this bit vanish sooner (a scavenged scrap). */
     public void setLife(int ticks) {
         life = ticks;

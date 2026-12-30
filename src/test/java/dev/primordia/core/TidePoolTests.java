@@ -72,6 +72,9 @@ public final class TidePoolTests {
         spawnlingsAndLandPlayersNeverHurtEachOther();
         growthRunsThroughFiveSteps();
         sizeStartsTinyAndEndsWhereLandBodiesStart();
+        aSizeUpComesEveryFiveBites();
+        everyDietIsPaidAtOnePace();
+        sizeDecidesWhoHuntsWhom();
         dnaMatchesALandStart();
         foodMixSetsTheDiet();
         swimPartsUnlockByStep();
@@ -155,11 +158,54 @@ public final class TidePoolTests {
         boolean rising = true;
         for (int s = 0; s <= 5; s++) { rising &= TidePoolRules.growthFor(s) > prev; prev = TidePoolRules.growthFor(s); }
         check("steps get longer", rising);
-        // A plant bit is worth more than a meat bit, because kills drop meat in bunches (0.16.1 playtest).
-        check("a plant eater fills the meter in about 100 bits", 100 * TidePoolRules.PLANT_GROWTH >= TidePoolRules.fullGrowth()
+        check("a bit is worth the same whatever it is, so every diet grows alike", TidePoolRules.PLANT_GROWTH == TidePoolRules.MEAT_GROWTH);
+        check("the meter fills in about 100 bits", 100 * TidePoolRules.PLANT_GROWTH >= TidePoolRules.fullGrowth()
                 && 90 * TidePoolRules.PLANT_GROWTH < TidePoolRules.fullGrowth());
-        check("a meat eater needs about 150 bits", 150 * TidePoolRules.MEAT_GROWTH >= TidePoolRules.fullGrowth()
-                && 140 * TidePoolRules.MEAT_GROWTH < TidePoolRules.fullGrowth());
+    }
+
+    static void aSizeUpComesEveryFiveBites() {
+        check("20 size-ups to full size", TidePoolRules.sizes() == 20 && TidePoolRules.size(TidePoolRules.fullGrowth()) == 20 && TidePoolRules.size(9999) == 20);
+        boolean onTime = true, rises = true, kept = true, onStep = true;
+        int before = 0, sinceUp = 0;
+        for (int g = TidePoolRules.PLANT_GROWTH; g <= TidePoolRules.fullGrowth(); g += TidePoolRules.PLANT_GROWTH) {
+            sinceUp++;
+            int size = TidePoolRules.size(g);
+            onTime &= size == before + (sinceUp == 5 ? 1 : 0);
+            if (size > before) sinceUp = 0;
+            rises &= size == before || TidePoolRules.heightAt(g) > TidePoolRules.heightAt(g - 1);
+            before = size;
+        }
+        for (int g = 0; g <= TidePoolRules.fullGrowth(); g++)
+            for (int lost : new int[]{TidePoolRules.afterDeath(g), dev.primordia.core.tidepool.TidePoolLife.leechDrain(g), dev.primordia.core.tidepool.TidePoolLife.drainPlayer(g, 40)})
+                kept &= TidePoolRules.size(lost) == TidePoolRules.size(g) && lost <= g;
+        for (int s = 0; s <= TidePoolRules.STEPS; s++)
+            onStep &= TidePoolRules.growthFor(s) % TidePoolRules.SIZE_GROWTH == 0 && Math.abs(TidePoolRules.heightAt(TidePoolRules.growthFor(s)) - TidePoolRules.height(s)) < 1e-9;
+        check("each on the fifth bite", onTime);
+        check("each makes the body bigger", rises);
+        check("dying, a Leechling or another's sucker never takes one back, so none is earned twice", kept);
+        check("a growth step is always a size-up, at the step's own height", onStep);
+        int[] at = new int[TidePoolRules.sizes()];
+        for (int i = 1; i <= at.length; i++) at[i - 1] = TidePoolRules.sizeInStep(i);
+        check("the notes climb through each step and start again: " + java.util.Arrays.toString(at),
+                java.util.Arrays.equals(at, new int[]{1, 2, 1, 2, 3, 1, 2, 3, 4, 1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 6}));
+    }
+
+    static void everyDietIsPaidAtOnePace() {
+        check("a grazer's size-up pays in full, a hunter's what is left to pay", TidePoolRules.sizeDna(0) == TidePoolRules.SIZE_DNA && TidePoolRules.sizeDna(3) == TidePoolRules.SIZE_DNA - 3
+                && TidePoolRules.sizeDna(25) == 0);
+        check("a kill of the smallest prey is worth a size-up", TidePoolRules.killBits(dev.primordia.core.tidepool.MicroSwimmers.Kind.GRAZER.meat) * TidePoolRules.MEAT_GROWTH >= TidePoolRules.SIZE_GROWTH);
+        check("what can't be eaten leaves nothing", TidePoolRules.killBits(0) == 0);
+        check("food is pulled further on a phone", TidePoolRules.PULL_PHONE > TidePoolRules.PULL);
+    }
+
+    /** The one rule of the water: smaller than you is food or flees, your size is a fight, bigger is danger. */
+    static void sizeDecidesWhoHuntsWhom() {
+        for (var k : dev.primordia.core.tidepool.MicroSwimmers.Kind.values()) {
+            if (!k.mind().attacksSpawnlings() || k.role == dev.primordia.core.tidepool.MicroSwimmers.Role.APEX || k.height != k.bulk()) continue;
+            boolean one = true;
+            for (int s = k.fromStep; s <= TidePoolRules.STEPS; s++) one &= !(k.chases(s) && TidePoolRules.height(s) >= k.height);
+            check(k + " never hunts a Spawnling its own size or bigger", one);
+        }
     }
 
     static void sizeStartsTinyAndEndsWhereLandBodiesStart() {
@@ -174,7 +220,7 @@ public final class TidePoolTests {
 
     static void dnaMatchesALandStart() {
         int dna = TidePoolRules.expectedDna(93, 47);
-        check("a run pays steps and crawling out, not food (" + dna + ")", dna == 210 && TidePoolRules.expectedDna(0, 0) == dna);
+        check("a run pays steps, size-ups and crawling out, not food (" + dna + ")", dna == 290 && TidePoolRules.expectedDna(0, 0) == dna);
         check("each step pays more", TidePoolRules.stepDna(1) < TidePoolRules.stepDna(5));
         check("no DNA for step 0 or 6", TidePoolRules.stepDna(0) == 0 && TidePoolRules.stepDna(6) == 0);
     }
@@ -378,8 +424,8 @@ public final class TidePoolTests {
             int after = dev.primordia.core.tidepool.TidePoolLife.leechDrain(g);
             floor &= after <= g && TidePoolRules.step(after) == TidePoolRules.step(g) && after >= g - dev.primordia.core.tidepool.TidePoolLife.LEECH_DRAIN;
         }
-        check("a Leechling never drains below the current step", floor && dev.primordia.core.tidepool.TidePoolLife.leechDrain(TidePoolRules.growthFor(2)) == TidePoolRules.growthFor(2));
-        check("a drain on a player never goes below their step either", dev.primordia.core.tidepool.TidePoolLife.drainPlayer(TidePoolRules.growthFor(3) + 1, 5) == TidePoolRules.growthFor(3));
+        check("a Leechling never drains below the size reached", floor && dev.primordia.core.tidepool.TidePoolLife.leechDrain(TidePoolRules.growthFor(2)) == TidePoolRules.growthFor(2));
+        check("a drain on a player never goes below their size either", dev.primordia.core.tidepool.TidePoolLife.drainPlayer(TidePoolRules.growthFor(3) + 1, 5) == TidePoolRules.growthFor(3));
         Genome plain = body("fin_tail", "mouth_basic", "eyes_basic");
         check("a Leechling latches onto a moving Spawnling", dev.primordia.core.tidepool.TidePoolLife.canLatch(false, 0, false, plain));
         check("never in the Swim Editor, never on an idle player, never two",
@@ -533,8 +579,8 @@ public final class TidePoolTests {
         while (m > 0) { m = TidePoolRules.moisture(m, false, false, false); ticks++; }
         check("30 seconds on land before washing back (" + ticks + " ticks)", ticks == 600);
         int g = TidePoolRules.growthFor(2) + 5;
-        check("death costs some growth but never a step", TidePoolRules.afterDeath(g) == TidePoolRules.growthFor(2)
-                && TidePoolRules.afterDeath(TidePoolRules.growthFor(2) + 50) == TidePoolRules.growthFor(2) + 50 - TidePoolRules.DEATH_GROWTH_LOSS);
+        check("death costs some growth but never a size-up", TidePoolRules.afterDeath(g) == TidePoolRules.sizeFloor(g)
+                && TidePoolRules.afterDeath(TidePoolRules.growthFor(2) + 25) == TidePoolRules.growthFor(2) + 5);
     }
 
     static void spawnlingsLookAndSoundTheirOwn() {

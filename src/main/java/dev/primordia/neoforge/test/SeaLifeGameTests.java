@@ -131,13 +131,67 @@ public final class SeaLifeGameTests {
         mite.hurt(p.damageSources().playerAttack(p), 1);
         helper.assertTrue(!mite.isAlive(), "The Spawnling's bite killed it");
         int meat = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, mite.getBoundingBox().inflate(2), DriftMorsel::isMeat).size();
-        helper.assertTrue(meat == Kind.SHELLMITE.meat, "Meat bits: " + meat);
+        helper.assertTrue(meat == TidePoolRules.killBits(Kind.SHELLMITE.meat), "Meat bits: " + meat);
         // A kill no Spawnling made leaves a single scrap.
         MicroSwimmer other = micro(helper, Kind.SHELLMITE, new Vec3(2.5, 1.5, 4.5));
         int before = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, other.getBoundingBox().inflate(6), DriftMorsel::isMeat).size();
         other.kill();
         int after = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, other.getBoundingBox().inflate(6), DriftMorsel::isMeat).size();
         helper.assertTrue(after - before == 1, "Scavenged scrap: " + (after - before));
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void fiveBitesAreASizeUpThatHeals(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        int dna = dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna();
+        p.setHealth(2);
+        double small = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+        for (int i = 0; i < 4; i++) dev.primordia.neoforge.tidepool.DriftFood.eat(p, i % 2 == 0);
+        helper.assertTrue(p.getHealth() == 6, "Half a heart a bite: " + p.getHealth());
+        helper.assertTrue(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SCALE) == small, "Four bites: no bigger yet");
+        dev.primordia.neoforge.tidepool.DriftFood.eat(p, true);
+        helper.assertTrue(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.SCALE) > small, "The fifth makes it bigger");
+        int paid = dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna() - dna;
+        helper.assertTrue(paid == TidePoolRules.SIZE_DNA, "A size-up pays: " + paid);
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void drivingAHunterOffPaysLikeAKillButOnce(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        wear(p, "primordia:spikes_back", "primordia:mouth_fangs");
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(3.5, 1.5, 3.5));
+        MicroSwimmer fry = micro(helper, Kind.GRAZER, new Vec3(2.5, 1.5, 3.5));
+        int dna = dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna();
+        needle.drivenOff(p);
+        needle.drivenOff(p);
+        int paid = dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna() - dna;
+        helper.assertTrue(paid == Kind.HUNTER.dna, "Its DNA, once: " + paid);
+        int bits = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, needle.getBoundingBox().inflate(3), DriftMorsel::isMeat).size();
+        helper.assertTrue(bits == TidePoolRules.killBits(Kind.HUNTER.meat), "And its food, once: " + bits);
+        helper.assertTrue(needle.isAlive() && needle.isScared() && fry.isScared(), "It flees, and the small ones scatter");
+        needle.setHealth(0.5f);
+        needle.hurt(p.damageSources().playerAttack(p), 5);
+        helper.assertTrue(!needle.isAlive() && dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna() - dna == paid, "Killed after, its DNA isn't paid again");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void foodNearTheMouthIsPulledIn(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(3.5, 1.5, 3.5)));
+        wear(p, "primordia:mouth_grazer");
+        DriftMorsel plant = dev.primordia.neoforge.tidepool.DriftFood.spawn(helper.getLevel(), p.position().add(0.85, 0.05, 0), false);
+        DriftMorsel meat = dev.primordia.neoforge.tidepool.DriftFood.spawn(helper.getLevel(), p.position().add(-0.85, 0.05, 0), true);
+        plant.setDeltaMovement(Vec3.ZERO);
+        meat.setDeltaMovement(Vec3.ZERO);
+        dev.primordia.neoforge.tidepool.DriftFood.eatNearby(p);
+        helper.assertTrue(plant.isAlive() && plant.getDeltaMovement().x < -0.02, "A plant bit comes to a grazer: " + plant.getDeltaMovement());
+        helper.assertTrue(meat.getDeltaMovement().x < 0.02, "Meat it can't eat stays: " + meat.getDeltaMovement());
         done(helper, p);
     }
 
