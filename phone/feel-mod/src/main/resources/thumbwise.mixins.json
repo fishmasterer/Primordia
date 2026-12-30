@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "dev.thumbwise.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "priority": 1500,
+  "client": ["GameRendererMixin", "MinecraftAccess"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,43 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+version = mod_version
+group = 'dev.thumbwise'
+base { archivesName = mod_id }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets { trial { compileClasspath += main.output; runtimeClasspath += main.output } }
+
+neoForge {
+    version = project.neo_version
+    mods {
+        thumbwise { sourceSet sourceSets.main }
+        thumbwise_trial { sourceSet sourceSets.trial }
+    }
+    runs {
+        client { client() }
+        trial { // plays the mod by itself in a plain world: see trial.sh
+            client()
+            sourceSet = sourceSets.trial
+            gameDirectory = project.file('run/trial')
+            loadedMods = [mods.thumbwise, mods.thumbwise_trial]
+            programArguments.addAll '--width', '854', '--height', '480'
+            jvmArgument '-Xmx2G'
+        }
+    }
+    addModdingDependenciesTo sourceSets.trial
+}
+repositories { mavenCentral() }
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+test { useJUnitPlatform(); testLogging { events 'passed', 'failed' } }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+processResources {
+    var p = [version: mod_version, neo: neo_version, mc: minecraft_version]
+    inputs.properties p
+    filesMatching('META-INF/neoforge.mods.toml') { expand p }
+}

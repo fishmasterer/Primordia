@@ -7,7 +7,7 @@ const SCHEMES = { aim: { name: 'Stick, aim', wire: 'crosshair' }, tap: { name: '
 /** Which keys show, by what the player is doing. */
 const MOVES = ['heavy', 'evade', 'ability1', 'ability2', 'ability3', 'display4', 'style_ability', 'stance'].map(k => P + k);
 const SETS = {
-  afoot: ['key.attack', 'key.use', 'key.jump', 'key.sneak', ...MOVES],
+  afoot: ['key.attack', 'key.use', 'key.jump', 'key.sneak', 'run', ...MOVES],
   helm: ['key.attack', 'boost', 'cut_throttle', 'dock', 'ship_power', 'look_around'].map(k => k.startsWith('key') ? k : P + k),
   power: ['power_left', 'power_right', 'power_more', 'power_less', 'ship_power'].map(k => P + k),
   downed: [P + 'give_up'],
@@ -18,14 +18,14 @@ const PLACES = {
   'key.jump': [32, 110, 1], 'key.sneak': [32, 41, 1], 'key.attack': [100, 82, 1], 'key.use': [168, 82, 1],
   heavy: [150, 28], evade: [100, 28], ability3: [86, 134], ability2: [136, 134], ability1: [186, 134], display4: [236, 134], stance: [226, 82], style_ability: [32, 168],
   boost: [32, 110, 1], cut_throttle: [32, 41, 1], dock: [86, 134], ship_power: [136, 134], look_around: [150, 18],
-  power_more: [100, 126, 1], power_less: [100, 26, 1], power_left: [166, 76, 1], power_right: [34, 76, 1], give_up: [100, 76, 1], stick: [-80, 80], pad: [-88, 88],
+  power_more: [100, 126, 1], power_less: [100, 26, 1], power_left: [166, 76, 1], power_right: [34, 76, 1], give_up: [100, 76, 1], run: [-80, 204], stick: [-80, 80], pad: [-88, 88],
 };
 /** With no Attack and Use keys, Primordia's own two big moves take their place. */
 const TAP_PLACES = { heavy: [100, 76, 1], evade: [168, 76, 1] };
-const SIGN = { 'key.attack': 'attack', 'key.use': 'use', 'key.jump': 'jump', 'key.sneak': 'sneak', style_ability: 'ability_style', boost: 'run', cut_throttle: 'stop', dock: 'dock', ship_power: 'ability_stun', look_around: 'look', give_up: 'down', stance: 'heart', heavy: 'heavy', evade: 'evade' };
+const SIGN = { run: 'run', 'key.attack': 'attack', 'key.use': 'use', 'key.jump': 'jump', 'key.sneak': 'sneak', style_ability: 'ability_style', boost: 'run', cut_throttle: 'stop', dock: 'dock', ship_power: 'ability_stun', look_around: 'look', give_up: 'down', stance: 'heart', heavy: 'heavy', evade: 'evade' };
 const MUSIC = { drum: 'ability_stun', flute: 'display_call', horn: 'roar', sing: 'display_call' };
 const TURNED = { power_right: 90, power_less: 180, power_left: 270 };
-const OWN = { 'key.attack': 'Attack', 'key.jump': 'Jump', 'key.use': 'Use', 'key.sneak': 'Sneak', stance: 'Social', style_ability: 'Style', cut_throttle: 'Cut throttle', look_around: 'Look' };
+const OWN = { run: 'Run', 'key.attack': 'Attack', 'key.jump': 'Jump', 'key.use': 'Use', 'key.sneak': 'Sneak', stance: 'Social', style_ability: 'Style', cut_throttle: 'Cut throttle', look_around: 'Look' };
 const TOP = [[P + 'actions', 'wheel', 'Actions'], [P + 'journal', 'book', 'Journal'], ['key.chat', 'chat', 'Chat'], ['pause', 'pause', 'Pause']];
 const SPEEDS = { Slow: 0.2, Normal: 0.32, Fast: 0.5 }; // degrees for each point the finger moves
 
@@ -64,7 +64,7 @@ function Controls(tell, picture, spark) {
 
   // What each finger is doing, by pointer id.
   const fingers = new Map(), held = new Set();
-  let walk = null, beat = 0, sneaking = false, lastAhead = 0;
+  let walk = null, beat = 0, sneaking = false, lastAhead = 0, keepOn = false, runKey = store('runkey') === '1';
   function hold(id) { if (!held.has(id)) { held.add(id); key(id, true); } }
   function free(id) { if (held.delete(id)) key(id, false); }
   function letGo(keep) {
@@ -74,9 +74,12 @@ function Controls(tell, picture, spark) {
       clearTimeout(f.timer); if (f.button) f.button.classList.remove('on'); fingers.delete(n);
     }
     for (const id of [...held]) if (!keep || id !== keep.id) free(id);
-    pair = null; ring.className = ''; stopWalking(); setSneak(false);
+    pair = null; ring.className = ''; stopWalking(); setSneak(false); setRun(false);
   }
   function setSneak(on) { sneaking = on; if (on) hold('key.sneak'); else free('key.sneak'); for (const b of layer.querySelectorAll('[data-id="key.sneak"]')) b.classList.toggle('on', on); }
+
+  /** The Run button: running from now on, until the player stands still. It may be tapped before setting off. */
+  function setRun(on) { keepOn = on; for (const b of pad.querySelectorAll('[data-id="run"]')) b.classList.toggle('on', on); if (!walk) return; if (on) sendWalk(); }
 
   // Drawing
   function label(id) {
@@ -96,13 +99,13 @@ function Controls(tell, picture, spark) {
     el('esc').hidden = !on || world || game.kind === 'title'; el('keys').hidden = !on || world || !game.typing;
     const ctx = moving && !playing() ? 'afoot' : game && game.ctx;
     const steer = world && ctx !== 'downed' && ctx !== 'power'; stick.hidden = !steer || scheme === 'dpad'; cross.hidden = !steer || scheme !== 'dpad';
-    const set = !world ? [] : (SETS[ctx] || SETS.other).filter(id => (!id.startsWith(P) || names[id] || moving) && (short(id) !== 'display4' || job(id).on || moving) && (short(id) !== 'stance' || caps.includes('buttons')) && !(tap && ctx !== 'helm' && ['key.attack', 'key.use'].includes(id)) && !(scheme === 'dpad' && id === 'key.sneak'));
+    const set = !world ? [] : (SETS[ctx] || SETS.other).filter(id => (!id.startsWith(P) || names[id] || moving) && (short(id) !== 'display4' || job(id).on || moving) && (short(id) !== 'stance' || caps.includes('buttons')) && !(tap && ctx !== 'helm' && ['key.attack', 'key.use'].includes(id)) && !(scheme === 'dpad' && id === 'key.sneak') && (id !== 'run' || runKey));
     const now = [scheme, moving, chosen, world, innerWidth, innerHeight, ...Object.values(picture()).map(Math.round), JSON.stringify([mine, names, game && game.gui]), ...set, ...set.map(id => job(id).name)].join();
     if (now === drawn) return jobs();
     const fresh = !drawn.includes(set.join()) || !set.length; drawn = now;
     pad.replaceChildren(...set.map(id => {
       const b = document.createElement('button'); b.dataset.id = id; b.className = 'key'; b.innerHTML = sign(id) + '<u></u><span></span>'; b.lastChild.textContent = label(id); b.setAttribute('aria-label', label(id));
-      put(b, id, 22); if (id === 'key.sneak' && sneaking) b.classList.add('on'); if (id === chosen) b.classList.add('chosen'); return b;
+      put(b, id, 22); if (id === 'key.sneak' && sneaking || id === 'run' && keepOn) b.classList.add('on'); if (id === chosen) b.classList.add('chosen'); return b;
     }));
     put(stick, 'stick', 52); put(cross, 'pad', 66); restStick();
     if (chosen === 'stick') stick.classList.add('chosen'); cross.classList.toggle('chosen', chosen === 'pad');
@@ -127,7 +130,7 @@ function Controls(tell, picture, spark) {
   function drawTop(world) {
     const top = el('top'), p = picture(), g = game && game.gui || { w: 427, h: 240 }, k = p.w / g.w;
     top.hidden = !world; el('more').hidden = !world; if (!world) return;
-    const list = TOP.filter(([id]) => !id.startsWith(P) || names[id] || moving), step = 36, tall = innerHeight - 190 * fit() - 50 >= step * list.length;
+    const list = TOP.filter(([id]) => !id.startsWith(P) || names[id] || moving), step = 36, tall = innerHeight - 190 * fit() - 74 >= step * list.length;
     top.classList.toggle('two', !tall);
     top.replaceChildren(...list.map(([id, s, name], i) => {
       const b = document.createElement('button'); b.dataset.id = id; b.className = 'key small'; b.setAttribute('aria-label', name); b.innerHTML = `<i style="--i:${SIGNS.indexOf(s)}"></i><span>${name}</span>`;
@@ -147,7 +150,7 @@ function Controls(tell, picture, spark) {
     const r = stick.getBoundingClientRect(); stick.classList.add('on'); // it comes to where the thumb lands
     stick.style.transform = `translate(${Math.round(f.x0 - r.x - r.width / 2)}px,${Math.round(f.y0 - r.y - r.height / 2)}px)`;
   }
-  function sendWalk() { if (walk) tell({ t: 'move', x: +walk.x.toFixed(3), y: +walk.y.toFixed(3), run: walk.run }); }
+  function sendWalk() { if (walk) tell({ t: 'move', x: +walk.x.toFixed(3), y: +walk.y.toFixed(3), run: walk.run || keepOn && walk.y > 0.3 }); }
   function steer(f, x, y) {
     if (scheme === 'dpad') return arrows(f, x, y);
     let dx = x - f.x0, dy = y - f.y0; const R = reach(), d = Math.hypot(dx, dy), far = Math.min(1, d / R), strength = far < 0.15 ? 0 : (far - 0.15) / 0.85;
@@ -164,7 +167,7 @@ function Controls(tell, picture, spark) {
     [...cross.children].forEach((c, i) => { const ix = i % 3 - 1, iy = Math.floor(i / 3) - 1; if (ix || iy) c.classList.toggle('on', ix === cx && iy === cy); c.classList.toggle('show', cy !== 0 && iy === cy && ix !== 0); });
     sendWalk();
   }
-  function stopWalking() { clearInterval(beat); if (!walk) return; walk = null; tell({ t: 'move', x: 0, y: 0, run: false }); restStick(); }
+  function stopWalking() { clearInterval(beat); if (!walk) return; walk = null; tell({ t: 'move', x: 0, y: 0, run: false }); restStick(); setRun(false); }
 
   /** Which slot of the game's own bar a point is on. The bar is 182 by 22 of the game's pixels, at the bottom in the middle. */
   function slotAt(x, y) {
@@ -219,6 +222,7 @@ function Controls(tell, picture, spark) {
     if (b) {
       f.id = b.dataset.id; buzz();
       if (f.id === 'key.sneak') { setSneak(!sneaking); return; }
+      if (f.id === 'run') { setRun(!keepOn); return; }
       f.what = 'button'; f.button = b; b.classList.add('on');
       if (f.id === 'pause') { press(ESCAPE); f.id = ''; } else hold(f.id);
       return;
@@ -330,6 +334,7 @@ function Controls(tell, picture, spark) {
       draw();
     },
     speedName: () => speed, nextSpeed() { speed = next(Object.keys(SPEEDS), speed); store('turning', speed); return speed; },
+    runName: () => runKey ? 'On' : 'Off', nextRun() { runKey = !runKey; store('runkey', runKey ? '1' : ''); setRun(false); draw(); },
     schemeName: () => SCHEMES[scheme].name, nextScheme() { letGo(); scheme = next(Object.keys(SCHEMES), scheme); store('scheme', scheme); loadMine(); view(); draw(); return SCHEMES[scheme].name; },
     /** Android's Back button: closes what is open here, or is Escape in the game. */
     back() { if (moving) el('done').click(); else if (document.activeElement === box) box.blur(); else if (up) press(ESCAPE); },

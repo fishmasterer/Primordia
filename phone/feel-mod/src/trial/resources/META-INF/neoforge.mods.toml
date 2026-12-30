@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="thumbwise_trial"
+version="1"
+displayName="Thumbwise trial"

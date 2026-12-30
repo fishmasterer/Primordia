@@ -82,6 +82,11 @@ await state('container'); await wide(); await inventory('after a screen');
 await js(`receive({ v: 1, t: 'bridge', up: false }); receive({ v: 1, t: 'bridge', up: true }); 0`); await wide(); await inventory('after coming back');
 await js(`note('Somebody has something to say that goes on for a good while, to be wide', 0); 0`); await inventory('with a note up'); await js(`note(''); 0`);
 await js(`Object.defineProperty(video, 'videoWidth', { configurable: true, value: 1280 }); 0`);
+// The Run button: off at first, then on until the player stands still.
+check('no Run button unless asked for', await js(`!document.querySelector('[data-id="run"]')`), 0);
+await js(`$('runkey').click(); 0`); await js('window.sent = []; 0'); await put(1, ...await middle('run')); await lift(1); check('Run can be tapped first', await js(`document.querySelector('[data-id="run"]').classList.contains('on')`), 0);
+await put(1, 120, 300); await slide(1, 120, 262); await sleep(120); m = await heard(); check('then a gentle push runs', m.some(k => k.t === 'move' && k.run && k.y > 0.3), m); check('and Run is no key of the game', !keys(m), m);
+await lift(1); await put(1, 120, 300); await slide(1, 120, 262); await sleep(120); await heard(); await sleep(120); m = await heard(); check('until the player stops', m.length && !m.some(k => k.run), m); await lift(1); await js(`$('runkey').click(); 0`); await heard();
 // How sharp the picture is.
 await js(`window.sent = []; send = (t, d) => sent.push({ t, ...d }); choice = 'auto'; receive({ v: 1, t: 'source', name: 'x', test: false, quality: true }); receive({ v: 1, t: 'picture', level: 'sharp' }); 0`);
 check('the phone says its shape and choice', await js(`JSON.stringify(sent.find(m => m.t === 'picture'))`) === JSON.stringify({ t: 'picture', choice: 'auto', aspect: await js('+(innerWidth / innerHeight).toFixed(3)'), px: await js('Math.round(innerHeight * devicePixelRatio)') }), await js('JSON.stringify(sent)'));

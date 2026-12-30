@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="thumbwise"
+version="${version}"
+displayName="Thumbwise"
+description='''Minecraft made easier to play by touch: hold to keep attacking, near misses count, auto-jump, and rows of blocks without gaps. For the player's own game; the server needs nothing.'''
+[[mixins]]
+config="thumbwise.mixins.json"
+[[dependencies.thumbwise]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.thumbwise]]
+modId="minecraft"
+type="required"
+versionRange="[${mc}]"
+ordering="NONE"
+side="CLIENT"

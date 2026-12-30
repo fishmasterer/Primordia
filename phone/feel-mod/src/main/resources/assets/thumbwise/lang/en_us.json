@@ -1,0 +1,12 @@
+{
+  "thumbwise.configuration.title": "Thumbwise",
+  "thumbwise.configuration.section.thumbwise.client.toml": "Thumbwise",
+  "thumbwise.configuration.section.thumbwise.client.toml.title": "Thumbwise",
+  "thumbwise.config.when": "When it works",
+  "thumbwise.config.holdAttack": "Hold to keep attacking",
+  "thumbwise.config.nearMisses": "Near misses count",
+  "thumbwise.config.nearAngle": "How near, in degrees",
+  "thumbwise.config.autoJump": "Auto-jump",
+  "thumbwise.config.blockRows": "Rows of blocks",
+  "thumbwise.config.reachAround": "Build past the edge"
+}

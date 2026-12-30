@@ -18,6 +18,7 @@ const screens = {
   closed: `wanted = true; $('start').hidden = true; showState({state:'closed'});`,
   tapscheme: play + bridge('world', 'afoot') + 'controls.nextScheme();', arrows: play + bridge('world', 'afoot') + 'controls.nextScheme(); controls.nextScheme();', moving: play + bridge('world', 'afoot') + 'controls.arrange();', schemes: play + bridge('world', 'afoot') + `$('menu').click(); $('tocontrols').click();`,
   afoot: play + bridge('world', 'afoot'), helm: play + bridge('world', 'helm'), downed: play + bridge('world', 'downed'), screen: play + bridge('container', null, true), controlsmenu: play + bridge('world', 'afoot') + `$('menu').click();`,
+  weak: play + bridge('world', 'afoot') + `$('weak').hidden = false;`, runkey: play + bridge('world', 'afoot') + `$('runkey').click();`, controlsheet: play + bridge('world', 'afoot') + `showControls(); $('csheet').hidden = false;`,
   playing: play, menu: play + `$('menu').click();`, asking: play + `$('menu').click(); $('stop').click();`, stopped: `finish('Your Mac is saving your world', 'Play again');`,
 };
 const sizes = { 'iphone-844x390': [844, 390, 3, 47, 47, 0, 21], 'iphone-932x430': [932, 430, 3, 59, 59, 0, 21], 'iphone-portrait': [390, 844, 3, 0, 0, 47, 34], 'safari-bars-844x320': [844, 320, 3, 47, 47, 0, 21], 'android-740x360': [740, 360, 2, 0, 24, 0, 0], 'android-portrait': [360, 740, 2, 0, 0, 24, 0] };

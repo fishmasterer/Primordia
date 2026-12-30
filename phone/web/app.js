@@ -241,10 +241,11 @@ $('quality').addEventListener('click', () => {
 let settle = 0; addEventListener('resize', () => { clearTimeout(settle); settle = setTimeout(() => { if (!$('qrow').hidden) sendPicture(); }, 1500); });
 
 const HOW = { 'Stick, aim': 'Aim with the crosshair. Buttons attack and use.', 'Stick, tap': 'Tap to use or place. Hold to attack or break.', 'Arrows, tap': 'Arrows walk. Tap to use, hold to attack or break.' };
-function showControls() { $('scheme').textContent = controls.schemeName(); $('how').textContent = HOW[controls.schemeName()]; $('lookspeed').textContent = controls.speedName(); }
+function showControls() { $('scheme').textContent = controls.schemeName(); $('how').textContent = HOW[controls.schemeName()]; $('lookspeed').textContent = controls.speedName(); $('runkey').textContent = controls.runName(); }
 $('tocontrols').addEventListener('click', () => { $('sheet').hidden = true; showControls(); $('csheet').hidden = false; });
 $('scheme').addEventListener('click', () => { controls.nextScheme(); showControls(); });
 $('lookspeed').addEventListener('click', () => { controls.nextSpeed(); showControls(); });
+$('runkey').addEventListener('click', () => { controls.nextRun(); showControls(); });
 $('arrange').addEventListener('click', () => { $('csheet').hidden = true; controls.arrange(); });
 $('cback').addEventListener('click', () => { $('csheet').hidden = true; });
 $('csheet').addEventListener('click', e => { if (e.target === $('csheet')) $('csheet').hidden = true; });
