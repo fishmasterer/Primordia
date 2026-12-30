@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Makes the phone page's art out of the mod's own: panels, title scene, icons, and web fonts from the glyph sheets.
+"""Makes the phone page's art out of the mod's own: panels, title scene, and web fonts from the glyph sheets.
 Run after the mod's art changes. Needs Pillow: python3 phone/art.py
-Also makes the Mac app's icon. Only that: python3 phone/art.py mac"""
-import base64, io, json, struct, subprocess, sys, tempfile
+The app icons (web/icon-*.png, mac/art/AppIcon.icns) are finished pictures and not made here."""
+import base64, io, json, struct, subprocess
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -100,68 +100,6 @@ def font(sheet, name):
     return out + body
 
 
-def icon(size, scale, at=(238, 2), crest=None):
-    """The crest over the title scene's night sky, on whole pixels."""
-    side = -(-size // scale)
-    sky = image("gui/title/scene.png").crop((*at, at[0] + side, at[1] + side)).resize((side * scale,) * 2, Image.NEAREST)
-    crest = crest or image("gui/title/crest.png")
-    crest = crest.crop(crest.getbbox())
-    crest = crest.resize((crest.width * scale, crest.height * scale), Image.NEAREST)
-    out = sky.crop((0, 0, size, size))
-    out.alpha_composite(crest, ((size - crest.width) // 2, (size - crest.height) // 2))
-    return out.convert("RGB")
-
-
-def small_crest(rows):
-    """The crest redrawn by hand for sizes its own pixels do not fit in, in its own colours."""
-    full = image("gui/title/crest.png")
-    where = {"t": (16, 4), "l": (5, 12), "r": (27, 12), "a": (9, 26), "b": (23, 26), "o": (16, 11), "m": (12, 16), "c": (16, 13), "s": (16, 16)}
-    out = Image.new("RGBA", (len(rows[0]), len(rows)))
-    for y, row in enumerate(rows):
-        for x, k in enumerate(row):
-            if k != ".":
-                out.putpixel((x, y), full.getpixel(where[k]))
-    return out
-
-
-SMALL = small_crest((
-    ".......ttt.......", ".......ttt.......", ".......ttt.......", ".................", "......mmmmm......", "lll..mmmmmmm..rrr", "lll.mmmcccmmm.rrr",
-    "lll.mmccsccmm.rrr", "....mmcssscmm....", "....mmccsccmm....", "....mmmcccmmm....", ".....mmmmmmm.....", "......mmmmm......", ".................",
-    "..aaa.......bbb..", "..aaa.......bbb..", "..aaa.......bbb.."))
-TINY = small_crest((
-    ".....tt.....", ".....tt.....", "............", "ll..mmmm..rr", "ll.mmccmm.rr", "...mcsscm...", "...mcsscm...", "...mmccmm...", "....mmmm....", "............",
-    "..aa....bb..", "..aa....bb.."))
-
-
-def mac_icon():
-    """AppIcon.icns: the same picture inside the macOS rounded square, which leaves a margin of about a tenth."""
-    art = HERE / "mac/art"
-    art.mkdir(exist_ok=True)
-    # Size: (side of the rounded square, pixel scale, crest). None is the game's own crest.
-    sizes = {16: (14, 1, TINY), 32: (28, 1, SMALL), 64: (52, 2, SMALL), 128: (104, 3, None), 256: (206, 5, None), 512: (412, 10, None), 1024: (824, 20, None)}
-    middle = (246, 25)  # of a patch of sky with no star behind the crest
-    with tempfile.TemporaryDirectory() as t:
-        folder = Path(t) / "AppIcon.iconset"
-        folder.mkdir()
-        for size, (body, scale, crest) in sizes.items():
-            k = 8 if size < 512 else 4  # drawn larger, then reduced, for a smooth edge
-            mask = Image.new("L", (body * k,) * 2)
-            ImageDraw.Draw(mask).rounded_rectangle((0, 0, body * k - 1, body * k - 1), round(body * k * 0.225), fill=255)
-            out = Image.new("RGBA", (size, size))
-            at = tuple(m - body // scale // 2 for m in middle)
-            out.paste(icon(body, scale, at, crest), ((size - body) // 2,) * 2, mask.resize((body, body), Image.LANCZOS))
-            if size < 1024:
-                out.save(folder / f"icon_{size}x{size}.png")
-            if size > 16:
-                out.save(folder / f"icon_{size // 2}x{size // 2}@2x.png")
-        (folder / "icon_64x64.png").unlink()  # not a size macOS knows, only 32x32@2x
-        subprocess.run(["iconutil", "-c", "icns", folder, "-o", art / "AppIcon.icns"], check=True)
-    print("done:", art / "AppIcon.icns")
-
-
-mac_icon()
-if "mac" in sys.argv[1:]:
-    sys.exit()
 for n in ("scene", "logo", "crest"):
     (WEB / f"{n}.png").write_bytes(read(f"textures/gui/title/{n}.png"))
 # The big panel carries sentences here, so its stone texture is calmed: every inner pixel moves most of the way to the average.
@@ -536,8 +474,6 @@ for x in (0, 51):
     for y in (0, 51):
         base.putpixel((x, y), (0, 0, 0, 0))
 base.save(WEB / "ui-stick.png", optimize=True)
-for size, scale in ((180, 4), (192, 5), (512, 12)):
-    icon(size, scale).save(WEB / f"icon-{size}.png", optimize=True)
 css = "".join('@font-face{font-family:"%s";src:url(data:font/ttf;base64,%s)}' % (n, base64.b64encode(font(s, n)).decode())
               for s, n in (("title", "Primordia Title"), ("body", "Primordia Body")))
 (WEB / "fonts.js").write_text("// Made by phone/art.py from the mod's glyph sheets.\ndocument.head.append(Object.assign(document.createElement('style'), { textContent: `%s` }));\n" % css)

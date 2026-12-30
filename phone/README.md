@@ -150,7 +150,7 @@ The mod listens on 127.0.0.1 port 47810 when it is started with `-Dprimordia.pho
 
 ### Art
 
-`art.py` makes the page's pictures and fonts, and the app icon, out of the mod's own. Run it again when those change. Everything is drawn at whole multiples of its pixels.
+`art.py` makes the page's pictures and fonts out of the mod's own. The app icons (`web/icon-*.png` and `mac/art/AppIcon.icns`) are finished pictures that it leaves alone. Run it again when those change. Everything is drawn at whole multiples of its pixels.
 
 ## Checks
 
