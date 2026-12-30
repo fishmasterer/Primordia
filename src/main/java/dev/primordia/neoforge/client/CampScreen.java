@@ -103,6 +103,12 @@ public class CampScreen extends SceneScreen implements Slides {
         rebuildWidgets();
     }
 
+    /** The first press of Move camp: what comes and what stays, and the question. Nothing is packed yet. */
+    void askToMove() {
+        moving = true;
+        rebuildWidgets();
+    }
+
     /** Opens one kin's own page. */
     static void meet(OpenTotemPayload totem, UUID id) { Minecraft.getInstance().setScreen(new KinScreen(totem, id)); }
 
@@ -699,7 +705,7 @@ public class CampScreen extends SceneScreen implements Slides {
         if (totem.chief() && ClientContest.open() != null) high.add(FinePress.word(Tidepool.tr("contest.title"), () -> minecraft.setScreen(new ContestScreen(totem.pos(), this))));
         high.add(FinePress.word(Tidepool.tr("trophies.title"), () -> minecraft.setScreen(new TrophiesScreen(this))));
         if (totem.chief() && !TownTabs.on()) high.add(FinePress.word(Tidepool.tr("tribe.rename"), () -> { renaming = true; rebuildWidgets(); }));
-        if (totem.chief() && !TownTabs.on()) high.add(tip(FinePress.word(tr("move"), () -> { moving = true; rebuildWidgets(); }), Component.literal(tr("move_tip"))));
+        if (totem.chief() && !TownTabs.on()) high.add(tip(FinePress.word(tr("move"), this::askToMove), Component.literal(tr("move_tip"))));
         end(1, low);
         end(0, high);
     }
