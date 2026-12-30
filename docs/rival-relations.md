@@ -56,7 +56,7 @@ starts it again.
 | Trader's run | 6, never past 55 by itself |
 | Deal by the chief | 6 a load, 9 a rush, 15 a big order (`docs/trade-deals.md`) |
 | Pact, once | 30 |
-| Good song | 12 alone, 20 with kin, 30 with a full band; a third of that for the second and third in a row, then it has heard enough (a Musical one still hears more until its want is met). A failed song can be tried again at once |
+| Good song | 12 alone, 20 with kin, 30 with a full band; a third of that after the first until its want is met or a new day comes, and after three in a row it has heard enough until something else is done (a Musical one still hears more until its want is met). A failed song can be tried again at once |
 | What it wants most | 50 the first time, 15 again once a good song came since (a Musical one's: a gift), or on a later day |
 | Another rival won | 10 to each of the rest |
 

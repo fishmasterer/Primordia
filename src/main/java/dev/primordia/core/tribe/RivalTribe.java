@@ -107,7 +107,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
         public int loadsOn(long day) { return loadDay == day ? loads : 0; }
 
-        Meeting metOn(long day) { return new Meeting(true, day, 0, -1, lostDay, pact, songDay, visits, owed, songs, deed, row, deedDay, false); }
+        Meeting metOn(long day) { return new Meeting(true, day, 0, -1, lostDay, pact, songDay, visits, owed, 0, deed, row, deedDay, false); }
 
         Meeting withLoad(long day) { return new Meeting(met, metDay, loads + 1, day, lostDay, pact, songDay, visits, owed, songs, deed, row, deedDay, again); }
 
@@ -117,7 +117,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
         Meeting heardOn(long day) { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, day, visits, owed, songsOn(day) + 1, deed, row, deedDay, again); }
 
-        /** Good songs it has heard on {@code day}. */
+        /** Good songs it has heard on {@code day} since its want was last met. */
         public int songsOn(long day) { return songDay == day ? songs : 0; }
 
         Meeting visited() { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits + 1, owed, songs, deed, row, deedDay, again); }
@@ -508,13 +508,13 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     /**
      * The chief played well with {@code band} kin: worth {@link RivalWants#song}, in full once and then a third, until
-     * something else is done for it.
+     * its want is met or a new day comes. A bite of food only makes it listen again: it is no way to the full worth.
      * A Proud temper takes a little more from it.
      */
     public Outcome trialPassed(long now, long day, int band) {
         if (!trialOpen(now)) return new Outcome(this, 0, 0);
         RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed() + 1, now), wonBy).with(meeting.heardOn(day).did(RivalWants.Deed.MUSIC, 1, day, kind() != RivalKind.MUSICAL));
-        return new Outcome(r, personality().songMeter(RivalWants.songAfter(meeting.row(RivalWants.Deed.MUSIC, day), band)), 0);
+        return new Outcome(r, personality().songMeter(RivalWants.songAfter(meeting.row(RivalWants.Deed.MUSIC, day), meeting.songsOn(day) > 0, band)), 0);
     }
 
     /** Whether another song now would do nothing: it has heard enough in a row, and none it could hear is its want. */

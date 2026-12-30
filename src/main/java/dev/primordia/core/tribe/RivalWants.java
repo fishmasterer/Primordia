@@ -74,8 +74,8 @@ public final class RivalWants {
         return again ? Math.max(1, Math.round(full / (float) SONG_AGAIN_SHARE)) : full;
     }
 
-    /** What a good performance is worth when the rival has heard {@code heard} good ones in a row already. */
-    public static int songAfter(int heard, int band) { return heard >= SONGS_IN_A_ROW ? 0 : song(band, heard > 0); }
+    /** What a good performance is worth when the rival has heard {@code heard} good ones in a row already; {@code since}: any since its want was met or the day began. */
+    public static int songAfter(int heard, boolean since, int band) { return heard >= SONGS_IN_A_ROW ? 0 : song(band, since || heard > 0); }
 
     /** Whether a performance is what the Musical one wants to hear: a full band, and not one note missed. */
     public static boolean flawless(int band, int slips) {

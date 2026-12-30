@@ -1605,7 +1605,7 @@ public class CreatureEntity extends TamableAnimal {
                 growTicks != dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS ? Optional.of(growTicks) : Optional.empty(),
                 heatproof,
                 groupOwner == null ? "" : groupOwner.encode(),
-                tribeTool(),
+                level().isClientSide ? tribeTool() : dev.primordia.neoforge.tribe.ArmFetch.kept(this),
                 Optional.of(colourVariant()),
                 new CreatureRecord.Combat(entityData.get(RANK), alphaPart, Optional.ofNullable(alphaPaint), isDowned() ? downedTicks : 0, java.util.List.copyOf(guarding)),
                 new CreatureRecord.Wild(wildMark == null ? Optional.empty() : Optional.of(wildMark.save()), java.util.List.copyOf(impressedBy),

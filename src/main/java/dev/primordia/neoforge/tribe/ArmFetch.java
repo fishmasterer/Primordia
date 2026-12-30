@@ -25,7 +25,7 @@ import java.util.UUID;
  * take it down. A chore of peace and only shown: at a foe, a raid, the alarm or any order but Work the weapon is in
  * their hands at once, and so it is when the walk takes too long, so no fight ever finds them without it.
  */
-final class ArmFetch {
+public final class ArmFetch {
     private ArmFetch() {}
 
     /** The most a walk to the Armoury may take, and how far from it one still goes. */
@@ -36,6 +36,12 @@ final class ArmFetch {
 
     private static final ServerScoped<Map<UUID, Errand>> ERRANDS = ServerScoped.of(HashMap::new); // memory-only: a walk of seconds, and the weapon is handed out again after a load
     private static final ServerScoped<Map<UUID, Long>> LAST = ServerScoped.of(HashMap::new); // memory-only: the day each last went
+
+    /** The tool to save for a body: what it is on its way to fetch, so one saved on the walk comes back armed. */
+    public static String kept(CreatureEntity c) {
+        Errand e = ERRANDS.get().get(c.getUUID());
+        return e != null && e.who == c ? e.tool : c.tribeTool();
+    }
 
     static void register() { WorldClock.every(LOOK, ArmFetch::tick); }
 

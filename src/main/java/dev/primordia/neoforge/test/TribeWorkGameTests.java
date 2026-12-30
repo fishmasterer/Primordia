@@ -1050,6 +1050,11 @@ public final class TribeWorkGameTests {
         helper.assertTrue(TribeHuts.cancel(chief, t.id(), order.get().id()), "Called off");
         helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 50, "Only the food that was paid comes back");
         helper.assertTrue(chief.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE) == n && chief.getInventory().countItem(net.minecraft.world.item.Items.OAK_LOG) >= n, "with the logs and stone");
+        // One that stood and was moved gives back no more food than it can have cost, and no logs or stone.
+        var moved = TribeHuts.stake(chief, new TribeHuts.Stake("larder", t.id(), 0, 0, true), origin);
+        helper.assertTrue(moved.isPresent() && TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 50, "Staked again for nothing");
+        TribeHuts.cancel(chief, t.id(), moved.get().id());
+        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 90 && chief.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE) == n, "Moving makes no food of logs");
         unclaim(helper, t);
         cleanUp(helper, t);
         helper.succeed();
@@ -1068,6 +1073,7 @@ public final class TribeWorkGameTests {
         CreatureEntity c = kin.get(0);
         TribeRoles.recheck(server, t);
         helper.assertTrue(dev.primordia.neoforge.tribe.TribeTools.held(c).isEmpty(), "Empty-handed until it has been there: " + c.tribeTool());
+        helper.assertTrue(!dev.primordia.neoforge.tribe.ArmFetch.kept(c).isEmpty(), "but saved with its weapon");
         c.setTarget(helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 7)));
         dev.primordia.neoforge.tribe.HutLife.forTestsArms(server);
         helper.assertTrue(dev.primordia.neoforge.tribe.TribeTools.held(c).isPresent(), "A foe, and the weapon is in its hands: " + c.tribeTool() + ", " + c.getTarget() + ", " + TribeSavedData.get(server).get(t.id()).orElseThrow().find(c.getUUID()));

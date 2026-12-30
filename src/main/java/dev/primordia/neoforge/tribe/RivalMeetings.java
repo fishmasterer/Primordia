@@ -377,9 +377,13 @@ public final class RivalMeetings {
      * second dares. It comes once the chief is home ({@link #answerDare}). Returns whether the use was that.
      */
     static boolean dare(ServerPlayer p, RivalTribe r) {
-        if (r.won() || r.kind() != RivalKind.WARLIKE || !r.meeting().wants(WorldClock.day(p.server)) || !raidsAllowed(p.server)) return false;
+        if (r.won() || r.kind() != RivalKind.WARLIKE || !r.meeting().wants(WorldClock.day(p.server))) return false;
         Tribe t = TribeSavedData.get(p.server).get(r.tribe()).orElse(null);
-        if (t == null || r.members() <= 0 || !LowTribes.comes(Tribes.levelOf(p.server, t), t, r)) return false;
+        if (t == null) return false;
+        if (!raidsAllowed(p.server) || r.members() <= 0 || !LowTribes.comes(Tribes.levelOf(p.server, t), t, r)) {
+            Notify.news(p, Notify.Tone.NOTE, "tribe.rival_wants.dare_never", r.name());
+            return false; // the use goes on to say how they stand
+        }
         if (t.population() < dev.primordia.core.tribe.NightRules.MIN_MEMBERS) {
             Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_wants.dare_small", r.name(), dev.primordia.core.tribe.NightRules.MIN_MEMBERS);
             return true;

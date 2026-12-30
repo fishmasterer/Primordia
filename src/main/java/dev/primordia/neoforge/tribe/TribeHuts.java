@@ -690,10 +690,13 @@ public final class TribeHuts {
         return true;
     }
 
-    /** Gives back what a hut that won't be finished cost: the food, and the wood and stone put towards it. */
+    /**
+     * Gives back what a hut that won't be finished cost: the food, and the wood and stone put towards it. One that stood
+     * before gives back only the least food it can have cost, or wood and stone could be turned into food by moving it.
+     */
     private static void refund(ServerPlayer p, UUID tribe, HutPlan h) {
-        Tribes.storeFood(p.server, tribe, food(p.server, tribe, h.kind()) - HutRules.off(h.kind(), h.helped()));
-        HutHelp.giveBack(p, h.kind(), h.helped());
+        Tribes.storeFood(p.server, tribe, food(p.server, tribe, h.kind()) - HutRules.off(h.kind(), h.repairing() ? HutRules.LOGS | HutRules.STONE : h.helped()));
+        if (!h.repairing()) HutHelp.giveBack(p, h.kind(), h.helped());
     }
 
     // ---- moving -------------------------------------------------------------------------------------------------

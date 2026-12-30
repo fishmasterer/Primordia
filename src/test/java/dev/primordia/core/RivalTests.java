@@ -502,7 +502,8 @@ public final class RivalTests {
         check("ten full songs in a row warm it no more than three do: " + warmed, warmed == kind(1).personality().songMeter(30) + 2 * kind(1).personality().songMeter(10) && warmed < RivalWants.JOIN);
         check("and it listens again the next day, at full worth", !fan.heardEnough(5) && fan.trialPassed(0, 5, 3).meterDelta() == kind(1).personality().songMeter(30));
         RivalTribe bitten = fan.gift(4).rival();
-        check("a bite of food and it listens again at once, at full worth", !bitten.heardEnough(4) && bitten.trialPassed(0, 4, 3).meterDelta() == kind(1).personality().songMeter(30));
+        check("a bite of food and it listens again at once, but not at full worth", !bitten.heardEnough(4) && bitten.trialPassed(0, 4, 3).meterDelta() == kind(1).personality().songMeter(10));
+        check("its want met, the next song is worth all of it", fan.wantMet(4).rival().trialPassed(0, 4, 3).meterDelta() == kind(1).personality().songMeter(30));
         RivalTribe full = r.gift(4).rival().gift(4).rival().gift(4).rival();
         check("three gifts in a row, and a song or a new day makes room for more", full.giftsLeft(4) == 0 && full.trialPassed(0, 4, 0).rival().giftsLeft(4) == 3 && full.giftsLeft(5) == 3);
         check("a deal refreshes nothing", full.deliver(4, 0, true).rival().giftsLeft(4) == 0 && fan.deliver(4, 0, true).rival().heardEnough(4));

@@ -1505,7 +1505,7 @@ public final class Rivals {
         HutKind helps = route.map(x -> switch (x) {
             case TRADE -> t.larders() == 0 ? HutKind.LARDER : null;
             case RAID -> TribeRoles.work(server, t).built(HutKind.WATCH_POST) == 0 ? HutKind.WATCH_POST : null;
-            case TRIALS -> TribeRoles.work(server, t).built(HutKind.DRUM_CIRCLE) == 0 ? HutKind.DRUM_CIRCLE : null;
+            case TRIALS -> TribeRoles.work(server, t).stands().isEmpty() ? HutKind.DRUM_CIRCLE : null;
         }).orElse(null);
         // A hut already staked for this is on its own line ("Your builder is raising the Larder").
         HutKind hut = helps != null && TribeHuts.progress(server, t.id()).map(h -> h.hut().equals(helps.id())).orElse(false) ? null : helps;
