@@ -46,8 +46,8 @@ import java.util.List;
 public final class PoolJoys {
     private PoolJoys() {}
 
-    /** One spark: where it started, how far and which way it flies, the tick it was born and how long it lasts, its size, colour and picture. */
-    private record Spark(Vec3 from, Vec3 fly, double born, int lasts, double size, float[] rgb, int picture) {}
+    /** One spark: where it started, how far and which way it flies, the tick it was born and how long it lasts, its size, colour and picture, and whether it stays round this player's own body, from which {@code from} then counts. */
+    private record Spark(Vec3 from, Vec3 fly, double born, int lasts, double size, float[] rgb, int picture, boolean mine) {}
 
     private static final int STAR = 0, RING = 1, HALO = 2, MOST = 500;
     private static final ArrayDeque<Spark> SPARKS = new ArrayDeque<>();
@@ -87,7 +87,7 @@ public final class PoolJoys {
         if (!SeaLifeClient.active(mc)) return;
         LocalPlayer p = mc.player;
         Moment what = Moment.of(msg.moment());
-        Vec3 at = new Vec3(msg.x(), msg.y(), msg.z()), me = p.getBoundingBox().getCenter();
+        Vec3 at = new Vec3(msg.x(), msg.y(), msg.z());
         double tall = p.getBbHeight(), much = strength();
         float[] mine = colour(p);
         long now = p.level().getGameTime();
@@ -123,19 +123,19 @@ public final class PoolJoys {
             }
             case SIZE -> {
                 play(PrimordiaSounds.TIDE_POP.get(), PoolJoy.note(msg.value()), 0.8f);
-                burst(me, what.sparks, tall * 3.2, tall * 0.42, mix(mine, GOLD, 0.35), STAR, PoolJoy.SPARK_TICKS + 6, now, 0);
-                hoop(me, 18, tall * 2.6, tall * 0.2, PALE, RING, now);
+                burst(null, what.sparks, tall * 3.2, tall * 0.42, mix(mine, GOLD, 0.35), STAR, PoolJoy.SPARK_TICKS + 6, now, 0);
+                hoop(null, 18, tall * 2.6, tall * 0.2, PALE, RING, now);
             }
             case GLOW -> {
                 play(PrimordiaSounds.TIDE_GLOW.get(), 1, 0.9f);
                 burst(at, what.sparks, 0.5 + tall * 3, 0.03 + tall * 0.4, GOLD, STAR, PoolJoy.STEP_SPARK_TICKS, now, 0.35);
-                add(new Spark(at, Vec3.ZERO, now, 24, 0.5 + tall * 2, GOLD, HALO));
+                add(new Spark(at, Vec3.ZERO, now, 24, 0.5 + tall * 2, GOLD, HALO, false));
             }
             case STEP -> {
                 play(PrimordiaSounds.TIDE_STEP.get(), 1, 1);
-                burst(me, what.sparks, 0.6 + tall * 5, 0.04 + tall * 0.45, mix(mine, GOLD, 0.5), STAR, PoolJoy.STEP_SPARK_TICKS, now, 0.2);
-                for (int i = 0; i < 3; i++) hoop(me, 26, (0.4 + tall * 3) * (1 + i * 0.7), 0.02 + tall * 0.2, i == 1 ? GOLD : PALE, RING, now + i * 4);
-                add(new Spark(me, Vec3.ZERO, now, 40, 0.8 + tall * 3, mix(mine, GOLD, 0.4), HALO));
+                burst(null, what.sparks, 0.6 + tall * 5, 0.04 + tall * 0.45, mix(mine, GOLD, 0.5), STAR, PoolJoy.STEP_SPARK_TICKS, now, 0.2);
+                for (int i = 0; i < 3; i++) hoop(null, 26, (0.4 + tall * 3) * (1 + i * 0.7), 0.02 + tall * 0.2, i == 1 ? GOLD : PALE, RING, now + i * 4);
+                add(new Spark(Vec3.ZERO, Vec3.ZERO, now, 40, 0.8 + tall * 3, mix(mine, GOLD, 0.4), HALO, true));
             }
         }
         swelling += PoolJoy.push(what.swell * (what == Moment.PLANT || what == Moment.MEAT ? 1 + PoolJoy.rich(run) : 1)) * much;
@@ -165,22 +165,22 @@ public final class PoolJoys {
         return new float[]{Mth.lerp(t, a[0], b[0]), Mth.lerp(t, a[1], b[1]), Mth.lerp(t, a[2], b[2])};
     }
 
-    /** Sparks flying all ways from here. {@code rise}: how far they drift up as well. */
+    /** Sparks flying all ways from here, or with this player's own body where that is null. {@code rise}: how far they drift up as well. */
     private static void burst(Vec3 at, int n, double far, double size, float[] c, int picture, int lasts, double now, double rise) {
         int most = (int) Math.round(n * Math.min(1.6, strength()));
         for (int i = 0; i < most; i++) {
             double[] w = PoolJoy.way(i, most);
             double reach = far * (0.55 + 0.45 * ((i * 5) % 7) / 6.0);
-            add(new Spark(at, new Vec3(w[0] * reach, w[1] * reach + rise, w[2] * reach), now, lasts - (i * 3) % 7, size * (0.7 + 0.6 * ((i * 3) % 5) / 4.0), c, picture));
+            add(new Spark(at == null ? Vec3.ZERO : at, new Vec3(w[0] * reach, w[1] * reach + rise, w[2] * reach), now, lasts - (i * 3) % 7, size * (0.7 + 0.6 * ((i * 3) % 5) / 4.0), c, picture, at == null));
         }
     }
 
-    /** A ring of bubbles opening flat round here. */
+    /** A ring of bubbles opening flat round here, or round this player's own body where that is null. */
     private static void hoop(Vec3 at, int n, double far, double size, float[] c, int picture, double now) {
         if (strength() <= 0) return;
         for (int i = 0; i < n; i++) {
             double a = Math.PI * 2 * i / n;
-            add(new Spark(at, new Vec3(Math.cos(a) * far, 0.04 * far, Math.sin(a) * far), now, PoolJoy.SPARK_TICKS + 4, size, c, picture));
+            add(new Spark(at == null ? Vec3.ZERO : at, new Vec3(Math.cos(a) * far, 0.04 * far, Math.sin(a) * far), now, PoolJoy.SPARK_TICKS + 4, size, c, picture, at == null));
         }
     }
 
@@ -252,7 +252,7 @@ public final class PoolJoys {
         Vec3 cam = e.getCamera().getPosition(), look = new Vec3(e.getCamera().getLookVector());
         Vec3 right = new Vec3(-look.z, 0, look.x);
         right = right.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : right.normalize();
-        Vec3 up = right.cross(look).normalize();
+        Vec3 up = right.cross(look).normalize(), me = mc.player.getPosition(partial).add(0, mc.player.getBbHeight() / 2, 0);
         Matrix4fStack view = RenderSystem.getModelViewStack();
         view.pushMatrix();
         view.set(e.getModelViewMatrix());
@@ -270,9 +270,9 @@ public final class PoolJoys {
                     if (s.picture != picture || now < s.born) continue;
                     double share = (now - s.born) / s.lasts, a = PoolJoy.bright(share);
                     if (a <= 0) continue;
-                    Vec3 at = s.from.add(s.fly.scale(PoolJoy.out(share)));
+                    Vec3 at = (s.mine ? me.add(s.from) : s.from).add(s.fly.scale(PoolJoy.out(share)));
                     double size = s.size * (picture == HALO ? 0.5 + 0.7 * PoolJoy.out(share) : 1 - 0.35 * share);
-                    PoolMotes.spot(b, cam, right, up, at.x, at.y, at.z, size, s.rgb, (picture == HALO ? 0.55 : 1) * a * near(cam.distanceTo(at)));
+                    PoolMotes.spot(b, cam, right, up, at.x, at.y, at.z, size, s.rgb, (picture == HALO ? 0.4 : 1) * a * near(cam.distanceTo(at)));
                 }
                 for (DriftMorsel m : GLOWING) if (m.isAlive()) beacon(b, picture, m, cam, right, up, now, partial);
                 PoolWater.finish(b);

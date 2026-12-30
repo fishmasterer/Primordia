@@ -524,7 +524,7 @@ public final class SeaLifeTests {
         double x = 0, v = PoolJoy.push(PoolJoy.Moment.STEP.swell), high = 0;
         for (int t = 0; t < 60; t++) { double[] n = PoolJoy.spring(x, v); x = n[0]; v = n[1]; high = Math.max(high, x); }
         check("a step swells the body by about its share (" + high + ") and it comes back", high > 0.15 && high < 0.5 && Math.abs(x) < 0.005);
-        check("sparks start and end dark", PoolJoy.bright(1) == 0 && PoolJoy.bright(-0.1) == 0 && PoolJoy.bright(0.1) > 0.7);
+        check("sparks start and end dark", PoolJoy.bright(1) == 0 && PoolJoy.bright(-0.1) == 0 && PoolJoy.bright(0.15) > 0.7);
         int steps = 0;
         boolean known = true;
         for (int s = 0; s < TidePoolRules.STEPS; s++) {

@@ -76,13 +76,14 @@ public final class PoolJoy {
     /** How far out a spark is at this share of its life, 0 to 1: fast at first, then hanging in the water. */
     public static double out(double share) {
         double left = 1 - Math.clamp(share, 0, 1);
-        return 1 - left * left * left;
+        // Already a little way out as they appear: light on one spot adds up to a white blot.
+        return 1 - 0.75 * left * left * left;
     }
 
-    /** How bright it is then: in at once, and out slowly. */
+    /** How bright it is then: in as it spreads, and out slowly. */
     public static double bright(double share) {
         if (share < 0 || share >= 1) return 0;
-        return Math.min(1, share * 12 + 0.35) * Math.pow(1 - share, 1.4);
+        return Math.min(1, share * 6 + 0.1) * Math.pow(1 - share, 1.4);
     }
 
     // ---- the body and the view -----------------------------------------------------------------------------

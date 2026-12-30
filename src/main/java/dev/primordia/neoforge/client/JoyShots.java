@@ -63,7 +63,7 @@ final class JoyShots {
     private static final Logger LOG = LogUtils.getLogger();
     static final boolean ON = "joy".equals(System.getProperty("primordia.shots"));
     private static final Path OUT = Path.of(System.getenv().getOrDefault("JOY_OUT", "/tmp/joy"));
-    private static final List<String> PARTS = List.of(System.getenv().getOrDefault("JOY_PARTS", "rewards,zoom,small,creatures,bossbars").split(","));
+    private static final List<String> PARTS = List.of(System.getenv().getOrDefault("JOY_PARTS", "rewards,zoom,small,creatures").split(","));
     private static final int FPS = 30;
     private static int part, from;
 
@@ -188,17 +188,16 @@ final class JoyShots {
                 p.setGameMode(GameType.SURVIVAL);
                 p.setInvulnerable(true);
                 empty(p);
-                to(p, 0, 0.5, -7.2, -12);
+                to(p, 0, 0.5, -7.5, -5);
                 // Eleven bites in a line: two size-ups, the second of them the first growth step.
                 double[] at = new double[33];
                 for (int i = 0; i < 11; i++) {
                     at[3 * i] = Math.sin(i * 0.7) * 0.5;
                     at[3 * i + 1] = 0.35 + 0.15 * Math.sin(i);
-                    at[3 * i + 2] = 1.6 + i * 0.95;
+                    at[3 * i + 2] = 1.6 + i * 0.9;
                 }
                 food(p, false, at);
             });
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         }
         if (s == 10) film(mc, "rewards");
         if (s >= 10) swim(mc, true);
@@ -210,7 +209,7 @@ final class JoyShots {
             List<PartPlacement> parts = new ArrayList<>(body.parts());
             parts.add(new PartPlacement("primordia:spikes_back", 0.5, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, false));
             p.setData(Primordia.FORM, Forms.get(p).withBody(Optional.of(body.withParts(parts))));
-            to(p, TidePoolRules.growthFor(2) + 12, 0.5, -6.4, -11);
+            to(p, TidePoolRules.growthFor(2) + 12, 0.5, -6.6, -5);
             for (int i = 0; i < 6; i++) {
                 MicroSwimmer m = MicroSwimmer.create(p.serverLevel(), p.position().add(Math.cos(i) * 1.2, 0.4 + 0.2 * (i % 3), 4 + Math.sin(i) * 1.2), Kind.GRAZER);
                 p.serverLevel().addFreshEntity(m);
@@ -219,7 +218,7 @@ final class JoyShots {
         });
         if (s == 400) server(mc, p -> {
             empty(p);
-            to(p, TidePoolRules.growthFor(1) + 40, 0.5, -6.4, -11);
+            to(p, TidePoolRules.growthFor(1) + 40, 0.5, -6.6, -5);
             MicroSwimmer m = MicroSwimmer.create(p.serverLevel(), p.position().add(0.5, 0.2, 4.5), Kind.HUNTER);
             p.serverLevel().addFreshEntity(m);
             m.setTarget(p);
@@ -229,24 +228,24 @@ final class JoyShots {
         if (s == 446) shot(mc, "joy-2-driven-off");
         if (s == 560) server(mc, p -> {
             empty(p);
-            to(p, TidePoolRules.growthFor(2) + 60, 0.5, -7, -11);
-            BlockPos weed = p.blockPosition().offset(0, 0, 4);
+            to(p, TidePoolRules.growthFor(2) + 60, 0.5, -7.4, -5);
+            BlockPos weed = PoolShots.AT.offset(0, -8, -1);
             p.serverLevel().setBlock(weed.below(), Blocks.SAND.defaultBlockState(), 2);
             p.serverLevel().setBlock(weed, Blocks.SEAGRASS.defaultBlockState(), 2);
             food(p, false, 0, 0.5, 4.6);
         });
-        if (s == 584) server(mc, p -> DriftFood.shake(p, PoolShots.AT.offset(0, -7, -7)));
+        if (s == 584) server(mc, p -> DriftFood.shake(p, PoolShots.AT.offset(0, -8, -1)));
         // The light of a glowing morsel, from afar and then eaten.
         if (s == 680) server(mc, p -> {
             empty(p);
-            to(p, TidePoolRules.growthFor(3) + 3, 0.5, -6, -13);
+            to(p, TidePoolRules.growthFor(3) + 3, 0.5, -5.5, -6);
             dev.primordia.neoforge.tidepool.GlowMorsels.show(p.serverLevel(), p.position().add(0.4, 0.8, 11));
         });
         if (s == 700) shot(mc, "joy-3-glow-from-afar");
         // The last bite before a step.
         if (s == 830) server(mc, p -> {
             empty(p);
-            to(p, TidePoolRules.growthFor(4) - 6, 0.5, -6, -11);
+            to(p, TidePoolRules.growthFor(4) - 6, 0.5, -6.5, -5);
             food(p, true, 0, 0.4, 5);
         });
         if (s > 840 && s < 940 && TidePoolRules.step(ClientState.spawnling.growth()) == 4) {
@@ -255,7 +254,6 @@ final class JoyShots {
         if (s < 960) return false;
         cut();
         swim(mc, false);
-        mc.options.setCameraType(CameraType.FIRST_PERSON);
         server(mc, JoyShots::empty);
         return true;
     }
@@ -329,9 +327,10 @@ final class JoyShots {
                 mc.getWindow().setWindowed(1708, 960);
                 mc.options.guiScale().set(3);
                 mc.resizeDisplay();
-                mc.player.connection.sendCommand("primordia hatch");
                 mc.player.connection.sendCommand("time set 2000");
                 server(mc, p -> {
+                    // A land creature from here on: a Spawnling would dry out.
+                    if (dev.primordia.neoforge.stage.StageSkip.run(p, dev.primordia.core.stage.Stage.CREATURE) != 1) LOG.warn("Joy: no creature");
                     p.setGameMode(GameType.SURVIVAL);
                     p.teleportTo(p.serverLevel(), 40.5, -60, 40.5, Set.of(), 180, 4);
                     ServerLevel level = p.serverLevel();
