@@ -9,7 +9,7 @@ const HOLD = 300; // ms a finger rests before it breaks
 /** Which keys show, by what the player is doing. */
 const MOVES = ['heavy', 'evade', 'ability1', 'ability2', 'ability3', 'display4', 'style_ability', 'stance'].map(k => P + k);
 const SETS = {
-  afoot: ['key.attack', 'key.use', 'key.jump', 'key.sneak', 'run', ...MOVES],
+  afoot: ['key.attack', 'key.use', 'key.jump', 'key.sneak', 'run', ...MOVES, P + 'lookout'],
   helm: ['key.attack', 'boost', 'cut_throttle', 'dock', 'ship_power', 'look_around'].map(k => k.startsWith('key') ? k : P + k),
   power: ['power_left', 'power_right', 'power_more', 'power_less', 'ship_power'].map(k => P + k),
   downed: [P + 'give_up'],
@@ -18,13 +18,13 @@ const SETS = {
 /** Where the middle of each key is, in points from the bottom corner of the safe area: [x, y, large]. Negative x counts from the left. */
 const PLACES = {
   'key.jump': [32, 110, 1], 'key.sneak': [32, 41, 1], 'key.attack': [100, 82, 1], 'key.use': [168, 82, 1],
-  heavy: [150, 28], evade: [100, 28], ability3: [86, 134], ability2: [136, 134], ability1: [186, 134], display4: [236, 134], stance: [226, 82], style_ability: [32, 168],
+  heavy: [150, 28], evade: [100, 28], ability3: [86, 134], ability2: [136, 134], ability1: [186, 134], display4: [236, 134], stance: [226, 82], style_ability: [32, 168], lookout: [136, 188],
   boost: [32, 110, 1], cut_throttle: [32, 41, 1], dock: [86, 134], ship_power: [136, 134], look_around: [150, 18],
   power_more: [100, 126, 1], power_less: [100, 26, 1], power_left: [166, 76, 1], power_right: [34, 76, 1], give_up: [100, 76, 1], run: [-80, 204], stick: [-80, 80], pad: [-88, 88],
 };
 /** With no Attack and Use keys, Primordia's own two big moves take their place. */
 const TAP_PLACES = { heavy: [100, 76, 1], evade: [168, 76, 1] };
-const SIGN = { run: 'run', 'key.attack': 'attack', 'key.use': 'use', 'key.jump': 'jump', 'key.sneak': 'sneak', style_ability: 'ability_style', boost: 'run', cut_throttle: 'stop', dock: 'dock', ship_power: 'ability_stun', look_around: 'look', give_up: 'down', stance: 'heart', heavy: 'heavy', evade: 'evade' };
+const SIGN = { run: 'run', 'key.attack': 'attack', 'key.use': 'use', 'key.jump': 'jump', 'key.sneak': 'sneak', style_ability: 'ability_style', boost: 'run', cut_throttle: 'stop', dock: 'dock', ship_power: 'ability_stun', look_around: 'look', lookout: 'rear', give_up: 'down', stance: 'heart', heavy: 'heavy', evade: 'evade' };
 const MUSIC = { drum: 'ability_stun', flute: 'display_call', horn: 'roar', sing: 'display_call' };
 const TURNED = { power_right: 90, power_less: 180, power_left: 270 };
 const OWN = { run: 'Run', 'key.attack': 'Attack', 'key.jump': 'Jump', 'key.use': 'Use', 'key.sneak': 'Sneak', stance: 'Social', style_ability: 'Style', cut_throttle: 'Cut throttle', look_around: 'Look' };
@@ -154,7 +154,7 @@ function Controls(tell, picture, spark) {
     document.body.classList.toggle('picking', !!world && caps.includes('card') && !!(game && game.card || []).length);
     const ctx = moving && !playing() ? 'afoot' : game && game.ctx;
     const steer = world && ctx !== 'downed' && ctx !== 'power'; stick.hidden = !steer || byArrows; cross.hidden = !steer || !byArrows;
-    const set = !world ? [] : (SETS[ctx] || SETS.other).filter(id => (!id.startsWith(P) || names[id] || moving) && (short(id) !== 'display4' || job(id).on || moving) && (short(id) !== 'stance' || caps.includes('buttons')) && !(tap && ctx !== 'helm' && ['key.attack', 'key.use'].includes(id)) && !(byArrows && id === 'key.sneak') && (id !== 'run' || runKey));
+    const set = !world ? [] : (SETS[ctx] || SETS.other).filter(id => (!id.startsWith(P) || names[id] || moving) && (short(id) !== 'display4' || job(id).on || moving) && (short(id) !== 'stance' || caps.includes('buttons')) && (short(id) !== 'lookout' || names[id]) && !(tap && ctx !== 'helm' && ['key.attack', 'key.use'].includes(id)) && !(byArrows && id === 'key.sneak') && (id !== 'run' || runKey));
     const now = [scheme, moving, chosen, world, innerWidth, innerHeight, ...Object.values(picture()).map(Math.round), JSON.stringify([mine, names, game && game.gui]), ...set, ...set.map(id => job(id).name)].join();
     if (now === drawn) return jobs();
     const fresh = !drawn.includes(set.join()) || !set.length; drawn = now;
@@ -389,6 +389,7 @@ function Controls(tell, picture, spark) {
   });
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
+  addEventListener('pagehide', () => letGo()); // before app.js says goodbye
   addEventListener('blur', () => { if (document.activeElement !== box) letGo(); });
   function pick(tap, arrow) {
     letGo(); scheme = Object.keys(SCHEMES).find(k => SCHEMES[k].taps === tap && SCHEMES[k].arrows === arrow); taps = tap; byArrows = arrow;

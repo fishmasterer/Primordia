@@ -84,6 +84,27 @@ await jobs({ [A + 'ability1']: { name: 'Dance', on: true, lit: true }, [A + 'abi
 check('a button takes its new name and glows', await seen('ability1') === 'Dance|key lit|', await seen('ability1')); check('a cooldown counts', await seen('ability2') === 'Call|key|3', await seen('ability2'));
 check('one that does nothing is dim', /key off/.test(await seen('heavy')), await seen('heavy')); check('the fourth display only when there is one', await seen('display4') === 'none', await seen('display4')); check('social key', await seen('stance') !== 'none', 0);
 await jobs({ [A + 'ability2']: { name: 'Call', on: true } }); check('and ends', await seen('ability2') === 'Call|key|', await seen('ability2'));
+// Rear up is held. Only games that have it list the key.
+check('no Rear up button in a game without it', await seen('lookout') === 'none', await seen('lookout'));
+const L = 'key.primordia.lookout', rearing = (ctx = 'afoot', b = { on: true }) => js(`receive({ v: 1, t: 'game', m: { t: 'state', kind: 'world', ctx: '${ctx}', typing: false, slot: 0, gui: { w: 427, h: 240 }, buttons: ${JSON.stringify({ [A + 'lookout']: b })} } }); 0`);
+await js(`receive({ v: 1, t: 'game', m: { t: 'hello', caps: ['world_ptr', 'scheme', 'buttons'], keys: [{ id: '${L}', name: 'Rear up' }, { id: 'key.primordia.heavy', name: 'heavy' }] } }); 0`);
+await rearing(); check('Rear up has its name', await seen('lookout') === 'Rear up|key|', await seen('lookout'));
+await rearing('afoot', { on: true, lit: true }); check('glows while it is up', await seen('lookout') === 'Rear up|key lit|', await seen('lookout'));
+await rearing('afoot', { on: false }); check('is dim while the body cannot', await seen('lookout') === 'Rear up|key off|', await seen('lookout'));
+for (const c of ['helm', 'power', 'downed', 'other']) { await rearing(c); check('and is not there when ' + c, await seen('lookout') === 'none', await seen('lookout')); }
+await rearing(); await heard(); const rear = await middle(L); await put(1, ...rear); await sleep(400); check('a finger on it holds it', keys(m = await heard()) === 'lookout+', m);
+await rearing('afoot', { on: true, lit: true }); await slide(1, rear[0] - 60, rear[1]); m = await heard(); check('it stays held while the thumb looks about', !keys(m) && m.some(k => k.t === 'look' && k.dx < 0), m);
+await lift(1); check('and lifting lets go, once', keys(m = await heard()) === 'lookout-', m);
+const letsGo = async (what, how, after = '0') => { await rearing(); await heard(); await put(1, ...rear); const a = keys(await heard()); await js(how); await sleep(60); const b = keys(m = await heard()); check(what + ' lets go of it', a === 'lookout+' && b === 'lookout-', [a, b]); if (down.has(1)) await lift(1); await js(after); await heard(); };
+await rearing(); await put(1, ...rear); await heard(); down.clear(); await cmd('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); await sleep(40); check('a touch taken away by the phone lets go of it', keys(m = await heard()) === 'lookout-', m);
+await letsGo('the page going to the background', `Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); 0`, `delete document.hidden; 0`);
+await letsGo('the page closing', `dispatchEvent(new Event('pagehide')); 0`);
+await letsGo('another window in front', `dispatchEvent(new Event('blur')); 0`);
+await letsGo('a screen opening', `receive({ v: 1, t: 'game', m: { t: 'state', kind: 'container', ctx: null, typing: false, slot: 0 } }); 0`);
+await letsGo('the menu', `$('menu').click(); 0`, `$('back').click(); 0`);
+await letsGo('a lost connection', `window.line = channel; drop(); channel = line; 0`, `receive({ v: 1, t: 'bridge', up: true }); 0`);
+await rearing(); const apart = JSON.parse(await js(`(() => { const b = [...document.querySelectorAll('#pad .key, #top .key')].map(e => [e.dataset.id, e.getBoundingClientRect()]), l = b.find(x => x[0] === '${L}')[1]; return JSON.stringify(b.filter(([id, r]) => id !== '${L}' && r.width && r.left < l.right && r.right > l.left && r.top < l.bottom && r.bottom > l.top).map(x => x[0])); })()`));
+check('it lies over no other button', !apart.length, apart);
 // "..." opens the inventory: at the right end of the game's own bar, whatever happens to the picture.
 const bar = () => js(`(() => { const r = $('more').getBoundingClientRect(), p = picture(), k = p.w / gui, top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return JSON.stringify({ there: !$('more').hidden && !$('touch').hidden && Math.abs(r.x - (p.x + (gui / 2 + 91) * k)) < 2 && Math.abs(r.bottom - (p.y + p.h)) < 2 && Math.round(p.h) === innerHeight, onTop: top === $('more'), r: [r.x, r.y, r.width, r.height].map(Math.round), p }); })()`);
 await js('window.gui = 427');
