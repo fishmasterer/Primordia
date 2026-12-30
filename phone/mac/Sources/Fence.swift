@@ -13,7 +13,8 @@ struct Fence {
     private var outside: Date?, screen = ""
 
     /// What the game said, and again every second for the time that passes.
-    mutating func see(world: Bool, screen s: String, at now: Date) -> Verdict {
+    mutating func see(world: Bool, screen name: String, at now: Date) -> Verdict {
+        let s = name.hasSuffix("TitleScreen") ? "TitleScreen" : name // Primordia has one of its own
         if world { entered = true; outside = nil; screen = s; return .fine }
         if outside == nil { outside = now }
         screen = s

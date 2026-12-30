@@ -17,5 +17,7 @@ check("disconnect", [(5, true, "PauseScreen"), (6, false, "JoinMultiplayerScreen
 check("kicked", [(5, true, ""), (6, false, "DisconnectedScreen")], .out)
 check("save and quit: saving", [(5, true, "PauseScreen"), (6, false, "GenericMessageScreen")], later: 8, .blocked)
 check("save and quit: saved", [(5, true, "PauseScreen"), (6, false, "GenericMessageScreen"), (8, false, "TitleScreen")], .out)
+check("save and quit: Primordia's own title screen", [(5, true, "PauseScreen"), (6, false, "PrimordiaTitleScreen")], .out)
+check("opening: Primordia's own title screen passes by", [(0, false, "PrimordiaTitleScreen")], later: 3, .blocked)
 check("a moment without a player on the way to another place", [(5, true, ""), (6, false, "ReceivingLevelScreen"), (7, true, "")], .fine)
 print(bad ? "WRONG" : "all passed"); exit(bad ? 1 : 0)

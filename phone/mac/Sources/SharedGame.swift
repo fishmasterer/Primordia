@@ -103,7 +103,9 @@ final class SharedGame: Game {
     }
 
     // MARK: starting it
-    static func mod(in mods: URL = Game.folder.appendingPathComponent("minecraft/mods")) -> URL? {
+    /// Where the phone's own copy keeps its mods. A dev copy can try another one: PRIMORDIA_MODS=<folder>.
+    static let ownMods = isDev ? ProcessInfo.processInfo.environment["PRIMORDIA_MODS"].map { URL(fileURLWithPath: $0) } ?? Game.folder.appendingPathComponent("minecraft/mods") : Game.folder.appendingPathComponent("minecraft/mods")
+    static func mod(in mods: URL = ownMods) -> URL? {
         let all = (try? FileManager.default.contentsOfDirectory(at: mods, includingPropertiesForKeys: nil)) ?? []
         return all.first { $0.lastPathComponent.hasPrefix("primordia-") && $0.pathExtension == "jar" }
     }

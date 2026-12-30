@@ -39,7 +39,7 @@ try {
     poke('touchEnd', []);
   };
   await cmd('Runtime.enable'); await cmd('Log.enable'); await cmd('Page.enable');
-  await cmd('Emulation.setDeviceMetricsOverride', { width: +(process.env.W || 667), height: +(process.env.H || 320), deviceScaleFactor: 2, mobile: true });
+  await cmd('Emulation.setDeviceMetricsOverride', { width: +(process.env.W || 667), height: +(process.env.H || 320), deviceScaleFactor: +(process.env.DPR || 2), mobile: true });
   await cmd('Emulation.setTouchEmulationEnabled', { enabled: true });
   await cmd('Page.addScriptToEvaluateOnNewDocument', { source: 'Element.prototype.requestFullscreen = undefined' }); // a full-screen test window would cover the Mac
   const nav = (await cmd('Page.navigate', { url })).result;
