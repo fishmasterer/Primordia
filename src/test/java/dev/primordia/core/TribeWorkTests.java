@@ -215,6 +215,9 @@ public final class TribeWorkTests {
         check("a Den can be planned with food", HutRules.planRefusal(none, HutKind.DEN, HutKind.DEN.food()).isEmpty()
                 && HutRules.planRefusal(none, HutKind.DEN, HutKind.DEN.food() - 1).isPresent());
         check("not without the food", HutRules.planRefusal(none, HutKind.DEN, 59).get() == HutRules.Refusal.NO_FOOD);
+        check("wood and stone each take a quarter off a hut", HutRules.helpItems(HutKind.DEN) == 16 && HutRules.helpItems(HutKind.WATCH_POST) == 8 && HutRules.helpItems(HutKind.LARDER) == 12
+                && HutRules.off(HutKind.DEN, 0) == 0 && HutRules.off(HutKind.DEN, HutRules.LOGS) == 30 && HutRules.off(HutKind.DEN, HutRules.LOGS | HutRules.STONE) == 60);
+        check("what was put towards a hut is kept while it is raised and mended", new HutPlan(HutKind.DEN, UUID.randomUUID(), false, false, HutRules.STONE).finished().damaged().helped() == HutRules.STONE);
         List<HutPlan> building = List.of(new HutPlan(HutKind.DEN, UUID.randomUUID(), false));
         check("one hut at a time", HutRules.planRefusal(building, HutKind.LARDER, 999).get() == HutRules.Refusal.ONE_AT_A_TIME);
         List<HutPlan> twoDens = List.of(new HutPlan(HutKind.DEN, UUID.randomUUID(), true), new HutPlan(HutKind.DEN, UUID.randomUUID(), true));

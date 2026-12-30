@@ -154,16 +154,16 @@ public final class RivalRules {
 
     /**
      * Gifts warm a rival but can't win it (playtest: "I can just spam food at their Totem to ally with them"): only
-     * {@link #GIFTS_PER_DAY} a day count, and gifts alone lift the relation no higher than {@link #GIFT_METER_CAP},
+     * {@link #GIFTS_IN_A_ROW} count before something else is done for it, and gifts alone lift the relation no higher than {@link #GIFT_METER_CAP},
      * short of joining. Wants and songs carry it the rest of the way.
      */
-    public static final int GIFTS_PER_DAY = 3, GIFT_METER_CAP = 55;
+    public static final int GIFTS_IN_A_ROW = 3, GIFT_METER_CAP = 55;
 
-    /** How a gift is taken: counted, counted but past what gifts alone can do, or one too many today. */
+    /** How a gift is taken: counted, counted but past what gifts alone can do, or one too many in a row. */
     public enum GiftTaken { COUNTS, CAPPED, TOO_MANY }
 
-    public static GiftTaken giftTaken(int giftsToday, int meter) {
-        if (giftsToday >= GIFTS_PER_DAY) return GiftTaken.TOO_MANY;
+    public static GiftTaken giftTaken(int inARow, int meter) {
+        if (inARow >= GIFTS_IN_A_ROW) return GiftTaken.TOO_MANY;
         return meter >= GIFT_METER_CAP ? GiftTaken.CAPPED : GiftTaken.COUNTS;
     }
 

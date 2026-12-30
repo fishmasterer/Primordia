@@ -23,21 +23,21 @@ import java.util.Optional;
  */
 public enum HutKind {
     DEN("den", "Den", 2, 120, List.of(Roles.BUILDER), "+4 members, straw beds to sleep in, kin hatch here"),
-    LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER, dev.primordia.core.job.JobCatalogue.FISHER), "+300 food store, dawn meals that heal, unlocks Traders"),
+    LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER, dev.primordia.core.job.JobCatalogue.FISHER), "+300 food store, dawn meals that heal, unlocks Traders" + Smoke.WORDS),
     WATCH_POST("watch_post", "Watch Post", 2, 60, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, shoots at raiders, sees raids sooner"),
     MENDER("mender", "Mender's Hut", 1, 80, List.of(), "Unlocks the Healer job, the hurt rest here"),
     DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "Evening drums give Strength. Kin at a performance play the drum, flute and horn"),
     /** The club, the axe and the spear, and the designs the chief hangs for them (Tribe plan, step 6). */
     ARMOURY("armoury", "Armoury", 1, 90, List.of(), "Arms hunters and guards with clubs, axes and spears"),
-    // Before the Armoury: one small rack for each weapon. None can be planned now, but one that stands still works.
-    RACK_CLUB("rack_club", "Club Rack", 1, 30, List.of(), "Clubs: +10% attack, twice the blow on a rival's Totem"),
-    RACK_AXE("rack_axe", "Axe Rack", 1, 30, List.of(), "Axes: +20% attack up close"),
-    RACK_SPEAR("rack_spear", "Spear Rack", 1, 30, List.of(), "Spears: +15% attack, thrown from up to 10 blocks"),
-    // Before the Drum Circle had a place for each instrument: one small stand each. The same goes for these.
-    STAND_DRUM("stand_drum", "Drum Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Hide Drum"),
-    STAND_FLUTE("stand_flute", "Flute Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Reed Flute"),
-    STAND_HORN("stand_horn", "Horn Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Tusk Horn"),
-    // Our extra (brief T): beside the firepit. Meat and fish a full store turns away are smoked and kept.
+    // Before the Armoury: one small rack for each weapon. None can be planned now, but one that stands does the Armoury's work.
+    RACK_CLUB("rack_club", "Club Rack", 1, 30, List.of(), "An old rack: arms hunters and guards as the Armoury does"),
+    RACK_AXE("rack_axe", "Axe Rack", 1, 30, List.of(), "An old rack: arms hunters and guards as the Armoury does"),
+    RACK_SPEAR("rack_spear", "Spear Rack", 1, 30, List.of(), "An old rack: arms hunters and guards as the Armoury does"),
+    // Before the Drum Circle had a place for each instrument: one small stand each. One that stands does its work.
+    STAND_DRUM("stand_drum", "Drum Stand", 1, 20, List.of(), "An old stand: does the Drum Circle's work"),
+    STAND_FLUTE("stand_flute", "Flute Stand", 1, 20, List.of(), "An old stand: does the Drum Circle's work"),
+    STAND_HORN("stand_horn", "Horn Stand", 1, 20, List.of(), "An old stand: does the Drum Circle's work"),
+    // Before the Larder smoked what a full store turns away (30 Dec 2026). No more can be planned, but one that stands still smokes.
     SMOKE_RACK("smoke_rack", "Smoke Rack", 1, 20, List.of(), "With the firepit stoked, keeps meat and fish a full store turns away (up to "
             + SmokeRules.CAP + "); smoked food goes twice as far at dusk");
 
@@ -61,10 +61,17 @@ public enum HutKind {
     public List<String> tools() { return tools; }
     public String effect() { return effect; }
 
-    /** The huts a tribe can plan, in the Huts tab's order. The rest are racks and stands from before the Armoury. */
-    public static final List<HutKind> PLANNED = List.of(DEN, LARDER, WATCH_POST, MENDER, DRUM_CIRCLE, ARMOURY, SMOKE_RACK);
+    /** What it does in the sea, where nothing smokes. */
+    public String effectAtSea() { return effect.replace(Smoke.WORDS, ""); }
 
-    /** Whether it is a rack or stand from before the Armoury: what stands works on, and no more can be planned. */
+    private static final class Smoke {
+        static final String WORDS = ", smokes meat and fish a full store turns away";
+    }
+
+    /** The huts a tribe can plan, in the Huts tab's order. The rest are racks and stands whose work the Armoury, the Drum Circle and the Larder do now. */
+    public static final List<HutKind> PLANNED = List.of(DEN, LARDER, WATCH_POST, MENDER, DRUM_CIRCLE, ARMOURY);
+
+    /** Whether it is a rack or stand from before the Armoury, or a Smoke Rack: what stands works on, and no more can be planned. */
     public boolean old() { return !PLANNED.contains(this); }
 
     /** Whether it is one of the three weapon racks. */

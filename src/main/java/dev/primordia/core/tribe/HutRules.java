@@ -18,6 +18,18 @@ public final class HutRules {
     /** Why a hut can't be staked. */
     public enum Refusal { AT_LIMIT, NO_FOOD, OUTSIDE_CLAIM, BLOCKED, ONE_AT_A_TIME }
 
+    /** What a chief may put towards a hut, each by itself: wood, and stone. Bits of {@link HutPlan#helped}. */
+    public static final int LOGS = 1, STONE = 2;
+
+    /** How many logs, or how much stone, take food off this hut's price. */
+    public static int helpItems(HutKind k) { return 4 * (int) Math.ceil(k.food() / 30.0); }
+
+    /** Food the logs or the stone take off: a quarter of the price each, so half at most. */
+    public static int helpFood(HutKind k) { return k.food() / 4; }
+
+    /** Food off the price for what was put towards it ({@link #LOGS}, {@link #STONE}). */
+    public static int off(HutKind k, int helped) { return Integer.bitCount(helped & (LOGS | STONE)) * helpFood(k); }
+
     /** Huts of this kind built or being built. */
     public static int count(List<HutPlan> plans, HutKind k) {
         int n = 0;

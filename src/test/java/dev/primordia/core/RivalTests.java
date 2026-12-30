@@ -195,7 +195,7 @@ public final class RivalTests {
         check("a fallen Totem stands again at dusk", !bare.totemStanding() && bare.freeDusk().totemStanding() && bare.freeDusk().members() == 4);
         check("softened before it is taken on, it is whole all the same", bare.freeMemberLost().freeMemberLost().freeMemberLost().adoptedBy(UUID.randomUUID(), 0, 6).totemStanding()
                 && bare.freeMemberLost().adoptedBy(UUID.randomUUID(), 0, 6).members() == 6);
-        RivalTribe rival = headless.gift().rival().adoptedBy(tribe, 2, 8);
+        RivalTribe rival = headless.gift(0).rival().adoptedBy(tribe, 2, 8);
         check("adopted, it takes the place it was given and is that place's size", !rival.isFree() && rival.tribe().equals(tribe)
                 && rival.index() == 2 && rival.size() == 8 && rival.members() == 8);
         check("it starts clean, chief home, and is the same people in the same camp", rival.goodwill() == 0 && rival.chiefHome(1000)
@@ -387,8 +387,8 @@ public final class RivalTests {
         }
         check("camps land 150 to 400 blocks away", allIn);
         check("a spot at 100 is too close", !RivalRules.inRing(C, 0, 0, 100, 0));
-        check("three gifts a day count", RivalRules.giftTaken(2, 0) == RivalRules.GiftTaken.COUNTS
-                && RivalRules.giftTaken(RivalRules.GIFTS_PER_DAY, 0) == RivalRules.GiftTaken.TOO_MANY);
+        check("three gifts in a row count", RivalRules.giftTaken(2, 0) == RivalRules.GiftTaken.COUNTS
+                && RivalRules.giftTaken(RivalRules.GIFTS_IN_A_ROW, 0) == RivalRules.GiftTaken.TOO_MANY);
         check("gifts alone stop short of an alliance", RivalRules.GIFT_METER_CAP < dev.primordia.core.faction.RelationRules.ALLY_MIN
                 && RivalRules.giftTaken(0, RivalRules.GIFT_METER_CAP) == RivalRules.GiftTaken.CAPPED
                 && RivalRules.giftMeter(RivalRules.GIFT_METER_CAP - 1, 4) == 1 && RivalRules.giftMeter(80, 4) == 0);
@@ -426,7 +426,7 @@ public final class RivalTests {
                 && new RivalPersonality(RivalPersonality.Trait.CURIOUS, RivalPersonality.Trait.GREEDY).giftGoodwill() == 15);
         RivalTribe fresh = rival(Diet.HERBIVORE);
         check("hidden trait unknown until dealt with", RivalView.of(fresh, 0).hidden().isEmpty()
-                && RivalView.of(fresh.gift().rival(), 0).hidden().isPresent());
+                && RivalView.of(fresh.gift(0).rival(), 0).hidden().isPresent());
         check("friendly from 10", RivalRules.mood(10) == Mood.FRIENDLY && RivalRules.mood(9) == Mood.WARY);
         firstFive();
         check("only hostile rivals raid", RivalRules.raids(-60) && !RivalRules.raids(-20) && !RivalRules.raids(30));
@@ -476,7 +476,7 @@ public final class RivalTests {
     /** The one meter (RivalWants): what each deed is worth, the five wants, and joining at 90. */
     static void meetings() {
         check("a song alone, with a band and with a full one", RivalWants.song(0, false) == 12 && RivalWants.song(1, false) == 20 && RivalWants.song(2, false) == 20 && RivalWants.song(3, false) == 30 && RivalWants.song(9, false) == 30);
-        check("a third of it after the first that day", RivalWants.song(0, true) == 4 && RivalWants.song(2, true) == 7 && RivalWants.song(3, true) == 10);
+        check("a third of it after the first in a row", RivalWants.song(0, true) == 4 && RivalWants.song(2, true) == 7 && RivalWants.song(3, true) == 10);
         RivalTribe r = kind(0);
         var one = r.trialPassed(0, 4, 3);
         check("the full worth comes back the next day", one.meterDelta() == 30 && one.rival().trialPassed(0, 4, 3).meterDelta() == 10 && one.rival().trialPassed(0, 5, 3).meterDelta() == 30);
@@ -490,10 +490,17 @@ public final class RivalTests {
             var again = fan.trialPassed(0, 4, 3);
             warmed += again.meterDelta();
             fan = again.rival();
-            check("three good songs a day, then it has heard enough: " + i, fan.heardEnough(4) == i >= 2);
+            check("three good songs in a row, then it has heard enough: " + i, fan.heardEnough(4) == i >= 2);
         }
-        check("ten full songs in a day warm it no more than three do: " + warmed, warmed == kind(1).personality().songMeter(30) + 2 * kind(1).personality().songMeter(10) && warmed < RivalWants.JOIN);
+        check("ten full songs in a row warm it no more than three do: " + warmed, warmed == kind(1).personality().songMeter(30) + 2 * kind(1).personality().songMeter(10) && warmed < RivalWants.JOIN);
         check("and it listens again the next day, at full worth", !fan.heardEnough(5) && fan.trialPassed(0, 5, 3).meterDelta() == kind(1).personality().songMeter(30));
+        RivalTribe bitten = fan.gift(4).rival();
+        check("a bite of food and it listens again at once, but not at full worth", !bitten.heardEnough(4) && bitten.trialPassed(0, 4, 3).meterDelta() == kind(1).personality().songMeter(10));
+        check("its want met, the next song is worth all of it", fan.wantMet(4).rival().trialPassed(0, 4, 3).meterDelta() == kind(1).personality().songMeter(30));
+        RivalTribe full = r.gift(4).rival().gift(4).rival().gift(4).rival();
+        check("three gifts in a row, and a song or a new day makes room for more", full.giftsLeft(4) == 0 && full.trialPassed(0, 4, 0).rival().giftsLeft(4) == 3 && full.giftsLeft(5) == 3);
+        var goods = dev.primordia.core.tribe.TribeMarket.fresh(java.util.List.of("minecraft:wheat"), java.util.List.of("minecraft:oak_log"), 3);
+        check("swapping goods refreshes nothing", full.traded(goods).giftsLeft(4) == 0 && fan.traded(goods).heardEnough(4));
         RivalTribe musical = kind(2);
         for (int i = 0; i < 3; i++) musical = musical.trialPassed(0, 4, 3).rival();
         check("a Musical one hears more until its want is met, for that alone", !musical.heardEnough(4) && musical.trialPassed(0, 4, 3).meterDelta() == 0
@@ -503,16 +510,39 @@ public final class RivalTests {
         check("no raid comes out of the Nether, so none is wanted there", kind(4, Diet.OMNIVORE, NetherCampRules.NETHER).kind() == RivalKind.HUNGRY);
         for (int k = 0; k < 5; k++) {
             var met = kind(k).wantMet(9);
-            check("a want is worth 50 once, nothing more that day and 15 on a later one: " + k, met.meterDelta() == 50 && met.rival().wantMet(9).meterDelta() == 0
+            check("a want is worth 50 once, nothing more at once and 15 on a later day: " + k, met.meterDelta() == 50 && met.rival().wantMet(9).meterDelta() == 0
                     && met.rival().wantMet(9).rival() == met.rival() && met.rival().wantMet(10).meterDelta() == 15 && met.rival().wantMet(10).rival().wantMet(11).meterDelta() == 15);
         }
+        for (int k = 0; k < 5; k++) {
+            RivalTribe met = kind(k).wantMet(9).rival(), fed = met.gift(9).rival(), sung = met.trialPassed(0, 9, 3).rival();
+            boolean music = met.kind() == RivalKind.MUSICAL;
+            check("a want counts again the same day after a song, and a Musical one's after a gift: " + k, sung.wantMet(9).meterDelta() == (music ? 0 : 15) && fed.wantMet(9).meterDelta() == (music ? 15 : 0));
+            check("and once only for each: " + k, (music ? fed : sung).wantMet(9).rival().wantMet(9).meterDelta() == 0);
+        }
+        // Food alone, however much and in whatever order, never wins anybody.
+        for (int k = 0; k < 5; k++) {
+            RivalTribe eats = kind(k);
+            int fat = 0;
+            for (int i = 0; i < 60; i++) {
+                if (eats.giftsLeft(3) > 0) { fat += RivalRules.giftMeter(fat, RivalRules.METER_GIFT); eats = eats.gift(3).rival(); }
+                var l = eats.wantLoad(3);
+                fat += l.meterDelta();
+                eats = l.rival();
+            }
+            check("food alone wins nobody: " + k + " " + fat, fat < RivalWants.JOIN);
+        }
+        // Nor does losing.
+        RivalTribe loser = kind(1);
+        int pity = 0;
+        for (int i = 0; i < 20; i++) { var l = loser.championWon(3); pity += l.meterDelta(); loser = l.rival().gift(3).rival(); }
+        check("losing on purpose warms it once a day: " + pity, pity == RivalWants.GOOD_FIGHT);
         var load = r.wantLoad(2);
-        check("the Hungry one wants two loads in one day", load.meterDelta() == 0 && load.rival().wantLoad(2).meterDelta() == 50 && load.rival().wantLoad(3).meterDelta() == 0);
-        check("and one is enough on a later day", load.rival().wantLoad(2).rival().wantLoad(3).meterDelta() == 15);
+        check("the Hungry one wants two loads, the same day or not", load.meterDelta() == 0 && load.rival().wantLoad(2).meterDelta() == 50 && load.rival().wantLoad(3).meterDelta() == 50);
+        check("and one is enough after that", load.rival().wantLoad(2).rival().wantLoad(3).meterDelta() == 15);
         check("nobody else counts loads", kind(1).wantLoad(2).rival().meeting().loads() == 0);
         for (Diet d : Diet.values()) check("it asks for food, unless it trades none: " + d, d == Diet.NONE || RivalRules.isFood(kind(0, d, "minecraft:overworld").wantAsk()));
         var lost = kind(1).championWon(6);
-        check("a lost bout is worth 10 and one a day", lost.meterDelta() == 10 && !lost.rival().fights(6) && lost.rival().fights(7) && lost.rival().championWon(6).meterDelta() == 0);
+        check("a lost bout is worth 10 once a day, and can be fought again at once", lost.meterDelta() == 10 && lost.rival().fights(6) && lost.rival().championWon(7).meterDelta() == 10 && lost.rival().championWon(6).meterDelta() == 0);
         check("a won one is the want", kind(1).fights(6) && !kind(1).wantMet(6).rival().fights(6) && !kind(0).fights(6));
         check("a kin with the chief's body has less than the champion, one with its weapon more", 1 < RivalWants.CHAMPION_ATTACK
                 && 1 + TribeCombatRules.attackDelta("hunter", 1.2, java.util.Optional.of(Weapon.CLUB)) > RivalWants.CHAMPION_ATTACK);
@@ -536,7 +566,7 @@ public final class RivalTests {
             for (double x = 1; x < 199; x += 0.5) for (double z = -8; z <= 8; z += 0.5) if (path.wear(x, z) >= 0.35) inside &= RivalWants.onTrail(0, 0, 200, 0, x, z);
         }
         check("the path that shows never leaves the ground that is faster", inside);
-        for (int k = 0; k < 5; k++) check("each says what it wants, and what else to do once it has it", !RivalWants.words(kind(k), 3).isEmpty() && RivalWants.words(kind(k).wantMet(3).rival(), 3).contains("tomorrow"));
+        for (int k = 0; k < 5; k++) check("each says what it wants, and what else to do once it has it", !RivalWants.words(kind(k), 3).isEmpty() && RivalWants.words(kind(k).wantMet(3).rival(), 3).contains("play for them"));
         check("what is left of the loads is counted down", RivalWants.words(r, 2).contains("32") && RivalWants.words(load.rival(), 2).contains("16"));
         pacing();
     }
@@ -549,7 +579,7 @@ public final class RivalTests {
             var want = r.wantMet(day);
             r = want.rival();
             meter += want.meterDelta();
-            for (int g = 0; g < RivalRules.GIFTS_PER_DAY; g++) meter += RivalRules.giftMeter(meter, RivalRules.METER_GIFT);
+            for (int g = 0; g < RivalRules.GIFTS_IN_A_ROW; g++) meter += RivalRules.giftMeter(meter, RivalRules.METER_GIFT);
             var song = r.trialPassed(0, day, 3);
             r = song.rival();
             meter += song.meterDelta();
@@ -638,7 +668,8 @@ public final class RivalTests {
         check("the next performance is open at once", p.rival().trialOpen(0));
         var f = p.rival().trialFailed(100);
         check("a failed one needs no wait", f.rival().trialOpen(100) && f.rival().trials().passed() == 1);
-        check("the day's last try does", !f.rival().restingUntil(500).trialOpen(499) && f.rival().restingUntil(500).restedAt(200).trialOpen(200));
+        check("nor does a rest from an older save hold it", new RivalTribe(r.id(), r.tribe(), 0, "R", 1, r.species(), r.diet(), 0, r.camp(), 6, 6, 40, true, 0, 0, null, null,
+                new RivalTribe.Trials(1, 99_999), java.util.Optional.empty()).trialOpen(0));
         var w = p.rival().join(90);
         check("friends made by music bring food, others don't", w.rival().friendGiftFood() == RivalRules.FRIEND_GIFT_FOOD && r.friendGiftFood() == 0
                 && RivalRules.FRIEND_GIFT_FOOD < RivalRules.ROUTE_FOOD_PER_DAY);
@@ -685,9 +716,9 @@ public final class RivalTests {
 
     static void giftsAndRegrowth() {
         RivalTribe r = rival(Diet.HERBIVORE);
-        var g = r.gift().rival().gift();
+        var g = r.gift(0).rival().gift(0);
         check("gifts bank goodwill", g.rival().goodwill() == 20 && g.meterDelta() > 0);
-        check("goodwill is capped", r.gift().rival().gift().rival().gift().rival().gift().rival().gift().rival().goodwill() == RivalRules.GOODWILL_MAX);
+        check("goodwill is capped", r.gift(0).rival().gift(0).rival().gift(0).rival().gift(0).rival().gift(0).rival().goodwill() == RivalRules.GOODWILL_MAX);
         check("goodwill fades each dusk", g.rival().dusk().goodwill() == 15 && RivalRules.fade(1) == 0);
         var two = g.rival().guardDefeated();
         check("goodwill helps a raid once", two.rival().members() == 4 && two.rival().goodwill() == 0);
@@ -792,7 +823,7 @@ public final class RivalTests {
         check("spoils: one the tribe has no room for is skipped", first == dev.primordia.core.tribe.HutKind.ARMOURY
                 && dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, k -> k != first).orElseThrow() == dev.primordia.core.tribe.HutKind.WATCH_POST);
         check("spoils: with its own all built, any other but the Den", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0,
-                k -> k == dev.primordia.core.tribe.HutKind.DEN || k == dev.primordia.core.tribe.HutKind.SMOKE_RACK).orElseThrow() == dev.primordia.core.tribe.HutKind.SMOKE_RACK);
+                k -> k == dev.primordia.core.tribe.HutKind.DEN || k == dev.primordia.core.tribe.HutKind.LARDER).orElseThrow() == dev.primordia.core.tribe.HutKind.LARDER);
         check("spoils: nothing left but Dens is food", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0, k -> k == dev.primordia.core.tribe.HutKind.DEN).isEmpty());
         check("spoils: four rivals make a set", java.util.stream.IntStream.range(0, 4).map(dev.primordia.core.tribe.RivalSpoils::piece).distinct().count() == 4
                 && dev.primordia.core.tribe.RivalSpoils.piece(4) == 0);
@@ -920,7 +951,7 @@ public final class RivalTests {
         RivalTribe cold = rival(Diet.HERBIVORE);
         int steps = 0;
         for (long day = 0; RivalRules.mood(other) != Mood.FRIENDLY && steps < 60; day++, steps++) {
-            RivalTribe.Outcome g = cold.gift();
+            RivalTribe.Outcome g = cold.gift(day);
             other = Math.min(100, other + g.meterDelta());
             cold = g.rival();
             RivalTribe.Outcome t = cold.trialPassed(day, day, 0);

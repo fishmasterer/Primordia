@@ -632,7 +632,8 @@ public final class TribeRoles {
             Optional<dev.primordia.core.tribe.Weapon> weapon = bare ? Optional.empty() : w.gear().weaponFor(role, owns);
             var design = weapon.flatMap(w.gear()::design);
             c.setKinDesign(design.map(dev.primordia.core.weapon.Design::code).orElse(""));
-            c.setTribeTool(bare ? "" : weapon.map(dev.primordia.core.tribe.Weapon::tool).orElse(toolFor(role, m.kin(), w)));
+            String tool = bare ? "" : weapon.map(dev.primordia.core.tribe.Weapon::tool).orElse(toolFor(role, m.kin(), w));
+            if (bare || weapon.isEmpty() || !ArmFetch.sent(level, t, c, tool)) c.setTribeTool(tool);
             // Hunters and guards fight with their skill; the weapon and the guard's shield count in a fight.
             TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0) + Crews.bonus(server, t.id(), role), !bare && w.hasTool(role), weapon, design);
         }

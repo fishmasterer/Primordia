@@ -284,12 +284,25 @@ public final class RivalSavedData extends SavedData {
         c.putInt("Songs", m.songs());
         c.putInt("Visits", m.visits());
         if (m.owed() > 0) c.putInt("Owed", m.owed());
+        // Optional: one from before deeds in a row were kept has done none yet.
+        if (m.deed() != dev.primordia.core.tribe.RivalWants.Deed.NONE) {
+            c.putString("Deed", m.deed().name());
+            c.putInt("Row", m.row());
+            c.putLong("DeedDay", m.deedDay());
+        }
+        if (m.again()) c.putBoolean("Again", true);
         return c;
     }
 
     private static RivalTribe.Meeting readMeeting(CompoundTag c) {
         return new RivalTribe.Meeting(c.getBoolean("Met"), day(c, "MetDay"), c.getInt("Loads"), day(c, "LoadDay"), day(c, "LostDay"),
-                c.getBoolean("Pact"), day(c, "SongDay"), c.getInt("Visits"), c.getInt("Owed"), c.getInt("Songs"));
+                c.getBoolean("Pact"), day(c, "SongDay"), c.getInt("Visits"), c.getInt("Owed"), c.getInt("Songs"),
+                deed(c.getString("Deed")), c.getInt("Row"), day(c, "DeedDay"), c.getBoolean("Again"));
+    }
+
+    private static dev.primordia.core.tribe.RivalWants.Deed deed(String name) {
+        for (var d : dev.primordia.core.tribe.RivalWants.Deed.values()) if (d.name().equals(name)) return d;
+        return dev.primordia.core.tribe.RivalWants.Deed.NONE;
     }
 
     private static long day(CompoundTag c, String key) { return c.contains(key) ? c.getLong(key) : -1; }

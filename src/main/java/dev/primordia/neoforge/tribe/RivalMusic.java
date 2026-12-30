@@ -42,8 +42,8 @@ import java.util.UUID;
  * Befriending a rival tribe by music, as a rhythm game (rules: {@link RhythmRules}, {@link MusicRules}). The chief uses
  * the rival's Totem with an instrument in hand to start a performance. Each call, the rival chief plays a pattern for a
  * bar and the player plays it back in the next on the Z, X and C keys; the client keeps time and judges
- * ({@code client.RhythmClient}), the server runs the calls, the rules and the outcome. Three passed performances, one
- * a day, befriend the rival. The first performance a player ever gives opens with three slow lessons that can't fail.
+ * ({@code client.RhythmClient}), the server runs the calls, the rules and the outcome. What a good
+ * one is worth is {@link dev.primordia.core.tribe.RivalWants#songAfter}. The first performance a player ever gives opens with three slow lessons that can't fail.
  * Using an instrument on your own Totem starts practice; the first good session of a day makes the chief "Rehearsed"
  * ({@link #rehearsed}). It replaced call-the-instrument (Dec 2026) and keeps its saved progress ("trials").
  *
@@ -116,8 +116,6 @@ public final class RivalMusic {
         }
     }
 
-    /** rival → [day, failed performances that day]. */
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, long[]>> failsToday = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the saved retry time still holds a rival until tomorrow after a restart
     /** tribe → its rehearsal today. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Rehearsal>> rehearsals = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a day's buff; a restart forgets it
 
@@ -149,7 +147,6 @@ public final class RivalMusic {
     }
 
     static void register() {
-        WorldClock.every(20, RivalMusic::newDay);
         Songs.register();
     }
 
@@ -208,17 +205,6 @@ public final class RivalMusic {
         of(p).filter(r -> rival.equals(r.rival)).ifPresent(r -> finish(p.server, r, false, "tribe.rival_music.you_struck_them"));
     }
 
-    /** The game tick the next in-game day starts. */
-    static long nextDayAt(MinecraftServer server) {
-        long dt = WorldClock.dayTime(server);
-        return server.overworld().getGameTime() + (WorldCalendar.DAY_TICKS - Math.floorMod(dt, (long) WorldCalendar.DAY_TICKS));
-    }
-
-    static int failsToday(MinecraftServer server, UUID rival) {
-        long[] f = failsToday.get().get(rival);
-        return f == null || f[0] != WorldClock.day(server) ? 0 : (int) f[1];
-    }
-
     /**
      * The chief uses the rival Totem holding {@code held}. An instrument starts a performance. Returns true if music
      * handled the use.
@@ -236,12 +222,9 @@ public final class RivalMusic {
             Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.chief_is_away", r.name());
             return true;
         }
-        if (!RhythmRules.triesLeftToday(failsToday(p.server, r.id()))) {
-            Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.come_back_tomorrow", r.name());
-            return true;
-        }
-        if (!r.trialOpen(now) || r.heardEnough(WorldClock.day(p.server))) { // the day's last try failed, or three were good
-            Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.come_back_tomorrow", r.name());
+        if (!r.trialOpen(now)) return true; // won, as its chief is home
+        if (r.heardEnough(WorldClock.day(p.server))) { // three good ones in a row
+            Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.heard_enough", r.name());
             return true;
         }
         if (!RivalRules.listens(RivalRules.mood(Rivals.meter(p.server, r)), Rivals.fedToday(p.server, r))) {
@@ -260,7 +243,7 @@ public final class RivalMusic {
         if (level == null) return true;
         if (SongMatches.playing(p.getUUID())) return true;
         List<Call> calls = new ArrayList<>(lessons(p));
-        for (Pattern x : RhythmRules.pick(wanted.size(), r.seed(), r.trials().passed(), WorldClock.day(p.server)))
+        for (Pattern x : RhythmRules.pick(wanted.size(), r.seed(), r.trials().passed(), r.trials().passed()))
             calls.add(new Call(x, x.level().step, 0));
         Running run = new Running(p.getUUID(), r.id(), r.tribe(), level, RivalCamps.campPos(r), calls, now + 20);
         run.band = band(p.server, r).size();
@@ -356,22 +339,6 @@ public final class RivalMusic {
         return true;
     }
 
-    /** The day the rests were last checked, so a new day (slept into, or set) frees every rival resting from music. */
-    private static final dev.primordia.neoforge.util.ServerScoped<long[]> lastDay = dev.primordia.neoforge.util.ServerScoped.of(() -> new long[]{Long.MIN_VALUE}); // memory-only: a restart starts counting from that day
-
-    static void newDay(MinecraftServer server) {
-        long now = server.overworld().getGameTime();
-        long day = WorldClock.day(server);
-        long[] last = lastDay.get();
-        if (last[0] == day) return;
-        boolean first = last[0] == Long.MIN_VALUE;
-        last[0] = day;
-        if (first) return;
-        // The once-a-day rest is saved as a game tick; sleeping or setting the time moves only the day, so end it here.
-        for (RivalTribe r : List.copyOf(RivalSavedData.get(server).all()))
-            if (!r.won() && r.trials().retryAt() > now) RivalSavedData.get(server).put(r.restedAt(now));
-    }
-
     /** The rival's guards drive off monsters that come at the player while they play. */
     static void guard(MinecraftServer server, ServerPlayer p, Running run) {
         List<Mob> threats = run.level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(12), m -> m instanceof Enemy && m.isAlive());
@@ -437,16 +404,12 @@ public final class RivalMusic {
         if (run.rehearsed && rh != null) rh.used = true;
         ServerPlayer p = server.getPlayerList().getPlayer(run.player);
         Songs.end(p, run, passed ? 1 : 2);
-        int fails = failsToday(server, run.rival);
         if (passed) {
             Rivals.trialPassed(server, run.rival, run.band);
             if (dev.primordia.core.tribe.RivalWants.flawless(run.band, run.missed())
                     && RivalSavedData.get(server).get(run.rival).filter(x -> x.kind() == dev.primordia.core.tribe.RivalKind.MUSICAL).isPresent()) RivalMeetings.met(server, run.rival);
         } else {
             Rivals.trialFailed(server, run.rival);
-            fails++;
-            failsToday.get().put(run.rival, new long[]{WorldClock.day(server), fails});
-            if (!RhythmRules.triesLeftToday(fails)) Rivals.restUntil(server, run.rival, nextDayAt(server));
         }
         Optional<RivalTribe> after = RivalSavedData.get(server).get(run.rival);
         if (p == null || after.isEmpty()) return;
@@ -459,7 +422,7 @@ public final class RivalMusic {
             return;
         }
         Notify.event(p, "tribe", reason, r.name());
-        Notify.news(p, Notify.Tone.HINT, RhythmRules.triesLeftToday(fails) ? "tribe.rival_music.retry_now" : "tribe.rival_music.retry_tomorrow");
+        Notify.news(p, Notify.Tone.HINT, "tribe.rival_music.retry_now");
     }
 
     /** The client's result for a call, whatever song it is of. */
@@ -532,12 +495,10 @@ public final class RivalMusic {
         RivalSavedData.get(server).get(rival).ifPresent(r -> RivalSavedData.get(server).put(new RivalTribe(r.id(), r.tribe(), r.index(), r.name(),
                 r.seed(), r.species(), r.diet(), r.colour(), r.camp(), r.members(), r.size(), r.food(), r.totemStanding(), r.chiefDownUntil(),
                 r.goodwill(), r.raid(), r.trade(), new RivalTribe.Trials(r.trials().passed(), -1), r.wonBy(), r.dwelling(), r.meeting())));
-        failsToday.get().remove(rival);
     }
 
     /** For tests: runs the performances' clock once. */
     public static void forTestsTick(MinecraftServer server) {
-        if (server.overworld().getGameTime() % 20 == 0) newDay(server);
         Songs.tick(server);
     }
 
@@ -549,8 +510,6 @@ public final class RivalMusic {
     /** Cleared between game tests. */
     public static void reset() {
         Songs.reset();
-        failsToday.get().clear();
         rehearsals.get().clear();
-        lastDay.get()[0] = Long.MIN_VALUE;
     }
 }

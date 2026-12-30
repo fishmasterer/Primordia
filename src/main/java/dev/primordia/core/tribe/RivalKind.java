@@ -25,6 +25,15 @@ public enum RivalKind {
         return all[Math.floorMod(index, all.length)];
     }
 
+    /** What meeting its want counts as. Each is opened again by another kind of deed, so none can be repeated alone. */
+    public RivalWants.Deed deed() {
+        return switch (this) {
+            case HUNGRY -> RivalWants.Deed.FOOD;
+            case MUSICAL -> RivalWants.Deed.MUSIC;
+            case PROUD, FRIGHTENED, WARLIKE -> RivalWants.Deed.FIGHT;
+        };
+    }
+
     public String id() {
         return name().toLowerCase(Locale.ROOT);
     }

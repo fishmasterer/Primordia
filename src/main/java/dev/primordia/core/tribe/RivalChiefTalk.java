@@ -147,7 +147,7 @@ public final class RivalChiefTalk {
         String line = switch (reply) {
             case GIFT_TAKEN -> new String[]{"Food. Thank. %1$s trust little more.", "Hm. Good meat? %1$s take.", "Ooh! What this? Taste good!", "Good."}[v];
             case GIFT_CAPPED -> "Food good. But gift alone not make friend. Do more.";
-            case GIFT_FULL -> "Enough gift today. Belly full.";
+            case GIFT_FULL -> "Enough gift. Belly full. Now song!";
             case NOT_FOOD -> "That not food. Bring food.";
             case DEMAND_YIELD -> new String[]{"Take! Take, and go!", "Grr. Take food. This time.", "You strong now? Hm. Take.", "Take. Go."}[v];
             case DEMAND_REFUSED -> new String[]{"No! We call hunters!", "Hah! You small. %1$s give nothing!", "Why give? You not strong. No.", "No."}[v];

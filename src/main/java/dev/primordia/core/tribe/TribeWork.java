@@ -183,17 +183,16 @@ public record TribeWork(UUID tribe, Map<String, Integer> targets, TribeOrder ord
      * from before the racks was given ({@link TribeGear#freeSpear}).
      */
     public java.util.EnumSet<Weapon> weapons() {
+        for (HutKind k : HutKind.values()) if ((k == HutKind.ARMOURY || k.rack()) && built(k) > 0) return java.util.EnumSet.allOf(Weapon.class);
         java.util.EnumSet<Weapon> out = java.util.EnumSet.noneOf(Weapon.class);
-        for (Weapon w : Weapon.values()) if (built(HutKind.ARMOURY) > 0 || built(w.rack()) > 0) out.add(w);
         if (gear.freeSpear()) out.add(Weapon.SPEAR);
         return out;
     }
 
-    /** The instruments kin can play at a performance: all three with a Drum Circle, else those of its old stands. */
+    /** The instruments kin can play at a performance: all three with a Drum Circle, or a stand from before it, which does the same work. */
     public java.util.EnumSet<MusicRules.Instrument> stands() {
-        java.util.EnumSet<MusicRules.Instrument> out = java.util.EnumSet.noneOf(MusicRules.Instrument.class);
-        for (MusicRules.Instrument i : MusicRules.Instrument.values()) if (built(HutKind.DRUM_CIRCLE) > 0 || built(HutKind.standOf(i)) > 0) out.add(i);
-        return out;
+        for (HutKind k : HutKind.values()) if ((k == HutKind.DRUM_CIRCLE || k.instrument().isPresent()) && built(k) > 0) return java.util.EnumSet.allOf(MusicRules.Instrument.class);
+        return java.util.EnumSet.noneOf(MusicRules.Instrument.class);
     }
 
     /** The same work with the six jobs of a tribe ({@link dev.primordia.core.job.JobFold}). Pins wait for their member, whose body may not be able to build. */

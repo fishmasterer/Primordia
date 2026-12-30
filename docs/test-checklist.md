@@ -643,7 +643,7 @@ A tribe of your own on the sea floor.
 - [ ] Look beside the Totem.
   - **Should happen:** A warm vent stands where a camp on land has its fire.
 - [ ] Use the Totem, open Huts and plan a Den.
-  - **Should happen:** Builders raise it of coral and shell, full of water. There is no Smoke Rack in the list.
+  - **Should happen:** Builders raise it of coral and shell, full of water.
 
 ### Wild events
 

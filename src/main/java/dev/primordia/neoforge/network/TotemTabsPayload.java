@@ -43,10 +43,10 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
                        String icon, boolean locked, int today, String weapon) {}
 
     /**
-     * A hut card: built of limit, the food it costs, what the stores still lack for the first style, why it can't be
+     * A hut card: built of limit, the food it costs now, with the wood and stone put towards it, what the stores still lack for the first style, why it can't be
      * planned now, and its styles.
      */
-    public record Hut(String hut, String title, String effect, int built, int limit, int food, String missing, String refusal,
+    public record Hut(String hut, String title, String effect, int built, int limit, int food, int helped, String takes, String missing, String refusal,
                       List<Style> styles) {}
 
     /** A hut style: its name, what the stores lack for it, and its full material list. */
@@ -82,7 +82,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         });
         list(b, m.huts, h -> {
             b.writeUtf(h.hut); b.writeUtf(h.title); b.writeUtf(h.effect); b.writeVarInt(h.built); b.writeVarInt(h.limit);
-            b.writeVarInt(h.food); b.writeUtf(h.missing); b.writeUtf(h.refusal);
+            b.writeVarInt(h.food); b.writeVarInt(h.helped); b.writeUtf(h.takes); b.writeUtf(h.missing); b.writeUtf(h.refusal);
             list(b, h.styles, st -> {
                 b.writeUtf(st.name); b.writeUtf(st.missing);
                 list(b, st.mats, x -> { b.writeUtf(x.item); b.writeVarInt(x.have); b.writeVarInt(x.need); });
@@ -116,7 +116,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         int idle = b.readVarInt();
         List<Role> roles = list(b, x -> new Role(b.readUtf(), b.readBoolean(), b.readUtf(), b.readVarInt(), b.readVarInt(),
                 b.readUtf(), b.readBoolean(), b.readVarInt(), b.readUtf()));
-        List<Hut> huts = list(b, x -> new Hut(b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
+        List<Hut> huts = list(b, x -> new Hut(b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readUtf(),
                 b.readUtf(), b.readUtf(), list(b, y -> new Style(b.readUtf(), b.readUtf(),
                         list(b, z -> new Mat(b.readUtf(), b.readVarInt(), b.readVarInt()))))));
         String building = b.readUtf();
