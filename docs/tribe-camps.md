@@ -96,3 +96,31 @@ and the rival its colour. The fire, the Totem behind it and the gap in the fence
 - **Camps that stand already** show their mood too. A planet's people keep the older camp.
 
 Pictures without the game: `CampPreviewExport` into `tools/town-preview/render.py`.
+
+## A Totem raised somewhere else
+
+Breaking the Totem loses nothing but what its stores drop on the ground. Raised again on the tribe's own land, everything is as it was.
+Raised on another of the chief's Nests, the land goes with it (`TribeMove`), a fire is lit there and the members come: those in loaded
+chunks at once, those left where nobody is through a held chunk, as a lost companion is whistled back. Opening the Totem sends for any still missing.
+
+A hut off the tribe's land and away from the Totem is **left behind** (`TribeHuts.leftBehind`). That is worked out from where things
+stand, so nothing is saved for it, it holds in worlds from before 0.46, and it ends if the Totem goes back. Such a hut:
+
+- keeps what it gave the tribe (room, food store, tools), but takes up none of the limit;
+- goes up again by the Totem for no food, with no second reward, and only then is the old one let go of;
+- is never touched: what stands at the old camp stays, and no builder walks back to mend it.
+
+A town is built round its Hall, so a town's Totem stays on the town's land.
+
+### Moving on purpose
+
+**Move camp** on the Totem's Camp page packs the camp up (`TribeMove.pack`), after a second press that says what comes and what stays.
+It is only ever offered there: no goal, hint or reward asks for it. Sky picked this from a design (31 Dec 2026).
+
+- The tribe's huts come down. One with something in its chests and a room dug by hand stay standing. Only a hut's own blocks are taken.
+- The Totem goes in the chief's bag with its stores inside. While it is there the tribe follows the chief, as under Rally, eats
+  nothing and isn't raided. The old land stays the tribe's.
+- The Totem goes on another of the chief's Nests, where a tribe could be founded (`Tribes.moveRefusal`), or back on the old land.
+- The huts are then set out one at a time, each where it stood from the Totem, else at a spot the tribe would pick. One that fits nowhere
+  waits on the Huts page. On the old land they go up where they stood.
+- `primordia_tribe_moves` keeps the move until the last hut is set out. A town can't move, and nobody packs up during a raid.

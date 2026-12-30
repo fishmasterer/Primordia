@@ -77,8 +77,9 @@ public final class TribeGameTests {
     // Founding refuses land that would cover another player's Nest, so the tests that found run in batches of their own.
 
     /** Hands any Nest left within a town's 7x7-chunk land by earlier tests to {@code p}, and takes the Totems away: founding is refused for it, or skips its chunk. */
-    public static void ownNestsAround(GameTestHelper helper, ServerPlayer p) {
-        BlockPos at = helper.absolutePos(TOTEM);
+    public static void ownNestsAround(GameTestHelper helper, ServerPlayer p) { ownNestsAround(helper, p, helper.absolutePos(TOTEM)); }
+
+    private static void ownNestsAround(GameTestHelper helper, ServerPlayer p, BlockPos at) {
         var lo = new net.minecraft.world.level.ChunkPos(at.offset(-64, 0, -64));
         var hi = new net.minecraft.world.level.ChunkPos(at.offset(64, 0, 64));
         for (int x = lo.x; x <= hi.x; x++) for (int z = lo.z; z <= hi.z; z++) {
@@ -607,6 +608,196 @@ public final class TribeGameTests {
         helper.succeed();
     }
 
+    /** A Totem raised on another Nest far off leaves no hut behind for good: each goes up again there for no food, and the old ones aren't touched. */
+    @GameTest(template = "floor", batch = "tribe_moved_far", timeoutTicks = 200)
+    public static void hutsOfAMovedTotemGoUpAgain(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        var server = p.server;
+        ServerLevel level = helper.getLevel();
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        BlockPos old = helper.absolutePos(TOTEM), far = old.offset(160, 0, 0);
+        freeLand(helper, far);
+        Tribe t = Tribes.found(p, totem(helper, p), "Moving Tribe").orElseThrow();
+        var kind = dev.primordia.core.tribe.HutKind.LARDER;
+        var works = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+        var board = dev.primordia.neoforge.work.WorkData.get(server).board();
+        String dim = level.dimension().location().toString();
+        // As many Larders as a tribe may have stand at the old camp.
+        java.util.List<UUID> orders = new java.util.ArrayList<>();
+        for (int i = 0; i < kind.limit(); i++) {
+            var o = new dev.primordia.core.work.WorkOrder(UUID.randomUUID(), dev.primordia.core.ownership.Owner.settlement(t.id()), kind.blueprint(), dim,
+                    old.getX() + 3 + 5 * i, old.getY(), old.getZ() + 3, 0, true, 1, dev.primordia.core.work.WorkOrder.Status.DONE, "", 1);
+            board.restore(o);
+            orders.add(o.id());
+            works.put(works.of(t).withHut(new dev.primordia.core.tribe.HutPlan(kind, o.id(), true, false)));
+            t = TribeSavedData.get(server).get(t.id()).orElseThrow().withHutFinished(kind);
+            TribeSavedData.get(server).put(t);
+        }
+        CreatureEntity kin = helper.spawn(Primordia.CREATURE.get(), TOTEM.offset(2, 0, 0));
+        dev.primordia.neoforge.ownership.Ownership.assign(kin, dev.primordia.core.ownership.Owner.settlement(t.id()));
+        t = t.join(kin.getUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, Tribes.maxMembers());
+        TribeSavedData.get(server).put(t);
+        BlockPos byHand = old.offset(3, 0, 3);
+        level.setBlockAndUpdate(byHand, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState());
+        UUID id = t.id();
+        java.util.function.Supplier<dev.primordia.neoforge.tribe.TribeHuts.HutCard> card = () -> dev.primordia.neoforge.tribe.TribeHuts.cards(server, id).stream()
+                .filter(c -> c.hut().equals(kind.id())).findFirst().orElseThrow();
+        helper.assertTrue(card.get().built() == kind.limit() && card.get().refusal().isPresent(), "All of them stand: " + card.get());
+
+        // Broken and put back where it stood: nothing is different.
+        raise(p, level, old, old);
+        helper.assertTrue(card.get().built() == kind.limit(), "Put back, the huts still count: " + card.get());
+
+        raise(p, level, old, far);
+        Tribe there = TribeSavedData.get(server).get(id).orElseThrow();
+        helper.assertTrue(there.larders() == kind.limit() && there.finishedHuts() == kind.limit() && there.population() == t.population() && there.food() == t.food(), "The record is whole: " + there);
+        helper.assertTrue(card.get().built() == 0 && card.get().refusal().isEmpty() && card.get().food() == 0, "None stands here, and each may go up for no food: " + card.get());
+        helper.assertTrue(kin.distanceToSqr(far.getCenter()) < 32 * 32, "The kin came along: " + kin.blockPosition());
+        helper.assertTrue(Claims.ownerAt(server, level.dimension(), old).isEmpty() && Claims.ownerAt(server, level.dimension(), far).isPresent(), "And the land");
+        BlockPos spot = far.offset(4, 0, 4);
+        for (BlockPos b : BlockPos.betweenClosed(spot.offset(-1, 0, -1), spot.offset(9, 9, 9))) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        var order = dev.primordia.neoforge.tribe.TribeHuts.stake(p, new dev.primordia.neoforge.tribe.TribeHuts.Stake(kind.id(), id, 0), spot);
+        helper.assertTrue(order.isPresent(), "It goes up at the new camp");
+        there = TribeSavedData.get(server).get(id).orElseThrow();
+        helper.assertTrue(there.food() == t.food(), "For no food: " + there.food());
+        helper.assertTrue(works.of(there).huts().size() == kind.limit(), "In the old one's place, not beside it: " + works.of(there).huts());
+        var plan = works.of(there).huts().stream().filter(h -> h.order().equals(order.get().id())).findFirst().orElseThrow();
+        helper.assertTrue(plan.repairing() && there.larders() == kind.limit() - 1, "It counts again when it stands, with no second reward");
+        dev.primordia.neoforge.tribe.TribeHuts.finish(server, there, plan);
+        there = TribeSavedData.get(server).get(id).orElseThrow();
+        helper.assertTrue(there.larders() == kind.limit() && card.get().built() == 1, "And it stands: " + card.get());
+        helper.assertTrue(level.getBlockState(byHand).is(net.minecraft.world.level.block.Blocks.COBBLESTONE), "Nothing at the old camp was touched");
+
+        // One left in a chunk nobody is near is sent for; one at work close by is not.
+        UUID lost = UUID.randomUUID(), near = UUID.randomUUID();
+        Tribe more = there.join(lost, dev.primordia.core.tribe.TribeMember.Kind.KIN, 99).join(near, dev.primordia.core.tribe.TribeMember.Kind.KIN, 99);
+        var roster = dev.primordia.neoforge.ownership.OwnershipData.get(server).roster();
+        for (UUID m : java.util.List.of(lost, near))
+            roster.put(new dev.primordia.core.ownership.Roster.Entry<>(m, dev.primordia.core.ownership.Owner.settlement(id), "Kin", dim,
+                    far.getX() + (m == lost ? -800 : 40), far.getY(), far.getZ(), dev.primordia.core.ownership.Roster.State.UNLOADED, 0, new net.minecraft.nbt.CompoundTag()));
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeMove.fetch(p, more) == 1 && dev.primordia.neoforge.entity.CompanionRecall.forTestsWaiting() == 1, "The lost one is sent for");
+        dev.primordia.neoforge.entity.CompanionRecall.reset();
+        roster.remove(lost);
+        roster.remove(near);
+
+        // A town's Totem stays on the ground round its Hall, whatever Nest is offered.
+        var towns = dev.primordia.neoforge.civ.TownSavedData.get(server);
+        level.removeBlock(far.above(), false);
+        level.removeBlock(far, false);
+        towns.put(new dev.primordia.core.civ.Town(id, p.getUUID(), "Moved Town", new dev.primordia.core.civ.Town.Hall(dim, far.getX(), far.getY(), far.getZ() + 2), dev.primordia.core.civ.TownStyle.values()[0], there.population(), 0));
+        BlockPos onNest = helper.absolutePos(NEST.above());
+        level.setBlockAndUpdate(onNest, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        helper.assertTrue(placeTotem(p, level, onNest) == null, "Not on a Nest far from its Hall");
+        helper.assertTrue(placeTotem(p, level, far) != null, "But back where it stood");
+        towns.remove(id);
+
+        for (UUID o : orders) board.get(o).ifPresent(dev.primordia.core.work.WorkOrder::retire);
+        order.get().retire();
+        kin.discard();
+        cleanUp(helper, there);
+        helper.succeed();
+    }
+
+    /** Move camp: the hut comes down and what was built by hand stays, the stores go in the bag, the kin follow, and the hut is set out again as it stood. */
+    @GameTest(template = "floor", batch = "tribe_moves_camp", timeoutTicks = 400)
+    public static void aPackedCampIsSetOutAgain(GameTestHelper helper) { packAndMove(helper, false); }
+
+    /** Where something stands on a hut's old place in the camp, it goes to another spot on the ground, and not under it. */
+    @GameTest(template = "floor", batch = "tribe_moves_camp_blocked", timeoutTicks = 400)
+    public static void aPackedHutFindsAnotherSpot(GameTestHelper helper) { packAndMove(helper, true); }
+
+    private static void packAndMove(GameTestHelper helper, boolean blocked) {
+        ServerPlayer p = player(helper, true);
+        var server = p.server;
+        ServerLevel level = helper.getLevel();
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        BlockPos old = helper.absolutePos(TOTEM), far = old.offset(160, 0, 0);
+        freeLand(helper, far);
+        TotemBlockEntity totem = totem(helper, p);
+        Tribe t = Tribes.found(p, totem, "Packed Tribe").orElseThrow();
+        UUID id = t.id();
+        var kind = dev.primordia.core.tribe.HutKind.LARDER;
+        var bp = dev.primordia.neoforge.tribe.TribeHuts.blueprint(kind).orElseThrow();
+        var works = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+        var board = dev.primordia.neoforge.work.WorkData.get(server).board();
+        BlockPos off = new BlockPos(11, 0, 0), hutAt = old.offset(off);
+        for (BlockPos b : BlockPos.betweenClosed(hutAt.offset(-6, 0, -6), hutAt.offset(10, 9, 10))) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        dev.primordia.neoforge.work.Building.placeAll(level, bp, hutAt, 0);
+        var o = new dev.primordia.core.work.WorkOrder(UUID.randomUUID(), dev.primordia.core.ownership.Owner.settlement(id), kind.blueprint(), level.dimension().location().toString(),
+                hutAt.getX(), hutAt.getY(), hutAt.getZ(), 0, true, 1, dev.primordia.core.work.WorkOrder.Status.DONE, "", 1);
+        board.restore(o);
+        works.put(works.of(t).withHut(new dev.primordia.core.tribe.HutPlan(kind, o.id(), true, false)));
+        TribeSavedData.get(server).put(TribeSavedData.get(server).get(id).orElseThrow().withHutFinished(kind));
+        var hut = dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(o);
+        BlockPos byHand = old.offset(-2, 0, 2);
+        level.setBlockAndUpdate(byHand, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState());
+        totem.setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 7));
+
+        ServerPlayer stranger = TestPlayers.mock(helper);
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeMove.pack(stranger, totem), "Only the chief packs up");
+        var before = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(old).inflate(6)); // other tests' litter
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeMove.pack(p, totem), "Packed");
+        helper.assertTrue(level.getBlockState(old).isAir() && level.getBlockState(old.above()).isAir(), "The Totem is down");
+        helper.assertTrue(hut.stream().allMatch(b -> level.getBlockState(b).isAir()), "So is the hut, but for " + hut.stream().filter(b -> !level.getBlockState(b).isAir()).map(b -> b.subtract(hutAt).toShortString() + " " + level.getBlockState(b)).toList());
+        helper.assertTrue(level.getBlockState(byHand).is(net.minecraft.world.level.block.Blocks.COBBLESTONE), "What was built by hand stays: " + level.getBlockState(byHand));
+        var spilled = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(old).inflate(6), x -> !before.contains(x));
+        helper.assertTrue(spilled.isEmpty(), "Nothing spilled: " + spilled);
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.order(server, id) == dev.primordia.core.tribe.TribeOrder.RALLY, "The tribe follows its chief");
+        int slot = p.getInventory().findSlotMatchingItem(p.getInventory().items.stream().filter(s -> s.is(Primordia.TOTEM_ITEM.get())).findFirst().orElseThrow());
+        var bag = p.getInventory().getItem(slot);
+
+        // Not on land another tribe will grow over, Nest or no Nest.
+        BlockPos taken = far;
+        ownNestsAround(helper, p, far);
+        dev.primordia.neoforge.tribe.Rivals.forget(server, id); // its own rivals may have camped just there
+        level.setBlockAndUpdate(taken.below(), Primordia.NEST.get().defaultBlockState());
+        ((NestBlockEntity) level.getBlockEntity(taken.below())).claim(p);
+        for (BlockPos b : BlockPos.betweenClosed(taken, taken.above(3))) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        Tribe other = Tribe.found(UUID.randomUUID(), UUID.randomUUID(), "Neighbours", new Tribe.Totem(t.totem().dim(), far.getX() + 48, 64, far.getZ()), t.copy(), 0, 0, 0);
+        TribeSavedData.get(server).put(other);
+        helper.assertTrue(placeTotem(p, level, taken) == null, "Not beside another tribe");
+        TribeSavedData.get(server).remove(other.id());
+        helper.assertTrue(placeTotem(p, level, taken) != null, "On a Nest of their own, in free land: " + Tribes.moveRefusal(p, level, taken, t) + " " + level.getBlockState(taken.above()));
+
+        // As the item does it: the block, then what it carries, then who placed it.
+        level.setBlockAndUpdate(far, Primordia.TOTEM.get().defaultBlockState());
+        TotemBlockEntity raised = (TotemBlockEntity) level.getBlockEntity(far);
+        raised.applyComponentsFromItemStack(bag);
+        BlockPos ground = far.offset(off);
+        for (BlockPos b : BlockPos.betweenClosed(ground.offset(-6, 0, -6), ground.offset(10, 9, 10))) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos b : BlockPos.betweenClosed(ground.offset(-6, -1, -6), ground.offset(10, -1, 10))) level.setBlock(b, net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 2);
+        if (blocked) for (int y = 0; y < 14; y++) level.setBlock(ground.above(y), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 2);
+        Primordia.TOTEM.get().setPlacedBy(level, far, level.getBlockState(far), p, bag);
+        helper.assertTrue(raised.getItem(3).is(net.minecraft.world.item.Items.OAK_LOG) && raised.getItem(3).getCount() == 7, "The stores came in the bag");
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeMove.underway(server, id), "Settled");
+        helper.succeedWhen(() -> {
+            var plans = works.of(TribeSavedData.get(server).get(id).orElseThrow()).huts();
+            helper.assertTrue(plans.size() == 1 && !plans.get(0).order().equals(o.id()), "The hut is set out again: " + plans + ", at its place " + dev.primordia.neoforge.tribe.TribeHuts.trouble(level, bp, ground, 0, c -> Claims.ownerAt(server, level.dimension(), c).isPresent())
+                    + ", others " + dev.primordia.neoforge.tribe.TribeHuts.suggestions(level, far, bp, 0, java.util.List.of()));
+            var again = board.get(plans.get(0).order()).orElseThrow();
+            BlockPos stands = new BlockPos(again.x(), again.y(), again.z());
+            helper.assertTrue(plans.get(0).repairing() && (blocked ? !stands.equals(ground) && Math.abs(stands.getY() - ground.getY()) <= 1 : stands.equals(ground)), "For free, " + (blocked ? "elsewhere on the ground" : "where it stood from the Totem") + ": " + stands + ", its place was " + ground);
+            if (blocked) for (int y = 0; y < 14; y++) level.setBlock(ground.above(y), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+            again.retire();
+            level.removeBlock(far.above(), false);
+            level.removeBlock(far, false);
+            for (BlockPos b : BlockPos.betweenClosed(far.offset(-8, -1, -8), far.offset(8, -1, 8))) level.setBlock(b, net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            for (BlockPos b : BlockPos.betweenClosed(far.offset(-8, 0, -8), far.offset(8, 4, 8))) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2); // its fire too
+            level.removeBlock(byHand, false);
+            cleanUp(helper, TribeSavedData.get(server).get(id).orElseThrow());
+        });
+    }
+
+    /** Breaks the Totem at {@code from} and has the chief raise it at {@code to}. */
+    private static void raise(ServerPlayer p, ServerLevel level, BlockPos from, BlockPos to) {
+        level.removeBlock(from.above(), false);
+        level.removeBlock(from, false);
+        level.setBlockAndUpdate(to, Primordia.TOTEM.get().defaultBlockState());
+        Primordia.TOTEM.get().setPlacedBy(level, to, level.getBlockState(to), p, new net.minecraft.world.item.ItemStack(Primordia.TOTEM_ITEM.get()));
+    }
+
     /** Totems stand only on the home planet, and a chief's old Totem counts whatever world it stands in. */
     @GameTest(template = "floor", batch = "team_tribe_worlds")
     public static void totemsStandOnlyOnTheHomePlanet(GameTestHelper helper) {
@@ -625,6 +816,9 @@ public final class TribeGameTests {
         helper.assertTrue(placeTotem(p, home, onNest) == null, "The old Totem still stands, in another world");
         nether.removeBlock(far, false);
         helper.assertTrue(placeTotem(p, nether, far) == null, "Not in the Nether, even near the old spot");
+        ownNestsAround(helper, p);
+        freeLand(helper); // moved there, it needs the room a new tribe does
+        TribeSavedData.get(server).put(t);
         helper.assertTrue(placeTotem(p, home, onNest) != null, "Home on their own Nest, once the old one is gone");
         TribeSavedData.get(server).remove(t.id());
         helper.succeed();

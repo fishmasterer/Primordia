@@ -175,11 +175,22 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
                     Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_still_stands");
                     return null;
                 }
+                if (!inLand(server, led.get(), pos) && !TribeMove.byHall(p, led.get(), pos)) {
+                    Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.town_totem_stays");
+                    return null;
+                }
                 boolean nearOld = server.dimension().location().toString().equals(led.get().totem().dim())
                         && pos.distSqr(Tribes.totemPos(led.get())) <= (double) TribeRules.NEST_RANGE * TribeRules.NEST_RANGE;
-                if (!inLand(server, led.get(), pos) && !nearOld && ownNestBelow(server, p, pos) == null) {
+                if (!inLand(server, led.get(), pos) && !nearOld && !dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(led.get().id()).isPresent() && ownNestBelow(server, p, pos) == null) {
                     Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_must_stand");
                     return null;
+                }
+                if (!inLand(server, led.get(), pos) && !nearOld) { // somewhere new: as for a tribe founded there
+                    Optional<Founding.Refusal> r = Tribes.moveRefusal(p, server, pos, led.get());
+                    if (r.isPresent()) {
+                        Notify.bar(p, Tribes.refusal(r.get(), dev.primordia.neoforge.civ.rival.EarlyCities.totemFrom(p.server)));
+                        return null;
+                    }
                 }
             } else {
                 if (ownNestBelow(server, p, pos) == null) {
@@ -221,11 +232,15 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             dev.primordia.neoforge.nest.NestLedger.record(nest);
         }
         Tribes.ledBy(p).ifPresent(t -> {
-            if (!inLand(p.serverLevel(), t, pos)) Tribes.moveLand(p, t, pos); // raised on another Nest: the land comes along
+            boolean moved = !inLand(p.serverLevel(), t, pos);
+            if (moved) TribeMove.land(p, t, pos); // raised on another Nest: the land comes along
             totem.setTribe(t.id());
             carve(level, pos);
-            TribeSavedData.get(p.server).put(t.withTotem(new Tribe.Totem(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ())));
+            Tribe now = t.withTotem(new Tribe.Totem(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ()));
+            TribeSavedData.get(p.server).put(now);
             Notify.event(p, "tribe", "tribe.totem_block.gathers_at_new_totem", t.name());
+            TribeMove.arrived(p, now);
+            if (moved) TribeMove.settle(p, p.serverLevel(), now);
         });
         if (Tribes.ledBy(p).isEmpty())
             Notify.news(p, Notify.Tone.NEWS, "tribe.totem_block.use_totem_when_are");
