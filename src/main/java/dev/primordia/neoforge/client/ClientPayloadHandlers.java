@@ -144,7 +144,9 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && msg.entityId() == mc.player.getId()) {
-                ClientForms.self().ifPresent(f -> mc.setScreen(new EditorScreen(mc.player, f.genome, msg.draft().orElse(f.genome))));
+                if (mc.screen instanceof EditorScreen before) before.giveWay();
+                ClientForms.self().ifPresent(f -> mc.setScreen(msg.chief() ? EditorScreen.forChief(mc.player, f.genome, msg.draft().orElse(f.genome))
+                        : new EditorScreen(mc.player, f.genome, msg.draft().orElse(f.genome))));
                 return;
             }
             if (mc.level != null && msg.draft().isPresent() && mc.level.getEntity(msg.entityId()) instanceof dev.primordia.neoforge.voyage.ShipEntity ship) {
@@ -155,6 +157,17 @@ public final class ClientPayloadHandlers {
                     && creature.genome().isPresent()) {
                 mc.setScreen(new EditorScreen(creature));
             }
+        });
+    }
+
+    public static void openJobBody(dev.primordia.neoforge.network.JobBodyPayload.Open msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null) return;
+            dev.primordia.core.tribe.JobBodies.Plan.byId(msg.plan()).ifPresent(plan -> {
+                if (mc.screen instanceof EditorScreen before) before.giveWay();
+                mc.setScreen(EditorScreen.forJob(mc.player, plan, msg.body(), msg.you()));
+            });
         });
     }
 

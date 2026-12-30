@@ -5,7 +5,6 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.core.tribe.Tribe;
-import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.TribeUpgrades;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
@@ -37,20 +36,53 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * DNA upgrades bought at the Totem (0.17): kin training and role mastery, saved per tribe in world data
- * {@code primordia_tribe_upgrades}, and the part sample a won rival leaves. Rules: {@link TribeUpgrades}.
+ * What a tribe's town bought for its colonists and the DNA its chief gets back for the kin training and job mastery of old,
+ * saved per tribe in world data {@code primordia_tribe_upgrades}, and the part sample a won rival leaves. Rules: {@link TribeUpgrades}.
  */
 public final class TribeUpgradeData extends SavedData {
     public static final String NAME = "primordia_tribe_upgrades";
     public static final Factory<TribeUpgradeData> FACTORY = new Factory<>(TribeUpgradeData::new, TribeUpgradeData::load, null);
     static final ResourceLocation KIN_HEALTH = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_training_health");
     static final ResourceLocation KIN_ATTACK = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_training_attack");
-    static final ResourceLocation KIN_SIZE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_training_size");
 
     private final Map<UUID, TribeUpgrades.State> states = new HashMap<>();
 
+    /**
+     * DNA a tribe's chief gets back. It stays here for good with whom it was paid to, and the player keeps a note of it beside their
+     * DNA, in the same file: if the game stops between saving the two, it is paid again or not at all, but never twice.
+     */
+    private record Refund(int dna, UUID to) {}
+
+    private final Map<UUID, Refund> refunds = new HashMap<>();
+    /** On the player, kept through death: the tribes whose refund they had. */
+    static final String TAG_REFUNDED = "PrimordiaTrainingRefunded";
+
+    /** Pays the chief back, once, what they had bought before bodies for jobs took its place. */
+    public static void refund(ServerPlayer p, Tribe t) {
+        get(p.server).refund(p, t, true);
+    }
+
+    /** {@link #refund(ServerPlayer, Tribe)} out of this data. */
+    public void refund(ServerPlayer p, Tribe t, boolean tell) {
+        Refund r = refunds.get(t.id());
+        if (r == null || !t.chief().equals(p.getUUID()) || r.to() != null && !r.to().equals(p.getUUID())) return;
+        CompoundTag kept = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        CompoundTag had = kept.getCompound(TAG_REFUNDED);
+        if (had.getBoolean(t.id().toString())) return;
+        if (!pay(p, -r.dna())) return;
+        had.putBoolean(t.id().toString(), true);
+        kept.put(TAG_REFUNDED, had);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, kept);
+        refunds.put(t.id(), new Refund(r.dna(), p.getUUID()));
+        setDirty();
+        if (tell) Notify.event(p, "tribe", "tribe.bodies.refund", r.dna());
+    }
+
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TribeUpgradeData::onJoin);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) Tribes.ledBy(p).ifPresent(t -> refund(p, t));
+        });
     }
 
     public static TribeUpgradeData get(MinecraftServer server) {
@@ -58,11 +90,10 @@ public final class TribeUpgradeData extends SavedData {
     }
 
     public static TribeUpgrades.State of(MinecraftServer server, UUID tribe) {
-        TribeUpgrades.State s = get(server).states.getOrDefault(tribe, TribeUpgrades.State.NONE);
-        return s.mastery().isEmpty() || hasTown(server, tribe) ? s : s.folded();
+        return get(server).states.getOrDefault(tribe, TribeUpgrades.State.NONE);
     }
 
-    /** Whether the tribe has founded a town, which opens citizen training (0.20). */
+    /** Whether the tribe has founded a town. */
     public static boolean hasTown(MinecraftServer server, UUID tribe) {
         return dev.primordia.neoforge.civ.TownSavedData.get(server).get(tribe).isPresent();
     }
@@ -74,28 +105,6 @@ public final class TribeUpgradeData extends SavedData {
 
     // ---- buying ----------------------------------------------------------------------------------------------
 
-    /** The chief buys the next kin training tier. Returns false (with a message) if they can't. */
-    public static boolean trainKin(ServerPlayer p) {
-        Optional<Tribe> t = Tribes.ledBy(p);
-        if (t.isEmpty()) return false;
-        TribeUpgrades.State s = of(p.server, t.get().id());
-        var refusal = TribeUpgrades.kinRefusal(s, Evolution.get(p).dna(), hasTown(p.server, t.get().id()));
-        if (refusal.isPresent()) return refuse(p, refusal.get(), s.nextKinDna());
-        if (!pay(p, s.nextKinDna())) return false;
-        TribeUpgrades.State after = s.trainKin();
-        get(p.server).put(t.get().id(), after);
-        for (ServerLevel level : p.server.getAllLevels()) for (TribeMember m : t.get().members())
-            if (m.kin() && level.getEntity(m.id()) instanceof CreatureEntity c) applyKin(c, after);
-        String kind = after.kinTier() > TribeUpgrades.TRIBE_KIN_TIERS ? "Citizen training " : "Kin training ";
-        dev.primordia.neoforge.util.Notify.event(p, "tribe", Component.literal(kind + after.kinTier() + " of " + TribeUpgrades.KIN_TRAINING_DNA.length
-                + ": your kin now have " + Math.round((1 + dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(after)) * 100)
-                + "% of your body's health and attack."
-                + TribeUpgrades.KinMark.of(after.kinTier()).map(m -> " " + m.displayName + " marks every one of them.").orElse(""))
-                .withStyle(ChatFormatting.GOLD));
-        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_CRAFT.get(), SoundSource.PLAYERS, 0.5f, 1.4f);
-        return true;
-    }
-
     /**
      * Anyone of a town with a colony buys its colonists' next training tier with their own DNA. Returns false (with a
      * message) if they can't. The caller has checked that the town and its colony are theirs.
@@ -103,8 +112,8 @@ public final class TribeUpgradeData extends SavedData {
     public static boolean trainColonists(ServerPlayer p, UUID town) {
         TribeUpgrades.State s = of(p.server, town);
         int cost = s.nextColonistDna();
-        if (cost < 0) return refuse(p, TribeUpgrades.Refusal.TOP, cost);
-        if (!pay(p, cost)) return refuse(p, TribeUpgrades.Refusal.NO_DNA, cost);
+        if (cost < 0) return refuse(p, cost);
+        if (!pay(p, cost)) return refuse(p, cost);
         TribeUpgrades.State after = s.trainColonists();
         get(p.server).put(town, after);
         for (CreatureEntity c : dev.primordia.neoforge.voyage.Outposts.loadedColonists(p.server, town)) applyColonist(c, after);
@@ -114,75 +123,36 @@ public final class TribeUpgradeData extends SavedData {
         return true;
     }
 
-    /** The chief buys the next mastery rank for {@code role}. Returns false (with a message) if they can't. */
-    public static boolean master(ServerPlayer p, String role) {
-        Optional<Tribe> t = Tribes.ledBy(p);
-        if (t.isEmpty()) return false;
-        TribeUpgrades.State s = of(p.server, t.get().id());
-        var refusal = TribeUpgrades.masteryRefusal(s, role, Evolution.get(p).dna(), hasTown(p.server, t.get().id()));
-        if (refusal.isPresent()) return refuse(p, refusal.get(), s.nextMasteryDna(role));
-        if (!pay(p, s.nextMasteryDna(role))) return false;
-        TribeUpgrades.State after = s.master(role);
-        get(p.server).put(t.get().id(), after);
-        Notify.event(p, "tribe", "tribe.tribe_upgrade_data.mastery_for_every_role", after.rank(role), TribeUpgrades.MASTERY_DNA.length, role, Math.round(after.rank(role) * TribeUpgrades.MASTERY_SKILL * 100));
-        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_CRAFT.get(), SoundSource.PLAYERS, 0.5f, 1.6f);
-        return true;
-    }
-
     private static boolean pay(ServerPlayer p, int dna) {
         var paid = Evolution.get(p).spend(dna);
         paid.ifPresent(d -> Evolution.set(p, d));
         return paid.isPresent();
     }
 
-    private static boolean refuse(ServerPlayer p, TribeUpgrades.Refusal r, int cost) {
-        String why = switch (r) {
-            case TOP -> "Already at the top rank.";
-            case NO_DNA -> "That needs " + cost + " DNA.";
-            case NOT_A_ROLE -> "That isn't a job.";
-            case NEEDS_TOWN -> "Found a town to train your citizens further.";
-        };
-        p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.RED), true);
+    private static boolean refuse(ServerPlayer p, int cost) {
+        p.displayClientMessage(Component.literal(cost < 0 ? "Already at the top rank." : "That needs " + cost + " DNA.").withStyle(ChatFormatting.RED), true);
         return false;
     }
 
     // ---- effects ---------------------------------------------------------------------------------------------
 
-    /** Extra role skills for a tribe's members: mastery ranks and the chief's Creature mark. */
+    /** Extra role skills for a tribe's members, from the chief's Creature mark. */
     public static Map<String, Double> withBonuses(Map<String, Double> skills, MinecraftServer server, Tribe t) {
-        return TribeUpgrades.apply(skills, of(server, t.id()), Optional.of(LineageRules.creature(t.copy().effectiveStyle())));
+        return TribeUpgrades.apply(skills, Optional.of(LineageRules.creature(t.copy().effectiveStyle())));
     }
 
-    /** Kin get their share of their body's health and attack (75%, more with training) whenever they load. */
+    /** Colonists get what their town trained them to whenever they load. */
     static void onJoin(EntityJoinLevelEvent e) {
         if (e.getLevel().isClientSide() || !(e.getEntity() instanceof CreatureEntity c)) return;
         Optional<UUID> town = dev.primordia.neoforge.voyage.Outposts.townOfColonist(c);
-        if (town.isPresent()) {
-            applyColonist(c, of(c.getServer(), town.get()));
-            return;
-        }
-        Optional<Tribe> t = TribeRoles.tribeOf(c);
-        if (t.isEmpty()) return;
-        boolean kin = t.get().find(c.getUUID()).map(TribeMember::kin).orElse(false);
-        if (kin) applyKin(c, of(c.getServer(), t.get().id()));
+        town.ifPresent(id -> applyColonist(c, of(c.getServer(), id)));
     }
 
-    /** A colonist's training: health and attack over its body's own, and the marks kin wear for theirs. With {@link TribeUpgrades.State#NONE} it is taken off. */
+    /** A colonist's training: health and attack over its body's own, and the marks they wear for it. With {@link TribeUpgrades.State#NONE} it is taken off. */
     public static void applyColonist(CreatureEntity c, TribeUpgrades.State s) {
         modifier(c.getAttribute(Attributes.MAX_HEALTH), KIN_HEALTH, s.colonistBonus());
         modifier(c.getAttribute(Attributes.ATTACK_DAMAGE), KIN_ATTACK, s.colonistBonus());
         c.setTraining(s.colonistTier());
-        if (c.getHealth() > c.getMaxHealth()) c.setHealth(c.getMaxHealth());
-    }
-
-    public static void applyKin(CreatureEntity c, TribeUpgrades.State s) {
-        double share = dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(s);
-        modifier(c.getAttribute(Attributes.MAX_HEALTH), KIN_HEALTH, share);
-        modifier(c.getAttribute(Attributes.ATTACK_DAMAGE), KIN_ATTACK, share);
-        // The marks training puts on kin: a crest and war paint (drawn from the synced tier), then a larger build.
-        c.setTraining(s.kinTier());
-        modifier(c.getAttribute(Attributes.SCALE), KIN_SIZE,
-                TribeUpgrades.KinMark.LARGER.worn(s.kinTier()) ? TribeUpgrades.KIN_SIZE_BONUS : 0);
         if (c.getHealth() > c.getMaxHealth()) c.setHealth(c.getMaxHealth());
     }
 
@@ -222,13 +192,17 @@ public final class TribeUpgradeData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
-        states.forEach((tribe, s) -> {
+        java.util.Set<UUID> all = new java.util.HashSet<>(states.keySet());
+        all.addAll(refunds.keySet());
+        all.forEach(tribe -> {
+            TribeUpgrades.State s = states.getOrDefault(tribe, TribeUpgrades.State.NONE);
             CompoundTag c = new CompoundTag();
             c.putUUID("Tribe", tribe);
-            c.putInt("KinTier", s.kinTier());
-            CompoundTag m = new CompoundTag();
-            s.mastery().forEach(m::putInt);
-            c.put("Mastery", m);
+            Refund back = refunds.get(tribe);
+            if (back != null) {
+                c.putInt("Refund", back.dna());
+                if (back.to() != null) c.putUUID("RefundTo", back.to());
+            }
             c.putInt("ColonistTier", s.colonistTier());
             list.add(c);
         });
@@ -241,10 +215,9 @@ public final class TribeUpgradeData extends SavedData {
         TribeUpgradeData d = new TribeUpgradeData();
         for (Tag t : tag.getList("Tribes", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
-            CompoundTag m = c.getCompound("Mastery");
-            Map<String, Integer> mastery = new HashMap<>();
-            for (String k : m.getAllKeys()) mastery.put(k, m.getInt(k));
-            d.states.put(c.getUUID("Tribe"), new TribeUpgrades.State(c.getInt("KinTier"), mastery, c.getInt("ColonistTier")));
+            UUID tribe = c.getUUID("Tribe");
+            d.states.put(tribe, new TribeUpgrades.State(c.getInt("ColonistTier")));
+            if (c.getInt("Refund") > 0) d.refunds.put(tribe, new Refund(c.getInt("Refund"), c.hasUUID("RefundTo") ? c.getUUID("RefundTo") : null));
         }
         return d;
     }

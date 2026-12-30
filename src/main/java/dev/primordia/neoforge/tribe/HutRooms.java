@@ -131,7 +131,7 @@ public final class HutRooms {
                 || TownSavedData.get(p.server).get(id).isPresent()) return false;
         TribeWorkData data = TribeWorkData.get(p.server);
         TribeWork w = data.of(t);
-        if (HutRules.count(w.huts(), k) >= k.limit()) return false;
+        if (HutRules.count(TribeHuts.here(p.server, t), k) >= k.limit()) return false;
         List<BlockPos> room = floors(level, at);
         if (room.isEmpty()) return false;
         Optional<HutPlan> there = standing(level, w, at, room);
@@ -140,7 +140,8 @@ public final class HutRooms {
             return false;
         }
         ItemStack paid = paidStake(p, id, k);
-        int price = paid.isEmpty() ? TribeHuts.food(p.server, id, k) : 0;
+        Optional<HutPlan> left = paid.isEmpty() ? TribeHuts.waiting(p.server, t, k) : Optional.empty();
+        int price = paid.isEmpty() && left.isEmpty() ? TribeHuts.food(p.server, id, k) : 0;
         CampGround.Reach camp = CampGround.look(level, Tribes.totemPos(t), HutRules.FAR_DOOR);
         Optional<HutRoom.Missing> no = HutRoom.missing(k, room.size(), room.stream().anyMatch(camp::has), t.food(), price);
         if (no.isPresent()) {
@@ -152,8 +153,9 @@ public final class HutRooms {
                 at.getX(), at.getY(), at.getZ(), 0, true, 1, WorkOrder.Status.DONE, "", 1);
         WorkData.get(p.server).board().restore(o); // done already: no builder is ever sent to it
         WorkData.get(p.server).setDirty();
-        boolean moved = !paid.isEmpty();
-        if (moved) paid.shrink(1);
+        boolean moved = !paid.isEmpty() || left.filter(h -> h.done() || h.repairing()).isPresent();
+        if (left.isPresent()) w = data.of(TribeHuts.letGo(p.server, t, left.get()));
+        else if (moved) paid.shrink(1);
         else TribeSavedData.get(p.server).put(t.spendFood(price));
         HutPlan plan = new HutPlan(k, o.id(), false, moved);
         data.put(w.withHut(plan));

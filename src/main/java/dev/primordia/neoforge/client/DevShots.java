@@ -68,6 +68,8 @@ public final class DevShots {
     static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=drag}: parts in the creature editor dragged and resized with the game's own mouse, on two bodies; the log says what each did. */
     /** {@code -Pshots=editor}: the creature editor in every mode, country, light and screen size, then all of {@code drag} ({@link EditorShots}). */
+    /** {@code -Pshots=bodies}: the bodies for a tribe's jobs in the editor ({@link JobBodyShots}). */
+    static final boolean BODIES = "bodies".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=shape}: the Shape view ({@link ShapeShots}). */
     static final boolean SHAPE = "shape".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=skills}: the skill page at each stage, a hero's, and tracks on the ground ({@link SkillShots}). */
@@ -488,6 +490,10 @@ public final class DevShots {
             if (JournalShots.run(mc, tick)) mc.stop();
             return;
         }
+        if (BODIES) {
+            if (JobBodyShots.done || JobBodyShots.run(mc, tick)) mc.stop();
+            return;
+        }
         if (EDITOR && !EditorShots.done) {
             if (EditorShots.run(mc, tick)) tick = 0;
             return;
@@ -644,7 +650,7 @@ public final class DevShots {
             case 640 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
             case 685 -> shot(mc, "after-10-editor");
             case 687 -> mc.setScreen(new CampScreen(new dev.primordia.neoforge.network.OpenTotemPayload(net.minecraft.core.BlockPos.ZERO, true,
-                    "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20, 0,
+                    "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20,
                     java.util.List.of(new dev.primordia.neoforge.network.OpenTotemPayload.Member("Bramble", true, 20, 20)),
                     dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95, 0,
                     new dev.primordia.neoforge.network.TribeHudPayload.Powers("seas_bounty", true, "wild_kin", false)), dev.primordia.core.tribe.CampShots.Page.CAMP));

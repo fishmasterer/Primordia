@@ -96,3 +96,18 @@ and the rival its colour. The fire, the Totem behind it and the gap in the fence
 - **Camps that stand already** show their mood too. A planet's people keep the older camp.
 
 Pictures without the game: `CampPreviewExport` into `tools/town-preview/render.py`.
+
+## A Totem raised somewhere else
+
+Breaking the Totem loses nothing but what its stores drop on the ground. Raised again on the tribe's own land, everything is as it was.
+Raised on another of the chief's Nests, the land goes with it (`TribeMove`), a fire is lit there and the members come: those in loaded
+chunks at once, those left where nobody is through a held chunk, as a lost companion is whistled back. Opening the Totem sends for any still missing.
+
+A hut off the tribe's land and away from the Totem is **left behind** (`TribeHuts.leftBehind`). That is worked out from where things
+stand, so nothing is saved for it, it holds in worlds from before 0.46, and it ends if the Totem goes back. Such a hut:
+
+- keeps what it gave the tribe (room, food store, tools), but takes up none of the limit;
+- goes up again by the Totem for no food, with no second reward, and only then is the old one let go of;
+- is never touched: what stands at the old camp stays, and no builder walks back to mend it.
+
+A town is built round its Hall, so a town's Totem stays on the town's land.

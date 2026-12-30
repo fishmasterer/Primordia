@@ -121,7 +121,7 @@ public final class TribeDay {
         List<BlockPos> out = new ArrayList<>();
         MinecraftServer server = level.getServer();
         var board = WorkData.get(server).board();
-        for (HutPlan h : TribeRoles.work(server, t).huts()) {
+        for (HutPlan h : TribeHuts.here(server, t)) {
             if (!h.done() || h.kind() != HutKind.DEN) continue;
             board.get(h.order()).ifPresent(o -> {
                 if (!level.dimension().location().toString().equals(o.dimension())) return;

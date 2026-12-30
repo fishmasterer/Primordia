@@ -26,8 +26,8 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
 - **Colours.** The tribe's colour is the second colour of its hide, a rival's the colour its camp flies. Paint is the tribe's
   colour where it stands out on that hide, or else chalk, red earth, woad, yellow or soot.
 - **Marks of skill.** One feather after a day's practice at the job, a string of teeth too when practised, three feathers for a
-  veteran (`KinTalent.marks`). Kin training counts for the same marks, so there is one thing to read; its old crest and cheek
-  paint are only drawn on those who wear nothing.
+  veteran (`KinTalent.marks`). Colonists trained with DNA wear a crest and cheek paint instead, as they
+  have no clothes.
 - **War paint.** Soot over the eyes and red claws on the shoulder, while raiders are on their way or here, the alarm has sounded, or
   the chief has called everyone to Rally or Defend. Rival raiders and allies who come to help always wear it.
 - **A town's people** wear the town's clothes instead. A creature that leaves its tribe leaves its clothes too.
