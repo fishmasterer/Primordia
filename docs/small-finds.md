@@ -60,7 +60,8 @@ A strip at the top of the screen, on foot on a planet (client setting `planetCom
 strip's end when it is behind you), Landing Beacon, teammates, finds and camps you know, and the nearest find you don't
 as a "?" within 300 blocks. Using the Survey Lens on nothing, or ringing a chime crystal, is a pulse: for a minute every small
 find, find, camp and lair you don't know within 150 blocks is a "?". Look at a mark to read what it is and how far. The
-server works the marks out once a second and sends them when they change.
+server works the marks out once a second and sends them when they change. On a phone the strip is there off the planets too:
+[phone.md](phone.md#the-compass).
 
 ## Dead worlds
 

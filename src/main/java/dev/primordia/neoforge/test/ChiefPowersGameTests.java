@@ -146,6 +146,21 @@ public final class ChiefPowersGameTests {
         done(helper, t);
     }
 
+    /** On a phone a chief's compass strip leads to the nearest rival not yet won, and home to the Totem. */
+    @GameTest(template = "floor", batch = "chief_compass")
+    public static void phoneCompassLeadsToTheNextRival(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, Diet.HERBIVORE, Style.NONE);
+        RivalTribe r = rival(helper, t, new BlockPos(6, 1, 6));
+        dev.primordia.neoforge.phone.PhoneCompass.here(p, true);
+        var marks = dev.primordia.neoforge.voyage.PlanetCompass.forTestsMarks(p).entries();
+        helper.assertTrue(marks.stream().anyMatch(e -> e.mark() == dev.primordia.core.voyage.Bearings.Mark.GOAL.ordinal() && e.name().equals(r.name()) && e.x() == r.camp().x() && e.z() == r.camp().z()), "The rival is the goal: " + marks);
+        helper.assertTrue(marks.stream().anyMatch(e -> e.mark() == dev.primordia.core.voyage.Bearings.Mark.HOME.ordinal() && e.name().equals(t.name()) && e.x() == t.totem().x()), "The Totem is home: " + marks);
+        dev.primordia.neoforge.phone.PhoneCompass.here(p, false);
+        helper.setBlock(new BlockPos(6, 1, 6), Blocks.AIR);
+        done(helper, t);
+    }
+
     /** The sea needs open water, and brings fish and food. */
     @GameTest(template = "floor", batch = "chief_sea")
     public static void seasBountyNeedsWater(GameTestHelper helper) {

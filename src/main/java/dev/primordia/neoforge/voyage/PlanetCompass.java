@@ -50,7 +50,7 @@ public final class PlanetCompass {
     /** A find a marker stone has told a player of, kept with their firsts: {@code TOLD} followed by its number. */
     static final String TOLD = "told:";
 
-    /** @param name what it is called, for a kind with names of its own: a find's id. Else empty */
+    /** @param name what it is called, for a kind with names of its own: a find's id, a town, what a goal is. Else empty */
     public record Entry(int mark, String name, int x, int y, int z) {
         static final StreamCodec<ByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Entry::mark, ByteBufCodecs.STRING_UTF8, Entry::name,
                 ByteBufCodecs.VAR_INT, Entry::x, ByteBufCodecs.VAR_INT, Entry::y, ByteBufCodecs.VAR_INT, Entry::z, Entry::new);
@@ -60,7 +60,7 @@ public final class PlanetCompass {
         }
     }
 
-    /** Server → client: what is on the strip. {@code on} is false off a planet, where the strip is only for whoever holds a compass while a wreck of their town waits. */
+    /** Server → client: what is on the strip. {@code on} is false off a planet, where the strip is only for who plays on a phone ({@code phone.PhoneCompass}) and whoever holds a compass while a wreck of their town waits. */
     public record Payload(boolean on, List<Entry> entries) implements CustomPacketPayload {
         public static final Type<Payload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_compass"));
         public static final StreamCodec<ByteBuf, Payload> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Payload::on,
@@ -100,6 +100,12 @@ public final class PlanetCompass {
         ServerLevel level = p.serverLevel();
         var here = Deep.is(level) ? Optional.<Map.Entry<String, dev.primordia.core.voyage.Planet>>empty() : Planets.entryAt(level);
         if (p.isSpectator()) return Payload.OFF;
+        if (here.isEmpty() && !Deep.is(level) && dev.primordia.neoforge.phone.PhoneCompass.on(p)) { // on a phone the strip is there everywhere
+            List<Entry> out = new ArrayList<>(dev.primordia.neoforge.phone.PhoneCompass.marks(p));
+            shipMark(p, out);
+            out.addAll(wrecks(p));
+            return new Payload(true, out);
+        }
         if (here.isEmpty()) { // off a planet the strip is there for a compass in the hand, and only while a wreck waits
             List<Entry> wrecks = p.isHolding(net.minecraft.world.item.Items.COMPASS) ? wrecks(p) : List.of();
             return wrecks.isEmpty() ? Payload.OFF : new Payload(true, wrecks);
@@ -139,12 +145,17 @@ public final class PlanetCompass {
                 out.add(new Entry(Mark.UNKNOWN, "", new BlockPos(life.lairX(), 0, life.lairZ())));
         }
         data.beacon(p.getUUID(), Planets.dim(level)).ifPresent(b -> out.add(new Entry(Mark.BEACON, "", b)));
-        data.ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r)).ifPresent(s -> ships.get().put(p.getUUID(), GlobalPos.of(s.level().dimension(), s.blockPosition())));
-        GlobalPos ship = ships.get().get(p.getUUID());
-        if (ship != null && ship.dimension() == level.dimension()) out.add(new Entry(Mark.SHIP, "", ship.pos()));
+        shipMark(p, out);
         out.addAll(FindWork.marks(p));
         out.addAll(wrecks(p));
         return new Payload(true, out);
+    }
+
+    /** The player's ship, if it was last seen in the world they are in. */
+    private static void shipMark(ServerPlayer p, List<Entry> out) {
+        Voyage.Data.get(p.server).ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r))
+                .ifPresent(s -> ships.get().put(p.getUUID(), GlobalPos.of(s.level().dimension(), s.blockPosition())));
+        ship(p).ifPresent(at -> out.add(new Entry(Mark.SHIP, "", at)));
     }
 
     /** The wrecks of the player's town's vehicles in this world. */
