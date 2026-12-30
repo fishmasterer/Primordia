@@ -5,6 +5,7 @@ import dev.primordia.core.social.Reputation;
 import dev.primordia.core.tribe.CampShots;
 import dev.primordia.core.tribe.CampShots.Page;
 import dev.primordia.core.tribe.HutKind;
+import dev.primordia.core.tribe.HutRules;
 import dev.primordia.core.tribe.TribeRules;
 import dev.primordia.core.tribe.Weapon;
 import dev.primordia.core.work.Blueprint;
@@ -1060,12 +1061,13 @@ public class CampScreen extends SceneScreen implements Slides {
             f.say(Component.literal(t.built() + "/" + t.limit()), x + Fine.FRAME / 2.0 + 0.5, h - 14, t.built() >= t.limit() ? GOOD : SOFT, 0.5);
         }
         if (q == null) return;
-        String missing = q.styles().isEmpty() ? q.missing() : q.styles().get(styleOf(q)).missing();
-        // Builders gather their own wood and stone, so what the stores lack only takes longer.
-        String cost = (q.food() == 0 ? tr("costs_none") : tr("costs", q.food())) + " " + (missing.isEmpty() ? Tidepool.tr("tribe.hut_stocked") + "." : tr("gather", missing));
+        // Builders gather their own wood and stone. What the chief brings of it takes food off the price.
+        HutKind kind = HutKind.parse(q.hut()).orElse(null);
+        String cost = q.food() == 0 || kind == null ? tr("costs_none") : tr("costs_with." + q.helped(), q.food(), HutRules.helpItems(kind), HutRules.helpItems(kind), HutRules.helpFood(kind));
+        boolean dear = q.food() > totem.food() && q.built() < q.limit();
         boolean building = !tabs().building().isEmpty();
-        facts(f, q.title() + ": " + q.effect(), GOLD, building ? tabs().building() : !q.refusal().isEmpty() ? q.refusal() : totem.chief() && at == null ? tr("no_spot") : cost,
-                building ? SOFT : !q.refusal().isEmpty() || totem.chief() && at == null ? BAD : missing.isEmpty() ? GOOD : SOFT);
+        facts(f, q.title() + ": " + q.effect(), GOLD, building ? tabs().building() : dear ? tr("too_dear", totem.food()) + " " + cost : !q.refusal().isEmpty() ? q.refusal() : totem.chief() && at == null ? tr("no_spot") : cost,
+                building ? SOFT : !q.refusal().isEmpty() || totem.chief() && at == null ? BAD : GOOD);
         if (!q.styles().isEmpty() && mx >= factsX() && mx < room[1] && my >= factsY() + 12 && my < factsY() + 23) {
             List<String> all = new ArrayList<>(List.of(cost));
             for (var m : q.styles().get(styleOf(q)).mats())

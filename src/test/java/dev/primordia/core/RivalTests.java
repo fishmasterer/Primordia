@@ -753,7 +753,7 @@ public final class RivalTests {
         var f = p.rival().trialFailed(100);
         check("a failed one needs no wait", f.rival().trialOpen(100) && f.rival().trials().passed() == 1);
         check("nor does a rest from an older save hold it", new RivalTribe(r.id(), r.tribe(), 0, "R", 1, r.species(), r.diet(), 0, r.camp(), 6, 6, 40, true, 0, 0, null, null,
-                new RivalTribe.Trials(1, 99_999), Optional.empty()).trialOpen(0));
+                new RivalTribe.Trials(1, 99_999), java.util.Optional.empty()).trialOpen(0));
         var w = p.rival().join(90);
         check("friends made by music bring food, others don't", w.rival().friendGiftFood() == RivalRules.FRIEND_GIFT_FOOD && r.friendGiftFood() == 0
                 && RivalRules.FRIEND_GIFT_FOOD < RivalRules.ROUTE_FOOD_PER_DAY);

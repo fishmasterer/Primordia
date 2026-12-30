@@ -64,6 +64,7 @@ public final class TribeLife {
         goals.addGoal(GATHER_PRIORITY, new SquareGoal(c));
         goals.addGoal(GATHER_PRIORITY, new SceneGoal(c));
         goals.addGoal(GATHER_PRIORITY, new MendGoal(c));
+        goals.addGoal(GATHER_PRIORITY, new ArmFetch.FetchGoal(c));
         goals.addGoal(FREE_PRIORITY, new ChatGoal(c));
         goals.addGoal(FREE_PRIORITY, new PlayGoal(c));
         goals.addGoal(GATHER_PRIORITY, new DoorGoal(c)); // takes no body part, so it runs beside whatever they are doing

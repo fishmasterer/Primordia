@@ -9,16 +9,19 @@ import dev.primordia.core.tribe.TribeWork;
 import net.minecraft.server.MinecraftServer;
 
 /**
- * The Smoke Rack (rules: {@link SmokeRules}, brief T extra): meat and fish that hunters and fishers bring to a full
- * store are smoked and kept, while the firepit is stoked, and the rack tops up a dusk meal that comes up short, each
+ * The Larder's smoking (rules: {@link SmokeRules}, brief T extra; a hut of its own, the Smoke Rack, until 30 Dec 2026): meat and fish that hunters and fishers bring to a full
+ * store are smoked and kept, while the firepit is stoked, and the smoked food tops up a dusk meal that comes up short, each
  * smoked point going twice as far. Raids and thieves take from the store only.
  */
 public final class SmokeRack {
     private SmokeRack() {}
 
-    /** Whether this tribe has a finished Smoke Rack. */
+    /** Whether this tribe smokes food: with a Larder on land, or a Smoke Rack from before the Larder did it. */
     public static boolean has(MinecraftServer server, Tribe t) {
-        return TribeRoles.work(server, t).built(HutKind.SMOKE_RACK) > 0;
+        TribeWork w = TribeRoles.work(server, t);
+        if (w.built(HutKind.SMOKE_RACK) > 0) return true;
+        net.minecraft.server.level.ServerLevel level = w.built(HutKind.LARDER) == 0 ? null : Tribes.levelOf(server, t);
+        return level != null && !SeaCamp.at(level, t);
     }
 
     /** Whether a member in this job brings meat or fish, the food the rack smokes. */
@@ -27,7 +30,7 @@ public final class SmokeRack {
     }
 
     /**
-     * A hunter or fisher's load did not all fit in the store: the rest goes on the rack if the tribe has one and the
+     * A hunter or fisher's load did not all fit in the store: the rest is smoked if the tribe can and the
      * firepit is stoked. Returns the food kept.
      */
     public static int keep(MinecraftServer server, Tribe t, int over) {
@@ -40,7 +43,7 @@ public final class SmokeRack {
         return kept;
     }
 
-    /** Dusk: if the store can't cover the meal, smoked food from the rack makes up what it can. Returns the tribe to feed. */
+    /** Dusk: if the store can't cover the meal, smoked food makes up what it can. Returns the tribe to feed. */
     static Tribe beforeMeal(MinecraftServer server, Tribe t) {
         TribeWorkData data = TribeWorkData.get(server);
         TribeWork w = data.of(t);
@@ -57,10 +60,10 @@ public final class SmokeRack {
         return beforeMeal(server, t);
     }
 
-    /** The Huts tab's line on the rack: "Smoke Rack: 14 of 60 smoked". Empty without a rack. */
+    /** The Huts tab's line on it: "Smoked food: 14 of 60". Empty for a tribe that doesn't smoke. */
     public static String line(MinecraftServer server, Tribe t) {
         if (!has(server, t)) return "";
         int n = TribeRoles.work(server, t).gear().smoked();
-        return "Smoke Rack: " + n + " of " + SmokeRules.CAP + " smoked" + (Firepit.lit(server, t) ? "" : " (firepit not stoked)");
+        return "Smoked food: " + n + " of " + SmokeRules.CAP + (Firepit.lit(server, t) ? "" : " (firepit not stoked)");
     }
 }

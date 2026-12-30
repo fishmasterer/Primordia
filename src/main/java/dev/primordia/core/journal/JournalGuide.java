@@ -249,12 +249,12 @@ public final class JournalGuide {
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
                     "In a town the Hall's Work page sets whole crews (see Crews), and each tool on a job board keeps one citizen at that job. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
             new Page("huts", "Huts", List.of(
-                    "Pick a hut on the Totem's Huts page and click the ground where it should stand. It takes some food. A crafted Hut Stake does the same on foot.",
+                    "Pick a hut on the Totem's Huts page and click the ground where it should stand. It takes some food, and less if you have logs and stone on you or in the Totem's stores. A crafted Hut Stake does the same on foot.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
                     "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.",
                     "To move a hut, sneak and use an empty hand on it, twice. It comes down and you get its stake back, to place again for no food.",
                     "Members sleep in a Den's straw beds and mend overnight, eat at the Larder at dawn, rest at the Mender's Hut when hurt and drum at the Drum Circle for Strength. A Watch Post shoots at raiders and monsters, with your Guards at its foot.",
-                    "A Smoke Rack keeps up to 60 meat and fish that a full store has no room for, while the firepit is stoked. It feeds dusk meals that come up short. Sneak and use a fishing rod on a pond to pin it for your Gatherers.")),
+                    "Your Larder smokes up to 60 meat and fish that a full store has no room for, while the firepit is stoked. It feeds dusk meals that come up short. Sneak and use a fishing rod on a pond to pin it for your Gatherers.")),
             new Page("tribe_tools", "Tools and the fire", List.of(
                     "An Armoury arms your hunters and guards. A club's third hit stuns, an axe hits two foes, a spear is thrown and stops a charge. Pick their weapons on the Work page. Use the Armoury with an empty hand to hang the weapon you wear as a design.",
                     "The Drum Circle has a drum, a flute and a horn, so you needn't bring them to a rival, and kin who play along answer calls you miss.",
@@ -270,7 +270,7 @@ public final class JournalGuide {
                     "Nobody burns, mends or takes down a room. Take its block away and it stops being the hut, but you get a stake that costs no food.")),
             new Page("rivals", "Rival tribes", List.of(
                     "Five other tribes live nearby from the day you found yours. A free tribe that was already here may be one of them. Pick one and a way to win it.",
-                    "Each rival has one meter. Meet its want, play for it, trade and bring gifts to fill it. At 90 it offers to join: use its Totem with an empty hand. Or conquer it: break its Totem and beat its chief.",
+                    "Each rival has one meter. Meet its want, play for it, trade and bring gifts to fill it. Take turns between them: the same thing over and over soon counts for nothing. At 90 it offers to join: use its Totem with an empty hand. Or conquer it: break its Totem and beat its chief.",
                     "A chief fights nobody until you or your kin strike it. Then it fights as a champion: a stagger bar, heavy moves, and a call to its guards at half health. It won't leave its camp. Walk away and it is soon whole again.",
                     "Bring kin to a raid. Each guard goes for one of them, and up to three at a time fight the chief while the rest take on guards. Guards beside their chief are harder to hurt, and they run when it falls.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, stone bricks, a bell and a banner.",
@@ -278,7 +278,7 @@ public final class JournalGuide {
             new Page("rival_music", "Music for a rival tribe", List.of(
                     "A friendly or wary rival listens at once. A hostile one must be fed that day first. Then use its Totem with a Hide Drum. Big tribes also want the Reed Flute and Tusk Horn.",
                     "The chief plays a short beat, then you play it back: [key:ability1] drum, [key:ability2] flute, [key:ability3] horn. Press as each note lands on the ring. Two together: press both. Three notes in four will do.",
-                    "A good song warms a rival by 12, with kin by 20, with a full band by 30, a third of that the second and third time each day. Then it has heard enough. You may fail one call, or two with kin. Fail the song and you get one more try that day.",
+                    "A good song warms a rival by 12, with kin by 20, with a full band by 30, a third of that for the second and third in a row. Then do something else for it before you play again, such as a gift. You may fail one call, or two with kin. Fail the song and you can try again at once.",
                     "Your very first performance opens with three slow lessons that can't fail. If something hits you, the song only pauses and that call starts again.",
                     "Use an instrument on your own Totem to practise. Pass 3 of the 4 songs and you are Rehearsed that day: your gatherers work faster, and your next performance forgives one more slip.")),
             new Page("rival_trade", "Trading with a rival tribe", List.of(
@@ -1156,7 +1156,7 @@ public final class JournalGuide {
                     "A Feast Cake is a meal to share: anyone can take a slice, even when full, and each slice heals your creatures nearby.")),
             new Page("gifts", "Gifts and barter", List.of(
                     "A Gift Bundle wraps items: click them onto it in your inventory. Use it on a player, a wild creature or a rival tribe's Totem to give it. Wild creatures only want food.",
-                    "Three gifts of food a day warm a rival tribe, but gifts alone won't win it. Music does more: rally your kin along to play with you, and a full band of 3 is worth the most.",
+                    "Three gifts of food in a row warm a rival tribe. Then play for it before it takes more. Gifts alone won't win it. Music does more: rally your kin along to play with you, and a full band of 3 is worth the most.",
                     "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
             new Page("outfits", "Outfits", List.of(
                     "Craft a Hide outfit from leather: a Headdress, a Mantle, a Kilt and Wraps. Each piece is armour and takes any dye.",

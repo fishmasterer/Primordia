@@ -67,7 +67,7 @@ usual food, first-build DNA and all.
 - **The room is never touched**: builders don't mend it, raiders can't burn it, packing it up takes no block.
 - **Taking the marker away** (or packing the room up) ends the hut, and the chief gets a stake that costs no food. The
   next marker of that kind in a room uses that stake up instead of food.
-- Racks, stands and the Smoke Rack are furniture already, so they have no marker. A tribe that is a town follows the
+- The Armoury, and an old rack, stand or Smoke Rack, are furniture already, so they have no marker. A tribe that is a town follows the
   town's rules instead (docs/in-world-actions.md, "Hand-built buildings count").
 
 # Five rival camps
@@ -124,3 +124,11 @@ It is only ever offered there: no goal, hint or reward asks for it. Sky picked t
 - The huts are then set out one at a time, each where it stood from the Totem, else at a spot the tribe would pick. One that fits nowhere
   waits on the Huts page. On the old land they go up where they stood.
 - `primordia_tribe_moves` keeps the move until the last hut is set out. A town can't move, and nobody packs up during a raid.
+
+## What a hut costs (30 Dec 2026)
+
+A hut costs food from the Totem. Logs take a quarter off the price, and stone another quarter, each by itself
+(`HutRules.helpItems`, `HutRules.off`): 16 of each for a Den, 12 for a Larder, Mender's Hut or Armoury, 8 for a Watch Post
+or Drum Circle. They are taken when the stake goes down, from the Totem's stores and the chests beside it first and then from
+the chief (`HutHelp`). The Huts page says so. Calling off a hut that never stood gives back the food that was paid and the
+logs and stone. A room dug by hand still costs its whole price in food.

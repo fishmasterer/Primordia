@@ -19,6 +19,9 @@ took the place of three racks, one for each weapon. Code: `core/tribe/Weapon`, `
 - None of this ever happens to a player: stuns, sweeps and set spears are for creatures.
 - Hunters take spears and guards axes until the chief picks otherwise: the button on the Work page, or using the Armoury
   with an empty hand, which goes through the pairs. With the pick missing, a job takes the hardest hitter there is.
+- **Fetching.** A hunter or guard given a weapon, and each of them every morning, walks to the Armoury (or an old rack) and
+  takes it down (`ArmFetch`). It is only shown: at a foe, a raid, the alarm, any order but Work, or after 30 seconds the
+  weapon is in its hands at once.
 - **Designs.** Used with an empty hand while the chief wears a weapon they crafted, the Armoury takes its design: a
   cutting blade makes an axe, a piercing one a spear, a blunt one a club. Kin who carry that kind show the design (if
   they have arms) and hit harder by half of what the design gives a companion, at most 10%. The weapon stays the chief's.
@@ -46,7 +49,7 @@ what lies about, and a fed tribe's Watch Post doubles a raid's warning.
 
 - `tribe_work` v3: a tribe that had a Watch Post before there were racks owns a spear that needs no building.
 - `tribe_work` v4: the first standing rack becomes the Armoury and the first standing instrument stand the Drum Circle, if
-  the tribe has none; blocks and work orders stay as they are. Other racks and stands stay too: they work, can be moved and
+  the tribe has none; blocks and work orders stay as they are. Other racks and stands stay too: each does all of the Armoury's or the Drum Circle's work, can be moved and
   packed up, and no more can be planned. Whom each rack armed becomes the weapon each job takes.
 - Jobs are folded when the tribe is next looked at, not in the save, because a town keeps all nine: counts are added
   together, a member's practice, days served and mastery ranks count for the job that does the work now, and the old
@@ -165,10 +168,12 @@ The brief's optional extras, built after T-b. Code: `core/tribe/SmokeRules`, `Na
   pin it, and again to unpin it; up to 3. Only real spots (3 by 3, 2 deep) within 32 blocks of the Totem, never in
   another side's land. A fisher goes to the nearest pinned spot with fish left first, then finds water as before.
   The Huts tab lists the pins.
-- **Smoke Rack.** A small hut (20 food, one look). The store has no spoiling, so "lasts twice as long" works two ways:
+- **Smoked food.** The Larder's work since 30 Dec 2026. Before that it was a small hut of its own, the Smoke Rack: one
+  that stands stays, smokes with or without a Larder, and no more can be planned. The stock is the tribe's
+  (`TribeGear.smoked`), so none is lost. Nothing smokes in the sea. The store has no spoiling, so "lasts twice as long" works two ways:
   while the firepit is stoked (its 2 logs), meat and fish that hunters and fishers bring to a full store are smoked
-  and kept on the rack, up to 60, instead of being lost; and when a dusk meal comes up short, each smoked point covers
-  2 points of it. Raiders and thieves take from the store, never the rack. The Huts tab shows the stock.
+  and kept, up to 60, instead of being lost; and when a dusk meal comes up short, each smoked point covers
+  2 points of it. Raiders and thieves take from the store, never the smoked food. The Huts tab shows the stock.
 - **Named weapons.** A hunter's 10th kill names its weapon (made from its id, such as "Redfang"); the chief hears
   of it, and the member card shows the name and the kill count. For show only: no fight number changes.
 - **Auto sets a town's Fishers.** With Auto on and a Larder, Auto puts one member on fishing per spot with fish in reach

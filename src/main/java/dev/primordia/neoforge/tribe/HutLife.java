@@ -67,6 +67,7 @@ public final class HutLife {
 
     public static void register() {
         WorldClock.every(SHOT_PERIOD, HutLife::watch);
+        ArmFetch.register();
         NeoForge.EVENT_BUS.addListener(HutLife::arrowHit);
     }
 
@@ -193,8 +194,19 @@ public final class HutLife {
 
     /** The Drum Circle's fire, where the tribe gathers at dusk when it has one. */
     public static Optional<BlockPos> drumCircle(ServerLevel level, Tribe t) {
-        List<Place> d = huts(level, t, HutKind.DRUM_CIRCLE);
+        List<Place> d = all(level, t, HutKind.DRUM_CIRCLE, HutKind.STAND_DRUM, HutKind.STAND_FLUTE, HutKind.STAND_HORN);
         return d.isEmpty() ? Optional.empty() : Optional.of(d.get(0).base());
+    }
+
+    /** Where fighters take their weapons: the Armoury, and the weapon racks from before it. */
+    static List<Place> armouries(ServerLevel level, Tribe t) {
+        return all(level, t, HutKind.ARMOURY, HutKind.RACK_CLUB, HutKind.RACK_AXE, HutKind.RACK_SPEAR);
+    }
+
+    private static List<Place> all(ServerLevel level, Tribe t, HutKind... kinds) {
+        List<Place> out = new ArrayList<>();
+        for (HutKind k : kinds) out.addAll(huts(level, t, k));
+        return out;
     }
 
     // ---- guards ------------------------------------------------------------------------------------------------

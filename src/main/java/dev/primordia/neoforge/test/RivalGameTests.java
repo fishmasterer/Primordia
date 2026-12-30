@@ -452,7 +452,7 @@ public final class RivalGameTests {
     @GameTest(template = "floor", batch = "rivals")
     public static void rivalSavesAndLoads(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        RivalTribe r = Rivals.appear(server, tribe(helper, 1)).get(0).deliver(3, 0).rival().gift().rival();
+        RivalTribe r = Rivals.appear(server, tribe(helper, 1)).get(0).deliver(3, 0).rival().gift(3).rival();
         CompoundTag tag = new RivalSavedData().save(new CompoundTag(), server.registryAccess());
         RivalSavedData d = new RivalSavedData();
         d.put(r);

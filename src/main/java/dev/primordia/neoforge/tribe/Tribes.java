@@ -962,7 +962,7 @@ public final class Tribes {
                     w.task(), w.reason(), w.pinned(), w.best(), w.skills(), w.here(), w.weapon()));
         TribeRoles.Needs n = TribeRoles.needs(server, t, ws);
         List<dev.primordia.neoforge.network.TotemTabsPayload.Hut> huts = new ArrayList<>();
-        for (TribeHuts.HutCard h : TribeHuts.cards(server, t.id()))
+        for (TribeHuts.HutCard h : TribeHuts.cards(server, t.id(), p))
         {
             List<dev.primordia.neoforge.network.TotemTabsPayload.Style> styles = new ArrayList<>();
             for (TribeHuts.StyleCard st : h.styles()) {
@@ -971,7 +971,7 @@ public final class Tribes {
                     mats.add(new dev.primordia.neoforge.network.TotemTabsPayload.Mat(e.getKey(), st.have().getOrDefault(e.getKey(), 0), e.getValue()));
                 styles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Style(st.name(), items(st.missing()), mats));
             }
-            huts.add(new dev.primordia.neoforge.network.TotemTabsPayload.Hut(h.hut(), h.title(), h.effect(), h.built(), h.limit(), h.food(),
+            huts.add(new dev.primordia.neoforge.network.TotemTabsPayload.Hut(h.hut(), h.title(), h.effect(), h.built(), h.limit(), h.food(), h.helped(),
                     items(h.missing()), h.refusal().orElse(""), styles));
         }
         String building = TribeHuts.progress(server, t.id()).map(h -> h.hut().replace('_', ' ') + ": " + h.placed() + "/" + h.total()

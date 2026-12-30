@@ -74,7 +74,7 @@ On the sea floor (`neoforge/tribe/SeaCamp`):
 - **The hearth** is a warm vent: a magma block in the seabed. It needs no logs, and nobody stands on it.
 - **Food:** full Shell Beds, seagrass and kelp. Full Grub Nests feed a tribe in a cave.
 - **Huts** (`core/tribe/ReefHut`): each land hut's first style, cell for cell, in coral, shell and kelp mats, with water in every gap. Blueprint ids end in `_reef` and are made, not stored.
-  There is one style, and no Smoke Rack. An old Hut Stake turns into the right kind where it is used.
+  There is one style, and nothing smokes. An old Hut Stake turns into the right kind where it is used.
 - **Who comes:** raiders of the sea only. No raids from the land, night prowlers or food thieves.
 - **No town:** a Hall is refused (`TownFounding.Refusal.IN_THE_SEA`). The chief raises the Totem on a Nest on land first; a Totem raised off the tribe's
   land takes the land along (`Tribes.moveLand`).

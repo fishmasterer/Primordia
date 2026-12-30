@@ -198,7 +198,7 @@ public final class TribeTools {
         if (h.isEmpty() || !h.get().done() || h.get().kind() != dev.primordia.core.tribe.HutKind.ARMOURY && !h.get().kind().rack()) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);
-        if (h.get().kind() == dev.primordia.core.tribe.HutKind.ARMOURY && hang(p, t.get())) {
+        if (hang(p, t.get())) {
             level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.8f, 1.0f);
             return;
         }

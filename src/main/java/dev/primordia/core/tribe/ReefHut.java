@@ -16,7 +16,7 @@ public final class ReefHut {
     private static final Map<String, String> OPPOSITE = Map.of("north", "south", "south", "north", "east", "west", "west", "east");
 
     /** Whether this hut can be built in water. Nothing smokes there. */
-    public static boolean may(HutKind k) { return !k.old() && k != HutKind.SMOKE_RACK; }
+    public static boolean may(HutKind k) { return !k.old(); }
 
     /** The blueprint id of this hut in the sea. */
     public static String id(HutKind k) { return "primordia:" + k.id() + END; }
