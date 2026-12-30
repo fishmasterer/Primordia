@@ -104,7 +104,7 @@ final class SharedGame: Game {
         state = .starting(Date()); step = alone == nil ? "world" : SoloWorld.latest(workFolder.appendingPathComponent("saves")) == nil ? "making" : nil
         let folder = workFolder, port = bridgePort, alone = alone != nil, wide = Int((lines / 2 * shape).rounded()), high = Int(lines / 2), name = name
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            var problem: String?, make: Process?
+            var problem: String?, make: Start?
             if let mod = Self.mod() {
                 problem = alone ? SoloWorld.make(folder.appendingPathComponent("saves"), mod) : SharedWorld.start(mod)
                 // The server's own file: were it still running with an older one, the two could not talk.
@@ -115,7 +115,10 @@ final class SharedGame: Game {
                 guard let self, case .starting = self.state else { return }
                 self.step = nil
                 if let problem { self.state = .failed(problem); return }
-                do { try make?.run() } catch { log("shared game: \(error)"); self.state = .failed("The game did not start.") }
+                make?.run { [weak self] e in
+                    log("shared game: \(e)")
+                    DispatchQueue.main.async { if let self, self.progress != nil { self.state = .failed("The game did not start.") } }
+                }
             }
         }
     }
@@ -130,7 +133,29 @@ final class SharedGame: Game {
     private static let prism = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PrismLauncher")
     private struct Missing: Error { let what: String }
 
-    private static func prepare(_ d: URL, _ mod: URL, _ given: String, _ port: UInt16, _ alone: Bool, _ wide: Int, _ high: Int) throws -> Process {
+    /// What it takes to start a game.
+    struct Start {
+        let app: URL?
+        let java: URL, folder: URL, out: URL, arguments: [String], environment: [String: String]
+        /// Opened by macOS and not by this app: what this app starts itself counts as part of it, and then every phone hears all the games.
+        /// The launcher in it goes to the folder and writes to the file, which can't be asked of macOS.
+        func run(_ failed: @escaping @Sendable (Error) -> Void) {
+            if let app {
+                let c = NSWorkspace.OpenConfiguration(); c.arguments = arguments; c.activates = false; c.addsToRecentItems = false; c.createsNewApplicationInstance = true
+                c.environment = environment.merging(["PRIMORDIA_FOLDER": folder.path, "PRIMORDIA_OUT": out.path]) { $1 }
+                NSWorkspace.shared.openApplication(at: app, configuration: c) { _, e in if let e { failed(e) } }
+                return
+            }
+            do {
+                let p = Process(), h = try FileHandle(forWritingTo: out)
+                p.executableURL = java; p.currentDirectoryURL = folder; p.standardOutput = h; p.standardError = h; p.standardInput = FileHandle.nullDevice
+                p.arguments = arguments; p.environment = ProcessInfo.processInfo.environment.merging(environment) { $1 }
+                try p.run()
+            } catch { failed(error) }
+        }
+    }
+
+    private static func prepare(_ d: URL, _ mod: URL, _ given: String, _ port: UInt16, _ alone: Bool, _ wide: Int, _ high: Int) throws -> Start {
         // A save of one's own keeps the name it began with: what a player owns there hangs on it.
         let name = alone ? (try? String(contentsOf: d.appendingPathComponent("name.txt"), encoding: .utf8)) ?? given : given
         let f = FileManager.default, solo = Game.folder.appendingPathComponent("minecraft"), mods = d.appendingPathComponent("mods"), jar = mods.appendingPathComponent(mod.lastPathComponent)
@@ -158,9 +183,7 @@ final class SharedGame: Game {
             try? f.copyItem(at: solo.appendingPathComponent("config/primordia-client.toml"), to: d.appendingPathComponent("config/primordia-client.toml"))
         }
         let out = d.appendingPathComponent("out.txt"); f.createFile(atPath: out.path, contents: nil)
-        let p = Process(), h = try FileHandle(forWritingTo: out)
         let java = try java()
-        p.executableURL = try ownApp(d) ?? java; p.currentDirectoryURL = d; p.standardOutput = h; p.standardError = h; p.standardInput = FileHandle.nullDevice
         // The same as Prism would run, with a name in place of an account.
         let join = alone ? ["--quickPlaySingleplayer", SoloWorld.latest(d.appendingPathComponent("saves")) ?? ""] : ["--quickPlayMultiplayer", "127.0.0.1:\(SharedWorld.port)"]
         let start = ["-XstartOnFirstThread", "-Xmx3g", "-Xms512m", "-XX:+UnlockDiagnosticVMOptions", "-XX:-UseBASE64Intrinsics"] + Bridge.javaArguments(port)
@@ -170,9 +193,8 @@ final class SharedGame: Game {
             "--uuid", offlineID(name), "--accessToken", "0", "--userType", "legacy", "--versionType", "release",
             "--fml.neoForgeVersion", neoForge, "--fml.fmlVersion", "4.0.45", "--fml.mcVersion", minecraft, "--fml.neoFormVersion", "20240808.144430",
             "--launchTarget", "forgeclient", "--width", "\(wide)", "--height", "\(high)"]
-        p.environment = ProcessInfo.processInfo.environment.merging(["PRIMORDIA_JAVA": java.deletingLastPathComponent().deletingLastPathComponent().path]) { $1 }
-        p.arguments = start + game + join
-        return p
+        return Start(app: try ownApp(d), java: java, folder: d, out: out, arguments: start + game + join,
+                     environment: ["PRIMORDIA_JAVA": java.deletingLastPathComponent().deletingLastPathComponent().path])
     }
     private static let minecraft = "1.21.1", neoForge = "21.1.268"
     /// This player's game as an app of its own. macOS takes sound by app, and every plain `java` is the same one to it: each phone then hears all the games.
@@ -180,11 +202,11 @@ final class SharedGame: Game {
         guard let launcher = Bundle.main.url(forResource: "java-launcher", withExtension: nil) else { log("shared game: no launcher, so games may hear each other"); return nil }
         let f = FileManager.default, c = d.appendingPathComponent("Primordia.app/Contents"), exe = c.appendingPathComponent("MacOS/java")
         let id = "local.primordia.game." + d.lastPathComponent.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? String($0) : "-" }.joined()
-        let info: [String: Any] = ["CFBundleIdentifier": id, "CFBundleName": "Primordia", "CFBundleExecutable": "java", "CFBundlePackageType": "APPL", "NSHighResolutionCapable": true]
+        let info: [String: Any] = ["CFBundleIdentifier": id, "CFBundleName": "Primordia", "CFBundleExecutable": "java", "CFBundlePackageType": "APPL", "NSHighResolutionCapable": true, "LSAppNapIsDisabled": true]
         try f.createDirectory(at: exe.deletingLastPathComponent(), withIntermediateDirectories: true)
         try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: c.appendingPathComponent("Info.plist"))
         if !f.contentsEqual(atPath: launcher.path, andPath: exe.path) { try? f.removeItem(at: exe); try f.copyItem(at: launcher, to: exe) }
-        return exe
+        return d.appendingPathComponent("Primordia.app")
     }
     private static func java() throws -> URL {
         for s in ["java/java-runtime-delta/jre.bundle/Contents/Home/bin/java", "java/java-runtime-delta/bin/java"] {
