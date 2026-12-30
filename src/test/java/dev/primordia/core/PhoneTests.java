@@ -74,7 +74,8 @@ public final class PhoneTests {
 
         m = PhoneWire.read("{\"t\":\"view\",\"gui\":3,\"scheme\":\"tap\"}").orElse(null);
         check("a view says how the world is touched", m instanceof View v && v.gui() == 3 && v.scheme() == Scheme.TAP);
-        check("a view may leave both as they are", PhoneWire.read("{\"t\":\"view\"}").orElse(null) instanceof View v3 && v3.gui() == 0 && v3.scheme() == null);
+        check("a view may leave both as they are", PhoneWire.read("{\"t\":\"view\"}").orElse(null) instanceof View v3 && v3.gui() == 0 && v3.scheme() == null && !v3.card());
+        check("a view says that the phone knows the card", PhoneWire.read("{\"t\":\"view\",\"card\":true}").orElse(null) instanceof View v4 && v4.card());
 
         fingers();
         words();

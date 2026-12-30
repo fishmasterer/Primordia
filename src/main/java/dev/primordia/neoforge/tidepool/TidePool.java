@@ -58,6 +58,7 @@ public final class TidePool {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TidePool::tick);
+        NeoForge.EVENT_BUS.addListener(TidePool::commands);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, TidePool::respawned);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, TidePool::incomingDamage);
         NeoForge.EVENT_BUS.addListener(TidePool::changeTarget);
@@ -337,6 +338,7 @@ public final class TidePool {
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
         Notify.event(p, "tidepool", "tidepool.tide_pool.generation_species_hatched_in", hatchling.generation());
+        com.mojang.logging.LogUtils.getLogger().info("{} started a new generation ({}) at {}", p.getScoreboardName(), hatchling.generation(), nest != null ? "the Nest at " + nest.getBlockPos().toShortString() : p.blockPosition().toShortString());
         if (waiting > 0 && staying == 0) Notify.news(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_waits_in_nest");
         else if (waiting == 0 && staying > 0) Notify.news(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_stays_until_return");
         else if (waiting > 0) Notify.news(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_wait_in_nest", waiting);
@@ -355,14 +357,7 @@ public final class TidePool {
         Optional<Genome> parent = data(p).parent();
         if (parent.isPresent()) {
             // A new generation whose pool is gone: it never grew up, so the parent's body simply carries on.
-            PlayerForm form = Forms.get(p);
-            set(p, SpawnlingData.NONE);
-            p.setData(Primordia.FORM, new PlayerForm(parent, Stage.CREATURE, form.speciesId(), form.founderGenome(), form.born()));
-            Stages.recordSpecies(p);
-            Forms.applyStats(p);
-            p.refreshDimensions();
-            Forms.sync(p);
-            syncProgress(p);
+            carryOn(p, parent.get());
             Notify.news(p, Notify.Tone.HINT, "tidepool.tide_pool.pool_gone_so_are");
             return;
         }
@@ -370,6 +365,51 @@ public final class TidePool {
         p.setData(Primordia.FORM, PlayerForm.HUMAN);
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
         Notify.news(p, Notify.Tone.HINT, "tidepool.tide_pool.pool_gone_so_hatched");
+    }
+
+    /** Ends a new generation that hasn't grown up: the land body it was laid by carries on, in the furthest stage it had reached. */
+    private static void carryOn(ServerPlayer p, Genome parent) {
+        PlayerForm form = Forms.get(p);
+        Mates.forget(p);
+        set(p, SpawnlingData.NONE);
+        p.setData(Primordia.FORM, new PlayerForm(Optional.of(parent), Stage.CREATURE, form.speciesId(), form.founderGenome(), form.born()));
+        Stages.restoreFurthest(p);
+        Stages.recordSpecies(p);
+        Forms.applyStats(p);
+        p.refreshDimensions();
+        Forms.sync(p);
+        syncProgress(p);
+    }
+
+    /**
+     * Undoes a new generation that was started by accident ({@code /primordia generation undo}): the player is back in their own body, by the Nest it was
+     * started at. What they ate and earned as a Spawnling stays, as it would have ashore. False if they aren't the Spawnling of a new generation.
+     */
+    public static boolean undoNewGeneration(ServerPlayer p) {
+        Optional<Genome> parent = data(p).parent();
+        if (!isSpawnling(p) || parent.isEmpty()) return false;
+        carryOn(p, parent.get());
+        p.setHealth(p.getMaxHealth());
+        BlockPos home = p.getRespawnPosition();
+        ServerLevel level = p.server.getLevel(p.getRespawnDimension());
+        if (home != null && level != null) p.teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.5, p.getYRot(), 0);
+        Notify.event(p, "tidepool", "tidepool.tide_pool.taken_back");
+        com.mojang.logging.LogUtils.getLogger().info("The new generation of {} was undone", p.getScoreboardName());
+        return true;
+    }
+
+    private static void commands(net.neoforged.neoforge.event.RegisterCommandsEvent e) {
+        e.getDispatcher().register(net.minecraft.commands.Commands.literal("primordia").requires(s -> s.hasPermission(2))
+                .then(net.minecraft.commands.Commands.literal("generation").then(net.minecraft.commands.Commands.literal("undo")
+                        .then(net.minecraft.commands.Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player()).executes(c -> {
+                            ServerPlayer p = net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player");
+                            if (!undoNewGeneration(p)) {
+                                c.getSource().sendFailure(Component.literal(p.getScoreboardName() + " isn't the Spawnling of a new generation"));
+                                return 0;
+                            }
+                            c.getSource().sendSuccess(() -> Component.literal(p.getScoreboardName() + " is back in their own body"), true);
+                            return 1;
+                        })))));
     }
 
     // ---- the body ------------------------------------------------------------------------------------------

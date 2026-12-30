@@ -1,7 +1,9 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.logging.LogUtils;
+import dev.primordia.core.tidepool.SwimParts;
 import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.neoforge.tidepool.TidePool;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -244,6 +246,8 @@ final class TouchShots {
         editors(mc);
         creature(mc);
         maps(mc);
+        spawnling(mc);
+        gone(mc);
     }
 
     private static void world(Minecraft mc) {
@@ -338,6 +342,7 @@ final class TouchShots {
         press("key.primordia.journal");
         shot(mc, "05-journal");
         check("the Journal's button opens it", () -> mc.screen instanceof JournalScreen);
+        check("and the phone is told where its tabs are", () -> state.contains("\"busy\":[["));
         drag(at(0.7, 0.7), at(0.7, 0.3));
         shot(mc, "06-journal-swiped");
         close(mc);
@@ -519,6 +524,59 @@ final class TouchShots {
         press("key.primordia.stance");
         check("the buttons are renamed with the stance", () -> ClientForms.self().isEmpty() || state.contains("\"name\":\"Dance\""));
         press("key.primordia.stance");
+    }
+
+    /** The choice of a part by its tile, and the mark of a mate, in the pool of the Tide Pool's own pictures. */
+    private static void spawnling(Minecraft mc) {
+        server(mc, p -> {
+            p.serverLevel().setDayTime(6000);
+            p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            p.teleportTo(p.serverLevel(), PoolShots.AT.getX(), PoolShots.AT.getY() + 3, PoolShots.AT.getZ(), 0, 30);
+        });
+        step(40, () -> {});
+        server(mc, p -> PoolShots.dig(p.serverLevel()));
+        step(40, () -> {});
+        server(mc, p -> {
+            if (!TidePool.startInSea(p, PoolShots.AT)) throw new IllegalStateException("no pool to start in");
+            PoolShots.grow(p, 1);
+        });
+        step(300, () -> say("{\"t\":\"view\",\"gui\":3,\"scheme\":\"crosshair\",\"card\":true}"));
+        server(mc, p -> {
+            TidePool.set(p, TidePool.data(p).withOffers(SwimParts.withOffer(SwimParts.withOffer(0, 1), 2)));
+            TidePool.syncProgress(p);
+        });
+        step(20, () -> {});
+        shot(mc, "29-two-parts");
+        check("the phone is told where the two parts are", () -> TidePoolHud.tiles().length == 2 && state.contains("\"card\":[["));
+        step(1, () -> from = ClientState.spawnling.offer());
+        step(8, () -> ptr("down", tileOf(0)[0], tileOf(0)[1], 0));
+        step(1, () -> ptr("move", 0.5, 0.9, 0));
+        step(1, () -> ptr("up", 0.5, 0.9, 0));
+        check("a finger that slides off a part chooses nothing", () -> ClientState.spawnling.offer() == from);
+        tap(() -> tileOf(1));
+        check("a tap on a part chooses it", () -> ClientState.spawnling.offer() != from);
+        server(mc, p -> {
+            TidePool.set(p, TidePool.data(p).withOffers(0));
+            TidePool.syncProgress(p);
+            // One ahead and to the side, as a call would bring it.
+            var mate = dev.primordia.neoforge.tidepool.MicroSwimmer.createMate(p.serverLevel(), p.getEyePosition().add(1.5, 0.4, 6), dev.primordia.neoforge.form.Forms.genome(p).orElseThrow(), p);
+            p.serverLevel().addFreshEntity(mate);
+            dev.primordia.neoforge.tidepool.Mates.waitFor(p, mate);
+        });
+        step(20, () -> {});
+        check("the game knows whose mate it is", () -> MateMark.mine(mc) != null);
+        shot(mc, "30-mate-in-sight");
+        step(4, () -> say("{\"t\":\"look\",\"dx\":130,\"dy\":0}"));
+        shot(mc, "31-mate-out-of-sight");
+        close(mc);
+    }
+
+    private static double[] tileOf(int i) {
+        double[] t = TidePoolHud.tiles()[i];
+        return new double[] {t[0] + t[2] / 2, t[1] + t[3] / 2};
+    }
+
+    private static void gone(Minecraft mc) {
         step(10, () -> say("{\"t\":\"move\",\"x\":0,\"y\":1}"));
         step(5, () -> {
             try {

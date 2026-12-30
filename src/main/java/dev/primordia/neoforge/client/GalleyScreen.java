@@ -54,7 +54,7 @@ import java.util.Set;
  * Larder beside it, small words over them and no panel. The server checks what is asked for and says how things stand.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
-public class GalleyScreen extends Screen implements CampView.Shown {
+public class GalleyScreen extends Screen implements CampView.Shown, Busy {
     private static final int EDGE = 9, WHITE = 0xFFFFFAEA, SOFT = 0xFFCDBF9F, GOLD = 0xFFF0C766, GOOD = 0xFF8FD08A, BAD = 0xFFF09A7C;
     /** Below this width the button stands beside the dish's name, clear of what the dish needs. */
     private static final int NARROW = 420;
@@ -312,6 +312,11 @@ public class GalleyScreen extends Screen implements CampView.Shown {
             if (my > high[1] * h && my < low[1] * h + 4 && Math.abs(mx - low[0] * w) < tall / 2) return m;
         }
         return null;
+    }
+
+    @Override
+    public void busy(Places to) {
+        for (Spot s : laid) to.fine(s.x(), s.y(), s.w(), s.h());
     }
 
     @Override

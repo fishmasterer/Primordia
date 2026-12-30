@@ -44,6 +44,8 @@ public final class Touch {
     /** For pictures: as if a phone were connected. */
     static boolean shown;
     static TouchWords.Scheme scheme = TouchWords.Scheme.CROSSHAIR;
+    /** Whether this phone passes on a finger on the state's `card`, whatever its scheme. */
+    static boolean card;
 
     /** The screen that is touched, and the finger on it. */
     @Nullable private static Screen on;
@@ -58,6 +60,11 @@ public final class Touch {
     /** Whether the game is played by touch now. */
     public static boolean on() {
         return shown || PhoneBridge.connected();
+    }
+
+    /** Whether a second press on something that asks twice is meant, this long after the first: two quick taps of a finger are one. */
+    public static boolean meant(long after) {
+        return !on() || after >= 800;
     }
 
     /** Whether a tap stands for one with Shift held ({@link Slides#holdIsShift}). */

@@ -758,6 +758,21 @@ public final class TidePoolGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void newGenerationByAccidentIsUndone(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = landOwner(helper);
+        var before = Forms.get(p);
+        helper.assertFalse(TidePool.undoNewGeneration(p), "Nothing to undo on land");
+        helper.assertTrue(TidePool.startNewGeneration(p, nest(helper)), "Starts a new generation");
+        helper.assertTrue(TidePool.undoNewGeneration(p), "It is undone");
+        helper.assertTrue(Forms.get(p).equals(before), "Everything of the body and its stage is as it was: " + Forms.get(p));
+        helper.assertFalse(TidePool.data(p).newGeneration(), "No parent is kept");
+        helper.assertTrue(p.getHealth() == p.getMaxHealth() && p.blockPosition().closerThan(helper.absolutePos(NEST), 3), "Well, and by the Nest: " + p.blockPosition());
+        helper.assertTrue(TidePool.newGenerationBlocked(p, nest(helper)).isEmpty(), "And may start one again");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tide_pool_gone_b")
     public static void newGenerationWithoutAPoolReturnsToItsBody(GameTestHelper helper) {
         pool(helper);

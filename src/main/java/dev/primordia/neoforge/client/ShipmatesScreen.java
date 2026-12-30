@@ -44,7 +44,7 @@ import java.util.UUID;
  * small words over them and no panel. Crew has everyone gathered at the table. Each job is a page that looks at whoever does it, where it is
  * done; there the best of your other creatures step up to be chosen from. The server checks everything asked for and sends the facts again.
  */
-public class ShipmatesScreen extends Screen implements CampView.Shown {
+public class ShipmatesScreen extends Screen implements CampView.Shown, Busy {
     private static final int EDGE = 9, WHITE = 0xFFFFFAEA, SOFT = 0xFFCDBF9F, GOLD = 0xFFF0C766, BAD = 0xFFF09A7C;
     private static final UUID NONE = new UUID(0, 0);
 
@@ -438,6 +438,11 @@ public class ShipmatesScreen extends Screen implements CampView.Shown {
         Tidepool.click();
         chosen = id;
         rebuildWidgets();
+    }
+
+    @Override
+    public void busy(Places to) {
+        for (Spot s : pressable) to.fine(s.x(), s.y(), s.w(), s.h());
     }
 
     @Override

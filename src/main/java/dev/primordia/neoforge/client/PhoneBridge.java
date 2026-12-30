@@ -77,6 +77,11 @@ public final class PhoneBridge {
     private static long frame, downAt = -1;
     private static Screen seen;
     private static String lastState = "";
+    /** Where the screen has something to tap, on which screen, and how many ticks ago that was looked at. */
+    private static JsonArray busy;
+    private static Screen busyOn;
+    private static int busyFor;
+    private static final int BUSY_TICKS = 5;
     private static boolean away;
 
     public static boolean on() {
@@ -279,6 +284,7 @@ public final class PhoneBridge {
 
     private static void greet(Link l) {
         if (link != l || !l.greeted) return;
+        Touch.card = false; // this phone says it itself
         JsonObject hello = new JsonObject();
         hello.addProperty("t", "hello");
         hello.addProperty("v", PhoneWire.VERSION);
@@ -296,6 +302,8 @@ public final class PhoneBridge {
         caps.add("world_ptr");
         caps.add("scheme");
         caps.add("buttons");
+        caps.add("busy");
+        caps.add("card");
         caps.add("away");
         hello.add("caps", caps);
         l.say(hello.toString());
@@ -348,6 +356,7 @@ public final class PhoneBridge {
             case PhoneWire.Press v -> press(mc, v.code(), v.mods());
             case PhoneWire.View v -> {
                 if (v.scheme() != null) Touch.scheme = v.scheme();
+                if (v.card()) Touch.card = true;
                 if (v.gui() > 0 && mc.options.guiScale().get() != v.gui()) {
                     mc.options.guiScale().set(v.gui());
                     mc.resizeDisplay();
@@ -529,6 +538,24 @@ public final class PhoneBridge {
         if (s == null) o.add("screen", com.google.gson.JsonNull.INSTANCE);
         else o.addProperty("screen", s.getClass().getSimpleName());
         o.addProperty("kind", kind(mc, s));
+        // Looked at a few times a second, or at once on a new screen: a list that is swiped along would say it every tick.
+        if (s == null) busy = null;
+        else if (busy == null || s != busyOn || ++busyFor >= BUSY_TICKS) {
+            busy = Busy.of(s);
+            busyFor = 0;
+        }
+        busyOn = s;
+        if (busy != null) o.add("busy", busy);
+        double[][] tiles = s == null ? TidePoolHud.tiles() : new double[0][];
+        if (tiles.length > 0) {
+            JsonArray card = new JsonArray();
+            for (double[] t : tiles) {
+                JsonArray one = new JsonArray();
+                for (double d : t) one.add(Math.round(d * 1000) / 1000.0);
+                card.add(one);
+            }
+            o.add("card", card);
+        }
         String ctx = mc.player == null ? null : ctx();
         if (ctx == null) o.add("ctx", com.google.gson.JsonNull.INSTANCE);
         else o.addProperty("ctx", ctx);

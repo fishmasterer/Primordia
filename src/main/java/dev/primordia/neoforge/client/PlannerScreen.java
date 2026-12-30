@@ -48,7 +48,7 @@ import java.util.function.Supplier;
  * A city the town holds is far away, so it is drawn as a map with north at the top, and so is the town where the player can't see all of it.
  * The server checks everything and sends the screen again.
  */
-public class PlannerScreen extends Screen implements Slides {
+public class PlannerScreen extends Screen implements Slides, Busy {
     private static final Theme T = Theme.CIV;
     private static final int GAP = 4;
     /** The strip's pictures at their largest, its room round them, and the gap before the last two. */
@@ -679,6 +679,13 @@ public class PlannerScreen extends Screen implements Slides {
         if (world) return PlannerView.at(mx / width, my / height, shown());
         CityPlan.Plot p = map.at(mx - midX(), my - midY());
         return p != null && village() && p.ring() > 1 ? null : p;
+    }
+
+    @Override
+    public void busy(Places to) {
+        to.gui(strip());
+        to.gui(plate());
+        if (!menu.isEmpty()) to.gui(card);
     }
 
     @Override

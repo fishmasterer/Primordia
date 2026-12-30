@@ -332,6 +332,7 @@ public class YardScreen extends Screen implements YardView.Over, Slides {
     private void twice(String key, boolean can, Runnable run) {
         word(sure.equals(key) ? "sure" : key, can, () -> {
             boolean again = sure.equals(key);
+            if (again && !Touch.meant(Util.getMillis() - sureAt)) return;
             sure = again ? "" : key;
             sureAt = Util.getMillis();
             if (again) run.run();

@@ -33,7 +33,7 @@ import java.util.Optional;
  *
  * <p>Everything is laid out as it is drawn, and what can be pressed is noted then ({@link #hits}).
  */
-public class TestMenuScreen extends Screen {
+public class TestMenuScreen extends Screen implements Busy {
     static final int GOLD = 0xFFF0D08C, LIT = 0xFFFFE29A, SOFT = 0xFFD9C9A4, DIM = 0xFFA08A6C, WHITE = 0xFFFFFAEA, EXPECT = 0xFF9FE6D6, OK = 0xFF8FE07C, BAD = 0xFFFF8A6A;
     private static final int INK = 0xFF33200F, LINE = 0xFF140D0B, RULE = 0x59C8B18A;
     private static final int TEXT = 10, BUTTON = 14, TOP = 25;
@@ -489,6 +489,11 @@ public class TestMenuScreen extends Screen {
     }
 
     // ---- pressing -----------------------------------------------------------------------------------------------
+
+    @Override
+    public void busy(Places to) {
+        for (Hit h : hits) to.gui(h.x(), h.y(), h.w(), h.h());
+    }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {

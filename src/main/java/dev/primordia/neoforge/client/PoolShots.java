@@ -31,7 +31,7 @@ final class PoolShots {
     private PoolShots() {}
 
     /** The pool's middle, high over the land, and the half-width and depth of its water. */
-    private static final BlockPos AT = new BlockPos(400, 180, 400);
+    static final BlockPos AT = new BlockPos(400, 180, 400);
     private static final int HALF = 24, DEEP = 8;
 
     private static PlayerForm form;
@@ -136,7 +136,7 @@ final class PoolShots {
     }
 
     /** A box of sand with water in it, a flat middle, and ledges with weeds and coral that climb to a shore all round. */
-    private static void dig(ServerLevel level) {
+    static void dig(ServerLevel level) {
         // Sand needs something under it, or the floor of a pool in the sky falls out.
         for (BlockPos b : BlockPos.betweenClosed(AT.offset(-HALF - 6, -DEEP - 2, -HALF - 6), AT.offset(HALF + 6, -DEEP - 2, HALF + 6))) level.setBlock(b, Blocks.STONE.defaultBlockState(), 2);
         fill(level, HALF + 6, -DEEP - 1, 0, Blocks.SAND);
@@ -163,7 +163,7 @@ final class PoolShots {
     }
 
     /** To a growth step, near the bottom and looking along it. */
-    private static void grow(ServerPlayer p, int step) {
+    static void grow(ServerPlayer p, int step) {
         clear(p);
         TidePool.set(p, TidePool.data(p).withGrowth(TidePoolRules.growthFor(step)));
         Forms.applyStats(p);

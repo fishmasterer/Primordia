@@ -38,7 +38,7 @@ import java.util.Set;
  *
  * <p>Opened by the Creature Journal item or the J key; the server sends the pages ({@link JournalPages.Snapshot}) each time.
  */
-public class JournalScreen extends Screen implements Slides {
+public class JournalScreen extends Screen implements Slides, Busy {
     public enum Tab {
         YOU("you"), HOME("home"), PACK("pack"), SPECIES("species"), PARTS("parts"), GUIDE("guide"), LINEAGE("lineage"), PLANETS("planets"), RELICS("relics"),
         CATALOGUE("catalogue"), DEEDS("deeds"), NEWS("news"), CROWN("crown"), RULERS("rulers"), SEARCH("search");
@@ -700,6 +700,11 @@ public class JournalScreen extends Screen implements Slides {
     }
 
     // ---- input -----------------------------------------------------------------------------------------------
+
+    @Override
+    public void busy(Places to) {
+        for (Link l : links) to.gui(l.r());
+    }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {

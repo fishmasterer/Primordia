@@ -44,6 +44,8 @@ public class MicroSwimmer extends CreatureEntity {
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(MicroSwimmer.class, EntityDataSerializers.INT);
     /** Whether it is aimed at by its bare body, without {@link SwimHunting#AIM} (see {@link #aimedFinely}). */
     private static final EntityDataAccessor<Boolean> FINE_AIM = SynchedEntityData.defineId(MicroSwimmer.class, EntityDataSerializers.BOOLEAN);
+    /** The Spawnling a mate waits for, for that player's own screen. */
+    private static final EntityDataAccessor<java.util.Optional<java.util.UUID>> WAITS_FOR = SynchedEntityData.defineId(MicroSwimmer.class, EntityDataSerializers.OPTIONAL_UUID);
     private int dryTicks;
     /** For a mate ({@link Mates}): the Spawnling it waits for. Null for ordinary micro-swimmers. */
     private java.util.UUID mateOf;
@@ -66,6 +68,7 @@ public class MicroSwimmer extends CreatureEntity {
     public static MicroSwimmer createMate(ServerLevel level, Vec3 pos, dev.primordia.core.genome.Genome body, ServerPlayer owner) {
         MicroSwimmer m = new MicroSwimmer(Primordia.MICRO_SWIMMER.get(), level);
         m.mateOf = owner.getUUID();
+        m.entityData.set(WAITS_FOR, java.util.Optional.of(owner.getUUID()));
         m.entityData.set(FINE_AIM, true);
         m.moveTo(pos.x, pos.y, pos.z, level.random.nextFloat() * 360, 0);
         m.setGenome(body);
@@ -89,11 +92,17 @@ public class MicroSwimmer extends CreatureEntity {
         return p.getUUID().equals(mateOf);
     }
 
+    /** The same on the client, which only knows what is sent to it. */
+    public boolean waitsFor(net.minecraft.world.entity.player.Player p) {
+        return entityData.get(WAITS_FOR).filter(p.getUUID()::equals).isPresent();
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(KIND, Kind.GRAZER.ordinal());
         b.define(FINE_AIM, false);
+        b.define(WAITS_FOR, java.util.Optional.empty());
     }
 
     @Override

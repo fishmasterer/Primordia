@@ -23,7 +23,7 @@ import java.util.UUID;
  * the lead and remove members (removing asks twice). The member list scrolls, so every button stays on screen
  * however large the GUI scale is.
  */
-public class TeamScreen extends Screen {
+public class TeamScreen extends Screen implements Busy {
     /** The latest team the server sent, kept so the screen opens with something while it asks for an update. */
     static TeamInfoPayload last = TeamInfoPayload.NONE;
 
@@ -145,6 +145,11 @@ public class TeamScreen extends Screen {
     private int[] moveButton(TeamInfoPayload.Member m, int x, int y, int w) {
         int moveW = 52, my = y + (CARD - MINI_H) / 2;
         return new int[] {(controls(m) ? miniButtons(x, y, w)[0][0] - 3 : x + w - 6) - moveW, my, moveW};
+    }
+
+    @Override
+    public void busy(Places to) {
+        to.gui(frame());
     }
 
     @Override

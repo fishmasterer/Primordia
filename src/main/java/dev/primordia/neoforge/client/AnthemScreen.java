@@ -22,7 +22,7 @@ import java.util.function.Function;
  * Writes a town's anthem: a sheet of 16 steps by 25 pitches, one note a step, with its tempo, lead, drums and what is heard
  * under it beside. Play it is heard by the writer alone; Keep it makes it the town's.
  */
-public class AnthemScreen extends Screen implements Slides {
+public class AnthemScreen extends Screen implements Slides, Busy {
     private static final Theme T = Theme.CIV;
     private static final int W = 400, H = 226, CELL_W = 14, CELL_H = 6, SIDE_W = 120;
     private static final int LINE = 0xFFB9A884, SHEET = 0xFFE9DEC4, DARK = 0xFFDCCFB0, NOTE = 0xFF3A6EA5, HEAD = 0x553E8E4E;
@@ -189,6 +189,11 @@ public class AnthemScreen extends Screen implements Slides {
         if (steps.get(step) == pitch) return;
         steps.set(step, pitch);
         change(steps);
+    }
+
+    @Override
+    public void busy(Places to) {
+        to.gui(gridX(), gridY(), Anthem.STEPS * CELL_W, Anthem.PITCHES * CELL_H);
     }
 
     @Override

@@ -51,7 +51,7 @@ public final class PhoneWire {
     public record Press(int code, int mods) implements Msg {}
 
     /** How the phone plays: the GUI scale it would like, 1 to 6 or 0 to leave it, and how it touches the world, or null to leave that. */
-    public record View(int gui, TouchWords.Scheme scheme) implements Msg {}
+    public record View(int gui, TouchWords.Scheme scheme, boolean card) implements Msg {}
 
     /** The phone has dropped out, or is back. The app is still there. */
     public record Away(boolean on) implements Msg {}
@@ -80,7 +80,7 @@ public final class PhoneWire {
                     case "crosshair" -> TouchWords.Scheme.CROSSHAIR;
                     case "tap", "dpad" -> TouchWords.Scheme.TAP;
                     default -> null;
-                });
+                }, flag(o, "card"));
                 case "away" -> new Away(flag(o, "on"));
                 default -> null;
             });

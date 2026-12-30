@@ -32,7 +32,7 @@ import java.util.List;
  * that hold its level. A Living planet has two more: the colours of its sky and
  * water, and whether it is the town's sanctuary and what lives there. Every button sends one act; the server checks it and sends the screen again.
  */
-public class ColonyScreen extends Screen {
+public class ColonyScreen extends Screen implements Busy {
     private static final Theme T = Theme.VOYAGE;
     private static final int W = 360, H = 226, TAB_W = 62, TAB_H = 18, CELL = 15, CELL_W = 21, CELLS = 7;
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFF2C14E, BAD = 0xFFFF8A6A;
@@ -290,6 +290,12 @@ public class ColonyScreen extends Screen {
     private Tidepool.Rect tab(int i) {
         Tidepool.Rect f = frame();
         return new Tidepool.Rect(f.x() + 12 + i * (TAB_W + 4), f.y() + 24, TAB_W, TAB_H);
+    }
+
+    @Override
+    public void busy(Places to) {
+        for (int i = 0; i < tabs().size(); i++) to.gui(tab(i));
+        to.gui(frame());
     }
 
     @Override
