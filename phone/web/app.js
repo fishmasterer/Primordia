@@ -240,8 +240,9 @@ $('quality').addEventListener('click', () => {
 // Turning the phone, or the browser's bars coming and going. Not every pixel of it: the game window follows.
 let settle = 0; addEventListener('resize', () => { clearTimeout(settle); settle = setTimeout(() => { if (!$('qrow').hidden) sendPicture(); }, 1500); });
 
-const HOW = { Crosshair: 'Buttons attack and use what the crosshair is on.', Tap: 'Tap a thing to use it, hit it or build on it. Hold to break.' };
-function showControls() { $('aim').textContent = controls.aimName(); $('how').textContent = HOW[controls.aimName()]; $('walk').textContent = controls.walkName(); $('lookspeed').textContent = controls.speedName(); $('runkey').textContent = controls.runName(); }
+const HOW = { Crosshair: 'Buttons attack and use what the crosshair is on.', Tap: 'Tap a thing to use it, hit it or build on it. Hold to break.',
+  held: 'Tap to hit a creature, or to use a block or build on it. Hold a creature or person to greet, feed, trade or ride. Hold a block to break it.' };
+function showControls() { $('aim').textContent = controls.aimName(); $('how').textContent = HOW[controls.aimName() === 'Tap' && controls.holdUses() ? 'held' : controls.aimName()]; $('walk').textContent = controls.walkName(); $('lookspeed').textContent = controls.speedName(); $('runkey').textContent = controls.runName(); }
 $('tocontrols').addEventListener('click', () => { $('sheet').hidden = true; showControls(); $('csheet').hidden = false; });
 $('aim').addEventListener('click', () => { controls.nextAim(); showControls(); });
 $('walk').addEventListener('click', () => { controls.nextWalk(); showControls(); });

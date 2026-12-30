@@ -412,6 +412,8 @@ function Controls(tell, picture, spark) {
     },
     speedName: () => speed, nextSpeed() { speed = next(Object.keys(SPEEDS), speed); store('turning', speed); return speed; },
     runName: () => runKey ? 'On' : 'Off', nextRun() { runKey = !runKey; store('runkey', runKey ? '1' : ''); setRun(false); draw(); },
+    /** Whether a finger held on a creature uses it, and a tap hits it. In older games it was the other way round. */
+    holdUses: () => caps.includes('hold_use'),
     aimName: () => taps ? 'Tap' : 'Crosshair', walkName: () => byArrows ? 'Arrows' : 'Stick',
     nextAim: () => pick(!taps, byArrows), nextWalk: () => pick(taps, !byArrows),
     /** Android's Back button: closes what is open here, or is Escape in the game. */

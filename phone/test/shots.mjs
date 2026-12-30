@@ -16,6 +16,7 @@ const screens = {
   unreachable: `wanted = true; $('start').hidden = true; pc = null; misses = 3; const f = connect; connect = () => {}; lost();`,
   failed: `wanted = true; $('start').hidden = true; showState({state:'failed', text:'Another game is open on the Mac. Close it there first.'});`,
   closed: `wanted = true; $('start').hidden = true; showState({state:'closed'});`,
+  holduse: play + bridge('world', 'afoot') + `controls.receive({ t: 'hello', caps: ['world_ptr', 'dig', 'hold_use'], keys: [] }); controls.nextAim(); showControls(); $('csheet').hidden = false;`,
   digging: play + bridge('world', 'afoot') + `controls.receive({ t: 'hello', caps: ['world_ptr', 'dig'], keys: [] }); controls.nextAim(); document.getElementById('ring').style.cssText = 'left:60%;top:56%;--dug:0.5'; document.getElementById('ring').className = 'dig';`,
   tapscheme: play + bridge('world', 'afoot') + 'controls.nextAim();', arrows: play + bridge('world', 'afoot') + 'controls.nextAim(); controls.nextWalk();', moving: play + bridge('world', 'afoot') + 'controls.arrange();', schemes: play + bridge('world', 'afoot') + `$('menu').click(); $('tocontrols').click();`,
   afoot: play + bridge('world', 'afoot'), helm: play + bridge('world', 'helm'), downed: play + bridge('world', 'downed'), screen: play + bridge('container', null, true), controlsmenu: play + bridge('world', 'afoot') + `$('menu').click();`,
