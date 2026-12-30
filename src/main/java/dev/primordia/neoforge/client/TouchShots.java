@@ -299,6 +299,48 @@ final class TouchShots {
         step(20, () -> {});
         tap(place(() -> pig(mc).position().add(0, 0.45, 0)));
         check("a tap hits a creature", () -> pig(mc).hurtTime > 0 || pig(mc).getHealth() < pig(mc).getMaxHealth());
+        step(20, () -> from = pig(mc).getHealth());
+        rest(place(() -> pig(mc).position().add(0, 0.45, 0)), 12);
+        check("a held finger doesn't", () -> pig(mc).getHealth() >= from);
+        server(mc, p -> {
+            p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.Pig.class, new AABB(FEET).inflate(12)).forEach(g -> g.equipSaddle(new ItemStack(Items.SADDLE), null));
+        });
+        step(10, () -> {});
+        rest(place(() -> pig(mc).position().add(0, 0.45, 0)), 12);
+        check("but climbs on one with a saddle", () -> mc.player.getVehicle() == pig(mc));
+        server(mc, p -> {
+            p.stopRiding();
+            p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.Pig.class, new AABB(FEET).inflate(12)).forEach(net.minecraft.world.entity.Entity::discard);
+            p.teleportTo(p.serverLevel(), 0.5, -60, 0.5, 0, 25);
+            var wolf = EntityType.WOLF.create(p.serverLevel());
+            wolf.setNoAi(true);
+            wolf.tame(p);
+            wolf.moveTo(1.5, -60, 2.8, 180, 0);
+            p.serverLevel().addFreshEntity(wolf);
+        });
+        step(20, () -> from = wolf(mc).getHealth());
+        tap(place(() -> wolf(mc).position().add(0, 0.45, 0)));
+        check("a tap never hurts your own", () -> wolf(mc).getHealth() >= from && !wolf(mc).isInSittingPose());
+        rest(place(() -> wolf(mc).position().add(0, 0.45, 0)), 40);
+        check("a hold tells it to sit, once", () -> wolf(mc).getHealth() >= from && wolf(mc).isInSittingPose());
+        server(mc, p -> {
+            p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.Wolf.class, new AABB(FEET).inflate(12)).forEach(net.minecraft.world.entity.Entity::discard);
+            p.serverLevel().setBlock(CHEST, Blocks.CHEST.defaultBlockState(), 3);
+            p.getInventory().clearContent();
+            p.getInventory().setItem(p.getInventory().selected, new ItemStack(Items.BREAD, 4));
+            p.getFoodData().setFoodLevel(15);
+        });
+        step(20, () -> {});
+        rest(place(() -> new Vec3(-0.5, -59.6, 3.1)), 45);
+        check("a hold eats, even at a chest", () -> mc.screen == null && mc.player.getMainHandItem().getCount() < 4);
+        server(mc, p -> {
+            p.getFoodData().setFoodLevel(20);
+            p.serverLevel().setBlock(CHEST, Blocks.DIRT.defaultBlockState(), 3);
+        });
+        step(20, () -> {});
+        rest(place(() -> new Vec3(-0.5, -59.6, 3.1)), 60);
+        check("with nothing to eat for the full, it breaks the block", () -> mc.level.getBlockState(CHEST).isAir());
+        server(mc, p -> p.getInventory().clearContent());
         step(8, () -> {
             double[] p = {0.7, 0.4};
             ptr("down", p[0], p[1], 0);
@@ -307,6 +349,21 @@ final class TouchShots {
         step(1, () -> say("{\"t\":\"look\",\"dx\":20,\"dy\":0}"));
         check("a drag looks round", () -> Math.abs(mc.player.getYRot() - 20) < 0.5);
         server(mc, p -> p.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(FEET).inflate(12), e -> e != p).forEach(net.minecraft.world.entity.Entity::discard));
+    }
+
+    /** A finger that stays, for so many ticks. */
+    private static void rest(Spot s, int ticks) {
+        step(8, () -> {
+            double[] p = on(s);
+            finger[0] = p[0];
+            finger[1] = p[1];
+            say("{\"t\":\"ptr\",\"p\":\"down\",\"x\":" + p[0] + ",\"y\":" + p[1] + ",\"b\":0,\"held\":true}");
+        });
+        step(ticks, () -> ptr("up", finger[0], finger[1], 0));
+    }
+
+    private static net.minecraft.world.entity.animal.Wolf wolf(Minecraft mc) {
+        return mc.level.getEntitiesOfClass(net.minecraft.world.entity.animal.Wolf.class, new AABB(FEET).inflate(12)).getFirst();
     }
 
     private static LivingEntity pig(Minecraft mc) {

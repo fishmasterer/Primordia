@@ -1078,6 +1078,11 @@ public final class SaveFormats {
         return in;
     }
 
+    /** World data {@code primordia_wild_looks} (WildLooks): which way the world's wild species are made. */
+    public static final Migrations<CompoundTag> WILD_LOOKS = Versioned.nbt("wild_looks")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_seas} (Seas): how high the sea stands in each chunk of a planet with one. */
     public static final Migrations<CompoundTag> SEAS = Versioned.nbt("seas")
             .step(0, Versioned.introduced())

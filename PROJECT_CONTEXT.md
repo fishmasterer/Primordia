@@ -304,6 +304,9 @@ recap card at each stage change.
   starts clean. Each holder's comment says `memory-only` (by design) or `should be saved` (lost on restart today).
   `FoundationTests.noStaticServerState` fails the build on a new static mutable collection outside one; true
   registries, constants and seed-keyed caches go in its allow list with a reason.
+- Wild species and their land (`core/wild/Land`, `neoforge/progress/WildLooks`, `docs/habitats.md`): in worlds begun since 0.46 a
+  species' kind of animal, mouth, legs, coat and smallness follow its biome's land; older worlds keep theirs (world data
+  `primordia_wild_looks`). Rule from Sky: no wild species is bigger than the 3 x 2 x 2 limit, so giants and apexes stay the menacing ones.
 - Species registry: `SpeciesRegistry` (world data `primordia_species`) holds every species by UUID (the founder
   genome id): name, founder, founder body, current body + revision, owners, stage. Readable with players offline.
   It replaced `primordia_raid_species` (imported on first load).

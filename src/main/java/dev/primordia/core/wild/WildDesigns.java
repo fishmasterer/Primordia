@@ -70,6 +70,16 @@ public final class WildDesigns {
      */
     public static Genome generate(RandomGenerator rng, int plan, Climate climate, List<PartDefinition> common,
                                   List<PartDefinition> nativeParts, PartLookup lookup) {
+        return generate(rng, plan, climate, null, common, nativeParts, lookup);
+    }
+
+    /**
+     * @param land the country the species lives in, which weights the kind of animal it is and gives it a coat of that
+     *             country ({@link Land}); null for none, which makes the species exactly as before lands. Every draw
+     *             is the same either way, so a species has the same id and name with a land or without.
+     */
+    public static Genome generate(RandomGenerator rng, int plan, Climate climate, Land land, List<PartDefinition> common,
+                                  List<PartDefinition> nativeParts, PartLookup lookup) {
         List<PartDefinition> pool = new ArrayList<>(common);
         for (PartDefinition d : nativeParts) if (!pool.contains(d)) pool.add(d);
         pool.sort(Comparator.comparing(PartDefinition::id)); // same seed, same creature
@@ -165,7 +175,24 @@ public final class WildDesigns {
         // Too big for the limits: shrink the body and parts a few times before dropping extras.
         for (int i = 0; i < 4 && !valid(g, lookup); i++) g = shrunk(g);
         while (!valid(g, lookup) && g.parts().size() > 1) g = g.withParts(g.parts().subList(0, g.parts().size() - 1));
-        return sculpted(g, body, climate, lookup, pool);
+        Genome out = sculpted(g, body, climate, land, lookup, pool);
+        return land == null ? out : small(out, land, lookup);
+    }
+
+    /** A small species is this much of the size it was drawn at: {smallest, largest}. */
+    static final double[] SMALL = {0.55, 0.8};
+
+    /**
+     * Some species of a land are small ones ({@link Land#small()}): the whole animal shrunk, its proportions kept.
+     * None is made bigger than the draw gave it, which already reaches the size limit: the big animals of a world are
+     * its giants and apexes, and a wild species as big as they are would take the menace out of them (Sky, 30 Dec 2026).
+     */
+    static Genome small(Genome g, Land land, PartLookup lookup) {
+        long seed = g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits();
+        if (own(seed, 9) >= land.small()) return g;
+        double by = SMALL[0] + (SMALL[1] - SMALL[0]) * own(seed, 10);
+        Genome out = sized(g, by, by, 1);
+        return valid(out, lookup) ? out : g;
     }
 
     /** The second body of each plan: a mammal, bird, amphibian or insect beside the plan's first, so one plan is two kinds of animal. */
@@ -243,6 +270,51 @@ public final class WildDesigns {
         return best;
     }
 
+    /**
+     * The sculpted body of a species in a land: of its plan's two, the one whose kind of animal the land likes better,
+     * by the land's weights and the species' own number, so a snowfield's grazers are woolly and a desert's scaled, and
+     * a forest has both. Where the land likes neither kind, the one its id gives.
+     */
+    public static String kitOf(BodyPlan body, Genome g, Land land) {
+        List<String> kits = kitsOf(body);
+        String byId = kits.get(Math.floorMod(g.id().hashCode() >> 7, kits.size()));
+        if (kits.size() != 2) return byId;
+        double a = land.likes(kindOf(kits.get(0))), b = land.likes(kindOf(kits.get(1)));
+        if (a + b <= 0) return byId;
+        return own(g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits(), 7) < a / (a + b) ? kits.get(0) : kits.get(1);
+    }
+
+    /**
+     * The species with a mouth and legs that belong on its kind of animal ({@link #SUITS}), taken from the parts its
+     * biome has: a beak for a bird, a muzzle for a mammal. A part that already suits stays, and so does one the biome
+     * has nothing better for. If the change would leave a body that cannot stand or breaks a limit, nothing changes.
+     */
+    static Genome suited(Genome g, String kind, List<PartDefinition> pool, PartLookup lookup) {
+        java.util.Set<String> fit = SUITS.get(kind);
+        if (fit == null) return g;
+        List<PartPlacement> parts = new ArrayList<>();
+        boolean changed = false;
+        for (PartPlacement p : g.parts()) {
+            PartDefinition d = lookup.get(p.partId()).orElse(null);
+            boolean face = d != null && d.slot().is(PartSlot.MOUTH), leg = d != null && d.slot().is(PartSlot.LEG);
+            if ((!face && !leg) || fit.contains(bare(p.partId()))) { parts.add(p); continue; }
+            List<PartDefinition> better = pool.stream().filter(o -> o.slot() == d.slot() && fit.contains(bare(o.id())))
+                    .sorted(Comparator.comparing(PartDefinition::id)).toList();
+            if (better.isEmpty()) { parts.add(p); continue; }
+            PartDefinition o = better.get(Math.floorMod(g.id().hashCode() >> (face ? 3 : 5), better.size()));
+            parts.add(new PartPlacement(o.id(), p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape()));
+            changed = true;
+        }
+        if (!changed) return g;
+        Genome out = g.withParts(parts);
+        return valid(out, lookup) ? out : g;
+    }
+
+    /** A part's name without its namespace or tier. */
+    private static String bare(String partId) {
+        return partId.substring(partId.indexOf(':') + 1).replaceAll("_(ii|iii|iv|2|3|4)$", "");
+    }
+
     /** How many extras (wings, arms, details) a whole sculpted design wears. */
     public static final int FULL_EXTRAS = 4;
 
@@ -252,8 +324,13 @@ public final class WildDesigns {
      * It is drawn for the plan's middle length and girth, and sized to this species from there.
      */
     static Genome sculpted(Genome g, BodyPlan body, Climate climate, PartLookup lookup, List<PartDefinition> pool) {
-        PartDefinition kit = lookup.get(kitOf(body, g, lookup)).orElse(null);
+        return sculpted(g, body, climate, null, lookup, pool);
+    }
+
+    static Genome sculpted(Genome g, BodyPlan body, Climate climate, Land land, PartLookup lookup, List<PartDefinition> pool) {
+        PartDefinition kit = lookup.get(land == null ? kitOf(body, g, lookup) : kitOf(body, g, land)).orElse(null);
         if (kit == null) return g;
+        if (land != null) g = suited(g, kindOf(kit.id()), pool, lookup);
         double length = (body.minLength() + body.maxLength()) / 2, radius = 0;
         for (double r : body.radii()) radius = Math.max(radius, r);
         double size = Math.max(0.5, Math.min(1.5, g.spineLength() / length));
@@ -293,6 +370,8 @@ public final class WildDesigns {
         dressed = fitted(dressed, kindOf(kit.id()), lookup);
         List<Paint> coats = Coats.HOME.get(kindOf(kit.id()));
         Paint coat = climate.coat(coats.get(Math.floorMod(g.id().hashCode(), coats.size())));
+        // In a land, a coat of that land instead: the land has already said hot or cold, so the climate adds nothing.
+        if (land != null) coat = land.coat(g.id().hashCode(), own(g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits(), 5), coat.pattern());
         return new Genome(dressed.format(), dressed.id(), dressed.name(), dressed.author(), dressed.segments(), dressed.spineLength(), dressed.parts(), coat,
                 dressed.generation(), dressed.dnaSpent(), dressed.build());
     }

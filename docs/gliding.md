@@ -15,8 +15,9 @@ Any part with the Glide ability gives it. The rules are `core/companion/WingRule
 - **Landing** never hurts. Walls, trunks and leaves only take your speed, and you fall on past them. A blow knocks you off your line.
 - **What still stops you:** the ground of a siege keeps wings shut, and an apex treats you as it does any flier: with no way to you for 3 seconds
   its hide closes.
-- **Your pack:** winged companions fly beside you. The others are put on open ground below you when they fall 20 blocks behind, so a glide never
-  sends them home.
+- **Your pack:** winged companions fly beside you, and are put beside you again if they fall 20 blocks behind. The others stay on the ground they are on
+  and join you 2 seconds after you land, even if their land has unloaded, so a glide never sends them home or drops them in a tree
+  (`entity/LostCompanions`, which has every way a companion falls behind: by air, over water, and when you die). Elytra count as a glide.
 - **Multiplayer:** your own game moves you, as with walking, so lag never pulls you back. The server is told when wings open, beat and fold, and
   tells whoever sees you. It counts the wingbeats too.
 - **The view** leans into turns, widens with speed, and from outside stands further off and higher to fit the wings in, and to the outside of

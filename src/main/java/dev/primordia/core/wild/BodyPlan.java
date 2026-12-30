@@ -76,6 +76,31 @@ public record BodyPlan(String name, double[] radii, double[] pitches, double min
     }
 
     /**
+     * As {@link #forSpecies(long, String, int, Climate)}, in a {@link Land}: still a per-world, per-biome order in which no
+     * two species share a plan, but drawn by how well each plan suits the land ({@link Land#likes(BodyPlan)}), so the
+     * first few species of a snowfield are the plans that have a furred body. A plan the land has no use for comes last.
+     */
+    public static int forSpecies(long worldSeed, String biomeId, int index, Climate climate, Land land) {
+        if (land == null || climate.isNether()) return forSpecies(worldSeed, biomeId, index, climate);
+        return inLand(worldSeed ^ biomeId.hashCode(), java.util.stream.IntStream.range(0, ALL.size()).boxed().toList(), land)
+                .get(Math.floorMod(index, ALL.size()));
+    }
+
+    /** {@code plans} (indexes into {@link #ALL}) in a seeded order weighted by how well each suits the land. */
+    public static List<Integer> inLand(long seed, List<Integer> plans, Land land) {
+        SplittableRandom r = new SplittableRandom(seed);
+        List<double[]> keyed = new ArrayList<>();
+        for (int i : plans) {
+            double w = land.likes(ALL.get(i)), u = r.nextDouble();
+            keyed.add(new double[]{i, w <= 0 ? u - 1 : Math.pow(u, 1 / w)}); // weighted sampling without replacement
+        }
+        keyed.sort((a, b) -> Double.compare(b[1], a[1]));
+        List<Integer> out = new ArrayList<>();
+        for (double[] k : keyed) out.add((int) k[0]);
+        return out;
+    }
+
+    /**
      * As {@link #forSpecies(long, String, int)}, but a Nether climate keeps to its own few plans (crimson species
      * are heavy and low, warped ones tall and thin), shuffled per world so the order of species still varies.
      */

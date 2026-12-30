@@ -92,8 +92,9 @@ public final class WildSpawns {
             if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
         }
         var climate = climate(biome);
-        return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, index, climate),
-                climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
+        var land = land(biome);
+        return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, index, climate, land),
+                climate, land, common, nativeParts(biome), PartDataLoader.INSTANCE);
     }
 
     /**
@@ -108,8 +109,9 @@ public final class WildSpawns {
             if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
         }
         var climate = climate(biome);
-        int plan = dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, (int) Math.floorMod(citySeed, 1L << 20), climate);
-        return WildDesigns.generate(new Random(seed), plan, climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
+        var land = land(biome);
+        int plan = dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, (int) Math.floorMod(citySeed, 1L << 20), climate, land);
+        return WildDesigns.generate(new Random(seed), plan, climate, land, common, nativeParts(biome), PartDataLoader.INSTANCE);
     }
 
     /**
@@ -138,17 +140,20 @@ public final class WildSpawns {
             if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
         }
         var climate = climate(biome);
+        var land = land(biome);
         List<Integer> allowed = new ArrayList<>();
         var plans = dev.primordia.core.wild.BodyPlan.ALL;
         for (int i = 0; i < plans.size(); i++) if (niche.body().plans().contains(plans.get(i).name())) allowed.add(i);
+        // In a land, the niche's plan that suits the land best comes up most; before lands, any of them alike.
         int plan = allowed.isEmpty()
-                ? dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, SPECIES_PER_BIOME + Math.floorMod(niche.id().hashCode(), 8), climate)
+                ? dev.primordia.core.wild.BodyPlan.forSpecies(world, biomeId, SPECIES_PER_BIOME + Math.floorMod(niche.id().hashCode(), 8), climate, land)
+                : land != null && !climate.isNether() ? dev.primordia.core.wild.BodyPlan.inLand(seed, allowed, land).get(0)
                 : allowed.get(Math.floorMod(seed, allowed.size()));
         // A niche's diet and abilities are part of what it is: try a few designs until one fits (else keep the first).
         var natives = nativeParts(biome);
-        Genome g = WildDesigns.generate(new Random(seed), plan, climate, common, natives, PartDataLoader.INSTANCE);
+        Genome g = WildDesigns.generate(new Random(seed), plan, climate, land, common, natives, PartDataLoader.INSTANCE);
         for (int i = 1; i < DESIGN_TRIES && !fits(g, niche); i++) {
-            Genome next = WildDesigns.generate(new Random(seed + i * 0x9E3779B97F4A7C15L), plan, climate, common, natives, PartDataLoader.INSTANCE);
+            Genome next = WildDesigns.generate(new Random(seed + i * 0x9E3779B97F4A7C15L), plan, climate, land, common, natives, PartDataLoader.INSTANCE);
             if (fits(next, niche)) g = next;
         }
         if (!niche.body().diet().isEmpty() && !fits(g, niche)) g = withDiet(g, niche.body().diet(), common, natives, seed);
@@ -197,7 +202,7 @@ public final class WildSpawns {
         int index = -1;
         for (int i = 0; i < plans.size(); i++) if (plans.get(i).name().equals(plan)) index = i;
         var natives = nativeParts(biome);
-        Genome g = WildDesigns.generate(new Random(seed), index, climate, common, natives, PartDataLoader.INSTANCE);
+        Genome g = WildDesigns.generate(new Random(seed), index, climate, land(biome), common, natives, PartDataLoader.INSTANCE);
         if (!dev.primordia.core.progress.Diet.of(g, PartDataLoader.INSTANCE).eatsMeat())
             g = withDiet(g, List.of("carnivore", "omnivore"), common, natives, seed);
         if (swims && !dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()
@@ -252,6 +257,16 @@ public final class WildSpawns {
         if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_COLD_OVERWORLD)) return dev.primordia.core.wild.Climate.COLD;
         if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_HOT_OVERWORLD)) return dev.primordia.core.wild.Climate.HOT;
         return dev.primordia.core.wild.Climate.TEMPERATE;
+    }
+
+    /**
+     * The land a biome's species are made for ({@link dev.primordia.core.wild.Land}), or null: in a world begun before
+     * lands ({@link WildLooks}), in the Nether and on the planets, which have looks of their own, and in the sea and caves.
+     */
+    public static dev.primordia.core.wild.Land land(net.minecraft.core.Holder<Biome> biome) {
+        if (!WildLooks.lands() || climate(biome).isNether()) return null;
+        String id = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        return dev.primordia.core.wild.Land.of(id, dev.primordia.neoforge.wild.spawn.SpawnProbe.biomeTags(biome)).orElse(null);
     }
 
     /** The planets' biome tags (Voyage) with the climate their species take. */

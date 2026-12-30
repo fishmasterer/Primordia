@@ -45,6 +45,15 @@ public final class CompanionRules {
         return distance > LOST_FROM && (!ticking || lostTicks >= LOST_TICKS);
     }
 
+    /** Further than this from an owner who glides or crosses water, blocks, a companion has fallen behind. */
+    public static final double BEHIND = 20;
+    /** Seconds an owner has their feet down, or swims or sails, after a trip before the ones left behind join them: a touch of the ground isn't a landing. */
+    public static final int SETTLED = 2;
+    /** Seconds after which one takes any spot it fits in, and after which it gives up and goes home to the Nest. */
+    public static final int ANY_SPOT = 10, GIVES_UP = 60;
+    /** An owner who swims off along the top of the water this far from where a companion can stay is crossing, blocks: it comes along and doesn't turn back. */
+    public static final double CROSSING_FROM = 24;
+
     private CompanionRules() {}
 
     // ---- abilities --------------------------------------------------------------------------------------
