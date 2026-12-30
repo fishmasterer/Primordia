@@ -1,0 +1,20 @@
+name: Phone app
+
+# The parts of the phone app that need no Mac.
+on:
+  pull_request:
+    paths:
+      - 'phone/mac/Sources/PlayLog.swift'
+      - 'phone/test/playlog/**'
+      - '.github/workflows/phone.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  play-log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: swiftc -swift-version 5 phone/mac/Sources/PlayLog.swift phone/test/playlog/main.swift -o "$RUNNER_TEMP/playlog" && "$RUNNER_TEMP/playlog"
