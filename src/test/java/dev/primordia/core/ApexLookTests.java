@@ -13,6 +13,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.look.ApexLook;
 import dev.primordia.core.look.ArtLookup;
+import dev.primordia.core.look.BossBarLook;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.part.PartSlot;
@@ -31,7 +32,30 @@ import static dev.primordia.core.CoreTests.check;
 final class ApexLookTests {
     private ApexLookTests() {}
 
+    /** Every apex has a health bar of its own, with a picture of the size the game takes it for. */
+    private static void bars() throws IOException {
+        for (Path f : Files.list(Path.of("src/main/resources/data/primordia/apex")).sorted().toList()) {
+            String body = JsonParser.parseString(Files.readString(f)).getAsJsonObject().get("body").getAsString();
+            BossBarLook look = BossBarLook.of(body);
+            check(body + " has its own bar", look != null && look.edge().length == BossBarLook.ROWS);
+            Path art = Path.of("src/main/resources/assets/primordia/textures/gui/boss/" + body + ".png");
+            check(body + " has its bar's picture", Files.exists(art));
+            var in = java.nio.ByteBuffer.wrap(Files.readAllBytes(art));
+            check(body + "'s bar is as large as it should be", in.getInt(16) == BossBarLook.WIDE && in.getInt(20) == BossBarLook.HIGH + BossBarLook.ROWS);
+        }
+        int none = BossBarLook.PAD + BossBarLook.IN;
+        check("an empty bar is empty and a full one full", BossBarLook.fill(0) == none && BossBarLook.fill(1) == BossBarLook.PAD + BossBarLook.LONG - BossBarLook.IN);
+        check("the last bit of health shows", BossBarLook.fill(0.0001) > none);
+        UUID bar = new UUID(3, 4);
+        String mark = BossBarLook.stagger(bar, true);
+        check("a stagger bar finds its health bar and no other", BossBarLook.staggers(mark, bar) && !BossBarLook.staggers(mark, new UUID(3, 5)) && BossBarLook.down(mark)
+                && !BossBarLook.down(BossBarLook.stagger(bar, false)) && BossBarLook.body(mark) == null);
+        check("a health bar names its body", "mire".equals(BossBarLook.body(BossBarLook.health("mire"))) && BossBarLook.body(null) == null && BossBarLook.of("nobody") == null);
+        check("dots cover whole pixels where they can", BossBarLook.dot(4) == 2 && BossBarLook.dot(5) == 2 && BossBarLook.dot(3) == 1.5 && BossBarLook.dot(2) == 1 && BossBarLook.dot(1) == 1);
+    }
+
     static void run() throws IOException {
+        bars();
         var art = RealParts.art();
         int sculpted = 0, designs = 0;
         for (Path f : Files.list(Path.of("src/main/resources/data/primordia/apex")).sorted().toList()) {

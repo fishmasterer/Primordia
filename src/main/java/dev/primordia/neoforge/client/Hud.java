@@ -93,7 +93,8 @@ public final class Hud {
 
         @SubscribeEvent
         public static void bossBar(CustomizeGuiOverlayEvent.BossEventProgress e) {
-            bossBottom = Math.max(bossBottom, e.getY() + e.getIncrement());
+            int own = BossBars.draw(e);
+            bossBottom = Math.max(bossBottom, own >= 0 ? own : e.getY() + e.getIncrement());
         }
     }
 

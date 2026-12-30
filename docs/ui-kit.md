@@ -24,6 +24,18 @@ bars 3, 4 or 9 dots high in five colours, round face medals (`FaceStills`, each 
 Its art has two dots to a GUI pixel. Lay things out by `Fine.w` and `Fine.h`, not the GUI's size: at an odd GUI scale its unit is a little smaller, so that each dot
 covers whole pixels of the screen. The sprites are made by `python3 tools/art/make_ui_fine.py`.
 
+## Apex health bars
+
+Each apex has a boss bar of its own, by its body (`client/BossBars`): a frame as high as Minecraft's bar with small end pieces, and its stagger as a gold line
+under it, not a second bar. Two marks show where its next phases begin. While it is staggered the line flickers and the name says so.
+
+- Pictures: `textures/gui/boss/<body>.png`, made by `python3 tools/art/make_boss_bars.py [sheet.png]`, two dots to a GUI pixel. A new apex needs an entry in `KINDS`
+  and `ENDS` there and one in `core/look/BossBarLook` (its name's colour and the edge of its fill); `coreTests` fails without them.
+- The server sends plain boss bars. Their names carry a mark in the text's insertion (`BossBarLook.health`, `BossBarLook.stagger`), so there is no packet for it. All other
+  boss bars are Minecraft's.
+- **Keep it slim** (Sky, 30 Dec 2026): no higher than it is, and nothing of it over text. What hangs from the top goes under `Hud.bossBottom()`.
+- `./gradlew runClient -Pshots=bossbars` takes pictures of all of them, by twos, and at GUI scales 5 and 3.
+
 ## The Civilization display
 
 - **The corner** at the bottom left (`client/CivCorner`, sent by `hud/PartyHud` once a second when it changes): your party's troops of the most it has room for (or how many are fit, when some
