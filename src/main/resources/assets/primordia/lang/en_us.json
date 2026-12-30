@@ -9570,6 +9570,7 @@
   "primordia.msg.progress.gate.greets": "%s greets you as a friend.",
   "primordia.msg.progress.gate.asked": "%s asks you along to %s. Right-click the apex to join.",
   "primordia.msg.progress.gate.no_building": "Nothing can be built in an apex's lair.",
+  "primordia.msg.progress.gate.no_breaking": "Nothing can be broken in an apex's lair.",
   "primordia.msg.progress.gate.beaten": "%s beat %s in its arena.",
   "primordia.msg.progress.gate.befriended": "%s befriended %s in its arena.",
   "primordia.msg.progress.gate.lost": "%s couldn't win against %s.",
