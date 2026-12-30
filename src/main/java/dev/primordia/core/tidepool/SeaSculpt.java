@@ -8,10 +8,23 @@ import java.util.Random;
  * for each, in the pixels of a Spawnling's own size. Pure numbers, so it can run on any thread; the client draws them.
  */
 public final class SeaSculpt {
-    /** Numbers for each corner: x, y, z, red, green, blue, u, v, light, sway, phase, glow. */
-    public static final int STRIDE = 12;
+    /** Numbers for each corner: x, y, z, red, green, blue, u, v, light, sway, phase, glow, and the two numbers of its root ({@link #root}). */
+    public static final int STRIDE = 14;
     /** Pixels to a block, about those of a Spawnling's own body, and the picture's size: four beds of fine sand and one of grain, side by side. */
     public static final int PIXELS = 64, TILES = 5;
+
+    /** Steps to a block a root is kept to, and the height that says a corner has none (the sand itself, which is never drawn bigger). */
+    public static final int ROOT_STEPS = 1000, NO_ROOT = 7;
+    private int rootA = NO_ROOT << 12, rootB;
+
+    /**
+     * What is built from now on stands here, in a patch 4 blocks wide and high, and is one of the {@code rank}th kind (0 to 7) to go
+     * when things are drawn bigger ({@link SeaZoom}). Packed into two numbers that fit a short each: x and y, z and rank.
+     */
+    public void root(double x, int y, double z, int rank) {
+        rootA = y << 12 | (int) Math.round(Math.clamp(x, 0, 4) * ROOT_STEPS);
+        rootB = rank << 12 | (int) Math.round(Math.clamp(z, 0, 4) * ROOT_STEPS);
+    }
 
     private float[] data = new float[STRIDE * 4096];
     private int size;
@@ -39,6 +52,8 @@ public final class SeaSculpt {
         d[i + 9] = (float) (sway * high * high);
         d[i + 10] = phase;
         d[i + 11] = glow;
+        d[i + 12] = rootA;
+        d[i + 13] = rootB;
         size += STRIDE;
     }
 

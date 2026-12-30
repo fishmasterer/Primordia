@@ -15,7 +15,9 @@ import dev.primordia.core.tidepool.SeaSurface;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.core.tidepool.MicroSwimmers.Role;
 import dev.primordia.core.tidepool.SeaFlora;
+import dev.primordia.core.tidepool.PoolJoy;
 import dev.primordia.core.tidepool.SeaSculpt;
+import dev.primordia.core.tidepool.SeaZoom;
 import dev.primordia.core.tidepool.SwimParts;
 import dev.primordia.core.tidepool.TidePoolRules;
 
@@ -38,6 +40,8 @@ public final class SeaLifeTests {
         rollsFollowTheStep();
         feedingSpotsReward();
         floraIsStableAndVaried();
+        theShowIsSoftAndSized();
+        theSeabedShrinksAsYouGrow();
         floraIsBuiltAsShapes();
         plantEatersCanDefendThemselves();
         theViewGrowsWithYou();
@@ -489,6 +493,70 @@ public final class SeaLifeTests {
         check("tufts sit on their own block and only vents are bare", inBlock);
         check("tufts are Spawnling-sized", sized);
         check("a few vents bubble (" + vents + " of " + total + ")", vents > total / 100 && vents < total / 15);
+    }
+
+    static void theShowIsSoftAndSized() {
+        PoolJoy.Moment[] up = {PoolJoy.Moment.PLANT, PoolJoy.Moment.KILL, PoolJoy.Moment.SIZE, PoolJoy.Moment.GLOW, PoolJoy.Moment.STEP};
+        boolean bigger = true;
+        for (int i = 1; i < up.length; i++) bigger &= up[i].sparks > up[i - 1].sparks && up[i].swell > up[i - 1].swell && up[i].edge > up[i - 1].edge && up[i].wide > up[i - 1].wide;
+        check("each bigger moment is a bigger show", bigger);
+        int run = 0;
+        for (int i = 0; i < 20; i++) run = PoolJoy.run(run, 20);
+        check("bites close together run on, up to a limit", run == PoolJoy.RUN_MOST && PoolJoy.run(0, 20) == 1);
+        check("a run ends when bites are far apart", PoolJoy.run(run, PoolJoy.RUN_TICKS + 1) == 0);
+        boolean rising = true;
+        for (int i = 1; i < PoolJoy.RUN_MOST; i++) rising &= PoolJoy.note(i) > PoolJoy.note(i - 1);
+        check("notes rise", rising && PoolJoy.note(99) == PoolJoy.note(PoolJoy.RUN_MOST - 1));
+        // The worst that can be thrown at the screen's edge: something every tick. It must never flicker.
+        PoolJoy.Ease e = PoolJoy.Ease.REST;
+        double most = 0, was = 0, jump = 0, top = 0, dip = 0;
+        for (int t = 0; t < 260; t++) {
+            if (t < 100 && t % 3 == 0) e = e.push(t % 2 == 0 ? 1 : 0.3);
+            e = e.tick(PoolJoy.EDGE_QUICK, PoolJoy.EDGE_FADE);
+            jump = Math.max(jump, Math.abs(e.now() - was));
+            was = e.now();
+            top = Math.max(top, was);
+            if (t < 100) dip = Math.max(dip, top - was); // how far it ever falls back before the last push
+            most = Math.max(most, was);
+        }
+        check("the edge glow eases (" + jump + " a tick at most) and stays one glow (falls back " + dip + ")", jump < 0.15 && dip < 0.1 && most <= 1);
+        check("and goes out", was < 0.01);
+        double x = 0, v = PoolJoy.push(PoolJoy.Moment.STEP.swell), high = 0;
+        for (int t = 0; t < 60; t++) { double[] n = PoolJoy.spring(x, v); x = n[0]; v = n[1]; high = Math.max(high, x); }
+        check("a step swells the body by about its share (" + high + ") and it comes back", high > 0.15 && high < 0.5 && Math.abs(x) < 0.005);
+        check("sparks start and end dark", PoolJoy.bright(1) == 0 && PoolJoy.bright(-0.1) == 0 && PoolJoy.bright(0.1) > 0.7);
+        int steps = 0;
+        boolean known = true;
+        for (int s = 0; s < TidePoolRules.STEPS; s++) {
+            int lo = TidePoolRules.growthFor(s), n = 0;
+            for (int g = lo; g < TidePoolRules.growthFor(s + 1); g++) { known &= PoolJoy.glowsBy(g) >= n; n = PoolJoy.glowsBy(g); }
+            steps += n;
+        }
+        check("two glowing morsels in every step, always at the same points", known && steps == 2 * TidePoolRules.STEPS && PoolJoy.glowsBy(TidePoolRules.fullGrowth()) == 0);
+        check("weeds shaken give no more than they would have shed", PoolJoy.WEED_BITS <= 3 * PoolJoy.WEED_HOLD / 40 && PoolJoy.WEED_REST > PoolJoy.WEED_HOLD);
+    }
+
+    static void theSeabedShrinksAsYouGrow() {
+        check("nearly three times as big to a hatchling", SeaZoom.scale(0) > 2.6 && SeaZoom.scale(0) < 2.9);
+        check("its own size at full growth", Math.abs(SeaZoom.scale(TidePoolRules.STEPS) - 1) < 1e-9 && SeaZoom.share(1) == 1);
+        boolean down = true, more = true;
+        for (double s = 0.02; s <= TidePoolRules.STEPS; s += 0.02) {
+            double a = SeaZoom.scale(s - 0.02), b = SeaZoom.scale(s);
+            down &= b <= a && a - b < 0.05;
+            for (int r = 0; r < SeaZoom.RANKS; r++) more &= SeaZoom.grown(SeaZoom.share(b), r) >= SeaZoom.grown(SeaZoom.share(a), r);
+        }
+        check("it only ever shrinks, smoothly", down);
+        check("and pieces only ever come up, never go", more);
+        check("some stand at every size, and all of them at the last", SeaZoom.grown(SeaZoom.share(SeaZoom.scale(0)), 0) == 1 && SeaZoom.grown(1, SeaZoom.RANKS - 1) == 1);
+        SeaSculpt s = new SeaSculpt();
+        s.sand(0, 1, 0, 0, 0xE4D6A8, 0);
+        int sand = s.corners().length;
+        s.root(3.9, 4, 3.9, 7);
+        s.tuft(SeaFlora.tufts(1, 50, 1).isEmpty() ? new SeaFlora.Tuft(SeaFlora.Kind.ROCK, 0, 0, 0.1, 0x888888, 0) : SeaFlora.tufts(1, 50, 1).get(0), 3.9, 4, 3.9, 0, true);
+        float[] c = s.corners();
+        int a = (int) c[c.length - 2], b = (int) c[c.length - 1];
+        check("sand has no root", (int) c[sand - 2] >> 12 == SeaSculpt.NO_ROOT);
+        check("a root comes through the two shorts whole", a <= Short.MAX_VALUE && b <= Short.MAX_VALUE && a >> 12 == 4 && (a & 4095) == 3900 && b >> 12 == 7 && (b & 4095) == 3900);
     }
 
     static void floraIsBuiltAsShapes() {

@@ -195,6 +195,42 @@ public final class SeaLifeGameTests {
         done(helper, p);
     }
 
+    @GameTest(template = "floor", batch = "sea_life_glow")
+    public static void aGlowingMorselWaitsAndIsWorthThreeBites(GameTestHelper helper) {
+        pool(helper, 9);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(5.5, 1.5, 5.5)));
+        dev.primordia.neoforge.tidepool.GlowMorsels.tick(p);
+        helper.assertTrue(dev.primordia.neoforge.tidepool.GlowMorsels.now(p) == null, "None for a Spawnling that has eaten nothing");
+        wear(p, "primordia:mouth_grazer");
+        p.setHealth(1);
+        var food = TidePool.data(p).food();
+        dev.primordia.neoforge.tidepool.DriftFood.eatGlow(p, p.position());
+        helper.assertTrue(TidePool.data(p).growth() == 3 * TidePoolRules.PLANT_GROWTH && p.getHealth() == 4, "Three bites: " + TidePool.data(p).growth() + ", " + p.getHealth());
+        helper.assertTrue(TidePool.data(p).food().equals(food), "It says nothing about the diet");
+        drain(helper, 9);
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life_weeds")
+    public static void shakenWeedsLetGoOnce(GameTestHelper helper) {
+        pool(helper, 9);
+        ServerPlayer p = spawnling(helper);
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(5, 1, 5));
+        p.moveTo(at.getX() + 0.5, at.getY() + 0.3, at.getZ() + 0.5);
+        helper.getLevel().setBlock(at, net.minecraft.world.level.block.Blocks.SEAGRASS.defaultBlockState(), 2);
+        p.setKnownMovement(new Vec3(0.12, 0, 0));
+        dev.primordia.neoforge.tidepool.DriftFood.brush(p);
+        int slow = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(2)).size();
+        p.setSprinting(true);
+        dev.primordia.neoforge.tidepool.DriftFood.brush(p);
+        dev.primordia.neoforge.tidepool.DriftFood.brush(p);
+        int bits = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(2)).size();
+        helper.assertTrue(slow == 0 && bits == dev.primordia.core.tidepool.PoolJoy.WEED_BITS, "Only at speed, and once: " + slow + ", " + bits);
+        drain(helper, 9);
+        done(helper, p);
+    }
+
     @GameTest(template = "floor", batch = "sea_life")
     public static void openWaterWithoutPlantsStillFeeds(GameTestHelper helper) {
         pool(helper, 9);

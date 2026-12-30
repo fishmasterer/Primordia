@@ -119,7 +119,7 @@ public final class PlayerFormClient {
             e.setCanceled(true);
             float pt = e.getPartialTick();
             var shown = form.shown();
-            float scale = form.drawScale(player);
+            float scale = form.drawScale(player) * PoolJoys.swell(player, pt);
             var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             double stepOffset = form.animator.stepOffset(pt);
             e.getPoseStack().pushPose();

@@ -161,12 +161,15 @@ public final class SeaLifeClient {
         ps.pushPose();
         Matrix4f mat = ps.last().pose();
         int n = CARDS;
+        double zoom = PoolView.zoom(e.getPartialTick().getGameTimeDeltaPartialTick(false)), share = dev.primordia.core.tidepool.SeaZoom.share(zoom);
         for (Placed p : GARDEN) {
             SeaFlora.Tuft t = p.tuft();
             if (t.kind().ordinal() >= CARDS) continue;
             float x = (float) (p.x() - cam.x), y = (float) (p.y() - cam.y), z = (float) (p.z() - cam.z);
             if (x * x + y * y + z * z > SeaFlora.RANGE * SeaFlora.RANGE) continue;
-            float h = (float) Math.min(0.32, t.height()), w = h * (t.kind() == SeaFlora.Kind.FROND ? 0.7f : 0.9f);
+            double grown = dev.primordia.core.tidepool.SeaZoom.grown(share, dev.primordia.core.tidepool.SeaZoom.rank(t));
+            if (grown <= 0) continue;
+            float h = (float) (Math.min(0.32, t.height()) * zoom * grown), w = h * (t.kind() == SeaFlora.Kind.FROND ? 0.7f : 0.9f);
             // Fronds sway most, sponges barely.
             float sway = (float) Math.sin(time * 1.3 + t.phase()) * h * (t.kind() == SeaFlora.Kind.FROND ? 0.25f : 0.08f);
             float u0 = (float) t.kind().ordinal() / n, u1 = u0 + 1f / n;
