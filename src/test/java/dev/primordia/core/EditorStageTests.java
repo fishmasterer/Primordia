@@ -211,6 +211,19 @@ final class EditorStageTests {
             double up = CompanionRules.jumpHeight(j, CompanionRules.GRAVITY * g);
             check("landing its own jump never hurts a creature: jump " + j + ", gravity " + g, up - CompanionRules.fallForgiven(j, CompanionRules.GRAVITY * g) <= 3);
         }
+        for (double g : new double[]{0.3, 0.6, 1, 1.4}) for (double j = 0.32; j <= 0.921; j += 0.02) for (int potion = 0; potion <= 2; potion++) {
+            double gravity = CompanionRules.GRAVITY * g, full = j + 0.1 * potion, up = CompanionRules.jumpHeight(full, gravity), safe = 3 + potion;
+            String at = ": jump " + j + ", gravity " + g + ", potion " + potion;
+            double hurtsBy = up + 1 - CompanionRules.playerFallForgiven(full, gravity, safe) - safe;
+            check("landing your own jump a block lower never hurts you" + at, hurtsBy <= 0);
+            check("eight blocks under it does" + at, hurtsBy + 7 > 0);
+            double auto = CompanionRules.autoJump(full, potion, gravity), high = CompanionRules.jumpHeight(auto, gravity);
+            check("auto-jump is never above the body's own" + at, auto <= full);
+            check("it clears a block if the body can, and goes no higher than the step it takes" + at, high >= Math.min(up, 1.25 + 0.75 * potion) - 1e-3 && high <= 1.26 + 0.75 * potion);
+        }
+        check("a plain body's auto-jump is the game's", CompanionRules.autoJump(0.42, 0, CompanionRules.GRAVITY) == 0.42);
+        check("a glider's safe fall isn't added to", CompanionRules.playerFallForgiven(0.92, CompanionRules.GRAVITY, 67) == 0);
+        check("short legs auto-jump at a block, long legs walk up it", CompanionRules.walkedStep(0.6f) < 1 && CompanionRules.walkedStep(1) == 1 && CompanionRules.walkedStep(0) == 0.5f);
         check("an ordinary jumper is forgiven nothing", CompanionRules.fallForgiven(0.42, CompanionRules.GRAVITY) == 0);
         check("a harmless companion never kills", BodyReading.companion(new Stats(10, 0.2, 0, 0, 16, 0.42)).kills() == Integer.MAX_VALUE);
     }
