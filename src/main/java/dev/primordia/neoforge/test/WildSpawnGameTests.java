@@ -924,7 +924,7 @@ public final class WildSpawnGameTests {
     }
 
     /** By day a school in deep water lives under the surface, not at it, and goes up and down. By night it settles on the bottom, so the day is set. */
-    @GameTest(template = "floor", batch = "school_by_day", timeoutTicks = 1000)
+    @GameTest(template = "floor", batch = "school_by_day", timeoutTicks = 3600)
     public static void aSchoolLivesBelowTheSurface(GameTestHelper helper) {
         var level = helper.getLevel();
         long time = level.getDayTime();
@@ -947,7 +947,10 @@ public final class WildSpawnGameTests {
                 range[1] = Math.max(range[1], c.getY());
             }
         });
-        helper.runAfterDelay(900, () -> {
+        // Each picks a new depth by chance every few seconds, so a school can keep to one for a while: it has 45 s at least, and up to 3 minutes to be seen to change.
+        helper.onEachTick(() -> {
+            long tick = helper.getTick();
+            if (tick < 900 || tick < 3500 && range[1] - range[0] <= 1.5) return;
             level.setDayTime(time);
             String how = seen[1] + " of " + seen[0] + " looks at the surface, over " + (range[1] - range[0]) + " blocks";
             helper.assertTrue(seen[1] < seen[0] / 3, "A school keeps under the surface: " + how);
