@@ -211,11 +211,11 @@ public class CreatureEntity extends TamableAnimal {
         return s.isEmpty() ? java.util.List.of() : java.util.List.of(s.split(","));
     }
 
-    /** Whoever sees it is told what a Trader has on its back, or a companion in its saddlebags: whole crates of what tribes trade in. */
+    /** Whoever sees it is told what it has on its back or in its saddlebags: whole crates of what tribes trade in. */
     private void showCrates() {
         if (level().isClientSide) return;
         java.util.Map<String, Integer> n = new java.util.TreeMap<>();
-        if ("tribe_pack".equals(tribeTool())) for (var s : pouch.getItems()) n.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
+        for (var s : pouch.getItems()) n.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
         if (wearsBags) for (var s : bags.getItems()) n.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
         java.util.List<String> out = new java.util.ArrayList<>();
         for (int c = 1; out.size() < dev.primordia.core.tribe.TribeMarket.CARRIES && c <= dev.primordia.core.tribe.TribeMarket.CARRIES; c++) // one of each first
@@ -615,7 +615,6 @@ public class CreatureEntity extends TamableAnimal {
     public void setTribeTool(String tool) {
         if (!tool.equals(tribeTool())) {
             entityData.set(TRIBE_TOOL, tool);
-            showCrates();
         }
     }
 

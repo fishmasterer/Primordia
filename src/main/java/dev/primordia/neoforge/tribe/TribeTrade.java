@@ -119,13 +119,20 @@ public final class TribeTrade {
         List<Load> out = new ArrayList<>(), bags = new ArrayList<>();
         Optional<Tribe> t = Tribes.ledBy(p);
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(NEAR), c -> c.isAlive() && !c.isDowned())) {
-            if (t.isPresent() && trades(t.get(), c)) out.add(new Load(c.pouch, c.pouch.getContainerSize(), TribeMarket.CARRIES * TribeMarket.CRATE));
-            if (c.wearsBags() && p.getUUID().equals(c.getOwnerUUID())) bags.add(new Load(c.bags, Math.min(c.bagSlots(), c.bags.getContainerSize()), Integer.MAX_VALUE));
+            boolean mine = p.getUUID().equals(c.getOwnerUUID()), trades = t.isPresent() && trades(t.get(), c);
+            // Another's load can be given away, as one's who was a Trader when it was loaded, but only a Trader takes on more.
+            if (trades || !c.pouch.isEmpty() && (mine || t.isPresent() && t.get().has(c.getUUID()))) out.add(back(c, trades));
+            if (c.wearsBags() && mine) bags.add(new Load(c.bags, Math.min(c.bagSlots(), c.bags.getContainerSize()), Integer.MAX_VALUE));
         }
         out.addAll(bags);
         out.add(new Load(p.getInventory(), p.getInventory().items.size(), Integer.MAX_VALUE));
         return out;
     }
+
+    /** A Trader out with the chief and a load on its back keeps its job, whatever the tribe has need of at home. */
+    static boolean onTheWay(CreatureEntity c) { return !c.pouch.isEmpty() && TribeGoals.follows(c); }
+
+    private static Load back(CreatureEntity c, boolean trades) { return new Load(c.pouch, c.pouch.getContainerSize(), trades ? TribeMarket.CARRIES * TribeMarket.CRATE : 0); }
 
     private static boolean trades(Tribe t, CreatureEntity c) {
         return t.has(c.getUUID()) && TribeRoles.roleOf(t, c.getUUID()).equals(Roles.TRADER);
@@ -253,11 +260,11 @@ public final class TribeTrade {
      */
     public static boolean load(ServerPlayer p, CreatureEntity trader, ItemStack held) {
         Optional<Tribe> t = Tribes.ledBy(p);
-        if (t.isEmpty() || !trades(t.get(), trader) || trader.isDowned() || p.isShiftKeyDown()) return false;
-        Load back = new Load(trader.pouch, trader.pouch.getContainerSize(), TribeMarket.CARRIES * TribeMarket.CRATE);
+        if (t.isEmpty() || !t.get().has(trader.getUUID()) || trader.isDowned() || p.isShiftKeyDown()) return false;
         String name = trader.getDisplayName().getString();
         if (held.isEmpty()) {
-            if (trader.pouch.isEmpty()) return false;
+            // One whose job changed on the way gives its load back too.
+            if (trader.pouch.isEmpty() || !trades(t.get(), trader) && !TribeGoals.follows(trader)) return false;
             for (int i = 0; i < trader.pouch.getContainerSize(); i++) {
                 ItemStack s = trader.pouch.getItem(i).copy();
                 p.getInventory().add(s); // leaves in it what didn't fit
@@ -268,6 +275,8 @@ public final class TribeTrade {
             Notify.bar(p, Notify.Tone.NOTE, all ? "tribe.trade.gave_back" : "tribe.trade.gave_back_some", name);
             return true;
         }
+        if (!trades(t.get(), trader)) return false;
+        Load back = back(trader, true);
         String id = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
         if (!TribeMarket.GOODS.contains(id) || !held.getComponentsPatch().isEmpty()) return false;
         Load pockets = new Load(p.getInventory(), p.getInventory().items.size(), Integer.MAX_VALUE);

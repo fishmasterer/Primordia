@@ -1205,7 +1205,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(dev.primordia.neoforge.tribe.TribeTrade.load(chief, trader, inv.getItem(0)) && inv.countItem(log) == 16 && trader.pouch.countItem(log) == 64, "Four crates go on its back: " + trader.pouch.countItem(log));
         helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.follows(trader), "and it comes along");
         helper.assertTrue(trader.crates().size() == 4, "with its crates to be seen: " + trader.crates());
-        helper.assertTrue(dev.primordia.neoforge.tribe.TribeTrade.load(chief, trader, inv.getItem(0)) && inv.countItem(log) == 16, "A fifth stays with the chief");
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeTrade.load(chief, trader, inv.getItem(1)) && inv.countItem(log) == 16, "A fifth stays with the chief");
         int row = dev.primordia.core.tribe.TribeMarket.GOODS.indexOf("minecraft:oak_log");
         chief.setPos(trader.getX(), trader.getY(), trader.getZ() + 1);
         helper.assertTrue(dev.primordia.neoforge.tribe.TribeTrade.forTestsLook(chief, r).rows().get(row).mine() == 5, "Both loads are there to trade with");

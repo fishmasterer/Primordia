@@ -41,6 +41,8 @@ public class TribeTradeGameTests {
             Tribe t = Tribe.found(java.util.UUID.randomUUID(), p.getUUID(), "Swap Tribe",
                     new Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
                     new dev.primordia.core.tribe.ChiefCopy(null, dev.primordia.core.progress.Diet.OMNIVORE, java.util.Set.of(), dev.primordia.core.progress.StageGoals.Style.KINDRED), 0, 0, 0);
+            t = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), 0, java.util.List.of(new dev.primordia.core.tribe.TribeMember(java.util.UUID.randomUUID(),
+                    dev.primordia.core.tribe.TribeMember.Kind.KIN, dev.primordia.core.sim.Roles.GATHERER, 0)), 0, 0, 0, t.freeHatched(), t.nextFreeHatch(), 0, t.foundedDay(), 1);
             TribeSavedData.get(server).put(t);
             RivalTribe r = Rivals.appear(server, t).get(0);
             r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(),
