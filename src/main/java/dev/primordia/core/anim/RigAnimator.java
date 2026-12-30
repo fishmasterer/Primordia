@@ -340,7 +340,7 @@ public final class RigAnimator {
 
         prevSaid = said;
         FightPose says = talk.pose(talked, plan.legs().size());
-        said = said.to(says, talk == BodyTalk.DANCE || talk == BodyTalk.PLAYFUL ? 0.45 : 0.28);
+        said = said.to(says, talk == BodyTalk.LOOKOUT ? Lookout.QUICK : talk == BodyTalk.DANCE || talk == BodyTalk.PLAYFUL ? 0.45 : 0.28);
         if (talk == BodyTalk.NONE && said.faint()) said = FightPose.NONE;
 
         Activity now = WorkMoves.has(c.activity()) ? c.activity() : Activity.NONE;

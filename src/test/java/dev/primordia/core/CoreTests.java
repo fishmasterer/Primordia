@@ -1654,6 +1654,28 @@ public final class CoreTests {
         check("a singer is answered in its pause, never into its song", !singing.inTime(0) && !singing.inTime(27) && singing.inTime(28) && singing.inTime(49) && !singing.inTime(50));
         check("a glowing one as it brightens", !glowing.inTime(0) && glowing.inTime(15) && glowing.inTime(30) && !glowing.inTime(45)
                 && dev.primordia.core.anim.BodyTalk.light(30) > 0.99 && dev.primordia.core.anim.BodyTalk.light(60) < 0.01);
+        {
+            // Rearing up to look: a dip first, then up past the top and back to it, and never still after.
+            var up = dev.primordia.core.anim.BodyTalk.LOOKOUT;
+            var lean = dev.primordia.core.anim.FightPose.Ch.LEAN;
+            var feet = dev.primordia.core.anim.FightPose.Ch.FEET;
+            double most = 0;
+            for (int t = 0; t < 40; t++) most = Math.max(most, up.pose(t, 4).get(lean));
+            check("it dips before it rears", up.pose(2, 4).get(lean) < 0 && up.pose(2, 4).get(dev.primordia.core.anim.FightPose.Ch.SINK) > 0.2);
+            check("it comes up past the top and settles", most > up.pose(60, 4).get(lean) + 0.03 && Math.abs(up.pose(60, 4).get(lean) - 1.05) < 0.12);
+            check("its front feet are off the ground", up.pose(30, 4).get(feet) == 1 && up.pose(30, 6).get(feet) == 1);
+            check("two legs stretch up and lift no foot", up.pose(30, 2).get(feet) == 0 && up.pose(30, 2).get(lean) < 0.4 && up.pose(30, 2).get(dev.primordia.core.anim.FightPose.Ch.SINK) < 0);
+            check("no legs lift no foot either", up.pose(30, 0).get(feet) == 0 && up.pose(30, 0).get(lean) > 1);
+            check("it never stands still", up.pose(100, 4).get(lean) != up.pose(130, 4).get(lean));
+            Genome four = gravelback();
+            var rig = new dev.primordia.core.anim.CreatureRig(four, PARTS);
+            var fit = dev.primordia.core.anim.BodyFit.of(four, rig);
+            double rise = dev.primordia.core.anim.Lookout.rise(four, PARTS, fit.scale(), fit.eyeHeight());
+            check("its eyes are higher for it, and no higher than a meerkat's would be", rise > 0.25 && fit.eyeHeight() + rise <= dev.primordia.core.anim.Lookout.CEILING + 1e-9);
+            check("a body that is tall already gains nothing", dev.primordia.core.anim.Lookout.rise(four, PARTS, fit.scale(), dev.primordia.core.anim.Lookout.CEILING + 1) == 0);
+            // A legless body's hind end stays down as its front comes up.
+            check("a snake's tail stays on the ground", dev.primordia.core.anim.CreatureRig.coil(0.2) == 0 && dev.primordia.core.anim.CreatureRig.coil(1) == 1);
+        }
         check("each mood leaves time to answer well before the next", dev.primordia.core.social.SocialRules.WISH_TICKS >= 110);
         check("it comes closer with each step of trust, and never stands inside you", dev.primordia.core.social.SocialRules.stands(0) > dev.primordia.core.social.SocialRules.stands(0.5)
                 && dev.primordia.core.social.SocialRules.stands(1) >= 1 && dev.primordia.core.social.SocialRules.stands(0) + 2 < dev.primordia.core.social.SocialRules.RANGE);

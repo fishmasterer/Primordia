@@ -351,6 +351,15 @@ tasks.register('lookPreview', JavaExec) {
     if (project.hasProperty('palette')) systemProperty 'palette', project.property('palette').toString()
 }
 
+// ./gradlew lookoutPreview -Pout=/tmp/lookout   (rearing up to look, on eight builds of body; 60 pictures a second)
+tasks.register('lookoutPreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders rearing up to look on bodies of every build to PNG frames (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.LookoutPreview'
+    args = [project.findProperty('out') ?: "${buildDir}/lookout"]
+}
+
 // ./gradlew lifePreview -Pout=/tmp/life   (frames of the life layer: idle, eat, work, celebrate, hurt, rest, shake, run)
 tasks.register('lifePreview', JavaExec) {
     group = 'verification'

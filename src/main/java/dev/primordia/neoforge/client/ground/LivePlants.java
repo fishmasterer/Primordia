@@ -88,6 +88,8 @@ public final class LivePlants {
 
         /** Where in its block it stands. */
         final Vec3 off;
+        /** How far it is out of the view's way, 0 to 1: now, a tick ago, and where it is to go ({@link #clearView}). */
+        double fade, ofade, wantFade;
 
         Plant(long pos, boolean tall, PlantLean.Kind kind, Vec3 off) {
             this.pos = pos;
@@ -151,14 +153,20 @@ public final class LivePlants {
                     }
         }
         blow(mc, level, eye, at);
+        clearView(mc, level, at);
         var all = PLANTS.values().iterator();
         while (all.hasNext()) {
             Plant p = all.next();
             p.lean.step();
+            p.ofade = p.fade;
+            p.fade += (p.wantFade - p.fade) * FADE_PACE;
+            if (p.wantFade == 0 && p.fade < 0.01) p.fade = 0;
+            boolean seenThrough = p.fade > 0 || p.ofade > 0;
+            p.wantFade = 0;
             boolean plant = bends(level.getBlockState(at.set(p.pos)).getBlock());
             if (p.leaving > 0) p.leaving--;
             else if (p.leaving == 0) all.remove();
-            else if (!plant || p.lean.idle() > REST) {
+            else if (!plant || p.lean.idle() > REST && !seenThrough) {
                 p.leaving = plant ? OVERLAP : 0;
                 mark(p);
             }
@@ -190,6 +198,57 @@ public final class LivePlants {
         p.leaving = -1;
         mark(p);
         return p;
+    }
+
+    /**
+     * Plants that stand in the view's way thin out and lean aside, so that a small body in tall grass can see where it goes and still
+     * feels the grass round it. In first person that is what stands higher than the eyes within {@link #CLEAR} blocks of them. From
+     * behind it is what stands between the camera and the body, less and less of it toward the body, which stays in its grass.
+     */
+    static final double CLEAR = 3.2, CLEAR_ALL = 1.7, CLEAR_BEHIND = 1.9, GHOST = 0.12, FADE_PACE = 0.3, PART = 0.3;
+    /** No more than so many plants are thinned at once: the rest of {@link #MOST} is for bodies. */
+    static final int MOST_CLEARED = 90;
+
+    private static void clearView(Minecraft mc, ClientLevel level, BlockPos.MutableBlockPos at) {
+        var camera = mc.gameRenderer.getMainCamera();
+        Entity who = camera.getEntity();
+        if (who == null || who != mc.player || who.isSpectator()) return;
+        Vec3 cam = camera.getPosition(), eyes = who.getEyePosition();
+        boolean behind = camera.isDetached();
+        if (cam.distanceToSqr(eyes) > 12 * 12) return; // a view of somewhere else
+        // From behind, the line from the camera to a little short of the body; in first person only the eyes.
+        Vec3 to = behind ? cam.add(eyes.subtract(cam).scale(0.8)) : cam;
+        double wide = behind ? CLEAR_BEHIND : CLEAR, lx = to.x - cam.x, ly = to.y - cam.y, lz = to.z - cam.z, len2 = lx * lx + ly * ly + lz * lz;
+        int cleared = 0;
+        for (int x = Mth.floor(Math.min(cam.x, to.x) - wide); x <= Mth.floor(Math.max(cam.x, to.x) + wide); x++)
+            for (int z = Mth.floor(Math.min(cam.z, to.z) - wide); z <= Mth.floor(Math.max(cam.z, to.z) + wide); z++)
+                for (int y = Mth.floor(Math.min(cam.y, to.y)) - 2; y <= Mth.floor(Math.max(cam.y, to.y)); y++) {
+                    double px = x + 0.5 - cam.x, pz = z + 0.5 - cam.z;
+                    double along = len2 < 1e-6 ? 0 : Mth.clamp((px * lx + (y + 1 - cam.y) * ly + pz * lz) / len2, 0, 1);
+                    double dx = px - lx * along, dz = pz - lz * along, d = Math.sqrt(dx * dx + dz * dz), sight = cam.y + ly * along;
+                    // Toward the body it narrows: the grass at its feet is its own.
+                    double reach = behind ? wide * (1 - 0.6 * along) : wide, all = behind ? reach * 0.55 : CLEAR_ALL;
+                    if (d >= reach) continue;
+                    Plant p = PLANTS.get(BlockPos.asLong(x, y, z));
+                    boolean tall;
+                    if (p != null) tall = p.tall;
+                    else {
+                        Block b = level.getBlockState(at.set(x, y, z)).getBlock();
+                        if (!bends(b)) continue;
+                        tall = b instanceof DoublePlantBlock;
+                    }
+                    // Only what reaches up to the line of sight is in its way.
+                    double top = y + (tall ? 1.9 : 0.9);
+                    if (top < sight - 0.25 || y > sight + 0.6) continue;
+                    if (p == null || p.leaving >= 0) {
+                        if (cleared >= MOST_CLEARED && p == null) continue;
+                        if ((p = live(mc, level, at, x, y, z, p)) == null) continue;
+                    }
+                    cleared++;
+                    double k = Mth.clamp((reach - d) / (reach - all), 0, 1) * Mth.clamp((top - sight + 0.25) / 0.3, 0, 1);
+                    p.wantFade = Math.max(p.wantFade, k * k * (3 - 2 * k));
+                    if (d > 0.05) p.lean.blow(dx / d, dz / d, PART * k);
+                }
     }
 
     /** How near the camera a wind bends plants. */
@@ -235,36 +294,47 @@ public final class LivePlants {
     static void draw(Minecraft mc, MultiBufferSource.BufferSource buffers, Vec3 cam, float partial) {
         if (PLANTS.isEmpty()) return;
         PoseStack pose = new PoseStack();
-        VertexConsumer vc = buffers.getBuffer(RenderType.cutout());
         long now = mc.level.getGameTime();
-        for (Plant p : PLANTS.values()) {
-            if (now - p.looked >= 10 || now < p.looked) look(mc, p, now);
-            double x = BlockPos.getX(p.pos) + p.off.x - cam.x, y = BlockPos.getY(p.pos) + p.off.y - cam.y, z = BlockPos.getZ(p.pos) + p.off.z - cam.z;
-            boolean straight = p.lean.straight();
-            int cuts = x * x + y * y + z * z < CLOSE * CLOSE ? 8 : 4;
-            for (int half = 0; half < 2; half++) {
-                Half h = p.halves[half];
-                if (h == null) break;
-                double floor = half;
-                for (int i = 0; i < h.quads.size(); i++) {
-                    BakedQuad q = h.quads.get(i);
-                    boolean tint = q.isTinted();
-                    float r = tint ? h.r : 1, g = tint ? h.g : 1, b = tint ? h.b : 1;
-                    if (straight) {
-                        pose.pushPose();
-                        pose.translate(x, y + floor, z);
-                        vc.putBulkData(pose.last(), q, r, g, b, 1, h.light, OverlayTexture.NO_OVERLAY);
-                        pose.popPose();
-                        continue;
-                    }
-                    int colour = FastColor.ARGB32.colorFromFloat(1, r, g, b);
-                    var n = q.getDirection().getNormal();
-                    PlantBend.face(h.corners[i], p.lean, partial, cuts, cuts / 2, floor, p.tall ? 2 : 1, (cx, cy, cz, u, v) ->
-                            vc.addVertex((float) (x + cx), (float) (y + floor + cy), (float) (z + cz), colour, (float) u, (float) v, OverlayTexture.NO_OVERLAY, h.light, n.getX(), n.getY(), n.getZ()));
+        // Whole ones first, then those that are seen through, which have to be mixed with what is behind them.
+        for (int pass = 0; pass < 2; pass++) {
+            RenderType type = pass == 0 ? RenderType.cutout() : RenderType.translucent();
+            VertexConsumer vc = null;
+            for (Plant p : PLANTS.values()) {
+                float alpha = (float) (1 - (1 - GHOST) * (p.ofade + (p.fade - p.ofade) * partial));
+                if (alpha < 0.995f != (pass == 1)) continue;
+                if (vc == null) vc = buffers.getBuffer(type);
+                if (now - p.looked >= 10 || now < p.looked) look(mc, p, now);
+                draw(p, vc, pose, cam, partial, alpha);
+            }
+            if (vc != null) buffers.endBatch(type);
+        }
+    }
+
+    private static void draw(Plant p, VertexConsumer vc, PoseStack pose, Vec3 cam, float partial, float alpha) {
+        double x = BlockPos.getX(p.pos) + p.off.x - cam.x, y = BlockPos.getY(p.pos) + p.off.y - cam.y, z = BlockPos.getZ(p.pos) + p.off.z - cam.z;
+        boolean straight = p.lean.straight();
+        int cuts = x * x + y * y + z * z < CLOSE * CLOSE ? 8 : 4;
+        for (int half = 0; half < 2; half++) {
+            Half h = p.halves[half];
+            if (h == null) break;
+            double floor = half;
+            for (int i = 0; i < h.quads.size(); i++) {
+                BakedQuad q = h.quads.get(i);
+                boolean tint = q.isTinted();
+                float r = tint ? h.r : 1, g = tint ? h.g : 1, b = tint ? h.b : 1;
+                if (straight) {
+                    pose.pushPose();
+                    pose.translate(x, y + floor, z);
+                    vc.putBulkData(pose.last(), q, r, g, b, alpha, h.light, OverlayTexture.NO_OVERLAY);
+                    pose.popPose();
+                    continue;
                 }
+                int colour = FastColor.ARGB32.colorFromFloat(alpha, r, g, b);
+                var n = q.getDirection().getNormal();
+                PlantBend.face(h.corners[i], p.lean, partial, cuts, cuts / 2, floor, p.tall ? 2 : 1, (cx, cy, cz, u, v) ->
+                        vc.addVertex((float) (x + cx), (float) (y + floor + cy), (float) (z + cz), colour, (float) u, (float) v, OverlayTexture.NO_OVERLAY, h.light, n.getX(), n.getY(), n.getZ()));
             }
         }
-        buffers.endBatch(RenderType.cutout());
     }
 
     private static void look(Minecraft mc, Plant p, long now) {

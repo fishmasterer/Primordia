@@ -860,6 +860,10 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.form.Wings.act(p, msg.what()); }));
         r.playToClient(dev.primordia.neoforge.form.Wings.Shown.TYPE, dev.primordia.neoforge.form.Wings.Shown.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.WingsClient.told(msg)));
+        r.playToServer(dev.primordia.neoforge.form.Lookouts.Held.TYPE, dev.primordia.neoforge.form.Lookouts.Held.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof net.minecraft.server.level.ServerPlayer p) dev.primordia.neoforge.form.Lookouts.hold(p, msg.held()); }));
+        r.playToClient(dev.primordia.neoforge.form.Lookouts.Shown.TYPE, dev.primordia.neoforge.form.Lookouts.Shown.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.LookoutClient.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.EvadePayload.TYPE, dev.primordia.neoforge.network.EvadePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.EvadePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.HandsPayloads.Does.TYPE, dev.primordia.neoforge.network.HandsPayloads.Does.STREAM_CODEC,

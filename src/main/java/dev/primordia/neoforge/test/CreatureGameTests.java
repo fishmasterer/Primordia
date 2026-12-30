@@ -188,6 +188,38 @@ public final class CreatureGameTests {
         return p;
     }
 
+    /** Rearing up to look: the eyes are higher and it walks slowly, a roof keeps them out of the block over them, and a blow brings it down. */
+    @GameTest(template = "floor")
+    public static void rearingUpRaisesTheEyes(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(Presets.ALL.get("starter").apply(player.getUUID())));
+        player.setOnGround(true);
+        float low = player.getEyeHeight();
+        double pace = player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        dev.primordia.neoforge.form.Lookouts.hold(player, true);
+        helper.assertTrue(dev.primordia.neoforge.form.Lookouts.isUp(player), "It is up");
+        float high = player.getEyeHeight();
+        helper.assertTrue(high > low + 0.25, "Eyes at " + high + " from " + low);
+        helper.assertTrue(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) < pace * 0.5, "It walks slowly");
+        helper.assertTrue(Math.abs(player.getBbHeight() - dev.primordia.neoforge.form.Forms.fit(dev.primordia.neoforge.form.Forms.genome(player).get()).height()) < 0.01
+                || player.getBbHeight() <= 1.8f, "Its hitbox is as it was");
+        dev.primordia.neoforge.form.Lookouts.hold(player, false);
+        helper.assertTrue(Math.abs(player.getEyeHeight() - low) < 1e-4 && Math.abs(player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - pace) < 1e-9, "Down again, and as fast as before");
+        // Under a roof just over its head the eyes stay out of it.
+        BlockPos roof = BlockPos.containing(player.getX(), player.getY() + low + 0.45, player.getZ());
+        player.level().setBlockAndUpdate(roof, net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState());
+        dev.primordia.neoforge.form.Lookouts.hold(player, true);
+        helper.assertTrue(player.getY() + player.getEyeHeight() < roof.getY() - 0.1, "Eyes under the roof: " + (player.getY() + player.getEyeHeight()) + " under " + roof.getY());
+        dev.primordia.neoforge.form.Lookouts.hold(player, false);
+        player.level().setBlockAndUpdate(roof, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        dev.primordia.neoforge.form.Lookouts.hold(player, true);
+        helper.assertTrue(dev.primordia.neoforge.form.Lookouts.isUp(player), "Up again with the roof gone");
+        player.hurtTime = 5;
+        player.doTick(); // nothing else ticks a mock player
+        helper.assertTrue(!dev.primordia.neoforge.form.Lookouts.isUp(player), "A blow brings it down");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void bodyFitsHitboxAndEyes(GameTestHelper helper) {
         ServerPlayer player = playerNear(helper);
