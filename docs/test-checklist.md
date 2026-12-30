@@ -18,6 +18,19 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Companions keep up
+
+Companions that follow you find you again after a sea, a glide or a death.
+
+**Set it up:** A level 3 Nest with creatures and the parts for sea, land and caves. Call three companions out, and add wings for the glide.
+
+- [ ] Swim or take a boat right across a sea with three companions.
+  - **Should happen:** They swim beside you, and are put beside you when you get far ahead. None goes to the Nest.
+- [ ] Glide a long way over trees with companions that have no wings, then land.
+  - **Should happen:** None shows up in a treetop on the way. About 2 seconds after you land they are beside you, unhurt.
+- [ ] Leave a following companion far away, die and respawn.
+  - **Should happen:** It comes to you within a few seconds. One told to stay doesn't.
+
 ### What people say of your town
 
 Your deeds give your town a name, and people like you for it or don't.
@@ -1198,12 +1211,6 @@ Water, dry land, the dark and the sun are hard on a body that isn't made for the
   - **Should happen:** It says At home in: Land, Sea (small window: point at the last number). You stay under for good, and walk on land as before.
 - [ ] Call a companion out of the Nest, swim out over deep water with it and stay there for a minute.
   - **Should happen:** By the shore it turns back, and a message says it waits for you ashore. Whistle it round to follow and it comes in after you.
-- [ ] Swim or take a boat right across a sea with three companions.
-  - **Should happen:** They swim beside you, and are put beside you when you get far ahead. None goes to the Nest.
-- [ ] Glide a long way over trees with companions that have no wings, then land.
-  - **Should happen:** None shows up in a treetop on the way. About 2 seconds after you land they are beside you, unhurt.
-- [ ] Leave a following companion far away, die and respawn.
-  - **Should happen:** It comes to you within a few seconds. One told to stay doesn't.
 - [ ] Press Born to the sea, take off the gills if you have them, and stand on dry land.
   - **Should happen:** A row of drops over your hunger bar dries up in 30 seconds, then it hurts. Feet in water fill it in 3 seconds.
 - [ ] Press Born to land and shut yourself in without a light.
