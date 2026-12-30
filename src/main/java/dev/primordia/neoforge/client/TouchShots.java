@@ -52,6 +52,7 @@ final class TouchShots {
     private static PrintWriter out;
     private static Socket line;
     private static volatile String hello = "", state = "";
+    private static final List<String> dug = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static double from;
 
     static void tick(Minecraft mc, int tick) {
@@ -224,7 +225,7 @@ final class TouchShots {
                 var in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8));
                 Thread t = new Thread(() -> {
                     try {
-                        for (String l; (l = in.readLine()) != null; ) if (l.contains("\"t\":\"hello\"")) hello = l; else state = l;
+                        for (String l; (l = in.readLine()) != null; ) if (l.contains("\"t\":\"hello\"")) hello = l; else if (l.contains("\"t\":\"dig\"")) dug.add(l); else state = l;
                     } catch (IOException over) {
                         LOG.info("TOUCH: the line is shut");
                     }
@@ -279,6 +280,15 @@ final class TouchShots {
         step(60, () -> ptr("up", finger[0], finger[1], 0));
         check("a held finger breaks it", () -> mc.level.getBlockState(BLOCK).isAir());
         check("nothing is held after", () -> !mc.options.keyAttack.isDown());
+        step(1, () -> dug.clear());
+        step(1, () -> {
+            double[] p = on(place(() -> new Vec3(1.5, -61.0, 3.1)));
+            finger[0] = p[0];
+            finger[1] = p[1];
+            say("{\"t\":\"ptr\",\"p\":\"down\",\"x\":" + p[0] + ",\"y\":" + p[1] + ",\"b\":0,\"held\":true}");
+        });
+        step(60, () -> ptr("up", finger[0], finger[1], 0));
+        check("the phone is told how the breaking goes", () -> dug.size() > 3 && dug.stream().anyMatch(l -> l.contains("\"p\":1.0")) && dug.getLast().contains("\"p\":0.0"));
         server(mc, p -> {
             p.getInventory().clearContent();
             var pig = EntityType.PIG.create(p.serverLevel());

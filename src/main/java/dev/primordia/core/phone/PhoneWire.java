@@ -40,8 +40,8 @@ public final class PhoneWire {
 
     public enum Phase { DOWN, MOVE, UP, CANCEL }
 
-    /** A finger on a screen, as fractions of the picture; button 0 is the left and 1 the right. */
-    public record Pointer(Phase phase, float x, float y, int button) implements Msg {}
+    /** A finger on a screen, as fractions of the picture; button 0 is the left and 1 the right. {@code held}: the phone has waited already, and this is a finger held still. */
+    public record Pointer(Phase phase, float x, float y, int button, boolean held) implements Msg {}
 
     public record Scroll(float x, float y, float dx, float dy) implements Msg {}
 
@@ -111,7 +111,7 @@ public final class PhoneWire {
         };
         if (p == null) return null;
         int b = (int) num(o, "b", 0);
-        return new Pointer(p, clamp(num(o, "x", 0), 0, 1), clamp(num(o, "y", 0), 0, 1), b == 1 ? 1 : 0);
+        return new Pointer(p, clamp(num(o, "x", 0), 0, 1), clamp(num(o, "y", 0), 0, 1), b == 1 ? 1 : 0, p == Phase.DOWN && flag(o, "held"));
     }
 
     private static Msg typed(String s) {

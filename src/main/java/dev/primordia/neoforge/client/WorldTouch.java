@@ -1,18 +1,24 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.phone.PhoneWire.Phase;
+import dev.primordia.core.phone.TouchWords;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -20,7 +26,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -37,6 +45,8 @@ public final class WorldTouch {
 
     /** How long a finger rests before it holds, in milliseconds. */
     private static final long HOLD = 250;
+    /** How much longer it rests in Creative before the first block goes, as one touch breaks a block there. */
+    private static final long CREATIVE = 500;
 
     /** From the picture back into the world, seen from the camera. */
     static final Matrix4f back = new Matrix4f();
@@ -44,10 +54,16 @@ public final class WorldTouch {
     private static boolean known;
 
     private static boolean down, picking;
+    /** Whether the phone did the waiting itself; it is then also told how a block's breaking goes. */
+    private static boolean waited, tells;
     private static float x, y;
     private static long since;
     /** The key that is held for the finger, or null. */
     @Nullable private static KeyMapping held;
+    /** The block the held finger breaks and what it was, and what the phone was told of it last. */
+    @Nullable private static BlockPos digs;
+    @Nullable private static BlockState was;
+    private static double told;
 
     @SubscribeEvent
     static void lens(RenderLevelStageEvent e) {
@@ -57,7 +73,7 @@ public final class WorldTouch {
         known = true;
     }
 
-    static void finger(Phase phase, float px, float py) {
+    static void finger(Phase phase, float px, float py, boolean rested) {
         x = px;
         y = py;
         int tile = TidePoolHud.touched;
@@ -68,13 +84,15 @@ public final class WorldTouch {
                 TidePoolHud.touched = TidePoolHud.tileAt(px, py);
                 if (TidePoolHud.touched >= 0) return;
                 down = true;
+                waited = rested;
+                tells |= rested;
                 since = Util.getMillis();
             }
             case MOVE -> {
                 if (tile >= 0 && TidePoolHud.tileAt(px, py) != tile) TidePoolHud.touched = -1; // slid off it: nothing is chosen
             }
             case UP -> {
-                boolean tap = down && held == null;
+                boolean tap = down && held == null && !waited && Util.getMillis() - since < HOLD + 100; // one that rested and did nothing yet is no tap
                 stop();
                 if (tile >= 0) {
                     if (TidePoolHud.tileAt(px, py) == tile) TidePoolHud.take(tile);
@@ -90,6 +108,8 @@ public final class WorldTouch {
         TidePoolHud.touched = -1;
         if (held != null) held.setDown(false);
         held = null;
+        digs = null;
+        tell(0);
     }
 
     @SubscribeEvent
@@ -100,12 +120,95 @@ public final class WorldTouch {
             stop();
             return;
         }
-        if (held != null || Util.getMillis() - since < HOLD) return;
-        held = uses(mc.player) ? mc.options.keyUse : mc.options.keyAttack;
+        long rests = Util.getMillis() - since - (waited ? 0 : HOLD);
+        if (held != null || rests < 0) return;
+        KeyMapping key = uses(mc.player) ? mc.options.keyUse : mc.options.keyAttack;
+        if (key == mc.options.keyAttack && rests < CREATIVE && mc.player.isCreative() && onBlock(mc)) {
+            tell(rests / (double) CREATIVE);
+            return;
+        }
+        held = key;
         held.setDown(true);
         mc.gameRenderer.pick(1);
+        aim(mc);
         // The first blow is a click of its own, as with a mouse: a block's breaking goes on from it.
         if (held == mc.options.keyAttack) mc.startAttack();
+    }
+
+    /** Whether a block is what lies under the finger. */
+    private static boolean onBlock(Minecraft mc) {
+        if (!known) return false;
+        HitResult before = mc.hitResult;
+        Entity who = mc.crosshairPickEntity;
+        boolean[] block = {false};
+        turned(mc.player, towards(mc.player), () -> {
+            picking = true;
+            mc.gameRenderer.pick(1);
+            picking = false;
+            block[0] = mc.hitResult instanceof BlockHitResult && mc.hitResult.getType() == HitResult.Type.BLOCK;
+        });
+        mc.hitResult = before;
+        mc.crosshairPickEntity = who;
+        return block[0];
+    }
+
+    /** Notes the block that a held finger works on now. */
+    private static void aim(Minecraft mc) {
+        digs = held == mc.options.keyAttack && mc.hitResult instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK ? h.getBlockPos().immutable() : null;
+        was = digs == null ? null : mc.level.getBlockState(digs);
+    }
+
+    /** After the tick's own digging: how far it is, or that the block is gone. */
+    @SubscribeEvent
+    static void dug(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (held == null || mc.level == null || mc.gameMode == null) return;
+        boolean gone = digs != null && !mc.level.getBlockState(digs).is(was.getBlock());
+        tell(gone ? 1 : mc.gameMode.isDestroying() ? Math.min(0.99, mc.gameMode.destroyProgress) : 0);
+        aim(mc);
+    }
+
+    private static void tell(double share) {
+        share = Math.round(share * 100) / 100.0;
+        if (!tells || share == told) return;
+        told = share;
+        PhoneBridge.dig(share);
+    }
+
+    /** A new phone: what the last one could do is forgotten. */
+    static void greet() {
+        stop();
+        tells = false;
+        told = 0;
+    }
+
+    /** With the taps of Bedrock what counts is under the finger, so the cross in the middle goes, but not where something is still aimed by it. */
+    @SubscribeEvent
+    static void crosshair(RenderGuiLayerEvent.Pre e) {
+        if (e.getName().equals(VanillaGuiLayers.CROSSHAIR) && PhoneBridge.connected() && Touch.scheme == TouchWords.Scheme.TAP && !aims(Minecraft.getInstance())) e.setCanceled(true);
+    }
+
+    /** A power from one of the phone's buttons goes where the player looks: the cross shows while its key is down and this long after, in milliseconds. */
+    private static final long CROSS = 1000;
+    private static long crossUntil;
+
+    @SubscribeEvent
+    static void powers(ClientTickEvent.Post e) {
+        if (!PhoneBridge.connected()) return;
+        boolean any = PlayerFormClient.HEAVY.isDown() || PlayerFormClient.STYLE_ABILITY.isDown() || held == null && Minecraft.getInstance().options.keyAttack.isDown();
+        for (KeyMapping k : PlayerFormClient.ABILITY) any |= k.isDown();
+        if (any) crossUntil = Util.getMillis() + CROSS;
+    }
+
+    private static boolean aims(Minecraft mc) {
+        if (mc.player == null || Util.getMillis() < crossUntil || !PhoneBridge.afoot() || ShotClient.on() || HandsClient.on() || BattleHud.on()) return true;
+        for (InteractionHand h : InteractionHand.values()) {
+            var i = mc.player.getItemInHand(h).getItem();
+            // Let go, a bow or a trident shoots where the player looks; and a building's ghost stands where the cross is.
+            if (i instanceof ProjectileWeaponItem || i instanceof TridentItem || i instanceof dev.primordia.neoforge.tribe.HutStakeItem
+                    || i instanceof dev.primordia.neoforge.work.BuildingPlansItem || i instanceof dev.primordia.neoforge.civ.TownBlueprintItem) return true;
+        }
+        return false;
     }
 
     /** Whether what is in the hand is something that is held to use it: food, a bow, a shield. */
