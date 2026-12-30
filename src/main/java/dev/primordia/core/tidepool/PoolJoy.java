@@ -80,6 +80,9 @@ public final class PoolJoy {
         return 1 - 0.75 * left * left * left;
     }
 
+    /** How big a spark is drawn this far from the eye: right before it, it stays a spark and doesn't fill the view. */
+    public static double sized(double size, double far) { return Math.min(size, far * 0.08); }
+
     /** How bright it is then: in as it spreads, and out slowly. */
     public static double bright(double share) {
         if (share < 0 || share >= 1) return 0;

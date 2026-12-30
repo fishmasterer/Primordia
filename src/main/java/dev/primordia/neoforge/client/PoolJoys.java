@@ -271,8 +271,9 @@ public final class PoolJoys {
                     double share = (now - s.born) / s.lasts, a = PoolJoy.bright(share);
                     if (a <= 0) continue;
                     Vec3 at = (s.mine ? me.add(s.from) : s.from).add(s.fly.scale(PoolJoy.out(share)));
-                    double size = s.size * (picture == HALO ? 0.5 + 0.7 * PoolJoy.out(share) : 1 - 0.35 * share);
-                    PoolMotes.spot(b, cam, right, up, at.x, at.y, at.z, size, s.rgb, (picture == HALO ? 0.4 : 1) * a * near(cam.distanceTo(at)));
+                    double size = s.size * (picture == HALO ? 0.5 + 0.7 * PoolJoy.out(share) : 1 - 0.35 * share), far = cam.distanceTo(at);
+                    if (picture != HALO) size = PoolJoy.sized(size, far);
+                    PoolMotes.spot(b, cam, right, up, at.x, at.y, at.z, size, s.rgb, (picture == HALO ? 0.4 : 1) * a * near(far));
                 }
                 for (DriftMorsel m : GLOWING) if (m.isAlive()) beacon(b, picture, m, cam, right, up, now, partial);
                 PoolWater.finish(b);
