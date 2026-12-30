@@ -2093,11 +2093,15 @@ public final class VehicleGameTests {
      * A crop in the shade pops off as soon as the one beside it is cut, so the reaper test failed whenever that thread was behind.
      */
     private static void lit(GameTestHelper helper, Runnable then) {
+        // Not by ticks alone: 60 of them passed in a tenth of a second in CI, before that thread had come to the field.
+        TestLight.settle(helper.getLevel(), helper.absolutePos(new BlockPos(-3, 0, -3)), helper.absolutePos(new BlockPos(11, 9, 11)));
         lit(helper, then, 0);
     }
 
     private static void lit(GameTestHelper helper, Runnable then, int waited) {
         ServerLevel level = helper.getLevel();
+        // The engine says it isn't busy while its work still waits for its thread, so 60 quick ticks could pass without any light.
+        TestLight.settle(level, helper.absolutePos(new BlockPos(-3, 1, -3)), helper.absolutePos(new BlockPos(11, 1, 11)));
         boolean busy = level.getLightEngine().hasLightWork();
         List<BlockPos> dark = BlockPos.betweenClosedStream(-3, 1, -3, 11, 1, 11).map(BlockPos::immutable).filter(b -> level.getRawBrightness(helper.absolutePos(b), 0) < 8).toList();
         if (!busy && dark.isEmpty()) {

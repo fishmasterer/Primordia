@@ -6,6 +6,7 @@ import dev.primordia.core.progress.Diet;
 import dev.primordia.core.progress.StageGoals.Style;
 import dev.primordia.core.tribe.BodyMorph;
 import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.ApexMove;
 import dev.primordia.core.tribe.ChiefPower;
 import dev.primordia.core.tribe.Founding;
 import dev.primordia.core.tribe.Founding.Refusal;
@@ -44,6 +45,7 @@ public final class TribeTests {
         cardsAndFoodValue();
         foundingSteps();
         chiefPowers();
+        apexMoves();
         combat();
         jobBodies();
         party();
@@ -697,6 +699,24 @@ public final class TribeTests {
                 && dev.primordia.core.tribe.RitualRules.warded(3, false) == 3 && dev.primordia.core.tribe.RitualRules.warded(0, true) == 0);
         check("the tracker asks only during the gathering", dev.primordia.core.tribe.RitualRules.goal(false, true) != null
                 && dev.primordia.core.tribe.RitualRules.goal(true, true) == null && dev.primordia.core.tribe.RitualRules.goal(false, false) == null);
+    }
+
+    /** The apexes' own moves (ApexMove): one for each way an apex can end, one ready at a time. */
+    private static void apexMoves() {
+        for (ApexMove m : ApexMove.values()) {
+            check("a move of a land that has an apex: " + m, java.util.Arrays.stream(dev.primordia.core.crown.Crown.Land.values()).anyMatch(l -> l.name().equals(m.land)));
+            check("each land has one of each kind: " + m, ApexMove.of(m.land, m.helpful) == m && ApexMove.of(m.land, !m.helpful) != null && ApexMove.of(m.land, !m.helpful) != m);
+        }
+        check("a land with no move yet teaches none", ApexMove.of("PLAINS", true) == null);
+        var all = ApexMove.earned(Set.of("SWAMP", "PLAINS"), Set.of("COAST"));
+        check("those won, by how each ended", all.equals(List.of(ApexMove.LONG_TONGUE, ApexMove.SHELL)));
+        check("the one chosen is ready, else the first", ApexMove.ready(all, "COAST") == ApexMove.SHELL && ApexMove.ready(all, "") == ApexMove.LONG_TONGUE
+                && ApexMove.ready(all, "HILLS") == ApexMove.LONG_TONGUE && ApexMove.ready(List.of(), "COAST") == null);
+        check("a fighting move rests half as long again", ApexMove.ROLL.rests() == ApexMove.SLATES.rests() * 3 / 2);
+        check("steers the short way round, and no faster than it may", Math.abs(ApexMove.steer(170, -170, 5) - 175) < 1e-9 && Math.abs(ApexMove.steer(10, 12, 5) - 12) < 1e-9 && Math.abs(ApexMove.steer(0, -90, 7) + 7) < 1e-9);
+        check("a furrow meets what is in its way as it gets there", ApexMove.ripped(0, 0, 5.5, 0.4, 5, 6) && !ApexMove.ripped(0, 0, 5.5, 0.4, 2, 3) && !ApexMove.ripped(0, 3, 5.5, 0.4, 5, 6) && ApexMove.ripped(90, -5.5, 0, 0.4, 5, 6));
+        check("and throws it to the side it stands on", ApexMove.aside(0, 1, 5) == 1 && ApexMove.aside(0, -1, 5) == -1);
+        check("the same ore in another stone", ApexMove.ore("minecraft:deepslate_iron_ore").equals(ApexMove.ore("minecraft:iron_ore")) && !ApexMove.ore("minecraft:gold_ore").equals(ApexMove.ore("minecraft:iron_ore")));
     }
 
     /** The chief's two powers (ChiefPower): one from the Tide Pool diet, one from the Creature path, once a day each. */

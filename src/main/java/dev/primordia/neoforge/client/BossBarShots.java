@@ -41,6 +41,12 @@ final class BossBarShots {
         return page > pages + 1;
     }
 
+    /** The first two at once, one of them staggered. */
+    static void two(Minecraft mc) {
+        show(mc, BODIES.get(0), 0.78f, 0.4f, false);
+        show(mc, BODIES.get(1), 0.5f, 1, true);
+    }
+
     private static void show(Minecraft mc, String body, float health, float stagger, boolean down) {
         ServerBossEvent bar = new ServerBossEvent(Component.literal(body).withStyle(s -> s.withInsertion(BossBarLook.health(body))), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
         bar.setProgress(health);

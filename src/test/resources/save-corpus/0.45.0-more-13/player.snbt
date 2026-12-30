@@ -1,0 +1,37 @@
+{
+    "primordia:evolution": {
+        data_version: 2,
+        dna: 400,
+        lifetime_dna: 300,
+        stages: {
+            creature: {
+                goals: {
+                    apex_dealt: 1b,
+                    hunts: {
+                        befriended: [
+                            "COAST"
+                        ],
+                        dealt: [
+                            "COAST",
+                            "SWAMP",
+                            "HILLS"
+                        ],
+                        defeated: [
+                            "SWAMP"
+                        ],
+                        move: {
+                            ready: "SWAMP",
+                            rests: 91800L,
+                            told: 1b
+                        }
+                    }
+                },
+                social_acts: 10
+            }
+        },
+        unlocked: [
+            "primordia:mouth_basic",
+            "primordia:eyes_basic"
+        ]
+    }
+}
