@@ -20,7 +20,7 @@ public final class BodyStills {
 
     private record Key(Genome genome, String land, int wide, int high) {}
 
-    private static final int MOST = 80, EACH_FRAME = 3, FINER = 2, WIDEST = 320;
+    private static final int MOST = 80, EACH_FRAME = 3, FINER = 2, WIDEST = 512;
 
     private static final Map<Key, TextureTarget> KEPT = new LinkedHashMap<>(32, 0.75f, true) {
         @Override

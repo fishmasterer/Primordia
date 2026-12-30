@@ -64,6 +64,13 @@ public final class BeastTile {
         else if (r.health() >= 0 && r.health() < 0.99) f.bar(4, x + 2.5, low - 4, (int) wide - 6, r.health() < 0.5 ? Fine.THEM : Fine.YOU, r.health());
     }
 
+    /** A body in its land in a frame, with nothing else on it. */
+    public static void scene(Fine f, GuiGraphics g, dev.primordia.core.genome.Genome body, String land, double x, double y, double wide, double high, How how) {
+        f.box(x - 0.5, y - 0.5, wide + 1, high + 1, DARK);
+        f.box(x, y, wide, high, how == How.ON ? GOLD : how == How.HOT ? 0xFFF7EDD6 : EDGE);
+        if (!BodyStills.draw(g, body, land, x + 1, y + 1, wide - 2, high - 2, dots(g), 1)) f.box(x + 1, y + 1, wide - 2, high - 2, BodyStills.colours(land)[1]);
+    }
+
     /** A place nobody has. */
     public static void free(Fine f, double x, double y, double wide, double high, boolean locked) {
         f.box(x - 0.5, y - 0.5, wide + 1, high + 1, DARK);

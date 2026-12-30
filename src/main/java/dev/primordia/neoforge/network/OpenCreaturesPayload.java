@@ -54,11 +54,11 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
     }
 
     /**
-     * What is marked on one: whether it is a hero, starred, new since its owner last looked, an alpha; its bond, 0 to 100; the days it
+     * What is marked on one: whether it is a hero, starred, new since its owner last looked, an alpha, or has a part to choose ({@code BondGrowth}); its bond, 0 to 100; the days it
      * has been with its owner, -1 where nobody noted when it came; and the kind of land it came from ({@code Box.land}), or "".
      */
     public record Marks(int flags, int bond, int days, String land) {
-        public static final int HERO = 1, STAR = 2, NEW = 4, ALPHA = 8;
+        public static final int HERO = 1, STAR = 2, NEW = 4, ALPHA = 8, GROWS = 16;
         public static final Marks NONE = new Marks(0, 0, -1, "");
         public static final StreamCodec<ByteBuf, Marks> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Marks::flags, ByteBufCodecs.VAR_INT, Marks::bond,
                 ByteBufCodecs.VAR_INT, Marks::days, ByteBufCodecs.STRING_UTF8, Marks::land, Marks::new);
@@ -116,6 +116,8 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
         public boolean star() { return marks.has(Marks.STAR); }
 
         public boolean fresh() { return marks.has(Marks.NEW); }
+
+        public boolean grows() { return marks.has(Marks.GROWS); }
 
         public boolean alpha() { return marks.has(Marks.ALPHA); }
 

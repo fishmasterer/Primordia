@@ -598,6 +598,18 @@ public class CreatureEntity extends TamableAnimal {
 
     public String alphaPart() { return alphaPart; }
 
+    /** Its species' paint, under the coat an alpha wears; null without one. */
+    @Nullable private dev.primordia.core.genome.Paint alphaPaint;
+
+    /** Puts on an alpha's dark coat with bright markings. */
+    private void wearCoat() {
+        if (genome == null || alphaPaint != null) return;
+        alphaPaint = genome.paint();
+        float was = getHealth();
+        setGenome(dev.primordia.core.genome.GenomeEdits.withPaint(genome, dev.primordia.core.genome.AlphaCoat.of(alphaPaint)));
+        setHealth(Math.min(was, getMaxHealth()));
+    }
+
     /** Wild creatures calmed by Lullaby Call don't attack until this game time. */
     private long calmUntil;
 
@@ -617,8 +629,9 @@ public class CreatureEntity extends TamableAnimal {
         if (!biomeParts.isEmpty()) {
             var extra = biomeParts.get(getRandom().nextInt(biomeParts.size()));
             alphaPart = extra.id();
-            setGenome(dev.primordia.core.genome.GenomeEdits.addPart(genome, extra));
+            setGenome(dev.primordia.core.genome.AlphaCoat.grown(dev.primordia.core.genome.GenomeEdits.addPart(genome, extra)));
         }
+        wearCoat();
         setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
     }
 
@@ -1394,7 +1407,7 @@ public class CreatureEntity extends TamableAnimal {
             setBase(Attributes.STEP_HEIGHT, 1.5);
             setBase(Attributes.MOVEMENT_SPEED, Math.max(0.2, Math.min(0.26, s.speed())));
         }
-        setBase(Attributes.SCALE, isTame() ? 1.0 : rank.scale);
+        setBase(Attributes.SCALE, isTame() && !isAlpha() ? 1.0 : rank.scale); // an alpha stays as large as you met it
         applyBond();
     }
 
@@ -1432,15 +1445,12 @@ public class CreatureEntity extends TamableAnimal {
 
     private static final ResourceLocation BOND_ID = ResourceLocation.fromNamespaceAndPath("primordia", "bond");
 
-    /** Bond bonus to health and attack; call after the bond changes. */
+    /** Call after the bond changes. */
     public void applyBond() {
-        double b = isTame() ? bond.statBonus() : 0;
+        // Worlds from before 0.46.0: what a bond added unseen, its parts give now (BondGrowth).
         for (var attr : java.util.List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
             var inst = getAttribute(attr);
-            if (inst == null) continue;
-            inst.removeModifier(BOND_ID);
-            if (b > 0) inst.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(BOND_ID, b,
-                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            if (inst != null) inst.removeModifier(BOND_ID);
         }
         setHealth(Math.min(getHealth(), getMaxHealth()));
     }
@@ -1497,9 +1507,14 @@ public class CreatureEntity extends TamableAnimal {
                 ? dev.primordia.core.tidepool.SwimNames.of(genome) : genome.name();
     }
 
-    /** Its species' body: its own, without the extra part an alpha carries. */
+    /** A body of its own in its species' colours. */
+    dev.primordia.core.genome.Genome uncoated(dev.primordia.core.genome.Genome g) {
+        return alphaPaint == null ? g : dev.primordia.core.genome.GenomeEdits.withPaint(g, alphaPaint);
+    }
+
+    /** Its species' body: its own, without the extra part and the coat of an alpha. */
     public Optional<dev.primordia.core.genome.Genome> speciesBody() {
-        return genome().map(g -> {
+        return genome().map(this::uncoated).map(g -> {
             if (alphaPart.isEmpty()) return g;
             for (int i = g.parts().size() - 1; i >= 0; i--) // added last (makeAlpha)
                 if (g.parts().get(i).partId().equals(alphaPart)) return dev.primordia.core.genome.GenomeEdits.removePart(g, i);
@@ -1586,7 +1601,7 @@ public class CreatureEntity extends TamableAnimal {
                 groupOwner == null ? "" : groupOwner.encode(),
                 tribeTool(),
                 Optional.of(colourVariant()),
-                new CreatureRecord.Combat(entityData.get(RANK), alphaPart, isDowned() ? downedTicks : 0, java.util.List.copyOf(guarding)),
+                new CreatureRecord.Combat(entityData.get(RANK), alphaPart, Optional.ofNullable(alphaPaint), isDowned() ? downedTicks : 0, java.util.List.copyOf(guarding)),
                 new CreatureRecord.Wild(wildMark == null ? Optional.empty() : Optional.of(wildMark.save()), java.util.List.copyOf(impressedBy),
                         Optional.ofNullable(homeNest).map(BlockPos::asLong), false,
                         // A group's creature (a rival camp's) keeps what it remembers: it may be saved untamed and is tamed on load.
@@ -1605,6 +1620,7 @@ public class CreatureEntity extends TamableAnimal {
         moultDay = r.moultDay();
         fedSinceMoult = r.fedSinceMoult();
         alphaPart = combatRec.alphaPart();
+        alphaPaint = combatRec.alphaPaint().orElse(null);
         heatproof = r.heatproof();
         groupOwner = dev.primordia.core.ownership.Owner.parse(r.groupOwner()).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
         // A group's creatures are tame with no player Owner, and vanilla tames on load only from Owner: tame them here,
@@ -3725,7 +3741,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         if (bout() > 0 && fightKit == null) fightKit = genome().map(g -> dev.primordia.core.anim.FightStyle.of(g, bout(), dev.primordia.core.weapon.Design.parse(weaponDesign()).map(dev.primordia.core.weapon.Design::family).orElse(null))).orElse(null);
         String body = apexBody();
-        animator.apex(body).bare(entityData.get(SHED));
+        animator.apex(body).bare(entityData.get(SHED)).proud(isAlpha() && !isDowned());
         animator.dies(fallsDead() ? deathTime : -1, isApex());
         if (fallsDead()) yBodyRot = net.minecraft.util.Mth.rotLerp(0.3f, yBodyRot, getYRot());
         animator.fights(fightKit, isAggressive() || bout() > 0 || dev.primordia.neoforge.civ.field.FieldLevel.is(level().dimension()), swinging && !wasSwinging, deathTime > 0);
@@ -3919,6 +3935,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && dev.primordia.neoforge.util.Ticks.every(this, 20)) {
             dev.primordia.neoforge.nest.WhoRests.tick(this);
             if (isRemoved()) return;
+            if (isAlpha() && !isTame() && alphaPaint == null) wearCoat(); // one from before they had a coat; a friend keeps the colours it is known by
             float g = (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks);
             if (Math.abs(g - entityData.get(GROWTH)) > 0.005f) entityData.set(GROWTH, g);
         }
@@ -3957,7 +3974,7 @@ public class CreatureEntity extends TamableAnimal {
         if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isTame() && isOwnedBy(player) && !isDowned() && genome != null) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) {
                 if (player.isShiftKeyDown()) Bonds.openPouch(this, sp);
-                else Bonds.groom(this, sp);
+                else if (!BondGrowth.show(sp, this)) Bonds.groom(this, sp);
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
@@ -4056,7 +4073,7 @@ public class CreatureEntity extends TamableAnimal {
             playEat();
         } else if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isOwnedBy(player) && !isDowned()) {
             if (player.isShiftKeyDown()) Bonds.openPouch(this, player);
-            else Bonds.groom(this, player);
+            else if (!BondGrowth.show(player, this)) Bonds.groom(this, player);
         }
     }
 

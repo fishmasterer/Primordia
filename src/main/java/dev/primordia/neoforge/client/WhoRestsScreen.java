@@ -17,7 +17,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** A new friend stands before a player whose party is full: tap who rests in the box instead, or send the friend there. The game goes on behind it. */
-final class WhoRestsScreen extends Screen implements Busy {
+public final class WhoRestsScreen extends Screen implements Busy {
     private final WhoRestsPayload.Ask ask;
     private final String name;
     private boolean answered;

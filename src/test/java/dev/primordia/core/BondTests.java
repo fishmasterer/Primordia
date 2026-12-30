@@ -1,6 +1,8 @@
 package dev.primordia.core;
 
 import dev.primordia.core.companion.Bond;
+import dev.primordia.core.companion.Might;
+import dev.primordia.core.companion.BondParts;
 import dev.primordia.core.progress.Diet;
 
 import java.util.Random;
@@ -10,6 +12,7 @@ public final class BondTests {
     private static int passed, failed;
 
     public static void main(String[] args) {
+        parts();
         tiersAndPerks();
         groomingHasACooldown();
         favouriteFoodCountsMore();
@@ -28,15 +31,14 @@ public final class BondTests {
         check("69 is trusted", Bond.Tier.of(69) == Bond.Tier.TRUSTED);
         check("100 is devoted", Bond.Tier.of(100) == Bond.Tier.DEVOTED);
         Bond b = new Bond();
-        check("no bonus at 0", b.statBonus() == 0 && b.holdOnChance() == 0);
+        check("no bonus at 0", b.holdOnChance() == 0);
         check("tier crossing reported", b.add(45));
         check("trusted holds on 10%", b.holdOnChance() == 0.10);
         b.add(30);
         check("loyal holds on 15%", b.holdOnChance() == 0.15);
         b.add(500);
-        check("clamped to max", b.value() == Bond.MAX && Math.abs(b.statBonus() - Bond.MAX_STAT_BONUS) < 1e-9);
+        check("clamped to max", b.value() == Bond.MAX);
         check("devoted holds on 25%", b.holdOnChance() == 0.25);
-        check("half bond, half bonus (ARK)", halfBonus());
         check("no gain past max", !b.add(5) && b.value() == Bond.MAX);
     }
 
@@ -102,10 +104,49 @@ public final class BondTests {
         return false;
     }
 
-    static boolean halfBonus() {
-        Bond b = new Bond();
-        b.add(50);
-        return Math.abs(b.statBonus() - Bond.MAX_STAT_BONUS / 2) < 1e-9;
+    /** What it grows with its bond: three to choose from, the same until it has picked, and never so much that it changes how it moves or outgrows the cap. */
+    static void parts() {
+        check("none owed when wary, one a tier after", BondParts.owed(Bond.Tier.WARY, 0) == 0 && BondParts.owed(Bond.Tier.FAMILIAR, 0) == 1 && BondParts.owed(Bond.Tier.DEVOTED, 1) == 3 && BondParts.owed(Bond.Tier.TRUSTED, 4) == 0);
+        var lookup = RealParts.PARTS;
+        int full = 0, all = 0;
+        var counts = new java.util.TreeMap<Integer, Integer>();
+        double attack = 0, might = 0, mostMight = 0;
+        boolean three = true, same = true, moves = true, capped = true, undone = true;
+        for (int row : new int[] {0, 1, 4, 5, 7, 10, 12}) for (int k = 0; k < 3; k++) for (long seed = 1; seed <= 4; seed++) {
+            var born = RealParts.species(7, row, k);
+            var body = born;
+            java.util.List<String> grown = new java.util.ArrayList<>();
+            java.util.Random rng = new java.util.Random(seed);
+            for (int tier = 1; tier <= 4; tier++) {
+                var offer = BondParts.offer(body, grown, lookup, seed);
+                same &= offer.equals(BondParts.offer(body, grown, lookup, seed)) && new java.util.HashSet<>(offer).size() == offer.size();
+                three &= tier > 2 || offer.size() == 3;
+                if (offer.isEmpty()) break;
+                String pick = offer.get(rng.nextInt(offer.size()));
+                body = dev.primordia.core.genome.GenomeEdits.addPart(body, lookup.get(pick).orElseThrow());
+                grown.add(pick);
+            }
+            all++;
+            counts.merge(grown.size(), 1, Integer::sum);
+            if (grown.size() == 4) full++;
+            var was = dev.primordia.core.part.StatCalculator.profile(born, lookup);
+            var is = dev.primordia.core.part.StatCalculator.profile(body, lookup);
+            moves &= is.stats().speed() == was.stats().speed() && is.stats().jump() == was.stats().jump() && is.canMove() == was.canMove();
+            undone &= BondParts.without(body, grown).equals(born);
+            double more = Might.of(body, lookup, 0) / Might.of(born, lookup, 0);
+            capped &= more <= BondParts.MOST_MIGHT;
+            attack += is.stats().attack() - was.stats().attack();
+            might += more;
+            mostMight = Math.max(mostMight, more);
+        }
+        System.out.printf("Of 84, by how many grown: " + counts + "%n");
+        System.out.printf("Bond parts: %d of %d bodies grow four; +%.1f attack and %.2fx the Might on average, %.2fx at most%n", full, all, attack / all, might / all, mostMight);
+        check("three at the first two tiers", three);
+        check("the same three until it has picked, each once", same);
+        check("its speed and jump stay", moves);
+        check("no more than the cap", capped);
+        check("its young are born without them", undone);
+        check("nearly all grow four", full >= all * 0.9);
     }
 
     static void walksNeedDistance() {

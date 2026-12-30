@@ -364,7 +364,7 @@ public final class LookCard {
 
     /** The colour of the name and of the health line: teal for your own, warm red for what is stronger than most, gold for the rest. */
     enum Style {
-        YOURS(0xFF9FF5E4, Fine.YOU), OWNED(BONE, Fine.GOLD), TRIBE(0xFFFFE7A3, Fine.GOLD), WILD(BONE, Fine.GOLD), MIGHTY(Fine.THEM_TEXT, Fine.THEM), BLOCK(BONE, Fine.GOLD);
+        YOURS(0xFF9FF5E4, Fine.YOU), OWNED(BONE, Fine.GOLD), TRIBE(0xFFFFE7A3, Fine.GOLD), ALPHA(0xFFF0C766, Fine.GOLD), WILD(BONE, Fine.GOLD), MIGHTY(Fine.THEM_TEXT, Fine.THEM), BLOCK(BONE, Fine.GOLD);
 
         final int ink;
         final String bar;
@@ -380,7 +380,7 @@ public final class LookCard {
             if (known != null && (!known.tribe().isEmpty() || known.rival().startsWith("city_") || known.rival().startsWith("troops") || List.of("lord", "ruler", "robber").contains(known.rival()) || known.rival().equals("crew"))) return TRIBE;
             if (known == null && c.belonging() != dev.primordia.core.tribe.Belonging.NONE) return TRIBE;
             if (c.isTame()) return OWNED;
-            return c.rank() == dev.primordia.core.progress.StageGoals.Rank.NORMAL ? WILD : MIGHTY;
+            return c.isAlpha() ? ALPHA : c.rank() == dev.primordia.core.progress.StageGoals.Rank.NORMAL ? WILD : MIGHTY;
         }
     }
 
@@ -407,7 +407,10 @@ public final class LookCard {
         LabelSpot spot = LabelSpot.over(at == null ? Double.NaN : at[0] / f.unit, at == null ? Double.NaN : at[1] / f.unit, wide, high, f.w, f.h, Hud.cardTop() / f.unit);
         double x = Math.round(spot.x() * 2) / 2.0, y = Math.round(spot.y() * 2) / 2.0;
         f.alpha(alpha);
-        f.say(name, x, y, w.style.ink, 0.5);
+        if (c != null && c.isAlpha()) { // its crown, whoever it belongs to
+            f.icon("crown", x - font.width(name) / 2.0 - 5, y);
+            f.say(name, x + 6, y, w.style.ink, 0.5);
+        } else f.say(name, x, y, w.style.ink, 0.5);
         y += NAME;
         if (c != null) {
             f.bar(6, x - bar / 2.0, y, bar, w.style.bar, HudAnim.of("look:" + c.getId(), c.isDowned() ? 0 : c.getHealth() / Math.max(1f, c.getMaxHealth())).shown());

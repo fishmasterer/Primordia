@@ -11,7 +11,7 @@ import java.util.Random;
  * How close a pack member is to its owner (0.13.0). Sources, so the design follows games that tested it:
  * <ul>
  *   <li>ARK imprinting (ark.wiki.gg/wiki/Imprinting): care requests of three kinds (cuddle, walk, a food), no
- *       penalty for a missed one, no decay, and up to +20% stats scaling evenly with the bond.</li>
+ *       penalty for a missed one and no decay. What it gives is parts, one a tier ({@link BondParts}).</li>
  *   <li>Pokémon affection (bulbapedia.bulbagarden.net/wiki/Affection): petting and preferred food raise it,
  *       limited by enjoyment (our groom cooldown), and a close partner may survive a lethal hit at 1 HP
  *       (10%, 15%, 25% by level).</li>
@@ -38,8 +38,6 @@ public final class Bond {
     public static final int WANT_GAIN = 12;
     /** A want comes every 15 to 25 minutes and waits five minutes for an answer. */
     public static final long WANT_MIN_GAP_TICKS = 18000, WANT_MAX_GAP_TICKS = 30000, WANT_WINDOW_TICKS = 6000;
-    /** The most health and attack a full bond adds (ARK's imprint gives 30%; ours is smaller). */
-    public static final double MAX_STAT_BONUS = 0.20;
     /** Chance to hold on at 1 HP instead of going down, by tier (Pokémon affection: 10%, 15%, 25%). */
     public static final double[] HOLD_ON_CHANCE = {0, 0, 0.10, 0.15, 0.25};
     /** Pouch slots (every ARK tame has its own inventory). */
@@ -98,6 +96,8 @@ public final class Bond {
     public boolean tellFavourite;
     /** How much faster it grows fond of them, by their talents. Not saved. */
     public double warmer;
+    /** Whether its owner has been told since it was loaded that it has a part to choose. */
+    public boolean toldToGrow;
     private double rest;
 
     public int value() { return value; }
@@ -122,9 +122,6 @@ public final class Bond {
         value = Math.max(0, Math.min(MAX, value + amount));
         return tier() != before;
     }
-
-    /** Health and attack multiplier bonus: grows evenly with the bond, like ARK's imprint. */
-    public double statBonus() { return MAX_STAT_BONUS * value / MAX; }
 
     public double holdOnChance() { return HOLD_ON_CHANCE[tier().ordinal()]; }
 

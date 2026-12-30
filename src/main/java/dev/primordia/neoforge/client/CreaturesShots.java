@@ -72,36 +72,82 @@ final class CreaturesShots {
             case 98 -> DevShots.shot(mc, "creatures-2-pack-small");
             case 100 -> {
                 size(mc, 1920, 1080, 4);
-                open(mc, 9);
+                open(mc, 30, 3);
             }
-            case 130 -> DevShots.shot(mc, "creatures-3-with-you");
-            case 131 -> press(mc, "creatures.nest");
-            case 150 -> DevShots.shot(mc, "creatures-4-nest");
-            case 151 -> press(mc, "creatures.storage");
-            case 152 -> hover(mc, 0.3, 0.93);
-            case 170 -> DevShots.shot(mc, "creatures-5-resting");
-            case 171 -> size(mc, 960, 1080, 3);
-            case 185 -> DevShots.shot(mc, "creatures-6-split");
-            case 186 -> size(mc, 1280, 960, 4);
-            case 200 -> DevShots.shot(mc, "creatures-7-smallest");
-            case 201 -> open(mc, 60);
-            case 202 -> press(mc, "creatures.storage");
-            case 220 -> DevShots.shot(mc, "creatures-8-many");
-            case 221 -> size(mc, 960, 720, 3);
-            case 235 -> DevShots.shot(mc, "creatures-9-many-scale-3");
+            case 140 -> DevShots.shot(mc, "creatures-3-box");
+            case 141 -> press(mc, "creatures.swap");
+            case 150 -> DevShots.shot(mc, "creatures-4-swap");
+            case 151 -> press(mc, "creatures.never_mind");
+            case 152 -> bunch(mc);
+            case 170 -> DevShots.shot(mc, "creatures-5-bunch");
+            case 171 -> size(mc, 1708, 960, 2);
+            case 172 -> open(mc, 30, 3);
+            case 205 -> DevShots.shot(mc, "creatures-6-box-large");
+            case 206 -> size(mc, 960, 1080, 3);
+            case 225 -> DevShots.shot(mc, "creatures-7-split");
+            case 226 -> size(mc, 1280, 960, 4);
+            case 245 -> DevShots.shot(mc, "creatures-8-smallest");
+            case 246 -> size(mc, 1600, 720, 4); // a phone held sideways
+            case 265 -> DevShots.shot(mc, "creatures-9-phone");
+            case 266 -> open(mc, 0, 2);
+            case 285 -> DevShots.shot(mc, "creatures-10-empty-phone");
+            case 286 -> mc.setScreen(new WhoRestsScreen(new dev.primordia.neoforge.network.WhoRestsPayload.Ask(pack.get(0), rows(8, 3).get(7), rows(1, 3).subList(0, 3)), "Juniper"));
+            case 300 -> DevShots.shot(mc, "creatures-11-who-rests-phone");
+            case 301 -> grow(mc);
+            case 320 -> DevShots.shot(mc, "creatures-12-grow-phone");
+            case 321 -> size(mc, 1920, 1080, 4);
+            case 340 -> DevShots.shot(mc, "creatures-13-grow");
+            case 341 -> mc.setScreen(new WhoRestsScreen(new dev.primordia.neoforge.network.WhoRestsPayload.Ask(pack.get(0), rows(8, 3).get(7), rows(1, 3).subList(0, 3)), "Juniper"));
+            case 355 -> DevShots.shot(mc, "creatures-14-who-rests");
+            case 356 -> {
+                mc.setScreen(null);
+                mc.getSingleplayerServer().execute(() -> {
+                    ServerLevel level = mc.getSingleplayerServer().overworld();
+                    for (int id : pack) if (level.getEntity(id) != null) level.getEntity(id).discard();
+                    for (int k = 0; k < 6; k++) { // two alphas, each with two of its herd
+                        CreatureEntity c = Primordia.CREATURE.get().create(level);
+                        c.moveTo(-5 + k * 2, -60, k % 3 == 1 ? -7 : -5.5, 30, 0);
+                        c.setGenome(bodies.get(k / 3 * 5 + 1));
+                        if (k % 3 == 1) c.makeAlpha(dev.primordia.neoforge.progress.WildSpawns.nativeParts(level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.SAVANNA)));
+                        c.setNoAi(true);
+                        level.addFreshEntity(c);
+                    }
+                });
+            }
+            case 400 -> DevShots.shot(mc, "creatures-15-alphas");
             default -> {}
         }
-        return tick > 250;
+        return tick > 410;
     }
 
-    private static void open(Minecraft mc, int resting) {
-        List<Row> rows = new ArrayList<>();
-        for (int i = 0; i < 5 + resting; i++) {
-            Row r = new Row(i < 3 ? 0 : i < 5 ? 1 : 2, new UUID(7, i), NAMES[i % NAMES.length], Optional.of(bodies.get(i % bodies.size())), i > 4 ? -1 : i == 1 ? 0.35f : i == 2 ? 0.9f : 1, i != 4, i == 3 ? "guard" : "");
-            rows.add(i == 7 ? r.recovering(200) : r);
-        }
+    private static void open(Minecraft mc, int resting, int party) {
         ClientState.hud = HudStatePayload.EMPTY;
-        mc.setScreen(new CreaturesScreen(new OpenCreaturesPayload(BlockPos.ZERO, new OpenCreaturesPayload.Shell(true, "You", false, 2, 0, List.of()), 5, 4, 300, rows)));
+        mc.setScreen(new CreaturesScreen(new OpenCreaturesPayload(BlockPos.ZERO, new OpenCreaturesPayload.Shell(true, "You", false, 2, 0, List.of()), 3, 4, 300, rows(resting, party))));
+    }
+
+    /** {@code party} with the player, two at the Nest, and the rest in the box: newcomers, stars, alphas, hurt ones and many of a kind. */
+    private static List<Row> rows(int resting, int party) {
+        String[] lands = {"plains", "forest", "savanna", "jungle", "swamp", "desert", "snow", "peaks", "sea", "badlands"};
+        List<Row> rows = new ArrayList<>();
+        for (int i = 0; i < party + 2 + resting; i++) {
+            int place = i < party ? 0 : i < party + 2 ? 1 : 2, body = i < 9 ? i : i * i % bodies.size();
+            int flags = i == 1 ? OpenCreaturesPayload.Marks.STAR | OpenCreaturesPayload.Marks.GROWS : place < 2 ? 0 : i > party + resting - 1 ? OpenCreaturesPayload.Marks.NEW : i % 11 == 7 ? OpenCreaturesPayload.Marks.STAR : i % 13 == 8 ? OpenCreaturesPayload.Marks.ALPHA : 0;
+            Row r = new Row(place, new UUID(7, i), NAMES[i % NAMES.length], Optional.of(bodies.get(body)), i % 6 == 1 ? 0.35f : i % 7 == 2 ? 0.8f : 1, true, place == 1 ? (i % 2 == 0 ? "guard" : "gatherer") : "")
+                    .might(8 + i * 7 % 40).marks(new OpenCreaturesPayload.Marks(flags, i * 17 % 101, i % 5 == 0 ? -1 : i % 9, lands[body % lands.length]));
+            rows.add(i == 14 ? r.recovering(200) : r);
+        }
+        return rows;
+    }
+
+    private static void grow(Minecraft mc) {
+        Genome body = bodies.get(2);
+        mc.setScreen(new GrowPartScreen(new dev.primordia.neoforge.network.GrowPartPayload.Offer(new UUID(7, 7), "Moss", 3, "forest", body,
+                dev.primordia.core.companion.BondParts.offer(body, List.of(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE, 5))));
+    }
+
+    /** Opens the first bunch. */
+    private static void bunch(Minecraft mc) {
+        if (mc.screen instanceof CreaturesScreen s) s.openFirstBunch();
     }
 
     /** Presses the word whose text begins with a language key's. */
@@ -117,9 +163,5 @@ final class CreaturesShots {
     private static void size(Minecraft mc, int w, int h, int scale) {
         mc.getWindow().setWindowed(w, h);
         wanted = scale;
-    }
-
-    private static void hover(Minecraft mc, double x, double y) {
-        org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), mc.getWindow().getScreenWidth() * x, mc.getWindow().getScreenHeight() * y);
     }
 }

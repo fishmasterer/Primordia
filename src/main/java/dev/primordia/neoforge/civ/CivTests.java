@@ -216,6 +216,7 @@ public final class CivTests {
                 case "hauling" -> hauling(p);
                 case "farm_vehicles" -> farmVehicles(p);
                 case "road_vehicles" -> roadVehicles(p);
+                case "box" -> dev.primordia.neoforge.debug.TestTools.box(p);
                 case "elements", "keeping_up" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
             });

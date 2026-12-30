@@ -196,7 +196,7 @@ public final class JournalGuide {
                     "A downed packmate can be revived: feed it within a minute, or get it out of danger. If nobody comes, it faints: it wakes at your Nest after a day there and 20 food from the store. A Healer halves the time.",
                     "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends those who fall back. Look at a companion to see its field skill.")),
             new Page("pack_fight", "Your pack in a fight", List.of(
-                    "Look at a creature to see its Might: one number for how strong it is, from its parts, your bond and your level. Your creatures gain health and attack each time you evolve. Look at a boss to see how you and your pack compare.",
+                    "Look at a creature to see its Might: one number for how strong it is, from its parts and your level. Your creatures gain health and attack each time you evolve. Look at a boss to see how you and your pack compare.",
                     "Companions read wind-ups too. They walk out of a sweep or a stomp. One it is aimed at sidesteps with fast legs or braces with armour, but not every time: a closer bond answers sooner.",
                     "Around a boss each has a place, from the word on its card. A Bruiser stands between it and you, a Striker goes for its side, a Runner circles until it is open, a Shooter keeps behind the Bruiser and a Healer stays far out.",
                     "Against a boss they save their best moves. Stand guard waits until it turns on someone weak, Maul for a long opening, Pin until you are close, and Roars and Charges to fill the stagger bar together.",

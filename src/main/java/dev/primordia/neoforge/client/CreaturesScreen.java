@@ -84,7 +84,7 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
     private double w, h;
     private final List<FinePress> pages = new ArrayList<>();
     private final Map<Box.Sort, FinePress> sorts = new java.util.EnumMap<>(Box.Sort.class);
-    private FinePress main, toNest, toBox, release, makeHome, hero, back, bunch;
+    private FinePress main, toNest, toBox, release, makeHome, hero, grow, back, bunch;
     /** When Release was first pressed, and for which creature: a second press within {@link #CONFIRM_MS} lets it go. */
     private long releaseArmedAt;
     @Nullable private UUID releaseArmedFor;
@@ -200,6 +200,14 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
         again();
     }
 
+    /** For the pictures ({@link CreaturesShots}). */
+    void openFirstBunch() {
+        tiles().stream().filter(Box.Tile::bunch).findFirst().ifPresent(t -> {
+            pick(t.top());
+            openKind(kind(t.top()));
+        });
+    }
+
     private int capacity(int of) {
         return switch (of) {
             case PACK -> view.packLimit();
@@ -293,6 +301,7 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
         toNest = addRenderableWidget(FinePress.word(Tidepool.tr("creatures.to_nest"), () -> withPicked(r -> move(r, NEST))));
         toBox = addRenderableWidget(FinePress.word(Tidepool.tr("creatures.to_storage"), () -> withPicked(r -> move(r, STORAGE))));
         hero = addRenderableWidget(FinePress.word("", () -> withPicked(r -> PacketDistributor.sendToServer(new HeroActionPayload(HeroActionPayload.Action.ASK, r.id(), "")))));
+        grow = addRenderableWidget(FinePress.word(Tidepool.tr("creatures.grow"), () -> withPicked(r -> PacketDistributor.sendToServer(new dev.primordia.neoforge.network.GrowPartPayload(r.id(), "")))).colour(GOLD));
         release = addRenderableWidget(FinePress.word("", this::pressRelease));
         makeHome = addRenderableWidget(FinePress.word(Tidepool.tr("nest.make_home"), () -> PacketDistributor.sendToServer(new NestActionPayload(view.pos(), NestActionPayload.MAKE_HOME))));
         for (Box.Sort s : Box.Sort.values()) sorts.put(s, addRenderableWidget(FinePress.word(Tidepool.tr("creatures.sort." + s.id()), () -> {
@@ -439,11 +448,12 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
         toBox.active = r != null && canMove(r, STORAGE);
         hero.visible = r != null && r.place() == PACK && r.here() && view.shell().town(); // only heroes go with a player to a battlefield, and any companion could be one
         if (hero.visible) hero.setMessage(Component.literal(Tidepool.tr(r.hero() ? "creatures.hero" : "hero.name")));
+        grow.visible = r != null && r.grows() && r.here() && r.place() != STORAGE;
         release.visible = r != null && canRelease(r);
         release.setMessage(Component.literal(Tidepool.tr(releaseArmed() ? "creatures.release.confirm" : "creatures.release.word")));
         double x = EDGE + (main.visible ? main.wide() + 10 : 0), y = 0;
         List<double[]> at = new ArrayList<>();
-        List<FinePress> words = java.util.stream.Stream.of(toNest, toBox, hero, release).filter(b -> b.visible).toList();
+        List<FinePress> words = java.util.stream.Stream.of(grow, toNest, toBox, hero, release).filter(b -> b.visible).toList();
         for (FinePress b : words) {
             if (x > EDGE && x + b.wide() > left()) {
                 x = EDGE;

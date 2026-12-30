@@ -70,7 +70,7 @@ public final class Breeding {
     /** Lays the clutch at the parents' feet and starts their rest. */
     public static List<ItemStack> layEggs(ServerLevel level, CreatureEntity a, CreatureEntity b) {
         List<ItemStack> eggs = new ArrayList<>();
-        Genome ga = a.genome().orElse(null), gb = b.genome().orElse(null);
+        Genome ga = dev.primordia.neoforge.entity.BondGrowth.born(a).orElse(null), gb = dev.primordia.neoforge.entity.BondGrowth.born(b).orElse(null);
         if (ga == null || gb == null) return eggs;
         BreedingRules.Courtship courted = BreedingRules.Courtship.pair(a.courtedWith, b.courtedWith);
         int clutch = BreedingRules.clutch(a.getRandom().nextDouble(), courted);

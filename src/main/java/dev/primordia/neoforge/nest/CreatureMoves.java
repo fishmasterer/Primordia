@@ -127,7 +127,11 @@ public final class CreatureMoves {
 
     static Row row(int place, CreatureEntity c) {
         return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true).service(c.work.days()).might(c.might())
-                .marks(BoxMarks.of(c.getPersistentData(), c.bond.value(), c.isAlpha(), c.level().getServer()));
+                .marks(grows(c, BoxMarks.of(c.getPersistentData(), c.bond.value(), c.isAlpha(), c.level().getServer())));
+    }
+
+    private static OpenCreaturesPayload.Marks grows(CreatureEntity c, OpenCreaturesPayload.Marks m) {
+        return dev.primordia.neoforge.entity.BondGrowth.offer(c).isEmpty() ? m : m.with(OpenCreaturesPayload.Marks.GROWS);
     }
 
     /** A saved creature's name: its own, or else its species'. */

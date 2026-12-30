@@ -19,7 +19,7 @@ import java.util.Set;
  * Might (Nest system design, "Companions worth bringing"): one number for how strong a creature is in a fight, worked
  * out the same way for your pack, wild creatures, bosses and you. It is what a body can take times what it deals, with
  * the starter body at {@link #STARTER}, so twice the Might beats two of the lesser. A body's own Might comes from its
- * parts through {@link StatCalculator}; bond and the owner's level go on top, as they do on its real health and attack.
+ * parts through {@link StatCalculator}; the owner's level goes on top, as it does on its real health and attack.
  */
 public final class Might {
     private Might() {}
@@ -29,7 +29,7 @@ public final class Might {
 
     // ---- how a companion grows with you --------------------------------------------------------------------------
 
-    /** More health and attack for each of the owner's evolution levels above 1, and where bond's bonus joins it. */
+    /** More health and attack for each of the owner's evolution levels above 1. */
     public static final double PER_LEVEL = 0.15;
 
     /** What the owner's level adds to a companion's health and attack: 0 at level 1, 0.6 at level 5. */
@@ -80,7 +80,7 @@ public final class Might {
     /** The Might of a wild giant or apex whose numbers alone come to {@code might}. */
     public static double hidden(double might) { return might * Math.sqrt(HIDE_STAYS); }
 
-    /** A body's Might, as a wild creature or a companion; {@code bonus} is what bond and the owner's level add to health and attack. */
+    /** A body's Might, as a wild creature or a companion; {@code bonus} is what the owner's level adds to health and attack. */
     public static double of(CreatureProfile body, double bonus) {
         Stats s = body.stats();
         return of(s.health() * CombatRules.WILD_HEALTH_MULTIPLIER * (1 + bonus), s.attack() * (1 + bonus), s.defence(), 0, s.speed(), 1, body.abilities());

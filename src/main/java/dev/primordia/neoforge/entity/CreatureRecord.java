@@ -53,9 +53,9 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
     /** The entity tag key holding the record. */
     public static final String KEY = "PrimordiaCreature";
 
-    /** Rank, the alpha's part, a downed creature's count-down and the creatures an apex guards. */
-    public record Combat(int rank, String alphaPart, int downedTicks, List<UUID> apexGuarding) {
-        public static final Combat NONE = new Combat(0, "", 0, List.of());
+    /** Rank, the alpha's part and its species' paint under its own coat, a downed creature's count-down and the creatures an apex guards. */
+    public record Combat(int rank, String alphaPart, Optional<dev.primordia.core.genome.Paint> alphaPaint, int downedTicks, List<UUID> apexGuarding) {
+        public static final Combat NONE = new Combat(0, "", Optional.empty(), 0, List.of());
     }
 
     /**
@@ -107,6 +107,7 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
     private static final Codec<Combat> COMBAT_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.lenientOptionalFieldOf("rank", 0).forGetter(Combat::rank),
             Codec.STRING.lenientOptionalFieldOf("alpha_part", "").forGetter(Combat::alphaPart),
+            dev.primordia.neoforge.data.GenomeCodecs.PAINT.lenientOptionalFieldOf("alpha_paint").forGetter(Combat::alphaPaint),
             Codec.INT.lenientOptionalFieldOf("downed_ticks", 0).forGetter(Combat::downedTicks),
             lenientList(UUIDUtil.CODEC).lenientOptionalFieldOf("apex_guarding", List.of()).forGetter(Combat::apexGuarding)
     ).apply(i, Combat::new));
