@@ -31,10 +31,19 @@ public enum TribeOrder {
     public TribeOrder next() { return values()[(ordinal() + 1) % values().length]; }
 
     public static TribeOrder parse(String s) {
-        if ("RALLY".equalsIgnoreCase(s)) return FOLLOW; // its name in saves up to 0.45
+        if ("RALLY".equalsIgnoreCase(s)) return FOLLOW; // see saved()
         if ("DEFEND".equalsIgnoreCase(s)) return HOLD;
         if (s != null) for (TribeOrder o : values()) if (o.name().equalsIgnoreCase(s)) return o;
         return WORK;
+    }
+
+    /** Its name in a save: the one it had when Follow was Rally and Hold was Defend, so saves go on reading and writing alike. */
+    public String saved() {
+        return switch (this) {
+            case WORK -> "WORK";
+            case FOLLOW -> "RALLY";
+            case HOLD -> "DEFEND";
+        };
     }
 
     public String id() { return name().toLowerCase(Locale.ROOT); }

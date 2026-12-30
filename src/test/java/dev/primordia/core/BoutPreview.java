@@ -40,6 +40,7 @@ import java.util.List;
  * Bouts of the colosseum (docs/championships.md) drawn without the game, but fought by its own rules and moved by its own animator:
  * {@code BoutPreview out.mp4 seed tier each species species...} films so many a side of these species, {@code world:row:index} and
  * after an @ a troop or a weapon's design if it is one or wears one, each side taking turns to have one; {@code BoutPreview sides out.png species...} has each draw back to, strike from and guard the four sides.
+ * {@code BoutPreview tribe out.mp4} films tribe bodies striking as they do in the open world now, and beside them with the colosseum's moves and weight.
  */
 public final class BoutPreview {
     private static final int W = 1280, H = 720, SAND = 0xD9C48C, SAND_TOO = 0xD2BC82, OURS = 0x3C6FB5, THEIRS = 0xB5443C;
@@ -85,13 +86,16 @@ public final class BoutPreview {
             deep = Math.max(wide, Math.min(4, s[1] * size));
         }
 
-        void step(int tick, boolean out) {
+        void step(int tick, boolean out) { step(tick, out, true); }
+
+        /** @param styled whether it fights with the moves of its parts, or as any creature bites in the open world */
+        void step(int tick, boolean out, boolean styled) {
             if (hurt > 0) hurt--;
             double turned = Math.IEEEremainder(yaw - pyaw, 2 * Math.PI), dx = x - px, dz = z - pz, sin = Math.sin(yaw), cos = Math.cos(yaw);
             double progress = move.ticks() <= 0 || move.phase() == Phase.STRIKE ? 1 : Math.min(1, (tick - since) / (double) move.ticks());
             shove.tick(out);
-            anim.fights(kit, !out, false, out).tick(rig.plan(), body.spineLength(), new RigAnimator.Move((dz * sin - dx * cos) / size, (dx * sin + dz * cos) / size, 0, true, Math.toDegrees(turned), 1, false, false, false),
-                    new RigAnimator.Cues(hurt, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true, new RigAnimator.Combat(Kind.SNAP, move.phase(), progress, move.ticks(), move.blow(), move.side())));
+            anim.fights(styled ? kit : null, !out, false, out).tick(rig.plan(), body.spineLength(), new RigAnimator.Move((dz * sin - dx * cos) / size, (dx * sin + dz * cos) / size, 0, true, Math.toDegrees(turned), 1, false, false, false),
+                    new RigAnimator.Cues(hurt, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true, new RigAnimator.Combat(Kind.SNAP, move.phase(), progress, move.ticks(), styled ? move.blow() : null, styled ? move.side() : null)));
         }
 
         List<OrientedBox> boxes(float pt) {
@@ -200,7 +204,125 @@ public final class BoutPreview {
         return out;
     }
 
+    /** The first wild body that fights with this before anything else. */
+    private static Genome who(FightStyle style, int skip) {
+        for (long world = 3; world < 40; world++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 3; i++) {
+            Genome g = RealParts.species(world, row, i);
+            if (FightStyle.of(g, 3, null).stance() == style && skip-- == 0) return g;
+        }
+        throw new IllegalStateException("no " + style);
+    }
+
+    private static void tribe(String out) throws Exception {
+        FightStyle[] styles = {FightStyle.HORN, FightStyle.CLUB, FightStyle.JAWS};
+        String[] names = {"Horns", "Tail club", "Jaws"};
+        int fps = 20 * SUB, scene = 210, h = H / 2;
+        Process ff = new ProcessBuilder("ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", W + "x" + H, "-r", "" + fps, "-i", "-", "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-movflags", "+faststart", out).inheritIO().redirectInput(ProcessBuilder.Redirect.PIPE).start();
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(3);
+        java.util.ArrayDeque<java.util.concurrent.Future<byte[]>> frames = new java.util.ArrayDeque<>();
+        try (OutputStream to = ff.getOutputStream()) {
+            for (int n = 0; n < styles.length; n++) {
+                Genome ours = who(styles[n], 0), theirs = who(styles[(n + 1) % styles.length], 2 + n);
+                Actor[][] pair = new Actor[2][];
+                double[][] push = new double[2][2];
+                for (int k = 0; k < 2; k++) pair[k] = new Actor[] {new Actor(ours, "", 3, 11, OURS), new Actor(theirs, "", 3, 12, THEIRS)};
+                double apart = Math.max(1.3, (pair[0][0].deep + pair[0][1].deep) / 2 * 1.1);
+                for (Actor[] two : pair) for (int i = 0; i < 2; i++) {
+                    two[i].x = two[i].px = (i * 2 - 1) * apart / 2;
+                    two[i].yaw = two[i].pyaw = i == 0 ? Math.PI / 2 : -Math.PI / 2;
+                }
+                List<List<BlowKind>> kinds = List.of(List.copyOf(pair[0][0].kit.kinds()), List.copyOf(pair[0][1].kit.kinds()));
+                double high = 0;
+                for (Actor o : pair[0]) for (OrientedBox b : o.boxes(1)) high = Math.max(high, b.center().y() + 0.2);
+                double across = Math.max(apart + pair[0][0].deep + pair[0][1].deep, high * 1.35 * W / h), tall = high * 0.55;
+                String title = names[n];
+                int began = 0, turn = -1;
+                BlowKind blow = BlowKind.QUICK;
+                Side side = Side.HIGH;
+                for (int t = 1; t <= scene; t++) {
+                    if (t >= 15 && (turn < 0 || t - began >= blow.wind + 26) && t < scene - 40) {
+                        turn++;
+                        began = t;
+                        // Ours strikes twice for each blow of theirs.
+                        List<BlowKind> of = kinds.get(turn % 3 == 2 ? 1 : 0);
+                        blow = of.get((turn * 2 / 3) % of.size());
+                        side = Side.values()[turn % 4];
+                    }
+                    int at = t - began, by = turn % 3 == 2 ? 1 : 0;
+                    for (int k = 0; k < 2; k++) for (int i = 0; i < 2; i++) {
+                        Actor o = pair[k][i];
+                        o.px = o.x;
+                        o.pyaw = o.yaw;
+                        double home = (i * 2 - 1) * apart / 2;
+                        o.x += push[k][i];
+                        push[k][i] *= 0.55;
+                        if (Math.abs(push[k][i]) < 0.03) o.x += Math.max(-0.06, Math.min(0.06, home - o.x)); // and walks up again
+                        Shows.Move m = turn < 0 || i != by || at > blow.wind + 14 ? Shows.Move.NONE : at < blow.wind ? new Shows.Move(Phase.TELL, blow.wind, blow, side)
+                                : at < blow.wind + 4 ? new Shows.Move(Phase.STRIKE, 4, blow, side) : new Shows.Move(Phase.RECOVERY, 10, null, null);
+                        if (!m.equals(o.move)) {
+                            o.move = m;
+                            o.since = t;
+                        }
+                        if (turn >= 0 && at == blow.wind && i != by) {
+                            o.hurt = 10;
+                            push[k][i] = (i * 2 - 1) * 0.25;
+                            if (k == 1) {
+                                boolean heavy = blow == BlowKind.HEAVY || blow == BlowKind.SHOVE;
+                                o.shove.kick(i * 2 - 1, 0, heavy ? 0.45 : 0.22, heavy ? 3 : 2);
+                                o.anim.hold(heavy ? 3 : 2);
+                                pair[k][by].anim.hold(heavy ? 3 : 2);
+                            }
+                        }
+                    }
+                    for (int k = 0; k < 2; k++) for (Actor o : pair[k]) o.step(t, false, k == 1);
+                    for (int sub = 1; sub <= SUB; sub++) {
+                        float pt = sub / (float) SUB;
+                        List<List<Drawn>> halves = new ArrayList<>();
+                        for (Actor[] two : pair) {
+                            List<Drawn> all = new ArrayList<>();
+                            for (int i = 0; i < 2; i++) all.add(new Drawn(two[i].px + (two[i].x - two[i].px) * pt, 0, two[i].wide * 0.6, i == 0 ? OURS : THEIRS, two[i].boxes(pt), two[i].look));
+                            halves.add(all);
+                        }
+                        frames.add(pool.submit(() -> {
+                            LookPreview r = new LookPreview(W, H);
+                            for (int k = 0; k < 2; k++) {
+                                LookPreview.Cam c = cam(new Vec3(0, tall, 0), 192, 10, across, 0, k * h, W, h);
+                                r.clear(0x9CC7F0, 0xD7E8F7, c);
+                                floor(r, c, 16);
+                                for (Drawn o : halves.get(k)) {
+                                    ring(r, c, o.x, o.z, o.wide, o.side);
+                                    for (OrientedBox b : o.boxes) r.box(c, b, o.look.atlas(), OURS, false);
+                                }
+                            }
+                            BufferedImage bi = image(r);
+                            Graphics2D g = pen(bi, 34);
+                            g.drawString(title + ": now", 24, 50);
+                            g.drawString(title + ": new", 24, h + 50);
+                            g.fillRect(0, h - 2, W, 4);
+                            byte[] px = new byte[W * H * 3];
+                            for (int i = 0; i < W * H; i++) {
+                                int v = bi.getRGB(i % W, i / W);
+                                px[i * 3] = (byte) (v >> 16);
+                                px[i * 3 + 1] = (byte) (v >> 8);
+                                px[i * 3 + 2] = (byte) v;
+                            }
+                            return px;
+                        }));
+                    }
+                    while (frames.size() > 24) to.write(frames.poll().get());
+                }
+            }
+            while (!frames.isEmpty()) to.write(frames.poll().get());
+        }
+        pool.shutdown();
+        ff.waitFor();
+    }
+
     public static void main(String[] a) throws Exception {
+        if (a[0].equals("tribe")) {
+            tribe(a[1]);
+            return;
+        }
         if (a[0].equals("sides")) {
             sides(a);
             return;

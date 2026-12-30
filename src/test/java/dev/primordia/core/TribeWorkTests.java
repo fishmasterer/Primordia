@@ -64,6 +64,7 @@ public final class TribeWorkTests {
                 && TribeTactics.raid(false, 3, true, 0.4) == TribeTactics.Raid.HOLD && TribeTactics.raid(false, 3, true, 0.6) == TribeTactics.Raid.CHARGE
                 && TribeTactics.raid(false, 2, true, 0) == TribeTactics.Raid.CHARGE && TribeTactics.raid(false, 6, false, 0) == TribeTactics.Raid.CHARGE);
         check("old saves: Rally is Follow and Defend is Hold", TribeOrder.parse("RALLY") == TribeOrder.FOLLOW && TribeOrder.parse("DEFEND") == TribeOrder.HOLD);
+        for (TribeOrder o : TribeOrder.values()) check(o + " is read back as it was saved", TribeOrder.parse(o.saved()) == o);
     }
 
     static void rooms() {
