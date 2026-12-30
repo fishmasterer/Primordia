@@ -788,7 +788,7 @@ public class CampScreen extends SceneScreen implements Slides {
         if (near) high.add(FinePress.word(tr("all_rivals"), () -> { near = false; rebuildWidgets(); }));
         if (totem.chief()) for (String act : r.acts().isEmpty() ? new String[0] : r.acts().split(","))
             high.add(FinePress.word(Tidepool.tr("tribe.act." + act), () -> {
-                minecraft.player.connection.sendCommand("tribe " + act + (act.equals("friend") || act.equals("challenge") ? " " + r.name() : ""));
+                minecraft.player.connection.sendCommand("tribe " + (act.equals("challenge") ? "ask" : act) + (act.equals("friend") || act.equals("challenge") ? " " + r.name() : ""));
                 onClose();
             }));
         end(0, high);
