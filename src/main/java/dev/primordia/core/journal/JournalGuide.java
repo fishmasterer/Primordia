@@ -270,7 +270,7 @@ public final class JournalGuide {
                     "Nobody burns, mends or takes down a room. Take its block away and it stops being the hut, but you get a stake that costs no food.")),
             new Page("rivals", "Rival tribes", List.of(
                     "Five other tribes live nearby from the day you found yours. A free tribe that was already here may be one of them. Pick one and a way to win it.",
-                    "Each rival has one meter. Meet its want, play for it and bring gifts to fill it. Take turns between them: the same thing over and over soon counts for nothing. At 90 it offers to join: use its Totem with an empty hand. Or conquer it: break its Totem and beat its chief.",
+                    "Fill a rival's meter: meet its want, play for it, bring gifts. Take turns, as the same thing over and over soon counts for nothing. At 90 it will join: use its Totem with an empty hand. Or conquer it: break its Totem and beat its chief.",
                     "A chief fights nobody until you or your kin strike it. Then it fights as a champion: a stagger bar, heavy moves, and a call to its guards at half health. It won't leave its camp. Walk away and it is soon whole again.",
                     "Bring kin to a raid. Each guard goes for one of them, and up to three at a time fight the chief while the rest take on guards. Guards beside their chief are harder to hurt, and they run when it falls.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, stone bricks, a bell and a banner.",
@@ -278,7 +278,7 @@ public final class JournalGuide {
             new Page("rival_music", "Music for a rival tribe", List.of(
                     "A friendly or wary rival listens at once. A hostile one must be fed that day first. Then use its Totem with a Hide Drum. Big tribes also want the Reed Flute and Tusk Horn.",
                     "The chief plays a short beat, then you play it back: [key:ability1] drum, [key:ability2] flute, [key:ability3] horn. Press as each note lands on the ring. Two together: press both. Three notes in four will do.",
-                    "A good song warms a rival by 12, with kin by 20, with a full band by 30, and a third of that after the first, until you meet its want or a new day comes. After three in a row, do something else for it, such as a gift. You may fail one call, or two with kin. Fail the song and you can try again at once.",
+                    "A good song warms a rival by 12, with kin 20, a full band 30. More songs give a third until you meet its want or a new day comes. After three in a row, do something else for it. You may fail one call, or two with kin, and try again at once.",
                     "Your very first performance opens with three slow lessons that can't fail. If something hits you, the song only pauses and that call starts again.",
                     "Use an instrument on your own Totem to practise. Pass 3 of the 4 songs and you are Rehearsed that day: your gatherers work faster, and your next performance forgives one more slip.")),
             new Page("rival_trade", "Trading with a rival tribe", List.of(
