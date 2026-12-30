@@ -109,6 +109,8 @@ final class TouchShots {
         step(1, () -> ptr("up", finger[0], finger[1], 0));
     }
 
+    private static boolean blew;
+
     /** A long press, as the phone sends it on a screen. */
     private static void hold(Spot s) {
         step(8, () -> {
@@ -340,6 +342,18 @@ final class TouchShots {
         step(20, () -> {});
         rest(place(() -> new Vec3(-0.5, -59.6, 3.1)), 60);
         check("with nothing to eat for the full, it breaks the block", () -> mc.level.getBlockState(CHEST).isAir());
+        for (boolean hold : new boolean[] {false, true}) {
+            server(mc, p -> {
+                p.getInventory().setItem(p.getInventory().selected, new ItemStack(dev.primordia.neoforge.Primordia.BONE_WHISTLE.get()));
+                p.getCooldowns().removeCooldown(dev.primordia.neoforge.Primordia.BONE_WHISTLE.get());
+            });
+            step(20, () -> {});
+            Spot far = place(() -> new Vec3(3.5, -60, 9.5)); // out of reach, and to the side
+            if (hold) rest(far, 6);
+            else tap(far);
+            step(4, () -> blew = mc.player.getCooldowns().isOnCooldown(dev.primordia.neoforge.Primordia.BONE_WHISTLE.get())); // it rests for half a second
+            check(hold ? "a hold blows the whistle" : "a tap blows the whistle", () -> blew);
+        }
         server(mc, p -> p.getInventory().clearContent());
         step(8, () -> {
             double[] p = {0.7, 0.4};

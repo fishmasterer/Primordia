@@ -60,6 +60,21 @@ public final class RestingGameTests {
         helper.succeed();
     }
 
+    /** A finger points a whistle beside where the player looks: the server has to look there within the same tick. */
+    @GameTest(template = "floor")
+    public static void aWhistleGoesWhereTheFingerPoints(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 1.5);
+        Zombie z = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, new BlockPos(6, 2, 2));
+        p.setYRot(90); // away from it
+        p.setYHeadRot(90);
+        p.setXRot(0);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Primordia.BONE_WHISTLE.get()));
+        helper.assertTrue(dev.primordia.neoforge.progress.BoneWhistleItem.aim(p).target() == null, "They look the other way");
+        p.connection.handleUseItem(new net.minecraft.network.protocol.game.ServerboundUseItemPacket(net.minecraft.world.InteractionHand.MAIN_HAND, 1, -90, 0));
+        helper.assertTrue(dev.primordia.neoforge.progress.BoneWhistleItem.aim(p).target() == z, "The whistle points at the zombie under the finger");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void aPhoneAwayIsSafeButNotForEver(GameTestHelper helper) {
         ServerPlayer p = player(helper, 2.5);
