@@ -22,14 +22,15 @@ import java.util.function.Consumer;
 
 /**
  * The bodies for a tribe's jobs ({@code -Pshots=bodies}). It founds a tribe of its own beside a Nest, whatever state the player is in, and
- * asks the server for every screen as a click would: the Totem's Kin and Work pages, a worker, a fighter, the chief's own body, and a small window.
+ * asks the server for every screen as a click would: the Totem's Kin, Work and Camp pages (the last also with Move camp pressed once), a worker, a fighter, the chief's own body, and a small window.
  */
 final class JobBodyShots {
     private JobBodyShots() {}
 
     static boolean done;
     private static final int START = 260, STEP = 70;
-    private static final String[] NAMES = {"1-worker", "2-fighter", "3-you", "4-worker-320x240", "5-fighter-320x240", "6-kin-page", "7-work-page", "8-kin-page-small", "9-work-page-small"};
+    private static final String[] NAMES = {"1-worker", "2-fighter", "3-you", "4-worker-320x240", "5-fighter-320x240", "6-kin-page", "7-work-page", "8-kin-page-small", "9-work-page-small",
+            "10-camp-page", "11-move-camp", "12-camp-page-small", "13-move-camp-small"};
     private static volatile BlockPos totem;
 
     /** {@code t}: ticks since this scene began. True once it is over. */
@@ -70,7 +71,10 @@ final class JobBodyShots {
         }
         if (at == 25) {
             if (mc.screen instanceof EditorScreen s) s.forTestsList(Category.WEAPONS);
-            else if (mc.screen instanceof CampScreen s) s.show(NAMES[n].contains("kin") ? CampShots.Page.KIN : CampShots.Page.WORK);
+            else if (mc.screen instanceof CampScreen s) {
+                s.show(NAMES[n].contains("camp") ? CampShots.Page.CAMP : NAMES[n].contains("kin") ? CampShots.Page.KIN : CampShots.Page.WORK);
+                if (NAMES[n].contains("move")) s.askToMove();
+            }
             else LogUtils.getLogger().error("Body shots: {} did not open, but {}", NAMES[n], mc.screen);
         }
         if (at == STEP - 2) DevShots.shot(mc, "bodies-" + NAMES[n]);
