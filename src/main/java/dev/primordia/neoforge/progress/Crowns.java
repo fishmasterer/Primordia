@@ -197,7 +197,10 @@ public final class Crowns {
         return NestLedger.nearest(p).filter(at -> at.dimension().equals(p.level().dimension()) && at.pos().closerToCenterThan(p.position(), AT_NEST)).isPresent();
     }
 
-    public static void send(ServerPlayer p) { Net.send(p, new SyncCrownPayload(page(p))); }
+    public static void send(ServerPlayer p) {
+        Net.send(p, new SyncCrownPayload(page(p)));
+        dev.primordia.neoforge.apexmove.ApexPowers.send(p); // which grow with the same list
+    }
 
     // ---- what the Nest gives -------------------------------------------------------------------------------------
 

@@ -78,6 +78,7 @@ public final class Tribes {
         DuskRitual.register();
         KinStories.register();
         TribeView.register();
+        TribeMove.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && e.getEntity().level() instanceof ServerLevel level) memberGone(level.getServer(), c.getUUID());
@@ -183,8 +184,12 @@ public final class Tribes {
      * The tribe whose grown 5x5 land would cover this chunk, if any. Founding treats it as taken, so two tribes'
      * land never collides when they grow.
      */
-    static Optional<Claimant> reservedBy(MinecraftServer server, ChunkRef c) {
+    static Optional<Claimant> reservedBy(MinecraftServer server, ChunkRef c) { return reservedBy(server, c, null); }
+
+    /** The same, with one tribe left out: the one that moves. */
+    private static Optional<Claimant> reservedBy(MinecraftServer server, ChunkRef c, @javax.annotation.Nullable UUID but) {
         for (Tribe t : TribeSavedData.get(server).all()) {
+            if (t.id().equals(but)) continue;
             if (!t.totem().dim().equals(c.dim())) continue;
             ChunkRef centre = ChunkRef.ofBlock(t.totem().dim(), t.totem().x(), t.totem().z());
             if (Math.abs(centre.x() - c.x()) <= TribeRules.CLAIM_RADIUS_GROWN && Math.abs(centre.z() - c.z()) <= TribeRules.CLAIM_RADIUS_GROWN)
@@ -196,6 +201,15 @@ public final class Tribes {
     public static boolean friendly(MinecraftServer server, UUID player, Claimant owner) {
         Relation r = Claims.relation(server, player, owner);
         return r == Relation.MEMBER || r == Relation.ALLY;
+    }
+
+    /** Why a tribe can't move its Totem to {@code pos}: the rules of founding, with its own land and its own reach left out. */
+    public static Optional<Founding.Refusal> moveRefusal(ServerPlayer p, ServerLevel level, BlockPos pos, Tribe t) {
+        Founding.Site s = site(p, level, pos);
+        Claimant own = new Claimant(Claimant.SETTLEMENT, t.id());
+        Founding.Site moving = new Founding.Site(s.creatureDone(), false, s.nestInRange(), s.seabed(), s.nearCity(),
+                c -> Claims.map(p.server).ownerAt(c).filter(o -> !o.equals(own)).or(() -> reservedBy(p.server, c, t.id())), s.friendly(), s.strangerHome());
+        return Founding.placeRefusal(moving, level.dimension().location().toString(), pos.getX(), pos.getZ());
     }
 
     /** One chat line naming the rule that failed. */
@@ -1098,6 +1112,10 @@ public final class Tribes {
             }
             case dev.primordia.neoforge.network.TotemActionPayload.CONTEST -> {
                 dev.primordia.neoforge.contest.Championships.enter(p);
+                return;
+            }
+            case dev.primordia.neoforge.network.TotemActionPayload.MOVE_CAMP -> {
+                TribeMove.pack(p, totem);
                 return;
             }
             case dev.primordia.neoforge.network.TotemActionPayload.TAKE_MEAL -> {

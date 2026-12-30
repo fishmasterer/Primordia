@@ -20,6 +20,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public class DriftMorsel extends Entity implements ItemSupplier {
     private static final EntityDataAccessor<Boolean> MEAT = SynchedEntityData.defineId(DriftMorsel.class, EntityDataSerializers.BOOLEAN);
+    /** A glowing morsel ({@link GlowMorsels}): it stays where it is put until it is eaten. */
+    private static final EntityDataAccessor<Boolean> GLOW = SynchedEntityData.defineId(DriftMorsel.class, EntityDataSerializers.BOOLEAN);
     /** Lifetime in ticks: plants a minute, meat half that (it gets eaten by something else). */
     public static final int PLANT_LIFE = 1200, MEAT_LIFE = 600;
 
@@ -42,6 +44,7 @@ public class DriftMorsel extends Entity implements ItemSupplier {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         b.define(MEAT, false);
+        b.define(GLOW, false);
     }
 
     public boolean isMeat() {
@@ -52,19 +55,49 @@ public class DriftMorsel extends Entity implements ItemSupplier {
         entityData.set(MEAT, meat);
     }
 
+    static DriftMorsel glowing(Level level, Vec3 pos) {
+        DriftMorsel m = create(level, pos, false);
+        m.entityData.set(GLOW, true);
+        m.setDeltaMovement(Vec3.ZERO);
+        return m;
+    }
+
+    public boolean isGlow() {
+        return entityData.get(GLOW);
+    }
+
+    private boolean eaten;
+
+    /** Marks it eaten and takes it out of the water. */
+    void eaten() {
+        eaten = true;
+        discard();
+    }
+
+    boolean wasEaten() {
+        return eaten;
+    }
+
+    /** A glowing one belongs to a Spawnling that is here, so it isn't kept with the land. */
+    @Override
+    public boolean shouldBeSaved() {
+        return !isGlow() && super.shouldBeSaved();
+    }
+
     @Override
     public void tick() {
         super.tick();
         Vec3 v = getDeltaMovement();
         if (isInWater()) {
+            if (isGlow()) v = v.scale(0.8);
             // A lazy wander: drift with a little randomness, never far.
-            v = v.scale(0.92).add((random.nextDouble() - 0.5) * 0.004, (random.nextDouble() - 0.52) * 0.003, (random.nextDouble() - 0.5) * 0.004);
+            else v = v.scale(0.92).add((random.nextDouble() - 0.5) * 0.004, (random.nextDouble() - 0.52) * 0.003, (random.nextDouble() - 0.5) * 0.004);
         } else {
             v = v.scale(0.9).add(0, -0.03, 0);
         }
         setDeltaMovement(v);
         move(MoverType.SELF, v);
-        if (!level().isClientSide && ++age > (life > 0 ? life : isMeat() ? MEAT_LIFE : PLANT_LIFE)) discard();
+        if (!level().isClientSide && !isGlow() && ++age > (life > 0 ? life : isMeat() ? MEAT_LIFE : PLANT_LIFE)) discard();
     }
 
     /** Drawn toward a mouth, for a moment: the pull is given again as long as the mouth is near. */

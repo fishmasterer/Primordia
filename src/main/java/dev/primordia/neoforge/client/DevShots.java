@@ -357,6 +357,10 @@ public final class DevShots {
             CrowdShots.tick(mc, tick);
             return;
         }
+        if (JoyShots.ON) {
+            JoyShots.tick(mc, tick);
+            return;
+        }
         if (CREATURES) {
             if (CreaturesShots.run(mc, tick)) mc.stop();
             return;

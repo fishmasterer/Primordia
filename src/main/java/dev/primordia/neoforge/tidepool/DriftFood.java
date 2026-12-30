@@ -8,6 +8,7 @@ import dev.primordia.core.progress.Diet;
 import dev.primordia.core.tidepool.FeedingSpots;
 import dev.primordia.core.tidepool.FoodLog;
 import dev.primordia.core.tidepool.MicroSwimmers;
+import dev.primordia.core.tidepool.PoolJoy;
 import dev.primordia.core.tidepool.SwimParts;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.neoforge.data.Evolution;
@@ -69,8 +70,12 @@ public final class DriftFood {
 
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !TidePool.isSpawnling(p) || p.isSpectator()) return;
-        if (p.tickCount % 2 == 0) eatNearby(p);
-        if (p.tickCount % SHED_TICKS == 0) shed(p);
+        if (p.tickCount % 2 == 0) {
+            eatNearby(p);
+            brush(p);
+        }
+        if (p.tickCount % SHED_TICKS == 0 && p.tickCount >= heldUntil(p)) shed(p);
+        if (p.tickCount % GlowMorsels.TICKS == 20) GlowMorsels.tick(p);
         if (p.tickCount % FeedingSpot.TICKS == 0) FeedingSpot.tick(p);
         if (p.tickCount % POPULATE_TICKS == 0) MicroSwimmer.populate(p);
         if (p.tickCount % 20 == 0) TidePool.giantsSnap(p);
@@ -118,6 +123,45 @@ public final class DriftFood {
         filtered.get().remove(id);
         toldFilter.get().remove(id);
         hunted.get().remove(id);
+        brushed.get().remove(id);
+        GlowMorsels.forget(id);
+    }
+
+    // ---- weeds ------------------------------------------------------------------------------------------------
+
+    /** When each Spawnling last shook weeds. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, Integer>> brushed = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new java.util.HashMap<>()); // memory-only: a few seconds' rest
+
+    private static int heldUntil(ServerPlayer p) {
+        Integer at = brushed.get().get(p.getUUID());
+        // A new body in this world counts its ticks from 0 again.
+        return at == null || at > p.tickCount ? 0 : at + PoolJoy.WEED_HOLD;
+    }
+
+    /** Weeds swum through at speed let go of their bits at once, and then of none for a while ({@link PoolJoy#WEED_BITS}). */
+    public static void brush(ServerPlayer p) {
+        Integer at = brushed.get().get(p.getUUID());
+        if (at != null && at <= p.tickCount && p.tickCount - at < PoolJoy.WEED_REST || !p.isSprinting() && !p.isSwimming() || Forms.isDowned(p)
+                || p.getKnownMovement().length() < PoolJoy.WEED_SPEED) return;
+        BlockPos b = BlockPos.containing(p.getBoundingBox().getCenter());
+        if (isFoodPlant(p.level().getBlockState(b))) shake(p, b);
+    }
+
+    /** This plant is shaken (and see {@link #brush}). */
+    public static void shake(ServerPlayer p, BlockPos b) {
+        brushed.get().put(p.getUUID(), p.tickCount);
+        var rng = p.getRandom();
+        for (int i = 0; i < PoolJoy.WEED_BITS; i++) {
+            DriftMorsel m = spawn(p.serverLevel(), Vec3.atCenterOf(b).add(rng.nextDouble() * 0.8 - 0.4, rng.nextDouble() * 0.5 - 0.1, rng.nextDouble() * 0.8 - 0.4), false);
+            m.setDeltaMovement((rng.nextDouble() - 0.5) * 0.12, 0.05, (rng.nextDouble() - 0.5) * 0.12);
+        }
+        p.serverLevel().playSound(null, b, PrimordiaSounds.TIDE_RUSTLE.get(), SoundSource.BLOCKS, 0.7f, 0.95f + 0.1f * rng.nextFloat());
+        joy(p, PoolJoy.Moment.WEEDS, 0, Vec3.atCenterOf(b), null);
+    }
+
+    /** Has this Spawnling's own client show that something paid off. */
+    static void joy(ServerPlayer p, PoolJoy.Moment what, int value, Vec3 at, @javax.annotation.Nullable net.minecraft.world.entity.Entity whom) {
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SpawnlingJoyPayload(what.ordinal(), value, (float) at.x, (float) at.y, (float) at.z, whom == null ? -1 : whom.getId()));
     }
 
     // ---- shedding ------------------------------------------------------------------------------------------
@@ -191,8 +235,11 @@ public final class DriftFood {
             // A Leechling eaten gives back what it took.
             if (m.kind() == MicroSwimmers.Kind.LEECHLING) growBy(p, dev.primordia.core.tidepool.TidePoolLife.LEECH_GROWTH_BACK, false);
         }
-        if (byYou && e.getEntity() instanceof MicroSwimmer m && m.kind() != MicroSwimmers.Kind.OLD_ONE)
-            MicroSwimmer.scatter((ServerPlayer) e.getSource().getEntity(), m);
+        if (byYou && e.getEntity() instanceof MicroSwimmer m && m.kind() != MicroSwimmers.Kind.OLD_ONE) {
+            ServerPlayer p = (ServerPlayer) e.getSource().getEntity();
+            joy(p, PoolJoy.Moment.KILL, m.kind().dna, m.getBoundingBox().getCenter(), m);
+            MicroSwimmer.scatter(p, m);
+        }
     }
 
     /** The hunt DNA of each Spawnling since its last size-up, which the next one counts ({@link TidePoolRules#sizeDna}). */
@@ -219,6 +266,9 @@ public final class DriftFood {
             pay(p, m);
             meat(m, TidePoolRules.killBits(m.kind().meat), 0, eatsMeat(p));
         }
+        joy(p, PoolJoy.Moment.DRIVEN, m.kind().dna, m.getBoundingBox().getCenter(), m);
+        // The bigger it is, the deeper its yelp.
+        m.level().playSound(null, m.blockPosition(), PrimordiaSounds.TIDE_YELP.get(), SoundSource.HOSTILE, 0.9f, (float) net.minecraft.util.Mth.clamp(1.35 - m.kind().height, 0.6, 1.3));
         MicroSwimmer.scatter(p, m);
     }
 
@@ -278,16 +328,35 @@ public final class DriftFood {
         for (DriftMorsel m : near) {
             if (!m.isAlive()) continue;
             if (!reach.intersects(m.getBoundingBox())) {
-                if (pulls && diet.accepts(m.isMeat())) m.pull(p.getBoundingBox().getCenter());
+                if (pulls && (m.isGlow() ? diet != Diet.NONE : diet.accepts(m.isMeat()))) m.pull(p.getBoundingBox().getCenter());
                 continue;
             }
-            if (!eat(p, m.isMeat())) continue;
+            if (m.isGlow()) {
+                if (diet == Diet.NONE || TidePoolRules.fullSize(TidePool.data(p).growth())) continue;
+                eatGlow(p, m.getBoundingBox().getCenter());
+                m.eaten();
+                continue;
+            }
+            if (!eat(p, m.isMeat(), m.getBoundingBox().getCenter())) continue;
             m.discard();
         }
     }
 
-    /** The Spawnling eats one bit. False if its mouth can't take that food (it ignores the bit). */
+    /** A glowing morsel: three bites' worth at once. It is neither plant nor meat, so it says nothing about the diet. */
+    public static void eatGlow(ServerPlayer p, Vec3 at) {
+        p.getFoodData().eat(MEAT_HUNGER, 0.5f);
+        if (!Forms.isDowned(p)) p.heal(PoolJoy.GLOW_HEAL);
+        joy(p, PoolJoy.Moment.GLOW, 0, at, null);
+        SpawnlingData d = TidePool.data(p);
+        grow(p, d, PoolJoy.GLOW_GROWTH, d.food());
+    }
+
     public static boolean eat(ServerPlayer p, boolean meat) {
+        return eat(p, meat, p.getBoundingBox().getCenter());
+    }
+
+    /** The Spawnling eats one bit. False if its mouth can't take that food (it ignores the bit). */
+    private static boolean eat(ServerPlayer p, boolean meat, Vec3 at) {
         Diet diet = Forms.diet(p);
         if (!diet.accepts(meat)) {
             if (p.tickCount % 60 == 0) p.displayClientMessage(Component.literal(diet == Diet.NONE ? "You have no mouth to eat with."
@@ -297,7 +366,8 @@ public final class DriftFood {
         SpawnlingData d = TidePool.data(p);
         int before = d.growth();
         p.getFoodData().eat(meat ? MEAT_HUNGER : PLANT_HUNGER, 0.3f);
-        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EAT.get(), SoundSource.PLAYERS, 0.25f, 1.9f);
+        p.serverLevel().playSound(p, p.blockPosition(), PrimordiaSounds.EAT.get(), SoundSource.PLAYERS, 0.25f, 1.9f); // its own client plays its own (PoolJoys)
+        joy(p, meat ? PoolJoy.Moment.MEAT : PoolJoy.Moment.PLANT, 0, at, null);
         // Food pays no DNA (TidePoolRules.PLANT_DNA and MEAT_DNA are 0): growth steps, kills and crawling ashore do.
         if (!TidePoolRules.fullSize(before) && (meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA) > 0)
             Progression.giveDna(p, meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA, TidePool.DNA_DRIFT);
@@ -340,11 +410,10 @@ public final class DriftFood {
             double a = Math.PI * 2 * i / 10, x = Math.cos(a), z = Math.sin(a);
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE, p.getX() + x * r, y, p.getZ() + z * r, 0, x, 0.1, z, 0.12);
         }
-        level.playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.35f, NOTES[Math.min(NOTES.length, TidePoolRules.sizeInStep(size)) - 1]);
+        int note = TidePoolRules.sizeInStep(size) - 1;
+        level.playSound(p, p.blockPosition(), PrimordiaSounds.TIDE_POP.get(), SoundSource.PLAYERS, 0.35f, PoolJoy.note(note));
+        joy(p, PoolJoy.Moment.SIZE, note, p.getBoundingBox().getCenter(), null);
     }
-
-    /** The pitches of a step's size-ups: up a major pentatonic, ending below the chime of the step itself. */
-    private static final float[] NOTES = {0.84f, 0.94f, 1.06f, 1.26f, 1.41f};
 
     /** A growth step reached: bigger, DNA, new swim parts, and at full size the call to leave the pool, with every way out. */
     static void grew(ServerPlayer p, int step) {
@@ -355,7 +424,8 @@ public final class DriftFood {
         Forms.applyStats(p);
         p.refreshDimensions();
         Forms.sync(p);
-        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.6f);
+        p.serverLevel().playSound(p, p.blockPosition(), PrimordiaSounds.TIDE_STEP.get(), SoundSource.PLAYERS, 0.5f, 1);
+        joy(p, PoolJoy.Moment.STEP, step, p.getBoundingBox().getCenter(), null);
         if (step >= TidePoolRules.STEPS) {
             boolean sink = p.level().dimension() == net.minecraft.world.level.Level.OVERWORLD && SinkCave.dig(p, p.blockPosition()).isPresent();
             Notify.event(p, "tidepool", sink ? "tidepool.way_out.full_sink" : "tidepool.drift_food.re_full_grown_swim", dev.primordia.neoforge.progress.Keys.sneak());

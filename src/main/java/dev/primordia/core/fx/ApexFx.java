@@ -146,7 +146,12 @@ public enum ApexFx {
     /** v: to where, ticks it flies, ticks it sticks there. */
     SLATE(v -> v[3] + v[4], (p, x, y, z, v, t, s) -> WreckFx.slate(p, x, y, z, v[0], v[1], v[2], v[3], v[4], t, s)),
     /** Rocks that roll outwards all round. v: from r, to r, ticks. A stone stops them. */
-    ROCKS(v -> v[2] + WreckFx.ROCK_ENDS, (p, x, y, z, v, t, s) -> WreckFx.rocks(p, x, y, z, v[0], v[1], v[2], t, s));
+    ROCKS(v -> v[2] + WreckFx.ROCK_ENDS, (p, x, y, z, v, t, s) -> WreckFx.rocks(p, x, y, z, v[0], v[1], v[2], t, s)),
+    /** A player's own anchor, which stands where they dropped it. v: yaw, 1 while it is there and 0 to take it away. */
+    MOORED(-1, (p, x, y, z, v, t, s) -> WreckFx.moored(p, x, y, z, v[0], t));
+
+    /** One that stands there for minutes is told of this seldom, ticks, and is gone when it hasn't been for {@link #MOORED_GONE}. */
+    public static final int MOORED_EVERY = 20, MOORED_GONE = 50;
 
     private interface Drawn { void draw(FxPen pen, double x, double y, double z, float[] v, double age, int seed); }
 
@@ -181,7 +186,7 @@ public enum ApexFx {
     /** Its numbers with every way they name turned by {@code yaw}. */
     public float[] turned(float[] v, double yaw) {
         int at = switch (this) {
-            case CRACK, FURROW, SLASH, CLAWS, ROW_CRACKS, ROOT_ROW, TONGUE_LINE, FIRE_LINE, BEAM, LANE, GUST, DRAWS, SNOWBANK, BREATH, HERD, SHELL, ANCHOR, BARREL, STAVES, BALL -> 0;
+            case CRACK, FURROW, SLASH, CLAWS, ROW_CRACKS, ROOT_ROW, TONGUE_LINE, FIRE_LINE, BEAM, LANE, GUST, DRAWS, SNOWBANK, BREATH, HERD, SHELL, ANCHOR, BARREL, STAVES, BALL, MOORED -> 0;
             case REACH, MIRE_SHADOW, FLAMES -> 1;
             case WAVE -> 3;
             default -> -1;

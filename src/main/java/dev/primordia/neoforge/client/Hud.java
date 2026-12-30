@@ -380,8 +380,11 @@ public final class Hud {
         ClientForms.self().ifPresent(s -> f.medal(FaceStills.Who.of(s.genome), x, f.h - 21, false));
         String count = Tidepool.number(ClientState.dna());
         f.say(Component.literal(Tidepool.font().width(words) > x - 6 - taken ? brief : words), x - 4, f.h - 23, colour, 1); // half a splitscreen has no room for words
-        f.say(Component.literal(count), x - 4, f.h - 12, 0xFF9FF5E4, 1);
-        f.icon("dna", x - 4 - Tidepool.font().width(count) - 9, f.h - 11.5);
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        double at = x - 4 - Tidepool.font().width(count) - 9, hop = PoolJoys.hop(partial);
+        f.say(Component.literal(count), x - 4, f.h - 12 - hop, 0xFF9FF5E4, 1);
+        f.icon("dna", at, f.h - 11.5 - hop);
+        PoolJoys.flying(f, at, f.h - 11.5, partial);
     }
 
     private static int share(int all, double of) {
@@ -699,6 +702,11 @@ public final class Hud {
         if (self != null && PlayerFormClient.hasHeavy(self.genome)) { // the Heavy key (plan C3), only for a body with a heavy part move
             int wait = PlayerFormClient.heavyTicks, left = (int) Math.max(0, PlayerFormClient.heavyUsed + wait - now);
             out.add(new Power("ability_heavy", PlayerFormClient.HEAVY, left / (double) wait, (left + 19) / 20, true, false, -1, "", ""));
+        }
+        var move = ApexMoveClient.ready();
+        if (move != null && ApexMoveClient.mine.unlocked()) {
+            int left = ApexMoveClient.restLeft(now);
+            out.add(new Power(ApexMoveClient.glyph(move), PlayerFormClient.APEX_MOVE, left / (double) move.rests(), (left + 19) / 20, true, ApexMoveClient.mine.busy(), -1, "", ApexMoveClient.name(move)));
         }
         if (ClientState.style() != StageGoals.Style.NONE) out.add(new Power("ability_style", PlayerFormClient.STYLE_ABILITY, 0, 0, true, false, -1, "", ""));
         return out;

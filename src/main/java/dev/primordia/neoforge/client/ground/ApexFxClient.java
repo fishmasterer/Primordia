@@ -81,6 +81,10 @@ public final class ApexFxClient {
     public static void told(ApexFxPayload msg) {
         here();
         if (msg.what() == ApexFx.POP) SHOWN.removeIf(s -> s.what == ApexFx.BUBBLE && s.id == msg.id());
+        if (msg.what() == ApexFx.MOORED && msg.v().length > 1 && msg.v()[1] == 0) {
+            SHOWN.removeIf(s -> s.what == ApexFx.MOORED && s.id == msg.id());
+            return;
+        }
         Vec3 at = new Vec3(msg.x(), msg.y(), msg.z());
         if (msg.what().lasts) for (Shown s : SHOWN) if (s.what == msg.what() && s.id == msg.id() && s.slack < 0 && s.until < 0) {
             s.to = at;
@@ -137,7 +141,7 @@ public final class ApexFxClient {
             s.at = s.rises != 0 ? s.to : s.at.lerp(s.to, 0.5); // it is told of every few ticks and glides between
             if (!s.what.lasts) return s.age >= s.what.ticks(s.v);
             if (s.until >= 0) return s.age >= s.until;
-            if (s.what != ApexFx.TONGUE) return s.since > ApexFxPayload.GONE;
+            if (s.what != ApexFx.TONGUE) return s.since > (s.what == ApexFx.MOORED ? ApexFx.MOORED_GONE : ApexFxPayload.GONE);
             if (s.slack < 0 && s.since > ApexFxPayload.EVERY + 1) s.slack = 0;
             return s.slack >= 0 && s.slack++ >= MireFx.LETS_GO_TICKS;
         });

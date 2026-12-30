@@ -178,6 +178,7 @@ public final class NestPlaceGameTests {
         BlockPos floor = helper.absolutePos(new BlockPos(3, 60, 3)), at = floor.above();
         fill(level, floor.offset(-8, 0, -8), floor.offset(8, 9, 8), Blocks.STONE.defaultBlockState());
         fill(level, floor.offset(-5, 1, -5), floor.offset(5, 3, 5), Blocks.AIR.defaultBlockState());
+        TestLight.openSky(level, floor.offset(-8, 0, -8), floor.offset(8, 9, 8)); // a floor left up there would count as rock over the planks
         TestLight.settle(level, floor.offset(-8, 0, -8), floor.offset(8, 0, 8));
         ServerPlayer p = owner(helper, at.east(2));
         NestBlockEntity nest = nest(helper, p, at);

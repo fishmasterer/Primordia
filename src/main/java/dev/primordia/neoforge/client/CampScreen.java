@@ -77,7 +77,7 @@ public class CampScreen extends SceneScreen implements Slides {
     private static String hut = HutKind.DEN.id();
     private static final Map<String, Integer> STYLE = new HashMap<>();
     private int turns;
-    private boolean renaming, disbanding, howTo;
+    private boolean renaming, disbanding, moving, howTo;
     @Nullable private EditBox name;
 
     CampScreen(OpenTotemPayload totem, Page page) {
@@ -99,7 +99,7 @@ public class CampScreen extends SceneScreen implements Slides {
     void show(Page to) {
         page = to;
         near = false;
-        renaming = disbanding = false;
+        renaming = disbanding = moving = false;
         rebuildWidgets();
     }
 
@@ -684,6 +684,10 @@ public class CampScreen extends SceneScreen implements Slides {
             }));
             return;
         }
+        if (moving) { // says what comes and what stays, then asks once more
+            end(1, FinePress.word(tr("cancel"), () -> { moving = false; rebuildWidgets(); }), FinePress.gold(tr("move_confirm"), () -> send(TotemActionPayload.MOVE_CAMP, "")));
+            return;
+        }
         List<FinePress> low = new ArrayList<>();
         if (totem.chief() && totem.card().held()) {
             FinePress use = tip(FinePress.gold(totem.card().ability(), () -> send(TotemActionPayload.ABILITY, "")), Component.literal(totem.card().name() + ": " + totem.card().effect()));
@@ -693,7 +697,9 @@ public class CampScreen extends SceneScreen implements Slides {
         low.add(FinePress.plaque(Tidepool.tr("tribe.take_meal"), () -> send(TotemActionPayload.TAKE_MEAL, "")));
         List<FinePress> high = new ArrayList<>();
         if (totem.chief() && ClientContest.open() != null) high.add(FinePress.word(Tidepool.tr("contest.title"), () -> minecraft.setScreen(new ContestScreen(totem.pos(), this))));
+        high.add(FinePress.word(Tidepool.tr("trophies.title"), () -> minecraft.setScreen(new TrophiesScreen(this))));
         if (totem.chief() && !TownTabs.on()) high.add(FinePress.word(Tidepool.tr("tribe.rename"), () -> { renaming = true; rebuildWidgets(); }));
+        if (totem.chief() && !TownTabs.on()) high.add(tip(FinePress.word(tr("move"), () -> { moving = true; rebuildWidgets(); }), Component.literal(tr("move_tip"))));
         end(1, low);
         end(0, high);
     }
@@ -922,6 +928,10 @@ public class CampScreen extends SceneScreen implements Slides {
         line(f, tr("since", totem.foundedDay() + 1, String.format(Locale.ROOT, "%.1f", totem.show() / 10.0)), EDGE, y, w * 0.55, SOFT);
         poleLines(f);
         if (renaming) return;
+        if (moving) {
+            facts(f, tr("move_comes"), WHITE, tr("move_stays"), SOFT);
+            return;
+        }
         var contest = totem.chief() ? ClientContest.open() : null;
         var powers = totem.powers();
         if (contest != null) line(f, Tidepool.tr("contest.prize_is", dev.primordia.neoforge.client.editor.WeaponDrawing.title(contest.prize(), contest.quality())), EDGE, wordsY() - 16, w * 0.7, GOLD);
@@ -1071,7 +1081,7 @@ public class CampScreen extends SceneScreen implements Slides {
         if (howTo) {
             int wide = (int) Math.min(300, w * 0.75);
             List<String> lines = new ArrayList<>();
-            for (String route : new String[]{"raid", "trade", "trials"})
+            for (String route : new String[]{"raid", "trials"})
                 for (var part : font.getSplitter().splitLines(Tidepool.tr("tribe.how." + route), wide, net.minecraft.network.chat.Style.EMPTY)) lines.add(part.getString().strip());
             f.box(EDGE - 4, y + 12, wide + 8, lines.size() * 11 + 5, 0xB0160F0B);
             for (String s : lines) f.say(Component.literal(s), EDGE, y += 11 + (y < 30 ? 4 : 0), WHITE, 0);

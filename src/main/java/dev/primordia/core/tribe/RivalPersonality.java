@@ -21,7 +21,7 @@ public record RivalPersonality(Trait fixed, Trait hidden) {
         // hidden ones
         /** Raids twice as often and starts colder. */
         WARLIKE("Warlike"),
-        /** Each delivery counts for more with them. */
+        /** Heard in what its chief says. */
         GREEDY("Greedy"),
         /** Attacks on their camp sting them half as much. */
         FORGIVING("Forgiving"),
@@ -84,8 +84,6 @@ public record RivalPersonality(Trait fixed, Trait hidden) {
         if (has(Trait.STUBBORN)) g /= 2;
         return g;
     }
-
-    public int deliveryMeter() { return RivalRules.METER_DELIVERY + (has(Trait.GREEDY) ? 4 : 0); }
 
     /** What a performance worth {@code song} adds to the meter: a Proud temper takes a sixth more from it. */
     public int songMeter(int song) { return song > 0 && has(Trait.PROUD) ? song + Math.max(1, song / 6) : song; }

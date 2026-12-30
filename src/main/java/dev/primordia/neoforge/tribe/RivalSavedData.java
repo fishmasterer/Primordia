@@ -222,13 +222,19 @@ public final class RivalSavedData extends SavedData {
         c.putInt("Goodwill", r.goodwill());
         c.putIntArray("Raid", new int[]{r.raid().guardsDefeated(), r.raid().chiefDefeats()});
         CompoundTag trade = new CompoundTag();
-        trade.putInt("Deliveries", r.trade().deliveries());
-        trade.putLong("LastDay", r.trade().lastDay());
-        trade.putInt("Missed", r.trade().missedInARow());
         trade.putBoolean("Started", r.trade().started());
-        trade.putLong("LastTick", r.trade().lastTick());
-        trade.putInt("Deal", r.trade().deal());
-        trade.putLong("DealDay", r.trade().dealDay());
+        trade.putString("Settle", r.trade().settle().name());
+        r.trade().stock().ifPresent(s -> {
+            CompoundTag goods = new CompoundTag();
+            s.goods().forEach((g, h) -> {
+                CompoundTag held = new CompoundTag();
+                held.putDouble("Stock", h.stock());
+                held.putDouble("Supply", h.supply());
+                goods.put(g, held);
+            });
+            trade.put("Goods", goods);
+            trade.putLong("GoodsDay", s.day());
+        });
         c.put("Trade", trade);
         c.putInt("TrialsPassed", r.trials().passed());
         c.putLong("TrialRetryAt", r.trials().retryAt());
@@ -291,10 +297,14 @@ public final class RivalSavedData extends SavedData {
     /** For tests: a rival written and read again. */
     public static RivalTribe forTestsRoundTrip(RivalTribe r) { return read(write(r)); }
 
-    /** The trade route as saved (v2 and later; {@code SaveFormats.rivalTradePoints} turned older deliveries into points). */
+    /** What passed between it and the tribe in goods, as saved (v7; {@code SaveFormats.rivalMarket}). */
     public static RivalTribe.Trade readTrade(CompoundTag tr) {
-        return new RivalTribe.Trade(tr.getInt("Deliveries"), tr.contains("LastDay") ? tr.getLong("LastDay") : -1,
-                tr.getInt("Missed"), tr.getBoolean("Started"), tr.contains("LastTick") ? tr.getLong("LastTick") : Long.MIN_VALUE,
-                tr.getInt("Deal"), tr.contains("DealDay") ? tr.getLong("DealDay") : -1);
+        RivalTribe.Settle settle = RivalTribe.Settle.NOTHING;
+        for (RivalTribe.Settle x : RivalTribe.Settle.values()) if (x.name().equals(tr.getString("Settle"))) settle = x;
+        if (!tr.contains("Goods")) return new RivalTribe.Trade(tr.getBoolean("Started"), settle, Optional.empty());
+        CompoundTag goods = tr.getCompound("Goods");
+        java.util.Map<String, dev.primordia.core.civ.rival.CityGoods.Held> held = new java.util.HashMap<>();
+        for (String g : goods.getAllKeys()) held.put(g, new dev.primordia.core.civ.rival.CityGoods.Held(goods.getCompound(g).getDouble("Stock"), goods.getCompound(g).getDouble("Supply")));
+        return new RivalTribe.Trade(tr.getBoolean("Started"), settle, Optional.of(new dev.primordia.core.tribe.TribeMarket.Stock(held, tr.getLong("GoodsDay"))));
     }
 }

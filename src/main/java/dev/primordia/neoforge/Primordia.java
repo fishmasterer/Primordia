@@ -383,6 +383,7 @@ public final class Primordia {
         dev.primordia.neoforge.contest.Championships.register();
         dev.primordia.neoforge.contest.ColosseumFights.register();
         dev.primordia.neoforge.form.PlayerHeavy.register();
+        dev.primordia.neoforge.apexmove.ApexPowers.register();
         dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.OwnHands.register();
         dev.primordia.neoforge.form.PlayerShots.register();
@@ -638,6 +639,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.cityTalk(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.MarketPayload.TYPE, dev.primordia.neoforge.network.MarketPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.MarketScreen.open(msg)));
+        r.playToClient(dev.primordia.neoforge.network.TribeTradePayload.TYPE, dev.primordia.neoforge.network.TribeTradePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TribeTradeScreen.open(msg)));
+        r.playToServer(dev.primordia.neoforge.network.TribeSwapPayload.TYPE, dev.primordia.neoforge.network.TribeSwapPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.TribeSwapPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.BargainPayload.TYPE, dev.primordia.neoforge.network.BargainPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BargainScreen.open(msg)));
         r.playToClient(dev.primordia.neoforge.network.BargainNoPayload.TYPE, dev.primordia.neoforge.network.BargainNoPayload.STREAM_CODEC,
@@ -656,6 +661,11 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.instinctPrompt(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseDisplayPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.ApexMoveAskPayload.TYPE, dev.primordia.neoforge.network.ApexMoveAskPayload.STREAM_CODEC, dev.primordia.neoforge.network.ApexMoveAskPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.ApexMovesPayload.TYPE, dev.primordia.neoforge.network.ApexMovesPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ApexMoveClient.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.ApexMovePosePayload.TYPE, dev.primordia.neoforge.network.ApexMovePosePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ApexMoveClient.poses(msg)));
         r.playToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.TYPE, dev.primordia.neoforge.network.UseStyleAbilityPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseStyleAbilityPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.OpenJournalPayload.TYPE, dev.primordia.neoforge.network.OpenJournalPayload.STREAM_CODEC,
@@ -861,6 +871,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.teammates(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncSpawnlingPayload.TYPE, dev.primordia.neoforge.network.SyncSpawnlingPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncSpawnling(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.SpawnlingJoyPayload.TYPE, dev.primordia.neoforge.network.SpawnlingJoyPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.spawnlingJoy(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.CallMatePayload.TYPE, dev.primordia.neoforge.network.CallMatePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.CallMatePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.OpenSwimEditorPayload.TYPE, dev.primordia.neoforge.network.OpenSwimEditorPayload.STREAM_CODEC,

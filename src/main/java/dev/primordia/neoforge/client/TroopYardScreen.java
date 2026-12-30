@@ -4,7 +4,14 @@ import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -55,6 +62,21 @@ abstract class TroopYardScreen extends PlaceScreen {
 
     @Override
     double shadeY() { return Math.min(super.shadeY(), textY() - 18); }
+
+    /** What a crate holds, on top of it. */
+    void good(PoseStack pose, MultiBufferSource buffers, int light, ItemStack what, double x, double y) {
+        boolean block = what.getItem() instanceof BlockItem && minecraft.getItemRenderer().getModel(what, minecraft.level, null, 0).isGui3d();
+        pose.pushPose();
+        pose.translate(x, y + (block ? 0.2 : 0.14), 0);
+        if (block) pose.scale(0.8f, 0.8f, 0.8f);
+        else { // it leans back a little, with its front to the viewer
+            pose.mulPose(Axis.XP.rotationDegrees(-35));
+            pose.mulPose(Axis.YP.rotationDegrees(180));
+            pose.scale(0.55f, 0.55f, 0.55f);
+        }
+        minecraft.getItemRenderer().renderStatic(what, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffers, minecraft.level, 0);
+        pose.popPose();
+    }
 
     static FinePress tip(FinePress b, String key, Object... args) { return tip(b, Component.literal(Tidepool.tr(key, args))); }
 

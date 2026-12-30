@@ -59,6 +59,8 @@ public final class PlayerFormClient {
     /** Ticks it takes to come again: a crafted tail's are its own, as the server says when one is used. */
     static int heavyTicks = dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS;
     public static final KeyMapping STYLE_ABILITY = new KeyMapping("key.primordia.style_ability", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
+    /** The apex's move that is ready: a tap does it, holding it opens the ring of those you have ({@link ApexMoveClient}). */
+    public static final KeyMapping APEX_MOVE = new KeyMapping("key.primordia.apex_move", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
     public static final KeyMapping JOURNAL = new KeyMapping("key.primordia.journal", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
     /** Hold with the Bone Whistle in hand: the one order wheel, for the pack, the tribe or the town's guards. */
     public static final KeyMapping ORDERS = new KeyMapping("key.primordia.orders", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
@@ -96,6 +98,7 @@ public final class PlayerFormClient {
             e.register(PARTY);
             e.register(SKILLS);
             e.register(STYLE_ABILITY);
+            e.register(APEX_MOVE);
             e.register(HEAVY);
             e.register(BURROW);
             e.register(SHIP_POWER);
@@ -110,7 +113,7 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void renderPlayer(RenderPlayerEvent.Pre e) {
             var player = e.getEntity();
-            if (HelmClient.hides(player)) {
+            if (HelmClient.hides(player) || ApexMoveClient.rolled(player)) {
                 e.setCanceled(true);
                 return;
             }
@@ -119,7 +122,7 @@ public final class PlayerFormClient {
             e.setCanceled(true);
             float pt = e.getPartialTick();
             var shown = form.shown();
-            float scale = form.drawScale(player);
+            float scale = form.drawScale(player) * PoolJoys.swell(player, pt);
             var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             double stepOffset = form.animator.stepOffset(pt);
             e.getPoseStack().pushPose();
@@ -199,6 +202,7 @@ public final class PlayerFormClient {
             burrows = burrow;
             if (mc.player == null || mc.screen != null) return;
             while (STYLE_ABILITY.consumeClick()) useStyleAbility();
+            ApexMoveClient.keys(mc);
             while (SHIP_POWER.consumeClick()) useShipPower();
             while (JOURNAL.consumeClick()) openJournal();
             while (TEAM.consumeClick()) openTeam();

@@ -76,6 +76,10 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue SEA_VIEW;
     /** Sunbeams, moving light and a bright surface in the sea. */
     public static final ModConfigSpec.EnumValue<CreatureGraphics> POOL_GRAPHICS;
+    /** How strongly a Spawnling's rewards are shown, 0 to 200. */
+    public static final ModConfigSpec.IntValue POOL_REWARDS;
+    /** The drawn seabed bigger to a small Spawnling. */
+    public static final ModConfigSpec.BooleanValue POOL_ZOOM;
     public static final ModConfigSpec.ConfigValue<String> ANTHEMS_MUTED;
 
     static {
@@ -133,6 +137,10 @@ public final class PrimordiaClientConfig {
                 "Off: the game's own water and view.").define("spawnlingView", true);
         SEA_VIEW = b.comment("As a creature, see clear water under the sea, coloured by the time of day and how deep you are. Off: the game's own water.",
                 "A shader pack's water always comes first.").define("seaView", true);
+        POOL_REWARDS = b.comment("How big the show is when a Spawnling eats, grows and wins, 0 to 200: sparks, the swelling body, the glow round the screen and the widening view.",
+                "0: only the sounds. It changes at once.").defineInRange("spawnlingRewards", 100, 0, 200);
+        POOL_ZOOM = b.comment("A test: the drawn plants, shells and stones of the seabed look almost three times as big to a hatchling, and shrink to their own size as it grows.")
+                .define("spawnlingZoom", false);
         POOL_GRAPHICS = b.comment("RICH: a Spawnling's and a creature's sea has sunbeams, light moving over the seabed and a bright, rippling surface.",
                 "PLAIN: none of those, for a slow computer. It changes at once.").defineEnum("spawnlingSea", CreatureGraphics.RICH);
         STAGED_MOMENTS = b.comment("Scenes the game stages with a moving view, such as the ship that takes you when you begin in the sea: FULL, SHORT (a few seconds) or OFF.",

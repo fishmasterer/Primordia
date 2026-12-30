@@ -218,10 +218,10 @@ public final class JournalScenes {
                     step("Drum, flute and horn.", "Press as the note lands on the ring.", key("ability1", Spot.LEFT), key("ability2", Spot.MID), key("ability3", Spot.RIGHT)),
                     step("Practise at home.", "Use an instrument on your own Totem.", you(Spot.LEFT), item("primordia:totem", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("rival_trade", List.of(
-                    step("Send a Trader.", "You need a Larder. It goes halfway.", kin(Spot.LEFT), item("primordia:trade_tally", Spot.ABOVE_LEFT), item("primordia:totem", Spot.RIGHT)),
-                    step("Fill their deals.", "Bring the goods before the deadline.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), item("primordia:totem", Spot.RIGHT)),
-                    step("Haggle with the chief.", "Three tries a day.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("rapport", Spot.ABOVE_RIGHT)),
-                    step("Pay the price.", "A pact warms them more than any deal.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), wild(Spot.RIGHT)))),
+                    step("Load your Trader.", "Use whole crates of goods on it.", kin(Spot.LEFT), item("minecraft:barrel", Spot.MID), you(Spot.RIGHT)),
+                    step("Greet their chief.", "Choose Trade.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("rapport", Spot.ABOVE_RIGHT)),
+                    step("Lay down crates.", "Bring what they are short of.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), wild(Spot.RIGHT)),
+                    step("Trade when they nod.", "You both take the goods home.", kin(Spot.LEFT), item("primordia:trade_tally", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
             new Scene("town", List.of(
                     step("Win every rival, reach 14.", "Then craft a Town Hall.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)),
                     step("Place it on your land.", "Iron, a bell and a banner.", you(Spot.LEFT), item("primordia:town_hall", Spot.RIGHT)),

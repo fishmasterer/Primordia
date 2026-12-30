@@ -746,9 +746,9 @@ Your kin work, eat, sleep and build.
 
 ### Rival tribes
 
-Win five tribes by music, trade or force.
+Win five tribes by music or force, and swap goods with them.
 
-**Set it up:** All five rivals settled, and you near the camp of the closest with instruments and food. It takes a moment to build.
+**Set it up:** All five rivals settled, and you near the camp of the closest with instruments, food and goods. It takes a moment to build.
 
 - [ ] Walk into the camp and use the chief with an empty hand.
   - **Should happen:** A talk opens. You can ask who they are and what they want.
@@ -756,6 +756,8 @@ Win five tribes by music, trade or force.
   - **Should happen:** They like you more. The number changes on the Totem's screen.
 - [ ] Use their Totem with the Hide Drum.
   - **Should happen:** The chief plays a beat and you play it back. The first song begins with three slow lessons.
+- [ ] Use the chief again and press Trade. Lay crates on both mats with + until it nods, then press Trade.
+  - **Should happen:** It turns away or tilts its head at less. The goods change hands, and its number stays as it was.
 - [ ] Hit the chief.
   - **Should happen:** It fights back as a champion, its guards join in, and none of them leaves the camp.
 
