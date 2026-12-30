@@ -605,9 +605,11 @@ public class CreatureEntity extends TamableAnimal {
     private void wearCoat() {
         if (genome == null || alphaPaint != null) return;
         alphaPaint = genome.paint();
-        float was = getHealth();
-        setGenome(dev.primordia.core.genome.GenomeEdits.withPaint(genome, dev.primordia.core.genome.AlphaCoat.of(alphaPaint)));
-        setHealth(Math.min(was, getMaxHealth()));
+        Genome g = dev.primordia.core.genome.GenomeEdits.withPaint(genome, dev.primordia.core.genome.AlphaCoat.of(alphaPaint));
+        encode(g);
+        genome = g; // other colours on the same body: what it can do and take stays as it is, in the middle of a fight too
+        rig = null;
+        if (!level().isClientSide) dev.primordia.neoforge.species.GenomeSync.changed(this);
     }
 
     /** Wild creatures calmed by Lullaby Call don't attack until this game time. */
@@ -1299,16 +1301,20 @@ public class CreatureEntity extends TamableAnimal {
     /** Server side: replace the genome, re-sync it and recompute stats. Its first body starts at full health. */
     public void setGenome(Genome g) {
         boolean first = genome == null;
+        encode(g);
+        applyGenome(g);
+        if (first && !level().isClientSide) setHealth(getMaxHealth());
+        // The design goes out now; the key follows with the next entity data sync, so clients already have it.
+        if (!level().isClientSide) dev.primordia.neoforge.species.GenomeSync.changed(this);
+    }
+
+    private void encode(Genome g) {
         GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, g).result().ifPresent(tag -> {
             if (tag instanceof CompoundTag ct) {
                 genomeTag = ct;
                 entityData.set(GENOME_KEY, dev.primordia.neoforge.species.GenomeSync.key(ct));
             }
         });
-        applyGenome(g);
-        if (first && !level().isClientSide) setHealth(getMaxHealth());
-        // The design goes out now; the key follows with the next entity data sync, so clients already have it.
-        if (!level().isClientSide) dev.primordia.neoforge.species.GenomeSync.changed(this);
     }
 
     /** The genome's content key, shared by every creature with the same design (0 = none yet). */
