@@ -291,7 +291,7 @@ public final class RivalGameTests {
         }
         helper.assertTrue(foe.isRemoved() && kin.isAlive(), "It yields and goes, and nobody dies");
         helper.assertTrue(Rivals.meter(server, r) == 20, "The want is worth 50: " + Rivals.meter(server, r));
-        helper.assertFalse(RivalSavedData.get(server).get(r.id()).orElseThrow().fights(dev.primordia.neoforge.clock.WorldClock.day(server)), "One bout a day");
+        helper.assertFalse(RivalSavedData.get(server).get(r.id()).orElseThrow().fights(dev.primordia.neoforge.clock.WorldClock.day(server)), "No more bouts until it has had a song");
         // A chief who walks off gives the bout up, and the kin is as hurt as it was.
         RivalTribe again = kind(helper, t, new BlockPos(5, 1, 1), 1);
         kin.setHealth(4);
@@ -300,7 +300,7 @@ public final class RivalGameTests {
         p.teleportTo(p.getX() + 100, p.getY(), p.getZ());
         dev.primordia.neoforge.tribe.RivalMeetings.forTestsTick(server);
         helper.assertTrue(dev.primordia.neoforge.tribe.RivalMeetings.forTestsChampion(again.id()).isEmpty() && kin.getHealth() == 4, "It is over: " + kin.getHealth());
-        helper.assertFalse(RivalSavedData.get(server).get(again.id()).orElseThrow().fights(dev.primordia.neoforge.clock.WorldClock.day(server)), "and was today's");
+        helper.assertTrue(RivalSavedData.get(server).get(again.id()).orElseThrow().fights(dev.primordia.neoforge.clock.WorldClock.day(server)), "and can be fought again at once");
         cleanUp(server, t);
         helper.succeed();
     }
@@ -354,6 +354,67 @@ public final class RivalGameTests {
         dev.primordia.neoforge.tribe.RivalRaids.endForTests(server, raid, dev.primordia.neoforge.tribe.RivalRaids.Outcome.DEFENDED);
         helper.assertTrue(Rivals.meter(server, war) == -10, "Its raid beaten back: " + Rivals.meter(server, war));
         cleanUp(server, t);
+        helper.succeed();
+    }
+
+    /** The fifth's raid waits on no night: the chief dares it at its Totem, and it sets out once they are home. */
+    @GameTest(template = "floor", batch = "rival_dare")
+    public static void aDareBringsTheWarlikeOne(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var p = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, dev.primordia.core.tribe.NightRules.MIN_MEMBERS);
+        RivalTribe r = kind(helper, t, new BlockPos(5, 1, 1), 4);
+        meter(server, r, -60);
+        dev.primordia.neoforge.tribe.RivalMeetings.reset();
+        var spawns = server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING);
+        boolean had = spawns.get(), on = dev.primordia.neoforge.tribe.RivalRaids.enabled;
+        spawns.set(true, server);
+        dev.primordia.neoforge.tribe.RivalRaids.enabled = true;
+        try {
+            BlockPos totem = helper.absolutePos(new BlockPos(5, 1, 1));
+            helper.assertTrue(Rivals.use(p, totem, net.minecraft.world.item.ItemStack.EMPTY), "The first use asks");
+            dev.primordia.neoforge.tribe.RivalMeetings.forTestsTick(server);
+            helper.assertTrue(dev.primordia.neoforge.tribe.RivalRaids.raidOn(t.id()).isEmpty(), "and brings nobody");
+            helper.assertTrue(Rivals.use(p, totem, net.minecraft.world.item.ItemStack.EMPTY), "The second dares");
+            double x = p.getX();
+            p.teleportTo(x + 200, p.getY(), p.getZ());
+            dev.primordia.neoforge.tribe.RivalMeetings.forTestsTick(server);
+            helper.assertTrue(dev.primordia.neoforge.tribe.RivalRaids.raidOn(t.id()).isEmpty(), "They wait for the chief to be home");
+            p.teleportTo(x, p.getY(), p.getZ());
+            dev.primordia.neoforge.tribe.RivalMeetings.forTestsTick(server);
+            var raid = dev.primordia.neoforge.tribe.RivalRaids.raidOn(t.id());
+            helper.assertTrue(raid.isPresent(), "and then they come");
+            dev.primordia.neoforge.tribe.RivalRaids.endForTests(server, raid.get(), dev.primordia.neoforge.tribe.RivalRaids.Outcome.DEFENDED);
+            helper.assertTrue(Rivals.meter(server, r) == -10, "Beaten back, its want is met: " + Rivals.meter(server, r));
+        } finally {
+            spawns.set(had, server);
+            dev.primordia.neoforge.tribe.RivalRaids.enabled = on;
+        }
+        cleanUp(server, t);
+        helper.succeed();
+    }
+
+    /** A world from before 30 Dec 2026 keeps all it had with a rival, and is held by no rest from then. */
+    @GameTest(template = "floor", batch = "rivals")
+    public static void anOlderRivalKeepsItsProgress(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        long day = dev.primordia.neoforge.clock.WorldClock.day(server);
+        Tribe t = tribe(helper, 1);
+        RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3)).trialPassed(0, day, 3).rival();
+        RivalSavedData.get(server).put(r);
+        meter(server, r, 40);
+        var file = RivalSavedData.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
+        for (var x : file.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            var c = (net.minecraft.nbt.CompoundTag) x;
+            if (!c.getUUID("Id").equals(r.id())) continue;
+            c.putLong("TrialRetryAt", Long.MAX_VALUE / 2); // its last try of the day was spent
+            for (String key : List.of("Deed", "Row", "DeedDay", "Again")) c.getCompound("Meeting").remove(key);
+        }
+        RivalTribe old = RivalSavedData.load(file, server.registryAccess()).get(r.id()).orElseThrow();
+        helper.assertTrue(old.trials().passed() == 1 && old.meeting().met() == r.meeting().met() && old.meeting().songs() == r.meeting().songs() && old.camp().equals(r.camp()), "What passed between them is kept: " + old.meeting());
+        helper.assertTrue(old.trialOpen(server.overworld().getGameTime()) && Rivals.meter(server, old) == 40, "and it listens now, as warm as it was");
+        TribeSavedData.get(server).remove(t.id());
+        RivalSavedData.get(server).forgetTribe(t.id());
         helper.succeed();
     }
 
@@ -427,8 +488,8 @@ public final class RivalGameTests {
         int counted = 0;
         for (int i = 0; i < 6; i++)
             if (Rivals.giveGift(server, RivalSavedData.get(server).get(r.id()).orElseThrow(), 4) != dev.primordia.core.tribe.RivalRules.GiftTaken.TOO_MANY) counted++;
-        helper.assertTrue(counted == dev.primordia.core.tribe.RivalRules.GIFTS_IN_A_ROW, "three a day, counted " + counted);
-        helper.assertTrue(Rivals.giftsLeft(server, r) == 0, "none left today");
+        helper.assertTrue(counted == dev.primordia.core.tribe.RivalRules.GIFTS_IN_A_ROW, "three in a row, counted " + counted);
+        helper.assertTrue(Rivals.giftsLeft(server, r) == 0, "none left until something else is done for it");
         int after = Rivals.meter(server, r);
         helper.assertTrue(after <= Math.max(before, dev.primordia.core.tribe.RivalRules.GIFT_METER_CAP), "meter " + before + " -> " + after);
         helper.succeed();

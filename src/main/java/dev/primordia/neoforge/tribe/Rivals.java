@@ -1236,7 +1236,7 @@ public final class Rivals {
 
     /** Gifts this rival will still count before the chief does something else for it. */
     public static int giftsLeft(MinecraftServer server, RivalTribe r) {
-        return r.giftsLeft(WorldClock.day(server));
+        return RivalSavedData.get(server).get(r.id()).orElse(r).giftsLeft(WorldClock.day(server));
     }
 
     /**

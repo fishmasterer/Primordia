@@ -76,7 +76,7 @@ final class ArmFetch {
     }
 
     /** Whoever can't go on with the walk has its weapon where it stands. */
-    private static void tick(MinecraftServer server) {
+    static void tick(MinecraftServer server) {
         ERRANDS.get().values().removeIf(e -> {
             if (!(e.who.level() instanceof ServerLevel level) || !over(level, e)) return false;
             if (!e.who.isRemoved()) e.who.setTribeTool(e.tool);

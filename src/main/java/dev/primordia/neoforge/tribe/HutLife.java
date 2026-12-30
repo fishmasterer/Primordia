@@ -203,6 +203,9 @@ public final class HutLife {
         return all(level, t, HutKind.ARMOURY, HutKind.RACK_CLUB, HutKind.RACK_AXE, HutKind.RACK_SPEAR);
     }
 
+    /** For tests: whoever can't go on fetching a weapon has it now. */
+    public static void forTestsArms(MinecraftServer server) { ArmFetch.tick(server); }
+
     private static List<Place> all(ServerLevel level, Tribe t, HutKind... kinds) {
         List<Place> out = new ArrayList<>();
         for (HutKind k : kinds) out.addAll(huts(level, t, k));

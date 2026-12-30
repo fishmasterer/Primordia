@@ -864,6 +864,71 @@ public final class TribeWorkGameTests {
         dev.primordia.neoforge.tribe.HutLife.refresh();
     }
 
+    /** Logs and stone, from the stores or the chief, each take a quarter off a hut's food, and come back if it is called off. */
+    @GameTest(template = "floor", batch = "tribe_huts")
+    public static void woodAndStoneLowerAHutsPrice(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        @SuppressWarnings("removal") ServerPlayer chief = TestPlayers.mock(helper);
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 0, new ArrayList<>());
+        claim(helper, t);
+        Tribes.storeFood(server, t.id(), 50);
+        BlockPos origin = helper.absolutePos(new BlockPos(4, 1, 4));
+        TribeHuts.Stake stake = new TribeHuts.Stake("larder", t.id(), 0);
+        java.util.function.Supplier<TribeHuts.HutCard> card = () -> TribeHuts.cards(server, t.id(), chief).stream().filter(c -> c.hut().equals("larder")).findFirst().orElseThrow();
+        int n = dev.primordia.core.tribe.HutRules.helpItems(HutKind.LARDER);
+        chief.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BIRCH_LOG, n - 1));
+        helper.assertTrue(card.get().food() == 80 && card.get().refusal().isPresent() && TribeHuts.stake(chief, stake, origin).isEmpty(), "One log short, it costs the whole price");
+        chief.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 3));
+        helper.assertTrue(card.get().food() == 60 && card.get().helped() == dev.primordia.core.tribe.HutRules.LOGS, "Any logs count: " + card.get().food());
+        helper.setBlock(new BlockPos(1, 1, 3), Blocks.CHEST);
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(new BlockPos(1, 1, 3));
+        chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, n + 5));
+        helper.assertTrue(card.get().food() == 40 && card.get().refusal().isEmpty(), "Stone in the stores takes off as much: " + card.get().food());
+
+        var order = TribeHuts.stake(chief, stake, origin);
+        helper.assertTrue(order.isPresent(), "Staked for less food than it costs");
+        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 10, "Forty is paid");
+        helper.assertTrue(chief.getInventory().countItem(net.minecraft.world.item.Items.BIRCH_LOG) + chief.getInventory().countItem(net.minecraft.world.item.Items.OAK_LOG) == 2
+                && chest.getItem(0).getCount() == 5, "and the logs and stone");
+        var works = TribeWorkData.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
+        helper.assertTrue(TribeWorkData.load(works, server.registryAccess()).of(t).huts().get(0).helped() == 3, "What was put towards it is saved");
+        helper.assertTrue(TribeHuts.cancel(chief, t.id(), order.get().id()), "Called off");
+        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 50, "Only the food that was paid comes back");
+        helper.assertTrue(chief.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE) == n && chief.getInventory().countItem(net.minecraft.world.item.Items.OAK_LOG) >= n, "with the logs and stone");
+        unclaim(helper, t);
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    /** A hunter walks to the Armoury and takes its weapon there; with a foe about it has it at once. */
+    @GameTest(template = "floor", batch = "tribe_hut_arms", timeoutTicks = 700)
+    public static void huntersFetchTheirWeapon(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var level = helper.getLevel();
+        level.setDayTime(level.getDayTime() / 24_000 * 24_000 + 3_000);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        var o = standing(helper, t, HutKind.ARMOURY, new BlockPos(5, 1, 5));
+        TribeWorkData.get(server).put(TribeWorkData.get(server).of(t).withAuto(false).withTarget(Roles.HUNTER, 1).withPin(kin.get(0).getUUID(), Roles.HUNTER));
+        CreatureEntity c = kin.get(0);
+        TribeRoles.recheck(server, t);
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeTools.held(c).isEmpty(), "Empty-handed until it has been there: " + c.tribeTool());
+        c.setTarget(helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 7)));
+        dev.primordia.neoforge.tribe.HutLife.forTestsArms(server);
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeTools.held(c).isPresent(), "A foe, and the weapon is in its hands: " + c.tribeTool() + ", " + c.getTarget() + ", " + TribeSavedData.get(server).get(t.id()).orElseThrow().find(c.getUUID()));
+        c.getTarget().discard();
+        c.setTarget(null);
+        c.setTribeTool("");
+        BlockPos at = dev.primordia.neoforge.tribe.HutLife.huts(level, t, HutKind.ARMOURY).get(0).floor();
+        helper.succeedWhen(() -> {
+            TribeRoles.recheck(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeTools.held(c).isPresent(), "It has its weapon");
+            helper.assertTrue(at.closerToCenterThan(c.position(), 4), "taken at the Armoury: " + c.position() + " from " + at);
+            takeDown(helper, o);
+            cleanUp(helper, t);
+        });
+    }
+
     /** A Den has four straw beds the members sleep in, and a Mender's Hut two for the hurt; a packed-up Den has none. */
     @GameTest(template = "floor", batch = "tribe_hut_beds")
     public static void densAndMendersHaveStrawBeds(GameTestHelper helper) {

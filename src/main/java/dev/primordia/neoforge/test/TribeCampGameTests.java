@@ -309,6 +309,12 @@ public final class TribeCampGameTests {
         Tribes.storeFood(server, t.id(), need);
         helper.assertTrue(dev.primordia.neoforge.tribe.SmokeRack.forTestsBeforeMeal(server, now(helper, t)).food() == need
                 && d.of(t).gear().smoked() == dev.primordia.core.tribe.SmokeRules.CAP - need / dev.primordia.core.tribe.SmokeRules.FEEDS, "A full store leaves the rack alone");
+        // The Larder does this work since, and what an old rack kept is still the tribe's.
+        int kept = d.of(t).gear().smoked();
+        d.put(d.of(t).withoutHut(new UUID(5, 5)));
+        helper.assertTrue(dev.primordia.neoforge.tribe.SmokeRack.keep(server, t, 10) == 0 && d.of(t).gear().smoked() == kept, "With neither, nothing more is smoked and nothing lost");
+        d.put(d.of(t).withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.LARDER, new UUID(5, 6), true, false)));
+        helper.assertTrue(dev.primordia.neoforge.tribe.SmokeRack.keep(server, t, 100) > 0 && d.of(t).gear().smoked() == dev.primordia.core.tribe.SmokeRules.CAP, "A Larder smokes too");
         TribeSavedData.get(server).remove(t.id());
         helper.succeed();
     }
