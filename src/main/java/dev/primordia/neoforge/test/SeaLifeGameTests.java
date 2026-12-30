@@ -5,6 +5,7 @@ import dev.primordia.core.tidepool.MicroSwimmers;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.debug.PoolScenes;
 import dev.primordia.neoforge.tidepool.DriftMorsel;
 import dev.primordia.neoforge.tidepool.FeedingSpot;
 import dev.primordia.neoforge.tidepool.MicroSwimmer;
@@ -620,5 +621,40 @@ public final class SeaLifeGameTests {
         click(p, fry);
         helper.assertTrue(!fry.isAlive() && TidePool.data(p).growth() == growth, "No growth for a bite's kill");
         done(helper, p);
+    }
+
+    /** The scenes of the Spawnling's film ({@code -Pshots=joy}): room to swim, everything there and in reach, and a creature on land after them. */
+    @GameTest(template = "floor", batch = "sea_life_scenes", timeoutTicks = 200)
+    public static void theFilmsScenesStand(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.teleportTo(level, PoolScenes.AT.getX(), PoolScenes.AT.getY() + 3, PoolScenes.AT.getZ(), 0, 0);
+        PoolScenes.dig(level);
+        helper.assertTrue(TidePool.startInSea(p, PoolScenes.AT), "A pool to start in");
+        var all = new net.minecraft.world.phys.AABB(PoolScenes.AT).inflate(48);
+        for (var scene : PoolScenes.Reward.values()) {
+            PoolScenes.set(p, scene);
+            helper.assertTrue(level.noCollision(p, p.getBoundingBox()) && level.getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), scene + ": stuck at " + p.position());
+            var goals = new java.util.ArrayList<net.minecraft.world.entity.Entity>(level.getEntitiesOfClass(DriftMorsel.class, all));
+            goals.addAll(level.getEntitiesOfClass(MicroSwimmer.class, all));
+            int want = switch (scene) { case BITES -> 11; case SCHOOL -> 6; case HUNTER -> 5; default -> 1; };
+            helper.assertTrue(goals.size() == want, scene + ": " + goals.size() + " things there");
+            for (var e : goals) {
+                Vec3 way = e.position().subtract(p.position());
+                helper.assertTrue(way.z > 0 && p.hasLineOfSight(e), scene + ": nothing seen of " + e);
+                for (int i = 0; i <= 10; i++) helper.assertTrue(level.noCollision(p, p.getBoundingBox().move(way.scale(i / 10.0))), scene + ": something stands before " + e);
+            }
+        }
+        PoolScenes.empty(p);
+        BlockPos feet = helper.absolutePos(new BlockPos(3, 1, 3));
+        helper.assertTrue(PoolScenes.smallCreature(p, feet), "A creature");
+        helper.assertTrue(!TidePool.isSpawnling(p) && p.blockPosition().closerThan(feet, 2), "On land where it was put: " + p.position());
+        dev.primordia.neoforge.entity.NestBlock.hatch(p); // as the Creatures pictures do
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(!TidePool.isSpawnling(p) && p.blockPosition().closerThan(feet, 2), "Still one, and still there: " + p.position());
+            for (BlockPos b : BlockPos.betweenClosed(feet.offset(-9, 0, -14), feet.offset(9, 1, 6))) if (level.getBlockState(b).getBlock() instanceof net.minecraft.world.level.block.BushBlock) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
+            for (BlockPos b : BlockPos.betweenClosed(PoolScenes.AT.offset(-30, -10, -30), PoolScenes.AT.offset(30, 0, 30))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2);
+            done(helper, p);
+        });
     }
 }

@@ -1,12 +1,12 @@
 package dev.primordia.neoforge.client;
 
 import com.mojang.logging.LogUtils;
-import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
-import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.debug.PoolScenes;
+import dev.primordia.neoforge.debug.PoolScenes.Reward;
 import dev.primordia.neoforge.tidepool.DriftFood;
 import dev.primordia.neoforge.tidepool.DriftMorsel;
 import dev.primordia.neoforge.tidepool.MicroSwimmer;
@@ -19,17 +19,12 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEventListener;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.TimeSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.DoublePlantBlock;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -45,16 +40,14 @@ import java.io.PrintWriter;
 import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 
 /**
  * {@code -Pshots=joy}: films a Spawnling's rewards and the zoom-out test, on and off, times frames with it on and off, then takes the pictures of
  * the small creature's view and the Creatures screen. The clock moves 1/30 s for each frame drawn, so a slow machine films smoothly.
- * Needs ffmpeg. {@code JOY_OUT} is where films go, with a list of the sounds beside each; {@code JOY_PARTS} (rewards,zoom,small,creatures,bossbars) what to do.
+ * Needs ffmpeg. {@code JOY_OUT} is where films go, with a list of the sounds beside each; {@code JOY_PARTS} (rewards,zoom,small,arena,creatures,bossbars) what to do.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 final class JoyShots {
@@ -63,7 +56,7 @@ final class JoyShots {
     private static final Logger LOG = LogUtils.getLogger();
     static final boolean ON = "joy".equals(System.getProperty("primordia.shots"));
     private static final Path OUT = Path.of(System.getenv().getOrDefault("JOY_OUT", "/tmp/joy"));
-    private static final List<String> PARTS = List.of(System.getenv().getOrDefault("JOY_PARTS", "rewards,zoom,small,creatures").split(","));
+    private static final List<String> PARTS = List.of(System.getenv().getOrDefault("JOY_PARTS", "rewards,small,arena,creatures").split(","));
     private static final int FPS = 30;
     private static int part, from;
 
@@ -80,6 +73,7 @@ final class JoyShots {
                 case "rewards" -> rewards(mc, t);
                 case "zoom" -> zoom(mc, t);
                 case "small" -> small(mc, t);
+                case "arena" -> arena(mc, t);
                 case "creatures" -> CreaturesShots.run(mc, t);
                 case "bossbars" -> BossBarShots.run(mc, t);
                 default -> true;
@@ -130,25 +124,6 @@ final class JoyShots {
         return t >= 330;
     }
 
-    private static void food(ServerPlayer p, boolean meat, double... at) {
-        for (int i = 0; i + 2 < at.length; i += 3) DriftFood.spawn(p.serverLevel(), p.position().add(at[i], at[i + 1], at[i + 2]), meat).setDeltaMovement(Vec3.ZERO);
-    }
-
-    private static void empty(ServerPlayer p) {
-        AABB all = new AABB(PoolShots.AT).inflate(48);
-        p.serverLevel().getEntitiesOfClass(MicroSwimmer.class, all).forEach(Entity::discard);
-        p.serverLevel().getEntitiesOfClass(DriftMorsel.class, all).forEach(Entity::discard);
-    }
-
-    private static void to(ServerPlayer p, int growth, double x, double y, double z) {
-        TidePool.set(p, TidePool.data(p).withGrowth(growth));
-        Forms.applyStats(p);
-        p.refreshDimensions();
-        Forms.sync(p);
-        TidePool.syncProgress(p);
-        p.teleportTo(p.serverLevel(), PoolShots.AT.getX() + x, PoolShots.AT.getY() + y, PoolShots.AT.getZ() + z, Set.of(), 0, 0);
-    }
-
     // ---- the rewards --------------------------------------------------------------------------------------------------
 
     private static Entity goal;
@@ -180,85 +155,39 @@ final class JoyShots {
         }
     }
 
+    private static void scene(Minecraft mc, Reward scene) {
+        server(mc, p -> PoolScenes.set(p, scene));
+    }
+
     private static boolean rewards(Minecraft mc, int t) {
         if (!pool(mc, t)) return false;
         int s = t - 330;
-        if (s == 0) {
-            server(mc, p -> {
-                p.setGameMode(GameType.SURVIVAL);
-                p.setInvulnerable(true);
-                empty(p);
-                to(p, 0, 0.5, -7.5, -5);
-                // Eleven bites in a line: two size-ups, the second of them the first growth step.
-                double[] at = new double[33];
-                for (int i = 0; i < 11; i++) {
-                    at[3 * i] = Math.sin(i * 0.7) * 0.5;
-                    at[3 * i + 1] = 0.35 + 0.15 * Math.sin(i);
-                    at[3 * i + 2] = 1.6 + i * 0.9;
-                }
-                food(p, false, at);
-            });
-        }
+        if (s == 0) scene(mc, Reward.BITES);
         if (s == 10) film(mc, "rewards");
         if (s >= 10) swim(mc, true);
-        if (s == 170) shot(mc, "joy-1-first-step");
+        if (s >= 10 && s < 230 && TidePoolRules.step(ClientState.spawnling.growth()) == 1 && first++ == 7) shot(mc, "joy-1-first-step");
+        if (s == 229) LOG.info("Joy: {} growth after the bites", ClientState.spawnling.growth());
         // Bigger, with spikes: a school to hunt, and a hunter that thinks better of it.
-        if (s == 230) server(mc, p -> {
-            empty(p);
-            var body = Forms.genome(p).orElseThrow();
-            List<PartPlacement> parts = new ArrayList<>(body.parts());
-            parts.add(new PartPlacement("primordia:spikes_back", 0.5, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, false));
-            p.setData(Primordia.FORM, Forms.get(p).withBody(Optional.of(body.withParts(parts))));
-            to(p, TidePoolRules.growthFor(2) + 12, 0.5, -6.6, -5);
-            for (int i = 0; i < 6; i++) {
-                MicroSwimmer m = MicroSwimmer.create(p.serverLevel(), p.position().add(Math.cos(i) * 1.2, 0.4 + 0.2 * (i % 3), 4 + Math.sin(i) * 1.2), Kind.GRAZER);
-                p.serverLevel().addFreshEntity(m);
-                if (i == 0) m.setHealth(1);
-            }
-        });
-        if (s == 400) server(mc, p -> {
-            empty(p);
-            to(p, TidePoolRules.growthFor(1) + 40, 0.5, -6.6, -5);
-            MicroSwimmer m = MicroSwimmer.create(p.serverLevel(), p.position().add(0.5, 0.2, 4.5), Kind.HUNTER);
-            p.serverLevel().addFreshEntity(m);
-            m.setTarget(p);
-            for (int i = 0; i < 4; i++) p.serverLevel().addFreshEntity(MicroSwimmer.create(p.serverLevel(), m.position().add(1.5 - i, 0.5, 1.5), Kind.GRAZER));
-        });
+        if (s == 230) scene(mc, Reward.SCHOOL);
+        if (s == 400) scene(mc, Reward.HUNTER);
         if (s == 440) server(mc, p -> p.serverLevel().getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(12), m -> m.kind() == Kind.HUNTER).forEach(m -> m.drivenOff(p)));
         if (s == 446) shot(mc, "joy-2-driven-off");
-        if (s == 560) server(mc, p -> {
-            empty(p);
-            to(p, TidePoolRules.growthFor(2) + 60, 0.5, -7.4, -5);
-            BlockPos weed = PoolShots.AT.offset(0, -8, -1);
-            p.serverLevel().setBlock(weed.below(), Blocks.SAND.defaultBlockState(), 2);
-            p.serverLevel().setBlock(weed, Blocks.SEAGRASS.defaultBlockState(), 2);
-            food(p, false, 0, 0.5, 4.6);
-        });
-        if (s == 584) server(mc, p -> DriftFood.shake(p, PoolShots.AT.offset(0, -8, -1)));
+        if (s == 560) scene(mc, Reward.WEEDS);
+        if (s == 584) server(mc, p -> DriftFood.shake(p, PoolScenes.WEED));
         // The light of a glowing morsel, from afar and then eaten.
-        if (s == 680) server(mc, p -> {
-            empty(p);
-            to(p, TidePoolRules.growthFor(3) + 3, 0.5, -5.5, -6);
-            dev.primordia.neoforge.tidepool.GlowMorsels.show(p.serverLevel(), p.position().add(0.4, 0.8, 11));
-        });
+        if (s == 680) scene(mc, Reward.GLOW);
         if (s == 700) shot(mc, "joy-3-glow-from-afar");
         // The last bite before a step.
-        if (s == 830) server(mc, p -> {
-            empty(p);
-            to(p, TidePoolRules.growthFor(4) - 6, 0.5, -6.5, -5);
-            food(p, true, 0, 0.4, 5);
-        });
-        if (s > 840 && s < 940 && TidePoolRules.step(ClientState.spawnling.growth()) == 4) {
-            if (stepped++ == 7) shot(mc, "joy-4-growth-step");
-        }
+        if (s == 830) scene(mc, Reward.STEP);
+        if (s > 840 && s < 940 && TidePoolRules.step(ClientState.spawnling.growth()) == 4 && stepped++ == 7) shot(mc, "joy-4-growth-step");
         if (s < 960) return false;
         cut();
         swim(mc, false);
-        server(mc, JoyShots::empty);
+        server(mc, PoolScenes::empty);
         return true;
     }
 
-    private static int stepped;
+    private static int first, stepped;
 
     // ---- the zoom-out test --------------------------------------------------------------------------------------------
 
@@ -271,7 +200,7 @@ final class JoyShots {
                 PrimordiaClientConfig.POOL_ZOOM.set(take == 1);
                 mc.options.hideGui = true;
                 server(mc, p -> {
-                    empty(p);
+                    PoolScenes.empty(p);
                     p.setGameMode(GameType.CREATIVE);
                     PoolShots.grow(p, 0);
                 });
@@ -329,22 +258,7 @@ final class JoyShots {
                 mc.resizeDisplay();
                 mc.player.connection.sendCommand("time set 2000");
                 server(mc, p -> {
-                    // A land creature from here on: a Spawnling would dry out.
-                    if (dev.primordia.neoforge.stage.StageSkip.run(p, dev.primordia.core.stage.Stage.CREATURE) != 1) LOG.warn("Joy: no creature");
-                    p.setGameMode(GameType.SURVIVAL);
-                    p.teleportTo(p.serverLevel(), 40.5, -60, 40.5, Set.of(), 180, 4);
-                    ServerLevel level = p.serverLevel();
-                    for (int x = -9; x <= 9; x++) for (int z = -14; z <= 6; z++) {
-                        if (x == 0 && z == 0) continue;
-                        BlockPos at = new BlockPos(40 + x, -60, 40 + z);
-                        int pick = Math.floorMod(x * 31 + z * 17 + x * z, 7);
-                        level.setBlock(at.below(), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
-                        if (pick < 3) level.setBlock(at, Blocks.FERN.defaultBlockState(), 2);
-                        else if (pick < 5) {
-                            level.setBlock(at, Blocks.LARGE_FERN.defaultBlockState(), 2);
-                            level.setBlock(at.above(), Blocks.LARGE_FERN.defaultBlockState().setValue(DoublePlantBlock.HALF, DoubleBlockHalf.UPPER), 2);
-                        }
-                    }
+                    if (!PoolScenes.smallCreature(p, new BlockPos(40, -60, 40))) LOG.warn("Joy: no creature");
                 });
             }
             case 90 -> LOG.info("Joy: the small body's eyes are {} up", mc.player.getEyeHeight());
@@ -361,6 +275,44 @@ final class JoyShots {
             default -> { }
         }
         return false;
+    }
+
+    // ---- the compass in an arena ---------------------------------------------------------------------------------------
+
+    private static int there = -1;
+
+    /** Apexes' bars on a phone, and the compass that makes room for them in an arena: before, going, gone, and back. */
+    private static boolean arena(Minecraft mc, int t) {
+        if (t == 5) {
+            mc.getWindow().setWindowed(1600, 720); // a phone held sideways
+            mc.options.guiScale().set(4);
+            mc.resizeDisplay();
+            Touch.shown = true;
+            mc.options.keyUp.setDown(false);
+            server(mc, p -> LOG.info("Joy: to an arena: {}", dev.primordia.neoforge.arena.Arenas.visit(p, dev.primordia.core.arena.ArenaLand.GROVE)));
+        }
+        if (there < 0 && mc.screen == null && dev.primordia.neoforge.arena.ArenaLevel.is(mc.level)) there = t;
+        if (there < 0) {
+            if (t < 900) return false;
+            LOG.warn("Joy: no arena");
+            Touch.shown = false;
+            return true;
+        }
+        int s = t - there;
+        if (s == 100) shot(mc, "arena-1-compass");
+        if (s == 101) film(mc, "arena");
+        if (s == 125) BossBarShots.two(mc);
+        if (s == 128) shot(mc, "arena-2-going");
+        if (s == 165) shot(mc, "arena-3-bars-phone");
+        if (s == 170) mc.gui.getBossOverlay().reset();
+        if (s == 200) shot(mc, "arena-4-back");
+        if (s == 201) {
+            cut();
+            server(mc, dev.primordia.neoforge.arena.Arenas::leaves);
+        }
+        if (s < 202 || dev.primordia.neoforge.arena.ArenaLevel.is(mc.level) && s < 400) return false;
+        Touch.shown = false;
+        return true;
     }
 
     private static void shot(Minecraft mc, String name) {
