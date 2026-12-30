@@ -285,6 +285,7 @@ public final class PhoneBridge {
     private static void greet(Link l) {
         if (link != l || !l.greeted) return;
         Touch.card = false; // this phone says it itself
+        WorldTouch.greet();
         JsonObject hello = new JsonObject();
         hello.addProperty("t", "hello");
         hello.addProperty("v", PhoneWire.VERSION);
@@ -304,12 +305,19 @@ public final class PhoneBridge {
         caps.add("buttons");
         caps.add("busy");
         caps.add("card");
+        caps.add("dig");
         caps.add("away");
         hello.add("caps", caps);
         l.say(hello.toString());
         lastState = state();
         l.say(lastState);
         away(false);
+    }
+
+    /** Tells the phone how far the block under the finger is broken: 1 is broken, 0 is none. */
+    static void dig(double share) {
+        Link l = link;
+        if (l != null) l.say("{\"t\":\"dig\",\"p\":" + share + "}");
     }
 
     /** Tells the server whether somebody is at this game: the shared world keeps those safe who aren't (phone.Resting). */
@@ -428,7 +436,7 @@ public final class PhoneBridge {
         if (v.phase() == PhoneWire.Phase.DOWN) downAt = frame;
         if (s == null) {
             rightDown = false;
-            if (v.button() == 0) WorldTouch.finger(v.phase(), v.x(), v.y());
+            if (v.button() == 0) WorldTouch.finger(v.phase(), v.x(), v.y(), v.held());
             return;
         }
         WorldTouch.stop();
@@ -582,6 +590,9 @@ public final class PhoneBridge {
         if (s instanceof AbstractContainerScreen<?>) return "container";
         return "menu";
     }
+
+    /** Whether the player is on their own feet, with nothing of a ship's in hand. */
+    static boolean afoot() { return ctx().equals("afoot"); }
 
     /** What the player is doing, as the controller's bindings tell it apart (PrimordiaControlify): the same thumb does a different job in each. */
     private static String ctx() {

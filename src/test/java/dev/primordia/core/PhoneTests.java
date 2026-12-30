@@ -50,6 +50,9 @@ public final class PhoneTests {
         m = PhoneWire.read("{\"t\":\"ptr\",\"p\":\"down\",\"x\":0.25,\"y\":2,\"b\":1}").orElse(null);
         check("a pointer stays on the picture", m instanceof Pointer v && v.phase() == Phase.DOWN && v.x() == 0.25f && v.y() == 1 && v.button() == 1);
         m = PhoneWire.read("{\"t\":\"ptr\",\"p\":\"up\",\"x\":0,\"y\":0,\"b\":7}").orElse(null);
+        check("a finger isn't held unless the phone says so", m instanceof Pointer v && !v.held()
+                && PhoneWire.read("{\"t\":\"ptr\",\"p\":\"down\",\"x\":0,\"y\":0,\"held\":true}").orElse(null) instanceof Pointer h && h.held()
+                && PhoneWire.read("{\"t\":\"ptr\",\"p\":\"up\",\"x\":0,\"y\":0,\"held\":true}").orElse(null) instanceof Pointer u && !u.held());
         check("a pointer has two buttons", m instanceof Pointer v && v.phase() == Phase.UP && v.button() == 0);
         check("a pointer with no phase is nothing", PhoneWire.read("{\"t\":\"ptr\",\"x\":0,\"y\":0}").isEmpty());
         m = PhoneWire.read("{\"t\":\"scroll\",\"dy\":-500}").orElse(null);
