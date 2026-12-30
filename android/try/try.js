@@ -45,6 +45,8 @@ async function evaluate(door, script, pick = () => true) {
     });
   } finally { ws.close(); }
 }
+/** Forgets everything the app kept. The old window goes a moment later and would take a new start with it. */
+const forget = () => sh(`pm clear ${APP}; sleep 4`);
 const inApp = script => evaluate("webview_devtools_remote_" + sh(`pidof ${APP}`), script);
 
 /** Taps an element of a page that fills the screen, with a finger rather than a script. */
@@ -149,7 +151,7 @@ async function main() {
   await playing(60, "5-opened-again");
 
   // Nobody answers at first, and Try again helps once somebody does.
-  sh(`pm clear ${APP}; setprop debug.primordia.control http://127.0.0.1:9`);
+  forget(); sh("setprop debug.primordia.control http://127.0.0.1:9");
   open(net.invite);
   await screen("Finding the game", 20);
   await screen("Still looking", 40);
@@ -159,7 +161,7 @@ async function main() {
   await playing(90, "7-joined-by-trying-again");
 
   // The computer sleeps: the phone joins, and nobody answers there.
-  sh(`pm clear ${APP}`);
+  forget();
   open(net.invite.replace(/c=[^&]+/, "c=100.64.0.99:8081"));
   await screen("No answer", 60, "off or asleep");
   await sleep(1000); shot("8-computer-asleep");
@@ -170,15 +172,18 @@ async function main() {
   // The whole way in from the join page, in Chrome.
   if (sh("pm list packages com.android.chrome")) {
     const server = serveJoinPage();
-    sh(`pm clear ${APP}; am set-debug-app --persistent com.android.chrome; echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line`);
+    forget(); sh(`pm grant com.android.chrome android.permission.POST_NOTIFICATIONS 2>/dev/null; am set-debug-app --persistent com.android.chrome; echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line`);
     const [, c, k] = net.invite.match(/c=([^&]+)&k=([^&]+)/);
     sh(`am start -n com.android.chrome/com.google.android.apps.chrome.Main -a android.intent.action.VIEW -d 'http://localhost:8099/#c=${c}&k=${k}'`);
     const inChrome = script => evaluate("chrome_devtools_remote", script, p => p.url.includes(":8099"));
     await until("the join page", 60, () => inChrome(`!document.getElementById("join").hidden`));
     await inChrome(`document.getElementById("name").value = "Mia"`);
     await sleep(2000); shot("9-join-page");
-    // Chrome's own bar is above the page: what the screen has more than the page, less the bar at the bottom.
-    const top = await inChrome(`(outerHeight - innerHeight) * devicePixelRatio`);
+    // Chrome's own bar is above the page. How high it is, one touch that does nothing tells.
+    await inChrome(`addEventListener("click", e => { e.preventDefault(); e.stopImmediatePropagation(); window.touchedAt = e.clientY * devicePixelRatio }, {capture: true, once: true})`);
+    sh("input tap 540 1000");
+    await until("the test touch", 10, () => inChrome(`window.touchedAt > 0`));
+    const top = 1000 - await inChrome(`window.touchedAt`);
     log("     Chrome's bar:", top);
     await tap(inChrome, "open", top);
     await sleep(3000); shot("10-after-join");
