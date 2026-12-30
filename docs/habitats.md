@@ -30,7 +30,7 @@ fixes which generated species fills it.
 | niche `id` | text | Same id in a merge file replaces the niche |
 | niche `slot` | 0 to 3 | Keeps one of the biome's four original species |
 | niche `context` | `land`, `water`, `surface`, `air`, `cave` | Where the spawn point is looked for |
-| niche `bucket` | `common`, `uncommon`, `rare`, `very_rare` | Rolled first (75, 20, 4.5, 0.5 percent), falling to more common buckets when empty |
+| niche `bucket` | `common`, `uncommon`, `rare`, `very_rare` | Rolled first (60, 30, 8.5, 1.5 percent), falling to more common buckets when empty |
 | niche `weight` | default 1 | Choice inside the bucket |
 | niche `herd` | `[min, max]` | Default `[2, 4]` |
 | niche `time` | `dawn`, `day`, `dusk`, `night` | Left out means any time. Never fits in the Nether |
@@ -61,9 +61,10 @@ so they don't share the cap with cows and sheep). Once a second per player it:
 2. Picks a column 24 to 64 blocks away, not within 24 blocks of another player or an existing herd, and looks for
    spawn points within 48 blocks of the player's height. Each point uses the habitat of its own biome.
 3. Rolls a niche that fits the column and places the herd. The third member leads it as the alpha. For variety,
-   each herd of a niche already around the player cuts that niche's weight (weight / (1 + 2 per herd)), and when
-   every fitting niche in the rolled bucket already has 2 herds nearby, the roll moves up to the next rarer bucket
-   that doesn't. `wanderers.json` adds roaming foragers, drifting browsers and a rare night prowler to every
+   each herd of a niche already around the player cuts that niche's weight (weight / (1 + 3 per herd)), and when
+   every fitting common niche already has a herd nearby, a common roll goes to the uncommon bucket instead (never
+   further, so rare stays rare). Over many spawns the two most common species of a biome are about a third of its
+   herds; before 0.46 they were about 60%. `wanderers.json` adds roaming foragers, drifting browsers and a rare night prowler to every
    overworld habitat (except closed ones), each with its own species per biome.
 
 A spawner creature is removed when nobody has been within 96 blocks for 30 seconds, or when it is over a day old

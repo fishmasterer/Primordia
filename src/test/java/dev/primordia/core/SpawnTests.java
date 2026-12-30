@@ -265,8 +265,8 @@ public final class SpawnTests {
         check("default odds add to 1", Math.abs(o.chance(Bucket.COMMON) + o.chance(Bucket.UNCOMMON) + o.chance(Bucket.RARE)
                 + o.chance(Bucket.VERY_RARE) - 1) < 1e-9);
         check("roll 0.5 is common", o.roll(0.5) == Bucket.COMMON);
-        check("roll 0.9 is uncommon", o.roll(0.9) == Bucket.UNCOMMON);
-        check("roll 0.97 is rare", o.roll(0.97) == Bucket.RARE);
+        check("roll 0.8 is uncommon", o.roll(0.8) == Bucket.UNCOMMON);
+        check("roll 0.95 is rare", o.roll(0.95) == Bucket.RARE);
         check("roll 0.999 is very rare", o.roll(0.999) == Bucket.VERY_RARE);
 
         var c = new SpawnConditions(TimeOfDay.DAY, Weather.CLEAR, List.of(land()));
@@ -275,12 +275,12 @@ public final class SpawnTests {
         var ch = SpawnRules.chances(SpawnRules.check(List.of(a, b, r, w), c), o);
         double sum = ch.values().stream().mapToDouble(Double::doubleValue).sum();
         check("chances add to 1 when a common niche fits", Math.abs(sum - 1) < 1e-9);
-        check("rare gets rare and very rare rolls", Math.abs(ch.get(r) - 0.05) < 1e-9);
-        check("common split by weight, plus uncommon falling through", Math.abs(ch.get(a) - 0.95 * 0.75) < 1e-9
-                && Math.abs(ch.get(b) - 0.95 * 0.25) < 1e-9);
+        check("rare gets rare and very rare rolls", Math.abs(ch.get(r) - 0.10) < 1e-9);
+        check("common split by weight, plus uncommon falling through", Math.abs(ch.get(a) - 0.90 * 0.75) < 1e-9
+                && Math.abs(ch.get(b) - 0.90 * 0.25) < 1e-9);
         check("blocked niche has no chance", !ch.containsKey(w));
         var onlyRare = SpawnRules.chances(SpawnRules.check(List.of(r), c), o);
-        check("only a rare niche: it spawns at its own rate", Math.abs(onlyRare.get(r) - 0.05) < 1e-9);
+        check("only a rare niche: it spawns at its own rate", Math.abs(onlyRare.get(r) - 0.10) < 1e-9);
         check("nothing fits: nothing spawns", SpawnRules.pick(SpawnRules.check(List.of(w), c), o, new Random(1)).isEmpty());
     }
 
@@ -299,10 +299,10 @@ public final class SpawnTests {
             herdOk &= p.herd() >= 2 && p.herd() <= 4 && p.point() != null;
         }
         check("herd sizes in range, point set", herdOk);
-        check("common about 75%", near(counts.get("a"), n, 0.75));
-        check("uncommon about 20%", near(counts.get("u"), n, 0.20));
-        check("rare about 4.5%", near(counts.get("r"), n, 0.045));
-        check("very rare about 0.5%", near(counts.get("v"), n, 0.005));
+        check("common about 60%", near(counts.get("a"), n, 0.60));
+        check("uncommon about 30%", near(counts.get("u"), n, 0.30));
+        check("rare about 8.5%", near(counts.get("r"), n, 0.085));
+        check("very rare about 1.5%", near(counts.get("v"), n, 0.015));
 
         // Variety: herds of a niche already nearby make it less likely, and crowded commons give way to rarer ones.
         Niche a2 = niche("a2", Context.LAND, Bucket.COMMON, 1);
@@ -317,7 +317,45 @@ public final class SpawnTests {
         for (int i = 0; i < 10_000; i++)
             if (SpawnRules.pick(two, BucketOdds.DEFAULT, id -> crowded.getOrDefault(id, 0), random).orElseThrow().niche().id().equals("u")) rarer++;
         check("crowded commons give way to an uncommon niche (" + rarer + " of 10000)", rarer > 9000);
+        // A crowded common bucket gives way to uncommon only: a rare niche stays rare.
+        var noUncommon = SpawnRules.check(List.of(a, r), c);
+        int rare = 0;
+        for (int i = 0; i < 10_000; i++)
+            if (SpawnRules.pick(noUncommon, BucketOdds.DEFAULT, id -> id.equals("a") ? 3 : 0, random).orElseThrow().niche().id().equals("r")) rare++;
+        check("crowded commons never make a rare niche common (" + rare + " of 10000)", rare > 800 && rare < 1200);
+        varietyOverTime();
         check("with nothing nearby the odds are unchanged", SpawnRules.pick(checks, BucketOdds.DEFAULT, id -> 0, new Random(7)).isPresent());
+    }
+
+    /**
+     * A plains-like biome over many spawns: two common niches, three uncommon and two rare, with four herds around
+     * the player and one leaving before each new one. The two commonest species must not be most of what is met.
+     */
+    static void varietyOverTime() {
+        var c = new SpawnConditions(TimeOfDay.DAY, Weather.CLEAR, List.of(land()));
+        List<Niche> all = List.of(niche("grazers", Context.LAND, Bucket.COMMON, 3), niche("critters", Context.LAND, Bucket.COMMON, 2),
+                niche("striders", Context.LAND, Bucket.UNCOMMON, 1), niche("foragers", Context.LAND, Bucket.UNCOMMON, 1),
+                niche("browsers", Context.LAND, Bucket.UNCOMMON, 1), niche("brute", Context.LAND, Bucket.RARE, 1),
+                niche("pickers", Context.LAND, Bucket.RARE, 1));
+        var checks = SpawnRules.check(all, c);
+        Random random = new Random(11);
+        List<String> around = new java.util.ArrayList<>();
+        Map<String, Integer> met = new HashMap<>();
+        int n = 100_000;
+        for (int i = 0; i < n; i++) {
+            if (around.size() >= 4) around.remove(random.nextInt(around.size()));
+            Map<String, Integer> nearby = new HashMap<>();
+            for (String id : around) nearby.merge(id, 1, Integer::sum);
+            String id = SpawnRules.pick(checks, BucketOdds.DEFAULT, k -> nearby.getOrDefault(k, 0), random).orElseThrow().niche().id();
+            around.add(id);
+            met.merge(id, 1, Integer::sum);
+        }
+        double top = (met.get("grazers") + met.get("critters")) / (double) n, rare = (met.get("brute") + met.get("pickers")) / (double) n;
+        check("the two common species are under 45% of herds over time (" + met + ")", top < 0.45 && top > 0.25);
+        check("each uncommon species is met often", met.get("striders") > n * 0.10 && met.get("foragers") > n * 0.10 && met.get("browsers") > n * 0.10);
+        check("rare species stay rare (" + rare + ")", rare < 0.15);
+        // Players' species: an occasional meeting, shared between however many players there are.
+        check("players' species are 1 herd in 20 by default", dev.primordia.core.wild.PlayerDesigns.DEFAULT_CHANCE <= 0.05);
     }
 
     static boolean near(Integer count, int n, double expected) {
