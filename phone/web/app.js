@@ -141,7 +141,7 @@ async function connect() {
     p.ondatachannel = e => {
       channel = e.channel;
       channel.onmessage = m => receive(JSON.parse(m.data));
-      channel.onopen = () => { misses = 0; note(''); ping(); };
+      channel.onopen = () => { misses = 0; note(''); ping(); if (document.hidden) send('hidden', { on: true }); };
       channel.onclose = () => { if (p === pc) lost(); };
     };
     p.onconnectionstatechange = () => { if (p === pc && ['failed', 'closed'].includes(p.connectionState)) lost(); };
@@ -157,7 +157,7 @@ async function connect() {
 }
 function drop() {
   controls.bridge(false);
-  const p = pc; pc = null; channel = null; prev = null; link.stats = {}; best = Infinity; trueDelay = []; still = 0; repairs = [];
+  seenAt = performance.now(); const p = pc; pc = null; channel = null; prev = null; link.stats = {}; best = Infinity; trueDelay = []; still = 0; repairs = [];
   if (p) { p.onconnectionstatechange = null; p.close(); }
 }
 function lost(why) {
@@ -275,8 +275,19 @@ if ('requestVideoFrameCallback' in HTMLVideoElement.prototype) {
   video.requestVideoFrameCallback(onFrame);
 }
 
+// Playing sound keeps a page alive behind other apps, iPhones included, and the game would go on with nobody there. The Mac is told
+// when the page is hidden. Should a browser not say so: it stops the picture then, and that ends it here.
+let seen = 0, seenAt = 0;
+function watch() {
+  const now = performance.now();
+  if (document.hidden || shown !== seen || !video.paused) { seen = shown; seenAt = now; return true; }
+  video.play().catch(() => {});
+  if (now - seenAt < 8000) return true;
+  finish('The picture stopped, so your game is waiting. Tap to go on.'); return false;
+}
+
 async function everySecond() {
-  if (!pc || !channel) return;
+  if (!pc || !channel || !watch()) return;
   const s = {};
   for (const r of (await pc.getStats()).values()) if (r.type === 'inbound-rtp') s[r.kind] = r;
   const v = s.video, a = s.audio;
@@ -302,7 +313,7 @@ async function everySecond() {
       audioSamples: a ? a.totalSamplesReceived : 0, audioPackets: a ? a.packetsReceived : 0, audioLost: a ? a.packetsLost : 0,
       audioConcealed: a ? a.concealedSamples : 0, audioEnergy: a ? +(a.totalAudioEnergy || 0).toFixed(5) : 0,
       still, repairs: repairs.join('+') || 'none', shown, paused: video.paused, ready: video.readyState, at: +video.currentTime.toFixed(1),
-      soundPaused: audio.paused, screen: `${innerWidth}x${innerHeight}`, dpr: devicePixelRatio, box: Math.round(picture().h * devicePixelRatio), ua: apple ? (navigator.userAgent.match(/OS ([\d_]+).*Version\/([\d.]+)/) || []).slice(1).join('/') : 'other',
+      soundPaused: audio.paused, screen: `${innerWidth}x${innerHeight}`, hidden: document.hidden, dpr: devicePixelRatio, box: Math.round(picture().h * devicePixelRatio), ua: apple ? (navigator.userAgent.match(/OS ([\d_]+).*Version\/([\d.]+)/) || []).slice(1).join('/') : 'other',
     };
     checkMoving(st.fps);
     $('s1').textContent = `${isTest && st.trueDelay !== null ? st.trueDelay : st.delay} ms`; $('s2').textContent = Math.round(st.fps); $('s3').textContent = (st.kbps * 0.00045).toFixed(1);

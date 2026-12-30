@@ -97,7 +97,7 @@ While a phone is connected, the app keeps the display awake and sets the built-i
 
 The app plays a Prism Launcher instance named exactly **Primordia Phone**, so the phone has its own worlds. Make it by copying a working instance in Prism, without its saves.
 
-- The game starts when a phone connects and closes a few minutes after the last one leaves (5 by default, in the menu). **Keep Game Running** turns that off. The shared world cannot pause, so the character stays in it until then, never longer than 5 minutes. The game is told at once when the phone goes quiet or is put away (`away` in `docs/phone.md`), and a game that knows the message keeps the player safe for as long as that.
+- The game starts when a phone connects and closes a few minutes after the last one leaves (5 by default, in the menu). **Keep Game Running** turns that off. The shared world cannot pause, so the character stays in it until then, never longer than 5 minutes. The game is told at once when the phone goes quiet or is put away (`away` in `docs/phone.md`), and a game that knows the message keeps the player safe for as long as that. A page that plays sound can stay alive behind other apps for as long as it likes. So 6 seconds after it says that it is hidden the Mac ends the session, and a page whose picture has stopped for 8 seconds ends it itself.
 - It is asked to quit normally, so Minecraft saves. Only a hung game is forced: a stronger request after 60 seconds, a kill after 150, both logged.
 - A game you started yourself is never closed.
 
