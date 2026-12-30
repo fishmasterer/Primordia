@@ -2098,6 +2098,8 @@ public final class VehicleGameTests {
 
     private static void lit(GameTestHelper helper, Runnable then, int waited) {
         ServerLevel level = helper.getLevel();
+        // The engine says it isn't busy while its work still waits for its thread, so 60 quick ticks could pass without any light.
+        TestLight.settle(level, helper.absolutePos(new BlockPos(-3, 1, -3)), helper.absolutePos(new BlockPos(11, 1, 11)));
         boolean busy = level.getLightEngine().hasLightWork();
         List<BlockPos> dark = BlockPos.betweenClosedStream(-3, 1, -3, 11, 1, 11).map(BlockPos::immutable).filter(b -> level.getRawBrightness(helper.absolutePos(b), 0) < 8).toList();
         if (!busy && dark.isEmpty()) {
