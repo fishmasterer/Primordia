@@ -100,9 +100,10 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         return v.result();
     }
 
-    private record Validated(Result result, Genome genome) {}
+    public record Validated(Result result, Genome genome) {}
 
-    private static Validated validateAndCharge(ServerPlayer player, Genome before, Genome proposed) {
+    /** Checks a body for one the player may build out of {@code before}, and takes or gives back the DNA between them. */
+    public static Validated validateAndCharge(ServerPlayer player, Genome before, Genome proposed) {
         EvolutionData data = Evolution.get(player);
         var context = new GenomeValidator.PlayerContext(data.unlockedParts(), data.dna(), data.complexityCap());
         List<GenomeValidator.Violation> problems = GenomeValidator.validate(before, proposed, PartDataLoader.INSTANCE, context);

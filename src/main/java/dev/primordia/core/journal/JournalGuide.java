@@ -33,7 +33,7 @@ public final class JournalGuide {
                     "There are five stages: Tide Pool, Creature, Tribe, Town and Space. Each has a goal, and reaching it opens the next. What you built and befriended stays with you.",
                     "The goals: grow up and crawl ashore. Reach evolution level 5 and face the apex. Win five rival tribes. Win the rival cities and raise the Unity Spire. Then fly to the heart of the galaxy and rekindle the Kiln.",
                     "There are three ways through every stage: peaceful (green), middle (blue) and aggressive (red). None is wrong and you can mix them. How you play gives you powers later on.",
-                    "DNA is what you earn for doing things, in every stage. You spend it on new body parts, and later on founding a tribe and training its kin.",
+                    "DNA is what you earn for doing things, in every stage. You spend it on new body parts, and later on founding a tribe and shaping bodies for its fighters and workers.",
                     "Not sure what to do? The line at the top of your screen is your next goal. The journal's You page shows it too, with a link to the lesson for it.")),
             new Page("first_day", "Your first day", List.of(
                     "Break grass until you have 2 seeds and make 2 sticks from a log. Craft them into a Nest, place it and right-click it to hatch. To begin in the sea it needs a pool of water within 12 blocks.",
@@ -241,7 +241,7 @@ public final class JournalGuide {
                     "On the Totem's Work page, kin choose their own jobs, or you set how many do each. The kin best suited to each job takes it; see Jobs.",
                     "Give the tribe an order: Work (they do their jobs), Rally (they follow you and fight beside you) or Defend (they hold the Totem).",
                     "Hold the Bone Whistle and open the order wheel for your two powers as chief. One comes from what you ate in the Tide Pool, one from how you played the Creature stage. Each works once a day, until you found a town.",
-                    "You can also do it by hand. The chief uses an egg on the Totem to hatch kin, for the usual food and DNA, and keeps the egg. Use a tool on a member to pin it to that job: a hoe for a gatherer, an axe for a builder, a sword for a hunter.")),
+                    "You can also do it by hand. The chief uses an egg on the Totem to hatch kin, for the usual food, and keeps the egg. Use a tool on a member to pin it to that job: a hoe for a gatherer, an axe for a builder, a sword for a hunter.")),
             new Page("jobs", "Jobs", List.of(
                     "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
                     "Traders walk loads to friendly camps. Builders with nothing to build carry what lies about. A Watch Post sees raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
@@ -356,7 +356,7 @@ public final class JournalGuide {
                     "The Planner shows every plot: pick a building, see what it would earn there, click (see The town planner). Or take a Town Blueprint and right-click the plot itself.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
                     "Levels, citizens, districts and landmarks turn a village into a town, a city, a Great City and a Capital. The Hall lists what the next size needs. Empty Houses fill by themselves (see Newcomers).",
-                    "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each job.",
+                    "Your DNA still counts: the chief can shape one body for the town's fighters and one for its workers, at the Totem or a Nest. Kin with those jobs grow into it over a day.",
                     "Citizens raise a Hall, a square and a wall, and make them grander with each town level. They never touch what you built. The leader picks the look and colour at the Hall (see Cities and their land).")),
             new Page("land_styles", "Cities and their land", List.of(
                     "Your town, the cities you hold and new rival cities are built in the style of their land: desert, snow, swamp, taiga, savanna or jungle. On other land they keep the ordinary style.",

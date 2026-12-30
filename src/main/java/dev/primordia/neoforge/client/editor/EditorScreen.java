@@ -69,6 +69,10 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
 
+import dev.primordia.core.tribe.JobBodies.Plan;
+import dev.primordia.core.tribe.JobPile;
+import dev.primordia.neoforge.network.JobBodyPayload;
+
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
@@ -172,6 +176,21 @@ public class EditorScreen extends Screen implements Slides {
 
     private String nameValue;
 
+    /** Whose body this is when it is the one for the tribe's fighters or workers (docs/job-bodies.md), or null. */
+    @javax.annotation.Nullable private final Plan plan;
+    /** Whether the bodies for jobs can be turned to from here, and the player's own from one of those. */
+    private final boolean leads, you;
+
+    /** The body for a job, for the chief {@code self}. {@code you}: their own can be shaped here too. */
+    public static EditorScreen forJob(net.minecraft.world.entity.Entity self, Plan plan, Genome body, boolean you) {
+        return new EditorScreen(self, body, body, plan, true, you);
+    }
+
+    /** A chief's own body, with the ones for their tribe's jobs beside it. */
+    public static EditorScreen forChief(net.minecraft.world.entity.Entity self, Genome body, Genome startDraft) {
+        return new EditorScreen(self, body, startDraft, null, true, true);
+    }
+
     public EditorScreen(CreatureEntity creature) {
         this(creature, creature.genome().orElseThrow());
     }
@@ -183,17 +202,24 @@ public class EditorScreen extends Screen implements Slides {
 
     /** Starts with {@code startDraft} loaded (e.g. from a Species Card); costs and unlocks are against {@code genome}. */
     public EditorScreen(net.minecraft.world.entity.Entity target, Genome genome, Genome startDraft) {
-        super(Component.translatable(target instanceof net.minecraft.world.entity.player.Player pl && dev.primordia.neoforge.stage.Stages.isSpawnling(pl)
+        this(target, genome, startDraft, null, false, false);
+    }
+
+    private EditorScreen(net.minecraft.world.entity.Entity target, Genome genome, Genome startDraft, @javax.annotation.Nullable Plan plan, boolean leads, boolean you) {
+        super(plan != null ? Component.translatable("primordia.ui.editor.body." + plan.id()) : Component.translatable(target instanceof net.minecraft.world.entity.player.Player pl && dev.primordia.neoforge.stage.Stages.isSpawnling(pl)
                 ? "primordia.ui.editor.title_swim"
                 : target instanceof net.minecraft.world.entity.player.Player ? "primordia.ui.editor.title_self"
                 : target instanceof dev.primordia.neoforge.voyage.ShipEntity ? "primordia.ui.editor.title_species" : "primordia.ui.editor.title"));
         this.target = target;
         this.original = genome;
+        this.plan = plan;
+        this.leads = leads;
+        this.you = you;
         // The editor was knocked shut (a hit, another screen) with work in it: bring that draft back, if the body
         // hasn't changed since and no Species Card draft was asked for.
-        this.dressedAs = this.dressing = Dressing.of(ClientWeapons.book(), target.getUUID());
+        this.dressedAs = this.dressing = plan != null ? new Dressing(List.of()) : Dressing.of(ClientWeapons.book(), target.getUUID());
         Stash kept = stash;
-        if (kept != null && kept.target().equals(target.getUUID()) && kept.original().equals(genome) && startDraft.equals(genome)) {
+        if (kept != null && kept.target().equals(target.getUUID()) && kept.plan() == plan && kept.original().equals(genome) && startDraft.equals(genome)) {
             startDraft = kept.draft();
             this.dressing = kept.dressing();
             restoredAt = Util.getMillis();
@@ -227,6 +253,7 @@ public class EditorScreen extends Screen implements Slides {
         prevY1 = shelfY;
         cardH = 0;
         hideChips.clear();
+        bodyWords.clear();
         shelf = null;
         problemsButton = null;
         undoButton = redoButton = saveButton = null;
@@ -241,6 +268,7 @@ public class EditorScreen extends Screen implements Slides {
         }
         buildTop();
         buildViewBar();
+        if (!paint && !pen) buildBodies();
         if (paint) buildPaintShelf();
         else if (pen) buildPenMoves();
         else {
@@ -327,16 +355,17 @@ public class EditorScreen extends Screen implements Slides {
 
     /** The creature's name, big; a click opens it for typing. */
     private final class NamePlate extends net.minecraft.client.gui.components.AbstractWidget {
-        private final String shown = fitTitle(draft.name().isBlank() ? Tidepool.tr("editor.name") : draft.name(), (wide ? Math.min(140, modesRoom()) : EditorScreen.this.width - 150) / 2);
+        private final String shown = fitTitle(plan != null ? Tidepool.tr("editor.body." + plan.id()) : draft.name().isBlank() ? Tidepool.tr("editor.name") : draft.name(), (wide ? Math.min(140, modesRoom()) : EditorScreen.this.width - 150) / 2);
 
         NamePlate() {
             super(EDGE, 3, 0, 18, Component.literal(Tidepool.tr("editor.name")));
             width = font.width(Tidepool.title(shown)) * 2 + 2;
-            setTooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.name.tip"))));
+            setTooltip(Tooltip.create(Component.literal(Tidepool.tr(plan != null ? "editor.body.tip" : "editor.name.tip"))));
         }
 
         @Override
         public void onClick(double mx, double my) {
+            if (plan != null) return; // named for the job
             naming = true;
             EditorScreen.this.rebuildWidgets();
         }
@@ -347,7 +376,7 @@ public class EditorScreen extends Screen implements Slides {
             ps.pushPose();
             ps.translate(getX(), getY() + 4, 0); // the title face stands two pixels over its line
             ps.scale(2, 2, 1);
-            g.drawString(font, Tidepool.title(shown), 0, 0, isHoveredOrFocused() ? Hide.GOLD : Hide.CREAM, true);
+            g.drawString(font, Tidepool.title(shown), 0, 0, plan == null && isHoveredOrFocused() ? Hide.GOLD : Hide.CREAM, true);
             ps.popPose();
         }
 
@@ -395,7 +424,7 @@ public class EditorScreen extends Screen implements Slides {
     // ---- leaving with unsaved changes ----------------------------------------------------------------------
 
     /** An unsaved draft from an editor that closed without Save or Discard, kept until the editor opens again. */
-    private record Stash(java.util.UUID target, Genome original, Genome draft, Dressing dressing) {}
+    private record Stash(java.util.UUID target, @javax.annotation.Nullable Plan plan, Genome original, Genome draft, Dressing dressing) {}
 
     private static Stash stash;
     /** When a stashed draft was brought back (a line says so for a few seconds), or 0. */
@@ -416,7 +445,7 @@ public class EditorScreen extends Screen implements Slides {
         if (stage != null) stage.close();
         stage = null;
         if (hintsShown()) hintsSeen = true; // a card kept shut by a small window still waits to be read
-        if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft, dressing);
+        if (!leaving && unsaved()) stash = new Stash(target.getUUID(), plan, original, draft, dressing);
         if (minecraft != null && target == minecraft.player && !shaping) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
     }
 
@@ -449,7 +478,7 @@ public class EditorScreen extends Screen implements Slides {
 
     /** Whether this body may wear a weapon: the player's own or a companion's, once they are a creature. */
     private boolean mayShape() {
-        return dev.primordia.neoforge.client.ClientWeapons.openTier() > 0 && !making() && !swimEditor()
+        return dev.primordia.neoforge.client.ClientWeapons.openTier() > 0 && plan == null && !making() && !swimEditor()
                 && (target == minecraft.player || target instanceof CreatureEntity c && c.isOwnedBy(minecraft.player));
     }
 
@@ -476,11 +505,21 @@ public class EditorScreen extends Screen implements Slides {
 
     /** Closes without asking: after saving, after choosing Discard, or when the creature is gone. */
     private void leave() {
+        if (turnTo != null && savedAt == 0) { // on to the body that was asked for
+            confirmLeave = false;
+            PacketDistributor.sendToServer(new JobBodyPayload(turnTo, java.util.Optional.empty()));
+            draft = original;
+            dressing = dressedAs;
+            turnTo = null;
+            rebuildWidgets();
+            return;
+        }
         leaving = true;
         onClose();
     }
 
     private void stayEditing() {
+        turnTo = null;
         confirmLeave = false;
         rebuildWidgets();
     }
@@ -1878,7 +1917,7 @@ public class EditorScreen extends Screen implements Slides {
         paintSlot = -1;
         held.clear();
         padWalk(0, 0, false);
-        if (!draft.equals(original)) PacketDistributor.sendToServer(new SaveGenomePayload(target.getId(), draft));
+        if (!draft.equals(original)) PacketDistributor.sendToServer(plan != null ? new JobBodyPayload(plan.id(), java.util.Optional.of(draft)) : new SaveGenomePayload(target.getId(), draft));
         // After the body, since they may go on a limb it only has now.
         Dressing.Change change = changedWeapons();
         if (change.off() != null) PacketDistributor.sendToServer(WeaponActPayload.weapon(WeaponActPayload.Act.TAKE_OFF, change.off(), Util.NIL_UUID));
@@ -1948,6 +1987,7 @@ public class EditorScreen extends Screen implements Slides {
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderPreview(g);
         if (confirmLeave) return;
+        if (plan != null && !pen && paintSlot < 0) renderPile(g);
         if (!pen && paintSlot < 0) renderHandles(g, mouseX, mouseY);
         if (pen) renderDummy(g);
         // The shelf runs off the screen's edges; everything else has a piece of hide of its own.
@@ -2062,7 +2102,7 @@ public class EditorScreen extends Screen implements Slides {
         return new Playing(g, on, p, blow.map(w -> bare.withBlow(new WeaponNumbers(target, g).of(w)[0])).orElse(bare), dev.primordia.core.progress.Diet.of(g, PartDataLoader.INSTANCE));
     }
 
-    private boolean ownBody() { return minecraft != null && target == minecraft.player; }
+    private boolean ownBody() { return plan == null && minecraft != null && target == minecraft.player; }
 
     private double growth() { return dev.primordia.core.progress.DnaRewards.growthHealth(ClientState.lifetimeDna()); }
 
@@ -2092,6 +2132,10 @@ public class EditorScreen extends Screen implements Slides {
         if (saved == null) saved = playing(original, dressedAs);
         readNow();
         Playing next = trying(mouseX, mouseY), was = next == null ? saved : now, is = next == null ? now : next;
+        if (plan != null) {
+            renderJobs(g, mouseX, mouseY, was, is);
+            return;
+        }
         changes = next == null ? List.of() : Plays.of(was.reading(), is.reading(), was.diet(), is.diet(), ownBody()).stream().filter(r -> r.change() != 0).toList();
         List<Plays.Row> rows = Plays.of(was.reading(), is.reading(), was.diet(), is.diet(), ownBody());
         Weapon lookedAt = madeShown() ? lookedAt(mouseX, mouseY) : null;
@@ -2104,10 +2148,11 @@ public class EditorScreen extends Screen implements Slides {
         int x = EDGE, y = 42, w = wide ? 164 : 60, rh = wide ? 13 : 11;
         int lines = chips.isEmpty() ? 0 : chips.get(chips.size() - 1).row() + 1;
         boolean homes = wide && lookedAt == null && feelsElements();
-        int full = (wide ? 11 : 8) + rows.size() * rh + (homes ? rh : 0) + lines * 13;
+        int top = bodiesH(), full = top + (wide ? 11 : 8) + rows.size() * rh + (homes ? rh : 0) + lines * 13;
         while (lines > 0 && y + full > shelfY - 18) { lines--; full -= 13; }
         Hide.patch(g, x, y, w, full);
-        int ry = y + (wide ? 8 : 6);
+        renderBodies(g, mouseX, mouseY);
+        int ry = y + top + (wide ? 8 : 6);
         int[] stats = {0, 2, 1, 4, 5};
         for (int i = 0; i < rows.size(); i++, ry += rh) {
             var r = rows.get(i);
@@ -2141,6 +2186,134 @@ public class EditorScreen extends Screen implements Slides {
         playsW = w;
         renderGauge(g, mouseX, mouseY, now.profile().complexity(), is.profile().complexity());
     }
+
+    // ---- the bodies for jobs ---------------------------------------------------------------------------------
+
+    /** You, Fighter and Worker, at the top of the panel at the left: drawn with it, since it lies over the other controls. */
+    private final List<Hide.Press> bodyWords = new ArrayList<>();
+
+    private void buildBodies() {
+        if (!leads) return;
+        int x = EDGE + 4, y = 45;
+        for (Plan p : new Plan[]{null, Plan.FIGHTER, Plan.WORKER}) {
+            if (p == null && !you) continue;
+            var b = word("editor.body." + (p == null ? "you" : p.id()), () -> turn(p)).on(() -> p == plan);
+            if (p != null) b.tip(Tidepool.tr("editor.body.tip"));
+            bodyWords.add(addWidget(b.at(x, y)));
+            if (wide) x += b.getWidth() + 3;
+            else y += 13;
+        }
+    }
+
+    private int bodiesH() { return bodyWords.isEmpty() ? 0 : wide ? 16 : bodyWords.size() * 13 + 2; }
+
+    private void renderBodies(GuiGraphics g, int mouseX, int mouseY) {
+        for (var b : bodyWords) b.render(g, mouseX, mouseY, 0);
+    }
+
+    /** Asks for another of the bodies. What was changed on this one is saved or let go of first. */
+    private void turn(@javax.annotation.Nullable Plan to) {
+        if (to == plan) return;
+        if (unsaved()) {
+            turnTo = to == null ? "" : to.id();
+            onClose();
+            return;
+        }
+        PacketDistributor.sendToServer(new JobBodyPayload(to == null ? "" : to.id(), java.util.Optional.empty()));
+    }
+
+    /** The body asked for when the question about unsaved changes came up, or null. */
+    @javax.annotation.Nullable private String turnTo;
+
+    /** Another body's editor takes this one's place: the player is still at it as far as anybody else can tell. */
+    public void giveWay() {
+        shaping = true;
+        leaving = true;
+        stash = null;
+    }
+
+    /** How many of its job's things each job of this plan earns with a body. */
+    private int earns(Genome body, String job) {
+        var r = dev.primordia.neoforge.client.ui.WorkPips.of(body).get(job);
+        return r == null ? 0 : JobPile.count(r.pips() > 0, r.skill());
+    }
+
+    /** What the body is for: each job it does, with more of what that job brings in the better it is at it. */
+    private void renderJobs(GuiGraphics g, int mouseX, int mouseY, Playing was, Playing is) {
+        List<JobPile.Row> rows = JobPile.rows(plan);
+        int x = EDGE, y = 42, w = wide ? 164 : 60, rh = wide ? 19 : 13, top = bodiesH(), full = top + 9 + rows.size() * rh;
+        Hide.patch(g, x, y, w, full);
+        renderBodies(g, mouseX, mouseY);
+        int ry = y + top + 5;
+        int[] had = rows.stream().mapToInt(r -> earns(was.of(), r.job())).toArray();
+        for (int i = 0; i < rows.size(); i++, ry += rh) {
+            var r = rows.get(i);
+            int n = earns(is.of(), r.job());
+            if (n != had[i]) g.fill(x + 6, ry, x + w - 6, ry + rh, n > had[i] ? 0x304FA060 : 0x30B04040);
+            Tidepool.icon(g, "role_" + r.job(), x + (wide ? 9 : 5), ry + (rh - 9) / 2);
+            String name = dev.primordia.neoforge.client.ui.WorkPips.name(r.job());
+            if (wide) g.drawString(font, Tidepool.fit(font, name, 50), x + 22, ry + (rh - 7) / 2, n > had[i] ? Hide.GOOD : n < had[i] ? Hide.BAD : Hide.CREAM, true);
+            float px = wide ? 13 : 8, step = wide ? 16 : 8;
+            for (int k = 0; k < JobPile.FULL; k++) thing(g, r.item(), x + (wide ? 74 : 15) + k * step, ry + (rh - px) / 2, px, k < n);
+            if (over(mouseX, mouseY, x, ry, w, rh)) pendingTip = name + "\n" + Tidepool.tr(n == 0 ? "work.cant." + r.job() : "editor.body.row");
+        }
+        changes = List.of();
+        playsH = full;
+        playsW = w;
+        renderGauge(g, mouseX, mouseY, now.profile().complexity(), is.profile().complexity());
+    }
+
+    /** An item, or only its dark shape where it is still to be earned. */
+    private static void thing(GuiGraphics g, String item, float x, float y, float size, boolean lit) {
+        var ps = g.pose();
+        ps.pushPose();
+        ps.translate(x, y, 0);
+        ps.scale(size / 16, size / 16, 1);
+        if (!lit) g.setColor(0.09f, 0.05f, 0.03f, 1);
+        g.renderItem(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(item))), 0, 0);
+        g.flush();
+        if (!lit) g.setColor(1, 1, 1, 1);
+        ps.popPose();
+    }
+
+    private Genome pileFor;
+    private List<String> pile = List.of();
+    private long pileGrew;
+    private int pileHad;
+    private static final long DROP_MS = 280;
+
+    /** What this body would bring in, in a heap beside it. New things drop on it, and the creature is glad of them. */
+    private void renderPile(GuiGraphics g) {
+        if (rig == null || lastScale <= 0) return;
+        if (pileFor != draft) {
+            List<String> is = JobPile.pile(plan, job -> earns(draft, job));
+            if (pileFor != null && is.size() > pile.size()) {
+                pileGrew = Util.getMillis();
+                pileHad = pile.size();
+                mood.play(EditorMood.Move.CHEER);
+            }
+            pileFor = draft;
+            pile = is;
+        }
+        if (pile.isEmpty()) return;
+        float px = (float) Math.max(12, Math.min(26, lastScale * 0.45));
+        double[] foot = toScreen(Vec3.ZERO);
+        double x0 = Math.min(foot[0] + lastScale * rig.viewSize() * 0.5, width - EDGE - px * 3.4), y0 = Math.min(foot[1] + px * 0.4, shelfY - 36);
+        long since = Util.getMillis() - pileGrew;
+        int[] rows = {5, 4, 3, 2};
+        int n = 0;
+        for (int r = 0; r < rows.length; r++) for (int i = 0; i < rows[r] && n < pile.size(); i++, n++) {
+            double fall = n < pileHad || pileGrew == 0 ? 0 : Math.max(0, 1 - (since - (n - pileHad) * 90) / (double) DROP_MS);
+            if (fall > 1.0001) continue; // still to come
+            thing(g, pile.get(n), (float) (x0 + (i + r * 0.5) * px * 0.62), (float) (y0 - px - r * px * 0.42 - fall * fall * 40), px, true);
+        }
+        // Items are drawn high over the page: what comes after them starts from a clean slate.
+        g.flush();
+        com.mojang.blaze3d.systems.RenderSystem.clear(256, net.minecraft.client.Minecraft.ON_OSX);
+    }
+
+    /** How large a block of the creature was drawn in the last frame. */
+    private float lastScale;
 
     // ---- complexity ------------------------------------------------------------------------------------------
 
@@ -2492,6 +2665,7 @@ public class EditorScreen extends Screen implements Slides {
         Vec3 focus = camera.focus();
         float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.74 / size * camera.zoom());
 
+        lastScale = scale;
         PoseStack ps = g.pose();
         ps.pushPose();
         ps.translate(cx, cy, 150);

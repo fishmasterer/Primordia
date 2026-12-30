@@ -16,10 +16,12 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.ownership.Ownership;
 import dev.primordia.core.tribe.HutKind;
+import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.tribe.TribeHuts;
 import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.JobBodyData;
 import dev.primordia.neoforge.tribe.TribeUpgradeData;
 import dev.primordia.neoforge.tribe.TribeCombat;
 import dev.primordia.neoforge.tribe.TribeWorkData;
@@ -748,7 +750,132 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
-    /** Kin have 75% of their body's health and attack, and with a Mender's Hut a healer seat heals the others. */
+    /** Kin grow into the body designed for their job, an eighth of the way at a time, and it holds through a save. */
+    @GameTest(template = "floor", batch = "tribe_bodies")
+    public static void kinGrowIntoTheBodyOfTheirJob(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer chief = TestPlayers.mock(helper);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe bare = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 3, kin);
+        var body = kin.get(0).genome().orElseThrow();
+        Tribe t = new Tribe(bare.id(), bare.chief(), bare.name(), bare.totem(), new ChiefCopy(body, Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED), 0, bare.members(), 0, 0, 0,
+                TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 3);
+        var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
+        var design = dev.primordia.core.genome.GenomeEdits.addPart(body, parts.get("primordia:horn").or(() -> parts.all().values().stream().filter(d -> d.stats().attack() > 0).findFirst()).orElseThrow());
+        var bodies = dev.primordia.core.tribe.JobBodies.NONE.with(dev.primordia.core.tribe.JobBodies.Plan.FIGHTER, design);
+        // One of another line is left as it is.
+        var other = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
+        kin.get(2).setGenome(other);
+        long now = helper.getLevel().getGameTime();
+        for (CreatureEntity c : kin) JobBodyData.grow(c, t, Roles.HUNTER, bodies);
+        helper.assertTrue(dev.primordia.core.tribe.JobBodies.alike(kin.get(0).genome().orElseThrow(), body), "Nothing changes at once");
+        kin.get(0).setHealth(kin.get(0).getMaxHealth() * 0.5f);
+        JobBodyData.forTestsAge(kin.get(0), now - dev.primordia.core.tribe.BodyMorph.DAY / 2);
+        JobBodyData.grow(kin.get(0), t, Roles.HUNTER, bodies);
+        helper.assertTrue(kin.get(0).getPersistentData().contains(JobBodyData.TAG), "Halfway through the day it is still growing");
+        helper.assertTrue(Math.abs(kin.get(0).getHealth() / kin.get(0).getMaxHealth() - 0.5) < 0.05, "and as hurt as it was: " + kin.get(0).getHealth());
+        JobBodyData.forTestsAge(kin.get(0), now - dev.primordia.core.tribe.BodyMorph.DAY);
+        JobBodyData.grow(kin.get(0), t, Roles.HUNTER, bodies);
+        helper.assertTrue(dev.primordia.core.tribe.JobBodies.alike(kin.get(0).genome().orElseThrow(), design) && !kin.get(0).getPersistentData().contains(JobBodyData.TAG), "After a day it has the design");
+        helper.assertTrue(kin.get(0).genome().orElseThrow().id().equals(body.id()), "under the tribe's own line");
+        helper.assertTrue(kin.get(2).genome().orElseThrow().equals(other), "Somebody from elsewhere keeps their body");
+        // Between jobs it keeps the body; as a worker it goes back to the chief's.
+        JobBodyData.grow(kin.get(0), t, Roles.IDLE, bodies);
+        helper.assertTrue(!kin.get(0).getPersistentData().contains(JobBodyData.TAG), "Idle, it stays a fighter");
+        JobBodyData.grow(kin.get(0), t, Roles.GATHERER, bodies);
+        JobBodyData.forTestsAge(kin.get(0), now - dev.primordia.core.tribe.BodyMorph.DAY);
+        JobBodyData.grow(kin.get(0), t, Roles.GATHERER, bodies);
+        helper.assertTrue(dev.primordia.core.tribe.JobBodies.alike(kin.get(0).genome().orElseThrow(), body), "A gatherer without a design has the chief's body");
+        // Kept in the world's data.
+        JobBodyData data = JobBodyData.get(server);
+        data.forTestsPut(t.id(), bodies);
+        JobBodyData again = JobBodyData.load(data.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess());
+        helper.assertTrue(again.forTestsOf(t.id()).equals(bodies), "Saved and loaded");
+        JobBodyData.forget(server, t.id());
+        cleanUp(helper, bare);
+        helper.succeed();
+    }
+
+    /** A design is paid for against the chief's body with nothing spent on it, by the Totem only, and never gives DNA out. */
+    @GameTest(template = "floor", batch = "tribe_bodies")
+    public static void aDesignCostsWhatItAddsAndMintsNothing(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer chief = TestPlayers.mock(helper);
+        var plan = dev.primordia.core.tribe.JobBodies.Plan.WORKER;
+        Tribe bare = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, new ArrayList<>());
+        var own = Presets.ALL.get("starter").apply(chief.getUUID());
+        own = new dev.primordia.core.genome.Genome(own.format(), own.id(), own.name(), own.author(), own.segments(), own.spineLength(), own.parts(), own.paint(), own.generation(), 500, own.build());
+        dev.primordia.neoforge.form.Forms.set(chief, java.util.Optional.of(own));
+        Tribe t = new Tribe(bare.id(), bare.chief(), bare.name(), bare.totem(), new ChiefCopy(own, Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED), 0, bare.members(), 0, 0, 0,
+                TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);
+        TribeSavedData.get(server).put(t);
+        chief.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(Tribes.totemPos(t).above()));
+        var parts = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
+        var mouth = own.parts().stream().filter(pl -> parts.get(pl.partId()).orElseThrow().slot().is(dev.primordia.core.part.PartSlot.MOUTH)).findFirst().orElseThrow();
+        // Everything but the mouth taken off a copy: nothing was spent on it, so nothing comes back.
+        var less = own;
+        for (int i = own.parts().size() - 1; i >= 0; i--) if (!own.parts().get(i).equals(mouth) && !parts.get(own.parts().get(i).partId()).orElseThrow().slot().is(dev.primordia.core.part.PartSlot.LEG))
+            less = dev.primordia.core.genome.GenomeEdits.removePart(less, i);
+        Evolution.set(chief, Evolution.get(chief).withDna(1000));
+        var r = JobBodyData.save(chief, plan, less);
+        helper.assertTrue(r.ok() && Evolution.get(chief).dna() == 1000, "Parts copied from the chief are worth nothing: " + r + ", " + Evolution.get(chief).dna());
+        var design = JobBodyData.of(server, t.id()).design(plan).orElseThrow();
+        helper.assertTrue(design.dnaSpent() == 0 && design.parts().equals(less.parts()), "Saved with nothing spent");
+        r = JobBodyData.save(chief, plan, own);
+        int cost = r.cost();
+        int now = Evolution.get(chief).dna(); // the day's instinct to evolve may have paid as well
+        helper.assertTrue(r.ok() && cost > 0 && JobBodyData.of(server, t.id()).design(plan).orElseThrow().dnaSpent() == cost, "What is put on is paid for: " + r);
+        r = JobBodyData.save(chief, plan, less);
+        helper.assertTrue(r.ok() && r.cost() <= 0 && -r.cost() <= cost && Evolution.get(chief).dna() == now - r.cost(), "What comes back is at most what was paid: " + r + " after " + cost);
+        helper.assertTrue(JobBodyData.of(server, t.id()).design(plan).orElseThrow().dnaSpent() == cost + r.cost(), "and is no longer counted as spent");
+        var gone = dev.primordia.core.genome.GenomeEdits.removePart(less, less.parts().indexOf(mouth));
+        helper.assertTrue(!JobBodyData.save(chief, plan, gone).ok(), "A body needs a mouth");
+        ServerPlayer stranger = TestPlayers.mock(helper);
+        helper.assertTrue(!JobBodyData.save(stranger, plan, own).ok() && !JobBodyData.open(stranger, plan), "Only the chief may");
+        chief.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(Tribes.totemPos(t).offset(90, 0, 0)));
+        helper.assertTrue(!JobBodyData.save(chief, plan, own).ok(), "and only at home");
+        JobBodyData.forget(server, t.id());
+        cleanUp(helper, bare);
+        helper.succeed();
+    }
+
+    /** A world from before bodies for jobs: what the tribe's training had cost is paid back to its chief, once, and a colony's stays. */
+    @GameTest(template = "floor", batch = "tribe_bodies")
+    public static void oldTrainingIsPaidBackOnce(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer chief = TestPlayers.mock(helper);
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, new ArrayList<>());
+        var old = new net.minecraft.nbt.CompoundTag();
+        old.putInt(dev.primordia.neoforge.save.Versioned.FIELD, 2);
+        var one = new net.minecraft.nbt.CompoundTag();
+        one.putUUID("Tribe", t.id());
+        one.putInt("KinTier", 2);
+        one.putInt("ColonistTier", 1);
+        var ranks = new net.minecraft.nbt.CompoundTag();
+        ranks.putInt("hunter", 2);
+        ranks.putInt("builder", 1);
+        one.put("Mastery", ranks);
+        var all = new net.minecraft.nbt.ListTag();
+        all.add(one);
+        old.put("Tribes", all);
+        TribeUpgradeData loaded = TribeUpgradeData.FACTORY.deserializer().apply(old, server.registryAccess());
+        // Through another save before anybody is there to be paid.
+        loaded = TribeUpgradeData.FACTORY.deserializer().apply(loaded.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess());
+        helper.assertTrue(loaded.forTestsState(t.id()).colonistTier() == 1, "The colonists' training stays");
+        Evolution.set(chief, Evolution.get(chief).withDna(10));
+        int earned = Evolution.get(chief).lifetimeDna();
+        loaded.refund(chief, t, true);
+        int back = 150 + 250 + 60 + 120 + 60;
+        helper.assertTrue(Evolution.get(chief).dna() == 10 + back && Evolution.get(chief).lifetimeDna() == earned, "Paid back, and not counted as earned: " + Evolution.get(chief).dna());
+        loaded.refund(chief, t, true);
+        loaded = TribeUpgradeData.FACTORY.deserializer().apply(loaded.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess());
+        loaded.refund(chief, t, true);
+        helper.assertTrue(Evolution.get(chief).dna() == 10 + back, "Once: " + Evolution.get(chief).dna());
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    /** Kin have all of their body's health, and with a Mender's Hut a healer seat heals the others. */
     @GameTest(template = "floor", batch = "tribe_combat")
     public static void kinShareAndTheHealer(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -757,8 +884,7 @@ public final class TribeWorkGameTests {
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 2, kin);
         var health = kin.get(0).getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
         double body = health.getBaseValue();
-        TribeUpgradeData.applyKin(kin.get(0), dev.primordia.core.tribe.TribeUpgrades.State.NONE);
-        helper.assertTrue(Math.abs(health.getValue() - body * 0.75) < 1e-6, "Kin have 75% of their body's health: " + health.getValue() + " of " + body);
+        helper.assertTrue(Math.abs(health.getValue() - body) < 1e-6, "Kin have all of their body's health: " + health.getValue() + " of " + body);
         helper.assertTrue(kin.get(0).getHealth() <= health.getValue(), "and their health fits under it");
 
         Tribe den = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), t.food(), t.members(), 1, 0, 1, t.freeHatched(),
