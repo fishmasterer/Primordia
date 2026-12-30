@@ -113,6 +113,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Home Nest | The one Nest you chose with Make Home (your first, until you choose); your other Nests stay a level below it | main base |
 | Camp | Your home Nest with the tribe's Totem standing on it; its residents are the tribe's members, and a new town's Hall goes beside it | village, base |
 | Kin | Creatures of your own species, hatched at the Totem | tribesmen, villagers |
+| Fighter body; Worker body | The body a chief shapes for the tribe's hunters and guards, and the one for everybody else's work; kin grow into it over a day (`docs/job-bodies.md`) | class, caste, form, upgrade |
 | Member | A creature counted in a tribe (yours or a rival's) | |
 | Citizen | A creature living in your town | villager, townsfolk |
 | Newcomer | Someone who comes to live in a town by themselves, in an empty House | family, settler, immigrant |

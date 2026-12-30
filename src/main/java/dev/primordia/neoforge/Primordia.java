@@ -519,7 +519,7 @@ public final class Primordia {
         Evolution.sync(player);
         dev.primordia.neoforge.form.Forms.sync(player);
         dev.primordia.neoforge.form.EditorSafety.opened(player);
-        dev.primordia.neoforge.network.Net.send(player, new OpenEditorPayload(player.getId()));
+        dev.primordia.neoforge.network.Net.send(player, new OpenEditorPayload(player.getId(), java.util.Optional.empty(), dev.primordia.neoforge.tribe.Tribes.ledBy(player).isPresent()));
         return true;
     }
 
@@ -732,6 +732,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncEvolution(msg, ctx));
         r.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openEditor(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.JobBodyPayload.Open.TYPE, dev.primordia.neoforge.network.JobBodyPayload.Open.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openJobBody(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TeamInfoPayload.TYPE, dev.primordia.neoforge.network.TeamInfoPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.teamInfo(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TribeViewPayload.TYPE, dev.primordia.neoforge.network.TribeViewPayload.STREAM_CODEC,
@@ -821,6 +823,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.GrowPartPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.GrowPartPayload.Offer.TYPE, dev.primordia.neoforge.network.GrowPartPayload.Offer.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.growPart(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.JobBodyPayload.TYPE, dev.primordia.neoforge.network.JobBodyPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.JobBodyPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.WhoRestsPayload.TYPE, dev.primordia.neoforge.network.WhoRestsPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.WhoRestsPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.WhoRestsPayload.Ask.TYPE, dev.primordia.neoforge.network.WhoRestsPayload.Ask.STREAM_CODEC,

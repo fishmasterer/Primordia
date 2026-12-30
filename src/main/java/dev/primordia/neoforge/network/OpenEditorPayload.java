@@ -12,9 +12,13 @@ import net.minecraft.resources.ResourceLocation;
  * {@code draft}, when present, starts the editor with that design loaded instead of the current body; for a ship's id it is
  * the species a new one is made out of.
  */
-public record OpenEditorPayload(int entityId, java.util.Optional<dev.primordia.core.genome.Genome> draft) implements CustomPacketPayload {
+public record OpenEditorPayload(int entityId, java.util.Optional<dev.primordia.core.genome.Genome> draft, boolean chief) implements CustomPacketPayload {
     public OpenEditorPayload(int entityId) {
         this(entityId, java.util.Optional.empty());
+    }
+
+    public OpenEditorPayload(int entityId, java.util.Optional<dev.primordia.core.genome.Genome> draft) {
+        this(entityId, draft, false);
     }
 
     public static final Type<OpenEditorPayload> TYPE =
@@ -23,6 +27,7 @@ public record OpenEditorPayload(int entityId, java.util.Optional<dev.primordia.c
     public static final StreamCodec<ByteBuf, OpenEditorPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, OpenEditorPayload::entityId,
             ByteBufCodecs.optional(ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME)), OpenEditorPayload::draft,
+            ByteBufCodecs.BOOL, OpenEditorPayload::chief,
             OpenEditorPayload::new);
 
     @Override

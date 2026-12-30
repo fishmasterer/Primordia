@@ -224,6 +224,11 @@ public class KinScreen extends Screen implements CampView.Shown, Busy {
             }
             if (y < shelfY()) buttonsAt = w - EDGE;
         }
+        if (page != null && page.canGrow()) {
+            FinePress grow = FinePress.gold(tr("grow"), () -> send(KinActionPayload.Action.GROW, ""));
+            // Over the others, where it can't be missed.
+            addRenderableWidget(grow).at(w - EDGE - grow.wide(), h - 98);
+        }
         gather();
     }
 

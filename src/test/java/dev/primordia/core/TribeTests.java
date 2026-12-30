@@ -4,11 +4,15 @@ import dev.primordia.core.claim.ChunkRef;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.progress.StageGoals.Style;
+import dev.primordia.core.tribe.BodyMorph;
 import dev.primordia.core.tribe.ChiefCopy;
 import dev.primordia.core.tribe.ApexMove;
 import dev.primordia.core.tribe.ChiefPower;
 import dev.primordia.core.tribe.Founding;
 import dev.primordia.core.tribe.Founding.Refusal;
+import dev.primordia.core.tribe.JobBodies;
+import dev.primordia.core.tribe.JobPile;
+import dev.primordia.core.tribe.TrainingRefund;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.KinBlows;
@@ -43,6 +47,7 @@ public final class TribeTests {
         chiefPowers();
         apexMoves();
         combat();
+        jobBodies();
         party();
         nights();
         ritual();
@@ -440,14 +445,13 @@ public final class TribeTests {
         }
         check("4 free kin with 2 companions fill the cap of 6", hatched == 4 && t.kinCount() == 4 && t.population() == 6);
         check("free hatches stop at 4", !t.freeHatchDue(now + 100_000, 12));
-        check("full tribe refuses a paid hatch", t.paidHatchRefusal(100, 12, false).equals(Optional.of(Tribe.HatchRefusal.FULL)));
+        check("full tribe refuses a paid hatch", t.paidHatchRefusal(12, false).equals(Optional.of(Tribe.HatchRefusal.FULL)));
         Tribe early = fresh(300);
-        check("paid hatches wait for the free ones", early.paidHatchRefusal(100, 12, false).equals(Optional.of(Tribe.HatchRefusal.FREE_PENDING)));
+        check("paid hatches wait for the free ones", early.paidHatchRefusal(12, false).equals(Optional.of(Tribe.HatchRefusal.FREE_PENDING)));
         Tribe roomy = withDens(t, 1);
-        check("no food, no hatch", roomy.paidHatchRefusal(100, 12, false).equals(Optional.of(Tribe.HatchRefusal.NO_FOOD)));
+        check("no food, no hatch", roomy.paidHatchRefusal(12, false).equals(Optional.of(Tribe.HatchRefusal.NO_FOOD)));
         roomy = roomy.storeFood(40).tribe();
-        check("no DNA, no hatch", roomy.paidHatchRefusal(24, 12, false).equals(Optional.of(Tribe.HatchRefusal.NO_DNA)));
-        check("food and DNA, hatch", roomy.paidHatchRefusal(25, 12, false).isEmpty());
+        check("food, hatch", roomy.paidHatchRefusal(12, false).isEmpty());
         Tribe paid = roomy.hatchPaid(UUID.randomUUID(), 12, false);
         check("a paid hatch takes 40 food", paid.food() == 0 && paid.population() == 7);
         check("join ignores a member already in", paid.join(paid.members().get(0).id(), TribeMember.Kind.KIN, 12) == paid);
@@ -846,10 +850,28 @@ public final class TribeTests {
         }
     }
 
+    /** Bodies for jobs (docs/job-bodies.md). */
+    static void jobBodies() {
+        var F = JobBodies.Plan.FIGHTER;
+        var W = JobBodies.Plan.WORKER;
+        check("hunters and guards are fighters, the rest workers, the idle neither", JobBodies.Plan.of("hunter").equals(Optional.of(F)) && JobBodies.Plan.of("guard").equals(Optional.of(F))
+                && JobBodies.Plan.of("gatherer").equals(Optional.of(W)) && JobBodies.Plan.of("idle").isEmpty() && JobBodies.Plan.of("").isEmpty());
+        UUID id = new UUID(4, 4);
+        var chief = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(id);
+        var design = dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(new UUID(5, 5));
+        var bodies = JobBodies.NONE.with(F, design);
+        check("without a design the chief's body is the job's", bodies.body(Optional.of(W), chief) == chief && bodies.body(Optional.empty(), chief) == chief && JobBodies.NONE.draft(F, chief).dnaSpent() == 0);
+        check("a design is of the tribe's line", JobBodies.alike(bodies.body(Optional.of(F), chief), design) && bodies.body(Optional.of(F), chief).id().equals(chief.id()));
+        dev.primordia.core.part.PartLookup none = x -> Optional.empty();
+        check("a body changes a step at a time over a day", BodyMorph.step(0) == 0 && BodyMorph.step(BodyMorph.DAY / 2) == BodyMorph.STEPS / 2 && BodyMorph.step(BodyMorph.DAY * 9) == BodyMorph.STEPS);
+        check("and ends as the design", JobBodies.alike(BodyMorph.at(chief, design, BodyMorph.STEPS, none), design) && JobBodies.alike(BodyMorph.at(chief, design, 0, none), chief));
+        check("all of the old training comes back", TrainingRefund.dna(0, Map.of()) == 0 && TrainingRefund.dna(2, Map.of("hunter", 2, "builder", 1)) == 640
+                && TrainingRefund.dna(5, Map.of("guard", 3)) == 2450 + 480 && TrainingRefund.dna(99, Map.of("guard", 99)) == 2930);
+        check("what a job brings in fills up with skill", JobPile.count(true, 0.5) == 1 && JobPile.count(true, 1) == 3 && JobPile.count(true, 1.5) == 5 && JobPile.count(false, 1.5) == 0);
+        check("the pile grows with every job", JobPile.pile(W, j -> 1).isEmpty() && JobPile.pile(W, j -> 3).size() == 8 && JobPile.pile(W, j -> 5).size() == JobPile.PILE && JobPile.pile(F, j -> j.equals("guard") ? 2 : 0).size() == 1);
+    }
+
     static void combat() {
-        var none = dev.primordia.core.tribe.TribeUpgrades.State.NONE;
-        check("untrained kin have 75%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none) + 0.25) < 1e-9);
-        check("fully trained kin have 120%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none.trainKin().trainKin().trainKin()) - 0.20) < 1e-9);
         var spear = java.util.Optional.of(dev.primordia.core.tribe.Weapon.SPEAR);
         check("a skilled hunter with a spear in the hand hits 30% harder",
                 Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("hunter", 1.5, spear) - 0.30) < 1e-9);

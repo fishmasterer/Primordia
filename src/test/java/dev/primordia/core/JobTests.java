@@ -59,8 +59,6 @@ public final class JobTests {
                 && JobFold.seats(old, java.util.Set.of(Roles.BUILDER, JobCatalogue.HAULER), true, Map.of(), j -> true).get(Roles.BUILDER) == 3);
         var learnt = JobFold.learnt(Map.of(Roles.GATHERER, 100L, JobCatalogue.FISHER, 50L));
         check("fold: what was learnt counts for the new job, and the old entry waits for a town", learnt.equals(Map.of(Roles.GATHERER, 150L, JobCatalogue.FISHER, 50L)));
-        var ranks = JobFold.ranks(Map.of(Roles.GUARD, 1, JobCatalogue.SCOUT, 3));
-        check("fold: the better rank holds", ranks.equals(Map.of(Roles.GUARD, 3, JobCatalogue.SCOUT, 3)) && JobFold.ranks(ranks).equals(ranks));
         java.util.UUID m = new java.util.UUID(3, 3);
         var work = new dev.primordia.core.tribe.TribeWork(new java.util.UUID(1, 2), counts, null, List.of(), "").withChiefTarget(JobCatalogue.FISHER, 2).withPin(m, JobCatalogue.SCOUT);
         var after = work.folded();

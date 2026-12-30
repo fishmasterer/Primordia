@@ -701,14 +701,14 @@ public class CampScreen extends SceneScreen implements Slides {
 
     private void kinButtons() {
         FinePress hatch = tip(FinePress.plaque(Tidepool.tr("tribe.hatch"), () -> send(TotemActionPayload.HATCH, "")),
-                Component.literal(totem.refusal().isEmpty() ? tr("egg", totem.hatchFood(), totem.hatchDna(), ClientState.dna()) : totem.refusal()));
+                Component.literal(totem.refusal().isEmpty() ? tr("egg", totem.hatchFood()) : totem.refusal()));
         hatch.active = totem.refusal().isEmpty();
         Worker k = kin();
         if (k == null) end(1, hatch);
         else end(1, FinePress.gold(tr("meet", Tidepool.fit(font, k.name(), 70)), () -> meet(totem, k.id())), hatch);
         List<FinePress> high = new ArrayList<>();
         if (kinPages() > 1) high.add(FinePress.word(tr("more_kin", kinPage + 1, kinPages()), () -> { kinPage++; rebuildWidgets(); }));
-        if (totem.chief() && tabs().command()) high.add(training());
+        if (totem.chief()) high.addAll(shapes());
         end(0, high);
     }
 
@@ -738,7 +738,7 @@ public class CampScreen extends SceneScreen implements Slides {
         if (at > 0) low.add(tip(FinePress.word(tr("sooner"), () -> send(TotemActionPayload.MOVE_JOB, r.role() + "|-1")), Component.literal(tr("order_tip"))));
         if (at < tabs().roles().size() - 1) low.add(tip(FinePress.word(tr("later"), () -> send(TotemActionPayload.MOVE_JOB, r.role() + "|1")), Component.literal(tr("order_tip"))));
         if (r.unlocked() && totem.chief()) {
-            high.add(0, mastery(r));
+            high.add(0, shape(r));
         }
         end(0, high);
         end(1, low);
@@ -989,7 +989,7 @@ public class CampScreen extends SceneScreen implements Slides {
         }
         Worker k = kin();
         if (tabs().workers().isEmpty()) facts(f, Tidepool.tr("tribe.no_members"), WHITE, "", SOFT);
-        else if (k == null) facts(f, tr("pick_kin"), WHITE, totem.refusal().isEmpty() ? tr("egg", totem.hatchFood(), totem.hatchDna(), ClientState.dna()) : totem.refusal(), totem.refusal().isEmpty() ? SOFT : BAD);
+        else if (k == null) facts(f, tr("pick_kin"), WHITE, totem.refusal().isEmpty() ? tr("egg", totem.hatchFood()) : totem.refusal(), totem.refusal().isEmpty() ? SOFT : BAD);
         else {
             String health = k.health() < k.maxHealth() - 0.5f ? tr("hurt", Math.round(k.health()), Math.round(k.maxHealth())) : "";
             String job = TotemScreen.jobName(k.job().isEmpty() ? dev.primordia.core.sim.Roles.IDLE : k.job());
@@ -1019,7 +1019,7 @@ public class CampScreen extends SceneScreen implements Slides {
         }
         for (int i = 0; i < tabs().roles().size(); i++) jobTile(f, i, tabs().roles().get(i), tabs().roles().get(i) == r);
         if (r == null) return;
-        String title = TotemScreen.jobName(r.role()) + (r.mastery() > 0 ? " " + "\u2605".repeat(r.mastery()) : "") + (r.unlocked() ? "  " + tr("of", r.count(), r.target()) : "");
+        String title = TotemScreen.jobName(r.role()) + (r.unlocked() ? "  " + tr("of", r.count(), r.target()) : "");
         String today = r.today() > 0 ? TotemScreen.today(r) : "";
         facts(f, title + (today.isEmpty() ? "" : "  " + today), GOLD, !r.unlocked() ? r.hint() : (tabs().command() ? tr("click_kin") + " " : "") + Character.toUpperCase(TotemScreen.does(r.role()).charAt(0)) + TotemScreen.does(r.role()).substring(1), SOFT);
     }
