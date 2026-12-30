@@ -156,6 +156,8 @@ def icons():
     art9("compass_school", [".........", ".oo..o...", "o11oo1...", "o1121o...", ".oo.o1oo.", "...o11o1o", "...o1121o", "....oo.oo", "........."], ["E4FBFF", "9ED8E8", "5FA3BC", "35708A"])
     art9("compass_big", [".........", "..oooo..o", ".o1111oo1", "o1k1111o1", "o1111111o", "o2222223o", ".o2233oo2", "..oooo..o", "........."], ["C9DCE4", "8DA9B6", "5F7C8B", "3D5563"], {"k": "FFD667"})
     art9("compass_wreck", ["..oooo...", ".o1112o..", "o1oo1oo..", "o1oo1o..o", "o1111oo2o", "o2oo2oo2o", "o2oo2oo3o", ".o22233o.", "..ooooo.."], ["E9B67C", "C5834A", "8E552C", "5E361B"])
+    art9("compass_nest", [".........", "...ooo...", "..o111o..", ".oo112oo.", "o4o122o4o", "o34o2o43o", ".o34443o.", "..o333o..", "...ooo..."], ["FFF6DC", "E9D3A2", "A8713F", "D39A5C"])
+    art9("compass_home", ["....o....", "...o1o...", "..o112o..", ".o11122o.", "o1111222o", "oo3333loo", ".o3kk3lo.", ".o3kk3lo.", ".ooooooo."], ["FF9C7A", "D5603F", "F1E3C2"], {"k": "4A2C1A", "l": "CDB98E"})
     art9("compass_mate", [".........", "..ooooo..", ".o11112o.", "o1k11k12o", "o1111122o", "o1122223o", ".o22233o.", "..ooooo..", "........."], ["CFFFF3", "7FE3D4", "48AFA2", "2A766E"], {"k": "12302E"})
 
 

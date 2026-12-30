@@ -126,6 +126,7 @@ public final class Hud {
         int w = g.guiWidth(), h = g.guiHeight();
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
             // A Spawnling has no pack, abilities or goals yet: just its growth and DNA, and its diet.
+            if (Touch.on()) bossBottom = CompassHud.render(g, font, mc, bossBottom);
             TidePoolHud.render(g, promptShown < 0 && !Toasts.levelShows());
             prompt(g, font, mc, w, h);
             return;
@@ -241,6 +242,7 @@ public final class Hud {
     /** Before hatching (0.17.2): only the goal line, so a new player knows to craft and place a Nest. */
     static void renderUnhatched(GuiGraphics g, Minecraft mc) {
         if (mc.player.isSpectator()) return;
+        if (Touch.on() && !battling()) bossBottom = CompassHud.render(g, Tidepool.font(), mc, bossBottom);
         var list = ClientState.hud.goals();
         if (!list.isEmpty() && !battling() && !covered(mc)) goalsAside(g, null, list.get(0));
     }

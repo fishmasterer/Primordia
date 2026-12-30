@@ -259,6 +259,13 @@ final class TouchShots {
         });
         step(30, () -> {});
         shot(mc, "01-world");
+        step(6, () -> say("{\"t\":\"press\",\"code\":256}"));
+        check("the pause menu has a button for the coordinates", () -> mc.screen != null && mc.screen.children().stream().anyMatch(c -> c instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().startsWith("(")));
+        shot(mc, "01b-pause");
+        step(1, () -> dev.primordia.neoforge.PrimordiaClientConfig.PHONE_COORDS.set(true));
+        close(mc);
+        shot(mc, "01c-compass-with-coordinates");
+        step(1, () -> dev.primordia.neoforge.PrimordiaClientConfig.PHONE_COORDS.set(false));
         tap(place(() -> new Vec3(1.5, -60.0, 3.5)));
         check("a tap places a block under the finger", () -> mc.level.getBlockState(BLOCK).is(Blocks.DIRT));
         check("the view did not turn for it", () -> Math.abs(mc.player.getYRot()) < 0.5 && Math.abs(mc.player.getXRot() - 25) < 0.5);

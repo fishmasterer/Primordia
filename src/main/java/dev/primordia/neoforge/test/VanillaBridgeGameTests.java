@@ -8,8 +8,11 @@ import dev.primordia.neoforge.breeding.EggData;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.vanilla.SeamPickItem;
 import dev.primordia.neoforge.vanilla.VanillaDispensers;
+import dev.primordia.neoforge.nest.NestLedger;
+import dev.primordia.neoforge.phone.PhoneCompass;
 import dev.primordia.neoforge.vanilla.WaySigns;
 import dev.primordia.neoforge.voyage.Minerals;
+import dev.primordia.neoforge.voyage.PlanetCompass;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -81,6 +84,26 @@ public class VanillaBridgeGameTests {
         WaySigns.write(sign, true, WayLines.pick(places, signAt.getX(), signAt.getZ()), signAt);
         String line = sign.getFrontText().getMessage(0, false).getString();
         helper.assertTrue(line.endsWith("120 E"), "The sign reads the Nest's way: " + line);
+        helper.succeed();
+    }
+
+    /** On a phone the compass strip is there off the planets too, with the way to the Nest; for anybody else it isn't. */
+    @GameTest(template = "floor", batch = "vanilla_bridges")
+    public static void phoneCompassKnowsTheWayHome(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var p = TestPlayers.mock(helper);
+        BlockPos nest = helper.absolutePos(new BlockPos(3, 2, 3));
+        p.teleportTo(level, nest.getX() + 60.5, nest.getY(), nest.getZ() + 0.5, 0, 0);
+        p.setData(Primordia.HOME, List.of(GlobalPos.of(level.dimension(), nest)));
+        var at = GlobalPos.of(level.dimension(), nest);
+        NestLedger.enter(p.server, at, new NestLedger.Entry(p.getUUID(), 0, 1, "nest", List.of(), 3, ""));
+        helper.assertFalse(PlanetCompass.forTestsMarks(p).on(), "No strip at home without a phone");
+        PhoneCompass.here(p, true);
+        var marks = PlanetCompass.forTestsMarks(p);
+        helper.assertTrue(marks.on() && marks.entries().stream().filter(e -> e.x() == nest.getX() && e.z() == nest.getZ()).count() == 1, "One mark at the Nest: " + marks);
+        PhoneCompass.here(p, false);
+        helper.assertFalse(PlanetCompass.forTestsMarks(p).on(), "The phone is gone and so is the strip");
+        NestLedger.forget(level, nest);
         helper.succeed();
     }
 

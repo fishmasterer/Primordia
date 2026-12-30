@@ -90,6 +90,20 @@ While `kind` is `world`, with `world_ptr` among the `caps` (`client/WorldTouch`)
 anything else under the finger. Held still for 250 ms it is the attack button held on that spot, which breaks a block, and moves then shift the spot. When the
 finger sets off before that, the phone sends `cancel` and then `look`. A phone that plays by the crosshair sends no `ptr` in the world.
 
+## The compass
+
+On a phone the compass strip of the planets ([small-finds.md](small-finds.md#the-compass)) is at the top of the screen everywhere but at a ship's helm, in the
+Deep and in a battle (`client/CompassHud`). It is drawn one screen pixel larger for each of its pixels. The game tells the server that a phone is there
+(`PhoneHerePayload`), and `phone/PhoneCompass` says once a second what is on the strip off the planets:
+
+- **The next goal**: in the Creature stage what the Goal Scent would lead to, in the Tribe stage the nearest rival not yet won, in a town the nearest city met
+  and not held. It stays at the strip's end when it is behind you, and its name and distance stand under the strip until you look at another mark.
+- **Home**: the town, the Totem and the Nest, one mark for those within 32 blocks of each other.
+- **Your ship** and your town's wrecks in this world, your teammates, and the mate a Spawnling called.
+
+The exact way is for phones only: with a mouse and keys the Goal Scent stays rough, as playtests asked. The pause menu on a phone shows the coordinates, and
+touching them keeps them under the strip (client setting `phoneCoordinates`). `planetCompass` turns the whole strip off.
+
 ## Words
 
 Hints name the phone's buttons and fingers while a phone is there (`core/phone/TouchWords`, `mixin/ClientLanguageMixin`): clicks become taps by rule, and
