@@ -24,7 +24,9 @@ public final class OrderWheel {
         FOLLOW(Group.PACK), STAY(Group.PACK), HUNT(Group.PACK), CALL_BACK(Group.PACK),
         /** The old Call Horn: teammates hear where you are, you glow, and your side's pack comes running. */
         CALL_TEAM(Group.TEAM),
-        WORK(Group.TRIBE), RALLY(Group.TRIBE), DEFEND(Group.TRIBE),
+        WORK(Group.TRIBE),
+        /** The town stage's three fighting orders, for a tribe. Its pack takes them too, so the wheel has each of them once. */
+        TRIBE_FOLLOW(Group.TRIBE), TRIBE_CHARGE(Group.TRIBE), TRIBE_HOLD(Group.TRIBE),
         /** Work, and tonight skip the fire and work until midnight, then sleep in (core.job.DayRoutine). */
         WORK_LATE(Group.TRIBE),
         MOVE(Group.GUARDS), GUARD_FOLLOW(Group.GUARDS), CHARGE(Group.GUARDS), HOLD(Group.GUARDS), POSTS(Group.GUARDS),
@@ -144,9 +146,14 @@ public final class OrderWheel {
             out.add(Entry.CALL_TEAM);
             return out;
         }
+        if (Stage.TRIBE.equals(stage)) {
+            for (Entry e : Entry.values()) if (e.group == Group.TRIBE || e.group == Group.CHIEF) out.add(e);
+            out.add(Entry.CALL_BACK);
+            out.add(Entry.CALL_TEAM);
+            return out;
+        }
         for (Entry e : Entry.values()) if (e.group == Group.PACK) out.add(e);
         out.add(Entry.CALL_TEAM);
-        if (Stage.TRIBE.equals(stage)) for (Entry e : Entry.values()) if (e.group == Group.TRIBE || e.group == Group.CHIEF) out.add(e);
         return out;
     }
 

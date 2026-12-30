@@ -360,7 +360,7 @@ public final class TribeTools {
             drumSignal(server, s, true);
         }
         for (ServerPlayer p : side(server, t)) Notify.alert(p, "tribe.tools.to_arms", t.name(), by);
-        TribeRoles.setOrder(server, TribeSavedData.get(server).get(t.id()).orElse(t), TribeOrder.DEFEND);
+        TribeRoles.setOrder(server, TribeSavedData.get(server).get(t.id()).orElse(t), TribeOrder.HOLD);
         return true;
     }
 
@@ -521,6 +521,7 @@ public final class TribeTools {
     static void addGoals(CreatureEntity c, net.minecraft.world.entity.ai.goal.GoalSelector goals) {
         goals.addGoal(2, new ThrowGoal(c));
         goals.addGoal(1, new KinFight.BraceGoal(c));
+        Tactics.addGoals(c, goals);
         goals.addGoal(TribeGoals.ROLE_PRIORITY, new ChopGoal(c));
     }
 }

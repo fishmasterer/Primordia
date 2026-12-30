@@ -535,10 +535,11 @@ public final class TribeRoles {
     }
 
     private static void give(ServerPlayer p, Tribe t, TribeOrder next) {
-        KinFight.planted(p, t, next);
         setOrder(p.server, t, next);
+        Tactics.ordered(p, t, next);
+        Tactics.hold(p.server, t);
         p.displayClientMessage(Notify.text("tribe.tribe_roles.msg", t.name(), next.title(), next.hint())
-                .withStyle(next == TribeOrder.DEFEND ? ChatFormatting.RED : ChatFormatting.GOLD), true);
+                .withStyle(next == TribeOrder.HOLD ? ChatFormatting.RED : ChatFormatting.GOLD), true);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_HORN.get(), SoundSource.PLAYERS,
                 0.9f, 0.8f + next.ordinal() * 0.2f);
     }
@@ -547,7 +548,7 @@ public final class TribeRoles {
         TribeWorkData data = TribeWorkData.get(server);
         data.put(data.of(t).withOrder(o));
         if (o == TribeOrder.WORK) TribeGoals.releaseFollowers(t);
-        if (o == TribeOrder.RALLY) TribeGoals.answerRally(server, t);
+        if (o == TribeOrder.FOLLOW) TribeGoals.answerRally(server, t);
         recheck(server, t); // jobs pause outside Work and come back with it
     }
 

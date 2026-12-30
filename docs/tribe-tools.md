@@ -27,11 +27,37 @@ took the place of three racks, one for each weapon. Code: `core/tribe/Weapon`, `
   one of its members in the last 30 seconds. A camp visited with a gift is never touched.
   The Totem falls after 24 points of blows (axe and spear 1, club 2). Only the rival's own player tribe can do this.
 
+## Orders in a fight
+
+The town stage's battles in small. The order wheel has four orders for the tribe, and the pack takes the last three too.
+Rules: `core/tribe/TribeTactics`; who stands and runs where: `neoforge/tribe/Tactics`.
+
+| Order | What they do |
+| --- | --- |
+| Work | Their jobs. When one is struck, the nearest three within 12 blocks who aren't fighting help it |
+| Follow | They come along and fight what the chief fights: three on the foe the chief strikes, the others on those with it |
+| Charge | Everyone within 32 blocks runs at the foe the chief looks at (or the nearest) and those with it, each at its own, then follows again. Rests 10 s |
+| Hold | They stand in rows of seven where the chief stands, looking the way the chief looks, and fight only what comes within 3 blocks. Those who shoot shoot from their place |
+
+- A charge that ran 4 blocks or more lands a first blow of 125% to 175%, by how good a hunter the body is, and stops its foe for 0.8 s.
+- **A charge breaks on a line that faces it:** the blow does half and whoever charged is stunned for 1.5 s (0.4 s for a chief,
+  an alpha or anything greater).
+- In a line they take 20% less from the front (40% with a guard's shield, and up to 5% either way by how good a guard the body
+  is) and 25% more from behind. What is front and back is the town's own rule (`SquadRules.FRONT`).
+- A member below a quarter of its health leaves the fight as a companion does, for a healer, the Totem or the chief.
+- Players are never stunned, stopped or charged by these rules: a creature's blow at a player winds up as ever.
+- **Raids.** The first raid a tribe meets charges, which Hold stops. A later one of three or more on open ground holds half
+  the time: a line 13 blocks before the Totem while one goes round it for the food. The way through is to go round and Charge
+  from behind, or to catch the thief, after which they charge. The line turns to whoever stays behind it for 6 s, breaks up
+  when shot from more than 6 blocks away, and stands for a minute at most.
+- **Camps.** The guards of a hostile camp stand in a line before their Totem. Shot at from afar they charge, and form up
+  again 15 s later.
+- Raiders spread out: each one already on a member makes it count as 5 blocks further off.
+
 ## Guards and healers in a fight
 
-- The guard's shield (Watch Post) gives 4 armour. Under Defend, guards stand in a line, two blocks apart: where the chief
-  stood when they gave the order and looking the way they looked, or before the Totem on the side the foe comes from. In
-  the line a guard takes 40% less from the front, and foes within 6 blocks that are after anyone on its side turn on it.
+- The guard's shield (Watch Post) gives 4 armour. When the alarm calls Hold, guards stand in a line, two blocks apart, before
+  the Totem on the side the foe comes from. Under Hold foes within 6 blocks that are after anyone on a guard's side turn on it.
 - A healer within 8 blocks of a fallen member picks it up, whatever the order, and carries it at 70% of its pace. In the
   Mender's Hut it stands again after 20 s with 40% of its health; without one, or with no way there, after 45 s with 20%.
   A fallen member can't be hurt, carried or not.
@@ -67,7 +93,7 @@ drops 6.
 
 Crafted (leather, planks, a note block) and put down on the tribe's land. Any player of the tribe's side may strike
 it; others only hear a boom. When a raid begins, a guard strikes it by itself if the tribe has a drum and a guard. With
-a raid on, the alarm sets the Defend order and every grown member, whatever its job, takes a weapon. When the
+a raid on, the alarm sets the Hold order and every grown member, whatever its job, takes a weapon. When the
 raid ends the tribe goes back to the order it had, and the weapons go back.
 
 ## Show

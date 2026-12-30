@@ -248,9 +248,9 @@ public final class PackFight {
     }
 
     /** Badly hurt and on its way out of the fight ({@link RetreatGoal}), not merely called back. */
-    boolean fallingBack() { return fallingBack; }
+    public boolean fallingBack() { return fallingBack; }
 
-    void fallingBack(boolean on) { fallingBack = on; }
+    public void fallingBack(boolean on) { fallingBack = on; }
 
     boolean calledBack() { return PackPlan.command(c) == Command.FALL_BACK; }
 

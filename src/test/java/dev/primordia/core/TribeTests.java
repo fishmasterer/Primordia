@@ -270,11 +270,11 @@ public final class TribeTests {
         check("tools: without the picked one, the hardest hitter it has", clubs.weaponFor("hunter", java.util.EnumSet.of(spear, axe)).orElseThrow() == axe
                 && g.weaponFor("guard", java.util.EnumSet.of(club, spear)).orElseThrow() == club);
         check("tools: back to the usual pick leaves no entry", clubs.withPick("hunter", spear).equals(g));
-        var alarm = clubs.sounded(dev.primordia.core.tribe.TribeOrder.RALLY);
+        var alarm = clubs.sounded(dev.primordia.core.tribe.TribeOrder.FOLLOW);
         check("tools: under the alarm everyone takes a weapon", alarm.toArms() && alarm.weaponFor("gatherer", all).isPresent()
                 && alarm.weaponFor("hunter", all).orElseThrow() == club);
-        check("tools: the alarm remembers the order to go back to, once", alarm.before() == dev.primordia.core.tribe.TribeOrder.RALLY
-                && alarm.sounded(dev.primordia.core.tribe.TribeOrder.DEFEND).before() == dev.primordia.core.tribe.TribeOrder.RALLY
+        check("tools: the alarm remembers the order to go back to, once", alarm.before() == dev.primordia.core.tribe.TribeOrder.FOLLOW
+                && alarm.sounded(dev.primordia.core.tribe.TribeOrder.HOLD).before() == dev.primordia.core.tribe.TribeOrder.FOLLOW
                 && !alarm.stoodDown().toArms());
         check("tools: drums are kept once each", g.withDrum(new dev.primordia.core.tribe.TribeGear.Spot(DIM, 1, 2, 3))
                 .withDrum(new dev.primordia.core.tribe.TribeGear.Spot(DIM, 1, 2, 3)).drums().size() == 1);

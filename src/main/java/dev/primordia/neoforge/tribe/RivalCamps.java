@@ -146,6 +146,8 @@ public final class RivalCamps {
             fedUntil.get().clear();
             routs.get().clear();
             pairs.get().clear();
+            lines.get().clear();
+            loose.get().clear();
         });
     }
 
@@ -359,24 +361,56 @@ public final class RivalCamps {
         if (RivalMusic.performing(r.id())) return; // nobody starts a fight in the middle of a performance
         if (holdsOff(server, r.id())) return; // nor just after being fed
         if (r.isFree()) callOff(server, r, camp);
-        if (routed(server, r.id()) || besideChampion(server, r)) return;
+        if (routed(server, r.id()) || besideChampion(server, r)) {
+            if (lines.get().remove(r.id()) != null) guards(server, r.id()).forEach(g -> Tactics.forget(g.getUUID()));
+            return;
+        }
         Optional<Tribe> tribe = TribeSavedData.get(server).get(r.tribe());
         Set<UUID> struck = struckBy.get().getOrDefault(r.id(), Set.of());
         AABB box = new AABB(camp, camp).inflate(RivalRaidRules.AGGRO_RANGE + 4);
-        LivingEntity target = null;
+        List<LivingEntity> foes = new ArrayList<>();
         for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, box, p -> p.isAlive() && !p.isCreative() && !p.isSpectator())) {
             boolean inTribe = tribe.map(t -> t.chief().equals(p.getUUID())).orElse(false) && hostile;
-            if (RivalRules.mayTarget(Stages.isSpawnling(p), inTribe, struck.contains(p.getUUID()))) { target = p; break; }
+            if (RivalRules.mayTarget(Stages.isSpawnling(p), inTribe, struck.contains(p.getUUID()))) foes.add(p);
         }
-        if (target == null && hostile && tribe.isPresent()) {
-            for (CreatureEntity m : level.getEntitiesOfClass(CreatureEntity.class, box, m -> m.isAlive() && tribe.get().has(m.getUUID()))) {
-                target = m;
-                break;
-            }
+        if (hostile && tribe.isPresent())
+            foes.addAll(level.getEntitiesOfClass(CreatureEntity.class, box, m -> m.isAlive() && !m.isDowned() && tribe.get().has(m.getUUID())));
+        List<CreatureEntity> guards = guards(server, r.id());
+        if (foes.isEmpty()) {
+            if (lines.get().remove(r.id()) != null) guards.forEach(g -> Tactics.forget(g.getUUID()));
+            return;
         }
-        if (target == null) return;
-        for (UUID id : shown.get().getOrDefault(r.id(), List.of()))
-            if (find(server, id) instanceof CreatureEntity c && c.isAlive() && c.getTarget() == null) c.setTarget(target);
+        if (hostile && !r.isFree() && holdLine(server, level, r, camp, guards, foes)) {
+            CreatureEntity chief = chief(server, r.id());
+            if (chief != null && chief.getTarget() == null) chief.setTarget(foes.getFirst());
+            return;
+        }
+        List<CreatureEntity> idle = folk(server, r.id()).stream().filter(c -> c.getTarget() == null).toList();
+        if (!idle.isEmpty()) Tactics.share(idle, foes).forEach(CreatureEntity::setTarget);
+    }
+
+    /** rival → the line its guards stand in before their Totem. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Tactics.Line>> lines = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a fight in progress
+    /** rival → the game time until which its guards, shot at from afar, have left their line. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> loose = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a fight in progress
+    private static final int LOOSE_TICKS = 300, LINE_OUT = 4;
+
+    /** A hostile camp's guards stand in a line before their Totem, facing whoever comes: the exam of what raids have taught. Whether they do. */
+    private static boolean holdLine(MinecraftServer server, ServerLevel level, RivalTribe r, Vec3 camp, List<CreatureEntity> guards, List<LivingEntity> foes) {
+        long now = server.overworld().getGameTime();
+        if (guards.size() < 2 || !r.totemStanding() || r.dwelling() != dev.primordia.core.dwell.Dwelling.LAND || now < loose.get().getOrDefault(r.id(), 0L)
+                || CampGround.covered(level, campPos(r))) return false;
+        Tactics.Line line = lines.get().get(r.id());
+        if (line == null) {
+            Vec3 to = foes.getFirst().position().subtract(camp).multiply(1, 0, 1);
+            Vec3 face = to.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : to.normalize();
+            lines.get().put(r.id(), line = new Tactics.Line(camp.add(face.scale(LINE_OUT)), face, now));
+        }
+        if (Tactics.stand(level, guards, line, foes, false)) return true;
+        lines.get().remove(r.id());
+        loose.get().put(r.id(), now + LOOSE_TICKS);
+        Tactics.rush(guards, foes);
+        return true;
     }
 
     /** A free camp defends itself and no more: it lets go of whoever is past {@link EarlyPeoplesRules#CHASE} blocks, and calls it even. */
