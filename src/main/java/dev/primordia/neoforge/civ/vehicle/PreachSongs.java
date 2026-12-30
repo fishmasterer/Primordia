@@ -178,7 +178,7 @@ public final class PreachSongs {
         Town t = v.town() == null || !Vehicles.mayUse(p, v) ? null : TownSavedData.get(server).get(v.town()).orElse(null);
         if (t == null) return no(p, "civ.preaching.set.not_yours");
         if (!Preaching.enabled()) return no(p, "civ.errands.no_preaching");
-        if (Songs.of(p.getUUID()).isPresent()) return no(p, "tribe.rival_music.already_playing");
+        if (Songs.of(p.getUUID()).isPresent() || dev.primordia.neoforge.tribe.SongMatches.playing(p.getUUID())) return no(p, "tribe.rival_music.already_playing");
         if (!Preaching.ready(v)) return no(p, "civ.preaching.set.park");
         RivalCity c = Preaching.inEarshot(p.serverLevel(), v);
         if (c == null) return no(p, "civ.preaching.set.no_city");

@@ -180,7 +180,7 @@ public final class TribeRivalry {
             Relations.meet(server, side(mine.get().id()), side(otherTribe));
             Notify.chat(p, Notify.Tone.NEWS, "tribe.rivalry.met", other.get().name());
             Notify.chatAll(server, other.get().members().stream().map(m -> m.id()).toList(), Notify.Tone.NEWS, "tribe.rivalry.they_met", mine.get().name());
-        } else {
+        } else if (!SongMatches.ask(p, false, null)) {
             Relation r = Relations.get(server, side(mine.get().id()), side(otherTribe));
             Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.standing", other.get().name(), r.meter(), r.stance() == Stance.ALLIED ? "friends" : "neutral");
         }
@@ -249,6 +249,19 @@ public final class TribeRivalry {
         if (c == null) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.no_challenge"); return false; }
         TribeSavedData.get(p.server).get(c.from).ifPresent(f -> tellBoth(p.server, f, mine.get(), Notify.Tone.NOTE, "tribe.rivalry.declined", mine.get().name()));
         return true;
+    }
+
+    /** Whether this player is fighting a bout now. */
+    static boolean fighting(UUID player) {
+        for (Challenge c : challenges.get().values()) if (c.accepted && (c.fromChief.equals(player) || c.toChief.equals(player))) return true;
+        return false;
+    }
+
+    /** Whether this chief could challenge that tribe to a bout where they stand now. */
+    static boolean mayChallenge(ServerPlayer p, UUID other) {
+        Optional<Tribe> mine = Tribes.ledBy(p), o = TribeSavedData.get(p.server).get(other);
+        return mine.isPresent() && o.isPresent() && !mine.get().id().equals(other)
+                && TribeRivalryRules.challengeRefusal(met(p.server, mine.get().id(), other), distance(p, o.get()), busy(mine.get().id()) || busy(other)).isEmpty();
     }
 
     static boolean busy(UUID tribe) {
@@ -357,6 +370,18 @@ public final class TribeRivalry {
 
     static void commands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("tribe")
+                // What to challenge that tribe's chief to: a song match or a bout.
+                .then(Commands.literal("ask").then(Commands.argument("tribe", StringArgumentType.greedyString()).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    Optional<Tribe> t = resolve(p.server, StringArgumentType.getString(c, "tribe")).flatMap(id -> TribeSavedData.get(p.server).get(id));
+                    if (t.isEmpty()) { Notify.bar(p, Notify.Tone.NOTE, "tribe.rivalry.no_such_tribe"); return 0; }
+                    if (SongMatches.ask(p, false, t.get())) return 1;
+                    Notify.bar(p, Notify.Tone.NOTE, "tribe.song_match.both_near", dev.primordia.core.tribe.SongMatchRules.RANGE);
+                    return 0;
+                })))
+                .then(Commands.literal("song").executes(c -> SongMatches.join(c.getSource().getPlayerOrException()) ? 1 : 0)
+                        .then(Commands.argument("player", net.minecraft.commands.arguments.EntityArgument.player()).executes(c ->
+                                SongMatches.invite(c.getSource().getPlayerOrException(), net.minecraft.commands.arguments.EntityArgument.getPlayer(c, "player").getUUID()) ? 1 : 0)))
                 .then(Commands.literal("friend").then(Commands.argument("tribe", StringArgumentType.greedyString()).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Optional<UUID> t = resolve(p.server, StringArgumentType.getString(c, "tribe"));

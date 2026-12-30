@@ -73,6 +73,7 @@ public final class Tribes {
         TribeHud.register();
         SeaCamp.register();
         TribeRivalry.register();
+        SongMatches.register();
         NightProwlers.register();
         DuskRitual.register();
         KinStories.register();
