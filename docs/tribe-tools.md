@@ -52,7 +52,7 @@ what lies about, and a fed tribe's Watch Post doubles a raid's warning.
   the tribe has none; blocks and work orders stay as they are. Other racks and stands stay too: each does all of the Armoury's or the Drum Circle's work, can be moved and
   packed up, and no more can be planned. Whom each rack armed becomes the weapon each job takes.
 - Jobs are folded when the tribe is next looked at, not in the save, because a town keeps all nine: counts are added
-  together, a member's practice, days served and mastery ranks count for the job that does the work now, and the old
+  together, a member's practice and days served count for the job that does the work now, and the old
   entries stay for the town to come. A pinned hauler with no arms becomes a gatherer.
 
 ## Chief's Staff

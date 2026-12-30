@@ -43,10 +43,10 @@ public final class RivalWants {
 
     /**
      * The Proud one: its champion's health and attack, as a share of what the kin that faces it has by its body alone.
-     * A kin nobody trained or armed hits for {@link TribeCombatRules#kinShareDelta} less than its body and loses; one
-     * with its hunting skill and a weapon is about even, and training on top of that wins.
+     * A kin nobody armed hits for no more than its body and loses; one with its hunting skill and a weapon wins narrowly.
+     * The body meant is the chief's own, so a better one designed for fighters counts in full.
      */
-    public static final double CHAMPION_HEALTH = 1.0, CHAMPION_ATTACK = 0.9;
+    public static final double CHAMPION_HEALTH = 1.1, CHAMPION_ATTACK = 1.1;
     /** A bout is settled on points after this long, and whoever would be left with this share of their health yields. */
     public static final int BOUT_TICKS = 60 * 20;
     public static final double YIELD = 0.3;

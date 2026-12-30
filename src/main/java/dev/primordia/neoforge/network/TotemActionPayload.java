@@ -17,8 +17,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public record TotemActionPayload(BlockPos pos, int action, String text) implements CustomPacketPayload {
     public static final int FOUND = 0, HATCH = 1, RENAME = 2, STORES = 3, ABILITY = 4, DISBAND = 5, ROLE = 6, CANCEL_HUT = 8;
-    /** Buy a DNA upgrade (0.17): text "kin" for kin training or "mastery:&lt;role&gt;". */
-    public static final int UPGRADE = 9;
+    // 9 was the DNA upgrades for kin, which bodies for jobs took the place of.
     /**
      * Job system (redesign step 3): {@code AUTO} "on"/"off"; {@code UNLOCK_JOB} the job id (hands its count back to Auto);
      * {@code PIN} "member-uuid|job" (an empty job unpins); {@code MOVE_JOB} "job|-1" or "job|1" (up or down the order).

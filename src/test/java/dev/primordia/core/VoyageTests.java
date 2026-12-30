@@ -1168,10 +1168,9 @@ public final class VoyageTests {
         int[] cost = dev.primordia.core.tribe.TribeUpgrades.COLONIST_TRAINING_DNA;
         check("one planet pays for the first colonist training", pays.values().stream().allMatch(n -> n >= cost[0]));
         check("the first two stars' planets pay for both, with a third left over for parts", (cost[0] + cost[1]) * 1.5 <= pays.get("hush") + pays.get("selke") + pays.get("scald") + pays.get("brumal"));
-        var s = dev.primordia.core.tribe.TribeUpgrades.State.NONE.trainKin().master("hunter");
-        check("colonist training is apart from kin's and kept by every other purchase", s.nextColonistDna() == 600 && s.colonistBonus() == 0
-                && s.trainColonists().trainKin().master("guard").folded().colonistTier() == 1 && s.trainColonists().kinTier() == 1
-                && s.trainColonists().trainColonists().nextColonistDna() == -1 && s.trainColonists().trainColonists().trainColonists().colonistBonus() == 0.30);
+        var s = dev.primordia.core.tribe.TribeUpgrades.State.NONE;
+        check("colonist training has two tiers", s.nextColonistDna() == 600 && s.colonistBonus() == 0
+                && s.trainColonists().colonistTier() == 1 && s.trainColonists().trainColonists().nextColonistDna() == -1 && s.trainColonists().trainColonists().trainColonists().colonistBonus() == 0.30);
     }
 
     static void empires() {

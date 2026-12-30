@@ -38,8 +38,13 @@ public final class BondGrowth {
     /** The parts it can choose from now; empty when it has no pick, or nothing more to grow. */
     public static List<String> offer(CreatureEntity c) {
         List<String> grown = grown(c.getPersistentData());
-        if (!c.isTame() || c.groupOwner().isPresent() || c.genome().isEmpty() || c.isBaby() || BondParts.owed(c.bond.tier(), grown.size()) == 0) return List.of();
+        if (!c.isTame() || c.groupOwner().isPresent() && !companionOfTribe(c) || c.genome().isEmpty() || c.isBaby() || BondParts.owed(c.bond.tier(), grown.size()) == 0) return List.of();
         return BondParts.offer(c.genome().get(), grown, PartDataLoader.INSTANCE, c.getUUID().getLeastSignificantBits());
+    }
+
+    /** One of its owner's friends who joined their tribe grows on with its bond. Kin have the bodies designed for them. */
+    private static boolean companionOfTribe(CreatureEntity c) {
+        return dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c).flatMap(t -> t.find(c.getUUID())).filter(m -> !m.kin()).isPresent();
     }
 
     /** Shows its owner the choice. False if there is none. */
@@ -49,6 +54,9 @@ public final class BondGrowth {
         String land = c.level().getBiome(c.blockPosition()).unwrapKey().map(k -> dev.primordia.core.nest.Box.land(k.location().getPath())).orElse("");
         return !offer.isEmpty() && Net.send(p, new GrowPartPayload.Offer(c.getUUID(), c.getName().getString(), grown(c.getPersistentData()).size() + 1, land, c.genome().get(), offer));
     }
+
+    /** Whether {@link #show} has something to show. */
+    public static boolean mayShow(ServerPlayer p, CreatureEntity c) { return mayPick(p, c) && !offer(c).isEmpty(); }
 
     private static boolean mayPick(ServerPlayer p, CreatureEntity c) {
         return c.isAlive() && c.isTame() && c.isOwnedBy(p) && !c.isDowned() && !c.arenaCopy() && c.distanceToSqr(p) < 48 * 48;

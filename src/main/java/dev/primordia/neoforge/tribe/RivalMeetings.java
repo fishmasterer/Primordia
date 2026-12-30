@@ -256,9 +256,11 @@ public final class RivalMeetings {
         c.setGenome(body.get());
         c.getPersistentData().putBoolean(TAG_CHAMPION, true);
         c.setGroupOwner(Owner.settlement(new UUID(r.id().getMostSignificantBits(), ~r.id().getLeastSignificantBits()))); // nobody's to command
-        // What the kin has by its body alone, before training, skill and weapon.
-        set(c, Attributes.MAX_HEALTH, body(kin, Attributes.MAX_HEALTH) * RivalWants.CHAMPION_HEALTH);
-        set(c, Attributes.ATTACK_DAMAGE, body(kin, Attributes.ATTACK_DAMAGE) * RivalWants.CHAMPION_ATTACK);
+        // A match for the chief's own body, or for a companion's: skill, a weapon and a body made for fighting are the kin's to gain by.
+        var plain = TribeRoles.tribeOf(kin).filter(t -> t.find(kin.getUUID()).filter(m -> m.kin()).isPresent()).map(t -> t.copy().body())
+                .map(g -> dev.primordia.core.part.StatCalculator.profile(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE).stats());
+        set(c, Attributes.MAX_HEALTH, plain.map(s -> Math.max(1, s.health())).orElseGet(() -> body(kin, Attributes.MAX_HEALTH)) * RivalWants.CHAMPION_HEALTH);
+        set(c, Attributes.ATTACK_DAMAGE, plain.map(s -> Math.max(1, s.attack())).orElseGet(() -> body(kin, Attributes.ATTACK_DAMAGE)) * RivalWants.CHAMPION_ATTACK);
         set(c, Attributes.ARMOR, 0);
         c.setHealth(c.getMaxHealth());
         c.setCustomName(Component.literal(r.name() + " fighter").withStyle(ChatFormatting.GOLD));

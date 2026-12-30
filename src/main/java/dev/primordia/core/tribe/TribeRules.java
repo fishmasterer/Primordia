@@ -44,8 +44,8 @@ public final class TribeRules {
     public static final int FREE_KIN_GROWTH_TICKS = 1_200;
     /** How long a kin the chief pays for stays a hatchling in a tribe: a quarter of a day. In a town it is a whole day. */
     public static final int PAID_KIN_GROWTH_TICKS = 6_000;
-    /** A later kin hatch: food points and DNA. Hearthbound tribes pay {@link #HATCH_FOOD_HEARTHBOUND}. */
-    public static final int HATCH_FOOD = 40, HATCH_FOOD_HEARTHBOUND = 32, HATCH_DNA = 25;
+    /** A later kin hatch: food points. Hearthbound tribes pay {@link #HATCH_FOOD_HEARTHBOUND}. */
+    public static final int HATCH_FOOD = 40, HATCH_FOOD_HEARTHBOUND = 32;
 
     /** Food store cap, and what a Larder adds. */
     public static final int BASE_FOOD_CAP = 300, FOOD_PER_LARDER = 300, MAX_LARDERS = 1;

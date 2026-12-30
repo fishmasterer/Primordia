@@ -23,10 +23,11 @@ import java.util.UUID;
  * @param jobs    the jobs it can be given now
  * @param canPack whether it can go to the player's pack: companions only, kin live at the camp
  * @param canHero whether it can be made a hero now
+ * @param canGrow whether its bond has earned it a part that is still to be picked
  * @param before  who comes before it on the tribe's list, and {@code after} it
  */
 public record KinPagePayload(UUID id, int entity, String name, boolean kin, String job, boolean pinned, String task, String reason, float health, float maxHealth, int marks, int days,
-                             String knack, List<KinStory.Deed> story, List<String> jobs, boolean canPack, boolean canHero, UUID before, UUID after) implements CustomPacketPayload {
+                             String knack, List<KinStory.Deed> story, List<String> jobs, boolean canPack, boolean canHero, boolean canGrow, UUID before, UUID after) implements CustomPacketPayload {
     public static final Type<KinPagePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_page"));
     public static final StreamCodec<FriendlyByteBuf, KinPagePayload> STREAM_CODEC = StreamCodec.of((b, m) -> {
         b.writeUUID(m.id);
@@ -46,11 +47,12 @@ public record KinPagePayload(UUID id, int entity, String name, boolean kin, Stri
         b.writeCollection(m.jobs, FriendlyByteBuf::writeUtf);
         b.writeBoolean(m.canPack);
         b.writeBoolean(m.canHero);
+        b.writeBoolean(m.canGrow);
         b.writeUUID(m.before);
         b.writeUUID(m.after);
     }, b -> new KinPagePayload(b.readUUID(), b.readVarInt() - 1, b.readUtf(), b.readBoolean(), b.readUtf(), b.readBoolean(), b.readUtf(), b.readUtf(), b.readFloat(), b.readFloat(),
             b.readVarInt(), b.readVarInt(), b.readUtf(), b.readList(KinPagePayload::deed),
-            b.readList(FriendlyByteBuf::readUtf), b.readBoolean(), b.readBoolean(), b.readUUID(), b.readUUID()));
+            b.readList(FriendlyByteBuf::readUtf), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readUUID(), b.readUUID()));
 
     static void write(FriendlyByteBuf b, KinStory.Deed d) {
         b.writeEnum(d.kind());
