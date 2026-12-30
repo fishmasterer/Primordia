@@ -48,6 +48,12 @@ final class BossBars {
         return bar(e.getGuiGraphics(), look, body, bar, stagger, e.getY());
     }
 
+    /** Whether an apex's own bar is up. */
+    static boolean apex() {
+        for (LerpingBossEvent b : Minecraft.getInstance().gui.getBossOverlay().events.values()) if (BossBarLook.body(mark(b)) != null) return true;
+        return false;
+    }
+
     private static String mark(BossEvent b) { return b.getName().getStyle().getInsertion(); }
 
     private static int bar(GuiGraphics g, BossBarLook look, String body, LerpingBossEvent bar, LerpingBossEvent stagger, int y) {
