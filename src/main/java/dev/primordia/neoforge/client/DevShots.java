@@ -122,6 +122,8 @@ public final class DevShots {
     static final boolean OPENING = System.getProperty("primordia.shots", "").startsWith("opening");
     /** {@code -Pshots=glide}: a glide on one's own wings, a picture of every tick ({@link GlideShots}). */
     static final boolean GLIDE = "glide".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=bones}: a player's old bones, the way back to them and the digging ({@link BonesShots}). */
+    static final boolean BONES = "bones".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=sleep}: the long sleep of a player who begins on land, the same way ({@link SleepShots}). */
     static final boolean SLEEP = "sleep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=party}: the Party and Recruits screens ({@link PartyShots}). */
@@ -383,6 +385,10 @@ public final class DevShots {
         }
         if (GLIDE) {
             if (GlideShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (BONES) {
+            if (BonesShots.run(mc, tick)) mc.stop();
             return;
         }
         if (OPENING || SLEEP) {

@@ -93,6 +93,8 @@ two currencies (DNA is what a body grows with, in every stage; credits, from the
 under five attributes for players and heroes alike, a lineage mark from every stage into the next (all of them, with everything each stage gave, are on the Journal's
 Your past page: `core/lineage/YourPast`), one word for how anyone sees you (standing, in five bands: `docs/glossary.md`), land claims and the world clock.
 
+A player who dies leaves their old bones, which keep what they carried until they dig them up (`docs/old-bones.md`, `neoforge/remains/OldBones`, player data `old_bones`).
+
 The Journal's Catalogue (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
 don't: ships, vehicles, outfits and buildings a player came near.
 
