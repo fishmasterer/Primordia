@@ -44,13 +44,14 @@ class Game {
         var pids = [pid_t](repeating: 0, count: 8192)
         let n = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
         var all: [(pid_t, String)] = []
-        for p in pids.prefix(Int(max(0, n))) where p > 0 && Target.isJava(p) {
-            var i = proc_vnodepathinfo()
-            guard proc_pidinfo(p, PROC_PIDVNODEPATHINFO, 0, &i, Int32(MemoryLayout<proc_vnodepathinfo>.size)) > 0 else { continue }
-            let cwd = withUnsafePointer(to: &i.pvi_cdir.vip_path) { $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) } }
-            all.append((p, cwd))
-        }
+        for p in pids.prefix(Int(max(0, n))) where p > 0 { if let f = folder(of: p) { all.append((p, f)) } }
         return all
+    }
+    /// The folder a Java process works in, nil for any other.
+    static func folder(of p: pid_t) -> String? {
+        var i = proc_vnodepathinfo()
+        guard Target.isJava(p), proc_pidinfo(p, PROC_PIDVNODEPATHINFO, 0, &i, Int32(MemoryLayout<proc_vnodepathinfo>.size)) > 0 else { return nil }
+        return withUnsafePointer(to: &i.pvi_cdir.vip_path) { $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) } }
     }
 
     func start() {

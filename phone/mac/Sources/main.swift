@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var item: NSStatusItem!
     var signals: [DispatchSourceSignal] = []
     var streaming: Bool { seats.contains(where: \.connected) }
+    var phoneGames: [pid_t] { seats.compactMap { $0.game?.pid } }
     var playing: Bool { seats.contains { $0.connected && !$0.source.isEmpty } }
     var webRoot: URL {
         if let i = CommandLine.arguments.firstIndex(of: "--web"), i + 1 < CommandLine.arguments.count { return URL(fileURLWithPath: CommandLine.arguments[i + 1]) }
@@ -86,7 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.checkTailscale() }
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self else { return }
-            power.update(streaming: streaming)
+            power.update(streaming: streaming, phones: phoneGames)
             for s in seats { s.game?.tick(phone: s.connected, lastTouch: power.lastTouch) }
             seats.removeAll { s in
                 guard s !== self.solo, s.session == nil else { return false }
@@ -183,12 +184,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let a = j["aspect"] as? Double, a.isFinite { (place.game as? SharedGame)?.shape = min(max(a, 1.5), 2.3) }
         if let p = j["px"] as? Double { (place.game as? SharedGame)?.lines = Session.lines(p) }
         place.session = s; place.phone = phone; s.ceiling = ceiling
-        s.onConnected = { [weak self] in guard let self else { return }; log("phone connected\(place.game?.tag ?? "")"); place.game?.retry(); share(); power.update(streaming: true); updateIcon() }
+        s.onConnected = { [weak self] in guard let self else { return }; log("phone connected\(place.game?.tag ?? "")"); place.game?.retry(); share(); power.update(streaming: true, phones: phoneGames); updateIcon() }
         s.onSource = { [weak self] n in place.source = n; self?.updateIcon() }
         s.onStop = { if place.game?.stays == false { place.game?.close("stopped from the phone") } }
         s.onEnded = { [weak self, weak s] _ in
             guard let self, let s, place.session === s else { return }
-            place.session = nil; place.source = ""; place.leftAt = Date(); place.game?.cancelRestart(); share(); power.update(streaming: streaming); updateIcon()
+            place.session = nil; place.source = ""; place.leftAt = Date(); place.game?.cancelRestart(); share(); power.update(streaming: streaming, phones: phoneGames); updateIcon()
         }
         s.transport.makeOffer { sdp in done(sdp.map { .json(["id": s.id, "sdp": $0]) } ?? .text(500, "Could not start")) }
     }
@@ -343,8 +344,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func quit() { NSApp.terminate(nil) }
     @objc func copyAddress() { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(info?.url ?? "", forType: .string) }
     @objc func copyNumber() { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(info?.numberURL ?? "", forType: .string) }
-    @objc func toggleDark() { Power.darkWhileStreaming.toggle(); power.update(streaming: streaming) }
-    @objc func toggleWaiting() { Power.darkWhileWaiting.toggle(); power.update(streaming: streaming) }
+    @objc func toggleDark() { Power.darkWhileStreaming.toggle(); power.update(streaming: streaming, phones: phoneGames) }
+    @objc func toggleWaiting() { Power.darkWhileWaiting.toggle(); power.update(streaming: streaming, phones: phoneGames) }
     @objc func toggleKeep() { Game.keepRunning.toggle() }
     @objc func setGrace(_ i: NSMenuItem) { Game.graceMinutes = i.tag }
     @objc func closeGame(_ i: NSMenuItem) { (i.representedObject as? Seat)?.game?.close("from the menu") }

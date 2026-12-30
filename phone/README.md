@@ -170,6 +170,8 @@ node --experimental-websocket phone/test/check.mjs http://my-mac/ 15
 phone/test/dark.sh http://my-mac/
 ```
 
+While somebody plays Minecraft at the Mac itself, with a controller too, the screen stays on (`Screen.swift`, tried by `test/screen`).
+
 These two need no app. The first plays on the touch controls with several fingers and checks every message; the second photographs every screen at phone sizes.
 
 ```bash
