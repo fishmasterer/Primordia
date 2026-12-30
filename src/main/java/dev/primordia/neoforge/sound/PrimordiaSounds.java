@@ -113,6 +113,26 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_SURFACE = register("tidepool.surface");
     /** Spawnling takes its first breath. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_BREATH = register("tidepool.breath");
+    /** Plant bit crunches. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_CRUNCH = register("tidepool.crunch");
+    /** Jaws snap. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_SNAP = register("tidepool.snap");
+    /** Bites chime. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_NOTE = register("tidepool.note");
+    /** Spawnling grows a little. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_POP = register("tidepool.size_up");
+    /** Spawnling grows. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_STEP = register("tidepool.step");
+    /** Weeds shake loose. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_RUSTLE = register("tidepool.rustle");
+    /** Small swimmers scatter. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_DART = register("tidepool.scatter");
+    /** Hunter yelps. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_YELP = register("tidepool.yelp");
+    /** Glowing morsel bursts. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_GLOW = register("tidepool.glow");
+    /** DNA collects. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_SPARK = register("tidepool.dna");
     /** Spines prick. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SPINES = register("defence.spines");
     /** Heavy blow lands. */

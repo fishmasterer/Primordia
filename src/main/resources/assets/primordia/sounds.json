@@ -1067,6 +1067,116 @@
       }
     ]
   },
+  "tidepool.crunch": {
+    "subtitle": "subtitles.primordia.tidepool.crunch",
+    "sounds": [
+      {
+        "name": "primordia:pool/crunch1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:pool/crunch2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:pool/crunch3",
+        "weight": 12
+      }
+    ]
+  },
+  "tidepool.snap": {
+    "subtitle": "subtitles.primordia.tidepool.snap",
+    "sounds": [
+      {
+        "name": "primordia:pool/snap1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:pool/snap2",
+        "weight": 12
+      },
+      {
+        "name": "primordia:pool/snap3",
+        "weight": 12
+      }
+    ]
+  },
+  "tidepool.note": {
+    "subtitle": "subtitles.primordia.tidepool.note",
+    "sounds": [
+      {
+        "name": "primordia:pool/note",
+        "weight": 12
+      }
+    ]
+  },
+  "tidepool.size_up": {
+    "subtitle": "subtitles.primordia.tidepool.size_up",
+    "sounds": [
+      {
+        "name": "primordia:pool/pop",
+        "weight": 12
+      }
+    ]
+  },
+  "tidepool.step": {
+    "subtitle": "subtitles.primordia.tidepool.step",
+    "sounds": [
+      {
+        "name": "primordia:pool/step",
+        "weight": 12
+      }
+    ]
+  },
+  "tidepool.rustle": {
+    "subtitle": "subtitles.primordia.tidepool.rustle",
+    "sounds": [
+      {
+        "name": "primordia:pool/rustle",
+        "weight": 12
+      }
+    ]
+  },
+  "tidepool.scatter": {
+    "subtitle": "subtitles.primordia.tidepool.scatter",
+    "sounds": [
+      {
+        "name": "primordia:pool/dart",
+        "weight": 12
+      }
+    ]
+  },
+  "tidepool.yelp": {
+    "subtitle": "subtitles.primordia.tidepool.yelp",
+    "sounds": [
+      {
+        "name": "primordia:pool/yelp1",
+        "weight": 12
+      },
+      {
+        "name": "primordia:pool/yelp2",
+        "weight": 12
+      }
+    ]
+  },
+  "tidepool.glow": {
+    "subtitle": "subtitles.primordia.tidepool.glow",
+    "sounds": [
+      {
+        "name": "primordia:pool/glow",
+        "weight": 12
+      }
+    ]
+  },
+  "tidepool.dna": {
+    "subtitle": "subtitles.primordia.tidepool.dna",
+    "sounds": [
+      {
+        "name": "primordia:pool/spark",
+        "weight": 12
+      }
+    ]
+  },
   "defence.spines": {
     "subtitle": "subtitles.primordia.defence.spines",
     "sounds": [

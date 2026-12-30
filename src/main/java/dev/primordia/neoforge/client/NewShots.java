@@ -34,7 +34,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /**
- * {@code -Pshots=new}: on flat land, a parked ship and its ramp, the biggest body walked through a door and up a ladder with the game's own keys, then all of
+ * {@code -Pshots=new}: on flat land, a parked ship and its ramp, the biggest body walked through a door and up a ladder with the game's own keys, the ring of apex moves and the trophies, then all of
  * {@code party}, {@code people} and {@code market}. {@code -Pshots=valley}: a new world as whoever made it first sees it. Both log
  * which of the mod's sounds were played, and how often.
  */
@@ -62,8 +62,9 @@ final class NewShots {
         switch (part) {
             case 0 -> { if (ramp(mc, t)) { if (ONLY_RAMP) mc.stop(); next(tick); } }
             case 1 -> { if (doors(mc, t)) next(tick); }
-            case 2 -> { if (PartyShots.run(mc, t)) next(tick); }
-            case 3 -> {
+            case 2 -> { if (moves(mc, t)) next(tick); }
+            case 3 -> { if (PartyShots.run(mc, t)) next(tick); }
+            case 4 -> {
                 if (t == 0) {
                     mc.setScreen(null);
                     mc.getWindow().setWindowed(1708, 960);
@@ -81,6 +82,23 @@ final class NewShots {
         LOG.info("Shots: new, part {} done, sounds {}", part, HEARD);
         part++;
         from = tick + 1;
+    }
+
+    // ---- the apexes' moves ---------------------------------------------------------------------------------------------
+
+    /** The ring of moves and the Trophies page, with one apex of an old save among them. */
+    private static boolean moves(Minecraft mc, int t) {
+        if (t == 5) {
+            List<dev.primordia.neoforge.network.ApexMovesPayload.Won> won = new java.util.ArrayList<>();
+            for (var l : dev.primordia.core.crown.Crown.Land.values()) won.add(new dev.primordia.neoforge.network.ApexMovesPayload.Won(l.name(), l.ordinal() == 5 ? 0 : 1 + l.ordinal() % 2));
+            ApexMoveClient.told(new dev.primordia.neoforge.network.ApexMovesPayload(won, 0, true, 400, false));
+            mc.setScreen(new ApexMoveScreen(false));
+        }
+        if (t == 25) DevShots.shot(mc, "moves-1-ring");
+        if (t == 30) mc.setScreen(new TrophiesScreen(null));
+        if (t == 50) DevShots.shot(mc, "moves-2-trophies");
+        if (t == 55) mc.setScreen(null);
+        return t > 60;
     }
 
     // ---- a parked ship -------------------------------------------------------------------------------------------------

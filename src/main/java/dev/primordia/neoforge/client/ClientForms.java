@@ -129,10 +129,10 @@ public final class ClientForms {
      * The life-layer cues for a player's body: flinch when hurt, head down and chewing while eating food, lying down
      * in a bed or curled up to travel. Players never get self-driven idles (their head is theirs to point).
      */
-    static RigAnimator.Cues cues(Player p) {
+    static RigAnimator.Cues cues(Player p, RigAnimator.Combat move) {
         boolean eating = p.isUsingItem() && p.getUseItem().get(net.minecraft.core.component.DataComponents.FOOD) != null;
         return new RigAnimator.Cues(p.hurtTime, p.isSleeping() || curledUp(p) ? dev.primordia.core.anim.Activity.REST : dev.primordia.core.anim.Activity.NONE,
-                eating, false, p.getHealth() / Math.max(1, p.getMaxHealth()), false, false, false, HandsClient.cue(p));
+                eating, false, p.getHealth() / Math.max(1, p.getMaxHealth()), false, false, false, move == RigAnimator.Combat.NONE ? HandsClient.cue(p) : move);
     }
 
     /** On its wings a body points the way it goes, wherever the game would turn it, and its feet reach for ground that comes near. */
@@ -168,10 +168,11 @@ public final class ClientForms {
                 if (glides) glide(p, f.animator);
                 var kit = HandsClient.kit(p, f);
                 f.animator.fights(kit, kit != null, false, false);
+                var move = ApexMoveClient.borrow(p, f.animator);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
                         f.drawScale(p), p.isInWater(), p.isCrouching(), glides),
-                        cues(p));
+                        cues(p, move));
             }
         }
     }

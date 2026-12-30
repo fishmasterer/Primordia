@@ -33,7 +33,7 @@ final class PoolMotes {
     private PoolMotes() {}
 
     /** A glowing tuft: the middle of its shine, how wide that is, and its colour. */
-    private record Lamp(double x, double y, double z, double size, float[] rgb) {}
+    private record Lamp(double x, double y, double z, double high, double size, float[] rgb, int rank) {}
 
     /** A spark left in the water, the tick it was left, and whether it is this player's own. */
     private record Spark(double x, double y, double z, long born, boolean own) {}
@@ -49,7 +49,7 @@ final class PoolMotes {
 
     static void lamp(SeaFlora.Tuft t, BlockPos on) {
         if (t.kind() != SeaFlora.Kind.ANEMONE && t.kind() != SeaFlora.Kind.CORAL) return;
-        LAMPS.add(new Lamp(on.getX() + t.dx(), on.getY() + 1 + t.height() * 0.85, on.getZ() + t.dz(), 0.12 + t.height() * 0.9, rgb(t.rgb())));
+        LAMPS.add(new Lamp(on.getX() + t.dx(), on.getY() + 1, on.getZ() + t.dz(), t.height() * 0.85, 0.12 + t.height() * 0.9, rgb(t.rgb()), dev.primordia.core.tidepool.SeaZoom.rank(t)));
     }
 
     private static float[] rgb(int c) {
@@ -128,9 +128,10 @@ final class PoolMotes {
 
         if (glow < 0.1) return;
         b = PoolWater.pictured(halo);
+        double zoom = PoolView.zoom(1), share = dev.primordia.core.tidepool.SeaZoom.share(zoom);
         for (Lamp l : LAMPS) {
-            double far = Math.sqrt(s.cam().distanceToSqr(l.x, l.y, l.z));
-            spot(b, s, right, up, l.x, l.y, l.z, l.size, l.rgb, 0.4 * glow * near(far) * Mth.clamp((SeaFlora.RANGE - far) / 3, 0, 1));
+            double k = zoom * dev.primordia.core.tidepool.SeaZoom.grown(share, l.rank), y = l.y + l.high * k, far = Math.sqrt(s.cam().distanceToSqr(l.x, y, l.z));
+            if (k > 0) spot(b, s, right, up, l.x, y, l.z, l.size * k, l.rgb, 0.4 * glow * near(far) * Mth.clamp((SeaFlora.RANGE - far) / 3, 0, 1));
         }
         PoolWater.finish(b);
     }
@@ -140,9 +141,19 @@ final class PoolMotes {
         return Mth.clamp((far - 0.25) / 0.5, 0, 1);
     }
 
+    /** The pictures {@link PoolJoys} draws with too: a star, a bubble and a soft shine. */
+    static ResourceLocation picture(int which) {
+        if (star == null) paint();
+        return which == 0 ? star : which == 1 ? ring : halo;
+    }
+
     private static void spot(BufferBuilder b, PoolWater.Scene s, Vec3 right, Vec3 up, double x, double y, double z, double size, float[] c, double a) {
+        spot(b, s.cam(), right, up, x, y, z, size, c, a);
+    }
+
+    static void spot(BufferBuilder b, Vec3 cam, Vec3 right, Vec3 up, double x, double y, double z, double size, float[] c, double a) {
         if (a < 0.02) return;
-        double dx = x - s.cam().x, dy = y - s.cam().y, dz = z - s.cam().z;
+        double dx = x - cam.x, dy = y - cam.y, dz = z - cam.z;
         for (int k = 0; k < 4; k++) {
             int u = k >> 1, v = k == 1 || k == 2 ? 1 : 0;
             double h = (u * 2 - 1) * size, w = (1 - v * 2) * size;

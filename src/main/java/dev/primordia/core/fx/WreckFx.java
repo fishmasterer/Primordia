@@ -83,6 +83,20 @@ final class WreckFx {
         }
     }
 
+    /** An anchor that came down here and stands on its arms in the ground, with a few links of its chain by it and a light at its ring. */
+    static void moored(FxPen pen, double x, double y, double z, double yaw, double age) {
+        double a = BlockFx.turn(yaw), s = Math.sin(a), c = Math.cos(a), h = y + 1.6 * Math.max(0, 1 - age / 4) * Math.max(0, 1 - age / 4);
+        pen.box(RUST, x, h + 0.75, z, 0.2, 1.5, 0.2, a, 0, 1, 1, false);
+        pen.box(IRON, x, h + 1.25, z, 0.95, 0.15, 0.15, a, 0, 2, 0.8, false);
+        for (int e = -1; e <= 1; e += 2) {
+            pen.box(RUST, x + c * 0.28 * e, h + 0.12, z - s * 0.28 * e, 0.46, 0.2, 0.2, a, 0, 3, 1, false);
+            pen.box(RUST, x + c * 0.56 * e, h + 0.3, z - s * 0.56 * e, 0.18, 0.36, 0.18, a, 0, 4, 1, false);
+            pen.box(IRON, x + c * 0.54 * e, h + 0.52, z - s * 0.54 * e, 0.28, 0.12, 0.26, a, 0, 5, 0.9, false);
+        }
+        pen.cube("block/sea_lantern", x, h + 1.62 + 0.03 * Math.sin(age * 0.1), z, 0.2, a + age * 0.04, 0.6, 1, true);
+        for (int i = 0; i < 5; i++) pen.box(RUST, x + s * (0.25 + 0.2 * i) + 0.05 * Math.sin(i * 2), y + 0.05, z + c * (0.25 + 0.2 * i), i % 2 == 0 ? 0.15 : 0.06, 0.06, 0.2, a + 0.3 * Math.sin(i * 1.7), 0, i, 1, false);
+    }
+
     /** One barrel on its side, rolling the way it goes. */
     static void barrel(FxPen pen, double x, double y, double z, double yaw, double speed, double age) {
         double a = BlockFx.turn(yaw), r = 0.5, roll = age * speed / r, hop = 0.12 * Math.abs(Math.sin(age * speed * 1.4)), h = y + r + hop, across = Math.cos(a), along = -Math.sin(a);

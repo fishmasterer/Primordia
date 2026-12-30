@@ -8,7 +8,7 @@ they loop without a seam. Rendered by synth.py with the rest; no samples go in.
 """
 import numpy as np
 
-from palette import SCALE, shell
+from palette import SCALE, low_drum, run, shell, swell
 from synth import SR, bandpass, env, fade, lowpass, mix, noise, norm, place, sine
 
 LOOP = 32.0  # seconds: eight bars of four
@@ -136,6 +136,100 @@ def breath(rng):
     return fade(mix(place(gasp, 0, 2.0), 0.7 * place(out, 0.85, 2.0)), 0.05)
 
 
+# ---- eating and growing ---------------------------------------------------------------------------------
+# All tuned to the music, so a run of bites plays along with it.
+
+def droplet(lo, hi, sec=0.07):
+    """A bubble: a sine that slides up as it closes."""
+    n = int(sec * SR)
+    return sine(lo * (hi / lo) ** np.linspace(0, 1, n), sec) * env(n, 0.002, sec, 5.0)
+
+
+def crunch(rng):
+    """A plant bit bitten through: a few crisp leafy cracks under water, close together."""
+    sec, x = 0.24, np.zeros(int(0.24 * SR))
+    for i in range(5):
+        d = 0.02 + 0.03 * rng.random()
+        crack = bandpass(noise(rng, d), 450 + 650 * rng.random(), 2000 + 1500 * rng.random())
+        x = mix(x, (1 - 0.13 * i) * place(crack * env(len(crack), 0.0008, d, 5.0), 0.004 + 0.027 * i + 0.012 * rng.random(), sec))
+    return fade(mix(x, 0.3 * place(droplet(260, 420, 0.09), 0.01, sec)), 0.02)
+
+
+def snap(rng):
+    """Meat bitten: jaws click shut on something with weight to it."""
+    sec = 0.24
+    body = sine(np.linspace(240, 95, int(0.13 * SR)), 0.13) * env(int(0.13 * SR), 0.001, 0.12, 5.0)
+    click = bandpass(noise(rng, 0.018), 900, 4200) * env(int(0.018 * SR), 0.0004, 0.016, 5.0)
+    chew = lowpass(noise(rng, 0.09), 900) * env(int(0.09 * SR), 0.004, 0.08, 4.0)
+    return fade(mix(place(body, 0, sec), 0.8 * place(click, 0, sec), 0.9 * place(chew, 0.045 + 0.01 * rng.random(), sec)), 0.02)
+
+
+def note(rng):
+    """The note a bite plays in a run of them: one soft shell. The game pitches it."""
+    return fade(shell(SCALE[5], 0.6, 0.5), 0.05)
+
+
+def pop(rng):
+    """A size-up: a round bubble bursts into a note with its fifth. The game plays it a note higher each time through a step."""
+    sec = 1.0
+    ring = shell(SCALE[5], 0.9, 1.0) + 0.5 * shell(SCALE[5] * 1.498, 0.9, 0.7)
+    return fade(mix(place(droplet(170, 760, 0.09), 0, sec), 0.55 * place(ring, 0.06, sec)), 0.05)
+
+
+def step(rng):
+    """A growth step: a deep thump, then the whole chord opens upward and hangs over a swell."""
+    sec = 3.0
+    rise = run([0, 2, 3, 5, 7, 8, 10], 0.075, 1.5, 0.4, 1.0, 0.07)
+    held = sum(shell(SCALE[k] / 2, 1.8, 0.5) for k in (0, 3, 5, 7))
+    return fade(mix(1.5 * place(low_drum(rng, 0.9, 0.85), 0, sec), 0.42 * place(rise, 0.09, sec), 0.22 * place(held, 0.6, sec),
+                    0.5 * place(swell(rng, 2.6, SCALE[0] / 2), 0.1, sec)), 0.2)
+
+
+def rustle(rng):
+    """A bed of weed shaken: leaves brush past and bubbles let go of them."""
+    sec = 0.7
+    n = int(sec * SR)
+    x = bandpass(noise(rng, sec), 500, 3000) * np.sin(np.linspace(0, np.pi, n)) ** 2 * (0.6 + 0.4 * np.sin(np.linspace(0, 70, n)))
+    for i in range(8):
+        f = 380 + 700 * rng.random()
+        x = mix(x, 0.3 * place(droplet(f, f * 1.7, 0.06), 0.06 + 0.06 * i + 0.03 * rng.random(), sec))
+    return fade(x, 0.1)
+
+
+def dart(rng):
+    """Small swimmers scattering: a flurry of quick flicks, thinning out."""
+    sec = 0.6
+    x = np.zeros(int(sec * SR))
+    for i in range(9):
+        d = 0.035
+        flick = bandpass(noise(rng, d), 600 + 1000 * rng.random(), 3200) * env(int(d * SR), 0.004, d, 4.0)
+        x = mix(x, (1 - i / 11) * place(flick, 0.045 * i + 0.02 * rng.random(), sec))
+    return fade(x, 0.08)
+
+
+def yelp(rng, high=1.0):
+    """A hunter driven off: a hurt little cry that jumps up and falls away."""
+    sec = 0.34
+    n = int(sec * SR)
+    u = np.linspace(0, 1, n)
+    f = high * np.interp(u, [0, 0.16, 0.5, 1], [430, 1050, 720, 330]) * (1 + 0.03 * np.sin(u * 60))
+    voice = sine(f, sec) + 0.5 * sine(f * 2, sec) + 0.28 * sine(f * 3, sec) + 0.1 * sine(f * 5, sec)
+    return fade(lowpass(voice, 2600) * env(n, 0.012, sec, 3.0) + 0.15 * place(droplet(300, 700, 0.08), 0.22, sec), 0.05)
+
+
+def glow(rng):
+    """The glowing morsel eaten: light spills upward, shell after shell, over a warm low note."""
+    sec = 2.2
+    up = run([3, 5, 7, 8, 10, 8, 10], 0.055, 1.2, 0.3, 0.8, 0.05)
+    air = sum(place(shell(SCALE[k] * 2, 1.0, 0.3), 0.35 + 0.09 * i, sec) for i, k in enumerate((5, 7, 8, 10)))
+    return fade(mix(0.6 * place(up, 0, sec), 0.18 * air, 0.5 * place(swell(rng, 1.8, SCALE[0]), 0, sec)), 0.15)
+
+
+def spark(rng):
+    """A bit of DNA reaching the count: the smallest, highest tick of the family."""
+    return fade(shell(SCALE[10], 0.16, 0.4), 0.03)
+
+
 def render():
     """(file path under sounds/, seed, function) for every file."""
     S = {}
@@ -146,4 +240,11 @@ def render():
     S["pool/giant2"] = (412, lambda r: norm(giant(r, 49.0), 0.85))
     S["pool/surface"] = (413, lambda r: norm(surface(r), 0.6))
     S["pool/breath"] = (414, lambda r: norm(breath(r), 0.45))
+    for i in range(3):
+        S[f"pool/crunch{i + 1}"] = (420 + i, lambda r: norm(crunch(r), 0.75))
+        S[f"pool/snap{i + 1}"] = (424 + i, lambda r: norm(snap(r), 0.65))
+    for i in range(2):
+        S[f"pool/yelp{i + 1}"] = (428 + i, lambda r, i=i: norm(yelp(r, 1 + 0.14 * i), 0.55))
+    for i, (name, fn, peak) in enumerate([("note", note, 0.4), ("pop", pop, 0.6), ("step", step, 0.9), ("rustle", rustle, 0.5), ("dart", dart, 0.6), ("glow", glow, 0.65), ("spark", spark, 0.3)]):
+        S[f"pool/{name}"] = (430 + i, lambda r, fn=fn, peak=peak: norm(fn(r), peak))
     return S
