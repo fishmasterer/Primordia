@@ -284,6 +284,7 @@ public final class PhoneBridge {
 
     private static void greet(Link l) {
         if (link != l || !l.greeted) return;
+        Touch.card = false; // this phone says it itself
         JsonObject hello = new JsonObject();
         hello.addProperty("t", "hello");
         hello.addProperty("v", PhoneWire.VERSION);
@@ -302,6 +303,7 @@ public final class PhoneBridge {
         caps.add("scheme");
         caps.add("buttons");
         caps.add("busy");
+        caps.add("card");
         caps.add("away");
         hello.add("caps", caps);
         l.say(hello.toString());
@@ -354,6 +356,7 @@ public final class PhoneBridge {
             case PhoneWire.Press v -> press(mc, v.code(), v.mods());
             case PhoneWire.View v -> {
                 if (v.scheme() != null) Touch.scheme = v.scheme();
+                if (v.card()) Touch.card = true;
                 if (v.gui() > 0 && mc.options.guiScale().get() != v.gui()) {
                     mc.options.guiScale().set(v.gui());
                     mc.resizeDisplay();
@@ -543,6 +546,16 @@ public final class PhoneBridge {
         }
         busyOn = s;
         if (busy != null) o.add("busy", busy);
+        double[][] tiles = s == null ? TidePoolHud.tiles() : new double[0][];
+        if (tiles.length > 0) {
+            JsonArray card = new JsonArray();
+            for (double[] t : tiles) {
+                JsonArray one = new JsonArray();
+                for (double d : t) one.add(Math.round(d * 1000) / 1000.0);
+                card.add(one);
+            }
+            o.add("card", card);
+        }
         String ctx = mc.player == null ? null : ctx();
         if (ctx == null) o.add("ctx", com.google.gson.JsonNull.INSTANCE);
         else o.addProperty("ctx", ctx);

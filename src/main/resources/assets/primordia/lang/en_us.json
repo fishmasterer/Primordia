@@ -4277,6 +4277,7 @@
  "primordia.ui.hud.offer.mouth_sucker": "Rides and drains big ones",
  "primordia.ui.hud.offer.ink_sac": "A key that hides you",
  "primordia.ui.hud.call_mate": "Call a mate",
+ "primordia.ui.hud.mate": "Your mate: %s m",
  "primordia.ui.hud.crawl": "Leave by the shore, the deep sea or a cave",
  "entity.primordia.spit": "Spit",
  "entity.primordia.quill": "Quill",

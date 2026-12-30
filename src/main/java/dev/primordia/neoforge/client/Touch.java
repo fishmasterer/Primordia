@@ -44,6 +44,8 @@ public final class Touch {
     /** For pictures: as if a phone were connected. */
     static boolean shown;
     static TouchWords.Scheme scheme = TouchWords.Scheme.CROSSHAIR;
+    /** Whether this phone passes on a finger on the state's `card`, whatever its scheme. */
+    static boolean card;
 
     /** The screen that is touched, and the finger on it. */
     @Nullable private static Screen on;

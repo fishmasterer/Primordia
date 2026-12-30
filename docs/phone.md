@@ -32,14 +32,14 @@ over 8 KB is dropped, and so is one that makes no sense; a `t` that is not known
 | `{"t":"scroll","x":0.5,"y":0.5,"dx":0,"dy":1}` | The wheel, where the fingers are. In the world it changes the slot in hand, or what the ship's belt tool or a battle's shape is set to. |
 | `{"t":"text","s":"Rex"}` | Types into whatever has the caret. |
 | `{"t":"press","code":257,"mods":0}` | A key that is no letter, by its GLFW code: Enter 257, Escape 256, Backspace 259, Tab 258, the arrows 262 to 265. Escape in the world opens the pause menu. Function keys are refused. |
-| `{"t":"view","gui":3,"scheme":"tap"}` | The GUI scale the phone would like (0 or left out: as it is), and how the world is played: `crosshair` (left out: this), `tap` or `dpad`. The scheme only picks the words of the hints: "press Use" for the crosshair, "tap it" for the other two. |
+| `{"t":"view","gui":3,"scheme":"tap","card":true}` | The GUI scale the phone would like (0 or left out: as it is), and how the world is played: `crosshair` (left out: this), `tap` or `dpad`. The scheme only picks the words of the hints: "press Use" for the crosshair, "tap it" for the other two. `card` says that the phone does what "The card" below asks; it holds until the phone's next hello. |
 | `{"t":"away","on":true}` | The phone has dropped out though the app is still there; `false` when it is back. Send it as soon as the phone goes quiet: the game lets go of everything held and opens the pause menu, and the shared world keeps the player safe ([shared-world.md](shared-world.md)). The app's own line closing says the same. Only with `away` among the `caps`. |
 
 ### Game to phone
 
 | Line | When |
 | --- | --- |
-| `{"t":"hello","v":1,"mod":"0.45.0","caps":["world_ptr","scheme","buttons","busy","away"],"keys":[{"id":"key.jump","name":"Jump","cat":"Movement"},…]}` | After the phone's hello. `caps` is what this game can do that an older one could not: `world_ptr`, a `ptr` in the world is a tap or a hold there; `scheme`, the `view` line's `scheme`; `buttons`, the state's `buttons`; `busy`, its `busy`. `name` is a short name for the phone's button, and the one the hints use. |
+| `{"t":"hello","v":1,"mod":"0.45.0","caps":["world_ptr","scheme","buttons","busy","card","away"],"keys":[{"id":"key.jump","name":"Jump","cat":"Movement"},…]}` | After the phone's hello. `caps` is what this game can do that an older one could not: `world_ptr`, a `ptr` in the world is a tap or a hold there; `scheme`, the `view` line's `scheme`; `buttons`, the state's `buttons`; `busy`, its `busy`; `card`, its `card`. `name` is a short name for the phone's button, and the one the hints use. |
 | `{"t":"state","world":true,"screen":null,"kind":"world","ctx":"afoot","typing":false,"slot":0,"gui":{"w":427,"h":240},"buttons":{"key.primordia.ability1":{"name":"Dance","on":true,"lit":true,"wait":3},…}}` | After the hello and whenever any of it changes. |
 
 `kind` is `world`, `title`, `pause`, `chat`, `wheel`, `editor`, `map`, `container` or `menu`, for the phone to pick its gestures
@@ -52,6 +52,12 @@ by. `ctx` says what the player is doing, as the controller's bindings tell it ap
 off. It is sent again when the layout changes, four times a second at most. Widgets, a list's rows and a container's panel are found by themselves; a screen that
 draws other places to tap says where through `client/Busy`. A widget that fills more than 0.6 of the picture is left out, and so is what stands in a scene, such
 as a creature or a star.
+
+### The card
+
+`card`, in the world, is what lies over it to be touched: a Spawnling's two new parts to choose from, `[[x,y,w,h],[x,y,w,h]]` as fractions of the picture, left
+out when there is no choice. The phone sends a finger that comes down in one as `ptr`, in every scheme, and keeps its own buttons, stick and look area off it.
+A phone that does so says `"card":true` in its `view`; until then the choice is on two of its buttons as well.
 
 ### The buttons
 

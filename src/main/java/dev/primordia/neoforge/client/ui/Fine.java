@@ -180,6 +180,36 @@ public final class Fine implements AutoCloseable {
         com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.buildOrThrow());
     }
 
+    /** A plain ring: {@code r} to its outer side. */
+    public void ring(double cx, double cy, double r, double thick, int colour) {
+        shape(com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLE_STRIP, (b, pose) -> {
+            for (int i = 0; i <= 48; i++) {
+                double a = -2 * Math.PI * i / 48, c = Math.cos(a), s = Math.sin(a);
+                b.addVertex(pose, (float) (cx + c * (r - thick)), (float) (cy + s * (r - thick)), 0).setColor(colour);
+                b.addVertex(pose, (float) (cx + c * r), (float) (cy + s * r), 0).setColor(colour);
+            }
+        });
+    }
+
+    /** An arrow's head that points along {@code way}, in radians from the right, clockwise. */
+    public void tip(double cx, double cy, double way, double size, int colour) {
+        shape(com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLES, (b, pose) -> {
+            for (double[] p : new double[][] {{1, 0}, {-0.7, -0.95}, {-0.7, 0.95}}) {
+                double x = p[0] * size, y = p[1] * size, c = Math.cos(way), s = Math.sin(way);
+                b.addVertex(pose, (float) (cx + x * c - y * s), (float) (cy + x * s + y * c), 0).setColor(colour);
+            }
+        });
+    }
+
+    private void shape(com.mojang.blaze3d.vertex.VertexFormat.Mode mode, java.util.function.BiConsumer<com.mojang.blaze3d.vertex.BufferBuilder, org.joml.Matrix4f> corners) {
+        g.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        var b = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(mode, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+        corners.accept(b, g.pose().last().pose());
+        com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(b.buildOrThrow());
+    }
+
     /** A round picture of somebody, looking right or left. */
     public void face(FaceStills.Who who, double x, double y, double size, boolean left) {
         FaceStills.disc(g, who, x, y, size, (int) Math.round(size * unit * Minecraft.getInstance().getWindow().getGuiScale()), left);

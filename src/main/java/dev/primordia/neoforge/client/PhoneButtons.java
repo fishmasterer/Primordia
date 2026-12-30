@@ -66,10 +66,10 @@ final class PhoneButtons {
             out.put(p.of(), new Button(p.says(), p.usable(), p.lit(), wait));
         }
         if (young) {
-            int offered = TidePoolHud.offered();
+            int offered = Touch.card ? 0 : TidePoolHud.offered(); // else the parts themselves are touched
             for (int i = 0; i < offered; i++) out.put(PlayerFormClient.ABILITY[PartOffers.FIRST_KEY + i], new Button(Tidepool.tr("phone.offer", i + 1), true, true, 0));
             boolean mate = ClientState.dna() >= dev.primordia.core.tidepool.TidePoolRules.MATE_CALL_DNA;
-            out.put(PlayerFormClient.STANCE, new Button(tr("mate"), mate, mate, 0));
+            out.put(PlayerFormClient.STANCE, new Button(tr("mate"), mate, mate && MateMark.mine(mc) == null, 0));
         } else out.put(PlayerFormClient.STANCE, new Button("", true, social, 0));
         return out;
     }

@@ -148,7 +148,7 @@ public final class Toasts {
     }
 
     private static void side(Fine f, long gone) {
-        double y = Hud.popUpTop() / f.unit + 3, floor = TidePoolHud.choosing() ? TidePoolHud.cardTop(f) - 4 : f.h - 34; // a Spawnling's card of parts keeps its place
+        double y = Math.max(Hud.popUpTop() / f.unit, TidePoolHud.tilesBottom(f)) + 3, floor = TidePoolHud.choosing() ? TidePoolHud.cardTop(f) - 4 : f.h - 34; // a Spawnling's card of parts keeps its place
         int room = (int) Math.clamp(f.w * 0.36, 90, 160);
         UPS.room((int) Math.max(1, (floor - y) / 34));
         double step = 1 - Math.exp(-gone / 90.0);

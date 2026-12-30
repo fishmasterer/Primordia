@@ -37,6 +37,7 @@ public final class TidePoolHud {
         try (Fine f = Fine.open(g)) {
             growth(f, mc, step, full);
             if (free) hints(f, mc, full);
+            MateMark.render(f, mc, mc.getTimer().getGameTimeDeltaPartialTick(false));
         }
         g.pose().popPose();
         if (mc.gameMode != null && mc.gameMode.canHurtPlayer()) Tidepool.icon(g, switch (new FoodLog(s.plant(), s.meat()).diet()) {
@@ -63,8 +64,8 @@ public final class TidePoolHud {
         if (full && mc.player.isInWater()) f.say(Component.literal(Tidepool.tr("hud.crawl")), f.w / 2, y, Fine.NEWS, 0.5);
     }
 
-    /** Whether the card with two parts to choose from is open, and where its upper edge is in fine pixels. */
-    public static boolean choosing() { return pictures != null; }
+    /** Whether the card with two parts to choose from is open at the right edge, and where its upper edge is in fine pixels. */
+    public static boolean choosing() { return pictures != null && !Touch.on(); }
 
     public static double cardTop(Fine f) { return f.h / 2 - 40; }
 
@@ -89,6 +90,10 @@ public final class TidePoolHud {
         }
         if (pictures == null) pictures = new PartThumbs();
         pictures.frame(g, self.genome);
+        if (Touch.on()) {
+            tiles(g, parts, self.genome, step);
+            return;
+        }
         try (Fine f = Fine.open(g)) {
             double x = f.w - CARD - X, y = cardTop(f);
             f.say(Component.literal(Tidepool.tr("hud.offer")), x, y, Fine.NEWS, 0);
@@ -106,6 +111,67 @@ public final class TidePoolHud {
             }
         }
     }
+
+    /** Fine pixels: one part's tile on a phone, and the gap between two. */
+    private static final int TILE = 122, TILE_H = 78, BETWEEN = 8, PICTURE = 46;
+    /** Where the tiles were drawn last, as fractions of the picture, and when. */
+    private static double[][] tiles = {};
+    private static long tilesAt, takenAt;
+    private static int tilesStep, takenStep;
+    /** The tile a finger is on, or -1. */
+    static int touched = -1;
+
+    /** On a phone the choice is made by touching the part: two large tiles in the upper middle, clear of both thumbs. */
+    private static void tiles(GuiGraphics g, java.util.List<String> parts, dev.primordia.core.genome.Genome body, int step) {
+        try (Fine f = Fine.open(g)) {
+            int n = parts.size();
+            double x = Math.round(f.w / 2 - (n * TILE + (n - 1) * BETWEEN) / 2.0), y = Math.round(Hud.cardTop() / f.unit) + 14;
+            f.say(Component.literal(Tidepool.tr("hud.offer")), f.w / 2, y - 11, Fine.NEWS, 0.5);
+            double[][] now = new double[n][];
+            boolean gone = taken(step);
+            f.alpha(gone ? 0.5 : 1);
+            for (int i = 0; i < n; i++, x += TILE + BETWEEN) {
+                String id = parts.get(i), name = id.substring(id.indexOf(':') + 1);
+                boolean on = touched == i || gone;
+                f.box(x + 1, y + 1, TILE - 2, TILE_H - 2, on ? 0xD0304A44 : 0xB0140D0B);
+                var def = PartDataLoader.INSTANCE.get(id).orElse(null);
+                if (def != null) pictures.draw(g, def, body, (int) Math.round(x + TILE / 2.0), (int) Math.round(y + 4 + PICTURE / 2.0), PICTURE);
+                f.frame(on ? "hot" : "", x, y, TILE, TILE_H);
+                f.say(Component.literal(Tidepool.fit(Tidepool.font(), Progression.prettyPart(id), TILE - 8)), x + TILE / 2.0, y + PICTURE + 7, 0xFFFFFFFF, 0.5);
+                f.say(Component.literal(Tidepool.fit(Tidepool.font(), Tidepool.tr("hud.offer." + name), TILE - 8)), x + TILE / 2.0, y + PICTURE + 18, 0xFFA8D8D0, 0.5);
+                now[i] = new double[] {x / f.w, y / f.h, TILE / f.w, TILE_H / f.h};
+            }
+            tiles = now;
+            tilesAt = net.minecraft.Util.getMillis();
+            tilesStep = step;
+        }
+    }
+
+    /** The tiles to touch now, as fractions of the picture: none while they aren't on the screen, or one was just taken. */
+    static double[][] tiles() {
+        return offered() == 0 || net.minecraft.Util.getMillis() - tilesAt > 1000 || taken(tilesStep) ? new double[0][] : tiles;
+    }
+
+    /** Fine pixels: the lower edge of the tiles while they are there, for the news at the right to stay under, or 0. */
+    public static double tilesBottom(Fine f) {
+        return offered() == 0 || tiles.length == 0 || net.minecraft.Util.getMillis() - tilesAt > 1000 ? 0 : (tiles[0][1] + tiles[0][3]) * f.h;
+    }
+
+    /** Which tile is at a place on the picture, or -1. */
+    static int tileAt(double x, double y) {
+        double[][] now = tiles();
+        for (int i = 0; i < now.length; i++) if (x >= now[i][0] && y >= now[i][1] && x <= now[i][0] + now[i][2] && y <= now[i][1] + now[i][3]) return i;
+        return -1;
+    }
+
+    /** The part of that tile is chosen. The server gives it; until it has, a second touch must not choose from the next pair. */
+    static void take(int i) {
+        takenStep = tilesStep;
+        takenAt = net.minecraft.Util.getMillis();
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.UseAbilityPayload(PartOffers.FIRST_KEY + i));
+    }
+
+    private static boolean taken(int step) { return step == takenStep && net.minecraft.Util.getMillis() - takenAt < 2000; }
 
     /** One bar over the hotbar in five parts, one for each step, gold at full size; your face, the step and your DNA stand left of it. */
     private static void growth(Fine f, Minecraft mc, int step, boolean full) {

@@ -60,17 +60,25 @@ public final class WorldTouch {
     static void finger(Phase phase, float px, float py) {
         x = px;
         y = py;
+        int tile = TidePoolHud.touched;
         switch (phase) {
             case DOWN -> {
                 stop();
+                // A Spawnling's two parts to choose from lie over the world.
+                TidePoolHud.touched = TidePoolHud.tileAt(px, py);
+                if (TidePoolHud.touched >= 0) return;
                 down = true;
                 since = Util.getMillis();
             }
-            case MOVE -> {}
+            case MOVE -> {
+                if (tile >= 0 && TidePoolHud.tileAt(px, py) != tile) TidePoolHud.touched = -1; // slid off it: nothing is chosen
+            }
             case UP -> {
                 boolean tap = down && held == null;
                 stop();
-                if (tap) tap();
+                if (tile >= 0) {
+                    if (TidePoolHud.tileAt(px, py) == tile) TidePoolHud.take(tile);
+                } else if (tap) tap();
             }
             case CANCEL -> stop();
         }
@@ -79,6 +87,7 @@ public final class WorldTouch {
     /** Lets go of whatever the finger held. */
     static void stop() {
         down = false;
+        TidePoolHud.touched = -1;
         if (held != null) held.setDown(false);
         held = null;
     }
