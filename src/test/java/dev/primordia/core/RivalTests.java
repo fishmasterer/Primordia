@@ -12,7 +12,6 @@ import dev.primordia.core.tribe.RivalKind;
 import dev.primordia.core.tribe.RivalPersonality;
 import dev.primordia.core.tribe.RivalWants;
 import dev.primordia.core.tribe.TribeCombatRules;
-import dev.primordia.core.tribe.TribeUpgrades;
 import dev.primordia.core.tribe.Weapon;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.StoneTrade;
@@ -515,8 +514,8 @@ public final class RivalTests {
         var lost = kind(1).championWon(6);
         check("a lost bout is worth 10 and one a day", lost.meterDelta() == 10 && !lost.rival().fights(6) && lost.rival().fights(7) && lost.rival().championWon(6).meterDelta() == 0);
         check("a won one is the want", kind(1).fights(6) && !kind(1).wantMet(6).rival().fights(6) && !kind(0).fights(6));
-        check("an untrained kin has less than the champion, a trained one with its weapon more", 1 + TribeCombatRules.kinShareDelta(TribeUpgrades.State.NONE) < RivalWants.CHAMPION_ATTACK
-                && 1 + TribeCombatRules.kinShareDelta(TribeUpgrades.State.NONE.trainKin()) + TribeCombatRules.attackDelta("hunter", 1.2, java.util.Optional.of(Weapon.CLUB)) > RivalWants.CHAMPION_ATTACK);
+        check("a kin with the chief's body has less than the champion, one with its weapon more", 1 < RivalWants.CHAMPION_ATTACK
+                && 1 + TribeCombatRules.attackDelta("hunter", 1.2, java.util.Optional.of(Weapon.CLUB)) > RivalWants.CHAMPION_ATTACK);
         check("flawless is a full band and no note missed", RivalWants.flawless(3, 0) && !RivalWants.flawless(3, 1) && !RivalWants.flawless(2, 0));
         check("on points the kin needs more health left", RivalWants.onPoints(.6, .5) && !RivalWants.onPoints(.5, .5));
         // joining

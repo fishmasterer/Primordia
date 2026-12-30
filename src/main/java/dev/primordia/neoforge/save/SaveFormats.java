@@ -1727,6 +1727,30 @@ public final class SaveFormats {
             // v2 (colonist training): {@code ColonistTier} of each. An older world has none, so the step changes nothing: it
             // warns an older release before it drops what was bought.
             .step(1, tag -> tag)
+            .step(2, SaveFormats::trainingToRefund)
+            .build();
+
+    /**
+     * v3 (bodies for jobs): kin training and job mastery are gone, and what they had cost waits as {@code Refund} until the
+     * tribe's chief is seen ({@code TribeUpgradeData.refund}). A colony's training stays.
+     */
+    static CompoundTag trainingToRefund(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Tribes", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            CompoundTag ranks = c.getCompound("Mastery");
+            Map<String, Integer> mastery = new java.util.HashMap<>();
+            for (String job : ranks.getAllKeys()) mastery.put(job, ranks.getInt(job));
+            int back = dev.primordia.core.tribe.TrainingRefund.dna(c.getInt("KinTier"), mastery);
+            c.remove("KinTier");
+            c.remove("Mastery");
+            if (back > 0) c.putInt("Refund", back);
+        }
+        return in;
+    }
+
+    /** World data {@code primordia_tribe_bodies} (JobBodyData): the bodies designed for a tribe's jobs. */
+    public static final Migrations<CompoundTag> TRIBE_BODIES = Versioned.nbt("tribe_bodies")
+            .step(0, Versioned.introduced())
             .build();
 
     /** World data {@code primordia_tribe_work} (TribeWorkData). */

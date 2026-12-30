@@ -47,7 +47,7 @@ public final class GrowPartScreen extends Screen implements Busy {
 
     static void open(GrowPartPayload.Offer msg) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen == null || mc.screen instanceof GrowPartScreen || mc.screen instanceof CreaturesScreen) mc.setScreen(new GrowPartScreen(msg));
+        if (mc.screen == null || mc.screen instanceof GrowPartScreen || mc.screen instanceof CreaturesScreen || mc.screen instanceof KinScreen) mc.setScreen(new GrowPartScreen(msg));
     }
 
     /** "+2 attack, +2 armour". */

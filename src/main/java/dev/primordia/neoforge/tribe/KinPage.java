@@ -53,6 +53,9 @@ public final class KinPage {
                 c.setOrder(Order.FOLLOW);
                 return; // no longer one of the tribe: there is no page to show
             }
+            case GROW -> {
+                if (!(body(p, t, m.id()) instanceof CreatureEntity c) || dev.primordia.neoforge.entity.BondGrowth.show(p, c)) return;
+            }
             case HERO -> {
                 if (t.find(m.id()).filter(TribeMember::kin).isPresent()) Heroes.raise(p, m.id());
                 else if (body(p, t, m.id()) instanceof CreatureEntity c) Heroes.name(p, c);
@@ -88,7 +91,8 @@ public final class KinPage {
                 c != null ? c.getName().getString() : "", m.kin(), m.role(), TribeRoles.work(p.server, t).pins().containsKey(id), doing ? a.task() : "", doing ? a.reason() : "",
                 c == null ? 0 : c.getHealth(), c == null ? 0 : c.getMaxHealth(), marks, m.role().equals(Roles.IDLE) || c == null ? 0 : KinTalent.daysToMark(practised, marks),
                 KinTalent.gift(id, RoleSkills.TALENTS, c == null ? "" : TribeRoles.learntGift(c)), KinStories.of(p.server, id).deeds(), jobs,
-                !m.kin() && c != null && Heroes.get(p.server, id).isEmpty(), c != null && canHero(p, t, m, c), all.get(Math.floorMod(at - 1, n)), all.get((at + 1) % n)));
+                !m.kin() && c != null && Heroes.get(p.server, id).isEmpty(), c != null && canHero(p, t, m, c),
+                c != null && !m.kin() && dev.primordia.neoforge.entity.BondGrowth.mayShow(p, c), all.get(Math.floorMod(at - 1, n)), all.get((at + 1) % n)));
     }
 
     private static boolean canHero(ServerPlayer p, Tribe t, TribeMember m, CreatureEntity c) {
