@@ -87,6 +87,7 @@
   @media (max-height: 370px) { #orow:not([hidden]) ~ .well { display: none; } }
   #csheet .row .btn { min-width: calc(84 * var(--p)); } #how { color: var(--muted); min-height: calc(24 * var(--p)); }
   #weak { position: fixed; left: var(--l); top: var(--t); padding: 0 calc(3 * var(--p)); color: var(--sand); pointer-events: none; }
+  .picking #weak { visibility: hidden; } /* the parts to pick from stand there */
   #note { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 72px); /* clear of the game's bar */ transform: translateX(-50%); width: max-content; max-width: min(calc(200 * var(--p)), 92vw); padding: 0 calc(4 * var(--p)); text-align: center; pointer-events: none; }
   #spark { position: fixed; width: 3px; height: 3px; margin: -1px; pointer-events: none; color: var(--teal); background: var(--cream); opacity: 0;
     box-shadow: 3px 0, -3px 0, 0 3px, 0 -3px, 6px 0, -6px 0, 0 6px, 0 -6px; }

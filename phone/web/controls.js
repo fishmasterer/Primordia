@@ -37,7 +37,7 @@ function Controls(tell, picture, spark) {
   let up = false, visible = false, names = {}, caps = [], game = null, drawn = '', naming = 0, moving = false, chosen = '';
   const key = (id, down) => tell({ t: 'key', id, down }), press = code => tell({ t: 'press', code, mods: 0 });
   const playing = () => game && game.kind === 'world', buzz = () => { if (navigator.vibrate) navigator.vibrate(8); };
-  const view = () => tell({ t: 'view', scheme: SCHEMES[scheme].wire });
+  const view = () => tell({ t: 'view', scheme: SCHEMES[scheme].wire, ...(caps.includes('card') && { card: true }) }); // `card`: this page passes on taps on the parts to pick from
 
   // The player's own arrangement, one for each scheme: {key: {x, y, size, clear}, all: {size, clear}}.
   let mine = {};
@@ -149,6 +149,7 @@ function Controls(tell, picture, spark) {
     layer.hidden = !on; layer.classList.toggle('play', !!world); layer.classList.toggle('moving', moving);
     el('esc').hidden = !on || world || game.kind === 'title'; el('keys').hidden = !on || world || !game.typing;
     aside(world || !on);
+    document.body.classList.toggle('picking', !!world && caps.includes('card') && !!(game && game.card || []).length);
     const ctx = moving && !playing() ? 'afoot' : game && game.ctx;
     const steer = world && ctx !== 'downed' && ctx !== 'power'; stick.hidden = !steer || scheme === 'dpad'; cross.hidden = !steer || scheme !== 'dpad';
     const set = !world ? [] : (SETS[ctx] || SETS.other).filter(id => (!id.startsWith(P) || names[id] || moving) && (short(id) !== 'display4' || job(id).on || moving) && (short(id) !== 'stance' || caps.includes('buttons')) && !(tap && ctx !== 'helm' && ['key.attack', 'key.use'].includes(id)) && !(scheme === 'dpad' && id === 'key.sneak') && (id !== 'run' || runKey));

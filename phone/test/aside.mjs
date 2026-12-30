@@ -28,10 +28,14 @@ await js(`controls.receive({t:'state',kind:'world',ctx:'afoot',typing:false,gui:
 const all = async () => js(`JSON.stringify(sent.splice(0).filter(m=>m&&m.t!=='view').filter((m,i,a)=>!i||JSON.stringify(m)!==JSON.stringify(a[i-1])))`), card = '[[0.25,0.15,0.2,0.3],[0.55,0.15,0.2,0.3]]';
 const world = (caps, more) => js(`controls.receive({t:'hello',keys:[],caps:${caps}}); controls.receive({t:'state',kind:'world',ctx:'afoot',typing:false,gui:{w:427,h:240}${more}}); sent.length=0`);
 const tap = async (fx, fy) => { const p = JSON.parse(await js(`JSON.stringify(picture())`)); await t('touchStart', p.x + fx * p.w, p.y + fy * p.h); await sleep(60); await t('touchEnd'); await sleep(200); };
+const views = async (caps, code) => { await js(`sent.length=0; controls.receive({t:'hello',keys:[],caps:${caps}}); ${code}`); return js(`JSON.stringify(sent.splice(0).filter(m=>m.t==='view').map(m=>m.card===true))`); };
+ok('the page says it passes the taps on, after every hello', await views('["card"]', '') === '[true]' && await views('["card"]', '') === '[true]'); ok('and not to a game without it', await views('[]', '') === '[false]');
+const sign = () => js(`$('weak').hidden=false; getComputedStyle($('weak')).visibility`); await world('["card"]', ',card:' + card); ok('no Weak connection sign over the parts', await sign() === 'hidden'); await world('["card"]', ''); ok('and it is back afterwards', await sign() === 'visible');
 for (let i = 0; i < 3; i++) {
+  if (i) ok('the new layout says so too', await js(`JSON.stringify(window.lastView||0)`) === 'true');
   const how = await js(`controls.schemeName()`);
   await world('["card","world_ptr"]', ',card:' + card); await tap(0.3, 0.3); s = await all(); ok(how + ': a tap on a part is a tap there', /^\[{"t":"ptr","p":"down","x":0.3,"y":0.3,"b":0},{"t":"ptr","p":"up","x":0.3,"y":0.3,"b":0}\]$/.test(s), s);
   await world('["world_ptr"]', ',card:' + card); await tap(0.3, 0.3); const no = await all(); await world('["card","world_ptr"]', ''); await tap(0.3, 0.3); s = await all(); ok('  without the cap, or the card, as before', no === s, s);
-  await js(`controls.nextScheme()`);
+  await js(`sent.length=0; controls.nextScheme(); window.lastView = sent.some(m=>m.t==='view'&&m.card)`);
 }
 console.log(bad ? bad + ' BAD' : 'all ok'); await close(); process.exit(0);
