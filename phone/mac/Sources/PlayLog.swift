@@ -11,7 +11,7 @@ final class PlayLog {
         /// The end was not logged (the server was cut off), so it is the last moment it was known to run.
         var guess = false }
     /// What tests and measurements play as.
-    static func made(up n: String) -> Bool { n.range(of: "^(test_phone|test_two|standin[0-9]+)$", options: [.regularExpression, .caseInsensitive]) != nil }
+    static func made(up n: String) -> Bool { n.range(of: "^(test_phone|test_one|test_two|standin[0-9]+)$", options: [.regularExpression, .caseInsensitive]) != nil }
 
     private let world: URL, solo: URL
     /// `world` is the shared world's folder, `solo` the file for solo games.

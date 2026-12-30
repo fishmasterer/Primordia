@@ -52,10 +52,18 @@ ok("and one going on", log.soloVisits().last?.to == nil && log.soloVisits().coun
 
 // What the world has counted.
 func word(_ s: String) -> [UInt8] { [UInt8(s.utf8.count >> 8), UInt8(s.utf8.count & 255)] + Array(s.utf8) }
-let nbt: [UInt8] = [10] + word("") + [12] + word("longs") + [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1] + [9] + word("Pos") + [6, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0] + [10] + word("neoforge:attachments")
-    + [10] + word("primordia:form") + [8] + word("stage") + word("creature") + [0] + [10] + word("primordia:evolution") + [3] + word("lifetime_dna") + [0, 0, 4, 210] + [9] + word("unlocked") + [8, 0, 0, 0, 2] + word("a") + word("b") + [0, 0, 0]
+// Piece by piece: as one sum it takes the Mac's compiler too long.
+var nbt: [UInt8] = [10]; nbt += word("")
+nbt += [12]; nbt += word("longs"); nbt += [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1]
+nbt += [9]; nbt += word("Pos"); nbt += [6, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]
+nbt += [10]; nbt += word("neoforge:attachments")
+nbt += [10]; nbt += word("primordia:form"); nbt += [8]; nbt += word("stage"); nbt += word("creature"); nbt += [0]
+nbt += [10]; nbt += word("primordia:evolution"); nbt += [3]; nbt += word("lifetime_dna"); nbt += [0, 0, 4, 210]
+nbt += [9]; nbt += word("unlocked"); nbt += [8, 0, 0, 0, 2]; nbt += word("a"); nbt += word("b")
+nbt += [0, 0, 0]
 var whole = NBT(bytes: nbt), half = NBT(bytes: Array(nbt.prefix(nbt.count - 9)))
 ok("a damaged save is no crash", whole.root() != nil && half.root() == nil)
+ok("names that tests play under", ["Test_Phone", "Test_One", "test_two", "standin12"].allSatisfy(PlayLog.made(up:)) && !["Azz", "standing", "Test_One1"].contains(where: PlayLog.made(up:)))
 let id = "42a0a4a3-6eb3-3f2c-9b0c-1a2b3c4d5e6f"
 #if !canImport(CryptoKit)
 write(#"[{"name":"Azz","uuid":"\#(id)"}]"#, root.appendingPathComponent("server/usercache.json"))
