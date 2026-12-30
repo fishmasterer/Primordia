@@ -170,6 +170,8 @@ node --experimental-websocket phone/test/check.mjs http://my-mac/ 15
 phone/test/dark.sh http://my-mac/
 ```
 
+A Solo save is copied each time its game closes, to `~/Library/Application Support/Primordia Link/Solo Backups/<main, or the phone's folder>/solo-<date>.tar.gz`. The last five are kept (`SoloBackup.swift`, tried by `test/backup`). To put one back, close the game, move its `saves` folder aside and unpack the copy in its place.
+
 While somebody plays Minecraft at the Mac itself, with a controller too, the screen stays on (`Screen.swift`, tried by `test/screen`).
 
 These two need no app. The first plays on the touch controls with several fingers and checks every message; the second photographs every screen at phone sizes.

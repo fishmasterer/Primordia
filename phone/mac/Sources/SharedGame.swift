@@ -74,6 +74,7 @@ final class SharedGame: Game {
     }
     override var tag: String { alone.map { " solo \($0)" } ?? " \(name.lowercased())" }
     override var workFolder: URL { alone.map { Self.solos.appendingPathComponent($0) } ?? Self.games.appendingPathComponent(name.lowercased()) }
+    override var backups: URL? { alone.map { Self.backups.appendingPathComponent($0) } }
     override var bridgePort: UInt16 { Bridge.solo + UInt16(slot) + (isDev ? 20 : 0) }
     override var usualKey: String { alone == nil ? "startSeconds shared" : "startSeconds solo" }
     override var patience: Double { 700 } // a new world takes the server a while

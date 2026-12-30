@@ -120,7 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.button?.performClick(nil)
     }
     func applicationWillTerminate(_ n: Notification) {
-        for s in seats { s.session?.end("app quit") }; Brightness.restore("quit"); tail.stop(); log("quit"); logQ.sync {}
+        for s in seats { s.session?.end("app quit") }; Brightness.restore("quit"); tail.stop(); SoloBackup.finish(); log("quit"); logQ.sync {}
     }
 
     func checkTailscale() {

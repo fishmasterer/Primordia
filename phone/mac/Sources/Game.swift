@@ -16,6 +16,9 @@ class Game {
     var tag: String { "" }
     var workFolder: URL { Self.folder.appendingPathComponent("minecraft") }
     var bridgePort: UInt16 { Bridge.solo }
+    /// The folder for copies of its worlds, nil when it has none of its own.
+    var backups: URL? { Self.backups.appendingPathComponent("main") }
+    static let backups = supportFolder.appendingPathComponent("Solo Backups")
     /// Something other than the game itself that is being waited for.
     var step: String?
     /// Seconds a start may take, and whether it stays open without a phone.
@@ -62,6 +65,7 @@ class Game {
         }
         closesAt = nil
         if let p = findProcess() { pid = p; state = .running; return }
+        backUp() // it may have closed while this app was not there
         open()
     }
     func open() {
@@ -179,7 +183,12 @@ class Game {
     }
     private func gone(_ s: State) {
         pid = nil; ownedPid = 0; closesAt = nil; state = s
+        backUp()
         if launchAgain { launchAgain = false; start() }
+    }
+    private func backUp() {
+        guard let backups else { return }
+        let tag = tag; SoloBackup.make(of: workFolder.appendingPathComponent("saves"), in: backups) { log("game\(tag): backup \($0)") }
     }
     /// The phone left before a queued restart happened.
     func cancelRestart() { launchAgain = false }
