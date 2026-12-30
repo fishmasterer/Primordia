@@ -55,9 +55,9 @@ as a creature or a star.
 
 ### The card
 
-`card`, in the world, is what lies over it to be touched: a Spawnling's two new parts to choose from, `[[x,y,w,h],[x,y,w,h]]` as fractions of the picture, left
-out when there is no choice. The phone sends a finger that comes down in one as `ptr`, in every scheme, and keeps its own buttons, stick and look area off it.
-A phone that does so says `"card":true` in its `view`; until then the choice is on two of its buttons as well.
+`card`, in the world, is what lies over it to be touched: a Spawnling's two new parts to choose from, or Swap and Send to box when a new friend finds the
+party full, `[[x,y,w,h],[x,y,w,h]]` as fractions of the picture, left out when there is no choice. The phone sends a finger that comes down in one as `ptr`, in every scheme, and keeps its own buttons, stick and look area off it.
+A phone that does so says `"card":true` in its `view`; until then a Spawnling's choice is on two of its buttons as well.
 
 ### The buttons
 

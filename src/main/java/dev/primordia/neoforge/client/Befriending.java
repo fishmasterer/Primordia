@@ -90,15 +90,14 @@ public final class Befriending {
     }
 
     private static void askWho(Minecraft mc, long now) {
-        // The touch and the name come first; both are told of just after the question.
+        // The touch and the name come first; both are told of just after the question. Then it is asked at the side ({@link FriendPopUp}).
         if (rests == null || now - restsAt < 3 || trust != null && now - trustAt <= BodyTalk.TOUCH_TICKS + 34 || mc.screen != null) return;
         if (now - restsAt > dev.primordia.neoforge.nest.WhoRests.WAITS || !(mc.level.getEntity(rests.creature()) instanceof CreatureEntity c)) {
             rests = null;
             return;
         }
-        if (mc.player.hurtTime > 0) return;
         trust = null;
-        mc.setScreen(new WhoRestsScreen(rests, c.getName().getString()));
+        FriendPopUp.show(mc, rests, c.getName().getString());
         rests = null;
     }
 
@@ -110,6 +109,7 @@ public final class Befriending {
         }
         long now = mc.level.getGameTime();
         askWho(mc, now);
+        FriendPopUp.tick(mc);
         int with = ClientState.hud.impressId();
         if (trust != null) {
             if (now - trustAt == BodyTalk.TOUCH_TICKS + 32 && !trust.name().isEmpty() && mc.screen == null && mc.player.hurtTime == 0
@@ -153,6 +153,7 @@ public final class Befriending {
         id = -1;
         trust = null;
         rests = null;
+        FriendPopUp.clear();
         took = -1;
     }
 

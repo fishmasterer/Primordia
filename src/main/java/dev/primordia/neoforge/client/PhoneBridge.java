@@ -555,7 +555,7 @@ public final class PhoneBridge {
         }
         busyOn = s;
         if (busy != null) o.add("busy", busy);
-        double[][] tiles = s == null ? TidePoolHud.tiles() : new double[0][];
+        double[][] tiles = s != null ? new double[0][] : FriendPopUp.places().length > 0 ? FriendPopUp.places() : TidePoolHud.tiles();
         if (tiles.length > 0) {
             JsonArray card = new JsonArray();
             for (double[] t : tiles) {

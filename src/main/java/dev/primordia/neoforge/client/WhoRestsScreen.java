@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** A new friend stands before a player whose party is full: tap who rests in the box instead, or send the friend there. The game goes on behind it. */
+/** A new friend stands before a player whose party is full, and they pressed Swap ({@link FriendPopUp}): tap who rests in the box instead, or send the friend there. */
 public final class WhoRestsScreen extends Screen implements Busy {
     private final WhoRestsPayload.Ask ask;
     private final String name;
@@ -75,7 +75,11 @@ public final class WhoRestsScreen extends Screen implements Busy {
         if (minecraft.player == null || minecraft.level.getEntity(ask.creature()) == null) {
             answered = true;
             onClose();
-        } else if (minecraft.player.hurtTime > 0) onClose();
+        } else if (minecraft.player.hurtTime > 0 && !answered) { // they have to see to that first: it asks at the side again
+            answered = true;
+            onClose();
+            FriendPopUp.again(ask, name);
+        }
     }
 
     @Override

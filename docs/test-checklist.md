@@ -37,14 +37,14 @@ The box shows your creatures whole, and friends grow parts you pick.
 
 **Set it up:** A level 3 Nest, a full party, eight creatures in the box, and one companion that can grow a part.
 
-- [ ] Use the Nest and open Creatures. Tap a card marked New.
-  - **Should happen:** It stands at the left with its bond, health and Might. The New ones come first.
-- [ ] Tap the star by its name, then sort by Might. Turn Bunch kinds off and on.
-  - **Should happen:** Starred ones stay first and have no Let go. Bunched kinds lie in one pile with a number, and tapping it opens the pile.
+- [ ] Open Creatures at the Nest. Tap a New card, then its star. Turn Bunch kinds off and on.
+  - **Should happen:** It stands at the left. New and starred ones stay first. Bunched kinds lie in one pile with a number.
 - [ ] Pick one in the box, press Swap in, then tap one of your party.
   - **Should happen:** The two change places at once.
 - [ ] Close it. Groom the companion the message named with an empty hand, tap a part and press Grow this one.
   - **Should happen:** You see its body with each part first. It has the part in the world at once.
+- [ ] Press A new friend and play on. Press it again and choose Swap.
+  - **Should happen:** A small pop-up asks at the right. After ten seconds the creature goes to the box. After Swap, the one you tap rests instead.
 - [ ] Press A wild alpha.
   - **Should happen:** It is darker than its kind with gold markings and one big part, stands proud, and has a gold crown by its name.
 
