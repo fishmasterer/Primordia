@@ -75,6 +75,7 @@ let state = '';
 function showState(m) {
   const battery = m.battery ? ' Your Mac is on battery, so plug it in soon.' : '';
   if (m.battery && m.state === 'playing' && state !== 'playing') note('Your Mac is on battery. Plug it in to keep playing.');
+  else if (m.locked && m.state === 'playing' && state !== 'playing') note('Your Mac is locked, so the picture is less smooth. Unlock it when you can.', 8000);
   state = m.state;
   switch (m.state) {
     case 'playing': wait(''); break;

@@ -114,7 +114,7 @@ final class Session {
     }
     /// Tells the phone what is going on: starting, playing, closed or failed.
     func sendState() {
-        var m: [String: Any] = ["t": "state", "battery": Power.onBattery]
+        var m: [String: Any] = ["t": "state", "battery": Power.onBattery, "locked": Power.locked]
         if let s = game?.step { m["step"] = s }
         if source != nil { m["state"] = "playing" }
         else if let game {

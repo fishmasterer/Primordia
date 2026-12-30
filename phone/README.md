@@ -103,7 +103,7 @@ The app plays a Prism Launcher instance named exactly **Primordia Phone**, so th
 
 ### Left running
 
-- **Keep Screen Dark While Waiting** also darkens the screen between sessions. Using the Mac's own keyboard or trackpad brings it back.
+- **Keep Screen Dark While Waiting** (on unless switched off) keeps the display on at brightness zero between sessions, on mains power, so the Mac neither sleeps nor locks itself. Using the Mac's own keyboard or trackpad brings the light back for two minutes. A locked Mac still plays, but at about 30 pictures a second, and the phone says so.
 - **Start at Login** brings the app back after a restart, once someone has logged in.
 - The Mac is kept awake on mains power. On battery it may sleep, and the menu and the phone say so.
 - If Tailscale drops, the address is published again when it returns.

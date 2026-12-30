@@ -40,13 +40,15 @@ enum Brightness {
 /// drawing windows then), so the display is kept on at brightness zero instead.
 final class Power {
     static var darkWhileStreaming: Bool { get { settings.object(forKey: "darkWhileStreaming") as? Bool ?? true } set { settings.set(newValue, forKey: "darkWhileStreaming") } }
-    static var darkWhileWaiting: Bool { get { settings.bool(forKey: "darkWhileWaiting") } set { settings.set(newValue, forKey: "darkWhileWaiting") } }
+    /// Also what keeps the Mac from locking itself while nobody plays: the display stays on, at brightness zero.
+    static var darkWhileWaiting: Bool { get { settings.object(forKey: "darkWhileWaiting") as? Bool ?? true } set { settings.set(newValue, forKey: "darkWhileWaiting") } }
     /// How long the Mac must be left alone before the screen goes dark again.
     static let waitingPause = 120.0, streamingPause = 30.0
 
     private(set) var lastTouch = Date.distantPast
     private var monitors: [Any] = [], held: [CFString: IOPMAssertionID] = [:], wake: IOPMAssertionID = 0, streaming = false
 
+    static var locked: Bool { (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true }
     static var onBattery: Bool {
         guard let i = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(), let t = IOPSGetProvidingPowerSourceType(i)?.takeUnretainedValue() else { return false }
         return t as String == kIOPSBatteryPowerValue
