@@ -136,7 +136,7 @@ public class ColonyScreen extends Screen implements Busy {
 
     /** The town's colonist training, as the server told it. */
     private dev.primordia.core.tribe.TribeUpgrades.State training() {
-        return new dev.primordia.core.tribe.TribeUpgrades.State(0, java.util.Map.of(), data.getInt("Training"));
+        return new dev.primordia.core.tribe.TribeUpgrades.State(data.getInt("Training"));
     }
 
     /** What the next tier does, or what the last one did. */

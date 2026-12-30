@@ -584,6 +584,7 @@ public final class TribeRoles {
         List<RoleAssignment.Member> members = new ArrayList<>();
         // The Chief's Staff (brief T5): members near the chief, or near the Totem while the chief is away, work better.
         Optional<net.minecraft.world.phys.Vec3> staff = TribeTools.staffCentre(server, t);
+        var bodies = JobBodyData.of(server, t.id());
         for (TribeMember m : t.members()) {
             if (!(level.getEntity(m.id()) instanceof CreatureEntity c) || !c.isAlive()) continue;
             if (c.isBaby()) { // hatchlings play by the Totem until they grow up
@@ -616,6 +617,7 @@ public final class TribeRoles {
             }
             CreatureEntity c = loaded.get(m.id());
             practise(c, role, level.getGameTime());
+            JobBodyData.grow(c, t, role, bodies);
             serve(server, t, c, role, WorldClock.day(server));
             boolean armed = dev.primordia.neoforge.civ.war.Garrisons.militia(t.id(), m.id());
             String job = armed ? Roles.GUARD : w.order() == TribeOrder.WORK && !TribeGoals.away(c) ? role : Roles.IDLE;

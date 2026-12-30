@@ -208,8 +208,6 @@ public final class Journals {
         JournalPages.Buy next = null;
         if (dev.primordia.core.stage.Stage.CREATURE.equals(stage))
             next = new JournalPages.Buy("found_tribe", dev.primordia.core.tribe.TribeRules.FOUNDING_DNA, road(p).ready());
-        else if (dev.primordia.core.stage.Stage.TRIBE.equals(stage))
-            next = new JournalPages.Buy("hatch_kin", dev.primordia.core.tribe.TribeRules.HATCH_DNA, true);
         return JournalPages.ledger(d.dna(), PartDataLoader.INSTANCE.all().values(), d.unlockedParts(), worn, next);
     }
 

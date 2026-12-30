@@ -189,17 +189,16 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
     }
 
     /** Why a paid hatch can't happen now. */
-    public enum HatchRefusal { FREE_PENDING, FULL, NO_FOOD, NO_DNA }
+    public enum HatchRefusal { FREE_PENDING, FULL, NO_FOOD }
 
-    public Optional<HatchRefusal> paidHatchRefusal(int dna, int maxMembers, boolean hearthbound) {
+    public Optional<HatchRefusal> paidHatchRefusal(int maxMembers, boolean hearthbound) {
         if (freeHatched < TribeRules.FREE_KIN) return Optional.of(HatchRefusal.FREE_PENDING);
         if (population() >= cap(maxMembers)) return Optional.of(HatchRefusal.FULL);
         if (food < TribeRules.hatchFood(hearthbound)) return Optional.of(HatchRefusal.NO_FOOD);
-        if (dna < TribeRules.HATCH_DNA) return Optional.of(HatchRefusal.NO_DNA);
         return Optional.empty();
     }
 
-    /** A paid kin hatch: takes the food (DNA is the player's, taken by the caller). Check the refusal first. */
+    /** A paid kin hatch: takes the food. Check the refusal first. */
     public Tribe hatchPaid(UUID kin, int maxMembers, boolean hearthbound) {
         Tribe joined = join(kin, TribeMember.Kind.KIN, maxMembers);
         if (joined == this) return this;
