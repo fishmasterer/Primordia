@@ -33,7 +33,7 @@ public final class CompanionRecall {
     /** Whistling for lost companions works at most this often, ticks (30 s). */
     public static final int COOLDOWN_TICKS = 600;
 
-    private record Pending(UUID owner, UUID entity, String name, ServerLevel level, ChunkPos chunk, long until) {}
+    private record Pending(UUID owner, UUID entity, String name, ServerLevel level, ChunkPos chunk, long until, boolean trip) {}
 
     private static final dev.primordia.neoforge.util.ServerScoped<List<Pending>> pending = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: a recall needs its owner online, so the world closing ends it and lets its chunks go (see register)
 
@@ -75,7 +75,7 @@ public final class CompanionRecall {
             if (level == null) continue;
             ChunkPos chunk = new ChunkPos(net.minecraft.core.BlockPos.containing(e.x(), e.y(), e.z()));
             level.setChunkForced(chunk.x, chunk.z, true);
-            pending.get().add(new Pending(p.getUUID(), e.entity(), e.name(), level, chunk, now + WAIT_TICKS));
+            pending.get().add(new Pending(p.getUUID(), e.entity(), e.name(), level, chunk, now + WAIT_TICKS, false));
             n++;
         }
         if (n > 0) {
@@ -83,6 +83,17 @@ public final class CompanionRecall {
             p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
         }
         return n;
+    }
+
+    /**
+     * Holds the chunk of a companion loaded that a trip left behind, until it is there; then it joins its owner by the rules of
+     * {@link LostCompanions}. Does nothing if it is waited for already.
+     */
+    static void fetch(ServerPlayer p, dev.primordia.core.ownership.Roster.Entry<net.minecraft.nbt.CompoundTag> e, ServerLevel level) {
+        if (pending.get().stream().anyMatch(w -> w.entity().equals(e.entity()))) return;
+        ChunkPos chunk = new ChunkPos(net.minecraft.core.BlockPos.containing(e.x(), e.y(), e.z()));
+        level.setChunkForced(chunk.x, chunk.z, true);
+        pending.get().add(new Pending(p.getUUID(), e.entity(), e.name(), level, chunk, p.server.overworld().getGameTime() + WAIT_TICKS, true));
     }
 
     /** A saved companion that goes with its owner: following or hunting, no job, not a group's. */
@@ -95,7 +106,7 @@ public final class CompanionRecall {
         return o.inPack() && o != Order.STAY && job == dev.primordia.core.work.Job.NONE;
     }
 
-    private static ServerLevel levelOf(MinecraftServer server, String dimension) {
+    static ServerLevel levelOf(MinecraftServer server, String dimension) {
         for (ServerLevel l : server.getAllLevels()) if (l.dimension().location().toString().equals(dimension)) return l;
         return null;
     }
@@ -124,7 +135,9 @@ public final class CompanionRecall {
             ServerPlayer p = server.getPlayerList().getPlayer(w.owner());
             var found = w.level().getEntity(w.entity());
             boolean done = p == null || found != null || now >= w.until();
-            if (p != null && found instanceof CreatureEntity c && c.isAlive()) bring(c, p);
+            if (w.trip()) {
+                if (p != null && found instanceof CreatureEntity c && c.isAlive()) LostCompanions.fetched(c, p);
+            } else if (p != null && found instanceof CreatureEntity c && c.isAlive()) bring(c, p);
             else if (p != null && found == null && now >= w.until())
                 Notify.bar(p, Notify.Tone.NOTE, "entity.companion_recall.couldn_t_hear", w.name());
             if (!done) continue;
@@ -142,7 +155,7 @@ public final class CompanionRecall {
     /** For tests: waits for a companion in a chunk, as a recall does. */
     public static void forTestsWait(ServerPlayer p, UUID entity, ServerLevel level, ChunkPos chunk) {
         level.setChunkForced(chunk.x, chunk.z, true);
-        pending.get().add(new Pending(p.getUUID(), entity, "test", level, chunk, p.server.overworld().getGameTime() + WAIT_TICKS));
+        pending.get().add(new Pending(p.getUUID(), entity, "test", level, chunk, p.server.overworld().getGameTime() + WAIT_TICKS, false));
     }
 
     /** Cleared between game tests, and when the world closes. */

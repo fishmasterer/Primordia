@@ -314,7 +314,7 @@ public final class Unstick {
         for (BlockPos p : BlockPos.betweenClosed(around.offset(-LAND_REACH, -LAND_RISE, -LAND_REACH), around.offset(LAND_REACH, LAND_RISE, LAND_REACH))) {
             if (p.getY() > maxY) continue;
             if (Math.max(Math.abs(p.getX() - around.getX()), Math.abs(p.getZ() - around.getZ())) < minDist) continue;
-            if (!fits(level, c, p) || !supported(level, c, p) || !safe(c, p)) continue;
+            if (!fits(level, c, p) || !supported(level, c, p) || !safe(c, p) || openOnly && onLeaves(level, c, p)) continue;
             BlockPos at = p.immutable();
             spots.add(at);
             score.put(at, at.distSqr(around) + c.getRandom().nextDouble() * 2);
@@ -337,6 +337,44 @@ public final class Unstick {
     static boolean supported(ServerLevel level, CreatureEntity c, BlockPos pos) {
         AABB box = boxAt(c, pos);
         return !level.noCollision(c, new AABB(box.minX, box.minY - 0.2, box.minZ, box.maxX, box.minY, box.maxZ));
+    }
+
+    /** Whether only leaves hold it up. Joined treetops are wide enough to pass for open ground, and it would fall off them sooner or later. */
+    static boolean onLeaves(ServerLevel level, CreatureEntity c, BlockPos pos) {
+        AABB box = boxAt(c, pos);
+        boolean leaves = false;
+        for (BlockPos b : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY - 0.2, box.minZ), BlockPos.containing(box.maxX - 1e-4, box.minY - 0.2, box.maxZ - 1e-4))) {
+            var s = level.getBlockState(b);
+            if (s.is(net.minecraft.tags.BlockTags.LEAVES)) leaves = true;
+            else if (!s.getCollisionShape(level, b).isEmpty()) return false;
+        }
+        return leaves;
+    }
+
+    /** How far under and over a swimming owner a place to swim is looked for, blocks. */
+    private static final int SWIM_DOWN = 2, SWIM_UP = 4;
+
+    /** How far off the bottom of the topmost block of water it is put: its eyes out of the water, its feet in it. */
+    private static double up(CreatureEntity c, boolean top) { return top ? Math.clamp(0.95 - c.getEyeHeight(), 0.4, 0.87) : 0; }
+
+    /** Where it can swim near {@code around}: at the top of the water, or at any depth for one that breathes it. Null if there is no room. */
+    static Vec3 swimming(ServerLevel level, CreatureEntity c, BlockPos around, int minDist) {
+        boolean dives = c.elements().body().canStay(dev.primordia.core.dwell.Dwelling.WATER);
+        Vec3 best = null;
+        double least = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(around.offset(-LAND_REACH, -SWIM_DOWN, -LAND_REACH), around.offset(LAND_REACH, SWIM_UP, LAND_REACH))) {
+            if (Math.max(Math.abs(p.getX() - around.getX()), Math.abs(p.getZ() - around.getZ())) < minDist) continue;
+            if (!level.getFluidState(p).is(net.minecraft.tags.FluidTags.WATER)) continue;
+            boolean top = level.getFluidState(p.above()).isEmpty();
+            if (!top && !dives) continue;
+            double score = p.distSqr(around) + c.getRandom().nextDouble() * 2;
+            if (score >= least) continue;
+            Vec3 at = Vec3.atBottomCenterOf(p).add(0, up(c, top && !dives), 0);
+            if (!level.noCollision(c, c.getBoundingBox().move(at.subtract(c.position())))) continue;
+            least = score;
+            best = at;
+        }
+        return best;
     }
 
     /** Not water, lava, fire, cactus or anything else the creature's pathfinding avoids. */
