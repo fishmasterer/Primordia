@@ -10,6 +10,7 @@ const named = { heavy: 'Heavy move', evade: 'Evade (tap to sidestep, hold to bra
 const bridge = (kind, ctx, typing = false) => `controls.bridge(true); controls.receive(${JSON.stringify({ t: 'hello', keys: Object.entries(named).map(([k, name]) => ({ id: 'key.primordia.' + k, name })) })}); controls.receive(${JSON.stringify({ t: 'state', kind, ctx, typing, gui: { w: 427, h: 240 } })});`;
 const screens = {
   start: `climb = 0.02; place();`, startnamed: `climb = 0.02; place(); player = 'TidePool_7'; showWho();`, naming: `climb = 0.02; place(); $('shared').click();`, taken: `refused('Someone is already playing as Sky. Choose another name.');`, full: `refused('The Mac is full: 3 people are playing. Try again later.');`,
+  online: play + bridge('world', 'afoot') + `receive({ v: 1, t: 'players', online: ['TidePool_7', 'Bea', 'Sixteen_Letters1'] }); $('menu').click();`,
   sharedstart: `mode = 'shared'; wanted = true; $('start').hidden = true; showState({state:'starting', step:'world', elapsed: 7, usual: 60});`,
   starting: `wanted = true; $('start').hidden = true; showState({state:'starting', elapsed: 7, usual: 13}); climb = 0.54; place();`,
   unreachable: `wanted = true; $('start').hidden = true; pc = null; misses = 3; const f = connect; connect = () => {}; lost();`,

@@ -25,12 +25,17 @@ enum SharedWorld {
     }
 }
 
-/// One player's copy of the game, in the shared world. It has a folder of its own, takes the mod from the phone's own copy so that everybody
+/// One player's copy of the game, in the shared world or, for phones that do not own the main save, with worlds of its own. It has a folder of its own, takes the mod from the phone's own copy so that everybody
 /// has the same one, and starts without Prism Launcher, which can only open an instance once.
 final class SharedGame: Game {
     static let games = supportFolder.appendingPathComponent("Shared Games")
+    static let solos = supportFolder.appendingPathComponent("Solo Games")
     let name: String, slot: Int
-    init(name: String, slot: Int) { self.name = name; self.slot = slot }
+    /// The folder of a phone's own save, nil in the shared world.
+    let alone: String?
+    /// The phone's width for its height, so the window opens in the right shape.
+    var shape = 16.0 / 9
+    init(name: String, slot: Int, alone: String? = nil) { self.name = name; self.slot = slot; self.alone = alone }
 
     /// Letters, digits and underscores. The server knows players by their name alone.
     static func allowed(_ n: String) -> Bool { n.range(of: "^[A-Za-z0-9_]{3,16}$", options: .regularExpression) != nil }
@@ -40,22 +45,22 @@ final class SharedGame: Game {
         guard let was = try? String(contentsOf: games.appendingPathComponent("\(n.lowercased())/name.txt"), encoding: .utf8), was.lowercased() == n.lowercased() else { return n }
         return was
     }
-    override var tag: String { " \(name.lowercased())" }
-    override var workFolder: URL { Self.games.appendingPathComponent(name.lowercased()) }
+    override var tag: String { alone.map { " solo \($0)" } ?? " \(name.lowercased())" }
+    override var workFolder: URL { alone.map { Self.solos.appendingPathComponent($0) } ?? Self.games.appendingPathComponent(name.lowercased()) }
     override var bridgePort: UInt16 { Bridge.solo + UInt16(slot) + (isDev ? 20 : 0) }
-    override var usualKey: String { "startSeconds shared" }
+    override var usualKey: String { alone == nil ? "startSeconds shared" : "startSeconds solo" }
     override var patience: Double { 700 } // a new world takes the server a while
     override var stays: Bool { false }
     override var neverOpened: String { "The game did not open." }
 
     override func open() {
-        state = .starting(Date()); step = "world"
-        let folder = workFolder, port = bridgePort
+        state = .starting(Date()); step = alone == nil ? "world" : nil
+        let folder = workFolder, port = bridgePort, alone = alone != nil, wide = Int((600 * shape / 2).rounded()) * 2, name = name
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             var problem: String?, make: Process?
             if let mod = Self.mod() {
-                problem = SharedWorld.start(mod)
-                if problem == nil { do { make = try Self.prepare(folder, mod, self?.name ?? "", port) } catch { log("shared game: \(error)"); problem = "The game could not be prepared on the Mac." } }
+                if !alone { problem = SharedWorld.start(mod) }
+                if problem == nil { do { make = try Self.prepare(folder, mod, name, port, alone, wide) } catch { log("shared game: \(error)"); problem = "The game could not be prepared on the Mac." } }
             } else { problem = "The \(Game.instance) game copy is missing on the Mac." }
             DispatchQueue.main.async {
                 guard let self, case .starting = self.state else { return }
@@ -74,7 +79,9 @@ final class SharedGame: Game {
     private static let prism = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PrismLauncher")
     private struct Missing: Error { let what: String }
 
-    private static func prepare(_ d: URL, _ mod: URL, _ name: String, _ port: UInt16) throws -> Process {
+    private static func prepare(_ d: URL, _ mod: URL, _ given: String, _ port: UInt16, _ alone: Bool, _ wide: Int) throws -> Process {
+        // A save of one's own keeps the name it began with: what a player owns there hangs on it.
+        let name = alone ? (try? String(contentsOf: d.appendingPathComponent("name.txt"), encoding: .utf8)) ?? given : given
         let f = FileManager.default, solo = Game.folder.appendingPathComponent("minecraft"), mods = d.appendingPathComponent("mods"), jar = mods.appendingPathComponent(mod.lastPathComponent)
         try f.createDirectory(at: mods, withIntermediateDirectories: true)
         if !f.contentsEqual(atPath: mod.path, andPath: jar.path) {
@@ -97,12 +104,15 @@ final class SharedGame: Game {
         let p = Process(), h = try FileHandle(forWritingTo: out)
         p.executableURL = try java(); p.currentDirectoryURL = d; p.standardOutput = h; p.standardError = h; p.standardInput = FileHandle.nullDevice
         // The same as Prism would run, with a name in place of an account.
-        p.arguments = ["-XstartOnFirstThread", "-Xmx3g", "-Xms512m", "-XX:+UnlockDiagnosticVMOptions", "-XX:-UseBASE64Intrinsics"] + Bridge.javaArguments(port) + [
+        let join = alone ? [] : ["--quickPlayMultiplayer", "127.0.0.1:\(SharedWorld.port)"]
+        let start = ["-XstartOnFirstThread", "-Xmx3g", "-Xms512m", "-XX:+UnlockDiagnosticVMOptions", "-XX:-UseBASE64Intrinsics"] + Bridge.javaArguments(port)
+        let game: [String] = [
             "-cp", try classPath().joined(separator: ":"), "io.github.zekerzhayard.forgewrapper.installer.Main",
             "--username", name, "--version", minecraft, "--gameDir", d.path, "--assetsDir", prism.appendingPathComponent("assets").path, "--assetIndex", "17",
             "--uuid", offlineID(name), "--accessToken", "0", "--userType", "legacy", "--versionType", "release",
             "--fml.neoForgeVersion", neoForge, "--fml.fmlVersion", "4.0.45", "--fml.mcVersion", minecraft, "--fml.neoFormVersion", "20240808.144430",
-            "--launchTarget", "forgeclient", "--width", "1280", "--height", "720", "--quickPlayMultiplayer", "127.0.0.1:\(SharedWorld.port)"]
+            "--launchTarget", "forgeclient", "--width", "\(wide)", "--height", "600"]
+        p.arguments = start + game + join
         return p
     }
     private static let minecraft = "1.21.1", neoForge = "21.1.268"

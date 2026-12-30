@@ -126,7 +126,7 @@ async function connect() {
   const mine = ++attempt;
   drop();
   try {
-    const offer = await post('/api/offer', mode === 'shared' ? { mode, name: player, phone } : { mode, phone });
+    const offer = await post('/api/offer', mode === 'shared' ? { mode, name: player, phone, aspect: aspect() } : { mode, phone, aspect: aspect() });
     if (mine !== attempt) return;
     const p = pc = new RTCPeerConnection();
     p.ontrack = e => {
@@ -178,6 +178,7 @@ function receive(m) {
       break;
     }
     case 'mac': mac = m; break;
+    case 'players': $('orow').hidden = !m.online.length; $('online').textContent = m.online.join(', '); break;
     case 'picture': level = m.level; showPicture(); break;
     case 'state': showState(m); break;
     case 'source': isTest = m.test; trueDelay = []; $('qrow').hidden = !m.quality; if (m.quality) sendPicture(); if (m.test) note('Showing the test picture'); break;
@@ -346,12 +347,13 @@ let wake = null;
 async function keepScreenOn() { try { wake = await navigator.wakeLock.request('screen'); } catch { /* needs HTTPS */ } }
 
 // Playing alone in a world of one's own, or with others in the shared one, where the name says who you are.
+// The Mac knows which phone this is and keeps its name; the one kept here only fills the form.
 let mode = 'solo', player = '', phone = '';
 try { player = localStorage.player || ''; phone = localStorage.phone || ''; } catch { /* private window */ }
 if (!phone) { phone = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); try { localStorage.phone = phone; } catch { /* private window */ } }
-const NAME = /^[A-Za-z0-9_]{3,16}$/, RULE = '3 to 16 letters, digits or underscores. The world remembers you by this name.';
+const NAME = /^[A-Za-z0-9_]{3,16}$/, RULE = '3 to 16 letters, digits or underscores. The shared world knows you by this name, and it stays this phone\'s.';
 function showWho() { $('who').hidden = !!only || !player; $('who').textContent = `Shared as ${player}. Change`; }
-function askName(why = '') { $('name').value = player; $('nhow').textContent = why ? `${why.replace(/\.$/, '')}.` : RULE; $('nhow').classList.toggle('bad', !!why); $('nsheet').hidden = false; }
+function askName(why = '') { $('name').value = player; $('nhow').textContent = why ? `${why.replace(/\.$/, '')}.` : player ? 'With a new name you start over in the shared world. Your old name stays yours, so you can go back to it.' : RULE; $('nhow').classList.toggle('bad', !!why); $('nsheet').hidden = false; }
 $('shared').addEventListener('click', () => { if (player) begin('shared'); else { askName(); $('name').focus(); } });
 $('who').addEventListener('click', () => { askName(); $('name').focus(); });
 $('nback').addEventListener('click', () => { $('name').blur(); $('nsheet').hidden = true; });
@@ -395,8 +397,11 @@ addEventListener('primordia-back', e => {
 // Is the Mac there? Asked while the start screen shows.
 async function checkMac() {
   if ($('start').hidden || wanted || document.hidden) return;
-  let ok = false; try { ok = (await fetch('manifest.webmanifest', { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(4000) })).ok; } catch { /* not there */ }
+  let me = null;
+  try { const r = await fetch('/api/me', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone }), cache: 'no-store', signal: AbortSignal.timeout(4000) }); if (r.ok) me = await r.json(); } catch { /* not there */ }
+  if (me && me.name && me.name !== player && $('nsheet').hidden) { player = me.name; try { localStorage.player = player; } catch { /* private window */ } showWho(); }
   if ($('start').hidden || wanted || only || said) return;
-  $('sub').textContent = ok ? 'Your Mac is ready' : inApp ? 'Can\'t reach the computer you play on. It may be off or asleep.' : 'Can\'t reach your Mac. Is Tailscale on?'; $('dot').className = 'dot ' + (ok ? 'ok' : 'bad');
+  const ok = !!me, on = ok ? me.online.filter(n => n !== player) : [];
+  $('sub').textContent = on.length ? `${on.join(' and ')} ${on.length > 1 ? 'are' : 'is'} in the shared world` : ok ? 'Your Mac is ready' : inApp ? 'Can\'t reach the computer you play on. It may be off or asleep.' : 'Can\'t reach your Mac. Is Tailscale on?'; $('dot').className = 'dot ' + (ok ? 'ok' : 'bad');
 }
 setInterval(checkMac, 6000); checkMac(); showWho(); look();

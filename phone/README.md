@@ -68,14 +68,16 @@ Without HTTPS the address is the short name, such as `http://my-mac/`. Chrome re
 | Capture | ScreenCaptureKit, up to 60 fps, 1200 lines high in the phone's own shape, with that game's sound. 720 or 540 lines on a weak link, or by choice on the phone |
 | Encoding | Hardware H.264 (VideoToolbox, low-latency mode), Opus sound |
 | Transport | WebRTC through [libdatachannel](https://github.com/paullouisageneau/libdatachannel), behind the `Transport` protocol |
-| Reachability | Web server on 127.0.0.1, published with `tailscale serve` while the app runs. Media goes over UDP bound to the Tailscale address. Never `funnel` |
+| Reachability | Web server on 127.0.0.1, published by name with `tailscale serve` while the app runs, and on the Mac's Tailscale address (port 8081), where only Tailscale addresses get an answer. `serve` would hide which phone calls there. Media goes over UDP bound to the same address. Never `funnel` |
 
 ### Solo and the shared world
 
 The start screen offers two ways to play:
 
-- **Solo** opens the phone's own copy, with its own worlds. One phone at a time: a second one takes over from the first.
-- **Shared world** asks for a name and joins a world everybody shares. The world knows players by their name alone (3 to 16 letters, digits or underscores), so anyone who can open the page can use any name that is not being played.
+- **Solo** opens that phone's own save, with its own worlds. The first phone to play alone gets the "Primordia Phone" instance; every other phone gets a folder in `~/Library/Application Support/Primordia Link/Solo Games/`.
+- **Shared world** joins a world everybody shares. The first time it asks for a name (3 to 16 letters, digits or underscores). After that the name belongs to that phone and no other phone can use it. A phone that changes its name keeps the old one too.
+
+The Mac knows a phone by its device in the Tailscale network, which stays the same until Tailscale is reinstalled or signed out there. The list is in `players.json` in the app's folder. **Players** in the Mac's menu can move a name and save to another phone, for a new or reinstalled one, or forget a name. Neither deletes a save. A phone that comes back within the 5 minutes finds its game still open.
 
 Each shared player gets a game of their own on the Mac, with its own window, sound and line to the phone (`47810` + 1, 2, …), started with Java directly because Prism opens an instance only once. Their folders are in `~/Library/Application Support/Primordia Link/Shared Games/`. They take the mod from the Primordia Phone copy.
 
@@ -169,6 +171,12 @@ node --experimental-websocket phone/test/touch.mjs
 
 ```bash
 node --experimental-websocket phone/test/shots.mjs design picture-of-the-game.png
+```
+
+`players.sh` checks who gets which name and save, without opening a game. It needs `build.sh --blind` first, and takes a real phone's Tailscale address to check that one too.
+
+```bash
+phone/test/players.sh
 ```
 
 `test/fake-game.py` stands in for the mod's side of the touch controls.

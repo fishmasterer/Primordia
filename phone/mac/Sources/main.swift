@@ -32,16 +32,20 @@ func log(_ s: String) { let now = Date(); logQ.async { let l = "\(stamp.string(f
 final class Seat {
     let game: Game?; var session: Session?, phone = "", source = "", leftAt = Date()
     init(_ g: Game?) { game = g }
-    /// Nil for the one who plays alone.
-    var name: String? { (game as? SharedGame)?.name }
+    /// The player's name in the shared world, nil for those who play alone.
+    var name: String? { (game as? SharedGame).flatMap { $0.alone == nil ? $0.name : nil } }
+    var alone: String? { (game as? SharedGame)?.alone }
+    /// What the menu calls it, nil for the main save.
+    var label: String? { (game as? SharedGame).map { $0.alone == nil ? $0.name : "\($0.name) (solo)" } }
     var connected: Bool { session?.connected == true }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let synthetic = CommandLine.arguments.contains("--synthetic"), testWindow = CommandLine.arguments.contains("--test-window")
+    let players = Players()
     let web = WebServer(), tail = Tailscale(), power = Power()
     lazy var standIn = StandInWindow()
-    /// The first is for playing alone and always there. The others are players in the shared world.
+    /// The first is the main save and always there. The others are players in the shared world, or phones with a save of their own.
     lazy var seats = [Seat(synthetic || testWindow || seat != nil ? nil : Game())]
     var solo: Seat { seats[0] }
     /// As many as this Mac can draw; from the third on everybody's picture is softer.
@@ -70,8 +74,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         web.start { [weak self] e in DispatchQueue.main.async { log("web: \(e)"); self?.problem = "Another copy is already running"; self?.updateIcon() } }
         watch(solo)
         if solo.game != nil { // games left open by an earlier run of this app are closed in time too
-            for g in Game.javaProcesses() where g.folder.hasPrefix(SharedGame.games.path + "/") {
-                let n = (g.folder as NSString).lastPathComponent; if SharedGame.allowed(n) { newSeat(SharedGame.spelling(n)).game?.start() }
+            for g in Game.javaProcesses() {
+                let n = (g.folder as NSString).lastPathComponent
+                if g.folder.hasPrefix(SharedGame.games.path + "/"), SharedGame.allowed(n) { newSeat(SharedGame.spelling(n)).game?.start() }
+                if g.folder.hasPrefix(SharedGame.solos.path + "/") { newSeat((try? String(contentsOfFile: g.folder + "/name.txt", encoding: .utf8)) ?? "Player", alone: n).game?.start() }
             }
         }
         power.watch()
@@ -122,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async { [self] in
                 let changed = i?.url != info?.url || i?.ip != info?.ip
                 if changed { log(i.map { "address: \($0.url)" } ?? "tailscale: not running, waiting for it") }
-                info = i
+                info = i; web.open(at: i?.ip)
                 guard let i else { tail.stop(); updateIcon(); return }
                 web.hosts = ["localhost", "127.0.0.1", i.name, String(i.name.split(separator: ".")[0]), i.ip]
                 if seat == nil { if changed { tail.publish(i) } else { tail.keepUp() } }
@@ -131,28 +137,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    func handle(_ r: Request, _ done: @escaping (Response) -> Void) {
-        switch (r.method, r.path) {
-        case ("POST", "/api/offer"):
-            // Requiring JSON makes browsers check with us before another site can send this.
-            guard r.headers["content-type"]?.hasPrefix("application/json") == true else { return done(.text(415, "JSON only")) }
-            guard let ip = info?.ip else { return done(.text(503, "Tailscale is not running on the Mac")) }
-            let j = (try? JSONSerialization.jsonObject(with: r.body)) as? [String: String] ?? [:], phone = String((j["phone"] ?? "").prefix(64))
-            let place: Seat
-            switch find(j, phone) { case .success(let p): place = p; case .failure(let no): return done(.text(409, no.why)) }
-            guard let s = Session(bindAddress: ip, standIn: standIn, synthetic: synthetic, game: place.game) else { return done(.text(503, "Tailscale is not running on the Mac")) }
-            if let old = place.session { old.send(["t": "replaced"]); old.end("another phone took over") }
-            place.session = s; place.phone = phone; s.ceiling = ceiling
-            s.onConnected = { [weak self] in guard let self else { return }; log("phone connected\(place.game?.tag ?? "")"); place.game?.retry(); share(); power.update(streaming: true); updateIcon() }
-            s.onSource = { [weak self] n in place.source = n; self?.updateIcon() }
-            s.onStop = { if place.game?.stays == false { place.game?.close("stopped from the phone") } }
-            s.onEnded = { [weak self, weak s] _ in
-                guard let self, let s, place.session === s else { return }
-                place.session = nil; place.source = ""; place.leftAt = Date(); place.game?.cancelRestart(); share(); power.update(streaming: streaming); updateIcon()
+    /// Which phone is calling. Calls from this Mac itself (tests) go by the random number their page made up. Empty when Tailscale does not know the phone.
+    func identify(_ r: Request, _ token: String, _ then: @escaping (String) -> Void) {
+        let me = info?.ip
+        DispatchQueue.global(qos: .userInitiated).async {
+            let here = r.from == nil || r.from == me, d = here ? nil : Tailscale.device(at: r.from!)
+            DispatchQueue.main.async { [self] in
+                if let d { players.saw("node:" + d.id, d.device); then("node:" + d.id) } else { then(here && !token.isEmpty ? "page:" + token : "") }
             }
-            s.transport.makeOffer { sdp in done(sdp.map { .json(["id": s.id, "sdp": $0]) } ?? .text(500, "Could not start")) }
+        }
+    }
+    var online: [String] { seats.filter(\.connected).compactMap(\.name) }
+
+    func handle(_ r: Request, _ done: @escaping (Response) -> Void) {
+        // Requiring JSON makes browsers check with us before another site can send this.
+        if r.method == "POST", r.headers["content-type"]?.hasPrefix("application/json") != true { return done(.text(415, "JSON only")) }
+        let j = r.method == "POST" ? (try? JSONSerialization.jsonObject(with: r.body)) as? [String: Any] ?? [:] : [:]
+        switch (r.method, r.path) {
+        case ("POST", "/api/me"):
+            identify(r, String((j["phone"] as? String ?? "").prefix(64))) { [self] key in done(.json(["name": players.name(key) ?? "", "online": online])) }
+        case ("POST", "/api/offer"):
+            identify(r, String((j["phone"] as? String ?? "").prefix(64))) { [self] key in offer(j, key, done) }
         case ("POST", "/api/answer"):
-            guard let j = try? JSONSerialization.jsonObject(with: r.body) as? [String: String], let s = seats.compactMap(\.session).first(where: { $0.id == j["id"] }), let a = j["sdp"], s.transport.accept(answer: a) else { return done(.text(400, "Bad answer")) }
+            guard let s = seats.compactMap(\.session).first(where: { $0.id == j["id"] as? String }), let a = j["sdp"] as? String, s.transport.accept(answer: a) else { return done(.text(400, "Bad answer")) }
             done(.json(["ok": true]))
         case ("GET", _), ("HEAD", _):
             let types = ["html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "png": "image/png", "webmanifest": "application/manifest+json"]
@@ -165,22 +172,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
+    func offer(_ j: [String: Any], _ phone: String, _ done: @escaping (Response) -> Void) {
+        guard let ip = info?.ip else { return done(.text(503, "Tailscale is not running on the Mac")) }
+        let place: Seat
+        switch find(j, phone) { case .success(let p): place = p; case .failure(let no): return done(.text(409, no.why)) }
+        guard let s = Session(bindAddress: ip, standIn: standIn, synthetic: synthetic, game: place.game) else { return done(.text(503, "Tailscale is not running on the Mac")) }
+        if let old = place.session { old.send(["t": "replaced"]); old.end("another phone took over") }
+        // One game at a time for each phone: it may have gone from one to the other without a goodbye.
+        for o in seats where o !== place && o.phone == phone { o.session?.end("the phone plays something else") }
+        if let a = j["aspect"] as? Double, a.isFinite { (place.game as? SharedGame)?.shape = min(max(a, 1.5), 2.3) }
+        place.session = s; place.phone = phone; s.ceiling = ceiling
+        s.onConnected = { [weak self] in guard let self else { return }; log("phone connected\(place.game?.tag ?? "")"); place.game?.retry(); share(); power.update(streaming: true); updateIcon() }
+        s.onSource = { [weak self] n in place.source = n; self?.updateIcon() }
+        s.onStop = { if place.game?.stays == false { place.game?.close("stopped from the phone") } }
+        s.onEnded = { [weak self, weak s] _ in
+            guard let self, let s, place.session === s else { return }
+            place.session = nil; place.source = ""; place.leftAt = Date(); place.game?.cancelRestart(); share(); power.update(streaming: streaming); updateIcon()
+        }
+        s.transport.makeOffer { sdp in done(sdp.map { .json(["id": s.id, "sdp": $0]) } ?? .text(500, "Could not start")) }
+    }
+
     // MARK: players
     struct No: Error { let why: String }
-    /// Whose game this phone wants, making a place in the shared world for somebody new.
-    func find(_ j: [String: String], _ phone: String) -> Result<Seat, No> {
-        guard j["mode"] == "shared", solo.game != nil else { return room(besides: solo).map { .failure($0) } ?? .success(solo) }
-        guard let given = j["name"], SharedGame.allowed(given) else { return .failure(No(why: "A name has 3 to 16 letters, digits or underscores")) }
+    /// Whose game this phone wants, making a place for somebody new.
+    func find(_ j: [String: Any], _ phone: String) -> Result<Seat, No> {
+        guard solo.game != nil else { return .success(solo) }
+        if let p = players.problem { return .failure(No(why: p)) }
+        if phone.isEmpty { return .failure(No(why: "The Mac cannot tell which phone this is. Open the page again.")) }
+        guard j["mode"] as? String == "shared" else {
+            let known = players.all[phone]?.solo.flatMap { f in f == Players.main ? solo : seats.first { $0.alone == f } }
+            if let no = room(besides: known, phone) { return .failure(no) }
+            let f = players.solo(phone)
+            return .success(known ?? (f == Players.main ? solo : newSeat(players.name(phone) ?? "Player", alone: f)))
+        }
+        guard let given = j["name"] as? String ?? players.name(phone), SharedGame.allowed(given) else { return .failure(No(why: "A name has 3 to 16 letters, digits or underscores")) }
         // Names that differ only in capitals would be two players to the server, so the first spelling stays.
         let name = SharedGame.spelling(given)
+        if let o = players.owner(name), o != phone { return .failure(No(why: "The name \(name) belongs to another phone. Choose another name.")) }
         let known = seats.first { $0.name?.lowercased() == name.lowercased() }
-        if let k = known, k.session != nil, k.phone != phone || phone.isEmpty { return .failure(No(why: "Someone is already playing as \(k.name ?? name). Choose another name.")) }
-        if let no = room(besides: known) { return .failure(no) }
+        if let k = known, k.session != nil, k.phone != phone { return .failure(No(why: "Someone is already playing as \(name). Choose another name.")) }
+        if let no = room(besides: known, phone) { return .failure(no) }
+        players.claim(name, phone)
         return .success(known ?? newSeat(name))
     }
     /// Why another player does not fit, or nil. Games that nobody plays any more make way.
-    func room(besides s: Seat?) -> No? {
-        let others = seats.filter { $0 !== s && $0.session != nil }
+    func room(besides s: Seat?, _ phone: String) -> No? {
+        let others = seats.filter { $0 !== s && $0.session != nil && $0.phone != phone }
         if others.count >= Self.mostPlayers { return No(why: "The Mac is full: \(Self.mostPlayers) people are playing. Try again later.") }
         // Stage Manager shrinks every window but the one in front, and those cannot be streamed.
         if !others.isEmpty, UserDefaults(suiteName: "com.apple.WindowManager")?.bool(forKey: "GloballyEnabled") == true { return No(why: "Someone is playing. For two at once, Stage Manager has to be off on the Mac.") }
@@ -188,13 +225,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if open.count >= Self.mostPlayers { open.filter { $0.session == nil }.min { $0.leftAt < $1.leftAt }?.game?.close("somebody else wants to play") }
         return nil
     }
-    func newSeat(_ name: String) -> Seat {
+    func newSeat(_ name: String, alone: String? = nil) -> Seat {
         let taken = Set(seats.compactMap { ($0.game as? SharedGame)?.slot })
-        let s = Seat(SharedGame(name: name, slot: (1...9).first { !taken.contains($0) }!)); seats.append(s); watch(s); return s
+        let s = Seat(SharedGame(name: name, slot: (1...99).first { !taken.contains($0) }!, alone: alone)); seats.append(s); watch(s); return s
     }
     func watch(_ s: Seat) { s.game?.changed = { [weak self, weak s] in s?.session?.sendState(); self?.updateIcon() } }
     var ceiling: Level { seats.filter(\.connected).count >= Self.mostPlayers ? .balanced : .sharp }
-    func share() { let c = ceiling; for s in seats { s.session?.ceiling = c } }
+    func share() { let c = ceiling, on = online; for s in seats { s.session?.ceiling = c; s.session?.send(["t": "players", "online": on]) } }
 
     // MARK: menu
     var canRecord: Bool { synthetic || blind || CGPreflightScreenCaptureAccess() }
@@ -222,7 +259,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func gameStatus(_ s: Seat) -> String? {
         guard let game = s.game else { return nil }
-        let its = s.name.map { "\($0)'s game" } ?? "The game"
+        let its = s.label.map { "\($0)'s game" } ?? "The game"
         switch game.state {
         case .stopped: return s !== solo || seats.count > 1 ? nil : streaming ? "The game is closed" : problem == nil && info != nil && canRecord ? "The game opens when a phone connects" : nil
         case .starting: return game.step == "world" ? "The shared world is starting" : "\(its) is starting"
@@ -253,8 +290,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let closable = seats.filter { $0.game?.state == .running && !$0.connected }, there = seats.filter { $0.session != nil }
         if !closable.isEmpty || !there.isEmpty { m.addItem(.separator()) }
-        for s in there { add(m, s.name.map { "Disconnect \($0)" } ?? "Disconnect Phone", #selector(disconnect(_:))).representedObject = s }
-        for s in closable { add(m, s.name.map { "Close \($0)'s Game Now" } ?? "Close Game Now", #selector(closeGame(_:))).representedObject = s }
+        for s in there { add(m, s.label.map { "Disconnect \($0)" } ?? "Disconnect Phone", #selector(disconnect(_:))).representedObject = s }
+        for s in closable { add(m, s.label.map { "Close \($0)'s Game Now" } ?? "Close Game Now", #selector(closeGame(_:))).representedObject = s }
+        addPlayers(m)
         m.addItem(.separator())
         add(m, "Keep Screen Dark While Playing", #selector(toggleDark), Power.darkWhileStreaming)
         add(m, "Keep Screen Dark While Waiting", #selector(toggleWaiting), Power.darkWhileWaiting)
@@ -268,6 +306,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         m.addItem(.separator())
         if !isDev { add(m, "Start at Login", #selector(toggleLogin), SMAppService.mainApp.status == .enabled) }
         add(m, "Quit \(appName)", #selector(quit)).keyEquivalent = "q"
+    }
+    /// Every phone that has a name or a save, with what can be done about it.
+    func addPlayers(_ m: NSMenu) {
+        func title(_ p: Players.Phone) -> String { p.names.first.map { "\($0) (\(p.device.isEmpty ? "unknown phone" : p.device))" } ?? (p.device.isEmpty ? "Unknown phone" : p.device) }
+        let all = players.all.sorted { title($0.value).lowercased() < title($1.value).lowercased() }, sub = NSMenu(); sub.autoenablesItems = false
+        for (key, p) in all where !p.names.isEmpty || p.solo != nil {
+            let one = NSMenu(); one.autoenablesItems = false
+            let busy = { (k: String) in self.seats.contains { $0.phone == k && $0.session != nil } }
+            let to = NSMenu(); to.autoenablesItems = false
+            for (k, q) in all where k != key && !q.device.isEmpty { let i = add(to, title(q), #selector(movePlayer(_:))); i.representedObject = [key, k]; i.isEnabled = !busy(k) }
+            let move = one.addItem(withTitle: "Move to Another Phone", action: nil, keyEquivalent: ""); move.submenu = to; move.isEnabled = !to.items.isEmpty && !busy(key)
+            if let f = p.solo { add(one, "Show Solo Save in Finder", #selector(showSave(_:))).representedObject = f }
+            let i = add(one, "Forget Name (Saves Are Kept)", #selector(forget(_:))); i.representedObject = key; i.isEnabled = !busy(key)
+            sub.addItem(withTitle: title(p), action: nil, keyEquivalent: "").submenu = one
+        }
+        if !sub.items.isEmpty { m.addItem(.separator()); m.addItem(withTitle: "Players", action: nil, keyEquivalent: "").submenu = sub }
+    }
+    @objc func movePlayer(_ i: NSMenuItem) { if let a = i.representedObject as? [String] { players.move(a[0], a[1]) } }
+    @objc func forget(_ i: NSMenuItem) { if let k = i.representedObject as? String { players.forget(k) } }
+    @objc func showSave(_ i: NSMenuItem) {
+        guard let f = i.representedObject as? String else { return }
+        NSWorkspace.shared.open((f == Players.main ? Game.folder.appendingPathComponent("minecraft") : SharedGame.solos.appendingPathComponent(f)).appendingPathComponent("saves"))
     }
     static let warning = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Needs attention")
     /// The address sits under the title, so it can also be read and typed by hand.
