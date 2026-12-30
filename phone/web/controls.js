@@ -76,7 +76,7 @@ function Controls(tell, picture, spark) {
       clearTimeout(f.timer); if (f.button) f.button.classList.remove('on'); fingers.delete(n);
     }
     for (const id of [...held]) if (!keep || id !== keep.id) free(id);
-    pair = null; ring.className = ''; stopWalking(); setSneak(false); setRun(false);
+    pair = null; unring(); stopWalking(); setSneak(false); setRun(false);
   }
   function setSneak(on) { sneaking = on; if (on) hold('key.sneak'); else free('key.sneak'); for (const b of layer.querySelectorAll('[data-id="key.sneak"]')) b.classList.toggle('on', on); }
 
@@ -257,11 +257,14 @@ function Controls(tell, picture, spark) {
 
   // The circle under a finger on the world: a short one for a tap, and one that fills as the block breaks when the game says how far it is (`dig`).
   const digs = () => caps.includes('dig');
-  function ringAt(f) { ring.style.left = `${f.x}px`; ring.style.top = `${f.y}px`; }
+  /** The ring is under a finger on the world for as long as that touches it, in the schemes with taps: the one that breaks something, or else the newest. */
+  let ringed = null;
+  function ringAt(f, x, y) { ringed = f; ring.style.left = `${x}px`; ring.style.top = `${y}px`; if (!ring.className) ring.className = 'on'; }
+  function unring(f) { if (f && f !== ringed) return; ringed = null; ring.className = ''; ring.style.setProperty('--dug', 0); }
   function dug(p) {
-    if (![...fingers.values()].some(f => f.what === 'work' && f.down)) return;
-    if (p >= 1 && !ring.classList.contains('done') && navigator.vibrate) navigator.vibrate(18);
-    ring.style.setProperty('--dug', p); ring.className = p >= 1 ? 'dig done' : p > 0 ? 'dig' : '';
+    if (!ringed || ringed.what !== 'work' || !ringed.down) return;
+    if (p >= 1 && +ring.style.getPropertyValue('--dug') < 1 && navigator.vibrate) navigator.vibrate(18);
+    ring.style.setProperty('--dug', p); ring.className = p > 0 ? 'dig' : 'on';
   }
 
   // Fingers
@@ -297,14 +300,15 @@ function Controls(tell, picture, spark) {
     if (!byArrows && !stick.hidden && !walk && (on || x < innerWidth * 0.4 && y > innerHeight * 0.25 && slotAt(x, y) < 0)) { f.what = 'walk'; startWalking(f); return; }
     f.what = 'look'; f.slot = slotAt(x, y);
     if (taps && f.slot < 0 && game.ctx !== 'helm') { // held still: break or keep hitting what is there
-      ringAt(f); if (!digs()) ring.className = 'on';
-      f.timer = setTimeout(() => { if (f.moved) return; f.what = 'work'; buzz(); if (caps.includes('world_ptr')) ptr(f, 'down', digs() && { held: true }); else { f.id = 'key.attack'; hold(f.id); } }, HOLD);
+      if (!ringed || ringed.what !== 'work') ringAt(f, x, y);
+      f.timer = setTimeout(() => { if (f.moved) return; f.what = 'work'; buzz(); ringAt(f, f.x, f.y); if (caps.includes('world_ptr')) ptr(f, 'down', digs() && { held: true }); else { f.id = 'key.attack'; hold(f.id); } }, HOLD);
     }
   }
   layer.addEventListener('pointerdown', touched);
   layer.addEventListener('pointermove', e => {
     const f = fingers.get(e.pointerId); if (!f) return;
-    const x = e.clientX, y = e.clientY, dx = x - f.x, dy = y - f.y, slop = { button: 12, look: f.slot < 0 && !taps ? 2 : 8, point: 6, work: 12, carry: 4 }[f.what] || 0;
+    const x = e.clientX, y = e.clientY, dx = x - f.x, dy = y - f.y, slop = { button: 12, look: f.slot < 0 && !taps ? 2 : 8, point: 6, work: 4, carry: 4 }[f.what] || 0;
+    if (f === ringed) ringAt(f, x, y);
     if (!f.moved && Math.hypot(x - f.x0, y - f.y0) < slop) return;
     const first = !f.moved; f.moved = true; f.x = x; f.y = y;
     switch (f.what) {
@@ -312,9 +316,9 @@ function Controls(tell, picture, spark) {
       case 'button': if (game.kind === 'wheel') { f.b = 0; tell({ t: 'ptr', p: 'move', ...share(x, y), b: 0 }); break; } // sliding to a choice on the wheel it opened
       // falls through: a thumb that holds a key turns the view as well, to aim while attacking
       case 'look': case 'work':
-        if (f.what === 'look') { clearTimeout(f.timer); ring.className = ''; }
-        if (f.what === 'work' && f.down) { ptr(f, 'move'); ringAt(f); }
-        else if (!first || f.what === 'look') tell({ t: 'look', dx: +(dx * SPEEDS[speed]).toFixed(3), dy: +(dy * SPEEDS[speed]).toFixed(3) }); break;
+        if (f.what === 'look') clearTimeout(f.timer);
+        if (f.what === 'work' && f.down) ptr(f, 'move'); // what breaks is under the finger, and the view turns along
+        if (!first || f.what === 'look') tell({ t: 'look', dx: +(dx * SPEEDS[speed]).toFixed(3), dy: +(dy * SPEEDS[speed]).toFixed(3) }); break;
       case 'pair': if (pair) movePair(); break;
       case 'point': clearTimeout(f.timer); ptr(f, 'move'); break;
       case 'carry': carry(f, x, y); break;
@@ -328,11 +332,11 @@ function Controls(tell, picture, spark) {
       case 'walk': stopWalking(); break;
       case 'button': if (f.id) free(f.id); break;
       case 'look':
-        if (taps) ring.className = ''; if (f.moved || gone) break;
+        unring(f); if (f.moved || gone) break;
         if (f.slot >= 0) { key(`key.hotbar.${f.slot + 1}`, true); key(`key.hotbar.${f.slot + 1}`, false); buzz(); }
-        else if (taps && game.ctx !== 'helm') { ringAt(f); ring.className = 'tap'; if (caps.includes('world_ptr')) { ptr(f, 'down'); ptr(f, 'up'); } else { key('key.use', true); key('key.use', false); } }
+        else if (taps && game.ctx !== 'helm') { if (caps.includes('world_ptr')) { ptr(f, 'down'); ptr(f, 'up'); } else { key('key.use', true); key('key.use', false); } }
         break;
-      case 'work': ring.className = ''; if (f.down) ptr(f, gone ? 'cancel' : 'up'); else free(f.id); break;
+      case 'work': unring(f); if (f.down) ptr(f, gone ? 'cancel' : 'up'); else free(f.id); break;
       case 'point': ptr(f, gone ? 'cancel' : 'up'); break;
       case 'pair': endPair(gone); break;
       case 'carry': saveMine(); break;
