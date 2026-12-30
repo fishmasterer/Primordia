@@ -125,7 +125,7 @@ public final class TidePoolHud {
     private static void tiles(GuiGraphics g, java.util.List<String> parts, dev.primordia.core.genome.Genome body, int step) {
         try (Fine f = Fine.open(g)) {
             int n = parts.size();
-            double x = Math.round(f.w / 2 - (n * TILE + (n - 1) * BETWEEN) / 2.0), y = Math.round(Hud.cardTop() / f.unit) + 14;
+            double x = Math.round(f.w / 2 - (n * TILE + (n - 1) * BETWEEN) / 2.0), y = Math.max(Math.round(Hud.cardTop() / f.unit) + 14, Math.ceil(f.h * 0.165)); // under the page's sign of a weak connection
             f.say(Component.literal(Tidepool.tr("hud.offer")), f.w / 2, y - 11, Fine.NEWS, 0.5);
             double[][] now = new double[n][];
             boolean gone = taken(step);
