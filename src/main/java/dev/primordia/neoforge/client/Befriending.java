@@ -8,6 +8,7 @@ import dev.primordia.neoforge.client.ui.SideBody;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.BefriendPayload;
+import dev.primordia.neoforge.network.WhoRestsPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -17,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import javax.annotation.Nullable;
 import java.util.Arrays;
 
 /**
@@ -78,6 +80,28 @@ public final class Befriending {
         }
     }
 
+    /** A friend that a full party has no place for: who rests is asked once it has its name. */
+    @Nullable private static WhoRestsPayload.Ask rests;
+    private static long restsAt;
+
+    static void asked(WhoRestsPayload.Ask msg) {
+        rests = msg;
+        restsAt = Minecraft.getInstance().level.getGameTime();
+    }
+
+    private static void askWho(Minecraft mc, long now) {
+        // The touch and the name come first; both are told of just after the question.
+        if (rests == null || now - restsAt < 3 || trust != null && now - trustAt <= BodyTalk.TOUCH_TICKS + 34 || mc.screen != null) return;
+        if (now - restsAt > dev.primordia.neoforge.nest.WhoRests.WAITS || !(mc.level.getEntity(rests.creature()) instanceof CreatureEntity c)) {
+            rests = null;
+            return;
+        }
+        if (mc.player.hurtTime > 0) return;
+        trust = null;
+        mc.setScreen(new WhoRestsScreen(rests, c.getName().getString()));
+        rests = null;
+    }
+
     /** Once a client tick. */
     static void tick(Minecraft mc) {
         if (mc.level == null || mc.player == null) {
@@ -85,6 +109,7 @@ public final class Befriending {
             return;
         }
         long now = mc.level.getGameTime();
+        askWho(mc, now);
         int with = ClientState.hud.impressId();
         if (trust != null) {
             if (now - trustAt == BodyTalk.TOUCH_TICKS + 32 && !trust.name().isEmpty() && mc.screen == null && mc.player.hurtTime == 0
@@ -127,6 +152,7 @@ public final class Befriending {
     static void clear() {
         id = -1;
         trust = null;
+        rests = null;
         took = -1;
     }
 

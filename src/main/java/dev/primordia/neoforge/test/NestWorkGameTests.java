@@ -21,6 +21,9 @@ import dev.primordia.neoforge.entity.Nests;
 import dev.primordia.neoforge.job.JobWheel;
 import dev.primordia.neoforge.nest.CreatureMoves;
 import dev.primordia.neoforge.nest.CreatureStorage;
+import dev.primordia.neoforge.nest.BoxMarks;
+import dev.primordia.neoforge.nest.WhoRests;
+import dev.primordia.neoforge.network.OpenCreaturesPayload;
 import dev.primordia.neoforge.nest.NestDawnPay;
 import dev.primordia.neoforge.nest.Fainting;
 import dev.primordia.neoforge.nest.NestJobs;
@@ -31,7 +34,6 @@ import dev.primordia.neoforge.nest.Resident;
 import dev.primordia.neoforge.nest.NestWorkTab;
 import dev.primordia.neoforge.network.LookQueryPayload;
 import dev.primordia.neoforge.network.NestWorkPayload;
-import dev.primordia.neoforge.network.OpenCreaturesPayload;
 import dev.primordia.neoforge.network.OpenWorkPayload;
 import net.minecraft.core.BlockPos;
 import java.util.List;
@@ -1057,6 +1059,68 @@ public final class NestWorkGameTests {
         CreatureEntity out = CreatureStorage.release(p, id, helper.getLevel(), helper.absolutePos(new BlockPos(4, 1, 4)));
         helper.assertTrue(out != null && Math.abs(out.getHealth() / out.getMaxHealth() - 0.75f) < 0.03f, "Comes out as well as it was shown");
         out.discard();
+        helper.succeed();
+    }
+
+    /** The box: swapping two, stars that keep one from being let go, newcomers' marks, and all of it kept in the box and out of it. */
+    @GameTest(template = "floor", batch = "nestbox")
+    public static void theBoxSwapsAndMarks(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 3);
+        ServerPlayer p = owner;
+        var storage = CreatureStorage.get(p.server);
+        int PACK = OpenCreaturesPayload.PACK, BOX = OpenCreaturesPayload.STORAGE;
+        CreatureEntity in = pack(helper, p, Roles.GUARD);
+        java.util.UUID boxed = in.getUUID();
+        BoxMarks.joined(in);
+        helper.assertTrue(dev.primordia.neoforge.entity.Nests.sendHome(p, in), "Sent to the box");
+        helper.assertTrue(boxRow(p, nest, boxed).fresh() && boxRow(p, nest, boxed).marks().days() == 0, "New in the box, and joined today");
+        CreatureMoves.move(p, nest.getBlockPos(), boxed, BOX, OpenCreaturesPayload.SEEN, null);
+        helper.assertTrue(!boxRow(p, nest, boxed).fresh(), "Looked at, it is new no more");
+        CreatureMoves.move(p, nest.getBlockPos(), boxed, BOX, OpenCreaturesPayload.STAR, null);
+        helper.assertTrue(boxRow(p, nest, boxed).star(), "A star");
+        helper.assertTrue("nest.creatures.starred".equals(CreatureMoves.tryMove(p, nest, boxed, BOX, OpenCreaturesPayload.WILD)) && storage.size(p.getUUID()) == 1, "One with a star isn't let go");
+        java.util.List<CreatureEntity> party = new java.util.ArrayList<>();
+        while (CreatureEntity.packSize(p) < CreatureEntity.packLimit(p)) party.add(pack(helper, p, Roles.GUARD));
+        java.util.UUID rests = party.get(0).getUUID();
+        helper.assertTrue("nest.creatures.pack_full".equals(CreatureMoves.tryMove(p, nest, boxed, BOX, PACK)), "The party is full");
+        helper.assertTrue(CreatureMoves.swap(p, nest, boxed, BOX, java.util.UUID.randomUUID()) != null && storage.size(p.getUUID()) == 1, "Not for somebody who isn't there");
+        helper.assertTrue(CreatureMoves.swap(p, nest, java.util.UUID.randomUUID(), BOX, rests) != null && helper.getLevel().getEntity(rests) instanceof CreatureEntity back && back.isOwnedBy(p)
+                && storage.size(p.getUUID()) == 1, "Nobody goes in when nobody comes out");
+        helper.assertTrue(CreatureMoves.swap(p, nest, boxed, BOX, rests) == null, "Swapped");
+        helper.assertTrue(helper.getLevel().getEntity(boxed) instanceof CreatureEntity && boxRow(p, nest, boxed).place() == PACK && boxRow(p, nest, boxed).star(), "It came along, its star too");
+        helper.assertTrue(boxRow(p, nest, rests).place() == BOX && !boxRow(p, nest, rests).fresh() && CreatureEntity.packSize(p) == CreatureEntity.packLimit(p), "The other rests, and is no newcomer");
+        party.forEach(net.minecraft.world.entity.Entity::discard);
+        helper.getLevel().getEntity(boxed).discard();
+        helper.succeed();
+    }
+
+    private static OpenCreaturesPayload.Row boxRow(ServerPlayer p, NestBlockEntity nest, java.util.UUID id) {
+        return CreatureMoves.rows(p, nest).stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    /** A friend won with a full party waits for the player's word: another one rests for it, or it goes into the box itself, and so it does with no word. */
+    @GameTest(template = "floor", batch = "nestwhorests")
+    public static void aFullPartySaysWhoRests(GameTestHelper helper) {
+        nest(helper, 3);
+        ServerPlayer p = owner;
+        var storage = CreatureStorage.get(p.server);
+        java.util.List<CreatureEntity> party = new java.util.ArrayList<>();
+        while (CreatureEntity.packSize(p) < CreatureEntity.packLimit(p)) party.add(pack(helper, p, Roles.GUARD));
+        CreatureEntity one = pack(helper, p, Roles.GUARD), two = pack(helper, p, Roles.GUARD), three = pack(helper, p, Roles.GUARD);
+        WhoRests.begin(one);
+        WhoRests.answer(p, one.getUUID(), party.get(0).getUUID());
+        helper.assertTrue(!WhoRests.waits(one) && one.isAlive() && storage.stored(p.getUUID(), party.get(0).getUUID()).isPresent(), "It comes along and the other rests");
+        WhoRests.begin(two);
+        WhoRests.answer(p, two.getUUID(), null);
+        helper.assertTrue(two.isRemoved() && storage.stored(p.getUUID(), two.getUUID()).isPresent(), "Or it rests itself");
+        WhoRests.begin(three);
+        WhoRests.tick(three);
+        helper.assertTrue(three.isAlive() && WhoRests.waits(three), "It waits");
+        p.moveTo(p.position().add(60, 0, 0));
+        WhoRests.tick(three);
+        helper.assertTrue(three.isRemoved() && storage.stored(p.getUUID(), three.getUUID()).isPresent(), "Left behind, it goes into the box");
+        one.discard();
+        party.forEach(net.minecraft.world.entity.Entity::discard);
         helper.succeed();
     }
 

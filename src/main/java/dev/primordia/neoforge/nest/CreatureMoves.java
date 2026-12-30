@@ -44,7 +44,7 @@ public final class CreatureMoves {
     }
 
     /** {@code p}'s pack nearby, who lives at {@code nest}, and {@code p}'s storage. */
-    static List<Row> rows(ServerPlayer p, NestBlockEntity nest) {
+    public static List<Row> rows(ServerPlayer p, NestBlockEntity nest) {
         List<Row> rows = new ArrayList<>();
         for (CreatureEntity c : pack(p)) rows.add(row(OpenCreaturesPayload.PACK, c).hero(dev.primordia.neoforge.civ.hero.Heroes.of(c).isPresent()));
         rows.addAll(nestRows(p, nest));
@@ -121,12 +121,13 @@ public final class CreatureMoves {
     }
 
     private static boolean inPack(ServerPlayer p, CreatureEntity c) {
-        return c.isAlive() && c.isTame() && c.groupOwner().isEmpty() && c.isOwnedBy(p) && c.order().inPack()
+        return c.isAlive() && c.isTame() && c.groupOwner().isEmpty() && c.isOwnedBy(p) && c.order().inPack() && !WhoRests.waits(c)
                 && c.distanceToSqr(p) <= PACK_RANGE * PACK_RANGE;
     }
 
-    private static Row row(int place, CreatureEntity c) {
-        return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true).service(c.work.days()).might(c.might());
+    static Row row(int place, CreatureEntity c) {
+        return new Row(place, c.getUUID(), c.getName().getString(), c.genome(), c.getHealth() / Math.max(1, c.getMaxHealth()), true).service(c.work.days()).might(c.might())
+                .marks(BoxMarks.of(c.getPersistentData(), c.bond.value(), c.isAlpha(), c.level().getServer()));
     }
 
     /** A saved creature's name: its own, or else its species'. */
@@ -142,7 +143,8 @@ public final class CreatureMoves {
         if (s.bondTimes().length > 0) bond.load(s.bondTimes(), s.want(), s.favourite());
         if (place == OpenCreaturesPayload.STORAGE)
             r = r.health(CreatureStorage.shownHealth(t, dev.primordia.neoforge.clock.WorldClock.now(p.server)));
-        return r.might(dev.primordia.neoforge.entity.Mights.stored(p, r.genome(), bond));
+        boolean alpha = CreatureRecord.rank(t) == dev.primordia.core.progress.StageGoals.Rank.ALPHA.ordinal();
+        return r.might(dev.primordia.neoforge.entity.Mights.stored(p, r.genome(), bond)).marks(BoxMarks.of(t.getCompound(BoxMarks.DATA), bond.value(), alpha, p.server));
     }
 
     private static Row row(int place, CompoundTag t) {
@@ -154,10 +156,14 @@ public final class CreatureMoves {
     }
 
     /** A move from the Creatures tab. Refusals are told on the action bar; the tab is sent again either way. */
-    public static void move(ServerPlayer p, BlockPos pos, UUID id, int from, int to) {
+    public static void move(ServerPlayer p, BlockPos pos, UUID id, int from, int to, @Nullable UUID rests) {
         if (from == to || p.distanceToSqr(pos.getCenter()) > USE_RANGE * USE_RANGE && !dev.primordia.neoforge.civ.HallDoors.covers(p, pos)) return;
         if (!(p.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(p)) return;
-        String refusal = tryMove(p, nest, id, from, to);
+        if (to == OpenCreaturesPayload.SEEN) { // it knows that itself
+            BoxMarks.seen(p, id);
+            return;
+        }
+        String refusal = rests == null ? tryMove(p, nest, id, from, to) : swap(p, nest, id, from, rests);
         if (refusal != null) Notify.bar(p, Notify.Tone.DANGER, refusal);
         open(p, nest);
     }
@@ -244,9 +250,35 @@ public final class CreatureMoves {
         c.clearRestriction();
     }
 
+    /**
+     * Takes one along in the place of another of the pack, which goes into storage. Storage may be full: one goes out as the other
+     * goes in. Nothing has moved when it returns a reason why not.
+     */
+    @Nullable
+    public static String swap(ServerPlayer p, NestBlockEntity nest, UUID id, int from, UUID rests) {
+        if (from != OpenCreaturesPayload.STORAGE && from != OpenCreaturesPayload.NEST || id.equals(rests)) return "nest.creatures.away";
+        String why = mayRest(p, rests);
+        if (why != null) return why;
+        CreatureEntity other = (CreatureEntity) p.serverLevel().getEntity(rests);
+        BlockPos stood = other.blockPosition();
+        CreatureStorage.store(p, other, true);
+        why = tryMove(p, nest, id, from, OpenCreaturesPayload.PACK);
+        if (why != null) CreatureStorage.release(p, rests, p.serverLevel(), stood);
+        return why;
+    }
+
+    /** Why one of the pack can't go into storage now, or null. */
+    @Nullable
+    static String mayRest(ServerPlayer p, UUID id) {
+        if (!(p.serverLevel().getEntity(id) instanceof CreatureEntity c) || !inPack(p, c)) return "nest.creatures.away";
+        return c.bagsHoldItems() ? "nest.creatures.empty_bags" : null;
+    }
+
     /** Does the move; returns null, or the lang key of why it can't be done. */
     @Nullable
     public static String tryMove(ServerPlayer p, NestBlockEntity nest, UUID id, int from, int to) {
+        if (to == OpenCreaturesPayload.STAR) return BoxMarks.star(p, id) ? null : "nest.creatures.away";
+        if (to == OpenCreaturesPayload.WILD && BoxMarks.starred(p, id)) return "nest.creatures.starred";
         if (to == OpenCreaturesPayload.WILD) return Fainting.recovers(p.server, p.getUUID(), id) ? "nest.creatures.recovering" : release(p, nest, id, from);
         if (Fainting.recovers(p.server, p.getUUID(), id)) return "nest.creatures.recovering";
         ServerLevel level = p.serverLevel();

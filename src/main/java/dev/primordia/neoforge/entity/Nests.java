@@ -163,6 +163,7 @@ public final class Nests {
     /** Sends a creature you've befriended into your storage. False if storage is full. */
     public static boolean sendHome(ServerPlayer p, CreatureEntity c) {
         var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+        dev.primordia.neoforge.nest.BoxMarks.fresh(c);
         if (!dev.primordia.neoforge.nest.CreatureStorage.store(p, c, false)) return false;
         Notify.event(p, "pack", c.genome(), "entity.nests.doesn_t_fit_in", c.getName().getString(), storage.size(p.getUUID()), dev.primordia.neoforge.nest.CreatureStorage.CAPACITY);
         return true;

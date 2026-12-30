@@ -13,6 +13,8 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue SCREEN_SHAKE;
     public static final ModConfigSpec.ConfigValue<String> KEY_NAMES_SHOWN;
     public static final ModConfigSpec.BooleanValue LOOK_MORE_KNOWN;
+    public static final ModConfigSpec.ConfigValue<String> BOX_SORT;
+    public static final ModConfigSpec.BooleanValue BOX_BUNCHED;
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> MOMENTS_SEEN;
     public static final ModConfigSpec.BooleanValue INSTINCT_PROMPTS;
     public static final ModConfigSpec.BooleanValue SHIP_OUTLOOK;
@@ -145,6 +147,10 @@ public final class PrimordiaClientConfig {
                 .define("hideBehindWalls", true);
         LOOK_MORE_KNOWN = b.comment("Whether you have held Shift on what you look at. Until then its label says that there is more.")
                 .define("lookMoreKnown", false);
+        BOX_SORT = b.comment("What your creatures' box is sorted by: newest, bond, might or name. The words over the box change it.")
+                .define("boxSort", "newest");
+        BOX_BUNCHED = b.comment("Whether creatures of the same kind lie in one bunch in your box. The switch over the box changes it.")
+                .define("boxBunched", true);
         MOMENTS_SEEN = b.comment("Which staged moments you have seen in which world, so that each is shown in full once. Clear it to see them again.")
                 .defineListAllowEmpty("momentsSeen", java.util.List.of(), () -> "", o -> o instanceof String);
         TIMING_HELP = b.comment("Timing help: extra time to parry or sidestep a creature's hit, in ticks (0, 2 or 4; 20 ticks are a second).",

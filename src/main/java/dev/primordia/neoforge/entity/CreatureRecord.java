@@ -198,6 +198,13 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
                 r.get("nest").get("days").asMap(k -> k.asString(""), v -> v.asInt(0)));
     }
 
+    /** The rank a saved creature had, an ordinal of {@code StageGoals.Rank}. */
+    @SuppressWarnings("unchecked")
+    public static int rank(CompoundTag entityTag) {
+        Dynamic<Tag> in = new Dynamic<>(NbtOps.INSTANCE, recordTag(entityTag));
+        return ((Dynamic<Tag>) SaveFormats.CREATURE.upgrade(in.get(Versioned.FIELD).asInt(0), in)).get("combat").get("rank").asInt(0);
+    }
+
     /** Writes the record into an entity tag under {@value #KEY}. */
     public void write(CompoundTag entityTag, HolderLookup.Provider registries) {
         CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), this)

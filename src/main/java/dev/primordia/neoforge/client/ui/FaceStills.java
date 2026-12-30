@@ -96,21 +96,28 @@ public final class FaceStills {
     }
 
     private static TextureTarget make(Who who, int wide) {
+        return paint(wide, wide, g -> {
+            g.fillGradient(0, 0, wide, wide, TOP, BOTTOM);
+            g.flush();
+            CreaturePortrait.still(g, who, wide);
+        });
+    }
+
+    /** A picture of its own, {@code wide} by {@code high} of its dots. */
+    static TextureTarget paint(int wide, int high, java.util.function.Consumer<GuiGraphics> what) {
         Minecraft mc = Minecraft.getInstance();
         boolean cut = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST); // the screen's, which means nothing here
         if (cut) GlStateManager._disableScissorTest();
         float[] tint = RenderSystem.getShaderColor().clone();
         RenderSystem.setShaderColor(1, 1, 1, 1);
-        TextureTarget to = new TextureTarget(wide, wide, true, Minecraft.ON_OSX);
+        TextureTarget to = new TextureTarget(wide, high, true, Minecraft.ON_OSX);
         to.setFilterMode(GL11.GL_LINEAR);
         to.bindWrite(true);
         RenderSystem.backupProjectionMatrix();
-        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, wide, wide, 0, 1000, ClientHooks.getGuiFarPlane()), VertexSorting.ORTHOGRAPHIC_Z);
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, wide, high, 0, 1000, ClientHooks.getGuiFarPlane()), VertexSorting.ORTHOGRAPHIC_Z);
         try {
             GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-            g.fillGradient(0, 0, wide, wide, TOP, BOTTOM);
-            g.flush();
-            CreaturePortrait.still(g, who, wide);
+            what.accept(g);
             g.flush();
         } finally {
             RenderSystem.restoreProjectionMatrix();

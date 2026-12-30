@@ -4,23 +4,28 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.companion.Bond;
 import dev.primordia.core.diorama.Daylight;
-import dev.primordia.core.editor.BodyReading;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.nest.Box;
 import dev.primordia.core.nest.NestLevels;
 import dev.primordia.core.nest.NestRoles;
+import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.phone.Finger;
+import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.client.editor.EditorStage;
 import dev.primordia.neoforge.client.look.CreatureLooks;
-import dev.primordia.neoforge.client.ui.FaceStills;
+import dev.primordia.neoforge.client.ui.BeastTile;
+import dev.primordia.neoforge.client.ui.BodyStills;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.WorkPips;
 import dev.primordia.neoforge.data.PartDataLoader;
-import dev.primordia.neoforge.network.HeroActionPayload;
 import dev.primordia.neoforge.network.CreatureMovePayload;
+import dev.primordia.neoforge.network.HeroActionPayload;
 import dev.primordia.neoforge.network.NestActionPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload.Row;
@@ -35,8 +40,11 @@ import org.joml.Matrix4f;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static dev.primordia.neoforge.network.OpenCreaturesPayload.NEST;
@@ -44,62 +52,57 @@ import static dev.primordia.neoforge.network.OpenCreaturesPayload.PACK;
 import static dev.primordia.neoforge.network.OpenCreaturesPayload.STORAGE;
 
 /**
- * The Nest's Creatures tab in the thin style (docs/ui-kit.md): the picked creature stands in the Nest and fills the screen, what it is
- * good at is at the top left, and every other one is a small face along the bottom, in the pack, this Nest or storage. Picking a face puts
- * that creature on the stage, so nothing opens over this screen. The bone button moves it to its likeliest place; the words under it
- * are the other things that can be done, and a face can be dragged onto the name of another list. In storage a mark in the "Best at" row sorts by
- * that work. The server checks every move and sends the tab again.
+ * The Nest's Creatures tab: the box (Sky, 30 Dec 2026). Everybody in it stands on a card, whole, in the land it comes from: newcomers
+ * first, then the ones with a star, then the rest in the order you choose, with plain ones of a kind in one bunch. Whoever is picked
+ * stands at the left with all that matters about it and what can be done; your party and those who live here are along the bottom. With a
+ * full party you tap who rests. A card can also be dragged to where it should go. The server checks every move and sends the tab again.
  */
 public class CreaturesScreen extends Screen implements Slides, Busy {
     private OpenCreaturesPayload view;
     @Nullable private UUID selected;
-    /** The list shown, which is the one the picked creature is in. */
-    private int place;
-    /** The first row of faces shown. */
-    private int scroll;
-    /** A creature being dragged to another list: where it was pressed, and whether it has moved far enough to drag. */
+    /** The kind whose bunch is open, or null for all kinds. */
+    @Nullable private String opened;
+    /** What the box shows only: a role, {@link #SWIMS}, {@link #GLIDES} or {@link #ALPHAS}; null for all. Kept while the game runs. */
+    @Nullable private static String good;
+    /** Whether the next one tapped in the party goes to rest, for the picked one to come. */
+    private boolean swapping;
+    /** The first row of the box shown, and the first of those who live here. */
+    private int scroll, homeFrom;
     @Nullable private Row dragging;
     private double pressX, pressY;
     private boolean dragged;
+    /** Newcomers looked at while the tab is open: the server has been told. */
+    private final Set<UUID> met = new HashSet<>();
     /** The creature on the stage: how far it is turned, whether the mouse is turning it, and when it was put there. */
     private float yaw = 210;
     private boolean turning;
     private long landed;
     @Nullable private EditorStage stage;
-    /** What the stage shows: the Nest for those who live in it, open country for the rest. */
     @Nullable private EditorStage.Scene shown;
 
     /** Everything is laid out in fine pixels. */
     private double w, h;
-    private final FinePress[] lists = new FinePress[3];
-    private final FinePress[] moveTo = new FinePress[3];
     private final List<FinePress> pages = new ArrayList<>();
-    private FinePress main, release, makeHome, hero;
+    private final Map<Box.Sort, FinePress> sorts = new java.util.EnumMap<>(Box.Sort.class);
+    private FinePress main, toNest, toBox, release, makeHome, hero, back, bunch;
     /** When Release was first pressed, and for which creature: a second press within {@link #CONFIRM_MS} lets it go. */
     private long releaseArmedAt;
     @Nullable private UUID releaseArmedFor;
     private static final int CONFIRM_MS = 4000;
 
-    private static final int EDGE = 9, STEP = Fine.FRAME + 5, ROW = Fine.FRAME + 6, NEST_PLACES = 6, WHITE = 0xFFFFFAEA, SOFT = 0xFFD9C9A4;
-    /** The first mark of the "Best at" row: strongest first. */
-    private static final String MIGHT = "might";
-    private static final List<String> SORTS = java.util.stream.Stream.concat(java.util.stream.Stream.of(MIGHT), NestRoles.ALL.stream()).toList();
-    /** The role storage is sorted by ({@link #MIGHT} for the strongest first), or null for the order they came; kept while the game runs. */
-    @Nullable private static String bestRole;
-    /** Each place's creatures in the order shown, and each body's ratings and reading, until the view or the sort changes. */
-    private final List<List<Row>> sortedRows = new ArrayList<>();
+    private static final int EDGE = 9, GAP = 5, NEST_PLACES = 6, WHITE = 0xFFFFFAEA, SOFT = 0xFFD9C9A4, GOLD = 0xFFF0C766;
+    private static final String SWIMS = "swims", GLIDES = "glides", ALPHAS = "alpha";
+    private static final List<String> GOOD = java.util.stream.Stream.concat(NestRoles.ALL.stream(), java.util.stream.Stream.of(SWIMS, GLIDES, ALPHAS)).toList();
+
+    /** Worked out once for each view: each creature's ratings and what its body can do, and the box as it is ordered. */
     private final Map<UUID, Map<String, NestRoles.Rating>> rated = new HashMap<>();
-    private final Map<UUID, BodyReading> read = new HashMap<>();
-    private static final String[] MOVE_KEY = {"creatures.to_pack", "creatures.to_nest", "creatures.to_storage"};
-    private static final String[] LIST_KEY = {"creatures.pack", "creatures.nest", "creatures.storage"};
+    private final Map<UUID, Set<String>> able = new HashMap<>();
+    @Nullable private List<Box.Tile<Row>> tiles;
 
     public CreaturesScreen(OpenCreaturesPayload view) {
         super(Component.literal("Creatures"));
         this.view = view;
-        for (Row r : view.rows()) if (r.id().equals(asked)) {
-            place = r.place();
-            pick(r);
-        }
+        for (Row r : view.rows()) if (r.id().equals(asked)) pick(r);
         asked = null;
         if (selected == null) pickFirst();
     }
@@ -117,65 +120,84 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
 
     private void refresh(OpenCreaturesPayload msg) {
         view = msg;
-        sortedRows.clear();
         rated.clear();
-        read.clear();
-        // The creature moved: follow it to its new list, so a second move needs no new pick.
-        int at = -1;
-        for (int p = 0; p < 3; p++) if (rows(p).stream().anyMatch(r -> r.id().equals(selected))) at = p;
-        if (at < 0) pickFirst();
-        else if (at != place) {
-            place = at;
-            landed = Util.getMillis();
-        }
+        able.clear();
+        tiles = null;
+        swapping = false;
+        if (opened != null && rows(STORAGE).stream().noneMatch(r -> kind(r).equals(opened))) opened = null;
+        if (picked() == null) pickFirst();
         follow();
     }
 
-    /** The first creature of the list shown, or else of the first list that has any. */
+    /** The first one in the box, or else whoever is with you or lives here. */
     private void pickFirst() {
-        for (int p : new int[]{place, PACK, NEST, STORAGE}) {
-            if (rows(p).isEmpty()) continue;
-            place = p;
-            pick(rows(p).get(0));
-            return;
-        }
         selected = null;
+        if (!tiles().isEmpty()) stand(tiles().get(0).top());
+        else for (int p : new int[]{PACK, NEST, STORAGE}) if (selected == null && !rows(p).isEmpty()) stand(rows(p).get(0));
     }
 
-    private void pick(Row r) {
+    private void stand(Row r) {
+        if (!r.id().equals(selected)) landed = Util.getMillis();
         selected = r.id();
         yaw = 210;
-        landed = Util.getMillis();
         releaseArmedFor = null;
+        swapping = false;
     }
 
-    private void show(int to) {
-        place = to;
-        scroll = 0;
-        if (!rows(to).isEmpty()) pick(rows(to).get(0));
-        else selected = null;
+    /** Puts one on the stage because the player tapped it: a newcomer is one no more, once the tab is opened again. */
+    private void pick(Row r) {
+        stand(r);
+        if (r.fresh() && r.place() == STORAGE && met.add(r.id())) PacketDistributor.sendToServer(new CreatureMovePayload(view.pos(), r.id(), STORAGE, OpenCreaturesPayload.SEEN));
     }
 
     private List<Row> rows(int of) {
-        if (sortedRows.isEmpty()) {
-            for (int p = 0; p < 3; p++) {
-                List<Row> out = new ArrayList<>();
-                for (Row r : view.rows()) if (r.place() == p) out.add(r);
-                sortedRows.add(p == STORAGE && bestRole != null ? sorted(out) : out);
-            }
-        }
-        return sortedRows.get(of);
+        return view.rows().stream().filter(r -> r.place() == of).toList();
     }
 
-    private List<Row> sorted(List<Row> rows) {
-        if (!bestRole.equals(MIGHT)) return NestRoles.bestAt(rows, this::ratings, bestRole);
-        List<Row> out = new ArrayList<>(rows);
-        out.sort(java.util.Comparator.comparingInt((Row r) -> r.might()).reversed());
-        return out;
+    private static String kind(Row r) {
+        return r.genome().map(Genome::name).orElse("");
+    }
+
+    // ---- the box -------------------------------------------------------------------------------------------------
+
+    private List<Box.Tile<Row>> tiles() {
+        if (tiles != null) return tiles;
+        List<Row> box = rows(STORAGE);
+        Map<UUID, Integer> came = new HashMap<>();
+        for (Row r : box) came.put(r.id(), came.size());
+        return tiles = Box.tiles(box, r -> new Box.Card(kind(r), r.name(), r.marks().bond(), r.might(), came.get(r.id()), r.fresh(), r.star(), !r.alpha() && !r.recovers()), sort(),
+                r -> (opened == null || kind(r).equals(opened)) && (good == null || goodAt(r, good)), opened == null && bunched());
+    }
+
+    private static Box.Sort sort() { return Box.Sort.of(PrimordiaClientConfig.BOX_SORT.get()); }
+
+    private static boolean bunched() { return PrimordiaClientConfig.BOX_BUNCHED.get(); }
+
+    private boolean goodAt(Row r, String at) {
+        if (at.equals(ALPHAS)) return r.alpha();
+        if (at.equals(SWIMS) || at.equals(GLIDES)) return can(r).contains(at.equals(SWIMS) ? Abilities.SWIM : Abilities.GLIDE);
+        NestRoles.Rating rating = ratings(r).get(at);
+        return rating != null && rating.pips() > 1;
+    }
+
+    private Set<String> can(Row r) {
+        return able.computeIfAbsent(r.id(), id -> r.genome().map(g -> Set.copyOf(StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities())).orElse(Set.of()));
     }
 
     private Map<String, NestRoles.Rating> ratings(Row r) {
         return rated.computeIfAbsent(r.id(), id -> r.ratings());
+    }
+
+    /** The box in another order: whoever was picked stays so. */
+    private void again() {
+        tiles = null;
+        scroll = 0;
+        follow();
+    }
+
+    private void openKind(@Nullable String kind) {
+        opened = kind;
+        again();
     }
 
     private int capacity(int of) {
@@ -188,7 +210,7 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
 
     @Nullable
     private Row picked() {
-        for (Row r : rows(place)) if (r.id().equals(selected)) return r;
+        for (Row r : view.rows()) if (r.id().equals(selected)) return r;
         return null;
     }
 
@@ -204,7 +226,8 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
 
     /** Release can't be undone: the first press only arms it, the second lets the creature go. */
     private void pressRelease() {
-        if (!canRelease()) return;
+        Row r = picked();
+        if (r == null || !canRelease(r)) return;
         if (!releaseArmed()) {
             releaseArmedAt = System.currentTimeMillis();
             releaseArmedFor = selected;
@@ -212,30 +235,47 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
         }
         if (!Touch.meant(System.currentTimeMillis() - releaseArmedAt)) return;
         releaseArmedFor = null;
-        PacketDistributor.sendToServer(new CreatureMovePayload(view.pos(), selected, place, OpenCreaturesPayload.WILD));
+        send(r, OpenCreaturesPayload.WILD, null);
     }
 
-    private boolean canRelease() {
+    /** One with a star is never let go: the star has to come off first. */
+    private boolean canRelease(Row r) {
+        return r.here() && !r.star() && !isKin(r) && (r.place() != NEST || view.owner());
+    }
+
+    private void send(Row r, int to, @Nullable UUID rests) {
+        PacketDistributor.sendToServer(new CreatureMovePayload(view.pos(), r.id(), r.place(), to, Optional.ofNullable(rests)));
+    }
+
+    private boolean mayGo(Row r, int to) {
+        if (!r.here() || r.recovers() || r.place() == to || isKin(r)) return false; // kin live at the camp for good
+        return (to != NEST && r.place() != NEST) || view.owner();
+    }
+
+    private boolean canMove(Row r, int to) {
+        return mayGo(r, to) && rows(to).size() < capacity(to);
+    }
+
+    /** Whether it could come along if another one of the party rested. */
+    private boolean canSwap(Row r) {
+        return mayGo(r, PACK) && !canMove(r, PACK) && rows(PACK).stream().anyMatch(Row::here);
+    }
+
+    private void move(Row r, int to) {
+        if (canMove(r, to)) send(r, to, null);
+    }
+
+    /** The gold button: into the party, or out of it. */
+    private void pressMain() {
         Row r = picked();
-        return r != null && r.here() && !isKin(r) && (place != NEST || view.owner());
+        if (r == null) return;
+        if (r.place() == PACK) move(r, STORAGE);
+        else if (canSwap(r)) swapping = !swapping;
+        else move(r, PACK);
     }
 
-    private void move(int to) {
-        if (canMove(to)) PacketDistributor.sendToServer(new CreatureMovePayload(view.pos(), selected, place, to));
-    }
-
-    private boolean canMove(int to) {
-        Row r = picked();
-        if (r == null || !r.here() || place == to || isKin(r)) return false; // kin live at the camp for good
-        if ((to == NEST || place == NEST) && !view.owner()) return false;
-        return rows(to).size() < capacity(to);
-    }
-
-    /** Where the picked creature most likely goes: a resident or a stored one to the pack, a pack member home. */
-    private int likeliest() {
-        if (place == PACK) return view.owner() && canMove(NEST) ? NEST : STORAGE;
-        if (place == NEST) return canMove(PACK) ? PACK : STORAGE;
-        return canMove(PACK) || !view.owner() ? PACK : NEST;
+    private void pressStar(Row r) {
+        send(r, OpenCreaturesPayload.STAR, null);
     }
 
     // ---- layout --------------------------------------------------------------------------------------------------
@@ -249,150 +289,187 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
         NestFrame.at(view.pos());
         pages.clear();
         for (FinePress b : NestFrame.words(NestFrame.TAB_CREATURES, view.pos())) pages.add(addRenderableWidget(b));
-        main = addRenderableWidget(FinePress.plaque("", () -> move(likeliest())));
-        for (int p = 0; p < 3; p++) {
-            int to = p;
-            moveTo[p] = addRenderableWidget(FinePress.word(Tidepool.tr(MOVE_KEY[p]), () -> move(to)));
-        }
+        main = addRenderableWidget(FinePress.gold("", this::pressMain));
+        toNest = addRenderableWidget(FinePress.word(Tidepool.tr("creatures.to_nest"), () -> withPicked(r -> move(r, NEST))));
+        toBox = addRenderableWidget(FinePress.word(Tidepool.tr("creatures.to_storage"), () -> withPicked(r -> move(r, STORAGE))));
+        hero = addRenderableWidget(FinePress.word("", () -> withPicked(r -> PacketDistributor.sendToServer(new HeroActionPayload(HeroActionPayload.Action.ASK, r.id(), "")))));
         release = addRenderableWidget(FinePress.word("", this::pressRelease));
         makeHome = addRenderableWidget(FinePress.word(Tidepool.tr("nest.make_home"), () -> PacketDistributor.sendToServer(new NestActionPayload(view.pos(), NestActionPayload.MAKE_HOME))));
-        hero = addRenderableWidget(FinePress.word("", () -> {
-            if (picked() != null) PacketDistributor.sendToServer(new HeroActionPayload(HeroActionPayload.Action.ASK, selected, ""));
+        for (Box.Sort s : Box.Sort.values()) sorts.put(s, addRenderableWidget(FinePress.word(Tidepool.tr("creatures.sort." + s.id()), () -> {
+            PrimordiaClientConfig.BOX_SORT.set(s.id());
+            again();
+        }).on(() -> sort() == s)));
+        bunch = addRenderableWidget(FinePress.word(Tidepool.tr("creatures.bunch"), () -> {
+            PrimordiaClientConfig.BOX_BUNCHED.set(!bunched());
+            openKind(null);
         }));
-        for (int p = 0; p < 3; p++) {
-            int to = p;
-            lists[p] = addRenderableWidget(FinePress.word("", () -> show(to)).on(() -> place == to));
-        }
+        back = addRenderableWidget(FinePress.word(Tidepool.tr("creatures.all_kinds"), () -> openKind(null)).colour(GOLD));
         layout();
         follow();
     }
 
-    /** Where what is about the picked creature begins, under the row of the Nest's other pages. */
-    private double top() {
-        return 24;
+    private void withPicked(java.util.function.Consumer<Row> what) {
+        Row r = picked();
+        if (r != null) what.accept(r);
     }
+
+    /** Where what is about the picked creature begins, under the row of the Nest's other pages. */
+    private double top() { return 24; }
+
+    /** How wide the left side is, which the picked creature has. */
+    private double left() { return Math.clamp(w * 0.3, 128, 246); }
+
+    /** Where the box begins, and how wide it is. */
+    private double boxX() { return left() + 8; }
+
+    private double boxWide() { return w - EDGE - boxX(); }
+
+    private int cols() { return Math.max(2, (int) ((boxWide() + GAP) / (Math.clamp(h * 0.16, 40, 80) + GAP))); }
+
+    private double tileWide() { return Math.floor(((boxWide() + GAP) / cols() - GAP) * 2) / 2; }
+
+    private double tileHigh() { return Math.round(tileWide() * 0.92) + BeastTile.PLATE; }
+
+    /** A bunch that is open says of each how close it is and how strong. */
+    private double rowHigh() { return tileHigh() + 7 + (opened == null ? 0 : 22); }
+
+    private boolean goodBeside() { return boxWide() >= sortsWide() + 14 + GOOD.size() * 15; }
+
+    private double sortsWide() { return sorts.values().stream().mapToDouble(FinePress::wide).sum() + (sorts.size() - 1) * 9; }
+
+    private double goodX(int i) { return (goodBeside() ? w - EDGE - GOOD.size() * 15 : boxX()) + i * 15 + 3; }
+
+    private double goodY() { return top() + (goodBeside() ? 16 : 30); }
+
+    private double gridY() { return goodY() + 18; }
+
+    private double gridHigh() { return stripY() - 3 - gridY(); }
+
+    private int allRows() { return (tiles().size() + cols() - 1) / cols(); }
+
+    private int rowsShown() { return Math.max(1, (int) ((gridHigh() + 5) / rowHigh())); }
+
+    private int maxScroll() { return Math.max(0, allRows() - rowsShown()); }
+
+    private double tileX(int i) { return boxX() + i % cols() * (tileWide() + GAP); }
+
+    private double tileY(int i) { return gridY() + (i / cols() - scroll) * rowHigh(); }
+
+    private boolean shown(int i) { return i / cols() >= scroll && tileY(i) < stripY() - 14; }
+
+    private int tileAt(double x, double y) {
+        if (y >= gridY() - 2 && y < stripY() - 3) for (int i = 0; i < tiles().size(); i++) if (shown(i) && x >= tileX(i) - 1 && x < tileX(i) + tileWide() + 3 && y >= tileY(i) - 2 && y < tileY(i) + rowHigh() - 3) return i;
+        return -1;
+    }
+
+    private int goodUnder(double x, double y) {
+        for (int i = 0; i < GOOD.size(); i++) if (x >= goodX(i) - 3 && x < goodX(i) + 12 && y >= goodY() - 4 && y < goodY() + 12) return i;
+        return -1;
+    }
+
+    // Along the bottom: the party, and those who live here.
+
+    private int partyPlaces() { return Math.max(rows(PACK).size(), view.packLimit()); }
+
+    private int homePlaces() {
+        if (!view.owner()) return 0;
+        int n = rows(NEST).size();
+        return Math.max(n, view.shell().camp() ? view.nestCapacity() : Math.max(NEST_PLACES, view.nestCapacity()));
+    }
+
+    /** How large the cards along the bottom are: as large as the window's height gives them, and small enough that all of them fit if they can. */
+    private double small() {
+        int n = partyPlaces() + homePlaces();
+        return Math.floor(Math.clamp((w - 2 * EDGE - 14) / Math.max(1, n) - GAP, 26, Math.clamp(h * 0.17, 30, 84)));
+    }
+
+    private double stripY() { return h - small() - 22; }
+
+    private double homeX() { return Math.max(EDGE + partyPlaces() * (small() + GAP) + 14, EDGE + Tidepool.font().width(Tidepool.title(Tidepool.tr("creatures.pack"))) + 50); }
+
+    private int homeShown() { return Math.min(homePlaces(), (int) ((w - EDGE - homeX() + GAP) / (small() + GAP))); }
+
+    private double smallX(int of, int i) { return of == PACK ? EDGE + i * (small() + GAP) : homeX() + (i - homeFrom) * (small() + GAP); }
+
+    private double smallY() { return stripY() + 16; }
+
+    private int smallAt(int of, double x, double y) {
+        if (y < smallY() - 2 || y > h) return -1;
+        int from = of == PACK ? 0 : homeFrom, to = of == PACK ? partyPlaces() : homeFrom + homeShown();
+        for (int i = from; i < to; i++) if (x >= smallX(of, i) - 2 && x < smallX(of, i) + small() + 3) return i;
+        return -1;
+    }
+
+    /** What stands on this spot, wherever it is. */
+    @Nullable
+    private Row rowAt(double x, double y) {
+        int t = tileAt(x, y);
+        if (t >= 0) return tiles().get(t).top();
+        for (int p : new int[]{PACK, NEST}) {
+            int i = smallAt(p, x, y);
+            if (i >= 0 && i < rows(p).size()) return rows(p).get(i);
+        }
+        return null;
+    }
+
+    /** Which list a card dropped there would join, or -1. */
+    private int listAt(double x, double y) {
+        if (y >= stripY()) return x < homeX() - 7 ? PACK : NEST;
+        return x >= boxX() - 4 && y > top() ? STORAGE : -1;
+    }
+
+    // At the left, from the bottom: what can be done, and over it the facts.
+
+    private double wordsY;
+
+    private double statsY() { return wordsY - (h < 230 ? 28 : 40); }
 
     /** Puts the words where they go: what can be done depends on the creature that is picked. */
     private void layout() {
         NestFrame.lay(pages, w);
-
         Row r = picked();
-        int best = likeliest();
-        double y = top();
         main.visible = r != null && !isKin(r);
-        main.active = canMove(best);
-        main.setMessage(Component.literal(Tidepool.tr(MOVE_KEY[best])));
-        main.at(w - EDGE - main.wide(), y);
-        y += main.visible ? Fine.PLAQUE_H + 6 : 0;
-        for (int p = 0; p < 3; p++) {
-            FinePress b = moveTo[p];
-            b.visible = main.visible && p != place && p != best && (p != NEST || view.owner());
-            if (!b.visible) continue;
-            b.active = canMove(p);
-            b.at(w - EDGE - b.wide(), y);
-            y += 13;
+        if (r != null) {
+            main.active = r.place() == PACK ? canMove(r, STORAGE) : canMove(r, PACK) || canSwap(r);
+            main.setMessage(Component.literal(Tidepool.tr(swapping ? "creatures.never_mind" : r.place() == PACK ? "creatures.to_storage" : canSwap(r) ? "creatures.swap" : "creatures.to_pack")));
         }
-        hero.visible = inTown(r);
-        if (hero.visible) {
-            hero.setMessage(Component.literal(Tidepool.tr(r.hero() ? "creatures.hero" : "hero.name")));
-            hero.at(w - EDGE - hero.wide(), y);
-            y += 13;
+        toNest.visible = main.visible && r.place() != NEST && view.owner();
+        toNest.active = r != null && canMove(r, NEST);
+        toBox.visible = main.visible && r.place() == NEST && view.owner();
+        toBox.active = r != null && canMove(r, STORAGE);
+        hero.visible = r != null && r.place() == PACK && r.here() && view.shell().town(); // only heroes go with a player to a battlefield, and any companion could be one
+        if (hero.visible) hero.setMessage(Component.literal(Tidepool.tr(r.hero() ? "creatures.hero" : "hero.name")));
+        release.visible = r != null && canRelease(r);
+        release.setMessage(Component.literal(Tidepool.tr(releaseArmed() ? "creatures.release.confirm" : "creatures.release.word")));
+        double x = EDGE + (main.visible ? main.wide() + 10 : 0), y = 0;
+        List<double[]> at = new ArrayList<>();
+        List<FinePress> words = java.util.stream.Stream.of(toNest, toBox, hero, release).filter(b -> b.visible).toList();
+        for (FinePress b : words) {
+            if (x > EDGE && x + b.wide() > left()) {
+                x = EDGE;
+                y += y == 0 ? 18 : 13;
+            }
+            at.add(new double[] {x, y});
+            x += b.wide() + 10;
         }
-        release.visible = canRelease();
-        if (release.visible) {
-            release.setMessage(Component.literal(Tidepool.tr(releaseArmed() ? "creatures.release.confirm" : "creatures.release.word")));
-            release.at(w - EDGE - release.wide(), y);
-            y += 13;
-        }
+        wordsY = stripY() - 18 - y;
+        main.at(EDGE, wordsY);
+        for (int i = 0; i < words.size(); i++) words.get(i).at(at.get(i)[0], wordsY + at.get(i)[1] + (at.get(i)[1] == 0 ? 3.5 : 0));
+
+        x = boxX();
+        for (FinePress b : sorts.values()) x += b.at(x, top() + 16).wide() + 9;
+        bunch.at(w - EDGE - 22 - bunch.wide(), top() + 1);
+        back.visible = opened != null;
+        back.at(w - EDGE - 30 - bunch.wide() - back.wide(), top() + 1);
         makeHome.visible = view.owner() && !view.shell().home();
-        makeHome.at(w - EDGE - makeHome.wide(), y);
-
-        double x = EDGE;
-        for (int p = 0; p < 3; p++) {
-            lists[p].setMessage(Component.literal(Tidepool.tr(LIST_KEY[p]) + " " + rows(p).size()));
-            lists[p].at(x, listsY());
-            x += lists[p].wide() + 11;
-        }
+        makeHome.at(w - EDGE - makeHome.wide(), stripY() + 4);
     }
 
-    /** Whether this one goes with a player who has a town: only heroes go with them to a battlefield, and any companion could be one. */
-    private boolean inTown(@Nullable Row r) {
-        return r != null && r.place() == PACK && r.here() && view.shell().town();
-    }
-
-    private int columns() {
-        return Math.max(1, (int) ((w - 2 * EDGE + 5) / STEP));
-    }
-
-    /** Places in the list shown, the ones that are free or not open yet counted. */
-    private int places() {
-        int n = rows(place).size();
-        if (place == STORAGE) return n;
-        if (place == NEST && !view.owner()) return 0;
-        return Math.max(n, place == PACK ? view.packLimit() : view.shell().camp() ? view.nestCapacity() : Math.max(NEST_PLACES, view.nestCapacity()));
-    }
-
-    private int allRows() {
-        return Math.max(1, (places() + columns() - 1) / columns());
-    }
-
-    /** Two rows of faces for a long list, where the window has the height for them. */
-    private int rowsShown() {
-        return Math.min(allRows(), h < 220 ? 1 : 2);
-    }
-
-    private double facesY() {
-        return h - 5 - rowsShown() * ROW;
-    }
-
-    private double listsY() {
-        return facesY() - 17;
-    }
-
-    private int maxScroll() {
-        return allRows() - rowsShown();
-    }
-
-    /** Scrolls so that the picked creature's face is on the screen. */
+    /** Scrolls so that the picked creature's card is on the screen. */
     private void follow() {
-        List<Row> rows = rows(place);
-        for (int i = 0; i < rows.size(); i++) if (rows.get(i).id().equals(selected)) scroll = Math.clamp(scroll, Math.max(0, i / columns() - rowsShown() + 1), i / columns());
-        scroll = Math.clamp(scroll, 0, Math.max(0, maxScroll()));
-    }
-
-    private double faceX(int i) {
-        return EDGE + i % columns() * STEP;
-    }
-
-    private double faceY(int i) {
-        return facesY() + (i / columns() - scroll) * ROW;
-    }
-
-    private boolean shown(int i) {
-        return i / columns() >= scroll && i / columns() < scroll + rowsShown();
-    }
-
-    /** The place in the list under a point in fine pixels, or -1. */
-    private int faceAt(double x, double y) {
-        for (int i = 0; i < places(); i++) if (shown(i) && x >= faceX(i) - 2 && x < faceX(i) + Fine.FRAME + 3 && y >= faceY(i) - 3 && y < faceY(i) + ROW - 2) return i;
-        return -1;
-    }
-
-    private double sortX(int i) {
-        return EDGE + font.width(Tidepool.tr("creatures.best_at")) + 6 + i * 13;
-    }
-
-    private double sortY() {
-        return listsY() - 15;
-    }
-
-    private boolean sorts() {
-        return place == STORAGE && rows(STORAGE).size() > 1;
-    }
-
-    private int sortAt(double x, double y) {
-        if (sorts()) for (int i = 0; i < SORTS.size(); i++) if (x >= sortX(i) - 2 && x < sortX(i) + 11 && y >= sortY() - 3 && y < sortY() + 11) return i;
-        return -1;
+        for (int i = 0; i < tiles().size(); i++) for (Row r : tiles().get(i).of()) if (r.id().equals(selected)) scroll = Math.clamp(scroll, Math.max(0, i / cols() - rowsShown() + 1), i / cols());
+        scroll = Math.clamp(scroll, 0, maxScroll());
+        homeFrom = Math.clamp(homeFrom, 0, Math.max(0, homePlaces() - homeShown()));
     }
 
     // ---- input ---------------------------------------------------------------------------------------------------
@@ -404,45 +481,80 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
 
     @Override
     public void busy(Places to) {
-        for (int i = 0; i < places(); i++) if (shown(i)) to.fine(faceX(i) - 2, faceY(i) - 3, Fine.FRAME + 5, ROW + 1);
-        if (sorts()) for (int i = 0; i < SORTS.size(); i++) to.fine(sortX(i) - 2, sortY() - 3, 13, 14);
+        for (int i = 0; i < tiles().size(); i++) if (shown(i)) to.fine(tileX(i), tileY(i), tileWide(), tileHigh());
+        for (int i = 0; i < GOOD.size(); i++) to.fine(goodX(i) - 3, goodY() - 4, 15, 16);
+        for (int i = 0; i < partyPlaces(); i++) to.fine(smallX(PACK, i), smallY(), small(), small());
+        for (int i = homeFrom; i < homeFrom + homeShown(); i++) to.fine(smallX(NEST, i), smallY(), small(), small());
+        if (picked() != null) to.fine(starX() - 4, top() - 4, 17, 17);
+        to.fine(w - EDGE - 20, top() - 3, 20, 14);
+    }
+
+    /** The star stands after the picked one's name. */
+    private double starX() {
+        Row r = picked();
+        return r == null ? 0 : EDGE + font.width(name(r)) + 5;
+    }
+
+    private Component name(Row r) {
+        return Tidepool.title(Tidepool.fitTitle(font, r.name(), (int) left() - EDGE - 18));
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) return true;
         double x = Fine.from(mx), y = Fine.from(my);
-        int sort = sortAt(x, y), at = faceAt(x, y);
-        if (sort >= 0) {
-            bestRole = SORTS.get(sort).equals(bestRole) ? null : SORTS.get(sort);
-            sortedRows.clear();
-            scroll = 0;
-            if (!rows(place).isEmpty()) pick(rows(place).get(0));
-            Tidepool.click();
-            return true;
+        Row now = picked();
+        if (now != null && x >= starX() - 4 && x < starX() + 13 && y >= top() - 4 && y < top() + 12) {
+            pressStar(now);
+            return clicked();
         }
-        if (at >= 0) {
-            if (at >= rows(place).size()) return false;
-            Row r = rows(place).get(at);
-            if (!r.id().equals(selected)) pick(r);
+        if (x >= w - EDGE - 22 && y >= top() - 3 && y < top() + 11) {
+            bunch.onPress();
+            return clicked();
+        }
+        int only = goodUnder(x, y);
+        if (only >= 0) {
+            good = GOOD.get(only).equals(good) ? null : GOOD.get(only);
+            again();
+            return clicked();
+        }
+        Row r = rowAt(x, y);
+        if (r != null) {
+            if (swapping && r.place() == PACK) {
+                swapping = false;
+                if (r.here() && now != null) send(now, PACK, r.id());
+                return clicked();
+            }
+            int t = tileAt(x, y);
+            pick(r);
+            if (t >= 0 && tiles().get(t).bunch()) {
+                openKind(kind(r));
+                return clicked();
+            }
             dragging = r; // it may also be the start of a drag to another list
             pressX = mx;
             pressY = my;
             dragged = false;
-            Tidepool.click();
-            return true;
+            return clicked();
         }
-        turning = picked() != null && y > top() && y < listsY() - 4;
+        turning = now != null && x < left() && y > top() + 24 && y < statsY();
         return turning;
     }
 
-    @Override
-    public dev.primordia.core.phone.Finger.Slide slide(double x, double y, double dx, double dy) {
-        if (Slides.covered(this, x, y)) return dev.primordia.core.phone.Finger.Slide.WHEEL;
-        // Faces are swiped along where there are more than fit; otherwise one can be dragged to another list.
-        return Fine.from(y) >= sortY() && maxScroll() > 0 ? dev.primordia.core.phone.Finger.Slide.WHEEL : dev.primordia.core.phone.Finger.Slide.DRAG;
+    private static boolean clicked() {
+        Tidepool.click();
+        return true;
     }
 
+    @Override
+    public Finger.Slide slide(double x, double y, double dx, double dy) {
+        if (Slides.covered(this, x, y)) return Finger.Slide.WHEEL;
+        double fx = Fine.from(x), fy = Fine.from(y);
+        // Up and down goes through the box where there is more of it; sideways takes a card along.
+        if (listAt(fx, fy) == STORAGE) return maxScroll() > 0 && Math.abs(dy) >= Math.abs(dx) || rowAt(fx, fy) == null ? Finger.Slide.WHEEL : Finger.Slide.DRAG;
+        if (listAt(fx, fy) == NEST && homePlaces() > homeShown() && Math.abs(dx) >= Math.abs(dy)) return Finger.Slide.WHEEL;
+        return Finger.Slide.DRAG;
+    }
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
@@ -460,31 +572,49 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         turning = false;
-        boolean dropped = dragging != null && dragged;
+        Row r = dragged ? dragging : null;
         dragging = null;
         dragged = false;
-        if (!dropped) return super.mouseReleased(mx, my, button);
-        for (int p = 0; p < 3; p++) if (lists[p].isMouseOver(mx, my)) move(p);
+        if (r == null) return super.mouseReleased(mx, my, button);
+        double x = Fine.from(mx), y = Fine.from(my);
+        int to = listAt(x, y);
+        if (to < 0 || to == r.place()) return true;
+        if (to != PACK || !canSwap(r)) {
+            move(r, to);
+            return true;
+        }
+        // Dropped on one of a full party: that one rests. Dropped beside them: say who.
+        Row on = rowAt(x, y);
+        if (on != null && on.here()) send(r, PACK, on.id());
+        else swapping = true;
         return true;
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        if (Fine.from(my) < sortY()) return super.mouseScrolled(mx, my, dx, dy);
-        scroll = Math.clamp(scroll - (int) Math.signum(dy), 0, Math.max(0, maxScroll()));
+        int list = listAt(Fine.from(mx), Fine.from(my)), by = (int) Math.signum(dy != 0 ? dy : dx);
+        if (list == STORAGE) scroll = Math.clamp(scroll - by, 0, maxScroll());
+        else if (list == NEST) homeFrom = Math.clamp(homeFrom - by, 0, Math.max(0, homePlaces() - homeShown()));
+        else return super.mouseScrolled(mx, my, dx, dy);
         return true;
     }
 
-    /** Left and right go along the faces, unless a button has them. */
+    /** Left and right go along the cards of the list the picked one is in, unless a button has them; Escape goes back a step first. */
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && (swapping || opened != null)) {
+            if (swapping) swapping = false;
+            else openKind(null);
+            return clicked();
+        }
         int by = key == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT ? 1 : key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT ? -1 : 0;
-        List<Row> rows = rows(place);
-        if (by == 0 || getFocused() != null || rows.isEmpty()) return super.keyPressed(key, scan, mods);
-        pick(rows.get(Math.floorMod(rows.indexOf(picked()) + by, rows.size())));
+        Row now = picked();
+        if (by == 0 || getFocused() != null || now == null) return super.keyPressed(key, scan, mods);
+        List<Row> along = now.place() == STORAGE ? tiles().stream().map(Box.Tile::top).toList() : rows(now.place());
+        if (along.isEmpty()) return true;
+        pick(along.get(Math.floorMod(Math.max(0, along.indexOf(now)) + by, along.size())));
         follow();
-        Tidepool.click();
-        return true;
+        return clicked();
     }
 
     // ---- drawing -------------------------------------------------------------------------------------------------
@@ -500,39 +630,50 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
         NestFrame.at(view.pos());
         layout();
         Row r = picked();
-        if (r != null && r.genome().isPresent()) onStage(g, r.genome().get());
+        if (r != null && r.genome().isPresent()) onStage(g, r.genome().get(), r.place());
         else Tidepool.scrim(g, width, height);
-        g.fillGradient(0, 0, width, (int) (height * 0.45), 0x5A120B08, 0x00120B08); // so that the words read over flowers and leaves
-        g.fillGradient(0, (int) (height - (h - listsY() + 24) * width / w), width, height, 0x00120B08, 0xC8120B08);
-        List<String> tip = List.of();
+        g.fillGradient(0, 0, width, (int) (height * 0.3), 0x8A120B08, 0x00120B08); // so that the words read over flowers and leaves
+        BodyStills.frame();
+        String tip = "";
         double x = Fine.from(mouseX), y = Fine.from(mouseY);
         try (Fine f = Fine.open(g)) {
+            f.shade(0, statsY() - 30, left() + 1, stripY() - statsY() + 30, 0xB4120B08, true);
+            f.box(left() + 1, top() - 5, w - left(), stripY() - top() + 5, 0xC0160F0B);
+            f.box(0, stripY(), w, h - stripY(), 0xE0120B08);
             if (r != null) about(f, r);
-            else f.say(Component.literal(Tidepool.tr(place == NEST && !view.owner() ? "creatures.not_owner" : "creatures.none")), EDGE, top(), SOFT, 0);
-            if (sorts()) sortRow(f, x, y);
-            tip = faces(f, x, y);
+            else f.say(Component.literal(Tidepool.tr("creatures.none")), EDGE, top(), SOFT, 0);
+            boxHead(f, x, y);
+        }
+        g.enableScissor(0, 0, width, (int) (stripY() * height / h));
+        try (Fine f = Fine.open(g)) {
+            box(f, g, x, y);
+        }
+        g.disableScissor();
+        try (Fine f = Fine.open(g)) {
+            tip = strip(f, g, x, y);
         }
         super.render(g, mouseX, mouseY, partialTick);
         if (dragging != null && dragged) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 300);
             try (Fine f = Fine.open(g)) {
-                for (int p = 0; p < 3; p++) if (p != place && lists[p].isMouseOver(mouseX, mouseY)) f.rule(Fine.from(lists[p].getX()) + 3, listsY() + 9, lists[p].wide());
-                if (dragging.genome().isPresent()) f.framed(FaceStills.Who.of(dragging.genome().get()), "on", x - 10, y - 10);
+                BeastTile.draw(f, g, dragging, "", x - 16, y - 16, 32, 32, BeastTile.How.ON, 1, false, "");
             }
             g.pose().popPose();
             return;
         }
-        int sort = sortAt(x, y);
-        if (sort >= 0) {
-            boolean might = SORTS.get(sort).equals(MIGHT);
-            tip = List.of(might ? Tidepool.tr("creatures.might_sort") : WorkPips.name(SORTS.get(sort)), Tidepool.tr(SORTS.get(sort).equals(bestRole) ? "creatures.best_off" : might ? "creatures.might_tip" : "creatures.best_tip"));
-        } else if (makeHome.visible && makeHome.isMouseOver(mouseX, mouseY)) tip = List.of(Tidepool.tr("nest.make_home"), Tidepool.tr("nest.make_home.tip"), Tidepool.tr("nest.make_home.tip2"));
-        if (!tip.isEmpty()) Tidepool.tooltip(g, font, tip, mouseX, mouseY, width, height);
+        int only = goodUnder(x, y);
+        if (only >= 0) tip = goodName(GOOD.get(only));
+        if (makeHome.visible && makeHome.isMouseOver(mouseX, mouseY)) Tidepool.tooltip(g, font, List.of(Tidepool.tr("nest.make_home"), Tidepool.tr("nest.make_home.tip"), Tidepool.tr("nest.make_home.tip2")), mouseX, mouseY, width, height);
+        else if (!tip.isEmpty()) Tidepool.tooltip(g, font, List.of(tip), mouseX, mouseY, width, height);
+    }
+
+    private static String goodName(String at) {
+        return at.equals(SWIMS) || at.equals(GLIDES) || at.equals(ALPHAS) ? Tidepool.tr("creatures.good." + at) : WorkPips.name(at);
     }
 
     /** The picked creature, dropped onto the ground as it is picked and breathing after that. */
-    private void onStage(GuiGraphics g, Genome genome) {
+    private void onStage(GuiGraphics g, Genome genome, int place) {
         EditorStage.Scene scene = place == NEST ? EditorStage.Scene.NEST : EditorStage.Scene.WIDE;
         if (stage == null || shown != scene) {
             if (stage != null) stage.close();
@@ -546,11 +687,11 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
         var look = CreatureLooks.get(genome, rig);
         var boxes = BodyMesher.build(genome, parts, rig, rig.pose(motion, CreatureRig.FLAT, look.lift()), motion, 0, look.look(), new FaceInput(0, 0, genome.name().hashCode(), false, true));
         double size = rig.viewSize();
-        float scale = (float) (Math.min(height * 0.47, width * 0.4) / size);
+        float scale = (float) (Math.min((statsY() - top() - 26) * 0.8, left() * 0.8) * width / w / size);
         double drop = since < 0.16 ? Math.pow(1 - since / 0.16, 2) * 0.35 * size : 0, give = since < 0.16 || since > 1 ? 0 : Math.exp(-(since - 0.16) * 9) * Math.cos((since - 0.16) * 26) * 0.08;
         PoseStack ps = g.pose();
         ps.pushPose();
-        ps.translate(width * (w < 360 ? 0.55f : 0.5f), height * (rowsShown() > 1 ? 0.62f : 0.7f), 150);
+        ps.translate(left() * 0.5 * width / w, (statsY() - 10) * height / h, 150);
         ps.scale(scale, scale, -scale);
         ps.mulPose(Axis.ZP.rotationDegrees(180));
         ps.mulPose(Axis.XP.rotationDegrees(-9));
@@ -566,79 +707,147 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
 
     private final Map<Genome, CreatureRig> rigs = new HashMap<>();
 
-    /** Its name, its species or what ails it, what it works best at, and how it does against a zombie. */
+    /** Its name, where it comes from or what ails it, how close it is to you, its health and Might, and what it is good at. */
     private void about(Fine f, Row r) {
         double y = top();
-        int room = (int) (w - 2 * EDGE - 95);
-        f.say(Tidepool.title(Tidepool.fitTitle(font, r.name(), room)), EDGE, y, WHITE, 0);
-        String kind = r.genome().map(Genome::name).orElse("");
-        String state = r.recovers() ? Tidepool.tr(r.clock() < 0 ? "creatures.recovers_hungry" : "creatures.recovers", clock(r)) : !r.here() ? Tidepool.tr("creatures.far", kind) : isKin(r) ? Tidepool.tr("creatures.kin_of", kind) : kind;
-        f.say(Component.literal(Tidepool.fit(font, state, room)), EDGE, y += 12, r.recovers() ? Fine.THEM_TEXT : SOFT, 0);
-        y += 15;
-        for (NestRoles.Rating best : NestRoles.best(ratings(r), 2)) {
-            String name = WorkPips.name(best.role());
-            f.icon("role_" + best.role(), EDGE, y);
-            f.say(Component.literal(name), EDGE + 10, y, WHITE, 0);
-            f.pips(best.pips(), Math.max(NestRoles.MAX_PIPS, best.pips()), Fine.GOLD, EDGE + 15 + font.width(name), y + 1.5);
-            y += 12;
+        int room = (int) left() - EDGE;
+        f.say(name(r), EDGE, y, WHITE, 0);
+        BeastTile.star(f, starX(), y, r.star());
+        y += 12;
+        for (var line : font.getSplitter().splitLines(origin(r), room, net.minecraft.network.chat.Style.EMPTY)) {
+            f.say(Component.literal(line.getString()), EDGE, y, r.recovers() ? Fine.THEM_TEXT : SOFT, 0);
+            y += 10;
         }
-        if (r.genome().isEmpty()) return;
-        BodyReading in = read.computeIfAbsent(r.id(), id -> BodyReading.companion(StatCalculator.profile(r.genome().get(), PartDataLoader.INSTANCE).stats()));
-        y = fact(f, "attack", in.kills() > 99 ? Tidepool.tr("editor.plays.harmless") : Tidepool.tr(in.kills() == 1 ? "creatures.kills_one" : "creatures.kills", in.kills()), y);
-        y = fact(f, "health", Tidepool.tr(in.survives() == 1 ? "creatures.survives_one" : "creatures.survives", in.survives()), y);
-        if (inTown(r)) fact(f, "role_guard", Tidepool.tr(r.hero() ? "creatures.fields" : "creatures.stays"), y);
-    }
-
-    private double fact(Fine f, String icon, String text, double y) {
-        f.icon(icon, EDGE, y);
-        f.say(Component.literal(text), EDGE + 10, y, SOFT, 0);
-        return y + 12;
-    }
-
-    private void sortRow(Fine f, double mx, double my) {
-        double y = sortY();
-        f.say(Component.literal(Tidepool.tr("creatures.best_at")), EDGE, y, SOFT, 0);
-        int hot = sortAt(mx, my);
-        for (int i = 0; i < SORTS.size(); i++) {
-            boolean on = SORTS.get(i).equals(bestRole);
-            f.alpha(on || i == hot || bestRole == null ? 1 : 0.55);
-            f.icon(SORTS.get(i).equals(MIGHT) ? "attack" : "role_" + SORTS.get(i), sortX(i), y);
-            f.alpha(1);
-            if (on) f.rule(sortX(i), y + 9, 8);
+        y = statsY();
+        Bond.Tier tier = Bond.Tier.of(r.marks().bond());
+        String close = Tidepool.tr("journal.pack.tier." + tier.id()), of = Tidepool.tr("creatures.bond_of", r.marks().bond(), Bond.MAX);
+        f.icon("heart_social", EDGE, y);
+        f.say(Component.literal(close), EDGE + 11, y, WHITE, 0);
+        f.say(Component.literal(of), left(), y, SOFT, 1);
+        double from = EDGE + 62, to = left() - font.width(of) - 6;
+        if (to - from > 12) f.bar(4, from, y + 2, (int) (to - from), Fine.GOLD, r.marks().bond() / (double) Bond.MAX);
+        y += 12;
+        double half = EDGE + 62;
+        f.icon("health", EDGE, y);
+        if (r.health() >= 0 && r.health() < 0.99) f.bar(4, EDGE + 11, y + 2, 38, r.health() < 0.5 ? Fine.THEM : Fine.YOU, r.health());
+        else f.say(Component.literal(Tidepool.tr("creatures.healthy")), EDGE + 11, y, WHITE, 0);
+        if (r.might() > 0) {
+            f.icon("attack", half, y);
+            f.say(Component.literal(Tidepool.tr("creatures.might", r.might())), half + 11, y, WHITE, 0);
+        }
+        if (h < 230) return;
+        y += 12;
+        double x = EDGE;
+        for (NestRoles.Rating best : NestRoles.shown(ratings(r))) {
+            String does = WorkPips.name(best.role());
+            int pips = Math.max(NestRoles.MAX_PIPS, best.pips()), wide = 11 + font.width(does) + 4 + pips * 5;
+            if (x > EDGE && x + wide > left()) break;
+            f.icon("role_" + best.role(), x, y);
+            f.say(Component.literal(does), x + 11, y, WHITE, 0);
+            f.pips(best.pips(), pips, Fine.GOLD, x + 15 + font.width(does), y + 1.5);
+            x += wide + 9;
         }
     }
 
-    /** The faces of the list shown. Returns the words for the one under the mouse. */
-    private List<String> faces(Fine f, double mx, double my) {
-        List<Row> rows = rows(place);
-        int hot = dragged ? -1 : faceAt(mx, my);
-        for (int i = scroll * columns(); i < Math.min(places(), (scroll + rowsShown()) * columns()); i++) {
-            double x = faceX(i), y = faceY(i);
-            if (i >= rows.size()) {
-                f.frame("room", x, y);
-                if (place == NEST && i >= view.nestCapacity()) f.icon("lock", x + 7, y + 7);
-                continue;
+    /** "Calpid from the plains. With you for 23 days.", or what keeps it. */
+    private static String origin(Row r) {
+        String kind = kind(r);
+        if (r.recovers()) return Tidepool.tr(r.clock() < 0 ? "creatures.recovers_hungry" : "creatures.recovers", clock(r));
+        if (!r.here()) return Tidepool.tr("creatures.far", kind);
+        int days = r.marks().days();
+        String from = r.marks().land().isEmpty() ? kind : Tidepool.tr("creatures.from", kind, Tidepool.tr("creatures.land." + r.marks().land()));
+        if (r.alpha()) from = Tidepool.tr("creatures.alpha", from);
+        return days < 0 ? from : from + ". " + (days == 0 ? Tidepool.tr("creatures.joined_today") : days == 1 ? Tidepool.tr("creatures.joined_yesterday") : Tidepool.tr("creatures.joined_days", days));
+    }
+
+    private void boxHead(Fine f, double mx, double my) {
+        double y = top();
+        int all = rows(STORAGE).size();
+        String title = opened == null ? Tidepool.tr("creatures.storage") : opened;
+        String count = opened == null ? Tidepool.tr("creatures.count", all, view.storageCapacity()) : Tidepool.tr("creatures.count_kind", rows(STORAGE).stream().filter(r -> kind(r).equals(opened)).count());
+        double until = (back.visible ? back.left() : bunch.left()) - 6;
+        Component said = Tidepool.title(Tidepool.fitTitle(font, title, (int) (until - boxX())));
+        f.say(said, boxX(), y, WHITE, 0);
+        double x = boxX() + font.width(said) + 7;
+        if (x + font.width(count) < until) f.say(Component.literal(count), x, y + 1, SOFT, 0);
+        x = w - EDGE - 18;
+        boolean on = bunched();
+        f.box(x - 0.5, y - 0.5, 19, 11, 0xFF1A110B);
+        f.box(x, y, 18, 10, on ? 0xFF8FD08A : 0xFF5A4A36);
+        f.box(on ? x + 9 : x + 1, y + 1, 8, 8, 0xFFF7EDD6);
+
+        int hot = goodUnder(mx, my);
+        for (int i = 0; i < GOOD.size(); i++) {
+            String at = GOOD.get(i);
+            boolean chosen = at.equals(good);
+            f.box(goodX(i) - 2.5, goodY() - 2.5, 13, 13, chosen ? GOLD : i == hot ? 0xFFF7EDD6 : 0xFF3A2A1C);
+            f.box(goodX(i) - 2, goodY() - 2, 12, 12, chosen ? 0xFF5A3E1E : 0xFF241A12);
+            f.icon(at.equals(SWIMS) ? "moisture" : at.equals(GLIDES) ? "jump" : at.equals(ALPHAS) ? "crown" : "role_" + at, goodX(i), goodY());
+        }
+    }
+
+    private void box(Fine f, GuiGraphics g, double mx, double my) {
+        if (tiles().isEmpty()) {
+            double y = gridY() + 4;
+            for (var line : font.getSplitter().splitLines(Tidepool.tr(good != null ? "creatures.none_good" : "creatures.box_empty"), (int) boxWide(), net.minecraft.network.chat.Style.EMPTY)) {
+                f.say(Component.literal(line.getString()), boxX(), y, SOFT, 0);
+                y += 11;
             }
-            Row r = rows.get(i);
-            boolean on = r.id().equals(selected);
-            if (on) y -= 2;
-            f.alpha(r.here() ? 1 : 0.55);
-            if (r.genome().isPresent()) f.framed(FaceStills.Who.of(r.genome().get()), on ? "on" : i == hot ? "hot" : "", x, y);
-            else f.frame(on ? "on" : i == hot ? "hot" : "", x, y);
-            f.alpha(1);
-            if (r.recovers() && i != hot) f.say(Component.literal(clock(r)), x + Fine.FRAME / 2.0, y + 13, Fine.THEM_TEXT, 0.5);
-            else if (r.health() >= 0 && r.health() < 0.99) f.bar(4, x + 0.5, y + Fine.FRAME + 1, Fine.FRAME - 2, r.health() < 0.5 ? Fine.THEM : Fine.YOU, r.health());
-            if (!r.role().isEmpty()) f.icon("role_" + r.role(), x + Fine.FRAME - 6, y - 2);
+            return;
         }
-        if (maxScroll() > 0) f.say(Component.literal(Tidepool.tr("creatures.rows", scroll + 1, maxScroll() + 1)), w - EDGE, listsY(), SOFT, 1);
-        if (hot < 0) return List.of();
-        if (hot < rows.size()) { // only its name: the rest shows when it is picked
-            Component name = Component.literal(rows.get(hot).name());
-            double half = Tidepool.font().width(name) / 2.0;
-            f.say(name, Math.clamp(faceX(hot) + Fine.FRAME / 2.0, EDGE + half, Math.max(EDGE + half, w - EDGE - half)), faceY(hot) + 13, 0xFFFFFAEA, 0.5);
-            return List.of();
+        int hot = dragged ? -1 : tileAt(mx, my);
+        for (int i = scroll * cols(); i < tiles().size() && shown(i); i++) {
+            Box.Tile<Row> t = tiles().get(i);
+            Row r = t.top();
+            boolean on = t.of().stream().anyMatch(o -> o.id().equals(selected));
+            double x = tileX(i), y = tileY(i);
+            BeastTile.draw(f, g, r, t.bunch() ? kind(r) : r.name(), x, y, tileWide(), tileHigh(), on ? BeastTile.How.ON : i == hot ? BeastTile.How.HOT : BeastTile.How.PLAIN, t.of().size(), r.fresh(), r.recovers() ? clock(r) : "");
+            if (opened == null) continue;
+            Bond.Tier tier = Bond.Tier.of(r.marks().bond());
+            y += tileHigh() + 2;
+            f.icon("heart_social", x, y);
+            f.say(Component.literal(Tidepool.tr("journal.pack.tier." + tier.id())), x + 10, y, tier == Bond.Tier.DEVOTED ? GOLD : SOFT, 0);
+            f.icon("attack", x, y + 10);
+            f.say(Component.literal(String.valueOf(r.might())), x + 10, y + 10, SOFT, 0);
         }
-        return List.of(place == NEST && hot >= view.nestCapacity() ? Tidepool.tr("creatures.locked", levelOpening(hot)) : Tidepool.tr("creatures.free_place"));
+        if (maxScroll() > 0) { // how far down it is
+            double tall = gridHigh() * rowsShown() / allRows(), at = gridY() + (gridHigh() - tall) * scroll / maxScroll();
+            f.box(w - 5, gridY(), 2, gridHigh(), 0x60F7EDD6);
+            f.box(w - 5, at, 2, tall, 0xFFC9B894);
+        }
+    }
+
+    /** The party and those who live here. Returns the words for the place under the mouse, if it is a free one. */
+    private String strip(Fine f, GuiGraphics g, double mx, double my) {
+        String tip = "";
+        double y = stripY() + 4;
+        if (swapping) f.say(Tidepool.title(Tidepool.fitTitle(font, Tidepool.tr("creatures.who_rests"), (int) (w - 2 * EDGE))), EDGE, y, GOLD, 0);
+        for (int p : new int[]{PACK, NEST}) {
+            if (p == NEST && !view.owner()) break;
+            List<Row> rows = rows(p);
+            double x0 = p == PACK ? EDGE : homeX();
+            if (!swapping) {
+                Component title = Tidepool.title(Tidepool.tr(p == PACK ? "creatures.pack" : "creatures.nest"));
+                f.say(title, x0, y, WHITE, 0);
+                f.say(Component.literal(Tidepool.tr("creatures.count", rows.size(), capacity(p))), x0 + font.width(title) + 6, y + 1, SOFT, 0);
+            }
+            int hot = dragged ? -1 : smallAt(p, mx, my), from = p == PACK ? 0 : homeFrom, to = p == PACK ? partyPlaces() : homeFrom + homeShown();
+            for (int i = from; i < to; i++) {
+                double x = smallX(p, i);
+                if (i >= rows.size()) {
+                    boolean locked = p == NEST && i >= view.nestCapacity();
+                    BeastTile.free(f, x, smallY(), small(), small(), locked);
+                    if (i == hot) tip = locked ? Tidepool.tr("creatures.locked", levelOpening(i)) : Tidepool.tr("creatures.free_place");
+                    continue;
+                }
+                Row r = rows.get(i);
+                boolean asked = swapping && p == PACK && r.here();
+                BeastTile.draw(f, g, r, small() >= 42 ? r.name() : "", x, smallY(), small(), small(), asked ? BeastTile.How.ASKED : r.id().equals(selected) ? BeastTile.How.ON : i == hot ? BeastTile.How.HOT : BeastTile.How.PLAIN, 1, false,
+                        r.recovers() ? clock(r) : "");
+                if (i == hot && small() < 42) tip = r.name();
+            }
+        }
+        return tip;
     }
 
     /** How long a recovering creature still needs: whole minutes, seconds at the end. */

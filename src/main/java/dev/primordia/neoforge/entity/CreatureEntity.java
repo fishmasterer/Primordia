@@ -822,6 +822,7 @@ public class CreatureEntity extends TamableAnimal {
             return;
         }
         tame(player);
+        dev.primordia.neoforge.nest.BoxMarks.joined(this);
         // Joining your pack, you learn a part of it; then it moults one every few days while fed (loot, step 2).
         dev.primordia.neoforge.remains.BodyStudy.shed(player, this);
         moultDay = dev.primordia.neoforge.clock.WorldClock.day(player.server);
@@ -832,7 +833,7 @@ public class CreatureEntity extends TamableAnimal {
         level().broadcastEntityEvent(this, (byte) 7);
         playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.8f, 1.2f);
         for (var p : genome.parts()) if (!apexOnly(p.partId())) Progression.unlockPart(player, p.partId());
-        if (full) Nests.sendHome(player, this);
+        if (full) dev.primordia.neoforge.nest.WhoRests.ask(player, this);
         else dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
     }
 
@@ -3916,6 +3917,8 @@ public class CreatureEntity extends TamableAnimal {
         }
         if (!level().isClientSide && recentMeals > 0 && dev.primordia.neoforge.util.Ticks.every(this, 1200)) recentMeals--;
         if (!level().isClientSide && dev.primordia.neoforge.util.Ticks.every(this, 20)) {
+            dev.primordia.neoforge.nest.WhoRests.tick(this);
+            if (isRemoved()) return;
             float g = (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks);
             if (Math.abs(g - entityData.get(GROWTH)) > 0.005f) entityData.set(GROWTH, g);
         }
@@ -4091,6 +4094,7 @@ public class CreatureEntity extends TamableAnimal {
         boolean specialist = d != Diet.OMNIVORE; // a specialist loves the one kind of food it eats
         if (getRandom().nextDouble() < CompanionRules.befriendChance(loved, specialist, nutrition, befriendTries)) {
             tame(player);
+            dev.primordia.neoforge.nest.BoxMarks.joined(this);
             setOrder(Order.FOLLOW);
             setTarget(null);
             getNavigation().stop();
@@ -4099,7 +4103,7 @@ public class CreatureEntity extends TamableAnimal {
             if (!full) dev.primordia.neoforge.util.Notify.event(player, "pack", genome(), Notify.text("entity.creature_entity.has_befriended", getName().getString())
                     .withStyle(net.minecraft.ChatFormatting.GREEN));
             dev.primordia.neoforge.social.Social.impressed(player, this); // the gift route pays like the display route
-            if (full) Nests.sendHome(player, this); // after Social.impressed, which needs it in the world
+            if (full) dev.primordia.neoforge.nest.WhoRests.ask(player, this); // after Social.impressed, which needs it in the world
         } else {
             befriendTries++;
             level().broadcastEntityEvent(this, (byte) 6); // smoke
