@@ -35,6 +35,9 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue GLOW_LIGHT;
     public static final ModConfigSpec.ConfigValue<String> MOODS_LEARNED;
     public static final ModConfigSpec.BooleanValue PLANET_COMPASS, PHONE_COORDS;
+    /** How late this player's taps are in a song match, in milliseconds ({@code client.SongClient}), at a computer and on a phone. */
+    public static final ModConfigSpec.IntValue SONG_DELAY, SONG_DELAY_PHONE;
+    public static final int SONG_DELAY_UNSET = -1000;
 
     public static final ModConfigSpec.EnumValue<CreatureGraphics> CREATURE_GRAPHICS;
     /** Whether the world's bodies are posed on several threads and drawn together ({@code BodyQueue}). */
@@ -122,6 +125,8 @@ public final class PrimordiaClientConfig {
                 "Off: they still keep the dark from hiding names and spoiling your aim.").define("glowLight", true);
         MOODS_LEARNED = b.comment("How often you have answered each mood of a wild creature well (it stops at 3, and then the line about it stays away). Clear it to see the lines again.")
                 .define("moodsLearned", "");
+        SONG_DELAY = b.comment("How many milliseconds late your taps are in a song match at a computer, from its timing test. -1000: not tested yet.").defineInRange("songDelay", SONG_DELAY_UNSET, -1000, 1000);
+        SONG_DELAY_PHONE = b.comment("The same on a phone.").defineInRange("songDelayPhone", SONG_DELAY_UNSET, -1000, 1000);
         PLANET_COMPASS = b.comment("Show the compass strip at the top of the screen while you walk a planet, and everywhere while you play on a phone.").define("planetCompass", true);
         PHONE_COORDS = b.comment("On a phone, keep your coordinates on the screen under the compass. The pause menu has a button for it.").define("phoneCoordinates", false);
         POOL_VIEW = b.comment("As a Spawnling, see only a short way through murky water in a narrow view, both widening as you grow, and rise into bright light when you crawl out.",

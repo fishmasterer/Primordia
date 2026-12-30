@@ -382,7 +382,8 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
                 && level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity it && it.tribe().isPresent()) {
             // An instrument used on your own Totem: practice the songs (the rhythm game, with no stakes).
             var led = Tribes.ledBy(ip).filter(x -> x.id().equals(it.tribe().get()));
-            if (led.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            if (led.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; // which asks who is near
+            if (SongMatches.invited(ip) ? SongMatches.join(ip) : SongMatches.ask(ip, true, null)) return ItemInteractionResult.SUCCESS;
             RivalMusic.practice(ip, led.get(), lower(state, pos));
             return ItemInteractionResult.SUCCESS;
         }
@@ -421,12 +422,14 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             Tribes.openScreen(p, t);
             return InteractionResult.SUCCESS;
         }
+        if (SongMatches.invited(p) && SongMatches.join(p)) return InteractionResult.SUCCESS;
         if (!mayLive(p, t)) {
             // Another player tribe's chief: the two tribes meet (rival multiplayer step 9).
             if (Tribes.leadsTribe(p) && TribeSavedData.get(p.server).get(t.tribe().get()).isPresent()) {
                 TribeRivalry.visit(p, t.tribe().get());
                 return InteractionResult.SUCCESS;
             }
+            if (SongMatches.ask(p, false, null)) return InteractionResult.SUCCESS;
             Notify.bar(p, Notify.Tone.NOTE, "tribe.totem_block.this_totem_belongs_another");
             return InteractionResult.SUCCESS;
         }

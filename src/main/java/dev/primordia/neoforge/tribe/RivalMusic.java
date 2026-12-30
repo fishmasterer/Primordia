@@ -258,6 +258,7 @@ public final class RivalMusic {
         }
         ServerLevel level = Rivals.levelOf(p.server, r.camp().dim());
         if (level == null) return true;
+        if (SongMatches.playing(p.getUUID())) return true;
         List<Call> calls = new ArrayList<>(lessons(p));
         for (Pattern x : RhythmRules.pick(wanted.size(), r.seed(), r.trials().passed(), WorldClock.day(p.server)))
             calls.add(new Call(x, x.level().step, 0));
@@ -294,7 +295,7 @@ public final class RivalMusic {
      * stand for. Returns true if it started.
      */
     public static boolean practice(ServerPlayer p, Tribe t, BlockPos totem) {
-        if (Songs.of(p.getUUID()).isPresent()) {
+        if (Songs.of(p.getUUID()).isPresent() || SongMatches.playing(p.getUUID())) {
             Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.already_playing");
             return false;
         }
@@ -350,7 +351,7 @@ public final class RivalMusic {
      * otherwise it may answer a home camp's call. Returns false if it did nothing special.
      */
     public static boolean played(ServerPlayer p, Instrument inst) {
-        if (Songs.of(p.getUUID()).isEmpty()) return dev.primordia.neoforge.home.HomeCamps.played(p, inst);
+        if (Songs.of(p.getUUID()).isEmpty() && !SongMatches.playing(p.getUUID())) return dev.primordia.neoforge.home.HomeCamps.played(p, inst);
         phrase(p.serverLevel(), p.position(), inst, 1.0f);
         return true;
     }

@@ -1824,6 +1824,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_wagers} (Wagers): what two players put into a song match, until each has what is theirs. */
+    public static final Migrations<CompoundTag> WAGERS = Versioned.nbt("wagers")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_battlefields} (FieldBook): what each square of the map a battle was fought on is like. */
     public static final Migrations<CompoundTag> BATTLEFIELDS = Versioned.nbt("battlefields")
             .step(0, Versioned.introduced())

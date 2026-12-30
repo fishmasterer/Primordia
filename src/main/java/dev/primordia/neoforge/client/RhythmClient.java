@@ -4,10 +4,12 @@ import dev.primordia.core.tribe.MusicRules.Instrument;
 import dev.primordia.core.tribe.RhythmRules;
 import dev.primordia.core.tribe.RhythmRules.Judgement;
 import dev.primordia.core.tribe.RhythmRules.Pattern;
+import dev.primordia.core.tribe.SongMatchRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.goods.Goods;
 import dev.primordia.neoforge.network.RhythmCallPayload;
 import dev.primordia.neoforge.network.RhythmResultPayload;
+import dev.primordia.neoforge.network.SongPayloads;
 import dev.primordia.neoforge.rhythm.Songs;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -59,10 +61,25 @@ public final class RhythmClient {
     /** The bars leave the song no room, so they are hidden until it ends. */
     private static boolean barsAway;
 
-    /** Whether a song is under way: the keys play it and the HUD shows. */
+    /** What happened in the player's bar of a match, in order. */
+    private static final java.util.List<SongMatchRules.Beat> beats = new java.util.ArrayList<>();
+    /** A match keeps its own clock: when its call began by {@link System#nanoTime}, as the game's is set right by the server now and then. */
+    private static long began;
+
+    /** Whether a song (or the match's timing test) is under way: the keys play it and the HUD shows. */
     public static boolean active() {
-        return call != null && Minecraft.getInstance().level != null;
+        return (call != null || SongClient.testing()) && Minecraft.getInstance().level != null;
     }
+
+    private static boolean match() { return call != null && call.mode() == RhythmCallPayload.MATCH; }
+
+    /** The time in the song, in ticks: a match's own clock, or {@code game}. */
+    private static double clock(double game) {
+        return match() ? call.start() + (System.nanoTime() - began) / 50e6 : game;
+    }
+
+    /** How many ticks late the player's taps are, which is taken off before they are judged. Only a match knows. */
+    private static double late() { return match() ? SongClient.delay() / 50.0 : 0; }
 
     static void call(RhythmCallPayload msg) {
         call = msg;
@@ -71,6 +88,8 @@ public final class RhythmClient {
         hits = strays = 0;
         sent = false;
         handled = msg.start() - 1;
+        beats.clear();
+        if (match()) began = System.nanoTime() + (msg.start() - Minecraft.getInstance().level.getGameTime()) * 50_000_000L;
     }
 
     static void end(int outcome) {
@@ -102,8 +121,7 @@ public final class RhythmClient {
     // ---- the clock --------------------------------------------------------------------------------------------------
 
     /** Every tick of the song: the count-in, the chief's notes, the band's notes, misses, and the result. */
-    private static void tick(Minecraft mc) {
-        long now = mc.level.getGameTime();
+    private static void tick(Minecraft mc, long now) {
         // Catch up any ticks skipped (a slow frame), but only sound the latest few.
         for (long t = Math.max(handled + 1, now - 3); t <= now; t++) step(t);
         handled = Math.max(handled, now);
@@ -120,7 +138,7 @@ public final class RhythmClient {
             // Kin with an instrument's stand play its notes along with the player (counted below if the player misses).
             for (Instrument i : pattern.at(k)) if (marks[i.ordinal()][k] == null && carried(i)) note(k, i, 0.5f);
         }
-        for (int k = 0; k < pattern.steps() && rel > answer + k * st + RhythmRules.good(st); k++)
+        for (int k = 0; k < pattern.steps() && rel > answer + k * st + RhythmRules.good(st) + late(); k++)
             for (Instrument i : pattern.at(k)) {
                 if (marks[i.ordinal()][k] != null) continue;
                 if (carried(i)) { // the band had it: a hit, though no streak
@@ -130,10 +148,18 @@ public final class RhythmClient {
                 }
                 marks[i.ordinal()][k] = Judgement.MISS;
                 streak = 0;
+                if (match()) {
+                    beats.add(SongMatchRules.Beat.missed(SongMatchRules.noteAt(pattern, k, i)));
+                    SongClient.judged(Judgement.MISS);
+                }
                 show(Judgement.MISS, i.ordinal(), t);
             }
-        if (rel > end && !sent) {
+        if (rel > end + late() && !sent) {
             sent = true;
+            if (match()) {
+                PacketDistributor.sendToServer(new SongPayloads.Played(call.start(), java.util.List.copyOf(beats)));
+                return;
+            }
             PacketDistributor.sendToServer(new RhythmResultPayload(call.start(), hits, strays));
         }
     }
@@ -141,8 +167,13 @@ public final class RhythmClient {
     /** A key for instrument {@code lane} went down, at {@code now} (game ticks, with the frame's fraction). */
     static void press(int lane, double now) {
         Instrument inst = Instrument.values()[lane];
+        if (call == null) {
+            SongClient.tap(lane);
+            return;
+        }
+        now = clock(now);
         pressedAt[lane] = now;
-        double rel = now - call.start();
+        double rel = now - call.start() - late();
         int answer = answer(), st = call.stepTicks();
         if (rel < answer - RhythmRules.good(st) || rel > length() + RhythmRules.good(st) || sent) {
             play(Songs.soundOf(inst), 1.0f, 0.5f); // playing along with the chief, or between calls: just music
@@ -159,6 +190,10 @@ public final class RhythmClient {
         if (j == Judgement.MISS) {
             strays++;
             streak = 0;
+            if (match()) {
+                beats.add(SongMatchRules.Beat.STRAY);
+                SongClient.stray();
+            }
             play(Songs.soundOf(inst), 1.0f, 0.4f);
             show(Judgement.MISS, lane, now);
             return;
@@ -166,6 +201,10 @@ public final class RhythmClient {
         marks[lane][best] = j;
         hits++;
         streak++;
+        if (match()) {
+            beats.add(new SongMatchRules.Beat(SongMatchRules.noteAt(pattern, best, inst), (int) Math.round(bestOff * 50)));
+            SongClient.judged(j);
+        }
         note(best, inst, 1.0f);
         show(j, lane, now);
     }
@@ -185,7 +224,16 @@ public final class RhythmClient {
             Minecraft mc = Minecraft.getInstance();
             if (call == null) return;
             if (mc.level == null || mc.player == null) { call = null; return; }
-            RhythmClient.tick(mc);
+            if (!match()) RhythmClient.tick(mc, mc.level.getGameTime());
+        }
+
+        /** A match is played by the frame, so that its notes sound when they should and not at the next tick. */
+        @SubscribeEvent
+        public static void frame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null || mc.player == null) return;
+            if (match()) RhythmClient.tick(mc, (long) Math.floor(clock(0)));
+            SongClient.frame();
         }
 
         @SubscribeEvent
@@ -221,6 +269,7 @@ public final class RhythmClient {
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             call = null;
             barsAway = false;
+            SongClient.reset();
         }
     }
 
@@ -258,7 +307,7 @@ public final class RhythmClient {
     }
 
     /** A note: the drum a disc, the flute a diamond, the horn a square; hollow for the chief's bar. */
-    private static void shape(GuiGraphics g, int cx, int cy, int lane, int colour, boolean hollow) {
+    static void shape(GuiGraphics g, int cx, int cy, int lane, int colour, boolean hollow) {
         int r = 4;
         for (int dy = -r; dy <= r; dy++) {
             int half = switch (lane) {
@@ -302,7 +351,11 @@ public final class RhythmClient {
         Minecraft mc = Minecraft.getInstance();
         if (!active() || mc.options.hideGui) return;
         Font font = mc.font;
-        double now = mc.level.getGameTime() + delta.getGameTimeDeltaPartialTick(false);
+        if (call == null) {
+            SongClient.drawTest(g, font);
+            return;
+        }
+        double now = clock(mc.level.getGameTime() + delta.getGameTimeDeltaPartialTick(false));
         double rel = now - call.start(), px = px();
         int st = call.stepTicks(), chief = chief(), answer = answer(), end = length();
         boolean lesson = call.lesson() > 0, practice = call.mode() == RhythmCallPayload.PRACTICE, duel = call.mode() == RhythmCallPayload.DUEL,
@@ -311,6 +364,8 @@ public final class RhythmClient {
 
         // ---- the top: whose song, and one line of how it stands. No plates: the players behind it are the thing to look at
         int top = Math.max(4, Hud.bossBottom() + 2);
+        if (match()) SongClient.drawScores(g, font, top);
+        else {
         Component title = lesson ? Component.translatable("primordia.ui.rhythm.title_lessons")
                 : practice ? Component.translatable("primordia.ui.rhythm.title_practice")
                 : set ? Component.translatable(duel ? "primordia.ui.rhythm.title_duel" : "primordia.ui.rhythm.title_set", call.title())
@@ -341,6 +396,7 @@ public final class RhythmClient {
             g.drawString(font, c, cx, top + 11, HIDE, true);
             cx += font.width(c) + FACT_GAP;
         }
+        }
         Hud.takeTop(top + 21); // a waiting hail goes under it
 
         // ---- the song, just above the hearts, food, air and stamina: thin lanes the world shows through
@@ -353,7 +409,7 @@ public final class RhythmClient {
         // Over the lanes: whose turn, and the streak.
         Component turn = rel < 0 ? Component.translatable("primordia.ui.rhythm.wait")
                 : yours ? Component.translatable("primordia.ui.rhythm.your_turn")
-                : Component.translatable(duel ? "primordia.ui.rhythm.performer_turn" : set ? "primordia.ui.rhythm.city_turn" : "primordia.ui.rhythm.chief_turn");
+                : Component.translatable(match() ? "primordia.ui.rhythm.totem_turn" : duel ? "primordia.ui.rhythm.performer_turn" : set ? "primordia.ui.rhythm.city_turn" : "primordia.ui.rhythm.chief_turn");
         g.drawString(font, turn, x0 + 1, header, yours && rel >= 0 ? GOLD : PLUM_L, true);
         Component streakText = Component.translatable("primordia.ui.rhythm.streak", streak);
         if (streak > 1) g.drawString(font, streakText, x0 + W - font.width(streakText) - 2, header, GOLD, true);
