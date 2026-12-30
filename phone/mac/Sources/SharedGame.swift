@@ -122,6 +122,12 @@ final class SharedGame: Game {
             for old in try f.contentsOfDirectory(at: mods, includingPropertiesForKeys: nil) where old.lastPathComponent.hasPrefix("primordia-") { try f.removeItem(at: old) }
             try f.copyItem(at: mod, to: jar)
         }
+        // Thumbwise only changes how touch feels, and the server knows nothing of it: the one in the phone's own copy, or none.
+        let feel = "thumbwise-", own = try f.contentsOfDirectory(at: ownMods, includingPropertiesForKeys: nil).first { $0.lastPathComponent.hasPrefix(feel) && $0.pathExtension == "jar" }
+        if own.map({ f.contentsEqual(atPath: $0.path, andPath: mods.appendingPathComponent($0.lastPathComponent).path) }) != true {
+            for old in try f.contentsOfDirectory(at: mods, includingPropertiesForKeys: nil) where old.lastPathComponent.hasPrefix(feel) { try f.removeItem(at: old) }
+            if let own { try f.copyItem(at: own, to: mods.appendingPathComponent(own.lastPathComponent)) }
+        }
         try Data(name.utf8).write(to: d.appendingPathComponent("name.txt"))
         let options = d.appendingPathComponent("options.txt")
         if !f.fileExists(atPath: options.path) {

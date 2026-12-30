@@ -43,7 +43,8 @@ final class Power {
     /// Also what keeps the Mac from locking itself while nobody plays: the display stays on, at brightness zero.
     static var darkWhileWaiting: Bool { get { settings.object(forKey: "darkWhileWaiting") as? Bool ?? true } set { settings.set(newValue, forKey: "darkWhileWaiting") } }
 
-    private(set) var lastTouch = Date.distantPast
+    /// Somebody at the Mac may have just opened the app: its start counts as a touch.
+    private(set) var lastTouch = Date()
     private var lastPlayed = Date.distantPast
     private var monitors: [Any] = [], held: [CFString: IOPMAssertionID] = [:], wake: IOPMAssertionID = 0, streaming = false
 
