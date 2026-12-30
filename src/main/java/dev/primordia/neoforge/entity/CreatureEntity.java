@@ -2103,7 +2103,10 @@ public class CreatureEntity extends TamableAnimal {
             }
         }
         if (apexBar == null) {
-            apexBar = new net.minecraft.server.level.ServerBossEvent(getName(), net.minecraft.world.BossEvent.BossBarColor.RED,
+            String body = apexBody(); // its own bar, by its body (client/BossBars)
+            Component name = dev.primordia.core.look.BossBarLook.of(body) == null ? getName()
+                    : getName().copy().withStyle(st -> st.withInsertion(dev.primordia.core.look.BossBarLook.health(body)));
+            apexBar = new net.minecraft.server.level.ServerBossEvent(name, net.minecraft.world.BossEvent.BossBarColor.RED,
                     net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10);
         }
         CreatureEntity shown = presence ? watched.apex() : this;
@@ -2357,13 +2360,22 @@ public class CreatureEntity extends TamableAnimal {
             staggerBar = new net.minecraft.server.level.ServerBossEvent(Notify.text("entity.creature_entity.stagger"),
                     net.minecraft.world.BossEvent.BossBarColor.YELLOW, net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_6);
         }
-        staggerBar.setName(Component.literal(down ? "Staggered!" : "Stagger"));
+        net.minecraft.network.chat.MutableComponent says = Component.literal(down ? "Staggered!" : "Stagger");
+        // An apex with a bar of its own has this one as a line under it.
+        if (apexBar != null && dev.primordia.core.look.BossBarLook.of(apexBody()) != null)
+            says.withStyle(st -> st.withInsertion(dev.primordia.core.look.BossBarLook.stagger(apexBar.getId(), down)));
+        staggerBar.setName(says);
         staggerBar.setProgress(down ? 1f : (float) Math.min(1, stagger / cap));
         double r = isApex() || champion.on() ? dev.primordia.core.progress.StageGoals.APEX_BAR_RANGE : 24;
         for (ServerPlayer p : java.util.List.copyOf(staggerBar.getPlayers())) {
             if (!p.isAlive() || p.level() != level() || p.distanceToSqr(this) > r * r) staggerBar.removePlayer(p);
         }
         for (ServerPlayer p : ((ServerLevel) level()).getPlayers(p -> p.distanceToSqr(this) <= r * r)) staggerBar.addPlayer(p);
+    }
+
+    /** The health and stagger bars it has shown so far, for tests. */
+    public java.util.List<net.minecraft.server.level.ServerBossEvent> bossBars() {
+        return java.util.stream.Stream.of(java.util.Optional.ofNullable(apexBar), java.util.Optional.ofNullable(staggerBar)).flatMap(java.util.Optional::stream).toList();
     }
 
     private void clearStaggerBar() {
