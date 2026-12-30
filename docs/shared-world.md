@@ -74,12 +74,14 @@ the same port (stop the shared world first), and `PartyBench` runs it:
 1. It builds a city, then writes `waiting` `for player 1`. Start the first copy of the game now, and the next each time it asks.
 2. Everyone flies round over the roofs of the city with its people out: 45 seconds to settle, then a minute measured.
 3. Everyone is in one battle of 300 a side, 200 of them on the field at once. The armies march for a minute or two; once they have met everyone goes slowly round the thick of it, looking in: a minute
-   measured. `troopsInView` says how many were on each player's screen and `troopsFighting` how many had a foe in reach. Then it asks for the next player.
+   measured. `troopsInView` says how many were on each player's screen, worked out from where they stood, and
+   `troopsFighting` how many had a foe in reach. The round is `failed`, and `wrong` says why, if the armies never met or anybody had fewer than 30 in view. Then it asks for the next player.
 
 It takes about 5 minutes for each number of players and stops when done, or when nobody has come for 15 minutes. `server/party-bench.jsonl` has a
 line for each thing it does. A `measured` line has the server's ticks for that minute, and `from` and `to` in ms since 1970, so that the Mac's
 load and the stream can be laid beside it. For the games' side start each copy with `-Dprimordia.frameLog=<file>`: a line a second of
-time, frames a second, the longest wait for a frame in ms, and whether it is in a world.
+time, frames a second, the longest wait for a frame in ms, whether it is in a world, and how many entities the last frame
+really drew. Lay that beside `troopsInView`: a battle where a game drew only a few is not a battle measured.
 
 `STAND_INS=1` in front makes the players up, which tries the server's side without a game.
 
