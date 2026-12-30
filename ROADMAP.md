@@ -410,6 +410,19 @@ Agreed with the owner, and to be built only when they say so.
 - **A Peaceful town in the conquest can lose places too** (decided 29 Dec 2026). Today a town set Peaceful can go for the conquest and
   take places, while rivals spare it unless it wronged them (`RivalMinds`, `TownSides`), so it never loses one. That makes Peaceful the
   safest way to conquer. How it loses them is still to be designed. See `docs/town-wars.md`.
+- **Creatures glide as you do** (decided 30 Dec 2026: "lets put that into the plans, not for now"). Winged creatures glide on purpose
+  today, but by an older, simpler rule: a push towards a spot and a fixed slow fall (`CreatureMoves.glideTick`, `CompanionRules.GLIDE_MAX_FALL`).
+  They have none of the player's flight (`WingRules`, `docs/gliding.md`): no speed out of a dive, no height out of speed, no three wingbeats.
+  - *When they glide now:* wild fliers between perches, when hurt or scared, along cave roofs and over Nether lava (`GliderGoal`, `RoofGoal`). Any
+    winged hunter leaps off a ledge at prey 6 to 20 blocks off and 2 or more lower. The pack flies beside its gliding owner, and leaps off a ledge to one
+    below. Nest kin, tribe and city creatures have only the hunting leap.
+  - *What is missing:* nobody flees off a cliff, and no hunter flies up to its prey.
+  - *Proposed order:* (1) wild creatures and the pack fly by `WingRules`, with a pilot that picks where to look and when to beat; (2) they slow
+    down and land on a spot; (3) one that flees leaps off a ledge when there is one; (4) hunters climb and swoop; (5) perhaps kin, tribes and
+    cities. Slower wings must still keep up with their owner in a glide, as they do now.
+  - *Left alone:* apexes. Highwing's dive (`ApexRush`) and the Ribwalker's gliding leaps are what their fights are balanced around.
+  - *Tests to keep green:* `WingsGameTests`, the glider and roof tests in `WildSpawnGameTests` and `CaveLifeGameTests`, and `wingedHunterGlidesOffALedge`.
+    Not tested yet: the Nether circling, flights set off by fright, and the pack's leap in a world.
 
 ## Unplanned ideas
 
