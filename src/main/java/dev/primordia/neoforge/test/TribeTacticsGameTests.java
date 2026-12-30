@@ -267,4 +267,45 @@ public final class TribeTacticsGameTests {
             helper.assertTrue(guards.stream().noneMatch(Tactics::holds) && guards.stream().anyMatch(Tactics::rushes), "Shot at from afar, they charge");
         }).run();
     }
+
+    /** Whoever is at the Totem behind the guards' backs brings them down on itself. */
+    @GameTest(template = "floor", batch = "tactics_totem", timeoutTicks = 300)
+    public static void nobodyTakesATotemBehindTheLine(GameTestHelper helper) {
+        Field f = field(helper, 24, 1);
+        var server = f.level().getServer();
+        RivalTribe r = rival(f, 12, 4);
+        BlockPos camp = f.at.offset(12, 0, 0);
+        f.level().setBlock(camp, Primordia.RIVAL_TOTEM.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        Relations.change(server, Side.tribe(r.tribe()), Side.tribe(r.id()), -200);
+        CreatureEntity kin = f.kin.get(0);
+        kin.setNoAi(true);
+        kin.moveTo(f.spot(1, 0));
+        RivalCamps.forTestsShow(server, r);
+        RivalCamps.forTestsDefend(server, r);
+        List<CreatureEntity> guards = f.level().getEntitiesOfClass(CreatureEntity.class, new AABB(camp).inflate(24), c -> !RivalCamps.isChief(c) && RivalCamps.rivalOf(c).filter(r.id()::equals).isPresent());
+        last(f, () -> {
+            helper.assertTrue(guards.stream().allMatch(Tactics::holds), "They stand in line");
+            for (CreatureEntity g : guards) g.moveTo(Tactics.forTestsPost(g));
+            kin.moveTo(f.spot(14, 0));
+            RivalCamps.forTestsDefend(server, r);
+            helper.assertTrue(guards.stream().noneMatch(Tactics::holds) && guards.stream().anyMatch(g -> g.getTarget() == kin), "They turn on whoever is at their Totem");
+        }).run();
+    }
+
+    /** The alarm puts everyone in a line before the Totem, on the side the raid comes from. */
+    @GameTest(template = "floor", batch = "tactics_alarm")
+    public static void theAlarmFormsALine(GameTestHelper helper) {
+        Field f = field(helper, 14, 3);
+        var server = f.level().getServer();
+        RivalTribe r = rival(f, -200, 3);
+        RivalRaids.reset();
+        RivalRaids.start(server, f.tribe, r, 2000);
+        last(f, () -> {
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeTools.sound(server, f.tribe, "Test"), "The alarm sounds");
+            for (CreatureEntity c : f.kin) {
+                Vec3 post = Tactics.forTestsPost(c);
+                helper.assertTrue(post != null && post.x < f.spot(-3, 0).x, "In line to the west: " + (post == null ? "none" : post.subtract(f.spot(0, 0))));
+            }
+        }).run();
+    }
 }

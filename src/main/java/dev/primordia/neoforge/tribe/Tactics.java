@@ -65,8 +65,8 @@ public final class Tactics {
     /** A tribe's charge: those it was aimed at, whom its kin go on fighting. */
     private record Assault(List<LivingEntity> foes, List<CreatureEntity> kin, long until) {}
 
-    /** Where a chief told the tribe to hold, and the way they looked. */
-    private record Planted(String dim, Vec3 at, Vec3 face) {}
+    /** Where a chief told the tribe to hold, and the way they looked; or the alarm did, before the Totem, and the line turns to whoever comes. */
+    private record Planted(String dim, Vec3 at, Vec3 face, boolean alarm) {}
 
     private static final ServerScoped<Map<UUID, Post>> POSTS = ServerScoped.of(HashMap::new); // memory-only: told again every second
     private static final ServerScoped<Map<UUID, Rush>> RUSHES = ServerScoped.of(HashMap::new); // memory-only: seconds long
@@ -75,8 +75,11 @@ public final class Tactics {
     private static final ServerScoped<Map<UUID, Planted>> PLANTED = ServerScoped.of(HashMap::new); // memory-only: after a restart the tribe holds its Totem
     private static final ServerScoped<Map<UUID, Long>> HELPED = ServerScoped.of(HashMap::new); // memory-only: seconds long
 
-    /** The blow being dealt now is the first of a charge, and this is what it does. 0 for any other. */
-    private static double charging;
+    /** The first blow of a charge while it is dealt: whose, at whom, what it does and whether it broke on a line. Null at any other time. */
+    @Nullable
+    private static Blow charging;
+
+    private record Blow(CreatureEntity by, LivingEntity at, double does, boolean broken) {}
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(Tactics::incoming);
@@ -120,13 +123,27 @@ public final class Tactics {
             PLANTED.get().remove(t.id());
             return;
         }
-        PLANTED.get().put(t.id(), new Planted(p.level().dimension().location().toString(), p.position(), Vec3.directionFromRotation(0, p.getYRot())));
+        PLANTED.get().put(t.id(), new Planted(p.level().dimension().location().toString(), p.position(), Vec3.directionFromRotation(0, p.getYRot()), false));
+    }
+
+    /** The alarm calls everyone before the Totem, facing where the raid comes from, unless the chief has them hold a place already. */
+    static void alarm(MinecraftServer server, Tribe t, Vec3 toward) {
+        if (PLANTED.get().containsKey(t.id()) || toward.multiply(1, 0, 1).lengthSqr() < 1e-4) return;
+        PLANTED.get().put(t.id(), before(t, toward.multiply(1, 0, 1).normalize()));
+        hold(server, t);
+    }
+
+    /** How far before the Totem the alarm's line stands. */
+    private static final int ALARM_OUT = 5;
+
+    private static Planted before(Tribe t, Vec3 face) {
+        return new Planted(t.totem().dim(), Vec3.atBottomCenterOf(Tribes.totemPos(t)).add(face.scale(ALARM_OUT)), face, true);
     }
 
     /** The pack does as the tribe is told, so the wheel has each order once. */
     public static void pack(ServerPlayer p, TribeOrder order) {
-        if (order == TribeOrder.WORK) return;
         boolean hold = order == TribeOrder.HOLD;
+        if (order == TribeOrder.WORK && TribeRoles.commandedBy(p).filter(t -> TribeRoles.order(p.server, t.id()) == TribeOrder.HOLD).isEmpty()) return; // it was never told to hold
         if (hold) PackCommands.hold(p, p.blockPosition().below());
         else for (CreatureEntity c : PackCommands.members(p)) {
             c.hold(null);
@@ -157,6 +174,7 @@ public final class Tactics {
             Notify.bar(p, Notify.Tone.NOTE, "tribe.tactics.nobody_hears");
             return true;
         }
+        pack(p, TribeOrder.FOLLOW);
         PackCommands.attack(p, aimed);
         if (TribeRoles.order(p.server, t.id()) != TribeOrder.FOLLOW) TribeRoles.setOrder(p.server, t, TribeOrder.FOLLOW);
         ordered(p, t, TribeOrder.FOLLOW);
@@ -260,11 +278,11 @@ public final class Tactics {
         Post post = inPlace(foe);
         boolean breaks = post != null && TribeTactics.front(post.face().x, post.face().z, c.getX() - foe.getX(), c.getZ() - foe.getZ());
         c.swing(InteractionHand.MAIN_HAND, true);
-        charging = breaks ? TribeTactics.BROKEN : blow;
+        charging = new Blow(c, foe, breaks ? TribeTactics.BROKEN : blow, breaks);
         try {
             c.doHurtTarget(foe);
         } finally {
-            charging = 0;
+            charging = null;
         }
         if (breaks) KinFight.stop(c, KinFight.strong(c) ? dev.primordia.core.tribe.KinBlows.STUN_STRONG_TICKS : TribeTactics.BREAKS);
         else KinFight.stop(foe, KinFight.strong(foe) ? dev.primordia.core.tribe.KinBlows.STUN_STRONG_TICKS : TribeTactics.LANDS);
@@ -326,15 +344,23 @@ public final class Tactics {
         }
         for (ServerLevel level : server.getAllLevels()) {
             if (!level.dimension().location().toString().equals(p.dim())) continue;
+            if (p.alarm()) {
+                Vec3 totem = Vec3.atBottomCenterOf(Tribes.totemPos(t));
+                LivingEntity comes = nearestFoe(level, t, totem, TribeTactics.SIGHT);
+                Vec3 to = comes == null ? Vec3.ZERO : comes.position().subtract(totem).multiply(1, 0, 1);
+                if (to.lengthSqr() > 1 && !TribeTactics.front(p.face().x, p.face().z, to.x, to.z)) PLANTED.get().put(t.id(), p = before(t, to.normalize()));
+            }
+            Planted at = p;
             boolean shields = TribeRoles.work(server, t).hasTool(Roles.GUARD);
-            List<CreatureEntity> kin = new ArrayList<>(members(level, t).stream().filter(c -> c.position().distanceTo(p.at()) <= TribeWorkRules.RALLY_RANGE).toList());
-            // Guards in the middle of the front, healers at the back.
+            List<CreatureEntity> kin = new ArrayList<>(members(level, t).stream().filter(c -> c.position().distanceTo(at.at()) <= TribeWorkRules.RALLY_RANGE).toList());
+            // Guards in the front row, healers at the back.
             kin.sort(Comparator.comparingInt((CreatureEntity c) -> healer(t, c) ? 2 : TribeRoles.roleOf(t, c.getUUID()).equals(Roles.GUARD) ? 0 : 1).thenComparing(CreatureEntity::getUUID));
-            line(level, kin, p.at(), p.face(), c -> shields && TribeRoles.roleOf(t, c.getUUID()).equals(Roles.GUARD));
+            line(level, kin, at.at(), at.face(), c -> shields && TribeRoles.roleOf(t, c.getUUID()).equals(Roles.GUARD));
             for (CreatureEntity c : kin) {
                 Post post = POSTS.get().get(c.getUUID());
                 if (post == null || inReach(c, post)) continue;
-                LivingEntity foe = nearestFoe(level, t, post.at(), Math.max(shoots(c), TribeTactics.REACH + c.getBbWidth()));
+                LivingEntity foe = attacker(c);
+                if (foe == null) foe = nearestFoe(level, t, post.at(), Math.max(shoots(c), TribeTactics.REACH + c.getBbWidth()));
                 if (foe != null && c.canAttack(foe)) c.setTarget(foe);
             }
         }
@@ -343,9 +369,17 @@ public final class Tactics {
     private static void line(ServerLevel level, List<CreatureEntity> who, Vec3 at, Vec3 face, java.util.function.Predicate<CreatureEntity> shield) {
         long until = level.getServer().overworld().getGameTime() + 3 * LOOK;
         double gap = TribeTactics.gap(who.stream().mapToDouble(CreatureEntity::getBbWidth).max().orElse(1));
-        for (int i = 0; i < who.size(); i++) {
-            CreatureEntity c = who.get(i);
-            double[] off = TribeTactics.place(i, who.size(), gap);
+        // In each row whoever is further along it stands further along it, so nobody has to push past another.
+        List<CreatureEntity> order = new ArrayList<>(who);
+        for (int row = 0; row < order.size(); row += TribeTactics.ROW)
+            order.subList(row, Math.min(order.size(), row + TribeTactics.ROW)).sort(Comparator.comparingDouble(c -> {
+                Post had = POSTS.get().get(c.getUUID());
+                Vec3 off = (had == null ? c.position() : had.at()).subtract(at);
+                return off.z * face.x - off.x * face.z;
+            }));
+        for (int i = 0; i < order.size(); i++) {
+            CreatureEntity c = order.get(i);
+            double[] off = TribeTactics.place(i, order.size(), gap);
             Vec3 spot = KinFight.ground(level, at.add(-face.z * off[0] - face.x * off[1], 0, face.x * off[0] - face.z * off[1]));
             Post had = POSTS.get().get(c.getUUID());
             double skill = had != null ? had.skill() : TribeRoles.skill(c, Roles.GUARD); // worked out once: it reads the whole body
@@ -378,8 +412,17 @@ public final class Tactics {
     /** Whether whoever it fights has come near enough to its place. */
     private static boolean inReach(CreatureEntity c, Post p) {
         LivingEntity t = c.getTarget();
-        return t != null && t.isAlive() && t.position().distanceTo(p.at()) <= TribeTactics.REACH + (c.getBbWidth() + t.getBbWidth()) / 2;
+        return t != null && t.isAlive() && (t == attacker(c) || t.position().distanceTo(p.at()) <= TribeTactics.REACH + (c.getBbWidth() + t.getBbWidth()) / 2);
     }
+
+    /** Whoever struck it just now from beside it, wherever it stands: it isn't cut down on the way to its place. */
+    @Nullable
+    private static LivingEntity attacker(CreatureEntity c) {
+        LivingEntity by = c.getLastHurtByMob();
+        return by != null && by.isAlive() && by.level() == c.level() && c.tickCount - c.getLastHurtByMobTimestamp() < 40 && beside(c, by) && c.canAttack(by) ? by : null;
+    }
+
+    private static boolean beside(CreatureEntity c, LivingEntity e) { return c.distanceTo(e) <= TribeTactics.REACH + (c.getBbWidth() + e.getBbWidth()) / 2; }
 
     /** How far off it shoots from its place in the line; 0 for a body with nothing to shoot. */
     private static double shoots(CreatureEntity c) {
@@ -456,7 +499,7 @@ public final class Tactics {
     static boolean stand(ServerLevel level, List<CreatureEntity> who, Line line, List<? extends LivingEntity> foes, boolean tires) {
         long now = level.getServer().overworld().getGameTime();
         boolean shot = who.stream().anyMatch(c -> c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 40
-                && c.distanceTo(c.getLastHurtByMob()) > TribeTactics.SHOT_FROM);
+                && !beside(c, c.getLastHurtByMob()) && shoots(c) == 0);
         if (shot || tires && now - line.since > TribeTactics.STANDS) {
             who.forEach(c -> forget(c.getUUID()));
             return false;
@@ -472,6 +515,11 @@ public final class Tactics {
         for (CreatureEntity c : who) {
             Post p = POSTS.get().get(c.getUUID());
             if (p == null || inReach(c, p)) continue;
+            LivingEntity by = attacker(c);
+            if (by != null) {
+                c.setTarget(by);
+                continue;
+            }
             foes.stream().filter(f -> f.position().distanceTo(p.at()) <= Math.max(shoots(c), TribeTactics.REACH + (c.getBbWidth() + f.getBbWidth()) / 2) && c.canAttack(f))
                     .min(Comparator.comparingDouble(c::distanceToSqr)).ifPresent(c::setTarget);
         }
@@ -483,7 +531,12 @@ public final class Tactics {
     private static void incoming(LivingIncomingDamageEvent e) {
         LivingEntity hit = e.getEntity();
         if (hit.level().isClientSide()) return;
-        if (charging > 0) e.setAmount((float) (e.getAmount() * charging));
+        Blow blow = charging;
+        if (blow != null && blow.at() == hit && e.getSource().getEntity() == blow.by()) {
+            charging = null; // this one only, not what it sets off
+            e.setAmount((float) (e.getAmount() * blow.does()));
+            if (blow.broken()) return; // the line has had its say
+        }
         Post p = inPlace(hit);
         Vec3 from = e.getSource().getSourcePosition();
         if (p == null || from == null || e.getSource().getEntity() == null) return;
@@ -510,9 +563,11 @@ public final class Tactics {
 
     /** A badly hurt member leaves the fight as a companion does ({@link PackTactics}): to its healer, the Totem or its leader, whichever is near. */
     private static final class FallBackGoal extends Goal {
+        private static final double BEHIND = 7;
         private final CreatureEntity c;
         private int left;
         private long restUntil;
+        private Vec3 to;
 
         FallBackGoal(CreatureEntity c) {
             this.c = c;
@@ -530,7 +585,9 @@ public final class Tactics {
         public boolean canUse() {
             if (c.groupOwner().isEmpty() || c.isDowned() || !should(false) || c.level().getGameTime() < restUntil) return false;
             boolean fights = c.getTarget() != null || c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 100;
-            return fights && TribeRoles.tribeOf(c).filter(t -> TribeRoles.folds(c.getServer(), t.id())).isPresent();
+            if (!fights) return false;
+            to = TribeRoles.tribeOf(c).filter(t -> TribeRoles.folds(c.getServer(), t.id())).map(this::safe).orElse(null);
+            return to != null; // with nowhere to go it fights on
         }
 
         @Override
@@ -555,8 +612,7 @@ public final class Tactics {
             left--;
             if (c.getTarget() != null) c.setTarget(null);
             if (left % 10 != 0) return;
-            Vec3 to = TribeRoles.tribeOf(c).map(this::safe).orElse(null);
-            if (to == null || to.distanceTo(c.position()) <= PackTactics.RETREAT_TO) c.getNavigation().stop();
+            if (to.distanceTo(c.position()) <= PackTactics.RETREAT_TO) c.getNavigation().stop();
             else c.getNavigation().moveTo(to.x, to.y, to.z, 1.3);
         }
 
@@ -567,8 +623,14 @@ public final class Tactics {
                 if (!m.id().equals(c.getUUID()) && m.role().equals(JobCatalogue.HEALER) && level.getEntity(m.id()) instanceof CreatureEntity h && !h.isDowned() && h.distanceTo(c) <= 24)
                     return h.position();
             Vec3 totem = Vec3.atBottomCenterOf(Tribes.totemPos(t));
-            if (level.dimension().location().toString().equals(t.totem().dim()) && totem.distanceTo(c.position()) <= 32) return totem;
-            return TribeGoals.leader(c, t).map(ServerPlayer::position).orElse(null);
+            if (level.dimension().location().toString().equals(t.totem().dim()) && totem.distanceTo(c.position()) <= 32) {
+                // Past the Totem, so that whoever follows it isn't led to the food.
+                LivingEntity from = c.getLastHurtByMob() != null ? c.getLastHurtByMob() : c.getTarget();
+                Vec3 away = totem.subtract(from == null ? c.position() : from.position()).multiply(1, 0, 1);
+                return away.lengthSqr() < 1 ? totem : KinFight.ground(level, totem.add(away.normalize().scale(BEHIND)));
+            }
+            ServerPlayer chief = c.getServer().getPlayerList().getPlayer(t.chief());
+            return chief != null && chief.level() == level && chief.distanceTo(c) <= 32 ? chief.position() : null;
         }
     }
 

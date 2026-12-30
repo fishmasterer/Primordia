@@ -42,8 +42,6 @@ public final class TribeTactics {
     public static final double ROW_GAP = 1.8;
     /** A line looks one way for this long before it turns to a foe who has gone round it. */
     public static final int TURNS = 120;
-    /** Struck from further off than this, a rival's line has had enough and charges. */
-    public static final double SHOT_FROM = 6;
     /** A rival's line stands no longer than this. */
     public static final int STANDS = 60 * 20;
 

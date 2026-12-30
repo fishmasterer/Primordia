@@ -10,6 +10,7 @@ import dev.primordia.core.tribe.RivalRaidRules;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeTactics;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -393,7 +394,7 @@ public final class RivalCamps {
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Tactics.Line>> lines = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a fight in progress
     /** rival → the game time until which its guards, shot at from afar, have left their line. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> loose = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a fight in progress
-    private static final int LOOSE_TICKS = 300, LINE_OUT = 4;
+    private static final int LOOSE_TICKS = 300, LINE_OUT = 4, AT_TOTEM = 4;
 
     /** A hostile camp's guards stand in a line before their Totem, facing whoever comes: the exam of what raids have taught. Whether they do. */
     private static boolean holdLine(MinecraftServer server, ServerLevel level, RivalTribe r, Vec3 camp, List<CreatureEntity> guards, List<LivingEntity> foes) {
@@ -406,7 +407,9 @@ public final class RivalCamps {
             Vec3 face = to.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : to.normalize();
             lines.get().put(r.id(), line = new Tactics.Line(camp.add(face.scale(LINE_OUT)), face, now));
         }
-        if (Tactics.stand(level, guards, line, foes, false)) return true;
+        // Nobody takes their Totem down behind their backs.
+        boolean at = foes.stream().anyMatch(f -> f.position().distanceTo(camp) <= AT_TOTEM && guards.stream().noneMatch(g -> g.distanceTo(f) <= TribeTactics.REACH + 1));
+        if (!at && Tactics.stand(level, guards, line, foes, false)) return true;
         lines.get().remove(r.id());
         loose.get().put(r.id(), now + LOOSE_TICKS);
         Tactics.rush(guards, foes);

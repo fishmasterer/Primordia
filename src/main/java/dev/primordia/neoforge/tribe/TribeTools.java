@@ -342,7 +342,7 @@ public final class TribeTools {
     }
 
     /**
-     * The alarm sounds: every grown member takes a weapon and holds the Totem (the Defend order) until the raid ends.
+     * The alarm sounds: every grown member takes a weapon and holds the Totem (the Hold order) until the raid ends.
      * With no raid on, the drum only booms. {@code by} is who struck it, for the line every member of the side reads.
      */
     public static boolean sound(MinecraftServer server, Tribe t, String by) {
@@ -361,6 +361,8 @@ public final class TribeTools {
         }
         for (ServerPlayer p : side(server, t)) Notify.alert(p, "tribe.tools.to_arms", t.name(), by);
         TribeRoles.setOrder(server, TribeSavedData.get(server).get(t.id()).orElse(t), TribeOrder.HOLD);
+        RivalRaids.raidOn(t.id()).flatMap(r -> RivalSavedData.get(server).get(r.rival))
+                .ifPresent(r -> Tactics.alarm(server, t, new net.minecraft.world.phys.Vec3(r.camp().x() - t.totem().x(), 0, r.camp().z() - t.totem().z())));
         return true;
     }
 

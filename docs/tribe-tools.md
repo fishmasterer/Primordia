@@ -44,20 +44,20 @@ Rules: `core/tribe/TribeTactics`; who stands and runs where: `neoforge/tribe/Tac
   an alpha or anything greater).
 - In a line they take 20% less from the front (40% with a guard's shield, and up to 5% either way by how good a guard the body
   is) and 25% more from behind. What is front and back is the town's own rule (`SquadRules.FRONT`).
-- A member below a quarter of its health leaves the fight as a companion does, for a healer, the Totem or the chief.
+- A member below a quarter of its health leaves the fight as a companion does, for a healer, behind the Totem or to the chief.
 - Players are never stunned, stopped or charged by these rules: a creature's blow at a player winds up as ever.
 - **Raids.** The first raid a tribe meets charges, which Hold stops. A later one of three or more on open ground holds half
   the time: a line 13 blocks before the Totem while one goes round it for the food. The way through is to go round and Charge
   from behind, or to catch the thief, after which they charge. The line turns to whoever stays behind it for 6 s, breaks up
-  when shot from more than 6 blocks away, and stands for a minute at most.
-- **Camps.** The guards of a hostile camp stand in a line before their Totem. Shot at from afar they charge, and form up
-  again 15 s later.
+  when struck from out of its reach, and stands for a minute at most.
+- **Camps.** The guards of a hostile camp stand in a line before their Totem. Struck from out of reach, or with somebody at
+  the Totem behind them, they charge, and form up again 15 s later.
 - Raiders spread out: each one already on a member makes it count as 5 blocks further off.
 
 ## Guards and healers in a fight
 
-- The guard's shield (Watch Post) gives 4 armour. When the alarm calls Hold, guards stand in a line, two blocks apart, before
-  the Totem on the side the foe comes from. Under Hold foes within 6 blocks that are after anyone on a guard's side turn on it.
+- The guard's shield (Watch Post) gives 4 armour. The alarm's Hold puts everyone in a line 5 blocks before the Totem
+  that turns to whoever comes. Under Hold foes within 6 blocks that are after anyone on a guard's side turn on it.
 - A healer within 8 blocks of a fallen member picks it up, whatever the order, and carries it at 70% of its pace. In the
   Mender's Hut it stands again after 20 s with 40% of its health; without one, or with no way there, after 45 s with 20%.
   A fallen member can't be hurt, carried or not.
