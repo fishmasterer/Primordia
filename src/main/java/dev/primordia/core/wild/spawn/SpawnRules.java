@@ -90,23 +90,26 @@ public final class SpawnRules {
         return pick(checks, odds, id -> 0, random);
     }
 
-    /** A niche with this many of its herds nearby counts as crowded: its bucket gives way to a rarer one. */
-    public static final int CROWDED = 2;
+    /** A niche with this many of its herds nearby counts as crowded: a crowded common bucket gives way to the uncommon one. */
+    public static final int CROWDED = 1;
+    /** Each herd of a niche nearby divides its weight by this much more (weight / (1 + this per herd)). */
+    public static final double NEARBY_CUT = 3;
 
     /**
      * One pick, with variety: {@code nearby} says how many herds of each niche (by id) already live around the spot.
-     * Within a bucket a niche's weight shrinks with each herd of it nearby (weight / (1 + 2 per herd)), and when
-     * every fitting niche in the rolled bucket is crowded the pick moves up to the next rarer bucket that isn't, so
-     * the same two common species don't fill the whole area.
+     * Within a bucket a niche's weight shrinks with each herd of it nearby (weight / (1 + {@link #NEARBY_CUT} per
+     * herd)), and when every fitting common niche already has a herd nearby a common roll goes to the uncommon bucket
+     * instead, so the same two common species don't fill the whole area. It goes no further than uncommon: a rare
+     * niche stays rare however crowded the commons are.
      */
     public static Optional<Pick> pick(List<Check> checks, BucketOdds odds, java.util.function.ToIntFunction<String> nearby,
                                       RandomGenerator random) {
         Map<Niche.Bucket, List<Niche>> byBucket = byBucket(checks);
         Niche.Bucket landed = fallTo(odds.roll(random.nextDouble()), byBucket);
         if (landed == null) return Optional.empty();
-        for (int i = landed.ordinal() + 1; crowded(byBucket.get(landed), nearby) && i < Niche.Bucket.values().length; i++) {
-            List<Niche> rarer = byBucket.get(Niche.Bucket.values()[i]);
-            if (rarer != null && !crowded(rarer, nearby)) landed = Niche.Bucket.values()[i];
+        if (landed == Niche.Bucket.COMMON && crowded(byBucket.get(landed), nearby)) {
+            List<Niche> rarer = byBucket.get(Niche.Bucket.UNCOMMON);
+            if (rarer != null && !crowded(rarer, nearby)) landed = Niche.Bucket.UNCOMMON;
         }
         List<Niche> in = byBucket.get(landed);
         double total = 0;
@@ -127,7 +130,7 @@ public final class SpawnRules {
     }
 
     private static double share(Niche n, java.util.function.ToIntFunction<String> nearby) {
-        return n.weight() / (1.0 + 2.0 * Math.max(0, nearby.applyAsInt(n.id())));
+        return n.weight() / (1.0 + NEARBY_CUT * Math.max(0, nearby.applyAsInt(n.id())));
     }
 
     private static boolean crowded(List<Niche> niches, java.util.function.ToIntFunction<String> nearby) {
