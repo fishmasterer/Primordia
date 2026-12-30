@@ -48,6 +48,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
@@ -71,6 +73,8 @@ public final class PartyBench {
     private static final double WATCH = 26, CROWD = 16, REACH = 6;
     /** This many with a foe in {@link #REACH} is a battle joined. */
     private static final int CLASH = 30;
+    /** With fewer troops than this on somebody's screen, on average, a battle says nothing about what drawing one costs. */
+    private static final int IN_VIEW = 30;
 
     private static final Deque<BooleanSupplier> steps = new ArrayDeque<>();
     private static final List<EmbeddedChannel> channels = new ArrayList<>();
@@ -81,7 +85,9 @@ public final class PartyBench {
     private static double lastTick;
     private static boolean touring, watching;
     private static Vec3 fight, thick;
-    private static long seen, looks, fought;
+    private static final Map<String, Long> seen = new TreeMap<>();
+    private static long looks, fought;
+    private static boolean met;
     private static int fighting;
 
     public static void registerIfAsked() {
@@ -196,6 +202,7 @@ public final class PartyBench {
         int[] marched = {0};
         steps.add(() -> {
             if (fighting < CLASH && ++marched[0] < 3 * MINUTE) return false;
+            met = fighting >= CLASH;
             LOG.info("PartyBench: {} troops have a foe in reach after {} ticks", fighting, marched[0]);
             return true;
         });
@@ -213,7 +220,8 @@ public final class PartyBench {
         long[] from = {0};
         steps.add(() -> {
             from[0] = System.currentTimeMillis();
-            seen = looks = fought = 0;
+            seen.clear();
+            looks = fought = 0;
             note("measuring", what, null);
             return true;
         });
@@ -237,11 +245,18 @@ public final class PartyBench {
             int near = 0;
             for (var e : players().getFirst().serverLevel().getAllEntities()) near++;
             o.addProperty("entities", near);
-            if (looks > 0) { // of each player, on average
-                o.addProperty("troopsInView", seen / looks);
-                o.addProperty("troopsFighting", fought / looks);
+            String wrong = null;
+            if (what.equals("battle")) {
+                JsonObject each = new JsonObject();
+                long least = players().stream().mapToLong(p -> seen.getOrDefault(p.getGameProfile().getName(), 0L) / Math.max(1, looks)).min().orElse(0);
+                seen.forEach((name, n) -> each.addProperty(name, n / Math.max(1, looks)));
+                o.add("troopsInView", each);
+                o.addProperty("troopsFighting", fought / Math.max(1, looks));
+                if (!met) wrong = "the armies never met";
+                else if (least < IN_VIEW) wrong = "somebody had only " + least + " troops in view";
             }
-            note("measured", what, o);
+            if (wrong != null) o.addProperty("wrong", wrong);
+            note(wrong == null ? "measured" : "failed", what, o);
             return true;
         });
     }
@@ -306,12 +321,14 @@ public final class PartyBench {
                 p.onUpdateAbilities();
             }
             p.teleportTo(level, fight.x + WATCH * Math.cos(turn), fight.y + 10, fight.z + WATCH * Math.sin(turn), (float) Math.toDegrees(turn) + 90, 20);
+            long in = 0;
             Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
             // Within 30 degrees of where they look is on the screen whatever its shape.
-            for (Vec3 t : troops) if (t.subtract(eye).normalize().dot(look) > 0.866 && t.distanceToSqr(eye) < 64 * 64) seen++;
-            looks++;
-            fought += fighting;
+            for (Vec3 t : troops) if (t.subtract(eye).normalize().dot(look) > 0.866 && t.distanceToSqr(eye) < 64 * 64) in++;
+            seen.merge(p.getGameProfile().getName(), in, Long::sum);
         }
+        looks++;
+        fought += fighting;
     }
 
     private static void join() {
