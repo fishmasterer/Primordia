@@ -69,7 +69,7 @@ check('one that does nothing is dim', /key off/.test(await seen('heavy')), await
 await jobs({ [A + 'ability2']: { name: 'Call', on: true } }); check('and ends', await seen('ability2') === 'Call|key|', await seen('ability2'));
 // How sharp the picture is.
 await js(`window.sent = []; send = (t, d) => sent.push({ t, ...d }); choice = 'auto'; receive({ v: 1, t: 'source', name: 'x', test: false, quality: true }); receive({ v: 1, t: 'picture', level: 'sharp' }); 0`);
-check('the phone says its shape and choice', await js(`JSON.stringify(sent.find(m => m.t === 'picture'))`) === JSON.stringify({ t: 'picture', choice: 'auto', aspect: await js('+(innerWidth / innerHeight).toFixed(3)') }), await js('JSON.stringify(sent)'));
+check('the phone says its shape and choice', await js(`JSON.stringify(sent.find(m => m.t === 'picture'))`) === JSON.stringify({ t: 'picture', choice: 'auto', aspect: await js('+(innerWidth / innerHeight).toFixed(3)'), px: await js('Math.round(innerHeight * devicePixelRatio)') }), await js('JSON.stringify(sent)'));
 check('auto says what it chose', await js(`$('quality').textContent`) === 'Auto: sharp', await js(`$('quality').textContent`));
 await js(`$('quality').click(); $('quality').click(); 0`); check('a tap goes on to the next', await js(`$('quality').textContent + sent.at(-1).choice + localStorage.picture`) === 'Balancedbalancedbalanced', await js(`$('quality').textContent`));
 // The menu, with the controls up: every row can be reached, and Stop takes two taps.
