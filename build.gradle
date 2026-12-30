@@ -204,6 +204,13 @@ tasks.register('wingTests', JavaExec) {
     mainClass = 'dev.primordia.core.WingTests'
 }
 tasks.named('check') { dependsOn 'wingTests' }
+tasks.register('treadTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of how feet tip on a step and bodies lean as they start, stop and turn.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TreadTests'
+}
+tasks.named('check') { dependsOn 'treadTests' }
 tasks.register('phoneTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of what a phone may say to the game (docs/phone.md).'
@@ -368,6 +375,15 @@ tasks.register('locomotionSheet', JavaExec) {
     mainClass = 'dev.primordia.core.LocomotionSheet'
     args = [project.findProperty('out') ?: "${buildDir}/locomotion.png"]
     if (project.hasProperty('frames')) systemProperty 'frames', project.property('frames').toString()
+}
+
+// ./gradlew treadPreview -Pout=/tmp/tread.png   (feet and bodies walking, running, backing away, starting and stopping)
+tasks.register('treadPreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders how feet tip and bodies lean to one PNG (software rasteriser).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TreadPreview'
+    args = [project.findProperty('out') ?: "${buildDir}/tread.png"]
 }
 tasks.register('fieldTests', JavaExec) {
     group = 'verification'

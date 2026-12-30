@@ -14,6 +14,10 @@ creature stage graphics too? Not just the creature editor".
 - **Hides that show where they have been**: dark and dripping from water or rain, mud to the knees, dust from sand, snow on the
   back, and scratches on a body that has lost more than a quarter of its health. Water washes the rest off.
 - **A glow that breathes**, flares when the body is hurt or strikes, and gives real light from the parts that glow ([Glow light](elements.md#glow-light)).
+- **Feet that tip.** A lifted foot goes heel up, then toes up before it lands, and its toes bend. It steps the way it is really carried,
+  so a body that backs away steps back, and a foot stays put while the body turns over it (`Tread`, `FootCycle.roll`).
+- **Weight.** A body leans ahead as it starts, back as it stops and inwards in a turn, then settles (`Going`). The rules are Spore's; its
+  numbers aren't in the decomp, so the angles are ours. See both with `./gradlew treadPreview`.
 - **Shade where parts meet**: under a jaw, behind a leg, round the foot of a spike.
 - **Living eyes**: the highlight sits on the side the sun or moon is on, pupils go wide in the dark, and at night an open eye that
   looks your way shines back from 3 to 40 blocks off.

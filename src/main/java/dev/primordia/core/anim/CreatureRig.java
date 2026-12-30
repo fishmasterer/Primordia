@@ -24,10 +24,10 @@ public final class CreatureRig {
     /** Hips sit this fraction of the body radius below the spine, near the belly. */
     static final double HIP_DROP = 0.7;
 
-    /** shoulder = where the leg leaves the spine; draw a link from it to the hip. trail = how far the foot streams out behind in a glide, 0 to 1. */
-    public record LegPose(GaitPlanner.Leg leg, Vec3 shoulder, Vec3 hip, Vec3 knee, Vec3 foot, boolean planted, double trail) {
+    /** shoulder = where the leg leaves the spine; draw a link from it to the hip. trail = how far the foot streams out behind in a glide, 0 to 1. tread = how the foot is held. */
+    public record LegPose(GaitPlanner.Leg leg, Vec3 shoulder, Vec3 hip, Vec3 knee, Vec3 foot, boolean planted, double trail, Tread tread) {
         public LegPose(GaitPlanner.Leg leg, Vec3 shoulder, Vec3 hip, Vec3 knee, Vec3 foot, boolean planted) {
-            this(leg, shoulder, hip, knee, foot, planted, 0);
+            this(leg, shoulder, hip, knee, foot, planted, 0, Tread.FLAT);
         }
     }
 
@@ -330,12 +330,19 @@ public final class CreatureRig {
      * @param life        reactions and activities layered on top (hurt, eat, work, celebrate, rest, ...)
      * @param soar        what the wings do in a glide, and the lean into its turns
      * @param rise        which way a leap goes: 1 up off its feet, 0 over the top, -1 down to the ground
+     * @param going       which way the body goes, for its feet, and how it leans for it
      */
     public record Motion(double cyclePhase, double timeSeconds, double bend, double moving,
                          double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
-                         double descend, double touchdown, Soar soar, double rise) {
+                         double descend, double touchdown, Soar soar, double rise, Going going) {
         public Motion {
             if (life == null) life = Life.NONE;
+        }
+
+        public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
+                      double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
+                      double descend, double touchdown, Soar soar, double rise) {
+            this(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, life, descend, touchdown, soar, rise, Going.NONE);
         }
 
         public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
@@ -366,7 +373,7 @@ public final class CreatureRig {
         }
 
         public Motion withLife(Life l) {
-            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown, soar, rise);
+            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown, soar, rise, going);
         }
     }
 
@@ -487,8 +494,13 @@ public final class CreatureRig {
         double len = genome.spineLength(), over = fight.get(FightPose.Ch.REACH) * len, step0 = fight.get(FightPose.Ch.STEP) * len;
         double meanReach = plan.legs().stream().mapToDouble(l -> l.leg().reach()).average().orElse(0);
         double braced = clampTo(over, OVER_FEET * meanReach);
+        // Starting off its weight goes ahead of its feet, stopping it stays behind them, and in a turn it leans inwards. A fight has leans of its own.
+        double heft = n == 0 ? 0 : onGround * (1 - 0.7 * clampTo(fight.get(FightPose.Ch.ON), 1)) * (1 - life.rest());
+        double surge = SURGE_OVER * meanReach * m.going().surge() * heft, sway = SWAY_OVER * meanReach * m.going().sway() * heft;
+        double dip = -SURGE_DIP * m.going().surge() * heft;
+        Vec3 middle = new Vec3(0, bodyHeight, 0);
         double turned = Math.toRadians(fight.get(FightPose.Ch.SPIN)); // a step goes towards the foe, whichever way it has turned
-        Vec3 ahead = new Vec3(-step0 * Math.sin(turned), 0, over + step0 * Math.cos(turned));
+        Vec3 ahead = new Vec3(-step0 * Math.sin(turned) + sway, 0, over + step0 * Math.cos(turned) + surge);
         double up = fight.get(FightPose.Ch.LEAN), lean = Math.atan(reared(up) + (up - reared(up)) * fight.get(FightPose.Ch.FEET));
         Vec3 about = lean == 0 || n == 0 ? new Vec3(0, bodyHeight, 0) : spinePoint(plan.legs().stream().mapToDouble(l -> l.leg().seg()).min().orElse(0.5));
         int paws = fight.get(FightPose.Ch.PAW) * still <= 0.01 ? -1 : frontLeg(life.sleepSide());
@@ -497,11 +509,12 @@ public final class CreatureRig {
         int kicks = n == 2 ? plan.legs().get(0).leg().index() : -1;
         Vec3[] attach = new Vec3[n], hip = new Vec3[n], target = new Vec3[n];
         boolean[] planted = new boolean[n];
+        Tread[] treads = new Tread[n];
         double crouch = 0;
         for (int i = 0; i < n; i++) {
             GaitPlanner.LegPhase lp = plan.legs().get(i);
             GaitPlanner.Leg leg = lp.leg();
-            attach[i] = shape(tipped(spineAt(line, leg.seg()), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
+            attach[i] = shape(tipped(tipped(spineAt(line, leg.seg()), about, lean), middle, dip), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
             double r = radiusAt(leg.seg());
             hip[i] = attach[i].add(new Vec3(leg.side() * r * 0.8, -r * HIP_DROP, 0));
 
@@ -514,7 +527,11 @@ public final class CreatureRig {
                 double walking = Math.min(1, 4 * m.moving());
                 step = new Vec3(step.x(), step.y() * walking, step.z() * (STANCE + (1 - STANCE) * walking));
             }
-            double fx = hip[i].x() + leg.side() * splay * leg.reach(), fz = hip[i].z() - braced + step.z();
+            // It steps the way it is really carried: back when the body backs away, round when it turns on the spot.
+            double out = hip[i].x() - sway + leg.side() * splay * leg.reach();
+            Vec3 way = m.going().way(out, hip[i].z());
+            treads[i] = tread(m, way, phase, stride, step.y(), onGround);
+            double fx = out + step.z() * way.x(), fz = hip[i].z() - braced - surge + step.z() * way.z();
             Vec3 grounded = onGround <= 0 ? Vec3.ZERO : new Vec3(fx, ground.at(fx, fz) + step.y(), fz);
             // Off the ground the feet hang under the hips: tucked in the air, paddling in water. A paddle is a
             // round stroke (forward high, back low) as wide as a good share of the leg, so it reads from afar.
@@ -592,7 +609,7 @@ public final class CreatureRig {
             // It lies on its belly: a dip, a nod or a breath may tip it, but never press any of it into the ground.
             double under = 0;
             for (int i = 0; i <= 16; i++) {
-                Vec3 p = shape(tipped(spineAt(line, i / 16.0), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
+                Vec3 p = shape(tipped(tipped(spineAt(line, i / 16.0), about, lean), middle, dip), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
                 under = Math.max(under, terrain.lift() + terrain.slope() * p.z() + radiusAt(i / 16.0) - p.y() - (hop - crouch));
             }
             rise += under * onGround;
@@ -603,7 +620,7 @@ public final class CreatureRig {
         for (int i = 0; i <= 8; i++) {
             // A long neck is added after the body is shaped, so a turn or a slope does not fling its far end about.
             Vec3 raise = neckRaise(i / 8.0);
-            spine.add(shape(tipped(spineAt(line, i / 8.0).sub(raise), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead).add(raise).add(down));
+            spine.add(shape(tipped(tipped(spineAt(line, i / 8.0).sub(raise), about, lean), middle, dip), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead).add(raise).add(down));
         }
 
         List<LegPose> legs = new ArrayList<>();
@@ -614,7 +631,7 @@ public final class CreatureRig {
             Vec3 lifted = target[i].add(new Vec3(0, hop, 0));
             Vec3 knee = LegIK.solveKnee(h, lifted, bone, bone, poleFor(leg));
             Vec3 foot = LegIK.reachedFoot(h, lifted, bone, bone);
-            legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i] && hop < 0.01, fly * m.glide() * (1 - m.descend())));
+            legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i] && hop < 0.01, fly * m.glide() * (1 - m.descend()), treads[i]));
         }
         return new Pose(spine, legs, bodyHeight + terrain.lift() + rise);
     }
@@ -652,6 +669,20 @@ public final class CreatureRig {
         if (angle == 0) return p;
         double y = p.y() - about.y(), z = p.z() - about.z(), sin = Math.sin(angle), cos = Math.cos(angle);
         return new Vec3(p.x(), about.y() + y * cos + z * sin, about.z() + z * cos - y * sin);
+    }
+
+    /** How far a body's weight goes over its feet as it starts or stops, and into a turn, of its legs' reach; and how far its nose dips for it, radians. */
+    static final double SURGE_OVER = 0.16, SWAY_OVER = 0.12, SURGE_DIP = 0.09;
+
+    /** How a foot is held at a point of its step: it tips by how much of its way is along its toes, and further the longer the stride. */
+    private Tread tread(Motion m, Vec3 way, double phase, double stride, double lifted, double onGround) {
+        double on = onGround * Math.min(1, 4 * m.moving());
+        if (on <= 0) return Tread.FLAT;
+        double run = Math.max(0, Math.min(1, (m.stride() - 1) / (RigAnimator.MAX_STRIDE - 1)));
+        double pitch = FootCycle.roll(phase, plan.duty(), way.z() >= 0) * way.z() * way.z() * (Tread.WALK + Tread.RUN * run) * on;
+        // It stays put on the ground while the body turns over it, and swings round to where the body will be.
+        double yaw = m.going().turn() == 0 ? 0 : clampTo(m.going().turn() * FootCycle.footOffset(phase, plan.duty(), 1, 0).z(), Tread.MAX_YAW) * on;
+        return new Tread(pitch, yaw, lifted * onGround);
     }
 
     /** The front-most leg on one side of a body with front legs, or -1. */

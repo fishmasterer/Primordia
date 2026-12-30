@@ -19,9 +19,15 @@ public final class RigAnimator {
      * @param inWater     the body is in water
      * @param sneaking    the player is sneaking
      * @param gliding     the glide ability is holding the body up
+     * @param facingDeg   the way the body faces, as Minecraft's yaw goes, or NaN for one that goes where it faces
      */
     public record Move(double dx, double dz, double dy, boolean onGround, double yawDeltaDeg, double scale,
-                       boolean inWater, boolean sneaking, boolean gliding) {
+                       boolean inWater, boolean sneaking, boolean gliding, double facingDeg) {
+        public Move(double dx, double dz, double dy, boolean onGround, double yawDeltaDeg, double scale,
+                    boolean inWater, boolean sneaking, boolean gliding) {
+            this(dx, dz, dy, onGround, yawDeltaDeg, scale, inWater, sneaking, gliding, Double.NaN);
+        }
+
         public static Move walking(double dx, double dz, double dy, boolean onGround, double yawDeltaDeg) {
             return new Move(dx, dz, dy, onGround, yawDeltaDeg, 1, false, false, false);
         }
@@ -96,6 +102,8 @@ public final class RigAnimator {
 
     private double cyclePhase, prevCyclePhase;
     private final SpineSpring spring = new SpineSpring();
+    private final Going.Weight weight = new Going.Weight();
+    private Going going = Going.NONE, prevGoing = Going.NONE;
     private double bend, prevBend, moving, prevMoving;
     private double stride = 1, prevStride = 1;
     private double rise = 1, prevRise = 1;
@@ -312,6 +320,18 @@ public final class RigAnimator {
         prevBend = bend;
         bend = spring.update(SpineSpring.targetForTurnRate(turnRate), 0.05);
 
+        // Which way it goes, seen from itself, for its feet; and the lean of its weight as it starts, stops and turns.
+        boolean told = !Double.isNaN(m.facingDeg());
+        double facing = told ? Math.toRadians(m.facingDeg()) : 0, sin = Math.sin(facing), cos = Math.cos(facing);
+        double vx = told ? m.dx() * 20 / scale : 0, vz = told ? m.dz() * 20 / scale : speed;
+        weight.tick(vx, vz, facing, m.onGround() && !water);
+        double stands = freq < 0.2 ? 0 : plan.duty() / freq;
+        Going to = new Going(vx * cos + vz * sin, vz * cos - vx * sin, -turnRate,
+                clamp(-turnRate * stands, -2 * Tread.MAX_YAW, 2 * Tread.MAX_YAW), 0, 0);
+        prevGoing = going;
+        going = going.to(to, 0.4);
+        going = new Going(going.side(), going.ahead(), going.spin(), going.turn(), weight.sway(), weight.surge());
+
         // Step-up smoothing: a sudden rise is cancelled visually, then eased out.
         prevStepOffset = stepOffset;
         if (m.dy() > 0.2 && m.dy() < 1.1 && m.onGround()) stepOffset -= m.dy();
@@ -490,7 +510,7 @@ public final class RigAnimator {
         return new CreatureRig.Motion(cyclePhase(pt), (ticks + pt) / 20.0, lerp(pt, prevBend, bend), lerp(pt, prevMoving, moving),
                 lerp(pt, prevStride, stride), lerp(pt, prevAirborne, airborne), lerp(pt, prevSwim, swim),
                 lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide), life(pt),
-                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), soar.at(pt), lerp(pt, prevRise, rise));
+                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown), soar.at(pt), lerp(pt, prevRise, rise), prevGoing.to(going, pt));
     }
 
     public double cyclePhase(float partialTick) {

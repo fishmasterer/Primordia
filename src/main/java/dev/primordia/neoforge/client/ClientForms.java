@@ -170,7 +170,7 @@ public final class ClientForms {
                 f.animator.fights(kit, kit != null, false, false);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
-                        f.drawScale(p), p.isInWater(), p.isCrouching(), glides),
+                        f.drawScale(p), p.isInWater(), p.isCrouching(), glides, p.yBodyRot),
                         cues(p));
             }
         }
