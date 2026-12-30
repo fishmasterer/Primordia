@@ -2498,6 +2498,13 @@ public final class CoreTests {
         check("wheel: a crew is its jobs, friends are the befriended", food.has("fisher", false) && !food.has("guard", true) && friends.has("guard", true) && !friends.has("fisher", false));
         check("wheel: a fight puts its commands on the inner ring first", dev.primordia.core.companion.OrderWheel.crews(true, List.of()).get(0).id().equals("fight")
                 && dev.primordia.core.companion.OrderWheel.crews(false, List.of("builders")).size() == dev.primordia.core.companion.OrderWheel.CREWS.size());
+        check("wheel: old bones can be sent for with no whistle, and from a town's pack, only while there are any",
+                dev.primordia.core.companion.OrderWheel.now("creature", false, false, true).equals(List.of(dev.primordia.core.companion.OrderWheel.Entry.FETCH))
+                        && dev.primordia.core.companion.OrderWheel.now("tribe", true, true, false).equals(dev.primordia.core.companion.OrderWheel.now("tribe", true, true))
+                        && dev.primordia.core.companion.OrderWheel.crews(false, List.of(), true).stream().filter(c -> c.orders().contains(dev.primordia.core.companion.OrderWheel.Entry.FETCH)).map(c -> c.id()).toList().equals(List.of("pack"))
+                        && dev.primordia.core.companion.OrderWheel.crews(false, List.of(), false).equals(dev.primordia.core.companion.OrderWheel.CREWS));
+        check("fetch: a longer way takes longer, up to three minutes, as from another world", dev.primordia.core.remains.FetchTrip.seconds(0) == 15
+                && dev.primordia.core.remains.FetchTrip.seconds(100) == 35 && dev.primordia.core.remains.FetchTrip.seconds(1e7) == 180 && dev.primordia.core.remains.FetchTrip.ANOTHER_WORLD == 180);
         check("wheel: bad index is null", dev.primordia.core.companion.OrderWheel.Entry.byIndex(99) == null && W != null);
         try {
             String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));

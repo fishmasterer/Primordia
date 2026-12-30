@@ -32,7 +32,7 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
     public WhistleOrdersScreen() {
         super(Component.translatable("key.primordia.orders"));
         var player = Minecraft.getInstance().player;
-        entries = new java.util.ArrayList<>(OrderWheel.now(player == null ? "" : Forms.get(player).stage(), whistle(), ClientState.packFight.fighting()));
+        entries = new java.util.ArrayList<>(OrderWheel.now(player == null ? "" : Forms.get(player).stage(), whistle(), ClientState.packFight.fighting(), OldBonesClient.any()));
         if (!ClientState.tribe.powers().held()) entries.removeIf(e -> e.group == OrderWheel.Group.CHIEF); // only a chief has them
     }
 
@@ -75,6 +75,7 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
             case FOCUS -> "wheel_hunt";
             case ALL_IN -> "ability_roar";
             case FALL_BACK -> "wheel_call_back";
+            case FETCH -> "wheel_wild_kin";
             default -> "wheel_" + e.name().toLowerCase(java.util.Locale.ROOT);
         };
     }
@@ -102,6 +103,7 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
             case TRIBE -> Tidepool.GOOD;
             case CHIEF -> Tidepool.GILT;
             case GUARDS, CREW -> 0xFFC9D4E6;
+            case BONES -> Tidepool.SAND;
             case FIGHT -> Tidepool.COMBAT;
         };
     }

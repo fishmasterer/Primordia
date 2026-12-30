@@ -41,7 +41,7 @@ public class TownWheelScreen extends Screen implements PadWheel {
     public TownWheelScreen() {
         super(Component.translatable("key.primordia.orders"));
         fighting = ClientState.packFight.fighting();
-        crews = OrderWheel.crews(fighting, ClientState.townPeople.crews().keySet());
+        crews = OrderWheel.crews(fighting, ClientState.townPeople.crews().keySet(), OldBonesClient.any());
         if (!fighting) for (int i = 0; i < crews.size(); i++) if (crews.get(i).id().equals(last)) crew = i;
     }
 

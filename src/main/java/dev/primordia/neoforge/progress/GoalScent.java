@@ -193,6 +193,8 @@ public final class GoalScent {
 
     /** The place of the tracked species if one is near, else of the first goal on the tracker that has one, or null. */
     public static Target target(ServerPlayer p) {
+        var bones = dev.primordia.neoforge.remains.OldBones.nearest(p);
+        if (bones != null) return new Target(bones.at().pos(), "your old bones");
         Target t0 = trackedTarget(p);
         if (t0 != null) return t0;
         for (CreatureGoals.Goal g : LoopGoals.goals(p)) {

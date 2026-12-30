@@ -90,6 +90,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Spark gland, Ink sac, Sucker mouth, Cilia | The Tide Pool's zap, poison-cloud, drain and turning parts; the first two sit on the ability keys in the water | electric organ, poison, proboscis |
 | The Old One | The Tide Pool's optional boss: a giant swimmer that passes as a shadow from step 3 and can be fought from step 4. Leaves the Old One's crest (a swim part) | dragon, boss cell, epic |
 | Remains | The body a creature leaves: take a part from it or feed on it | corpse, carcass |
+| Old bones | The skeleton a player leaves where they died, with what they carried, for them alone to dig up | grave, gravestone, death chest |
 | Body piece | A part of a species you know, shown in its journal outline. Never an item | keepsake, trophy, creature-part loot |
 | Pack | Wild creatures you befriended that follow you (Creature stage) | followers, pets, minions |
 | Companion | One creature in your pack | pet |

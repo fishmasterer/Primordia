@@ -658,6 +658,45 @@
             }
         ]
     },
+    "primordia:old_bones": {
+        bones: [
+            {
+                at: {
+                    dimension: "minecraft:overworld",
+                    pos: [I;
+                        12,
+                        70,
+                        -40
+                    ]
+                },
+                body: {
+                    name: "Fell here"
+                },
+                id: "00000000-0000-0007-0000-000000000008",
+                kept: [
+                    {
+                        slot: 4,
+                        stack: {
+                            count: 33,
+                            id: "minecraft:iron_ingot"
+                        }
+                    },
+                    {
+                        slot: 38,
+                        stack: {
+                            count: 1,
+                            id: "minecraft:iron_chestplate"
+                        }
+                    }
+                ],
+                scale: 1.25f,
+                xp: 35,
+                y: 70.0d,
+                yaw: 30.0f
+            }
+        ],
+        data_version: 1
+    },
     "primordia:nest_progress": {
         data_version: 1,
         issued_at: 111L,

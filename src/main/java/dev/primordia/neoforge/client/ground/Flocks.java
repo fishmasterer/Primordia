@@ -150,7 +150,12 @@ final class Flocks {
     }
 
     private static void bird(Pen p, Group g, Flock.One o, float partial, boolean plain) {
-        int back = 0xFF000000 | g.back, belly = 0xFF000000 | g.belly;
+        bird(p, g.back, g.belly, o, Math.sin(o.flap + partial * 0.6) * 0.26, plain);
+    }
+
+    /** @param up how high its wings are held */
+    static void bird(Pen p, int backRgb, int bellyRgb, Flock.One o, double up, boolean plain) {
+        int back = 0xFF000000 | backRgb, belly = 0xFF000000 | bellyRgb;
         double low = o.sits ? 0.08 : 0;
         p.box(-0.07, low, -0.16, 0.07, low + 0.13, 0.12, back, belly);
         if (!plain) {
@@ -164,7 +169,6 @@ final class Flocks {
             p.box(0.03, 0, -0.02, 0.05, low, 0, 0xFFE0A030, 0xFFE0A030);
             return;
         }
-        double up = Math.sin(o.flap + partial * 0.6) * 0.26;
         for (int s = -1; s <= 1; s += 2) {
             p.quad(s * 0.07, 0.11, -0.12, s * 0.07, 0.11, 0.1, s * 0.27, 0.11 + up * 0.6, 0.09, s * 0.27, 0.11 + up * 0.6, -0.11, back);
             p.quad(s * 0.27, 0.11 + up * 0.6, -0.11, s * 0.27, 0.11 + up * 0.6, 0.09, s * 0.46, 0.11 + up * 0.8, 0.02, s * 0.46, 0.11 + up * 0.8, -0.12, back);
@@ -172,7 +176,7 @@ final class Flocks {
     }
 
     /** Draws in an animal's own space: x to its left, y up, z ahead. */
-    private record Pen(VertexConsumer vc, double x, double y, double z, double sin, double cos, double size, int light) {
+    record Pen(VertexConsumer vc, double x, double y, double z, double sin, double cos, double size, int light) {
         Pen(VertexConsumer vc, double x, double y, double z, double yaw, double size, int light) { this(vc, x, y, z, Math.sin(yaw), Math.cos(yaw), size, light); }
 
         private void at(double px, double py, double pz, int argb, float ny) {
