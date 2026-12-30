@@ -1051,6 +1051,8 @@ public class CampScreen extends SceneScreen implements Slides {
         if (at != null) {
             boolean ok = fits(at) && q.refusal().isEmpty();
             String says = !q.refusal().isEmpty() ? q.refusal() : trouble != null ? tr("trouble." + (trouble == TribeHuts.Trouble.WATER && CampGround.wet(minecraft.level, totem.pos()) ? "dry" : trouble.id())) : at.equals(refused) ? tr("trouble.other") : tr(TribeHuts.onHallGround(totem.pos(), bp, at, turns) ? "fits_hall" : "fits");
+            // The price line below can be cut short, so what a click takes from the stores is said by the hut itself too.
+            if (ok && q.helped() != 0) says = TribeHuts.onHallGround(totem.pos(), bp, at, turns) ? says + ". " + tr("takes", q.takes()) : tr("takes", q.takes());
             tag(Vec3.atBottomCenterOf(at).add(0, bp.sizeY() + 0.6, 0), tr("here", q.title()), ok ? GOLD : BAD, says, ok ? GOOD : BAD, true, "");
         }
         for (int i = 0; i < tabs().huts().size(); i++) {
@@ -1063,7 +1065,7 @@ public class CampScreen extends SceneScreen implements Slides {
         if (q == null) return;
         // Builders gather their own wood and stone. What the chief brings of it takes food off the price.
         HutKind kind = HutKind.parse(q.hut()).orElse(null);
-        String cost = q.food() == 0 || kind == null ? tr("costs_none") : tr("costs_with." + q.helped(), q.food(), HutRules.helpItems(kind), HutRules.helpItems(kind), HutRules.helpFood(kind));
+        String cost = q.food() == 0 || kind == null ? tr("costs_none") : tr("costs_with." + q.helped(), q.food(), q.helped() == 0 ? HutRules.helpItems(kind) : q.takes(), HutRules.helpItems(kind), HutRules.helpFood(kind));
         boolean dear = q.food() > totem.food() && q.built() < q.limit();
         boolean building = !tabs().building().isEmpty();
         facts(f, q.title() + ": " + q.effect(), GOLD, building ? tabs().building() : dear ? tr("too_dear", totem.food()) + " " + cost : !q.refusal().isEmpty() ? q.refusal() : totem.chief() && at == null ? tr("no_spot") : cost,

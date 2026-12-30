@@ -1019,7 +1019,7 @@ public final class TribeWorkGameTests {
         dev.primordia.neoforge.tribe.HutLife.refresh();
     }
 
-    /** Logs and stone, from the stores or the chief, each take a quarter off a hut's food, and come back if it is called off. */
+    /** Logs and stone in the stores each take a quarter off a hut's food, and come back if it is called off. */
     @GameTest(template = "floor", batch = "tribe_huts")
     public static void woodAndStoneLowerAHutsPrice(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -1029,27 +1029,31 @@ public final class TribeWorkGameTests {
         Tribes.storeFood(server, t.id(), 50);
         BlockPos origin = helper.absolutePos(new BlockPos(4, 1, 4));
         TribeHuts.Stake stake = new TribeHuts.Stake("larder", t.id(), 0);
-        java.util.function.Supplier<TribeHuts.HutCard> card = () -> TribeHuts.cards(server, t.id(), chief).stream().filter(c -> c.hut().equals("larder")).findFirst().orElseThrow();
+        java.util.function.Supplier<TribeHuts.HutCard> card = () -> TribeHuts.cards(server, t.id()).stream().filter(c -> c.hut().equals("larder")).findFirst().orElseThrow();
         int n = dev.primordia.core.tribe.HutRules.helpItems(HutKind.LARDER);
-        chief.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BIRCH_LOG, n - 1));
-        helper.assertTrue(card.get().food() == 80 && card.get().refusal().isPresent() && TribeHuts.stake(chief, stake, origin).isEmpty(), "One log short, it costs the whole price");
-        chief.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 3));
-        helper.assertTrue(card.get().food() == 60 && card.get().helped() == dev.primordia.core.tribe.HutRules.LOGS, "Any logs count: " + card.get().food());
+        chief.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 64));
+        helper.assertTrue(card.get().food() == 80 && card.get().takes().isEmpty(), "What the chief carries is never counted");
         helper.setBlock(new BlockPos(1, 1, 3), Blocks.CHEST);
         var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(new BlockPos(1, 1, 3));
+        chest.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BIRCH_LOG, n - 1));
+        helper.assertTrue(card.get().food() == 80 && card.get().refusal().isPresent() && TribeHuts.stake(chief, stake, origin).isEmpty(), "One log short, it costs the whole price");
+        chest.setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 3));
+        helper.assertTrue(card.get().food() == 60 && card.get().helped() == dev.primordia.core.tribe.HutRules.LOGS, "Any logs count: " + card.get().food());
+        helper.assertTrue(card.get().takes().equals((n - 1) + " Birch Log, 1 Oak Log"), "The card names what goes: " + card.get().takes());
         chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, n + 5));
         helper.assertTrue(card.get().food() == 40 && card.get().refusal().isEmpty(), "Stone in the stores takes off as much: " + card.get().food());
 
         var order = TribeHuts.stake(chief, stake, origin);
         helper.assertTrue(order.isPresent(), "Staked for less food than it costs");
         helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 10, "Forty is paid");
-        helper.assertTrue(chief.getInventory().countItem(net.minecraft.world.item.Items.BIRCH_LOG) + chief.getInventory().countItem(net.minecraft.world.item.Items.OAK_LOG) == 2
+        helper.assertTrue(chief.getInventory().countItem(net.minecraft.world.item.Items.OAK_LOG) == 64 && chest.getItem(1).isEmpty() && chest.getItem(2).getCount() == 2
                 && chest.getItem(0).getCount() == 5, "and the logs and stone");
         var works = TribeWorkData.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
         helper.assertTrue(TribeWorkData.load(works, server.registryAccess()).of(t).huts().get(0).helped() == 3, "What was put towards it is saved");
         helper.assertTrue(TribeHuts.cancel(chief, t.id(), order.get().id()), "Called off");
         helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 50, "Only the food that was paid comes back");
-        helper.assertTrue(chief.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE) == n && chief.getInventory().countItem(net.minecraft.world.item.Items.OAK_LOG) >= n, "with the logs and stone");
+        helper.assertTrue(chief.getInventory().countItem(net.minecraft.world.item.Items.COBBLESTONE) == n && chief.getInventory().countItem(net.minecraft.world.item.Items.OAK_LOG) == 64 + n, "with the logs and stone");
+        chest.clearContent();
         // One that stood and was moved gives back no more food than it can have cost, and no logs or stone.
         var moved = TribeHuts.stake(chief, new TribeHuts.Stake("larder", t.id(), 0, 0, true), origin);
         helper.assertTrue(moved.isPresent() && TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 50, "Staked again for nothing");

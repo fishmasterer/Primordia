@@ -129,6 +129,6 @@ It is only ever offered there: no goal, hint or reward asks for it. Sky picked t
 
 A hut costs food from the Totem. Logs take a quarter off the price, and stone another quarter, each by itself
 (`HutRules.helpItems`, `HutRules.off`): 16 of each for a Den, 12 for a Larder, Mender's Hut or Armoury, 8 for a Watch Post
-or Drum Circle. They are taken when the stake goes down, from the Totem's stores and the chests beside it first and then from
-the chief (`HutHelp`). The Huts page says so. Calling off a hut that never stood gives back the food that was paid and the
+or Drum Circle. They are taken when the stake goes down, from the Totem's stores and the chests beside it (`HutHelp`),
+never from what a player carries. The Huts page and the stake name what will go before it does. Calling off a hut that never stood gives back the food that was paid and the
 logs and stone. A room dug by hand still costs its whole price in food.

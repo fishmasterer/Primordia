@@ -78,12 +78,13 @@ public class HutStakeItem extends Item {
         for (int i = 1; i <= all.size(); i++) {
             HutKind k = all.get(Math.floorMod(from + i, all.size()));
             boolean free = TribeHuts.waiting(sp.server, t.get(), k).isPresent();
-            int price = free ? 0 : TribeHuts.food(sp.server, t.get().id(), k) - dev.primordia.core.tribe.HutRules.off(k, HutHelp.ready(sp, t.get(), k));
+            int helped = free ? 0 : HutHelp.ready(sp.server, t.get(), k), price = free ? 0 : TribeHuts.food(sp.server, t.get().id(), k) - dev.primordia.core.tribe.HutRules.off(k, helped);
             if (dev.primordia.core.tribe.HutRules.planRefusal(huts, k, free ? Integer.MAX_VALUE : t.get().food() + k.food() - price).isPresent()
                     || dev.primordia.neoforge.work.Blueprints.get(k.style(0).blueprint()).isEmpty()) continue;
             stack.set(TribeHuts.STAKE.get(), new TribeHuts.Stake(k.id(), t.get().id(), now == null ? 0 : now.turns(), 0));
             sp.playNotifySound(PrimordiaSounds.STAKE.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
-            Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.picked", k.title(), price);
+            if (helped == 0) Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.picked", k.title(), price);
+            else Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.picked_helped", k.title(), price, HutHelp.takes(sp.server, t.get(), k, helped));
             return true;
         }
         Notify.bar(sp, Notify.Tone.NOTE, "tribe.hut_stake_item.none_to_pick");

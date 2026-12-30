@@ -241,8 +241,8 @@ public final class TribeHuts {
         return Blueprints.get(k.blueprint());
     }
 
-    /** One card of the Huts tab. {@code food} is what it costs now, with the {@code helped} wood and stone there is enough of. {@code need} and {@code missing} are the first style's; each style has its own list. */
-    public record HutCard(String hut, String title, String effect, int built, int limit, int food, int helped,
+    /** One card of the Huts tab. {@code food} is what it costs now, with the {@code helped} wood and stone the stores have enough of, {@code takes} by name. {@code need} and {@code missing} are the first style's; each style has its own list. */
+    public record HutCard(String hut, String title, String effect, int built, int limit, int food, int helped, String takes,
                           Map<String, Integer> need, Map<String, Integer> missing, Optional<String> refusal, List<StyleCard> styles) {}
 
     /**
@@ -264,10 +264,7 @@ public final class TribeHuts {
         return (k == HutKind.ARMOURY || k.rack()) && dev.primordia.neoforge.home.HomeGreatBone.has(server, tribe) ? dev.primordia.core.home.HomeFinds.GREAT_BONE_RACKS : 0;
     }
 
-    public static List<HutCard> cards(MinecraftServer server, UUID tribe) { return cards(server, tribe, null); }
-
-    /** The cards as {@code p} sees them: the wood and stone they carry count towards a hut. */
-    public static List<HutCard> cards(MinecraftServer server, UUID tribe, @org.jetbrains.annotations.Nullable ServerPlayer p) {
+    public static List<HutCard> cards(MinecraftServer server, UUID tribe) {
         Optional<Tribe> t = TribeSavedData.get(server).get(tribe);
         if (t.isEmpty()) return List.of();
         ServerLevel level = Tribes.levelOf(server, t.get());
@@ -293,8 +290,8 @@ public final class TribeHuts {
             }
             Map<String, Integer> need = styles.isEmpty() ? new TreeMap<>() : styles.get(0).need();
             boolean free = waiting(server, t.get(), k).isPresent();
-            int helped = free || p == null ? 0 : HutHelp.ready(p, t.get(), k);
-            out.add(new HutCard(k.id(), k.title(), sea ? k.effectAtSea() : k.effect(), HutRules.built(here, k), k.limit(), free ? 0 : food(server, tribe, k) - HutRules.off(k, helped), helped, need,
+            int helped = free ? 0 : HutHelp.ready(server, t.get(), k);
+            out.add(new HutCard(k.id(), k.title(), sea ? k.effectAtSea() : k.effect(), HutRules.built(here, k), k.limit(), free ? 0 : food(server, tribe, k) - HutRules.off(k, helped), helped, HutHelp.takes(server, t.get(), k, helped), need,
                     HutRules.missing(need, have), HutRules.planRefusal(here, k, free ? Integer.MAX_VALUE : t.get().food() + discount(server, tribe, k) + HutRules.off(k, helped)).map(TribeHuts::describe), styles));
         }
         return out;
@@ -640,7 +637,7 @@ public final class TribeHuts {
         // A packed-up hut, or one left at an old camp, was paid for when it was first staked: no food, only the limit and one hut at a time.
         Optional<HutPlan> left = s.paid() ? Optional.empty() : waiting(p.server, t.get(), k.get());
         boolean free = s.paid() || left.isPresent(), stood = s.paid() || left.filter(h -> h.done() || h.repairing()).isPresent();
-        int helped = free ? 0 : HutHelp.ready(p, t.get(), k.get()), price = free ? 0 : food(p.server, t.get().id(), k.get()) - HutRules.off(k.get(), helped);
+        int helped = free ? 0 : HutHelp.ready(p.server, t.get(), k.get()), price = free ? 0 : food(p.server, t.get().id(), k.get()) - HutRules.off(k.get(), helped);
         Optional<HutRules.Refusal> no = HutRules.planRefusal(here(p.server, t.get()), k.get(), free ? Integer.MAX_VALUE : t.get().food() + k.get().food() - price);
         if (no.isEmpty()) no = siteRefusal(level, t.get(), bp.get(), origin, s.turns());
         if (no.isPresent()) {
@@ -660,7 +657,7 @@ public final class TribeHuts {
         if (left.isPresent()) w = data.of(letGo(p.server, t.get(), left.get()));
         if (!free) {
             TribeSavedData.get(p.server).put(t.get().spendFood(price));
-            HutHelp.take(p, t.get(), k.get(), helped);
+            HutHelp.take(p.server, t.get(), k.get(), helped);
         }
         // A moved hut goes up as a repair: it gets its effect back when it stands, with no second first-build reward.
         data.put(w.withHut(new HutPlan(k.get(), o.id(), false, stood, left.map(HutPlan::helped).orElse(helped))));
