@@ -20,6 +20,7 @@ import dev.primordia.neoforge.entity.NestKeeping;
 import dev.primordia.neoforge.entity.Nests;
 import dev.primordia.neoforge.job.JobWheel;
 import dev.primordia.neoforge.nest.CreatureMoves;
+import dev.primordia.neoforge.nest.CreatureStorage;
 import dev.primordia.neoforge.nest.NestDawnPay;
 import dev.primordia.neoforge.nest.Fainting;
 import dev.primordia.neoforge.nest.NestJobs;
@@ -33,6 +34,7 @@ import dev.primordia.neoforge.network.NestWorkPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload;
 import dev.primordia.neoforge.network.OpenWorkPayload;
 import net.minecraft.core.BlockPos;
+import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -840,7 +842,8 @@ public final class NestWorkGameTests {
         hurt.setNoAi(true);
         hurt.setHealth(1);
         helper.runAfterDelay(100, () -> {
-            helper.assertTrue(hurt.getHealth() == 1, "Not mended without food: " + hurt.getHealth());
+            // It gets well a little by itself, which is far from a Healer's whole point.
+            helper.assertTrue(hurt.getHealth() < 1 + 2 * dev.primordia.core.companion.Resting.step(hurt.getMaxHealth()), "Not mended without food: " + hurt.getHealth());
             var a = dev.primordia.neoforge.job.Activities.of(c.getUUID());
             helper.assertTrue(a.reason().equals(NestJobs.UNFED), "Says why: " + a.reason());
             hurt.hurt(helper.getLevel().damageSources().generic(), 1000);
@@ -1029,6 +1032,78 @@ public final class NestWorkGameTests {
         Fainting.pass(p.server, dev.primordia.core.nest.Recovery.STORAGE_TICKS);
         helper.assertTrue(storage.recovering(p.getUUID()).isEmpty() && storage.size(p.getUUID()) == 1, "Well, in Storage");
         storage.take(p.getUUID(), id);
+        helper.succeed();
+    }
+
+    /** A hurt one in Storage gets well with time and with its owner's sleep, a save keeps how far it is, and it comes out as well as shown. */
+    @GameTest(template = "floor", batch = "nestrest_storage")
+    public static void hurtOnesHealInStorage(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
+        CreatureEntity c = pack(helper, p, Roles.GUARD);
+        java.util.UUID id = c.getUUID();
+        c.setHealth(c.getMaxHealth() * 0.25f);
+        var storage = CreatureStorage.get(p.server);
+        helper.assertTrue(CreatureStorage.store(p, c, true), "Stored");
+        long now = dev.primordia.neoforge.clock.WorldClock.now(p.server);
+        storage.beginRests(now);
+        float in = CreatureStorage.shownHealth(storage.stored(p.getUUID(), id).orElseThrow(), now);
+        helper.assertTrue(Math.abs(in - 0.25f) < 0.01f, "Goes in as hurt as it was: " + in);
+        Fainting.sleptBy(p, storage, dev.primordia.core.companion.Resting.BOX_TICKS / 2);
+        var reg = helper.getLevel().registryAccess();
+        var again = CreatureStorage.FACTORY.deserializer().apply(storage.save(new net.minecraft.nbt.CompoundTag(), reg), reg);
+        float half = CreatureStorage.shownHealth(again.stored(p.getUUID(), id).orElseThrow(), now);
+        helper.assertTrue(Math.abs(half - 0.75f) < 0.01f, "Half a day heals half, and a save keeps it: " + half);
+        CreatureEntity out = CreatureStorage.release(p, id, helper.getLevel(), helper.absolutePos(new BlockPos(4, 1, 4)));
+        helper.assertTrue(out != null && Math.abs(out.getHealth() / out.getMaxHealth() - 0.75f) < 0.03f, "Comes out as well as it was shown");
+        out.discard();
+        helper.succeed();
+    }
+
+    /** One stored before its health was kept comes out no worse than it went in, and well after a day. */
+    @GameTest(template = "floor", batch = "nestrest_old")
+    public static void onesStoredBeforeHealToo(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
+        CreatureEntity c = pack(helper, p, Roles.GUARD);
+        c.setHealth(c.getMaxHealth() * 0.5f);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        c.saveWithoutId(tag);
+        c.discard();
+        var storage = CreatureStorage.get(p.server);
+        storage.add(p.getUUID(), tag, true);
+        long now = dev.primordia.neoforge.clock.WorldClock.now(p.server);
+        storage.beginRests(now);
+        var kept = storage.stored(p.getUUID(), c.getUUID()).orElseThrow();
+        helper.assertTrue(CreatureStorage.shownHealth(kept, now) < 0 && CreatureStorage.shownHealth(kept, now + dev.primordia.core.companion.Resting.BOX_TICKS) == 1,
+                "Not known at first, well after a day");
+        CreatureEntity out = CreatureStorage.release(p, c.getUUID(), helper.getLevel(), helper.absolutePos(new BlockPos(4, 1, 4)));
+        helper.assertTrue(out != null && Math.abs(out.getHealth() / out.getMaxHealth() - 0.5f) < 0.03f, "No worse than it went in");
+        out.discard();
+        helper.succeed();
+    }
+
+    /** Beside its owner a hurt one mends once nothing has touched it for a while, and not in a fight. */
+    @GameTest(template = "floor", batch = "nestrest_pack")
+    public static void hurtOnesMendBesideYou(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
+        CreatureEntity c = field(helper, p, Roles.GUARD, false), foe = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
+        foe.setNoAi(true);
+        c.setHealth(c.getMaxHealth() / 2);
+        float was = c.getHealth();
+        PackSkills.readyForTest(p, List.of(c), 20);
+        PackSkills.rest(c);
+        helper.assertTrue(c.getHealth() == was, "Not a second after a blow");
+        PackSkills.readyForTest(p, List.of(c), 20 * 60);
+        c.setTarget(foe);
+        PackSkills.rest(c);
+        helper.assertTrue(c.getHealth() == was, "Not in a fight");
+        c.setTarget(null);
+        PackSkills.rest(c);
+        helper.assertTrue(c.getHealth() > was, "Mends once it is over");
+        c.discard();
+        foe.discard();
         helper.succeed();
     }
 

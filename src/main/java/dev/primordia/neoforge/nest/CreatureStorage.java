@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.nest;
 
+import dev.primordia.core.companion.Resting;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
@@ -93,6 +95,8 @@ public final class CreatureStorage extends SavedData {
         tag.remove("Pos");
         tag.remove("Motion");
         if (!tag.hasUUID("UUID")) tag.putUUID("UUID", UUID.randomUUID());
+        tag.remove(RESTS_SINCE);
+        unmarked = true;
         stored.computeIfAbsent(owner, k -> new ArrayList<>()).add(tag);
         setDirty();
         return true;
@@ -151,6 +155,49 @@ public final class CreatureStorage extends SavedData {
         return named;
     }
 
+    // ---- getting well ------------------------------------------------------------------------------------
+
+    /** On a saved creature: the share of its health it went in with, and the game time it rests since. */
+    private static final String HEALTH_SHARE = "PrimordiaHealthShare", RESTS_SINCE = "PrimordiaRestsSince";
+    /** Somebody's rest has not begun yet: they came in since the last look, or before 0.46.0, when nobody healed here. */
+    private boolean unmarked = true;
+
+    static void register() {
+        WorldClock.every(20, server -> get(server).beginRests(WorldClock.now(server)));
+    }
+
+    /** Everyone who came in since the last look rests from now on. */
+    public void beginRests(long now) {
+        if (!unmarked) return;
+        unmarked = false;
+        for (List<CompoundTag> list : stored.values()) for (CompoundTag t : list) if (!t.contains(RESTS_SINCE)) {
+            t.putLong(RESTS_SINCE, now);
+            setDirty();
+        }
+    }
+
+    /** Writes how healthy a creature is beside its saved self, for its rest here. */
+    static void markHealth(CompoundTag tag, float share) { tag.putFloat(HEALTH_SHARE, share); }
+
+    /** The share of its health a stored creature has by now; one from before this was kept counts from nothing. */
+    private static float rested(CompoundTag t, long now) {
+        return Resting.inBox(t.getFloat(HEALTH_SHARE), t.contains(RESTS_SINCE) ? now - t.getLong(RESTS_SINCE) : 0);
+    }
+
+    /** As {@link #rested}, or -1 while it isn't known: one stored before this was kept, and not yet surely well. */
+    public static float shownHealth(CompoundTag t, long now) {
+        float share = rested(t, now);
+        return t.contains(HEALTH_SHARE) || share >= 1 ? share : -1;
+    }
+
+    /** The hours their owner slept through count as rest. */
+    void slept(UUID owner, int ticks) {
+        for (CompoundTag t : stored.getOrDefault(owner, List.of())) if (t.contains(RESTS_SINCE)) {
+            t.putLong(RESTS_SINCE, t.getLong(RESTS_SINCE) - ticks);
+            setDirty();
+        }
+    }
+
     public static boolean store(ServerPlayer owner, CreatureEntity c, boolean force) {
         return store(owner.server, owner.getUUID(), c, force);
     }
@@ -164,6 +211,7 @@ public final class CreatureStorage extends SavedData {
         if (c.bagsHoldItems()) c.dropBags(false); // the screens refuse full bags; never take items into Storage
         CompoundTag tag = new CompoundTag();
         c.saveWithoutId(tag);
+        markHealth(tag, c.getHealth() / Math.max(1, c.getMaxHealth()));
         s.add(owner, tag, true);
         c.discard();
         return true;
@@ -183,11 +231,13 @@ public final class CreatureStorage extends SavedData {
             return null;
         }
         // Never two creatures with one UUID: if one somehow still stands in the world, the stored copy gets a new one.
+        float share = rested(tag, WorldClock.now(p.server));
         if (level.getEntity(creature) != null) tag.putUUID("UUID", UUID.randomUUID());
         c.load(tag);
         c.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, p.getYRot(), 0);
         c.tame(p);
         c.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+        c.setHealth(Math.max(c.getHealth(), share * c.getMaxHealth()));
         level.addFreshEntity(c);
         return c;
     }

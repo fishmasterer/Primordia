@@ -191,7 +191,7 @@ public final class JournalGuide {
             new Page("pack", "Your pack", List.of(
                     "Befriended creatures follow you. Your evolution level sets how many can: 2 at first, up to 5.",
                     "Craft a Bone Whistle from a bone, a stick and string to give orders: follow, stay, hunt or gather.",
-                    "When your pack is full, new friends wait at your Nest. Sneak and right-click the Nest to call one out when your pack has room.",
+                    "When your pack is full, new friends wait at your Nest. Sneak and right-click the Nest to call one out when your pack has room. A hurt one heals there within a day, and more slowly beside you once a fight is over.",
                     "Whistle at one creature until it says \"live at your Nest\" to keep it home. It roams near the Nest, guards it, gets fed and healed there, and frees a pack slot. Whistle at it again to bring it back.",
                     "A downed packmate can be revived: feed it within a minute, or get it out of danger. If nobody comes, it faints: it wakes at your Nest after a day there and 20 food from the store. A Healer halves the time.",
                     "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends those who fall back. Look at a companion to see its field skill.")),

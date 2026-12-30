@@ -2,6 +2,7 @@ package dev.primordia.neoforge.nest;
 
 import dev.primordia.core.companion.FieldSkills;
 import dev.primordia.core.companion.FieldSkills.Skill;
+import dev.primordia.core.companion.Resting;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.nest.NestService;
@@ -209,6 +210,12 @@ public final class PackSkills {
             if (own.struck == null || !own.struck.isAlive() || own.struck.level() != p.level() || now - own.struckAt > FieldSkills.MARK_TICKS) own.struck = e.getEntity();
             if (own.struck == e.getEntity()) own.struckAt = now;
         }
+    }
+
+    /** One of a player's own that goes with them, or waits where it was told to, gets well slowly once its fight is over. */
+    public static void rest(CreatureEntity c) {
+        if (!inPack(c) || c.isDowned() || c.isKnockedOut() || c.getHealth() >= c.getMaxHealth()) return;
+        if (Resting.mends(c.level().getGameTime(), c.field.hurtAt, c.getTarget() != null)) c.heal(Resting.step(c.getMaxHealth()));
     }
 
     // ---- hunter --------------------------------------------------------------------------------------------------

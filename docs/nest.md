@@ -148,6 +148,13 @@ keeps its place and its pin (`NestJobs.barred` keeps it from work). The hours sl
 pays from the tribe's food. `permanentDeath` in `primordia-nest-server.toml`, or a Hardcore world, brings back dying for
 good, with the boss-fight mercy of `CreatureEntity.spared`. Tribe members, wild creatures and rivals never faint.
 
+## Getting well by itself
+
+`core/companion/Resting` has the numbers. A hurt creature in Storage goes from nothing to full health in a day of play (20 minutes), for
+no food; hours its owner sleeps through count. `CreatureStorage` keeps the share of health it went in with and the game time it rests
+since, so nothing runs meanwhile. One stored before 0.46.0 has no share and counts from nothing, never below the health it had. In the pack a hurt one mends by itself 15 seconds
+after the last blow it took, while it fights nobody (`PackSkills.rest`), from nothing to full in 30 minutes: slower than Storage, food or a Healer.
+
 ## Field skills in the pack
 
 `core/companion/FieldSkills` (rules and numbers) and `nest/PackSkills` (the world side, once a second per player). A
