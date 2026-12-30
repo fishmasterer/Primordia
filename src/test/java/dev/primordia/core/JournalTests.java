@@ -792,7 +792,7 @@ public final class JournalTests {
             check("lang has rival route " + route, lang.contains("\"primordia.ui.journal.road.rival.route." + route + "\""));
         for (DnaSource src : JournalPages.untried(List.of()))
             check("lang says how to start " + src.id(), lang.contains("\"primordia.ui.journal.ledger.how." + src.id() + "\""));
-        for (String b : List.of("found_tribe", "hatch_kin")) check("lang names buy " + b, lang.contains("\"primordia.ui.journal.ledger.buy." + b + "\""));
+        for (String b : List.of("found_tribe")) check("lang names buy " + b, lang.contains("\"primordia.ui.journal.ledger.buy." + b + "\""));
         for (String c : List.of("health", "size", "plants", "meat", "damp", "parts", "kin", "food", "gather", "build", "hunt", "guard",
                 "citizens", "materials", "money", "districts", "guards"))
             check("lang has chip " + c, lang.contains("\"primordia.ui.journal.chip." + c + "\""));

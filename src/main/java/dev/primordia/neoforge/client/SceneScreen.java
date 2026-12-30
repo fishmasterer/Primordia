@@ -1,10 +1,11 @@
 package dev.primordia.neoforge.client;
 
-import dev.primordia.core.tribe.TribeUpgrades;
+import dev.primordia.core.tribe.JobBodies.Plan;
 import dev.primordia.neoforge.civ.HallDoors;
 import dev.primordia.neoforge.client.ui.Fine;
 import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.network.JobBodyPayload;
 import dev.primordia.neoforge.network.OpenTotemPayload;
 import dev.primordia.neoforge.network.TotemActionPayload;
 import dev.primordia.neoforge.network.TotemTabsPayload;
@@ -17,7 +18,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
@@ -63,27 +63,25 @@ abstract class SceneScreen extends PlaceScreen {
         words(row, w - EDGE - back.wide() - 13);
     }
 
-    /** DNA for better kin. */
-    FinePress training() {
-        int cost = tabs().nextKinDna(), next = tabs().kinTier() + 1;
-        FinePress b = FinePress.word(cost == TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.kin_needs_town") : cost < 0 ? Tidepool.tr("tribe.kin_trained")
-                : Tidepool.tr(next > TribeUpgrades.TRIBE_KIN_TIERS ? "tribe.train_citizens" : "tribe.train_kin", next, cost), () -> send(TotemActionPayload.UPGRADE, "kin"));
-        b.active = cost >= 0 && ClientState.dna() >= cost;
-        if (next <= TribeUpgrades.KIN_TRAINING_BONUS.length) {
-            long more = Math.round((TribeUpgrades.KIN_TRAINING_BONUS[next - 1] - (next > 1 ? TribeUpgrades.KIN_TRAINING_BONUS[next - 2] : 0)) * 100);
-            tip(b, TribeUpgrades.KinMark.of(next).map(m -> Component.translatable("primordia.ui.tribe.train_kin.tip_mark", more, Component.translatable("primordia.ui.tribe.kin_mark." + m.name().toLowerCase(Locale.ROOT))))
-                    .orElseGet(() -> Component.translatable("primordia.ui.tribe.train_kin.tip", more)));
-        }
-        return b;
+    /** To the editor on the body for the tribe's fighters or workers (docs/job-bodies.md). */
+    static FinePress shape(Plan plan, String text) {
+        return tip(FinePress.word(text, () -> PacketDistributor.sendToServer(new JobBodyPayload(plan.id(), java.util.Optional.empty()))).colour(0xFFFFFAEA),
+                Component.translatable("primordia.ui.editor.body.tip"));
     }
 
-    /** DNA for more skill at a job. */
-    FinePress mastery(TotemTabsPayload.Role r) {
-        int cost = r.nextMasteryDna();
-        FinePress b = FinePress.word(cost == TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.needs_town") : cost < 0 ? Tidepool.tr("tribe.mastered") : Tidepool.tr("tribe.master", cost),
-                () -> send(TotemActionPayload.UPGRADE, "mastery:" + r.role()));
-        b.active = cost >= 0 && ClientState.dna() >= cost;
-        return cost < 0 ? b : tip(b, Component.translatable("primordia.ui.tribe.master.tip", Math.round(TribeUpgrades.MASTERY_SKILL * 100), cost, ClientState.dna()));
+    /** The body for a job. */
+    static FinePress shape(TotemTabsPayload.Role r) { return shape(Plan.of(r.role()).orElse(Plan.WORKER), Tidepool.tr("tribe.shape_body")); }
+
+    /** Both bodies, with what they are for before them where there is room. */
+    List<FinePress> shapes() {
+        List<FinePress> out = new ArrayList<>();
+        if (w >= 400) {
+            FinePress says = FinePress.word(Tidepool.tr("tribe.shape"), () -> {});
+            says.active = false;
+            out.add(says);
+        }
+        for (Plan p : Plan.values()) out.add(shape(p, Tidepool.tr("editor.body." + p.id())));
+        return out;
     }
 
     /** A job on the shelf: its tool and how many are at it. */

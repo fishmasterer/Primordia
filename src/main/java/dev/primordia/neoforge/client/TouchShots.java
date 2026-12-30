@@ -500,7 +500,7 @@ final class TouchShots {
         shot(mc, "12-options");
         close(mc);
         step(1, () -> mc.setScreen(new CampScreen(new dev.primordia.neoforge.network.OpenTotemPayload(BlockPos.ZERO, true,
-                "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20, 0,
+                "Bramble Tribe", "", "Social", "Rally", 140, 0, 0, 0, 6, 12, 80, 200, false, 0, 1L, true, 20,
                 List.of(new dev.primordia.neoforge.network.OpenTotemPayload.Member("Bramble", true, 20, 20)), dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, 95, 0,
                 new dev.primordia.neoforge.network.TribeHudPayload.Powers("seas_bounty", true, "wild_kin", false)), dev.primordia.core.tribe.CampShots.Page.CAMP)));
         shot(mc, "13-camp");

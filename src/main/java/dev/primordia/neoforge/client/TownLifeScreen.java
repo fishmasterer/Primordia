@@ -470,7 +470,7 @@ public final class TownLifeScreen extends SceneScreen {
             if (group == Group.FRIENDS) {
                 high.add(FinePress.word(Tidepool.tr("people.bring"), () -> TownTabs.go(HallDoors.NEST)));
                 FinePress hatch = tip(FinePress.word(Tidepool.tr("tribe.hatch"), () -> send(TotemActionPayload.HATCH, "")), Component.literal(totem.refusal().isEmpty()
-                        ? Tidepool.tr("tribe_camp.egg", totem.hatchFood(), totem.hatchDna(), ClientState.dna()) : totem.refusal()));
+                        ? Tidepool.tr("tribe_camp.egg", totem.hatchFood()) : totem.refusal()));
                 hatch.active = totem.refusal().isEmpty();
                 high.add(hatch);
             }
@@ -612,7 +612,7 @@ public final class TownLifeScreen extends SceneScreen {
             rows.add(new Row(Tidepool.tr("jobs.weapon", Component.translatable("primordia.msg.tribe.tools.weapon." + q.id()).getString()), WHITE, List.of(tip(FinePress.word(tr("change"), () -> send(TotemActionPayload.WEAPON, job + "|" + after)),
                     Component.translatable("primordia.ui.jobs.weapon_tip." + q.id())))));
         });
-        if (totem.chief()) rows.add(new Row(tr("dna", ClientState.dna()), SOFT, List.of(mastery(r), training())));
+        if (totem.chief()) rows.add(new Row(tr("dna", ClientState.dna()), SOFT, List.of(shape(r))));
         moreRows = rows;
         for (int i = 0; i < rows.size(); i++) {
             double x = EDGE + moreWide() - 6;
@@ -763,7 +763,7 @@ public final class TownLifeScreen extends SceneScreen {
         for (int i = 0; i < tabs().roles().size(); i++) jobTile(f, i, tabs().roles().get(i), tabs().roles().get(i) == r);
         if (r == null) return;
         String today = r.today() > 0 ? "  " + TotemScreen.today(r) : "";
-        String title = plural(r.role()) + (r.mastery() > 0 ? " " + "★".repeat(r.mastery()) : "") + today;
+        String title = plural(r.role()) + today;
         if (!r.unlocked()) {
             facts(f, title, GOLD, r.hint(), SOFT);
             return;

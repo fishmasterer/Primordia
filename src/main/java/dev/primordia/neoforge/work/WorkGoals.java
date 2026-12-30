@@ -132,6 +132,7 @@ public final class WorkGoals {
         if (!o.dimension().equals(c.level().dimension().location().toString())) return false;
         Optional<Owner> mine = Ownership.owner(c);
         if (mine.isEmpty()) return false;
+        if (c.getServer() != null && dev.primordia.neoforge.tribe.TribeHuts.abandoned(c.getServer(), o)) return false;
         if (mine.get().equals(o.owner())) return true;
         return c.getServer() != null && OwnershipRules.allied(mine.get(), o.owner(), Ownership.world(c.getServer()));
     }
