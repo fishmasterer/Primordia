@@ -86,6 +86,7 @@ public final class SongMatchGameTests {
         helper.assertTrue(SongMatches.playing(p.getUUID()) && SongMatches.playing(q.getUUID()), "The match is on");
         holds(helper, p, 4, 0, DNA - 100, "staked");
         holds(helper, q, 0, 0, DNA - 50, "staked");
+        SaveCorpusWriter.snapshot(p.server); // no-op unless writing the save corpus
     }
 
     private static void holds(GameTestHelper helper, ServerPlayer p, int diamonds, int swords, int dna, String when) {
@@ -316,6 +317,7 @@ public final class SongMatchGameTests {
             play(p, q, 0, 90);
             holds(helper, p, 10, 0, DNA + 50, "what fits is given");
             helper.assertTrue(Wagers.owed(server, p.getUUID()), "The sword waits");
+            SaveCorpusWriter.snapshot(p.server); // no-op unless writing the save corpus
             helper.assertTrue(SongMatches.invite(p, q.getUUID()) && SongMatches.join(q), "They can play on");
             SongMatches.act(p, Act.PUT, 0, 5);
             helper.assertTrue(SongMatches.forTestsStake(p.getUUID()).nothing(), "But not stake while something waits");
