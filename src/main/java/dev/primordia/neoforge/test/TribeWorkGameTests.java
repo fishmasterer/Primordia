@@ -832,6 +832,15 @@ public final class TribeWorkGameTests {
         helper.assertTrue(!JobBodyData.save(chief, plan, gone).ok(), "A body needs a mouth");
         ServerPlayer stranger = TestPlayers.mock(helper);
         helper.assertTrue(!JobBodyData.save(stranger, plan, own).ok() && !JobBodyData.open(stranger, plan), "Only the chief may");
+        // A kin itself can't be taken apart for DNA, which it would only grow again.
+        CreatureEntity one = (CreatureEntity) helper.getLevel().getEntity(t.members().get(0).id());
+        int kept = Evolution.get(chief).dna();
+        var at = Tribes.totemPos(t);
+        dev.primordia.neoforge.ownership.OwnershipData.get(server).putSettlement(new dev.primordia.core.ownership.Settlement(t.id(), t.name(), t.id(), java.util.Optional.of(chief.getUUID()),
+                t.totem().dim(), at.getX(), at.getY(), at.getZ()));
+        helper.assertTrue(one.isOwnedBy(chief), "The chief leads this kin");
+        var refused = dev.primordia.neoforge.network.SaveGenomePayload.applyEdit(chief, one, less);
+        helper.assertTrue(!refused.ok() && refused.message().startsWith("Shape the bodies") && Evolution.get(chief).dna() == kept, "Kin are not edited one by one: " + refused);
         chief.moveTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(Tribes.totemPos(t).offset(90, 0, 0)));
         helper.assertTrue(!JobBodyData.save(chief, plan, own).ok(), "and only at home");
         JobBodyData.forget(server, t.id());

@@ -65,7 +65,8 @@ public record JobBodies(Map<Plan, Genome> designs) {
         return new Genome(d.format(), chief.id(), chief.name(), chief.author(), d.segments(), d.spineLength(), d.parts(), d.paint(), d.generation(), d.dnaSpent(), d.build());
     }
 
-    private static Genome unspent(Genome g) {
+    /** The same body with nothing spent on it, so that no part of it can be turned back into DNA. */
+    public static Genome unspent(Genome g) {
         return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), g.paint(), g.generation(), 0, g.build());
     }
 

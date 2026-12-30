@@ -54,10 +54,13 @@ public final class JobBodyData extends SavedData {
         return get(server).tribes.getOrDefault(tribe, JobBodies.NONE);
     }
 
-    /** A disbanded tribe's designs go with it. */
-    public static void forget(MinecraftServer server, UUID tribe) {
+    /** A disbanded tribe's designs go with it. Returns the DNA that was spent on them. */
+    public static int forget(MinecraftServer server, UUID tribe) {
         JobBodyData d = get(server);
-        if (d.tribes.remove(tribe) != null) d.setDirty();
+        JobBodies had = d.tribes.remove(tribe);
+        if (had == null) return 0;
+        d.setDirty();
+        return had.designs().values().stream().mapToInt(Genome::dnaSpent).sum();
     }
 
     // ---- designing -------------------------------------------------------------------------------------------
@@ -67,8 +70,9 @@ public final class JobBodyData extends SavedData {
         Optional<Tribe> t = here(p);
         if (t.isEmpty()) return false;
         dev.primordia.neoforge.data.Evolution.sync(p);
-        EditorSafety.opened(p);
-        Net.send(p, new JobBodyPayload.Open(plan.id(), of(p.server, t.get().id()).draft(plan, t.get().copy().body()), NestBlock.nestNear(p.level(), p.blockPosition())));
+        boolean nest = NestBlock.nestNear(p.level(), p.blockPosition());
+        if (nest) EditorSafety.opened(p); // the Totem is no shelter from a raid
+        Net.send(p, new JobBodyPayload.Open(plan.id(), of(p.server, t.get().id()).draft(plan, t.get().copy().body()), nest));
         return true;
     }
 
@@ -143,7 +147,7 @@ public final class JobBodyData extends SavedData {
 
     private static void wear(CreatureEntity c, Genome body) {
         float share = c.getHealth() / Math.max(1, c.getMaxHealth());
-        c.setGenome(body);
+        c.setGenome(JobBodies.unspent(body));
         c.setHealth(Math.max(1, share * c.getMaxHealth()));
         if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.ENCHANT, c.getX(), c.getY() + c.getBbHeight() * 0.6, c.getZ(), 8, 0.4, 0.4, 0.4, 0.5);
     }

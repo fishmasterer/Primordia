@@ -11,8 +11,8 @@ Code: `core/tribe/JobBodies` (the designs), `core/tribe/BodyMorph` (growing), `c
 - **What it shows.** Beside each job, up to five of what it brings in: wheat, planks, melon, emeralds, meat, armour. A part that
   makes the body better at a job fills in more of them, and more drops on the pile by the creature, which cheers.
 - **Cost.** A design starts as the chief's body with nothing spent on it. What is put on costs DNA as on any body. What is taken off
-  gives back at most what this design had cost, so the parts copied from the chief are worth nothing and no DNA can be made.
-- **Growing.** Kin change in eight steps over a day of game time, also while nobody is near. Changing a design changes the living too, from the body they
+  gives back at most what this design had cost, so the parts copied from the chief are worth nothing and no DNA can be made. Kin are never worth DNA themselves, and only change through these designs. Disbanding the tribe gives back what its designs had cost.
+- **Growing.** Kin change in eight steps over a day of game time. Once one has begun, the time nobody is near counts too. Changing a design changes the living too, from the body they
   have by then. Without a design a job has the chief's body, so kin follow the chief's changes. One between jobs keeps the last job's body.
 - **Who.** Kin of the tribe's own line who are grown. Companions keep their own bodies and grow parts with their bond ("Grow a part" on
   their page). Heroes, and people who came from other cities, stay as they are.

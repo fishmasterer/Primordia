@@ -652,7 +652,7 @@ public final class Tribes {
     private static CreatureEntity spawnKin(ServerLevel level, Tribe t, BlockPos at, int upDown) {
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
-        c.setGenome(t.copy().body());
+        c.setGenome(t.copy().body() == null ? null : dev.primordia.core.tribe.JobBodies.unspent(t.copy().body()));
         // Kin hatch as hatchlings and grow up over a day, as eggs from breeding do (0.16.0 playtest: they came out
         // fully grown). Feeding speeds it up; hatchlings don't take a role until grown (TribeRoles.recheck).
         c.hatchYoung(dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
@@ -742,9 +742,10 @@ public final class Tribes {
         dev.primordia.neoforge.civ.Crews.forget(server, t.id());
         dev.primordia.neoforge.civ.war.Garrisons.forget(server, t.id());
         dev.primordia.neoforge.civ.Townsfolk.forget(server, t.id());
-        JobBodyData.forget(server, t.id());
+        int spent = JobBodyData.forget(server, t.id());
         Rivals.forget(server, t.id()); // their camps stay standing as ruins
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (chief != null && spent > 0) Evolution.get(chief).spend(-spent).ifPresent(d -> Evolution.set(chief, d));
         if (chief != null) Notify.event(chief, "tribe", "tribe.tribes.has_disbanded_totem_stands", t.name(), TribeRules.FOUNDING_DNA);
     }
 

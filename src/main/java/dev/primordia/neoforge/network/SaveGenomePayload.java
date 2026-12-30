@@ -123,6 +123,9 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
     /** The whole server-side save: ownership, distance, validation, DNA, then the new genome. */
     public static Result applyEdit(ServerPlayer player, CreatureEntity creature, Genome proposed) {
         if (!creature.isOwnedBy(player)) return new Result(false, "That creature isn't yours.", 0);
+        // Kin have the bodies of their jobs: taking parts off one, which it then grows again, would give DNA for nothing.
+        if (dev.primordia.neoforge.tribe.TribeRoles.tribeOf(creature).flatMap(t -> t.find(creature.getUUID())).filter(m -> m.kin()).isPresent())
+            return new Result(false, "Shape the bodies of your kin at the Totem.", 0);
         if (creature.distanceToSqr(player) > 16 * 16) return new Result(false, "Too far from your creature.", 0);
 
         Genome before = creature.genome().orElse(null);
