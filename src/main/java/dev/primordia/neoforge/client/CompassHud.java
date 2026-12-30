@@ -98,11 +98,37 @@ public final class CompassHud {
         return Coords.of(mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ());
     }
 
+    /** How long the strip takes to go or to come back, milliseconds. */
+    private static final double FADE = 400;
+    private static float shown = 1;
+    private static long last;
+
+    /** Nobody looks for the way in the middle of an apex's arena: the strip goes while its bar is up there, and comes back after. */
+    private static float shown(Minecraft mc) {
+        long now = net.minecraft.Util.getMillis();
+        float by = (float) (Math.clamp(now - last, 0, 100) / FADE);
+        last = now;
+        boolean fight = dev.primordia.neoforge.arena.ArenaLevel.is(mc.level) && BossBars.apex();
+        return shown = Math.clamp(shown + (fight ? -by : by), 0, 1);
+    }
+
     /** One thing on the strip this frame. */
     private record Drawn(String name, double off, double far) {}
 
     /** Draws the strip under {@code top}; how far down it reaches, or {@code top} when there is none. */
     static int render(GuiGraphics g, Font font, Minecraft mc, int top) {
+        float seen = shown(mc);
+        if (seen <= 0) return top;
+        g.setColor(1, 1, 1, seen);
+        try {
+            int bottom = drawn(g, font, mc, top);
+            return top + Math.round((bottom - top) * seen); // what hangs under it slides up into its place
+        } finally {
+            g.setColor(1, 1, 1, 1);
+        }
+    }
+
+    private static int drawn(GuiGraphics g, Font font, Minecraft mc, int top) {
         boolean phone = Touch.on();
         if (!phone) return strip(g, font, mc, top, W, false);
         if (Hud.covered(mc) || RhythmClient.active() || Deep.is(mc.level)) return top;
@@ -177,10 +203,10 @@ public final class CompassHud {
             if (!always) return null;
             off = Math.copySign(Bearings.SPAN / 2, off);
         }
-        g.setColor(1, 1, 1, Math.max(always ? 0.55f : 0.2f, alpha(off) / 255f));
+        g.setColor(1, 1, 1, Math.max(always ? 0.55f : 0.2f, alpha(off) / 255f) * shown);
         com.mojang.blaze3d.systems.RenderSystem.enableBlend();
         Tidepool.icon(g, icon, mid + Bearings.at(off, wide) - 4, y + 2);
-        g.setColor(1, 1, 1, 1);
+        g.setColor(1, 1, 1, shown);
         return new Drawn(name, off, far);
     }
 

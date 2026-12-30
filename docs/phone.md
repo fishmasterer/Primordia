@@ -115,7 +115,7 @@ It also shows while the button of an ability, Heavy, Style or Attack is down and
 ## The compass
 
 On a phone the compass strip of the planets ([small-finds.md](small-finds.md#the-compass)) is at the top of the screen everywhere but at a ship's helm, in the
-Deep and in a battle (`client/CompassHud`). It is drawn one screen pixel larger for each of its pixels. The game tells the server that a phone is there
+Deep and in a battle (`client/CompassHud`). In an apex's arena it fades out while the apex's health bar is up, and comes back when the fight is over. It is drawn one screen pixel larger for each of its pixels. The game tells the server that a phone is there
 (`PhoneHerePayload`), and `phone/PhoneCompass` says once a second what is on the strip off the planets:
 
 - **The next goal**: in the Creature stage what the Goal Scent would lead to, in the Tribe stage the nearest rival not yet won, in a town the nearest city met
