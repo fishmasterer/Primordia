@@ -1025,37 +1025,60 @@ public final class CivTests {
     }
 
     /** A capital whose ruler can be bargained with: it stands somewhere, nobody holds it, and it doesn't keep to itself. */
-    private static boolean dealsAt(MinecraftServer server, Town t, RivalCity x) {
-        return x.placed() && x.dim().equals(t.hall().dim()) && x.trait() != dev.primordia.core.civ.rival.RivalTrait.HERMIT
-                && Civilizations.isSeat(server, x.id()) && RivalCities.holder(server, x.id()).isEmpty();
+    /**
+     * By the bell of the nearest capital that will do. Which rulers there are, and what the setups before this one left them, is chance, so
+     * each is asked in turn. {@code no} makes one ready and says why it still won't do, if it won't.
+     */
+    private static String capital(ServerPlayer p, java.util.function.Function<RivalCity, Optional<String>> no) {
+        MinecraftServer server = p.server;
+        Town t = anyTown(p);
+        byDay(server);
+        RivalCityData data = RivalCityData.get(server);
+        List<RivalCity> ring = RivalCities.ensureRing(server, t).stream().map(data::get).flatMap(Optional::stream).toList();
+        Civilizations.ensure(server, ring);
+        String why = "no capital found ground to stand on.";
+        for (RivalCity x : ring.stream().sorted(Comparator.comparingDouble(c -> c.distanceTo(t.hall().x(), t.hall().z()))).toList()) {
+            if (!x.dim().equals(t.hall().dim()) || x.trait() == dev.primordia.core.civ.rival.RivalTrait.HERMIT || !Civilizations.isSeat(server, x.id()) || RivalCities.holder(server, x.id()).isPresent()) continue;
+            Optional<RivalCity> c = built(server, t, x, CitySize.CITY);
+            if (c.isEmpty()) continue;
+            meet(server, t, c.get());
+            relation(server, t, c.get(), 80);
+            Optional<String> not = no.apply(data.get(c.get().id()).orElseThrow());
+            if (not.isPresent()) {
+                why = not.get();
+                continue;
+            }
+            Money.earnFund(server, t.id(), MONEY, MoneyRules.DEBUG);
+            toCity(p, t, c.get());
+            return "You are in " + c.get().name();
+        }
+        throw new Refused(why + " Try Start as a new player");
     }
 
     /** By the bell of a capital that makes a trade agreement when it is asked. */
     private static String tradeAgreement(ServerPlayer p) {
-        String at = bargain(p);
         MinecraftServer server = p.server;
         Town t = anyTown(p);
         RivalCityData data = RivalCityData.get(server);
-        RivalCity c = data.all().stream().filter(x -> dealsAt(server, t, x)).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
-        dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsForget(server, java.util.Set.of(t.id(), dev.primordia.neoforge.civ.rival.TradeAgreements.land(server, c.id())));
-        // As rich as the town, which is what a ruler looks at most; and so are the cities the town holds, which count with it.
-        for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id()) || RivalCities.holder(server, x.id()).filter(t.id()::equals).isPresent()) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));
-        relation(server, t, c, 80);
-        Optional<String> no = dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsRefusal(p, data.get(c.id()).orElseThrow(), t);
-        if (no.isPresent()) throw new Refused(no.get() + " Try Start as a new player");
-        return at;
+        return capital(p, c -> {
+            dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsForget(server, java.util.Set.of(t.id(), dev.primordia.neoforge.civ.rival.TradeAgreements.land(server, c.id())));
+            // As rich as the town, which is what a ruler looks at most; and so are the cities the town holds, which count with it.
+            for (RivalCity x : List.copyOf(data.all())) if (x.id().equals(c.id()) || Civilizations.together(server, x.id(), c.id()) || RivalCities.holder(server, x.id()).filter(t.id()::equals).isPresent()) data.put(x.grown(t.level(), x.citizens(), x.buildings(), x.stock()));
+            return dev.primordia.neoforge.civ.rival.TradeAgreements.forTestsRefusal(p, data.get(c.id()).orElseThrow(), t);
+        });
     }
 
     private static String buyCity(ServerPlayer p) {
-        String at = bargain(p);
         MinecraftServer server = p.server;
         Town t = anyTown(p);
         dev.primordia.neoforge.civ.rival.Markets.forTestsProfit(server, p.getUUID(), 12_000);
-        RivalCityData data = RivalCityData.get(server);
-        RivalCity c = data.all().stream().filter(x -> dealsAt(server, t, x)).min(Comparator.comparingDouble(x -> x.distanceTo(p.getBlockX(), p.getBlockZ()))).orElseThrow();
-        int price = dev.primordia.neoforge.civ.rival.Bargains.forTestsLook(p, c, t).promises().stream().filter(x -> x.kind() == dev.primordia.neoforge.network.BargainPayload.Kind.CITY).mapToInt(dev.primordia.neoforge.network.BargainPayload.Promise::price).min()
-                .orElseThrow(() -> new Refused("the ruler near you has no city to sell. Try Start as a new player"));
-        Money.earnFund(server, t.id(), price, MoneyRules.DEBUG);
+        int[] price = {0};
+        String at = capital(p, c -> {
+            var asks = dev.primordia.neoforge.civ.rival.Bargains.forTestsLook(p, c, t).promises().stream().filter(x -> x.kind() == dev.primordia.neoforge.network.BargainPayload.Kind.CITY).mapToInt(dev.primordia.neoforge.network.BargainPayload.Promise::price).min();
+            price[0] = asks.orElse(0);
+            return asks.isPresent() ? Optional.empty() : Optional.of("the rulers near you have no city to sell.");
+        });
+        Money.earnFund(server, t.id(), price[0], MoneyRules.DEBUG);
         return at;
     }
 
