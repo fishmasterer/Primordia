@@ -188,8 +188,20 @@ public final class WorldTouch {
         if (e.getName().equals(VanillaGuiLayers.CROSSHAIR) && PhoneBridge.connected() && Touch.scheme == TouchWords.Scheme.TAP && !aims(Minecraft.getInstance())) e.setCanceled(true);
     }
 
+    /** A power from one of the phone's buttons goes where the player looks: the cross shows while its key is down and this long after, in milliseconds. */
+    private static final long CROSS = 1000;
+    private static long crossUntil;
+
+    @SubscribeEvent
+    static void powers(ClientTickEvent.Post e) {
+        if (!PhoneBridge.connected()) return;
+        boolean any = PlayerFormClient.HEAVY.isDown() || PlayerFormClient.STYLE_ABILITY.isDown() || held == null && Minecraft.getInstance().options.keyAttack.isDown();
+        for (KeyMapping k : PlayerFormClient.ABILITY) any |= k.isDown();
+        if (any) crossUntil = Util.getMillis() + CROSS;
+    }
+
     private static boolean aims(Minecraft mc) {
-        if (mc.player == null || !PhoneBridge.afoot() || ShotClient.on() || HandsClient.on() || BattleHud.on()) return true;
+        if (mc.player == null || Util.getMillis() < crossUntil || !PhoneBridge.afoot() || ShotClient.on() || HandsClient.on() || BattleHud.on()) return true;
         for (InteractionHand h : InteractionHand.values()) {
             var i = mc.player.getItemInHand(h).getItem();
             // Let go, a bow or a trident shoots where the player looks; and a building's ghost stands where the cross is.

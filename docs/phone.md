@@ -109,6 +109,7 @@ breaking goes: `{"t":"dig","p":0.35}`, from 0 to 1, at most once a tick and only
 
 With `scheme` `tap` or `dpad` the crosshair isn't drawn, except where something is still aimed by it: aboard a ship, in a battle, with a creature's shots or
 a blow by sides, and with a bow, a trident or a building plan in hand.
+It also shows while the button of an ability, Heavy, Style or Attack is down and for a second after, as those go where the player looks.
 
 ## Words
 
