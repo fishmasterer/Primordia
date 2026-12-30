@@ -347,14 +347,6 @@ public final class Tribes {
         return Optional.of(tribe);
     }
 
-    /** The tribe's land lies round {@code pos} from now on, and no longer where its Totem stood. */
-    static void moveLand(ServerPlayer p, Tribe t, BlockPos pos) {
-        Claimant land = new Claimant(Claimant.SETTLEMENT, t.id());
-        String dim = p.serverLevel().dimension().location().toString();
-        Claims.releaseAll(p.server, land);
-        for (ChunkRef c : TribeRules.claimChunks(dim, pos.getX(), pos.getZ(), t.claimRadius())) Claims.claim(p.server, c, land, 0, p.getUUID());
-    }
-
     /** A new chief's own instrument, by diet, unless it already carries one of that kind: the way of music is open from the start. */
     static void firstInstrument(ServerPlayer p, Diet diet) {
         var kind = dev.primordia.core.tribe.MusicRules.first(diet);
@@ -874,6 +866,7 @@ public final class Tribes {
         StageGoals.Style style = StageGoals.Style.parse(evo.goals().style());
         Optional<Tribe> tribe = totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id));
         tribe.ifPresent(t -> TribeCards.check(p.server, t));
+        tribe.ifPresent(t -> TribeMove.look(p, t));
         dev.primordia.neoforge.network.OpenTotemPayload msg;
         if (tribe.isEmpty()) {
             String body = Forms.get(p).genome().map(Genome::name).orElse("Your");
@@ -1003,7 +996,7 @@ public final class Tribes {
         List<dev.primordia.neoforge.network.CampScenePayload.Hut> huts = new ArrayList<>();
         var board = dev.primordia.neoforge.work.WorkData.get(p.server).board();
         String here = level.dimension().location().toString();
-        for (var h : TribeRoles.work(p.server, t).huts()) {
+        for (var h : TribeHuts.here(p.server, t)) {
             var o = board.get(h.order());
             if (!h.done() || o.isEmpty() || !o.get().dimension().equals(here)) continue;
             var blocks = TribeHuts.hutBlocks(o.get());

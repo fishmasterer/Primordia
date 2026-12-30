@@ -607,6 +607,105 @@ public final class TribeGameTests {
         helper.succeed();
     }
 
+    /** A Totem raised on another Nest far off leaves no hut behind for good: each goes up again there for no food, and the old ones aren't touched. */
+    @GameTest(template = "floor", batch = "tribe_moved_far", timeoutTicks = 200)
+    public static void hutsOfAMovedTotemGoUpAgain(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        var server = p.server;
+        ServerLevel level = helper.getLevel();
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        BlockPos old = helper.absolutePos(TOTEM), far = old.offset(160, 0, 0);
+        freeLand(helper, far);
+        Tribe t = Tribes.found(p, totem(helper, p), "Moving Tribe").orElseThrow();
+        var kind = dev.primordia.core.tribe.HutKind.LARDER;
+        var works = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+        var board = dev.primordia.neoforge.work.WorkData.get(server).board();
+        String dim = level.dimension().location().toString();
+        // As many Larders as a tribe may have stand at the old camp.
+        java.util.List<UUID> orders = new java.util.ArrayList<>();
+        for (int i = 0; i < kind.limit(); i++) {
+            var o = new dev.primordia.core.work.WorkOrder(UUID.randomUUID(), dev.primordia.core.ownership.Owner.settlement(t.id()), kind.blueprint(), dim,
+                    old.getX() + 3 + 5 * i, old.getY(), old.getZ() + 3, 0, true, 1, dev.primordia.core.work.WorkOrder.Status.DONE, "", 1);
+            board.restore(o);
+            orders.add(o.id());
+            works.put(works.of(t).withHut(new dev.primordia.core.tribe.HutPlan(kind, o.id(), true, false)));
+            t = TribeSavedData.get(server).get(t.id()).orElseThrow().withHutFinished(kind);
+            TribeSavedData.get(server).put(t);
+        }
+        CreatureEntity kin = helper.spawn(Primordia.CREATURE.get(), TOTEM.offset(2, 0, 0));
+        dev.primordia.neoforge.ownership.Ownership.assign(kin, dev.primordia.core.ownership.Owner.settlement(t.id()));
+        t = t.join(kin.getUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, Tribes.maxMembers());
+        TribeSavedData.get(server).put(t);
+        BlockPos byHand = old.offset(3, 0, 3);
+        level.setBlockAndUpdate(byHand, net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState());
+        UUID id = t.id();
+        java.util.function.Supplier<dev.primordia.neoforge.tribe.TribeHuts.HutCard> card = () -> dev.primordia.neoforge.tribe.TribeHuts.cards(server, id).stream()
+                .filter(c -> c.hut().equals(kind.id())).findFirst().orElseThrow();
+        helper.assertTrue(card.get().built() == kind.limit() && card.get().refusal().isPresent(), "All of them stand: " + card.get());
+
+        // Broken and put back where it stood: nothing is different.
+        raise(p, level, old, old);
+        helper.assertTrue(card.get().built() == kind.limit(), "Put back, the huts still count: " + card.get());
+
+        raise(p, level, old, far);
+        Tribe there = TribeSavedData.get(server).get(id).orElseThrow();
+        helper.assertTrue(there.larders() == kind.limit() && there.finishedHuts() == kind.limit() && there.population() == t.population() && there.food() == t.food(), "The record is whole: " + there);
+        helper.assertTrue(card.get().built() == 0 && card.get().refusal().isEmpty() && card.get().food() == 0, "None stands here, and each may go up for no food: " + card.get());
+        helper.assertTrue(kin.distanceToSqr(far.getCenter()) < 32 * 32, "The kin came along: " + kin.blockPosition());
+        helper.assertTrue(Claims.ownerAt(server, level.dimension(), old).isEmpty() && Claims.ownerAt(server, level.dimension(), far).isPresent(), "And the land");
+        BlockPos spot = far.offset(4, 0, 4);
+        for (BlockPos b : BlockPos.betweenClosed(spot.offset(-1, 0, -1), spot.offset(9, 9, 9))) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        var order = dev.primordia.neoforge.tribe.TribeHuts.stake(p, new dev.primordia.neoforge.tribe.TribeHuts.Stake(kind.id(), id, 0), spot);
+        helper.assertTrue(order.isPresent(), "It goes up at the new camp");
+        there = TribeSavedData.get(server).get(id).orElseThrow();
+        helper.assertTrue(there.food() == t.food(), "For no food: " + there.food());
+        helper.assertTrue(works.of(there).huts().size() == kind.limit(), "In the old one's place, not beside it: " + works.of(there).huts());
+        var plan = works.of(there).huts().stream().filter(h -> h.order().equals(order.get().id())).findFirst().orElseThrow();
+        helper.assertTrue(plan.repairing() && there.larders() == kind.limit() - 1, "It counts again when it stands, with no second reward");
+        dev.primordia.neoforge.tribe.TribeHuts.finish(server, there, plan);
+        there = TribeSavedData.get(server).get(id).orElseThrow();
+        helper.assertTrue(there.larders() == kind.limit() && card.get().built() == 1, "And it stands: " + card.get());
+        helper.assertTrue(level.getBlockState(byHand).is(net.minecraft.world.level.block.Blocks.COBBLESTONE), "Nothing at the old camp was touched");
+
+        // One left in a chunk nobody is near is sent for; one at work close by is not.
+        UUID lost = UUID.randomUUID(), near = UUID.randomUUID();
+        Tribe more = there.join(lost, dev.primordia.core.tribe.TribeMember.Kind.KIN, 99).join(near, dev.primordia.core.tribe.TribeMember.Kind.KIN, 99);
+        var roster = dev.primordia.neoforge.ownership.OwnershipData.get(server).roster();
+        for (UUID m : java.util.List.of(lost, near))
+            roster.put(new dev.primordia.core.ownership.Roster.Entry<>(m, dev.primordia.core.ownership.Owner.settlement(id), "Kin", dim,
+                    far.getX() + (m == lost ? -800 : 40), far.getY(), far.getZ(), dev.primordia.core.ownership.Roster.State.UNLOADED, 0, new net.minecraft.nbt.CompoundTag()));
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeMove.fetch(p, more) == 1 && dev.primordia.neoforge.entity.CompanionRecall.forTestsWaiting() == 1, "The lost one is sent for");
+        dev.primordia.neoforge.entity.CompanionRecall.reset();
+        roster.remove(lost);
+        roster.remove(near);
+
+        // A town's Totem stays on the ground round its Hall, whatever Nest is offered.
+        var towns = dev.primordia.neoforge.civ.TownSavedData.get(server);
+        level.removeBlock(far.above(), false);
+        level.removeBlock(far, false);
+        towns.put(new dev.primordia.core.civ.Town(id, p.getUUID(), "Moved Town", new dev.primordia.core.civ.Town.Hall(dim, far.getX(), far.getY(), far.getZ() + 2), dev.primordia.core.civ.TownStyle.values()[0], there.population(), 0));
+        BlockPos onNest = helper.absolutePos(NEST.above());
+        level.setBlockAndUpdate(onNest, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        helper.assertTrue(placeTotem(p, level, onNest) == null, "Not on a Nest far from its Hall");
+        helper.assertTrue(placeTotem(p, level, far) != null, "But back where it stood");
+        towns.remove(id);
+
+        for (UUID o : orders) board.get(o).ifPresent(dev.primordia.core.work.WorkOrder::retire);
+        order.get().retire();
+        kin.discard();
+        cleanUp(helper, there);
+        helper.succeed();
+    }
+
+    /** Breaks the Totem at {@code from} and has the chief raise it at {@code to}. */
+    private static void raise(ServerPlayer p, ServerLevel level, BlockPos from, BlockPos to) {
+        level.removeBlock(from.above(), false);
+        level.removeBlock(from, false);
+        level.setBlockAndUpdate(to, Primordia.TOTEM.get().defaultBlockState());
+        Primordia.TOTEM.get().setPlacedBy(level, to, level.getBlockState(to), p, new net.minecraft.world.item.ItemStack(Primordia.TOTEM_ITEM.get()));
+    }
+
     /** Totems stand only on the home planet, and a chief's old Totem counts whatever world it stands in. */
     @GameTest(template = "floor", batch = "team_tribe_worlds")
     public static void totemsStandOnlyOnTheHomePlanet(GameTestHelper helper) {

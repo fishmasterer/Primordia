@@ -1053,7 +1053,7 @@ public class CampScreen extends SceneScreen implements Slides {
         if (q == null) return;
         String missing = q.styles().isEmpty() ? q.missing() : q.styles().get(styleOf(q)).missing();
         // Builders gather their own wood and stone, so what the stores lack only takes longer.
-        String cost = tr("costs", q.food()) + " " + (missing.isEmpty() ? Tidepool.tr("tribe.hut_stocked") + "." : tr("gather", missing));
+        String cost = (q.food() == 0 ? tr("costs_none") : tr("costs", q.food())) + " " + (missing.isEmpty() ? Tidepool.tr("tribe.hut_stocked") + "." : tr("gather", missing));
         boolean building = !tabs().building().isEmpty();
         facts(f, q.title() + ": " + q.effect(), GOLD, building ? tabs().building() : !q.refusal().isEmpty() ? q.refusal() : totem.chief() && at == null ? tr("no_spot") : cost,
                 building ? SOFT : !q.refusal().isEmpty() || totem.chief() && at == null ? BAD : missing.isEmpty() ? GOOD : SOFT);
