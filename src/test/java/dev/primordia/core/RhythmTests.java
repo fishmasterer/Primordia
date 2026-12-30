@@ -126,7 +126,6 @@ public final class RhythmTests {
         check("hits beyond the notes don't count", !RhythmRules.passes(9, 4, 4));
         check("slips: 1, 2 with a band, 3 rehearsed with a band", RhythmRules.slipsAllowed(0, false) == 1
                 && RhythmRules.slipsAllowed(2, false) == 2 && RhythmRules.slipsAllowed(2, true) == 3);
-        check("one retry a day", RhythmRules.triesLeftToday(0) && RhythmRules.triesLeftToday(1) && !RhythmRules.triesLeftToday(2));
     }
 
     static void check(String name, boolean ok) {

@@ -65,8 +65,8 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     /**
-     * The performances: good ones so far, and the game tick before which it won't hear another (the next day, after the
-     * day's last try failed); -1 before any has been tried.
+     * The performances: good ones so far, and the game tick of the last, good or bad; -1 before any has been tried. (Before
+     * 30 Dec 2026 the tick could be a later one, until which it heard nothing more; that is no longer looked at.)
      */
     public record Trials(int passed, long retryAt) {
         public static final Trials NONE = new Trials(0, -1);
@@ -79,31 +79,50 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
      * toward a Hungry one's want and the day they came; the last day its champion won; whether the pact is paid; the
      * last day it enjoyed a song; the chief's visits; and {@code owed}, meter a rival from an older save still gets for
      * its songs and loads ({@link RivalWants#cameTo}). Days are -1 for never.
+     *
+     * <p>What paces a rival is what the chief does, not the calendar ({@link RivalWants.Deed}): {@code deed} is the last
+     * kind of thing done for it, {@code row} how often in a row and {@code deedDay} the day of the last; {@code again} is
+     * whether its want, met before, counts again already. A new day clears a row and opens the want too, so nobody is
+     * ever stuck.
      */
-    public record Meeting(boolean met, long metDay, int loads, long loadDay, long lostDay, boolean pact, long songDay, int visits, int owed, int songs) {
+    public record Meeting(boolean met, long metDay, int loads, long loadDay, long lostDay, boolean pact, long songDay, int visits, int owed, int songs,
+                          RivalWants.Deed deed, int row, long deedDay, boolean again) {
         public static final Meeting NONE = new Meeting(false, -1, 0, -1, -1, false, -1, 0, 0, 0);
 
-        /** Whether its want can be met on {@code day}: once a day. */
-        public boolean wants(long day) { return !met || metDay < day; }
+        /** One from before deeds in a row were kept: it starts with none. */
+        public Meeting(boolean met, long metDay, int loads, long loadDay, long lostDay, boolean pact, long songDay, int visits, int owed, int songs) {
+            this(met, metDay, loads, loadDay, lostDay, pact, songDay, visits, owed, songs, RivalWants.Deed.NONE, 0, -1, false);
+        }
+
+        /** Whether its want can be met now: never met, or something else was done for it since, or it is a later day. */
+        public boolean wants(long day) { return !met || again || metDay < day; }
+
+        /** How often in a row the chief has done this for it, with nothing else between and no new day. */
+        public int row(RivalWants.Deed d, long day) { return deed == d && deedDay == day ? row : 0; }
+
+        /** The chief did {@code n} of this ({@code n} 0: a want met, which starts a row without filling it). */
+        Meeting did(RivalWants.Deed d, int n, long day, boolean opensWant) {
+            return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits, owed, songs, d, row(d, day) + n, day, again || met && opensWant);
+        }
 
         public int loadsOn(long day) { return loadDay == day ? loads : 0; }
 
-        Meeting metOn(long day) { return new Meeting(true, day, 0, -1, lostDay, pact, songDay, visits, owed, songs); }
+        Meeting metOn(long day) { return new Meeting(true, day, 0, -1, lostDay, pact, songDay, visits, owed, songs, deed, row, deedDay, false); }
 
-        Meeting withLoad(long day) { return new Meeting(met, metDay, loadsOn(day) + 1, day, lostDay, pact, songDay, visits, owed, songs); }
+        Meeting withLoad(long day) { return new Meeting(met, metDay, loads + 1, day, lostDay, pact, songDay, visits, owed, songs, deed, row, deedDay, again); }
 
-        Meeting lostOn(long day) { return new Meeting(met, metDay, loads, loadDay, day, pact, songDay, visits, owed, songs); }
+        Meeting lostOn(long day) { return new Meeting(met, metDay, loads, loadDay, day, pact, songDay, visits, owed, songs, deed, row, deedDay, again); }
 
-        Meeting sealed() { return new Meeting(met, metDay, loads, loadDay, lostDay, true, songDay, visits, owed, songs); }
+        Meeting sealed() { return new Meeting(met, metDay, loads, loadDay, lostDay, true, songDay, visits, owed, songs, deed, row, deedDay, again); }
 
-        Meeting heardOn(long day) { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, day, visits, owed, songsOn(day) + 1); }
+        Meeting heardOn(long day) { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, day, visits, owed, songsOn(day) + 1, deed, row, deedDay, again); }
 
         /** Good songs it has heard on {@code day}. */
         public int songsOn(long day) { return songDay == day ? songs : 0; }
 
-        Meeting visited() { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits + 1, owed, songs); }
+        Meeting visited() { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits + 1, owed, songs, deed, row, deedDay, again); }
 
-        public Meeting paid() { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits, 0, songs); }
+        public Meeting paid() { return new Meeting(met, metDay, loads, loadDay, lostDay, pact, songDay, visits, 0, songs, deed, row, deedDay, again); }
     }
 
     /** The rival after a change, the ledger meter change it causes, and the DNA it pays (only on a win). */
@@ -410,30 +429,30 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return from.get((int) Math.floorMod(seed, (long) from.size()));
     }
 
-    /** Hand loads a Hungry one wants in one day: fewer once its want was met before. */
+    /** Hand loads a Hungry one wants, however long they take: fewer once its want was met before. */
     public int wantLoads() { return meeting.met() ? RivalWants.LOADS_AGAIN : RivalWants.LOADS; }
 
-    /** Its want was met on {@code day}: much the first time, less on a later day, nothing twice in one. */
+    /** Its want was met: much the first time, less again, and only once something else was done for it (or on a later day). */
     public Outcome wantMet(long day) {
         if (won() || !meeting.wants(day)) return new Outcome(this, 0, 0);
-        return new Outcome(with(meeting.metOn(day)), meeting.met() ? RivalWants.AGAIN : RivalWants.MET, 0);
+        return new Outcome(with(meeting.metOn(day).did(kind().deed(), 0, day, false)), meeting.met() ? RivalWants.AGAIN : RivalWants.MET, 0);
     }
 
     /** A hand load of its want arrived: the last of them meets it. */
     public Outcome wantLoad(long day) {
         if (won() || kind() != RivalKind.HUNGRY || !meeting.wants(day)) return new Outcome(this, 0, 0);
-        if (meeting.loadsOn(day) + 1 >= wantLoads()) return wantMet(day);
+        if (meeting.loads() + 1 >= wantLoads()) return wantMet(day);
         return new Outcome(with(meeting.withLoad(day)), 0, 0);
     }
 
-    /** A Proud one's champion won: it liked the fight, once a day, and will fight again tomorrow. */
+    /** A Proud one's champion won: it will fight again at once, but only the day's first lost bout warms it, or losing would win it. */
     public Outcome championWon(long day) {
         if (won() || !fights(day)) return new Outcome(this, 0, 0);
-        return new Outcome(with(meeting.lostOn(day)), RivalWants.GOOD_FIGHT, 0);
+        return new Outcome(with(meeting.lostOn(day)), meeting.lostDay() < day ? RivalWants.GOOD_FIGHT : 0, 0);
     }
 
-    /** Whether a Proud one's champion would fight on {@code day}: one bout a day. */
-    public boolean fights(long day) { return !won() && kind() == RivalKind.PROUD && meeting.wants(day) && meeting.lostDay() < day; }
+    /** Whether a Proud one's champion would fight now: as often as it takes, until its want is met. */
+    public boolean fights(long day) { return !won() && kind() == RivalKind.PROUD && meeting.wants(day); }
 
     /** The chief came to its camp. */
     public RivalTribe visited() { return won() && meeting.visits() >= RivalWants.TRAIL_VISITS ? this : with(meeting.visited()); }
@@ -482,40 +501,28 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return MusicRules.calls(wantedInstruments(), seed, trials.passed(), personality().favourite());
     }
 
-    /** Whether it will hear a performance now: not yet won, chief home, and not done with music for the day. */
+    /** Whether it will hear a performance now: not yet won, and chief home. */
     public boolean trialOpen(long now) {
-        return !won() && chiefHome(now) && now >= trials.retryAt();
+        return !won() && chiefHome(now);
     }
 
     /**
-     * The chief played well with {@code band} kin: worth {@link RivalWants#song}, in full once a day and then a third.
+     * The chief played well with {@code band} kin: worth {@link RivalWants#song}, in full once and then a third, until
+     * something else is done for it.
      * A Proud temper takes a little more from it.
      */
     public Outcome trialPassed(long now, long day, int band) {
         if (!trialOpen(now)) return new Outcome(this, 0, 0);
-        RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed() + 1, now), wonBy).with(meeting.heardOn(day));
-        return new Outcome(r, personality().songMeter(RivalWants.songAfter(meeting.songsOn(day), band)), 0);
+        RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed() + 1, now), wonBy).with(meeting.heardOn(day).did(RivalWants.Deed.MUSIC, 1, day, kind() != RivalKind.MUSICAL));
+        return new Outcome(r, personality().songMeter(RivalWants.songAfter(meeting.row(RivalWants.Deed.MUSIC, day), band)), 0);
     }
 
-    /** Whether another song today would do nothing: it has heard enough, and none it could hear is its want. */
+    /** Whether another song now would do nothing: it has heard enough in a row, and none it could hear is its want. */
     public boolean heardEnough(long day) {
-        return meeting.songsOn(day) >= RivalWants.SONGS_A_DAY && !(kind() == RivalKind.MUSICAL && meeting.wants(day));
+        return meeting.row(RivalWants.Deed.MUSIC, day) >= RivalWants.SONGS_IN_A_ROW && !(kind() == RivalKind.MUSICAL && meeting.wants(day));
     }
 
-    /**
-     * The same rival, not listening to music again before game tick {@code tick} (the next day, after the last try
-     * of a day failed: {@link RhythmRules}). Never shortens a wait already set.
-     */
-    public RivalTribe restingUntil(long tick) {
-        return with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed(), Math.max(trials.retryAt(), tick)), wonBy);
-    }
-
-    /** The same rival with any music rest over by game tick {@code now} (a new day has begun). */
-    public RivalTribe restedAt(long now) {
-        return with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed(), Math.min(trials.retryAt(), now)), wonBy);
-    }
-
-    /** A performance failed. It can be tried again at once, as often as the day allows ({@link RhythmRules#triesLeftToday}). */
+    /** A performance failed. It can be tried again at once, as often as the chief likes. */
     public Outcome trialFailed(long now) {
         if (!trialOpen(now)) return new Outcome(this, 0, 0);
         return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed(), now), wonBy), 0, 0);
@@ -524,11 +531,14 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     // ---- gifts and the day ------------------------------------------------------------------------------------
 
     /** The chief carried food in. Adds goodwill (capped) and a little to the relation. */
-    public Outcome gift() {
+    public Outcome gift(long day) {
         if (won()) return new Outcome(this, 0, 0);
         return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill + personality().giftGoodwill(),
-                raid, trade, trials, wonBy), RivalRules.METER_GIFT, 0);
+                raid, trade, trials, wonBy).with(meeting.did(RivalWants.Deed.FOOD, 1, day, kind() == RivalKind.MUSICAL)), RivalRules.METER_GIFT, 0);
     }
+
+    /** Gifts it will still count before the chief does something else for it. */
+    public int giftsLeft(long day) { return Math.max(0, RivalRules.GIFTS_IN_A_ROW - meeting.row(RivalWants.Deed.FOOD, day)); }
 
     /**
      * The rival's dusk: goodwill fades, and if it is below its size and has the food it regrows one member (Spore:

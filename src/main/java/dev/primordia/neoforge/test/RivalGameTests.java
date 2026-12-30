@@ -427,7 +427,7 @@ public final class RivalGameTests {
         int counted = 0;
         for (int i = 0; i < 6; i++)
             if (Rivals.giveGift(server, RivalSavedData.get(server).get(r.id()).orElseThrow(), 4) != dev.primordia.core.tribe.RivalRules.GiftTaken.TOO_MANY) counted++;
-        helper.assertTrue(counted == dev.primordia.core.tribe.RivalRules.GIFTS_PER_DAY, "three a day, counted " + counted);
+        helper.assertTrue(counted == dev.primordia.core.tribe.RivalRules.GIFTS_IN_A_ROW, "three a day, counted " + counted);
         helper.assertTrue(Rivals.giftsLeft(server, r) == 0, "none left today");
         int after = Rivals.meter(server, r);
         helper.assertTrue(after <= Math.max(before, dev.primordia.core.tribe.RivalRules.GIFT_METER_CAP), "meter " + before + " -> " + after);
@@ -762,7 +762,7 @@ public final class RivalGameTests {
         helper.assertTrue(!dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()) && RivalSavedData.get(server).get(r.id()).orElseThrow().equals(before),
                 "Unfed, it turns away and nothing is lost");
         Rivals.use(p, helper.absolutePos(new BlockPos(3, 1, 3)), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SWEET_BERRIES));
-        helper.assertTrue(Rivals.giftsLeft(server, r) == dev.primordia.core.tribe.RivalRules.GIFTS_PER_DAY - 1, "It takes a berry");
+        helper.assertTrue(Rivals.giftsLeft(server, r) == dev.primordia.core.tribe.RivalRules.GIFTS_IN_A_ROW - 1, "It takes a berry");
         helper.assertTrue(Rivals.use(p, helper.absolutePos(new BlockPos(3, 1, 3)), drum), "The drum is taken as an offer to play");
         helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "but a big tribe wants the flute and horn too");
         p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.goods.Goods.REED_FLUTE.get()));

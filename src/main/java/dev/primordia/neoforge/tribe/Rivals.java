@@ -999,11 +999,6 @@ public final class Rivals {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, r.trialPassed(server.overworld().getGameTime(), WorldClock.day(server), band), ""));
     }
 
-    /** The rival won't listen to music again before game tick {@code tick} ({@link RivalTribe#restingUntil}). */
-    public static void restUntil(MinecraftServer server, UUID rival, long tick) {
-        RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, new RivalTribe.Outcome(r.restingUntil(tick), 0, 0), "", false));
-    }
-
     public static void trialFailed(MinecraftServer server, UUID rival) {
         ChiefMemory.saw(server, rival, dev.primordia.core.tribe.RivalChiefTalk.Deed.SONG_BAD);
         RivalSavedData.get(server).get(rival).ifPresent(r ->
@@ -1206,7 +1201,7 @@ public final class Rivals {
      * The chief uses the rival Totem: holding food gives it as a gift (one item); sneaking with an empty hand
      * steals from their store into the tribe's. Returns whether anything happened.
      */
-    /** Gifts counted today per rival: {day, count}. Not saved; a restart forgives a day's count at most. */
+    /** Gifts counted today per rival: {day, count}, for whether it was fed today. How many more it takes is the rival's own ({@link RivalTribe#giftsLeft}). */
     static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, long[]>> GIFTS = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a restart forgives a day's count at most
 
     static long[] gifts(MinecraftServer server, RivalTribe r) {
@@ -1218,7 +1213,7 @@ public final class Rivals {
 
     /** Whether the chief has fed this rival today: a counted gift, a load of what it trades or wants, its want met (a beast driven off is as good as a meal), or Sky Blossoms. */
     static boolean fedToday(MinecraftServer server, RivalTribe r) {
-        return gifts(server, r)[1] > 0 || BLOSSOMS.get().getOrDefault(r.id(), -1L) == WorldClock.day(server) || r.trade().lastDay() == WorldClock.day(server)
+        return gifts(server, r)[1] > 0 || r.meeting().row(dev.primordia.core.tribe.RivalWants.Deed.FOOD, WorldClock.day(server)) > 0 || BLOSSOMS.get().getOrDefault(r.id(), -1L) == WorldClock.day(server) || r.trade().lastDay() == WorldClock.day(server)
                 || r.meeting().loadsOn(WorldClock.day(server)) > 0 || r.meeting().met() && r.meeting().metDay() == WorldClock.day(server);
     }
 
@@ -1239,24 +1234,24 @@ public final class Rivals {
         apply(server, r, new RivalTribe.Outcome(r, RivalRules.giftMeter(meter(server, r), dev.primordia.core.tribe.ChiefPower.BLOSSOM_METER), 0), "", true, false);
     }
 
-    /** Gifts this rival will still count today. */
+    /** Gifts this rival will still count before the chief does something else for it. */
     public static int giftsLeft(MinecraftServer server, RivalTribe r) {
-        return (int) Math.max(0, RivalRules.GIFTS_PER_DAY - gifts(server, r)[1]);
+        return r.giftsLeft(WorldClock.day(server));
     }
 
     /**
      * One gift to a rival: goodwill, and up to {@code delta} on the relation but never past what gifts alone can reach.
-     * Nothing happens past today's count; the caller keeps the item then.
+     * Nothing happens past {@link RivalRules#GIFTS_IN_A_ROW}; the caller keeps the item then.
      */
     public static RivalRules.GiftTaken giveGift(MinecraftServer server, RivalTribe r, int delta) {
         long[] g = gifts(server, r);
         int meter = meter(server, r);
-        RivalRules.GiftTaken taken = RivalRules.giftTaken((int) g[1], meter);
+        RivalRules.GiftTaken taken = RivalRules.giftTaken(RivalRules.GIFTS_IN_A_ROW - giftsLeft(server, r), meter);
         if (taken == RivalRules.GiftTaken.TOO_MANY || r.won()) return taken;
         g[1]++;
         RivalCamps.fed(server, r);
         ChiefMemory.saw(server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.GIFT);
-        RivalTribe.Outcome o = r.gift();
+        RivalTribe.Outcome o = r.gift(WorldClock.day(server));
         // The chief's Charisma warms a gift too, but never past what gifts alone can reach.
         apply(server, r, new RivalTribe.Outcome(o.rival(), RivalRules.giftMeter(meter, Outfits.warmth(server, r.tribe(), delta)), o.dna()), "", true, false);
         return taken;
@@ -1283,7 +1278,7 @@ public final class Rivals {
             demand(p, r);
             return true;
         }
-        if (held.isEmpty() && !p.isShiftKeyDown() && (RivalMeetings.accept(p, r) || RivalMeetings.challenge(p, r))) return true;
+        if (held.isEmpty() && !p.isShiftKeyDown() && (RivalMeetings.accept(p, r) || RivalMeetings.challenge(p, r) || RivalMeetings.dare(p, r))) return true;
         if (RivalMusic.offer(p, r, held)) return true;
         if (RivalMeetings.load(p, r, held)) return true;
         long today = WorldClock.day(p.server);
@@ -1320,7 +1315,7 @@ public final class Rivals {
             // A Gift Bundle counts each food item in it as a gift, up to a few.
             int left = giftsLeft(p.server, r);
             if (left == 0) {
-                p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts_today", r.name()), true);
+                p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts", r.name()), true);
                 return true;
             }
             int n = dev.primordia.neoforge.goods.GiftBundleItem.takeFood(held, Math.min(left, dev.primordia.neoforge.goods.GiftBundleItem.MAX_RIVAL_FOOD));
@@ -1355,13 +1350,13 @@ public final class Rivals {
 
     /**
      * One held food item given to a rival as a gift, at its Totem or on its chief's talk screen. Returns how it was
-     * taken, or empty if {@code held} isn't food; the item is kept when the day's gifts are used up.
+     * taken, or empty if {@code held} isn't food; the item is kept when it takes no more for now.
      */
     static Optional<RivalRules.GiftTaken> feed(ServerPlayer p, RivalTribe r, ItemStack held, BlockPos soundAt) {
         if (held.get(DataComponents.FOOD) == null) return Optional.empty();
         RivalRules.GiftTaken taken = giveGift(p.server, r, RivalRules.METER_GIFT);
         if (taken == RivalRules.GiftTaken.TOO_MANY) {
-            p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts_today", r.name()), true);
+            p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts", r.name()), true);
             return Optional.of(taken);
         }
         held.shrink(1);

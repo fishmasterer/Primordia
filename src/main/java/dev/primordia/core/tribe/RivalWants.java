@@ -9,11 +9,19 @@ package dev.primordia.core.tribe;
 public final class RivalWants {
     private RivalWants() {}
 
+    /**
+     * The kinds of thing a chief does for a rival. The same kind over and over is worth less and then nothing, until
+     * another kind is done or a new day comes. So effort and variety set the pace, never waiting (30 Dec 2026: "it does feel like
+     * waiting around sometimes"). A want met before counts again after a good song (a Musical one's after a gift), so no
+     * way to win by peace is without music, and none is one easy thing repeated. Trading is no deed.
+     */
+    public enum Deed { NONE, FOOD, MUSIC, FIGHT }
+
     /** From here up a rival offers to join. */
     public static final int JOIN = 90;
-    /** Its want met for the first time, and met again on a later day. */
+    /** Its want met for the first time, and met again. */
     public static final int MET = 50, AGAIN = 15;
-    /** The Proud one's champion beat the chief's kin: it liked the fight all the same, once a day. */
+    /** The Proud one's champion beat the chief's kin: it liked the fight all the same, for the first one lost in a day. */
     public static final int GOOD_FIGHT = 10;
     /** The pact with its chief, once. */
     public static final int PACT = 30;
@@ -21,16 +29,16 @@ public final class RivalWants {
     public static final int WORD_SPREADS = 10;
     /** A good performance alone, with one or two kin, and with a full band. */
     public static final int SONG_ALONE = 12, SONG_BAND = 20, SONG_FULL = 30;
-    /** A second good performance for the same rival on one day is worth this share, and so is the third. */
+    /** A second good performance in a row for the same rival is worth this share, and so is the third. */
     public static final int SONG_AGAIN_SHARE = 3;
-    /** Good performances that warm a rival on one day. Past them it has heard enough, so one song played over and over can't win it. */
-    public static final int SONGS_A_DAY = 3;
+    /** Good performances in a row that warm a rival. Past them it has heard enough until something else is done for it. */
+    public static final int SONGS_IN_A_ROW = 3;
     /** The most a deed's warmth carries over to a rival's friends and enemies, as if it were a full band's song. */
     public static final int RIPPLES = 30;
 
     // ---- the five wants ----------------------------------------------------------------------------------------
 
-    /** The Hungry one: hand loads of the food it asks for, all in one day; later days a single load. */
+    /** The Hungry one: hand loads of the food it asks for, and a single load once it was met before. */
     public static final int LOADS = 2, LOADS_AGAIN = 1;
 
     /**
@@ -60,14 +68,14 @@ public final class RivalWants {
     /** How much faster the tribe goes on its trails, and how far to the side of one still counts. */
     public static final double TRAIL_SPEED = 0.30, TRAIL_HALF = 4;
 
-    /** What a good performance is worth with this many kin playing along; {@code again}: not the first that day. */
+    /** What a good performance is worth with this many kin playing along; {@code again}: not the first in a row. */
     public static int song(int band, boolean again) {
         int full = band >= MusicRules.BAND_FULL ? SONG_FULL : band > 0 ? SONG_BAND : SONG_ALONE;
         return again ? Math.max(1, Math.round(full / (float) SONG_AGAIN_SHARE)) : full;
     }
 
-    /** What a good performance is worth when the rival has heard {@code heard} good ones that day already. */
-    public static int songAfter(int heard, int band) { return heard >= SONGS_A_DAY ? 0 : song(band, heard > 0); }
+    /** What a good performance is worth when the rival has heard {@code heard} good ones in a row already. */
+    public static int songAfter(int heard, int band) { return heard >= SONGS_IN_A_ROW ? 0 : song(band, heard > 0); }
 
     /** Whether a performance is what the Musical one wants to hear: a full band, and not one note missed. */
     public static boolean flawless(int band, int slips) {
@@ -101,14 +109,15 @@ public final class RivalWants {
 
     /** What the chief can do for this rival next, for the goal line and its Totem: its want, or the ways besides it. */
     public static String words(RivalTribe r, long day) {
-        if (!r.meeting().wants(day)) return "play for them, bring what they trade for, or meet their want again tomorrow";
+        boolean played = r.meeting().row(Deed.MUSIC, day) > 0;
+        if (!r.meeting().wants(day)) return played || r.kind() == RivalKind.MUSICAL ? "give them food, then play for them" : "play for them";
         return switch (r.kind()) {
-            case HUNGRY -> "bring them " + (r.wantLoads() - r.meeting().loadsOn(day)) * RivalRules.handLoad(r.wantAsk()) + " "
-                    + r.wantAsk().name().toLowerCase(java.util.Locale.ROOT) + (r.meeting().met() ? "" : " in one day");
-            case PROUD -> r.fights(day) ? "let your best kin face their best fighter at their Totem" : "their best fighter is ready again tomorrow, so play for them today";
+            case HUNGRY -> "bring them " + (r.wantLoads() - r.meeting().loads()) * RivalRules.handLoad(r.wantAsk()) + " "
+                    + r.wantAsk().name().toLowerCase(java.util.Locale.ROOT);
+            case PROUD -> "let your best kin face their best fighter at their Totem";
             case MUSICAL -> "play them a song without one missed note, with " + MusicRules.BAND_FULL + " kin beside you";
             case FRIGHTENED -> "drive off the beast that prowls round their camp";
-            case WARLIKE -> "beat back one of their raids on your camp";
+            case WARLIKE -> "dare them at their Totem, then beat back their raid on your camp";
         };
     }
 }

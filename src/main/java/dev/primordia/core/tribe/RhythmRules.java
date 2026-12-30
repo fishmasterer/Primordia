@@ -15,10 +15,10 @@ import java.util.Set;
  * plays it back in the next bar on the Z, X and C keys (drum, flute, horn). The bar is the dusk ritual's: two seconds,
  * eight steps of five ticks ({@code TribeLifeRules.BAR}).
  *
- * <p>Pacing (approved 25 Dec 2026): one performance per rival a day, three to win; they grow from 4 calls to 6 to an
+ * <p>Pacing (since 30 Dec 2026 by what the chief does, {@link RivalWants.Deed}, and never by the day): performances grow from 4 calls to 6 to an
  * 8-call finale that ends on a long pattern; a call passes with about 3 of 4 notes in time; a performance passes with
- * at most {@link MusicRules#missesAllowed} failed calls (one more if the chief rehearsed that day). After a failure
- * there is one more try that day, then the rival waits until tomorrow. Patterns heard yesterday come last today.
+ * at most {@link MusicRules#missesAllowed} failed calls (one more if the chief rehearsed that day). A failed
+ * song can be played again at once, the same one, and each good one brings other patterns.
  * From 26 Dec 2026 each performance climbs from easy to hard and fierce patterns ({@link Level}, {@link #MIX}).
  *
  * <p>Plain Java; the world side is {@code neoforge.tribe.RivalMusic} and the HUD is {@code neoforge.client.RhythmClient}.
@@ -42,9 +42,6 @@ public final class RhythmRules {
     public static final int STRAY_FREE = 1;
     /** Calls in a practice session at the home Totem, and the passes in it that make the chief "Rehearsed". */
     public static final int PRACTICE_CALLS = 4, PRACTICE_PASSES = 3;
-    /** Failed performances a rival sits through in a day before it waits for tomorrow. */
-    public static final int TRIES_PER_DAY = 2;
-
     /**
      * How hard a pattern is: its speed, and the steps in its bar. An easy one is a bar of eight at the ritual's speed. The
      * others are played on sixteen quicker steps, with notes off the beat, runs, and two instruments at once.
@@ -239,10 +236,10 @@ public final class RhythmRules {
 
     /**
      * The patterns of one performance, from easy to fierce ({@link #MIX}). The rival's patterns of each level are put in an
-     * order fixed by its seed, and each day starts further along it, so a first performance never repeats yesterday's (a
-     * retry that day is the same song). Only the finale (8 calls) has the long patterns: one to open and one to close.
+     * order fixed by its seed, and each {@code turn} starts further along it, so a song never repeats the last one (a
+     * retry is the same song: the turn is the good songs it has heard). Only the finale (8 calls) has the long patterns: one to open and one to close.
      */
-    public static List<Pattern> pick(int kinds, long seed, int passedSoFar, long day) {
+    public static List<Pattern> pick(int kinds, long seed, int passedSoFar, long turn) {
         boolean finale = passedSoFar >= 2;
         List<Pattern> out = new ArrayList<>(callsFor(passedSoFar));
         for (Level level : Level.values()) {
@@ -251,11 +248,11 @@ public final class RhythmRules {
             boolean ends = finale && !longs.isEmpty();
             int n = callsOf(level, kinds, passedSoFar) - (ends ? 1 : 0);
             Collections.shuffle(pool, new Random(seed * 31 + 17 + level.ordinal()));
-            int from = (int) Math.floorMod(day * n, (long) pool.size());
+            int from = (int) Math.floorMod(turn * n, (long) pool.size());
             List<Pattern> part = new ArrayList<>();
             for (int i = 0; i < n; i++) part.add(pool.get((from + i) % pool.size()));
-            // Within the day's run the order is the day's own, so the same neighbours don't always follow each other.
-            Collections.shuffle(part, new Random(seed * 7919L + day));
+            // Within the run the order is the turn's own, so the same neighbours don't always follow each other.
+            Collections.shuffle(part, new Random(seed * 7919L + turn));
             if (ends) part.add(longs.get(0));
             out.addAll(part);
         }
@@ -337,14 +334,6 @@ public final class RhythmRules {
     /** Failed calls a performance may have: the band's allowance, and one more for a chief who rehearsed today. */
     public static int slipsAllowed(int band, boolean rehearsed) {
         return MusicRules.missesAllowed(band) + (rehearsed ? 1 : 0);
-    }
-
-    /**
-     * Whether a rival takes another try today after {@code failsToday} failed performances: one retry, then it waits
-     * for tomorrow ({@link #TRIES_PER_DAY}).
-     */
-    public static boolean triesLeftToday(int failsToday) {
-        return failsToday < TRIES_PER_DAY;
     }
 
     /** The pitch a flute note on degree {@code d} sounds at: the ritual's pentatonic tune ({@code TribeLife.PENTATONIC}). */
