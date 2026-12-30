@@ -907,7 +907,7 @@ public final class RivalTests {
         check("spoils: one the tribe has no room for is skipped", first == dev.primordia.core.tribe.HutKind.ARMOURY
                 && dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, k -> k != first).orElseThrow() == dev.primordia.core.tribe.HutKind.WATCH_POST);
         check("spoils: with its own all built, any other but the Den", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0,
-                k -> k == dev.primordia.core.tribe.HutKind.DEN || k == dev.primordia.core.tribe.HutKind.SMOKE_RACK).orElseThrow() == dev.primordia.core.tribe.HutKind.SMOKE_RACK);
+                k -> k == dev.primordia.core.tribe.HutKind.DEN || k == dev.primordia.core.tribe.HutKind.LARDER).orElseThrow() == dev.primordia.core.tribe.HutKind.LARDER);
         check("spoils: nothing left but Dens is food", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0, k -> k == dev.primordia.core.tribe.HutKind.DEN).isEmpty());
         check("spoils: four rivals make a set", java.util.stream.IntStream.range(0, 4).map(dev.primordia.core.tribe.RivalSpoils::piece).distinct().count() == 4
                 && dev.primordia.core.tribe.RivalSpoils.piece(4) == 0);
