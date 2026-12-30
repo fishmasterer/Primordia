@@ -10,6 +10,9 @@ public class InviteTest {
 
     @Test public void readsLinksAndTextAroundThem() {
         assertEquals(MIA, Invite.read("primordia://join?c=100.93.0.1:8081&k=tskey-auth-abc-DEF&n=Mia%20B"));
+        // As the join page writes it (join/index.html).
+        assertEquals(new Invite("100.64.0.1:8081", "tskey-auth-FAKE-TEST", "primordia-mia-zoe"),
+                Invite.read("primordia://join?c=100.64.0.1%3A8081&k=tskey-auth-FAKE-TEST&n=Mia+%26+Zo%C3%AB"));
         assertEquals(MIA, Invite.read("Come play!\nhttps://example.com/join#c=100.93.0.1%3A8081&k=tskey-auth-abc-DEF&n=Mia+B\nsee you"));
     }
 

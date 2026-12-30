@@ -23,8 +23,14 @@ What the computer has to do: offer its Tailscale address (100.x) among its WebRT
 ## Invites
 
 `primordia://join?c=<address>:8081&k=<key>&n=<friend's name>`, or a web address with the same fields after a `#`. The key is a
-Tailscale auth key made for one friend: **not reusable**, **not ephemeral**, pre-approved, with the tag `tag:primordia-friend`. After the
-first start the phone has an identity of its own and the key is spent.
+Tailscale auth key: **not ephemeral**, pre-approved, with the tag `tag:primordia-friend`. After the first start the phone has an
+identity of its own and no longer needs the key. A key is either for one friend (not reusable), or shared by a few (reusable, with a
+short expiry): then anyone the link reaches can join until the key expires or is revoked.
+
+`join/index.html` is the page an invite link opens: it offers the app, asks for the friend's name and hands both to the app. The
+invite stays after the `#`, which browsers do not send, so the page's server never sees the key. The same page with
+`#make&c=<address>:8081` turns a key into such a link. `build-join.sh <signed apk> <folder>` puts the page and the app together for
+any static web host.
 
 The network's rules decide what a friend's phone reaches. Tailscale's starting rules let every device reach every other, so the
 rule for `*` has to become one for the owner's own devices first:
@@ -37,8 +43,8 @@ rule for `*` has to become one for the owner's own devices first:
 ],
 ```
 
-To take an invite back, remove the phone (`primordia-<name>`) from the list of machines. Revoking the key only stops a key that has
-not been used yet.
+To take a phone out, remove it (`primordia-<name>`) from the list of machines. If its key is shared, revoke the key first, or the
+phone can join again. Revoking a key does not remove phones that have joined.
 
 ## Building and testing
 
