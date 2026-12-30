@@ -51,7 +51,8 @@ public final class WildLooks extends SavedData {
         lands = looks.era >= 1;
     }
 
-    private static WildLooks load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static WildLooks load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.WILD_LOOKS);
         WildLooks looks = new WildLooks();
         looks.era = tag.getInt("Era");
         return looks;
@@ -60,6 +61,6 @@ public final class WildLooks extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("Era", era);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.WILD_LOOKS);
     }
 }
