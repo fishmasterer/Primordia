@@ -4,3 +4,4 @@ app/libs/
 build/
 local.properties
 *.jks
+/try/shots/
