@@ -147,6 +147,43 @@ public final class CompanionRules {
         return Math.max(0, jumpHeight(strength, gravity) - jumpHeight(PLAYER_JUMP, GRAVITY));
     }
 
+    /** How far anyone falls unhurt in the game before parts and potions. */
+    public static final double SAFE_FALL = 3;
+
+    /**
+     * Blocks taken off a player's fall: as {@link #fallForgiven}, less what their safe fall already grew by (gliding, a jump potion), so
+     * nothing counts twice.
+     *
+     * @param safeFall how far they fall unhurt as it is
+     */
+    public static double playerFallForgiven(double strength, double gravity, double safeFall) {
+        return Math.max(0, fallForgiven(strength, gravity) - Math.max(0, safeFall - SAFE_FALL));
+    }
+
+    /** What each level of a jump potion adds to the step that auto-jump takes, in blocks, as the game has it. */
+    private static final double POTION_STEP = 0.75;
+
+    /**
+     * The strength of a jump that the game makes by itself at a step ahead: as high as a player's, whatever the legs could do. At full
+     * strength good legs threw the body over the step and down whatever lay behind it.
+     *
+     * @param strength the body's full jump, which this is never above
+     * @param potion   levels of a jump potion: with one, auto-jump takes higher steps
+     */
+    public static double autoJump(double strength, int potion, double gravity) {
+        double height = jumpHeight(PLAYER_JUMP, GRAVITY) + POTION_STEP * potion;
+        if (jumpHeight(strength, gravity) <= height) return strength;
+        double low = 0, high = strength;
+        for (int i = 0; i < 30; i++) {
+            double mid = (low + high) / 2;
+            if (jumpHeight(mid, gravity) < height) low = mid; else high = mid;
+        }
+        return high;
+    }
+
+    /** The highest step that auto-jump leaves alone: the game's half block, or what the legs step up without a jump. */
+    public static float walkedStep(float stepHeight) { return Math.max(0.5f, stepHeight); }
+
     // ---- your own body ---------------------------------------------------------------------------------
 
     /**
