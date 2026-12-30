@@ -93,10 +93,39 @@ function Controls(tell, picture, spark) {
     const s = short(id), w = label(id).toLowerCase(), i = [SIGN[s], w, 'ability_' + w, 'display_' + w, MUSIC[w], s.startsWith('power_') ? 'up' : 'ability_style'].map(n => SIGNS.indexOf(n)).find(n => n >= 0);
     return `<i style="--i:${i}${TURNED[s] ? `;transform:rotate(${TURNED[s]}deg)` : ''}"></i>`;
   }
+  /** Back, Type and the crest, clear of the game's own screens: in the black strips beside the picture and off the notch, which sits halfway up.
+      Without strips they lie on the picture at two fifths of its height, where Primordia's screens leave room (chat has its lines on the left), and can be dragged away. */
+  function aside(world) {
+    const p = picture(), h = innerHeight, wide = innerWidth > h, strip = Math.min(p.x, innerWidth - p.x - p.w), beside = wide && strip >= 32;
+    const spots = { esc: [0, Math.max(8, Math.min(58, h / 2 - 128))], menu: [1, 12], keys: [1, Math.min(h / 2 + 88, h - 52)] }, over = { esc: game && game.kind === 'chat' ? [1, 0.28] : [0, 0.42], menu: [1, 0.42], keys: [1, 0.56] };
+    for (const id in spots) {
+      const b = el(id), lies = wide && !beside && !world, [right, top] = spots[id];
+      b.classList.toggle('over', lies);
+      if (beside) { const w = Math.min(48, Math.floor(strip) - 2), x = Math.round((strip - w) / 2); b.style.cssText = `left:${right ? innerWidth - x - w : x}px;right:auto;top:${Math.round(top)}px;width:${w}px`; }
+      else if (lies) { const [x, y] = (mine.chips || {})[id] || over[id]; b.style.cssText = `left:${Math.round(2 + x * (innerWidth - 44))}px;right:auto;top:${Math.round(Math.max(0, Math.min(h - 40, y * h - 20)))}px;width:40px;height:40px`; }
+      else b.style.cssText = '';
+    }
+  }
+  for (const id of ['esc', 'menu', 'keys']) {
+    const b = el(id); let from = null, went = false;
+    b.addEventListener('pointerdown', e => {
+      // Chrome gives a button the taps that land a few points beside it. Those are the game's.
+      went = !within(b, e); if (went) { from = null; if (id === 'menu' && !layer.hidden) touched(e); return; }
+      from = b.classList.contains('over') ? [e.clientX, e.clientY] : null;
+    });
+    b.addEventListener('pointermove', e => {
+      if (!from || !went && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 10) return;
+      if (!went) { went = true; b.setPointerCapture(e.pointerId); }
+      const in01 = v => Math.max(0, Math.min(1, v)); (mine.chips ||= {})[id] = [in01((e.clientX - 22) / (innerWidth - 44)), in01(e.clientY / innerHeight)]; aside(false);
+    });
+    for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { if (from && went) saveMine(); from = null; });
+    b.addEventListener('click', e => { if (went) { went = false; e.stopImmediatePropagation(); } }, true);
+  }
   function draw() {
     const on = visible && (up && !!game || moving), world = on && (playing() || moving), tap = scheme !== 'aim';
     layer.hidden = !on; layer.classList.toggle('play', !!world); layer.classList.toggle('moving', moving);
     el('esc').hidden = !on || world || game.kind === 'title'; el('keys').hidden = !on || world || !game.typing;
+    aside(world || !on);
     const ctx = moving && !playing() ? 'afoot' : game && game.ctx;
     const steer = world && ctx !== 'downed' && ctx !== 'power'; stick.hidden = !steer || scheme === 'dpad'; cross.hidden = !steer || scheme !== 'dpad';
     const set = !world ? [] : (SETS[ctx] || SETS.other).filter(id => (!id.startsWith(P) || names[id] || moving) && (short(id) !== 'display4' || job(id).on || moving) && (short(id) !== 'stance' || caps.includes('buttons')) && !(tap && ctx !== 'helm' && ['key.attack', 'key.use'].includes(id)) && !(scheme === 'dpad' && id === 'key.sneak') && (id !== 'run' || runKey));
@@ -201,8 +230,9 @@ function Controls(tell, picture, spark) {
   }
 
   // Fingers
-  layer.addEventListener('pointerdown', e => {
-    if (e.target.closest('#esc, #keys, #tools')) return;
+  const within = (b, e) => { const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+  function touched(e) {
+    const own = e.target.closest('#esc, #keys, #tools'); if (own && (own.id === 'tools' || within(own, e))) return;
     e.preventDefault();
     const x = e.clientX, y = e.clientY, f = { x0: x, y0: y, x, y, b: 0, moved: false, what: 'done' }; fingers.set(e.pointerId, f);
     try { layer.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
@@ -233,7 +263,8 @@ function Controls(tell, picture, spark) {
       ring.style.cssText = `left:${x}px;top:${y}px`; ring.className = 'on';
       f.timer = setTimeout(() => { if (f.moved) return; f.what = 'work'; buzz(); if (caps.includes('world_ptr')) ptr(f, 'down'); else { f.id = 'key.attack'; hold(f.id); } }, 300);
     }
-  });
+  }
+  layer.addEventListener('pointerdown', touched);
   layer.addEventListener('pointermove', e => {
     const f = fingers.get(e.pointerId); if (!f) return;
     const x = e.clientX, y = e.clientY, dx = x - f.x, dy = y - f.y, slop = { button: 12, look: f.slot < 0 && scheme === 'aim' ? 2 : 8, point: 6, work: 12, carry: 4 }[f.what] || 0;

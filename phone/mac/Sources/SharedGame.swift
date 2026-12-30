@@ -142,7 +142,8 @@ final class SharedGame: Game {
         }
         let out = d.appendingPathComponent("out.txt"); f.createFile(atPath: out.path, contents: nil)
         let p = Process(), h = try FileHandle(forWritingTo: out)
-        p.executableURL = try java(); p.currentDirectoryURL = d; p.standardOutput = h; p.standardError = h; p.standardInput = FileHandle.nullDevice
+        let java = try java()
+        p.executableURL = try ownApp(d) ?? java; p.currentDirectoryURL = d; p.standardOutput = h; p.standardError = h; p.standardInput = FileHandle.nullDevice
         // The same as Prism would run, with a name in place of an account.
         let join = alone ? ["--quickPlaySingleplayer", SoloWorld.latest(d.appendingPathComponent("saves")) ?? ""] : ["--quickPlayMultiplayer", "127.0.0.1:\(SharedWorld.port)"]
         let start = ["-XstartOnFirstThread", "-Xmx3g", "-Xms512m", "-XX:+UnlockDiagnosticVMOptions", "-XX:-UseBASE64Intrinsics"] + Bridge.javaArguments(port)
@@ -152,10 +153,22 @@ final class SharedGame: Game {
             "--uuid", offlineID(name), "--accessToken", "0", "--userType", "legacy", "--versionType", "release",
             "--fml.neoForgeVersion", neoForge, "--fml.fmlVersion", "4.0.45", "--fml.mcVersion", minecraft, "--fml.neoFormVersion", "20240808.144430",
             "--launchTarget", "forgeclient", "--width", "\(wide)", "--height", "\(high)"]
+        p.environment = ProcessInfo.processInfo.environment.merging(["PRIMORDIA_JAVA": java.deletingLastPathComponent().deletingLastPathComponent().path]) { $1 }
         p.arguments = start + game + join
         return p
     }
     private static let minecraft = "1.21.1", neoForge = "21.1.268"
+    /// This player's game as an app of its own. macOS takes sound by app, and every plain `java` is the same one to it: each phone then hears all the games.
+    private static func ownApp(_ d: URL) throws -> URL? {
+        guard let launcher = Bundle.main.url(forResource: "java-launcher", withExtension: nil) else { log("shared game: no launcher, so games may hear each other"); return nil }
+        let f = FileManager.default, c = d.appendingPathComponent("Primordia.app/Contents"), exe = c.appendingPathComponent("MacOS/java")
+        let id = "local.primordia.game." + d.lastPathComponent.map { $0.isASCII && ($0.isLetter || $0.isNumber) ? String($0) : "-" }.joined()
+        let info: [String: Any] = ["CFBundleIdentifier": id, "CFBundleName": "Primordia", "CFBundleExecutable": "java", "CFBundlePackageType": "APPL", "NSHighResolutionCapable": true]
+        try f.createDirectory(at: exe.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: c.appendingPathComponent("Info.plist"))
+        if !f.contentsEqual(atPath: launcher.path, andPath: exe.path) { try? f.removeItem(at: exe); try f.copyItem(at: launcher, to: exe) }
+        return exe
+    }
     private static func java() throws -> URL {
         for s in ["java/java-runtime-delta/jre.bundle/Contents/Home/bin/java", "java/java-runtime-delta/bin/java"] {
             let u = prism.appendingPathComponent(s); if FileManager.default.isExecutableFile(atPath: u.path) { return u }

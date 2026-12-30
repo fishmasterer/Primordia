@@ -79,7 +79,7 @@ The start screen offers two ways to play:
 
 The Mac knows a phone by its device in the Tailscale network, which stays the same until Tailscale is reinstalled or signed out there. The list is in `players.json` in the app's folder. **Players** in the Mac's menu can move a name and save to another phone, for a new or reinstalled one, or forget a name. Neither deletes a save. A phone that comes back within the 5 minutes finds its game still open.
 
-Each shared player gets a game of their own on the Mac, with its own window, sound and line to the phone (`47810` + 1, 2, …), started with Java directly because Prism opens an instance only once. Their folders are in `~/Library/Application Support/Primordia Link/Shared Games/`. They take the mod from the Primordia Phone copy.
+Each shared player gets a game of their own on the Mac, with its own window, sound and line to the phone (`47810` + 1, 2, …), started with Java directly because Prism opens an instance only once. Each runs as a small app of its own (`Primordia.app` in its folder, made from `mac/launcher/java.c`), because macOS takes sound by app and every plain `java` counts as the same one. Their folders are in `~/Library/Application Support/Primordia Link/Shared Games/`. They take the mod from the Primordia Phone copy.
 
 The world runs on a server that only this Mac can reach (`127.0.0.1:47700`), started by [`shared-world.sh`](../tools/shared-world/shared-world.sh) when somebody joins. It is backed up at each start, and saves and stops by itself after 5 minutes with nobody in. Set it up once, which means accepting Minecraft's EULA:
 
@@ -138,6 +138,7 @@ From the phone, `game` `m` goes to the game the same way, and `quality` `max` ca
 
 ### Bad connections
 
+- **Buttons on the game's screens.** Back, Type and the crest stand in the black strips beside the picture. Without strips (under 32 points) they are small see-through chips on the picture that can be dragged; the place is kept with the control layout. The game does not say yet where its own buttons are.
 - **Falling behind** (`Backlog.swift`). Twenty times a second the Mac sends a beat on a data channel of its own, `beat`, and the page sends it straight back. When one is 200 ms late the Mac makes no new pictures until the phone has caught up, so nothing piles up on the way. How the beats came back says whether the link got slower (the bitrate and the picture follow at once), was only gone for a moment, or simply got longer. The page asks for the channel with `beats` in its offer; an older page gets none.
 - **Bitrate and size** (`Session.adapt`, `chooseLevel`). Strain takes the bitrate down once a second, calm brings it back. Auto and Sharp both go to a smaller picture when there is too little for the one they have, Sharp a little later, and go back up.
 - **The sign.** "Weak connection" shows after two bad seconds and goes after four good ones (`judgeLink` in `app.js`).
@@ -178,6 +179,7 @@ These two need no app. The first plays on the touch controls with several finger
 
 ```bash
 node --experimental-websocket phone/test/touch.mjs
+node --experimental-websocket phone/test/aside.mjs
 ```
 
 ```bash

@@ -125,8 +125,11 @@
   #tools input { flex: 1; min-width: 0; height: 40px; margin: 0; appearance: none; -webkit-appearance: none; background: linear-gradient(#0b1719, #0b1719) center / 100% 8px no-repeat; }
   #tools input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 30px; background: url(ui-key.png) 0 0 / 100% 100%; image-rendering: pixelated; }
   #tools .ends { display: flex; gap: calc(4 * var(--p)); margin-top: calc(2 * var(--p)); } #tools .btn { flex: 1; min-height: calc(22 * var(--p)); padding: 0; }
-  #esc, #keys { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: max(env(safe-area-inset-left) - 38px, 8px); min-height: 44px; border-width: calc(5 * var(--p)); padding: 0 calc(3 * var(--p)); opacity: .85; }
+  /* On the game's own screens these stand beside the picture, or over its emptiest edge as small see-through chips. controls.js places them. */
+  #esc, #keys { position: fixed; left: 8px; top: calc(env(safe-area-inset-top) + 8px); width: 44px; height: 44px; display: grid; place-items: center; touch-action: none; }
   #keys { top: calc(env(safe-area-inset-top) + 60px); }
+  #esc svg, #keys svg { height: 18px; fill: currentColor; }
+  .over { opacity: .5 !important; touch-action: none; } .over:active { opacity: .9 !important; }
   #typing { position: fixed; left: 0; top: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; font-size: 16px; }
 
   @media (orientation: portrait) {
@@ -154,7 +157,8 @@
   <div id="cross"></div>
   <div id="pad"></div><div id="top"></div>
   <button id="more" data-id="key.inventory" aria-label="Inventory"></button>
-  <button id="esc" class="btn ui">Back</button><button id="keys" class="btn ui">Type</button>
+  <button id="esc" class="chip ui" aria-label="Back"><svg viewBox="0 0 9 9" shape-rendering="crispEdges"><path d="M4 0h2v1H5v1H4v1H3v1h6v1H3v1h1v1h1v1h1v1H4V8H3V7H2V6H1V5H0V4h1V3h1V2h1V1h1z"/></svg></button>
+  <button id="keys" class="chip ui" aria-label="Type"><svg viewBox="0 0 13 9" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M0 0h13v9H0zM2 2v1h1V2zm2 0v1h1V2zm2 0v1h1V2zm2 0v1h1V2zm2 0v1h1V2zM2 4v1h1V4zm2 0v1h1V4zm2 0v1h1V4zm2 0v1h1V4zm2 0v1h1V4zM3 6v1h7V6z"/></svg></button>
   <div id="tools" class="panel ui" hidden>
     <h1 id="what">All buttons</h1>
     <label><span>Size</span><input id="size" type="range" min="70" max="150"></label>
