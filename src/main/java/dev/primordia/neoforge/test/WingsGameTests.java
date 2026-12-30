@@ -352,4 +352,57 @@ public final class WingsGameTests {
                 })
                 .thenSucceed();
     }
+
+    /**
+     * Wherever a companion is put, its owner's game is told of it there. It used to be told of the place it came from; that land isn't
+     * loaded in the owner's game any more, where nothing in such land ever moves, so the companion was never seen again until they rejoined
+     * (30 Dec 2026: "my companions are all invisible after i died").
+     */
+    @GameTest(template = "floor", batch = "recall", timeoutTicks = 200)
+    public static void companionsAreSeenAfterADeath(GameTestHelper helper) {
+        CreatureGameTests.clearArena(helper);
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        var level = helper.getLevel();
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5)));
+        BlockPos bed = p.blockPosition();
+        var died = away(helper, p, 90, true);
+        java.util.List<CreatureEntity> pack = new ArrayList<>();
+        // One a tick: the game only notes where a creature is every few ticks, and the bug hid in between.
+        for (int i = 0; i < 3; i++) helper.runAfterDelay(20 + i, () -> {
+            CreatureEntity c = walker(helper, p);
+            c.setNoAi(true);
+            c.moveTo(died);
+            pack.add(c);
+        });
+        helper.runAfterDelay(60, () -> {
+            p.moveTo(died);
+            level.getChunkSource().move(p);
+            p.setRespawnPosition(level.dimension(), bed, 0, true, false);
+            p.setLastDeathLocation(Optional.of(net.minecraft.core.GlobalPos.of(level.dimension(), BlockPos.containing(died))));
+            var channel = (io.netty.channel.embedded.EmbeddedChannel) p.connection.getConnection().channel();
+            channel.flushOutbound(); // sent, but held until the end of the tick
+            channel.outboundMessages().clear();
+            ServerPlayer back = p.server.getPlayerList().respawn(p, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            back.connection.chunkSender.sendNextChunks(back);
+            back.connection.chunkSender.onChunkBatchReceivedByClient(64);
+            for (int i = 0; i < 20; i++) back.connection.chunkSender.sendNextChunks(back);
+            level.getChunkSource().move(back);
+            away(helper, p, 90, false);
+            channel.flushOutbound(); // sent, but held until the end of the tick
+            var out = channel.outboundMessages();
+            int seen = 0;
+            for (Object m : out) for (Object one : m instanceof net.minecraft.network.protocol.game.ClientboundBundlePacket all ? all.subPackets() : java.util.List.of(m)) if (one instanceof net.minecraft.network.protocol.game.ClientboundAddEntityPacket add) for (CreatureEntity c : pack) {
+                if (add.getId() != c.getId()) continue;
+                double off = c.position().distanceTo(new net.minecraft.world.phys.Vec3(add.getX(), add.getY(), add.getZ()));
+                helper.assertTrue(off < 2, "Its owner's game is told of it " + off + " blocks from where it is");
+                seen++;
+            }
+            for (CreatureEntity c : pack) helper.assertTrue(c.distanceTo(back) < 8, "It came to its owner: " + c.distanceTo(back));
+            helper.assertTrue(seen == 3, "The owner's game is told of all three, not " + seen + ", among " + out.size());
+            pack.forEach(CreatureEntity::discard);
+            p.server.getPlayerList().remove(back);
+            helper.succeed();
+        });
+    }
 }

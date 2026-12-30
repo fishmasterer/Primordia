@@ -3505,7 +3505,23 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void moveTo(double x, double y, double z, float yRot, float xRot) {
         if (jumpWatch != null && position().distanceToSqr(x, y, z) > 2.25) jumpWatch.accept(new Throwable("moved"));
+        boolean far = level() instanceof ServerLevel && isAddedToLevel() && position().distanceToSqr(x, y, z) > SEEN_ANEW * SEEN_ANEW;
         super.moveTo(x, y, z, yRot, xRot);
+        if (far) seenAnew();
+    }
+
+    /** Put further than this in one go, blocks, it is shown to everyone anew. */
+    private static final double SEEN_ANEW = 32;
+
+    /**
+     * Tells everyone who sees it of it once more, where it is now. The game tells a player who comes to see a creature of the last place it
+     * noted for it, and only then of its move. A player's own game moves nothing that stands in land it hasn't loaded, so one put beside them
+     * from far away never came into sight until they rejoined (30 Dec 2026: "my companions are all invisible after i died").
+     */
+    private void seenAnew() {
+        if (isPassenger() || isVehicle() || !(level() instanceof ServerLevel level) || level.getEntity(getId()) != this) return; // it went to sleep there: it is noted afresh when it wakes
+        level.getChunkSource().removeEntity(this);
+        level.getChunkSource().addEntity(this);
     }
 
     /** Minecraft's follow-teleport, made safe for big bodies (see {@link Unstick#landing}). */
