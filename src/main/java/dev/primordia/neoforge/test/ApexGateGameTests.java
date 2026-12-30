@@ -114,6 +114,29 @@ public final class ApexGateGameTests {
         });
     }
 
+    /** Nobody builds in the ring of a lair or takes it apart, unless they are shut in under its floor. */
+    @GameTest(template = "floor", batch = "apexGround", timeoutTicks = 200)
+    public static void aLairIsNeitherBuiltOnNorBroken(GameTestHelper helper) {
+        ServerPlayer p = player(helper, 1, TestPlayers.survival(helper));
+        BlockPos stone = helper.absolutePos(new BlockPos(2, 2, 1));
+        var level = helper.getLevel();
+        var block = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        level.setBlockAndUpdate(stone, block);
+        CreatureEntity apex = apex(helper);
+        BlockPos lair = apex.bossUnstick().lair();
+        helper.assertTrue(!p.gameMode.destroyBlock(stone) && level.getBlockState(stone).is(block.getBlock()), "Nothing is broken there");
+        var place = new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(
+                net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, stone), block, p);
+        helper.assertTrue(net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(place).isCanceled(), "nor built");
+        apex.bossUnstick().setLair(lair.above(3));
+        helper.assertTrue(p.gameMode.destroyBlock(stone), "Whoever is under its floor digs their way out");
+        level.setBlockAndUpdate(stone, block);
+        apex.bossUnstick().setLair(lair.offset(40, 0, 0));
+        helper.assertTrue(p.gameMode.destroyBlock(stone), "Outside the ring anyone digs");
+        apex.discard();
+        helper.succeed();
+    }
+
     /** The screen at the gate: who may choose, who may come, and what they are told. */
     @GameTest(template = "floor", batch = "apexGate", timeoutTicks = 200)
     public static void whoGathersAtAnApexGate(GameTestHelper helper) {

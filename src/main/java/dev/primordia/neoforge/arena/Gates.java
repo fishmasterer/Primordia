@@ -7,6 +7,7 @@ import dev.primordia.core.crown.Crown;
 import dev.primordia.core.dwell.Dwelling;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.stage.Stage;
+import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.dwell.PlayerElements;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
@@ -111,15 +112,31 @@ public final class Gates {
             e.setCanceled(true);
             Notify.bar(p, Notify.Tone.NOTE, "progress.gate.no_building");
         });
+        // Nor is it taken apart. Claimed land in it keeps its owner's rules, as the lair left it alone.
+        NeoForge.EVENT_BUS.addListener((BlockEvent.BreakEvent e) -> {
+            if (!(e.getPlayer() instanceof ServerPlayer p) || p.isCreative()) return;
+            BlockPos lair = lairAt(p, e.getPos());
+            if (lair == null || shutIn(p, lair) || Claims.ownerAt(p.server, p.level().dimension(), e.getPos()).isPresent()) return;
+            e.setCanceled(true);
+            Notify.bar(p, Notify.Tone.NOTE, "progress.gate.no_breaking");
+        });
     }
 
+    /** Whether a player is under a lair's floor, in a pit or a tunnel: they may dig, as they can't build a way out. In water they swim. */
+    private static boolean shutIn(ServerPlayer p, BlockPos lair) { return p.getY() < lair.getY() - 0.75 && !p.isInWater(); }
+
     /** Whether a block is in the ring of a lair whose apex is there. */
-    private static boolean atLair(ServerPlayer p, BlockPos at) {
+    private static boolean atLair(ServerPlayer p, BlockPos at) { return lairAt(p, at) != null; }
+
+    /** The middle of the lair whose ring a block is in, or null: only while its apex is there. */
+    @Nullable
+    private static BlockPos lairAt(ServerPlayer p, BlockPos at) {
         int ring = dev.primordia.core.companion.ArenaRules.RADIUS;
-        return !p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(ring * 2), c -> {
-            BlockPos lair = c.presence() ? c.bossUnstick().lair() : null;
-            return lair != null && Math.abs(lair.getY() - at.getY()) <= ring && Math.hypot(lair.getX() - at.getX(), lair.getZ() - at.getZ()) <= ring;
-        }).isEmpty();
+        for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at).inflate(ring * 2), CreatureEntity::presence)) {
+            BlockPos lair = c.bossUnstick().lair();
+            if (lair != null && Math.abs(lair.getY() - at.getY()) <= ring && Math.hypot(lair.getX() - at.getX(), lair.getZ() - at.getZ()) <= ring + 0.5) return lair;
+        }
+        return null;
     }
 
     // ---- coming and going -------------------------------------------------------------------------------------

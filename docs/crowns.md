@@ -40,7 +40,7 @@ Every challenge is fought in an arena of its own, made for it and gone afterward
 
 ## At the lair
 
-The apex of a lair in the Overworld is a presence (`CreatureEntity.presence`): it can be found and walked up to, but it harms nobody, and nothing hurts, moves or calms it. So it never has to come back. The Nether's and the planets' apexes fight where they are, as before. Nobody builds in the ring round one.
+The apex of a lair in the Overworld is a presence (`CreatureEntity.presence`): it can be found and walked up to, but it harms nobody, and nothing hurts, moves or calms it. So it never has to come back. The Nether's and the planets' apexes fight where they are, as before. Nobody builds or breaks blocks in the ring round one. Whoever is in a pit or a tunnel under its floor can still dig, so nobody is shut in, and claimed land there keeps its owner's rules.
 
 It has a home there (`docs/apex-homes.md`): what stands round its ring, its bed, its air, and the way it lives in it.
 
