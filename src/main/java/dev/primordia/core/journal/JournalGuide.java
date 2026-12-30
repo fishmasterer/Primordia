@@ -239,7 +239,7 @@ public final class JournalGuide {
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
                     "On the Totem's Work page, kin choose their own jobs, or you set how many do each. The kin best suited to each job takes it; see Jobs.",
-                    "Give the tribe an order: Work (they do their jobs), Rally (they follow you and fight beside you) or Defend (they hold the Totem).",
+                    "Give the tribe an order: Work (they do their jobs), Follow (they fight beside you), Charge (they rush the foe you look at) or Hold (they stand in a line, facing the way you look).",
                     "Hold the Bone Whistle and open the order wheel for your two powers as chief. One comes from what you ate in the Tide Pool, one from how you played the Creature stage. Each works once a day, until you found a town.",
                     "You can also do it by hand. The chief uses an egg on the Totem to hatch kin, for the usual food, and keeps the egg. Use a tool on a member to pin it to that job: a hoe for a gatherer, an axe for a builder, a sword for a hunter.")),
             new Page("jobs", "Jobs", List.of(

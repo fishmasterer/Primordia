@@ -44,7 +44,7 @@ public class BoneWhistleItem extends Item {
             // A vehicle's crew waits to be shown where to go.
             player.getCooldowns().addCooldown(this, 10);
         } else if (player instanceof ServerPlayer sp && sp.isShiftKeyDown() && dev.primordia.neoforge.tribe.TribeRoles.cycleOrder(sp)) {
-            // Sneak-use: the tribe order (Work, Rally, Defend). Plain use still orders the pack.
+            // Sneak-use: the tribe order (Work, Follow, Hold). Plain use still orders the pack.
             player.getCooldowns().addCooldown(this, 10);
         } else if (player instanceof ServerPlayer sp && point(sp)) {
             // Pointing at something within 24 blocks: attack it, or hold the ground there.
@@ -265,7 +265,7 @@ public class BoneWhistleItem extends Item {
                 .more(Notify.text("progress.bone_whistle_item.follow_stay_hunt_one"))
                 .more(Notify.text("progress.bone_whistle_item.sneak_right_click_creature"))
                 .more(Notify.text("progress.bone_whistle_item.sneak_right_click_air"))
-                .more(Notify.text("progress.bone_whistle_item.work_rally_defend_rally"))
+                .more(Notify.text("progress.bone_whistle_item.work_follow_hold"))
                 .more(Notify.text("progress.bone_whistle_item.right_click_tribe_member"))
                 .more(Notify.text("progress.bone_whistle_item.job_wheel"))
                 .done();

@@ -265,7 +265,7 @@ public final class OutfitGameTests {
         chief.moveTo(at.x, at.y, at.z);
         for (var piece : Outfits.pieces()) wear(chief, beaded(new ItemStack(piece.get()), Stat.PROWESS, 2));
         helper.assertTrue(Outfits.worn(chief, Stat.PROWESS) == 8 && Outfits.matched(chief).isPresent(), "8 Prowess, matched");
-        TribeRoles.setOrder(server, t, dev.primordia.core.tribe.TribeOrder.RALLY);
+        TribeRoles.setOrder(server, t, dev.primordia.core.tribe.TribeOrder.FOLLOW);
         Outfits.shareWithParty(server);
         helper.assertTrue(Outfits.points(kin.get(0), Stat.PROWESS) == 4, "Following kin get half: " + Outfits.points(kin.get(0), Stat.PROWESS));
         TribeRoles.setOrder(server, t, dev.primordia.core.tribe.TribeOrder.WORK);

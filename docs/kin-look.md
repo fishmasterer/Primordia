@@ -29,7 +29,7 @@ Anyone between jobs, or in a job with no clothes of its own, wears a plain band 
   veteran (`KinTalent.marks`). Colonists trained with DNA wear a crest and cheek paint instead, as they
   have no clothes.
 - **War paint.** Soot over the eyes and red claws on the shoulder, while raiders are on their way or here, the alarm has sounded, or
-  the chief has called everyone to Rally or Defend. Rival raiders and allies who come to help always wear it.
+  the chief has called everyone to Follow, Charge or Hold. Rival raiders and allies who come to help always wear it.
 - **A town's people** wear the town's clothes instead. A creature that leaves its tribe leaves its clothes too.
 - **Tools** (`tools/art/make_tribe_tools.py`) are sculpted item models; in a slot they are still the flat picture. A tool someone
   already wears, such as the gatherer's basket, isn't drawn a second time.

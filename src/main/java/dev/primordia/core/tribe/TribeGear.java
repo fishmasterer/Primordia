@@ -113,7 +113,7 @@ public record TribeGear(Map<String, Weapon> jobs, boolean staff, boolean freeSpe
     /** The alarm struck: remember the order to go back to (not if it is already ringing). */
     public TribeGear sounded(TribeOrder now) {
         if (toArms) return this;
-        return new TribeGear(jobs, staff, freeSpear, drums, true, now == TribeOrder.DEFEND ? TribeOrder.WORK : now, demanded, fueled, pins, smoked, hunts, designs);
+        return new TribeGear(jobs, staff, freeSpear, drums, true, now == TribeOrder.HOLD ? TribeOrder.WORK : now, demanded, fueled, pins, smoked, hunts, designs);
     }
 
     public TribeGear stoodDown() {

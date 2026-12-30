@@ -190,7 +190,7 @@ public final class TribeWorkGameTests {
         Cow cow = helper.spawn(EntityType.COW, new BlockPos(6, 1, 6));
         cow.setNoAi(true);
         kin.get(0).setTarget(cow);
-        TribeRoles.setOrder(server, t, TribeOrder.RALLY);
+        TribeRoles.setOrder(server, t, TribeOrder.FOLLOW);
         helper.assertTrue(kin.get(0).getTarget() == null, "the rally call drops the old target");
         TribeRoles.setOrder(server, t, TribeOrder.WORK);
         cleanUp(helper, t);
@@ -274,7 +274,7 @@ public final class TribeWorkGameTests {
         // A member blocked for ten seconds shows the stuck bubble; once it works again the bubble goes. (Rally holds the
         // members still, so no goal of theirs reports over the test's own reports.)
         var wd = TribeWorkData.get(server);
-        wd.put(wd.of(TribeSavedData.get(server).get(t.id()).orElseThrow()).withOrder(TribeOrder.RALLY));
+        wd.put(wd.of(TribeSavedData.get(server).get(t.id()).orElseThrow()).withOrder(TribeOrder.FOLLOW));
         dev.primordia.neoforge.job.Activities.blocked(builder, Roles.BUILDER, dev.primordia.core.job.Tasks.BUILD, dev.primordia.core.job.Reason.NOTHING_RIPE);
         helper.runAfterDelay(dev.primordia.core.job.Needs.STUCK_TICKS + 5, () -> {
             dev.primordia.neoforge.job.Activities.blocked(builder, Roles.BUILDER, dev.primordia.core.job.Tasks.BUILD, dev.primordia.core.job.Reason.NOTHING_RIPE);
@@ -487,9 +487,9 @@ public final class TribeWorkGameTests {
         targets(helper, t, Roles.BUILDER, 1);
         TribeRoles.recheck(server, t);
         helper.assertTrue(kin.get(0).work.job() == Job.BUILDER, "Working as a builder");
-        helper.assertTrue(TribeRoles.cycleOrder(chief) && TribeRoles.order(server, t.id()) == TribeOrder.RALLY, "Work to Rally");
+        helper.assertTrue(TribeRoles.cycleOrder(chief) && TribeRoles.order(server, t.id()) == TribeOrder.FOLLOW, "Work to Rally");
         helper.assertTrue(kin.get(0).work.job() == Job.NONE, "Jobs pause outside Work");
-        helper.assertTrue(TribeRoles.cycleOrder(chief) && TribeRoles.order(server, t.id()) == TribeOrder.DEFEND, "Rally to Defend");
+        helper.assertTrue(TribeRoles.cycleOrder(chief) && TribeRoles.order(server, t.id()) == TribeOrder.HOLD, "Rally to Defend");
         helper.assertTrue(TribeRoles.cycleOrder(chief) && TribeRoles.order(server, t.id()) == TribeOrder.WORK, "Defend to Work");
         helper.assertTrue(kin.get(0).work.job() == Job.BUILDER, "Back to building");
         helper.assertTrue(TribeRoles.setTarget(chief, t.id(), Roles.GATHERER, 3), "The chief sets targets");
@@ -508,15 +508,15 @@ public final class TribeWorkGameTests {
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
         var wheel = dev.primordia.core.companion.OrderWheel.Entry.class;
         chief.setData(dev.primordia.neoforge.Primordia.FORM, dev.primordia.neoforge.form.Forms.get(chief).withStage(dev.primordia.core.stage.Stage.TRIBE));
-        dev.primordia.neoforge.network.WhistleOrderPayload.give(chief, dev.primordia.core.companion.OrderWheel.Entry.DEFEND);
+        dev.primordia.neoforge.network.WhistleOrderPayload.give(chief, dev.primordia.core.companion.OrderWheel.Entry.TRIBE_HOLD);
         helper.assertTrue(TribeRoles.order(server, t.id()) == TribeOrder.WORK, "No whistle in hand, no order");
         chief.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.Primordia.BONE_WHISTLE.get()));
-        dev.primordia.neoforge.network.WhistleOrderPayload.give(chief, dev.primordia.core.companion.OrderWheel.Entry.DEFEND);
-        helper.assertTrue(TribeRoles.order(server, t.id()) == TribeOrder.DEFEND, "The Defend wedge");
+        dev.primordia.neoforge.network.WhistleOrderPayload.give(chief, dev.primordia.core.companion.OrderWheel.Entry.TRIBE_HOLD);
+        helper.assertTrue(TribeRoles.order(server, t.id()) == TribeOrder.HOLD, "The Defend wedge");
         dev.primordia.neoforge.network.WhistleOrderPayload.give(chief, dev.primordia.core.companion.OrderWheel.Entry.WORK);
         helper.assertTrue(TribeRoles.order(server, t.id()) == TribeOrder.WORK, "The Work wedge");
         chief.setData(dev.primordia.neoforge.Primordia.FORM, dev.primordia.neoforge.form.Forms.get(chief).withStage(dev.primordia.core.stage.Stage.CREATURE));
-        dev.primordia.neoforge.network.WhistleOrderPayload.give(chief, dev.primordia.core.companion.OrderWheel.Entry.RALLY);
+        dev.primordia.neoforge.network.WhistleOrderPayload.give(chief, dev.primordia.core.companion.OrderWheel.Entry.TRIBE_FOLLOW);
         helper.assertTrue(TribeRoles.order(server, t.id()) == TribeOrder.WORK && wheel != null, "A creature's wheel has no tribe wedges");
         cleanUp(helper, t);
         helper.succeed();

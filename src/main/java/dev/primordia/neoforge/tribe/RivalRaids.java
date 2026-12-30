@@ -12,6 +12,7 @@ import dev.primordia.core.tribe.RivalRaidView;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeTactics;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -69,6 +70,14 @@ public final class RivalRaids {
         final long arriveAt;
         final List<CreatureEntity> raiders = new ArrayList<>();
         Optional<Outcome> outcome = Optional.empty();
+        /** How it fights now; a line that breaks up charges. */
+        TribeTactics.Raid way = TribeTactics.Raid.CHARGE;
+        /** Those who have made their rush. */
+        final Set<UUID> rushed = new HashSet<>();
+        /** The line, and who goes round it for the food, by way of a spot to the side. */
+        Tactics.Line line;
+        CreatureEntity thief;
+        Vec3 round;
 
         Raid(UUID tribe, UUID rival, String name, int count, long arriveAt) {
             this.tribe = tribe;
@@ -77,6 +86,13 @@ public final class RivalRaids {
             this.count = count;
             this.arriveAt = arriveAt;
         }
+
+        public TribeTactics.Raid way() { return way; }
+
+        /** For tests: fights this way from now on. */
+        public void forTestsWay(TribeTactics.Raid w) { way = w; }
+
+        public CreatureEntity thief() { return thief; }
 
         public boolean spawned() { return !raiders.isEmpty(); }
 
@@ -187,6 +203,8 @@ public final class RivalRaids {
                 RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()), Rivals.wonCount(server, tribe.id()))));
         count = Math.min(rival.members(), level().size(count) + RivalRaidRules.teamRaiders(playersHome(server, tribe)));
         Raid raid = new Raid(tribe.id(), rival.id(), rival.name(), count, WorldClock.now(server) + warningTicks);
+        raid.way = TribeTactics.raid(RivalSavedData.get(server).lastRaidDay(tribe.id()) < 0, count,
+                rival.dwelling() == Dwelling.LAND && !CampGround.covered(Tribes.levelOf(server, tribe), Tribes.totemPos(tribe)), server.overworld().getRandom().nextDouble());
         active.get().put(tribe.id(), raid);
         TribeTools.raidBegan(server, tribe); // a guard strikes the Alarm Drum (brief T5)
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
@@ -232,32 +250,82 @@ public final class RivalRaids {
         if (alive.isEmpty()) { end(server, r, Outcome.DEFENDED); return; }
         if (now > r.arriveAt + RivalRaidRules.GIVE_UP_TICKS) { end(server, r, Outcome.GAVE_UP); return; }
         Tribe tribe = t.get();
+        fight(level, tribe, r, alive, centre);
         for (CreatureEntity c : alive) {
             if (c.position().distanceToSqr(centre) <= RivalRaidRules.REACH * RivalRaidRules.REACH) {
                 end(server, r, Outcome.FOOD_TAKEN);
                 return;
             }
+            if (Tactics.holds(c) || Tactics.rushes(c)) continue;
             BlockPos totem = Tribes.totemPos(tribe);
+            if (c == r.thief && r.way == TribeTactics.Raid.HOLD && sneaks(c, r, totem)) continue;
             // Somebody behind the rock can't be fought: it goes on along the way in instead of standing over them.
             if (c.getTarget() != null && !CampWay.meets(level, totem, c, c.getTarget())) c.setTarget(null);
             if (c.getTarget() == null) {
-                LivingEntity target = nearestTarget(level, c, tribe);
+                LivingEntity target = nearestTarget(level, c, tribe, alive);
                 if (target != null) c.setTarget(target);
                 else if (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 40)) CampWay.approach(level, c, totem, 1.15);
             }
         }
     }
 
-    /** The chief or a tribe member close by; never a Spawnling. */
-    static LivingEntity nearestTarget(ServerLevel level, CreatureEntity raider, Tribe tribe) {
-        AABB box = raider.getBoundingBox().inflate(RivalRaidRules.AGGRO_RANGE);
-        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, box, p -> p.isAlive() && !p.isCreative() && !p.isSpectator()
-                && CampWay.meets(level, Tribes.totemPos(tribe), raider, p)))
-            if (RivalRules.mayTarget(Stages.isSpawnling(p), p.getUUID().equals(tribe.chief()), false)) return p;
-        for (CreatureEntity m : level.getEntitiesOfClass(CreatureEntity.class, box, m -> m.isAlive() && tribe.has(m.getUUID())
-                && CampWay.meets(level, Tribes.totemPos(tribe), raider, m)))
-            return m;
-        return null;
+    /** Raiders fight as {@link TribeTactics.Raid} says: they rush whoever comes to meet them, or stand in a line while one goes round it. */
+    private static void fight(ServerLevel level, Tribe tribe, Raid r, List<CreatureEntity> alive, Vec3 centre) {
+        if (r.way == TribeTactics.Raid.HOLD) {
+            boolean thief = r.thief != null && alive.contains(r.thief);
+            List<CreatureEntity> line = alive.stream().filter(c -> c != r.thief).toList();
+            if (thief && !line.isEmpty()) {
+                List<LivingEntity> foes = targets(level, tribe, r.line.at, RivalRaidRules.AGGRO_RANGE + 4);
+                if (Tactics.stand(level, line, r.line, foes, true)) return;
+            }
+            line.forEach(c -> Tactics.forget(c.getUUID())); // the thief is caught, or they have had enough
+            r.way = TribeTactics.Raid.CHARGE;
+        }
+        List<CreatureEntity> fresh = alive.stream().filter(c -> !r.rushed.contains(c.getUUID())).toList();
+        if (fresh.isEmpty()) return;
+        Map<CreatureEntity, LivingEntity> near = new HashMap<>();
+        for (CreatureEntity c : fresh) {
+            List<LivingEntity> foes = targets(level, tribe, c.position(), RivalRaidRules.AGGRO_RANGE).stream().filter(f -> CampWay.meets(level, Tribes.totemPos(tribe), c, f)).toList();
+            if (!foes.isEmpty()) near.put(c, foes.getFirst());
+        }
+        if (near.isEmpty()) return;
+        List<CreatureEntity> go = List.copyOf(near.keySet());
+        go.forEach(c -> r.rushed.add(c.getUUID()));
+        Tactics.rush(go, near.values().stream().distinct().toList().size() > 1 ? near.values().stream().distinct().toList()
+                : targets(level, tribe, go.getFirst().position(), RivalRaidRules.AGGRO_RANGE));
+    }
+
+    /** The thief keeps out of everybody's way: round the side first, then straight for the food. It fights only whoever struck it. Whether it goes on. */
+    private static boolean sneaks(CreatureEntity c, Raid r, BlockPos totem) {
+        if (c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 60) return false;
+        c.setTarget(null);
+        if (r.round != null && (c.position().subtract(r.round).horizontalDistance() < 3 || c.tickCount > 600)) r.round = null;
+        if (!c.getNavigation().isDone() && !dev.primordia.neoforge.util.Ticks.every(c, 20)) return true;
+        if (r.round == null || !c.getNavigation().moveTo(r.round.x, r.round.y, r.round.z, 1.2)) {
+            r.round = null;
+            CampWay.approach((ServerLevel) c.level(), c, totem, 1.2);
+        }
+        return true;
+    }
+
+    /** The chief, if no Spawnling, and the standing members of the tribe round {@code at}, nearest first. */
+    static List<LivingEntity> targets(ServerLevel level, Tribe tribe, Vec3 at, double range) {
+        List<LivingEntity> out = new ArrayList<>();
+        AABB box = new AABB(at, at).inflate(range);
+        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, box, p -> p.isAlive() && !p.isCreative() && !p.isSpectator()))
+            if (RivalRules.mayTarget(Stages.isSpawnling(p), p.getUUID().equals(tribe.chief()), false)) out.add(p);
+        out.addAll(level.getEntitiesOfClass(CreatureEntity.class, box, m -> m.isAlive() && !m.isDowned() && tribe.has(m.getUUID())));
+        out.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(at)));
+        return out;
+    }
+
+    /** Blocks further off that one of the tribe counts as for each raider already on it. */
+    private static final double CROWDED = 5;
+
+    /** The nearest of the chief and the tribe, those counting as further off who have raiders on them already; never a Spawnling. */
+    static LivingEntity nearestTarget(ServerLevel level, CreatureEntity raider, Tribe tribe, List<CreatureEntity> others) {
+        return targets(level, tribe, raider.position(), RivalRaidRules.AGGRO_RANGE).stream().filter(e -> CampWay.meets(level, Tribes.totemPos(tribe), raider, e))
+                .min(java.util.Comparator.comparingDouble(e -> e.distanceTo(raider) + CROWDED * others.stream().filter(o -> o != raider && o.getTarget() == e).count())).orElse(null);
     }
 
     static void spawn(ServerLevel level, Tribe t, RivalTribe rival, Raid r) {
@@ -305,6 +373,16 @@ public final class RivalRaids {
         }
         ServerPlayer chief = level.getServer().getPlayerList().getPlayer(t.chief());
         if (r.spawned() && !tunnel.isEmpty() && chief != null) Notify.alert(chief, "tribe.rival_raids.through_the_rock", rival.name(), dev.primordia.neoforge.util.Where.compass(tunnel.getFirst().getX() - post.getX(), tunnel.getFirst().getZ() - post.getZ()));
+        Vec3 centre = Vec3.atBottomCenterOf(post);
+        Vec3 out = r.raiders.stream().map(c -> c.position().subtract(centre)).reduce(Vec3.ZERO, Vec3::add).multiply(1, 0, 1).normalize();
+        Vec3 stands = KinFight.ground(level, centre.add(out.scale(TribeTactics.RAID_LINE)));
+        // From all sides, or with a cliff or water where they would stand, they charge.
+        if (r.way == TribeTactics.Raid.HOLD && r.raiders.size() >= 3 && out.lengthSqr() > 0.5 && Math.abs(stands.y - centre.y) <= 5 && level.getFluidState(BlockPos.containing(stands).below()).isEmpty()) {
+            r.line = new Tactics.Line(centre.add(out.scale(TribeTactics.RAID_LINE)), out.scale(-1), level.getServer().overworld().getGameTime());
+            r.thief = r.raiders.getLast();
+            r.round = centre.add(new Vec3(-out.z, 0, out.x).scale((r.thief.getId() & 1) == 0 ? 16 : -16)).add(out.scale(-4));
+        } else r.way = TribeTactics.Raid.CHARGE;
+        if (r.spawned() && chief != null) Notify.alert(chief, r.way == TribeTactics.Raid.HOLD ? "tribe.rival_raids.they_hold" : "tribe.rival_raids.they_charge", rival.name());
         if (r.spawned()) Alliances.raidArrived(level.getServer(), r);
     }
 
@@ -360,6 +438,7 @@ public final class RivalRaids {
         }
         for (CreatureEntity c : r.raiders) {
             raiderIds.get().remove(c.getUUID());
+            Tactics.forget(c.getUUID());
             RivalCamps.disown(c);
             if (c.isAlive() && !c.isRemoved()) {
                 if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.3, 0.3, 0.3, 0.02);

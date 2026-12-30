@@ -1,0 +1,311 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.tribe.TribeOrder;
+import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.core.tribe.TribeTactics;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.core.faction.Side;
+import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.tribe.RivalCamps;
+import dev.primordia.neoforge.tribe.RivalRaids;
+import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.neoforge.tribe.Rivals;
+import dev.primordia.neoforge.tribe.Tactics;
+import dev.primordia.neoforge.tribe.TribeRoles;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/** Follow, Charge and Hold in the open world (docs/tribe-tools.md, "Orders in a fight"). Each test has a stone field high over its arena and a batch to itself. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class TribeTacticsGameTests {
+    private TribeTacticsGameTests() {}
+
+    /** A field, the tribe that fights on it and its chief, who can't be fought. */
+    private record Field(GameTestHelper helper, BlockPos at, int half, ServerPlayer chief, Tribe tribe, List<CreatureEntity> kin) {
+        ServerLevel level() { return helper.getLevel(); }
+
+        Vec3 spot(double x, double z) { return Vec3.atBottomCenterOf(at).add(x, 0, z); }
+
+        void clear() {
+            Tactics.reset();
+            RivalRaids.reset();
+            for (RivalTribe r : RivalSavedData.get(level().getServer()).of(tribe.id())) RivalCamps.forTestsHide(level().getServer(), r.id());
+            level().getEntitiesOfClass(LivingEntity.class, new AABB(at).inflate(60, 12, 60), e -> !(e instanceof ServerPlayer)).forEach(LivingEntity::discard);
+            TribeSavedData.get(level().getServer()).remove(tribe.id());
+            fill(level(), at.offset(-half, -1, -half), at.offset(half, 2, half), Blocks.AIR.defaultBlockState());
+        }
+    }
+
+    private static void fill(ServerLevel level, BlockPos a, BlockPos b, BlockState s) {
+        for (BlockPos p : BlockPos.betweenClosed(a, b)) if (level.getBlockState(p) != s) level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+
+    private static Field field(GameTestHelper helper, int half, int kin) {
+        ServerLevel level = helper.getLevel();
+        Tactics.reset();
+        BlockPos at = helper.absolutePos(new BlockPos(4, 41, 4));
+        fill(level, at.offset(-half, -1, -half), at.offset(half, -1, half), Blocks.STONE.defaultBlockState());
+        fill(level, at.offset(-half, 0, -half), at.offset(half, 2, half), Blocks.AIR.defaultBlockState());
+        level.setBlock(at, Primordia.TOTEM.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        ServerPlayer chief = TestPlayers.mock(helper);
+        chief.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        chief.moveTo(at.getX() + 0.5, at.getY(), at.getZ() - 1.5, 0, 0); // looks south, along +z
+        UUID id = UUID.randomUUID();
+        List<CreatureEntity> out = new ArrayList<>();
+        List<TribeMember> members = new ArrayList<>();
+        for (int i = 0; i < kin; i++) {
+            CreatureEntity c = creature(level, Vec3.atBottomCenterOf(at).add(i * 2 - kin + 1, 0, 2), chief.getUUID());
+            Ownership.assign(c, Owner.settlement(id));
+            level.addFreshEntity(c);
+            members.add(new TribeMember(c.getUUID(), TribeMember.Kind.KIN, Roles.IDLE, i + 1));
+            out.add(c);
+        }
+        Tribe t = new Tribe(id, chief.getUUID(), "Line Tribe", new Tribe.Totem(level.dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
+                new ChiefCopy(null, Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED), 200, members, 0, 0, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, Math.max(1, kin));
+        TribeSavedData.get(level.getServer()).put(t);
+        return new Field(helper, at, half, chief, t, out);
+    }
+
+    private static CreatureEntity creature(ServerLevel level, Vec3 at, UUID line) {
+        CreatureEntity c = Primordia.CREATURE.get().create(level);
+        c.moveTo(at.x, at.y, at.z, 0, 0);
+        c.setGenome(Presets.ALL.get("starter").apply(line));
+        c.setPersistenceRequired();
+        return c;
+    }
+
+    private static Zombie zombie(Field f, double x, double z, boolean stands) {
+        Zombie foe = EntityType.ZOMBIE.create(f.level());
+        Vec3 at = f.spot(x, z);
+        foe.moveTo(at.x, at.y, at.z, 180, 0);
+        foe.setNoAi(stands);
+        foe.setPersistenceRequired();
+        foe.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400);
+        foe.setHealth(400);
+        foe.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
+        f.level().addFreshEntity(foe);
+        return foe;
+    }
+
+    private static boolean stopped(CreatureEntity c) { return c.combatPhase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED; }
+
+    /** Runs {@code checks} and takes the field down, whether they hold or not. */
+    private static Runnable last(Field f, Runnable checks) {
+        return () -> {
+            try {
+                checks.run();
+            } finally {
+                f.clear();
+            }
+            f.helper.succeed();
+        };
+    }
+
+    /** A charge breaks on one who holds and faces it, and lands on the same one from behind. */
+    @GameTest(template = "floor", batch = "tactics_break")
+    public static void aChargeBreaksOnALine(GameTestHelper helper) {
+        Field f = field(helper, 10, 1);
+        last(f, () -> {
+            CreatureEntity kin = f.kin.get(0);
+            kin.setNoAi(true);
+            TribeRoles.setOrder(f.level().getServer(), f.tribe, TribeOrder.HOLD);
+            Tactics.forTestsHold(f.level().getServer(), f.tribe, f.chief);
+            Vec3 post = Tactics.forTestsPost(kin);
+            helper.assertTrue(post != null, "It has a place in the line");
+            kin.moveTo(post.x, post.y, post.z);
+            float[] took = new float[2];
+            for (int side = 0; side < 2; side++) {
+                CreatureEntity raider = creature(f.level(), post.add(0, 0, side == 0 ? 1.5 : -1.5), UUID.randomUUID());
+                raider.setNoAi(true);
+                f.level().addFreshEntity(raider);
+                kin.invulnerableTime = 0;
+                kin.setHealth(kin.getMaxHealth());
+                Tactics.forTestsArrive(raider, kin, 1.5);
+                took[side] = kin.getMaxHealth() - kin.getHealth();
+                helper.assertTrue(stopped(side == 0 ? raider : kin) && !stopped(side == 0 ? kin : raider), side == 0 ? "From the front the charger is stunned" : "From behind the one in line is stopped");
+                raider.discard();
+            }
+            helper.assertTrue(took[0] > 0 && took[1] > took[0] * 2, "It breaks at the front, " + took[0] + ", and lands from behind, " + took[1]);
+        }).run();
+    }
+
+    /** Told to hold they take their places and keep them, though a foe stands ten blocks off; told to charge they run at it and strike. */
+    @GameTest(template = "floor", batch = "tactics_orders", timeoutTicks = 400)
+    public static void kinHoldThenCharge(GameTestHelper helper) {
+        Field f = field(helper, 18, 4);
+        Zombie foe = zombie(f, 0, 11, true);
+        f.chief.moveTo(f.spot(0, 1).x, f.at.getY(), f.spot(0, 1).z, 0, 0);
+        helper.assertTrue(TribeRoles.giveOrder(f.chief, TribeOrder.HOLD), "The chief commands them");
+        helper.runAfterDelay(140, () -> {
+            boolean ok = false;
+            try {
+                for (CreatureEntity c : f.kin) {
+                    Vec3 post = Tactics.forTestsPost(c);
+                    helper.assertTrue(post != null && post.subtract(c.position()).horizontalDistance() < 1.5, "In its place: " + c.position().subtract(f.spot(0, 0)) + " for " + (post == null ? "none" : post.subtract(f.spot(0, 0))));
+                }
+                helper.assertTrue(foe.getHealth() == 400, "Nobody left the line for the foe");
+                helper.assertTrue(Tactics.charge(f.chief), "They charge");
+                helper.assertTrue(f.kin.stream().allMatch(Tactics::rushes), "All four run");
+                helper.assertTrue(TribeRoles.order(f.level().getServer(), f.tribe.id()) == TribeOrder.FOLLOW, "and follow after");
+                ok = true;
+            } finally {
+                if (!ok) f.clear();
+            }
+        });
+        helper.runAfterDelay(300, last(f, () -> {
+            helper.assertTrue(foe.getHealth() < 400, "The charge came home: " + foe.getHealth());
+            helper.assertTrue(f.kin.stream().noneMatch(Tactics::holds), "Nobody holds any more");
+        }));
+    }
+
+    /** One of them is struck at work: those near by come to help it. One badly hurt leaves the fight. */
+    @GameTest(template = "floor", batch = "tactics_help", timeoutTicks = 200)
+    public static void kinHelpAndFallBack(GameTestHelper helper) {
+        Field f = field(helper, 14, 4);
+        Zombie foe = zombie(f, 0, 9, true);
+        CreatureEntity struck = f.kin.get(0), hurt = f.kin.get(1);
+        struck.hurt(foe.damageSources().mobAttack(foe), 1);
+        long helping = f.kin.stream().filter(c -> c != struck && c.getTarget() == foe).count();
+        hurt.setHealth(hurt.getMaxHealth() * 0.15f);
+        hurt.setTarget(foe);
+        helper.runAfterDelay(20, last(f, () -> {
+            helper.assertTrue(helping == 3, "Three come to help: " + helping);
+            helper.assertTrue(hurt.packFight().fallingBack() && hurt.getTarget() == null, "The badly hurt one falls back");
+        }));
+    }
+
+    private static RivalTribe rival(Field f, int x, int members) {
+        var server = f.level().getServer();
+        RivalTribe r = Rivals.appear(server, f.tribe).get(0);
+        r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(),
+                new Tribe.Totem(f.tribe.totem().dim(), f.at.getX() + x, f.at.getY(), f.at.getZ()), members, Math.max(members, r.size()), r.food(), true, 0, 0, null, null, null, null).placedAt(f.at.getY());
+        RivalSavedData.get(server).put(r);
+        return r;
+    }
+
+    /** A raid that holds: the others stand in line and keep it while one goes round them to the food. */
+    @GameTest(template = "floor", batch = "tactics_raid", timeoutTicks = 2000)
+    public static void aRaidHoldsWhileOneSneaksIn(GameTestHelper helper) {
+        Field f = field(helper, 36, 1);
+        f.kin.get(0).discard(); // nobody stands in the thief's way
+        RivalTribe r = rival(f, -200, 6);
+        RivalRaids.reset();
+        var raid = RivalRaids.start(f.level().getServer(), f.tribe, r, 0);
+        raid.forTestsWay(TribeTactics.Raid.HOLD);
+        int[] stood = {0};
+        helper.onEachTick(() -> {
+            if (raid.thief() == null || RivalRaids.raidOn(f.tribe.id()).isEmpty()) return;
+            List<CreatureEntity> all = f.level().getEntitiesOfClass(CreatureEntity.class, new AABB(f.at).inflate(60), RivalRaids::isRaider);
+            stood[0] = Math.max(stood[0], (int) all.stream().filter(c -> c != raid.thief() && Tactics.holds(c) && Tactics.forTestsPost(c).subtract(c.position()).horizontalDistance() < 2).count());
+        });
+        helper.succeedWhen(() -> {
+            f.chief.moveTo(f.spot(0, -1.5));
+            helper.assertTrue(raid.spawned(), "They came");
+            helper.assertTrue(TribeSavedData.get(f.level().getServer()).get(f.tribe.id()).orElseThrow().food() < 200, "The thief reached the food; " + stood[0] + " stood in line, way " + raid.way()
+                    + (raid.thief() == null ? ", no thief" : ", thief at " + raid.thief().position().subtract(f.spot(0, 0))));
+            helper.assertTrue(raid.way() == TribeTactics.Raid.HOLD && stood[0] >= 2, "The others stood in line: " + stood[0] + ", way " + raid.way());
+            f.clear();
+        });
+    }
+
+    /** The guards of a hostile camp stand in a line before their Totem and face who comes. Shot at from afar they charge. */
+    @GameTest(template = "floor", batch = "tactics_camp", timeoutTicks = 300)
+    public static void aCampsGuardsHoldBeforeTheirTotem(GameTestHelper helper) {
+        Field f = field(helper, 24, 1);
+        var server = f.level().getServer();
+        RivalTribe r = rival(f, 12, 4);
+        BlockPos camp = f.at.offset(12, 0, 0);
+        f.level().setBlock(camp, Primordia.RIVAL_TOTEM.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        Relations.change(server, Side.tribe(r.tribe()), Side.tribe(r.id()), -200);
+        CreatureEntity kin = f.kin.get(0);
+        kin.setNoAi(true);
+        kin.moveTo(f.spot(1, 0));
+        RivalCamps.forTestsShow(server, r);
+        RivalCamps.forTestsDefend(server, r);
+        List<CreatureEntity> guards = f.level().getEntitiesOfClass(CreatureEntity.class, new AABB(camp).inflate(24), c -> !RivalCamps.isChief(c) && RivalCamps.rivalOf(c).filter(r.id()::equals).isPresent());
+        last(f, () -> {
+            helper.assertTrue(guards.size() == 4 && guards.stream().allMatch(Tactics::holds), "All four stand in line: " + guards.stream().filter(Tactics::holds).count() + " of " + guards.size());
+            for (CreatureEntity g : guards)
+                helper.assertTrue(Tactics.forTestsPost(g).x < camp.getX() && Tactics.forTestsPost(g).distanceTo(Vec3.atBottomCenterOf(camp)) < 12, "Between their Totem and who comes: " + Tactics.forTestsPost(g).subtract(f.spot(0, 0)));
+            CreatureEntity g = guards.get(0);
+            Vec3 far = f.spot(-4, 0);
+            kin.moveTo(far);
+            g.hurt(kin.damageSources().mobAttack(kin), 1);
+            RivalCamps.forTestsDefend(server, r);
+            helper.assertTrue(guards.stream().noneMatch(Tactics::holds) && guards.stream().anyMatch(Tactics::rushes), "Shot at from afar, they charge");
+        }).run();
+    }
+
+    /** Whoever is at the Totem behind the guards' backs brings them down on itself. */
+    @GameTest(template = "floor", batch = "tactics_totem", timeoutTicks = 300)
+    public static void nobodyTakesATotemBehindTheLine(GameTestHelper helper) {
+        Field f = field(helper, 24, 1);
+        var server = f.level().getServer();
+        RivalTribe r = rival(f, 12, 4);
+        BlockPos camp = f.at.offset(12, 0, 0);
+        f.level().setBlock(camp, Primordia.RIVAL_TOTEM.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        Relations.change(server, Side.tribe(r.tribe()), Side.tribe(r.id()), -200);
+        CreatureEntity kin = f.kin.get(0);
+        kin.setNoAi(true);
+        kin.moveTo(f.spot(1, 0));
+        RivalCamps.forTestsShow(server, r);
+        RivalCamps.forTestsDefend(server, r);
+        List<CreatureEntity> guards = f.level().getEntitiesOfClass(CreatureEntity.class, new AABB(camp).inflate(24), c -> !RivalCamps.isChief(c) && RivalCamps.rivalOf(c).filter(r.id()::equals).isPresent());
+        last(f, () -> {
+            helper.assertTrue(guards.stream().allMatch(Tactics::holds), "They stand in line");
+            for (CreatureEntity g : guards) g.moveTo(Tactics.forTestsPost(g));
+            kin.moveTo(f.spot(14, 0));
+            RivalCamps.forTestsDefend(server, r);
+            helper.assertTrue(guards.stream().noneMatch(Tactics::holds) && guards.stream().anyMatch(g -> g.getTarget() == kin), "They turn on whoever is at their Totem");
+        }).run();
+    }
+
+    /** The alarm puts everyone in a line before the Totem, on the side the raid comes from. */
+    @GameTest(template = "floor", batch = "tactics_alarm")
+    public static void theAlarmFormsALine(GameTestHelper helper) {
+        Field f = field(helper, 14, 3);
+        var server = f.level().getServer();
+        RivalTribe r = rival(f, -200, 3);
+        RivalRaids.reset();
+        RivalRaids.start(server, f.tribe, r, 2000);
+        last(f, () -> {
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeTools.sound(server, f.tribe, "Test"), "The alarm sounds");
+            for (CreatureEntity c : f.kin) {
+                Vec3 post = Tactics.forTestsPost(c);
+                helper.assertTrue(post != null && post.x < f.spot(-3, 0).x, "In line to the west: " + (post == null ? "none" : post.subtract(f.spot(0, 0))));
+            }
+        }).run();
+    }
+}

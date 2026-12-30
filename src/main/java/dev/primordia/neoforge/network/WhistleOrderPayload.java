@@ -69,9 +69,12 @@ public record WhistleOrderPayload(int order, String crew) implements CustomPacke
             case HUNT -> BoneWhistleItem.orderPack(p, Order.HUNT);
             case CALL_BACK -> BoneWhistleItem.callBack(p);
             case CALL_TEAM -> BoneWhistleItem.callTeam(p);
-            case WORK, RALLY, DEFEND -> {
-                if (!TribeRoles.giveOrder(p, TribeOrder.valueOf(e.name())))
-                    Notify.bar(p, Notify.Tone.NOTE, "network.whistle_order_payload.no_tribe_to_order");
+            case WORK, TRIBE_FOLLOW, TRIBE_HOLD, TRIBE_CHARGE -> {
+                TribeOrder order = e == OrderWheel.Entry.WORK ? TribeOrder.WORK : e == OrderWheel.Entry.TRIBE_HOLD ? TribeOrder.HOLD : TribeOrder.FOLLOW;
+                boolean charge = e == OrderWheel.Entry.TRIBE_CHARGE;
+                if (!charge) dev.primordia.neoforge.tribe.Tactics.pack(p, order);
+                boolean given = charge ? dev.primordia.neoforge.tribe.Tactics.charge(p) : TribeRoles.giveOrder(p, order);
+                if (!given) Notify.bar(p, Notify.Tone.NOTE, "network.whistle_order_payload.no_tribe_to_order");
             }
             case WORK_LATE -> {
                 if (!TribeRoles.workLate(p)) Notify.bar(p, Notify.Tone.NOTE, "network.whistle_order_payload.no_tribe_to_order");

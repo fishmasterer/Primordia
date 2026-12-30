@@ -2,7 +2,7 @@ package dev.primordia.core.tribe;
 
 /**
  * Party commands: the chief leads the members following them (picked with the Bone Whistle, or everyone under
- * Rally) and points the whistle at what they should do, like selecting tribe members and clicking a target in
+ * Follow) and points the whistle at what they should do, like selecting tribe members and clicking a target in
  * Spore's tribal stage. This is what makes the Tribe stage hands-on; Civilization orders guards at city scale.
  */
 public final class PartyRules {
@@ -60,5 +60,5 @@ public final class PartyRules {
     }
 
     /** What to tell the chief who whistles with nobody following. */
-    public static final String NO_PARTY = "No one follows you: pick members with the whistle, or set the tribe to Rally";
+    public static final String NO_PARTY = "No one follows you: pick members with the whistle, or set the tribe to Follow";
 }

@@ -31,6 +31,7 @@ public final class TribeCombat {
     static void register() {
         WorldClock.every(TribeCombatRules.HEAL_TICKS, TribeCombat::healAll);
         KinFight.register();
+        Tactics.register();
         WorldClock.every(Healers.MEND_CHECK, Healers::mend);
         // The camp's own fires don't burn the camp (playtest 0.25.8: members walked into the hearth and campfires
         // set by the Totem until they died). Other fire and lava still hurt.
