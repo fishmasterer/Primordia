@@ -90,7 +90,7 @@ public final class CreaturePortrait {
         g.blitSprite(Tidepool.sprite("floor_disc"), (wide - dw) / 2, (int) (feet - dh * 0.62f), dw, dh);
         PoseStack ps = g.pose();
         ps.pushPose();
-        ps.translate(wide / 2f - all.x() * scale, feet - (all.y() + all.h() / 2) * scale, 150);
+        ps.translate(wide / 2f - all.x() * scale, feet - (all.y() + all.h() / 2) * scale, 1500); // far in front of the land, or a long tail would reach through it
         turn(ps, scale, FRONT, 10);
         Lighting.setupForEntityInInventory();
         CreatureRenderer.drawLook(boxes, genome, look, ps.last(), g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);

@@ -25,8 +25,8 @@ public final class BondParts {
     private BondParts() {}
 
     public static final int CHOICES = 3;
-    /** The most that all of a companion's grown parts make of the Might it was born with. A full bond's 20% more health and attack made 1.44 of it. */
-    public static final double MOST_MIGHT = 1.6;
+    /** The most that all of a companion's grown parts make of the Might it was born with. A full bond's 20% more health and attack made 1.2 of it. */
+    public static final double MOST_MIGHT = 1.3;
 
     private static final Set<String> HORNS = Set.of("horn_single", "horns_ram", "detail_horns", "detail_antlers");
     private static final Set<String> TAILS = Set.of("tail_blade", "detail_tail_club");
@@ -48,9 +48,9 @@ public final class BondParts {
         Random rng = new Random(seed * 31 + grown.size() * 7919L);
         List<List<String>> groups = new ArrayList<>();
         for (List<String> g : GROUPS) {
-            List<String> fit = new ArrayList<>(g.stream().map(id -> "primordia:" + id).filter(id -> fits(body, grown, id, parts)).toList());
-            Collections.shuffle(fit, rng);
-            groups.add(fit);
+            List<String> all = new ArrayList<>(g);
+            Collections.shuffle(all, rng); // before the sieve: editing its body doesn't deal other ones
+            groups.add(new ArrayList<>(all.stream().map(id -> "primordia:" + id).filter(id -> fits(body, grown, id, parts)).toList()));
         }
         List<String> out = new ArrayList<>();
         for (int round = 0; out.size() < CHOICES && groups.stream().anyMatch(g -> !g.isEmpty()); round++)

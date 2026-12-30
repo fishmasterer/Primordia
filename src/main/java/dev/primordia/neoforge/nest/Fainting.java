@@ -150,6 +150,7 @@ public final class Fainting {
         PackGear.fainting(c); // its saddlebags drop where it fell
         c.wakeForRecord();
         c.nameIfKept();
+        WhoRests.fell(c);
         CompoundTag tag = new CompoundTag();
         c.saveWithoutId(tag);
         CreatureStorage.markHealth(tag, Recovery.WAKES_AT);

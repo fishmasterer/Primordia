@@ -78,5 +78,5 @@ one with a bank of earth in between, and the touch of heads.
 ## Bond parts
 
 At each tier above Wary the owner picks one of three parts (`core/companion/BondParts`, `BondGrowth`). They took the place of the hidden 20% health and attack.
-None changes speed, jump or height, and all of them together make at most 1.6 of the Might it was born with (`bondTests` prints the spread). One with a high bond from
+None changes speed, jump or height, and all of them together make at most 1.3 of the Might it was born with (`bondTests` prints the spread). One with a high bond from
 an older world has its missed picks waiting. Petting it with an empty hand, or Grow a part in the box, opens the choice (`GrowPartScreen`).

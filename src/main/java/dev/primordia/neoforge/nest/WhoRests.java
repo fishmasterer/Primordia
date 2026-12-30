@@ -30,7 +30,7 @@ public final class WhoRests {
 
     /** Asks. Whoever can't be shown the question has it sent to the box at once. */
     public static void ask(ServerPlayer p, CreatureEntity c) {
-        begin(c);
+        if (!waits(c)) begin(c); // asked again, it waits no longer than it would have
         List<OpenCreaturesPayload.Row> party = CreatureMoves.pack(p).stream().map(o -> CreatureMoves.row(OpenCreaturesPayload.PACK, o)).toList();
         if (party.isEmpty() || !Net.send(p, new WhoRestsPayload.Ask(c.getId(), CreatureMoves.row(OpenCreaturesPayload.STORAGE, c), party))) box(p, c);
     }
@@ -39,6 +39,9 @@ public final class WhoRests {
         c.nameIfKept();
         c.getPersistentData().putLong(KEY, c.level().getGameTime() + WAITS);
     }
+
+    /** It fell while it waited: it recovers in the box, and waits for nothing after that. */
+    static void fell(CreatureEntity c) { c.getPersistentData().remove(KEY); }
 
     /** Once a second for one that waits. */
     public static void tick(CreatureEntity c) {

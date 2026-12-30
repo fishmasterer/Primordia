@@ -256,13 +256,14 @@ public final class CreatureMoves {
 
     /**
      * Takes one along in the place of another of the pack, which goes into storage. Storage may be full: one goes out as the other
-     * goes in. Nothing has moved when it returns a reason why not.
+     * goes in. From the Nest there must be room. Nothing has moved when it returns a reason why not.
      */
     @Nullable
     public static String swap(ServerPlayer p, NestBlockEntity nest, UUID id, int from, UUID rests) {
         if (from != OpenCreaturesPayload.STORAGE && from != OpenCreaturesPayload.NEST || id.equals(rests)) return "nest.creatures.away";
         String why = mayRest(p, rests);
         if (why != null) return why;
+        if (from == OpenCreaturesPayload.NEST && !CreatureStorage.get(p.server).hasRoom(p.getUUID())) return "nest.creatures.storage_full";
         CreatureEntity other = (CreatureEntity) p.serverLevel().getEntity(rests);
         BlockPos stood = other.blockPosition();
         CreatureStorage.store(p, other, true);
