@@ -38,8 +38,11 @@ import java.util.UUID;
 public final class PlayerDesigns {
     private PlayerDesigns() {}
 
-    /** Default share of natural herds that are players' designs, when any are eligible. */
-    public static final double DEFAULT_CHANCE = 0.25;
+    /**
+     * Default share of natural herds that are players' designs, when any are eligible: an occasional meeting. At a
+     * quarter, two friends on one server each met the other's one species in about every fifth herd, in every biome.
+     */
+    public static final double DEFAULT_CHANCE = 0.05;
     /** Highest share allowed, so built-in wild species always remain. */
     public static final double MAX_CHANCE = 0.75;
 

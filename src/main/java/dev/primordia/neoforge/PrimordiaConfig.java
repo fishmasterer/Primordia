@@ -115,7 +115,8 @@ public final class PrimordiaConfig {
                 .defineInRange("downedSeconds", 60, 5, 300);
         WILD_PLAYER_DESIGNS = b.comment("Share of natural wild herds that are players' own designs (species at the creature stage or later).",
                 "0 turns it off. At most 0.75, so built-in wild species always remain.")
-                .defineInRange("wildPlayerDesigns", dev.primordia.core.wild.PlayerDesigns.DEFAULT_CHANCE, 0.0, dev.primordia.core.wild.PlayerDesigns.MAX_CHANCE);
+                // A new name since 0.46: a saved config keeps its old number, and the old default (0.25) was far too many.
+                .defineInRange("wildPlayerSpecies", dev.primordia.core.wild.PlayerDesigns.DEFAULT_CHANCE, 0.0, dev.primordia.core.wild.PlayerDesigns.MAX_CHANCE);
         FIELD_PLACES = b.comment("Most troops on one battlefield at once, both armies together. The rest wait, and come in as others fall.",
                         "All battlefields of a server together never hold more than 400.")
                 .defineInRange("battlefieldTroops", dev.primordia.core.field.FieldPlaces.USUAL, dev.primordia.core.field.FieldPlaces.LEAST, dev.primordia.core.field.FieldPlaces.MOST);
@@ -126,7 +127,8 @@ public final class PrimordiaConfig {
         WILD_DENSITY = b.comment("How much wildlife Primordia's spawner keeps around each player: scales the herd caps.",
                 "1 is normal, 0 turns wild spawning off, up to 3.").defineInRange("wildDensity", 1.0, 0.0, 3.0);
         WILD_BUCKET_ODDS = b.comment("Chance, in percent, of a new herd coming from each rarity bucket: common, uncommon, rare, very rare.")
-                .defineList("wildBucketOdds", java.util.List.of(75.0, 20.0, 4.5, 0.5), () -> 10.0,
+                // A new name since 0.46, so that saved configs take the new odds (the old ones were 75, 20, 4.5, 0.5).
+                .defineList("wildRarityOdds", java.util.List.of(60.0, 30.0, 8.5, 1.5), () -> 10.0,
                         o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 100);
         ROAMING_GIANTS = b.comment("Let rare giant creatures roam the overworld near players at evolution level 2 or above.")
                 .define("roamingGiants", true);
