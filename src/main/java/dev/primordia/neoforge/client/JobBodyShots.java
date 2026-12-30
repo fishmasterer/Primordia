@@ -2,25 +2,19 @@ package dev.primordia.neoforge.client;
 
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.part.PartCategories.Category;
-import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.CampShots;
-import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.editor.EditorScreen;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.PartDataLoader;
-import dev.primordia.neoforge.entity.NestBlockEntity;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.JobBodyPayload;
 import dev.primordia.neoforge.progress.Progression;
-import dev.primordia.neoforge.stage.SkipToTribe;
-import dev.primordia.neoforge.tribe.TotemBlock;
+import dev.primordia.neoforge.test.JobBodyScene;
 import dev.primordia.neoforge.tribe.TotemBlockEntity;
 import dev.primordia.neoforge.tribe.Tribes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Optional;
@@ -43,15 +37,10 @@ final class JobBodyShots {
         if (t == 20) {
             mc.setScreen(null);
             server(mc, p -> {
-                p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
-                if (p.level() != p.server.overworld()) {
-                    BlockPos home = p.server.overworld().getSharedSpawnPos();
-                    p.teleportTo(p.server.overworld(), home.getX() + 0.5, home.getY() + 1, home.getZ() + 0.5, 180, 0);
-                }
-                Tribes.ledBy(p).ifPresent(old -> Tribes.disband(p.server, old));
+                JobBodyScene.leave(p);
             });
         }
-        if (t == 80) server(mc, JobBodyShots::found);
+        if (t == 80) server(mc, p -> totem = JobBodyScene.found(p).orElse(null));
         if (t == 200) server(mc, p -> {
             // Most parts found, so that both a cost and a lock can be seen.
             int i = 0;
@@ -99,38 +88,6 @@ final class JobBodyShots {
                 LogUtils.getLogger().error("Body shots: a server job failed", e);
             }
         });
-    }
-
-    /** A Nest and a Totem side by side, and a tribe there: further off each time the ground is refused. */
-    private static void found(ServerPlayer p) {
-        SkipToTribe.prepare(p);
-        if (!Stage.TRIBE.equals(Forms.get(p).stage()) && !Stage.CREATURE.equals(Forms.get(p).stage())) p.setData(Primordia.FORM, Forms.get(p).withStage(Stage.CREATURE));
-        var level = p.serverLevel();
-        BlockPos from = p.blockPosition();
-        for (int go = 0; go < 8; go++) {
-            BlockPos here = from.offset(350 * go, 0, 120 * go);
-            level.getChunk(here.getX() >> 4, here.getZ() >> 4);
-            here = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, here);
-            p.teleportTo(level, here.getX() + 0.5, here.getY(), here.getZ() + 0.5, 180, 0);
-            BlockPos nest = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, here.offset(2, 0, -2));
-            level.setBlockAndUpdate(nest, Primordia.NEST.get().defaultBlockState());
-            if (level.getBlockEntity(nest) instanceof NestBlockEntity b) b.claim(p);
-            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, here.offset(-2, 0, -2));
-            level.setBlockAndUpdate(at, Primordia.TOTEM.get().defaultBlockState());
-            level.setBlockAndUpdate(at.above(), Primordia.TOTEM.get().defaultBlockState().setValue(TotemBlock.HALF, DoubleBlockHalf.UPPER));
-            if (level.getBlockEntity(at) instanceof TotemBlockEntity be) {
-                be.setPlacer(p.getUUID());
-                var no = Tribes.foundingRefusal(p, be);
-                if (no.isEmpty() && Tribes.found(p, be, "Bramble Tribe").isPresent()) {
-                    totem = at;
-                    LogUtils.getLogger().info("Body shots: a tribe at {}", at);
-                    return;
-                }
-                LogUtils.getLogger().info("Body shots: no tribe at {}: {}", at, no);
-            }
-            for (BlockPos b : new BlockPos[]{at.above(), at, nest}) level.removeBlock(b, false);
-        }
-        LogUtils.getLogger().error("Body shots: no ground for a tribe");
     }
 
     private static void size(Minecraft mc, int w, int h, int scale) {

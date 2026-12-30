@@ -848,6 +848,26 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** The scene that pictures the bodies for jobs has its tribe, twice over, and every screen it asks for. */
+    @GameTest(template = "floor", batch = "tribe_bodies_scene", timeoutTicks = 200)
+    public static void thePicturesOfBodiesFindTheirTribe(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
+        for (int n = 0; n < 2; n++) {
+            JobBodyScene.leave(p);
+            helper.assertTrue(Tribes.ledBy(p).isEmpty(), "They lead nobody");
+            var totem = JobBodyScene.found(p).orElse(null);
+            helper.assertTrue(totem != null && Tribes.ledBy(p).filter(t -> Tribes.totemPos(t).equals(totem)).isPresent(), "A tribe is founded: " + totem);
+            Evolution.set(p, Evolution.get(p).withDna(4000));
+            Tribes.refreshCopy(p);
+            for (var plan : dev.primordia.core.tribe.JobBodies.Plan.values()) helper.assertTrue(JobBodyData.open(p, plan), "The editor opens on a " + plan.id());
+            helper.assertTrue(dev.primordia.neoforge.entity.NestBlock.nestNear(p.level(), p.blockPosition()) && Primordia.openSelfEditor(p), "and on the chief's own body");
+            helper.assertTrue(p.serverLevel().getBlockEntity(totem) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity be && be.tribe().isPresent(), "The Totem has pages to show");
+        }
+        JobBodyScene.leave(p);
+        helper.succeed();
+    }
+
     /** A world from before bodies for jobs: what the tribe's training had cost is paid back to its chief, once, and a colony's stays. */
     @GameTest(template = "floor", batch = "tribe_bodies")
     public static void oldTrainingIsPaidBackOnce(GameTestHelper helper) {
