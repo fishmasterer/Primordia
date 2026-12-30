@@ -62,14 +62,15 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
         return switch (e) {
             case WORK -> "order_work";
             case BACK_TO_WORK -> "order_work";
-            case RALLY, GATHER_ROUND -> "order_rally";
+            case GATHER_ROUND -> "order_rally";
             case GO_HOME -> "order_defend";
             case WORK_HERE -> "wheel_move";
             case COME_ALONG -> "wheel_guard_follow";
             case CREW_LATE -> "wheel_work_late";
-            case DEFEND -> "order_defend";
+            case TRIBE_FOLLOW -> "wheel_guard_follow";
+            case TRIBE_HOLD -> "wheel_hold";
             case CALL_TEAM -> "team";
-            case CHARGE -> "stance_combat";
+            case CHARGE, TRIBE_CHARGE -> "stance_combat";
             case DIET_POWER -> "wheel_" + ClientState.tribe.powers().diet();
             case PATH_POWER -> "wheel_" + ClientState.tribe.powers().path();
             case FOCUS -> "wheel_hunt";

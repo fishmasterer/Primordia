@@ -5,7 +5,6 @@ import dev.primordia.core.tribe.KinBlows;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.TribeOrder;
-import dev.primordia.core.tribe.TribeWorkRules;
 import dev.primordia.core.tribe.Weapon;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -15,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -55,12 +53,6 @@ public final class KinFight {
     private static final ServerScoped<Map<UUID, KinBlows.Dazed>> DAZED = ServerScoped.of(HashMap::new); // memory-only: seconds long
     /** Member → when its spear last met a charge. */
     private static final ServerScoped<Map<UUID, Long>> BRACED = ServerScoped.of(HashMap::new); // memory-only: seconds long
-    /** Tribe → where its chief planted the Defend order. */
-    private static final ServerScoped<Map<UUID, Planted>> PLANTED = ServerScoped.of(HashMap::new); // memory-only: after a restart the line stands at the Totem
-
-    /** A spot the chief told the guards to hold, and the way they looked. */
-    record Planted(String dim, Vec3 at, float yaw) {}
-
     /** A sweep or a set spear being dealt now, which sets off nothing more. */
     private static boolean sweeping, bracing;
 
@@ -74,7 +66,6 @@ public final class KinFight {
     public static void reset() {
         DAZED.get().clear();
         BRACED.get().clear();
-        PLANTED.get().clear();
     }
 
     // ---- blows --------------------------------------------------------------------------------------------------
@@ -88,7 +79,7 @@ public final class KinFight {
     private static void incoming(LivingIncomingDamageEvent e) {
         LivingEntity hit = e.getEntity();
         if (hit.level().isClientSide()) return;
-        if (hit instanceof CreatureEntity c && holdsLine(c))
+        if (hit instanceof CreatureEntity c && !Tactics.holds(c) && holdsLine(c))
             e.setAmount(KinBlows.shielded(e.getAmount(), inFront(c, e.getSource())));
         if (sweeping || hit instanceof Player) return;
         Weapon w = of(e.getSource()).orElse(null);
@@ -124,8 +115,9 @@ public final class KinFight {
     }
 
     /** Stops a creature where it stands. */
-    private static void stop(LivingEntity e, int ticks) {
+    static void stop(LivingEntity e, int ticks) {
         if (!e.isAlive()) return;
+        Tactics.halted(e);
         if (e instanceof CreatureEntity c) c.stunned(ticks);
         else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 6));
         if (e instanceof Mob m) m.getNavigation().stop();
@@ -220,7 +212,7 @@ public final class KinFight {
 
     // ---- guards holding a line ------------------------------------------------------------------------------------
 
-    /** Whether this member is a guard with a shield under the Defend order. */
+    /** Whether this member is a guard with a shield under the Hold order. */
     static boolean holdsLine(CreatureEntity c) {
         if (c.groupOwner().isEmpty() || c.isDowned() || c.isBaby()) return false;
         return TribeRoles.tribeOf(c).filter(t -> shields(c.getServer(), t) && TribeRoles.roleOf(t, c.getUUID()).equals(Roles.GUARD)).isPresent();
@@ -228,7 +220,7 @@ public final class KinFight {
 
     private static boolean shields(MinecraftServer server, Tribe t) {
         var w = TribeRoles.work(server, t);
-        return w.order() == TribeOrder.DEFEND && w.hasTool(Roles.GUARD);
+        return w.order() == TribeOrder.HOLD && w.hasTool(Roles.GUARD);
     }
 
     private static boolean inFront(CreatureEntity c, DamageSource s) {
@@ -238,37 +230,25 @@ public final class KinFight {
         return KinBlows.inFront(face.x, face.z, from.x - c.getX(), from.z - c.getZ());
     }
 
-    /** The chief gave an order: Defend given near the camp is held where they stand, looking the way they look. */
-    static void planted(ServerPlayer p, Tribe t, TribeOrder order) {
-        BlockPos totem = Tribes.totemPos(t);
-        String dim = p.level().dimension().location().toString();
-        if (order == TribeOrder.DEFEND && dim.equals(t.totem().dim()) && p.blockPosition().closerThan(totem, TribeWorkRules.WORK_RANGE))
-            PLANTED.get().put(t.id(), new Planted(dim, p.position(), p.getYRot()));
-        else PLANTED.get().remove(t.id());
-    }
-
-    /** Where a guard stands in the tribe's line, and the way it faces: at the planted spot, else in front of the Totem on the side the foe comes from. */
+    /** Where a guard stands in the tribe's line, and the way it faces, when the alarm and not the chief set it: in front of the Totem on the side the foe comes from. */
     public record Post(Vec3 at, Vec3 face) {}
 
     public static Post line(ServerLevel level, Tribe t, UUID guard) {
         List<UUID> guards = t.members().stream().filter(m -> m.role().equals(Roles.GUARD)).map(TribeMember::id).sorted().toList();
         double off = KinBlows.lineOffset(Math.max(0, guards.indexOf(guard)), Math.max(1, guards.size()));
-        Planted p = PLANTED.get().get(t.id());
-        Vec3 totem = Vec3.atBottomCenterOf(Tribes.totemPos(t)), face, at;
-        if (p != null) {
-            face = Vec3.directionFromRotation(0, p.yaw());
-            at = p.at();
-        } else {
-            face = level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(Tribes.totemPos(t)).inflate(32, 12, 32), HutLife::foe).stream()
-                    .min(Comparator.comparingDouble(e -> e.distanceToSqr(totem))).map(e -> e.position().subtract(totem).multiply(1, 0, 1))
-                    .filter(v -> v.lengthSqr() > 1).map(Vec3::normalize).orElse(new Vec3(0, 0, 1));
-            at = totem.add(face.scale(4));
-        }
-        Vec3 spot = at.add(-face.z * off, 0, face.x * off);
-        // On open ground the line follows the slope; under a roof it stays level.
+        Vec3 totem = Vec3.atBottomCenterOf(Tribes.totemPos(t));
+        Vec3 face = level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(Tribes.totemPos(t)).inflate(32, 12, 32), HutLife::foe).stream()
+                .min(Comparator.comparingDouble(e -> e.distanceToSqr(totem))).map(e -> e.position().subtract(totem).multiply(1, 0, 1))
+                .filter(v -> v.lengthSqr() > 1).map(Vec3::normalize).orElse(new Vec3(0, 0, 1));
+        Vec3 at = totem.add(face.scale(4));
+        return new Post(ground(level, at.add(-face.z * off, 0, face.x * off)), face);
+    }
+
+    /** On open ground a line follows the slope; under a roof it stays level. */
+    static Vec3 ground(ServerLevel level, Vec3 spot) {
         BlockPos b = BlockPos.containing(spot);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, b.getX(), b.getZ());
-        return new Post(Math.abs(y - spot.y) <= 3 ? new Vec3(spot.x, y, spot.z) : spot, face);
+        return Math.abs(y - spot.y) <= 3 ? new Vec3(spot.x, y, spot.z) : spot;
     }
 
     /** Foes near a guard that holds the line turn on it, whoever they were after. */
@@ -285,8 +265,6 @@ public final class KinFight {
 
     /** For tests. */
     public static void forTestsDraw(MinecraftServer server, Tribe t) { draw(server, t); }
-
-    public static void forTestsPlant(ServerPlayer p, Tribe t) { planted(p, t, TribeOrder.DEFEND); }
 
     public static void forTestsBrace(CreatureEntity c, Mob foe) { brace(c, foe); }
 }

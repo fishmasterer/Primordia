@@ -11,6 +11,7 @@ import dev.primordia.core.tribe.RoleAssignment.Member;
 import dev.primordia.core.tribe.RoleAssignment.Unlocks;
 import dev.primordia.core.tribe.RoleSkills;
 import dev.primordia.core.tribe.TribeOrder;
+import dev.primordia.core.tribe.TribeTactics;
 import dev.primordia.core.tribe.TribeWork;
 import dev.primordia.core.tribe.TribeWorkRules;
 
@@ -32,8 +33,38 @@ public final class TribeWorkTests {
         stuckWalks();
         huts();
         rooms();
+        tactics();
         System.out.println("Tribe work tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Charge and Hold: what a line does to a charge, who goes for whom, and how a raid fights. */
+    static void tactics() {
+        check("a line faces what is before it and beside it, not what is behind", TribeTactics.front(0, 1, 0, 3) && TribeTactics.front(0, 1, 3, 0.1) && !TribeTactics.front(0, 1, 0, -3)
+                && !TribeTactics.front(0, 1, 1, -2));
+        double front = TribeTactics.heldTakes(true, false, 1), shield = TribeTactics.heldTakes(true, true, 1), back = TribeTactics.heldTakes(false, true, 1);
+        check("held: less from the front, less still with a shield, more from behind: " + front + " " + shield + " " + back, shield < front && front < 1 && back > 1);
+        check("a tough body holds better and a fast one charges better, within bounds", TribeTactics.heldTakes(true, false, 1.5) < front && TribeTactics.heldTakes(true, false, 9) == TribeTactics.heldTakes(true, false, 1.5)
+                && TribeTactics.chargeBlow(1.5) > TribeTactics.chargeBlow(0.5) && TribeTactics.chargeBlow(0.5) > 1 && TribeTactics.chargeBlow(9) <= 1.75);
+        check("a charge on a facing line does less than any blow, one from behind more", TribeTactics.BROKEN * front < 1 && TribeTactics.chargeBlow(0.5) * back > 1.5);
+        java.util.Set<String> spots = new java.util.HashSet<>();
+        double middle = 0;
+        for (int i = 0; i < 14; i++) {
+            double[] at = TribeTactics.place(i, 14, 1.5);
+            spots.add(at[0] + "," + at[1]);
+            middle += at[0];
+        }
+        check("fourteen stand in two even rows, nobody on another", spots.size() == 14 && Math.abs(middle) < 1e-9 && TribeTactics.place(13, 14, 1.5)[1] > 0 && TribeTactics.place(6, 14, 1.5)[1] == 0);
+        int[] whose = TribeTactics.share(new double[][] {{1, 5}, {1, 5}, {1, 5}, {1, 5}});
+        check("four share two foes out evenly", java.util.Arrays.stream(whose).filter(w -> w == 0).count() == 2 && java.util.Arrays.stream(whose).filter(w -> w == 1).count() == 2);
+        check("nobody to fight, nobody to share", TribeTactics.share(new double[][] {{}, {}})[1] == -1 && TribeTactics.share(new double[0][]).length == 0);
+        check("the nearest three help, fewer when some do already, none from afar", TribeTactics.helpers(new double[] {9, 2, 13, 5, 1}, 0).equals(List.of(4, 1, 3))
+                && TribeTactics.helpers(new double[] {9, 2, 13, 5, 1}, 2).equals(List.of(4)) && TribeTactics.helpers(new double[] {2}, 5).isEmpty());
+        check("the first raid charges; later ones may hold, given three of them and open ground", TribeTactics.raid(true, 6, true, 0) == TribeTactics.Raid.CHARGE
+                && TribeTactics.raid(false, 3, true, 0.4) == TribeTactics.Raid.HOLD && TribeTactics.raid(false, 3, true, 0.6) == TribeTactics.Raid.CHARGE
+                && TribeTactics.raid(false, 2, true, 0) == TribeTactics.Raid.CHARGE && TribeTactics.raid(false, 6, false, 0) == TribeTactics.Raid.CHARGE);
+        check("old saves: Rally is Follow and Defend is Hold", TribeOrder.parse("RALLY") == TribeOrder.FOLLOW && TribeOrder.parse("DEFEND") == TribeOrder.HOLD);
+        for (TribeOrder o : TribeOrder.values()) check(o + " is read back as it was saved", TribeOrder.parse(o.saved()) == o);
     }
 
     static void rooms() {
@@ -148,9 +179,9 @@ public final class TribeWorkTests {
     }
 
     static void orders() {
-        check("orders cycle Work, Rally, Defend", TribeOrder.WORK.next() == TribeOrder.RALLY && TribeOrder.RALLY.next() == TribeOrder.DEFEND
-                && TribeOrder.DEFEND.next() == TribeOrder.WORK);
-        check("orders parse with Work as default", TribeOrder.parse("defend") == TribeOrder.DEFEND && TribeOrder.parse("?") == TribeOrder.WORK);
+        check("orders cycle Work, Follow, Hold", TribeOrder.WORK.next() == TribeOrder.FOLLOW && TribeOrder.FOLLOW.next() == TribeOrder.HOLD
+                && TribeOrder.HOLD.next() == TribeOrder.WORK);
+        check("orders parse with Work as default", TribeOrder.parse("hold") == TribeOrder.HOLD && TribeOrder.parse("DEFEND") == TribeOrder.HOLD && TribeOrder.parse("RALLY") == TribeOrder.FOLLOW && TribeOrder.parse("?") == TribeOrder.WORK);
         TribeWork w = TribeWork.fresh(UUID.randomUUID(), Diet.HERBIVORE);
         check("a new tribe works", w.order() == TribeOrder.WORK);
         check("targets change one at a time", w.withTarget(Roles.GUARD, 3).target(Roles.GUARD) == 3

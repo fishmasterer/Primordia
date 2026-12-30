@@ -266,7 +266,7 @@ public final class TribeToolsGameTests {
         guard.yBodyRot = 0; // looking south, along +z
         var front = foe(helper, 3.5, 3.5);
         float open = taken(guard, front);
-        TribeRoles.setOrder(server, t, TribeOrder.DEFEND);
+        TribeRoles.setOrder(server, t, TribeOrder.HOLD);
         guard.yBodyRot = 0;
         float held = taken(guard, front);
         guard.yBodyRot = 180;

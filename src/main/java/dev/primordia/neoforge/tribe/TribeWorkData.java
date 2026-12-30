@@ -58,7 +58,7 @@ public final class TribeWorkData extends SavedData {
         for (TribeWork w : work.values()) {
             CompoundTag c = new CompoundTag();
             c.putUUID("Tribe", w.tribe());
-            c.putString("Order", w.order().name());
+            c.putString("Order", w.order().saved());
             CompoundTag targets = new CompoundTag();
             w.targets().forEach(targets::putInt);
             c.put("Targets", targets);
@@ -149,7 +149,7 @@ public final class TribeWorkData extends SavedData {
         }
         if (g.toArms()) {
             c.putBoolean("ToArms", true);
-            c.putString("Before", g.before().name());
+            c.putString("Before", g.before().saved());
         }
         if (!g.demanded().isEmpty()) {
             CompoundTag d = new CompoundTag();

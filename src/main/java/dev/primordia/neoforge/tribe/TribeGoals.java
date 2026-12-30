@@ -51,7 +51,7 @@ import java.util.UUID;
 /**
  * What tribe members do beyond the creature jobs (Tribe spec, "Roles" and "Orders"). Gatherers harvest ripe crops and
  * berries around the Totem and replant them; hunters hunt food animals above the breeding floor; both carry food home
- * and hand it in at the Totem. Rally makes members follow the chief and fight what the chief hits; Defend sends them
+ * and hand it in at the Totem. Follow makes members follow the chief and fight what the chief hits; Hold under the alarm sends them
  * to the Totem to fight anything hostile in the claim. Role goals run only under the Work order.
  */
 public final class TribeGoals {
@@ -98,7 +98,7 @@ public final class TribeGoals {
         TribeLife.add(c, goals);
         TribeTools.addGoals(c, goals); // a spear is thrown, and weapons hack at a rival's Totem (brief T1)
         // Guards clear monsters off the tribe's land on their own, from further off and without needing a clear line
-        // of sight (playtest 0.25.8: guards stood by while zombies walked the camp); everyone joins under Defend.
+        // of sight (playtest 0.25.8: guards stood by while zombies walked the camp); everyone joins under Hold.
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, false, false,
                 e -> !(e instanceof Creeper) && !c.isBaby() && meetsRaiders(c) && inClaim(c, e)) {
             @Override
@@ -116,11 +116,11 @@ public final class TribeGoals {
     /** How far a guard or defender spots a monster on the tribe's land. */
     static final double GUARD_SIGHT = 24;
 
-    /** A guard not out with the chief's party, or any member under the Defend order. */
+    /** A guard not out with the chief's party, or any member under the Hold order. */
     public static boolean meetsRaiders(CreatureEntity c) {
         Optional<Tribe> t = tribe(c);
         if (t.isEmpty()) return false;
-        return order(c, t.get()) == TribeOrder.DEFEND
+        return order(c, t.get()) == TribeOrder.HOLD
                 || (!follows(c) && TribeRoles.roleOf(t.get(), c.getUUID()).equals(Roles.GUARD));
     }
 
@@ -166,7 +166,7 @@ public final class TribeGoals {
     }
 
     static boolean defending(CreatureEntity c) {
-        return tribe(c).map(t -> order(c, t) == TribeOrder.DEFEND).orElse(false);
+        return tribe(c).map(t -> order(c, t) == TribeOrder.HOLD).orElse(false);
     }
 
     /** Within the tribe's claim around the Totem (a square of chunks, taken here as the radius in blocks). */
@@ -659,7 +659,7 @@ public final class TribeGoals {
     static final double STRAY = 24;
     static final int STUCK_TICKS = 200;
 
-    /** A fresh Rally call brings everyone back: members drop whatever they were fighting. */
+    /** A fresh Follow order brings everyone back: members drop whatever they were fighting. */
     public static void answerRally(MinecraftServer server, Tribe t) {
         ServerLevel level = Tribes.levelOf(server, t);
         if (level == null) return;
@@ -670,22 +670,22 @@ public final class TribeGoals {
     /** Beyond this a following member catches up at once, like a tamed wolf does past 12 blocks. */
     static final double CATCH_UP = 32;
 
-    /** Who {@code c} should follow now: the player who picked it, else the chief under Rally; empty if no one. */
+    /** Who {@code c} should follow now: the player who picked it, else the chief under Follow; empty if no one. */
     static Optional<ServerPlayer> leader(CreatureEntity c, Tribe t) {
-        if (c.getServer() == null) return Optional.empty();
+        if (c.getServer() == null || Tactics.holds(c)) return Optional.empty(); // told to hold, it leaves its place for nobody
         UUID picked = FOLLOWING.get().get(c.getUUID());
         if (picked != null) {
             ServerPlayer p = c.getServer().getPlayerList().getPlayer(picked);
             return p != null && p.level() == c.level() ? Optional.of(p) : Optional.empty();
         }
-        if (order(c, t) != TribeOrder.RALLY) return Optional.empty();
+        if (order(c, t) != TribeOrder.FOLLOW) return Optional.empty();
         ServerPlayer chief = c.getServer().getPlayerList().getPlayer(t.chief());
         // Rallied members follow the chief anywhere in the world, not just near the Totem (0.16.4 playtest:
         // "the members of the tribe don't actually follow me").
         return chief != null && chief.level() == c.level() ? Optional.of(chief) : Optional.empty();
     }
 
-    /** Rally (or picked to follow): follow the leader, ignoring roles, and catch up when far behind. */
+    /** Follow (or picked to follow): follow the leader, ignoring roles, and catch up when far behind. */
     static final class RallyGoal extends Goal {
         private final CreatureEntity c;
         /** canUse runs every other tick; this spaces the checks out to about every 10 ticks. */
@@ -761,7 +761,7 @@ public final class TribeGoals {
         }
     }
 
-    /** Under Defend, a member farther than this from the Totem is called straight home. */
+    /** Under Hold, a member farther than this from the Totem is called straight home. */
     static final double HOME_CATCH_UP = 32;
 
     /** Brings a member farther than {@link #HOME_CATCH_UP} from the Totem straight home; returns whether it moved. */
@@ -769,7 +769,7 @@ public final class TribeGoals {
         return dist(c, totem) > HOME_CATCH_UP && c.teleportNear(totem.above(), 2);
     }
 
-    /** Defend: hold the Totem when there is nothing to fight. */
+    /** Hold without a place given by the chief: stand at the Totem when there is nothing to fight. */
     static final class DefendGoal extends Goal {
         private final CreatureEntity c;
         /** canUse runs every other tick; this spaces the checks out to about every 10 ticks. */
@@ -791,9 +791,9 @@ public final class TribeGoals {
 
         @Override
         public boolean canUse() {
-            if (slow() || c.getTarget() != null) return false;
+            if (slow() || c.getTarget() != null || Tactics.holds(c)) return false;
             Optional<Tribe> t = tribe(c);
-            if (t.isEmpty() || order(c, t.get()) != TribeOrder.DEFEND) return false;
+            if (t.isEmpty() || order(c, t.get()) != TribeOrder.HOLD) return false;
             totem = Tribes.totemPos(t.get());
             line = KinFight.holdsLine(c) ? KinFight.line((ServerLevel) c.level(), t.get(), c.getUUID()) : null;
             return line != null ? !inLine() : dist(c, totem) > 6;
@@ -829,16 +829,27 @@ public final class TribeGoals {
         }
     }
 
-    /** Under Rally, members near the chief join the chief's fight, but never against teammates or their creatures. */
+    /** Under Follow, members near the chief join the chief's fight, but never against teammates or their creatures. */
     static void chiefAttacks(AttackEntityEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer chief) || !(e.getTarget() instanceof LivingEntity target)) return;
         if (target instanceof Player) return;
         Optional<Tribe> t = Tribes.ledBy(chief);
-        if (t.isEmpty() || TribeRoles.work(chief.server, t.get()).order() != TribeOrder.RALLY) return;
+        if (t.isEmpty() || TribeRoles.work(chief.server, t.get()).order() != TribeOrder.FOLLOW) return;
+        java.util.List<CreatureEntity> ours = new java.util.ArrayList<>();
         for (CreatureEntity c : chief.serverLevel().getEntitiesOfClass(CreatureEntity.class,
                 new AABB(chief.blockPosition()).inflate(TribeWorkRules.RALLY_RANGE), c -> t.get().has(c.getUUID()) && !c.isDowned())) {
             if (c == target || Ownership.allied(c, target) || dev.primordia.neoforge.entity.Champion.keepsGuardBusy(c, target)) continue;
-            c.setTarget(target);
+            if (Tactics.rushes(c)) continue; // it has a foe of its own
+            ours.add(c);
+        }
+        // Three go for the one the chief strikes; the rest share out those with it, if there are any.
+        ours.sort(java.util.Comparator.comparingDouble(c -> c.distanceToSqr(target)));
+        java.util.List<CreatureEntity> rest = ours.subList(Math.min(3, ours.size()), ours.size());
+        java.util.List<LivingEntity> others = rest.isEmpty() ? java.util.List.of() : Tactics.with(t.get(), target).stream().filter(e2 -> e2 != target).toList();
+        var shared = Tactics.share(rest, others);
+        for (CreatureEntity c : ours) {
+            LivingEntity mine = shared.getOrDefault(c, target);
+            if (mine == target || c.getTarget() == null || !c.getTarget().isAlive()) c.setTarget(mine);
         }
     }
 }
