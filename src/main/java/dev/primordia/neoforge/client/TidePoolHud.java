@@ -147,9 +147,9 @@ public final class TidePoolHud {
         }
     }
 
-    /** The tiles to touch now, as fractions of the picture: none while they aren't on the screen, or one was just taken. */
+    /** The tiles to touch now, as fractions of the picture: none while they aren't on the screen. */
     static double[][] tiles() {
-        return offered() == 0 || net.minecraft.Util.getMillis() - tilesAt > 1000 || taken(tilesStep) ? new double[0][] : tiles;
+        return offered() == 0 || net.minecraft.Util.getMillis() - tilesAt > 1000 ? new double[0][] : tiles;
     }
 
     /** Fine pixels: the lower edge of the tiles while they are there, for the news at the right to stay under, or 0. */
@@ -166,6 +166,7 @@ public final class TidePoolHud {
 
     /** The part of that tile is chosen. The server gives it; until it has, a second touch must not choose from the next pair. */
     static void take(int i) {
+        if (taken(tilesStep)) return;
         takenStep = tilesStep;
         takenAt = net.minecraft.Util.getMillis();
         net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.UseAbilityPayload(PartOffers.FIRST_KEY + i));
