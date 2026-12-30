@@ -35,15 +35,17 @@ public final class JobBodyScene {
         if (!Stage.TRIBE.equals(Forms.get(p).stage()) && !Stage.CREATURE.equals(Forms.get(p).stage())) p.setData(Primordia.FORM, Forms.get(p).withStage(Stage.CREATURE));
         var level = p.serverLevel();
         BlockPos from = p.blockPosition();
-        for (int go = 0; go < 8; go++) {
+        for (int go = 0; go < 16; go++) {
             BlockPos here = from.offset(350 * go, 0, 120 * go);
             level.getChunk(here.getX() >> 4, here.getZ() >> 4);
             here = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, here);
             p.teleportTo(level, here.getX() + 0.5, here.getY(), here.getZ() + 0.5, 180, 0);
             BlockPos nest = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, here.offset(2, 0, -2));
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, here.offset(-2, 0, -2));
+            // Level ground only: the chief's own body needs the Nest within reach, and an empty column is no ground at all.
+            if (Math.min(nest.getY(), at.getY()) <= level.getMinBuildHeight() || Math.abs(nest.getY() - at.getY()) > 1 || Math.abs(nest.getY() - here.getY()) > 1) continue;
             level.setBlockAndUpdate(nest, Primordia.NEST.get().defaultBlockState());
             if (level.getBlockEntity(nest) instanceof NestBlockEntity b) b.claim(p);
-            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, here.offset(-2, 0, -2));
             level.setBlockAndUpdate(at, Primordia.TOTEM.get().defaultBlockState());
             level.setBlockAndUpdate(at.above(), Primordia.TOTEM.get().defaultBlockState().setValue(TotemBlock.HALF, DoubleBlockHalf.UPPER));
             if (level.getBlockEntity(at) instanceof TotemBlockEntity be) {
