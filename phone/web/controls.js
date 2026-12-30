@@ -95,14 +95,37 @@ function Controls(tell, picture, spark) {
   }
   /** Back, Type and the crest, clear of the game's own screens: in the black strips beside the picture and off the notch, which sits halfway up.
       Without strips they lie on the picture at two fifths of its height, where Primordia's screens leave room (chat has its lines on the left), and can be dragged away. */
+  let lie = {}, lieOn = '', later = 0;
+  /** A place for a chip near `want` (left, top) that is clear of the screen's own buttons (`busy`, if this game says) and of the chips in `taken`. Null when there is none. */
+  function clearOf(want, taken) {
+    const p = picture(), h = innerHeight, w = innerWidth, rects = [...(game.busy || []).map(([x, y, a, b]) => [p.x + x * p.w, p.y + y * p.h, a * p.w, b * p.h]), ...taken];
+    const free = ([x, y]) => rects.every(([a, b, c, d]) => x + 40 <= a || x >= a + c || y + 40 <= b || y >= b + d);
+    if (free(want)) return want;
+    const all = []; for (let y = 2; y <= h - 42; y += 4) all.push([2, y], [w - 42, y]); for (let x = 2; x <= w - 42; x += 4) all.push([x, 2], [x, h - 42]);
+    const far = ([x, y]) => Math.hypot(x - want[0], y - want[1]); return all.filter(free).sort((a, b) => far(a) - far(b))[0] || null;
+  }
+  function chips(over) {
+    const h = innerHeight, on = [game.screen, game.kind, innerWidth, h].join(), at = ([x, y]) => [Math.round(2 + x * (innerWidth - 44)), Math.round(Math.max(0, Math.min(h - 40, y * h - 20)))];
+    if (on !== lieOn) { lieOn = on; lie = {}; clearTimeout(later); later = 0; }
+    const taken = [], out = {}, moved = mine.chips || {};
+    for (const id of Object.keys(over).sort((a, b) => !!moved[b] - !!moved[a])) { // where the player put one, it stays
+      let spot = moved[id] ? at(moved[id]) : lie[id];
+      if (!spot) spot = clearOf(at(over[id]), taken) || at(over[id]);
+      else if (!moved[id] && !later && String(clearOf(spot, taken)) !== String(spot)) later = setTimeout(() => { later = 0; lie = {}; if (game) draw(); }, 600); // once a list has stopped sliding
+      if (!moved[id]) lie[id] = spot;
+      out[id] = spot; if (!el(id).hidden) taken.push([...spot, 40, 40]);
+    }
+    return out;
+  }
   function aside(world) {
     const p = picture(), h = innerHeight, wide = innerWidth > h, strip = Math.min(p.x, innerWidth - p.x - p.w), beside = wide && strip >= 32;
     const spots = { esc: [0, Math.max(8, Math.min(58, h / 2 - 128))], menu: [1, 12], keys: [1, Math.min(h / 2 + 88, h - 52)] }, over = { esc: game && game.kind === 'chat' ? [1, 0.28] : [0, 0.42], menu: [1, 0.42], keys: [1, 0.56] };
+    const places = wide && !beside && !world ? chips(over) : {};
     for (const id in spots) {
       const b = el(id), lies = wide && !beside && !world, [right, top] = spots[id];
       b.classList.toggle('over', lies);
       if (beside) { const w = Math.min(48, Math.floor(strip) - 2), x = Math.round((strip - w) / 2); b.style.cssText = `left:${right ? innerWidth - x - w : x}px;right:auto;top:${Math.round(top)}px;width:${w}px`; }
-      else if (lies) { const [x, y] = (mine.chips || {})[id] || over[id]; b.style.cssText = `left:${Math.round(2 + x * (innerWidth - 44))}px;right:auto;top:${Math.round(Math.max(0, Math.min(h - 40, y * h - 20)))}px;width:40px;height:40px`; }
+      else if (lies) b.style.cssText = `left:${places[id][0]}px;right:auto;top:${places[id][1]}px;width:40px;height:40px`;
       else b.style.cssText = '';
     }
   }
@@ -242,6 +265,8 @@ function Controls(tell, picture, spark) {
       f.timer = setTimeout(() => { if (f.moved || f.what !== 'point') return; ptr(f, 'cancel'); f.b = 1; ptr(f, 'down'); ptr(f, 'up'); f.what = 'done'; buzz(); }, 480);
       startPair(); return;
     }
+    // The game asks to pick one of the parts it shows: a tap there is a tap on the part, whatever lies over it and whatever the scheme.
+    const at = share(x, y); if (caps.includes('card') && (game.card || []).some(([a, b, w, h]) => at.x >= a && at.x <= a + w && at.y >= b && at.y <= b + h)) { f.what = 'point'; ptr(f, 'down'); spark(x, y); buzz(); return; }
     const on = e.target.closest('.key, #more'), b = stick.contains(on) ? null : on;
     if (b && b.closest('#cross')) { // a second tap on Forward runs
       if (b.dataset.id === 'key.sneak') { setSneak(!sneaking); buzz(); return; }

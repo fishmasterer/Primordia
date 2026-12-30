@@ -138,7 +138,8 @@ From the phone, `game` `m` goes to the game the same way, and `quality` `max` ca
 
 ### Bad connections
 
-- **Buttons on the game's screens.** Back, Type and the crest stand in the black strips beside the picture. Without strips (under 32 points) they are small see-through chips on the picture that can be dragged; the place is kept with the control layout. The game does not say yet where its own buttons are.
+- **Buttons on the game's screens.** Back, Type and the crest stand in the black strips beside the picture. Without strips (under 32 points) they are small see-through chips on the picture that can be dragged; the place is kept with the control layout. A game that lists its own buttons (`busy` in the state) has the chips move clear of them, except those the player placed.
+- **Picking a part.** While the state carries `card` (and the game's hello names it), a finger inside one of its rectangles is a tap there, in every layout.
 - **Falling behind** (`Backlog.swift`). Twenty times a second the Mac sends a beat on a data channel of its own, `beat`, and the page sends it straight back. When one is 200 ms late the Mac makes no new pictures until the phone has caught up, so nothing piles up on the way. How the beats came back says whether the link got slower (the bitrate and the picture follow at once), was only gone for a moment, or simply got longer. The page asks for the channel with `beats` in its offer; an older page gets none.
 - **Bitrate and size** (`Session.adapt`, `chooseLevel`). Strain takes the bitrate down once a second, calm brings it back. Auto and Sharp both go to a smaller picture when there is too little for the one they have, Sharp a little later, and go back up.
 - **The sign.** "Weak connection" shows after two bad seconds and goes after four good ones (`judgeLink` in `app.js`).

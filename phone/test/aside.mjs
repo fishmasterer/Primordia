@@ -14,7 +14,24 @@ await set(640, 360, 16/9); const again = await mid('esc'); ok('and stays there a
 [x, y] = again; await t('touchStart', x, y); await t('touchEnd'); await sleep(200); s = await sent(); ok('still works there', s.includes('256'), s);
 [x, y] = await mid('menu'); await t('touchStart', x, y); await t('touchEnd'); await sleep(200); ok('the crest chip opens the menu', await js(`!$('sheet').hidden`));
 await js(`$('back').click()`); 
+// A game that says where its own buttons are.
+await set(640, 360, 16/9); await js(`localStorage.clear()`); await set(640, 360, 16/9);
+const say = busy => js(`controls.receive({t:'state',kind:'menu',screen:'nest',ctx:null,typing:true,busy:${JSON.stringify(busy)},gui:{w:427,h:240}})`), where = async () => [await mid('esc'), await mid('menu'), await mid('keys')];
+const clear = (c, busy) => c.every(([x, y]) => busy.every(([a, b, w, h]) => x + 20 <= a * 640 || x - 20 >= (a + w) * 640 || y + 20 <= b * 360 || y - 20 >= (b + h) * 360)), apart = c => c.every((a, i) => c.every((b, k) => i === k || Math.abs(a[0] - b[0]) >= 40 || Math.abs(a[1] - b[1]) >= 40));
+const left = [[0, 0.2, 0.4, 0.4], [0.9, 0.3, 0.1, 0.2]]; await say(left); let c = await where(); ok('chips keep off the listed buttons', clear(c, left) && apart(c), JSON.stringify(c));
+const before = JSON.stringify(c), slid = [[0, 0.02, 0.4, 0.96]]; await say(slid); ok('they wait while a list slides', JSON.stringify(await where()) === before); await sleep(800); c = await where(); ok('then move off it', clear(c, slid) && apart(c), JSON.stringify(c));
+await say([[0, 0, 1, 1]]); await sleep(800); c = await where(); ok('no room: the usual places', Math.abs(c[0][0] - 22) < 2 && Math.abs(c[0][1] - 151) < 3 && apart(c), JSON.stringify(c));
 for (const ins of [[59,0],[0,59]]) { await set(932, 430, 1.893, ins); const r = await mid('esc'); ok('beside the picture, notch ' + (ins[0] ? 'left' : 'right'), r[0] < 59, r); await t('touchStart', ...r); await t('touchEnd'); await sleep(200); s = await sent(); ok('tap sends Escape', s === '[{"t":"press","code":256,"mods":0}]', s);
   await t('touchStart', 62, 80); await t('touchEnd'); await sleep(200); s = await sent(); ok('the picture right beside it still gets the tap', s.includes('"down"') && !s.includes('256'), s); }
 await js(`controls.receive({t:'state',kind:'world',ctx:'afoot',typing:false,gui:{w:427,h:240}})`); ok('in the world Back is gone', await js(`$('esc').hidden`));
+// The game shows two parts to pick from, in the world.
+const all = async () => js(`JSON.stringify(sent.splice(0).filter(m=>m&&m.t!=='view').filter((m,i,a)=>!i||JSON.stringify(m)!==JSON.stringify(a[i-1])))`), card = '[[0.25,0.15,0.2,0.3],[0.55,0.15,0.2,0.3]]';
+const world = (caps, more) => js(`controls.receive({t:'hello',keys:[],caps:${caps}}); controls.receive({t:'state',kind:'world',ctx:'afoot',typing:false,gui:{w:427,h:240}${more}}); sent.length=0`);
+const tap = async (fx, fy) => { const p = JSON.parse(await js(`JSON.stringify(picture())`)); await t('touchStart', p.x + fx * p.w, p.y + fy * p.h); await sleep(60); await t('touchEnd'); await sleep(200); };
+for (let i = 0; i < 3; i++) {
+  const how = await js(`controls.schemeName()`);
+  await world('["card","world_ptr"]', ',card:' + card); await tap(0.3, 0.3); s = await all(); ok(how + ': a tap on a part is a tap there', /^\[{"t":"ptr","p":"down","x":0.3,"y":0.3,"b":0},{"t":"ptr","p":"up","x":0.3,"y":0.3,"b":0}\]$/.test(s), s);
+  await world('["world_ptr"]', ',card:' + card); await tap(0.3, 0.3); const no = await all(); await world('["card","world_ptr"]', ''); await tap(0.3, 0.3); s = await all(); ok('  without the cap, or the card, as before', no === s, s);
+  await js(`controls.nextScheme()`);
+}
 console.log(bad ? bad + ' BAD' : 'all ok'); await close(); process.exit(0);
