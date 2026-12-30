@@ -178,7 +178,7 @@ public final class WildSpawnGameTests {
         var level = helper.getLevel();
         // Mock players from finished tests in earlier batches stay in the level; this batch runs alone, so clear them.
         for (var p : List.copyOf(level.players()))
-            if (p.getGameProfile().getName().equals("test-mock-player")) p.discard();
+            if (p.getGameProfile().getName().startsWith("test-")) p.discard(); // mock players and survivors (TestPlayers)
         long old = level.getGameTime() - SpawnerRules.DAY_TICKS - 100;
         var herd = herdAt(helper, new BlockPos(3, 1, 3), 3, 777);
         for (var c : herd) c.setWildMark(new WildMark(777, "test_grazers", Niche.Context.LAND, old));
