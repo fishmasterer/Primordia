@@ -72,6 +72,13 @@ final class RealParts {
         return out;
     }
 
+    /** The parts native to a row of {@link WildSheet#BIOMES}: those its fossils hold. */
+    static List<PartDefinition> natives(int row) {
+        List<PartDefinition> natives = new ArrayList<>();
+        for (String tag : WildSheet.BIOMES[row][2].split(" ")) natives.addAll(BY_TAG.getOrDefault(tag, List.of()));
+        return natives;
+    }
+
     /** Species {@code i} of a row of {@link WildSheet#BIOMES}, as WildSpawns makes it. */
     static Genome species(long world, int row, int i) {
         String biome = WildSheet.BIOMES[row][1];
