@@ -9,13 +9,35 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 | Rule | Value |
 | --- | --- |
 | Growth | 5 steps, 60 / 90 / 120 / 150 / 180 growth (600 in all), about 12 to 16 minutes. Saves from when it was 750 keep their step and their share of the way to the next |
-| Size | 0.18, 0.24, 0.30, 0.36, 0.43, 0.50 blocks tall; full size is the smallest land body |
-| Food | Plant morsel 6 growth, meat morsel 4 (kills drop meat in bunches), no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
-| DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out (210), plus hunt DNA for kills |
+| Size | 0.18, 0.24, 0.30, 0.36, 0.43, 0.50 blocks tall at each step, a little more with every size-up between; full size is the smallest land body |
+| Food | Any morsel 6 growth and half a heart, no DNA (size-ups, steps, kills and crawling out pay). Eaten within 0.4 blocks, and pulled in from 0.9 (1.8 on a phone) if your mouth takes it |
+| Size-ups | One every 30 growth (5 bites), 20 to full size. Nothing takes one back |
+| DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out (210), plus 4 for each size-up, counting what hunting has paid since the last (80 in all) |
 | Diet | 65% or more meat: carnivore. 35% or less: herbivore. Otherwise omnivore |
 | Swim parts | Grown: step 0 tail fin, basic mouth, basic eyes; 1 side fins, filter mouth; 2 stalk eyes; 3 dorsal fin; 4 compound eyes. Found (40% per kill, only from a swimmer that wears it): jet fin from a Glimmerfry, fangs from a Needlemaw, quills from a Stingbell, back spikes from a Shellmite, snout barb from a Lurkjaw, spark gland from a Ringfin, sucker mouth from a Leechling, ink sac from a Bloatfin, cilia from a Nipper; the Old One's crest from beating the Old One (a 40% roll for each fighter) |
 | Drying out | 10 seconds out of water, then 1 damage a second |
 | Sea start | Needs 24 water blocks within 12 blocks of the Nest |
+
+## Size-ups and what they pay
+
+A step is up to 30 bites apart, so a Spawnling also grows a little every fifth bite (`TidePoolRules.SIZE_GROWTH`): 2, 3, 4, 5
+and 6 times in the five steps, the last being the step itself. Each has a ring of bubbles and a note, one higher each time through the step.
+Dying, a Leechling or another's sucker mouth can cost growth but never a size-up, so none is ever earned twice.
+
+**Every diet is paid at one pace.** A swimmer you kill leaves its own bits plus 4 (`killBits`), because a hunter has to catch its food,
+and of plants if your mouth takes nothing else. A size-up pays 4 DNA less what hunting has paid since the last one (`sizeDna`), so a
+grazer earns what a hunter does. A swimmer-bot that ate only plants, only meat, or both reached full size in 44 to 62, 47 to 68 and 61 to 76
+seconds, with 230 to 236 DNA each (a person takes far longer; it is the ratio that counts).
+
+**Driving a hunter off pays what killing it does**: the same DNA, once for each swimmer, and the same food, of the kind you eat. Back spikes that prick
+it, quills that poison it, a zap while it is after you, a part it fears and shaking a Leechling off all count. It flees for 5 seconds
+and leaves the water once it is out of sight. A Spawnling that has held still for 10 seconds earns nothing this way.
+
+**The small ones scatter** for 2 seconds when you kill something or drive it off within 6 blocks of them.
+
+**One rule of size.** Smaller than you is food or flees, your size is a fight, bigger is danger. The step a kind starts to flee you at is
+worked out from its height (`Kind.fearsStep`), so what you see is what you get. The Nipper, Leechling and Linkworm are the exceptions: they
+are small or thin but dangerous for longer.
 
 ## How it plays
 
@@ -25,7 +47,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
   10 seconds out of water (rain keeps it damp). Armour does nothing, and its bite is its own size whatever it holds (see "Fights a Spawnling can win").
   It respawns in its pool, or hatches on land if the pool is gone.
 - **Drift Food.** Plant bits drift off kelp, seagrass and sea pickles (plankton in open water), at most 10 around
-  you. Fish and squid shed meat when hurt or killed nearby. Swim into a bit to eat it, if your mouth allows.
+  you. Fish and squid leave meat when killed nearby. Swim into a bit to eat it, if your mouth allows.
 - **Micro-swimmers.** Glimmerfry grazers race you for plant bits and flee you. Needlemaw hunters chase Spawnlings
   below growth step 2 and grazers. Killing one pays hunt DNA (3 or 6) and meat. They exist only around Spawnlings.
 - **Giants.** Cod and salmon brushing past a Spawnling below step 4 sometimes snap at it (1 heart). Pufferfish,
@@ -53,7 +75,7 @@ The pool fills up as a Spawnling grows, so the extra length brings something new
 | 3 | Lurkjaw (ambush) | Lies still on the bottom, lunges at Spawnlings below full size within 3.5 blocks. 3 meat |
 | 4 | Gulper (apex) | 0.95 blocks, always bigger than you, hunts everything; everything small flees it. At most one nearby. 8 meat, 25 DNA |
 | 1 | Ringfin (orbiter) | Circles the nearest Spawnling or Glimmerfry school at 2 blocks, closing 0.4 a lap; after 3 laps it darts through for half a heart and swims off for 2 seconds. Easy to bite as it passes. Flees you from step 3. 2 meat. Wears the spark gland |
-| 2 | Leechling (parasite) | Small and fast. Latches onto your back and drains 1 growth every 2 seconds, never health and never below the step you have reached. A sprint-swim dash, brushing a block or weeds at speed, a zap or a friend's bite knocks it off, stunned for 3 seconds. At most one on you; back spikes keep it off. 1 meat, and 3 growth back when eaten. Wears the sucker mouth |
+| 2 | Leechling (parasite) | Small and fast. Latches onto your back and drains 1 growth every 2 seconds, never health and never below the size you have reached. A sprint-swim dash, brushing a block or weeds at speed, a zap or a friend's bite knocks it off, stunned for 3 seconds. At most one on you; back spikes keep it off. 1 meat, and 3 growth back when eaten. Wears the sucker mouth |
 | 2 | Spitfry (shooter) | Keeps 5 to 7 blocks away and fires a slow spine every 3 seconds (half a heart). Spines fly straight, can be dodged and break on kelp, seagrass and blocks. Backs off inside 5 blocks and flees inside 3.5. 2 meat |
 | 3 | Bloatfin (puffer) | Grazes and is harmless until bitten or crowded (3 others within 1.2 blocks), then swells to twice its size for 4 seconds: it can't be hurt and shoves everything about 2 blocks back. Bite it when it shrinks. 5 seconds before it can swell again. 4 meat. Wears the ink sac |
 | 0 | Driftjaw (slow seeker) | Slow and never gives up (it follows from 32 blocks), but anything outswims it; it teaches fleeing. Chases Spawnlings at step 0, flees them after. 2 meat |
@@ -116,7 +138,7 @@ one (`core/tidepool/TidePoolLife`, `neoforge/tidepool/WaterPowers`).
 | Sucker mouth (no key) | Swim into the side of a swimmer, fish or squid bigger than you: you ride it and gain 2 growth a second for up to 5 seconds, each meat's worth logged as meat; then 5 seconds' rest. It eats its host: half a heart off the host with each gain (a kill this way pays as any kill), and the host thrashes to throw you | Drain bite: a bite heals you for a quarter of its damage |
 
 Zap, ink and sucker never touch another player unless the server's `creaturePvp` is on (and never an ally); with
-it on, a sucker clings to a bigger Spawnling and drains it, but never below the start of its growth step.
+it on, a sucker clings to a bigger Spawnling and drains it, but never below the size it has reached.
 
 **Feeding spots.** Each Spawnling has one spot 10 to 20 blocks away: a glowing plankton **bloom** (plant bits) or
 a sinking **carcass** (meat), picked by what its mouth eats (omnivores get a carcass a third of the time). It keeps

@@ -226,7 +226,7 @@ public final class TidePoolGameTests {
         helper.assertTrue(p.getMaxHealth() == (float) TidePool.health(1), "More health after step 1");
         helper.assertTrue(Evolution.get(p).unlockedParts().containsAll(SwimParts.newAt(1)), "Step-1 swim parts unlocked");
         int meals = TidePool.data(p).food().meat();
-        int expected = dna + meals * TidePoolRules.MEAT_DNA + TidePoolRules.stepDna(1);
+        int expected = dna + meals * TidePoolRules.MEAT_DNA + TidePoolRules.stepDna(1) + TidePoolRules.size(TidePoolRules.growthFor(1)) * TidePoolRules.SIZE_DNA;
         helper.assertTrue(Evolution.get(p).dna() == expected, "DNA " + Evolution.get(p).dna() + " vs " + expected);
         helper.succeed();
     }

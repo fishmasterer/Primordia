@@ -104,6 +104,7 @@ public final class Leeches {
         m.setDeltaMovement(away.lengthSqr() < 1e-6 ? new Vec3(0, 0.1, 0) : away.normalize().scale(0.25));
         m.hurtMarked = true;
         Notify.bar(host, Notify.Tone.NEWS, "tidepool.leech.shaken");
+        m.drivenOff(host);
     }
 
     /** Lets go, stunned or not. */

@@ -166,8 +166,10 @@ public final class WaterPowers {
                     e -> e != p && e.position().add(0, e.getBbHeight() / 2, 0).distanceTo(c) <= TidePoolLife.SPARK_RANGE + e.getBbWidth() / 2)) {
                 if (e instanceof MicroSwimmer m && !m.isMate()) {
                     if (m.isLatched()) Leeches.letGo(m, false);
+                    boolean hunting = m.getTarget() == p;
                     m.hurt(p.damageSources().indirectMagic(p, p), TidePoolLife.SPARK_DAMAGE);
                     m.stun(TidePoolLife.SPARK_STUN);
+                    if (hunting) m.drivenOff(p);
                 } else if (e instanceof ServerPlayer o && TidePool.isSpawnling(o) && pvp() && !dev.primordia.neoforge.team.Teams.allied(p, o)) {
                     o.hurt(p.damageSources().indirectMagic(p, p), TidePoolLife.SPARK_DAMAGE);
                     o.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, TidePoolLife.SPARK_STUN, 4));

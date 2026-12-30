@@ -102,62 +102,62 @@ public final class MicroSwimmers {
 
     public enum Kind {
         /** Small and harmless, eats plant bits and swims in schools; prey for hunters and meat for you. */
-        GRAZER("Glimmerfry", Role.PREY, 0, 99, 0.16, 3, 0, 3, 2, 7, new String[]{}),
-        /** Bigger, bites; leaves Spawnlings alone once they reach {@link #HUNTER_FEARS_STEP}. */
-        HUNTER("Needlemaw", Role.HUNTER, 0, HUNTER_FEARS_STEP, 0.30, 6, 2, 6, 2, 3, new String[]{"zap", "spikes"}),
+        GRAZER("Glimmerfry", Role.PREY, 0, 0.16, 3, 0, 3, 2, 7, new String[]{}),
+        /** Bigger, bites; leaves Spawnlings alone once they are its size, at step 2. */
+        HUNTER("Needlemaw", Role.HUNTER, 0, 0.30, 6, 2, 6, 2, 3, new String[]{"zap", "spikes"}),
         /** Step 1: a slow pulsing bell with quills. It never chases, but touching it stings. */
-        STINGBELL("Stingbell", Role.DRIFTER, 1, 99, 0.26, 4, 1, 4, 1, 2, new String[]{}),
+        STINGBELL("Stingbell", Role.DRIFTER, 1, 0.26, 4, 1, 4, 1, 2, new String[]{}),
         /** Step 2: an armoured grazer that creeps along the seabed. Tough, slow, and a lot of meat. */
-        SHELLMITE("Shellmite", Role.PREY, 2, 99, 0.22, 10, 0, 5, 4, 3, new String[]{}),
+        SHELLMITE("Shellmite", Role.PREY, 2, 0.22, 10, 0, 5, 4, 3, new String[]{}),
         /** Step 3: an ambush hunter half buried on the bottom, lunging at Spawnlings that pass close. */
-        LURKJAW("Lurkjaw", Role.AMBUSH, 3, TidePoolRules.STEPS, 0.45, 12, 3, 9, 3, 2, new String[]{"poison"}),
+        LURKJAW("Lurkjaw", Role.AMBUSH, 3, 0.45, 12, 3, 9, 3, 2, new String[]{"poison"}),
         /** Step 4: the top predator, always bigger than you. Rare, slow to turn, and best swum away from. */
-        GULPER("Gulper", Role.APEX, 4, 99, 0.95, 30, 4, 25, 8, 2, new String[]{}),
+        GULPER("Gulper", Role.APEX, 4, 0.95, 30, 4, 25, 8, 2, new String[]{}),
         /**
          * Step 4: the second apex, the weed hunter. It lives in kelp and seagrass and sees you there, so cover is no
          * longer perfectly safe at the top step, but it never leaves the weeds: open water is safe from it, where the
          * Gulper hunts. Its weak point is its leash (research/spore-density-check.md, gap 5: one apex against six).
          */
-        KELPCOIL("Kelpcoil", Role.APEX, 4, 99, 0.8, 24, 3, 20, 6, 2, new String[]{"zap"}),
+        KELPCOIL("Kelpcoil", Role.APEX, 4, 0.8, 24, 3, 20, 6, 2, new String[]{"zap"}),
         /**
          * Step 1: the orbiter. It circles the nearest Spawnling or school at 2 blocks, closing a little each lap, then
          * darts through for half a heart and swims off to circle again. Easy to bite as it passes: it teaches timing.
          * Wears the spark gland. Flees Spawnlings from step 3.
          */
-        RINGFIN("Ringfin", Role.ORBITER, 1, 3, 0.22, 4, 1, 5, 2, 2, new String[]{"poison"}),
+        RINGFIN("Ringfin", Role.ORBITER, 1, 0.34, 4, 1, 5, 2, 2, new String[]{"poison"}),
         /**
          * Step 2: the parasite. Small and fast, it latches onto a Spawnling's back and drains growth (never health, never
          * below the current step) until it is shaken off. Wears the sucker mouth. Back spikes keep it off.
          */
-        LEECHLING("Leechling", Role.PARASITE, 2, 4, 0.14, 3, 0, 4, 1, 2, new String[]{"spikes"}),
+        LEECHLING("Leechling", Role.PARASITE, 2, 0.14, 3, 0, 4, 1, 2, new String[]{"spikes"}),
         /** Step 2: the shooter. Keeps 5 to 7 blocks away and fires a slow spine every 3 seconds; flees when you close. */
-        SPITFRY("Spitfry", Role.SHOOTER, 2, 4, 0.2, 4, 1, 5, 2, 2, new String[]{"mouths"}),
+        SPITFRY("Spitfry", Role.SHOOTER, 2, 0.42, 4, 1, 5, 2, 2, new String[]{"mouths"}),
         /** Step 3: the puffer. Harmless until hurt or crowded, then it swells to twice its size. Wears the ink sac. */
-        BLOATFIN("Bloatfin", Role.PUFFER, 3, 99, 0.3, 10, 0, 7, 4, 2, new String[]{}),
+        BLOATFIN("Bloatfin", Role.PUFFER, 3, 0.3, 10, 0, 7, 4, 2, new String[]{}),
         /** Step 0: the slow seeker. It never gives up, but anything can outswim it. */
-        DRIFTJAW("Driftjaw", Role.SEEKER, 0, 1, 0.24, 6, 1, 4, 2, 2, new String[]{"spikes"}),
+        DRIFTJAW("Driftjaw", Role.SEEKER, 0, 0.24, 6, 1, 4, 2, 2, new String[]{"spikes"}),
         /** Step 3: the Linkworm's head, trailing 4 to 6 segments; only the last segment can be bitten. */
-        LINKWORM("Linkworm", Role.CATERPILLAR, 3, TidePoolRules.STEPS, 0.26, 10, 2, 8, 2, 1, new String[]{"zap"}),
+        LINKWORM("Linkworm", Role.CATERPILLAR, 3, 0.26, 10, 2, 8, 2, 1, new String[]{"zap"}),
         /** One segment of a Linkworm: never rolled on its own. Bitten off the tail, it is 2 meat. */
-        LINK_SEGMENT("Linkworm", Role.CATERPILLAR, 99, 99, 0.22, 4, 0, 2, 2, 0, new String[]{}),
+        LINK_SEGMENT("Linkworm", Role.CATERPILLAR, 99, 0.22, 4, 0, 2, 2, 0, new String[]{}),
         /** Step 1: the water balloon. Bite it and it bursts: a shove and 3 plant bits. */
-        POPBLADDER("Popbladder", Role.BALLOON, 1, 99, 0.24, 1, 0, 1, 0, 1, new String[]{}),
+        POPBLADDER("Popbladder", Role.BALLOON, 1, 0.24, 1, 0, 1, 0, 1, new String[]{}),
         /** Step 2: the mosquito. Darts in, bites once, flees for 6 seconds, comes back. One bite kills it. Wears cilia. */
-        NIPPER("Nipper", Role.MOSQUITO, 2, 4, 0.12, 1, 1, 3, 1, 2, new String[]{"poison"}),
+        NIPPER("Nipper", Role.MOSQUITO, 2, 0.12, 1, 1, 3, 1, 2, new String[]{"poison"}),
         /** Step 0: the pool ball. Can't be eaten or hurt; knock it and it flies. */
-        PEBBLESHELL("Pebbleshell", Role.POOL_BALL, 0, 99, 0.18, 20, 0, 0, 0, 1, new String[]{}),
+        PEBBLESHELL("Pebbleshell", Role.POOL_BALL, 0, 0.18, 20, 0, 0, 0, 1, new String[]{}),
         /** Step 1: the leak. Bitten, it survives and leaks meat as it flees: follow it to feed. */
-        SEEPLING("Seepling", Role.LEAK, 1, 99, 0.2, 8, 0, 3, 1, 2, new String[]{}),
+        SEEPLING("Seepling", Role.LEAK, 1, 0.2, 8, 0, 3, 1, 2, new String[]{}),
         /**
          * The Tide Pool's boss and Spore's dragon cell ({@link OldOneRules}): never rolled, it is sent by the server's
          * own rules. Passes as a harmless shadow from step 3; a step 4 bite starts the fight. Pays its fighters itself, so
          * its kill pays no DNA of its own.
          */
-        OLD_ONE("Old One", Role.APEX, 99, 99, 2.5, OldOneRules.BASE_HEALTH, 0, 0, 8, 0, new String[]{});
+        OLD_ONE("Old One", Role.APEX, 99, 2.5, OldOneRules.BASE_HEALTH, 0, 0, 8, 0, new String[]{});
 
         public final String name;
         public final Role role;
-        /** The Spawnling growth step from which it appears, and the step from which it stops chasing Spawnlings. */
+        /** The Spawnling growth step from which it appears, and the step from which it fears Spawnlings, by its size ({@link #outgrownFrom}). */
         public final int fromStep, fearsStep;
         /** Body length in blocks, health and bite in half-hearts, and DNA it pays the Spawnling that eats it. */
         public final double height;
@@ -168,18 +168,31 @@ public final class MicroSwimmers {
         /** What makes it break off from a Spawnling ({@link Fear}), as data: {@code ["zap", "spikes"]}. */
         public final java.util.Set<Fear> fears;
 
-        Kind(String name, Role role, int fromStep, int fearsStep, double height, float health, float attack, int dna, int meat, int weight, String[] fears) {
+        Kind(String name, Role role, int fromStep, double height, float health, float attack, int dna, int meat, int weight, String[] fears) {
             this.name = name;
             this.role = role;
             this.fromStep = fromStep;
-            this.fearsStep = fearsStep;
             this.height = height;
             this.health = health;
             this.attack = attack;
             this.dna = dna;
             this.meat = meat;
             this.weight = weight;
+            this.fearsStep = outgrownFrom(bulk());
             this.fears = java.util.Collections.unmodifiableSet(Fear.parse(fears));
+        }
+
+        /**
+         * How big it counts for the one size rule, in blocks: its own length, with three exceptions. A Linkworm is as long as
+         * its whole chain. A Leechling and a Nipper are pests, which live on what is bigger than they are, so they go for a
+         * Spawnling until it is as big as a Spitfry.
+         */
+        public double bulk() {
+            return switch (name) {
+                case "Linkworm" -> 0.45;
+                case "Leechling", "Nipper" -> 0.42;
+                default -> height;
+            };
         }
 
         /** The rest of its mind, as data. */
@@ -256,14 +269,29 @@ public final class MicroSwimmers {
 
     }
 
+    /**
+     * The one size rule: what is smaller than you is food or flees, what is your size is a fight, what is bigger is a
+     * danger. So a hunter chases a Spawnling until the first growth step at which that is as big as the hunter is; 99 for one
+     * no Spawnling outgrows.
+     */
+    public static int outgrownFrom(double bulk) {
+        for (int s = 0; s <= TidePoolRules.STEPS; s++) if (TidePoolRules.height(s) >= bulk - 1e-9) return s;
+        return 99;
+    }
+
+    /** When something is killed or driven off, how far around small swimmers scatter, in blocks, and for how many ticks. */
+    public static final double SCATTER_RANGE = 6;
+    public static final int SCATTER_TICKS = 40;
+    /** A driven-off hunter is gone for good: it flees this many ticks, and after {@link #GONE_TICKS} leaves the water once out of reach. */
+    public static final int DRIVEN_TICKS = 100, GONE_TICKS = 160;
+    public static final double GONE_RANGE = 7;
+
     /** The kind saved under this name, or a Glimmerfry for anything unknown. */
     public static Kind kindNamed(String name) {
         for (Kind k : Kind.values()) if (k.name().equals(name)) return k;
         return Kind.GRAZER;
     }
 
-    /** A Spawnling at this growth step or more is too big for Needlemaws to chase. */
-    public static final int HUNTER_FEARS_STEP = 2;
     /** Micro-swimmers kept around a hatchling (more each step), the most Gulpers near one, and the spawn band in blocks. */
     public static final int MAX_NEARBY = 6, MAX_APEX = 1;
     public static final double HUNTER_SHARE = 0.3;

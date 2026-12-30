@@ -75,9 +75,9 @@ public final class TidePoolLife {
     /** Speeds in blocks a tick: a sprint-swim this fast is a dash, and brushing a block or weeds this fast scrapes it off. */
     public static final double DASH_SPEED = 0.2, BRUSH_SPEED = 0.1;
 
-    /** Growth after one drain: never below the start of the current step (and never health). */
+    /** Growth after one drain: never a size-up, so never a step (and never health). */
     public static int leechDrain(int growth) {
-        int floor = TidePoolRules.growthFor(TidePoolRules.step(growth));
+        int floor = TidePoolRules.sizeFloor(growth);
         return Math.max(floor, growth - LEECH_DRAIN);
     }
 
@@ -175,9 +175,9 @@ public final class TidePoolLife {
         return creaturePvp;
     }
 
-    /** A drain on another player (a sucker with creature fighting on): never below the start of their step. */
+    /** A drain on another player (a sucker with creature fighting on): never a size-up. */
     public static int drainPlayer(int growth, int amount) {
-        int floor = TidePoolRules.growthFor(TidePoolRules.step(growth));
+        int floor = TidePoolRules.sizeFloor(growth);
         return Math.max(floor, growth - Math.max(0, amount));
     }
 

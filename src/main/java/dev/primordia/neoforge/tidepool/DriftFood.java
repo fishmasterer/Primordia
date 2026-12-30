@@ -43,12 +43,12 @@ public final class DriftFood {
     private DriftFood() {}
 
     /** How often each Spawnling's surroundings shed food, how far, and how many bits may be around it at once. */
-    static final int SHED_TICKS = 30, SHED_RANGE = 6, MAX_NEARBY = 10;
+    static final int SHED_TICKS = 40, SHED_RANGE = 6, MAX_NEARBY = 10;
     /** How far below the Spawnling shedding looks for food plants, so kelp on a deep seabed still feeds it. */
     static final int SHED_BELOW = 6;
     /** Hunger from one bit. */
     static final int PLANT_HUNGER = 1, MEAT_HUNGER = 2;
-    /** Meat bits a fish, squid or micro-swimmer leaves when a Spawnling kills it near you. */
+    /** Meat on a fish or squid, before {@link TidePoolRules#killBits}. */
     static final int MEAT_PER_KILL = 2;
     /** How far past its body a Spawnling reaches a bit to eat it, in blocks: forgiving at hatchling size in 3D. */
     static final double EAT_REACH = 0.4;
@@ -103,6 +103,7 @@ public final class DriftFood {
             filtered.get().remove(p.getUUID());
             food = food.eat(false);
             p.getFoodData().eat(PLANT_HUNGER, 0.3f);
+            p.heal(TidePoolRules.BITE_HEAL);
         }
         grow(p, d, SwimParts.FILTER_GROWTH, food);
         p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE,
@@ -116,6 +117,7 @@ public final class DriftFood {
         filterAt.get().remove(id);
         filtered.get().remove(id);
         toldFilter.get().remove(id);
+        hunted.get().remove(id);
     }
 
     // ---- shedding ------------------------------------------------------------------------------------------
@@ -173,25 +175,62 @@ public final class DriftFood {
         // A hunter that ate leaves the fish alone for a while.
         if (e.getSource().getEntity() instanceof MicroSwimmer hunter) hunter.fed();
         if (bleeds(e.getEntity())) {
-            if (byYou) meat(e.getEntity(), e.getEntity() instanceof MicroSwimmer m ? m.kind().meat : MEAT_PER_KILL, 0);
-            else meat(e.getEntity(), SCAVENGE_MEAT, SCAVENGE_LIFE);
+            // Your kill leaves food you can eat: a mouth for plants alone gets what the prey had grazed.
+            if (byYou) meat(e.getEntity(), TidePoolRules.killBits(e.getEntity() instanceof MicroSwimmer m ? m.kind().meat : MEAT_PER_KILL), 0,
+                    Forms.diet((ServerPlayer) e.getSource().getEntity()) != Diet.HERBIVORE);
+            else meat(e.getEntity(), SCAVENGE_MEAT, SCAVENGE_LIFE, true);
         }
         // The Old One pays its fighters itself (OldOne.beaten).
         if (e.getEntity() instanceof MicroSwimmer m && m.kind() != MicroSwimmers.Kind.OLD_ONE && e.getSource().getEntity() instanceof ServerPlayer p && TidePool.isSpawnling(p)
                 && !TidePoolRules.fullSize(TidePool.data(p).growth()))
         {
-            Progression.giveDna(p, m.kind().dna, TidePool.DNA_HUNT);
+            pay(p, m);
             findPart(p, m);
             // Killed by what it wears or knocked, not by a bite: that feeds it too, so a plant eater lives by its defences.
             if (WaterPowers.partHit()) growBy(p, TidePoolRules.PART_KILL_GROWTH, false);
             // A Leechling eaten gives back what it took.
             if (m.kind() == MicroSwimmers.Kind.LEECHLING) growBy(p, dev.primordia.core.tidepool.TidePoolLife.LEECH_GROWTH_BACK, false);
-            // Hunting together pays: teammates' Spawnlings close by get an assist share.
-            for (ServerPlayer o : p.serverLevel().getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(TidePoolRules.HUNT_SHARE_RANGE),
-                    o -> o != p && TidePool.isSpawnling(o) && !TidePoolRules.fullSize(TidePool.data(o).growth())
-                            && dev.primordia.neoforge.team.Teams.allied(p, o)))
-                Progression.giveDna(o, TidePoolRules.huntAssist(m.kind().dna), TidePool.DNA_HUNT);
         }
+        if (byYou && e.getEntity() instanceof MicroSwimmer m && m.kind() != MicroSwimmers.Kind.OLD_ONE)
+            MicroSwimmer.scatter((ServerPlayer) e.getSource().getEntity(), m);
+    }
+
+    /** The hunt DNA of each Spawnling since its last size-up, which the next one counts ({@link TidePoolRules#sizeDna}). */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, Integer>> hunted = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new java.util.HashMap<>()); // memory-only: hunt DNA since the last size-up
+
+    /** The DNA of a swimmer killed or driven off, once for each swimmer, whichever comes first. */
+    private static void pay(ServerPlayer p, MicroSwimmer m) {
+        if (!m.payOnce()) return;
+        Progression.giveDna(p, m.kind().dna, TidePool.DNA_HUNT);
+        hunted.get().merge(p.getUUID(), m.kind().dna, Integer::sum);
+        // Hunting together pays: teammates' Spawnlings close by get an assist share.
+        for (ServerPlayer o : p.serverLevel().getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(TidePoolRules.HUNT_SHARE_RANGE),
+                o -> o != p && TidePool.isSpawnling(o) && !TidePoolRules.fullSize(TidePool.data(o).growth())
+                        && dev.primordia.neoforge.team.Teams.allied(p, o)))
+            Progression.giveDna(o, TidePoolRules.huntAssist(m.kind().dna), TidePool.DNA_HUNT);
+    }
+
+    /**
+     * A hunter on this Spawnling was driven off by its spikes, poison, zap or looks, or shaken off its back: that pays what a
+     * kill does, the same DNA and as many bits of food, of the kind this Spawnling eats. An idle player earns nothing by it.
+     */
+    static void drivenOff(ServerPlayer p, MicroSwimmer m) {
+        if (!TidePoolRules.fullSize(TidePool.data(p).growth()) && WaterPowers.stillTicks(p) < IDLE_TICKS) {
+            pay(p, m);
+            meat(m, TidePoolRules.killBits(m.kind().meat), 0, eatsMeat(p));
+        }
+        MicroSwimmer.scatter(p, m);
+    }
+
+    /** A Spawnling that has held still this long (10 seconds) is not driving anything off. */
+    static final int IDLE_TICKS = 200;
+
+    /** Which food this Spawnling's kind is: what its mouth takes, or with a mouth for both what it has mostly eaten. */
+    static boolean eatsMeat(ServerPlayer p) {
+        Diet mouth = Forms.diet(p);
+        if (mouth == Diet.HERBIVORE || mouth == Diet.CARNIVORE) return mouth == Diet.CARNIVORE;
+        FoodLog food = TidePool.data(p).food();
+        return food.meat() > food.plant() || food.meat() == food.plant() && p.getRandom().nextBoolean();
     }
 
     /**
@@ -218,11 +257,11 @@ public final class DriftFood {
                 && v.level() instanceof ServerLevel;
     }
 
-    private static void meat(LivingEntity v, int n, int life) {
+    private static void meat(LivingEntity v, int n, int life, boolean meat) {
         ServerLevel level = (ServerLevel) v.level();
         if (level.getEntitiesOfClass(ServerPlayer.class, v.getBoundingBox().inflate(16), TidePool::isSpawnling).isEmpty()) return;
         for (int i = 0; i < n; i++) {
-            DriftMorsel m = spawn(level, v.position().add(0, v.getBbHeight() / 2, 0), true);
+            DriftMorsel m = spawn(level, v.position().add(0, v.getBbHeight() / 2, 0), meat);
             if (life > 0) m.setLife(life);
         }
     }
@@ -230,10 +269,19 @@ public final class DriftFood {
     // ---- eating ----------------------------------------------------------------------------------------------
 
     public static void eatNearby(ServerPlayer p) {
-        List<DriftMorsel> near = p.serverLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(EAT_REACH));
+        double pull = dev.primordia.neoforge.phone.PhoneCompass.on(p) ? TidePoolRules.PULL_PHONE : TidePoolRules.PULL;
+        List<DriftMorsel> near = p.serverLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(pull));
+        if (near.isEmpty()) return;
+        var reach = p.getBoundingBox().inflate(EAT_REACH);
+        Diet diet = Forms.diet(p);
+        boolean pulls = TidePool.inWater(p) && !Forms.isDowned(p);
         for (DriftMorsel m : near) {
             if (!m.isAlive()) continue;
-            if (!eat(p, m.isMeat())) return;
+            if (!reach.intersects(m.getBoundingBox())) {
+                if (pulls && diet.accepts(m.isMeat())) m.pull(p.getBoundingBox().getCenter());
+                continue;
+            }
+            if (!eat(p, m.isMeat())) continue;
             m.discard();
         }
     }
@@ -253,6 +301,7 @@ public final class DriftFood {
         // Food pays no DNA (TidePoolRules.PLANT_DNA and MEAT_DNA are 0): growth steps, kills and crawling ashore do.
         if (!TidePoolRules.fullSize(before) && (meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA) > 0)
             Progression.giveDna(p, meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA, TidePool.DNA_DRIFT);
+        if (!Forms.isDowned(p)) p.heal(TidePoolRules.BITE_HEAL);
         grow(p, d, meat ? TidePoolRules.MEAT_GROWTH : TidePoolRules.PLANT_GROWTH, d.food().eat(meat));
         return true;
     }
@@ -268,9 +317,34 @@ public final class DriftFood {
     private static void grow(ServerPlayer p, SpawnlingData d, int gain, FoodLog food) {
         int before = d.growth(), after = before + gain;
         TidePool.set(p, d.withGrowth(after).withFood(food));
-        for (int step : TidePoolRules.stepsReached(before, after)) grew(p, step);
+        int[] steps = TidePoolRules.stepsReached(before, after);
+        int size = TidePoolRules.size(after);
+        int sizes = size - TidePoolRules.size(before);
+        if (sizes > 0) {
+            Integer had = hunted.get().remove(p.getUUID());
+            int dna = TidePoolRules.sizeDna(had == null ? 0 : had) + (sizes - 1) * TidePoolRules.SIZE_DNA;
+            if (dna > 0) Progression.giveDna(p, dna, TidePool.DNA_GROWTH);
+        }
+        if (steps.length == 0 && sizes > 0) sizedUp(p, size);
+        for (int step : steps) grew(p, step);
         TidePool.syncProgress(p);
     }
+
+    /** A size-up inside a step ({@link TidePoolRules#SIZE_GROWTH}): a little bigger, with a ring of bubbles and a note, one higher each time. */
+    static void sizedUp(ServerPlayer p, int size) {
+        Forms.applyStats(p);
+        p.refreshDimensions();
+        ServerLevel level = p.serverLevel();
+        double r = p.getBbWidth() * 0.9 + 0.1, y = p.getY() + p.getBbHeight() / 2;
+        for (int i = 0; i < 10; i++) {
+            double a = Math.PI * 2 * i / 10, x = Math.cos(a), z = Math.sin(a);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE, p.getX() + x * r, y, p.getZ() + z * r, 0, x, 0.1, z, 0.12);
+        }
+        level.playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.35f, NOTES[Math.min(NOTES.length, TidePoolRules.sizeInStep(size)) - 1]);
+    }
+
+    /** The pitches of a step's size-ups: up a major pentatonic, ending below the chime of the step itself. */
+    private static final float[] NOTES = {0.84f, 0.94f, 1.06f, 1.26f, 1.41f};
 
     /** A growth step reached: bigger, DNA, new swim parts, and at full size the call to leave the pool, with every way out. */
     static void grew(ServerPlayer p, int step) {

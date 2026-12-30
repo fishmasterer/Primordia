@@ -14,7 +14,7 @@ public final class TidePoolRules {
     /** Growth steps from hatchling to full size. */
     public static final int STEPS = 5;
     /**
-     * Growth needed to finish each step, in order. 600 in all, about 100 plant or 150 meat morsels: with food always near (0.16 sea
+     * Growth needed to finish each step, in order. 600 in all, about 100 morsels of any kind: with food always near (0.16 sea
      * life) that is a 12 to 16 minute run, like Spore's cell stage.
      */
     private static final int[] GROWTH_PER_STEP = {60, 90, 120, 150, 180};
@@ -39,12 +39,80 @@ public final class TidePoolRules {
     public static final int CRAWL_OUT_DNA = 60;
 
     /**
-     * Growth from one plant morsel (kelp, seagrass, sea pickles) and one meat morsel (fish, micro-swimmers). A plant
-     * bit is worth more because it comes one at a time, while a kill drops 2 to 8 meat at once: at 4 each a plant
-     * eater needed about 190 bits against a meat eater's 40 to 60 kills (0.16.0 playtest: 216 plants to full size).
-     * At 6, a plant eater needs about 100.
+     * Growth from one plant morsel (kelp, seagrass, sea pickles) and one meat morsel (fish, micro-swimmers): the same, so
+     * every fifth bite is a size-up ({@link #SIZE_GROWTH}) whatever you eat, and about 100 bites are full size.
      */
-    public static final int PLANT_GROWTH = 6, MEAT_GROWTH = 4;
+    public static final int PLANT_GROWTH = 6, MEAT_GROWTH = 6;
+
+    // ---- the small size-ups --------------------------------------------------------------------------------
+    /*
+     * A growth step is up to 30 bites apart, a long time with nothing to show for it. So a Spawnling grows a little every
+     * five bites, 20 times to full size: 2, 3, 4, 5 and 6 times in the five steps, the last of each being the step itself.
+     */
+    /** Growth between two size-ups: five bites. Every step's growth is a whole number of these. */
+    public static final int SIZE_GROWTH = 30;
+
+    /** Size-ups a Spawnling with this much growth has had, 0 to {@link #sizes}. */
+    public static int size(int growth) {
+        return Math.max(0, Math.min(sizes(), growth / SIZE_GROWTH));
+    }
+
+    /** Size-ups from hatchling to full size. */
+    public static int sizes() {
+        return fullGrowth() / SIZE_GROWTH;
+    }
+
+    /** Which size-up of its growth step this one is, from 1: the note it plays, one higher each time through a step. */
+    public static int sizeInStep(int size) {
+        int s = 0;
+        while (s < STEPS - 1 && size * SIZE_GROWTH > growthFor(s + 1)) s++;
+        return size - growthFor(s) / SIZE_GROWTH;
+    }
+
+    /** The least growth that keeps the size reached. Nothing takes a size-up back, so none is ever earned twice. */
+    public static int sizeFloor(int growth) {
+        return size(growth) * SIZE_GROWTH;
+    }
+
+    /** Body height in blocks at this much growth: it goes up with each size-up, evenly from one step's to the next's. */
+    public static double heightAt(int growth) {
+        int s = step(growth);
+        if (s >= STEPS) return HEIGHT[STEPS];
+        double share = (sizeFloor(growth) - growthFor(s)) / (double) GROWTH_PER_STEP[s];
+        return HEIGHT[s] + (HEIGHT[s + 1] - HEIGHT[s]) * share;
+    }
+
+    /** The vanilla scale attribute value at this much growth. */
+    public static double scaleAt(int growth) {
+        return heightAt(growth) / 1.8;
+    }
+
+    /** Bits of food more than a swimmer's own that one you kill or drive off leaves, so a hunter grows as fast as a grazer. */
+    public static final int KILL_EXTRA = 4;
+
+    /** How many bits a swimmer killed or driven off by a Spawnling leaves. One that can't be eaten leaves none. */
+    public static int killBits(int own) {
+        return own <= 0 ? 0 : own + KILL_EXTRA;
+    }
+
+    /**
+     * DNA every size-up is worth. Hunting pays as it goes, so a size-up only adds what hunting since the last one fell short of
+     * ({@link #sizeDna}): a grazer is paid at a hunter's pace, and nobody is paid twice.
+     */
+    public static final int SIZE_DNA = 4;
+
+    /** The DNA a size-up adds for a Spawnling that has hunted this much of it since the last one. */
+    public static int sizeDna(int hunted) {
+        return Math.max(0, SIZE_DNA - Math.max(0, hunted));
+    }
+
+    /** Half-hearts a bite of food gives back. */
+    public static final float BITE_HEAL = 1f;
+
+    /** How near food is pulled into the mouth, in blocks past the body: further on a phone, where a thumb steers less finely. */
+    public static final double PULL = 0.9, PULL_PHONE = 1.8;
+    /** Blocks a tick that food is pulled at. */
+    public static final double PULL_SPEED = 0.16;
     /** DNA from one morsel: none since 0.16 (growth steps and kills pay instead), so plentiful food is no DNA farm. */
     public static final int PLANT_DNA = 0, MEAT_DNA = 0;
 
@@ -106,11 +174,11 @@ public final class TidePoolRules {
         return Math.max(0, m - 1);
     }
 
-    /** Growth lost when a Spawnling dies: a small cost, never below the start of its current step. */
+    /** Growth lost when a Spawnling dies: a small cost, never a size-up. */
     public static final int DEATH_GROWTH_LOSS = 20;
 
     public static int afterDeath(int growth) {
-        return Math.max(growthFor(step(growth)), growth - DEATH_GROWTH_LOSS);
+        return Math.max(sizeFloor(growth), growth - DEATH_GROWTH_LOSS);
     }
 
     // ---- playing together ------------------------------------------------------------------------------
@@ -174,7 +242,7 @@ public final class TidePoolRules {
         return Math.max(0, Math.min(1, (growth - lo) / (double) (hi - lo)));
     }
 
-    /** Body height in blocks at a step. Smoothly between steps would look like constant stretching, so it jumps. */
+    /** Body height in blocks at the start of a step ({@link #heightAt} between them). */
     public static double height(int step) {
         return HEIGHT[Math.max(0, Math.min(STEPS, step))];
     }
@@ -215,12 +283,12 @@ public final class TidePoolRules {
     }
 
     /**
-     * DNA a whole Tide Pool run pays: morsels (nothing since 0.16, food is everywhere), every step and crawling out,
-     * 210 in all. Kills add their hunt DNA on top, so a 12 to 16 minute run pays about 250 to 320, against 100 to 230
-     * for the same time on land (ROADMAP balance target of 400 to 700 an hour); the extra is the sea start's head start.
+     * DNA a whole Tide Pool run pays, whatever is eaten: every step, every size-up and crawling out, 290 in all. Hunting counts toward
+     * the size-ups ({@link #sizeDna}), so only a run of hard fights pays a little more. A hunter's run came to about this
+     * before, and a grazer's to 210. Land pays 100 to 230 in the same 12 to 16 minutes; the extra is the sea start's head start.
      */
     public static int expectedDna(int plantMorsels, int meatMorsels) {
-        int dna = plantMorsels * PLANT_DNA + meatMorsels * MEAT_DNA + CRAWL_OUT_DNA;
+        int dna = plantMorsels * PLANT_DNA + meatMorsels * MEAT_DNA + sizes() * SIZE_DNA + CRAWL_OUT_DNA;
         for (int s = 1; s <= STEPS; s++) dna += stepDna(s);
         return dna;
     }

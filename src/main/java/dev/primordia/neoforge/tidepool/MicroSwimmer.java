@@ -193,6 +193,37 @@ public class MicroSwimmer extends CreatureEntity {
         });
     }
 
+    /** Something was killed or driven off here by {@code p}: every small swimmer close by takes fright for a moment. */
+    public static void scatter(ServerPlayer p, MicroSwimmer from) {
+        int step = TidePool.data(p).step(), looks = TidePool.seenStep(p);
+        for (MicroSwimmer m : p.serverLevel().getEntitiesOfClass(MicroSwimmer.class, from.getBoundingBox().inflate(MicroSwimmers.SCATTER_RANGE),
+                m -> m != from && m.isAlive() && !m.isMate() && !m.isLatched() && !m.isStunned() && m.kind().flees(step, looks) && m.distanceTo(from) <= MicroSwimmers.SCATTER_RANGE)) {
+            m.scaredFrom = from.position();
+            m.scaredUntil = Math.max(m.scaredUntil, m.tickCount + MicroSwimmers.SCATTER_TICKS);
+        }
+    }
+
+    /** Whether its DNA has been paid, and the tick from which it leaves the water, once driven off. */
+    private boolean paid;
+    private int gone = Integer.MAX_VALUE;
+
+    /** True the first time only: a swimmer pays its DNA once, for being killed or for being driven off. */
+    boolean payOnce() {
+        boolean first = !paid;
+        paid = true;
+        return first;
+    }
+
+    /** A Spawnling it was hunting drove it off: it pays as a kill does, flees, and doesn't come back. */
+    public void drivenOff(ServerPlayer by) {
+        if (!isAlive() || isMate() || gone != Integer.MAX_VALUE || kind() == Kind.OLD_ONE) return;
+        gone = tickCount + MicroSwimmers.GONE_TICKS;
+        wary(MicroSwimmers.GONE_TICKS * 10);
+        scaredFrom = by.position();
+        scaredUntil = tickCount + MicroSwimmers.DRIVEN_TICKS;
+        DriftFood.drivenOff(by, this);
+    }
+
     /** It can't bite until this tick: a Spawnling's bite just landed on it. */
     private int flinchUntil;
 
@@ -362,7 +393,7 @@ public class MicroSwimmer extends CreatureEntity {
             Vec3 away = position().subtract(lastNipped);
             if (away.lengthSqr() > 1e-6) setDeltaMovement(away.normalize().scale(0.12));
         }
-        if (tickCount < scaredUntil && scaredFrom != null && isInWater()) {
+        if (tickCount < scaredUntil && scaredFrom != null && isInWater() && !isStunned() && !isChoking()) {
             Vec3 away = position().subtract(scaredFrom);
             if (away.lengthSqr() > 1e-6) setDeltaMovement(away.normalize().scale(0.14));
         }
@@ -376,8 +407,10 @@ public class MicroSwimmer extends CreatureEntity {
         }
         // A hunter breaks off from a Spawnling that shows what it fears (TidePoolLife.breaksOff).
         if (tickCount % 10 == 7 && getTarget() instanceof Player fp && TidePool.isSpawnling(fp) && distanceTo(fp) < dev.primordia.core.tidepool.TidePoolLife.FEAR_RANGE
-                && dev.primordia.core.tidepool.TidePoolLife.breaksOff(k, dev.primordia.neoforge.form.Forms.genome(fp).orElse(null)))
+                && dev.primordia.core.tidepool.TidePoolLife.breaksOff(k, dev.primordia.neoforge.form.Forms.genome(fp).orElse(null))) {
             wary(dev.primordia.core.tidepool.TidePoolLife.FEAR_TICKS);
+            if (fp instanceof ServerPlayer by) drivenOff(by);
+        }
         if (isChoking()) {
             // Gagging on spines: it hangs in the water, shaking, and coughs up bubbles.
             setDeltaMovement(getDeltaMovement().scale(0.5));
@@ -1152,7 +1185,8 @@ public class MicroSwimmer extends CreatureEntity {
             if (!Mates.wanted(mateOf, getUUID())) discard();
             return;
         }
-        if (level() instanceof ServerLevel s && s.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(32), TidePool::isSpawnling).isEmpty())
+        double reach = tickCount > gone ? MicroSwimmers.GONE_RANGE : 32;
+        if (level() instanceof ServerLevel s && s.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(reach), TidePool::isSpawnling).isEmpty())
             discard();
     }
 
