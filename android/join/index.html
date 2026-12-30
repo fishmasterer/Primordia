@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Join Primordia</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  body { background: #070D10; color: #F1EBDD; font: 17px/1.5 system-ui, sans-serif }
+  header { height: 170px; background: url(scene.png) 50% 100% / cover; image-rendering: pixelated; display: grid; place-items: center }
+  header img { width: 303px; height: 90px; image-rendering: pixelated }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 20px 48px; display: grid; gap: 28px }
+  section { display: grid; gap: 12px }
+  h1 { font-size: 26px; line-height: 1.2 } h2 { font-size: 19px; color: #E9C46A }
+  a.go, button { display: block; width: 100%; min-height: 54px; padding: 12px; border: 0; border-radius: 4px; background: #E9C46A; color: #2A1B05;
+    font: 600 18px/30px system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer }
+  button.quiet { background: #14252A; color: #F1EBDD }
+  :focus-visible { outline: 3px solid #5CE1CF; outline-offset: 2px }
+  input { width: 100%; min-height: 54px; padding: 10px 14px; border: 2px solid #1B7F73; border-radius: 4px; background: #0D191D; color: inherit; font: inherit }
+  .note { color: #B9C4BF; font-size: 15px } .say { color: #5CE1CF; min-height: 1.5em }
+  [hidden] { display: none !important }
+</style></head>
+<body>
+<header><img src="logo.png" alt="Primordia"></header>
+<main id="none" hidden>
+  <section><h1>You need an invite</h1><p>Ask your friend for their Primordia invite link and open it on your Android phone.</p></section>
+</main>
+<main id="join" hidden>
+  <h1>Join the game on your Android phone</h1>
+  <section><h2>1. Get the app</h2>
+    <a class="go" href="Primordia.apk" download>Download the app</a>
+    <p class="note">Open the file when it has downloaded. If Android asks, allow your browser to install apps, then come back to this page.</p></section>
+  <section><h2>2. Join</h2>
+    <label for="name">Your name, so your friend can tell who joined</label>
+    <input id="name" maxlength="30" autocomplete="given-name" enterkeyhint="done">
+    <button id="open">Join the game</button>
+    <button id="copy" class="quiet">Copy invite instead</button>
+    <p class="say" id="said" role="status"></p></section>
+</main>
+<main id="make" hidden>
+  <h1>Make your invite link</h1>
+  <section><label for="key">Paste the key from Tailscale</label>
+    <input id="key" type="password" autocomplete="off" spellcheck="false">
+    <button id="link">Copy invite link</button>
+    <p class="say" id="made" role="status"></p>
+    <p class="note">The key stays in this browser until you send the link. Send it only to people you want to play with.</p></section>
+</main>
+<script>
+// The invite sits after the # of the address, which browsers never send to the server this page comes from.
+const $ = id => document.getElementById(id);
+const COMPUTER = /^100\.\d{1,3}\.\d{1,3}\.\d{1,3}:\d{1,5}$/, KEY = /^tskey-auth-[A-Za-z0-9-]{1,200}$/;
+let computer, key;
+function start() {
+  const f = new URLSearchParams(location.hash.slice(1));
+  computer = f.get("c") || ""; key = f.get("k") || "";
+  const known = COMPUTER.test(computer), page = known && f.has("make") ? "make" : known && KEY.test(key) ? "join" : "none";
+  for (const p of ["none", "join", "make"]) $(p).hidden = p !== page;
+  if (f.get("n")) $("name").value = f.get("n");
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+}
+function invite() {
+  const name = $("name").value.trim();
+  if (!name) { $("said").textContent = "Type your name first."; $("name").focus(); return null; }
+  return "primordia://join?" + new URLSearchParams({c: computer, k: key, n: name});
+}
+$("open").onclick = () => {
+  const to = invite();
+  if (!to) return;
+  $("said").textContent = "";
+  location.href = to;
+  setTimeout(() => { if (!document.hidden) $("said").textContent = "Nothing opened? Install the app first. If it's installed, copy the invite and paste it in the app."; }, 2000);
+};
+$("copy").onclick = async () => {
+  const to = invite();
+  if (to) $("said").textContent = await copy(to) ? "Copied. Open Primordia and tap Paste invite." : "This browser didn't allow copying. Open this link in Chrome.";
+};
+$("link").onclick = async () => {
+  const k = $("key").value.trim();
+  if (!KEY.test(k)) { $("made").textContent = "That isn't a Tailscale auth key. It starts with tskey-auth-."; return; }
+  const to = location.href.split("#")[0] + "#" + new URLSearchParams({c: computer, k});
+  const done = await copy(to);
+  $("made").textContent = done ? "Copied. Paste it into a message to your friends." : "This browser didn't allow copying. Try another browser.";
+  if (done) $("key").value = "";
+};
+addEventListener("hashchange", start);
+start();
+</script></body></html>

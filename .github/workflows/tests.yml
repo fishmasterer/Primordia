@@ -17,6 +17,7 @@ on:
       - '!**.md'
       - '!docs/**'
       - '!tools/**'
+      - '!android/**' # the phone app, which the mod does not know of
       - '!.gitignore'
       - 'docs/glossary.md' # CoreTests checks it against the code
   schedule:
