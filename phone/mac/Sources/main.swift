@@ -85,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         checkTailscale()
         // Also how it recovers when Tailscale or the network goes away and comes back.
         Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.checkTailscale() }
+        Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { _ in SharedWorld.keepCopies() }
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self else { return }
             power.update(streaming: streaming, phones: phoneGames)

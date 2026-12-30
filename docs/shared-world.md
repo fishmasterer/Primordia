@@ -18,6 +18,7 @@ finds it open wider stops it. That is also why it can take players at their word
 | `stop` | Saves and stops |
 | `status` | One line of JSON, below |
 | `backup`, `backups`, `restore <name>` | Only while it is stopped. A restore first backs up the world as it is |
+| `live-backup` | A backup while it runs and people play |
 | `limit-test --mod <jar> [players]`, `limit-test-stop` | The limit test, below |
 
 It exits with 0 when it worked, 1 when it failed, 2 for wrong use, 3 when it isn't set up, 4 when it must be stopped first, and says why
@@ -32,7 +33,11 @@ server writes it (`phone/SharedWorld`), so nobody needs to read its log.
 is stopping waits and starts it again.
 
 **Saves.** The game saves every 5 minutes and on stopping. A backup of the whole world is made at each start if anybody has played since the
-last one, and the 12 newest are kept. If a backup can't be made, the world isn't started.
+last one, and the 12 newest are kept. If a backup can't be made, the world isn't started. While it is
+played, Primordia Link makes a `live-backup` every 30 minutes and once when the last player has left, and keeps the 12 newest of those
+(`played-….tar.gz`) besides. The server is asked over its console, a pipe at `console` in the folder, to save and then hold still while the
+world is cloned, which takes a moment; packing comes after. Tried by `phone/test/worldcopies.sh`. Lines for the console can also be written
+to the pipe by hand, such as an operator's commands.
 
 ## Joining
 

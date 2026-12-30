@@ -25,6 +25,23 @@ enum SharedWorld {
         let why = words.split(separator: "\n").last.map { String($0.prefix(160)) } ?? ""
         return p.terminationStatus == 3 ? "The shared world has not been set up on the Mac yet." : "The shared world did not start. \(why)"
     }
+
+    // MARK: copies while it is played
+    private static let copying = DispatchQueue(label: "shared world copies", qos: .utility)
+    nonisolated(unsafe) private static var copies = WorldCopies() // on `copying` only
+    /// Called every now and then. Copies the world when it is time.
+    static func keepCopies() {
+        copying.async {
+            guard let n = WorldCopies.players(folder.appendingPathComponent("status.json")), copies.due(players: n) else { return }
+            let p = Process(), said = Pipe(); p.executableURL = URL(fileURLWithPath: "/bin/bash")
+            p.arguments = [Bundle.main.resourceURL!.appendingPathComponent("shared-world.sh").path, "live-backup"]
+            p.environment = ProcessInfo.processInfo.environment.merging(["PRIMORDIA_SHARED_DIR": folder.path]) { $1 }
+            p.standardOutput = said; p.standardError = said; p.standardInput = FileHandle.nullDevice
+            do { try p.run() } catch { log("shared world: could not copy: \(error.localizedDescription)"); return }
+            let words = String(decoding: said.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).split(separator: "\n").joined(separator: " "); p.waitUntilExit()
+            log("shared world: \(p.terminationStatus == 0 ? "copy" : "no copy (\(p.terminationStatus))") \(words)")
+        }
+    }
 }
 
 /// The one world somebody who plays alone goes straight into: the one played last, or a new one.

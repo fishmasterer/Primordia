@@ -7,6 +7,7 @@
 #   shared-world.sh stop                                        saves and stops it
 #   shared-world.sh status                                      one line of JSON
 #   shared-world.sh backup | backups | restore <name>           only while it is stopped
+#   shared-world.sh live-backup                                 the same while it runs and people play
 #   shared-world.sh limit-test --mod <jar> [players]            another, throwaway world for the limit test
 #   shared-world.sh limit-test-stop
 #
@@ -21,13 +22,13 @@ MEMORY="${PRIMORDIA_SHARED_MEMORY:-4G}"
 IDLE="${PRIMORDIA_SHARED_IDLE:-300}"     # seconds with nobody in before it stops by itself; 0 never
 VIEW="${PRIMORDIA_SHARED_VIEW:-8}"         # chunks of land each player sees; the Mac's graphics chip is what runs out first
 SIMULATION="${PRIMORDIA_SHARED_SIMULATION:-6}" # chunks round each player in which creatures live
-KEEP="${PRIMORDIA_SHARED_KEEP:-12}"      # backups
+KEEP="${PRIMORDIA_SHARED_KEEP:-12}"      # backups from starts, and as many again made while people played
 PATIENCE="${PRIMORDIA_SHARED_PATIENCE:-600}" # seconds a start may take; a new world takes longest
 
 say() { echo "$*" >&2; }
 fail() { say "$1"; exit "${2:-1}"; }
 
-places() { SERVER="${DIR:?}/server"; BACKUPS="${DIR:?}/backups"; STATUS="${DIR:?}/status.json"; PIDFILE="${DIR:?}/pid"; LOCK="${DIR:?}/lock"; }
+places() { SERVER="${DIR:?}/server"; BACKUPS="${DIR:?}/backups"; STATUS="${DIR:?}/status.json"; CONSOLE="${DIR:?}/console"; PIDFILE="${DIR:?}/pid"; LOCK="${DIR:?}/lock"; }
 case "$DIR" in /*/*) ;; *) fail "PRIMORDIA_SHARED_DIR must be a whole path, not at the top of the disk." 2;; esac
 places
 
@@ -127,6 +128,59 @@ backup() {
   echo "$name"
 }
 
+# A line for the server's console. Without a pipe, or with nobody at its other end (a server from before this), nothing is said.
+tell() { [ -p "$CONSOLE" ] && [ -e "$DIR/console-$1" ] && echo "$2" 1<>"$CONSOLE"; }
+# Waits up to $2 seconds for a server's line like $1 in what the log has got since byte $3.
+heard() {
+  local i=0
+  while [ $i -lt $(($2 * 5)) ]; do
+    tail -c "+$(($3 + 1))" "$SERVER/logs/latest.log" 2>/dev/null | grep -q "$1" && return 0
+    sleep 0.2; i=$((i + 1))
+  done
+  return 1
+}
+size_of() { wc -c < "$1" 2>/dev/null | tr -d ' ' || echo 0; }
+# Every file of the world with its time and size: the same twice means nothing was written in between.
+as_it_is() {
+  case "$(uname)" in Darwin) set -- -f '%Fm %z %N';; *) set -- -c '%.9Y %s %n';; esac
+  (cd "$SERVER/world" && find . -type f ! -name session.lock -exec stat "$@" {} + 2>/dev/null) | sort
+}
+
+# The world as it is, while the server runs. The server is asked to write everything down and then nothing until it is copied. Copying makes clones,
+# so that takes a moment and not the time to pack. A server that can't be asked is copied between two of its own writes, as its last save left it.
+live_backup() {
+  local pid name before from asked="" i old
+  still="" # not local: what tidies up at the end needs it
+  lock
+  pid="$(running)" || fail "The shared world isn't running: use backup." 4
+  grep -q '"state":"ready"' "$STATUS" 2>/dev/null || fail "The shared world isn't ready." 4
+  mkdir -p "$BACKUPS"
+  for old in "${BACKUPS:?}"/copying.*; do [ -d "$old" ] && rm -rf "${old:?}"; done # left by a copy that was cut short
+  still="$(mktemp -d "$BACKUPS/copying.XXXXXX")" || fail "No room for a copy."
+  # Whatever happens, the server writes again and nothing is left lying about.
+  trap 'tell "$pid" save-on; rm -rf "${still:?}"; unlock' EXIT; trap 'exit 1' INT TERM HUP
+  from="$(size_of "$SERVER/logs/latest.log")"
+  if tell "$pid" save-off && tell "$pid" "save-all flush" && heard ': Saved the game' 60 "$from"; then asked=yes; fi
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    before="$(as_it_is)"
+    rm -rf "${still:?}/world"
+    cp -Rpc "$SERVER/world" "$still/world" 2>/dev/null || { rm -rf "${still:?}/world"; cp -Rp "$SERVER/world" "$still/world"; }
+    [ -f "$still/world/level.dat" ] && [ "$before" = "$(as_it_is)" ] && break
+    [ "$i" = 10 ] && fail "The world kept changing while it was copied."
+    sleep 3
+  done
+  tell "$pid" save-on
+  trap 'rm -rf "${still:?}"; unlock' EXIT
+  for old in "$still"/world/level.dat "$still"/world/playerdata/*.dat "$still"/world/data/*.dat; do
+    [ -f "$old" ] && { gzip -t < "$old" 2>/dev/null || fail "The copy has a broken file, so it wasn't kept: ${old#"$still"/}"; }
+  done
+  name="played-$(date +%Y-%m-%d-%H%M%S).tar.gz"
+  nice -n 15 tar -czf "$still/new.part" -C "$still" world && tar -tzf "$still/new.part" >/dev/null && mv "$still/new.part" "$BACKUPS/$name" || fail "The copy couldn't be packed. Is the disk full?"
+  ls -t "$BACKUPS"/played-*.tar.gz | tail -n +$((KEEP + 1)) | while IFS= read -r old; do rm -f "${old:?}"; done
+  [ -n "$asked" ] || say "The server couldn't be asked to hold still, so this is the world as it last saved it."
+  echo "$name"
+}
+
 setup() {
   local mod="" eula="" java jar
   while [ $# -gt 0 ]; do case "$1" in
@@ -177,9 +231,13 @@ start() {
   rm -f "${STATUS:?}"
   cd "$SERVER" || exit 1
   # shellcheck disable=SC2086
+  # Its console is a pipe that is held open at both ends: with nobody writing it would count as closed.
+  rm -f "${DIR:?}"/console "${DIR:?}"/console-*
+  mkfifo "$CONSOLE" || fail "The server's console couldn't be made."
   nohup "$java" -Xms1G "-Xmx$MEMORY" "-Dprimordia.shared=$STATUS" "-Dprimordia.shared.idle=$IDLE" ${EXTRA:-} \
-    "@libraries/net/neoforged/neoforge/$NEOFORGE/unix_args.txt" nogui > "$DIR/server.log" 2>&1 < /dev/null &
+    "@libraries/net/neoforged/neoforge/$NEOFORGE/unix_args.txt" nogui > "$DIR/server.log" 2>&1 0<> "$CONSOLE" &
   pid=$!
+  touch "$DIR/console-$pid"
   echo "$pid" > "$PIDFILE"
   while [ $i -lt "$PATIENCE" ]; do
     if grep -q '"state":"ready"' "$STATUS" 2>/dev/null; then
@@ -274,9 +332,10 @@ case "$what" in
   stop) stop;;
   status) status;;
   backup) lock; running >/dev/null && fail "Stop the shared world first." 4; backup "";;
+  live-backup) live_backup;;
   backups) ls -t "$BACKUPS" 2>/dev/null | grep '\.tar\.gz$' || true;;
   restore) restore "$@";;
   limit-test) limit_test "$@";;
   limit-test-stop) DIR="${DIR:?}/limit-test"; places; stop;;
-  *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2;;
+  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2;;
 esac
