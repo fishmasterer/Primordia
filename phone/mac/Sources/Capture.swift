@@ -3,10 +3,10 @@ import AVFoundation
 import CoreVideo
 import ScreenCaptureKit
 
-/// How sharp the stream is: lines from top to bottom, pictures a second, the most it may use, and below what it is not worth having.
+/// How sharp the stream is: lines from top to bottom at most, pictures a second, the most it may use, and below what it is not worth having.
 enum Level: String, CaseIterable {
     case saver, balanced, sharp
-    var lines: Int { [.saver: 540, .balanced: 720, .sharp: 1200][self]! }
+    var lines: Int { [.saver: 540, .balanced: 720, .sharp: 1330][self]! }
     var fps: Int { self == .saver ? 30 : 60 }
     var most: Int { [.saver: 2_000_000, .balanced: 8_000_000, .sharp: 14_000_000][self]! }
     var least: Int { [.saver: 0, .balanced: 1_200_000, .sharp: 3_000_000][self]! }
@@ -99,7 +99,7 @@ final class WindowSource: NSObject, MediaSource, SCStreamOutput, SCStreamDelegat
         c.width = size.0; c.height = size.1
         c.sourceRect = CGRect(x: 0, y: target.titleBar, width: target.content.width, height: target.content.height)
         c.pixelFormat = kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
-        c.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(level.fps)); c.queueDepth = 5
+        c.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(level.fps)); c.queueDepth = 5; c.captureResolution = .best
         c.showsCursor = true; c.ignoreShadowsSingleWindow = true; c.scalesToFit = true
         c.capturesAudio = true; c.sampleRate = 48000; c.channelCount = 2; c.excludesCurrentProcessAudio = false
         return c

@@ -79,11 +79,12 @@
   .sheet .row { display: flex; align-items: center; justify-content: space-between; min-height: calc(24 * var(--p)); }
   .sheet .row .btn { min-width: calc(62 * var(--p)); min-height: calc(22 * var(--p)); border-width: calc(5 * var(--p)); padding: 0 calc(2 * var(--p)); }
   .sheet .well { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; margin: calc(3 * var(--p)) 0 calc(5 * var(--p)); color: var(--muted); }
+  #s4 { grid-column: 1 / -1; } #s4:empty { display: none; }
   .sheet .well b { display: block; font: calc(12 * var(--p))/calc(14 * var(--p)) "Primordia Title", system-ui; color: var(--text); }
   .sheet .ends { display: flex; gap: calc(4 * var(--p)); } .sheet .ends .btn { flex: 3; padding: 0; } .sheet .ends .gold { flex: 6; } .sheet .ends .asked { flex: 6; }
   #online { color: var(--muted); text-align: right; overflow-wrap: anywhere; min-width: 0; }
   /* Low screens have no room for both. */
-  @media (max-height: 350px) { #orow:not([hidden]) ~ .well { display: none; } }
+  @media (max-height: 370px) { #orow:not([hidden]) ~ .well { display: none; } }
   #csheet .row .btn { min-width: calc(84 * var(--p)); } #how { color: var(--muted); min-height: calc(24 * var(--p)); }
   #note { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 14px); transform: translateX(-50%); width: max-content; max-width: min(calc(200 * var(--p)), 92vw); padding: 0 calc(4 * var(--p)); text-align: center; pointer-events: none; }
   #spark { position: fixed; width: 3px; height: 3px; margin: -1px; pointer-events: none; color: var(--teal); background: var(--cream); opacity: 0;
@@ -199,7 +200,7 @@
     <div class="row"><span>Sound</span><button id="sound" class="btn ui" aria-pressed="true">On</button></div>
     <div class="row" id="qrow" hidden><span>Picture</span><button id="quality" class="btn ui">Auto</button></div>
     <div class="row" id="lrow" hidden><span>Controls</span><button id="tocontrols" class="btn ui">Change</button></div>
-    <div class="well ui"><span><b id="s1">-</b>Delay</span><span><b id="s2">-</b>Frames</span><span><b id="s3">-</b>GB/hour</span></div>
+    <div class="well ui"><span><b id="s1">-</b>Delay</span><span><b id="s2">-</b>Frames</span><span><b id="s3">-</b>GB/hour</span><span id="s4"></span></div>
     <div class="ends"><button id="stop" class="btn ui">Stop</button><button id="back" class="btn gold ui">Keep playing</button></div>
   </div>
 </div>

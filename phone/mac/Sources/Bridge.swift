@@ -56,9 +56,12 @@ final class Bridge {
             if done || e != nil || rest.count > 1 << 20 { log("game bridge \(port): ended done=\(done) error=\(e.map { "\($0)" } ?? "-") waiting=\(rest.count)"); close() } else { read(c) }
         }
     }
+    /// The phone keeps nothing pressed, and nothing more of it gets through.
+    func shut() { letGo(); closed = true }
+    private var closed = false
     /// From the phone.
     func pass(_ m: [String: Any]) {
-        guard up, let t = m["t"] as? String, Self.passed.contains(t) else { return }
+        guard up, !closed, let t = m["t"] as? String, Self.passed.contains(t) else { return }
         if t == "key", let id = m["id"] as? String { if m["down"] as? Bool == true { down.insert(id) } else { down.remove(id) } }
         if t == "ptr" { pointer = ["down", "move"].contains(m["p"] as? String) ? m : nil }
         write(m)

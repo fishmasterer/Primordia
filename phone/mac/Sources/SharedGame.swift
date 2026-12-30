@@ -25,6 +25,31 @@ enum SharedWorld {
     }
 }
 
+/// The one world somebody who plays alone goes straight into: the one played last, or a new one.
+enum SoloWorld {
+    private static let one = DispatchQueue(label: "making worlds")
+    static func latest(_ saves: URL) -> String? {
+        let all = (try? FileManager.default.contentsOfDirectory(at: saves, includingPropertiesForKeys: nil)) ?? []
+        func played(_ u: URL) -> Date? { (try? FileManager.default.attributesOfItem(atPath: u.appendingPathComponent("level.dat").path))?[.modificationDate] as? Date }
+        return all.compactMap { u in played(u).map { (u.lastPathComponent, $0) } }.max { $0.1 < $1.1 }?.0
+    }
+    /// Slow: not for the main queue. Nil when it went well, otherwise why not.
+    static func make(_ saves: URL, _ mod: URL) -> String? {
+        one.sync {
+            if latest(saves) != nil { return nil }
+            let p = Process(), said = Pipe(); p.executableURL = URL(fileURLWithPath: "/bin/bash")
+            p.arguments = [Bundle.main.resourceURL!.appendingPathComponent("make-world.sh").path, SharedWorld.folder.path, mod.path, saves.path]
+            p.environment = ProcessInfo.processInfo.environment.merging(["PRIMORDIA_MAKING_PORT": isDev ? "47703" : "47702"]) { $1 }
+            p.standardOutput = FileHandle.nullDevice; p.standardError = said; p.standardInput = FileHandle.nullDevice
+            do { try p.run() } catch { return "A new world could not be made." }
+            p.waitUntilExit()
+            if p.terminationStatus == 0 { log("solo world: made one in \(saves.path)"); return nil }
+            log("solo world: \(p.terminationStatus) \(String(decoding: said.fileHandleForReading.availableData, as: UTF8.self))")
+            return p.terminationStatus == 3 ? "The shared world has not been set up on the Mac yet, and new worlds are made with it." : "A new world could not be made."
+        }
+    }
+}
+
 /// One player's copy of the game, in the shared world or, for phones that do not own the main save, with worlds of its own. It has a folder of its own, takes the mod from the phone's own copy so that everybody
 /// has the same one, and starts without Prism Launcher, which can only open an instance once.
 final class SharedGame: Game {
@@ -34,7 +59,7 @@ final class SharedGame: Game {
     /// The folder of a phone's own save, nil in the shared world.
     let alone: String?
     /// The phone's width for its height, so the window opens in the right shape.
-    var shape = 16.0 / 9
+    var shape = 16.0 / 9, lines = 1200.0
     init(name: String, slot: Int, alone: String? = nil) { self.name = name; self.slot = slot; self.alone = alone }
 
     /// Letters, digits and underscores. The server knows players by their name alone.
@@ -54,13 +79,13 @@ final class SharedGame: Game {
     override var neverOpened: String { "The game did not open." }
 
     override func open() {
-        state = .starting(Date()); step = alone == nil ? "world" : nil
-        let folder = workFolder, port = bridgePort, alone = alone != nil, wide = Int((600 * shape / 2).rounded()) * 2, name = name
+        state = .starting(Date()); step = alone == nil ? "world" : SoloWorld.latest(workFolder.appendingPathComponent("saves")) == nil ? "making" : nil
+        let folder = workFolder, port = bridgePort, alone = alone != nil, wide = Int((lines / 2 * shape).rounded()), high = Int(lines / 2), name = name
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             var problem: String?, make: Process?
             if let mod = Self.mod() {
-                if !alone { problem = SharedWorld.start(mod) }
-                if problem == nil { do { make = try Self.prepare(folder, mod, name, port, alone, wide) } catch { log("shared game: \(error)"); problem = "The game could not be prepared on the Mac." } }
+                problem = alone ? SoloWorld.make(folder.appendingPathComponent("saves"), mod) : SharedWorld.start(mod)
+                if problem == nil { do { make = try Self.prepare(folder, mod, name, port, alone, wide, high) } catch { log("shared game: \(error)"); problem = "The game could not be prepared on the Mac." } }
             } else { problem = "The \(Game.instance) game copy is missing on the Mac." }
             DispatchQueue.main.async {
                 guard let self, case .starting = self.state else { return }
@@ -72,14 +97,14 @@ final class SharedGame: Game {
     }
 
     // MARK: starting it
-    private static func mod() -> URL? {
+    static func mod() -> URL? {
         let all = (try? FileManager.default.contentsOfDirectory(at: Game.folder.appendingPathComponent("minecraft/mods"), includingPropertiesForKeys: nil)) ?? []
         return all.first { $0.lastPathComponent.hasPrefix("primordia-") && $0.pathExtension == "jar" }
     }
     private static let prism = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("PrismLauncher")
     private struct Missing: Error { let what: String }
 
-    private static func prepare(_ d: URL, _ mod: URL, _ given: String, _ port: UInt16, _ alone: Bool, _ wide: Int) throws -> Process {
+    private static func prepare(_ d: URL, _ mod: URL, _ given: String, _ port: UInt16, _ alone: Bool, _ wide: Int, _ high: Int) throws -> Process {
         // A save of one's own keeps the name it began with: what a player owns there hangs on it.
         let name = alone ? (try? String(contentsOf: d.appendingPathComponent("name.txt"), encoding: .utf8)) ?? given : given
         let f = FileManager.default, solo = Game.folder.appendingPathComponent("minecraft"), mods = d.appendingPathComponent("mods"), jar = mods.appendingPathComponent(mod.lastPathComponent)
@@ -104,14 +129,14 @@ final class SharedGame: Game {
         let p = Process(), h = try FileHandle(forWritingTo: out)
         p.executableURL = try java(); p.currentDirectoryURL = d; p.standardOutput = h; p.standardError = h; p.standardInput = FileHandle.nullDevice
         // The same as Prism would run, with a name in place of an account.
-        let join = alone ? [] : ["--quickPlayMultiplayer", "127.0.0.1:\(SharedWorld.port)"]
+        let join = alone ? ["--quickPlaySingleplayer", SoloWorld.latest(d.appendingPathComponent("saves")) ?? ""] : ["--quickPlayMultiplayer", "127.0.0.1:\(SharedWorld.port)"]
         let start = ["-XstartOnFirstThread", "-Xmx3g", "-Xms512m", "-XX:+UnlockDiagnosticVMOptions", "-XX:-UseBASE64Intrinsics"] + Bridge.javaArguments(port)
         let game: [String] = [
             "-cp", try classPath().joined(separator: ":"), "io.github.zekerzhayard.forgewrapper.installer.Main",
             "--username", name, "--version", minecraft, "--gameDir", d.path, "--assetsDir", prism.appendingPathComponent("assets").path, "--assetIndex", "17",
             "--uuid", offlineID(name), "--accessToken", "0", "--userType", "legacy", "--versionType", "release",
             "--fml.neoForgeVersion", neoForge, "--fml.fmlVersion", "4.0.45", "--fml.mcVersion", minecraft, "--fml.neoFormVersion", "20240808.144430",
-            "--launchTarget", "forgeclient", "--width", "\(wide)", "--height", "600"]
+            "--launchTarget", "forgeclient", "--width", "\(wide)", "--height", "\(high)"]
         p.arguments = start + game + join
         return p
     }

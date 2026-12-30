@@ -23,6 +23,8 @@ class Game {
     var stays: Bool { Self.keepRunning }
     var changed: (() -> Void)?
     private(set) var pid: pid_t?
+    /// Opened by this app, not by hand.
+    var ours: Bool { pid != nil && pid == ownedPid }
     private(set) var closesAt: Date?
     private var launchAgain = false, asked = 0
 
@@ -63,6 +65,19 @@ class Game {
         guard Self.installed else { state = .failed("The \(Self.instance) game copy is missing on the Mac."); return }
         guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.prismID) != nil else { state = .failed("Prism Launcher is not installed on the Mac."); return }
         state = .starting(Date()); asked = 0
+        // Straight into a world. The first time there is none yet.
+        let saves = workFolder.appendingPathComponent("saves")
+        if SoloWorld.latest(saves) == nil, let mod = SharedGame.mod() {
+            step = "making"
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                let problem = SoloWorld.make(saves, mod)
+                DispatchQueue.main.async {
+                    guard let self, case .starting = self.state else { return }
+                    self.step = nil; if let problem { self.state = .failed(problem) } else { self.state = .stopped; self.open() }
+                }
+            }
+            return
+        }
         wasOpen = !NSRunningApplication.runningApplications(withBundleIdentifier: Self.prismID).isEmpty
         launch()
     }
@@ -73,7 +88,7 @@ class Game {
     private func launch() {
         listenForPhone()
         guard let prism = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.prismID) else { return }
-        let c = NSWorkspace.OpenConfiguration(); c.arguments = ["--launch", Self.instance]; c.createsNewApplicationInstance = true; c.activates = false
+        let c = NSWorkspace.OpenConfiguration(); c.arguments = ["--launch", Self.instance] + (SoloWorld.latest(workFolder.appendingPathComponent("saves")).map { ["--world", $0] } ?? []); c.createsNewApplicationInstance = true; c.activates = false
         NSWorkspace.shared.openApplication(at: prism, configuration: c) { [weak self] _, e in
             if let e { DispatchQueue.main.async { self?.state = .failed("Prism Launcher did not open: \(e.localizedDescription)") } }
         }

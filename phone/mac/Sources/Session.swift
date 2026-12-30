@@ -12,7 +12,7 @@ final class Session {
     private let standIn: StandInWindow, synthetic: Bool, game: Game?
     private var source: MediaSource?, target: Target?
     private let video = VideoEncoder(), audio = AudioEncoder(), input = Input(), bridge: Bridge
-    private var level = Level.balanced, choice = "auto", shape: Double?, resizes = 0
+    private var level = Level.balanced, choice = "auto", shape: Double?, lines = 1200.0, resizes = 0
     private var poorFor = 0, goodFor = 0, patience = 15, wentUp = Date.distantPast, sentLast = 0
     private let encodeQ = DispatchQueue(label: "encode", qos: .userInteractive), audioQ = DispatchQueue(label: "audio.encode", qos: .userInteractive)
     private var last: (CVPixelBuffer, CMTime)? // encodeQ
@@ -55,7 +55,11 @@ final class Session {
         standIn.onClick = { [weak self] p in self?.send(["t": "clicked", "x": p.x, "y": p.y]) }
         // Each side only hears what the other says, so either can be newer.
         bridge.onUp = { [weak self] up in self?.send(["t": "bridge", "up": up]) }
-        bridge.onMessage = { [weak self] m in self?.send(["t": "game", "m": m]) }
+        bridge.onMessage = { [weak self] m in
+            guard let self else { return }
+            if m["t"] as? String == "state", let w = m["world"] as? Bool { judge(fence.see(world: w, screen: m["screen"] as? String ?? "", at: Date()), m["screen"] as? String ?? "") }
+            send(["t": "game", "m": m])
+        }
         pickSource()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
     }
@@ -75,17 +79,18 @@ final class Session {
             send(["t": "pong", "c": num("c") ?? 0, "s": Date().timeIntervalSince1970 * 1000])
             if let r = num("rtt"), let b = num("best"), let l = num("lost"), let n = num("received") { adapt(rtt: r, best: b, lost: l, received: n, fps: num("fps") ?? 0) }
         case "tap":
-            guard let x = num("x"), let y = num("y"), var g = target else { return }
+            guard fenced == .fine, let x = num("x"), let y = num("y"), var g = target else { return }
             if let f = Target.currentFrame(g.id) { g.frame = f }
             if let why = input.tap(x, y, in: g) { send(["t": "tapFailed", "why": why]) }
         case "move":
-            guard let x = num("dx"), let y = num("dy"), abs(x) <= 1, abs(y) <= 1, var g = target else { return }
+            guard fenced == .fine, let x = num("dx"), let y = num("dy"), abs(x) <= 1, abs(y) <= 1, var g = target else { return }
             if let f = Target.currentFrame(g.id) { g.frame = f }
             input.move(x, y, in: g)
         case "report": log("phone: \(m.filter { $0.key != "v" && $0.key != "t" }.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))")
-        case "game": if let g = m["m"] as? [String: Any] { bridge.pass(g) }
+        case "game": if fenced == .fine, let g = m["m"] as? [String: Any] { bridge.pass(g) }
         case "picture":
             if let a = num("aspect"), a > 0, abs(min(max(a, 1.5), 2.3) - (shape ?? 0)) > 0.03 { shape = min(max(a, 1.5), 2.3); resizes = 0 }
+            if let p = num("px") { let l = Self.lines(p); if l != lines { lines = l; resizes = 0 } }
             if let c = m["choice"] as? String, c != choice || !pictureAsked { pictureAsked = true; choice = c; patience = 15; use(wanted) } else { tellLevel() }
         case "quality": if let q = num("max") { choice = "old"; use(q < 2_000_000 ? .saver : .balanced) } // pages from before "picture"
         case "bye": end("phone left")
@@ -95,6 +100,18 @@ final class Session {
         }
     }
 
+    private var fence = Fence(), fenced = Fence.Verdict.fine
+    /// The player left the world: its game closes and the phone goes back to its start screen. A game somebody opened by hand is left alone.
+    private func judge(_ v: Fence.Verdict, _ screen: String = "") {
+        guard let game, game.ours, !ended else { return }
+        if v != fenced { if v != .fine { bridge.letGo() }; fenced = v }
+        guard v == .out else { return }
+        log("fence\(game.tag): \(fence.entered ? "left the world" : "did not get into the world") (\(screen))")
+        bridge.shut()
+        send(["t": "left", "why": !fence.entered ? "failed" : screen == "DisconnectedScreen" ? "dropped" : "left"])
+        game.close("the player left the world")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.end("the player left the world") }
+    }
     /// Tells the phone what is going on: starting, playing, closed or failed.
     func sendState() {
         var m: [String: Any] = ["t": "state", "battery": Power.onBattery]
@@ -167,15 +184,20 @@ final class Session {
         level = l; video.setBitrate(min(max(video.bitrate, l.least * 2), l.most))
         source?.set(l); tellLevel()
     }
-    /// The game's window takes the phone's shape. 600 points are 1200 real lines on a Retina screen: a whole number of the game's
-    /// menu steps (240 lines), so menus keep their size and every pixel can be sent as it is drawn.
+    /// How many lines to draw for a phone with so many: the same, because the least bit of stretching on the phone makes every edge soft.
+    /// But the game's menus grow in steps of 240 lines. Where the last step is far away they would come out small, so those phones get 1200.
+    static func lines(_ px: Double) -> Double {
+        guard px.isFinite, px >= 960, px <= 1330 else { return 1200 }
+        return px / (px / 240).rounded(.down) <= 275 ? (px / 2).rounded() * 2 : 1200
+    }
+    /// The game's window takes the phone's shape. A point is two real lines on a Retina screen.
     /// 360 points are 720 lines: less to draw when the Mac has three games to run.
     private var points: Double { isDev ? Double(ProcessInfo.processInfo.environment["PRIMORDIA_POINTS"] ?? "") ?? usualPoints : usualPoints }
-    private var usualPoints: Double { ceiling == .sharp ? 600 : 360 }
+    private var usualPoints: Double { ceiling == .sharp ? lines / 2 : 360 }
     private func fitWindow(_ t: Target) -> Bool {
         guard let shape, bridge.up, !t.isStandIn, t.titleBar > 0, resizes < 3 else { return false }
-        let w = (points * shape / 2).rounded() * 2
-        guard abs(t.content.width - w) > 3 || abs(t.content.height - points) > 3 else { return false }
+        let w = (points * shape).rounded()
+        guard abs(t.content.width - w) > 0.5 || abs(t.content.height - points) > 0.5 else { return false }
         resizes += 1; Input.resize(t.pid, to: CGSize(width: w, height: points + t.titleBar), slot: Int(game?.bridgePort ?? Bridge.solo) - Int(Bridge.solo))
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.pickSource() }
         return true
@@ -245,6 +267,7 @@ final class Session {
         if Date().timeIntervalSince(lastHeard) > 2.5 { bridge.letGo() }
         if game?.pid != nil || isDev && ProcessInfo.processInfo.environment["PRIMORDIA_BRIDGE"] != nil { bridge.connect() }
         ticks += 1
+        judge(fence.verdict(at: Date()))
         if ticks % 2 == 0 || source == nil { pickSource() }
         sendState()
         encodeQ.async { [weak self] in

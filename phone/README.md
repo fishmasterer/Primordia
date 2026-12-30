@@ -65,7 +65,7 @@ Without HTTPS the address is the short name, such as `http://my-mac/`. Chrome re
 | Part | Choice |
 |---|---|
 | Window | The game from the "Primordia Phone" Prism instance, otherwise a Java window titled "Minecraft…". A test window with `--test-window` |
-| Capture | ScreenCaptureKit, up to 60 fps, 1200 lines high in the phone's own shape, with that game's sound. 720 or 540 lines on a weak link, or by choice on the phone |
+| Capture | ScreenCaptureKit, up to 60 fps, as many lines as the phone's screen has (960 to 1088, or 1200 to 1330; otherwise 1200) in the phone's own shape, because the least stretching on the phone makes every edge soft. With that game's sound. 720 or 540 lines on a weak link, or by choice on the phone |
 | Encoding | Hardware H.264 (VideoToolbox, low-latency mode), Opus sound |
 | Transport | WebRTC through [libdatachannel](https://github.com/paullouisageneau/libdatachannel), behind the `Transport` protocol |
 | Reachability | Web server on 127.0.0.1, published by name with `tailscale serve` while the app runs, and on the Mac's Tailscale address (port 8081), where only Tailscale addresses get an answer. `serve` would hide which phone calls there. Media goes over UDP bound to the same address. Never `funnel` |
@@ -87,6 +87,7 @@ The world runs on a server that only this Mac can reach (`127.0.0.1:47700`), sta
 PRIMORDIA_SHARED_DIR="$HOME/Library/Application Support/Primordia Link/Shared World" tools/shared-world/shared-world.sh setup --mod <the mod's jar> --accept-eula
 ```
 
+- A player stays in the world they picked. A solo game opens straight into its world: the one played last, or a new one, which `make-world.sh` makes with the shared world's server the first time. On the way out of a world (Save and Quit, Disconnect, a kick) the game closes and the phone is back at the start screen. The phone cannot reach the title screen, other worlds or servers. A game that somebody opened by hand on the Mac is left alone.
 - Three can play at once, solo included. With three, every picture steps down to 720 lines. A fourth is told that the Mac is full.
 - For two or more, Stage Manager has to be off: it shrinks every window but the one in front.
 
@@ -177,6 +178,12 @@ node --experimental-websocket phone/test/shots.mjs design picture-of-the-game.pn
 
 ```bash
 phone/test/players.sh
+```
+
+`test/fence` checks when a player counts as having left the world:
+
+```bash
+swiftc phone/mac/Sources/Fence.swift phone/test/fence/main.swift -o "$TMPDIR/fence" && "$TMPDIR/fence"
 ```
 
 `test/fake-game.py` stands in for the mod's side of the touch controls.

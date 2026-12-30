@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { open, sleep } from './browser.mjs';
 const [out, game] = process.argv.slice(2); mkdirSync(out, { recursive: true });
 const { cmd, js, url, close } = await open(game);
-const play = `wanted = true; $('start').hidden = true; video.poster = 'game.png'; showState({state:'playing'}); $('s1').textContent='52 ms'; $('s2').textContent='58'; $('s3').textContent='0.7'; $('qrow').hidden=false;`;
+const play = `wanted = true; $('start').hidden = true; video.poster = 'game.png'; showState({state:'playing'}); $('s1').textContent='52 ms'; $('s2').textContent='58'; $('s3').textContent='0.7'; $('s4').textContent='2442 x 1290, 12.1 Mbps, exact'; $('qrow').hidden=false;`;
 const named = { heavy: 'Heavy move', evade: 'Evade (tap to sidestep, hold to brace)', ability1: 'Ability 1 (Lunge)', ability2: 'Ability 2 (Roar)', ability3: 'Ability 3 (Dash)', style_ability: 'Play-style ability', actions: 'Action wheel (hold)', journal: 'Journal',
   boost: 'Boost a ship', cut_throttle: "Cut a ship's throttle", look_around: 'Look around without steering', dock: 'Dock with a ship, or undock', ship_power: 'Ship power, play for a city', give_up: 'Give up while downed (hold)' };
 const bridge = (kind, ctx, typing = false) => `controls.bridge(true); controls.receive(${JSON.stringify({ t: 'hello', keys: Object.entries(named).map(([k, name]) => ({ id: 'key.primordia.' + k, name })) })}); controls.receive(${JSON.stringify({ t: 'state', kind, ctx, typing, gui: { w: 427, h: 240 } })});`;

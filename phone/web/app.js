@@ -80,7 +80,7 @@ function showState(m) {
     case 'playing': wait(''); break;
     case 'starting': {
       const left = m.usual ? Math.ceil(m.usual - m.elapsed) : 0;
-      wait(m.step === 'world' ? 'Waking the shared world' : m.elapsed < 3 && mode === 'solo' ? 'Waking the launcher' : 'Opening Primordia', (left > 3 ? `About ${left} seconds` : m.step === 'world' ? 'The first time takes a few minutes' : 'Almost there') + (battery && '.' + battery), { progress: m.usual ? Math.min(0.97, m.elapsed / m.usual) : null }); break;
+      wait(m.step === 'world' ? 'Waking the shared world' : m.step === 'making' ? 'Making your world' : m.elapsed < 3 && mode === 'solo' ? 'Waking the launcher' : 'Opening Primordia', (left > 3 ? `About ${left} seconds` : m.step === 'world' ? 'The first time takes a few minutes' : 'Almost there') + (battery && '.' + battery), { progress: m.usual ? Math.min(0.97, m.elapsed / m.usual) : null }); break;
     }
     case 'closing': wait(mode === 'shared' ? 'Closing the game' : 'Saving your world', 'The game starts again by itself if you stay here.'); break;
     case 'closed': wait('Game closed', 'It was closed on your Mac.', { button: 'Play again', run: () => send('retry') }); break;
@@ -126,7 +126,7 @@ async function connect() {
   const mine = ++attempt;
   drop();
   try {
-    const offer = await post('/api/offer', mode === 'shared' ? { mode, name: player, phone, aspect: aspect() } : { mode, phone, aspect: aspect() });
+    const offer = await post('/api/offer', mode === 'shared' ? { mode, name: player, phone, aspect: aspect(), px: px() } : { mode, phone, aspect: aspect(), px: px() });
     if (mine !== attempt) return;
     const p = pc = new RTCPeerConnection();
     p.ontrack = e => {
@@ -187,6 +187,7 @@ function receive(m) {
     case 'problem': note(m.text, 0); break;
     case 'tapFailed':
       note(m.why === 'no-permission' ? 'Touch is off. On your Mac, open Primordia Link\'s menu and choose Allow Touch Control.' : 'Another window was in the way. Tap again.'); break;
+    case 'left': finish(m.why === 'failed' ? 'The world did not open. Try again.' : m.why === 'dropped' ? 'The shared world closed, or the connection to it broke' : mode === 'shared' ? 'You left the shared world' : 'Your world is saved', m.why === 'left' ? null : false); break;
     case 'replaced': finish('Another phone took over, or your Mac disconnected this one'); break;
   }
 }
@@ -224,7 +225,9 @@ function aspect() {
   const w = innerWidth, h = innerHeight, e = $('edge').getBoundingClientRect();
   return w > h ? +((w - 2 * Math.max(e.left, w - e.right, 0)) / h).toFixed(3) : 0;
 }
-function sendPicture() { showPicture(); send('picture', { choice, aspect: aspect() }); }
+/** Real pixels from top to bottom: drawn at exactly that many, nothing has to be stretched. */
+function px() { return innerWidth > innerHeight ? Math.round(innerHeight * devicePixelRatio) : 0; }
+function sendPicture() { showPicture(); send('picture', { choice, aspect: aspect(), px: px() }); }
 $('quality').addEventListener('click', () => {
   const all = Object.keys(PICTURE); choice = all[(all.indexOf(choice) + 1) % all.length];
   try { localStorage.picture = choice; } catch { /* private window */ } sendPicture();
@@ -298,10 +301,11 @@ async function everySecond() {
       audioSamples: a ? a.totalSamplesReceived : 0, audioPackets: a ? a.packetsReceived : 0, audioLost: a ? a.packetsLost : 0,
       audioConcealed: a ? a.concealedSamples : 0, audioEnergy: a ? +(a.totalAudioEnergy || 0).toFixed(5) : 0,
       still, repairs: repairs.join('+') || 'none', shown, paused: video.paused, ready: video.readyState, at: +video.currentTime.toFixed(1),
-      soundPaused: audio.paused, screen: `${innerWidth}x${innerHeight}`, ua: apple ? (navigator.userAgent.match(/OS ([\d_]+).*Version\/([\d.]+)/) || []).slice(1).join('/') : 'other',
+      soundPaused: audio.paused, screen: `${innerWidth}x${innerHeight}`, dpr: devicePixelRatio, box: Math.round(picture().h * devicePixelRatio), ua: apple ? (navigator.userAgent.match(/OS ([\d_]+).*Version\/([\d.]+)/) || []).slice(1).join('/') : 'other',
     };
     checkMoving(st.fps);
     $('s1').textContent = `${isTest && st.trueDelay !== null ? st.trueDelay : st.delay} ms`; $('s2').textContent = Math.round(st.fps); $('s3').textContent = (st.kbps * 0.00045).toFixed(1);
+    $('s4').textContent = video.videoWidth ? `${video.videoWidth} x ${video.videoHeight}, ${(st.kbps / 1000).toFixed(1)} Mbps${st.box === video.videoHeight ? ', exact' : ''}` : '';
     if (still >= 2) note('The picture is stuck. Fixing it.');
     if (++reports % 5 === 0) send('report', st);
   }

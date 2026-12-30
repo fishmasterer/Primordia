@@ -181,6 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // One game at a time for each phone: it may have gone from one to the other without a goodbye.
         for o in seats where o !== place && o.phone == phone { o.session?.end("the phone plays something else") }
         if let a = j["aspect"] as? Double, a.isFinite { (place.game as? SharedGame)?.shape = min(max(a, 1.5), 2.3) }
+        if let p = j["px"] as? Double { (place.game as? SharedGame)?.lines = Session.lines(p) }
         place.session = s; place.phone = phone; s.ceiling = ceiling
         s.onConnected = { [weak self] in guard let self else { return }; log("phone connected\(place.game?.tag ?? "")"); place.game?.retry(); share(); power.update(streaming: true); updateIcon() }
         s.onSource = { [weak self] n in place.source = n; self?.updateIcon() }
@@ -262,7 +263,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let its = s.label.map { "\($0)'s game" } ?? "The game"
         switch game.state {
         case .stopped: return s !== solo || seats.count > 1 ? nil : streaming ? "The game is closed" : problem == nil && info != nil && canRecord ? "The game opens when a phone connects" : nil
-        case .starting: return game.step == "world" ? "The shared world is starting" : "\(its) is starting"
+        case .starting: return game.step == "making" ? "A new world is being made" : game.step == "world" ? "The shared world is starting" : "\(its) is starting"
         case .closing: return "\(its) is saving and closing"
         case .failed(let why): return why
         case .running:
