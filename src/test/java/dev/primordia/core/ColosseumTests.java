@@ -139,7 +139,7 @@ public final class ColosseumTests {
 
     /** What asks whether a level is the apexes' world must not mean the colosseums' as well: that is {@code ArenaLevel.borrowed}. Sort a new caller before adding it here. */
     private static void everyCallerKnowsWhichWorldItMeans() {
-        Set<String> apexOnly = Set.of("form/Forms.java", "weapon/Weapons.java", "entity/CreatureEntity.java", "skill/Learning.java"), found = new HashSet<>();
+        Set<String> apexOnly = Set.of("form/Forms.java", "weapon/Weapons.java", "entity/CreatureEntity.java", "skill/Learning.java", "client/CompassHud.java"), found = new HashSet<>();
         Path src = Path.of("src/main/java/dev/primordia/neoforge");
         try (var files = Files.walk(src)) {
             for (Path f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
