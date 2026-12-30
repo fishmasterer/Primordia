@@ -23,7 +23,7 @@ on meanwhile, the player stays where they are, and being hit closes the page.
 
 | Page | What it looks at | What is there to do |
 | --- | --- | --- |
-| Nest | The Nest with up to six who live there round it, you before it, and what the last dawn brought on the ground | Evolve, sleep, New Generation (two presses), Make Home, grow it; a click on somebody opens them on Creatures |
+| Nest | The Nest with up to six who live there round it, you before it, and what the last dawn brought on the ground | Evolve, sleep, New Generation (two presses, or a page that asks on a phone), Make Home, grow it; a click on somebody opens them on Creatures |
 | Work | The Nest's ground from above, each resident with what it does | Pick one of the seven roles, click somebody to give it to them or to let them choose again, bring somebody from the pack or storage, let them all choose |
 | Creatures | The picked creature on a stage | Move it, let it go |
 | Stores | The Nest close by with what it keeps lying before it, and both sets of slots at the foot | Take and put; at a camp these are the Totem's three rows |

@@ -210,6 +210,7 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
             releaseArmedFor = selected;
             return;
         }
+        if (!Touch.meant(System.currentTimeMillis() - releaseArmedAt)) return;
         releaseArmedFor = null;
         PacketDistributor.sendToServer(new CreatureMovePayload(view.pos(), selected, place, OpenCreaturesPayload.WILD));
     }

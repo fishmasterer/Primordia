@@ -39,7 +39,7 @@ import java.util.stream.Collectors;
 /**
  * The Nest page: the real Nest with everybody who lives there round it and you before it, and what this morning brought on the ground
  * (docs/nest.md, "The Nest screen"). A click on a resident opens it on the Creatures page. Top left is how the Nest is doing, down the
- * right side Evolve and what else you can do, and at the foot what growing it takes. New Generation asks twice.
+ * right side Evolve and what else you can do, and at the foot what growing it takes. New Generation asks twice, on a phone on a page of its own.
  */
 public class NestScreen extends NestSceneScreen {
     private OpenNestPayload nest;
@@ -169,9 +169,13 @@ public class NestScreen extends NestSceneScreen {
         // The maps to the other apexes, from the first one dealt with until the Creature stage is left.
         if (nest.mine() && !nest.camp() && ClientState.apexDealt() && dev.primordia.core.stage.Stage.CREATURE.equals(dev.primordia.neoforge.form.Forms.get(minecraft.player).stage()))
             down(tip(FinePress.word(Tidepool.tr("nest.crown"), () -> JournalScreen.request(JournalScreen.Tab.CROWN)), Component.literal(Tidepool.tr("nest.crown.tip"))));
-        // A new generation can't be undone until it grows up: the first press only arms it.
+        // A new generation can't be undone until it grows up: the first press only arms it, and a finger, which taps twice by accident, is asked on a page of its own.
         boolean free = nest.seaBlocked().isEmpty();
         sea = down(tip(FinePress.word(Tidepool.tr(armed() ? "nest.sea.confirm" : "nest.sea"), () -> {
+            if (Touch.on()) {
+                ask();
+                return;
+            }
             if (!armed()) {
                 armedAt = System.currentTimeMillis();
                 rebuildWidgets();
@@ -193,6 +197,17 @@ public class NestScreen extends NestSceneScreen {
         double left = grow == null ? w - EDGE : Math.min(w - EDGE - grow.wide(), costEnd - costWide()) - 12;
         rows = goalRows(left - EDGE);
         room[0] = room[1] = left;
+    }
+
+    /** Its buttons wait a second, and Yes is not where the finger was. */
+    private void ask() {
+        Minecraft mc = Minecraft.getInstance();
+        var sure = new net.minecraft.client.gui.screens.ConfirmScreen(yes -> {
+            mc.setScreen(yes ? null : new NestScreen(nest));
+            if (yes) send(NestActionPayload.NEW_GENERATION);
+        }, Component.literal(Tidepool.tr("nest.sea.ask")), Component.literal(Tidepool.tr("nest.sea.ask.text")), Component.literal(Tidepool.tr("nest.sea.ask.yes")), Component.literal(Tidepool.tr("nest.sea.ask.no")));
+        mc.setScreen(sure);
+        sure.setDelay(20);
     }
 
     @Override

@@ -62,6 +62,11 @@ public final class Touch {
         return shown || PhoneBridge.connected();
     }
 
+    /** Whether a second press on something that asks twice is meant, this long after the first: two quick taps of a finger are one. */
+    public static boolean meant(long after) {
+        return !on() || after >= 800;
+    }
+
     /** Whether a tap stands for one with Shift held ({@link Slides#holdIsShift}). */
     public static boolean shift() {
         return shift;

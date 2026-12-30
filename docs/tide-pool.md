@@ -269,7 +269,7 @@ parts came across), so the carry-over is seen (cell-stage research, point 3). Th
 
 ## A new generation
 
-A creature-stage player can go back to the sea. The Nest screen's **New Generation** card (click twice to confirm)
+A creature-stage player can go back to the sea. The Nest screen's **New Generation** card (click twice to confirm; on a phone a page of its own asks)
 lays their body as an egg in the pool by their own Nest, and they hatch as a fed Spawnling of the same species, one
 generation on, with the species' colours. They grow up through the Tide Pool as usual and, at full size, leave by any of the
 three ways back into their own body. Another way than last time changes the element the species is born to, and adds
@@ -278,6 +278,7 @@ what the body lacks to live there (legs, a tail fin, or the sink's two parts). I
 in the Nest (or stays put if the Nest is full), since Spawnlings can't lead one. If the pool is gone when they
 respawn, they go straight back to their own body. The species record stays a land species with its land body
 throughout. Server config `newGenerations` (default on) turns it off.
+`/primordia generation undo <player>` (op) puts somebody who started one by accident back in their own body by their Nest.
 
 | Rule | From |
 | --- | --- |
