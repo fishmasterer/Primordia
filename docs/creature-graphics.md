@@ -20,6 +20,15 @@ creature stage graphics too? Not just the creature editor".
 - **Grass, flowers, bushes, saplings, crops and seagrass that bend** out of a body's way and swing back. A plant has four stems that are
   pushed one by one (`PlantLean`), and its pictures are cut into blades that bend over from the root (`PlantBend`), so it parts round a
   body and never tilts as one flat sheet. Bushes give way less than grass, and seagrass is slow to rise.
+- **Plants that stand in the view's way thin out and lean aside** (`LivePlants.clearView`), on your own screen only: in first person what stands
+  higher than your eyes within 3 blocks of them, all but gone within 1.7; from behind, what stands between the camera and your body, less and
+  less of it toward the body. A small body in tall grass sees where it goes and is as well hidden from others as before.
+- **From behind a small body the view stands over its back** (`client/SmallView`): up to a block higher than the game's own for the lowest eyes,
+  and as the game's from eyes 1.5 blocks up. Never into a block.
+- **Rearing up to look** (`core/anim/Lookout`, `form/Lookouts`): hold Rear up (Caps Lock, a button on the phone) and any body on land goes up on
+  its hind legs, front feet tucked in, and sways there, its head level and turning with the view; two legs stretch up on their toes, and no legs lift the front as a snake does. The eyes
+  really are higher, by what the body gives and the room over it, to 2.6 blocks at most. It walks at 0.4 of its pace like that. A blow, a
+  jump, a sprint, sneaking or water brings it down. Everyone near sees it. `./gradlew lookoutPreview` draws it on eight builds of body.
 - **Giants** (2.2 blocks wide and up) shake the view a little and bring leaves down.
 
 - **Effects of the mod's own** in place of the game's hearts, stars and puffs: bonds, notes in the singer's colour, threats, claw arcs,

@@ -53,6 +53,7 @@ final class PhoneButtons {
         for (KeyMapping k : PlayerFormClient.ABILITY) out.put(k, none);
         out.put(PlayerFormClient.HEAVY, none);
         out.put(PlayerFormClient.STYLE_ABILITY, none);
+        out.put(LookoutClient.LOOKOUT, new Button("", LookoutClient.usable(mc), LookoutClient.up(), 0));
         if (RhythmClient.active()) {
             for (var i : MusicRules.Instrument.values()) out.put(PlayerFormClient.ABILITY[i.ordinal()], new Button(tr(i.name()), true, false, 0));
             return out;

@@ -23,6 +23,7 @@ public final class Movement {
     static void register() {
         NeoForge.EVENT_BUS.addListener(Movement::size);
         Wings.register();
+        Lookouts.register();
     }
 
     /**
@@ -48,6 +49,7 @@ public final class Movement {
         BodyFit fit = Forms.fit(genome.get());
         double height = hitbox(p, old).height();
         double eye = Math.min(height * 0.95, fit.eyeHeight() * height / fit.height());
+        if (pose == Pose.STANDING) eye += Lookouts.rise(p, false); // up on its hind legs to look
         e.setNewSize(EntityDimensions.scalable((float) fit.width(), (float) height).withEyeHeight((float) eye)
                 .withAttachments(EntityAttachments.builder().attach(EntityAttachment.NAME_TAG, 0, old.height(), 0)));
     }

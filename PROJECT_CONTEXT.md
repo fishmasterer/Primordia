@@ -319,7 +319,8 @@ recap card at each stage change.
   (`neoforge/clock/WorldClock`, world data `primordia_clock`: game tick, day, repeating work, saved jobs, cooldowns).
   Add-on events are in `dev.primordia.api.event`; see `docs/events.md`.
 - Creatures in the world (`docs/creature-graphics.md`, `core/ground`, `neoforge/client/ground/Grounding`): shaped shadows, footprints, dust, wet and
-  muddy hides, glow on the ground, bending plants. Client only; the setting `creatureGraphics` turns it off.
+  muddy hides, glow on the ground, bending plants, and for small bodies plants out of the view's way, a higher view from behind and
+  rearing up to look (`core/anim/Lookout`, `form/Lookouts`: the one part of this the server knows). Client only otherwise; the setting `creatureGraphics` turns it off.
 - Space weapon parts and knocking creatures out: `docs/space-weapon-parts.md` (`core/companion/WeaponRules`, `neoforge/entity/Stuns`).
 
 ### No creature-part items (Sky's rule, 23 Dec 2026)

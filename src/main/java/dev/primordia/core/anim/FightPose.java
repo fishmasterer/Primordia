@@ -55,7 +55,9 @@ public record FightPose(double[] of, int key) {
         /** Out of its shell, which is then not drawn on it: 1 or 0. */
         BARE,
         /** Its legs drawn in against its body, as those of something dead: 0 to 1. */
-        FOLD
+        FOLD,
+        /** The head held level however the body under it is tipped, so that it looks where its owner does: 0 to 1. */
+        LEVEL
     }
 
     private static final int N = Ch.values().length;

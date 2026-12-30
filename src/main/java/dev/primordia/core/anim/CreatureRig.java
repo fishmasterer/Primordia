@@ -490,7 +490,9 @@ public final class CreatureRig {
         double turned = Math.toRadians(fight.get(FightPose.Ch.SPIN)); // a step goes towards the foe, whichever way it has turned
         Vec3 ahead = new Vec3(-step0 * Math.sin(turned), 0, over + step0 * Math.cos(turned));
         double up = fight.get(FightPose.Ch.LEAN), lean = Math.atan(reared(up) + (up - reared(up)) * fight.get(FightPose.Ch.FEET));
-        Vec3 about = lean == 0 || n == 0 ? new Vec3(0, bodyHeight, 0) : spinePoint(plan.legs().stream().mapToDouble(l -> l.leg().seg()).min().orElse(0.5));
+        // Without legs it can't rear about its hind feet: its hind end stays on the ground and the rest rises in a curve, as a snake's does.
+        boolean coils = n == 0 && lean > 0;
+        Vec3 about = coils ? spinePoint(COIL_FROM) : lean == 0 || n == 0 ? new Vec3(0, bodyHeight, 0) : spinePoint(plan.legs().stream().mapToDouble(l -> l.leg().seg()).min().orElse(0.5));
         int paws = fight.get(FightPose.Ch.PAW) * still <= 0.01 ? -1 : frontLeg(life.sleepSide());
         // With more than two legs the hindmost pair kicks, with two only one of them.
         double rearmost = plan.legs().stream().mapToDouble(l -> l.leg().seg()).min().orElse(0);
@@ -592,7 +594,7 @@ public final class CreatureRig {
             // It lies on its belly: a dip, a nod or a breath may tip it, but never press any of it into the ground.
             double under = 0;
             for (int i = 0; i <= 16; i++) {
-                Vec3 p = shape(tipped(spineAt(line, i / 16.0), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
+                Vec3 p = shape(tipped(spineAt(line, i / 16.0), about, coils ? lean * coil(i / 16.0) : lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead);
                 under = Math.max(under, terrain.lift() + terrain.slope() * p.z() + radiusAt(i / 16.0) - p.y() - (hop - crouch));
             }
             rise += under * onGround;
@@ -603,7 +605,7 @@ public final class CreatureRig {
         for (int i = 0; i <= 8; i++) {
             // A long neck is added after the body is shaped, so a turn or a slope does not fling its far end about.
             Vec3 raise = neckRaise(i / 8.0);
-            spine.add(shape(tipped(spineAt(line, i / 8.0).sub(raise), about, lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead).add(raise).add(down));
+            spine.add(shape(tipped(spineAt(line, i / 8.0).sub(raise), about, coils ? lean * coil(i / 8.0) : lean), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(ahead).add(raise).add(down));
         }
 
         List<LegPose> legs = new ArrayList<>();
@@ -646,6 +648,14 @@ public final class CreatureRig {
     private static double reared(double lean) { return lean <= 0.2 ? lean : 0.2 + 0.6 * (lean - 0.2); }
 
     private static double clampTo(double v, double most) { return Math.max(-most, Math.min(most, v)); }
+
+    /** Where along a legless body its rise begins, and how much of the whole lean a point of its spine has: none behind that, all of it near the head. */
+    public static final double COIL_FROM = 0.3;
+
+    public static double coil(double s) {
+        double k = Math.max(0, Math.min(1, (s - COIL_FROM) / 0.45));
+        return k * k * (3 - 2 * k);
+    }
 
     /** A point of the body turned nose up by an angle about another. */
     private static Vec3 tipped(Vec3 p, Vec3 about, double angle) {
