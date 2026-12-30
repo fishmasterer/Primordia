@@ -136,6 +136,8 @@ public final class DevShots {
     static final boolean HUD = "hud".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=siege}: the siege screen ({@link SiegeShots}). */
     static final boolean SIEGE = "siege".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=bossbars}: every apex's own health bar ({@link BossBarShots}). */
+    static final boolean BOSS_BARS = "bossbars".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=gate}: the screen before an apex's arena ({@link GateShots}). */
     static final boolean GATE = "gate".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=creatures}: the pack column and the Creatures screen ({@link CreaturesShots}). */
@@ -353,6 +355,10 @@ public final class DevShots {
         }
         if (CREATURES) {
             if (CreaturesShots.run(mc, tick)) mc.stop();
+            return;
+        }
+        if (BOSS_BARS) {
+            if (BossBarShots.run(mc, tick)) mc.stop();
             return;
         }
         if (GATE) {

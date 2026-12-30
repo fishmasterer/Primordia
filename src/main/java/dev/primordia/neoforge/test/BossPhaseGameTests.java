@@ -91,6 +91,21 @@ public final class BossPhaseGameTests {
 
     private static boolean near(double a, double b, double by) { return Math.abs(a - b) <= by; }
 
+    /** An apex's health and stagger bars say whose they are, so that a client draws its own bar with the stagger under it. */
+    @GameTest(template = "floor", batch = "apexBar", timeoutTicks = 100)
+    public static void anApexsBarsNameItsBody(GameTestHelper helper) {
+        var a = BossStuckGameTests.Arena.make(helper);
+        ServerPlayer near = a.player(7, 0, 7);
+        CreatureEntity boss = design(a, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "apex/swamp.json"));
+        helper.succeedWhen(() -> {
+            var bars = boss.bossBars();
+            helper.assertTrue(bars.size() == 2 && bars.stream().allMatch(b -> b.getPlayers().contains(near)), "Both bars show");
+            String mark = bars.get(1).getName().getStyle().getInsertion();
+            helper.assertTrue("mire".equals(dev.primordia.core.look.BossBarLook.body(bars.get(0).getName().getStyle().getInsertion())), "The health bar names its body");
+            helper.assertTrue(dev.primordia.core.look.BossBarLook.staggers(mark, bars.get(0).getId()), "The stagger bar names its health bar: " + mark);
+        });
+    }
+
     @GameTest(template = "floor", batch = "phaseRoar", timeoutTicks = 200)
     public static void aGiantRoarsAsItsSecondPhaseStarts(GameTestHelper helper) {
         var a = BossStuckGameTests.Arena.make(helper);
