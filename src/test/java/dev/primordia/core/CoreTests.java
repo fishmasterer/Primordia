@@ -1666,6 +1666,7 @@ public final class CoreTests {
             check("its front feet are off the ground", up.pose(30, 4).get(feet) == 1 && up.pose(30, 6).get(feet) == 1);
             check("two legs stretch up and lift no foot", up.pose(30, 2).get(feet) == 0 && up.pose(30, 2).get(lean) < 0.4 && up.pose(30, 2).get(dev.primordia.core.anim.FightPose.Ch.SINK) < 0);
             check("no legs lift no foot either", up.pose(30, 0).get(feet) == 0 && up.pose(30, 0).get(lean) > 1);
+            check("its head is held level, for its owner to turn", up.pose(30, 4).get(dev.primordia.core.anim.FightPose.Ch.LEVEL) > 0.99 && up.pose(30, 2).get(dev.primordia.core.anim.FightPose.Ch.LEVEL) > 0.99 && up.pose(30, 0).get(dev.primordia.core.anim.FightPose.Ch.LEVEL) > 0.99 && up.pose(0, 4).get(dev.primordia.core.anim.FightPose.Ch.LEVEL) == 0);
             check("it never stands still", up.pose(100, 4).get(lean) != up.pose(130, 4).get(lean));
             Genome four = gravelback();
             var rig = new dev.primordia.core.anim.CreatureRig(four, PARTS);

@@ -26,7 +26,7 @@ import java.util.UUID;
 public final class LookoutPreview {
     static final String[] NAMES = {"four legs", "two legs", "six legs", "no legs", "long neck", "wings and a tail", "short and stout", "long legs"};
     private static final dev.primordia.core.look.ArtLookup ART = RealParts.art();
-    static final int FROM = 16, TO = 106, END = 130;
+    static final int FROM = 16, TO = 136, END = 160;
 
     static Genome body(int i) {
         var p = new Paint[]{new Paint(0x3E7C8C, 0xE8D9A8, 0xD9573B, "stripes"), new Paint(0xB8662E, 0xF1E0B0, 0x3A2A1C, "spots"), new Paint(0x5E8C3A, 0xE6E08A, 0x2C3F1E, "stripes"),
@@ -92,7 +92,10 @@ public final class LookoutPreview {
                     LookPreview.Cam c = LookPreview.Cam.orbit(new Vec3(0, 0.8, 0), yaw, 10, 6.6, ox, oy, cw, ch);
                     r.clear(0x9CC7F0, 0xD7E8F7, c);
                     r.ground(c);
-                    r.creature(c, g[i], RealParts.PARTS, look[i], a[i].motion(k / 3f), 0, new FaceInput(0, 0, 0x5EEDL, false, false));
+                    // Up there it looks left, right, down and up, as a player does with the view.
+                    double at = t + k / 3.0 - FROM - 24, on = t >= FROM && t < TO ? Math.max(0, Math.min(1, at / 6)) : 0;
+                    double lookYaw = on * 0.85 * Math.sin(2 * Math.PI * at / 44), lookPitch = on * 0.45 * Math.sin(2 * Math.PI * at / 30);
+                    r.creature(c, g[i], RealParts.PARTS, look[i], a[i].motion(k / 3f), 0, new FaceInput(lookYaw, lookPitch, 0x5EEDL, false, false));
                 }
                 BufferedImage bi = new BufferedImage(r.w, r.h, BufferedImage.TYPE_INT_RGB);
                 bi.setRGB(0, 0, r.w, r.h, r.rgb, 0, r.w);

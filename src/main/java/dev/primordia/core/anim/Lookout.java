@@ -4,7 +4,7 @@ import dev.primordia.core.anim.FightPose.Ch;
 
 /**
  * Rearing up to look over the grass: a small body's own way to see far. It dips first, comes up a little too far and settles,
- * and then stands swaying with its front feet tucked in and its tail down behind as a prop. Two legs can't rear, so such a
+ * and then stands swaying with its front feet tucked in and its tail down behind as a prop. Its head stays level and turns as its owner looks. Two legs can't rear, so such a
  * body stretches up on its toes with its arms out; one without legs lifts its front off the ground as a snake does.
  * {@link BodyTalk#LOOKOUT} is the pose, and {@link #rise} how much higher the eyes are.
  */
@@ -52,12 +52,12 @@ public final class Lookout {
         // Standing there it is never still: it breathes, shifts its weight, and now and then stretches a little higher to sniff.
         double sway = Math.sin(2 * Math.PI * 0.21 * t) * held, shift = Math.sin(2 * Math.PI * 0.13 * t + 1) * held;
         double peer = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 0.09 * t - 1.2)), 6) * held;
-        if (legs == 2) return FightPose.of(Ch.LEAN, 0.3 * up - 0.1 * dip + 0.03 * peer, Ch.SINK, 0.4 * dip - 0.16 * up - 0.05 * peer, Ch.HEAD, -0.22 * up - 0.1 * peer + 0.2 * dip,
+        if (legs == 2) return FightPose.of(Ch.LEAN, 0.3 * up - 0.1 * dip + 0.03 * peer, Ch.SINK, 0.4 * dip - 0.16 * up - 0.05 * peer, Ch.LEVEL, Math.min(1, up), Ch.HEAD, -0.06 * peer + 0.2 * dip,
                 Ch.TWIST, 0.05 * shift, Ch.ROLL, 0.1 * sway, Ch.WIDE, 0.35 * up + 0.05 * sway, Ch.ARMS, 0.15 * up, Ch.TAIL, -0.35 * up, Ch.FLARE, 0.35 * up + 0.3 * peer);
-        if (legs == 0) return FightPose.of(Ch.LEAN, BELLY_LEAN * up - 0.08 * dip + 0.04 * sway + 0.06 * peer, Ch.REACH, -0.06 * dip, Ch.HEAD, 0.7 * up + 0.15 * dip - 0.12 * peer,
+        if (legs == 0) return FightPose.of(Ch.LEAN, BELLY_LEAN * up - 0.08 * dip + 0.04 * sway + 0.06 * peer, Ch.REACH, -0.06 * dip, Ch.LEVEL, Math.min(1, up), Ch.HEAD, 0.15 * dip - 0.06 * peer,
                 Ch.TWIST, 0.12 * shift, Ch.ROLL, 0.08 * sway, Ch.CURL, 0.25 * shift, Ch.FLARE, 0.35 * up + 0.3 * peer);
         return FightPose.of(Ch.LEAN, LEAN * up - 0.1 * dip + 0.025 * sway + 0.06 * peer, Ch.FEET, Math.min(1, 1.6 * up), Ch.SINK, 0.45 * dip + 0.1 * up,
-                Ch.HEAD, 0.18 * up + 0.2 * dip - 0.14 * peer, Ch.TWIST, 0.05 * shift, Ch.ROLL, 0.1 * sway * (1 - peer), Ch.TAIL, -0.45 * up, Ch.CURL, 0.15 * shift,
+                Ch.LEVEL, Math.min(1, up), Ch.HEAD, 0.2 * dip - 0.06 * peer, Ch.TWIST, 0.05 * shift, Ch.ROLL, 0.1 * sway * (1 - peer), Ch.TAIL, -0.45 * up, Ch.CURL, 0.15 * shift,
                 Ch.FLARE, 0.35 * up + 0.3 * peer, Ch.WIDE, 0.2 * up, Ch.ELBOW, 0.5 * up);
     }
 }

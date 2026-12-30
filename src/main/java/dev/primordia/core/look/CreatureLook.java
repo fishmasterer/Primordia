@@ -1008,6 +1008,8 @@ public final class CreatureLook {
                 + 0.45 * life.spent() + 0.08 * Math.sin(2 * Math.PI * 2.5 * t) * life.spent()
                 - 0.3 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP) + 0.15 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE)
                 + fight.get(FightPose.Ch.HEAD);
+        // Reared up to look, the head stays level on the tipped body and turns as its owner looks.
+        pitch += fight.get(FightPose.Ch.LEVEL) * Math.asin(clamp(fwd.y(), -1, 1));
         // A troop carries its head as its line does: level behind a shield or a horn, a calf's hanging.
         pitch += (troop.level() * Math.asin(clamp(fwd.y(), -1, 1)) + Math.toRadians(troop.droop())) * (1 - life.rest()) * (1 - eatDip) * (face.downed() ? 0 : 1);
         if (fights) { // a head that hangs low goes no further down than the ground
