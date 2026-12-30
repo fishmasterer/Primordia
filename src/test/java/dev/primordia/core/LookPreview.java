@@ -44,7 +44,7 @@ import java.util.UUID;
  * <p>Usage: java -cp ... dev.primordia.core.LookPreview out.png [before|after|sheet]
  */
 public final class LookPreview {
-    static final PartLookup PARTS = PartLookup.of(Map.ofEntries(
+    static final PartLookup PARTS = PartLookup.of(Map.<String, PartDefinition>ofEntries(
             Map.entry("primordia:leg_stout", new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20, new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6)),
             Map.entry("primordia:mouth_basic", new PartDefinition("primordia:mouth_basic", PartSlot.MOUTH, 4, 10, new Stats(0, 0, 1, 0, 0, 0), Set.of(), 0.2,
                     Diet.OMNIVORE, null)),
