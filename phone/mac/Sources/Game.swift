@@ -21,6 +21,8 @@ class Game {
     /// Seconds a start may take, and whether it stays open without a phone.
     var patience: Double { 240 }
     var stays: Bool { Self.keepRunning }
+    /// Seconds it stays open after its phone left. It can be asked to come back until then.
+    var grace: Double { Double(Self.graceMinutes) * 60 }
     var changed: (() -> Void)?
     private(set) var pid: pid_t?
     /// Opened by this app, not by hand.
@@ -160,11 +162,11 @@ class Game {
         case .running:
             if !alive { gone(.stopped); return }
             if phone || stays || pid != ownedPid { closesAt = nil; return }
-            var from = closesAt ?? Date().addingTimeInterval(Double(Self.graceMinutes) * 60)
+            var from = closesAt ?? Date().addingTimeInterval(grace)
             // Someone is playing it at the Mac: wait until they have stopped.
-            if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { from = max(from, lastTouch.addingTimeInterval(Double(Self.graceMinutes) * 60)) }
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { from = max(from, lastTouch.addingTimeInterval(grace)) }
             if closesAt != from { closesAt = from; changed?() }
-            if Date() >= from { close("no phone for \(Self.graceMinutes) min") }
+            if Date() >= from { close("no phone for \(Int(grace)) s") }
         case .closing(let t):
             if !alive { log(String(format: "game%@: closed after %.1f s", tag, Date().timeIntervalSince(t))); gone(.stopped); return }
             let s = Date().timeIntervalSince(t)

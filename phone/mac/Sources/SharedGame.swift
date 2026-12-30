@@ -76,6 +76,9 @@ final class SharedGame: Game {
     override var usualKey: String { alone == nil ? "startSeconds shared" : "startSeconds solo" }
     override var patience: Double { 700 } // a new world takes the server a while
     override var stays: Bool { false }
+    /// The shared world goes on without the phone, so the character would stand there with nobody to look after it. A phone counts as
+    /// gone after 6 seconds of silence, so this makes 15. A solo game pauses instead and can wait.
+    override var grace: Double { alone == nil ? 9 : super.grace }
     override var neverOpened: String { "The game did not open." }
 
     override func open() {
