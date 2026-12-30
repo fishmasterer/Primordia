@@ -66,8 +66,17 @@ public final class SocialRules {
     public static final double RANGE = 8;
     /** After walking away unimpressed, a creature ignores that player for a quarter of an in-game day. */
     public static final int SNUB_TICKS = 6000;
-    /** Alphas are harder to impress. */
-    public static final double ALPHA_GAIN = 0.75;
+    /** An alpha takes this many times the rapport (Sky, 30 Dec 2026: "twice the right answers"). */
+    public static final int ALPHA_GOAL = 2;
+    /** At this share of it an alpha is hungry, and warms no further until someone feeds it what its kind eats. It says so, and this much later looks through what they carry. */
+    public static final double ALPHA_HUNGERS = 0.5;
+    public static final int ALPHA_SNIFFS = 40;
+
+    /** The rapport that wins one over. */
+    public static int goal(boolean alpha) { return alpha ? RAPPORT_GOAL * ALPHA_GOAL : RAPPORT_GOAL; }
+
+    /** What it comes to: a hungry alpha stops where it gets hungry. */
+    public static int held(int rapport, int goal, boolean hungry) { return hungry ? Math.min(rapport, (int) (goal * ALPHA_HUNGERS)) : rapport; }
     /**
      * A repeat impress pays this share of the creature's {@link DnaRewards#killBase} (0.18: pocket change, like
      * kills; the first impress of a species pays its study-ladder rung).
@@ -103,11 +112,11 @@ public final class SocialRules {
     }
 
     /** Rapport for a correct display. */
-    public static int match(double quality, boolean liked, boolean alpha) {
-        return match(quality, liked, alpha ? ALPHA_GAIN : 1.0);
+    public static int match(double quality, boolean liked) {
+        return match(quality, liked, 1.0);
     }
 
-    /** Rapport for a correct display, scaled by the creature's rank (alphas 0.75, apexes 0.5). */
+    /** Rapport for a correct display, scaled by the creature's rank (apexes 0.5). */
     public static int match(double quality, boolean liked, double rankGain) {
         return (int) Math.round(MATCH * quality * (liked ? 1.5 : 1.0) * rankGain);
     }

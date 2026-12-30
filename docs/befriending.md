@@ -39,6 +39,13 @@ tribes' and cities' people, visitors, travellers, every army's bearer and troops
 pirates. A click on one says why, or does what it is for: your own bearer opens your party, a rival chief speaks. A Nest's raiders are
 wild and can still be calmed. Whoever adds a new kind of person gives it a `groupOwner`, which is enough.
 
+## Alphas
+
+An alpha takes twice the rapport (`SocialRules.ALPHA_GOAL`), knocked out or not, and one meal (Sky, 30 Dec 2026). Halfway it shows it is
+hungry and warms no further. After two seconds it takes one thing its kind eats from what anyone on your side carries, the plainest first; you may
+also hand it over, then or earlier. If nobody has any it waits, counts no slips, and lets you go without a grudge. Neither it nor
+the screen says what it eats: befriend its kind first to learn that. Food by hand alone never wins one.
+
 ## Which one it is
 
 - **One at a time.** Of all the wild ones close by, the one you look at takes an interest, or else the nearest (`SocialRules.notice`). Until

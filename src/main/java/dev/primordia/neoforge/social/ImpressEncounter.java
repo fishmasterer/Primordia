@@ -37,7 +37,7 @@ import java.util.UUID;
 public final class ImpressEncounter {
     private UUID player;
     private int rapport;
-    /** The rapport it takes: more for a knocked-out creature of a kind that hates you, or an alpha. */
+    /** The rapport it takes: more for an alpha, or a knocked-out creature of a kind that hates you. */
     private int goal = SocialRules.RAPPORT_GOAL;
     private Taste.Wish wish;
     private long wishEnds;
@@ -45,6 +45,10 @@ public final class ImpressEncounter {
     /** Who has answered the wish shown now: as Spore's charm adds up from everyone on a side, each teammate may answer it once. */
     private final java.util.Set<UUID> answeredBy = new java.util.HashSet<>();
     private int misses, foodGifts;
+    /** An alpha isn't won before it has eaten something its kind eats, given to it or taken from what its side carries (Sky, 30 Dec 2026). */
+    private boolean hungry;
+    /** Its side has been told that they carry nothing it eats. */
+    private boolean foundNothing;
     /** It is making up its mind about you, and hasn't shown what it wishes for yet. */
     private boolean watching;
     /** It hides its wish: only keeping low and still helps. */
@@ -186,6 +190,11 @@ public final class ImpressEncounter {
             if (calmFor >= SocialRules.SHY_SECONDS * 2) settle(c, side, now);
             if (!active()) return;
         }
+        if (asksToEat() && c.tickCount % 10 == 0 && now >= shownAt + SocialRules.ALPHA_SNIFFS && !sniffOut(c, side)) {
+            if (!foundNothing) for (ServerPlayer o : side) Net.send(o, new BefriendPayload(c.getId(), BefriendPayload.NO_FOOD));
+            foundNothing = true;
+        }
+        if (!active()) return;
         if (c.tickCount % 20 == 0) {
             boolean calm = false;
             for (ServerPlayer o : side) {
@@ -199,9 +208,11 @@ public final class ImpressEncounter {
                 }
             }
             if (calm && c.tickCount % 60 == 0) level.sendParticles(Motes.KIN.type(), c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
+            rapport = SocialRules.held(rapport, goal, hungry);
             if (rapport >= goal) { succeed(c, starter(p)); return; }
             sync(c, taste(c));
         }
+        if (asksToEat()) return; // it waits for as long as you stay, and holds nothing against you
         if (!watching && now >= wishEnds) {
             if (!answered && !shy && side.stream().noneMatch(ServerPlayer::isShiftKeyDown)) {
                 lose(SocialRules.NO_ANSWER);
@@ -324,7 +335,9 @@ public final class ImpressEncounter {
         rapport = Social.band(p, c).startingRapport();
         dev.primordia.neoforge.data.Journals.met(p, Social.species(c), c.speciesName());
         dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.GREET);
-        goal = SocialRules.RAPPORT_GOAL;
+        goal = SocialRules.goal(c.isAlpha());
+        hungry = c.isAlpha() && c.diet() != dev.primordia.core.progress.Diet.NONE;
+        foundNothing = false;
         if (c.isKnockedOut()) {
             goal = dev.primordia.core.companion.WeaponRules.goal(Social.band(p, c), c.isAlpha());
             rapport = 0;
@@ -354,8 +367,9 @@ public final class ImpressEncounter {
     /** Decides what it wishes for next, or that it is shy, which one that was just answered wrongly always is. */
     private void pick(CreatureEntity c, boolean mayBeShy) {
         Taste taste = taste(c);
-        wish = taste.nextWish(new java.util.Random(c.getRandom().nextLong()), foodGiven);
-        shy = mayBeShy && !taste.strict() && !c.isKnockedOut() && !shy && (hurt || c.getRandom().nextDouble() < SocialRules.SHY_CHANCE);
+        boolean eats = hungry && rapport >= (int) (goal * SocialRules.ALPHA_HUNGERS); // the only time an alpha asks for food
+        wish = eats ? new Taste.Wish(Optional.empty()) : taste.nextWish(new java.util.Random(c.getRandom().nextLong()), foodGiven || c.isAlpha());
+        shy = !eats && mayBeShy && !taste.strict() && !c.isKnockedOut() && !shy && (hurt || c.getRandom().nextDouble() < SocialRules.SHY_CHANCE);
         hurt = false;
         answered = false;
         answeredBy.clear();
@@ -393,7 +407,7 @@ public final class ImpressEncounter {
 
     /** A shy one has had its quiet: it forgives you a slip, and comes out of itself. */
     private void settle(CreatureEntity c, java.util.List<ServerPlayer> side, long now) {
-        rapport += SocialRules.SETTLED;
+        rapport = SocialRules.held(rapport + SocialRules.SETTLED, goal, hungry);
         misses = Math.max(0, misses - 1);
         answered = true;
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.CURIOUS);
@@ -428,12 +442,12 @@ public final class ImpressEncounter {
     }
 
     private void sync(CreatureEntity c, Taste taste) {
-        c.setImpressDisplay(active() && wish != null && !watching && !shy && !answered ? icon(wish, taste) : ItemStack.EMPTY, active() ? Math.max(0, rapport * SocialRules.RAPPORT_GOAL / goal) : -1);
+        c.setImpressDisplay(active() && wish != null && !watching && !shy && !answered && !asksToEat() ? icon(wish, taste) : ItemStack.EMPTY, active() ? Math.max(0, rapport * SocialRules.RAPPORT_GOAL / goal) : -1);
     }
 
     /** A display key pressed by the player this creature is watching. */
     public void answer(CreatureEntity c, ServerPlayer p, Display d, int power) {
-        if (!includes(p) || wish == null) return;
+        if (!includes(p) || wish == null || asksToEat()) return;
         boolean right = !shy && wish.display().isPresent() && wish.display().get() == d;
         if (watching && !right) return; // it hasn't asked for anything yet
         if (!answeredBy.add(p.getUUID())) return;
@@ -444,6 +458,7 @@ public final class ImpressEncounter {
             if (watching) wishEnds = level.getGameTime() + SocialRules.WISH_TICKS;
             watching = false;
             rapport += (int) Math.round(SocialRules.match(SocialRules.quality(power, taste.power()), taste.likes(d), c.rank().impressGain) * (inTime ? 1 : SocialRules.OUT_OF_TIME));
+            rapport = SocialRules.held(rapport, goal, hungry);
             Net.send(p, new BefriendPayload(c.getId(), inTime ? BefriendPayload.RIGHT : BefriendPayload.EARLY));
             misses = 0;
             boolean first = !answered;
@@ -472,15 +487,39 @@ public final class ImpressEncounter {
         sync(c, taste);
     }
 
-    /** Its favourite food, given at any point in the encounter (twice at most). Returns true if the food was taken. */
+    /** Whether it is an alpha that waits to be fed. What it eats it never says: its kind has shown that to whoever befriended one. */
+    public boolean asksToEat() { return active() && hungry && !watching && !shy && !answered && wish != null && wish.isFood(); }
+
+    /** Takes one thing its kind eats from what any of its side carries: the plainest, so that it leaves the golden apples alone. */
+    private boolean sniffOut(CreatureEntity c, java.util.List<ServerPlayer> side) {
+        for (ServerPlayer o : side) {
+            var pack = o.getInventory();
+            ItemStack best = ItemStack.EMPTY;
+            for (int i = 0; i < pack.getContainerSize(); i++) {
+                ItemStack s = pack.getItem(i);
+                if (!s.isEmpty() && c.isFood(s) && (best.isEmpty() || worth(s) < worth(best))) best = s;
+            }
+            if (!best.isEmpty() && giveFood(c, o, best)) return true;
+        }
+        return false;
+    }
+
+    private static int worth(ItemStack s) {
+        var food = s.get(net.minecraft.core.component.DataComponents.FOOD);
+        return s.getRarity().ordinal() * 1000 + (food == null ? 0 : food.nutrition());
+    }
+
+    /** Its favourite food, given at any point in the encounter (twice at most), and for a hungry alpha anything its kind eats. Returns true if the food was taken. */
     public boolean giveFood(CreatureEntity c, ServerPlayer p, ItemStack stack) {
         if (c.arena() != null) return c.arena().trial() != null && c.arena().trial().fed(p, stack);
         if (!includes(p) || wish == null || foodGifts >= SocialRules.MAX_FOOD_GIFTS) return false;
         Taste taste = taste(c);
-        if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(taste.food())) return false;
+        boolean loved = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(taste.food());
+        if (!loved && !(hungry && c.isFood(stack))) return false;
+        hungry = false;
         stack.consume(1, p);
         boolean asked = wish.isFood() && !answered && !shy && !watching;
-        rapport += asked ? SocialRules.FOOD_WISHED : SocialRules.FOOD_ANSWER;
+        rapport += asked && loved ? SocialRules.FOOD_WISHED : SocialRules.FOOD_ANSWER;
         foodGifts++;
         foodGiven = true;
         if (asked) {

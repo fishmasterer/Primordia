@@ -3117,15 +3117,18 @@ public final class CoreTests {
         check("impress quality 1.0 at equal power", dev.primordia.core.social.SocialRules.quality(3, 3) == 1.0);
         check("impress quality 1.5 at +5 and capped", dev.primordia.core.social.SocialRules.quality(6, 1) == 1.5
                 && dev.primordia.core.social.SocialRules.quality(6, 0) == 1.5 && dev.primordia.core.social.SocialRules.quality(0, 6) == 0.75);
-        int liked = dev.primordia.core.social.SocialRules.match(1.0, true, false);
+        int liked = dev.primordia.core.social.SocialRules.match(1.0, true);
         check("a liked match is worth 51", liked == 51);
-        int plain = dev.primordia.core.social.SocialRules.match(1.0, false, false);
+        int plain = dev.primordia.core.social.SocialRules.match(1.0, false);
         check("three plain matches win a creature, like Spore's short routine", 3 * plain >= 100 && 2 * plain < 100);
-        int weak = dev.primordia.core.social.SocialRules.match(0.75, false, false);
+        int weak = dev.primordia.core.social.SocialRules.match(0.75, false);
         check("even a weak body needs at most four", 4 * weak >= 100);
         check("calm alone takes about half a minute", 100 / dev.primordia.core.social.SocialRules.CALM_PER_SECOND <= 40);
         check("two liked matches reach 100", 2 * liked >= 100 && liked < 100);
-        check("alphas gain rapport slower", dev.primordia.core.social.SocialRules.match(1.0, true, true) < liked);
+        int alpha = dev.primordia.core.social.SocialRules.goal(true), usual = dev.primordia.core.social.SocialRules.goal(false);
+        check("an alpha takes twice the right answers", alpha == 2 * usual && Math.ceil(alpha / (double) liked) == 2 * Math.ceil(usual / (double) liked) && Math.ceil(alpha / (double) plain) == 2 * Math.ceil(usual / (double) plain));
+        check("and stops halfway until it is fed", dev.primordia.core.social.SocialRules.held(alpha, alpha, true) == alpha / 2 && dev.primordia.core.social.SocialRules.held(alpha, alpha, false) == alpha
+                && dev.primordia.core.social.SocialRules.held(5, alpha, true) == 5);
         check("disliked displays cost more", dev.primordia.core.social.SocialRules.wrong(true) < dev.primordia.core.social.SocialRules.wrong(false));
 
         var D = dev.primordia.core.social.Display.class;

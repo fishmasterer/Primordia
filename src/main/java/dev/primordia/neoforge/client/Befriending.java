@@ -45,6 +45,8 @@ public final class Befriending {
     /** The mood it last showed that can be answered, and whether its line shows although you know it: you have just got it wrong. */
     private static BodyTalk asked = BodyTalk.NONE;
     private static boolean remind;
+    /** A hungry alpha has looked through what you carry, and found nothing it eats. */
+    private static boolean nothing;
     private static BefriendPayload trust;
     private static long trustAt;
     private static int[] learned;
@@ -53,6 +55,11 @@ public final class Befriending {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         long now = mc.level.getGameTime();
+        if (msg.what() == BefriendPayload.NO_FOOD) {
+            nothing = true;
+            return;
+        }
+        nothing = false;
         took = msg.what();
         tookAt = now;
         CreatureEntity c = mc.level.getEntity(msg.creature()) instanceof CreatureEntity e ? e : null;
@@ -91,6 +98,7 @@ public final class Befriending {
             id = with;
             since = now;
             gone = 0;
+            nothing = false;
             took = -1;
             mood = asked = BodyTalk.NONE;
             share = wasShare = 0;
@@ -190,7 +198,10 @@ public final class Befriending {
             text = Tidepool.tr("befriend.wrong");
             alpha = 1 - Ease.line(30, 40, now - tookAt);
         } else if (mood == BodyTalk.NONE) return;
-        else {
+        else if (mood == BodyTalk.HUNGRY && food.isEmpty()) { // an alpha: it doesn't say what it eats
+            text = Tidepool.tr(nothing ? "befriend.hint.alpha_hungry.none" : "befriend.hint.alpha_hungry");
+            alpha = Ease.line(4, 12, age);
+        } else {
             if (learned()[mood.ordinal()] >= LEARNED && !remind) return;
             String line = "befriend.hint." + key(mood);
             boolean now2 = mood.inTime(c.talkTicks()) && Language.getInstance().has("primordia.ui." + line + ".now");

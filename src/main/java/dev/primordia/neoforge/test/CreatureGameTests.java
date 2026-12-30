@@ -2396,6 +2396,62 @@ public final class CreatureGameTests {
         });
     }
 
+    /** An alpha stops halfway for as long as you carry nothing its kind eats, then eats the plainest you have, and takes twice the answers in all. Food by hand wins nothing. */
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 2400)
+    public static void anAlphaMustBeFed(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        wild.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        var diet = wild.diet();
+        ItemStack plain = new ItemStack(diet.eatsMeat() ? net.minecraft.world.item.Items.ROTTEN_FLESH : net.minecraft.world.item.Items.MELON_SLICE, 3);
+        ItemStack fine = new ItemStack(diet.eatsMeat() ? net.minecraft.world.item.Items.COOKED_BEEF : net.minecraft.world.item.Items.GOLDEN_CARROT, 3);
+        helper.assertTrue(wild.isFood(plain) && wild.isFood(fine), "It eats both");
+        int goal = dev.primordia.core.social.SocialRules.goal(true);
+        int[] hungry = {0}, answers = {0};
+        dev.primordia.core.anim.BodyTalk[] last = {null};
+        helper.onEachTick(() -> {
+            var enc = wild.impress();
+            if (!enc.active()) return;
+            if (enc.asksToEat()) {
+                helper.assertTrue(enc.rapport() == goal / 2 && wild.wishIcon().isEmpty(), "Hungry halfway, and it doesn't say for what: " + enc.rapport());
+                if (hungry[0]++ == 200) { // longer than any mood lasts
+                    helper.assertTrue(enc.misses() == 0, "Which is no slip of yours");
+                    enc.answer(wild, p, dev.primordia.core.social.Display.CALL, 3);
+                    helper.assertTrue(enc.misses() == 0, "Nor is a call meanwhile");
+                    p.getInventory().setItem(20, fine);
+                    p.getInventory().setItem(30, plain);
+                }
+            } else if (enc.mood() == dev.primordia.core.anim.BodyTalk.SHY) {
+                p.setShiftKeyDown(true);
+            } else {
+                p.setShiftKeyDown(false);
+                if (enc.mood() != last[0] && enc.mood().answer().isPresent()) {
+                    enc.answer(wild, p, enc.mood().answer().get(), 1);
+                    answers[0]++;
+                }
+            }
+            last[0] = enc.mood();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(wild.isOwnedBy(p), "Not won yet: " + wild.impress().mood() + ", rapport " + wild.impress().rapport() + ", answers " + answers[0] + ", hungry for " + hungry[0]);
+            helper.assertTrue(hungry[0] > 200 && plain.getCount() == 2 && fine.getCount() == 3, "It ate one, the plainest: " + plain + " " + fine);
+        });
+    }
+
+    /** By hand an alpha takes nothing outside of that, and never says what it eats. */
+    @GameTest(template = "floor", batch = "social0")
+    public static void anAlphaIsNotWonWithFoodAlone(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity wild = wildNear(helper);
+        wild.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        ItemStack loved = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(dev.primordia.neoforge.social.ImpressEncounter.taste(wild).food())), 64);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, loved);
+        for (int i = 0; i < 30; i++) wild.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(!wild.isTame() && loved.getCount() == 64, "It took " + (64 - loved.getCount()));
+        helper.succeed();
+    }
+
     /** Three of a herd round you: one takes an interest, the one you look at, and stays the one. The others keep behind it. */
     @GameTest(template = "floor", batch = "social4", timeoutTicks = 400)
     public static void oneAtATimeAndTheOthersHangBack(GameTestHelper helper) {

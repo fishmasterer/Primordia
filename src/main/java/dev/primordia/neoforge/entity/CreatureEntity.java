@@ -3977,7 +3977,9 @@ public class CreatureEntity extends TamableAnimal {
 
         if (!d.accepts(meat)) {
             if (player instanceof ServerPlayer sp) {
-                sp.displayClientMessage(Notify.text("entity.creature_entity.won_t_eat_that", getName().getString(), (d == Diet.NONE ? "it has no mouth" : "it's a " + d.id())), true);
+                // An alpha doesn't say what it eats: that is learned from its kind (Sky, 30 Dec 2026).
+                if (isAlpha() && !isTame()) sp.displayClientMessage(Notify.text("entity.creature_entity.alpha_wont_eat", getName().getString()), true);
+                else sp.displayClientMessage(Notify.text("entity.creature_entity.won_t_eat_that", getName().getString(), (d == Diet.NONE ? "it has no mouth" : "it's a " + d.id())), true);
             }
             return InteractionResult.sidedSuccess(client);
         }
@@ -4060,6 +4062,10 @@ public class CreatureEntity extends TamableAnimal {
         if (dev.primordia.neoforge.home.HomeFindWork.guard(this)) return; // a find's guard is won over at its find, never fed away
         if (isGiant() || isApex()) { // a giant or the apex never joins a pack (see progress.Giants), not even for food
             player.displayClientMessage(Notify.text("entity.creature_entity.giant_wont_befriend", getName().getString()), true);
+            return;
+        }
+        if (isAlpha()) { // it leads its herd: food is only part of winning it over
+            player.displayClientMessage(Notify.text("entity.creature_entity.alpha_food_alone", getName().getString()), true);
             return;
         }
         int pack = packSize(player);
