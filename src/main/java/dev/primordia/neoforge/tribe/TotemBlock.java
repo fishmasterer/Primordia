@@ -185,6 +185,13 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
                     Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_must_stand");
                     return null;
                 }
+                if (!inLand(server, led.get(), pos) && !nearOld) { // somewhere new: as for a tribe founded there
+                    Optional<Founding.Refusal> r = Tribes.moveRefusal(p, server, pos, led.get());
+                    if (r.isPresent()) {
+                        Notify.bar(p, Tribes.refusal(r.get(), dev.primordia.neoforge.civ.rival.EarlyCities.totemFrom(p.server)));
+                        return null;
+                    }
+                }
             } else {
                 if (ownNestBelow(server, p, pos) == null) {
                     Notify.bar(p, Notify.Tone.DANGER, "tribe.totem_block.goes_on_your_nest");
@@ -232,6 +239,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             Tribe now = t.withTotem(new Tribe.Totem(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ()));
             TribeSavedData.get(p.server).put(now);
             Notify.event(p, "tribe", "tribe.totem_block.gathers_at_new_totem", t.name());
+            TribeMove.arrived(p, now);
             if (moved) TribeMove.settle(p, p.serverLevel(), now);
         });
         if (Tribes.ledBy(p).isEmpty())

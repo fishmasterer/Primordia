@@ -237,7 +237,7 @@ public final class TribeRoles {
     }
 
     public static TribeOrder order(MinecraftServer server, UUID tribe) {
-        return TribeSavedData.get(server).get(tribe).map(t -> work(server, t).order()).orElse(TribeOrder.WORK);
+        return TribeSavedData.get(server).get(tribe).map(t -> TribeMove.underway(server, tribe) ? TribeOrder.RALLY : work(server, t).order()).orElse(TribeOrder.WORK);
     }
 
     /** What unlocks roles for this tribe: its diet and its finished huts. */

@@ -1804,6 +1804,11 @@ public final class SaveFormats {
 
     // ---- State under way, saved from foundations step 4 (each file is new, so v1 is its first version) -------------
 
+    /** World data {@code primordia_tribe_moves} (TribeMoves): tribes that packed up their camp to live elsewhere. */
+    public static final Migrations<CompoundTag> TRIBE_MOVES = Versioned.nbt("tribe_moves")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_notices} (Notices): messages kept for a player's next login. */
     public static final Migrations<CompoundTag> NOTICES = Versioned.nbt("notices")
             .step(0, Versioned.introduced())
