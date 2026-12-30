@@ -505,6 +505,32 @@ public final class TestTools {
         return "A Nest beside you, the parts for sea, land and caves, and 1,000 DNA";
     }
 
+    /** A full party with one that can grow a part, and a box with newcomers, two of a kind and more. */
+    public static String box(ServerPlayer p) {
+        String nest = nest(p, 3);
+        if (nest.startsWith(SpaceTests.NO)) return nest;
+        ServerLevel level = p.serverLevel();
+        BlockPos at = p.blockPosition();
+        Optional<dev.primordia.core.genome.Genome> twin = Optional.empty();
+        for (int i = 0; i < 8 || CreatureEntity.packSize(p) < CreatureEntity.packLimit(p); i++) {
+            if (i > 24) break;
+            CreatureEntity c = Primordia.CREATURE.get().create(level);
+            if (c == null) return SpaceTests.NO + "it could not be made";
+            c.setGenome(i % 4 == 1 && twin.isPresent() ? twin.get() : WildSpawns.designFor(level, at, level.getRandom().nextLong()));
+            if (i == 0) twin = c.genome();
+            c.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 1.5, p.getYRot(), 0);
+            c.tame(p);
+            c.addTag(TAG);
+            dev.primordia.neoforge.nest.BoxMarks.joined(c);
+            if (i < 8) {
+                if (i > 5) dev.primordia.neoforge.nest.BoxMarks.fresh(c);
+                dev.primordia.neoforge.nest.CreatureStorage.store(p, c, true);
+            } else level.addFreshEntity(c);
+        }
+        pack(p).stream().findFirst().ifPresent(c -> c.bond.add(25));
+        return "A Nest beside you, a full party and creatures in your box. One of your party can grow a part";
+    }
+
     static String born(ServerPlayer p, String to) {
         if (!Forms.isEvolved(p) || Stages.isSpawnling(p)) return SpaceTests.NO + "you have no creature body yet";
         var at = dev.primordia.core.dwell.Dwelling.byId(to);

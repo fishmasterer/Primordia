@@ -131,7 +131,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), the cheap early armour, worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
 | Bead | Threaded on any armour, Hide or not, at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering, Hardiness | What beads give, in points; each point is 2.5% | luck, perk |
-| Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
+| Might | One number for how strong a creature is in a fight, from its parts and owner's level; a starter body is 10 | power, level, combat score |
 | Weapon | What a creature wears in place of its own claws, mouth, tail tip or the part it shoots from, made in the Shape view of four pieces. **Claws**: a Blade, a Knuckle, a Bone and a Spur, for plain blows. **Jaws**: Teeth, a Brow, a Jaw bone and a Hinge, for plain blows too. A **tail weapon**: a Tip, a Collar, a Tail and a Root, for the Heavy move. A **shooter**: a Dart, a Muzzle, a Barrel and a Sac, for shots. Named after its material and blade: Iron long hook | crafted part, gear, claw set |
 | Made part | A weapon you own, won or made, on the Made parts tab of the creature editor. **Put on**, **Take off** and **Shape another** are its words | crafted part, equip, unequip |
 | Piece (of a weapon) | One of the four things a weapon is made of, tier I to IV: bone, iron, diamond, netherite | module, component |

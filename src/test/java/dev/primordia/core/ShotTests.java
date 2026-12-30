@@ -110,8 +110,8 @@ public final class ShotTests {
                     && one.wind(0).at(100000) == one.heat() && Strain.COLD.shot(s, 0, 0.7).coolTicks() < Strain.coolTicks(s));
         }
         int usual = WeaponRules.goal(Reputation.Band.NEUTRAL, false);
-        check("half as much again for a kind that hates you, or an alpha, and once for both", usual == SocialRules.RAPPORT_GOAL
-                && WeaponRules.goal(Reputation.Band.HOSTILE, false) == usual * 3 / 2 && WeaponRules.goal(Reputation.Band.HOSTILE, true) == usual * 3 / 2);
+        check("half as much again for a kind that hates you, and twice for an alpha whatever its kind thinks", usual == SocialRules.RAPPORT_GOAL
+                && WeaponRules.goal(Reputation.Band.HOSTILE, false) == usual * 3 / 2 && WeaponRules.goal(Reputation.Band.HOSTILE, true) == usual * 2 && WeaponRules.goal(Reputation.Band.NEUTRAL, true) == usual * 2);
         var twoBlows = new MoveRules.Body(List.of(MoveRules.Kind.CLEAVE, MoveRules.Kind.STUN_SWEEP), MoveRules.Sides.PLAIN);
         check("holding back picks the blow that stuns", HeavyMoves.of(twoBlows, false, true) == MoveRules.Kind.STUN_SWEEP && HeavyMoves.of(twoBlows, false, false) == MoveRules.Kind.CLEAVE);
 

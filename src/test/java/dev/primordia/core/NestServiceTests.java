@@ -105,7 +105,27 @@ public final class NestServiceTests {
         check("beside its owner it is slower than Storage, and gets there", Math.abs(all - 20) < 1e-3 && Resting.WITH_YOU_TICKS > Resting.BOX_TICKS);
     }
 
+    /** The order of the box: newcomers, stars, then as chosen; plain ones of a kind in one bunch, and nobody who matters in it. */
+    private static void box() {
+        record C(String name, dev.primordia.core.nest.Box.Card card) {}
+        java.util.function.BiFunction<String, int[], C> c = (n, v) -> new C(n, new dev.primordia.core.nest.Box.Card(n.substring(0, 1), n, v[0], v[1], v[2], v[3] == 1, v[3] == 2, v[3] != 3));
+        List<C> all = List.of(c.apply("A1", new int[] {10, 5, 0, 0}), c.apply("A2", new int[] {90, 1, 1, 0}), c.apply("A3", new int[] {0, 9, 2, 2}), c.apply("B1", new int[] {50, 7, 3, 0}),
+                c.apply("A4", new int[] {0, 2, 4, 1}), c.apply("A5", new int[] {20, 3, 5, 3}), c.apply("A6", new int[] {30, 4, 6, 0}));
+        java.util.function.BiFunction<dev.primordia.core.nest.Box.Sort, Boolean, String> said = (sort, bunched) -> dev.primordia.core.nest.Box.tiles(all, C::card, sort, x -> true, bunched).stream()
+                .map(t -> t.of().stream().map(C::name).collect(java.util.stream.Collectors.joining("+"))).collect(java.util.stream.Collectors.joining(" "));
+        check("the newest first, after newcomers and stars", said.apply(dev.primordia.core.nest.Box.Sort.NEWEST, false).equals("A4 A3 A6 A5 B1 A2 A1"));
+        check("the closest first", said.apply(dev.primordia.core.nest.Box.Sort.BOND, false).equals("A4 A3 A2 B1 A6 A5 A1"));
+        check("the strongest first", said.apply(dev.primordia.core.nest.Box.Sort.MIGHT, false).equals("A4 A3 B1 A1 A6 A5 A2"));
+        check("by name", said.apply(dev.primordia.core.nest.Box.Sort.NAME, false).equals("A4 A3 A1 A2 A5 A6 B1"));
+        check("a bunch holds only plain ones of a kind, and lies where its first would", said.apply(dev.primordia.core.nest.Box.Sort.BOND, true).equals("A4 A3 A2+A6+A1 B1 A5"));
+        check("only those asked for", dev.primordia.core.nest.Box.tiles(all, C::card, dev.primordia.core.nest.Box.Sort.NEWEST, x -> x.name().startsWith("B"), true).size() == 1);
+        check("a sort it doesn't know is the newest", dev.primordia.core.nest.Box.Sort.of("junk") == dev.primordia.core.nest.Box.Sort.NEWEST);
+        for (var e : Map.of("plains", "plains", "snowy_taiga", "snow", "windswept_hills", "peaks", "warm_ocean", "sea", "bamboo_jungle", "jungle", "dark_forest", "forest", "lush_caves", "caves", "wooded_badlands", "badlands", "", "").entrySet())
+            check("the land of " + e.getKey(), dev.primordia.core.nest.Box.land(e.getKey()).equals(e.getValue()));
+    }
+
     public static void main(String[] args) {
+        box();
         check("ten days make it Seasoned", NestService.seasoned(Map.of(Roles.GUARD, NestService.DAYS, Roles.HUNTER, NestService.DAYS - 1)).equals(List.of(Roles.GUARD)));
         var body = Map.of(Roles.GUARD, new Rating(Roles.GUARD, 0.8, 1), Roles.HUNTER, new Rating(Roles.HUNTER, 0.5, 0), Roles.GATHERER, new Rating(Roles.GATHERER, 1, 3));
         var better = NestService.with(body, List.of(Roles.GUARD, Roles.HUNTER, Roles.GATHERER));

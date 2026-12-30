@@ -238,6 +238,7 @@ public final class CreatureStorage extends SavedData {
         c.tame(p);
         c.setOrder(dev.primordia.core.companion.Order.FOLLOW);
         c.setHealth(Math.max(c.getHealth(), share * c.getMaxHealth()));
+        BoxMarks.taken(c);
         level.addFreshEntity(c);
         return c;
     }

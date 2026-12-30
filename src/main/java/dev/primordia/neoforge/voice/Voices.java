@@ -137,6 +137,8 @@ public final class Voices {
         play(e, Voice.ask(profile(e), wish, rng(e)));
     }
 
+    private static final float ALPHA_PITCH = 0.78f;
+
     private static RandomGenerator rng(LivingEntity e) {
         return new java.util.SplittableRandom(e.getRandom().nextLong());
     }
@@ -145,8 +147,12 @@ public final class Voices {
         if (!(e.level() instanceof ServerLevel level) || e.isSilent()) return;
         long now = level.getServer().overworld().getGameTime();
         for (Layer l : layers) {
+            if (e instanceof CreatureEntity c && c.isAlpha()) l = new Layer(l.sound(), l.volume() * 1.15f, Math.max(0.5f, l.pitch() * ALPHA_PITCH), l.delay()); // deeper than its herd
             if (l.delay() <= 0) emit(e, l);
-            else synchronized (pending.get()) { pending.get().add(new Pending(e, l, now + l.delay())); }
+            else {
+                Pending later = new Pending(e, l, now + l.delay());
+                synchronized (pending.get()) { pending.get().add(later); }
+            }
         }
     }
 

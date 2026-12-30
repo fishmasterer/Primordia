@@ -196,7 +196,7 @@ public final class JournalGuide {
                     "A downed packmate can be revived: feed it within a minute, or get it out of danger. If nobody comes, it faints: it wakes at your Nest after a day there and 20 food from the store. A Healer halves the time.",
                     "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends those who fall back. Look at a companion to see its field skill.")),
             new Page("pack_fight", "Your pack in a fight", List.of(
-                    "Look at a creature to see its Might: one number for how strong it is, from its parts, your bond and your level. Your creatures gain health and attack each time you evolve. Look at a boss to see how you and your pack compare.",
+                    "Look at a creature to see its Might: one number for how strong it is, from its parts and your level. Your creatures gain health and attack each time you evolve. Look at a boss to see how you and your pack compare.",
                     "Companions read wind-ups too. They walk out of a sweep or a stomp. One it is aimed at sidesteps with fast legs or braces with armour, but not every time: a closer bond answers sooner.",
                     "Around a boss each has a place, from the word on its card. A Bruiser stands between it and you, a Striker goes for its side, a Runner circles until it is open, a Shooter keeps behind the Bruiser and a Healer stays far out.",
                     "Against a boss they save their best moves. Stand guard waits until it turns on someone weak, Maul for a long opening, Pin until you are close, and Roars and Charges to fill the stagger bar together.",
@@ -216,7 +216,7 @@ public final class JournalGuide {
                     "All the DNA you earn counts toward your evolution level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
                     "Your body keeps growing after that. Three rival tribes won make evolution level 6, town level 5 makes level 7, and landing on five kinds of planet makes level 8. Every win on the way makes room for more parts.",
                     "Most DNA comes from firsts. Each species has five: meet one, impress one, defeat one, bond with them, and beat their alpha. The same hunt or meal again pays little.",
-                    "Herds of three or more are led by an alpha: bigger, tougher, and carrying an extra part from its biome. Beat one for a sample of that part.",
+                    "Herds of three or more are led by an alpha, with an extra part from its biome. Beat it for a sample of that part, or win it over: that takes twice the right answers, and food its kind eats.",
                     "Use your Goal Scent to sniff out roughly where your next goal lies (your Nest gives you another if you lose it). Each morning brings new instincts: small goals that pay extra DNA.")),
             new Page("apex", "The apex", List.of(
                     "To finish the Creature stage, reach evolution level 5 and deal with the apex: a huge creature in a lair of its own.",
@@ -982,7 +982,7 @@ public final class JournalGuide {
                     "Four are made to kill: the Beam organ and Rail spine shoot, the Arm edge cuts and the Arm breaker knocks shields aside. Four only stun and glow blue: the Stun gland and Shock fan shoot, the Arm shock jabs and the Shock horn sweeps.",
                     "Press [key:ability4] for ranged mode, then attack to fire and use to aim. The Beam organ is automatic, the others fire once a click, and the Rail spine winds up until you let go. Firing heats the part. Blows are your heavy move.",
                     "A stun never kills. A wild creature you beat with one drops to 1 health and lies knocked out for a minute. Greet it and win it over with displays and food before it wakes. For the first 20 seconds only your team may try.",
-                    "Even a kind that hates you can be won over this way, but it takes half as much again. So does an alpha, which gives you one try a day.",
+                    "Even a kind that hates you can be won over this way, but it takes half as much again. An alpha takes twice as much, and gives you one try a day.",
                     "With a stunning part on, your bare blows and your pack's are held back while you are in social stance: half the damage, and they never kill. Giants, apexes and champions can't be knocked out.")),
             new Page("colonies", "Outposts", List.of(
                     "Your first landing on a planet teaches the Outpost Kit. Use it on the ground there, or on a Nest there, to found your town's colony. A new planet holds one, a Living one 3. Nest Builders are the first colonists. Ships charge there free.",

@@ -63,12 +63,12 @@ public final class WeaponRules {
     public static final int CLAIM_TICKS = 400;
     /** Its health when it comes round by itself, and when it joins someone, as shares of its full health. */
     public static final float WAKES_AT = 0.25f, JOINS_AT = 0.5f;
-    /** Rapport it takes to win over a kind that hates you, or an alpha, while it lies there: this many times the usual. */
+    /** Rapport it takes to win over a kind that hates you while it lies there: this many times the usual. An alpha takes what it always does. */
     public static final double HARD_GOAL = 1.5;
 
     /** The rapport a knocked-out creature must be brought to. */
     public static int goal(Reputation.Band band, boolean alpha) {
-        return (int) Math.round(SocialRules.RAPPORT_GOAL * (alpha || band == Reputation.Band.HOSTILE ? HARD_GOAL : 1));
+        return alpha ? SocialRules.goal(true) : (int) Math.round(SocialRules.RAPPORT_GOAL * (band == Reputation.Band.HOSTILE ? HARD_GOAL : 1));
     }
 
     // ---- finding them --------------------------------------------------------------------------------------------

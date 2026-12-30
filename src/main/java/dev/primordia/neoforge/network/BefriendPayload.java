@@ -17,8 +17,8 @@ import net.minecraft.resources.ResourceLocation;
  * @param name     for {@link #TRUST}, a name to offer if this player may name it, or ""
  */
 public record BefriendPayload(int creature, int what, String species, String place, String name) implements CustomPacketPayload {
-    /** The right answer; the right one at the wrong moment; a wrong one; a shy one has calmed down; it trusts you. */
-    public static final int RIGHT = 0, EARLY = 1, WRONG = 2, SETTLED = 3, TRUST = 4;
+    /** The right answer; the right one at the wrong moment; a wrong one; a shy one has calmed down; it trusts you; a hungry alpha found nothing on you that it eats. */
+    public static final int RIGHT = 0, EARLY = 1, WRONG = 2, SETTLED = 3, TRUST = 4, NO_FOOD = 5;
 
     public BefriendPayload(int creature, int what) { this(creature, what, "", "", ""); }
 

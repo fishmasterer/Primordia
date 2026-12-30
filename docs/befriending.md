@@ -39,6 +39,13 @@ tribes' and cities' people, visitors, travellers, every army's bearer and troops
 pirates. A click on one says why, or does what it is for: your own bearer opens your party, a rival chief speaks. A Nest's raiders are
 wild and can still be calmed. Whoever adds a new kind of person gives it a `groupOwner`, which is enough.
 
+## Alphas
+
+An alpha takes twice the rapport (`SocialRules.ALPHA_GOAL`), knocked out or not, and one meal (Sky, 30 Dec 2026). Halfway it shows it is
+hungry and warms no further. After two seconds it takes one thing its kind eats from what anyone on your side carries, the plainest first; you may
+also hand it over, then or earlier. If nobody has any it waits, counts no slips, and lets you go without a grudge. Neither it nor
+the screen says what it eats: befriend its kind first to learn that. Food by hand alone never wins one.
+
 ## Which one it is
 
 - **One at a time.** Of all the wild ones close by, the one you look at takes an interest, or else the nearest (`SocialRules.notice`). Until
@@ -61,3 +68,15 @@ wild and can still be calmed. Whoever adds a new kind of person gives it a `grou
 
 `./gradlew runClient -Pshots=befriend` (`BefriendShots`) goes from first sight to the naming screen: each mood, your answer to it,
 one with a bank of earth in between, and the touch of heads.
+
+## What an alpha looks like
+
+`core/genome/AlphaCoat`: its species' coat gone dark, bright markings, gold detail, and the part of its own 1.45 times as large. The creature keeps its species' paint
+(`alpha_paint` in its record), and `speciesBody()` puts it back, so the species is never known by an alpha's coat. It stands proud (`RigAnimator.proud`), calls deeper
+(`Voices`), and has a gold crown before its name on the look label. A friend keeps all of it, and its size. Its young get neither.
+
+## Bond parts
+
+At each tier above Wary the owner picks one of three parts (`core/companion/BondParts`, `BondGrowth`). They took the place of the hidden 20% health and attack.
+None changes speed, jump or height, and all of them together make at most 1.3 of the Might it was born with (`bondTests` prints the spread). One with a high bond from
+an older world has its missed picks waiting. Petting it with an empty hand, or Grow a part in the box, opens the choice (`GrowPartScreen`).

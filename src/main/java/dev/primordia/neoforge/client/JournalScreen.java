@@ -1137,9 +1137,8 @@ public class JournalScreen extends Screen implements Slides, Busy {
         now.words(whereFromHere(c.dimension(), c.x(), c.z())).icon("compass_find");
 
         var bond = h.left("bond", Tidepool.tr("journal.pack.bond_gives")).word(Tidepool.tr("journal.pack.bond")).brief(1);
-        int pct = (int) Math.round(dev.primordia.core.companion.Bond.MAX_STAT_BONUS * 100 * c.bond() / dev.primordia.core.companion.Bond.MAX);
         int hold = (int) Math.round(dev.primordia.core.companion.Bond.HOLD_ON_CHANCE[tier.ordinal()] * 100);
-        bond.words(hold > 0 ? Tidepool.tr("journal.pack.gives_hold", pct, hold) : Tidepool.tr("journal.pack.gives", pct));
+        bond.words(hold > 0 ? Tidepool.tr("journal.pack.gives_hold", hold) : Tidepool.tr("journal.pack.gives"));
         if (tier != dev.primordia.core.companion.Bond.Tier.WARY) bond.words(Tidepool.tr("journal.pack.in_fight", dev.primordia.core.companion.BondPerks.describe(tier)));
         var tiers = dev.primordia.core.companion.Bond.Tier.values();
         for (var t : tiers) {

@@ -271,3 +271,12 @@ and the role takes it back as soon as it has. A camp's residents are kin and use
 - Balance: a tended furnace cooks at vanilla speed, so tending saves fuel and nothing else; wet farmland grows at
   vanilla speed, so bone meal keeps its use; the tender eats its dawn meal like any worker; no DNA.
 - Game tests: `ChoreGameTests`.
+
+## The box (the Creatures tab)
+
+`CreaturesScreen` shows everybody in storage whole, on cards (`BeastTile`, pictures by `BodyStills`). `core/nest/Box` has the order: newcomers, then the
+starred, then by newest, bond, Might or name, with plain ones of a kind in one bunch. A new one, a starred one and an alpha never lie in a bunch.
+
+- `BoxMarks` keeps the star, the New mark, the day it joined and its land in the creature's persistent data, so they go with it everywhere.
+- The server refuses to let a starred one go. With a full party a move into it names who rests (`CreatureMoves.swap`), and nothing moves if either can't.
+- `WhoRests`: one befriended with a full party waits beside the player for up to 90 seconds while they say who rests. With no answer it goes into the box, marked New.

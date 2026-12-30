@@ -810,6 +810,14 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTotem(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.NestActionPayload.TYPE, dev.primordia.neoforge.network.NestActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.NestActionPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.GrowPartPayload.TYPE, dev.primordia.neoforge.network.GrowPartPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.GrowPartPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.GrowPartPayload.Offer.TYPE, dev.primordia.neoforge.network.GrowPartPayload.Offer.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.growPart(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.WhoRestsPayload.TYPE, dev.primordia.neoforge.network.WhoRestsPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.WhoRestsPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.WhoRestsPayload.Ask.TYPE, dev.primordia.neoforge.network.WhoRestsPayload.Ask.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.whoRests(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.CreatureMovePayload.TYPE, dev.primordia.neoforge.network.CreatureMovePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.CreatureMovePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenCreaturesPayload.TYPE, dev.primordia.neoforge.network.OpenCreaturesPayload.STREAM_CODEC,

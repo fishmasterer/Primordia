@@ -429,6 +429,15 @@ public final class RigAnimator {
         actBlend = Math.max(actBlend, 0.2);
     }
 
+    /** An alpha's bearing: its head and tail high and its crest up, whatever it does that isn't a fight. */
+    private static final FightPose PROUD = FightPose.of(FightPose.Ch.LEAN, 0.16, FightPose.Ch.HEAD, -0.22, FightPose.Ch.TAIL, 0.35, FightPose.Ch.FLARE, 0.6);
+    private boolean proud;
+
+    public RigAnimator proud(boolean on) {
+        proud = on;
+        return this;
+    }
+
     /** The life layer at a frame. */
     public Life life(float pt) {
         if (dying >= 0) {
@@ -441,6 +450,7 @@ public final class RigAnimator {
         // A dry shake to fluff up: the same twist, shorter.
         if (act == Personality.Act.SHAKE) shake = Math.max(shake, Math.sin(Math.PI * Math.min(1, (actTick + pt) / (act.seconds * 20))) * actBlend);
         FightPose body = apex != null ? apexMove.pose(pt) : fight.pose(pt);
+        if (proud) body = body.plus(PROUD, (1 - body.get(FightPose.Ch.ON)) * (1 - Math.min(1, lerp(pt, prevRest, rest) + lerp(pt, prevEat, eat))));
         if (bare) body = body.with(FightPose.Ch.BARE, 1);
         if (said != FightPose.NONE || prevSaid != FightPose.NONE) body = body.plus(prevSaid.to(said, pt), 1 - body.get(FightPose.Ch.ON));
         if (toiling != FightPose.NONE || prevToiling != FightPose.NONE) body = body.plus(prevToiling.to(toiling, pt), 1 - body.get(FightPose.Ch.ON));

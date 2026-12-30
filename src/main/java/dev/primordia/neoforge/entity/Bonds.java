@@ -98,6 +98,7 @@ public final class Bonds {
             c.bond.tellFavourite = false;
             Notify.news(owner, Notify.Tone.NOTE, "entity.bonds.favourite_food_right_click", c.getName().getString(), itemName(c.bond.favourite()));
         }
+        if (near && !c.impress().justWon(now)) BondGrowth.remind(c, owner);
         int before = c.bond.value();
         Bond.Tier tier = c.bond.tier();
         if (owner != null) c.bond.warmer = dev.primordia.neoforge.skill.PartySkills.gift(owner, dev.primordia.core.skill.Boon.BOND);
@@ -130,6 +131,7 @@ public final class Bonds {
         c.applyBond();
         Bond.Tier now = c.bond.tier();
         if (now == before || p == null) return;
+        c.bond.toldToGrow = false;
         Notify.event(p, "pack", c.genome(), "entity.bonds.now_bond", c.getName().getString(), now.title(), c.bond.value(), perk(now));
         c.playSound(PrimordiaSounds.MILESTONE.get(), 0.8f, 1.0f);
     }
@@ -138,10 +140,10 @@ public final class Bonds {
     public static String perk(Bond.Tier t) {
         return switch (t) {
             case WARY -> "";
-            case FAMILIAR -> "It grows stronger as your bond grows.";
+            case FAMILIAR -> "It follows up when you hit an open target.";
             case TRUSTED -> "It may now tough out a deadly hit at 1 HP (10%).";
             case LOYAL -> "It toughs out deadly hits more often (15%).";
-            case DEVOTED -> "Full strength (+20%) and it toughs out deadly hits 25% of the time.";
+            case DEVOTED -> "It toughs out deadly hits 25% of the time.";
         };
     }
 

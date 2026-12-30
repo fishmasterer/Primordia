@@ -25,6 +25,8 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
     public static final int PACK = 0, NEST = 1, STORAGE = 2;
     /** Not a place: a {@link CreatureMovePayload} "to" this lets the creature go back to the wild. */
     public static final int WILD = 3;
+    /** Nor are these: its star put on or taken off, and its owner has seen that it is there. */
+    public static final int STAR = 4, SEEN = 5;
 
     /** What the frame around both tabs shows: whose Nest, whether it is the player's home, and its level. */
     public record Shell(boolean owner, String ownerName, boolean home, int level, int flags, List<UUID> kin) {
@@ -52,18 +54,33 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
     }
 
     /**
+     * What is marked on one: whether it is a hero, starred, new since its owner last looked, an alpha, or has a part to choose ({@code BondGrowth}); its bond, 0 to 100; the days it
+     * has been with its owner, -1 where nobody noted when it came; and the kind of land it came from ({@code Box.land}), or "".
+     */
+    public record Marks(int flags, int bond, int days, String land) {
+        public static final int HERO = 1, STAR = 2, NEW = 4, ALPHA = 8, GROWS = 16;
+        public static final Marks NONE = new Marks(0, 0, -1, "");
+        public static final StreamCodec<ByteBuf, Marks> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Marks::flags, ByteBufCodecs.VAR_INT, Marks::bond,
+                ByteBufCodecs.VAR_INT, Marks::days, ByteBufCodecs.STRING_UTF8, Marks::land, Marks::new);
+
+        public boolean has(int flag) { return (flags & flag) != 0; }
+
+        public Marks with(int flag) { return new Marks(flags | flag, bond, days, land); }
+    }
+
+    /**
      * One creature. {@code role} is the Nest role a resident works at, "" for none. {@code clock} is for one that is
      * recovering from fainting: seconds left, negative while it waits for food, 0 for every other.
-     * {@code might} is its Might, 0 when its body isn't known. {@code hero}: it is one of the player's heroes.
+     * {@code might} is its Might, 0 when its body isn't known.
      */
-    public record Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here, String role, List<String> seasoned, int clock, int might, boolean hero) {
+    public record Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here, String role, List<String> seasoned, int clock, int might, Marks marks) {
         /** Its work pips, long service counted: the way every card and list rates it. */
         public java.util.Map<String, dev.primordia.core.nest.NestRoles.Rating> ratings() {
             return genome.map(g -> dev.primordia.core.nest.NestService.with(dev.primordia.neoforge.job.Jobs.rate(g), seasoned)).orElse(java.util.Map.of());
         }
 
         public Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here, String role) {
-            this(place, id, name, genome, health, here, role, List.of(), 0, 0, false);
+            this(place, id, name, genome, health, here, role, List.of(), 0, 0, Marks.NONE);
         }
 
         public Row(int place, UUID id, String name, Optional<Genome> genome, float health, boolean here) {
@@ -71,30 +88,42 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
         }
 
         public Row role(String to) {
-            return new Row(place, id, name, genome, health, here, to, seasoned, clock, might, hero);
+            return new Row(place, id, name, genome, health, here, to, seasoned, clock, might, marks);
         }
 
         public boolean recovers() { return clock != 0; }
 
         public Row recovering(int clock) {
-            return new Row(place, id, name, genome, health, false, role, seasoned, clock, might, hero);
+            return new Row(place, id, name, genome, health, false, role, seasoned, clock, might, marks);
         }
 
         public Row might(double might) {
-            return new Row(place, id, name, genome, health, here, role, seasoned, clock, genome.isEmpty() ? 0 : dev.primordia.core.companion.Might.shown(might), hero);
+            return new Row(place, id, name, genome, health, here, role, seasoned, clock, genome.isEmpty() ? 0 : dev.primordia.core.companion.Might.shown(might), marks);
         }
 
         public Row health(float health) {
-            return new Row(place, id, name, genome, health, here, role, seasoned, clock, might, hero);
+            return new Row(place, id, name, genome, health, here, role, seasoned, clock, might, marks);
         }
 
-        public Row hero(boolean hero) {
-            return new Row(place, id, name, genome, health, here, role, seasoned, clock, might, hero);
+        public Row marks(Marks marks) {
+            return new Row(place, id, name, genome, health, here, role, seasoned, clock, might, marks);
         }
+
+        public Row hero(boolean hero) { return hero ? marks(marks.with(Marks.HERO)) : this; }
+
+        public boolean hero() { return marks.has(Marks.HERO); }
+
+        public boolean star() { return marks.has(Marks.STAR); }
+
+        public boolean fresh() { return marks.has(Marks.NEW); }
+
+        public boolean grows() { return marks.has(Marks.GROWS); }
+
+        public boolean alpha() { return marks.has(Marks.ALPHA); }
 
         /** With the roles it is Seasoned in, from its days of service. */
         public Row service(java.util.Map<String, Integer> days) {
-            return new Row(place, id, name, genome, health, here, role, dev.primordia.core.nest.NestService.seasoned(days), clock, might, hero);
+            return new Row(place, id, name, genome, health, here, role, dev.primordia.core.nest.NestService.seasoned(days), clock, might, marks);
         }
 
         private static final StreamCodec<ByteBuf, Row> BODY = StreamCodec.composite(
@@ -106,8 +135,8 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
                 ByteBufCodecs.BOOL, Row::here,
                 Row::new);
         public static final StreamCodec<ByteBuf, Row> CODEC = StreamCodec.composite(
-                BODY, r -> r, ByteBufCodecs.STRING_UTF8, Row::role, ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), Row::seasoned, ByteBufCodecs.VAR_INT, Row::clock, ByteBufCodecs.VAR_INT, Row::might, ByteBufCodecs.BOOL, Row::hero,
-                (r, role, seasoned, clock, might, hero) -> new Row(r.place, r.id, r.name, r.genome, r.health, r.here, role, seasoned, clock, might, hero));
+                BODY, r -> r, ByteBufCodecs.STRING_UTF8, Row::role, ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), Row::seasoned, ByteBufCodecs.VAR_INT, Row::clock, ByteBufCodecs.VAR_INT, Row::might, Marks.CODEC, Row::marks,
+                (r, role, seasoned, clock, might, marks) -> new Row(r.place, r.id, r.name, r.genome, r.health, r.here, role, seasoned, clock, might, marks));
     }
 
     public long count(int place) {

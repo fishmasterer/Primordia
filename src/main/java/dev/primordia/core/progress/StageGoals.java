@@ -18,8 +18,8 @@ public final class StageGoals {
     /** A wild creature's standing. */
     public enum Rank {
         NORMAL("", 1.0, 1.0, 1.0),
-        /** Leads a herd: bigger, tougher, an extra part from its biome, slower to impress. */
-        ALPHA("Alpha", 1.25, 1.25, 0.75),
+        /** Leads a herd: bigger, tougher, an extra part from its biome, and twice the work to impress ({@code SocialRules.goal}). */
+        ALPHA("Alpha", 1.25, 1.25, 1.0),
         /** The badlands apex. Fixed stats (not part-based): set by the fight model in the tests. */
         APEX("Apex", 1.0, 2.0, 0.5),
         /** A roaming giant of a biome's own species. Fixed stats, can't be impressed: see {@link GiantRules}. */

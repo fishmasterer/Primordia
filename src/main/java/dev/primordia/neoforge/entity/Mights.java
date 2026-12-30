@@ -32,7 +32,7 @@ public final class Mights {
 
     /** One of {@code p}'s creatures that isn't in the world, from its body, its bond and {@code p}'s level. */
     public static double stored(ServerPlayer p, Optional<dev.primordia.core.genome.Genome> body, Bond bond) {
-        return body.map(g -> Might.of(g, PartDataLoader.INSTANCE, Might.ownerBonus(Evolution.get(p).level()) + (bond == null ? 0 : bond.statBonus()))).orElse(0.0);
+        return body.map(g -> Might.of(g, PartDataLoader.INSTANCE, Might.ownerBonus(Evolution.get(p).level()))).orElse(0.0);
     }
 
     private static List<CreatureEntity> pack(ServerPlayer p) {

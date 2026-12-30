@@ -78,6 +78,27 @@ public final class CreaturePortrait {
         draw(g, genome, rig(genome), TroopBody.NONE, cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2, FRONT, 10, false, new FaceInput(0, 0, 0, false, true), true, false);
     }
 
+    /** The whole of a body in a picture of its own ({@link BodyStills}), as large as fits. */
+    static void whole(GuiGraphics g, Genome genome, int wide, int high) {
+        CreatureRig rig = rig(genome);
+        CreatureRig.Motion motion = new CreatureRig.Motion(0, 0, 0, 0);
+        var look = CreatureLooks.get(genome, rig, TroopBody.NONE);
+        List<OrientedBox> boxes = BodyMesher.build(genome, PARTS, rig, rig.pose(motion, CreatureRig.FLAT, look.lift()), motion, 0, look.look(), new FaceInput(0, 0, 0, false, true));
+        Reach all = reach(boxes, FRONT, 10, 1);
+        float scale = Math.min(wide * 0.9f / all.w(), high * 0.8f / all.h()), feet = high * 0.93f;
+        int dw = (int) Math.min(wide * 0.96f, all.w() * scale * 0.9f), dh = Math.max(4, dw / 5);
+        g.blitSprite(Tidepool.sprite("floor_disc"), (wide - dw) / 2, (int) (feet - dh * 0.62f), dw, dh);
+        PoseStack ps = g.pose();
+        ps.pushPose();
+        ps.translate(wide / 2f - all.x() * scale, feet - (all.y() + all.h() / 2) * scale, 1500); // far in front of the land, or a long tail would reach through it
+        turn(ps, scale, FRONT, 10);
+        Lighting.setupForEntityInInventory();
+        CreatureRenderer.drawLook(boxes, genome, look, ps.last(), g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        g.flush();
+        Lighting.setupFor3DItems();
+        ps.popPose();
+    }
+
     /** How far the front of a body reaches on a picture: its middle, its width and height, and how high its face is, in blocks. */
     private record Reach(float x, float y, float w, float h, float face) {
         /** How much of a body's length counts as its front. */
@@ -94,12 +115,12 @@ public final class CreaturePortrait {
         }
     };
 
-    private static Reach reach(List<OrientedBox> all, float yaw, float pitch) {
+    private static Reach reach(List<OrientedBox> all, float yaw, float pitch, float part) {
         PoseStack ps = new PoseStack();
         turn(ps, 1, yaw, pitch);
         // The head is to the right, so its front is whatever is right of the rest.
         java.util.function.ToDoubleFunction<OrientedBox> across = b -> ps.last().pose().transformPosition(new org.joml.Vector3f((float) b.center().x(), (float) b.center().y(), (float) b.center().z())).x;
-        double from = all.stream().mapToDouble(across).min().orElse(0), to = all.stream().mapToDouble(across).max().orElse(0), cut = to - (to - from) * Reach.FRONT_PART;
+        double from = all.stream().mapToDouble(across).min().orElse(0), to = all.stream().mapToDouble(across).max().orElse(0), cut = to - (to - from) * part;
         List<OrientedBox> boxes = all.stream().filter(b -> across.applyAsDouble(b) >= cut).toList();
         float left = Float.MAX_VALUE, right = -Float.MAX_VALUE, top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
         for (OrientedBox b : boxes) for (int i = 0; i < 8; i++) {
@@ -168,7 +189,7 @@ public final class CreaturePortrait {
         // Stand the feet a little above the bottom edge so the floor disc shows.
         float feetY = y1 - (y1 - y0) * 0.12f;
         if (fill) {
-            Reach front = REACHES.computeIfAbsent(rig, k -> reach(boxes, yaw, pitch));
+            Reach front = REACHES.computeIfAbsent(rig, k -> reach(boxes, yaw, pitch, Reach.FRONT_PART));
             scale = Math.min((x1 - x0) / front.w(), (y1 - y0) / front.h()) * 0.96f;
             cx = (x0 + x1) / 2f - front.x() * scale;
             feetY = (y0 + y1) / 2f - front.y() * scale;

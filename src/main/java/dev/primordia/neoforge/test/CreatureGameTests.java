@@ -2396,6 +2396,62 @@ public final class CreatureGameTests {
         });
     }
 
+    /** An alpha stops halfway for as long as you carry nothing its kind eats, then eats the plainest you have, and takes twice the answers in all. Food by hand wins nothing. */
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 2400)
+    public static void anAlphaMustBeFed(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        wild.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        var diet = wild.diet();
+        ItemStack plain = new ItemStack(diet.eatsMeat() ? net.minecraft.world.item.Items.ROTTEN_FLESH : net.minecraft.world.item.Items.MELON_SLICE, 3);
+        ItemStack fine = new ItemStack(diet.eatsMeat() ? net.minecraft.world.item.Items.COOKED_BEEF : net.minecraft.world.item.Items.GOLDEN_CARROT, 3);
+        helper.assertTrue(wild.isFood(plain) && wild.isFood(fine), "It eats both");
+        int goal = dev.primordia.core.social.SocialRules.goal(true);
+        int[] hungry = {0}, answers = {0};
+        dev.primordia.core.anim.BodyTalk[] last = {null};
+        helper.onEachTick(() -> {
+            var enc = wild.impress();
+            if (!enc.active()) return;
+            if (enc.asksToEat()) {
+                helper.assertTrue(enc.rapport() == goal / 2 && wild.wishIcon().isEmpty(), "Hungry halfway, and it doesn't say for what: " + enc.rapport());
+                if (hungry[0]++ == 200) { // longer than any mood lasts
+                    helper.assertTrue(enc.misses() == 0, "Which is no slip of yours");
+                    enc.answer(wild, p, dev.primordia.core.social.Display.CALL, 3);
+                    helper.assertTrue(enc.misses() == 0, "Nor is a call meanwhile");
+                    p.getInventory().setItem(20, fine);
+                    p.getInventory().setItem(30, plain);
+                }
+            } else if (enc.mood() == dev.primordia.core.anim.BodyTalk.SHY) {
+                p.setShiftKeyDown(true);
+            } else {
+                p.setShiftKeyDown(false);
+                if (enc.mood() != last[0] && enc.mood().answer().isPresent()) {
+                    enc.answer(wild, p, enc.mood().answer().get(), 1);
+                    answers[0]++;
+                }
+            }
+            last[0] = enc.mood();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(wild.isOwnedBy(p), "Not won yet: " + wild.impress().mood() + ", rapport " + wild.impress().rapport() + ", answers " + answers[0] + ", hungry for " + hungry[0]);
+            helper.assertTrue(hungry[0] > 200 && plain.getCount() == 2 && fine.getCount() == 3, "It ate one, the plainest: " + plain + " " + fine);
+        });
+    }
+
+    /** By hand an alpha takes nothing outside of that, and never says what it eats. */
+    @GameTest(template = "floor", batch = "social0")
+    public static void anAlphaIsNotWonWithFoodAlone(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity wild = wildNear(helper);
+        wild.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        ItemStack loved = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(dev.primordia.neoforge.social.ImpressEncounter.taste(wild).food())), 64);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, loved);
+        for (int i = 0; i < 30; i++) wild.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(!wild.isTame() && loved.getCount() == 64, "It took " + (64 - loved.getCount()));
+        helper.succeed();
+    }
+
     /** Three of a herd round you: one takes an interest, the one you look at, and stays the one. The others keep behind it. */
     @GameTest(template = "floor", batch = "social4", timeoutTicks = 400)
     public static void oneAtATimeAndTheOthersHangBack(GameTestHelper helper) {
@@ -2756,6 +2812,56 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** A companion picks one part for each tier of its bond, never two for one, keeps count through the box, and has young without them. */
+    @GameTest(template = "floor", batch = "goal")
+    public static void aBondGivesPartsToPick(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        CreatureEntity c = wildNear(helper);
+        var born = c.genome().orElseThrow();
+        c.tame(p);
+        p.moveTo(c.position());
+        helper.assertTrue(dev.primordia.neoforge.entity.BondGrowth.offer(c).isEmpty(), "Nothing while it is wary");
+        c.bond.add(50); // Trusted: two picks at once, as for a friend from before
+        c.applyBond();
+        for (int i = 1; i <= 2; i++) {
+            var offer = dev.primordia.neoforge.entity.BondGrowth.offer(c);
+            helper.assertTrue(offer.size() == 3, "Three to choose from: " + offer);
+            helper.assertTrue(!dev.primordia.neoforge.entity.BondGrowth.pick(p, c.getUUID(), "primordia:wings_leather"), "Only one of those");
+            helper.assertTrue(dev.primordia.neoforge.entity.BondGrowth.pick(p, c.getUUID(), offer.get(0)), "Picked");
+            helper.assertTrue(c.genome().orElseThrow().parts().size() == born.parts().size() + i && c.genome().orElseThrow().parts().getLast().partId().equals(offer.get(0)), "It has grown it");
+        }
+        helper.assertTrue(dev.primordia.neoforge.entity.BondGrowth.offer(c).isEmpty(), "One for each tier, and no more");
+        helper.assertTrue(dev.primordia.neoforge.entity.BondGrowth.born(c).orElseThrow().equals(born), "Its young are born without them");
+        java.util.UUID id = c.getUUID();
+        dev.primordia.neoforge.nest.CreatureStorage.store(p, c, true);
+        CreatureEntity back = dev.primordia.neoforge.nest.CreatureStorage.release(p, id, helper.getLevel(), helper.absolutePos(new BlockPos(3, 1, 3)));
+        helper.assertTrue(back != null && dev.primordia.neoforge.entity.BondGrowth.offer(back).isEmpty() && back.genome().orElseThrow().parts().size() == born.parts().size() + 2, "Counted through the box");
+        back.discard();
+        helper.succeed();
+    }
+
+    /** An alpha wears a dark coat over its species' paint and a larger part of its own; as a friend it keeps its size, its coat and its rank, through the box too. */
+    @GameTest(template = "floor", batch = "goal")
+    public static void anAlphaStaysOneAsAFriend(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        CreatureEntity alpha = wildNear(helper);
+        var plain = alpha.genome().orElseThrow();
+        var part = PartDataLoader.INSTANCE.get("primordia:spikes_back").orElseThrow();
+        alpha.makeAlpha(java.util.List.of(part));
+        var body = alpha.genome().orElseThrow();
+        helper.assertTrue(body.paint().equals(dev.primordia.core.genome.AlphaCoat.of(plain.paint())) && body.parts().getLast().scale() > 1.4, "A dark coat and a large part: " + body.paint());
+        helper.assertTrue(alpha.speciesBody().orElseThrow().equals(plain), "Its species looks as before");
+        alpha.tame(p);
+        alpha.setGenome(body);
+        helper.assertTrue(alpha.getScale() == 1.25f && alpha.isAlpha(), "As large as it was: " + alpha.getScale());
+        java.util.UUID id = alpha.getUUID();
+        helper.assertTrue(dev.primordia.neoforge.nest.CreatureStorage.store(p, alpha, true), "Stored");
+        CreatureEntity back = dev.primordia.neoforge.nest.CreatureStorage.release(p, id, helper.getLevel(), helper.absolutePos(new BlockPos(3, 1, 3)));
+        helper.assertTrue(back != null && back.isAlpha() && back.getScale() == 1.25f && back.genome().orElseThrow().equals(body) && back.speciesBody().orElseThrow().equals(plain), "And after the box");
+        back.discard();
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "goal")
     public static void apexHasFightStatsAndPaysOnce(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
@@ -3107,7 +3213,8 @@ public final class CreatureGameTests {
         c.mobInteract(stranger, InteractionHand.MAIN_HAND);
         helper.assertTrue(c.bond.value() == before, "Strangers can't groom");
         c.applyBond();
-        helper.assertTrue(c.getMaxHealth() > hp, "Bond should raise max health: " + hp + " -> " + c.getMaxHealth());
+        helper.assertTrue(Math.abs(c.getMaxHealth() - hp) < 0.01, "The bond itself adds no health, the parts it grows do: " + hp + " -> " + c.getMaxHealth());
+        helper.assertTrue(!dev.primordia.neoforge.entity.BondGrowth.offer(c).isEmpty(), "A closer bond offers a part");
         helper.succeed();
     }
 

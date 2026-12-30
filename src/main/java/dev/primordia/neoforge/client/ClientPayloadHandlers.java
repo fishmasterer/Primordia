@@ -246,6 +246,14 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> AtlasScreen.open(msg));
     }
 
+    public static void growPart(dev.primordia.neoforge.network.GrowPartPayload.Offer msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> GrowPartScreen.open(msg));
+    }
+
+    public static void whoRests(dev.primordia.neoforge.network.WhoRestsPayload.Ask msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Befriending.asked(msg));
+    }
+
     public static void openCreatures(dev.primordia.neoforge.network.OpenCreaturesPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> CreaturesScreen.open(msg));
     }
