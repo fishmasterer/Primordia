@@ -9,6 +9,8 @@ const [url, secs = '15', shot = '', tap = '', drag = ''] = process.argv.slice(2)
 const dir = mkdtempSync(join(tmpdir(), 'primordia-check-'));
 const chrome = spawn('/usr/bin/arch',
   ['-arm64', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '--remote-debugging-port=0', ...(process.env.HEADLESS ? ['--headless=new', '--use-mock-keychain'] : []), `--user-data-dir=${dir}`, '--no-first-run', '--mute-audio', '--window-position=0,40', '--window-size=700,460', '--no-default-browser-check', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+// Stopped from outside: its Chrome goes too, or it stays behind and keeps the Mac's own Chrome from opening a window.
+for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => { chrome.kill(); process.exit(1); });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 try {
   const port = await new Promise((ok, no) => {
