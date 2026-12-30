@@ -15,18 +15,9 @@ mkdir -p builds
 cp "$JAR" "builds/$NAME"
 cp "$HERE/Play Primordia.command" "Play Primordia.command"
 chmod +x "Play Primordia.command"
-# Testers download the launcher as a zip: browsers drop the execute bit on a bare
-# .command file, but a zip keeps it and macOS unzips it on double-click.
-python3 - <<'PY'
-import zipfile
-src = "Play Primordia.command"
-info = zipfile.ZipInfo(src, date_time=(2026, 1, 1, 0, 0, 0))
-info.create_system = 3                      # Unix, so the mode below is honoured
-info.external_attr = (0o100755 << 16)       # regular file, rwxr-xr-x
-info.compress_type = zipfile.ZIP_DEFLATED
-with zipfile.ZipFile("Play-Primordia.zip", "w") as z:
-    z.writestr(info, open(src, "rb").read())
-PY
+# Testers download "Play Primordia.app" as a zip: the zip keeps the app's execute
+# bit, and macOS unzips it on double-click. The old .command stays for anyone using it.
+python3 "$HERE/mac-app/build-zip.py" Play-Primordia.zip
 { echo "$NAME"; [ -n "$NOTES" ] && echo "$NOTES"; } > latest.txt
 git add -A
 git commit -q -m "Publish $NAME"
