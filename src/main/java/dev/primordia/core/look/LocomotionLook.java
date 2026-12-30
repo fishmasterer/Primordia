@@ -4,6 +4,7 @@ import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Soar;
+import dev.primordia.core.anim.Tread;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.part.PartTiers;
@@ -356,17 +357,23 @@ final class LocomotionLook {
             for (OrientedBox b : tried) low = Math.min(low, b.center().y() - Math.abs(b.ax().y()) * b.hx() - Math.abs(b.ay().y()) * b.hy() - Math.abs(b.az().y()) * b.hz());
             ankle = ankle.add(new Vec3(0, leg.foot().y() - low, 0));
         }
+        // On its step it tips toes down about the ball of the foot, and up about the heel: raised by what would go into the ground.
+        Tread tread = leg.tread();
+        double tip = tread.pitch(), curl = tip * (tip > 0 ? TOES_LAG : TOES_LEAD), hinge = sole.origin().z() + 1, high = ankle.y() - leg.foot().y();
+        if (tip != 0) ankle = ankle.add(new Vec3(0, Math.max(0, under(foot, sole, tip, curl, hinge, high / (PX * s)) * PX * s - tread.clear()), 0));
         // The thigh starts 2 px up inside the body so the joint never shows a gap.
         bone(out, at, upper, leg.hip().add(new Vec3(0, 2 * PX, 0)), leg.knee(), flat, side, bones * thick * thigh(upper, art.geo().bone("ik_haunch").orElse(null), stout));
         bone(out, at, lower, leg.knee(), ankle, flat, side, bones * thick * stout);
         art.geo().bone("ik_haunch").ifPresent(haunch -> haunch(out, at, haunch, leg, flat, side, bones * thick));
         // The foot: model space with the sole's bottom on the ground under the ankle.
-        Vec3 outward = Vec3.UP.cross(flat).normalize().scale(side);
+        Vec3 pointed = tread.yaw() == 0 ? flat : flat.scale(Math.cos(tread.yaw())).add(Vec3.UP.cross(flat).scale(Math.sin(tread.yaw())));
+        Vec3 outward = Vec3.UP.cross(pointed).normalize().scale(side);
         double bottom = sole.origin().y();
         // In a glide the foot swings back about its ankle, toes last.
-        double swing = Math.toRadians(140) * leg.trail(), cs = Math.cos(swing), sn = Math.sin(swing);
-        Vec3 toes = flat.scale(cs).sub(Vec3.UP.scale(sn)), top = Vec3.UP.scale(cs).add(flat.scale(sn));
-        Vec3 heel = ankle.sub(top.scale(ankle.y() - leg.foot().y()));
+        double swing = Math.toRadians(140) * leg.trail() + tip, cs = Math.cos(swing), sn = Math.sin(swing);
+        Vec3 toes = pointed.scale(cs).sub(Vec3.UP.scale(sn)), top = Vec3.UP.scale(cs).add(pointed.scale(sn));
+        Vec3 heel = ankle.sub(top.scale(high));
+        Xf bent = curl == 0 ? null : Xf.turn(new Vec3(Math.toDegrees(curl), 0, 0), new Vec3(0, bottom, hinge));
         for (GeoModel.Cube c : foot.cubes()) {
             Vec3 ex = new Vec3(1, 0, 0), ey = new Vec3(0, 1, 0), en = new Vec3(0, 0, -1);
             Vec3 mc = c.centre();
@@ -377,11 +384,44 @@ final class LocomotionLook {
                 ey = r.dir(ey);
                 en = r.dir(en);
             }
+            if (bent != null && toe(c, sole, mc, hinge)) {
+                mc = bent.apply(mc);
+                ex = bent.dir(ex);
+                ey = bent.dir(ey);
+                en = bent.dir(en);
+            }
             Vec3 centre = heel.add(outward.scale(mc.x() * PX * s)).add(top.scale((mc.y() - bottom) * PX * s)).add(toes.scale(-mc.z() * PX * s));
             out.add(OrientedBox.skinned(centre, map(ex, outward, top, toes), map(ey, outward, top, toes), map(en, outward, top, toes),
                     half(c.size().x(), s) + c.inflate() * PX * s, half(c.size().y(), s) + c.inflate() * PX * s, half(c.size().z(), s) + c.inflate() * PX * s,
                     Skin.box(at[0] + c.u(), at[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false)));
         }
+    }
+
+    /** How much of a foot's tip its toes bend back by: they stay nearly flat as the heel comes up, and curl up a little further before it lands. */
+    private static final double TOES_LAG = 0.6, TOES_LEAD = -0.5;
+
+    /** Whether a cube of a foot is one of its toes: it stands out in front of the sole. */
+    private static boolean toe(GeoModel.Cube c, GeoModel.Cube sole, Vec3 centre, double hinge) { return c != sole && centre.z() < hinge; }
+
+    /** How far below its sole a foot reaches once it is tipped about its ankle, {@code high} above the sole, in pixels. */
+    private static double under(GeoModel.Bone foot, GeoModel.Cube sole, double tip, double curl, double hinge, double high) {
+        double bottom = sole.origin().y(), low = high, cs = Math.cos(tip), sn = Math.sin(tip), cc = Math.cos(curl), sc = Math.sin(curl);
+        for (GeoModel.Cube c : foot.cubes()) {
+            Vec3 mc = centreOf(c), half = c.size().scale(0.5);
+            boolean toe = toe(c, sole, mc, hinge);
+            Xf r = c.rotation().length() > 1e-9 ? Xf.turn(c.rotation(), c.pivot()) : Xf.ID;
+            for (int i = 0; i < 8; i++) {
+                Vec3 p = mc.add(r.dir(new Vec3((i & 1) == 0 ? -half.x() : half.x(), (i & 2) == 0 ? -half.y() : half.y(), (i & 4) == 0 ? -half.z() : half.z())));
+                double y = p.y() - bottom, z = p.z();
+                if (toe) {
+                    double dz = z - hinge, was = y;
+                    y = was * cc - dz * sc;
+                    z = hinge + was * sc + dz * cc;
+                }
+                low = Math.min(low, high + (y - high) * cs + z * sn);
+            }
+        }
+        return Math.max(0, -low);
     }
 
     /** How much thicker a thigh is made when its shin grows {@code stout} times as thick: never so much that it bursts out of its haunch. */
