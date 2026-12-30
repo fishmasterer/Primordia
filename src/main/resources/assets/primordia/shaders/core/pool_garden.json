@@ -16,6 +16,7 @@
         { "name": "FogShape", "type": "int", "count": 1, "values": [ 0 ] },
         { "name": "PoolTime", "type": "float", "count": 1, "values": [ 0.0 ] },
         { "name": "Swimmer", "type": "float", "count": 3, "values": [ 0.0, 0.0, 0.0 ] },
+        { "name": "Zoom", "type": "float", "count": 2, "values": [ 1.0, 1.0 ] },
         { "name": "NightGlow", "type": "float", "count": 1, "values": [ 0.0 ] }
     ]
 }

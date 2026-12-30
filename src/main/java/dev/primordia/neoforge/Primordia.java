@@ -861,6 +861,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.teammates(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncSpawnlingPayload.TYPE, dev.primordia.neoforge.network.SyncSpawnlingPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncSpawnling(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.SpawnlingJoyPayload.TYPE, dev.primordia.neoforge.network.SpawnlingJoyPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.spawnlingJoy(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.CallMatePayload.TYPE, dev.primordia.neoforge.network.CallMatePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.CallMatePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.OpenSwimEditorPayload.TYPE, dev.primordia.neoforge.network.OpenSwimEditorPayload.STREAM_CODEC,

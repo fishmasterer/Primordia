@@ -196,11 +196,30 @@ public class MicroSwimmer extends CreatureEntity {
     /** Something was killed or driven off here by {@code p}: every small swimmer close by takes fright for a moment. */
     public static void scatter(ServerPlayer p, MicroSwimmer from) {
         int step = TidePool.data(p).step(), looks = TidePool.seenStep(p);
+        boolean any = false;
         for (MicroSwimmer m : p.serverLevel().getEntitiesOfClass(MicroSwimmer.class, from.getBoundingBox().inflate(MicroSwimmers.SCATTER_RANGE),
                 m -> m != from && m.isAlive() && !m.isMate() && !m.isLatched() && !m.isStunned() && m.kind().flees(step, looks) && m.distanceTo(from) <= MicroSwimmers.SCATTER_RANGE)) {
             m.scaredFrom = from.position();
             m.scaredUntil = Math.max(m.scaredUntil, m.tickCount + MicroSwimmers.SCATTER_TICKS);
+            any = true;
         }
+        if (any) p.level().playSound(null, from.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.TIDE_DART.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1);
+    }
+
+    /** Client only: the tick it was driven off, for the colour that goes out of it. */
+    private int paled = -1000;
+
+    public void pales() {
+        paled = tickCount;
+    }
+
+    /** How long it stays pale, in ticks. */
+    private static final int PALE = 50;
+
+    @Override
+    public float paleness(float partialTick) {
+        float at = tickCount - paled + partialTick;
+        return at < 0 || at > PALE ? super.paleness(partialTick) : 0.55f * Math.min(1, at / 4) * Math.min(1, (PALE - at) / 25);
     }
 
     /** Whether its DNA has been paid, and the tick from which it leaves the water, once driven off. */

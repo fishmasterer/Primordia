@@ -175,6 +175,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.spawnling = msg);
     }
 
+    public static void spawnlingJoy(dev.primordia.neoforge.network.SpawnlingJoyPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> PoolJoys.on(msg));
+    }
+
     public static void openHatchChoice(dev.primordia.neoforge.network.OpenHatchChoicePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> HatchChoiceScreen.open(msg));
     }

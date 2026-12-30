@@ -380,8 +380,11 @@ public final class Hud {
         ClientForms.self().ifPresent(s -> f.medal(FaceStills.Who.of(s.genome), x, f.h - 21, false));
         String count = Tidepool.number(ClientState.dna());
         f.say(Component.literal(Tidepool.font().width(words) > x - 6 - taken ? brief : words), x - 4, f.h - 23, colour, 1); // half a splitscreen has no room for words
-        f.say(Component.literal(count), x - 4, f.h - 12, 0xFF9FF5E4, 1);
-        f.icon("dna", x - 4 - Tidepool.font().width(count) - 9, f.h - 11.5);
+        float partial = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        double at = x - 4 - Tidepool.font().width(count) - 9, hop = PoolJoys.hop(partial);
+        f.say(Component.literal(count), x - 4, f.h - 12 - hop, 0xFF9FF5E4, 1);
+        f.icon("dna", at, f.h - 11.5 - hop);
+        PoolJoys.flying(f, at, f.h - 11.5, partial);
     }
 
     private static int share(int all, double of) {

@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.primordia.core.tidepool.SeaFlora;
 import dev.primordia.core.tidepool.SeaSculpt;
+import dev.primordia.core.tidepool.SeaZoom;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -79,7 +80,7 @@ final class PoolGarden {
 
         @SubscribeEvent
         static void shaders(RegisterShadersEvent e) throws IOException {
-            e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "pool_garden"), DefaultVertexFormat.BLOCK), s -> shader = s);
+            e.registerShader(new ShaderInstance(e.getResourceProvider(), ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "pool_garden"), DefaultVertexFormat.NEW_ENTITY), s -> shader = s);
         }
     }
 
@@ -122,10 +123,17 @@ final class PoolGarden {
 
     private static float[] sculpt(List<Plot> plots, BlockPos at, boolean fine) {
         SeaSculpt s = new SeaSculpt();
+        // The sand first: what stands on it has roots, and it has none.
         for (Plot p : plots) {
             double x = p.x - at.getX(), y = p.y + 1 - at.getY(), z = p.z - at.getZ();
             if (p.sand >= 0) s.sand(x, y + 0.003, z, Math.floorMod(p.x * 7 + p.z * 13, 4), p.sand, p.light);
-            if (p.grows) for (SeaFlora.Tuft t : SeaFlora.tufts(p.x, p.y, p.z)) s.tuft(t, x + t.dx(), y, z + t.dz(), p.light, fine);
+        }
+        for (Plot p : plots) {
+            double x = p.x - at.getX(), y = p.y + 1 - at.getY(), z = p.z - at.getZ();
+            if (p.grows) for (SeaFlora.Tuft t : SeaFlora.tufts(p.x, p.y, p.z)) {
+                s.root(x + t.dx(), (int) y, z + t.dz(), SeaZoom.rank(t));
+                s.tuft(t, x + t.dx(), y, z + t.dz(), p.light, fine);
+            }
         }
         return s.corners();
     }
@@ -147,9 +155,9 @@ final class PoolGarden {
                 p.mesh = null;
                 return;
             }
-            BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+            BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
             for (int i = 0; i < c.length; i += SeaSculpt.STRIDE)
-                b.addVertex(c[i], c[i + 1], c[i + 2]).setColor(c[i + 3], c[i + 4], c[i + 5], 1f).setUv(c[i + 6], c[i + 7]).setLight((int) c[i + 8]).setNormal(c[i + 9], c[i + 10], c[i + 11]);
+                b.addVertex(c[i], c[i + 1], c[i + 2]).setColor(c[i + 3], c[i + 4], c[i + 5], 1f).setUv(c[i + 6], c[i + 7]).setUv1((int) c[i + 12], (int) c[i + 13]).setLight((int) c[i + 8]).setNormal(c[i + 9], c[i + 10], c[i + 11]);
             MeshData mesh = b.build();
             if (mesh == null) return;
             if (p.mesh == null) p.mesh = new VertexBuffer(VertexBuffer.Usage.STATIC);
@@ -178,9 +186,11 @@ final class PoolGarden {
         shader.safeGetUniform("PoolTime").set(seconds);
         shader.safeGetUniform("Swimmer").set((float) me.x, (float) me.y, (float) me.z);
         shader.safeGetUniform("NightGlow").set(glow);
+        double zoom = PoolView.zoom(e.getPartialTick().getGameTimeDeltaPartialTick(false));
+        shader.safeGetUniform("Zoom").set((float) zoom, (float) SeaZoom.share(zoom));
         var seen = e.getFrustum();
         for (Patch p : PATCHES.values()) {
-            if (p.mesh == null || !seen.isVisible(new net.minecraft.world.phys.AABB(p.at).expandTowards(PATCH - 1, PATCH, PATCH - 1).inflate(0.5))) continue;
+            if (p.mesh == null || !seen.isVisible(new net.minecraft.world.phys.AABB(p.at).expandTowards(PATCH - 1, PATCH, PATCH - 1).inflate(0.5 * zoom))) continue;
             if (shader.CHUNK_OFFSET != null) shader.CHUNK_OFFSET.set((float) (p.at.getX() - cam.x), (float) (p.at.getY() - cam.y), (float) (p.at.getZ() - cam.z));
             p.mesh.bind();
             p.mesh.drawWithShader(view, lens, shader);
