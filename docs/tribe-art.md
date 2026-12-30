@@ -142,7 +142,7 @@ the chief can take and use too, so huts mean more than a number:
 | Hut | Stocks | What the tool does |
 | --- | --- | --- |
 | Den | Builder's mallet, healer's staff | Mallet: builders place blocks 25% faster. Staff: use on a downed or hurt member to heal 4 hearts (Spore's healing hut); members with it revive others |
-| Larder | Gatherer's basket, trader's pack, fishing spear | Basket: gatherers carry twice as much. Pack: needed for a trade route. Fishing spear: use at water for fish; gatherers fish when farms are bare |
+| Larder | Gatherer's basket, trader's pack, fishing spear | Basket: gatherers carry twice as much. Pack: a Trader wears it, and carries crates in it. Fishing spear: use at water for fish; gatherers fish when farms are bare |
 | Watch Post | Hunter's spear, guard's shield | Spear: hunters +25% damage, a thrown-like reach for the chief. Shield: guards take less damage |
 
 Each hut holds 2 of each of its tools in a small hut chest; members pick one up when they take the role (as in

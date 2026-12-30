@@ -117,18 +117,17 @@ public final class FoundingGoals {
      *
      * @param name      "the Mossback Tribe"
      * @param words     the scouts' word on it, as {@link TribeState#nextRival}
-     * @param route     the route furthest along ("raid", "trade" or "trials", which is music), or empty before any has started
+     * @param route     the route furthest along ("raid" or "trials", which is peace), or empty before any has started
      * @param have      progress on that route, of {@code need}
-     * @param ask       what the rival asks for today ("berries"), for the trade line
-     * @param hut       a hut that would help this route and isn't built ("Larder"), or empty
-     * @param hutEffect what that hut gives ("unlocks Traders")
+     * @param hut       a hut that would help this route and isn't built ("Drum Circle"), or empty
+     * @param hutEffect what that hut gives
      * @param instrument an instrument this rival wants to hear that the chief doesn't carry ("Reed Flute"), or empty
      * @param want       what the chief can do for it next ({@link dev.primordia.core.tribe.RivalWants#words})
      */
-    public record RivalStep(String name, String words, String route, int have, int need, String ask, String hut, String hutEffect,
+    public record RivalStep(String name, String words, String route, int have, int need, String hut, String hutEffect,
                             String instrument, String want) {
-        public RivalStep(String name, String words, String route, int have, int need, String ask, String hut, String hutEffect) {
-            this(name, words, route, have, need, ask, hut, hutEffect, "", "");
+        public RivalStep(String name, String words, String route, int have, int need, String hut, String hutEffect) {
+            this(name, words, route, have, need, hut, hutEffect, "", "");
         }
 
         /** Whether it is won over by peace and waits for the chief's yes. */
@@ -138,7 +137,6 @@ public final class FoundingGoals {
             if (instrument == null) instrument = "";
             if (want == null) want = "";
             if (route == null) route = "";
-            if (ask == null) ask = "";
             if (hut == null) hut = "";
             if (hutEffect == null) hutEffect = "";
         }
@@ -185,7 +183,7 @@ public final class FoundingGoals {
         if (!r.hut().isEmpty()) out.add(new Goal("Build a " + r.hut() + ": " + lowerFirst(r.hutEffect()), 0, 1));
         out.add(switch (r.route()) {
             case "raid" -> new Goal("Conquer " + r.name() + ": break their Totem, beat their chief", r.have(), r.need());
-            case "trade", "trials" -> new Goal(r.offers() ? capital(r.name()) + " offer to join: use their Totem with an empty hand"
+            case "trials" -> new Goal(r.offers() ? capital(r.name()) + " offer to join: use their Totem with an empty hand"
                     : "Win over " + r.name() + ": " + (r.want().isEmpty() ? "play for them at their Totem" : r.want()), r.have(), r.need());
             default -> new Goal("Win " + r.words() + ": " + (r.want().isEmpty() ? "play for them at their Totem" : r.want()) + ", or conquer it", won, total);
         });

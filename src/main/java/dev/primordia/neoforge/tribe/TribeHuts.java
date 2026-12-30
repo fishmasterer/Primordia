@@ -191,7 +191,7 @@ public final class TribeHuts {
 
     /** Whether an open order is for a hut at a camp its tribe has left: no builder walks back to it. */
     public static boolean abandoned(MinecraftServer server, WorkOrder o) {
-        return tribeOf(server, o).flatMap(t -> TribeRoles.work(server, t).huts().stream().filter(h -> h.order().equals(o.id())).findFirst()
+        return tribeOf(server, o).filter(t -> TribeMove.underway(server, t.id())).isPresent() || tribeOf(server, o).flatMap(t -> TribeRoles.work(server, t).huts().stream().filter(h -> h.order().equals(o.id())).findFirst()
                 .filter(h -> leftBehind(server, t, h))).isPresent();
     }
 
@@ -207,6 +207,32 @@ public final class TribeHuts {
         TribeWorkData data = TribeWorkData.get(server);
         data.put(data.of(now).withoutHut(h.order()));
         return now;
+    }
+
+    /** Has the builders raise a hut left at an old camp again at {@code origin}, for no food. False if another plan starts there. */
+    static boolean raise(MinecraftServer server, ServerLevel level, Tribe t, HutPlan h, BlockPos origin) {
+        WorkOrder was = WorkData.get(server).board().get(h.order()).orElseThrow();
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(t.id()), was.blueprint(), level.dimension().location().toString(),
+                origin.getX(), origin.getY(), origin.getZ(), was.turns(), true);
+        if (WorkData.get(server).board().add(o, MIN_SPACING).isPresent()) return false;
+        Tribe now = letGo(server, t, h);
+        TribeWorkData data = TribeWorkData.get(server);
+        data.put(data.of(now).withHut(new HutPlan(h.kind(), o.id(), false, h.done() || h.repairing())));
+        Blueprints.get(o.blueprint()).ifPresent(bp -> Building.clearTrees(level, bp, origin, o.turns()));
+        TribeRoles.recheck(server, now);
+        return true;
+    }
+
+    /** A packed hut whose Totem came back to the same land goes up again where it stood. */
+    static void backUp(MinecraftServer server, UUID tribe, HutPlan h) {
+        WorkData.get(server).board().get(h.order()).ifPresent(WorkOrder::reopen);
+        WorkData.get(server).setDirty();
+        if (!h.done()) return;
+        Tribe now = TribeSavedData.get(server).get(tribe).orElseThrow().withHutLost(h.kind());
+        TribeSavedData.get(server).put(now);
+        TribeWorkData data = TribeWorkData.get(server);
+        data.put(data.of(now).withHut(h.damaged()));
+        TribeRoles.recheck(server, now);
     }
 
     // ---- reading ------------------------------------------------------------------------------------------------
@@ -246,7 +272,9 @@ public final class TribeHuts {
         List<HutCard> out = new ArrayList<>();
         boolean sea = level != null && SeaCamp.at(level, t.get());
         List<HutPlan> here = here(server, t.get());
-        for (HutKind k : HutKind.PLANNED) {
+        // A kind no longer planned still has its card while one from an old camp waits.
+        for (HutKind k : HutKind.values()) {
+            if (!HutKind.PLANNED.contains(k) && waiting(server, t.get(), k).isEmpty()) continue;
             if (sea && !dev.primordia.core.tribe.ReefHut.may(k)) continue;
             List<StyleCard> styles = new ArrayList<>();
             for (HutKind.Style st : sea ? List.of(k.style(HutKind.REEF)) : k.styles()) {
@@ -780,6 +808,7 @@ public final class TribeHuts {
         var board = WorkData.get(server).board();
         boolean intactCheck = ++checks % INTACT_EVERY == 0;
         for (Tribe t : TribeSavedData.get(server).all()) {
+            if (TribeMove.underway(server, t.id())) continue; // its huts are packed
             TribeWork w = TribeRoles.work(server, t);
             for (HutPlan h : w.huts()) {
                 if (h.done()) {

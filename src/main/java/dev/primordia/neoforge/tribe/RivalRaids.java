@@ -160,6 +160,7 @@ public final class RivalRaids {
         long today = RaidRules.day(dayTime);
         RivalSavedData data = RivalSavedData.get(server);
         for (Tribe t : TribeSavedData.get(server).all()) {
+            if (TribeMove.underway(server, t.id())) continue; // nobody raids a tribe on the move
             if (active.get().containsKey(t.id()) || rolled.get().getOrDefault(t.id(), -1L) == today) continue;
             // A town is raided by rival cities instead (civ.war.TownRaids).
             if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) continue;

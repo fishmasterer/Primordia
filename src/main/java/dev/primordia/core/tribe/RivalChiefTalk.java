@@ -51,7 +51,7 @@ public final class RivalChiefTalk {
     };
     private static final String[] WON = {"Chief! %1$s walk with you.", "Your fire, our fire.", "%1$s follow. You lead."};
     private static final String[] MUSIC = {"%1$s like song. Play %2$s.", "Make sound! %2$s. Then %1$s listen.", "Song good. Bring %2$s."};
-    private static final String[] WANT = {"Bring %2$s. Much %2$s.", "%1$s hungry for %2$s.", "You carry %2$s here. Then friends."};
+    private static final String[] WANT = {"%1$s short of %2$s.", "You have %2$s? Swap, maybe.", "%1$s look for %2$s. We swap."};
 
     private static final String[][] REMEMBER = {
             {"Your food still in our bellies. Good.", "You feed %1$s. %1$s not forget."},                       // GIFT
@@ -75,7 +75,7 @@ public final class RivalChiefTalk {
 
     /**
      * The chief's greeting lines. {@code tribe} is the rival's name ("Nimor Tribe"); {@code instruments} the titles of
-     * the instruments it listens to, empty once won; {@code ask} what it wants carried today, or empty; {@code salt}
+     * the instruments it listens to, empty once won; {@code ask} what it is short of, or empty; {@code salt}
      * picks among the variants. Kept for the plain card a client without the talk screen sees.
      */
     public static List<String> lines(String tribe, RivalRules.Mood mood, boolean won, List<String> instruments, String ask, long salt) {
@@ -123,7 +123,7 @@ public final class RivalChiefTalk {
         if (!hiddenKnown) out.add("More you not know. Deal with " + us + " more, then see.");
         else out.add(String.format(switch (who.hidden()) {
             case WARLIKE -> "Fight make %1$s strong. We like fight.";
-            case GREEDY -> "Bring much, get much friend. %1$s count everything.";
+            case GREEDY -> "%1$s count everything. Every one.";
             case FORGIVING -> "Bad day come, bad day go. %1$s not hold grudge.";
             case STUBBORN -> "%1$s not change mind fast. Win us slow.";
             default -> "%1$s are %1$s. That all.";
@@ -131,7 +131,7 @@ public final class RivalChiefTalk {
         return out;
     }
 
-    /** "What you want?": the instruments it listens to and what it wants carried today. */
+    /** "What you want?": the instruments it listens to and what it is short of. */
     public static List<String> wants(String tribe, List<String> instruments, String ask, long salt) {
         String us = shortName(tribe);
         List<String> out = new ArrayList<>();
@@ -157,48 +157,6 @@ public final class RivalChiefTalk {
                     : new String[]{"Go slow. Go safe.", "Go. Hunt well.", "Come back! Bring story!", "Go."}[v];
         };
         return String.format(line, us);
-    }
-
-    /** What the chief says about the trade pact ({@link PactRules}): naming its price, and answering an offer or a payment. */
-    public enum Pact { PRICE, AGREED, COUNTER, ENDS_TALK, SHORT, SEALED }
-
-    // Rows follow Pact, then the voices. %1$s is its people's name, %2$s the price ("3 loads of fish").
-    private static final String[][] PACT = {
-            {"You carry far, not cheat. Pact, maybe. %2$s.", "%1$s chief make pact with strong only. Price: %2$s!",
-                    "Pact! New thing! You bring %2$s, yes?", "Pact. %2$s."},                                        // PRICE
-            {"Hm. Hm. Safe enough. %2$s, then pact.", "Hah! You bargain like hunter. %2$s. Bring!",
-                    "Ooh, clever! Yes, %2$s. Go get!", "Fair. %2$s."},                                              // AGREED
-            {"Too little. Winter long. %2$s.", "You insult %1$s! %2$s!",
-                    "Hm, no. Why so small? Try %2$s.", "No. %2$s."},                                                // COUNTER
-            {"Too much talk. %1$s nervous now. Come tomorrow.", "Enough! Chief not trader. Come tomorrow!",
-                    "Head full of numbers. Tomorrow we play again.", "Done talking. Tomorrow."},                    // ENDS_TALK
-            {"Not all here. %1$s wait. %2$s.", "Where rest? %1$s want %2$s!",
-                    "I count. Not enough! %2$s.", "Not enough. %2$s."},                                             // SHORT
-            {"Good. %1$s not hide from you now. We walk with you.", "Pact! Strong with strong. %1$s hunt beside you!",
-                    "Pact made! Now show %1$s everything!", "Done. We follow."},                                    // SEALED
-    };
-
-    /**
-     * The chief on the pact, in its fixed trait's voice. {@code loads} of {@code goods} is the price it now asks, or
-     * the agreed one. Turning an offer down it adds a word from its hidden trait, which a full route has always taught
-     * the player ({@link RivalTribe#hiddenKnown()}).
-     */
-    public static String pact(String tribe, RivalPersonality who, Pact about, int loads, String goods) {
-        String us = shortName(tribe);
-        String line = PACT[about.ordinal()][voice(who.fixed())];
-        if (about == Pact.COUNTER) line += switch (who.hidden()) {
-            case WARLIKE -> " Or we fight for it. Fight fun too.";
-            case GREEDY -> " %1$s count every one.";
-            case FORGIVING -> " No anger. Ask again.";
-            case STUBBORN -> " %1$s not bend easy.";
-            default -> "";
-        };
-        return String.format(line, us, loads(loads) + " of " + goods);
-    }
-
-    /** "1 load" or "3 loads". */
-    public static String loads(int n) {
-        return n == 1 ? "1 load" : n + " loads";
     }
 
     private static final String[][] MEMBER = {

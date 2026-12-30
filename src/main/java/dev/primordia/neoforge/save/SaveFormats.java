@@ -1635,7 +1635,28 @@ public final class SaveFormats {
             .step(3, SaveFormats::rivalMeetings)
             .step(4, tag -> tag) // v5: the first tribes of the sea and the caves (Dwelling), which an older game would put on land
             .step(5, SaveFormats::rivalNames)
+            .step(6, SaveFormats::rivalMarket)
             .build();
+
+    /**
+     * v7 (Dec 2026, {@code docs/tribe-market.md}): tribes swap goods now, and there are no requests, Trader runs or price for a pact.
+     * A rival that had been traded with is marked to have its request called off, and one whose pact waited for its price to have
+     * that honoured; both happen when its chief is next there ({@code Rivals.check}). A won rival keeps only that it was traded with.
+     */
+    public static CompoundTag rivalMarket(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c) || !c.contains("Trade")) continue;
+            CompoundTag was = c.getCompound("Trade"), now = new CompoundTag();
+            if (was.contains("Settle")) continue;
+            boolean started = was.getBoolean("Started") || was.getInt("Deliveries") > 0;
+            now.putBoolean("Started", started);
+            now.putString("Settle", (!started || c.contains("WonBy") ? dev.primordia.core.tribe.RivalTribe.Settle.NOTHING
+                    : was.getInt("Deliveries") >= 4 && !c.getCompound("Meeting").getBoolean("Pact") ? dev.primordia.core.tribe.RivalTribe.Settle.PACT
+                    : dev.primordia.core.tribe.RivalTribe.Settle.REQUEST).name());
+            c.put("Trade", now);
+        }
+        return in;
+    }
 
     /** v6 (Dec 2026): no two rivals of a tribe have the same name. The first keeps it, and the others get one of their own. */
     static CompoundTag rivalNames(CompoundTag in) {
@@ -1674,7 +1695,7 @@ public final class SaveFormats {
     }
 
     /**
-     * v2 (Dec 2026, trade deals and the pact, {@code docs/trade-deals.md}): a trade route's "Deliveries" counted
+     * v2 (Dec 2026, trade deals and the pact, gone again in v7): a trade route's "Deliveries" counted
      * deliveries, six to a win; it is route points now, twelve to the pact. Each delivery becomes two points, so a route
      * keeps its share of the way, and the route has no deal posted yet.
      */
@@ -1827,6 +1848,11 @@ public final class SaveFormats {
     }
 
     // ---- State under way, saved from foundations step 4 (each file is new, so v1 is its first version) -------------
+
+    /** World data {@code primordia_tribe_moves} (TribeMoves): tribes that packed up their camp to live elsewhere. */
+    public static final Migrations<CompoundTag> TRIBE_MOVES = Versioned.nbt("tribe_moves")
+            .step(0, Versioned.introduced())
+            .build();
 
     /** World data {@code primordia_notices} (Notices): messages kept for a player's next login. */
     public static final Migrations<CompoundTag> NOTICES = Versioned.nbt("notices")

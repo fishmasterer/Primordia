@@ -259,7 +259,7 @@ public final class ChiefPowersGameTests {
         // 0.39.0 playtest: an ally of that tribe was still called its rival.
         dev.primordia.neoforge.faction.Relations.setStance(p.server, dev.primordia.core.faction.Side.tribe(t.id()), dev.primordia.core.faction.Side.tribe(r.id()), dev.primordia.core.faction.Stance.ALLIED, true);
         RivalTribe won = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(), r.camp(), r.members(), r.size(), r.food(), r.totemStanding(),
-                r.chiefDownUntil(), r.goodwill(), r.raid(), r.trade(), r.trials(), java.util.Optional.of(RivalTribe.Route.TRADE));
+                r.chiefDownUntil(), r.goodwill(), r.raid(), r.trade(), r.trials(), java.util.Optional.of(RivalTribe.Route.TRIALS));
         helper.assertTrue(key(Rivals.whyNoDeal(outsider, won)).startsWith("primordia.msg.tribe.rivals.not_your_rival_ally"), "Allied, it is called an ally: " + key(Rivals.whyNoDeal(outsider, won)));
         helper.assertTrue(p.gameMode.destroyBlock(abs), "The chief may break the barrel");
         // Once the tribe it faced is gone, the camp is nobody's story and is closed to no one.

@@ -455,6 +455,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, look, pose, motion, attack, stack, buffers, packedLight);
             if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !toolShown(c).isEmpty())
                 renderTribeTool(c, genome, rig, look, pose, motion, attack, stack, buffers, packedLight);
+            if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !c.crates().isEmpty()) renderCrates(c.crates(), genome, pose, stack, buffers, packedLight);
             if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c) renderGot(c, genome, rig, look, pose, motion, attack, stack, buffers, packedLight);
         }
 
@@ -591,7 +592,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         double pitch = Math.toRadians(Mth.lerp(pt, l.xRotO, l.getXRot()));
         long seed = entity.getUUID().getMostSignificantBits() ^ entity.getUUID().getLeastSignificantBits();
         var talk = l instanceof CreatureEntity c ? c.talk() : l instanceof net.minecraft.world.entity.player.Player p ? ClientForms.talk(p) : dev.primordia.core.anim.BodyTalk.NONE;
-        var eyes = switch (talk) {
+        var eyes = CampView.eyes != null ? CampView.eyes : switch (talk) {
             case TOUCH, PLAYFUL, DANCE -> dev.primordia.core.look.Quirks.Eye.HAPPY;
             case SHY, ASIDE -> dev.primordia.core.look.Quirks.Eye.HALF;
             default -> null;
@@ -883,6 +884,31 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                     net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
         }
         poseStack.popPose();
+    }
+
+    /** The goods a Trader or a saddled companion has with it: a crate at each side, and two more behind them, with what is in them on top. */
+    private static void renderCrates(java.util.List<String> goods, Genome genome, CreatureRig.Pose pose, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        double r = genome.maxRadius(), size = Mth.clamp(1.1 * r, 0.24, 0.56);
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var barrel = net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, net.minecraft.core.Direction.UP);
+        int none = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+        for (int i = 0; i < goods.size(); i++) {
+            poseStack.pushPose();
+            poseStack.translate((i % 2 == 0 ? -1 : 1) * (r + size * 0.45), pose.bodyHeight() - size * 0.35, (i < 2 ? 0.1 : -1) * size * 1.05);
+            poseStack.pushPose();
+            poseStack.scale((float) size, (float) size, (float) size);
+            poseStack.translate(-0.5, 0, -0.5);
+            mc.getBlockRenderer().renderSingleBlock(barrel, poseStack, buffers, light, none, net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
+            poseStack.popPose();
+            var what = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(goods.get(i))));
+            boolean block = what.getItem() instanceof net.minecraft.world.item.BlockItem && mc.getItemRenderer().getModel(what, mc.level, null, 0).isGui3d();
+            poseStack.translate(0, size * (block ? 1.12 : 1.03), 0);
+            if (!block) poseStack.mulPose(Axis.XP.rotationDegrees(90)); // it lies flat
+            float k = (float) (size * (block ? 1.3 : 0.8));
+            poseStack.scale(k, k, k);
+            mc.getItemRenderer().renderStatic(what, net.minecraft.world.item.ItemDisplayContext.FIXED, light, none, poseStack, buffers, mc.level, 0);
+            poseStack.popPose();
+        }
     }
 
     public static int colour(Genome g, OrientedBox.Paint paint) {

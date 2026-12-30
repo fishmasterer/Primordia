@@ -158,8 +158,14 @@ public class CreatureEntity extends TamableAnimal {
     public final dev.primordia.neoforge.work.WorkState work = new dev.primordia.neoforge.work.WorkState();
     /** How close it is to its owner (0.13.0); see {@link Bonds}. */
     public final dev.primordia.core.companion.Bond bond = new dev.primordia.core.companion.Bond();
-    /** What it carries for its owner: sneak and right-click it with an empty hand. */
+    /** What it carries for its owner: sneak and right-click it with an empty hand. A tribe's Trader has its load of goods in it. */
     public final net.minecraft.world.SimpleContainer pouch = new net.minecraft.world.SimpleContainer(dev.primordia.core.companion.Bond.POUCH_SLOTS) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            showCrates();
+        }
+
         @Override
         public boolean stillValid(Player p) {
             return isAlive() && !isDowned() && p.level() == level() && p.distanceToSqr(CreatureEntity.this) < 64;
@@ -170,6 +176,12 @@ public class CreatureEntity extends TamableAnimal {
      * full rows; only the first {@link #bagSlots()} take items.
      */
     public final net.minecraft.world.SimpleContainer bags = new net.minecraft.world.SimpleContainer(18) {
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            showCrates();
+        }
+
         @Override
         public boolean stillValid(Player p) {
             return isAlive() && !isDowned() && p.level() == level() && p.distanceToSqr(CreatureEntity.this) < 64;
@@ -188,7 +200,30 @@ public class CreatureEntity extends TamableAnimal {
 
     public boolean wearsBags() { return wearsBags; }
 
-    public void setWearsBags(boolean on) { wearsBags = on; }
+    public void setWearsBags(boolean on) {
+        wearsBags = on;
+        showCrates();
+    }
+
+    /** The goods it is seen to carry, one item id for a crate, at most {@link dev.primordia.core.tribe.TribeMarket#CARRIES}. */
+    public java.util.List<String> crates() {
+        String s = entityData.get(CRATES);
+        return s.isEmpty() ? java.util.List.of() : java.util.List.of(s.split(","));
+    }
+
+    /** Whoever sees it is told what it has on its back or in its saddlebags: whole crates of what tribes trade in. */
+    private void showCrates() {
+        if (level().isClientSide) return;
+        java.util.Map<String, Integer> n = new java.util.TreeMap<>();
+        for (var s : pouch.getItems()) n.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
+        if (wearsBags) for (var s : bags.getItems()) n.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (int c = 1; out.size() < dev.primordia.core.tribe.TribeMarket.CARRIES && c <= dev.primordia.core.tribe.TribeMarket.CARRIES; c++) // one of each first
+            for (var e : n.entrySet()) if (e.getValue() >= c * dev.primordia.core.tribe.TribeMarket.CRATE && dev.primordia.core.tribe.TribeMarket.GOODS.contains(e.getKey())
+                    && out.size() < dev.primordia.core.tribe.TribeMarket.CARRIES) out.add(e.getKey());
+        String s = String.join(",", out);
+        if (!s.equals(entityData.get(CRATES))) entityData.set(CRATES, s);
+    }
 
     public long moultedOn() { return moultedOn; }
 
@@ -278,6 +313,8 @@ public class CreatureEntity extends TamableAnimal {
      */
     private static final EntityDataAccessor<Integer> COMBAT =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
+    /** {@link #crates}, with commas. */
+    private static final EntityDataAccessor<String> CRATES = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
     /** The role tool a tribe member carries (an item id path such as "tribe_spear"), "" for none; drawn by the renderer. */
     private static final EntityDataAccessor<String> TRIBE_TOOL =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
@@ -374,6 +411,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(CHAMPION, false);
         builder.define(COMBAT, 0);
         builder.define(TRIBE_TOOL, "");
+        builder.define(CRATES, "");
         builder.define(STATUS, "");
         builder.define(ACTIVITY, (byte) 0);
         builder.define(GLIDING, false);
@@ -575,7 +613,9 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     public void setTribeTool(String tool) {
-        if (!tool.equals(tribeTool())) entityData.set(TRIBE_TOOL, tool);
+        if (!tool.equals(tribeTool())) {
+            entityData.set(TRIBE_TOOL, tool);
+        }
     }
 
     public int rapport() { return entityData.get(RAPPORT); }
@@ -1664,6 +1704,7 @@ public class CreatureEntity extends TamableAnimal {
             int slot = 0;
             for (var stack : b.bags().orElse(java.util.List.of())) if (slot < bags.getContainerSize()) bags.setItem(slot++, stack.copy());
             moultedOn = b.moultedOn();
+            showCrates();
             applyBond();
         });
         impressedBy.clear();

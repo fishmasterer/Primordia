@@ -61,17 +61,13 @@ public final class AllianceGameTests {
         return r;
     }
 
-    /** A full trade route waiting on its pact, with the gap long passed. */
-    private static final RivalTribe.Trade ALMOST = new RivalTribe.Trade(RivalRules.PACT_POINTS, -1, 0, true, Long.MIN_VALUE);
-
     private static int meter(MinecraftServer server, UUID rival) {
         return Rivals.meter(server, RivalSavedData.get(server).get(rival).orElseThrow());
     }
 
     private static RivalTribe ally(GameTestHelper helper, Tribe t) {
         var server = helper.getLevel().getServer();
-        RivalTribe r = at(helper, Rivals.appear(server, t).get(0), new BlockPos(3, 1, 3), ALMOST);
-        Rivals.sealPact(server, r.id());
+        RivalTribe r = at(helper, Rivals.appear(server, t).get(0), new BlockPos(3, 1, 3), null);
         dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.tribe(t.id()), dev.primordia.core.faction.Side.tribe(r.id()),
                 dev.primordia.core.tribe.RivalWants.JOIN - meter(server, r.id()));
         helper.assertTrue(dev.primordia.neoforge.tribe.RivalMeetings.forTestsAccept(server, r.id()), "It joins at 90");
@@ -100,20 +96,20 @@ public final class AllianceGameTests {
             }
         helper.assertTrue(feuds == 1 && friends == 1, "one feud and one friendship among three rivals: " + feuds + ", " + friends);
         int aBefore = meter(server, a.id()), bBefore = meter(server, b.id());
-        Rivals.deliver(server, a.id());
+        Rivals.giveGift(server, a, RivalRules.METER_GIFT);
         int delta = meter(server, a.id()) - aBefore;
         int expected = RivalBonds.ripple(Alliances.pairMeter(server, a, b), delta);
         helper.assertTrue(delta > 0 && expected < 0 && meter(server, b.id()) - bBefore == expected,
-                "a delivery of +" + delta + " to one rival moves its enemy by " + expected + ", saw " + (meter(server, b.id()) - bBefore));
+                "a gift of +" + delta + " to one rival moves its enemy by " + expected + ", saw " + (meter(server, b.id()) - bBefore));
         helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "alliances", timeoutTicks = 200)
-    public static void aTradeWinMakesALiveAlly(GameTestHelper helper) {
+    public static void aFriendlyWinMakesALiveAlly(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         Tribe t = tribe(helper, UUID.randomUUID(), 1);
         RivalTribe r = ally(helper, t);
-        helper.assertTrue(r.wonBy().orElseThrow() == RivalTribe.Route.TRADE, "won by trade");
+        helper.assertTrue(r.wonBy().orElseThrow() == RivalTribe.Route.TRIALS, "won as a friend");
         helper.assertTrue(Alliances.isAlly(server, r), "the ally stance is set");
         helper.assertTrue(meter(server, r.id()) >= 70, "meter raised to the alliance line");
         helper.assertTrue(Alliances.cardNote(server, r).contains("Ally, arms 0 of 3"), "card shows the alliance: " + Alliances.cardNote(server, r));
@@ -126,46 +122,6 @@ public final class AllianceGameTests {
             helper.assertTrue(!near.isEmpty(), "an ally's camp stays populated after the win");
             helper.assertTrue(near.stream().allMatch(c -> c.isCalm()), "ally members never turn on the chief by themselves");
         });
-    }
-
-    /** The pact haggled and paid on the chief's talk screen: a stubborn chief holds its price, a warm one takes less. */
-    @GameTest(template = "floor", batch = "alliances")
-    public static void thePactIsHaggledWithTheChief(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        var p = TestPlayers.mock(helper);
-        Tribe t = tribe(helper, p.getUUID(), 1);
-        RivalTribe r = at(helper, Rivals.appear(server, t).get(0), new BlockPos(3, 1, 3), ALMOST);
-        long seed = 0;
-        while (!dev.primordia.core.tribe.RivalPersonality.of(r.diet(), seed).has(dev.primordia.core.tribe.RivalPersonality.Trait.STUBBORN)) seed++;
-        r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), seed, r.species(), r.diet(), r.colour(), r.camp(), r.members(),
-                r.size(), r.food(), true, 0, 0, null, ALMOST, null, null);
-        RivalSavedData.get(server).put(r);
-        var chief = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.PIG, new BlockPos(2, 1, 2));
-        chief.getPersistentData().putUUID(dev.primordia.neoforge.tribe.RivalCamps.TAG_RIVAL, r.id());
-        chief.getPersistentData().putBoolean("PrimordiaRivalChief", true);
-
-        Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), 20 - meter(server, r.id()));
-        int asked = Rivals.pactTerms(server, r.id()).orElseThrow().asking();
-        dev.primordia.neoforge.tribe.RivalChiefScreen.act(p, chief, "rc:pact_less1");
-        var held = Rivals.pactTerms(server, r.id()).orElseThrow();
-        helper.assertTrue(held.asking() == asked && !held.agreed() && held.triesLeft() == 2, "a stubborn chief holds its price: " + held);
-        Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), 60 - meter(server, r.id()));
-        dev.primordia.neoforge.tribe.RivalChiefScreen.act(p, chief, "rc:pact_less1");
-        var agreed = Rivals.pactTerms(server, r.id()).orElseThrow();
-        helper.assertTrue(agreed.agreed() && agreed.asking() == asked - 1, "warm, it takes a load less: " + agreed);
-
-        dev.primordia.neoforge.tribe.RivalChiefScreen.act(p, chief, "rc:pact_pay");
-        helper.assertTrue(!RivalSavedData.get(server).get(r.id()).orElseThrow().won(), "nothing to pay with, no pact");
-        var ask = r.askToday(dev.primordia.neoforge.clock.WorldClock.day(server));
-        var goods = net.minecraft.core.registries.BuiltInRegistries.ITEM.stream().map(net.minecraft.world.item.ItemStack::new)
-                .filter(s -> Rivals.isAsk(ask, s)).findFirst().orElseThrow();
-        for (int i = 0; i < agreed.items(); i++) p.getInventory().add(goods.copyWithCount(1));
-        dev.primordia.neoforge.tribe.RivalChiefScreen.act(p, chief, "rc:pact_pay");
-        RivalTribe sealed = RivalSavedData.get(server).get(r.id()).orElseThrow();
-        helper.assertTrue(sealed.meeting().pact() && !sealed.won() && sealed.offers(meter(server, r.id())) && Rivals.askCount(p, ask) == 0,
-                "the agreed price seals the pact, and from 60 it offers to join: " + meter(server, r.id()));
-        chief.discard();
-        helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "alliances")

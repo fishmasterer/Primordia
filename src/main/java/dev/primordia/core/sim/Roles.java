@@ -20,7 +20,7 @@ public final class Roles {
             case GATHERER -> "gathers berries, crops and fish for the Totem";
             case HUNTER -> "hunts animals and brings the meat to the Totem";
             case BUILDER -> "raises the huts you stake, using blocks from the Totem's stores";
-            case TRADER -> "carries gifts and trade to friendly tribes";
+            case TRADER -> "comes along when you trade, with crates on its back";
             case GUARD -> "stands guard at the Totem and fights raiders";
             case "healer" -> "mends the hurt and tends the fire";
             case "hauler" -> "carries what lies about to the stores";

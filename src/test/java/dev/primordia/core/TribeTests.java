@@ -55,6 +55,7 @@ public final class TribeTests {
         campTools();
         tribeExtras();
         campShots();
+        swapShots();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -500,9 +501,17 @@ public final class TribeTests {
         check("no wins, no card", dev.primordia.core.tribe.TribeCard.decide(w).isEmpty());
         w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 2);
         w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 1);
+        check("two to one is a mix, and so Industrious", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 3);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 2);
+        check("three to two is Industrious, and so is two to three", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS
+                && dev.primordia.core.tribe.TribeCard.decide(java.util.Map.of(dev.primordia.core.tribe.RivalTribe.Route.RAID, 2, dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 3)).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
+        check("four to one is Welcoming", dev.primordia.core.tribe.TribeCard.decide(java.util.Map.of(dev.primordia.core.tribe.RivalTribe.Route.RAID, 1, dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 4)).orElseThrow() == dev.primordia.core.tribe.TribeCard.FRIENDLY);
+        check("old wins by trade still count", dev.primordia.core.tribe.TribeCard.decide(java.util.Map.of(dev.primordia.core.tribe.RivalTribe.Route.TRADE, 4, dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 1)).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 4);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 1);
         check("mostly raids is Aggressive", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.AGGRESSIVE);
         w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 1);
-        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRADE, 1);
         check("an even split is Industrious", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
         w.clear();
         w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 3);
@@ -653,22 +662,21 @@ public final class TribeTests {
                 r -> dev.primordia.core.progress.FoundingGoals.tribeGoals(new dev.primordia.core.progress.FoundingGoals.TribeState(
                         8, 9, 200, 54, false, false, 14, 1, 9, 0, 3, r.words(), 1, null, r));
         var unpicked = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe",
-                "the Mossback Tribe, about 230 blocks north-east", "", 0, 0, "", "", ""));
+                "the Mossback Tribe, about 230 blocks north-east", "", 0, 0, "", ""));
         check("no route yet: the two ways " + unpicked, unpicked.get(0).text().equals("Win the Mossback Tribe, about 230 blocks north-east: play for them at their Totem, or conquer it"));
-        var noFlute = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "", 0, 0, "", "", "", "Reed Flute", ""));
+        var noFlute = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "", 0, 0, "", "", "Reed Flute", ""));
         check("an instrument they want comes first " + noFlute, noFlute.get(0).text().equals("Craft a Reed Flute: the Mossback Tribe want to hear it"));
-        var trading = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trade", 2, 10, "berries",
-                "Larder", "+300 food store, unlocks Traders"));
-        check("trade: build the Larder first " + trading, trading.get(0).text().equals("Build a Larder: +300 food store, unlocks Traders"));
-        check("trade: the one meter, by name " + trading, trading.get(1).text().equals("Win over the Mossback Tribe: play for them at their Totem")
+        var trading = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 2, 10, "Drum Circle", "a place to play"));
+        check("build the Drum Circle first " + trading, trading.get(0).text().equals("Build a Drum Circle: a place to play"));
+        check("the one meter, by name " + trading, trading.get(1).text().equals("Win over the Mossback Tribe: play for them at their Totem")
                 && trading.get(1).have() == 2 && trading.get(1).need() == 10);
-        var trials = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 30, 90, "", "", "", "", "bring them 32 berries in one day"));
+        var trials = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 30, 90, "", "", "", "bring them 32 berries in one day"));
         check("what it wants, and how far it has warmed " + trials, trials.get(0).text().equals("Win over the Mossback Tribe: bring them 32 berries in one day") && trials.get(0).have() == 30);
-        var wants = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "the Mossback Tribe, 90 blocks east", "", 0, 0, "", "", "", "", "bring them 32 berries in one day"));
+        var wants = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "the Mossback Tribe, 90 blocks east", "", 0, 0, "", "", "", "bring them 32 berries in one day"));
         check("before it warms " + wants, wants.get(0).text().equals("Win the Mossback Tribe, 90 blocks east: bring them 32 berries in one day, or conquer it"));
-        var joins = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 90, 90, "", "", "", "", "sing"));
+        var joins = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 90, 90, "", "", "", "sing"));
         check("at 90 it offers " + joins, joins.get(0).text().equals("The Mossback Tribe offer to join: use their Totem with an empty hand"));
-        var raid = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "raid", 1, 2, "", "", ""));
+        var raid = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "raid", 1, 2, "", ""));
         check("raid line " + raid, raid.get(0).text().equals("Conquer the Mossback Tribe: break their Totem, beat their chief"));
     }
 
@@ -749,6 +757,32 @@ public final class TribeTests {
     }
 
     /** Where the Totem's screen looks from, and where people stand in it. */
+    /** The two mats at the sizes of window there are, a phone's among them: all of it in the picture, and the crates apart in their order. */
+    static void swapShots() {
+        double[] middle = {0.5, 64, 0.5}, dir = {0, 1};
+        for (int[] window : new int[][]{{320, 180}, {427, 240}, {480, 216}, {640, 360}, {960, 540}, {860, 360}}) for (double lift : new double[]{0, 2, 4.5}) {
+            double aspect = (double) window[0] / window[1];
+            int fits = dev.primordia.core.tribe.SwapShots.fits(window[0]);
+            var shot = dev.primordia.core.tribe.SwapShots.shot(middle, dir, fits, aspect, lift);
+            String at = window[0] + "x" + window[1] + " from " + lift + " higher: ";
+            double last = -1;
+            for (int i = 0; i < dev.primordia.core.tribe.SwapShots.THEIRS + fits; i++) {
+                boolean mine = i >= dev.primordia.core.tribe.SwapShots.THEIRS;
+                double[] c = dev.primordia.core.tribe.SwapShots.crate(mine, mine ? i - dev.primordia.core.tribe.SwapShots.THEIRS : i, fits);
+                double[] spot = dev.primordia.core.tribe.CampShots.spot(middle, dir, c[0], c[1]), on = dev.primordia.core.tribe.CampShots.seen(shot, spot, aspect);
+                check("swap: " + at + "crate " + i + " is in the picture, over the words, right of the one before " + java.util.Arrays.toString(on),
+                        on[0] > last + 20.0 / window[0] && on[0] < 0.99 && on[1] > 0.2 && on[1] < 0.85);
+                last = on[0];
+            }
+            for (double[] who : new double[][]{dev.primordia.core.tribe.SwapShots.chief(fits), dev.primordia.core.tribe.SwapShots.player(fits), dev.primordia.core.tribe.SwapShots.trader(fits)}) {
+                double[] head = dev.primordia.core.tribe.CampShots.spot(middle, dir, who[0], who[1]);
+                head[1] += dev.primordia.core.tribe.SwapShots.PLAYER;
+                double[] on = dev.primordia.core.tribe.CampShots.seen(shot, head, aspect);
+                check("swap: " + at + "everybody's head is in the picture " + java.util.Arrays.toString(on), on[0] > 0 && on[0] < 1 && on[1] > 0 && on[1] < 1);
+            }
+        }
+    }
+
     static void campShots() {
         double[] totem = {0.5, 64, 0.5}, fire = {0.5, 64, 4.5}, dir = dev.primordia.core.tribe.CampShots.dir(0.5, 0.5, 0.5, 4.5, 90);
         check("camp view: it looks from the fire's side", Math.abs(dir[0]) < 1e-9 && Math.abs(dir[1] - 1) < 1e-9);

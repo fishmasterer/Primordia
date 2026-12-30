@@ -237,7 +237,7 @@ public final class TribeRoles {
     }
 
     public static TribeOrder order(MinecraftServer server, UUID tribe) {
-        return TribeSavedData.get(server).get(tribe).map(t -> work(server, t).order()).orElse(TribeOrder.WORK);
+        return TribeSavedData.get(server).get(tribe).map(t -> TribeMove.underway(server, tribe) ? TribeOrder.RALLY : work(server, t).order()).orElse(TribeOrder.WORK);
     }
 
     /** What unlocks roles for this tribe: its diet and its finished huts. */
@@ -605,7 +605,9 @@ public final class TribeRoles {
         }
         if (cleaned != w) data.put(cleaned);
         w = cleaned;
-        Map<UUID, String> jobs = Allocation.assign(members, w.targets(), Crews.pins(server, t, w.pins()), w.jobOrder(), u);
+        Map<UUID, String> pins = new HashMap<>(Crews.pins(server, t, w.pins()));
+        for (RoleAssignment.Member m : members) if (m.role().equals(Roles.TRADER) && TribeTrade.onTheWay(loaded.get(m.id()))) pins.put(m.id(), Roles.TRADER);
+        Map<UUID, String> jobs = Allocation.assign(members, w.targets(), pins, w.jobOrder(), u);
         Crews.lead(server, t, members.stream().filter(m -> !loaded.get(m.id()).isDowned())
                 .collect(java.util.stream.Collectors.toMap(RoleAssignment.Member::id, RoleAssignment.Member::skills)));
         var owns = TribeTools.owns(server, t);
