@@ -39,7 +39,7 @@ over 8 KB is dropped, and so is one that makes no sense; a `t` that is not known
 
 | Line | When |
 | --- | --- |
-| `{"t":"hello","v":1,"mod":"0.45.0","caps":["world_ptr","scheme","buttons","busy","card","dig","away"],"keys":[{"id":"key.jump","name":"Jump","cat":"Movement"},…]}` | After the phone's hello. `caps` is what this game can do that an older one could not: `world_ptr`, a `ptr` in the world is a tap or a hold there; `scheme`, the `view` line's `scheme`; `buttons`, the state's `buttons`; `busy`, its `busy`; `card`, its `card`; `dig`, a `ptr`'s `held` and the `dig` line. `name` is a short name for the phone's button, and the one the hints use. |
+| `{"t":"hello","v":1,"mod":"0.45.0","caps":["world_ptr","scheme","buttons","busy","card","dig","hold_use","away"],"keys":[{"id":"key.jump","name":"Jump","cat":"Movement"},…]}` | After the phone's hello. `caps` is what this game can do that an older one could not: `world_ptr`, a `ptr` in the world is a tap or a hold there; `scheme`, the `view` line's `scheme`; `buttons`, the state's `buttons`; `busy`, its `busy`; `card`, its `card`; `dig`, a `ptr`'s `held` and the `dig` line; `hold_use`, a tap hits a creature and a hold uses it (without it, the other way round). `name` is a short name for the phone's button, and the one the hints use. |
 | `{"t":"state","world":true,"screen":null,"kind":"world","ctx":"afoot","typing":false,"slot":0,"gui":{"w":427,"h":240},"buttons":{"key.primordia.ability1":{"name":"Dance","on":true,"lit":true,"wait":3},…}}` | After the hello and whenever any of it changes. |
 
 `kind` is `world`, `title`, `pause`, `chat`, `wheel`, `editor`, `map`, `container` or `menu`, for the phone to pick its gestures
@@ -86,9 +86,25 @@ key, it needs a button too; what Shift does is also asked of `Touch.shift()`.
 
 ## A finger in the world
 
-While `kind` is `world`, with `world_ptr` among the `caps` (`client/WorldTouch`): `down` and `up` is a tap, which hits a creature and uses or places on
-anything else under the finger. Held still for 250 ms, or at once if the phone has waited itself and says `"held":true` on the `down`, it is the attack button held on that spot, which breaks a block, and moves then shift the spot. When the
-finger sets off before that, the phone sends `cancel` and then `look`. A phone that plays by the crosshair sends no `ptr` in the world.
+While `kind` is `world`, with `world_ptr` among the `caps` (`client/WorldTouch`), `down` and `up` is a tap, and a finger that stays is a hold, after 250 ms, or at
+once if the phone has waited itself and says `"held":true` on the `down`. When the finger sets off before that, the phone sends `cancel` and then `look`; during a
+hold, moves shift the spot. A phone that plays by the crosshair sends no `ptr` in the world. As in Bedrock:
+
+| Under the finger | A tap | A hold |
+| --- | --- | --- |
+| Your own or your team's creature, a teammate, anybody's pet, tribe and town kin | nothing | what there is to do with it, once; else eats or draws what is in the hand |
+| A monster | hits it | the same, else hits it |
+| Any other creature, person or player | hits it | the same as your own, and never hits |
+| A block, a boat, a stand, a frame, or nothing | uses it, or places on it | eats or draws what is in the hand; else breaks it |
+
+Food counts only while the player can eat it, and a bow only with an arrow.
+
+In Creative the first block goes 500 ms later than that, and a finger lifted before then does nothing. A phone that has sent `held` is told how the
+breaking goes: `{"t":"dig","p":0.35}`, from 0 to 1, at most once a tick and only when it changes. 1 is a block broken, and 0 none being broken.
+
+With `scheme` `tap` or `dpad` the crosshair isn't drawn, except where something is still aimed by it: aboard a ship, in a battle, with a creature's shots or
+a blow by sides, and with a bow, a trident or a building plan in hand.
+It also shows while the button of an ability, Heavy, Style or Attack is down and for a second after, as those go where the player looks.
 
 ## The compass
 
@@ -103,13 +119,6 @@ Deep and in a battle (`client/CompassHud`). It is drawn one screen pixel larger 
 
 The exact way is for phones only: with a mouse and keys the Goal Scent stays rough, as playtests asked. The pause menu on a phone shows the coordinates, and
 touching them keeps them under the strip (client setting `phoneCoordinates`). `planetCompass` turns the whole strip off.
-
-In Creative the first block goes 500 ms later than that, and a finger lifted before then does nothing. A phone that has sent `held` is told how the
-breaking goes: `{"t":"dig","p":0.35}`, from 0 to 1, at most once a tick and only when it changes. 1 is a block broken, and 0 none being broken.
-
-With `scheme` `tap` or `dpad` the crosshair isn't drawn, except where something is still aimed by it: aboard a ship, in a battle, with a creature's shots or
-a blow by sides, and with a bow, a trident or a building plan in hand.
-It also shows while the button of an ability, Heavy, Style or Attack is down and for a second after, as those go where the player looks.
 
 ## Words
 
