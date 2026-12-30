@@ -47,7 +47,7 @@ import java.util.function.Consumer;
 /**
  * {@code -Pshots=joy}: films a Spawnling's rewards and the zoom-out test, on and off, times frames with it on and off, then takes the pictures of
  * the small creature's view and the Creatures screen. The clock moves 1/30 s for each frame drawn, so a slow machine films smoothly.
- * Needs ffmpeg. {@code JOY_OUT} is where films go, with a list of the sounds beside each; {@code JOY_PARTS} (rewards,zoom,small,arena,creatures,bossbars) what to do.
+ * Needs ffmpeg. {@code JOY_OUT} is where films go, with a list of the sounds beside each; {@code JOY_PARTS} (rewards,zoom,small,arena,creatures,bossbars,bodies) what to do.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 final class JoyShots {
@@ -56,7 +56,7 @@ final class JoyShots {
     private static final Logger LOG = LogUtils.getLogger();
     static final boolean ON = "joy".equals(System.getProperty("primordia.shots"));
     private static final Path OUT = Path.of(System.getenv().getOrDefault("JOY_OUT", "/tmp/joy"));
-    private static final List<String> PARTS = List.of(System.getenv().getOrDefault("JOY_PARTS", "rewards,small,arena,creatures").split(","));
+    private static final List<String> PARTS = List.of(System.getenv().getOrDefault("JOY_PARTS", "rewards,small,arena,creatures,bodies").split(","));
     private static final int FPS = 30;
     private static int part, from;
 
@@ -75,6 +75,7 @@ final class JoyShots {
                 case "small" -> small(mc, t);
                 case "arena" -> arena(mc, t);
                 case "creatures" -> CreaturesShots.run(mc, t);
+                case "bodies" -> JobBodyShots.run(mc, t);
                 case "bossbars" -> BossBarShots.run(mc, t);
                 default -> true;
             };
