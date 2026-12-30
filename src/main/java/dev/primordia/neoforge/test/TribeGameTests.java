@@ -727,7 +727,7 @@ public final class TribeGameTests {
         helper.assertTrue(level.getBlockState(byHand).is(net.minecraft.world.level.block.Blocks.COBBLESTONE), "What was built by hand stays: " + level.getBlockState(byHand));
         var spilled = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(old).inflate(6), x -> !before.contains(x));
         helper.assertTrue(spilled.isEmpty(), "Nothing spilled: " + spilled);
-        helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.order(server, id) == dev.primordia.core.tribe.TribeOrder.RALLY, "The tribe follows its chief");
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.order(server, id) == dev.primordia.core.tribe.TribeOrder.FOLLOW, "The tribe follows its chief");
         int slot = p.getInventory().findSlotMatchingItem(p.getInventory().items.stream().filter(s -> s.is(Primordia.TOTEM_ITEM.get())).findFirst().orElseThrow());
         var bag = p.getInventory().getItem(slot);
 

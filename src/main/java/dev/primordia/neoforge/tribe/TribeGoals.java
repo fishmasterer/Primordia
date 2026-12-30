@@ -133,7 +133,7 @@ public final class TribeGoals {
     }
 
     static TribeOrder order(CreatureEntity c, Tribe t) {
-        return TribeMove.underway(c.getServer(), t.id()) ? TribeOrder.RALLY : TribeRoles.work(c.getServer(), t).order(); // a packed camp follows its chief
+        return TribeMove.underway(c.getServer(), t.id()) ? TribeOrder.FOLLOW : TribeRoles.work(c.getServer(), t).order(); // a packed camp follows its chief
     }
 
     static boolean doing(CreatureEntity c, String role) {
