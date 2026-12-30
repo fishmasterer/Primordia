@@ -434,6 +434,11 @@ Kept so they are not lost. None is scheduled.
 - A fossil revival machine that turns fossils and samples into rare parts.
 - Breeding and mutations. This needs a design for what breeding means when you are the creature.
 - Creature export as a blueprint item, and a server gallery of designs.
+- Details from Spore's code (30 Dec 2026). Sky doesn't want these built for now, and none is decided. The full list of 28, with
+  how each differs from ours: https://claude.ai/artifact/H5gVRtxdtAahh4gj2Ua98X
+  - Feet that tip and bend, and bodies that lean as they start, stop and turn. Built but not merged: draft PR #1265.
+  - Young that hide behind a fighting parent and cheer when it is winning; play-fights near home; a lone creature that calls for its herd.
+  - Creatures in front of the third-person camera that fade; a spark that jumps from one victim to the next; an audience that scores the music.
 
 ## Design docs
 
