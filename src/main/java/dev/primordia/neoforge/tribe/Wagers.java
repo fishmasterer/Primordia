@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.progress.DnaBalance;
@@ -11,6 +12,7 @@ import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -149,13 +151,34 @@ public final class Wagers extends WorldStore<List<Wagers.Held>> {
 
     // ---- the store ----------------------------------------------------------------------------------------------
 
-    /** Writes this file now, and comes back once it is on disk. */
-    private static void write(MinecraftServer server) {
+    /** Whether the file on disk is behind what is here, because it could not be written. Nobody is paid until it is. */
+    private boolean behind;
+
+    /** Writes this file now, and comes back once it is on disk. False if it could not be: the game's own writing would only log that. */
+    private static boolean write(MinecraftServer server) {
         // The overworld's data folder, where KIND keeps it.
-        java.io.File file = server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(NAME + ".dat").toFile();
-        file.getParentFile().mkdirs();
-        KIND.get(server).save(file, server.registryAccess());
-        IOUtilities.waitUntilIOWorkerComplete();
+        java.nio.file.Path file = server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(NAME + ".dat");
+        Wagers store = KIND.get(server);
+        CompoundTag all = new CompoundTag();
+        all.put("data", store.save(new CompoundTag(), server.registryAccess()));
+        NbtUtils.addCurrentDataVersion(all);
+        try {
+            IOUtilities.waitUntilIOWorkerComplete(); // the game may be writing this very file
+            java.nio.file.Files.createDirectories(file.getParent());
+            IOUtilities.writeNbtCompressed(all, file);
+            store.behind = false;
+        } catch (java.io.IOException e) {
+            LogUtils.getLogger().error("What is staked in song matches could not be saved", e);
+            store.behind = true;
+        }
+        return !store.behind;
+    }
+
+    /** Every player's file, now. Whoever hosts the world from their own game is kept in the world's file, which the game leaves for later. */
+    private static void savePlayers(MinecraftServer server) {
+        server.getPlayerList().saveAll();
+        CompoundTag host = server.getPlayerList().getSingleplayerData();
+        if (host != null) server.storageSource.saveDataTag(server.registryAccess(), server.getWorldData(), host);
     }
 
     private static Optional<Held> find(MinecraftServer server, UUID id) {
@@ -189,10 +212,13 @@ public final class Wagers extends WorldStore<List<Wagers.Held>> {
         if (as.items().size() > SongMatchRules.MOST_STACKS || bs.items().size() > SongMatchRules.MOST_STACKS) return false;
         if (!has(a, as.dna(), as.items()) || !has(b, bs.dna(), bs.items())) return false;
         put(server, id, new Held(id, true, List.of(copy(as), copy(bs)), List.of()));
-        write(server);
+        if (!write(server)) {
+            put(server, id, null);
+            return false;
+        }
         empty(a, id, as);
         empty(b, id, bs);
-        server.getPlayerList().saveAll();
+        savePlayers(server);
         return true;
     }
 
@@ -256,6 +282,7 @@ public final class Wagers extends WorldStore<List<Wagers.Held>> {
     static void pay(ServerPlayer p) {
         MinecraftServer server = p.server;
         if (!p.isAlive() || p.hasDisconnected()) return;
+        if (KIND.get(server).behind && !write(server)) return;
         for (Held h : KIND.get(server).get()) {
             Due d = h.open() ? null : h.dueTo(p.getUUID()).orElse(null);
             if (d == null) continue;
@@ -281,7 +308,7 @@ public final class Wagers extends WorldStore<List<Wagers.Held>> {
                 if (had != before || server.getTickCount() % 200 < 20) Notify.bar(p, Notify.Tone.HINT, "tribe.song_match.make_room", left);
                 continue;
             }
-            server.getPlayerList().saveAll();
+            savePlayers(server);
             forget(server, h, d);
             Notify.news(p, Notify.Tone.NEWS, d.won() ? "tribe.song_match.paid_won" : "tribe.song_match.paid_back");
         }
@@ -303,7 +330,7 @@ public final class Wagers extends WorldStore<List<Wagers.Held>> {
     /** The world has opened: a match that was on when it closed is off, and everybody gets their own back. */
     static void opened(MinecraftServer server) {
         for (Held h : KIND.get(server).get()) if (h.open()) put(server, h.id(), owed(h, null));
-        if (KIND.get(server).isDirty()) write(server);
+        if (!KIND.get(server).get().isEmpty()) write(server);
     }
 
     // ---- for tests ----------------------------------------------------------------------------------------------

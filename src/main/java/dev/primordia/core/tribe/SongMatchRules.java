@@ -30,6 +30,8 @@ public final class SongMatchRules {
     public static final int MOST_STACKS = 10, PACK_SLOTS = 36;
     /** Ticks an invitation waits for its answer. */
     public static final int INVITE_TICKS = 20 * 120;
+    /** Ticks a match waits when both players have gone, before it is off. */
+    public static final int WAIT_TICKS = 20 * 60;
     /** Points of a note, before the run's bonus. */
     public static final int PERFECT = 100, GOOD = 50;
     /** What a press on no note costs, so that hitting every key all the time never pays. */

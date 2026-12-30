@@ -190,6 +190,8 @@ recap card at each stage change.
 - Preaching (`docs/preaching.md`, `core/civ/vehicle/PreachRules`, `neoforge/civ/vehicle/Preaching`): crewed horns and stages win a rival city's
   citizens over into the Influence bar, never a player town's. A town's vehicles are limited by the cities it holds (`FleetRules`).
   A set for a crowd (`PreachSets`, `PreachSongs`) and the Tribe's performances share one server clock for the rhythm game, `neoforge/rhythm/Songs`.
+- Song match (`docs/song-match.md`, `core/tribe/SongMatchRules`, `neoforge/tribe/SongMatches`): two players play the same song at a Totem, for fun or for a wager.
+  Stakes are only ever moved by `neoforge/tribe/Wagers`, whose order of writing files keeps a crash from losing or copying anything.
 - Crew orders (`docs/vehicle-orders.md`, `core/civ/vehicle/ErrandRules`, `neoforge/civ/vehicle/Errands`): guards take a vehicle to a city or a
   wellspring by themselves, driving while seen and arriving in the time the road takes when not.
 - Rival cities acting (`docs/rivals-act.md`, `core/civ/rival/RivalAims`, `neoforge/civ/rival/RivalMinds`): they score the sides in reach and raid,

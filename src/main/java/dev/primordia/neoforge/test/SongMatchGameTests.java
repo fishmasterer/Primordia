@@ -37,6 +37,7 @@ public final class SongMatchGameTests {
         try {
             q.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             q.moveTo(p.position());
+            dev.primordia.neoforge.entity.NestBlock.hatch(q);
             Evolution.set(q, Evolution.get(p));
             for (ServerPlayer x : new ServerPlayer[]{p, q}) {
                 x.getInventory().clearContent();
@@ -63,6 +64,11 @@ public final class SongMatchGameTests {
 
     private static int count(ServerPlayer p, Item item) { return p.getInventory().countItem(item); }
 
+    private static int slot(ServerPlayer p, Item item) {
+        for (int i = 0; i < SongMatchRules.PACK_SLOTS; i++) if (p.getInventory().getItem(i).is(item)) return i;
+        return -1;
+    }
+
     private static int dna(ServerPlayer p) { return Evolution.get(p).dna(); }
 
     private static void yes(ServerPlayer p) { SongMatches.act(p, Act.YES, SongMatches.forTestsRevision(p.getUUID()), 0); }
@@ -70,9 +76,9 @@ public final class SongMatchGameTests {
     /** Six diamonds and 100 DNA against the sword and 50 DNA, both accepted. */
     private static void begin(GameTestHelper helper, ServerPlayer p, ServerPlayer q) {
         helper.assertTrue(SongMatches.invite(p, q.getUUID()) && SongMatches.join(q), "Asked and joined");
-        SongMatches.act(p, Act.PUT, 0, 6);
+        SongMatches.act(p, Act.PUT, slot(p, Items.DIAMOND), 6);
         SongMatches.act(p, Act.DNA, 100, 0);
-        SongMatches.act(q, Act.PUT, 3, 1);
+        SongMatches.act(q, Act.PUT, slot(q, Items.IRON_SWORD), 1);
         SongMatches.act(q, Act.DNA, 50, 0);
         helper.assertTrue(count(p, Items.DIAMOND) == 10 && dna(p) == DNA, "Nothing leaves a pack before both accept");
         yes(p);
@@ -89,7 +95,7 @@ public final class SongMatchGameTests {
 
     /** Every call to the end, each side this far off the beat, or -1 for not answering. */
     private static void play(ServerPlayer p, ServerPlayer q, int pMs, int qMs) {
-        while (SongMatches.forTestsCall(p.server, p.getUUID())) {
+        for (int i = 0; i < 100 && SongMatches.forTestsCall(p.server, p.getUUID()); i++) {
             if (pMs >= 0) SongMatches.forTestsPlay(p, pMs);
             if (qMs >= 0) SongMatches.forTestsPlay(q, qMs);
             SongMatches.forTestsStep(p.server, p.getUUID());
@@ -202,7 +208,7 @@ public final class SongMatchGameTests {
             SongMatches.forTestsStep(server, p.getUUID());
             helper.assertTrue(SongMatches.forTestsScore(p.getUUID()) > SongMatches.forTestsScore(q.getUUID()), "Ahead");
             server.getPlayerList().remove(p);
-            while (SongMatches.forTestsCall(server, q.getUUID())) SongMatches.forTestsStep(server, q.getUUID());
+            for (int i = 0; i < 100 && SongMatches.forTestsCall(server, q.getUUID()); i++) SongMatches.forTestsStep(server, q.getUUID());
             helper.assertFalse(SongMatches.playing(q.getUUID()), "Over without them");
             holds(helper, q, 0, 0, DNA - 50, "lost to one who left");
             helper.assertTrue(Wagers.owed(server, p.getUUID()), "It waits for the winner");
@@ -230,6 +236,37 @@ public final class SongMatchGameTests {
             Wagers.forTestsPay(again);
             holds(helper, again, 0, 1, DNA, "back after the restart");
             helper.assertFalse(Wagers.owed(server, p.getUUID()) || Wagers.owed(server, again.getUUID()), "Nothing is held any more");
+        });
+    }
+
+    /** Both step away for a moment: whoever leads keeps the lead. Only a minute without either ends it. */
+    @GameTest(template = "floor", batch = "song_match")
+    public static void bothAwayForAMomentEndsNothing(GameTestHelper helper) {
+        two(helper, (p, q) -> {
+            begin(helper, p, q);
+            SongMatches.forTestsCall(p.server, p.getUUID());
+            SongMatches.forTestsPlay(p, 0);
+            SongMatches.forTestsPlay(q, 90);
+            SongMatches.forTestsStep(p.server, p.getUUID());
+            var home = p.position();
+            p.moveTo(home.add(100, 0, 0));
+            q.moveTo(home.add(100, 0, 0));
+            SongMatches.forTestsWait(p.server, p.getUUID(), 20);
+            helper.assertTrue(SongMatches.playing(p.getUUID()) && Wagers.owed(p.server, p.getUUID()), "It waits for them");
+            p.moveTo(home);
+            for (int i = 0; i < 100 && SongMatches.forTestsCall(p.server, p.getUUID()); i++) SongMatches.forTestsStep(p.server, p.getUUID());
+            holds(helper, p, 10, 1, DNA + 50, "the leader came back");
+            q.moveTo(home);
+            ItemStack bread = q.getInventory().getItem(20);
+            helper.assertTrue(SongMatches.invite(q, p.getUUID()) && SongMatches.join(p), "Again");
+            SongMatches.act(q, Act.PUT, 20, 20);
+            yes(p);
+            yes(q);
+            helper.assertTrue(count(q, Items.BREAD) == 0 && bread.isEmpty(), "Staked");
+            p.moveTo(home.add(100, 0, 0));
+            q.moveTo(home.add(100, 0, 0));
+            SongMatches.forTestsWait(p.server, p.getUUID(), SongMatchRules.WAIT_TICKS + 20);
+            helper.assertTrue(!SongMatches.playing(p.getUUID()) && count(q, Items.BREAD) == 20 && count(p, Items.BREAD) == 0, "Off, and everybody has their own");
         });
     }
 

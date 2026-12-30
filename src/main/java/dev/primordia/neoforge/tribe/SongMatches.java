@@ -55,7 +55,7 @@ import java.util.UUID;
  * answered or have had time to.
  *
  * <p>Leaving early (walking off, dying, going offline) is no way out: the calls missed count nothing, the other plays on, and the
- * higher score wins. Whoever is back in time plays on from the next call. If both are gone, or the world closes, the match
+ * higher score wins. Whoever is back in time plays on from the next call. If both are gone for a minute, or the world closes, the match
  * is off and both have their own back. Other players can't hurt the two while they play, nor the two them.
  */
 public final class SongMatches {
@@ -398,7 +398,11 @@ public final class SongMatches {
         boolean[] here = {by(p[0], m.level, m.at, SongMatchRules.SLACK), by(p[1], m.level, m.at, SongMatchRules.SLACK)};
         if (m.startAt == Songs.NONE) {
             if (now < m.nextAt) return;
-            if (!here[0] && !here[1]) { over(server, m, true); return; }
+            if (!here[0] && !here[1]) {
+                // One who fell and is on the way back must not lose their lead because the other steps away for a moment.
+                if (now > m.nextAt + SongMatchRules.WAIT_TICKS) over(server, m, true);
+                return;
+            }
             m.startAt = now + 2; // a moment for the call to reach them
             for (int i = 0; i < 2; i++) {
                 m.sent[i] = here[i];
@@ -424,7 +428,7 @@ public final class SongMatches {
         m.call++;
         m.startAt = Songs.NONE;
         m.nextAt = now + RhythmRules.GAP_TICKS;
-        if (m.call >= m.calls.size()) over(server, m, !here[0] && !here[1]);
+        if (m.call >= m.calls.size()) over(server, m, false);
         else scores(server, m, m.call + 1);
     }
 
@@ -482,10 +486,13 @@ public final class SongMatches {
 
     // ---- peace while they play ----------------------------------------------------------------------------------
 
+    /** In a match and by its Totem: walking off with one is no shield. */
+    private static boolean atMatch(ServerPlayer p) { return match(p.getUUID()).filter(m -> by(p, m.level, m.at, SongMatchRules.SLACK)).isPresent(); }
+
     /** Whether {@code by}'s blow on this player doesn't count, because one of the two is in a match: a player's, or their creature's. */
     static boolean spared(ServerPlayer p, @Nullable Entity by) {
         UUID who = by instanceof Player q ? q.getUUID() : by instanceof OwnableEntity o ? o.getOwnerUUID() : null;
-        return who != null && !who.equals(p.getUUID()) && (playing(p.getUUID()) || playing(who));
+        return who != null && !who.equals(p.getUUID()) && (atMatch(p) || by instanceof ServerPlayer q && atMatch(q));
     }
 
     // ---- for tests ----------------------------------------------------------------------------------------------
@@ -508,8 +515,16 @@ public final class SongMatches {
         step(server, m, now);
         if (!matches.get().contains(m)) return false;
         Pattern x = m.calls.get(m.call);
-        m.startAt = now - RhythmRules.callLength(x, x.level().step) - 1;
+        m.startAt = now - RhythmRules.callLength(x, x.level().step) - 1000; // so late that no answer is an answer too
         return true;
+    }
+
+    /** For tests: the next call should have begun this many ticks ago. */
+    public static void forTestsWait(MinecraftServer server, UUID player, int ticks) {
+        Match m = match(player).orElseThrow();
+        long now = server.overworld().getGameTime();
+        m.nextAt = now - ticks;
+        step(server, m, now);
     }
 
     /** For tests: a player answers the call that is on, every note {@code offsetMs} from its time. */
