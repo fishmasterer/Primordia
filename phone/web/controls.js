@@ -1,9 +1,11 @@
 'use strict';
-// Touch controls in the manner of Minecraft's own touch version: grey keys, a square stick, and a choice of three schemes.
+// Touch controls in the manner of Minecraft's own touch version: grey keys, a square stick, and a choice of aiming (the crosshair, or a tap on the thing itself) and of walking (a stick, or arrows).
 // On the game's screens each finger goes to the game as it is. What the game understands is in docs/phone.md of the mod.
 
 const P = 'key.primordia.', ESCAPE = 256, ENTER = 257, BACKSPACE = 259;
-const SCHEMES = { aim: { name: 'Stick, aim', wire: 'crosshair' }, tap: { name: 'Stick, tap', wire: 'tap' }, dpad: { name: 'Arrows, tap', wire: 'dpad' } };
+/** Every pair of the two choices has a scheme, with a layout of its own. `wire` is its name for the game. */
+const SCHEMES = { aim: { taps: false, arrows: false, wire: 'crosshair' }, tap: { taps: true, arrows: false, wire: 'tap' }, dpad: { taps: true, arrows: true, wire: 'dpad' }, dpadaim: { taps: false, arrows: true, wire: 'crosshair' } };
+const HOLD = 300; // ms a finger rests before it breaks
 /** Which keys show, by what the player is doing. */
 const MOVES = ['heavy', 'evade', 'ability1', 'ability2', 'ability3', 'display4', 'style_ability', 'stance'].map(k => P + k);
 const SETS = {
@@ -34,7 +36,7 @@ function Controls(tell, picture, spark) {
   const store = (k, v) => { try { if (v === undefined) return localStorage[k]; localStorage[k] = v; } catch { /* private window */ } };
   const short = id => id.startsWith(P) ? id.slice(P.length) : id;
   let scheme = store('scheme') in SCHEMES ? store('scheme') : 'aim', speed = store('turning') in SPEEDS ? store('turning') : 'Normal';
-  let up = false, visible = false, names = {}, caps = [], game = null, drawn = '', naming = 0, moving = false, chosen = '';
+  let { taps, arrows: byArrows } = SCHEMES[scheme], up = false, visible = false, names = {}, caps = [], game = null, drawn = '', naming = 0, moving = false, chosen = '';
   const key = (id, down) => tell({ t: 'key', id, down }), press = code => tell({ t: 'press', code, mods: 0 });
   const playing = () => game && game.kind === 'world', buzz = () => { if (navigator.vibrate) navigator.vibrate(8); };
   const view = () => tell({ t: 'view', scheme: SCHEMES[scheme].wire, ...(caps.includes('card') && { card: true }) }); // `card`: this page passes on taps on the parts to pick from
@@ -52,7 +54,7 @@ function Controls(tell, picture, spark) {
   /** Small phones get everything a little smaller. */
   const fit = () => Math.min(1, innerWidth / 780);
   function place(id) {
-    const s = short(id), [x, y, large] = scheme !== 'aim' && TAP_PLACES[s] || PLACES[s], m = mine[s] || {};
+    const s = short(id), [x, y, large] = taps && TAP_PLACES[s] || PLACES[s], m = mine[s] || {};
     return { x: m.x !== undefined ? m.x : x, y: m.y !== undefined ? m.y : y, size: (large ? 58 : 44) * own(s, 'size', 1) * fit(), clear: own(s, 'clear', 0.72) };
   }
   /** Rounded so that every pixel of the art is a whole number of the screen's own. */
@@ -145,14 +147,14 @@ function Controls(tell, picture, spark) {
     b.addEventListener('click', e => { if (went) { went = false; e.stopImmediatePropagation(); } }, true);
   }
   function draw() {
-    const on = visible && (up && !!game || moving), world = on && (playing() || moving), tap = scheme !== 'aim';
+    const on = visible && (up && !!game || moving), world = on && (playing() || moving), tap = taps;
     layer.hidden = !on; layer.classList.toggle('play', !!world); layer.classList.toggle('moving', moving);
     el('esc').hidden = !on || world || game.kind === 'title'; el('keys').hidden = !on || world || !game.typing;
     aside(world || !on);
     document.body.classList.toggle('picking', !!world && caps.includes('card') && !!(game && game.card || []).length);
     const ctx = moving && !playing() ? 'afoot' : game && game.ctx;
-    const steer = world && ctx !== 'downed' && ctx !== 'power'; stick.hidden = !steer || scheme === 'dpad'; cross.hidden = !steer || scheme !== 'dpad';
-    const set = !world ? [] : (SETS[ctx] || SETS.other).filter(id => (!id.startsWith(P) || names[id] || moving) && (short(id) !== 'display4' || job(id).on || moving) && (short(id) !== 'stance' || caps.includes('buttons')) && !(tap && ctx !== 'helm' && ['key.attack', 'key.use'].includes(id)) && !(scheme === 'dpad' && id === 'key.sneak') && (id !== 'run' || runKey));
+    const steer = world && ctx !== 'downed' && ctx !== 'power'; stick.hidden = !steer || byArrows; cross.hidden = !steer || !byArrows;
+    const set = !world ? [] : (SETS[ctx] || SETS.other).filter(id => (!id.startsWith(P) || names[id] || moving) && (short(id) !== 'display4' || job(id).on || moving) && (short(id) !== 'stance' || caps.includes('buttons')) && !(tap && ctx !== 'helm' && ['key.attack', 'key.use'].includes(id)) && !(byArrows && id === 'key.sneak') && (id !== 'run' || runKey));
     const now = [scheme, moving, chosen, world, innerWidth, innerHeight, ...Object.values(picture()).map(Math.round), JSON.stringify([mine, names, game && game.gui]), ...set, ...set.map(id => job(id).name)].join();
     if (now === drawn) return jobs();
     const fresh = !drawn.includes(set.join()) || !set.length; drawn = now;
@@ -199,13 +201,13 @@ function Controls(tell, picture, spark) {
   function restStick() { if (walk) return; stick.classList.remove('on', 'run'); stick.style.transform = ''; stick.lastElementChild.style.transform = ''; for (const c of cross.children) c.classList.remove('on', 'show'); }
   function startWalking(f) {
     walk = { x: 0, y: 0, run: false }; beat = setInterval(sendWalk, 50);
-    if (scheme === 'dpad') return;
+    if (byArrows) return;
     const r = stick.getBoundingClientRect(); stick.classList.add('on'); // it comes to where the thumb lands
     stick.style.transform = `translate(${Math.round(f.x0 - r.x - r.width / 2)}px,${Math.round(f.y0 - r.y - r.height / 2)}px)`;
   }
   function sendWalk() { if (walk) tell({ t: 'move', x: +walk.x.toFixed(3), y: +walk.y.toFixed(3), run: walk.run || keepOn && walk.y > 0.3 }); }
   function steer(f, x, y) {
-    if (scheme === 'dpad') return arrows(f, x, y);
+    if (byArrows) return arrows(f, x, y);
     let dx = x - f.x0, dy = y - f.y0; const R = reach(), d = Math.hypot(dx, dy), far = Math.min(1, d / R), strength = far < 0.15 ? 0 : (far - 0.15) / 0.85;
     // Pushed to the top: run.
     walk = { x: d ? dx / d * strength : 0, y: d ? -dy / d * strength : 0, run: -dy > R * 1.1 && -dy > Math.abs(dx) * 1.4 };
@@ -228,7 +230,7 @@ function Controls(tell, picture, spark) {
     return y > p.y + p.h - Math.max(24 * k, 44) && i >= 0 && i < 9 ? i : -1;
   }
   const share = (x, y) => { const p = picture(); return { x: +Math.min(1, Math.max(0, (x - p.x) / p.w)).toFixed(4), y: +Math.min(1, Math.max(0, (y - p.y) / p.h)).toFixed(4) }; };
-  function ptr(f, p, x = f.x, y = f.y) { const q = share(x, y); f.fx = q.x; f.fy = q.y; f.down = p === 'down' || p === 'move' && f.down; tell({ t: 'ptr', p, ...q, b: f.b }); }
+  function ptr(f, p, more) { const q = share(f.x, f.y); f.fx = q.x; f.fy = q.y; f.down = p === 'down' || p === 'move' && f.down; tell({ t: 'ptr', p, ...q, b: f.b, ...more }); }
 
   // Two fingers on a screen: a pinch is the wheel, moving together is the right button held.
   let pair = null;
@@ -251,6 +253,15 @@ function Controls(tell, picture, spark) {
     if (!pair) return;
     if (pair.is === 'drag') tell({ t: 'ptr', p: gone ? 'cancel' : 'up', ...pair.q, b: 1 });
     for (const o of pair.two) o.what = 'done'; pair = null;
+  }
+
+  // The circle under a finger on the world: a short one for a tap, and one that fills as the block breaks when the game says how far it is (`dig`).
+  const digs = () => caps.includes('dig');
+  function ringAt(f) { ring.style.left = `${f.x}px`; ring.style.top = `${f.y}px`; }
+  function dug(p) {
+    if (![...fingers.values()].some(f => f.what === 'work' && f.down)) return;
+    if (p >= 1 && !ring.classList.contains('done') && navigator.vibrate) navigator.vibrate(18);
+    ring.style.setProperty('--dug', p); ring.className = p >= 1 ? 'dig done' : p > 0 ? 'dig' : '';
   }
 
   // Fingers
@@ -283,17 +294,17 @@ function Controls(tell, picture, spark) {
       if (f.id === 'pause') { press(ESCAPE); f.id = ''; } else hold(f.id);
       return;
     }
-    if (scheme !== 'dpad' && !stick.hidden && !walk && (on || x < innerWidth * 0.4 && y > innerHeight * 0.25 && slotAt(x, y) < 0)) { f.what = 'walk'; startWalking(f); return; }
+    if (!byArrows && !stick.hidden && !walk && (on || x < innerWidth * 0.4 && y > innerHeight * 0.25 && slotAt(x, y) < 0)) { f.what = 'walk'; startWalking(f); return; }
     f.what = 'look'; f.slot = slotAt(x, y);
-    if (scheme !== 'aim' && f.slot < 0 && game.ctx !== 'helm') { // held still: break or keep hitting what is there
-      ring.style.cssText = `left:${x}px;top:${y}px`; ring.className = 'on';
-      f.timer = setTimeout(() => { if (f.moved) return; f.what = 'work'; buzz(); if (caps.includes('world_ptr')) ptr(f, 'down'); else { f.id = 'key.attack'; hold(f.id); } }, 300);
+    if (taps && f.slot < 0 && game.ctx !== 'helm') { // held still: break or keep hitting what is there
+      ringAt(f); if (!digs()) ring.className = 'on';
+      f.timer = setTimeout(() => { if (f.moved) return; f.what = 'work'; buzz(); if (caps.includes('world_ptr')) ptr(f, 'down', digs() && { held: true }); else { f.id = 'key.attack'; hold(f.id); } }, HOLD);
     }
   }
   layer.addEventListener('pointerdown', touched);
   layer.addEventListener('pointermove', e => {
     const f = fingers.get(e.pointerId); if (!f) return;
-    const x = e.clientX, y = e.clientY, dx = x - f.x, dy = y - f.y, slop = { button: 12, look: f.slot < 0 && scheme === 'aim' ? 2 : 8, point: 6, work: 12, carry: 4 }[f.what] || 0;
+    const x = e.clientX, y = e.clientY, dx = x - f.x, dy = y - f.y, slop = { button: 12, look: f.slot < 0 && !taps ? 2 : 8, point: 6, work: 12, carry: 4 }[f.what] || 0;
     if (!f.moved && Math.hypot(x - f.x0, y - f.y0) < slop) return;
     const first = !f.moved; f.moved = true; f.x = x; f.y = y;
     switch (f.what) {
@@ -302,7 +313,7 @@ function Controls(tell, picture, spark) {
       // falls through: a thumb that holds a key turns the view as well, to aim while attacking
       case 'look': case 'work':
         if (f.what === 'look') { clearTimeout(f.timer); ring.className = ''; }
-        if (f.what === 'work' && f.down) ptr(f, 'move');
+        if (f.what === 'work' && f.down) { ptr(f, 'move'); ringAt(f); }
         else if (!first || f.what === 'look') tell({ t: 'look', dx: +(dx * SPEEDS[speed]).toFixed(3), dy: +(dy * SPEEDS[speed]).toFixed(3) }); break;
       case 'pair': if (pair) movePair(); break;
       case 'point': clearTimeout(f.timer); ptr(f, 'move'); break;
@@ -317,9 +328,9 @@ function Controls(tell, picture, spark) {
       case 'walk': stopWalking(); break;
       case 'button': if (f.id) free(f.id); break;
       case 'look':
-        ring.className = ''; if (f.moved || gone) break;
+        if (taps) ring.className = ''; if (f.moved || gone) break;
         if (f.slot >= 0) { key(`key.hotbar.${f.slot + 1}`, true); key(`key.hotbar.${f.slot + 1}`, false); buzz(); }
-        else if (scheme !== 'aim' && game.ctx !== 'helm') { spark(f.x, f.y); if (caps.includes('world_ptr')) { ptr(f, 'down'); ptr(f, 'up'); } else { key('key.use', true); key('key.use', false); } }
+        else if (taps && game.ctx !== 'helm') { ringAt(f); ring.className = 'tap'; if (caps.includes('world_ptr')) { ptr(f, 'down'); ptr(f, 'up'); } else { key('key.use', true); key('key.use', false); } }
         break;
       case 'work': ring.className = ''; if (f.down) ptr(f, gone ? 'cancel' : 'up'); else free(f.id); break;
       case 'point': ptr(f, gone ? 'cancel' : 'up'); break;
@@ -375,6 +386,10 @@ function Controls(tell, picture, spark) {
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
   addEventListener('blur', () => { if (document.activeElement !== box) letGo(); });
+  function pick(tap, arrow) {
+    letGo(); scheme = Object.keys(SCHEMES).find(k => SCHEMES[k].taps === tap && SCHEMES[k].arrows === arrow); taps = tap; byArrows = arrow;
+    store('scheme', scheme); loadMine(); view(); draw();
+  }
   const next = (all, now) => all[(all.indexOf(now) + 1) % all.length];
 
   return {
@@ -383,6 +398,7 @@ function Controls(tell, picture, spark) {
     bridge(v) { if (up === v) return; if (!v) { letGo(); game = null; box.blur(); } up = v; draw(); },
     receive(m) {
       if (m.t === 'hello') { names = Object.fromEntries((m.keys || []).map(k => [k.id, k.name])); caps = m.caps || []; view(); draw(); }
+      if (m.t === 'dig') dug(Math.max(0, Math.min(1, +m.p || 0)));
       if (m.t !== 'state') return;
       const before = game; game = m;
       // Whatever was held belongs to what was there before, except the finger that opened a wheel: letting go picks from it.
@@ -392,7 +408,8 @@ function Controls(tell, picture, spark) {
     },
     speedName: () => speed, nextSpeed() { speed = next(Object.keys(SPEEDS), speed); store('turning', speed); return speed; },
     runName: () => runKey ? 'On' : 'Off', nextRun() { runKey = !runKey; store('runkey', runKey ? '1' : ''); setRun(false); draw(); },
-    schemeName: () => SCHEMES[scheme].name, nextScheme() { letGo(); scheme = next(Object.keys(SCHEMES), scheme); store('scheme', scheme); loadMine(); view(); draw(); return SCHEMES[scheme].name; },
+    aimName: () => taps ? 'Tap' : 'Crosshair', walkName: () => byArrows ? 'Arrows' : 'Stick',
+    nextAim: () => pick(!taps, byArrows), nextWalk: () => pick(taps, !byArrows),
     /** Android's Back button: closes what is open here, or is Escape in the game. */
     back() { if (moving) el('done').click(); else if (document.activeElement === box) box.blur(); else if (up) press(ESCAPE); },
     arrange() { letGo(); moving = true; el('tools').hidden = false; choose(''); },

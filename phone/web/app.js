@@ -240,10 +240,11 @@ $('quality').addEventListener('click', () => {
 // Turning the phone, or the browser's bars coming and going. Not every pixel of it: the game window follows.
 let settle = 0; addEventListener('resize', () => { clearTimeout(settle); settle = setTimeout(() => { if (!$('qrow').hidden) sendPicture(); }, 1500); });
 
-const HOW = { 'Stick, aim': 'Aim with the crosshair. Buttons attack and use.', 'Stick, tap': 'Tap to use or place. Hold to attack or break.', 'Arrows, tap': 'Arrows walk. Tap to use, hold to attack or break.' };
-function showControls() { $('scheme').textContent = controls.schemeName(); $('how').textContent = HOW[controls.schemeName()]; $('lookspeed').textContent = controls.speedName(); $('runkey').textContent = controls.runName(); }
+const HOW = { Crosshair: 'Buttons attack and use what the crosshair is on.', Tap: 'Tap a thing to use it, hit it or build on it. Hold to break.' };
+function showControls() { $('aim').textContent = controls.aimName(); $('how').textContent = HOW[controls.aimName()]; $('walk').textContent = controls.walkName(); $('lookspeed').textContent = controls.speedName(); $('runkey').textContent = controls.runName(); }
 $('tocontrols').addEventListener('click', () => { $('sheet').hidden = true; showControls(); $('csheet').hidden = false; });
-$('scheme').addEventListener('click', () => { controls.nextScheme(); showControls(); });
+$('aim').addEventListener('click', () => { controls.nextAim(); showControls(); });
+$('walk').addEventListener('click', () => { controls.nextWalk(); showControls(); });
 $('lookspeed').addEventListener('click', () => { controls.nextSpeed(); showControls(); });
 $('runkey').addEventListener('click', () => { controls.nextRun(); showControls(); });
 $('arrange').addEventListener('click', () => { $('csheet').hidden = true; controls.arrange(); });

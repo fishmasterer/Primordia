@@ -85,6 +85,11 @@
   #online { color: var(--muted); text-align: right; overflow-wrap: anywhere; min-width: 0; }
   /* Low screens have no room for both. */
   @media (max-height: 370px) { #orow:not([hidden]) ~ .well { display: none; } }
+  /* Low screens: the controls stand in two columns. */
+  @media (max-height: 375px) and (min-width: 600px) {
+    #csheet .panel { width: min(calc(300 * var(--p)), 100%); display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(8 * var(--p)); align-items: center; }
+    #csheet #how { grid-row: 2; grid-column: 1 / 3; min-height: 0; } #csheet .ends { grid-column: 1 / 3; } #csheet .row .btn { min-width: calc(76 * var(--p)); }
+  }
   #csheet .row .btn { min-width: calc(84 * var(--p)); } #how { color: var(--muted); min-height: calc(24 * var(--p)); }
   #weak { position: fixed; left: var(--l); top: var(--t); padding: 0 calc(3 * var(--p)); color: var(--sand); pointer-events: none; }
   .picking #weak { visibility: hidden; } /* the parts to pick from stand there */
@@ -118,8 +123,12 @@
   #cross .key { position: relative; } #cross .corner { visibility: hidden; } #cross .corner.show, #cross .corner.on { visibility: visible; }
   #more { position: fixed; background: #0d0f0f99; border: 2px solid #8b8f8d; } #more::before { content: ""; position: absolute; inset: -10px -8px -6px 0; }
   #more::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; background: #fff; box-shadow: 8px 0 #fff, -8px 0 #fff; } #more.on { background: #8b8f8dcc; }
-  #ring { position: fixed; width: 64px; height: 64px; margin: -32px; border-radius: 50%; pointer-events: none; opacity: 0; border: 4px solid #fffc; box-shadow: 0 0 0 1px #0008, inset 0 0 0 1px #0008; }
-  #ring.on { animation: ring .32s linear forwards; } @keyframes ring { 0%, 30% { opacity: 0; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } }
+  #ring { --dug: 0; position: fixed; width: 76px; height: 76px; margin: -38px; border-radius: 50%; pointer-events: none; opacity: 0; }
+  #ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#fff calc(var(--dug) * 360deg), #0007 0); -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 9px), #000 calc(100% - 8px)); mask: radial-gradient(closest-side, #0000 calc(100% - 9px), #000 calc(100% - 8px)); }
+  #ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 1px #000a, inset 0 0 0 1px #000a; }
+  #ring.dig { opacity: 1; } #ring.done { --dug: 1 !important; }
+  #ring.on, #ring.tap { --dug: 1 !important; } #ring.on { animation: ring .32s linear forwards; } #ring.tap { animation: tap .3s ease-out; }
+  @keyframes ring { 0%, 30% { opacity: 0; transform: scale(1.5); } to { opacity: 1; transform: scale(1); } } @keyframes tap { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(.75); } }
   .chosen { outline: 2px solid var(--sand); outline-offset: 3px; } .moving { background: #070d1066; }
   #tools { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 58px); transform: translateX(-50%); width: min(calc(150 * var(--p)), 46vw); padding: 0 calc(2 * var(--p)) calc(2 * var(--p)); text-align: center; }
   #tools label { display: flex; align-items: center; gap: 10px; min-height: 40px; color: var(--muted); text-align: left; } #tools label span { width: calc(44 * var(--p)); }
@@ -212,8 +221,9 @@
 </div>
 <div id="csheet" class="sheet" hidden>
   <div class="panel ui" role="dialog" aria-label="Controls">
-    <div class="row"><span>Controls</span><button id="scheme" class="btn ui">Stick, aim</button></div>
+    <div class="row"><span>Aim</span><button id="aim" class="btn ui">Crosshair</button></div>
     <p id="how"></p>
+    <div class="row"><span>Walk</span><button id="walk" class="btn ui">Stick</button></div>
     <div class="row"><span>Turning</span><button id="lookspeed" class="btn ui">Normal</button></div>
     <div class="row"><span>Run button</span><button id="runkey" class="btn ui">Off</button></div>
     <div class="row"><span>Buttons</span><button id="arrange" class="btn ui">Move</button></div>
