@@ -279,4 +279,4 @@ starred, then by newest, bond, Might or name, with plain ones of a kind in one b
 
 - `BoxMarks` keeps the star, the New mark, the day it joined and its land in the creature's persistent data, so they go with it everywhere.
 - The server refuses to let a starred one go. With a full party a move into it names who rests (`CreatureMoves.swap`), and nothing moves if either can't.
-- `WhoRests`: one befriended with a full party waits beside the player for up to 90 seconds while they say who rests. With no answer it goes into the box, marked New.
+- `WhoRests`: one befriended with a full party waits beside the player for up to 90 seconds. Once it has its name, `FriendPopUp` asks at the right edge while the game goes on: Swap opens `WhoRestsScreen`, and Send to box fills up over 10 seconds, after which the friend goes there by itself, marked New. Its time runs only while it can be seen.

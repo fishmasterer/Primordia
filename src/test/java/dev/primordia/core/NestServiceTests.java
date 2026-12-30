@@ -106,6 +106,22 @@ public final class NestServiceTests {
     }
 
     /** The order of the box: newcomers, stars, then as chosen; plain ones of a kind in one bunch, and nobody who matters in it. */
+    /** A new friend's pop-up: its time runs only while it is seen, runs out once, and its two buttons don't overlap. */
+    private static void friendCall() {
+        var call = new dev.primordia.core.nest.FriendCall();
+        int frames = 0;
+        while (!call.seen(16) && frames < 10_000) frames++;
+        check("it stays about ten seconds", frames > 600 && frames < 640 && call.gone() == 1);
+        check("its time runs out once", !call.seen(16));
+        var late = new dev.primordia.core.nest.FriendCall();
+        late.seen(60_000);
+        check("a minute behind another screen costs it nothing", late.gone() < 0.02);
+        double[][] places = {{0.7, 0.2, 0.1, 0.05}, {0.8, 0.2, 0.15, 0.05}};
+        check("a finger finds Swap", dev.primordia.core.nest.FriendCall.at(places, 0.75, 0.22) == 0);
+        check("and Send to box, from where Swap ends", dev.primordia.core.nest.FriendCall.at(places, 0.8, 0.22) == 1);
+        check("and nothing beside them", dev.primordia.core.nest.FriendCall.at(places, 0.75, 0.26) == -1 && dev.primordia.core.nest.FriendCall.at(new double[0][], 0.75, 0.22) == -1);
+    }
+
     private static void box() {
         record C(String name, dev.primordia.core.nest.Box.Card card) {}
         java.util.function.BiFunction<String, int[], C> c = (n, v) -> new C(n, new dev.primordia.core.nest.Box.Card(n.substring(0, 1), n, v[0], v[1], v[2], v[3] == 1, v[3] == 2, v[3] != 3));
@@ -126,6 +142,7 @@ public final class NestServiceTests {
 
     public static void main(String[] args) {
         box();
+        friendCall();
         check("ten days make it Seasoned", NestService.seasoned(Map.of(Roles.GUARD, NestService.DAYS, Roles.HUNTER, NestService.DAYS - 1)).equals(List.of(Roles.GUARD)));
         var body = Map.of(Roles.GUARD, new Rating(Roles.GUARD, 0.8, 1), Roles.HUNTER, new Rating(Roles.HUNTER, 0.5, 0), Roles.GATHERER, new Rating(Roles.GATHERER, 1, 3));
         var better = NestService.with(body, List.of(Roles.GUARD, Roles.HUNTER, Roles.GATHERER));

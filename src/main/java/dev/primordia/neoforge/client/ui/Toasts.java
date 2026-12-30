@@ -133,7 +133,7 @@ public final class Toasts {
             }
             if (!held) {
                 level(f, mc);
-                side(f, gone);
+                side(f, g, gone);
             }
         }
         g.pose().popPose();
@@ -147,8 +147,8 @@ public final class Toasts {
         l.draw(f, level, bottom - l.high() - 4);
     }
 
-    private static void side(Fine f, long gone) {
-        double y = Math.max(Hud.popUpTop() / f.unit, TidePoolHud.tilesBottom(f)) + 3, floor = TidePoolHud.choosing() ? TidePoolHud.cardTop(f) - 4 : f.h - 34; // a Spawnling's card of parts keeps its place
+    private static void side(Fine f, GuiGraphics g, long gone) {
+        double y = dev.primordia.neoforge.client.FriendPopUp.draw(f, g, Math.max(Hud.popUpTop() / f.unit, TidePoolHud.tilesBottom(f)) + 3, gone), floor = TidePoolHud.choosing() ? TidePoolHud.cardTop(f) - 4 : f.h - 34; // a Spawnling's card of parts keeps its place
         int room = (int) Math.clamp(f.w * 0.36, 90, 160);
         UPS.room((int) Math.max(1, (floor - y) / 34));
         double step = 1 - Math.exp(-gone / 90.0);

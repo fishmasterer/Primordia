@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.nest.FriendCall;
 import dev.primordia.core.phone.PhoneWire.Phase;
 import dev.primordia.core.phone.TouchWords;
 import dev.primordia.neoforge.Primordia;
@@ -81,13 +82,14 @@ public final class WorldTouch {
     static void finger(Phase phase, float px, float py, boolean rested) {
         x = px;
         y = py;
-        int tile = TidePoolHud.touched;
+        int tile = TidePoolHud.touched, answer = FriendPopUp.touched;
         switch (phase) {
             case DOWN -> {
                 stop();
                 // A Spawnling's two parts to choose from lie over the world.
                 TidePoolHud.touched = TidePoolHud.tileAt(px, py);
-                if (TidePoolHud.touched >= 0) return;
+                FriendPopUp.touched = FriendCall.at(FriendPopUp.places(), px, py); // and so do a new friend's two buttons
+                if (TidePoolHud.touched >= 0 || FriendPopUp.touched >= 0) return;
                 down = true;
                 waited = rested;
                 tells |= rested;
@@ -95,12 +97,15 @@ public final class WorldTouch {
             }
             case MOVE -> {
                 if (tile >= 0 && TidePoolHud.tileAt(px, py) != tile) TidePoolHud.touched = -1; // slid off it: nothing is chosen
+                if (answer >= 0 && FriendCall.at(FriendPopUp.places(), px, py) != answer) FriendPopUp.touched = FriendCall.NONE;
             }
             case UP -> {
                 boolean tap = down && held == null && !done && !waited && Util.getMillis() - since < HOLD + 100; // one that rested and did nothing yet is no tap
                 stop();
                 if (tile >= 0) {
                     if (TidePoolHud.tileAt(px, py) == tile) TidePoolHud.take(tile);
+                } else if (answer >= 0) {
+                    if (FriendCall.at(FriendPopUp.places(), px, py) == answer) FriendPopUp.press(Minecraft.getInstance(), answer);
                 } else if (tap) tap();
             }
             case CANCEL -> stop();
@@ -112,6 +117,7 @@ public final class WorldTouch {
         down = false;
         done = false;
         TidePoolHud.touched = -1;
+        FriendPopUp.touched = FriendCall.NONE;
         if (held != null) held.setDown(false);
         held = null;
         digs = null;

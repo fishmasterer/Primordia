@@ -290,6 +290,7 @@ public final class TestTools {
                 .then(word("star", s -> s.getPlayer() == null ? List.of() : SpaceTests.near(s.getPlayer(), 20).stream().map(x -> x.name()).toList(),
                         (p, what) -> SpaceTests.star(p.server, what).map(s -> SpaceTests.orbit(p, s)).orElse(SpaceTests.NO + "no such star")))
                 .then(number("climate", 0, 3, SpaceTests::climate))
+                .then(Commands.literal("friend").executes(act((p, c) -> friend(p))))
                 .then(Commands.literal("night").executes(act((p, c) -> WorldClock.skipToNight(p.server) ? "Night falls" : SpaceTests.NO + "it is night already")))
                 .then(Commands.literal("dawn").executes(act((p, c) -> "Morning of day " + WorldClock.skipDays(p.server, 1))))
                 .then(Commands.literal("god").executes(act((p, c) -> {
@@ -529,6 +530,22 @@ public final class TestTools {
         }
         pack(p).stream().findFirst().ifPresent(c -> c.bond.add(25));
         return "A Nest beside you, a full party and creatures in your box. One of your party can grow a part";
+    }
+
+    /** One that has just come to trust a player whose party is full: it asks to come along. */
+    static String friend(ServerPlayer p) {
+        if (CreatureEntity.packSize(p) < CreatureEntity.packLimit(p)) return SpaceTests.NO + "your party still has room. Set the box test up first";
+        ServerLevel level = p.serverLevel();
+        CreatureEntity c = Primordia.CREATURE.get().create(level);
+        if (c == null) return SpaceTests.NO + "it could not be made";
+        c.setGenome(WildSpawns.designFor(level, p.blockPosition(), level.getRandom().nextLong()));
+        c.moveTo(p.getX() + 1.5, p.getY(), p.getZ() + 1.5, p.getYRot(), 0);
+        c.tame(p);
+        c.addTag(TAG);
+        dev.primordia.neoforge.nest.BoxMarks.joined(c);
+        level.addFreshEntity(c);
+        dev.primordia.neoforge.nest.WhoRests.ask(p, c);
+        return "A new friend wants to come with you";
     }
 
     static String born(ServerPlayer p, String to) {

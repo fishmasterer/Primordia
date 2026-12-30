@@ -115,9 +115,13 @@ final class CreaturesShots {
                 });
             }
             case 400 -> DevShots.shot(mc, "creatures-15-alphas");
+            case 401 -> popUp(mc);
+            case 440 -> DevShots.shot(mc, "creatures-16-pop-up");
+            case 441 -> size(mc, 1600, 720, 4);
+            case 450 -> DevShots.shot(mc, "creatures-17-pop-up-phone");
             default -> {}
         }
-        return tick > 410;
+        return tick > 460;
     }
 
     private static void open(Minecraft mc, int resting, int party) {
@@ -137,6 +141,14 @@ final class CreaturesShots {
             rows.add(i == 14 ? r.recovering(200) : r);
         }
         return rows;
+    }
+
+    /** The pop-up of a new friend, who is whichever creature is nearest. */
+    private static void popUp(Minecraft mc) {
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof CreatureEntity c) {
+            FriendPopUp.show(mc, new dev.primordia.neoforge.network.WhoRestsPayload.Ask(c.getId(), rows(8, 3).get(7), rows(1, 3).subList(0, 3)), "Juniper");
+            return;
+        }
     }
 
     private static void grow(Minecraft mc) {

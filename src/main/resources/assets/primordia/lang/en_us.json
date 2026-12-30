@@ -2986,6 +2986,8 @@
  "primordia.ui.grow.pick": "Grow this one",
  "primordia.ui.grow.move": "New move: %s",
  "primordia.ui.who_rests.title": "%s wants to come with you",
+ "primordia.ui.who_rests.swap": "Swap",
+ "primordia.ui.who_rests.to_box": "Send to box",
  "primordia.ui.who_rests.how": "Your party is full. Who rests in the box instead?",
  "primordia.ui.who_rests.box": "Send %s to the box",
  "primordia.ui.creatures.far": "%s, too far away to move",
