@@ -1,0 +1,73 @@
+package dev.primordia.core.look;
+
+import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.FightPose;
+import dev.primordia.core.anim.Vec3;
+
+import java.util.Map;
+
+/**
+ * How each kind of arm is carried while its hands are free, on top of the swing every arm shares ({@link BodyMesher#armJoints}): a crab's claw
+ * up like a boxer's fist, a sickle folded before the chest. An arm unfolds out of its stance into a blow, and one with something in its hand
+ * has none, so whatever is held stays where {@link BodyMesher#holdPoint} puts it. Angles are in degrees. No game classes.
+ *
+ * @param shoulder how much further forward the upper arm is
+ * @param elbow    how much further the forearm is folded up
+ * @param wide     how far the elbow is out to the side
+ * @param in       how far the forearm turns in across the chest
+ * @param roll     how far the hand rolls about the forearm, thumb over
+ * @param wrist    how far the hand bends toward its palm; below zero, back
+ */
+public record ArmStance(double shoulder, double elbow, double wide, double in, double roll, double wrist) {
+    static final ArmStance NONE = new ArmStance(0, 0, 0, 0, 0, 0);
+
+    private static final Map<String, ArmStance> OF = Map.of(
+            "claw", new ArmStance(-10, 80, 14, 18, 0, -8),
+            "pincer", new ArmStance(4, 60, 20, 42, 76, 0),
+            "scythe", new ArmStance(38, 56, 6, 13, 30, 0));
+
+    /** The stance of an arm part, the same at every tier. */
+    static ArmStance of(String partId) {
+        String name = partId.substring(partId.indexOf(':') + 1).replaceFirst("^arm_", "").replaceFirst("_\\d+$", "");
+        return OF.getOrDefault(name, NONE);
+    }
+
+    /** How much of the stance shows: none with something in the hand, and none at the full reach of a blow. */
+    static double shown(double attack, FightPose fight, boolean holding) {
+        if (holding) return 0;
+        double busy = Math.abs(fight.get(FightPose.Ch.ARMS)) + Math.abs(fight.get(FightPose.Ch.ELBOW));
+        return (attack > 0 ? 1 - Math.sin(Math.min(1, attack) * Math.PI) : 1) / (1 + busy);
+    }
+
+    /** An arm's joints in this stance, and the axes of its hand. */
+    record Held(BodyMesher.ArmJoints joints, Vec3 handDir, Vec3 handLateral) {}
+
+    /**
+     * @param radial out from the body at the shoulder
+     * @param bend   the arm's Bend slider: a stance keeps a third of what it does
+     * @param k      how much of the stance to show, 0 to 1
+     */
+    Held at(BodyMesher.ArmJoints j, Vec3 radial, double bend, double k) {
+        Vec3 lat = j.lateral();
+        if (this == NONE || k <= 0) return new Held(j, j.foreDir(), lat);
+        Vec3 upper = j.elbow().sub(j.shoulder());
+        double long1 = upper.length(), long2 = j.wrist().sub(j.elbow()).length();
+        Vec3 out = new Vec3(radial.x(), 0, radial.z()), u0 = upper.scale(1 / long1);
+        double swing = -0.5 * j.angles().shoulder(); // a carried arm swings half as far
+        Vec3 u = toward(BodyMesher.rotate(u0, lat, k * (Math.toRadians(shoulder) + swing)), out, k * Math.toRadians(wide));
+        // The forearm folds from where it was against the upper arm.
+        double fold = Math.acos(Math.max(-1, Math.min(1, u0.dot(j.foreDir())))) + k * (Math.toRadians(elbow) - 0.55 * bend);
+        Vec3 f = toward(BodyMesher.rotate(u, lat, fold), out.scale(-1), k * Math.toRadians(in));
+        Vec3 l = lat.sub(f.scale(lat.dot(f))).normalize();
+        Vec3 elbowAt = j.shoulder().add(u.scale(long1)), wristAt = elbowAt.add(f.scale(long2));
+        Vec3 hand = BodyMesher.rotate(f, l, -k * Math.toRadians(wrist)).normalize();
+        double right = radial.dot(lat) >= 0 ? 1 : -1;
+        return new Held(new BodyMesher.ArmJoints(j.shoulder(), elbowAt, wristAt, f, l, j.angles()), hand, BodyMesher.rotate(l, hand, k * right * Math.toRadians(roll)));
+    }
+
+    /** A direction turned by an angle toward another, the short way round. */
+    private static Vec3 toward(Vec3 v, Vec3 to, double angle) {
+        Vec3 axis = v.cross(to);
+        return axis.length() < 1e-6 ? v : BodyMesher.rotate(v, axis.normalize(), angle).normalize();
+    }
+}

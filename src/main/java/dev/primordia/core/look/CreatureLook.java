@@ -1930,7 +1930,7 @@ public final class CreatureLook {
     /**
      * One arm from its art: ik_upper and ik_lower stretch between the shoulder, elbow and wrist that
      * {@link BodyMesher#armJoints} swings; the hand bone (with any grip_* fingers) is placed at the wrist, its -Y
-     * along the forearm and its front (-Z) toward the palm. How the hand moves is {@link ArmGrip}'s. A sculpted body
+     * along the forearm and its front (-Z) toward the palm. How the arm is carried is {@link ArmStance}'s, and how the hand moves is {@link ArmGrip}'s. A sculpted body
      * gives its own shoulder ({@code sculptedShoulder}); otherwise the arm joins the side of the chest box.
      */
     private void arm(List<OrientedBox> out, PartArt art, BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def,
@@ -1943,18 +1943,22 @@ public final class CreatureLook {
         // Start 1.5 px inside the body so the shoulder never shows a gap.
         Vec3 shoulder = sculptedShoulder != null ? sculptedShoulder : shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, reach, motion, attack, side, p.shape().bend());
+        ArmStance.Held held = ArmStance.of(art.partId()).at(j, radial, p.shape().bend(),
+                ArmStance.shown(attack, motion == null ? FightPose.NONE : motion.life().fight(), holding));
+        Vec3 hangs = j.lateral();
+        j = held.joints();
         int[] at = sheetOrWarn(this, art.partId());
         if (at == null) return;
         GeoModel.Cube upper = art.geo().bone("ik_upper").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
         GeoModel.Cube lower = art.geo().bone("ik_lower").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
         Vec3 lateral = j.lateral();
         double thick = p.shape().width();
-        if (upper != null) armLimb(out, at, upper, art.geo().bone("ik_upper_plus").orElse(null), j.shoulder(), j.elbow(), lateral, radial, thick);
+        if (upper != null) armLimb(out, at, upper, art.geo().bone("ik_upper_plus").orElse(null), j.shoulder(), j.elbow(), hangs, radial, thick);
         if (lower != null) armLimb(out, at, lower, art.geo().bone("ik_lower_plus").orElse(null), j.elbow(), j.wrist(), lateral, radial, thick);
         GeoModel.Bone hand = art.geo().bone("hand").orElse(null);
         if (hand == null) return;
-        Vec3 y = j.foreDir().scale(-1);
-        Vec3 z = BodyMesher.rotate(j.foreDir(), lateral, -Math.PI / 2);
+        Vec3 y = held.handDir().scale(-1);
+        Vec3 z = BodyMesher.rotate(held.handDir(), held.handLateral(), -Math.PI / 2);
         z = z.sub(y.scale(z.dot(y))).normalize();
         Vec3 x = z.cross(y).normalize();
         if (x.dot(radial) < 0) x = x.scale(-1);
