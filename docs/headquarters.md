@@ -12,6 +12,56 @@ isn't there yet.
 model takes its kind's place with one line in `HqModels`; raise its version when its blocks change, and stations that stand
 are laid again.
 
+## The Keep
+
+`KeepPlan`, drawn with `Mason`: the capital of a warlike empire, 161 across with a landing field for four ships in front. One
+straight way runs from the field through a cleft in the great wall, past the Exchange (west) and Envoys' Row (east), over the
+parade ground and up a stair to the Seat between two horns. The War Hall lies west of the parade ground, the pit and the
+barracks east. The bays in the great wall are three waiting berths and the Yard. Four guns stand at the corners.
+
+`plan(dress)` is an everyday Keep. `plan(dress, other, state, gunsOut)` is the same place, with the same spots and boxes, as
+it looks when attacked (red lights, gate and bay doors shut, smoke from the guns that are out, and a white cloth between the
+horns once all four are), won (`other` is the winner's colour: their cloth and light on the Seat, hangars for them, the War
+Hall dark) or partnered (cloth of both by turns). `seatAlone` is the Seat on its rock without the city, for a world where the
+old city has to stay; it keeps to `SEAT_GROUND`.
+
+All four capitals stand on `Capital`, which holds the frame they share (the field in the south, the way north along x = 0, the
+four guns' order) and what happens to any of them when attacked or won: `cloth`, `alarm`, `smoke`, `House`. Each has the same
+four doors in: `plan(dress)`, `plan(dress, other, state, gunsOut)`, `seatAlone` and `SEAT_GROUND`.
+
+## The Sanctuary
+
+`SanctuaryPlan`: the capital of a devout empire. White terraces on a hill, and one unbroken stair from the gate towers to the
+hall under the spire, which has a halo round it. No wall in front: the ships wait on open courts. Its own place is the Shrine,
+an open flower west of the stair with a shaft of light standing in it that is seen day and night. Pale cyan light, blue roofs.
+
+## The Grove
+
+`GrovePlan`: the capital of a warden empire. The Seat is a room inside a great hollow tree, lit through the split in its bark.
+Its own place is the Garden, a tall cage of pale boughs in blossom west of the way, with beds from several worlds. The Exchange
+is a ring of mushrooms round a pool, the ships wait under the first trees of the forest, and the edge is ragged, as a wood's is. Green
+light, and green belongs to this empire alone.
+
+## The Festival
+
+`FestivalPlan`: the capital of a minstrel empire. The one way in runs under an arch of lamps, between striped tents and straight
+over the Stage in the middle of its great bowl; the Seat is a round hall before a fan of eleven plumes. Its own place is the
+Stage. The guns are four great horns. When attacked the tents' curtains fall and close the way.
+
+## A capital's own blocks
+
+Each city is built of fourteen blocks of its own: stone, wall, carved band, column, trim, coping, roof, roof slope, steps, floor
+(with an inlaid tile), paving in flags 8 wide for wide ground, window, lamp and finial. `CapitalBlocks` registers them as
+`keep_*`, `sanctuary_*`, `grove_*` and `festival_*`, and `goods(kind)` is what that empire's market can sell. `capital_cloth`,
+`capital_panel` and `capital_banner` are shared, take their colour from a `dye` state and have no item.
+
+A plan is still drawn in common blocks. At its end `dress()` hands `Livery` a table of what each of those becomes, and `Livery`
+works out from the neighbours what a drawing should not have to say: which way a roof slopes and where it turns, coping
+beside it, finials on free tops, joints in the paving, and wool that hangs one thick into banners. `alarm` runs after that, so
+it names the new lamp.
+
+All pictures, models, names, loot tables and tags come from `tools/art/make_capitals.py`. Change a set there and run it again.
+
 ## The other three stations
 
 All four share `station/Kit` (gates, guns, stalls, halls, doors). `LensStation` is the Scholar's: a great eye turned on their
@@ -88,7 +138,8 @@ in `primordia_headquarters`.
 
 - **Exchange** (`ExchangeRules`, `neoforge/voyage/HqMarket`): buys all seven spices every day out of the ship's hold, at plain
   worth, and tires of one as a post does (kept in `Empires.Data.glut` under `exchange|<empire>`). The ship may stand anywhere at the
-  headquarters. A city's market keeper has the city's own goods too.
+  headquarters. A city's market keeper has the city's own goods too, and the
+  blocks it is built of (`CapitalBlocks.goods`), 16 for 100.
 - **A Trader's Floor** (their own place): the whole hold at the best price any post of that empire pays today, never under the Exchange's,
   once in 3 days for a town (`Used` in `primordia_headquarters`), with the same tiring.
 - **The place only its kind has** (`OwnRules`, `neoforge/voyage/OwnPlaces`), from 40 Standing. Once in 3 days for a town, or once for
@@ -134,7 +185,7 @@ in `primordia_headquarters`.
 | The air | the empire's interceptors, led at war by a flagship, all a strength step above its other ships (`Voids.strength`) | the same |
 | The guard | a wall of 24 bombs and 4 for each strength step | a shield of 500, times the ships' strength there; Beams wear it fastest |
 | Four great guns | 2 bombs each, within 14 blocks | 250 each, times the ships' strength; safe while the shield holds. They warn 8 seconds, then fire up to 120 blocks |
-| On foot | the white flag, then 10 seconds in the Leader's Hall with no guard left in it | the same, by a berth |
+| On foot | the white flag, then 10 seconds in the Leader's Hall with no guard left in it or before its door | the same, by a berth |
 
 - Guns are twice as strong while the empire holds three stars or more.
 - An empire that gives up in a star war never gives up its headquarters: it keeps that star until it is taken here.

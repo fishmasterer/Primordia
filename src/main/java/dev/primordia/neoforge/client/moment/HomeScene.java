@@ -117,8 +117,8 @@ final class HomeScene implements VoyageScene {
     static void coming(ClientLevel level, VoyageMomentPayload m) {
         CompoundTag home = m.extra().getCompound("Home");
         double[] w = numbers(m, "Whole", 5);
-        if (w == null || !home.getBoolean("Same") || !home.getBoolean("Station")) return; // a city's own cloth stays as it is
-        StationView.hold(true);
+        if (w == null || !home.getBoolean("Same")) return;
+        if (home.getBoolean("Station")) StationView.hold(true);
         if (StarScene.way(m) == Light.FORCE) BannerTurn.hold(level, BlockPos.containing(w[0], w[1], w[2]), w[3] * 1.2, home.getString("Was"), m.extra().getString("Dye"), 100, 100);
     }
 

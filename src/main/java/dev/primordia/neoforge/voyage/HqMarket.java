@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.SpiceRules;
@@ -13,12 +14,15 @@ import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.CityTalkPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.voyage.headquarters.CapitalBlocks;
 import dev.primordia.neoforge.voyage.headquarters.HeadquartersData;
 import dev.primordia.neoforge.voyage.headquarters.HqVisits;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,7 +32,7 @@ import java.util.UUID;
 public final class HqMarket {
     private HqMarket() {}
 
-    private static final String SELL = "headquarters_sell:", FLOOR = "headquarters_floor", GOODS = "headquarters_goods";
+    private static final String SELL = "headquarters_sell:", FLOOR = "headquarters_floor", GOODS = "headquarters_goods", BLOCKS = "headquarters_blocks:", BUY = "headquarters_buy:";
     static final String BYE = "headquarters_bye" + CityTalkPayload.CLOSES;
     /** In blocks: the ship may stand this far off, at its berth or on its pad. */
     private static final double NEAR = 260;
@@ -86,6 +90,7 @@ public final class HqMarket {
                         (n == 0 ? Notify.text("voyage.exchange.none", SpiceRules.LOT) : Notify.text("voyage.exchange.sell_hint", n * SpiceRules.LOT, Money.text(ExchangeRules.pays(s.base, glut, n)))).getString(), n > 0));
             }
             if (dev.primordia.neoforge.voyage.people.CityVisits.keeps(keeper).isPresent()) acts.add(new CityTalkPayload.Action(GOODS, Notify.text("voyage.exchange.goods").getString(), Notify.text("voyage.exchange.goods_hint").getString(), true));
+            if (!CapitalBlocks.goods(h.kind()).isEmpty()) acts.add(new CityTalkPayload.Action(BLOCKS + 0, Notify.text("voyage.exchange.blocks").getString(), Notify.text("voyage.exchange.blocks_hint").getString(), true));
         } else {
             long rest = rest(p.server, town.id(), h.empire());
             said = Notify.text(rest > 0 ? "voyage.exchange.floor_shut" : "voyage.exchange.floor_said", rest);
@@ -105,13 +110,39 @@ public final class HqMarket {
         if (!Net.send(p, new CityTalkPayload(keeper.getId(), "headquarters:" + h.star(), title, said, notes, acts))) p.sendSystemMessage(said);
     }
 
+    /** What the city is built of, for sale, a few kinds at a time. */
+    private static void blocks(ServerPlayer p, HqVisits.Here h, Entity keeper, int page) {
+        List<Item> all = CapitalBlocks.goods(h.kind());
+        int pages = Math.ceilDiv(all.size(), ExchangeRules.BLOCKS_SHOWN), on = Math.floorMod(page, Math.max(1, pages));
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        for (int i = on * ExchangeRules.BLOCKS_SHOWN; i < Math.min(all.size(), (on + 1) * ExchangeRules.BLOCKS_SHOWN); i++)
+            acts.add(new CityTalkPayload.Action(BUY + i, Component.translatable(all.get(i).getDescriptionId()).getString(), Notify.text("voyage.exchange.blocks_buy", ExchangeRules.BLOCKS, Money.text(ExchangeRules.BLOCKS_PRICE)).getString(),
+                    Money.balance(p) >= ExchangeRules.BLOCKS_PRICE));
+        if (pages > 1) acts.add(new CityTalkPayload.Action(BLOCKS + (on + 1) % pages, Notify.text("voyage.exchange.blocks_more").getString(), Notify.text("voyage.exchange.blocks_page", on + 1, pages).getString(), true));
+        acts.add(new CityTalkPayload.Action(BYE, Notify.text("voyage.commission.bye").getString(), "", true));
+        Component title = keeper.getCustomName() == null ? HqVisits.name(h.kind(), HqPlace.EXCHANGE) : keeper.getCustomName(), said = Notify.text("voyage.exchange.blocks_said");
+        if (!Net.send(p, new CityTalkPayload(keeper.getId(), "headquarters:" + h.star(), title, said, List.of(), acts))) p.sendSystemMessage(said);
+    }
+
+    private static void blocks(ServerPlayer p, HqVisits.Here h, Entity keeper, String action) {
+        boolean buys = action.startsWith(BUY);
+        int n = EmpireHails.index(action.substring((buys ? BUY : BLOCKS).length()));
+        List<Item> all = CapitalBlocks.goods(h.kind());
+        if (n < 0 || n >= all.size()) return;
+        if (buys && Money.pay(p, ExchangeRules.BLOCKS_PRICE, MoneyRules.TRADE)) {
+            ItemStack bought = new ItemStack(all.get(n), ExchangeRules.BLOCKS);
+            if (!p.getInventory().add(bought)) p.drop(bought, false);
+        }
+        blocks(p, h, keeper, buys ? n / ExchangeRules.BLOCKS_SHOWN : n);
+    }
+
     private static long rest(MinecraftServer server, UUID town, String empire) {
         return OwnRules.rest(HqKind.TRADER, HeadquartersData.get(server).used(town, empire), WorldClock.day(server));
     }
 
     /** A button on a keeper's talk was pressed: checked again here. Whether it was one. */
     public static boolean act(ServerPlayer p, Entity e, String action) {
-        if (!action.startsWith(SELL) && !action.equals(FLOOR) && !action.equals(GOODS) && !action.equals(BYE)) return false;
+        if (!action.startsWith(SELL) && !action.equals(FLOOR) && !action.equals(GOODS) && !action.equals(BYE) && !action.startsWith(BLOCKS) && !action.startsWith(BUY)) return false;
         if (action.equals(BYE)) return true;
         if (action.equals(GOODS)) {
             if (HqVisits.here(p).filter(h -> HqVisits.open(p, h.empire(), HqPlace.EXCHANGE)).isPresent()) dev.primordia.neoforge.voyage.people.CityVisits.goods(p, e);
@@ -121,6 +152,10 @@ public final class HqMarket {
         Town town = Voyage.town(p).orElse(null);
         HqPlace place = action.equals(FLOOR) ? HqPlace.OWN : HqPlace.EXCHANGE;
         if (h == null || town == null || !buys(h, place) || HqVisits.keeps(h, e).filter(place::equals).isEmpty() || !HqVisits.open(p, h.empire(), place)) return true;
+        if (action.startsWith(BLOCKS) || action.startsWith(BUY)) {
+            blocks(p, h, e, action);
+            return true;
+        }
         ShipEntity hold = hold(p);
         if (hold == null) return true;
         if (place == HqPlace.EXCHANGE) Spice.byId(action.substring(SELL.length())).ifPresent(s -> sell(p, town.id(), h.empire(), hold, s, s.base));
@@ -151,6 +186,10 @@ public final class HqMarket {
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
+
+    public static void forTestsBuy(ServerPlayer p, Entity keeper, int block) {
+        act(p, keeper, BUY + block);
+    }
 
     public static void forTestsSell(ServerPlayer p, Entity keeper, Spice s) {
         act(p, keeper, SELL + s.id);

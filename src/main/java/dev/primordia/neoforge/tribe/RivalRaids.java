@@ -376,10 +376,11 @@ public final class RivalRaids {
         if (r.spawned() && !tunnel.isEmpty() && chief != null) Notify.alert(chief, "tribe.rival_raids.through_the_rock", rival.name(), dev.primordia.neoforge.util.Where.compass(tunnel.getFirst().getX() - post.getX(), tunnel.getFirst().getZ() - post.getZ()));
         Vec3 centre = Vec3.atBottomCenterOf(post);
         Vec3 out = r.raiders.stream().map(c -> c.position().subtract(centre)).reduce(Vec3.ZERO, Vec3::add).multiply(1, 0, 1).normalize();
-        Vec3 stands = KinFight.ground(level, centre.add(out.scale(TribeTactics.RAID_LINE)));
+        double before = DrumPosts.raidLine(t.id(), centre, out); // beyond the tribe's own line, if a drum called it out here
+        Vec3 stands = KinFight.ground(level, centre.add(out.scale(before)));
         // From all sides, or with a cliff or water where they would stand, they charge.
         if (r.way == TribeTactics.Raid.HOLD && r.raiders.size() >= 3 && out.lengthSqr() > 0.5 && Math.abs(stands.y - centre.y) <= 5 && level.getFluidState(BlockPos.containing(stands).below()).isEmpty()) {
-            r.line = new Tactics.Line(centre.add(out.scale(TribeTactics.RAID_LINE)), out.scale(-1), level.getServer().overworld().getGameTime());
+            r.line = new Tactics.Line(centre.add(out.scale(before)), out.scale(-1), level.getServer().overworld().getGameTime());
             r.thief = r.raiders.getLast();
             r.round = centre.add(new Vec3(-out.z, 0, out.x).scale((r.thief.getId() & 1) == 0 ? 16 : -16)).add(out.scale(-4));
         } else r.way = TribeTactics.Raid.CHARGE;

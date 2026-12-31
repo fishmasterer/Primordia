@@ -83,6 +83,11 @@ public final class HqFights {
             return Math.sqrt(dx * dx + dy * dy + dz * dz);
         }
 
+        /** Whether a guard keeps the leader's hall: in it, or one of the two by the leader, who in a city stand before its door. */
+        boolean keepsHall(CreatureEntity guard) {
+            return in(HqPlace.SEAT, guard.position()) || plan.all(HqPlan.Use.GUARD).limit(2).anyMatch(s -> in(s).distanceTo(guard.position()) < 12);
+        }
+
         boolean in(HqPlace place, Vec3 p) {
             return plan.placeAt(p.x - at.getX(), p.y - at.getY(), p.z - at.getZ()).filter(place::equals).isPresent();
         }
@@ -262,7 +267,7 @@ public final class HqFights {
             if (!over) {
                 List<ServerPlayer> hall = at == null ? List.of() : near.stream().filter(p -> at.in(HqPlace.SEAT, p.position())).toList();
                 List<CreatureEntity> guards = at == null || !f.now.flag() ? List.of() : guards(at);
-                boolean guarded = guards.stream().anyMatch(g -> at.in(HqPlace.SEAT, g.position()));
+                boolean guarded = guards.stream().anyMatch(at::keepsHall);
                 won = f.now.second(!near.isEmpty(), !hall.isEmpty(), guarded);
                 if (f.now.flag() && at != null) {
                     Vec3 flag = at.plan.all(HqPlan.Use.FLAG).findFirst().map(at::in).orElse(at.at.getCenter());

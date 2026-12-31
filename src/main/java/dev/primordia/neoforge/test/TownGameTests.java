@@ -4082,7 +4082,11 @@ public final class TownGameTests {
         helper.assertFalse(dev.primordia.neoforge.civ.TownsMenu.act(p, "offer", "unite") || dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "It asks first");
         helper.assertTrue(dev.primordia.neoforge.civ.TownsMenu.act(p, "yes", "unite"), "Then it is made");
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()) && dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The stage is over, with no Spire");
-        helper.assertTrue(free.stream().allMatch(id -> data.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)), "Every ally joined");
+        for (int i = 0; i < free.size(); i++) helper.assertTrue(data.existing(free.get(i), town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false) == i < 3
+                && (i < 3 || dev.primordia.neoforge.civ.rival.Dealings.treaty(server, free.get(i), town.id())), "Every ally stays an ally, and none joins: " + i);
+        helper.assertTrue(dev.primordia.neoforge.civ.Endings.of(server, town.id()).equals(java.util.Optional.of(dev.primordia.core.civ.Ending.UNION)) && !dev.primordia.neoforge.civ.Endings.old(server, town.id()), "Kept as a union");
+        helper.assertTrue(dev.primordia.neoforge.civ.Spire.count(server, town).allied() == free.size() - 3, "Their own banners hang with the rest");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityMoments.forTestsOffered(p), "The leader is shown the end of the stage");
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");
         helper.assertFalse(dev.primordia.neoforge.civ.Union.press(p), "Once only");
         dev.primordia.neoforge.civ.Spire.Data.get(server).forget(town.id());
@@ -4141,6 +4145,8 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.goal(server, town).text().startsWith("Raise the last banner"), "The goal says to raise it");
         dev.primordia.neoforge.civ.Spire.forTestsUse(p, stone);
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "The leader raised the last banner");
+        helper.assertTrue(dev.primordia.neoforge.civ.Endings.of(server, town.id()).equals(java.util.Optional.of(dev.primordia.core.civ.Ending.EVERY_CITY)), "Won one by one");
+        helper.assertTrue(dev.primordia.neoforge.civ.Endings.colour(server, town) == (net.minecraft.world.item.DyeColor.byName(dev.primordia.neoforge.civ.TownLooks.now(server, town).colour(), net.minecraft.world.item.DyeColor.WHITE).getTextureDiffuseColor() & 0xFFFFFF), "The light on the Spire is the town's colour");
         helper.assertTrue(level.getBlockState(last).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "Its banner hangs");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The advancement");
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");
@@ -5398,6 +5404,9 @@ public final class TownGameTests {
         var skyfall = dev.primordia.neoforge.civ.Skyfall.Data.get(server);
         dev.primordia.neoforge.civ.Skyfall.forTestsStart(helper.getLevel(), town, helper.absolutePos(new BlockPos(3, 1, 3)));
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.forTestsFalling(town) && skyfall.pending(town), "Falling");
+        int all = dev.primordia.core.civ.SkyfallRules.WAIT_TICKS + dev.primordia.core.civ.SkyfallRules.CROSS_TICKS + dev.primordia.core.civ.SkyfallRules.FALL_TICKS;
+        dev.primordia.neoforge.civ.Skyfall.forTestsPass(server, all - 1);
+        helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.forTestsFalling(town) && skyfall.core(town).isEmpty(), "The town waits for it, then it crosses the sky, and only then it lands");
         dev.primordia.neoforge.civ.Skyfall.stopping();
         helper.assertTrue(!dev.primordia.neoforge.civ.Skyfall.forTestsFalling(town), "The fall in the sky is not kept");
         helper.assertTrue(skyfall.pending(town), "The star is still due (saved), so it falls again");
@@ -6705,12 +6714,10 @@ public final class TownGameTests {
             helper.assertTrue(Evolution.get(p).dna() == dna + dev.primordia.core.voyage.EmpireRules.CORDON_DNA + dev.primordia.core.voyage.Badges.dna(1), "Breaking the cordon pays DNA the first time, and the badge for beating the Gloam");
             helper.assertTrue(dev.primordia.neoforge.voyage.Empires.Data.get(server).beaten(town.id(), gloam) == 0, "The cordon is not a war party");
 
-            // An alliance with the Gloam costs you everyone else.
+            // Nobody allies with the Gloam, whatever they think of the town.
             dev.primordia.neoforge.faction.Relations.restore(server, townSide, dev.primordia.core.voyage.Empire.side(gloam),
                     new dev.primordia.core.faction.Relation(80, dev.primordia.core.faction.Stance.NEUTRAL, 0, 0, 0));
-            int was = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter();
-            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.ask(server, town.id(), gloam, dev.primordia.core.voyage.EmpireRules.Ask.ALLY).isEmpty(), "The Gloam ally at 70");
-            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), empireId).meter() == Math.max(-100, was + dev.primordia.core.voyage.EmpireRules.GLOAM_ALLY), "And every other empire turns from you");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.ask(server, town.id(), gloam, dev.primordia.core.voyage.EmpireRules.Ask.ALLY).isPresent(), "The Gloam make peace and nothing more");
             helper.succeed();
         } finally {
             p.getInventory().clearContent();

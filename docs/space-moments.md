@@ -35,7 +35,7 @@ charted are sent without what they look like. Pictures: `-Pshots=star` from abov
 own place for a Conquest, side by side for a Union. Then the star's own view and ring (`StarWonView`) with no card, and from 7.5 the headquarters from
 outside, where a ring runs over it once more. Every place comes from the plan's spots (`LEADER`, `BERTH`, `GUN` and the `SEAT` box), so it plays at all
 eight, stand-ins too. Who has no floor to stand on in a hall is left out. Where the land that far off isn't loaded the view outside comes closer, and with none
-of it there the star stays. A station looks as it did until the ring has passed (`StationView.hold`, `BannerTurn`); a city's cloth doesn't change yet.
+of it there the star stays. It looks as it did until the ring has passed (`StationView.hold`, `BannerTurn`).
 Its home star passes through `EmpireHails.gain` too, which sends no `STAR` then (`HqFights.winning`). One destroyed under its white flag has no scene.
 
 ## An empire meets you, and has heard

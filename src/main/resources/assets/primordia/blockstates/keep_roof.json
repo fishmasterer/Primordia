@@ -1,0 +1,12 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "primordia:block/capital/keep/roof_0"
+   },
+   {
+    "model": "primordia:block/capital/keep/roof_1"
+   }
+  ]
+ }
+}

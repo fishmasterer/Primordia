@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/capital/shape_straight",
+ "textures": {
+  "side": "primordia:block/capital/sanctuary/coping",
+  "under": "primordia:block/capital/sanctuary/smooth"
+ }
+}

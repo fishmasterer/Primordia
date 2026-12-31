@@ -113,7 +113,7 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void renderPlayer(RenderPlayerEvent.Pre e) {
             var player = e.getEntity();
-            if (HelmClient.hides(player) || ApexMoveClient.rolled(player) || dev.primordia.neoforge.client.moment.GrantMoment.hides(player) || dev.primordia.neoforge.client.moment.CityMoment.hides(player) || dev.primordia.neoforge.client.moment.VoyageMoment.hides(player)) {
+            if (HelmClient.hides(player) || ApexMoveClient.rolled(player) || dev.primordia.neoforge.client.moment.GrantMoment.hides(player) || dev.primordia.neoforge.client.moment.CityMoment.hides(player) || dev.primordia.neoforge.client.moment.VoyageMoment.hides(player) || dev.primordia.neoforge.client.moment.EndingMoment.hides(player)) {
                 e.setCanceled(true);
                 return;
             }
