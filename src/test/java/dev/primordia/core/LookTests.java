@@ -61,6 +61,7 @@ final class LookTests {
         lookBuildsAndPoses();
         redesignedBodies();
         headPieces();
+        mobPieces();
         LocomotionTests.run();
         headParts();
         firstPerson();
@@ -588,6 +589,33 @@ final class LookTests {
     static boolean whole(double v) { return Math.abs(v - Math.rint(v)) < 1e-9; }
 
     static boolean half(double v) { return whole(v * 2); }
+
+    /** The parts of Minecraft's mobs are drawn wherever they are put, sit against the body, look the same at every tier and wake up in a fight. */
+    static void mobPieces() {
+        String off = "", still = "";
+        for (String home : List.of("critter", "otter", "longneck", "moa")) for (String part : List.of("wither_heads", "blaze_rods", "blaze_rods_3", "mooshroom_caps", "guardian_spikes", "guardian_spikes_2",
+                "creeper_fuse", "creeper_fuse_3", "bee_stinger", "fox_brush", "phantom_wings", "phantom_wings_2")) {
+            Genome base = starterOn("primordia:kit_home_" + home), g = dev.primordia.core.genome.GenomeEdits.addPart(base, RealParts.PARTS.get("primordia:" + part).orElseThrow());
+            int at = g.parts().size() - 1;
+            CreatureRig rig = new CreatureRig(g, RealParts.PARTS);
+            CreatureLook look = CreatureLook.build(g, RealParts.PARTS, rig, RealParts.art());
+            var motion = new CreatureRig.Motion(0.3, 0, 0, 0);
+            var mesh = look.mesh(RealParts.PARTS, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, FaceInput.NONE);
+            List<OrientedBox> own = new java.util.ArrayList<>(), rest = new java.util.ArrayList<>();
+            for (int i = 0; i < mesh.boxes().size(); i++) (mesh.owners().get(i) == at ? own : rest).add(mesh.boxes().get(i));
+            double gap = 99, wide = 0;
+            for (OrientedBox b : own) for (OrientedBox o : rest) gap = Math.min(gap, b.center().sub(o.center()).length());
+            for (OrientedBox b : own) wide = Math.max(wide, Math.abs(b.center().x()));
+            if (own.isEmpty() || gap > 0.6 || wide > 4) off += " " + part + " on " + home;
+            var later = new CreatureRig.Motion(0.3, 0.7, 0, 0);
+            var after = look.mesh(RealParts.PARTS, rig, rig.pose(later, CreatureRig.FLAT), later, 0, FaceInput.NONE);
+            boolean moved = false;
+            for (int i = 0; i < Math.min(after.boxes().size(), mesh.boxes().size()); i++) if (mesh.owners().get(i) == at) moved |= after.boxes().get(i).center().sub(mesh.boxes().get(i).center()).length() > 1e-4;
+            if (!moved) still += " " + part + " on " + home;
+        }
+        check("the parts of Minecraft's mobs are drawn against the body, at every tier:" + off, off.isEmpty());
+        check("they breathe or sway while their owner stands:" + still, still.isEmpty());
+    }
 
     /** The head pieces sit on the head and are drawn on both sides, at every tier; and a swing leaves them as it found them. */
     static void headPieces() {
