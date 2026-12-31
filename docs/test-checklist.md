@@ -7,7 +7,7 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
-## 0.46.0
+## 0.47.0
 
 ### Every time
 
@@ -17,51 +17,6 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
   - **Should happen:** The first minutes play without a stutter or an error.
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
-
-### Companions keep up
-
-Companions that follow you find you again after a sea, a glide or a death.
-
-**Set it up:** A level 3 Nest with creatures and the parts for sea, land and caves. Call three companions out, and add wings for the glide.
-
-- [ ] Swim or take a boat right across a sea with three companions.
-  - **Should happen:** They swim beside you, and are put beside you when you get far ahead. None goes to the Nest.
-- [ ] Glide a long way over trees with companions that have no wings, then land.
-  - **Should happen:** None shows up in a treetop on the way. About 2 seconds after you land they are beside you, unhurt.
-- [ ] Leave a following companion far away, die and respawn.
-  - **Should happen:** It comes to you within a few seconds. One told to stay doesn't.
-
-### Stalk with your companions
-
-Companions read your stalk, wait for your strike and each has a nature that fits its body.
-
-**Set it up:** A level 3 Nest and a full party that trusts you.
-
-- [ ] Find a wild herd. Crouch and look at it for a second, within 24 blocks.
-  - **Should happen:** They stop following and drop low. Those that trust you creep round to their own places. No message shows.
-- [ ] Keep low for a minute, then hit one of the herd.
-  - **Should happen:** Nobody goes in before you. The herd runs as one and turns from any of yours in its way.
-- [ ] Stalk again, then stand up for 2 seconds. Stalk once more and use the Bone Whistle.
-  - **Should happen:** Both times they get up and come back, or do what the whistle said.
-- [ ] Walk about with companions of different builds.
-  - **Should happen:** Big slow ones trail you, quick hunters run ahead, small slow ones stop to look, small quick ones keep close.
-
-### Your creatures' box
-
-The box shows your creatures whole, and friends grow parts you pick.
-
-**Set it up:** A level 3 Nest, a full party, eight creatures in the box, and one companion that can grow a part.
-
-- [ ] Open Creatures at the Nest. Tap a New card, then its star. Turn Bunch kinds off and on.
-  - **Should happen:** It stands at the left. New and starred ones stay first. Bunched kinds lie in one pile with a number.
-- [ ] Pick one in the box, press Swap in, then tap one of your party.
-  - **Should happen:** The two change places at once.
-- [ ] Close it. Groom the companion the message named with an empty hand, tap a part and press Grow this one.
-  - **Should happen:** You see its body with each part first. It has the part in the world at once.
-- [ ] Press A new friend and play on. Press it again and choose Swap.
-  - **Should happen:** A small pop-up asks at the right. After ten seconds the creature goes to the box. After Swap, the one you tap rests instead.
-- [ ] Press A wild alpha.
-  - **Should happen:** It is darker than its kind with gold markings and one big part, stands proud, and has a gold crown by its name.
 
 ### Eggs and the land
 
@@ -126,6 +81,77 @@ A comparator reads an egg's thirds, and a part taken two generations in a row st
   - **Should happen:** At each crack the redstone reaches further: 10 blocks, then 15.
 - [ ] Press Hurry the egg again.
   - **Should happen:** It hatches with fur, and a message says that it can pass it on.
+
+### Drum posts
+
+Redstone at an Alarm Drum calls your tribe to that drum.
+
+**Set it up:** A tribe of your own, a drum, a lever and lamps.
+
+- [ ] Put an Alarm Drum ten blocks from your Totem and a lever beside it. Give the order Work and flip the lever.
+  - **Should happen:** The drum booms. Kin near by and your guards line up before it, facing out.
+- [ ] Wait 15 seconds, then flip the lever off and on.
+  - **Should happen:** They went back to work, and a message said the drum called them for nobody. The lever does nothing yet.
+- [ ] Press Raid on you and flip the lever off and on.
+  - **Should happen:** Everyone takes a weapon and stands by that drum. A lamp beside it is lit.
+- [ ] Stay by the Totem until the raiders come from another side, or pass the line.
+  - **Should happen:** Your tribe runs back before the Totem.
+
+## 0.46.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Companions keep up
+
+Companions that follow you find you again after a sea, a glide or a death.
+
+**Set it up:** A level 3 Nest with creatures and the parts for sea, land and caves. Call three companions out, and add wings for the glide.
+
+- [ ] Swim or take a boat right across a sea with three companions.
+  - **Should happen:** They swim beside you, and are put beside you when you get far ahead. None goes to the Nest.
+- [ ] Glide a long way over trees with companions that have no wings, then land.
+  - **Should happen:** None shows up in a treetop on the way. About 2 seconds after you land they are beside you, unhurt.
+- [ ] Leave a following companion far away, die and respawn.
+  - **Should happen:** It comes to you within a few seconds. One told to stay doesn't.
+
+### Stalk with your companions
+
+Companions read your stalk, wait for your strike and each has a nature that fits its body.
+
+**Set it up:** A level 3 Nest and a full party that trusts you.
+
+- [ ] Find a wild herd. Crouch and look at it for a second, within 24 blocks.
+  - **Should happen:** They stop following and drop low. Those that trust you creep round to their own places. No message shows.
+- [ ] Keep low for a minute, then hit one of the herd.
+  - **Should happen:** Nobody goes in before you. The herd runs as one and turns from any of yours in its way.
+- [ ] Stalk again, then stand up for 2 seconds. Stalk once more and use the Bone Whistle.
+  - **Should happen:** Both times they get up and come back, or do what the whistle said.
+- [ ] Walk about with companions of different builds.
+  - **Should happen:** Big slow ones trail you, quick hunters run ahead, small slow ones stop to look, small quick ones keep close.
+
+### Your creatures' box
+
+The box shows your creatures whole, and friends grow parts you pick.
+
+**Set it up:** A level 3 Nest, a full party, eight creatures in the box, and one companion that can grow a part.
+
+- [ ] Open Creatures at the Nest. Tap a New card, then its star. Turn Bunch kinds off and on.
+  - **Should happen:** It stands at the left. New and starred ones stay first. Bunched kinds lie in one pile with a number.
+- [ ] Pick one in the box, press Swap in, then tap one of your party.
+  - **Should happen:** The two change places at once.
+- [ ] Close it. Groom the companion the message named with an empty hand, tap a part and press Grow this one.
+  - **Should happen:** You see its body with each part first. It has the part in the world at once.
+- [ ] Press A new friend and play on. Press it again and choose Swap.
+  - **Should happen:** A small pop-up asks at the right. After ten seconds the creature goes to the box. After Swap, the one you tap rests instead.
+- [ ] Press A wild alpha.
+  - **Should happen:** It is darker than its kind with gold markings and one big part, stands proud, and has a gold crown by its name.
 
 ### Badges before Space
 
