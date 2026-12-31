@@ -153,7 +153,9 @@ public final class ColonyDesk {
         t.putInt("Resting", w.climate.resting());
         var rows = FoodWeb.rows(w.lands.values());
         t.putInt("Filled", w.rows());
-        t.putBoolean("Slipping", w.climate.slipping(w.rows()));
+        boolean steady = Climates.steady(server, o.planet());
+        t.putBoolean("Slipping", !steady && w.climate.slipping(w.rows()));
+        t.putBoolean("Steady", steady);
         ListTag rl = new ListTag();
         for (FoodWeb.Row r : rows) {
             CompoundTag e = new CompoundTag();
@@ -172,7 +174,9 @@ public final class ColonyDesk {
 
         t.putInt("Turret", UberTurrets.of(server, o).isPresent() ? 0 : dev.primordia.core.voyage.EmpireRules.UBER_TURRET);
         t.putBoolean("Awake", Climates.awake(server, o));
-        t.putInt("Colonies", Climates.colonies(server, o.planet()).size());
+        boolean home = Climates.homeStar(o.planet());
+        t.putInt("Colonies", dev.primordia.core.voyage.HomeStar.sharing(Climates.colonies(server, o.planet()), o.town(), home).size());
+        t.putBoolean("HomeStar", home);
         ColonyMoods.screen(server, o, t);
         t.putInt("Defence", ColonyThreats.turrets(server, o));
         t.putBoolean("Raid", ColonyThreats.waiting(o));

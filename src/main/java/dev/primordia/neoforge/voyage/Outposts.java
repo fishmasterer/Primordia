@@ -10,6 +10,7 @@ import dev.primordia.core.sim.Resource;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.voyage.ColonyIncome;
 import dev.primordia.core.voyage.ColonyRules;
+import dev.primordia.core.voyage.HomeStar;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.ShipRecord;
@@ -175,6 +176,7 @@ public final class Outposts {
         if (t.isPresent() && dev.primordia.neoforge.voyage.people.PlanetPeoples.near(level, pos, dev.primordia.core.galaxy.people.PeopleRules.NO_COLONY))
             return Optional.of(ColonyRules.Refusal.PEOPLE);
         String dim = Voyage.dim(level);
+        var planet = Planets.entryAt(level);
         double nearest = -1;
         int here = 0;
         for (Outpost o : Voyage.Data.get(p.server).allOutposts()) {
@@ -183,8 +185,11 @@ public final class Outposts {
             double d = o.distanceSq(pos.getX(), pos.getZ());
             if (nearest < 0 || d < nearest) nearest = d;
         }
-        return ColonyRules.refusal(t.isPresent(), StageRules.allows(Voyage.holdings(p), StageRules.Feature.VOYAGE_TOOLS),
-                Planets.entryAt(level).isPresent(), here >= Climates.stageAt(level).colonies, nearest);
+        boolean tools = StageRules.allows(Voyage.holdings(p), StageRules.Feature.VOYAGE_TOOLS);
+        if (planet.isPresent() && Climates.homeStar(planet.get().getKey())) // each town has room of its own here
+            return ColonyRules.refusal(t.isPresent(), tools, true, false, -1).or(() -> HomeStar.refusal(Climates.colonies(p.server, planet.get().getKey()), t.orElseThrow().id(),
+                    Climates.stageAt(level), pos.getX(), pos.getZ(), planet.get().getValue().edge()));
+        return ColonyRules.refusal(t.isPresent(), tools, planet.isPresent(), here >= Climates.stageAt(level).colonies, nearest);
     }
 
     /**
@@ -258,6 +263,12 @@ public final class Outposts {
 
     static String refusalKey(ColonyRules.Refusal r) {
         return "voyage.outpost.no." + r.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** The home star's planets but this one, by name: where to go when it has no ground left. */
+    static String otherHomePlanets(ServerLevel level) {
+        String here = Planets.entryAt(level).map(Map.Entry::getKey).orElse("");
+        return Climates.homePlanets().stream().filter(id -> !id.equals(here)).map(Climates::name).collect(java.util.stream.Collectors.joining(", "));
     }
 
     /** The outpost is this pilot's way back in: they wake there, and any Landing Beacon of theirs here is taken up. */

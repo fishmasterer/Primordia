@@ -176,7 +176,7 @@ public final class KitSpotClient {
         double room = beside ? side - EDGE : w - 3 * EDGE - button - key;
         String head = tr(!can ? "cannot" : is.vent() && spice ? "on_vent" : spice ? "gathers" : "no_spice");
         int tone = !can ? BAD : is.vent() && spice ? GOOD : GOLD;
-        String body = can ? tr(is.vent() && spice ? "rich" : spice ? "no_vent" : "dead") : Component.translatable("primordia.msg." + is.no()).getString();
+        String body = can ? tr(is.vent() && spice ? "rich" : spice ? "no_vent" : "dead") : Component.translatable("primordia.msg." + is.no(), is.others()).getString();
         List<String> lines = split(font, head + "  " + body, room), then = split(font, tr("walk"), room);
         try (Fine f = Fine.open(g)) {
             f.g.fillGradient(0, 0, (int) Math.ceil(w), 60, 0x8A120B08, 0x00120B08);

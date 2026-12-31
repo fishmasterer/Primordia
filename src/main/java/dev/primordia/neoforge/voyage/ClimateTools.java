@@ -2,11 +2,10 @@ package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.voyage.Climate;
-import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.neoforge.civ.rival.RivalCities;
-import dev.primordia.neoforge.civ.war.TownWars;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -125,7 +124,7 @@ public final class ClimateTools {
         Optional<UUID> town = team(server, p, ship);
         UUID team = town.orElse(p.getUUID());
         long today = WorldClock.day(server);
-        Optional<Climate.PushRefusal> no = w.climate.refusal(push, w.lastPush(team, push.gauge.id), today, others(server, id, team), shared(server, id, team));
+        Optional<Climate.PushRefusal> no = w.climate.refusal(push, w.lastPush(team, push.gauge.id), today, Climates.neighbours(server, id, team), shared(server, id, team));
         if (no.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, REFUSED.get(no.get()).get(push.gauge.ordinal()), Climates.name(id));
             return false;
@@ -176,7 +175,7 @@ public final class ClimateTools {
         String id = planet.get().getKey();
         UUID team = team(p.server, p, ship).orElse(p.getUUID());
         Climates.World w = Climates.world(p.server, id);
-        if (w.marks.add(team, by, w.climate, others(p.server, id, team), shared(p.server, id, team))) Voyage.Data.get(p.server).setDirty();
+        if (w.marks.add(team, by, w.climate, Climates.neighbours(p.server, id, team), shared(p.server, id, team))) Voyage.Data.get(p.server).setDirty();
     }
 
     /** What a line through the air ends in: ground, a sea, or nothing. */
@@ -211,17 +210,6 @@ public final class ClimateTools {
     /** Whether another team lives here at all: one town's doings never flood another's, not even in a war. */
     private static boolean shared(MinecraftServer server, String planet, UUID team) {
         return Climates.colonies(server, planet).stream().anyMatch(o -> !o.town().equals(team));
-    }
-
-    /** Whether another team lives here whose work this one may not undo. */
-    private static boolean others(MinecraftServer server, String planet, UUID team) {
-        for (Outpost o : Climates.colonies(server, planet)) {
-            if (o.town().equals(team)) continue;
-            boolean war = TownWars.switchOn() && TownWars.war(server, team, o.town()).isPresent();
-            boolean online = Outposts.town(server, o).map(t -> Climates.anyOnline(server, RivalCities.members(server, t))).orElse(false);
-            if (Climate.spares(war, online)) return true;
-        }
-        return false;
     }
 
     // ---- the show ---------------------------------------------------------------------------------------------

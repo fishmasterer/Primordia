@@ -68,24 +68,26 @@ public final class KitSpot {
      * Server to client, a few times a second to one who holds a kit on a planet.
      *
      * @param no    why no colony can stand at the spot, as its line's key; "" if one can
+     * @param others the home star's other planets by name, for the line that sends its holder there
      * @param vent  whether it is on a vent
      * @param dawn  the spice its colonists would gather a dawn
      * @param spice the planet's spice, or ""
      * @param near  the x and z of the nearest vent, if {@code vents}
      * @param first whether it would be the town's first
      */
-    public record Word(String planet, String no, boolean vent, int dawn, String spice, boolean vents, BlockPos near, boolean first) implements CustomPacketPayload {
+    public record Word(String planet, String no, String others, boolean vent, int dawn, String spice, boolean vents, BlockPos near, boolean first) implements CustomPacketPayload {
         public static final Type<Word> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kit_spot"));
         public static final StreamCodec<ByteBuf, Word> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(Word::read, Word::write);
 
         private static Word read(CompoundTag t) {
-            return new Word(t.getString("Planet"), t.getString("No"), t.getBoolean("Vent"), t.getInt("Dawn"), t.getString("Spice"), t.contains("Near"), BlockPos.of(t.getLong("Near")), t.getBoolean("First"));
+            return new Word(t.getString("Planet"), t.getString("No"), t.getString("Others"), t.getBoolean("Vent"), t.getInt("Dawn"), t.getString("Spice"), t.contains("Near"), BlockPos.of(t.getLong("Near")), t.getBoolean("First"));
         }
 
         private CompoundTag write() {
             CompoundTag t = new CompoundTag();
             t.putString("Planet", planet);
             t.putString("No", no);
+            t.putString("Others", others);
             t.putBoolean("Vent", vent);
             t.putInt("Dawn", dawn);
             t.putString("Spice", spice);
@@ -117,7 +119,7 @@ public final class KitSpot {
         List<int[]> vents = Climates.vents(p.server, id);
         int[] near = Vents.nearest(vents, p.getX(), p.getZ());
         Optional<Spice> spice = Climates.spice(p.server, id);
-        return Optional.of(new Word(planet.get().getValue().name(), no, at != null && Vents.reaches(vents, at.getX(), at.getZ()), SpiceRules.gathers(spice, Climates.stageAt(level)),
+        return Optional.of(new Word(planet.get().getValue().name(), no, no.isEmpty() ? "" : Outposts.otherHomePlanets(level), at != null && Vents.reaches(vents, at.getX(), at.getZ()), SpiceRules.gathers(spice, Climates.stageAt(level)),
                 spice.map(s -> s.id).orElse(""), near != null, near == null ? BlockPos.ZERO : new BlockPos(near[0], 0, near[1]),
                 Voyage.town(p).map(t -> Voyage.Data.get(p.server).outposts(t.id()).isEmpty()).orElse(true)));
     }
@@ -133,7 +135,7 @@ public final class KitSpot {
     static boolean use(ServerPlayer p, BlockPos at) {
         ServerLevel level = p.serverLevel();
         Optional<String> no = at == null ? Optional.of("voyage.outpost.no.ground") : why(p, level, at).or(() -> Outposts.found(p, level, at).map(Outposts::refusalKey));
-        no.ifPresent(key -> dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.DANGER, key));
+        no.ifPresent(key -> dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.DANGER, key, Outposts.otherHomePlanets(level)));
         return no.isEmpty();
     }
 }

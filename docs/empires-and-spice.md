@@ -318,7 +318,9 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
 **Jobs** (`core/voyage/EmpireJob`, `Jobs`). The written four each have three favours of their own first, one at a
 time. After that, and with everyone else from the start, three jobs are open at once: deliver spice, survey species,
 chart a star, bring down Corsairs, meet an empire, or a **hunt** (below). A job is replaced only when it is done or
-fails. Your home town offers three too, from the galaxy map at your home star; they never fail.
+fails. Your home town offers three too, from the galaxy map at your home star; they never fail. One of those can always be done
+with a first drive: survey Hush, Selke or The End, or deliver their spice (`HomeStar.near`). If an old save's three are all further off, the
+one with the least done is replaced.
 
 **Hunts** (`core/galaxy/Clues`, `neoforge/voyage/Hunts`; Spore's star and planet clues). A hunt names no star. The
 empire gives two or three clues to the star and one to the planet, and the galaxy map's **Hunts** (top right, or top left beside a star)
