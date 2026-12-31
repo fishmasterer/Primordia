@@ -43,6 +43,7 @@ The third step's ticks are dear in every run because it starts right after a set
 | The base game waits for a chunk that is still being made when a trial chamber's vault or spawner at the edge of loaded land tells its neighbours of a change (`OutputSignalMixin`) | up to 1.0 s, again and again | gone |
 | Both plans of a city drawn on the server's thread when it changes its look at dawn (`CityLooks`) | 0.42 s | drawn on another thread |
 | Places for the rival cities of a town that was just founded, looked for in one tick (`RingSearch`; timed on 31 Dec 2026) | 3.2 s | read on another thread, a spot at a time; the longest turn of a test ring took 26 ms |
+| Places for wild tribes' camps and a city's villages, looked for in the same way (`LandReads`) | 0.45 s, again and again | read on another thread, none seen |
 | Every 5 seconds each player's town compared with every one of thousands of empires (`Deeds.catchUp`) | 13% of all server time in a light run | none seen |
 | A battlefield's 2,683 empty chunks looked through every tick (`FieldLevel.still`, `FieldSavingMixin`) | 5.5% of a tick with two battles, about 2 ms | 1%, about 0.4 ms |
 

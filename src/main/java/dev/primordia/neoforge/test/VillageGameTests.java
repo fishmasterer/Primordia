@@ -318,7 +318,16 @@ public final class VillageGameTests {
     public static void theyStandRoundTheirCity(GameTestHelper helper) {
         with(helper, 2, c -> {
             MinecraftServer server = helper.getLevel().getServer();
+            var search = Villages.forTestsSearch(server, c); // as the game does it, never waiting for the land
+            int turns = 1;
+            for (long limit = System.nanoTime() + 60_000_000_000L; !search.getAsBoolean(); turns++) {
+                helper.assertTrue(System.nanoTime() < limit, "The search comes to an end");
+                java.util.concurrent.locks.LockSupport.parkNanos(200_000);
+            }
+            List<String> spread = Villages.of(server, c.id()).stream().map(r -> r.name() + " " + r.camp()).toList();
+            Villages.forget(server, c.id());
             List<RivalTribe> found = Villages.forTestsSettle(server, c);
+            helper.assertTrue(turns > 1 && found.stream().map(r -> r.name() + " " + r.camp()).toList().equals(spread), "The same tribes in " + turns + " turns: " + spread + " and " + found);
             helper.assertTrue(Villages.state(server).places().get(c.id()) == 2 && found.size() <= 2, "Two are looked for");
             for (RivalTribe r : found) {
                 double d = Math.hypot(r.camp().x() - c.x(), r.camp().z() - c.z());
