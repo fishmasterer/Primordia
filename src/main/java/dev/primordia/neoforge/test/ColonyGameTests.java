@@ -22,6 +22,7 @@ import dev.primordia.core.voyage.Threats;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.voyage.Climates;
+import dev.primordia.neoforge.voyage.ColonyLessons;
 import dev.primordia.neoforge.voyage.ColonyMoods;
 import dev.primordia.neoforge.voyage.ColonyThreats;
 import dev.primordia.neoforge.voyage.Empires;
@@ -255,6 +256,62 @@ public final class ColonyGameTests {
             helper.assertTrue(ColonyMoods.of(server, o) == 50, "Its mood goes with it");
         } finally {
             forget(server, recipe, o, away);
+        }
+        helper.succeed();
+    }
+
+    /** What a colony asks of its founders is said once, when it first matters, and so is what came of it. */
+    @GameTest(template = "floor", batch = "colony_lessons", timeoutTicks = 200)
+    public static void aColonyTeachesAsItGrows(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        var p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        var town = HeroGameTests.town(helper, p, "Lessonport");
+        PlanetRecipe recipe = moon("lessons", 49);
+        String id = recipe.id().dimension();
+        RuntimePlanets.make(server, recipe);
+        var rings = dev.primordia.core.voyage.ColonyRules.RINGS;
+        var plots = dev.primordia.core.civ.CityPlan.plots(rings);
+        var works = plots.stream().filter(x -> !x.neighbours(rings).isEmpty()).findFirst().orElseThrow();
+        var beside = works.neighbours(rings).get(0);
+        var towers = plots.stream().filter(x -> !x.equals(works) && !works.neighbours(rings).contains(x)).limit(2).toList();
+        int[] vent = Climates.vents(server, id).get(0);
+        Outpost o = Outpost.found(town.id(), id, id, vent[0], 100, vent[1], 1);
+        Voyage.Data.get(server).putOutpost(o);
+        var W = dev.primordia.core.civ.TownBuilding.WORKSHOP;
+        try {
+            java.util.function.Supplier<Outpost> now = () -> Voyage.Data.get(server).outposts(town.id()).get(o.key());
+            java.util.function.BiPredicate<ColonyLessons.Lesson, Boolean> knows = (l, done) -> ColonyLessons.forTestsKnows(p, l, done);
+            Outposts.add(server, o, new dev.primordia.core.civ.TownBuilding.Placed(W, works, UUID.randomUUID(), true));
+            ColonyLessons.forTestsBuilt(server, now.get());
+            helper.assertTrue(!knows.test(ColonyLessons.Lesson.HOUSES, true), "Nothing came of what they weren't told");
+            ColonyLessons.forTestsPlanned(p, now.get(), W);
+            helper.assertTrue(knows.test(ColonyLessons.Lesson.HOUSES, false) && !knows.test(ColonyLessons.Lesson.HOUSES, true), "A Workshop on a vent: put a House beside it");
+            Outposts.add(server, now.get(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, beside, UUID.randomUUID(), true));
+            ColonyLessons.forTestsBuilt(server, now.get());
+            helper.assertTrue(knows.test(ColonyLessons.Lesson.HOUSES, true), "The House stands: they hear what it makes");
+
+            ColonyLessons.forTestsSoldAgain(p, town.id(), 0);
+            helper.assertTrue(!knows.test(ColonyLessons.Lesson.ROUTE, false), "Not for spice that post no longer buys");
+            ColonyLessons.forTestsSoldAgain(p, town.id(), 100);
+            helper.assertTrue(knows.test(ColonyLessons.Lesson.ROUTE, false), "Spice sold by hand again: a route can do it");
+
+            Climates.forTestsCensus(server, now.get(), FoodWeb.Census.NONE);
+            helper.assertTrue(!knows.test(ColonyLessons.Lesson.WORLD, false), "The first count is what was there");
+            Climates.forTestsCensus(server, now.get(), rows(1));
+            helper.assertTrue(knows.test(ColonyLessons.Lesson.WORLD, false), "A row filled: what Settled gives");
+
+            Climates.forTestsStrike(server, now.get(), dev.primordia.core.voyage.Threats.Kind.RAID);
+            if (ColonyThreats.forTestsWaiting(now.get())) ColonyThreats.forTestsLate(server, now.get());
+            helper.assertTrue(knows.test(ColonyLessons.Lesson.QUIET, false) && !knows.test(ColonyLessons.Lesson.QUIET, true), "A raid is over: what would keep the colony safe");
+            for (var x : towers) {
+                helper.assertTrue(!knows.test(ColonyLessons.Lesson.QUIET, true), "One Watchtower isn't enough");
+                Outposts.add(server, now.get(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WATCHTOWER, x, UUID.randomUUID(), true));
+                ColonyLessons.forTestsBuilt(server, now.get());
+            }
+            helper.assertTrue(knows.test(ColonyLessons.Lesson.QUIET, true), "Two are, and they hear it");
+        } finally {
+            forget(server, recipe, o);
         }
         helper.succeed();
     }

@@ -230,6 +230,7 @@ public final class Outposts {
         if (first) Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.hauler");
         Notify.bar(p, Notify.Tone.NOTE, "voyage.outpost.founded_sub");
         VoyageMoments.founded(p, t, o, planet.getValue().name(), first);
+        if (!first) ColonyLessons.show(p, ColonyLessons.Lesson.GOODS, ColonyRules.HOME_CHESTS);
         return Optional.empty();
     }
 
@@ -408,6 +409,7 @@ public final class Outposts {
         add(p.server, o, new TownBuilding.Placed(kind, plot.get(), order.id(), false));
         level.playSound(null, site.origin(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.news(p, Notify.Tone.NEWS, "voyage.outpost.build.planned", kind.displayName, ColonyRules.effect(kind).orElse(""));
+        ColonyLessons.planned(p, current(p.server, o), kind);
         return Optional.of(order);
     }
 
@@ -501,6 +503,7 @@ public final class Outposts {
             if (changed) {
                 o = o.withBuildings(next);
                 d.putOutpost(o);
+                ColonyLessons.built(server, o);
             }
             ServerLevel level = level(server, o.dim());
             if (level != null && level.isLoaded(pos(o))) {
@@ -617,6 +620,7 @@ public final class Outposts {
         if (day.sent() > 0) town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS,
                 "voyage.outpost.sent", name, day.sent() * ColonyRules.LOT));
         if (!o.buyers().isEmpty()) sell(server, o);
+        ColonyLessons.guarded(server, o);
         ColonyThreats.dawn(server, current(server, o), today);
     }
 

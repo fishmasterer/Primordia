@@ -21,6 +21,7 @@ sun moves at all.
 | The colony's page, and what to build | `ColonyAdvice` | `ColonyDesk`, `ColonyBuilds`, `client/ColonySceneScreen`, `client/ColonyBuildScreen` |
 | Vehicles built there | `HaulRules` | `civ/vehicle/ColonyVehicles`, `PostHints` |
 | Its planet, cargo, soldiers, vehicles, colours, sanctuary | | `client/ColonyScreen` |
+| What is said once, when it first matters | | `ColonyLessons` |
 
 ## Levels
 
