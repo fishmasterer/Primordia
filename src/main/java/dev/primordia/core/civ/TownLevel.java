@@ -6,12 +6,12 @@ import java.util.Optional;
 
 /**
  * Town levels 0 to 5 and what ringing the Town Hall's bell costs (civilization-stage-research.md section 9.2: "Town
- * level 1 to 5 is the material tier (wood, copper, iron, redstone, diamond). A level needs cheer plus that tier's
+ * level 1 to 5 is the material tier (wood, copper, iron, redstone, diamond). A level needs that tier's
  * vanilla material in the Town Chest (for example 16 copper ingots)"). A town starts at level 0 when founded.
  *
  * <p>The tier material is carried to the bell in person (section 13.3: ringing the bell to level up needs you
- * there), the stockpile pays the rest, and from level 2 the town's cheer, which its citizens drop when you help them
- * in person (cheer-design.md). All amounts are invented starting values for the CivEconomySim, not playtested.
+ * there), the stockpile pays the materials, and from level 2 the town's money pays the rest. All amounts are ours, not
+ * playtested. Until December 2026 a level also asked for Cheer; its share is in the money now ({@link CheerRules}).
  */
 public final class TownLevel {
     private TownLevel() {}
@@ -25,18 +25,25 @@ public final class TownLevel {
      * @param itemCount how many of it
      * @param materials from the town's stockpile, and {@code money} from its fund
      */
-    public record Cost(int level, String tier, String item, int itemCount, int materials, int money, int cheer) {}
+    public record Cost(int level, String tier, String item, int itemCount, int materials, int money) {}
 
     private static final List<Cost> COSTS = List.of(
-            new Cost(1, "wood", "#minecraft:logs", 16, 20, 0, 0),
-            new Cost(2, "copper", "minecraft:copper_ingot", 16, 40, 250, 10),
-            new Cost(3, "iron", "minecraft:iron_ingot", 16, 80, 500, 25),
-            new Cost(4, "redstone", "minecraft:redstone", 32, 120, 1000, 45),
-            new Cost(5, "diamond", "minecraft:diamond", 8, 160, 1500, 70));
+            new Cost(1, "wood", "#minecraft:logs", 16, 20, 0),
+            new Cost(2, "copper", "minecraft:copper_ingot", 16, 40, 500),
+            new Cost(3, "iron", "minecraft:iron_ingot", 16, 80, 1500),
+            new Cost(4, "redstone", "minecraft:redstone", 32, 120, 4000),
+            new Cost(5, "diamond", "minecraft:diamond", 8, 160, 8000));
 
     /** The cost of reaching {@code level}, or empty past {@link #MAX}. */
     public static Optional<Cost> costOf(int level) {
-        return level >= 1 && level <= MAX ? Optional.of(COSTS.get(level - 1)).map(c -> new Cost(c.level, c.tier, c.item, c.itemCount, c.materials, CivTuning.money(c.money), c.cheer)) : Optional.empty();
+        return level >= 1 && level <= MAX ? Optional.of(COSTS.get(level - 1)).map(c -> new Cost(c.level, c.tier, c.item, c.itemCount, c.materials, CivTuning.money(c.money))) : Optional.empty();
+    }
+
+    /** What a rival city's own growth asks for the same levels: it earns goods, not a player's money, so its pace is its own. */
+    private static final int[] CITY_MONEY = {0, 250, 500, 1000, 1500};
+
+    public static int cityMoney(int level) {
+        return CivTuning.money(CITY_MONEY[Math.max(1, Math.min(MAX, level)) - 1]);
     }
 
     /** The cost of the level after {@code current}. */
@@ -45,11 +52,7 @@ public final class TownLevel {
     }
 
     /** What the ringer and the town have now, for one ring. */
-    public record Have(int items, long materials, long money, long cheer) {
-        public Have(int items, long materials, long money) {
-            this(items, materials, money, 0);
-        }
-    }
+    public record Have(int items, long materials, long money) {}
 
     /** One line of the bell's cost and whether it is met. */
     public record Need(String label, boolean met) {}
@@ -65,8 +68,6 @@ public final class TownLevel {
         out.add(new Need(cost.materials() + " materials (" + Math.min(have.materials(), cost.materials()) + ")", have.materials() >= cost.materials()));
         if (cost.money() > 0)
             out.add(new Need(cost.money() + " money (" + Math.max(0, Math.min(have.money(), cost.money())) + ")", have.money() >= cost.money()));
-        if (cost.cheer() > 0)
-            out.add(new Need(cost.cheer() + " cheer (" + Math.min(have.cheer(), cost.cheer()) + ")", have.cheer() >= cost.cheer()));
         return out;
     }
 

@@ -210,7 +210,7 @@ public final class TownTrade {
             return true;
         }
         held.shrink(PlayerTrade.CRATE);
-        Cheer.drop(p.serverLevel(), p.blockPosition(), p, dev.primordia.core.civ.CheerRules.DELIVERY);
+        Cheer.thanks(p.serverLevel(), p.blockPosition(), 2);
         Notify.news(p, Notify.Tone.HINT, "civ.town_trade.took_crate", to.name(), d.get().paid,
                 d.get().wanted() ? Notify.text("civ.town_trade.wanted") : Component.empty());
         return true;

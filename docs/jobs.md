@@ -60,7 +60,7 @@ tribe's people. A tribe without a town keeps its own Work page and `AutoCounts`.
   A leader that is away or down gives nothing. A creature leads one group at a time.
 - **Goals** (`core/civ/crew/CrewGoals`): one crew a day can have a goal, set before dusk on the Work page under More. It asks
   for as much as the crew brought in yesterday, or a fair day's work for its hands if that is more, counted from when it is
-  set (`JobToday`). Builders finish a building instead. Met by dusk, the town banks 1 Cheer and the crew has 0.1 more skill
+  set (`JobToday`). Builders finish a building instead. Met by dusk, the crew has 0.1 more skill
   the next day. Missed, nothing is lost. Guards, healers, traders, scouts, criers and street diggers have none.
 - **Specialities** (`core/civ/crew/Specialty`): after ten goals met under a leader, a crew picks one of two and keeps it for
   good: Gatherers Planters or Foragers, Hunters Trackers or Trappers, Builders Masons or Raisers, Miners Deep or Broad,
@@ -126,7 +126,7 @@ tribe's people. A tribe without a town keeps its own Work page and `AutoCounts`.
 
 - **Job boards** now hold up to six tools (`JobBoardRules.MAX_TOOLS`). Each hung tool is one paid seat for the town's tribe, as before. Using a board with an empty hand opens the Totem's Work page, from beside the board; sneak-use takes the last tool down. While a town has boards, the Jobs tab hides its -/+ and lock buttons and says boards set the jobs. Old saves move a board's single `Hung` tool into the new `Tools` list (`SaveFormats.JOB_BOARDS` v1).
 - **Miner** (new seat, `miner`, unlocked by founding a town): hung as a pickaxe. Works the rock face nearest a pickaxe board (the face stays whole, like a builder's stone fetch) and carries 8 cobblestone a trip, plus 2 coal every fourth trip and 1 raw iron every eighth, to the nearest town chest, else the Totem. Off-screen it counts as a builder.
-- **Crier** (new seat, `crier`, unlocked by founding a town): hung as a note block. Walks to the Town Hall, beats the drum and gives every member the cheer once per 2400 ticks per town. Off-screen it counts as idle.
+- **Crier** (new seat, `crier`, unlocked by founding a town): hung as a note block. Walks to the Town Hall, beats the drum, which counts as entertainment for the town's Mood; members near are thanked once per 2400 ticks. Off-screen it counts as idle.
 - **Earthworks** (`earthworks`, unlocked by founding a town): hung as a shovel, four at most. The crew paves the town's roads at dawn from the stockpile ([roads](roads.md)), or does the Shaper's Hall's order ([landshaping](landshaping.md)), so by day its members help out. Off-screen it counts as idle.
 - **Off-screen role mapping**: `SimGroup.count` maps every job through `JobCatalogue.simRole`, so new jobs fold into the five sim roles.
 - Town jobs are hidden until the tribe has a town. Every job can be mastered (0.39.1; before that only the five original roles, though the menus offered it for all).
@@ -148,7 +148,7 @@ tribe's people. A tribe without a town keeps its own Work page and `AutoCounts`.
 - **Job Boards** open the town's Work page (`HallDoors.fromBoard`, `TownViewPayload`), and the other pages then work from beside that board too. A tribe with no Hall standing gets the Totem's Work page.
 - **The Totem after founding** opens the Hall's People page for a town member (`HallDoors.fromTotem`); its Totem page has no Disband or rename.
 - **One rule for seats:** the Work page always sets seats (Auto, or - and + and the lock). Hanging a tool on a Job Board adds one seat of its job and locks it; taking it down removes the seat (`JobBoards.seat`).
-- **Today's numbers:** `job/JobToday` counts what each job brought in today (food stored, stone mined, items hauled, blocks built, heals, cheer), memory only. The Work page shows it for the picked job.
+- **Today's numbers:** `job/JobToday` counts what each job brought in today (food stored, stone mined, items hauled, blocks built, heals, thanks), memory only. The Work page shows it for the picked job.
 - **Players** (People > Players) lists the players with the rank table: Leader, Steward, Citizen.
 - **Needs you:** the sheet's right card, while no number is picked, lists things to fix, each opening its page (`civ/HallNeeds`): four welcome lines in a town's first three days (each goes once its page is opened), the bell ready, protests or riots, a short job, an empty builder, guard or crier seat, offers waiting, and the next size's first unmet need.
 - **Hall Desk** (`civ/HallDesk`): once the Hall building's ground floor stands (90% of the village Hall), the citizens' pass over the Hall (`TownDressLayer.raiseHall`) sets a desk in its west room, and sets it again if broken; the leader hears once a run. Using it opens the Hall screen as the bell does, and anywhere inside the building counts as at the Hall (`HallDoors.reaches`, `covers`). It drops nothing.

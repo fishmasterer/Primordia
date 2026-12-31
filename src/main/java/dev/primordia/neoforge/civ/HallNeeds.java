@@ -28,7 +28,7 @@ public final class HallNeeds {
     static final int WELCOME_DAYS = 3;
     /** The page of the line that asks whether the citizens may level a town that stood before they could. */
     public static final String RESHAPE = "reshape";
-    /** Jobs whose empty seat is worth a line: without them the town stalls, goes undefended or has no cheer. */
+    /** Jobs whose empty seat is worth a line: without them the town stalls, goes undefended or has nobody to entertain it. */
     static final List<String> MISSED = List.of(Roles.BUILDER, Roles.GUARD, JobCatalogue.CRIER);
 
     public static List<String> of(ServerPlayer p, Town town, List<OpenTownHallPayload.Check> bell, List<OpenTownHallPayload.Check> growth,

@@ -369,7 +369,7 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> PROWLER_RAID = register("prowler.raid");
     /** Supplies taken. */
     public static final DeferredHolder<SoundEvent, SoundEvent> PARTY_SUPPLY = register("party.supply");
-    /** Cheer gathered. */
+    /** Citizens give thanks. */
     public static final DeferredHolder<SoundEvent, SoundEvent> CHEER = register("town.cheer");
     /** Job posted. */
     public static final DeferredHolder<SoundEvent, SoundEvent> JOB_POSTED = register("town.job_posted");

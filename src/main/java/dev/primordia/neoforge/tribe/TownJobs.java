@@ -41,7 +41,7 @@ import java.util.UUID;
  * The town's own jobs (job system step 7), set by tools on its job boards. The Miner (a pickaxe) works the rock face
  * nearest its board, which stays whole like a builder's, and fills the Town Chests with stone and a little ore; off-screen
  * it earns as a builder. The Crier (a note block) plays in the square by the Town Hall and, while members of the town
- * are near, raises Cheer for them; off-screen it counts as idle, as Cheer has no off-screen rule yet.
+ * are near, their citizens thank them; it entertains the town, which is Mood ({@code Moods}). Off-screen it counts as idle.
  */
 public final class TownJobs {
     private TownJobs() {}
@@ -160,8 +160,8 @@ public final class TownJobs {
 
     // ---- the Crier ----------------------------------------------------------------------------------------------
 
-    /** town → when its criers last raised Cheer, so several criers don't multiply it. */
-    private static final ServerScoped<Map<UUID, Long>> CHEERED = ServerScoped.of(() -> new HashMap<>()); // memory-only: the last Crier cheer per town
+    /** town → when its criers were last thanked, once however many play. */
+    private static final ServerScoped<Map<UUID, Long>> CHEERED = ServerScoped.of(() -> new HashMap<>()); // memory-only: the last time a Crier was thanked, per town
 
     static final class CryGoal extends Goal {
         private final CreatureEntity c;
@@ -211,10 +211,9 @@ public final class TownJobs {
             if (town.isEmpty()) return;
             Long last = CHEERED.get().get(town.get().id());
             if (last != null && now - last < CheerRules.CRIER_TICKS) return;
-            int cheered = Cheer.dropForMembers(level, town.get(), c.blockPosition(), CheerRules.CRIER, CheerRules.CRIER_REACH);
-            if (cheered > 0) {
+            if (Cheer.thankMembers(level, town.get(), c.blockPosition(), 3, CheerRules.CRIER_REACH)) {
                 CHEERED.get().put(town.get().id(), now);
-                dev.primordia.neoforge.job.JobToday.add(c, cheered);
+                dev.primordia.neoforge.job.JobToday.add(c, 1);
             }
         }
     }
