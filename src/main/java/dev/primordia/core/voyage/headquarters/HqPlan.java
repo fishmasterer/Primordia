@@ -106,7 +106,7 @@ public record HqPlan(HqKind.Form form, CityBuilder.Plan blocks, List<Spot> spots
 
     public record Room(HqPlace place, Box box) {}
 
-    /** The room a station's ground is kept for, whatever model stands there, so that a new model never needs more than an old world gave it. */
+    /** The room a station keeps, whatever model stands there. Each keeps the room it was given when its place was chosen: making this larger gives those that stand no more. */
     public static final Box STATION = new Box(-108, -76, -96, 108, 92, 96);
 
     public Stream<Spot> all(Use use) {

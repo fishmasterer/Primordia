@@ -109,6 +109,12 @@ public final class HeadquartersGameTests {
                     Stations.forTestsTick(server);
                     helper.assertTrue(p.getGravity() == 0, "And none again outside");
                     helper.assertTrue(deep.getBlockState(stray).isAir() && !deep.getBlockState(floor).isAir() && Stations.forTestsLaid(chunk, -1) != 9999, "Laid again as the model has it");
+                    // Its saved place lost in a crash, it is found again where it stands.
+                    Stations.forTestsForget(server, star);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(Stations.of(server, star.address()).isPresent(), "Waiting for a place again"))
+                .thenExecute(() -> {
+                    helper.assertTrue(Stations.of(server, star.address()).orElseThrow().at().equals(first), "The same one");
                     held.forEach(c -> deep.setChunkForced(c.x, c.z, false));
                 }).thenSucceed();
     }
