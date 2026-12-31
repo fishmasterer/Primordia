@@ -250,6 +250,55 @@ public final class TribeToolsGameTests {
         helper.succeed();
     }
 
+    /** A champion (docs/giant-bone.md): one at a time, its weapon's trick takes in every foe round it, and the bone always comes back. */
+    @GameTest(template = "floor", batch = "tribe_tools")
+    public static void aChampionCarriesAGiantsBone(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var bone = dev.primordia.neoforge.weapon.GiantBones.ITEM.get();
+        dev.primordia.neoforge.tribe.KinFight.reset();
+        List<CreatureEntity> kin = new java.util.ArrayList<>();
+        Tribe t = tribe(helper, kin);
+        CreatureEntity c = kin.get(0), next = more(helper, t.id(), Roles.HUNTER, new BlockPos(1, 1, 1));
+        c.setNoAi(true);
+        next.setNoAi(true);
+        t = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        TribeWorkData d = TribeWorkData.get(server);
+        d.put(d.of(t).withTarget(Roles.HUNTER, 2));
+        var p = TestPlayers.survival(helper);
+        p.getInventory().clearContent();
+        dev.primordia.neoforge.weapon.GiantBones.give(p, "Old Grumble");
+        var held = p.getInventory().items.stream().filter(s -> s.is(bone)).findFirst().orElseThrow();
+        helper.assertTrue(held.is(bone), "one bone in the hand");
+        helper.assertFalse(dev.primordia.neoforge.tribe.GiantArms.give(p, t, c, held), "no Armoury, no weapon to bind it to");
+        huts(helper, t, dev.primordia.core.tribe.HutKind.ARMOURY);
+        d.put(d.of(t).withGear(d.of(t).gear().withPick(Roles.HUNTER, Weapon.AXE)));
+        TribeRoles.recheck(server, t);
+        helper.assertTrue(dev.primordia.neoforge.tribe.GiantArms.give(p, t, c, held) && p.getInventory().countItem(bone) == 0, "given");
+        helper.assertTrue(c.tribeTool().equals(Weapon.AXE.giantTool()) && next.tribeTool().equals(Weapon.AXE.tool()), "it alone holds a giant axe: " + c.tribeTool() + ", " + next.tribeTool());
+        var saved = d.save(new CompoundTag(), helper.getLevel().registryAccess());
+        helper.assertTrue(TribeWorkData.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess()).of(t).gear().champion().equals(d.of(t).gear().champion()), "and is saved");
+
+        var first = foe(helper, 3.5, 4.5);
+        var second = foe(helper, 4.5, 4.5);
+        var behind = foe(helper, 3.5, 1.5);
+        bite(c, first);
+        helper.assertTrue(second.getHealth() < 200 && behind.getHealth() < 200, "its swing goes all the way round: " + second.getHealth() + ", " + behind.getHealth());
+        for (var z : List.of(first, second, behind)) z.discard();
+
+        dev.primordia.neoforge.weapon.GiantBones.give(p, "Another");
+        var other = p.getInventory().items.stream().filter(s -> s.is(bone)).findFirst().orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.tribe.GiantArms.give(p, t, next, other), "another takes over");
+        helper.assertTrue(p.getInventory().countItem(bone) == 1 && !c.tribeTool().startsWith("giant") && next.tribeTool().startsWith("giant"), "the first one's bone is back: " + c.tribeTool() + ", " + next.tribeTool());
+        TribeSavedData.get(server).put(t.leave(next.getUUID()));
+        dev.primordia.neoforge.tribe.GiantArms.left(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.assertTrue(d.of(t).gear().champion().isEmpty(), "one who leaves is champion no more");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(dev.primordia.neoforge.tribe.Tribes.totemPos(t)).inflate(5), i -> i.getItem().is(bone)).size() == 1,
+                "and leaves the bone at the Totem");
+        TribeSavedData.get(server).remove(t.id());
+        helper.killAllEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class);
+        helper.succeed();
+    }
+
     /** Under Defend a guard with its shield takes less from the front than from behind, and draws the foe off its friends. */
     @GameTest(template = "floor", batch = "tribe_tools")
     public static void guardsHoldTheLine(GameTestHelper helper) {

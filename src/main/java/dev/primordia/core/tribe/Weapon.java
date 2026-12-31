@@ -47,6 +47,9 @@ public enum Weapon {
         return this == SPEAR ? "tribe_war_spear" : "tribe_" + id();
     }
 
+    /** The same with a giant's bone for its head, which only a tribe's champion shows. */
+    public String giantTool() { return this == SPEAR ? "giant_war_spear" : "giant_" + id(); }
+
     public String id() {
         return name().toLowerCase(Locale.ROOT);
     }
@@ -59,7 +62,7 @@ public enum Weapon {
 
     /** The weapon a shown tool stands for, if any. */
     public static Optional<Weapon> ofTool(String tool) {
-        for (Weapon w : values()) if (w.tool().equals(tool)) return Optional.of(w);
+        for (Weapon w : values()) if (w.tool().equals(tool) || w.giantTool().equals(tool)) return Optional.of(w);
         return Optional.empty();
     }
 

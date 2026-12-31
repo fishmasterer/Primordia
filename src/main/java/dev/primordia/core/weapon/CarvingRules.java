@@ -58,7 +58,8 @@ public final class CarvingRules {
     public static Map<Material, Integer> cost(Design d) {
         Map<Material, Integer> out = new EnumMap<>(Material.class);
         out.put(Material.BONE, 3);
-        for (Piece p : d.pieces()) if (p != Piece.NO_SPUR) out.merge(Material.of(p.tier), p.slot == Slot.BLADE ? 2 : 1, Integer::sum);
+        for (Piece p : d.pieces()) if (p.giant()) out.put(Material.GIANT, 1);
+        else if (p != Piece.NO_SPUR) out.merge(Material.of(p.tier), p.slot == Slot.BLADE ? 2 : 1, Integer::sum);
         return out;
     }
 
@@ -73,6 +74,7 @@ public final class CarvingRules {
         Map<Material, Integer> out = new EnumMap<>(Material.class);
         out.put(Material.BONE, 2);
         if (d.topTier() > 1) out.put(Material.of(d.topTier()), 1);
+        if (d.blade().giant()) out.put(Material.GIANT, 1); // it can always be bound anew
         return out;
     }
 
@@ -122,7 +124,7 @@ public final class CarvingRules {
         }
         Design d = new Design(pieces.get(0), pieces.get(1), pieces.get(2), pieces.get(3));
         if (known.containsAll(d.pieces())) {
-            List<Piece> lacking = java.util.Arrays.stream(Piece.values()).filter(p -> p.family == family && p.tier == tier && !known.contains(p)).toList();
+            List<Piece> lacking = java.util.Arrays.stream(Piece.values()).filter(p -> p.family == family && p.tier == tier && !p.giant() && !known.contains(p)).toList();
             if (!lacking.isEmpty()) d = d.with(pick(lacking, random));
         }
         for (Slot slot : Slot.values()) d = d.withSize(slot, Design.MIN_SIZE + random.nextInt(Design.MAX_SIZE - Design.MIN_SIZE + 1));

@@ -106,7 +106,12 @@ public final class KinFight {
         DAZED.get().values().removeIf(d -> now - d.hitAt() > KinBlows.STUN_FORGET);
         KinBlows.Dazed d = DAZED.get().getOrDefault(hit.getUUID(), KinBlows.Dazed.NONE).hit(now);
         DAZED.get().put(hit.getUUID(), d);
-        if (d.stunnedAt() == now) stop(hit, KinBlows.stunTicks(strong(hit)));
+        if (d.stunnedAt() != now) return;
+        stop(hit, KinBlows.stunTicks(strong(hit)));
+        if (GiantArms.carries(c)) {
+            for (LivingEntity o : round(c, hit)) stop(o, KinBlows.stunTicks(strong(o)));
+            GiantArms.shown(c);
+        }
     }
 
     /** Whether a stun only holds it a moment: a rival's chief, an alpha and anything greater. */
@@ -128,17 +133,30 @@ public final class KinFight {
 
     /** The axe's swing goes on into the nearest other foe in front. */
     private static void sweep(CreatureEntity c, LivingEntity hit, float dealt) {
+        if (GiantArms.carries(c)) {
+            var all = round(c, hit);
+            for (LivingEntity o : all) strike(c, o, dealt);
+            if (!all.isEmpty()) GiantArms.shown(c);
+            return;
+        }
         Vec3 face = hit.position().subtract(c.position());
         c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(KinBlows.SWEEP_RANGE, 0.5, KinBlows.SWEEP_RANGE),
                         o -> o != c && o != hit && o.isAlive() && foe(c, o, hit) && KinBlows.inFront(face.x, face.z, o.getX() - c.getX(), o.getZ() - c.getZ()))
-                .stream().min(Comparator.comparingDouble(c::distanceToSqr)).ifPresent(o -> {
-                    sweeping = true;
-                    try {
-                        o.hurt(c.damageSources().mobAttack(c), (float) (dealt * KinBlows.SWEEP_SHARE));
-                    } finally {
-                        sweeping = false;
-                    }
-                });
+                .stream().min(Comparator.comparingDouble(c::distanceToSqr)).ifPresent(o -> strike(c, o, dealt));
+    }
+
+    private static void strike(CreatureEntity c, LivingEntity o, float dealt) {
+        sweeping = true;
+        try {
+            o.hurt(c.damageSources().mobAttack(c), (float) (dealt * KinBlows.SWEEP_SHARE));
+        } finally {
+            sweeping = false;
+        }
+    }
+
+    /** Every other foe round a champion ({@link KinBlows#GIANT_RANGE}). */
+    private static java.util.List<LivingEntity> round(CreatureEntity c, LivingEntity hit) {
+        return c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(KinBlows.GIANT_RANGE, 1, KinBlows.GIANT_RANGE), o -> o != c && o != hit && o.isAlive() && foe(c, o, hit));
     }
 
     /** Only what fights this side already or stands with what was struck: a sweep never turns on a bystander, a friend or a player. */
@@ -208,6 +226,13 @@ public final class KinFight {
             bracing = false;
         }
         stop(foe, KinBlows.BRACE_TICKS);
+        if (GiantArms.carries(c)) {
+            for (LivingEntity o : round(c, foe)) {
+                strike(c, o, (float) c.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE));
+                stop(o, KinBlows.BRACE_TICKS);
+            }
+            GiantArms.shown(c);
+        }
     }
 
     // ---- guards holding a line ------------------------------------------------------------------------------------

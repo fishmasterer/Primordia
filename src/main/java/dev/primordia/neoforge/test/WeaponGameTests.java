@@ -9,8 +9,10 @@ import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.Talent;
 import dev.primordia.core.stage.Stage;
+import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
+import dev.primordia.core.weapon.GiantBone;
 import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.Weapon;
@@ -54,6 +56,7 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
 import dev.primordia.neoforge.tribe.RivalRaids;
 import dev.primordia.neoforge.tribe.Rivals;
+import dev.primordia.neoforge.weapon.GiantBones;
 import dev.primordia.neoforge.weapon.TailBlows;
 import dev.primordia.neoforge.weapon.WeaponBlows;
 import dev.primordia.neoforge.weapon.Weapons;
@@ -452,6 +455,70 @@ public final class WeaponGameTests {
         long now = helper.getLevel().getGameTime();
         helper.assertTrue(PlayerHeavy.use(p), "The slam started");
         PlayerHeavy.tick(p, now + HeavyMoves.WINDUP_TICKS);
+    }
+
+    /** A tail of a giant's bone (docs/giant-bone.md): an ordinary slam until three good deeds, then one all round, then an ordinary one. */
+    @GameTest(template = "floor", batch = "weapon_tail")
+    public static void aGiantsBoneWakesAndMakesOneGiantMove(GameTestHelper helper) {
+        ServerPlayer p = slammer(helper, Piece.GIANT_KNUCKLE);
+        helper.assertTrue(!GiantBones.awake(p), "It sleeps");
+        LivingEntity back = target(helper, 4, 3.2), front = target(helper, 4, 6.8);
+        slam(helper, p);
+        double plain = 100 - back.getHealth();
+        helper.assertTrue(plain > 0 && front.getHealth() == 100, "Asleep, only what is behind is hit: " + plain);
+
+        CreatureEntity foe = helper.spawn(Primordia.CREATURE.get(), new BlockPos(7, 1, 7));
+        foe.setGenome(armed());
+        foe.setNoAi(true);
+        dev.primordia.neoforge.skill.BodySkills.evaded(p, foe, SkillRules.BRACED);
+        for (int i = 0; i < 2; i++) dev.primordia.neoforge.skill.BodySkills.evaded(p, foe, SkillRules.PARRIED);
+        helper.assertTrue(!GiantBones.awake(p), "Two parries are not enough, and holding a blow is none");
+        dev.primordia.neoforge.skill.BodySkills.evaded(p, foe, SkillRules.SIDESTEPPED);
+        helper.assertTrue(GiantBones.awake(p), "A sidestep more wakes it");
+        foe.discard();
+
+        ServerPlayer other = TestPlayers.survival(helper);
+        var by = helper.absoluteVec(new net.minecraft.world.phys.Vec3(5.8, 1, 5));
+        other.moveTo(by.x, by.y, by.z, 0, 0);
+        back.discard();
+        front.discard();
+        LivingEntity behind = target(helper, 4, 3.2), before = target(helper, 4, 6.8);
+        PlayerHeavy.resetForTest(p);
+        slam(helper, p);
+        double giant = 100 - behind.getHealth();
+        helper.assertTrue(Math.abs(giant / plain - GiantBone.DAMAGE) < .02 && before.getHealth() < 100, "Awake, it hits all round and harder: " + giant + " against " + plain + ", " + before.getHealth());
+        helper.assertTrue(before.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "And knocks down");
+        helper.assertTrue(other.getHealth() == other.getMaxHealth(), "A player beside it meets the plain one, which is behind");
+        helper.assertTrue(!GiantBones.awake(p), "Then it sleeps");
+
+        behind.discard();
+        before.discard();
+        LivingEntity again = target(helper, 4, 6.8);
+        PlayerHeavy.resetForTest(p);
+        slam(helper, p);
+        helper.assertTrue(again.getHealth() == 100, "And the next is an ordinary one");
+        again.discard();
+        other.discard();
+        helper.succeed();
+    }
+
+    /** What it costs is the bone, which comes back when it is taken apart. */
+    @GameTest(template = "floor", batch = "weapon_tail")
+    public static void aGiantsBoneIsMadeAndGivenBack(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        Design d = Design.FIRST.with(Piece.GIANT_CLAWS);
+        p.getInventory().add(new ItemStack(Items.BONE, 32));
+        p.getInventory().add(new ItemStack(Items.CHARCOAL, 8));
+        helper.assertTrue(!Weapons.act(p, Act.MAKE, Util.NIL_UUID, Util.NIL_UUID, d.code()), "Not without the bone");
+        GiantBones.give(p, "Old Grumble");
+        helper.assertTrue(Weapons.act(p, Act.MAKE, Util.NIL_UUID, Util.NIL_UUID, d.code()), "Made with it");
+        helper.assertTrue(p.getInventory().countItem(GiantBones.ITEM.get()) == 0, "The bone is in it");
+        Weapon w = book(p).weapons().get(0);
+        helper.assertTrue(Weapons.act(p, Act.WEAR, w.id(), p.getUUID(), "") && GiantBones.wears(p), "Worn");
+        Weapons.act(p, Act.TAKE_OFF, w.id(), Util.NIL_UUID, "");
+        helper.assertTrue(Weapons.act(p, Act.SALVAGE, w.id(), Util.NIL_UUID, ""), "Taken apart");
+        helper.assertTrue(p.getInventory().countItem(GiantBones.ITEM.get()) == 1, "And the bone is back");
+        helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "weapon_tail")

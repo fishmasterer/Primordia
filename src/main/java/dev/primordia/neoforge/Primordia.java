@@ -380,6 +380,7 @@ public final class Primordia {
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.skill.Skills.register();
         dev.primordia.neoforge.weapon.Weapons.register();
+        dev.primordia.neoforge.weapon.GiantBones.register(modBus);
         dev.primordia.neoforge.contest.Championships.register();
         dev.primordia.neoforge.contest.ColosseumFights.register();
         dev.primordia.neoforge.form.PlayerHeavy.register();
@@ -488,6 +489,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.Pens.register(modBus);
         dev.primordia.neoforge.tribe.TribeTools.register(modBus);
         dev.primordia.neoforge.tribe.KinTools.register();
+        dev.primordia.neoforge.tribe.GiantArms.register();
         dev.primordia.neoforge.civ.TownTokens.register();
         dev.primordia.neoforge.remains.RetiredKeepsakes.register(modBus);
 

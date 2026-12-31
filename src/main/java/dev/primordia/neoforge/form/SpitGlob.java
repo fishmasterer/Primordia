@@ -103,7 +103,7 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         for (int i = 0; i < is.count(); i++) {
             SpitGlob g = new SpitGlob(lump ? Primordia.ACID.get() : Primordia.QUILL.get(), by.level());
             g.setOwner(by);
-            g.entityData.set(WEAPON, (byte) (MADE + made.design().blade().tier));
+            g.entityData.set(WEAPON, (byte) (MADE + made.design().bladeTier()));
             g.follows = by instanceof net.minecraft.server.level.ServerPlayer p && PlayerShots.strain(p).heat() > 0;
             g.made = made;
             g.rule = rule;
