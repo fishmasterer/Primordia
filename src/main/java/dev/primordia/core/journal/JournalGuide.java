@@ -1152,10 +1152,14 @@ public final class JournalGuide {
             new Page("eggs", "Eggs", List.of(
                     "Crouch and feed two adult companions of the same species. They find each other and lay an egg, sometimes two or three.",
                     "Place the egg to incubate it. Moss, a Nest or a fire beside it halves the wait.",
-                    "An egg takes one part from the land in its first third: fur from snow or ice, gills from water, glowing eyes from the dark, a spark gland from lightning close by. You must have found that part.",
-                    "Cold and water cancel each other out, and so do cold and fire. Right-click an egg with an empty hand to see what it takes and how long it has left.",
-                    "In its second third, warmth shapes its build. By a fire it grows slimmer and quicker; in snow or ice, bulkier and tougher, but slower to hatch. A Nest or moss only warms it. Its own young take after its parents, not its egg.",
+                    "Where you place it matters: snow, fire and the work it hears all change what hatches. See Hatchery.",
                     "Whoever places an egg raises the hatchling, so eggs can be traded. A hatchling is fragile until it grows up: feed it to speed that up.")),
+            new Page("hatchery", "Hatchery", List.of(
+                    "Right-click an egg with an empty hand to see how long it has left and what it is taking up. What it lies among changes it in each third of its time: first a part, then its build, then a job. Each crack in the shell ends a third.",
+                    "First third: snow or ice gives it fur, water gives it gills, the dark gives it glowing eyes and lightning close by gives it a spark gland. You must have found that part. Cold and water cancel each other out, and so do cold and fire.",
+                    "Second third: by a fire it grows slimmer and quicker; in snow or ice, bulkier and tougher, but slower to hatch. A Nest or moss only warms it. Its own young take after its parents, not its egg.",
+                    "Last third: work it hears within 8 blocks gives it a head start in that Nest job. A bell calls a Guard, chests a Hauler, crops or a composter a Gatherer, and building a Builder.",
+                    "Arrows and kills call a Hunter, note blocks and horns a Scout, and eating a Healer. The loudest wins, so wool between them keeps other work out. Redstone can ring a bell for you.")),
             new Page("remains", "Remains", List.of(
                     "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part. Sneak and right-click to feed on it.",
                     "A part from a clean kill, or from an alpha or bigger, goes into that species' body outline in your journal. Creatures you befriend teach you their parts too.",
@@ -1232,7 +1236,7 @@ public final class JournalGuide {
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex"),
-                    new Group("home", "migration", "eggs", "remains", "handy"),
+                    new Group("home", "migration", "eggs", "hatchery", "remains", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
