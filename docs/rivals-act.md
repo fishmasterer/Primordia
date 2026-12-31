@@ -117,3 +117,14 @@ The server setting `rivalRoads` turns this off. Then raids and preaching happen 
 
 The server setting `rivalAims` turns choosing, leanings, nemeses and the dislike of size off. Then a Martial city raids the weakest
 neighbour it dislikes, a Devout one holds festivals and a Merchant trades.
+
+## The next move, saved
+
+`RivalPlans` holds, for each town, the moves rival nations mean to make against it, in `primordia_rival_acts` v3 (`Plans`). Days are the town's own online days, so nothing happens while nobody from it is on.
+
+- **Choosing.** Two dawns before a move lands (sooner with a Watchtower) `MoveRules` says how many nations move. They are taken in the order of Spore's score. Each picks a way by its lean and by how open the doors of its target are. A town alone sees one raid and one visit of preachers, once it has a Works. At 2 and 3 cities the newest city is the target, at 4 and 5 two different ones, from 6 the one with the fewest Defenders.
+- **Peaceful towns** are attacked only for something they did. Preachers and carts come to them as to anybody.
+- **Carrying out.** `newDay` hands what is due to a `Carry`. Nothing calls `newDay` yet: `RivalMinds` still acts as before until there is one.
+- **Stages.** A nation is seen on EYES, CHOSEN, ROAD, LEADING and LAST_PUSH, and ends as BEATEN or DROPPED. Each change posts `RivalEvent.Moved` once it is saved. `RivalPlans.against(town)` and `at(target)` answer the same at any time. A party on the road isn't saved, so after a restart it sets out again.
+- **After a beating** its nation leaves that place out of the next two rounds. After a raid that won, its next Force move there is a storm.
+- **Introductions.** After its first city a town gets a visit (`visit`, `spoken`), then the first move (`firstMove`): that nation, that city, that way. Towns that held a city before v3 get neither.

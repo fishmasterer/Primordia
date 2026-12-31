@@ -47,16 +47,51 @@ public final class MoveRules {
         return today >= lands - warned(earlier) - 1;
     }
 
-    /** How open a door is to a nation. */
-    public enum Door { OPEN, HALF, SHUT }
+    /** The strength of a party it sends, or of one from the nation whose cities in reach have so many Defenders: at most half of those. */
+    public static int sends(int yours, int defenders, CivDifficulty d) {
+        int most = yours < 2 ? 8 : yours < 4 ? 20 : yours < 6 ? 36 : 50;
+        double times = switch (d) {
+            case EASY -> 0.75;
+            case NORMAL -> 1;
+            case HARD -> 1.25;
+        };
+        return (int) Math.min(Math.round(most * times), defenders / 2);
+    }
+
+    /** How many stage vehicles come to play. */
+    public static int crews(int yours) {
+        return yours < 2 ? 1 : yours < 4 ? 2 : yours < 6 ? 3 : 4;
+    }
+
+    /** How many deliveries it makes a day. None come to a town without other cities. */
+    public static int deliveries(int yours) {
+        return yours < 2 ? 0 : crews(yours);
+    }
+
+    /** The way a leaning goes. */
+    public static Bar way(RivalAims.Leaning l) {
+        return switch (l) {
+            case HAWK -> Bar.FORCE;
+            case PREACHER -> Bar.SWAY;
+            case DOVE -> Bar.TRADE;
+        };
+    }
+
+    /** The share of each way for a nation of so many cities: Spore's, but a city on its own goes by its trait. */
+    public static Map<Bar, Double> lean(RivalAims.Leaning own, int cities) {
+        if (cities < 2) return Map.of(way(own), 1.0);
+        AimTuning t = AimTuning.now();
+        double hawk = cities == 2 ? t.majorHawk() : t.largeHawk(), preacher = cities == 2 ? t.majorPreacher() : t.largePreacher();
+        return Map.of(Bar.FORCE, hawk, Bar.SWAY, preacher, Bar.TRADE, Math.max(0, 1 - hawk - preacher));
+    }
 
     /**
      * The Force door as a rival sees it. It raids from as many as there are Defenders and storms only from twice as many, and nobody who thinks well of a
      * town attacks it.
      */
-    public static Door force(double sends, int defenders, int standing) {
-        if (standing >= 0 || sends <= 0 || sends < defenders) return Door.SHUT;
-        return sends >= 2.0 * defenders ? Door.OPEN : Door.HALF;
+    public static WayIn force(double sends, int defenders, int standing) {
+        if (standing >= 0 || sends <= 0 || sends < defenders) return WayIn.SHUT;
+        return sends >= 2.0 * defenders ? WayIn.OPEN : WayIn.HALF;
     }
 
     /**
@@ -66,11 +101,11 @@ public final class MoveRules {
      * @param roll 0 to 1
      * @return empty if every door it would use is shut
      */
-    public static Optional<Bar> way(Map<Bar, Double> lean, Map<Bar, Door> doors, double roll) {
+    public static Optional<Bar> way(Map<Bar, Double> lean, Map<Bar, WayIn> doors, double roll) {
         Map<Bar, Double> chance = new EnumMap<>(Bar.class);
         double sum = 0;
         for (Bar b : Bar.values()) {
-            double c = Math.max(0, lean.getOrDefault(b, 0.0)) * switch (doors.getOrDefault(b, Door.SHUT)) {
+            double c = Math.max(0, lean.getOrDefault(b, 0.0)) * switch (doors.getOrDefault(b, WayIn.SHUT)) {
                 case OPEN -> OPEN;
                 case HALF -> HALF;
                 case SHUT -> 0;

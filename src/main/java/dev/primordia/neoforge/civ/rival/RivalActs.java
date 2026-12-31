@@ -72,6 +72,13 @@ public final class RivalActs {
         /** The day each Devout city last held a festival, for its prices ({@link CityMarket}). No version of its own: without it, none has. */
         private final Map<UUID, Long> festivals = new HashMap<>();
 
+        /** What nations mean to do to each town's side. */
+        private RivalPlans.Book plans = new RivalPlans.Book();
+
+        RivalPlans.Book plans() {
+            return plans;
+        }
+
         /** The day a city last held a festival, or -1. */
         public long festival(UUID city) {
             return festivals.getOrDefault(city, -1L);
@@ -194,6 +201,7 @@ public final class RivalActs {
             absorbedBy.values().removeIf(city::equals);
             minds.remove(city);
             minds.replaceAll((k, m) -> new Mind(city.equals(m.last()) ? null : m.last(), city.equals(m.nemesis()) ? null : m.nemesis(), m.left(), m.round()));
+            plans.forget(city);
             pendingTarget.remove(city);
             pendingDue.remove(city);
             pendingTarget.entrySet().removeIf(e -> { if (e.getValue().equals(city)) { pendingDue.remove(e.getKey()); return true; } return false; });
@@ -227,6 +235,7 @@ public final class RivalActs {
             CompoundTag fe = new CompoundTag();
             festivals.forEach((k, v) -> fe.putLong(k.toString(), v));
             tag.put("Festivals", fe);
+            tag.put("Plans", plans.save());
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_ACTS);
         }
 
@@ -243,6 +252,7 @@ public final class RivalActs {
                 d.pendingTarget.put(UUID.fromString(k), e.getUUID("Target"));
                 d.pendingDue.put(UUID.fromString(k), e.getLong("Due"));
             }
+            d.plans = RivalPlans.Book.load(tag.getCompound("Plans"));
             CompoundTag fe = tag.getCompound("Festivals");
             for (String k : fe.getAllKeys()) d.festivals.put(UUID.fromString(k), fe.getLong(k));
             CompoundTag mi = tag.getCompound("Minds");
