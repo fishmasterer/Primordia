@@ -2,7 +2,8 @@
 
 Every empire but the Gloam has one headquarters, at its home star: a city on its home world or a station in the Deep beside
 it, by its temperament (`core/voyage/headquarters/HqKind`). The design is `space-remaster/headquarters.md` in the project's
-files. Built so far: stations, with a real model for the Trader and a plain stand-in for the rest.
+files. Built so far: stations and cities, with a real model for the Trader's station and a plain stand-in for every model that
+isn't there yet.
 
 ## A model
 
@@ -18,6 +19,23 @@ where nobody has a block, a claim or a ship is taken and saved (`primordia_headq
 without touching a build. The blocks are laid a chunk at a time near players, and each chunk of the Deep remembers the
 version it has (chunk attachment `station_chunk`). The room a station keeps (`HqPlan.STATION`) is held: nobody builds or
 breaks there. In its boxes of air one breathes and has weight. The strip along the top of the screen shows where it is.
+
+## A city in the world
+
+`neoforge/voyage/people/Capitals`. The first city of the empire's home world, on its kind's plan. Its record is still that
+city's (`planet_peoples`), so guns, sieges, white flags and tribute work as at any empire's city. Its place, turn and room are
+in `primordia_headquarters`.
+
+- **A world nobody has been to**: `CapitalSites.best` picks the most level of 600 places for it, and the other cities are put
+  round that.
+- **An old world**: the common city grows where it stands, turned whichever way the land is most level. It stays as it is, for
+  good, if a town owns it, if it is a ruin, or if there is a claim or anything built on the ground it would take. A chunk
+  counts as built on by its mark (`PlanetChanges`). The city marks its own chunks, so in those a block counts as somebody's
+  if the planet has none of its kind there, or if it holds something. A hut of plain dirt or stone just past the old city's
+  ground isn't told from the land.
+- It is laid a chunk at a time, nearest to a player first, never over a player, a ship, a vehicle or a pet. The land is graded
+  24 blocks round it. A destroyed one is laid again as a ruin, and its ground is free once all of that has come down.
+- Its people stand at the model's spots. The leader and the Exchange's keeper talk as a city's chief and keeper do.
 
 ## The Trader's station, the Port
 

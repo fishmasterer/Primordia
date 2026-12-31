@@ -67,6 +67,11 @@ public final class PlanetChanges {
         return mark(chunk) == CHANGED;
     }
 
+    /** Whether somebody may have something in a loaded chunk: it is changed, or it is from before there were marks and somebody was near it. */
+    public static boolean maybeSomebodys(LevelChunk chunk) {
+        return changedHere(chunk) || !chunk.hasData(MARK) && (chunk.getInhabitedTime() > 0 || !chunk.getBlockEntities().isEmpty());
+    }
+
     /** What a saved chunk says about itself, or -1 for a chunk from before there were marks. */
     static int saved(CompoundTag chunk) {
         CompoundTag all = chunk.getCompound(net.neoforged.neoforge.attachment.AttachmentHolder.ATTACHMENTS_NBT_KEY);

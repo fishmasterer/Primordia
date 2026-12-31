@@ -31,6 +31,21 @@ Companions that follow you find you again after a sea, a glide or a death.
 - [ ] Leave a following companion far away, die and respawn.
   - **Should happen:** It comes to you within a few seconds. One told to stay doesn't.
 
+### Stalk with your companions
+
+Companions read your stalk, wait for your strike and each has a nature that fits its body.
+
+**Set it up:** A level 3 Nest and a full party that trusts you.
+
+- [ ] Find a wild herd. Crouch and look at it for a second, within 24 blocks.
+  - **Should happen:** They stop following and drop low. Those that trust you creep round to their own places. No message shows.
+- [ ] Keep low for a minute, then hit one of the herd.
+  - **Should happen:** Nobody goes in before you. The herd runs as one and turns from any of yours in its way.
+- [ ] Stalk again, then stand up for 2 seconds. Stalk once more and use the Bone Whistle.
+  - **Should happen:** Both times they get up and come back, or do what the whistle said.
+- [ ] Walk about with companions of different builds.
+  - **Should happen:** Big slow ones trail you, quick hunters run ahead, small slow ones stop to look, small quick ones keep close.
+
 ### Your creatures' box
 
 The box shows your creatures whole, and friends grow parts you pick.

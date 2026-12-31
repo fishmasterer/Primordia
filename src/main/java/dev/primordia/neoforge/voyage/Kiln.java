@@ -288,9 +288,10 @@ public final class Kiln {
         return true;
     }
 
-    /** The green wave: a ring of growth running out from under the ship, seen from orbit. Particles only. */
+    /** The wave: a white ring running out from under the ship, seen from orbit, white being life. The green is what grows behind it. Particles only. */
     private static final class Wave {
         static final int LENGTH = 160, REACH = 96;
+        static final net.minecraft.core.particles.DustParticleOptions WHITE = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1, 0.98f, 0.9f), 2);
         final ServerLevel level;
         final Vec3 from;
         int age;
@@ -311,8 +312,8 @@ public final class Kiln {
                         ? level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z)) : (int) from.y - 20;
                 for (ServerPlayer p : level.players())
                     if (p.distanceToSqr(x, y, z) < 256 * 256) {
-                        level.sendParticles(p, ParticleTypes.HAPPY_VILLAGER, true, x, y + 0.5, z, 2, 0.6, 0.3, 0.6, 0);
-                        if (i % 4 == 0) level.sendParticles(p, ParticleTypes.COMPOSTER, true, x, y + 1.5, z, 1, 0.4, 0.6, 0.4, 0);
+                        level.sendParticles(p, WHITE, true, x, y + 0.5, z, 2, 0.6, 0.3, 0.6, 0);
+                        if (i % 4 == 0) level.sendParticles(p, ParticleTypes.END_ROD, true, x, y + 1.5, z, 1, 0.4, 0.6, 0.4, 0);
                     }
             }
             return ++age >= LENGTH;

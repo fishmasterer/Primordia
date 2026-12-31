@@ -97,4 +97,31 @@ public final class FoodChain {
         }
         return new double[] {herdX + dx / len * FLEE_DISTANCE, herdZ + dz / len * FLEE_DISTANCE};
     }
+
+    /** A herd turns from whoever stands within this many blocks of its way, looking this far ahead. */
+    public static final double TURN_WIDTH = 4.5, TURN_AHEAD = 16;
+
+    /**
+     * As {@link #fleePoint(double, double, double, double)}, but it turns from anyone in the way ({@code {x, z}} each):
+     * the least turn that finds open ground, or straight on if there is none.
+     */
+    public static double[] fleePoint(double herdX, double herdZ, double hunterX, double hunterZ, java.util.List<double[]> inTheWay) {
+        double[] straight = fleePoint(herdX, herdZ, hunterX, hunterZ);
+        double dx = (straight[0] - herdX) / FLEE_DISTANCE, dz = (straight[1] - herdZ) / FLEE_DISTANCE, lean = 0;
+        for (double[] b : inTheWay) if (blocks(herdX, herdZ, dx, dz, b)) lean += (b[0] - herdX) * dz - (b[1] - herdZ) * dx;
+        double first = lean >= 0 ? 1 : -1; // away from the side they are on
+        for (int turn = 0; turn <= 120; turn += 20) {
+            for (double side : new double[] {first, -first}) {
+                double a = Math.toRadians(turn * side), x = dx * Math.cos(a) - dz * Math.sin(a), z = dx * Math.sin(a) + dz * Math.cos(a);
+                if (inTheWay.stream().noneMatch(b -> blocks(herdX, herdZ, x, z, b))) return new double[] {herdX + x * FLEE_DISTANCE, herdZ + z * FLEE_DISTANCE};
+            }
+        }
+        return straight;
+    }
+
+    /** Whether {@code b} stands on the way from {@code (x, z)} along {@code (dx, dz)}. */
+    private static boolean blocks(double x, double z, double dx, double dz, double[] b) {
+        double bx = b[0] - x, bz = b[1] - z, along = bx * dx + bz * dz;
+        return along > 0.5 && along < TURN_AHEAD && Math.abs(bx * dz - bz * dx) < TURN_WIDTH;
+    }
 }

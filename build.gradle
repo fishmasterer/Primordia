@@ -959,6 +959,13 @@ tasks.register('bondTests', JavaExec) {
     mainClass = 'dev.primordia.core.BondTests'
 }
 tasks.named('check') { dependsOn 'bondTests' }
+tasks.register('stalkTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of companions reading their owner: natures, stalks, what they live through.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.StalkTests'
+}
+tasks.named('check') { dependsOn 'stalkTests' }
 
 // ./gradlew wildSheet -Pout=/tmp/wild.png [-Pseed=123]   (each biome's three wild species, rendered)
 tasks.register('wildSheet', JavaExec) {
