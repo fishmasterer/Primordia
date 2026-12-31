@@ -9,7 +9,7 @@ It says only what the game does today. When a rule of the trip changes (depots, 
 | Line | Says | Strong when |
 | --- | --- | --- |
 | Way stations | How often you wait for the reactor to refill, starting with a full tank. The way bends to pass your colonies where that saves time | you never wait |
-| Fleet | Whose ships are lent to you | 2 or more |
+| Fleet | Which allies would each send a ship, 5 at most; at peace with the Gloam they stay at home (`GloamPeace.fleet`) | 2 or more |
 | Ship | How many interceptors an average pilot holds off at once, by `FightModel` | class C or a pair of guns, with a Repair pack; or class B with an engineer and a gunner of 2 pips (a player in the seat counts) |
 | The Gloam | Raiders at the border, interceptors at each of their stars, guards at the hearth | at peace, or gone |
 
@@ -25,6 +25,6 @@ It shows the way as a dotted line (gold, then pink in the Gloam's space), the od
 
 - The gold button raises the picked line: go to the star where a colony would fill the tank before your first wait (`Trip.station`), go to an ally or the empire that likes you best, or go home to the Shipyard. A strong line needs none, and then "Set out now" is the gold one.
 - "Set out now" is there whenever the drive is strong enough. With a weaker one the top right says what it needs.
-- The Gloam line has no button yet: the one that hails them comes with their war or peace screen, in `CrossingPage.raise`.
+- The Gloam line hails them from wherever you are and opens the War or peace screen (`GloamPeace`). At peace the Fleet line has no button: nobody comes, and nobody new allies.
 - Up to two allied ships are drawn beside yours. A narrow window leaves them out, with the long sentences.
 - Not built yet, because the game does not do it: Depots, stops that stay clear until dawn, and the list of the Gloam's worlds after the Kiln.

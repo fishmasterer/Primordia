@@ -1,0 +1,79 @@
+{
+ "variants": {
+  "facing=north,shape=straight": {
+   "model": "primordia:block/capital/keep/slope_straight"
+  },
+  "facing=east,shape=straight": {
+   "model": "primordia:block/capital/keep/slope_straight",
+   "y": 90
+  },
+  "facing=south,shape=straight": {
+   "model": "primordia:block/capital/keep/slope_straight",
+   "y": 180
+  },
+  "facing=west,shape=straight": {
+   "model": "primordia:block/capital/keep/slope_straight",
+   "y": 270
+  },
+  "facing=north,shape=outer": {
+   "model": "primordia:block/capital/keep/slope_outer"
+  },
+  "facing=east,shape=outer": {
+   "model": "primordia:block/capital/keep/slope_outer",
+   "y": 90
+  },
+  "facing=south,shape=outer": {
+   "model": "primordia:block/capital/keep/slope_outer",
+   "y": 180
+  },
+  "facing=west,shape=outer": {
+   "model": "primordia:block/capital/keep/slope_outer",
+   "y": 270
+  },
+  "facing=north,shape=inner": {
+   "model": "primordia:block/capital/keep/slope_inner"
+  },
+  "facing=east,shape=inner": {
+   "model": "primordia:block/capital/keep/slope_inner",
+   "y": 90
+  },
+  "facing=south,shape=inner": {
+   "model": "primordia:block/capital/keep/slope_inner",
+   "y": 180
+  },
+  "facing=west,shape=inner": {
+   "model": "primordia:block/capital/keep/slope_inner",
+   "y": 270
+  },
+  "facing=north,shape=ridge": {
+   "model": "primordia:block/capital/keep/slope_ridge"
+  },
+  "facing=east,shape=ridge": {
+   "model": "primordia:block/capital/keep/slope_ridge",
+   "y": 90
+  },
+  "facing=south,shape=ridge": {
+   "model": "primordia:block/capital/keep/slope_ridge",
+   "y": 180
+  },
+  "facing=west,shape=ridge": {
+   "model": "primordia:block/capital/keep/slope_ridge",
+   "y": 270
+  },
+  "facing=north,shape=peak": {
+   "model": "primordia:block/capital/keep/slope_peak"
+  },
+  "facing=east,shape=peak": {
+   "model": "primordia:block/capital/keep/slope_peak",
+   "y": 90
+  },
+  "facing=south,shape=peak": {
+   "model": "primordia:block/capital/keep/slope_peak",
+   "y": 180
+  },
+  "facing=west,shape=peak": {
+   "model": "primordia:block/capital/keep/slope_peak",
+   "y": 270
+  }
+ }
+}

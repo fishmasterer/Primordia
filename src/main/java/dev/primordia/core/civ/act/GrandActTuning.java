@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * The grand acts' numbers, from the {@code acts} section of {@code data/primordia/civ_tuning.json}. Cities needed,
  * prices and rests (3 and 5 of its minutes, a minute being one of our days) are Spore's, and so are the Dark Sky's seconds
- * and days, the Good Word's days, what Broken Gates costs in friendship and a Golden Week filling the bar. The other
+ * and days, what Broken Gates costs in friendship and a Golden Week filling the bar. The other
  * strengths and the vote are ours, as are the rests of Hard Hulls and Dead Calm, which its files don't give. Prices are before the money scale.
  */
 public record GrandActTuning(Map<String, Double> numbers) {
@@ -36,7 +36,7 @@ public record GrandActTuning(Map<String, Double> numbers) {
         m.put("stonefall_buildings", 4.0);
         m.put("broken_gates_relation", 90.0);
         m.put("hard_hulls_seconds", 60.0);
-        m.put("good_word_days", 2.0);
+        m.put("good_word_days", 3.0);
         m.put("good_word_relation", 50.0);
         m.put("dead_calm_seconds", 120.0);
         m.put("dead_calm_days", 1.0);
@@ -45,7 +45,12 @@ public record GrandActTuning(Map<String, Double> numbers) {
         m.put("dark_sky_days", 2.0);
         m.put("dark_sky_mood", 20.0);
         m.put("quiet_day_mood", 60.0);
+        m.put("quiet_day_days", 2.0);
+        m.put("quiet_day_rival_influence", 0.5);
         m.put("golden_week_trade", 100.0);
+        m.put("golden_week_first_offer", 0.75);
+        m.put("golden_week_days", 7.0);
+        m.put("big_act_one_in_days", 5.0);
         m.put("vote_minutes", 5.0);
         m.put("vote_again_days", 1.0);
         return m;
