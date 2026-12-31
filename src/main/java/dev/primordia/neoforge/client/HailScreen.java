@@ -54,6 +54,8 @@ public class HailScreen extends Screen implements Busy {
     private static final int W = 420, H = 236, LEFT = 150, STAGE_H = 100, SAY_H = 46, TAB_H = 16, ROW = 13;
     /** The yard: a row for each licence, then one for each ship, then the tools under a line of their own. */
     private static final int LICENCE_H = 13, SHIP_H = 22, PRICE_W = 70;
+    /** The edge of a job's card that helps the town's goal. */
+    private static final int HELPS = 0xFFD9A520;
     private static final int JOB_H = 37, OPTION_H = 19, ASK_W = 96, ASK_H = 21, END_W = 66;
     private static final int GOOD = 0xFF8FE08A, WARN = 0xFFFF9A7A;
     /** Milliseconds a letter takes to be said, and how long a farewell is heard before the call closes. */
@@ -768,6 +770,7 @@ public class HailScreen extends Screen implements Busy {
             String ask = parts.length > 1 ? parts[1] : "";
             where = Tidepool.tr("voyage.job.cheer." + ask, ask.equals("spice") ? Spice.byId(t.getString("Spice")).map(HailScreen::spiceName).orElse("") : j.need());
         }
+        if (j.raisesOwn()) return Tidepool.tr("voyage.job.raise_own", name, dev.primordia.core.voyage.TerraRules.Stage.of(j.base()).title);
         return Tidepool.tr("voyage.job." + j.kind().id + (j.kind() == EmpireJob.Kind.CHART && j.target().isEmpty() ? "_any" : ""), j.need(), name, where);
     }
 
@@ -1264,6 +1267,7 @@ public class HailScreen extends Screen implements Busy {
             CompoundTag j = jobs.get(i);
             int y = top() + i * JOB_H, have = j.getInt("Have"), need = j.getInt("Need");
             T.card(g, x, y, w, JOB_H - 3);
+            if (j.getBoolean("Helps")) g.fill(x + 1, y + 2, x + 3, y + JOB_H - 5, HELPS);
             String text = j.getString("Text");
             g.drawString(font, Tidepool.fit(font, jobLine(j), w - (town() ? 78 : 94)), x + 7, y + 6, T.cardHead(), false);
             g.drawString(font, have + " / " + need, x + 7, y + 18, have >= need ? 0xFF2F7A3A : T.cardText(), false);
@@ -1292,10 +1296,14 @@ public class HailScreen extends Screen implements Busy {
                     l.accept((idx, style, cp) -> { b.appendCodePoint(cp); return true; });
                     lines.add(b.toString());
                 }
+                if (j.getBoolean("Helps")) lines.add(Tidepool.tr("voyage.job.helps"));
                 Tidepool.tooltip(g, font, lines, mouseX, mouseY, width, height);
                 return;
             }
-            if (clues.isEmpty()) return;
+            if (clues.isEmpty()) {
+                if (j.getBoolean("Helps")) Tidepool.tooltip(g, font, List.of(Tidepool.tr("voyage.job.helps")), mouseX, mouseY, width, height);
+                return;
+            }
             List<String> lines = new ArrayList<>();
             lines.add(Tidepool.tr("voyage.hunt.clues"));
             for (String c : clues) lines.add("· " + c);

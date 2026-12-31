@@ -399,6 +399,25 @@ the table says (no `beat_them`, no peace count). What is kept in memory only: wh
 dawn, and which raids and flower spots were already counted, so a restart can bring a Defend raid or a Strike garrison
 twice in one day.
 
+**Jobs that help the goal** (`Beats.helps`, `SpaceGoals.helps`). When a giver opens a job and none of its open ones helps the goal the town
+is on, the new one does, if it has any that would; so of three open jobs one helps. Open jobs are never swapped. The last free place is kept
+for it ahead of a chain's step. A gold edge on the card, and a line on hover, say which.
+
+| Goal | What helps |
+| --- | --- |
+| Sell a first load | Deliver, of a spice your colonies give (any, with no colony) |
+| A friend and a Settled world | without a friend, an empire's jobs worth 6 standing or more, and your town's jobs to meet someone; without a Settled world, raising your own |
+| Four stars | Chart, your town's jobs to meet someone, raising your own world to Sheltered, and jobs worth 6 or more from an empire that is no ally |
+| The Kiln | Chart, your town's jobs to meet someone, jobs worth 6 or more from an empire that is no ally, and any Defend or Strike against the Gloam |
+
+**Jobs from what is happening** (`Jobs.source`, `Jobs.offer`, `Jobs.over`). There is one list of jobs. A system whose events make work registers a
+`Source`: whenever an empire has a free place for a town, sources are asked before any job is drawn. `offer` puts one there at once, for a ship that is
+hailed, and says no when there is no free place; `over` takes one back with no penalty when its event ends. The reason is the job's text. Neither
+may take the last place while it is kept for a job that helps the goal.
+
+**Raise your own world** (`TERRAFORM` with `base` 1 or 2, `EmpireJob.raisesOwn`): to Sheltered for 1,000 or Settled for 1,500, +6. Asked by any giver,
+your town's too, but by one at a time for each world. It goes if your last colony there does. The pay is a starting number.
+
 **Chains** (`core/voyage/JobChain`, `data/primordia/job_chains/*.json`: `title`, `temperament`, `steps` of
 `{kind, text}`, `money`, `standing`). An empire offers the chains written for its temperament, one step at a time,
 each step drawn from what it could ask now and told in the step's words (on hover when other jobs share the board).

@@ -78,11 +78,25 @@ are short, so they are one plain list: `new Group("", ...)`.
 
 ## The Space road (`VoyageGuide`)
 
-Pinned: reach the Kiln at the heart of the galaxy and rekindle it. Next steps, first undone first, at most three: make
-the ship, land on a planet, survey a species, found an outpost, meet an empire, sell spice, do a job, chart a star,
-earn the Rift drive (chart 25 stars or make an ally, buy the licence, fit it), then the Kiln. Once it burns: worlds to wake with the
-Kindling, the Heart drive, the next pilot rank. Most counts for the whole team (`Deeds.teamCount`), so a crew sees one road;
-the drive is the pilot's own. On a planet with life, that planet's firsts take the tracker over (`Voyage.goals`).
+Pinned: the goal of the town's beat (`core/voyage/Beats`, `neoforge/voyage/SpaceGoals`). There are four, and a town never goes back one,
+whatever it loses. A town that meets a later goal is past the earlier ones, so an older world starts where it has got to.
+
+| Beat | Goal | Steps under it, first undone first, at most three |
+| --- | --- | --- |
+| `colony` | Sell a first load of spice (a delivery job handed in counts) | land, found an outpost, meet an empire, sell |
+| `neighbours` | Be Friendly with one empire and raise one world to Settled | the best standing so far, the best world's level, the first warp |
+| `empire` | Hold four stars | the Barren world of yours nearest to counting, an ally without an embassy, another colony, buying a star |
+| `crossing` | Rekindle the Kiln | the Rift drive (chart 25 stars or make an ally, buy the licence, fit it), then the Kiln |
+
+A star counts with a colony on a Sheltered world or better (of two towns there, the better world, then the first to come), when bought, given
+or won, and an ally's home star once they have your embassy. With the Rift drive fitted the Kiln is a step in every beat: the drive is the only lock.
+During the first beat a new pilot's first flights take the steps' place, since they lead to the same goal. Once the Kiln burns: worlds to wake with the
+Kindling, the Heart drive, the next pilot rank.
+
+**What gets a line.** Only what feeds the goal. Surveys, a planet's apex and Waymark, relics and badges are side activities and stay off the
+tracker; at the Kiln itself it shows the Keeper and the hearth. A sick planet goes above everything. All of it counts for the whole team; the drive is the pilot's own.
+
+The furthest beat is saved per town in world data `primordia_space_beats`. The first look at a town is silent; each beat after that is told once.
 
 ## The first city
 
