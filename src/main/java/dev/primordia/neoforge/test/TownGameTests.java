@@ -5690,7 +5690,7 @@ public final class TownGameTests {
                     && p.getInventory().countItem(dev.primordia.neoforge.voyage.Voyage.KILN_FIRE_ITEM.get()) == 1, "A Starseed and a Kiln Fire");
             helper.assertTrue(dev.primordia.neoforge.stage.Lineage.rows(p).stream().anyMatch(r -> r.mark() == dev.primordia.core.lineage.LineageRules.Mark.KINDLER
                     && r.detail().contains("calmed")), "The Kindler mark is on the Lineage");
-            helper.assertTrue(Stages.progress(p).completed().contains(Stage.VOYAGE), "Voyage is finished");
+            helper.assertTrue(!Stages.progress(p).completed().contains(Stage.VOYAGE), "Voyage goes on: five worlds to wake");
             helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.waymarks(p) == 5, "The hearth isn't a Waymark mark");
 
             // Once only.

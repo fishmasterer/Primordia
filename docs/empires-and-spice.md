@@ -409,6 +409,7 @@ for it ahead of a chain's step. A gold edge on the card, and a line on hover, sa
 | A friend and a Settled world | without a friend, an empire's jobs worth 6 standing or more, and your town's jobs to meet someone; without a Settled world, raising your own |
 | Four stars | Chart, your town's jobs to meet someone, raising your own world to Sheltered, and jobs worth 6 or more from an empire that is no ally |
 | The Kiln | Chart, your town's jobs to meet someone, jobs worth 6 or more from an empire that is no ally, and any Defend or Strike against the Gloam |
+| Five of the Gloam's worlds | Jobs worth 6 or more from an empire that is no ally, and any Defend or Strike against the Gloam |
 
 **Jobs from what is happening** (`Jobs.source`, `Jobs.offer`, `Jobs.over`). There is one list of jobs. A system whose events make work registers a
 `Source`: whenever an empire has a free place for a town, sources are asked before any job is drawn. `offer` puts one there at once, for a ship that is
@@ -757,6 +758,13 @@ Kiln is given the Rift drive's licence at login (`Deeds.oldMarks`).
   later lights it for itself.
 - Someone who lit it once and is in another town now uses the hearth again, past the cordon, to light it for that town.
   The Starseed, the Kiln Fire and the Kindling's 42 charges are not given twice.
+- **The last goal** ends the stage: five different planets of stars in the Gloam's space woken with the Kindling by one town (`Kiln.woke`,
+  saved from v16 as `Woken`, by town, or by player for one with none). A world that slips afterwards still counts, and one two towns
+  both woke counts for each. When the charges a town's members who are online can draw on are fewer than the worlds left, every Living world there
+  counts, however it was raised (`Kindling.livingCount`), so a town that lit the Kiln can always finish. Every member who has come to
+  Voyage finishes the stage, at once or when they next log in (`Kiln.finish`). Lighting the Kiln used to end it: whoever had finished by then
+  has still. The Starseed, Kiln Fire, Kindler mark, Kindling and free passage come with the lighting. A town with free passage only from an
+  older world has not lit the hearth and holds no Kindling (`Kiln.kindled`): the Kiln is still its goal.
 
 - Play goes on afterwards: the tracker turns to worlds to wake, the Heart drive and the next pilot rank (`VoyageGuide.after`).
 
