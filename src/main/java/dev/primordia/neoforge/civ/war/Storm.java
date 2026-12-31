@@ -357,6 +357,12 @@ public final class Storm {
         return n != null && n.fight != null && n.fight.doors != null && n.fight.doors.struck() && !n.fight.doors.down();
     }
 
+    /** The city this town is at the Hall's doors of. */
+    public static java.util.Optional<RivalCity> doorsOf(MinecraftServer server, UUID town) {
+        return Sieges.Data.get(server).all().stream().filter(s -> s.town.equals(town) && atHallDoors(s.city)).findFirst()
+                .flatMap(s -> dev.primordia.neoforge.civ.rival.RivalCityData.get(server).get(s.city));
+    }
+
     /** Whether the walls are won and only the Hall's doors are left, and how much of them. */
     public static java.util.OptionalInt forTestsDoors(UUID city) {
         Sieges.Night n = Sieges.nights().get(city);

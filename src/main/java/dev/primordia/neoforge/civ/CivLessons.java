@@ -208,7 +208,8 @@ public final class CivLessons {
                 && Money.fund(server, t.id()) >= GrandAct.QUIET_DAY.price() ? Money.number(GrandAct.QUIET_DAY.price()) : "";
         String fair = Towns.workOn(server, t).filter(c -> picked(p, c.id()).filter(b -> b == Bar.TRADE).isPresent() && TradeRoutes.isOpen(server, c.id(), t.id())
                 && all.stream().anyMatch(b -> b.done() && b.kind() == TownBuilding.TEMPLE)).map(RivalCity::name).orElse("");
-        return new CivGuide.Now(today, due && !today, first && pips < MIDDLE && all.stream().noneMatch(b -> b.kind() == TownBuilding.PLAYHOUSE), quiet, fair);
+        return new CivGuide.Now(today, due && !today, first && pips < MIDDLE && all.stream().noneMatch(b -> b.kind() == TownBuilding.PLAYHOUSE), quiet, fair,
+                dev.primordia.neoforge.civ.war.Storm.doorsOf(server, t.id()).map(RivalCity::name).orElse(""));
     }
 
     /** The pips lit at the middle of Mood, where every town starts. */

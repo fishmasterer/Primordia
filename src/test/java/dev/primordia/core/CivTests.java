@@ -1152,8 +1152,8 @@ public final class CivTests {
         for (Bar b : Bar.values()) for (boolean hero : new boolean[]{true, false})
             check("each way has its answer, and a hero only where one can go: " + b, says.apply(H, nation.apply(move.apply(new CivLesson.Move("Kessia", "Aurmark", b, false, false, hero)))).contains("hero") == hero);
 
-        for (var n : List.of(new CivGuide.Now(true, false, false, "", ""), new CivGuide.Now(false, true, false, "", ""))) lines.add(CivGuide.urgent(n).orElseThrow().text());
-        var small = CivGuide.small(new CivGuide.Now(false, false, true, "250", "Elvale"));
+        for (var n : List.of(new CivGuide.Now(true, false, false, "", "", ""), new CivGuide.Now(false, true, false, "", "", ""), new CivGuide.Now(true, false, false, "", "", "Elvale"))) lines.add(CivGuide.urgent(n).orElseThrow().text());
+        var small = CivGuide.small(new CivGuide.Now(false, false, true, "250", "Elvale", ""));
         check("each small first has its line", small.size() == 3 && CivGuide.small(CivGuide.Now.NOTHING).isEmpty() && CivGuide.urgent(CivGuide.Now.NOTHING).isEmpty());
         small.forEach(g -> lines.add(g.text()));
         for (String line : lines) check("fits the tracker: " + line, line.length() <= 80);
@@ -1164,23 +1164,28 @@ public final class CivTests {
     /** The larger systems come one at a time, each once it has something to act on. */
     static void systemsComeOneAtATime() {
         var none = java.util.Set.<String>of();
-        var fresh = new dev.primordia.core.civ.CivTopics.Facts(1, 0, false, 0, false, false, false, false, false, false, 1, CitySize.VILLAGE);
+        var fresh = new dev.primordia.core.civ.CivTopics.Facts(1, 0, false, 0, false, false, false, false, false, false, 1, CitySize.VILLAGE, false, false);
         check("nothing before a building stands", dev.primordia.core.civ.CivTopics.next(fresh, none::contains).isEmpty());
-        var house = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, false, false, false, false, 1, CitySize.VILLAGE);
+        var house = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, false, false, false, false, 1, CitySize.VILLAGE, false, false);
         check("the first building brings crews", dev.primordia.core.civ.CivTopics.next(house, none::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.CREWS);
         check("then an empty House brings the townsfolk", dev.primordia.core.civ.CivTopics.next(house, java.util.Set.of("crews")::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.TOWNSFOLK);
-        var grown = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, 2, true, true, true, true, true, true, 3, CitySize.CITY);
+        var grown = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, 2, true, true, true, true, true, true, 3, CitySize.CITY, true, false);
         var met = new java.util.ArrayList<String>();
         for (var next = dev.primordia.core.civ.CivTopics.next(grown, met::contains); next.isPresent(); next = dev.primordia.core.civ.CivTopics.next(grown, met::contains)) met.add(next.get().page);
         check("a grown town meets each once, in order", met.equals(dev.primordia.core.civ.CivTopics.pages()));
         check("with a lesson open only a fight comes", dev.primordia.core.civ.CivTopics.next(grown, none::contains, true).orElseThrow() == dev.primordia.core.civ.CivTopics.WAR_MAP
                 && dev.primordia.core.civ.CivTopics.next(house, none::contains, true).isEmpty());
+        var camped = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, 2, true, true, true, true, true, true, 3, CitySize.CITY, true, true);
+        check("at a siege camp vehicles come right after the war map, even in a lesson", dev.primordia.core.civ.CivTopics.next(camped, none::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.WAR_MAP
+                && dev.primordia.core.civ.CivTopics.next(camped, java.util.Set.of("war_map")::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.SIEGE_VEHICLES
+                && dev.primordia.core.civ.CivTopics.next(camped, java.util.Set.of("war_map")::contains, true).orElseThrow() == dev.primordia.core.civ.CivTopics.SIEGE_VEHICLES
+                && dev.primordia.core.civ.CivTopics.next(grown, java.util.Set.of("war_map", "meeting")::contains, true).isEmpty());
         check("the one told of waits until its page is read", dev.primordia.core.civ.CivTopics.waits(house, java.util.Set.of("crews")::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.CREWS
                 && dev.primordia.core.civ.CivTopics.waits(house, none::contains).isEmpty());
-        var led = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, true, false, false, false, 1, CitySize.VILLAGE);
+        var led = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, true, false, false, false, 1, CitySize.VILLAGE, false, false);
         check("or the player does what it is about", dev.primordia.core.civ.CivTopics.waits(led, java.util.Set.of("crews")::contains).isEmpty());
         check("or its moment has passed", dev.primordia.core.civ.CivTopics.waits(house, java.util.Set.of("war_map")::contains).isEmpty());
-        check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, 2, true, true, true, true, true, true, 3, CitySize.CITY), none::contains).isEmpty());
+        check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, 2, true, true, true, true, true, true, 3, CitySize.CITY, true, false), none::contains).isEmpty());
         var town = dev.primordia.core.journal.JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals("civilization")).findFirst().orElseThrow().pages();
         check("each has a page in the Town chapter", town.containsAll(met));
         check("a page reads \"later\" until it is met, and can be read before", dev.primordia.core.civ.CivTopics.later("wards", none) && !dev.primordia.core.civ.CivTopics.later("wards", java.util.Set.of("wards"))

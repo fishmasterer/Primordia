@@ -157,6 +157,7 @@ it first has something to act on:
 | `meeting` | a raid is on its way and a Barracks stands |
 | `hideouts` | a Barracks stands and a second rival city is met |
 | `squad_upgrades` | a squad is ready for the next rank |
+| `siege_vehicles` | the town holds a city, has a Workshop and has met a city with a wall. With a siege camp at one it goes ahead of all but `war_map` |
 | `wards` | the town is a Town |
 | `demands` | the town could demand tribute of a ruler it has met |
 | `offices` | three players live in the town |
@@ -167,6 +168,9 @@ waits until the player is done with it (`CivTopics.waits`): they opened the page
 tracker names the page meanwhile. No clock runs, even in an old town where every moment has long come. None of them comes while a lesson of the
 first city is open, except a fight, which can't wait. Until its moment a page says "later" in the Guide, but it can be opened and read.
 
+Two moments of a siege have help of their own. The first time guards climb on one of your vehicles, a toast says how many to keep beside it
+(`CivHints`, once for each player). While the walls are won and the Hall's doors still stand (`Storm.atHallDoors`), the tracker's first line says to break them.
+
 **A new town system** gets a page (what it is, how it works, one "Try this") and an entry in `CivTopics` at its place in the
 order, in the PR that ships it. Don't add a toast of its own at founding. The planned moments for what is coming:
 
@@ -176,7 +180,6 @@ order, in the PR that ships it. Don't add a toast of its own at founding. The pl
 | Trade rank | 2,000 credits of profit |
 | Loyalty and order of a held city | the first city won |
 | Captives, hired tribes | the first time there is somebody to do it to |
-| War vehicles for the army | a Workshop and a Barracks stand |
 | Alliances and war pacts | a second player's town met |
 | The Wider World | the Known World is yours |
 
