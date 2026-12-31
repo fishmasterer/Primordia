@@ -1116,8 +1116,12 @@ public final class CivTests {
         check("one going up, and one that waits for dawn", says.apply(T, town.apply(raising, 1)).contains("raising") && says.apply(T, town.apply(ready, 1)).contains("dawn"));
         check("a Workshop, a vehicle, and the drive", says.apply(V, yard.apply(none, new int[]{0, 0})).startsWith("Build a Workshop") && says.apply(V, yard.apply(raising, new int[]{0, 0})).contains("raising")
                 && says.apply(V, yard.apply(ready, new int[]{0, 0})).equals("Build a vehicle at the Workshop") && V.line(yard.apply(ready, new int[]{1, 10})).have() == 10);
+        check("or save up for it", says.apply(V, new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, false, 0, 0, java.util.Optional.empty(), false, 0, false,
+                java.util.Optional.empty())).startsWith("Save up for a vehicle"));
         check("a city's card first", says.apply(C, city.apply(null)).startsWith("See how to win Elvale"));
         for (Bar b : Bar.values()) check("then the first move of the way picked: " + b, says.apply(C, city.apply(b)).equals("Win Elvale " + CivGuide.firstMove(b)));
+        for (Bar b : Bar.values()) check("the tribe on its doorstep goes first: " + b, says.apply(C, new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32,
+                java.util.Optional.of(elvale), false, 0, true, java.util.Optional.of(b), java.util.Optional.of("Reedfolk"))).contains("the Reedfolk"));
         check("and its bar once it has begun", says.apply(C, new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32, java.util.Optional.of(going), false, 0, false,
                 java.util.Optional.of(Bar.TRADE))).startsWith("Win Elvale: trade 35 of 100"));
 

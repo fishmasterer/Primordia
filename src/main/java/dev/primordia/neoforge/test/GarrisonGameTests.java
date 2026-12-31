@@ -576,6 +576,12 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
+    /** The citizens whose work is guarding: a Barracks asks for some. */
+    private static java.util.Set<UUID> guards(Place at) {
+        return dev.primordia.neoforge.tribe.TribeSavedData.get(at.p.server).get(at.town.id()).orElseThrow().members().stream()
+                .filter(m -> m.role().equals(dev.primordia.core.sim.Roles.GUARD)).map(m -> m.id()).collect(java.util.stream.Collectors.toSet());
+    }
+
     /** Some of a garrison stand in the town, others take the place of the fallen, and citizens arm beside them while the alarm lasts. */
     @GameTest(template = "floor", batch = "garrison_alarm", timeoutTicks = 100)
     public static void theGarrisonStandsInTown(GameTestHelper helper) {
@@ -613,7 +619,8 @@ public final class GarrisonGameTests {
         GuardPosts.forTestsQuiet(at.town.id());
         fate(0, () -> GuardPosts.forTestsMan(helper.getLevel(), at.town));
         helper.assertTrue(at.stack(0).xp() > 0 && at.stack(0).size() == 20 && at.stack(0).fit(at.day()) == 19 && at.stack(0).fit(at.day() + 1) == 20, "They learnt a little, and the one who fell is well tomorrow: " + at.garrison());
-        helper.assertTrue(armed.stream().noneMatch(c -> Garrisons.militia(at.town.id(), c.getUUID()) || GuardPosts.kitOf(c).isPresent()) && Garrisons.forTestsStanding(at.town.id()).size() == 8, "and all of it is as before");
+        helper.assertTrue(armed.stream().noneMatch(c -> Garrisons.militia(at.town.id(), c.getUUID())
+                || GuardPosts.kitOf(c).isPresent() && !guards(at).contains(c.getUUID())) && Garrisons.forTestsStanding(at.town.id()).size() == 8, "and all of it is as before");
 
         // Those who don't live are gone, by the same rule as on a battlefield.
         Garrisons.forTestsFell(at.town.id(), at.stack(0).id(), 8);

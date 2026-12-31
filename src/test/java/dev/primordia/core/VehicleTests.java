@@ -2,6 +2,8 @@ package dev.primordia.core;
 
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.civ.vehicle.VehicleStarter;
+import dev.primordia.core.civ.vehicle.Handling;
+import dev.primordia.core.civ.vehicle.Suspension;
 import dev.primordia.core.civ.vehicle.WreckRules;
 import dev.primordia.core.civ.Anthem;
 import dev.primordia.core.civ.CitySize;
@@ -50,6 +52,7 @@ public final class VehicleTests {
     private static int passed, failed;
 
     public static void main(String[] args) {
+        flights();
         giantCharm();
         padCamera();
         wrecks();
@@ -146,6 +149,57 @@ public final class VehicleTests {
         check("and doesn't swing past where it heads", best.turned(10, 10.5f) == 10.5f);
         check("a ram driven a tenth harder opens a gate a tenth sooner, and men on foot don't", Math.abs(dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, true, 20, 0.1) / dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, true, 20) - 1.1) < 1e-9
                 && dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, false, 20, 0.1) == dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, false, 20));
+    }
+
+    /** A crew's flight over a land whose height is {@code land} at each x, from x 0 to {@code far} along x: where it lands, the least it cleared and the ticks it took. */
+    private static double[] flight(dev.primordia.core.civ.vehicle.AirRules.Kind k, double top, double far, float yaw, java.util.function.IntToDoubleFunction land) {
+        double x = 0, z = 0, y = land.applyAsDouble(0) + 0.5, v = k == dev.primordia.core.civ.vehicle.AirRules.Kind.PLANE ? 5 : 0, least = 99;
+        var sight = new dev.primordia.core.civ.vehicle.AirPilot.Sight();
+        for (int tick = 1; tick < 6000; tick++) {
+            double rad = Math.toRadians(yaw), high = y - land.applyAsDouble((int) Math.floor(x)), rise = -99;
+            for (int i = 0; i <= dev.primordia.core.civ.vehicle.AirPilot.looks(k); i++) rise = Math.max(rise, land.applyAsDouble((int) Math.floor(x - Math.sin(rad) * i)));
+            rise = sight.see(rise) - y;
+            var o = dev.primordia.core.civ.vehicle.AirPilot.fly(new dev.primordia.core.civ.vehicle.AirPilot.Air(k, far - x, -z, Math.hypot(far - x, z), true, yaw, v, high, rise, 4, 2));
+            yaw = o.yaw();
+            v += Math.max(-0.4, Math.min(0.4, dev.primordia.core.civ.vehicle.AirRules.ahead(k, top, o.on() ? 1 : 0, true, v) - v));
+            x -= Math.sin(rad) * v / 20;
+            z += Math.cos(rad) * v / 20;
+            y += dev.primordia.core.civ.vehicle.AirRules.climb(k, v, high, o.lift(), true, false, false) / 20;
+            double over = y - land.applyAsDouble((int) Math.floor(x));
+            if (over <= 0) return new double[]{Math.hypot(far - x, z), least, tick, over};
+            if (x > 30 && x < far - 60) least = Math.min(least, over);
+        }
+        return new double[]{999, least, 6000, 0};
+    }
+
+    private static void flights() {
+        var balloon = dev.primordia.core.civ.vehicle.AirRules.Kind.BALLOON;
+        var plane = dev.primordia.core.civ.vehicle.AirRules.Kind.PLANE;
+        java.util.function.IntToDoubleFunction flat = x -> 64, hill = x -> 64 + 25 * Math.max(0, 1 - Math.abs(x - 150) / 60.0), wall = x -> x >= 140 && x < 150 ? 84 : 64;
+        for (float yaw : new float[]{-90, 90, 0}) for (var land : List.of(flat, hill, wall)) {
+            double[] b = flight(balloon, 6, 300, yaw, land), p = flight(plane, 12, 300, yaw, land);
+            check("a balloon comes down where it was sent, over whatever is between: " + java.util.Arrays.toString(b), b[0] <= 4 && b[1] > 1 && b[3] > -0.5);
+            check("a plane comes down near there, and hits nothing: " + java.util.Arrays.toString(p), p[0] < 30 && p[1] > 1 && p[3] > -0.5);
+            check("and is the faster", p[2] < b[2]);
+        }
+        check("nobody takes off in a storm, under a shut sky or for next door", !dev.primordia.core.civ.vehicle.AirPilot.leaves(balloon, 99, true, false) && !dev.primordia.core.civ.vehicle.AirPilot.leaves(balloon, 99, false, true)
+                && !dev.primordia.core.civ.vehicle.AirPilot.leaves(balloon, 10, false, false) && dev.primordia.core.civ.vehicle.AirPilot.leaves(balloon, 99, false, false));
+        // Two cities' skies that lie across one another on the way.
+        var skies = List.of(new dev.primordia.core.civ.vehicle.AirRules.Shut(100, 0, 40), new dev.primordia.core.civ.vehicle.AirRules.Shut(120, 50, 40, 30));
+        double x = 0, z = 5, went = 0;
+        boolean kept = true;
+        while (Math.hypot(200 - x, 10 - z) > 1 && went < 1000) {
+            double[] n = dev.primordia.core.civ.vehicle.AirPilot.next(skies, x, z, 200, 10);
+            double d = Math.max(1e-6, Math.hypot(n[0] - x, n[1] - z));
+            x += (n[0] - x) / d;
+            z += (n[1] - z) / d;
+            went++;
+            kept &= !dev.primordia.core.civ.vehicle.AirRules.shut(skies, x, z);
+        }
+        check("it goes round shut skies the short way: " + went, kept && went > 200 && went < 245);
+        double[] by = dev.primordia.core.civ.vehicle.AirPilot.outside(skies, 100, -30);
+        check("for a place under one it lands just outside: " + java.util.Arrays.toString(by), !dev.primordia.core.civ.vehicle.AirRules.shut(skies, by[0], by[1]) && Math.hypot(by[0] - 100, by[1] + 30) < 16);
+        check("and out of one it is in it may go any way", dev.primordia.core.civ.vehicle.AirPilot.next(List.of(skies.get(0)), 100, 0, 300, 0)[0] == 300);
     }
 
     static RivalCity city(int citizens, int foodDays, RivalTrait trait, List<TownBuilding> buildings, long beaten) {
@@ -344,6 +398,44 @@ public final class VehicleTests {
         check("switching to a light chassis drops what doesn't fit", VehicleRules.valid(d(WAGON, WHEELS, CARGO_CRATE, CARGO_CRATE, CARGO_CRATE).withChassis(CART)));
     }
 
+    static void suspension() {
+        for (VehicleDesign d : List.of(VehicleDesign.framed(VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT)), VehicleDesign.framed(VehicleStarter.CART_STARTER.layout(VehicleLooks.DEFAULT)),
+                VehicleDesign.framed(VehicleStarter.BORING_WAGON.layout(VehicleLooks.DEFAULT)), d(CART, WHEELS))) {
+            var wheels = Suspension.wheels(d);
+            check("it has wheels to ride on", wheels.size() >= 4);
+            var flat = Suspension.lie(wheels, Suspension.stands((x, z, from) -> 0, wheels, 1.5));
+            check("it lies level on the level", Math.abs(flat.nose()) < 1e-6 && Math.abs(flat.lean()) < 1e-6 && Math.abs(flat.rise()) < 0.2);
+            check("its nose goes up a hill and down one", Suspension.lie(wheels, Suspension.stands((x, z, from) -> 0.4 * z, wheels, 1.5)).nose() > 5
+                    && Suspension.lie(wheels, Suspension.stands((x, z, from) -> -0.4 * z, wheels, 1.5)).nose() < -5);
+            check("it leans away from the higher side", Suspension.lie(wheels, Suspension.stands((x, z, from) -> 0.3 * x, wheels, 1.5)).lean() > 3);
+        }
+        // Every shape of ground two blocks deep, however the body lies on it by then: no wheel is ever left in the ground.
+        var coach = Suspension.wheels(VehicleDesign.framed(VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT)));
+        boolean clear = true;
+        for (int k = 0; k < 625; k++) for (Handling.Lie lie : List.of(Handling.Lie.LEVEL, new Handling.Lie(-24, 12, -0.4), new Handling.Lie(20, -15, 0.3))) {
+            double[] high = {k % 5 - 2, k / 5 % 5 - 2, k / 25 % 5 - 2, k / 125 - 2};
+            var up = new Handling.Lie(lie.nose(), lie.lean(), lie.rise() + Suspension.sunk(coach, high, lie, 1));
+            double[] by = Suspension.travel(coach, high, up, 1);
+            for (int i = 0; i < 4; i++) clear &= Handling.tipped(up, 1, coach.get(i).x(), 0, coach.get(i).z())[1] + by[i] > high[i] - 1e-6;
+        }
+        check("no wheel is in the ground", clear && Suspension.sunk(coach, new double[4], Handling.Lie.LEVEL, 1) == 0);
+        Suspension.Ground wall = (x, z, from) -> z > 1.5 ? Suspension.Ground.WALL : 0, hole = (x, z, from) -> z > 1.5 ? Suspension.Ground.HOLE : 0;
+        check("a wall is no ground, and a wheel over a hole hangs", Suspension.under(wall, 0, 4) == 0 && Suspension.under(hole, 0, 4) == -Suspension.HANGS);
+        check("uphill is slower, downhill faster", Suspension.pull(1) == Suspension.UPHILL && Suspension.pull(-1) == Suspension.DOWNHILL && Suspension.pull(0) == 1);
+        Handling.Body b = new Handling.Body();
+        double foot = 0, was = 0, jolt = 0, high = 0;
+        for (int t = 0; t < 60; t++) {
+            double from = foot;
+            foot = t < 5 ? 0 : 1; // up a step all at once
+            b.ride(Handling.Lie.LEVEL, from, foot);
+            high = foot + b.at(1).rise();
+            jolt = Math.max(jolt, Math.abs(high - was));
+            check("between ticks it starts where it was", Math.abs(from + b.at(0).rise() - was) < 1e-9);
+            was = high;
+        }
+        check("a step up is no jolt, and it comes to rest: " + jolt, jolt < 0.4 && Math.abs(high - 1) < 0.02);
+    }
+
     static void stats() {
         var cart = VehicleRules.stats(d(CART, WHEELS));
         check("a cart runs 8 on a road with cargo 8 and 20 hull", cart.speed() == 8 && cart.cargo() == 8 && cart.hull() == 20);
@@ -357,7 +449,7 @@ public final class VehicleTests {
         check("plating: +20 and +40 hull, -1 speed each; the ram adds 10", plated.hull() == 40 + 20 + 40 + 10 && plated.speed() == 4);
         check("never slower than 1", VehicleRules.stats(d(WAGON, LEGS, IRON_PLATING, IRON_PLATING, IRON_PLATING, IRON_PLATING)
                 .withParts(List.of(LEGS, IRON_PLATING, IRON_PLATING, IRON_PLATING))).speed() >= VehicleRules.MIN_SPEED * VehicleRules.LEGS_FACTOR);
-        check("legs: three-quarter speed and a 1-block step", VehicleRules.stats(d(CART, LEGS)).speed() == 4.5 && VehicleRules.stats(d(CART, LEGS)).stepHeight() == 1.0
+        check("legs: nine tenths of the speed and a 1-block step", Math.abs(VehicleRules.stats(d(CART, LEGS)).speed() - 5.4) < 1e-9 && VehicleRules.stats(d(CART, LEGS)).stepHeight() == 1.0
                 && VehicleRules.stats(d(CART, WHEELS)).stepHeight() < 1);
         check("heavy chassis need a pull unless engined", wagon.needsPull() && !VehicleRules.stats(d(WAGON, WHEELS, SPRING_ENGINE)).needsPull()
                 && !cart.needsPull());
@@ -372,15 +464,16 @@ public final class VehicleTests {
     }
 
     static void ground() {
+        suspension();
         var cart = d(CART, WHEELS);
-        check("wheels: 2 more on roads, half off them", VehicleRules.speedOn(cart, Ground.ROAD) == 8 && VehicleRules.speedOn(cart, Ground.ROUGH) == 3);
+        check("wheels: 2 more on roads, seven eighths off them", VehicleRules.speedOn(cart, Ground.ROAD) == 8 && VehicleRules.speedOn(cart, Ground.ROUGH) == 5.25);
         check("legs ignore the ground", VehicleRules.speedOn(d(CART, LEGS), Ground.ROUGH) == VehicleRules.speedOn(d(CART, LEGS), Ground.ROAD));
         check("a sail helps at sea, not in rivers", VehicleRules.speedOn(d(SKIFF, SAIL), Ground.OPEN_SEA) == 10 && VehicleRules.speedOn(d(SKIFF, SAIL), Ground.RIVER) == 8);
         check("oars are steady on any water", VehicleRules.speedOn(d(SKIFF, OARS), Ground.OPEN_SEA) == VehicleRules.speedOn(d(SKIFF, OARS), Ground.RIVER));
         check("a beached boat crawls, a cart wades", VehicleRules.speedOn(d(SKIFF, OARS), Ground.ROUGH) < 1 && VehicleRules.speedOn(cart, Ground.RIVER) == 1.5);
         check("no vehicle on a road is as fast as a horse", VehicleRules.speedOn(cart, Ground.ROAD) <= VehicleRules.CARGO_ROAD_CAP);
         var hauler = VehicleDesign.of("x", CART, List.of(WHEELS, CARGO_CRATE), VehicleLooks.DEFAULT);
-        check("crates cost nothing on a road and hold it to half of 6 off one", VehicleRules.speedOn(hauler, Ground.ROAD) == 8 && VehicleRules.speedOn(hauler, Ground.ROUGH) == 3);
+        check("crates cost nothing on a road and hold it to 6 off one before the ground takes its share", VehicleRules.speedOn(hauler, Ground.ROAD) == 8 && VehicleRules.speedOn(hauler, Ground.ROUGH) == 5.25);
     }
 
     static void looksChangeNoStat() {

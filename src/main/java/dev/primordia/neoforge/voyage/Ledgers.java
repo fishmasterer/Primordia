@@ -50,7 +50,7 @@ public final class Ledgers {
         Map<String, Integer> buys = new LinkedHashMap<>();
         for (Spice s : Spice.values()) if (Empires.wants(p.server, place).contains(s)) buys.put(s.id, Empires.pays(p.server, town, place, s));
         String name = place.startsWith(Galaxies.STAR) ? EmpireRealms.starOf(p.server, place).map(Star::name).orElse(place) : Climates.name(place);
-        String empire = Empires.postEmpire(p.server, place).flatMap(Empires::get).map(Empire::name).orElse("");
+        String empire = Empires.postEmpire(p.server, place, town).flatMap(Empires::get).map(Empire::name).orElse("");
         Spice sells = Empires.nativeSpice(p.server, place).orElse(null);
         return new Ledger.Line("post:" + place, empire.isEmpty() ? name : name + " (" + empire + ")", WorldClock.day(p.server), false, buys,
                 sells == null ? "" : sells.id, sells == null ? 0 : Empires.asks(p.server, town, place).orElse(0), sells == null ? 0 : Empires.stockLeft(p.server, town, place));
@@ -65,7 +65,7 @@ public final class Ledgers {
     private static Ledger.Line today(ServerPlayer p, Ledger.Line was) {
         if (was.colony()) return Voyage.Data.get(p.server).allOutposts().stream().filter(o -> was.place().equals("colony:" + o.key())).findFirst().map(o -> colonyNow(p, o)).orElse(was);
         String place = was.place().substring(was.place().indexOf(':') + 1);
-        return Empires.postEmpire(p.server, place).isEmpty() ? was : Voyage.town(p).map(t -> postNow(p, t.id(), place)).orElse(was);
+        return Voyage.town(p).filter(t -> Empires.postEmpire(p.server, place, t.id()).isPresent()).map(t -> postNow(p, t.id(), place)).orElse(was);
     }
 
     private static Ledger.Line colonyNow(ServerPlayer p, Outpost o) {
