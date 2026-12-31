@@ -82,9 +82,9 @@ public final class BondGrowth {
         return true;
     }
 
-    /** What its young take after: neither what its bond gave it nor an alpha's coat. */
+    /** What its young take after: neither what its bond gave it, nor what the land gave its egg, nor an alpha's coat. */
     public static Optional<Genome> born(CreatureEntity c) {
-        return c.genome().map(g -> BondParts.without(c.uncoated(g), grown(c.getPersistentData())));
+        return c.genome().map(g -> dev.primordia.neoforge.breeding.LandGifts.born(c.getPersistentData(), BondParts.without(c.uncoated(g), grown(c.getPersistentData()))));
     }
 
     /** Tells its owner once that it has something to choose. */

@@ -8,6 +8,7 @@ import dev.primordia.neoforge.Primordia;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
@@ -45,7 +46,9 @@ public class CreatureEggItem extends Item {
             if (level.getBlockEntity(pos) instanceof EggBlockEntity egg) egg.start(data, ctx.getPlayer());
             level.playSound(null, pos, PrimordiaSounds.EGG_LAY.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
             if (ctx.getPlayer() != null) {
-                ctx.getPlayer().displayClientMessage(Notify.text("breeding.creature_egg_item.egg_will_hatch_in", BreedingRules.INCUBATION_TICKS / 1200), true);
+                boolean speaks = level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof EggBlockEntity egg && egg.landSpeaks(server);
+                ctx.getPlayer().displayClientMessage(speaks ? ((EggBlockEntity) level.getBlockEntity(pos)).state((ServerLevel) level)
+                        : Notify.text("breeding.creature_egg_item.egg_will_hatch_in", BreedingRules.INCUBATION_TICKS / 1200), true);
             }
             stack.consume(1, ctx.getPlayer());
         }
