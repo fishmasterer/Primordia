@@ -21,7 +21,7 @@ import java.util.List;
  * Usage: java -cp ... dev.primordia.core.WingPreview (folder | sheet.png) [degrees round the body the camera stands]
  */
 public final class WingPreview {
-    static final String[] WINGS = {"wing_membrane", "wing_feather", "thermal_sails", "wing_stub"};
+    static final String[] WINGS = {"wing_membrane", "wing_feather", "thermal_sails", "wing_stub", "wing_dragon", "wing_great", "wing_insect"};
     private static final int END = 230;
     private static double round = 28;
     /** The ticks a sheet shows. */

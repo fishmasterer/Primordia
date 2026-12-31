@@ -101,7 +101,7 @@ public final class WingTests {
     /** However a body stands, in a glide it and its wings are level with the ground, and it stands up again to land without a jump. */
     private static void level() {
         double[][] bends = {{0, 40, 120, 120, 20}, {120, 120, 120, 120, 120}, {0, 0, 85, 90, 95}, {60, 100, 100, -100, -20}, {8, 4, 0, 3, 6}};
-        for (double[] bend : bends) for (String wing : java.util.List.of("wing_membrane", "wing_feather", "wing_stub")) for (double at : new double[]{0.4, 0.75}) {
+        for (double[] bend : bends) for (String wing : java.util.List.of("wing_membrane", "wing_feather", "wing_stub", "wing_dragon", "wing_great", "wing_insect")) for (double at : new double[]{0.4, 0.75}) {
             String what = java.util.Arrays.toString(bend) + " with " + wing + " at " + at + ": ";
             java.util.List<dev.primordia.core.genome.SpineSegment> spine = new java.util.ArrayList<>();
             for (int i = 0; i < 5; i++) spine.add(new dev.primordia.core.genome.SpineSegment(i / 4.0, 0.25, bend[i]));
@@ -144,11 +144,21 @@ public final class WingTests {
         }
     }
 
+    /** Every kind of wing goes on a starter without making it too big, whatever its drawing's span. */
+    private static void fits() {
+        var base = LookPreview.starter(dev.primordia.core.genome.Paint.DEFAULT);
+        var all = new dev.primordia.core.part.GenomeValidator.PlayerContext(RealParts.ALL.keySet(), 100_000);
+        for (var d : RealParts.ALL.values()) if (d.slot().is(dev.primordia.core.part.PartSlot.WING)) {
+            var wrong = dev.primordia.core.part.GenomeValidator.validate(base, dev.primordia.core.genome.GenomeEdits.addPart(base, d), RealParts.PARTS, all);
+            check(d.id() + " fits on a starter " + wrong, wrong.stream().noneMatch(v -> v.code().equals("too_big")));
+        }
+    }
+
     /** The joints of each kind of wing: a beat runs out from the shoulder, the wing folds up small, and both sides do the same. */
     private static void joints() {
         var move = new dev.primordia.core.anim.RigAnimator.Move(0, 0.5, -0.1, false, 0, 1, false, false, true);
         var rest = new dev.primordia.core.anim.RigAnimator.Move(0, 0, 0, true, 0, 1, false, false, false);
-        for (String id : java.util.List.of("wing_membrane", "wing_feather", "wing_stub")) {
+        for (String id : java.util.List.of("wing_membrane", "wing_feather", "wing_stub", "wing_dragon", "wing_great", "wing_insect")) {
             var f = FlightPreview.flier();
             java.util.List<dev.primordia.core.genome.PartPlacement> parts = new java.util.ArrayList<>();
             for (var p : f.parts()) parts.add(p.partId().contains("wing_") ? LookPreview.p(id, p.seg(), p.angleDeg(), true) : p);
@@ -192,6 +202,7 @@ public final class WingTests {
     }
 
     public static void main(String[] args) {
+        fits();
         Flight still = new Flight(0, 0.1, 0, 0);
         double lastRatio = 0;
         for (int l = 1; l <= 4; l++) {

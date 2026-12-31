@@ -69,6 +69,8 @@ final class LocomotionLook {
         // What sits on a tail moves only while the tail does (CreatureLook.mesh): never on a body that sits or lies down.
         double calm = (1 - life.rest()) * (1 - life.actHold(dev.primordia.core.anim.Personality.Act.SIT));
         double wags = Math.max(Quirks.wag(look.seed() ^ life.seed(), t, life.happy()), swim) * calm;
+        double onLand = (1 - air) * (1 - swim);
+        Vec3 back = new Vec3(0, 0, -0.3).sub(spine.tangentAt(0)).flatDir(); // the way the tail points, or straight back for one that hangs down
         List<PartPlacement> placements = look.genome().parts();
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
@@ -89,7 +91,9 @@ final class LocomotionLook {
                 FinMotion.add(pose, art, t, 2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4, Math.max(moving, wags * 0.5), swim, calm);
                 MobPieces.tail(pose, p.partId(), t, moving, wags, calm, attack, cycle);
                 if (motion != null) TroopMotion.whip(pose, art, motion.life().fight());
+                int from = out.size();
                 pose(out, look, art, CreatureLook.turned(tailTip, p.shape()), pose, size(p.scale()) * look.size(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), true));
+                offGround(out, from, tailTip.o(), back, onLand);
                 mounts.put(i, List.of(new CreatureLook.Mount(CreatureLook.Hold.FIXED, tailTip, 1, 1, tailTip.o())));
                 CreatureLook.own(owners, out, i);
                 drawn.add(i);
@@ -98,8 +102,11 @@ final class LocomotionLook {
                 int sides = p.mirror() ? 2 : 1;
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
-                    pose(out, look, art, CreatureLook.turned(wingSocket(look, spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
+                    int from = out.size();
+                    CreatureLook.Frame shoulder = wingSocket(look, spine, p.seg(), angle);
+                    pose(out, look, art, CreatureLook.turned(shoulder, k == 0 ? p.shape() : p.shape().mirrored()),
                             art.geo().bone("wing_hind").isPresent() ? bladePose(t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? Soar.NONE : motion.soar()) : wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend(), motion == null ? Soar.NONE : motion.soar(), motion == null ? dev.primordia.core.anim.Flow.NONE : motion.flow()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
+                    offGround(out, from, shoulder.o(), back, onLand);
                     CreatureLook.Frame f = look.surface(spine, p.seg(), angle);
                     mounts.computeIfAbsent(i, q -> new java.util.ArrayList<>()).add(new CreatureLook.Mount(CreatureLook.Hold.SURFACE, f, k == 0 ? 1 : -1, 1, f.o()));
                 }
@@ -133,6 +140,39 @@ final class LocomotionLook {
                 drawn.add(i);
             }
         }
+    }
+
+    /** How high above the ground the lowest corner of a tail end or a folded wing is kept, blocks. */
+    private static final double CLEAR = 0.02;
+
+    /**
+     * Lifts the far end of a part that would hang into the ground: everything from {@code from} on turns up and back about {@code root}, just as far
+     * as its lowest corner needs. A long fan on a low tail lies along the ground, and the tips of great wings ride up as their owner crouches.
+     *
+     * @param back  level, away from the head
+     * @param share 1 on land, 0 in the air and in water, where there is no ground to keep off
+     */
+    static void offGround(List<OrientedBox> out, int from, Vec3 root, Vec3 back, double share) {
+        if (share <= 0) return;
+        double deep = CLEAR - root.y(), turn = 0;
+        for (int i = from; i < out.size(); i++) for (int c = 0; c < 8; c++) {
+            Vec3 d = out.get(i).corner(c).sub(root);
+            double far = d.dot(back), r = Math.hypot(far, d.y());
+            if (d.y() >= deep || r <= Math.abs(deep) || far < 0.6 * d.y()) continue; // clear of it, out of reach of any turn, or in front of the root
+            turn = Math.max(turn, Math.asin(deep / r) - Math.atan2(d.y(), far));
+        }
+        if (turn <= 0) return;
+        double cos = Math.cos(turn * share), sin = Math.sin(turn * share);
+        for (int i = from; i < out.size(); i++) {
+            OrientedBox b = out.get(i);
+            out.set(i, new OrientedBox(root.add(raised(b.center().sub(root), back, cos, sin)), raised(b.ax(), back, cos, sin), raised(b.ay(), back, cos, sin),
+                    raised(b.az(), back, cos, sin), b.hx(), b.hy(), b.hz(), b.paint(), b.skin()));
+        }
+    }
+
+    private static Vec3 raised(Vec3 v, Vec3 back, double cos, double sin) {
+        double far = v.dot(back);
+        return v.add(back.scale(far * (cos - 1) - v.y() * sin)).add(new Vec3(0, far * sin + v.y() * (cos - 1), 0));
     }
 
     /** How far the model reaches out along +X, in pixels. */
@@ -170,7 +210,7 @@ final class LocomotionLook {
 
     /** The elbow closes forward, the wrist back over it, and the fingers and feathers come together along the hand. The shoulder swings the whole wing back. */
     private static final Joint[] JOINTS = {new Joint("wing_fore", 130, 0, 1, 0), new Joint("wing_hand", -121, 1, 1, 0),
-            new Joint("wing_tip", 16, 2, 1, 0), new Joint("wing_finger_2", 42, 2, 0, 4), new Joint("wing_finger_3", 66, 2, 0, 8),
+            new Joint("wing_tip", 16, 2, 1, 0), new Joint("wing_finger_2", 33, 2, 0, 4), new Joint("wing_finger_3", 49, 2, 0, 8),
             new Joint("wing_rib", 44, 1, 0, 3), new Joint("wing_tuft", 78, 2, 0, 0), new Joint("wing_fan_1", -47, 2, 0, 0), new Joint("wing_fan_2", -51, 2, 0, 0),
             new Joint("wing_quill_1", 58, 2, 0.2, 0), new Joint("wing_quill_2", 47, 2, 0.4, 0), new Joint("wing_quill_3", 35, 2, 0.6, 0),
             new Joint("wing_quill_4", 22, 2, 0.8, 0), new Joint("wing_quill_5", 8, 2, 1, 0)};
