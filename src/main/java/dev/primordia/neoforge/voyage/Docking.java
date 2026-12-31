@@ -1,18 +1,26 @@
 package dev.primordia.neoforge.voyage;
 
+import dev.primordia.core.voyage.DockRules;
+import dev.primordia.core.voyage.ShipDoor;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.CompanionRecall;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,9 +31,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Two ships side by side with their docking collars joined, so that each crew can walk into the other's rooms
- * ({@link Interiors}). One pilot asks and the other agrees, and it is for friends: each has to be allowed aboard the other's
- * ship. Neither ship moves until a pilot undocks them.
+ * Two ships with their docking collars joined, so that each crew can walk into the other's rooms ({@link Interiors}). One pilot
+ * asks and the other agrees, and it is for friends: each has to be allowed aboard the other's ship. The ship that asked is then
+ * drawn in until the two collars meet ({@link DockRules}), and the hatches stand open as one doorway ({@link Doorways}).
+ * Neither ship moves until a pilot undocks them. A {@link Berth} is docked to in the same way, with no other ship.
  *
  * <p>Nothing here is saved. After a restart the ships are apart and whoever was over in the other one is a guest there, who
  * leaves by its bay door like any other. The same goes for everyone whose own ship is gone.
@@ -64,8 +73,103 @@ public final class Docking {
     /** Who went over by a hatch, and the plot of the ship they came from. */
     private static final ServerScoped<Map<UUID, Integer>> guests = ServerScoped.of(HashMap::new); // memory-only: goes with the links
 
+    /** A ship on its way to where its collar meets what it docks to, or, joined already, going after it: its hatch stays open then. */
+    private record Pull(DockRules.Pose from, DockRules.Pose to, int start, int ticks, boolean follows) {}
+
+    private static final ServerScoped<Map<UUID, Pull>> pulls = ServerScoped.of(HashMap::new); // memory-only: a few seconds
+
+    /**
+     * Somewhere that isn't a ship and has room for one: a station's berth. Its doorway stands in the station's wall, faces away
+     * from the station towards the ship, and has solid floor for a block and a half behind it.
+     */
+    public interface Berth {
+        /** The same for the same berth, always. */
+        String id();
+
+        ResourceKey<Level> level();
+
+        ShipDoor.Frame doorway();
+
+        /** Why this pilot may not dock here, or this player not come in, as a message; empty if they may. */
+        Optional<String> refusal(ServerPlayer p);
+    }
+
+    private record Moored(UUID ship, int plot, Berth berth) {}
+
+    /** Ships at berths, by the berth's name. */
+    private static final ServerScoped<Map<String, Moored>> moored = ServerScoped.of(HashMap::new); // memory-only: as links are
+
     static void register() {
         WorldClock.every(20, Docking::second);
+        WorldClock.every(1, Docking::tick);
+    }
+
+    // ---- drawn together ---------------------------------------------------------------------------------------
+
+    private static DockRules.Pose pose(ShipEntity s) {
+        return new DockRules.Pose(s.getX(), s.getY(), s.getZ(), s.getYRot());
+    }
+
+    /**
+     * Draws a ship in until its collar meets the other's collar or, of one that is boarded, its bay door. On the ground, or where
+     * something is in the way, it stays and the sleeve between them is as long as it has to be.
+     */
+    static void pull(ShipEntity ship, ShipEntity to) {
+        if (ship.onGround() || to.onGround()) return;
+        DockRules.Port mine = port(ship).orElse(null), other = port(to).orElse(null);
+        if (mine == null || other == null) return;
+        pull(ship, DockRules.meet(mine, other.placed(pose(to)), DockRules.gap(ship.design(), mine, to.design(), other)), false);
+    }
+
+    private static void pull(ShipEntity ship, DockRules.Pose to, boolean follows) {
+        DockRules.Pose from = pose(ship);
+        // Only blocks are in the way, and only of the hull itself: a berth's wall may be right before a collar in the side of a long ship.
+        for (double[] b : DockRules.hull(ship.design(), to))
+            if (ship.level().getBlockCollisions(ship, new AABB(b[0], b[1], b[2], b[3], b[4], b[5])).iterator().hasNext()) return;
+        pulls.get().put(ship.getUUID(), new Pull(from, to, ship.getServer().getTickCount(), DockRules.ticks(from, to), follows));
+    }
+
+    /** Has a ship that is joined to another go after it, should that one have moved. */
+    static void follow(ShipEntity ship, ShipEntity to) {
+        if (pulls.get().containsKey(ship.getUUID()) || ship.onGround() || to.onGround()) return;
+        DockRules.Port mine = port(ship).orElse(null), other = port(to).orElse(null);
+        if (mine == null || other == null) return;
+        DockRules.Pose at = DockRules.meet(mine, other.placed(pose(to)), DockRules.gap(ship.design(), mine, to.design(), other));
+        if (at.apart(pose(ship)) > 0.75) pull(ship, at, true);
+    }
+
+    /** By what a ship is docked to: its collar, or its bay door if it has none, in its own space. */
+    static Optional<DockRules.Port> port(ShipEntity ship) {
+        return DockRules.port(ship.design(), ModuleKind.COLLAR).or(() -> DockRules.port(ship.design(), ModuleKind.BAY_DOOR));
+    }
+
+    /** Whether a ship is still being drawn in: its hatch opens when it is there. */
+    static boolean pulling(UUID ship) {
+        Pull p = pulls.get().get(ship);
+        return p != null && !p.follows();
+    }
+
+    private static void tick(MinecraftServer server) {
+        if (pulls.get().isEmpty()) return;
+        for (var e : List.copyOf(pulls.get().entrySet())) {
+            Pull p = e.getValue();
+            ShipEntity ship = Jumps.find(server, e.getKey()).orElse(null);
+            if (ship == null || ship.docked() == 0) {
+                pulls.get().remove(e.getKey());
+                continue;
+            }
+            double done = (server.getTickCount() - p.start()) / (double) p.ticks();
+            DockRules.Pose at = p.from().towards(p.to(), done);
+            ship.setPos(at.x(), at.y(), at.z());
+            ship.setYRot(at.yaw());
+            ship.yBodyRot = ship.yHeadRot = at.yaw();
+            ship.setDeltaMovement(Vec3.ZERO);
+            if (done < 1) continue;
+            pulls.get().remove(e.getKey());
+            if (p.follows()) continue;
+            sound(ship, true);
+            for (var r : ship.getPassengers()) if (r instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, "voyage.dock.joined");
+        }
     }
 
     // ---- the key ----------------------------------------------------------------------------------------------
@@ -78,6 +182,15 @@ public final class Docking {
             return;
         }
         ShipEntity ship = mine.get();
+        if (Boarding.collared(ship)) {
+            Boarding.letGo(p.server, ship);
+            return;
+        }
+        Moored at = moored(ship.getUUID());
+        if (at != null) {
+            unmoor(p.server, at);
+            return;
+        }
         Optional<Link> link = of(ship.getUUID());
         if (link.isPresent()) {
             undock(p.server, link.get(), 0);
@@ -89,6 +202,7 @@ public final class Docking {
             dock(p, ship, other);
             return;
         }
+        if (Boarding.again(p.server, ship)) return; // its collar joins the prize it is beside in a few seconds
         Optional<String> no = notReady(ship);
         if (no.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, no.get());
@@ -145,7 +259,8 @@ public final class Docking {
     /** Joins two ships: the one whose pilot this is, and one that asked or may be docked to. */
     public static void dock(ServerPlayer p, ShipEntity mine, ShipEntity other) {
         Optional<String> no = notReady(mine).or(() -> notReady(other));
-        if (no.isEmpty() && of(other.getUUID()).isPresent()) no = Optional.of("voyage.dock.taken");
+        if (no.isEmpty() && other.docked() != 0) no = Optional.of("voyage.dock.taken");
+        if (no.isEmpty() && mine.docked() != 0) no = Optional.of("voyage.dock.undock_first");
         if (no.isEmpty() && (other.getControllingPassenger() instanceof ServerPlayer q ? !friends(p, mine, q, other) : Voyage.strangerRefusal(p, other).isPresent()))
             no = Optional.of("voyage.dock.not_friends");
         Optional<ShipRecord> a = ShipTools.record(mine), b = ShipTools.record(other);
@@ -158,8 +273,11 @@ public final class Docking {
         links.get().add(new Link(mine.getUUID(), Interiors.prepare(p.server, mine, a.get()), other.getUUID(), Interiors.prepare(p.server, other, b.get())));
         mine.setDocked(other.getId());
         other.setDocked(mine.getId());
-        mine.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
-        other.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        mine.setDeltaMovement(Vec3.ZERO);
+        other.setDeltaMovement(Vec3.ZERO);
+        // The one that asked comes to the one that agreed; one with nobody at its helm stays where it is.
+        if (other.getControllingPassenger() instanceof ServerPlayer) pull(other, mine);
+        else pull(mine, other);
         tell(mine, "voyage.dock.docked", other);
         tell(other, "voyage.dock.docked", mine);
         sound(mine, true);
@@ -180,6 +298,8 @@ public final class Docking {
      */
     private static void undock(MinecraftServer server, Link l, int lost) {
         links.get().remove(l);
+        pulls.get().remove(l.a());
+        pulls.get().remove(l.b());
         Optional<ShipEntity> a = Jumps.find(server, l.a()), b = Jumps.find(server, l.b());
         a.ifPresent(s -> s.setDocked(0));
         b.ifPresent(s -> s.setDocked(0));
@@ -194,7 +314,9 @@ public final class Docking {
             if (own == null || in == 0 || !(in == l.plotA() && own == l.plotB() || in == l.plotB() && own == l.plotA())) continue;
             guests.get().remove(p.getUUID());
             if (own == lost || !Interiors.whole(server, own)) continue; // a guest of the ship they are in
+            List<CreatureEntity> pack = p.serverLevel().getEntitiesOfClass(CreatureEntity.class, Interiors.bounds(in), c -> c.isAlive() && p.getUUID().equals(c.getOwnerUUID()) && c.travelsWithOwner());
             Interiors.toHatch(p, own);
+            for (CreatureEntity c : pack) CompanionRecall.bring(c, p.serverLevel(), p.blockPosition()); // they walked over with them
             Notify.bar(p, Notify.Tone.NEWS, "voyage.dock.back");
         }
     }
@@ -221,16 +343,113 @@ public final class Docking {
             if (Interiors.anyone(server, l.plotA()) || Interiors.anyone(server, l.plotB()))
                 for (ShipEntity s : List.of(a, b)) Jumps.hold((ServerLevel) s.level(), BlockPos.containing(s.position()));
         }
+        for (Moored m : List.copyOf(moored.get().values())) {
+            ShipEntity s = Jumps.find(server, m.ship()).orElse(null);
+            if (s == null || s.work() != null || s.level().dimension() != m.berth().level() || gap(s, m.berth()) > RANGE + 1) unmoor(server, m);
+            else {
+                s.setDocked(s.getId());
+                if (Interiors.anyone(server, m.plot())) Jumps.hold((ServerLevel) s.level(), BlockPos.containing(s.position()));
+            }
+        }
+    }
+
+    // ---- berths -----------------------------------------------------------------------------------------------
+
+    private static double gap(ShipEntity s, Berth b) {
+        DockRules.Port to = DockRules.Port.of(b.doorway());
+        return s.collar().map(c -> c[0].distanceTo(new Vec3(to.x(), to.y(), to.z()))).orElse(Double.MAX_VALUE);
+    }
+
+    @javax.annotation.Nullable
+    private static Moored moored(UUID ship) {
+        for (Moored m : moored.get().values()) if (m.ship().equals(ship)) return m;
+        return null;
+    }
+
+    /** Whether a ship lies at a berth. */
+    public static boolean taken(Berth b) {
+        return moored.get().containsKey(b.id());
+    }
+
+    /** Docks the ship this player flies at a berth within {@link #RANGE} blocks. Returns why it can't be, as a message, or empty once it is on its way in. */
+    public static Optional<String> dockAt(ServerPlayer p, Berth berth) {
+        ShipEntity ship = Jumps.piloting(p).orElse(null);
+        if (ship == null) return Optional.of("voyage.dock.pilot");
+        Optional<ShipRecord> r = ShipTools.record(ship);
+        Optional<String> no = notReady(ship);
+        if (no.isPresent()) return no;
+        if (r.isEmpty() || ship.docked() != 0) return Optional.of("voyage.dock.undock_first");
+        if (ship.level().dimension() != berth.level() || gap(ship, berth) > RANGE) return Optional.of("voyage.dock.far");
+        if (taken(berth)) return Optional.of("voyage.dock.berth_taken");
+        if ((no = berth.refusal(p)).isPresent()) return no;
+        asked.get().remove(ship.getUUID());
+        asked.get().values().removeIf(a -> a.by().equals(ship.getUUID()));
+        moored.get().put(berth.id(), new Moored(ship.getUUID(), Interiors.prepare(p.server, ship, r.get()), berth));
+        ship.setDocked(ship.getId()); // no other ship: itself, so that it holds still
+        ship.setDeltaMovement(Vec3.ZERO);
+        port(ship).ifPresent(by -> pull(ship, DockRules.meet(by, DockRules.Port.of(berth.doorway()), DockRules.LEAST), false));
+        return Optional.empty();
+    }
+
+    private static void unmoor(MinecraftServer server, Moored m) {
+        moored.get().remove(m.berth().id());
+        pulls.get().remove(m.ship());
+        Jumps.find(server, m.ship()).ifPresent(s -> {
+            s.setDocked(0);
+            sound(s, false);
+        });
+    }
+
+    // ---- the open hatch ---------------------------------------------------------------------------------------
+
+    /** The way on from where a player is, if the hatch by them stands open to them or they are at a berth with a ship. */
+    static Optional<Doorways.Pass> pass(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        int plot = Interiors.plotOf(p);
+        if (plot == 0) {
+            for (Moored m : moored.get().values()) {
+                if (p.level().dimension() != m.berth().level() || pulling(m.ship()) || m.berth().doorway().apart(p.getX(), p.getY(), p.getZ()) > ShipDoor.FAR) continue;
+                ShipEntity s = Jumps.find(server, m.ship()).orElse(null);
+                ShipDoor.Frame in = Interiors.hatchFrame(server, m.plot());
+                if (s == null || in == null || Voyage.strangerRefusal(p, s).isPresent()) continue;
+                return Optional.of(new Doorways.Pass(m.berth().id(), m.berth().doorway(), in.turned(), Interiors.KEY, m.plot(), s.getId(), Doorways.NOTHING, Doorways.HATCH,
+                        (who, to, yaw) -> Interiors.stepIn(who, s, m.plot(), to, yaw)));
+            }
+            return Optional.empty();
+        }
+        ShipDoor.Frame here = Interiors.hatchFrame(server, plot);
+        if (here == null) return Optional.empty();
+        for (Moored m : moored.get().values()) if (m.plot() == plot) {
+            if (pulling(m.ship()) || m.berth().refusal(p).isPresent()) return Optional.empty();
+            ServerLevel out = server.getLevel(m.berth().level());
+            return out == null ? Optional.empty() : Optional.of(new Doorways.Pass(m.berth().id(), here, m.berth().doorway().turned(), out.dimension(), 0, 0, Doorways.HATCH, Doorways.NOTHING,
+                    (who, to, yaw) -> Interiors.walkTo(who, out, to, yaw)));
+        }
+        Link l = at(plot).orElse(null);
+        if (l == null || pulling(l.a()) || pulling(l.b()) || shut(p, plot).isPresent()) return Optional.empty();
+        int over = l.overPlot(plot);
+        ShipDoor.Frame there = Interiors.hatchFrame(server, over);
+        return there == null ? Optional.empty() : Optional.of(new Doorways.Pass(l, here, there.turned(), Interiors.KEY, over, 0, Doorways.HATCH, Doorways.HATCH, (who, to, yaw) -> {
+            if (home(who, l, plot)) guests.get().remove(who.getUUID());
+            else guests.get().put(who.getUUID(), plot);
+            Interiors.walkTo(who, Interiors.level(server), to, yaw);
+        }));
     }
 
     /** A ship is about to be no more: what is docked to it lets go. */
     static void gone(ShipEntity ship) {
         of(ship.getUUID()).ifPresent(l -> undock(ship.getServer(), l, l.a().equals(ship.getUUID()) ? l.plotA() : l.plotB()));
+        if (moored(ship.getUUID()) instanceof Moored m) unmoor(ship.getServer(), m);
+        Boarding.tornOff(ship);
+        pulls.get().remove(ship.getUUID());
     }
 
     /** A ship is about to be taken elsewhere, by a pad or into the hangar: guests go back at once. */
-    static void apart(ShipEntity ship) {
+    public static void apart(ShipEntity ship) {
         of(ship.getUUID()).ifPresent(l -> undock(ship.getServer(), l, 0));
+        if (moored(ship.getUUID()) instanceof Moored m) unmoor(ship.getServer(), m);
+        Boarding.tornOff(ship);
+        pulls.get().remove(ship.getUUID());
     }
 
     // ---- the hatch --------------------------------------------------------------------------------------------
@@ -246,6 +465,7 @@ public final class Docking {
 
     /** Why someone can't go over by the hatch of this plot, as a message. */
     static Optional<String> shut(ServerPlayer p, int plot) {
+        for (Moored m : moored.get().values()) if (m.plot() == plot) return m.berth().refusal(p);
         Link l = at(plot).orElse(null);
         ShipEntity other = l == null ? null : Jumps.find(p.server, l.over(plot)).orElse(null);
         if (other == null) return Optional.of("voyage.dock.hatch_shut");
@@ -257,6 +477,12 @@ public final class Docking {
         Optional<String> no = shut(p, plot);
         if (no.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, no.get());
+            return;
+        }
+        for (Moored m : moored.get().values()) if (m.plot() == plot) {
+            ServerLevel out = p.server.getLevel(m.berth().level());
+            ShipDoor.Frame f = m.berth().doorway();
+            if (out != null) Interiors.walkTo(p, out, f.at(-1.2, 0, 0), (float) Math.toDegrees(Math.atan2(f.ox(), -f.oz())));
             return;
         }
         Link l = at(plot).orElseThrow();
@@ -277,6 +503,19 @@ public final class Docking {
 
     public static void forTestsSecond(MinecraftServer server) {
         second(server);
+    }
+
+    /** Draws a docked ship in as in space, where the test world has only air. */
+    public static void forTestsPull(ShipEntity ship, ShipEntity to) {
+        ship.setOnGround(false);
+        to.setOnGround(false);
+        pull(ship, to);
+    }
+
+    /** Has every ship that is being drawn in be there at once. */
+    public static void forTestsArrive(MinecraftServer server) {
+        pulls.get().replaceAll((id, p) -> new Pull(p.from(), p.to(), server.getTickCount() - p.ticks(), p.ticks(), p.follows()));
+        tick(server);
     }
 
     /** Someone went into a ship by its door: they are where they mean to be. */

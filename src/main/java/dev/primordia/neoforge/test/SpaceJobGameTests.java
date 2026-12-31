@@ -872,7 +872,7 @@ public final class SpaceJobGameTests {
         java.util.function.Supplier<String> goal = () -> Voyage.stageGoal(r.p).orElseThrow().text();
         try {
             SpaceGoals.forTestsForget(server, town);
-            helper.assertTrue(SpaceGoals.beat(server, town) == Beats.Beat.COLONY && goal.get().startsWith("Goal 1 of 4"), "Begins at the first: " + goal.get());
+            helper.assertTrue(SpaceGoals.beat(server, town) == Beats.Beat.COLONY && goal.get().startsWith("Goal 1 of 5"), "Begins at the first: " + goal.get());
             SpaceGoals.forTestsLook(server, town);
 
             // A load handed over for pay is the first sale.
@@ -880,7 +880,7 @@ public final class SpaceJobGameTests {
             Jobs.forTestsPut(server, town, EMPIRE, List.of(new EmpireJob(EmpireJob.Kind.DELIVER, "moonsalt", 1, 10, 5)));
             TestCargo.load(r.p, Empires.item(Spice.byId("moonsalt").orElseThrow()), 1);
             helper.assertTrue(Empires.act(r.p, place(server), "job", "0", false), "Handed in");
-            helper.assertTrue(goal.get().startsWith("Goal 2 of 4"), "On to the second: " + goal.get());
+            helper.assertTrue(goal.get().startsWith("Goal 2 of 5"), "On to the second: " + goal.get());
 
             // A colony on a Barren world: raising it is asked, once, and marked as a help.
             Climates.forTestsLevel(server, world, 0);
@@ -896,14 +896,14 @@ public final class SpaceJobGameTests {
 
             Climates.forTestsLevel(server, world, 2);
             helper.assertTrue(Jobs.forTestsProgress(r.p, town, Jobs.TOWN).get(mine.indexOf(raise)) == 2, "Settled: the job is done");
-            helper.assertTrue(goal.get().startsWith("Goal 3 of 4"), "A friend and a Settled world: " + goal.get());
+            helper.assertTrue(goal.get().startsWith("Goal 3 of 5"), "A friend and a Settled world: " + goal.get());
             helper.assertTrue(SpaceGoals.stars(server, town).size() == 1, "One star by its colony");
             SpaceGoals.forTestsLook(server, town);
 
             // Lose the friend and the colony: still the third goal.
             Voyage.Data.get(server).forTestsRemoveOutpost(town, world);
             Relations.restore(server, Side.town(town), Empire.side(EMPIRE), new Relation(-60, Stance.WAR, 0, 0, 0));
-            helper.assertTrue(goal.get().startsWith("Goal 3 of 4") && SpaceGoals.stars(server, town).isEmpty(), "Never back: " + goal.get());
+            helper.assertTrue(goal.get().startsWith("Goal 3 of 5") && SpaceGoals.stars(server, town).isEmpty(), "Never back: " + goal.get());
             helper.assertTrue(Jobs.forTestsOpen(server, town, Jobs.TOWN).stream().anyMatch(j -> SpaceGoals.forTestsHelps(server, town, Jobs.TOWN, j)), "And one of three helps with stars: " + Jobs.forTestsOpen(server, town, Jobs.TOWN));
 
             // A ship's errand takes a free place on the same board, but not the one kept for the goal, and goes with no hard feelings.

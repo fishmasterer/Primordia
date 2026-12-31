@@ -42,7 +42,7 @@ public final class VoyageGuide {
      * @param rank        their pilot rank
      * @param beat        the beat their town is on
      * @param now         how their town stands by the goals
-     * @param done        the Kiln is rekindled for this player: the galaxy is theirs to play in
+     * @param done        this player has finished the stage: the galaxy is theirs to play in
      */
     public record State(boolean pad, boolean ship, boolean lens, int drive, int landed, int surveyed, int outposts, int empiresMet, int spiceSold,
                         int jobsDone, int charted, int stars, Rift rift, int kindling, int rank, Beats.Beat beat, Beats.Now now, boolean done) {}
@@ -62,7 +62,7 @@ public final class VoyageGuide {
         return new Goal("Cure " + s.planet() + ": destroy its sick creatures with ship weapons (" + days + ")", s.destroyed(), Math.max(1, s.need()));
     }
 
-    /** The pinned line: the goal of the town's beat. Empty before the pad, and once the Kiln is lit. */
+    /** The pinned line: the goal of the town's beat. Empty before the pad, and once the stage is finished. */
     public static Optional<Goal> stageGoal(State s) {
         if (s.done() || !s.pad()) return Optional.empty();
         return Optional.of(Beats.goal(s.beat(), s.now()));
@@ -113,9 +113,13 @@ public final class VoyageGuide {
                 out.add(new Goal("Or buy a star: sign a trade pact, and make an offer when its bar is full", 0, 1));
             }
             case CROSSING -> out.add(toTheKiln(s));
+            case WAKING -> {
+                if (s.kindling() > 0 || !n.living()) out.add(new Goal("Fly to a planet of one of the Gloam's stars and use the Kindling over it", 0, 1));
+                if (n.living()) out.add(new Goal("Raise a planet of the Gloam's stars to Living: every Living one counts now", 0, 1));
+            }
         }
         // The drive is the only lock: whoever has it may go, whatever the beat.
-        if (s.rift() == Rift.FITTED && s.beat() != Beats.Beat.CROSSING) {
+        if (s.rift() == Rift.FITTED && s.beat().compareTo(Beats.Beat.CROSSING) < 0) {
             while (out.size() >= MAX_STEPS) out.remove(out.size() - 1);
             out.add(toTheKiln(s));
         }
@@ -141,7 +145,7 @@ public final class VoyageGuide {
         };
     }
 
-    /** What there is to do once the Kiln burns: as in Spore, the galaxy stays open and the forge's gift is for using. */
+    /** What there is to do once the stage is finished: as in Spore, the galaxy stays open and the forge's gift is for using. */
     static List<Goal> after(State s) {
         List<Goal> out = new ArrayList<>();
         if (s.kindling() > 0) out.add(new Goal("Wake worlds: use the Kindling over a planet", Kindling.CHARGES - s.kindling(), Kindling.CHARGES));

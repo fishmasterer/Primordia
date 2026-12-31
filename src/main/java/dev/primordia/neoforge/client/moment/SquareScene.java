@@ -19,7 +19,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -119,7 +118,7 @@ public final class SquareScene {
 
     /** The top of whatever is there, within reach of the Hall's own ground. */
     private static double top(Show s, double x, double z) {
-        return Math.clamp(s.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z)), s.hall.getY() - 4, s.hall.getY() + 12);
+        return Math.clamp(dev.primordia.neoforge.client.ClientGround.top(s.level, (int) Math.floor(x), (int) Math.floor(z)), s.hall.getY() - 4, s.hall.getY() + 12);
     }
 
     /** Spots on open ground round the Hall. One where a house stands is left out. */

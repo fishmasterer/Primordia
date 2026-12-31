@@ -136,6 +136,11 @@ public final class ShipDoor {
             return new double[]{vx * cos + vz * sin, vy, vz * cos - vx * sin};
         }
 
+        /** The same doorway seen from its other side: what was out of it is into it. */
+        public Frame turned() {
+            return new Frame(x, y, z, -ox, -oz);
+        }
+
         /** The way someone faces on the other side, in degrees. */
         public float yaw(Frame to, float yaw) {
             return (float) (yaw - Math.toDegrees(turn(to)));
