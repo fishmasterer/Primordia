@@ -19,6 +19,7 @@ import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.tribe.EarlyDeeds;
 import dev.primordia.neoforge.tribe.EarlyPeoples;
 import dev.primordia.neoforge.tribe.RivalCamps;
 import dev.primordia.neoforge.tribe.RivalSavedData;
@@ -50,7 +51,7 @@ public final class EarlyPeopleGameTests {
     private EarlyPeopleGameTests() {}
 
     /** A free tribe with its Totem standing at {@code camp}. */
-    private static RivalTribe free(GameTestHelper helper, BlockPos camp, int size) {
+    static RivalTribe free(GameTestHelper helper, BlockPos camp, int size) {
         BlockPos at = helper.absolutePos(camp);
         RivalTribe r = EarlyPeoples.forTests(helper.getLevel(), at, size).placedAt(at.getY());
         RivalSavedData.get(helper.getLevel().getServer()).put(r);
@@ -66,10 +67,11 @@ public final class EarlyPeopleGameTests {
         });
         EarlyCities.all(server).forEach(c -> RivalCityWorld.forget(server, c.id()));
         EarlyPeoples.forTestsUnplace(server);
+        EarlyDeeds.forTestsClear(server);
     }
 
     /** Runs a test's checks between two clean-ups, so one that fails never fails the others. */
-    private static void clean(GameTestHelper helper, Runnable checks) {
+    static void clean(GameTestHelper helper, Runnable checks) {
         MinecraftServer server = helper.getLevel().getServer();
         clear(server);
         try {
@@ -80,7 +82,7 @@ public final class EarlyPeopleGameTests {
         helper.succeed();
     }
 
-    private static List<CreatureEntity> folk(GameTestHelper helper, UUID tribe) {
+    static List<CreatureEntity> folk(GameTestHelper helper, UUID tribe) {
         return helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(32),
                 c -> c.isAlive() && RivalCamps.rivalOf(c).filter(tribe::equals).isPresent());
     }
