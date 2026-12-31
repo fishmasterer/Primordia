@@ -56,4 +56,12 @@ public final class VoyageBeats {
 
     /** How far the ring runs when a planet rises to a level short of Living, with the player at the controls; 0 for Barren. */
     public static int risesFar(int level) { return level <= 0 ? 0 : level == 1 ? 48 : 96; }
+
+    /**
+     * Whether a player is at rest, so that a moment may take their view: on the ground or in water, or held up by a ship or by flight of their own
+     * and all but still. One who falls, or moves through the air, isn't.
+     *
+     * @param speed how far they move a tick, squared
+     */
+    public static boolean rests(boolean stands, boolean held, double speed) { return stands || held && speed < 0.0025; }
 }
