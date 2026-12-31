@@ -1943,7 +1943,7 @@ public final class CreatureLook {
         // Start 1.5 px inside the body so the shoulder never shows a gap.
         Vec3 shoulder = sculptedShoulder != null ? sculptedShoulder : shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, reach, motion, attack, side, p.shape().bend());
-        double full = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.GRIP : FightPose.Ch.GRIP_LEFT); // something is in this hand
+        double full = ArmStance.busy(motion, side);
         ArmStance.Held held = ArmStance.carried(art.partId(), j, radial, p.shape().bend(), motion, attack, side);
         Vec3 hangs = j.lateral();
         j = held.joints();

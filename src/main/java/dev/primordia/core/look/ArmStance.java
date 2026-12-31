@@ -47,11 +47,17 @@ public record ArmStance(double shoulder, double elbow, double wide, double in, d
     /** The joints of an arm as it is carried in this motion, from how it hangs. {@link Grasp} finds what is in the hand by the same. */
     static Held carried(String partId, BodyMesher.ArmJoints j, Vec3 radial, double bend, dev.primordia.core.anim.CreatureRig.Motion motion, double attack, int side) {
         FightPose f = motion == null ? FightPose.NONE : motion.life().fight();
-        double full = f.get(side == 0 ? FightPose.Ch.GRIP : FightPose.Ch.GRIP_LEFT);
-        return of(partId, Math.max(f.get(FightPose.Ch.ROUSED), f.get(FightPose.Ch.ON))).at(j, radial, bend, shown(attack, f, full));
+        return of(partId, Math.max(f.get(FightPose.Ch.ROUSED), f.get(FightPose.Ch.ON))).at(j, radial, bend, shown(attack, f, busy(motion, side)));
     }
 
-    /** How much of the stance shows: none with something in the hand ({@code full} 1), and none at the full reach of a blow. */
+    /** How far an arm has something to do: what it holds, or a job that says where it goes. 0 to 1. */
+    static double busy(dev.primordia.core.anim.CreatureRig.Motion motion, int side) {
+        if (motion == null) return 0;
+        FightPose f = motion.life().fight();
+        return Math.max(0, Math.min(1, Math.max(f.get(FightPose.Ch.OWN), f.get(side == 0 ? FightPose.Ch.GRIP : FightPose.Ch.GRIP_LEFT))));
+    }
+
+    /** How much of the stance shows: none for an arm with something to do ({@code full} 1), and none at the full reach of a blow. */
     static double shown(double attack, FightPose fight, double full) {
         double busy = Math.abs(fight.get(FightPose.Ch.ARMS)) + Math.abs(fight.get(FightPose.Ch.ELBOW));
         return (attack > 0 ? 1 - Math.sin(Math.min(1, attack) * Math.PI) : 1) / (1 + busy) * (1 - full);

@@ -98,7 +98,7 @@ public record Grasp(Spot right, Spot left, Spot jaws, Spot flank) {
             Fist round = art == null ? new Fist(at, 0, java.util.Map.of()) : fist(look, art);
             palm = thumbUp(palm, along, radial, haft);
             thumb = thumbUp(out.scale(-1), along, radial, haft).scale(Math.abs(haft));
-            if (art != null && haft > 0) slide = Math.max(0, known(look, "palm " + p.partId(), id -> new double[]{broad(art.geo())})[0] - PALM);
+            if (art != null && haft > 0) slide = Math.max(0, broad(art.geo()) - PALM);
             at += (round.along() - at) * Math.abs(haft);
             off += (round.palm() - off) * Math.abs(haft);
         }
