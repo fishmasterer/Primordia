@@ -67,6 +67,9 @@ changes them on purpose raises `RivalCityLayout.PLAN_VERSION` and puts in the ne
   land. A city may look at `LOOKS` spots, and one that finds none is laid as the square city. Counted on the Overworld's
   noise, 42 of 53 dry spots had a place for a plan within 24 looks round them, at about 25 ms a look. `CoastRules.Land.rough` and
   `roughWet` make that possible: a whole column of noise takes 2.5 ms, and these about 0.1 ms, to within a few blocks.
+  All of a new town's cities take a second of such reading, so `RingSearch` does it on another thread and `RivalCities` goes on
+  from the same spot when it is back: a new town's Atlas fills over its first seconds, with the same cities as in one go.
+  Whether a village is near is told by where the seed starts one (`EarlyCities.villageStarts`), which makes no land.
 - **Room.** Between the outlines of two cities lie at least 110 blocks. One great city a world.
 - **Claims.** The chunks its plan covers, and one chunk round them as far as it is free. Corners a plan leaves out can be
   somebody else's, and a build there doesn't turn the city away (`SiteSurvey`).

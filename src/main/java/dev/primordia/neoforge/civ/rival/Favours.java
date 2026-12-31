@@ -142,7 +142,7 @@ public final class Favours {
     public static List<RivalCity> unmet(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
         List<RivalCity> out = new ArrayList<>();
-        for (UUID id : RivalCities.ensureRing(server, t)) {
+        for (UUID id : data.atlas(t.id())) {
             Optional<RivalCity> o = data.get(id);
             if (o.isEmpty() || !o.get().dim().equals(t.hall().dim())) continue; // a city not built yet still has its place
             if (data.existing(id, t.id()).map(CityStanding::met).orElse(false)) continue;
