@@ -17,9 +17,9 @@ import java.util.Optional;
 import java.util.TreeMap;
 
 /**
- * World data {@code primordia_headquarters}: where each empire's station stands, from the first time anyone came to its
- * home star. Kept so that it never moves, whatever is built round it later or changes in how its place is chosen. A
- * world from before there were stations has none, and gets each on that first visit.
+ * World data {@code primordia_headquarters}: where each empire's headquarters stands: its station from the first time anyone came
+ * to its home star, its capital city from the first time anyone came near it. Kept so that it never moves, whatever is
+ * built round it later or changes in how its place is chosen. An old world has none, and gets each on that first visit.
  */
 public final class HeadquartersData extends SavedData {
     public static final String NAME = "primordia_headquarters";
@@ -27,8 +27,10 @@ public final class HeadquartersData extends SavedData {
 
     /** By the address of the star it is at, so that one stays held and whole whatever a data pack does to its empire. */
     private final Map<Integer, Stations.Station> stations = new TreeMap<>();
+    /** By the planet it is on. */
+    private final Map<String, Capital> capitals = new TreeMap<>();
 
-    static HeadquartersData get(MinecraftServer server) {
+    public static HeadquartersData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
     }
 
@@ -45,33 +47,70 @@ public final class HeadquartersData extends SavedData {
         if (stations.remove(star) != null) setDirty();
     }
 
+    public Optional<Capital> capital(String planet) {
+        return Optional.ofNullable(capitals.get(planet));
+    }
+
+    public void put(String planet, Capital c) {
+        capitals.put(planet, c);
+        setDirty();
+    }
+
+    public void forget(String planet) {
+        if (capitals.remove(planet) != null) setDirty();
+    }
+
+    private static CompoundTag write(String empire, HqKind kind, BlockPos at, HqPlan.Box r) {
+        CompoundTag e = new CompoundTag();
+        e.putString("Empire", empire);
+        e.putString("Kind", kind.trait);
+        if (at == null) return e;
+        e.putInt("X", at.getX());
+        e.putInt("Y", at.getY());
+        e.putInt("Z", at.getZ());
+        e.putIntArray("Room", new int[]{r.x0(), r.y0(), r.z0(), r.x1(), r.y1(), r.z1()});
+        return e;
+    }
+
+    private static HqPlan.Box room(CompoundTag e, HqPlan.Box otherwise) {
+        int[] r = e.getIntArray("Room");
+        return r.length == 6 && r[0] <= r[3] && r[1] <= r[4] && r[2] <= r[5] ? new HqPlan.Box(r[0], r[1], r[2], r[3], r[4], r[5]) : otherwise;
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
         ListTag all = new ListTag();
         stations.forEach((star, s) -> {
-            CompoundTag e = new CompoundTag();
+            CompoundTag e = write(s.empire(), s.kind(), s.at(), s.room());
             e.putInt("Star", star);
-            e.putString("Empire", s.empire());
-            e.putString("Kind", s.kind().trait);
-            e.putInt("X", s.at().getX());
-            e.putInt("Y", s.at().getY());
-            e.putInt("Z", s.at().getZ());
-            HqPlan.Box r = s.room();
-            e.putIntArray("Room", new int[]{r.x0(), r.y0(), r.z0(), r.x1(), r.y1(), r.z1()});
             all.add(e);
         });
         tag.put("Stations", all);
+        ListTag cities = new ListTag();
+        capitals.forEach((planet, c) -> {
+            CompoundTag e = write(c.empire(), c.kind(), c.at(), c.room());
+            e.putString("Planet", planet);
+            e.putInt("City", c.city());
+            e.putInt("Turn", c.turn());
+            cities.add(e);
+        });
+        tag.put("Capitals", cities);
         return Versioned.stamp(tag, SaveFormats.HEADQUARTERS);
     }
 
     static HeadquartersData load(CompoundTag saved, HolderLookup.Provider reg) {
         HeadquartersData d = new HeadquartersData();
-        for (Tag t : Versioned.upgrade(saved, SaveFormats.HEADQUARTERS).getList("Stations", Tag.TAG_COMPOUND)) {
+        CompoundTag up = Versioned.upgrade(saved, SaveFormats.HEADQUARTERS);
+        for (Tag t : up.getList("Stations", Tag.TAG_COMPOUND)) {
             CompoundTag e = (CompoundTag) t;
-            int[] r = e.getIntArray("Room");
-            HqPlan.Box room = r.length == 6 && r[0] <= r[3] && r[1] <= r[4] && r[2] <= r[5] ? new HqPlan.Box(r[0], r[1], r[2], r[3], r[4], r[5]) : HqPlan.STATION;
             HqKind.of(e.getString("Kind")).ifPresent(k -> d.stations.put(e.getInt("Star"),
-                    new Stations.Station(e.getString("Empire"), k, new BlockPos(e.getInt("X"), e.getInt("Y"), e.getInt("Z")), room)));
+                    new Stations.Station(e.getString("Empire"), k, new BlockPos(e.getInt("X"), e.getInt("Y"), e.getInt("Z")), room(e, HqPlan.STATION))));
+        }
+        for (Tag t : up.getList("Capitals", Tag.TAG_COMPOUND)) {
+            CompoundTag e = (CompoundTag) t;
+            int turn = e.getInt("Turn");
+            HqKind.of(e.getString("Kind")).ifPresent(k -> d.capitals.put(e.getString("Planet"), new Capital(e.getString("Empire"), k, e.getInt("City"),
+                    e.contains("X") ? new BlockPos(e.getInt("X"), e.getInt("Y"), e.getInt("Z")) : null, turn, room(e, HqPlan.CITY.turned(turn)))));
         }
         return d;
     }

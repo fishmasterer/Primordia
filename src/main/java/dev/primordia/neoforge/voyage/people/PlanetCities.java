@@ -115,6 +115,7 @@ public final class PlanetCities {
 
     static void register() {
         dev.primordia.neoforge.clock.WorldClock.every(10, PeopleTools::light);
+        Capitals.register();
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             if (PeopleTools.show(e.getSource())) e.setCanceled(true); // a show is only light
         });
@@ -164,7 +165,10 @@ public final class PlanetCities {
 
     private static void city(PlanetLevel level, PlanetPeople p, City c) {
         double near = nearestPlayer(level, c);
-        if (!c.built() && PlanetPeoples.on() && near <= CityRules.BUILD_RANGE) {
+        boolean waits = PlanetPeoples.on() && Capitals.waits(level, p, c, near);
+        c = now(level.getServer(), p, c.index());
+        dev.primordia.neoforge.voyage.headquarters.Capital capital = Capitals.of(p.planet(), c);
+        if (!c.built() && !waits && capital == null && PlanetPeoples.on() && near <= CityRules.BUILD_RANGE) {
             stamp(level, p, c);
             c = now(level.getServer(), p, c.index());
         }
@@ -176,13 +180,18 @@ public final class PlanetCities {
         c = now(level.getServer(), p, c.index());
         for (ServerPlayer pl : level.players()) {
             String team = PlanetPeoples.team(level.getServer(), pl.getUUID());
-            if (out(c, pl.getX(), pl.getZ()) > CityRules.SHOW || c.seen().contains(team)) continue;
+            if (out(p, c, pl.getX(), pl.getZ()) > CityRules.SHOW || c.seen().contains(team)) continue;
             c = c.seenBy(team);
             edit(level.getServer(), p.planet(), c.index(), x -> x.seenBy(team));
             Notify.bar(pl, Notify.Tone.NEWS, "voyage.people.city_seen", c.name(), people(p.cities().orElseThrow(), c.nation()));
         }
         ships(level, p, c);
-        PlanetCitizens.tick(level, p, now(level.getServer(), p, c.index()), near, moods.get().get(key(p, c)));
+        Mood mood = moods.get().get(key(p, c));
+        if (capital != null) {
+            Capitals.people(level, p, now(level.getServer(), p, c.index()), capital, mood != null && mood.how() != CityRules.Welcome.CROWD && level.getGameTime() <= mood.until());
+            return;
+        }
+        PlanetCitizens.tick(level, p, now(level.getServer(), p, c.index()), near, mood);
         CityVisits.tick(level, p, now(level.getServer(), p, c.index()), near);
     }
 
@@ -195,6 +204,7 @@ public final class PlanetCities {
     private static void hide(PlanetLevel level, PlanetPeople p, City c) {
         PlanetCitizens.hide(level, key(p, c));
         CityVisits.hide(level, key(p, c));
+        Capitals.hide(level, key(p, c));
         lower(level, key(p, c));
         moods.get().remove(key(p, c));
         visits.get().keySet().removeIf(k -> k.startsWith(key(p, c) + "|"));
@@ -337,7 +347,7 @@ public final class PlanetCities {
         boolean done = all.program().stage() == Cities.Stage.SPACE;
         City c = UpliftRules.launches(p);
         int stage = done ? CityRules.TO_SPACE + 1 : all.program().dawns();
-        if (!c.built() || towers.get().getOrDefault(p.planet(), -1) == stage) return;
+        if (!c.built() || Capitals.of(p.planet(), c) != null || towers.get().getOrDefault(p.planet(), -1) == stage) return;
         int x = c.x() + RivalCityLayout.footprint(c.size()) + CityLook.TOWER_OUT, z = c.z();
         if (!RivalCityWorld.loaded(level, x, z, 5)) return;
         for (var e : CityLook.tower(all.program().dawns(), done, all.nationOf(c).colour()).entrySet()) {
@@ -357,8 +367,14 @@ public final class PlanetCities {
     @Nullable
     static City at(PlanetPeople p, double x, double z) {
         if (p.cities().isEmpty()) return null;
-        for (City c : p.cities().get().cities()) if (c.started() && !(c.book().ruin() && c.built()) && CityRules.held(c, x, z)) return c;
+        for (City c : p.cities().get().cities()) if (c.started() && !(c.book().ruin() && c.built()) && holds(p, c, x, z)) return c;
         return null;
+    }
+
+    /** Whether a spot is on a city's ground: the square and ring of a common one, or all a capital keeps. */
+    private static boolean holds(PlanetPeople p, City c, double x, double z) {
+        var capital = Capitals.of(p.planet(), c);
+        return capital == null ? CityRules.held(c, x, z) : capital.holds(x, z);
     }
 
     public static Optional<City> cityAt(Level level, double x, double z) {
@@ -371,13 +387,21 @@ public final class PlanetCities {
         if (p.cities().isEmpty()) return false;
         for (City c : p.cities().get().cities()) {
             int h = CityRules.held(c);
-            int dx = Math.max(0, Math.max(minX - (c.x() + h), c.x() - h - maxX)), dz = Math.max(0, Math.max(minZ - (c.z() + h), c.z() - h - maxZ));
+            var capital = Capitals.of(p.planet(), c);
+            var g = (capital == null ? new dev.primordia.core.voyage.headquarters.HqPlan.Box(-h, 0, -h, h, 0, h) : capital.room()).moved(c.x(), 0, c.z());
+            int dx = Math.max(0, Math.max(minX - g.x1(), g.x0() - maxX)), dz = Math.max(0, Math.max(minZ - g.z1(), g.z0() - maxZ));
             if (dx * dx + dz * dz <= range * range) return true;
         }
         return false;
     }
 
-    /** How far a spot is outside a city's wall, 0 within it. */
+    /** How far a spot is outside a city, 0 within it: from a common one's wall, or from the edge of all a capital keeps. */
+    static double out(PlanetPeople p, City c, double x, double z) {
+        var capital = Capitals.of(p.planet(), c);
+        return capital == null ? out(c, x, z) : capital.out(x, z);
+    }
+
+    /** How far a spot is outside a common city's wall, 0 within it. */
     static double out(City c, double x, double z) {
         int half = RivalCityLayout.footprint(c.size());
         double dx = Math.max(0, Math.abs(x - c.x() - 0.5) - half), dz = Math.max(0, Math.abs(z - c.z() - 0.5) - half);
@@ -445,7 +469,7 @@ public final class PlanetCities {
 
     /** Low and slow over the roofs for half a minute frightens a city. */
     private static void hover(PlanetLevel level, PlanetPeople p, City c, ShipEntity ship, Visit v) {
-        boolean low = out(c, ship.getX(), ship.getZ()) == 0 && ship.getY() - c.y() <= CityRules.LOW && ship.getDeltaMovement().length() <= CityRules.SLOW;
+        boolean low = out(p, c, ship.getX(), ship.getZ()) == 0 && ship.getY() - c.y() <= CityRules.LOW && ship.getDeltaMovement().length() <= CityRules.SLOW;
         v.low = low ? v.low + PlanetPeoples.PERIOD : 0;
         if (v.low < CityRules.HOVER) return;
         v.low = 0;
@@ -488,7 +512,7 @@ public final class PlanetCities {
         PlanetPeople p = PlanetPeoples.of(level.getServer(), level.dimension().location().toString()).orElse(null);
         if (p == null || p.cities().isEmpty()) return;
         CityVisits.pouredNear(level, PlanetPeoples.team(level.getServer(), ship.owner()), ship.getX(), ship.getZ());
-        for (City c : p.cities().get().cities()) if (c.built() && CityRules.held(c, ship.getX(), ship.getZ())) panic(level, p, c, ship);
+        for (City c : p.cities().get().cities()) if (c.built() && holds(p, c, ship.getX(), ship.getZ())) panic(level, p, c, ship);
     }
 
     /** A ship's bomb came down here, or its crew did a city harm: it is remembered, and the wall engines answer it for days. */
@@ -521,8 +545,12 @@ public final class PlanetCities {
 
     // ---- the wall engines -------------------------------------------------------------------------------------
 
-    /** Where a wall engine stands: one on each corner tower. */
-    static Vec3 corner(Cities all, City c, int i) {
+    /** Where a wall engine stands: one on each corner tower, or a capital's great guns. */
+    static Vec3 corner(PlanetPeople p, City c, int i) {
+        var capital = Capitals.of(p.planet(), c);
+        Vec3 gun = capital == null ? null : Capitals.gun(p.planet(), capital, i);
+        if (gun != null) return gun;
+        Cities all = p.cities().orElseThrow();
         int r = dev.primordia.core.civ.CityGrid.WALL;
         var look = CityLook.look(all, c);
         int up = CityBuilder.perch(look, dev.primordia.core.civ.CityKit.of(look, look.defaultWood, look.defaultColour).wallHeight(), c.size(), false);
@@ -530,8 +558,8 @@ public final class PlanetCities {
     }
 
     /** Where a shot at a target leaves a corner: past the battlements on the target's side, or straight up at one overhead. */
-    private static Vec3 muzzle(Cities all, City c, int i, LivingEntity at) {
-        Vec3 v = corner(all, c, i).add(0, 1.4, 0);
+    private static Vec3 muzzle(PlanetPeople p, City c, int i, LivingEntity at) {
+        Vec3 v = corner(p, c, i).add(0, 1.4, 0);
         double dx = at.getX() - v.x, dz = at.getZ() - v.z, far = Math.max(Math.abs(dx), Math.abs(dz));
         return far <= MUZZLE_OUT ? v : v.add(dx / far * MUZZLE_OUT, 0, dz / far * MUZZLE_OUT);
     }
@@ -539,7 +567,6 @@ public final class PlanetCities {
     /** Shows the engines that stand, and has them shoot at what the city is fighting. */
     private static void guns(PlanetLevel level, PlanetPeople p, City c, @Nullable ShipEntity foe) {
         String key = key(p, c);
-        Cities all = p.cities().orElseThrow();
         List<UUID> up = engines.get().getOrDefault(key, List.of());
         boolean near = nearestPlayer(level, c) <= GUNS_SHOWN && RivalCityWorld.loaded(level, c.x(), c.z(), RivalCityLayout.footprint(c.size()));
         int standing = 0;
@@ -552,7 +579,7 @@ public final class PlanetCities {
                 if (!EmpireCities.stands(level, p, c, i)) continue;
                 SiegeEngineEntity e = CityEngines.ENGINE.get().create(level);
                 if (e == null) continue;
-                Vec3 at = corner(all, c, i);
+                Vec3 at = corner(p, c, i);
                 e.setKind(EngineRules.Kind.BALLISTA);
                 e.moveTo(at.x, at.y, at.z, i % 2 == 0 ? 90 : -90, 0);
                 if (level.addFreshEntity(e)) now.add(e.getUUID());
@@ -568,7 +595,7 @@ public final class PlanetCities {
         for (int i = 0; i < c.engines(); i++) {
             if (!EmpireCities.stands(level, p, c, i)) continue;
             if ((beat + i) % (EngineRules.Kind.BALLISTA.reload / PlanetPeoples.PERIOD) != 0) continue;
-            Vec3 from = muzzle(p.cities().orElseThrow(), c, i, at);
+            Vec3 from = muzzle(p, c, i, at);
             if (at.distanceToSqr(from) > range * range || !EngineShots.clear(level, from, at)) continue;
             EngineShots.aim(level, EngineRules.Kind.BALLISTA, null, from, at, e -> e == at, at::isAlive, () -> {});
             shot++;

@@ -90,7 +90,7 @@ public final class Stations {
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, Primordia.MODID);
     public static final Codec<Integer> CODEC = Versioned.codec(Codec.INT.fieldOf("laid").codec(), SaveFormats.STATION_CHUNK);
-    /** Which version of its station's model is laid in a chunk of the Deep; 0 for none. */
+    /** Which version of a headquarters' model is laid in a chunk, of the Deep or of a home world; 0 for none. */
     private static final Supplier<AttachmentType<Integer>> LAID = ATTACHMENTS.register("station_chunk", () -> AttachmentType.builder(() -> 0).serialize(CODEC, v -> v != 0).build());
     private static final TicketType<ChunkPos> LOOK = TicketType.create("primordia_station", Comparator.comparingLong(ChunkPos::toLong), 100);
 
@@ -150,8 +150,13 @@ public final class Stations {
         }
     }
 
-    /** The empire that has its headquarters at a star as a station, and of what kind. One that began in this world keeps to its planet's city. */
+    /** The empire that has its headquarters at a star as a station, and of what kind. */
     static Optional<Map.Entry<String, HqKind>> due(MinecraftServer server, int star) {
+        return due(server, star, HqKind.Form.STATION);
+    }
+
+    /** The empire that has its headquarters at a star in this form, and of what kind. One that began in this world keeps to its planet's city. */
+    public static Optional<Map.Entry<String, HqKind>> due(MinecraftServer server, int star, HqKind.Form form) {
         Map<String, EmpireGen.Realm> realms = EmpireRealms.realms(server);
         Homes h = homes.get().get("");
         if (h == null || h.from() != realms) {
@@ -160,7 +165,7 @@ public final class Stations {
             homes.get().put("", h = new Homes(realms, by));
         }
         String id = h.by().get(star);
-        return id == null ? Optional.empty() : HqKind.of(realms.get(id).empire().trait()).filter(k -> k.form == HqKind.Form.STATION).map(k -> Map.entry(id, k));
+        return id == null ? Optional.empty() : HqKind.of(realms.get(id).empire().trait()).filter(k -> k.form == form).map(k -> Map.entry(id, k));
     }
 
     /** The station at a star, once it has its place. */
@@ -259,14 +264,28 @@ public final class Stations {
     private static Ready model(MinecraftServer server, Station s) {
         if (Empires.get(s.empire()).isEmpty()) return null; // a data pack took the empire away: what stands stays
         CompletableFuture<Ready> f = models.get().computeIfAbsent(s.empire(), k -> {
-            var empire = Empires.get(k).orElseThrow();
-            HqModels.Dress dress = new HqModels.Dress(CityKit.nearestColour(empire.colour()), k.hashCode() * 0x9E3779B97F4A7C15L ^ Empires.seed(server));
+            HqModels.Dress dress = dress(server, k);
             return CompletableFuture.supplyAsync(() -> ready(HqModels.plan(s.kind(), dress), s), Util.backgroundExecutor()).exceptionally(e -> {
                 LOG.error("Primordia: the model of the station of {} could not be made", k, e);
                 return null;
             });
         });
         return f.getNow(null);
+    }
+
+    /** What an empire's headquarters is dressed in. */
+    public static HqModels.Dress dress(MinecraftServer server, String empire) {
+        return new HqModels.Dress(CityKit.nearestColour(Empires.get(empire).orElseThrow().colour()), empire.hashCode() * 0x9E3779B97F4A7C15L ^ Empires.seed(server));
+    }
+
+    /** Which version of a headquarters' model is laid in a chunk, 0 for none. */
+    public static int laid(LevelChunk c) {
+        return c.getExistingData(LAID).orElse(0);
+    }
+
+    public static void laid(LevelChunk c, int version) {
+        c.setData(LAID, version);
+        c.setUnsaved(true);
     }
 
     private static Ready ready(HqPlan p, Station s) {
@@ -323,8 +342,7 @@ public final class Stations {
             BlockState st = Building.stateOf(b.block()).orElse(null);
             if (st != null && !c.getBlockState(b.at()).equals(st)) deep.setBlock(b.at(), st, Block.UPDATE_CLIENTS);
         }
-        c.setData(LAID, version);
-        c.setUnsaved(true);
+        laid(c, version);
     }
 
     // ---- its air ----------------------------------------------------------------------------------------------
