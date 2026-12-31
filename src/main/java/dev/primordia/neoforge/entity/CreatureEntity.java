@@ -1347,7 +1347,14 @@ public class CreatureEntity extends TamableAnimal {
         targetSelector.addGoal(3, new HurtByTargetGoal(this));
         // Hunt order: go after hostile mobs nearby (not creepers, like a wolf). The Nest order guards its Nest from them.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
-                e -> (isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper) && !PackStalk.leaves(this, e)) || NestKeeping.guards(this, e)));
+                e -> (isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper) && !PackStalk.leaves(this, e)) || NestKeeping.guards(this, e)) {
+            /** Vanilla fixes how far it notices when the goal is made, before the creature has its parts: a hunter goes by its own senses. */
+            @Override
+            protected void findTarget() {
+                targetConditions.range(order == Order.HUNT ? getFollowDistance() : dev.primordia.core.part.Stats.BASE.perception());
+                super.findTarget();
+            }
+        });
         // Wild meat-eaters sometimes hunt animals; a city's people and soldiers, wild by that name too, don't.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,

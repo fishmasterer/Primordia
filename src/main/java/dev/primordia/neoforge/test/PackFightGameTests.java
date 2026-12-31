@@ -252,4 +252,49 @@ public final class PackFightGameTests {
         c.setTarget(prey);
         helper.succeedWhen(() -> helper.assertTrue(prey.getHealth() < before, "It should go straight in"));
     }
+
+    /** On the Hunt order a companion notices a monster as far off as its own senses reach, and further by night with night eyes. */
+    @GameTest(template = "floor", batch = "hunt_sharp", timeoutTicks = 200)
+    public static void aSharpSensedHunterNoticesFromAfar(GameTestHelper helper) { notices(helper, "eyes_compound", 14, false, true); }
+
+    @GameTest(template = "floor", batch = "hunt_plain", timeoutTicks = 200)
+    public static void aPlainHunterDoesNot(GameTestHelper helper) { notices(helper, "eyes_basic", 14, false, false); }
+
+    @GameTest(template = "floor", batch = "hunt_day", timeoutTicks = 200)
+    public static void nightEyesSeeNoFurtherByDay(GameTestHelper helper) { notices(helper, "eyes_slit", 18, false, false); }
+
+    @GameTest(template = "floor", batch = "hunt_night", timeoutTicks = 200)
+    public static void nightEyesSeeFurtherByNight(GameTestHelper helper) { notices(helper, "eyes_slit", 18, true, true); }
+
+    private static void notices(GameTestHelper helper, String eyes, double away, boolean night, boolean does) {
+        field(helper, 24);
+        var level = helper.getLevel();
+        long time = level.getDayTime();
+        level.setDayTime(night ? 18000 : 6000);
+        level.updateSkyBrightness();
+        ServerPlayer p = CreatureGameTests.playerNear(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, -9)));
+        CreatureEntity pet = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        pet.moveTo(helper.absoluteVec(new Vec3(3, 1, -8)));
+        var body = Presets.ALL.get("starter").apply(p.getUUID());
+        body = body.withParts(body.parts().stream().filter(x -> !x.partId().contains("eyes")).toList());
+        pet.setGenome(GenomeEdits.addPart(body, PartDataLoader.INSTANCE.get("primordia:" + eyes).orElseThrow()));
+        pet.tame(p);
+        pet.setOrder(dev.primordia.core.companion.Order.HUNT);
+        var husk = helper.spawn(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(3, 1, 3));
+        husk.setNoAi(true);
+        husk.moveTo(helper.absoluteVec(new Vec3(3, 1, -8 + away)));
+        boolean[] noticed = {false};
+        helper.onEachTick(() -> {
+            // Held where it is, so that only its senses count and not where it strolls.
+            if (!noticed[0]) pet.moveTo(helper.absoluteVec(new Vec3(3, 1, -8)));
+            noticed[0] |= pet.getTarget() == husk;
+        });
+        helper.runAfterDelay(120, () -> {
+            level.setDayTime(time);
+            level.updateSkyBrightness();
+            helper.assertTrue(noticed[0] == does, eyes + " at " + away + " blocks: noticed " + noticed[0] + ", senses " + pet.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE));
+            helper.succeed();
+        });
+    }
 }
