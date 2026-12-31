@@ -170,7 +170,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   - It is the town's like any other and counts toward the same limits (`Vehicles.limits`), but is never towed to another world.
   - One with a hold hauls: each 9 slots bring 1 a dawn, 1 at least and 3 at most. **Spice** comes from a vent no Works reaches, one vent to a hauler,
     into the colony's store; **minerals** are the planet's own, into the chests there. Four at most are busy.
-    All the spice hauled in a dawn is at most half of what the colony makes itself (`Outposts.spiceADawn`, rounded down), and never over 8. The numbers are ours and not play-tested.
+    All the spice hauled in a dawn is at most half of what the colony makes itself (`Outposts.spiceInPeace`, rounded down), and never over 8. At a star newly won by war what comes in is halved too. The numbers are ours and not play-tested.
   - The haul is worked out at dawn, loaded or not. A knocked-out one, or one whose town is offline, brings nothing.
   - **Seen at work** (`ColonyVehicles.rounds`, `Errand.COLONY`). While a player is within 96 blocks, a colonist climbs in (`Drivers.send`) and each busy hauler drives to
     its vent, or 44 blocks out for minerals, waits 10 seconds and comes back. It turns round where the way stays shut for a minute or the land isn't loaded. One colonist

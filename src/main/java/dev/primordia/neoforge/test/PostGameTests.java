@@ -338,6 +338,12 @@ public final class PostGameTests {
                 int dug = s.spice();
                 s.dawn();
                 helper.assertTrue(s.spice() - dug == tab.getInt("Spice"), "Spice in the store: " + s.spice());
+                int star = dev.primordia.neoforge.voyage.StarWars.star(server, s.colony.planet());
+                long day = dev.primordia.neoforge.clock.WorldClock.day(server);
+                dev.primordia.neoforge.voyage.StarWars.forTestsWon(server, s.colony.town(), star, day);
+                int half = ColonyDesk.screen(p, s.colony).getCompound("Vehicles").getInt("Spice");
+                dev.primordia.neoforge.voyage.StarWars.forTestsWon(server, s.colony.town(), star, day - 100);
+                helper.assertTrue(half == dev.primordia.core.voyage.fight.StarWar.half(tab.getInt("Spice")) && ColonyDesk.screen(p, s.colony).getCompound("Vehicles").getInt("Spice") == tab.getInt("Spice"), "Half of it at a star just won, for a while: " + half);
                 helper.assertTrue(ColonyDesk.act(p, block, "haul", id.toString()) && ColonyDesk.screen(p, s.colony).getCompound("Vehicles").getInt("Spice") == 0, "Sent for minerals instead");
                 helper.assertTrue(dev.primordia.neoforge.civ.vehicle.ColonyVehicles.forTestsSaved(server), "Saved");
                 v.discard();
