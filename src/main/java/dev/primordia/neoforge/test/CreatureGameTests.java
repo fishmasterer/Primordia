@@ -2509,6 +2509,7 @@ public final class CreatureGameTests {
     /** Three of a herd round you: one takes an interest, the one you look at, and stays the one. The others keep behind it. */
     @GameTest(template = "floor", batch = "social4", timeoutTicks = 400)
     public static void oneAtATimeAndTheOthersHangBack(GameTestHelper helper) {
+        PackFightGameTests.quietField(helper, 14); // level all round: off the plot's edge they drop into whatever an earlier test left there, and can't step back
         ServerPlayer p = socialPlayer(helper);
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1, 1, 1))); // a corner, so that there is room to step back in
         var body = Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
