@@ -29,6 +29,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
@@ -51,6 +52,7 @@ public final class Challenges {
     public record Challenge(Lair land, UUID presence, BlockPos lair, Genome design, List<Genome> kin, Set<UUID> allied, boolean befriend) {}
 
     static void register() {
+        Grants.register();
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             if (e.getNewDamage() > 0 && e.getEntity() instanceof CreatureEntity c && c.arena() != null) struck(c.arena(), e.getSource(), e.getNewDamage());
             if (e.getNewDamage() > 0 && e.getEntity() instanceof ServerPlayer p && e.getSource().getEntity() instanceof CreatureEntity c && c.arena() != null && c.arena().trial() != null) c.arena().trial().hit(p);
@@ -132,16 +134,20 @@ public final class Challenges {
     private static void beaten(Arena a) {
         if (a.phase != Arena.Phase.FIGHT || a.challenge == null) return;
         double all = a.harm.values().stream().mapToDouble(Double::doubleValue).sum();
+        List<ServerPlayer> fresh = new ArrayList<>();
         for (ServerPlayer p : a.players()) {
             if (!ArenaRules.shared(a.harm.getOrDefault(p.getUUID(), 0.0), all, a.group)) {
                 Notify.event(p, "creature", "progress.arena.no_part");
                 continue;
             }
-            if (!Crowns.hunts(p).dealt().contains(a.challenge.land().name())) Goals.apexDealt(p, a.apex, Goals.DEFEATED);
-            else again(p, a.challenge.land());
+            if (!Crowns.hunts(p).dealt().contains(a.challenge.land().name())) {
+                Goals.apexDealt(p, a.apex, Goals.DEFEATED);
+                if (Crowns.hunts(p).defeated().contains(a.challenge.land().name())) fresh.add(p);
+            } else again(p, a.challenge.land());
             if (!a.geared.contains(p.getUUID())) Crowns.clawed(p, a.challenge.land().name());
         }
         Arenas.over(a, true);
+        Grants.after(a, false, fresh);
     }
 
     /** It trusts them: whoever stood their share of its trial, and is Allied with its land themselves, has befriended it. */
@@ -149,14 +155,17 @@ public final class Challenges {
         if (a.phase != Arena.Phase.FIGHT || a.challenge == null || a.apex == null) return;
         a.apex.setTarget(null);
         a.level().broadcastEntityEvent(a.apex, (byte) 7); // hearts
+        List<ServerPlayer> fresh = new ArrayList<>();
         for (ServerPlayer p : a.players()) {
             if (!a.trial.hadPart(p) || !a.trusts(p)) Notify.event(p, "creature", "progress.arena.no_part");
             else if (!Crowns.hunts(p).dealt().contains(a.challenge.land().name())) {
                 Goals.apexDealt(p, a.apex, Goals.CALMED);
                 Goals.apexCalmed(p, a.apex);
+                if (Crowns.hunts(p).befriended().contains(a.challenge.land().name())) fresh.add(p);
             }
         }
         Arenas.over(a, true);
+        Grants.after(a, true, fresh);
     }
 
     /** They failed too many rows running. */
