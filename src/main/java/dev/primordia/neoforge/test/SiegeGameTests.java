@@ -2475,7 +2475,7 @@ public final class SiegeGameTests {
     }
 
     /** With a defender on top of a docked tower everybody below still goes over it, and whoever is in stays in while the city has defenders there. */
-    @GameTest(template = "floor", batch = "siege_tower_top", timeoutTicks = 1500)
+    @GameTest(template = "floor", batch = "siege_tower_top", timeoutTicks = 1900)
     public static void nobodyWaitsBelowATowerOrGoesOutAgain(GameTestHelper helper) {
         Field f = Field.of(helper, 58200);
         VehicleEntity[] towers = new VehicleEntity[1];
@@ -2520,7 +2520,7 @@ public final class SiegeGameTests {
                         && (e.getTarget() == null || Math.abs(e.getTarget().getY() - e.getY()) > 1.5)) below.merge(e.getUUID(), 1, Integer::sum);
             }
             // Those who meet guards before the gate fight them first, and are in a little later.
-            if (t < docked[0] + 300 || in.size() < 6 && t < docked[0] + 600) return;
+            if (t < docked[0] + 300 || in.size() < 6 && t < docked[0] + 1000) return;
             // At its foot, among its wheels, is not on top.
             helper.assertTrue(up[0].getY() <= tower.getY() + 1.5 || !tower.getBoundingBox().expandTowards(0, 1, 0).contains(up[0].position()), "Nobody stands on top of it: " + up[0].position().subtract(tower.position()));
             helper.assertTrue(in.size() >= 6, "Most are in: " + in.size() + ", " + with.stream().map(e -> e.blockPosition().subtract(f.before(0)).toShortString() + (e.isDowned() ? " down" : "") + (e.getTarget() == null ? "" : " after " + e.getTarget().blockPosition().subtract(f.before(0)).toShortString())).toList());

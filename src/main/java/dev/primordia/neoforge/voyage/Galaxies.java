@@ -403,6 +403,23 @@ public final class Galaxies {
         return t;
     }
 
+    /** The same made-up map for a town that lit the Kiln: two of the Gloam's worlds are awake and it has charges for the rest. */
+    public static CompoundTag devKindled() {
+        CompoundTag t = devChart(true), crossing = t.getCompound("Crossing");
+        Galaxy g = devGalaxy();
+        ListTag woken = new ListTag();
+        g.stars().stream().filter(s -> g.gloam(s) && !dev.primordia.core.galaxy.StarPlanets.roll(g, s).isEmpty()).limit(2).forEach(s -> {
+            CompoundTag one = new CompoundTag();
+            one.putString("Planet", dev.primordia.core.galaxy.StarPlanets.id(s.address(), 0).dimension());
+            one.putString("Name", dev.primordia.core.galaxy.StarPlanets.name(s, 0));
+            one.putInt("Star", s.address());
+            woken.add(one);
+        });
+        crossing.put("Woken", woken);
+        crossing.putInt("Left", 3);
+        return t;
+    }
+
     // ---- for tests --------------------------------------------------------------------------------------------
 
     /** The nearest star to where this player is that isn't in the Home Cluster and has planets nobody can land on yet. */

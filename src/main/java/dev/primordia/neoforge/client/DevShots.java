@@ -172,6 +172,8 @@ public final class DevShots {
     static final boolean SPACE = "space".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=home}: an empire's headquarters, and the scene of each way to win it ({@link HomeShots}); also a part of the release ones. */
     static final boolean HOME = "home".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=meetings}: ships met in space, an empire's fleet and harbour, and a boarding ({@link MeetingShots}); also a part of the release ones. */
+    static final boolean MEETINGS = "meetings".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=touch}: a phone's fingers in the world and on the screens, over the phone's own line ({@link TouchShots}). */
     static final boolean TOUCH = "touch".equals(System.getProperty("primordia.shots"));
     /** Whether the game was started for any of them. Not a list of the names: every new one would have to change the same line. */
@@ -335,6 +337,10 @@ public final class DevShots {
             if (HomeShots.run(mc)) mc.stop();
             return;
         }
+        if (MEETINGS) {
+            if (MeetingShots.run(mc)) mc.stop();
+            return;
+        }
         if (BELOW) {
             BelowShots.tick(mc, tick);
             return;
@@ -476,6 +482,7 @@ public final class DevShots {
                 case 18 -> { if (FirstSpaceShots.run(mc)) releaseNext(mc); }
                 case 19 -> colony(mc, c);
                 case 20 -> { if (HomeShots.run(mc)) releaseNext(mc); }
+                case 21 -> { if (MeetingShots.run(mc)) releaseNext(mc); }
                 case 11 -> {
                     if (!ReleaseShots.shooting(mc, c, tick)) break;
                     if (System.getenv("SHOT_NEW") != null) mc.stop(); // SHOT_NEW=1: what is new, and nothing else
@@ -954,7 +961,7 @@ public final class DevShots {
 
     private static int releasePart;
     /** The release scene's parts in the order they run: the Tide Pool, the Journal, the vehicles, ranged parts, the working rooms, the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = {14, 16, 12, 17, 11, 10, 7, 0, 1, 18, 19, 20, 2, 3, 4, 5, 6, 13, 9, 15, 8};
+    private static final int[] RELEASE_ORDER = {14, 16, 12, 17, 11, 10, 7, 0, 1, 18, 19, 20, 21, 2, 3, 4, 5, 6, 13, 9, 15, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {
@@ -2827,7 +2834,7 @@ public final class DevShots {
     }
 
     /** Puts the mouse at a spot of the window, as shares of its width and height, without a real one. */
-    private static void point(Minecraft mc, double x, double y) {
+    static void point(Minecraft mc, double x, double y) {
         net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.client.MouseHandler.class, mc.mouseHandler, x * mc.getWindow().getScreenWidth(), "xpos");
         net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.client.MouseHandler.class, mc.mouseHandler, y * mc.getWindow().getScreenHeight(), "ypos");
     }

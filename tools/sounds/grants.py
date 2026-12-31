@@ -1,7 +1,7 @@
 """An apex's move becomes yours: one piece of ten seconds for each of the two ways, timed to core/moment/GrantBeats.java.
 
 It bows or lies still (0 s), its light goes over to you (2.6 s), and you do as it does (5.6 s). Every apex keeps the voice and the
-blows it has in its fight, and has one instrument of its own under them: wet wood, clay, stone or a ship's bell. Befriended is a
+blows it has in its fight, and has one instrument of its own under them: wet wood, clay, stone, a ship's bell, ice, bones. Befriended is a
 major chord that opens; defeated is a drum and an open fifth, with its voice coming back from far away.
 """
 import numpy as np
@@ -18,16 +18,79 @@ BODIES = {
     "ravager": (82.4, [(1, 1), (2.3, 0.45), (3.6, 0.2), (5.1, 0.08)], 0.7, 2200),
     "scree": (98.0, [(1, 1), (2.76, 0.5), (5.4, 0.25), (8.9, 0.1)], 1.1, 5200),
     "wreck": (110.0, [(0.5, 0.35), (1, 1), (1.2, 0.5), (2, 0.6), (2.74, 0.3), (4.1, 0.15)], 2.6, 4200),
+    "mantis": (98.0, [(1, 1), (2, 0.35), (3, 0.5), (5, 0.2), (7, 0.1)], 0.9, 6000),  # straw pipes
+    "hart": (87.3, [(1, 1), (2, 0.55), (4, 0.25), (6.1, 0.1)], 1.0, 3000),  # hollow oak
+    "sun": (92.5, [(1, 1), (1.5, 0.3), (2, 0.6), (3, 0.4), (4, 0.25), (5, 0.15)], 1.6, 4200),  # a gong of brass
+    "dune": (82.4, [(1, 1), (2.1, 0.5), (3.3, 0.35), (4.7, 0.2), (6.6, 0.1)], 0.6, 4600),  # a dry gourd
+    "colossus": (69.3, [(1, 1), (2.76, 0.4), (5.4, 0.35), (8.9, 0.22), (13.3, 0.1)], 2.2, 7000),  # ice
+    "stalker": (103.8, [(1, 1), (3.9, 0.4), (2, 0.25), (9.8, 0.08)], 0.7, 3600),  # bamboo
+    "bellow": (73.4, [(1, 1), (2, 0.25), (2.95, 0.3), (6.2, 0.12)], 2.4, 2400),  # drops in a cave
+    "elder": (92.5, [(1, 1), (2, 0.5), (3.01, 0.2), (4.2, 0.2)], 2.0, 3400),  # a conch and water
+    "ribwalker": (77.8, [(0.5, 0.3), (1, 1), (1.19, 0.45), (2.4, 0.35), (3.8, 0.2)], 1.4, 3000),  # bones
 }
+def thud(r, f=44, sec=1.5):
+    """Something very heavy comes down."""
+    n = n_of(sec)
+    t = np.arange(n) / SR
+    y = np.sin(2 * np.pi * np.cumsum(f + f * np.exp(-t * 18)) / SR) * hit(n, 0.003, sec)
+    return norm(y + band(r.standard_normal(n), 60, 900) * hit(n, 0.004, 0.6) * 0.9, 1)
+
+
+def click(r):
+    """Three clicks, and each comes back off the rock."""
+    n = n_of(0.06)
+    one = norm(band(r.standard_normal(n), 1800, 7000) * hit(n, 0.0004, 0.03), 1)
+    lit = [(ring([(f, 1), (f * 2.01, 0.3)], 1.2, 0.9), 0.3 + 0.17 * i, 0.14) for i, f in enumerate((880, 1174.7, 987.8, 1318.5, 1760, 1480))]
+    return mix(*[(one, 0.05 + 0.25 * i, 0.9 - 0.15 * i) for i in range(3)], *[(far(r, one, 5200, 1.2, 0.8), 0.12 + 0.25 * i, 0.6) for i in range(3)], *lit)
+
+
+def felled(r):
+    """An axe's blow, the long creak, and the whole tree on the ground."""
+    n = n_of(1.0)
+    snaps = np.zeros(n)
+    for at in np.sort(r.uniform(0, 1, 34) ** 0.7):
+        i, m = int(at * (n - 400)), 400
+        snaps[i:i + m] += r.uniform(0.3, 1) * r.standard_normal(m) * hit(m, 0.0005, 0.007)
+    leaves = band(r.standard_normal(n_of(1.4)), 1500, 8000) * hit(n_of(1.4), 0.05, 1.1)
+    return mix((norm(beasts.hart_heavy(r), 1)[:n_of(0.5)] * swell(n_of(0.5), 0.001, 0.2), 0, 0.7), (norm(band(snaps, 250, 3800), 1), 0.2, 0.5), (thud(r), 1.25, 1.0), (norm(leaves, 1), 1.22, 0.4))
+
+
+def snuffed(r):
+    """The dark comes down, and six flames go out in it."""
+    n = n_of(0.3)
+    outs = [(norm(band(r.standard_normal(n), 900, 5200) * hit(n, 0.008, 0.22), 1), 0.45 + 0.25 * i, 0.32) for i in range(6)]
+    return mix((norm(beasts.bellow_dark(r), 1), 0, 0.8), *outs)
+
+
+def many_hands(r):
+    return mix(*[(norm(beasts.ribwalker_grasp(r), 1), 0.15 * i, 0.8 - 0.15 * i) for i in range(3)])
+
+
+def three_cuts(r):
+    return mix(*[(norm(beasts.mantis_scythe(r), 1), 0.25 * i, 0.7 + 0.1 * i) for i in range(3)])
+
+
 # The blow it teaches, by (befriended, defeated): what is heard as you do it, and how far before the landing it has to start.
 BLOWS = {
     "mire": ((apexes.mire_tongue, 0.05), (apexes.mire_tongue, 0.29)),
     "ravager": ((beasts.ravager_kick, 0.0), (beasts.ravager_gore, 0.12)),
     "scree": ((beasts.scree_slates, 0.0), (beasts.scree_roll, 0.1)),
     "wreck": ((beasts.wreck_anchor, 0.62), (beasts.wreck_shell, 0.33)),
+    "mantis": ((beasts.mantis_mow, 0.1), (three_cuts, 0.03)),
+    "hart": ((felled, 0.0), (beasts.hart_toss, 0.0)),
+    "sun": ((beasts.sun_pounce, 0.0), (beasts.sun_fire, 0.0)),
+    "dune": ((beasts.dune_clamp, 0.06), (beasts.dune_sting, 0.0)),
+    "colossus": ((apexes.colossus_avalanche, 0.0), (apexes.colossus_boulder, 0.6)),
+    "stalker": ((apexes.stalker_snare, 0.05), (apexes.stalker_drop, 0.26)),
+    "bellow": ((click, 0.0), (snuffed, 0.0)),
+    "elder": ((beasts.elder_bubbles, 0.1), (beasts.elder_surge, 0.0)),
+    "ribwalker": ((beasts.ribwalker_grasp, 0.05), (many_hands, 0.15)),
 }
 SAYS = {"mire": (lambda r, k=1.0: apexes.croak(r, 1.1, [(0, 54 * k), (0.5, 74 * k), (1, 50 * k)], rate=[(0, 15), (1, 9)], amp=[(0, 0.4), (0.5, 1), (1, 0.5)], wet=0.6), apexes.mire_roar), "ravager": (beasts.ravager_idle, beasts.ravager_roar),
-        "scree": (beasts.scree_idle, beasts.scree_roar), "wreck": (beasts.wreck_idle, beasts.wreck_roar)}
+        "scree": (beasts.scree_idle, beasts.scree_roar), "wreck": (beasts.wreck_idle, beasts.wreck_roar),
+        "mantis": (beasts.mantis_idle, beasts.mantis_roar), "hart": (beasts.hart_idle, beasts.hart_roar), "sun": (beasts.sun_idle, beasts.sun_roar), "dune": (beasts.dune_idle, beasts.dune_roar),
+        "colossus": (beasts.colossus_idle, apexes.colossus_roar), "stalker": (beasts.stalker_idle, apexes.stalker_roar), "bellow": (beasts.bellow_idle, beasts.bellow_roar),
+        "elder": (beasts.elder_idle, beasts.elder_roar), "ribwalker": (beasts.ribwalker_idle, beasts.ribwalker_roar)}
 MAJOR = (1, 9 / 8, 5 / 4, 3 / 2, 5 / 3)
 OPEN = (1, 9 / 8, 4 / 3, 3 / 2, 16 / 9)
 

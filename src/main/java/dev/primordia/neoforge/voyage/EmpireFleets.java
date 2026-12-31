@@ -502,9 +502,8 @@ public final class EmpireFleets {
         List<SystemLayout.Body> all = Deep.bodies(server, star), planets = all.stream().filter(SystemLayout.Body::planet).toList();
         return FleetRules.merchant(SystemLayout.seed(star), planets.size(), WorldClock.now(server) + ahead).map(l -> {
             SystemLayout.Body a = planets.get(l.from()), b = planets.get(l.to());
-            // It climbs over the middle of the system, clear of the sun.
-            double over = Math.sin(Math.PI * l.along()) * all.get(0).radius() * 1.8 + Math.max(a.radius(), b.radius());
-            return new Vec3(a.x() + (b.x() - a.x()) * l.along(), a.y() + (b.y() - a.y()) * l.along() + over, a.z() + (b.z() - a.z()) * l.along());
+            double[] at = FleetRules.way(all.get(0).x(), all.get(0).z(), new double[]{a.x(), a.y() + a.radius(), a.z()}, new double[]{b.x(), b.y() + b.radius(), b.z()}, l.along());
+            return new Vec3(at[0], at[1], at[2]);
         });
     }
 

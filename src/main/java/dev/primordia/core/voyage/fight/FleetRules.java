@@ -66,6 +66,20 @@ public final class FleetRules {
     /** Ticks a merchant takes from one planet to the next, and waits before it leaves again. */
     public static final long LEG_TICKS = 6000, WAIT_TICKS = 1200;
 
+    /** How far a ship on its way climbs over the planets it passes, and the highest it may be: well inside where pilots are turned back. */
+    private static final double CLIMB = 200, HIGHEST = dev.primordia.core.galaxy.SystemLayout.HEIGHT - 20;
+
+    /**
+     * Where a ship is on its way through a system: round the sun, the shorter side, from one place to another, {@code along} the way (0 to 1).
+     * It is never nearer the sun than the nearer of the two, and never above or below where a pilot can follow.
+     */
+    public static double[] way(double sunX, double sunZ, double[] from, double[] to, double along) {
+        double ax = from[0] - sunX, az = from[2] - sunZ, bx = to[0] - sunX, bz = to[2] - sunZ;
+        double a = Math.atan2(az, ax), turn = Math.IEEEremainder(Math.atan2(bz, bx) - a, 2 * Math.PI);
+        double r = Math.hypot(ax, az) * (1 - along) + Math.hypot(bx, bz) * along, y = from[1] * (1 - along) + to[1] * along + CLIMB * Math.sin(Math.PI * along);
+        return new double[]{sunX + Math.cos(a + turn * along) * r, Math.max(-HIGHEST, Math.min(HIGHEST, y)), sunZ + Math.sin(a + turn * along) * r};
+    }
+
     /** Where a merchant is on its rounds: from the planet at place {@code from} to the one at {@code to}, {@code along} the way (0 to 1). */
     public record Leg(int from, int to, double along) {}
 

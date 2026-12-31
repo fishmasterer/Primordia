@@ -102,4 +102,29 @@ public final class GrantGameTests {
             Arenas.leave(a);
         }).thenSucceed();
     }
+
+    /** The Nether's apex has no arena: two who befriend it are stood before it where it lives, and nothing hurts them until it is over. */
+    @GameTest(template = "floor", batch = "grantNether", timeoutTicks = 600)
+    public static void aGrantWithoutAnArena(GameTestHelper helper) {
+        ServerPlayer a = visitor(helper, 2.5), b = visitor(helper, 6.5), c = visitor(helper, 4.5);
+        var apex = Primordia.CREATURE.get().create(helper.getLevel());
+        apex.setGenome(ApexDesigns.load(helper.getLevel(), ApexDesigns.SOUL_SAND));
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        apex.setNoAi(true);
+        apex.moveTo(helper.absoluteVec(new Vec3(4.5, 2, 1.5)));
+        helper.getLevel().addFreshEntity(apex);
+        Grants.forTestsNetherWin(a, apex, true);
+        Grants.forTestsNetherWin(b, apex, true);
+        helper.assertTrue(ApexPowers.earned(a).equals(List.of(ApexMove.GRASP)) && ApexPowers.earned(c).isEmpty(), "Its hand is theirs, and not whoever stood by");
+        helper.startSequence().thenExecuteAfter(40, () -> {
+            var s = Grants.forTestsStage(apex);
+            helper.assertTrue(s != null, "The scene begins");
+            double[][] marks = GrantBeats.marks(2);
+            helper.assertTrue(onMark(a, s, marks[0]) && onMark(b, s, marks[1]), "with both on their marks: " + a.position() + ", " + b.position() + " at " + s);
+            helper.assertTrue(!hurts(a) && !hurts(b) && hurts(c), "Nothing hurts them in it");
+        }).thenExecuteAfter(SCENE + 12, () -> {
+            helper.assertTrue(Grants.forTestsStage(apex) == null && hurts(a), "and it is over");
+            apex.discard();
+        }).thenSucceed();
+    }
 }

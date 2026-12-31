@@ -1,7 +1,7 @@
 # Apex moves
 
 Dealing with an apex teaches the player its own move: a helpful one if they befriended it, a fighting one if they defeated it. Design:
-https://claude.ai/artifact/5P7fUdDnUVUPNfJ9uXzZAA. All thirteen teach theirs, and four have a scene so far.
+https://claude.ai/artifact/5P7fUdDnUVUPNfJ9uXzZAA. All thirteen teach theirs, and each has its two scenes.
 
 - **When.** Won with the apex, at any time. Locked until the player founds (or joins) a tribe or becomes King of creatures. The server says once that all of them are ready.
 - **Which.** Worked out from `Hunts.befriended` and `Hunts.defeated`; only the ready one, the end of the shared rest and "was told" are saved (`Hunts.move`).
@@ -24,13 +24,16 @@ The scene that plays right after the win, 10 seconds long, or shorter if skipped
 
 - **Who.** Up to four of those who earned the move (there at the end, with a quarter share) are stood on marks before the apex. Anyone else in the arena stays put and sees it
   happen. One scene for everybody, not one each. Those sent home earlier earn nothing.
+- **The Nether's apex** has no arena, so its scene is held on level ground within 16 blocks of it, and only those who earned it are safe. With no such ground the move is only named above the hotbar.
+- **Clear.** Tall wheat and bushes on the stage are taken away in an arena that is won. The reef's is held under water.
+- **Seen.** A beaten apex lies across the picture, on the ground and clear of the player (`GrantBeats.lies`). `./gradlew grantSight --args="out.png hart mantis"` draws the scenes without the game and tells how much of a small, middling and large player is hidden; the tests hold every apex to it.
 - **Safe.** From the win until the scene ends nothing in the arena can be hurt (`neoforge/arena/Grants`).
 - **Three beats.** The apex gives, its light flows across and lands in you, you do the move with the apex's spirit behind you, and the card comes up.
 - **Pure parts**: `core/moment/GrantBeats` (times, camera, marks, colours, and `find`, which looks for level ground with nothing in the camera's way),
-  `core/anim/GrantPoses` (bodies), `core/fx/GrantFx` (tongue, tunnel, ore, ball, anchor, shell). **On screen**: `client/moment/GrantMoment` and `GrantLight`.
+  `core/anim/GrantPoses` (bodies), `core/fx/GrantFx` (tongue, tunnel, ore, ball, anchor, shell). The nine later apexes are in `MoreGrantPoses` and `MoreGrantFx`. **On screen**: `client/moment/GrantMoment` and `GrantLight`.
 - **Sounds**: `tools/sounds/grants.py`, one for each scene.
-- **Film it**: `FILM_OUT=<folder> ./gradlew runClient -Pshots=grants`, with lines such as `SWAMP friend`, `COAST beaten` and `quit` in `<folder>/cmd`.
+- **Film it**: `FILM_OUT=<folder> ./gradlew runClient -Pshots=grants`, with lines such as `SWAMP friend`, `NETHER beaten` and `quit` in `<folder>/cmd`.
 
 To add an apex's pair: two entries in `ApexMove`, a case in `HelpfulMoves.use` and `FightingMoves.use`, a clip in `ApexMoveClient.borrow`, words under
 `primordia.ui.apex_move.*`, and two pictures in `tools/art/make_apex_moves.py`. For its scenes: a cast in `GrantBeats`, clips in
-`GrantPoses`, props in `GrantFx` and two sounds.
+`MoreGrantPoses`, props in `MoreGrantFx`, and two sounds in `grants.py` and `events.py`.

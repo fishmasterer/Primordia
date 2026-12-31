@@ -72,6 +72,8 @@ public final class GrantMoment implements Moment {
     private final double[][] marks;
     /** Where the one stands whom this client watches: its own player, or else the first of them. */
     private final double[] mark;
+    /** Where the apex is until the power lands: x and z on the stage, and its yaw from it. */
+    private final double[] lies;
     private final double from;
     private final CreatureEntity apex, spirit;
     private final List<CreatureEntity> foes = new ArrayList<>();
@@ -91,10 +93,17 @@ public final class GrantMoment implements Moment {
         double size = dev.primordia.core.progress.StageGoals.Rank.APEX.scale;
         stage = new GrantBeats.Stage(m.x(), m.y(), m.z(), m.yaw(), GrantBeats.grown(move.body, size));
         apex = body(m.apex(), size, 0);
-        place(apex, stage.at(0, 0, 0), stage.yaw() + (friend ? 0 : -65)); // one that is dead lies across the picture
+        lies = friend ? new double[3] : GrantBeats.lies(move.body);
+        place(apex, stage.at(lies[0], 0, lies[1]), stage.yaw() + lies[2]);
         spirit = friend ? null : body(m.apex(), size * 1.2, 1);
         double[] b = GrantBeats.beside(move.body, friend);
-        if (spirit != null) place(spirit, stage.at(mark[0] + b[0], 0, mark[1] + b[1]), stage.yaw() + b[2]);
+        if (spirit != null) {
+            place(spirit, stage.at(mark[0] + b[0], 0, mark[1] + b[1]), stage.yaw() + b[2]);
+            if (spirit.getY() < stage.y()) { // a spirit doesn't go down into a hollow, where it would be missed
+                spirit.setPos(spirit.getX(), stage.y(), spirit.getZ());
+                spirit.yo = spirit.yOld = stage.y();
+            }
+        }
         for (int i = 0; i < GrantFx.foes(move.body, friend) && !m.foes().isEmpty(); i++) foes.add(body(m.foes().get(i % m.foes().size()), 1, 2 + i));
         foes();
     }
@@ -122,17 +131,8 @@ public final class GrantMoment implements Moment {
 
     private void sounds(Minecraft mc, boolean whole) {
         if (!whole) return;
-        SoundEvent s = switch (move) {
-            case LONG_TONGUE -> PrimordiaSounds.GRANT_MIRE_FRIEND.get();
-            case TONGUE_LASH -> PrimordiaSounds.GRANT_MIRE_BEATEN.get();
-            case RAM -> PrimordiaSounds.GRANT_RAVAGER_FRIEND.get();
-            case FURROW -> PrimordiaSounds.GRANT_RAVAGER_BEATEN.get();
-            case SLATES -> PrimordiaSounds.GRANT_SCREE_FRIEND.get();
-            case ROLL -> PrimordiaSounds.GRANT_SCREE_BEATEN.get();
-            case ANCHOR -> PrimordiaSounds.GRANT_WRECK_FRIEND.get();
-            case SHELL -> PrimordiaSounds.GRANT_WRECK_BEATEN.get();
-            default -> null; // no scene yet
-        };
+        String name = "grant." + move.body + (friend ? ".friend" : ".beaten");
+        SoundEvent s = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, name));
         if (s == null) return;
         piece = new SimpleSoundInstance(s.getLocation(), SoundSource.PLAYERS, 1, 1, RandomSource.create(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
         mc.getSoundManager().play(piece);
@@ -351,15 +351,15 @@ public final class GrantMoment implements Moment {
         Vec3 cam = e.getCamera().getPosition();
         var buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         double end = 1 - Ease.soft(8.9, 9.7, t), big = stage.grown();
-        GrantLight.night(buffers, GrantLight.mix(0, light.cold(), friend ? 0.1 : 0.16), GrantBeats.dim(friend, t) * Ease.soft(from, from + 0.6, t));
+        GrantLight.night(buffers, GrantLight.mix(0, light.cold(), friend ? 0.1 : 0.16), GrantBeats.dim(move.body, friend, t) * Ease.soft(from, from + 0.6, t));
         if (spirit != null && t >= GrantBeats.LANDS) spirit(buffers, cam, t, pt, end);
         GrantLight.begin(buffers, e.getCamera());
         if (t < GrantBeats.LANDS) {
-            Vec3 heart = friend ? spot(0, 1.9, 1.5, cam) : spot(0.1, 1.1, 0.6, cam);
+            Vec3 heart = friend ? spot(0, 1.9, 1.5, cam) : spot(lies[0] + 0.1, 1.1, lies[1] + 0.6, cam);
             double wakes = Ease.soft(0.7, GrantBeats.FLOWS, t), goes = 1 - 0.75 * Ease.soft(GrantBeats.LANDS - 1.2, GrantBeats.LANDS, t);
             GrantLight.glow(heart, (friend ? 2.4 : 1.9) * big * (0.7 + 0.3 * wakes), light.mid(), 0.42 * wakes * goes);
             GrantLight.glow(heart, 0.9 * big, light.hot(), 0.35 * wakes * goes);
-            for (int i = 0; i < 46; i++) rises(i, friend ? 0 : 0.1, 0.2, 1.9, t, wakes, cam);
+            for (int i = 0; i < 46; i++) rises(i, friend ? 0 : lies[0] + 0.1, 0.2, 1.9, t, wakes, cam);
             for (int c = 0; c < cast.size() && c < marks.length; c++) flows(c, heart, t, cam);
         } else blow(t, end, cam);
         GrantLight.end();
@@ -368,7 +368,7 @@ public final class GrantMoment implements Moment {
     /** Sparks that float up about the apex. */
     private void rises(int i, double x, double y, double wide, double t, double k, Vec3 cam) {
         double life = 1.6 + 1.4 * hash(i, 1), u = (t / life + hash(i, 2)) % 1, an = 6.283 * hash(i, 3), r = wide * Math.sqrt(hash(i, 4));
-        Vec3 p = spot(x + Math.cos(an) * r + 0.12 * Math.sin(t * 2 + i), y + u * 3.2, Math.sin(an) * r + 0.6, cam);
+        Vec3 p = spot(x + Math.cos(an) * r + 0.12 * Math.sin(t * 2 + i), y + u * 3.2, lies[1] + Math.sin(an) * r + 0.6, cam);
         GrantLight.spark(p, (0.05 + 0.07 * hash(i, 5)) * stage.grown(), light.hot(), i % 3 == 0 ? light.cold() : light.mid(), k * Math.sin(Math.PI * u) * 0.9);
     }
 
@@ -416,6 +416,22 @@ public final class GrantMoment implements Moment {
             GrantLight.spark(p, 0.05 + 0.07 * hash(i, 15), light.hot(), light.mid(), Math.sin(Math.PI * u) * Ease.soft(0.3, 1.2, s) * end * 0.8);
         }
         if (move == ApexMove.SLATES) for (int i = -5; i < 9; i++) GrantLight.glow(spot(x + i, 2.6 + Math.sin(i * 0.8) * 1.5, z - 4.9, cam), 1.1, light.mid(), 0.3 * end * Ease.soft(0, 0.5, s));
+        switch (move) { // what the props themselves give off
+            case FELL -> GrantLight.glow(spot(x - 0.8, 0.5, z - 1.1, cam), 0.9, light.hot(), 0.5 * end * Ease.soft(1.9, 2.4, s));
+            case PRIDE_CALL -> {
+                GrantLight.glow(spot(x - 0.1, 1.45, z - 2.1, cam), 4.2, light.mid(), 0.5 * end * Ease.soft(0, 0.4, s));
+                GrantLight.glow(spot(x - 0.1, 1.45, z - 2.1, cam), 2.1, light.hot(), 0.4 * end * Ease.soft(0, 0.4, s));
+            }
+            case GRASS_FIRE -> { for (int i = 0; i < 7; i++) GrantLight.glow(spot(x + 1.5 + 0.8 * i, 0.5, z + 0.5 - 0.1 * i, cam), 1.7, light.mid(), 0.34 * end * Ease.soft(0.1 + 0.08 * i, 0.4 + 0.08 * i, s) * (1 - 0.6 * Ease.soft(1, 3, s))); }
+            case CLAMP -> GrantLight.glow(spot(x - 0.15, 2.6, z + 0.35, cam), 1.4, light.hot(), 0.5 * end * Ease.soft(0.6, 0.9, s));
+            case STING -> GrantLight.glow(spot(x + 2.35, 0.8, z + 1.05, cam), 2, 0x9CF04A, 0.6 * end * Ease.soft(0.15, 0.25, s) * (1 - 0.7 * Ease.soft(0.6, 2, s)));
+            case VINE -> { for (int i = 0; i < 8; i++) GrantLight.glow(spot(x - 2.35, 0.9 + 0.8 * i, z - 1.4, cam), 0.6, 0xFFB0D8, 0.4 * end * Ease.soft(0.7 + 0.12 * (7 - i), 1 + 0.12 * (7 - i), s)); }
+            case SNUFF -> GrantLight.glow(spot(x, 0.8, z, cam), 1.5, light.cold(), 0.35 * end * Ease.soft(0.8, 1.6, s));
+            case BUBBLE -> GrantLight.glow(spot(x, 1.6, z, cam), 2.9, light.mid(), 0.3 * end * Ease.soft(0, 0.5, s));
+            case GRASP -> GrantLight.glow(spot(x - 2.7, 1.3, z - 1.5, cam), 2.6, light.mid(), 0.42 * end * Ease.soft(0, 0.5, s));
+            case BONE_HANDS -> { for (int i = 0; i < 3; i++) GrantLight.glow(spot(x + (i == 0 ? 2.2 : i == 1 ? 4.7 : -2.5), 1.1, z + 0.3, cam), 1.8, light.mid(), 0.42 * end * Ease.soft(0.1 + 0.15 * i, 0.4 + 0.15 * i, s)); }
+            default -> {}
+        }
         if (move == ApexMove.RAM) GrantLight.glow(spot(x, 1.4, z - 6, cam), 3, light.hot(), 0.4 * end);
         if (move == ApexMove.LONG_TONGUE) for (int i = 0; i < GrantFx.THINGS; i++) {
             double[] q = GrantFx.thing(i, t);
