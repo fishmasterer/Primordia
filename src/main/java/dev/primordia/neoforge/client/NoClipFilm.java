@@ -37,6 +37,9 @@ final class NoClipFilm {
         Minecraft mc = Minecraft.getInstance();
         int f = frame++;
         if (f == 0) {
+            var me = mc.player.getUUID();
+            var server = mc.getSingleplayerServer();
+            server.execute(() -> PartDataLoader.INSTANCE.all().keySet().forEach(id -> dev.primordia.neoforge.progress.Progression.unlockPart(server.getPlayerList().getPlayer(me), id)));
             mc.getWindow().setWindowed(1280, 720);
             mc.options.guiScale().set(3);
             mc.resizeDisplay();
@@ -55,12 +58,12 @@ final class NoClipFilm {
         LogUtils.getLogger().info("NOCLIP {} {} {} {}", shots, Math.round(x / s.width * 1000), Math.round(y / s.height * 1000), down ? 1 : 0);
         // The horns along the back to the tail and home again: off, then on.
         if (f < 110) along(s, f);
-        else if (f == 112) undo(s);
+        else if (f == 112) press(s, "Undo");
         else if (f < 130) toward(s, "No clipping", f - 113, 14);
         else if (f == 130) press(s, "No clipping");
         else if (f < 145) at(s, x, y);
         else if (f < 255) along(s, f - 145);
-        // The wings grown until something is in the way.
+        // The spikes grown until something is in the way.
         else if (f == 262) { double[] p = s.forTestsAt("primordia:spikes_back", false); if (p != null) { at(s, p[0], p[1]); click(s); } }
         else if (f > 270 && f < 300) { if (f % 2 == 0) s.mouseScrolled(x, y, 0, 1); }
         // A new part off the shelf, put down on the horns.
@@ -74,7 +77,9 @@ final class NoClipFilm {
         else if (f == 440) press(s, "overlap");
         else if (f > 465 && f < 480) toward(s, "Make room", f - 465, 14);
         else if (f == 482) press(s, "Make room");
-        else if (f == 540) { LogUtils.getLogger().info("NOCLIP done"); done = true; mc.stop(); }
+        // The smallest window: is there room for it all?
+        else if (f == 540) { mc.getWindow().setWindowed(640, 480); mc.options.guiScale().set(2); mc.resizeDisplay(); mc.setScreen(new EditorScreen(mc.player, creature(true))); }
+        else if (f == 580) { LogUtils.getLogger().info("NOCLIP done"); done = true; mc.stop(); }
     }
 
     private static double[] goal;
@@ -82,7 +87,7 @@ final class NoClipFilm {
     private static boolean on() { return dev.primordia.neoforge.PrimordiaClientConfig.NO_CLIPPING.get(); }
 
     private static Genome creature(boolean tangled) {
-        Genome g = HomeBodies.wear(DevShots.wearing("mouth_beak", "leg_fast"), "primordia:kit_home_runner", PartDataLoader.INSTANCE);
+        Genome g = HomeBodies.wear(DevShots.wearing("mouth_beak", "eyes_basic", "leg_fast"), "primordia:kit_home_runner", PartDataLoader.INSTANCE);
         for (String id : new String[]{"detail_horns", "spikes_back", "wing_feather"}) g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:" + id).orElseThrow());
         if (tangled) {
             var horns = g.parts().stream().filter(p -> p.partId().endsWith("detail_horns")).findFirst().orElseThrow();
@@ -124,8 +129,6 @@ final class NoClipFilm {
     private static void up(EditorScreen s) { s.mouseReleased(x, y, 0); down = false; }
 
     private static void click(EditorScreen s) { s.mouseClicked(x, y, 0); s.mouseReleased(x, y, 0); }
-
-    private static void undo(EditorScreen s) { s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_Z, 0, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL); }
 
     private static AbstractWidget find(EditorScreen s, String words) {
         for (var c : s.children()) if (c instanceof AbstractWidget w && w.getMessage().getString().contains(words)) return w;

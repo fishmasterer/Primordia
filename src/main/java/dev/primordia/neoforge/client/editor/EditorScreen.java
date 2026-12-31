@@ -1943,8 +1943,10 @@ public class EditorScreen extends Screen implements Slides {
 
     /** The selected part sized, turned or moved by a slider or a handle: with No clipping on, as far as there is room. */
     private void updateSelected(PartPlacement p) {
-        if (keepsClear(selected)) draft = room.with(draft, room.toward(p));
-        else draft = GenomeEdits.setPart(draft, selected, p);
+        if (keepsClear(selected)) {
+            draft = room.with(draft, room.toward(p));
+            againstUntil = room.against() == NoClip.NOTHING ? 0 : Util.getMillis() + 900;
+        } else draft = GenomeEdits.setPart(draft, selected, p);
     }
 
     // ---- no clipping ----------------------------------------------------------------------------------------
@@ -1953,6 +1955,8 @@ public class EditorScreen extends Screen implements Slides {
     /** The parts of the draft that lie in something, and until when they are pointed out. */
     private Set<Integer> tangled = Set.of();
     private long tangledShownUntil;
+    /** Until when what stopped the wheel or a slider is pointed out: there may be no press under way that shows it. */
+    private long againstUntil;
     /** How many of them the line about it was built for. */
     private int tangledShown;
     private Button tangledButton;
@@ -2016,7 +2020,10 @@ public class EditorScreen extends Screen implements Slides {
         if (!EditorRoom.on() || pen || paintSlot >= 0 || tangled.isEmpty()) return;
         tangledShown = tangled.size();
         tangledButton = Hide.button(Tidepool.tr(tangledShown == 1 ? "editor.clear.one" : "editor.clear.some", tangledShown), this::showTangled).tip(Tidepool.tr("editor.clear.some.tip"));
-        var fix = Hide.button(Tidepool.tr(room.clearing() ? "editor.clear.fixing" : "editor.clear.fix"), () -> room.untangle(draft, dressed())).tip(Tidepool.tr("editor.clear.fix.tip"));
+        var fix = Hide.button(Tidepool.tr(room.clearing() ? "editor.clear.fixing" : "editor.clear.fix"), () -> {
+            room.untangle(draft, dressed());
+            rebuildWidgets();
+        }).tip(Tidepool.tr("editor.clear.fix.tip"));
         // Left of the light and the view like the problems, over them if there are any or if there is no room for it there.
         int w = tangledButton.getWidth() + 2 + fix.getWidth(), x = Math.min((width - w) / 2, viewX - 6 - w);
         int y = problemsButton != null || x < EDGE ? shelfY - 49 : shelfY - 33;
@@ -2173,7 +2180,7 @@ public class EditorScreen extends Screen implements Slides {
             saveButton.setMessage(Component.literal(saveLabel()));
         }
         lookForTangles();
-        if (!pen && paintSlot < 0 && !confirmLeave && !mouseHeld && !(getFocused() instanceof EditBox) && (EditorRoom.on() ? tangled.size() : 0) != tangledShown) rebuildWidgets();
+        if (!pen && paintSlot < 0 && !posing && !confirmLeave && !mouseHeld && !(getFocused() instanceof EditBox) && (EditorRoom.on() ? tangled.size() : 0) != tangledShown) rebuildWidgets();
         // The problems chip follows the draft; rebuilt between presses, never in the middle of a drag or typing.
         if (!pen && paintSlot < 0 && !confirmLeave && !mouseHeld && !(getFocused() instanceof EditBox) && (problems().size() != problemsShown || !ClientState.unlocked().equals(unlockedShown) || weaponsShown != ClientWeapons.changes())) rebuildWidgets();
         // Wheel and arrow-key nudges don't rebuild the screen, so keep Undo and Redo current here.
@@ -3216,7 +3223,7 @@ public class EditorScreen extends Screen implements Slides {
                                 net.minecraft.client.renderer.MultiBufferSource buffers, PoseStack.Pose last) {
         int sel = vertebra >= 0 ? -1 : selected;
         int hov = drag == Drag.NONE ? hovered : -2;
-        int against = mouseHeld ? room.against() : NoClip.NOTHING;
+        int against = mouseHeld || Util.getMillis() < againstUntil ? room.against() : NoClip.NOTHING;
         boolean point = tangledButton != null && (tangledButton.isHovered() || Util.getMillis() < tangledShownUntil);
         if (sel < 0 && hov < 0 && !point) return;
         List<OrientedBox> boxes = new ArrayList<>();
@@ -3578,7 +3585,7 @@ public class EditorScreen extends Screen implements Slides {
             String label = snapLabel(snap.along() != null ? snap.along() : snap.around());
             g.drawString(font, label, mouseX + 8, mouseY - 4, 0xFF9FE8FF, true);
         }
-        if ((drag == Drag.PART || drag == Drag.HANDLE || drag == Drag.KNEE) && room.against() != NoClip.NOTHING) g.drawString(font, againstLabel(room.against()), mouseX + 8, mouseY - 4, 0xFFFFB08A, true);
+        if ((drag == Drag.PART || drag == Drag.HANDLE || drag == Drag.KNEE || Util.getMillis() < againstUntil) && room.against() != NoClip.NOTHING) g.drawString(font, againstLabel(room.against()), mouseX + 8, mouseY - 4, 0xFFFFB08A, true);
         if (!inPreview(mouseX, mouseY)) hovered = -2;
         if (inPreview(mouseX, mouseY) && drag == Drag.NONE) {
             int box = boxAt(mx, my);
