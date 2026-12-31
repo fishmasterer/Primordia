@@ -1133,7 +1133,7 @@ public final class JournalGuide {
                     "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
                     "Peace with the Gloam costs [money], less for each lot of spice you give them first. Nobody waits at their stars then. But your allies' ships go home, every empire thinks less of you and none will ally. Fire on them and it is over.",
                     "An empire at war with your town, or one that hates it, sends three interceptors when you reach its star. Fly out or make peace and they go. Its planets have guard ships, which leave you be unless you shoot first.",
-                    "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
+                    "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks. Once your town has lit the Kiln, empires offer bounties on Corsair captains: a flagship, with a gunship to guard it, at a star you have charted.")),
             new Page("boarding", "Boarding a ship", List.of(
                     "Shoot out a raider's engines with its shield empty and it hangs adrift. Take its terms, or board it: hold use at its door, or bring a ship with a Docking collar close, hold still for 4 seconds and walk over through your hatch.",
                     "Its crew fight you: deckhands come in ones and twos, a bulwark stands in a doorway, a marksman shoots from the far end of a room. Nobody dies. Beaten, they sit down and are out of it. A hard knock into a wall staggers them.",

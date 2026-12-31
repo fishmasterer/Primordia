@@ -261,6 +261,12 @@ public final class EmpireShips {
         return flying.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>());
     }
 
+    /** Whether this empire's ship flies with a pilot now. */
+    static boolean flies(ServerPlayer p, String empireId) {
+        AllyShip s = flying(p).get(empireId);
+        return s != null && s.isAlive() && !s.isRemoved();
+    }
+
     static void sendHome(ServerPlayer p, String empireId) {
         AllyShip s = flying(p).remove(empireId);
         if (s != null && !s.isRemoved()) s.discard();

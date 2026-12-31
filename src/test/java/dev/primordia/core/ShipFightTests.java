@@ -3,6 +3,7 @@ package dev.primordia.core;
 import com.google.gson.JsonParser;
 import dev.primordia.core.voyage.SpaceTuning;
 import dev.primordia.core.voyage.Deals;
+import dev.primordia.core.voyage.fight.Bounties;
 import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.FightModel;
 import dev.primordia.core.voyage.fight.FoeState;
@@ -45,6 +46,7 @@ public final class ShipFightTests {
         raidMix();
         placeStrength();
         stops();
+        bounties();
         peace();
         peaceWords();
         flyingPack();
@@ -379,6 +381,18 @@ public final class ShipFightTests {
             double left = FightModel.fight(new double[]{40}, new double[]{shot / 40}, FightModel.playerHull(c), dev.primordia.core.voyage.ship.Combat.capacity(FightModel.PLAYER_WARD, FightModel.playerHull(c))).hull() / FightModel.playerHull(c);
             check("running from three leaves a plain class " + c + " " + left + " of its hull", c == ShipClass.A ? left < 0.2 : c == ShipClass.B ? left < 0.6 : left < 0.8);
         }
+    }
+
+    static void bounties() {
+        java.util.Set<String> names = new java.util.HashSet<>();
+        boolean near = true;
+        for (int i = 0; i < 200; i++) {
+            names.add(Bounties.captain(i, 7));
+            near &= Bounties.pick(3, i, 1, 2) < 3 && Bounties.pick(50, i, 1, 2) < Bounties.NEAREST;
+        }
+        check("captains have names of their own, the same each time", names.size() > 60 && Bounties.captain(5, 7).equals(Bounties.captain(5, 7)));
+        check("a bounty is at one of the nearest stars", near);
+        check("a flagship party as the design has it", FightModel.BANDS.stream().anyMatch(b -> b.party().size() == Bounties.PARTY.size() && b.party().containsAll(Bounties.PARTY)));
     }
 
     static void peace() {
