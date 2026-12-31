@@ -5,6 +5,7 @@ import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.moment.CrossBeats;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.PlanetId;
@@ -23,6 +24,7 @@ import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Standing;
 import dev.primordia.neoforge.voyage.Voids;
+import dev.primordia.neoforge.voyage.VoyageMoments;
 import dev.primordia.neoforge.voyage.Voids.CorsairEntity;
 import dev.primordia.neoforge.voyage.space.Deep;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
@@ -178,6 +180,13 @@ public final class FleetGameTests {
         }).thenSucceed();
     }
 
+    /** Of the way to the Kiln a player was shown so many parts, the last this one with so many ships. */
+    private static void sees(GameTestHelper helper, net.minecraft.server.level.ServerPlayer p, int parts, CrossBeats.Part last, int ships) {
+        var all = VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == dev.primordia.core.moment.VoyageBeats.Kind.CROSSING).toList();
+        helper.assertTrue(all.size() == parts && all.get(parts - 1).level() == last.ordinal() && all.get(parts - 1).extra().getList("Ships", net.minecraft.nbt.Tag.TAG_STRING).size() == ships && !all.get(parts - 1).takesView(),
+                "Shown " + parts + ", the last " + last + " with " + ships + ": " + all.stream().map(m -> CrossBeats.Part.values()[m.level()] + " " + m.extra()).toList());
+    }
+
     /** Peace with the Gloam: cheaper for spice, allies go home, others think less of the town, nobody new allies, and a shot at them ends it. */
     @GameTest(template = "floor", batch = "fleet_peace", timeoutTicks = PATIENCE, skyAccess = true)
     public static void peaceWithTheGloam(GameTestHelper helper) {
@@ -210,8 +219,16 @@ public final class FleetGameTests {
                 stand(r, gloam, -80, Stance.WAR);
                 stand(r, friend, 80, Stance.ALLIED);
                 stand(r, other, 40, Stance.NEUTRAL);
+                // The way there: an ally that isn't flying yet is seen to come up as the drive charges, and one that is isn't drawn twice.
+                VoyageMoments.setsOut(r.p, r.ship, g.home(), star);
+                sees(helper, r.p, 1, CrossBeats.Part.FLEET, 1);
+                VoyageMoments.comesIn(r.p, r.ship, star);
+                VoyageMoments.setsOut(r.p, r.ship, star, star);
+                sees(helper, r.p, 1, CrossBeats.Part.FLEET, 1);
                 EmpireShips.forTestsSecond(r.p);
                 EmpireFleets.forTestsSecond(r.p);
+                VoyageMoments.setsOut(r.p, r.ship, g.home(), star);
+                sees(helper, r.p, 1, CrossBeats.Part.FLEET, 1);
                 helper.assertTrue(EmpireShips.forTestsFlying(r.p, friend).isPresent() && !EmpireFleets.forTestsFlight(r.p).isEmpty(), "At war an ally flies with you and interceptors rise");
 
                 // Hailed from anywhere, with a lot of spice for them.
@@ -239,8 +256,15 @@ public final class FleetGameTests {
                 helper.assertTrue(Empires.ask(server, town, other, dev.primordia.core.voyage.EmpireRules.Ask.ALLY).filter("gloam_peace"::equals).isPresent(), "Nobody new allies with it");
                 helper.assertTrue(GloamPeace.forTestsScreen(r.p).getBoolean("Peace") && !Empires.act(r.p, GloamPeace.PLACE, "war", "", true), "It can't be ended the day it was made");
 
+                // On the way the ally turns back, and the Gloam's ships look on.
+                VoyageMoments.setsOut(r.p, r.ship, g.home(), star);
+                sees(helper, r.p, 2, CrossBeats.Part.BACK, 1);
+                VoyageMoments.comesIn(r.p, r.ship, star);
+                sees(helper, r.p, 3, CrossBeats.Part.LANE, 3);
+
                 // A shot ends it at once.
                 GloamPeace.forTestsStruck(r.p, town);
+                sees(helper, r.p, 4, CrossBeats.Part.BROKEN, 0);
                 EmpireShips.forTestsSecond(r.p);
                 helper.assertTrue(!GloamPeace.forTestsAt(server, town) && EmpireShips.forTestsFlying(r.p, friend).isEmpty(), "Firing on them is war, and the ally isn't back yet");
                 helper.assertTrue(GloamPeace.forTestsPrice(server, town) == dev.primordia.core.voyage.Deals.GLOAM_PEACE, "The next peace costs the whole price");
