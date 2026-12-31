@@ -729,6 +729,10 @@ public final class JournalScenes {
                     step("Corsairs circle and shoot.", "Fight, or fly until they give up.", you(Spot.LEFT), item("minecraft:blaze_rod", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Your colony calls for help.", "Get there within 5 minutes.", you(Spot.LEFT), item("primordia:outpost_kit", Spot.MID), wild(Spot.RIGHT)),
                     step("The Gloam guard the Kiln.", "Beat their cordon or make peace.", you(Spot.LEFT), item("primordia:kiln_fire", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("boarding", List.of(
+                    step("Join collars and walk over.", "Its engines must be out.", you(Spot.LEFT), item("minecraft:iron_door", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Keep the engineer from the engines.", "Or the ship gets away.", you(Spot.LEFT), item("minecraft:redstone", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Beat the captain at the helm.", "They yield, and it is yours.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.25, Spot.ABOVE_RIGHT)))),
             new Scene("adventures", List.of(
                     step("Take one under Missions.", "Or find it by a relic.", you(Spot.LEFT), item("primordia:journal", Spot.ABOVE_MID)),
                     step("Follow the way to its site.", "The bar says what to do.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_MID), wild(Spot.RIGHT)),

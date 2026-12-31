@@ -192,6 +192,7 @@ public final class Voyage {
         Galaxies.register();
         dev.primordia.neoforge.voyage.space.Deep.register(modBus);
         dev.primordia.neoforge.voyage.headquarters.Stations.register(modBus);
+        dev.primordia.neoforge.voyage.headquarters.StationBlocks.register(modBus);
         Landings.register();
         PlanetLife.register();
         dev.primordia.neoforge.voyage.people.PlanetPeoples.register();
@@ -261,7 +262,7 @@ public final class Voyage {
     }
 
     private static void payloads(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("3");
+        var r = e.registrar("4");
         Doorways.payloads(r);
         r.playToClient(VoyagePayloads.Chart.TYPE, VoyagePayloads.Chart.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openChart(msg)));

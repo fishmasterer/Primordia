@@ -26,7 +26,7 @@ plan, and to choose where a captain stands guard.
   toward you. A narrow window leaves out the numbers and words.
 - **A nation**: a click on one of them turns the Atlas to it: only its cities, its friend, its worst enemy and the place its next move is for stay
   in the light, with a dotted way to that place. At the top right stands when the move lands: a day ahead, two with a Watchtower and three with one
-  of level 3. Below, what it does and why, and the buttons to write to its ruler or go to its target. Another click on it, on a place or on empty
+  of level 3. Below, what it does and why, and the buttons to write to its ruler or send a hero to help its target. Another click on it, on a place or on empty
   land goes back. The server tells of it only when asked (`AtlasNations`), and never of a move that isn't announced.
 - **Who is winning**: a city's name has a bar with the way that is furthest along, in that way's colour, and a flag in the colour of
   whoever leads it (`docs/city-bars.md`). All three are told beside the city, also at one you hold.

@@ -1,7 +1,14 @@
 {
     DataVersion: 1,
+    Kept: 1b,
     Moods: {
         "3f0c1b52-7a60-3d7e-9a55-0d6b1f3c2e41": 46.8d,
         "8d2e4c10-15b9-3c04-8f21-6b7a90c5d3f2": 68.0d
+    },
+    Old: {
+        "3f0c1b52-7a60-3d7e-9a55-0d6b1f3c2e41": {Dawns: 2, Rate: 84}
+    },
+    Swaps: {
+        "3f0c1b52-7a60-3d7e-9a55-0d6b1f3c2e41": 3
     }
 }
