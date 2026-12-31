@@ -86,7 +86,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.EnumValue<dev.primordia.core.tribe.RivalRaidRules.Level> TRIBE_RAID_LEVEL;
     public static final ModConfigSpec.EnumValue<dev.primordia.core.wild.events.RainStormRules.Setting> WILD_EVENTS_WEATHER;
 
-    public static final ModConfigSpec.BooleanValue TOWN_ANTHEMS;
+    public static final ModConfigSpec.BooleanValue TOWN_ANTHEMS, POSTCARDS;
     public static final ModConfigSpec.BooleanValue CITY_MISSIONS;
     public static final ModConfigSpec.BooleanValue TOWN_SCENES, TOWN_NEWCOMERS;
     public static final ModConfigSpec.IntValue TOWN_NEWCOMERS_MOST;
@@ -188,6 +188,8 @@ public final class PrimordiaConfig {
         TOWN_NEWCOMERS_MOST = b.comment("Nobody else comes once a town has this many citizens. Lower it if a big town runs slowly.").defineInRange("townNewcomersMost", 200, 0, 500);
         TOWN_ANTHEMS = b.comment("Towns can write a tune of their own, which plays when the bell rings, a festival opens or a member comes home, and rival cities have theirs.",
                 "Off: none are played or written, and those written are kept.").define("townAnthems", true);
+        POSTCARDS = b.comment("Players can turn a picture of their creature into a postcard, for a paper and at most one a minute. Each is a map of its own in the world's data.",
+                "Off: no more can be made, and those there are stay.").define("postcards", true);
         CITY_MISSIONS = b.comment("Rival cities ask towns for deliveries, an escort, a festival or a war on a third city, and unhappy citizens ask for what they miss.",
                 "Off: nothing new is asked, and missions already taken on wait until it is on again.").define("cityMissions", true);
         TOWN_SCENES = b.comment("Citizens with nothing to do act out small scenes that show how a town, a camp or a city is doing. Off: they only go about their day.").define("townScenes", true);

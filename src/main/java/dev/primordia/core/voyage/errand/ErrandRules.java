@@ -41,6 +41,49 @@ public final class ErrandRules {
     /** How near a pilot must be to hail a ship, in blocks. */
     public static final double HAIL = 96;
 
+    /** Ticks a freighter waits for an escort it was promised, before it goes alone: a day. */
+    public static final long WAITS = 24000;
+    /** What seeing one in safely, and answering a call for help from another star, pay, and what they add to the meter. */
+    public static final int ESCORT_PAY = 900, RESCUE_PAY = 900, JOB_STANDING = 6;
+    /** Seconds a ship that called a pilot from another star holds out for them. */
+    public static final int CALLED_HOLDS_OUT = 600;
+    /** One look in this many ({@link #LOOK}) may bring a pilot a call from another star, if they have had none that day. */
+    public static final int CALLS = 4;
+
+    /** Which ships may call a pilot, as the pilot set it. */
+    public enum Radio {
+        /** Any ship that passes. */
+        ALL,
+        /** Ships in trouble, and allies. */
+        HELP,
+        /** Only those of a job the pilot's town has open. */
+        MINE;
+
+        public boolean hears(boolean trouble, boolean ally, boolean mine) {
+            return mine || this == ALL || this == HELP && (trouble || ally);
+        }
+    }
+
+    /** Whether a trip can still be flown with somebody: it is on its way out from the star it loaded at. */
+    public static boolean joinable(Errand e, long clock) {
+        return leg(e, clock).filter(Leg::leaving).isPresent();
+    }
+
+    /** What a job about a trip names: the star it is about, then the trip. */
+    public static String target(int star, long errand) {
+        return star + "#" + errand;
+    }
+
+    /** The trip a job's target names, if it names one. */
+    public static Optional<Long> trip(String target) {
+        int cut = target.indexOf('#');
+        try {
+            return cut < 0 ? Optional.empty() : Optional.of(Long.parseLong(target.substring(cut + 1)));
+        } catch (NumberFormatException no) {
+            return Optional.empty();
+        }
+    }
+
     /** Where a trip is: at which star, whether it is leaving it, and how far along ({@code along}, 0 to 1). */
     public record Leg(int star, boolean leaving, double along) {}
 

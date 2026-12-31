@@ -71,7 +71,9 @@ final class EarlyTests {
         return Optional.ofNullable(switch (id) {
             case "hatching" -> hatching(p);
             case "tide_pool" -> tidePool(p);
-            case "editor" -> then(nest(p), () -> {
+            case "pool_finds" -> then(tidePool(p), () -> finds(p));
+            case "editor", "editor_play" -> then(nest(p), () -> {
+                if (id.equals("editor_play")) give(p, Items.PAPER, 8);
                 EvolutionData d = Evolution.get(p);
                 for (String part : PartDataLoader.INSTANCE.all().keySet()) d = d.unlock(part);
                 Evolution.set(p, d.addDna(1000));
@@ -200,6 +202,12 @@ final class EarlyTests {
             for (int want = badge.next(now) - short_; now < want; now++) Journals.tally(p, tally);
         }
         return short_ > 0 ? "You are one short of three badges" : "Three badges reach their next tier in a few seconds";
+    }
+
+    static String finds(ServerPlayer p) {
+        if (!Stages.isSpawnling(p)) return NO + "only a Spawnling can open them";
+        dev.primordia.neoforge.tidepool.PoolFind.showAll(p);
+        return "A lump of food, eggs and ice are in the water before you";
     }
 
     /** Three wild creatures of one kind beside a player, in the open if there is any near. */

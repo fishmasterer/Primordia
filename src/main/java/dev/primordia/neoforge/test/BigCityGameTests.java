@@ -627,10 +627,13 @@ public final class BigCityGameTests {
         stand(p, front.apply(9, 2));
         Storm.forTestsBreak(level, id, 20);
         for (int i = 0; i < 16; i++) Sieges.forTestsStep(server, id, false);
-        for (int i = 0; i < 400 && !Storm.forTestsHall(id) && Sieges.on(server, id).isPresent(); i++) {
+        for (int i = 0; i < 400 && !Storm.atHallDoors(id) && Sieges.on(server, id).isPresent(); i++) {
             SiegeGameTests.down(p, id);
             Sieges.forTestsStep(server, id, false);
         }
+        helper.assertTrue(Storm.atHallDoors(id) && !Storm.forTestsHall(id), "The walls are won, and the doors of its Hall still stand");
+        Storm.forTestsDoorstep(level, id, true);
+        for (int i = 0; i < 3 && !Storm.forTestsHall(id); i++) Sieges.forTestsStep(server, id, false);
         helper.assertTrue(Storm.forTestsHall(id), "The walls are won, and the hall is next: " + Storm.forTestsRan(id)[0] + " ran");
         for (int i = 0; i < 11; i++) Sieges.forTestsStep(server, id, false);
         RivalCity now = RivalCityData.get(server).get(id).orElseThrow();

@@ -628,8 +628,16 @@ one it isn't at war with. Every number is a first value for playtests.
   new captain, two later. The freighter waits where it is. Beaten, its empire feels `ship_helped` for every town there,
   and the nearest pilot gets a lot. With no pilot near for 3 minutes, half of them get away and half are lost. Not
   helping costs nothing. Never on Peaceful.
+- **Escort one** (`ESCORT` with `star#trip` for a target; `Errands.asks`, a `Jobs.source`). One of an empire's freighters at a time asks for
+  company: on its board, or hailed on its way out from its star, if your drive reaches where it is going. It waits up to a day. Within 96
+  blocks it comes alongside and flies as any escort does (`Escorts`), with one Corsair on the way for a new captain and two later. Seen in,
+  its load lands at once. Lost, its post goes short and the empire remembers a `job_failed`. Leave it, and it goes on alone. 900, +6.
+- **Rescue one** (`DISTRESS`, `star#trip`). Now and then, once a day at most, a freighter at a star within your drive's jump calls: raiders
+  are on it, and it holds out 10 minutes. The job opens if the board has room, and helping counts without it too. 900, +6, beside the thanks above.
+- A job goes without a word against you when its freighter lands, leaves or is lost before you came.
 - **Not a nuisance:** a ship calls a pilot once a visit to a star, in one line of chat, never in a fight and never from
-  an empire that is after them.
+  an empire that is after them. The client's `shipRadio` narrows it: `ALL`, `HELP` (ships in trouble, and allies) or `MINE` (only those of a
+  job your town has open).
 
 ### Taking a star by war
 

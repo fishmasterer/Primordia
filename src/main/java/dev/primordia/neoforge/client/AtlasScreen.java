@@ -608,7 +608,7 @@ public class AtlasScreen extends Screen implements Slides {
     /** How open a way is and why, in a line under its name. */
     private String why(Bar b, Doors d) {
         return switch (b) {
-            case FORCE -> Tidepool.tr("atlas.way.force.why", d.defenders(), d.army());
+            case FORCE -> d.machines() > 0 ? Tidepool.tr("atlas.way.force.why.machines", d.defenders(), d.soldiers(), d.machines()) : Tidepool.tr("atlas.way.force.why", d.defenders(), d.soldiers());
             case SWAY -> Tidepool.tr("atlas.way.sway.why", Tidepool.tr("town.mood.band." + TownMood.band(d.mood()).id()), d.lit(), TownMood.PIPS);
             case TRADE -> Tidepool.tr("atlas.way.trade.why", place.leader(), Tidepool.bandName(d.standing()));
         };

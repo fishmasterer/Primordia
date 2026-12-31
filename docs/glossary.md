@@ -230,6 +230,12 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
 | Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
 | Starter | A whole vehicle or ship to begin from | preset, template |
+| Pinned | Somebody on foot who keeps down in cover because a machine aims at them: nothing it throws reaches them, and they neither shoot nor hold the line | suppressed, stunned |
+| Boarded | A vehicle in a siege that enemies on foot have climbed on: they strike its crew and then wreck its wheels | hijacked, captured |
+| Escorted | A vehicle in a siege with at least 4 of its own on foot close beside it, which nobody boards | guarded, covered |
+| Machine | A war vehicle or siege engine in a siege, as orders and the city's card count it | war machine, unit |
+| Unload (order) | To have whoever rides a machine get out where it is | disembark, deploy |
+| The Hall's doors | What is left to break once a city's walls are won | keep gate, final gate |
 | Harbour | The water outside one gate of a walled city, with a chain across it in a siege | port, dock |
 | Balloon; Plane | The two vehicles of the air: one with a gas bag, which hovers, and one with wings, which needs a run to take off | airship, blimp, aircraft |
 | Sails set; Furled | How far a boat's sails are out, in 4 steps, and all of them taken in | throttle, gear, sail state |
