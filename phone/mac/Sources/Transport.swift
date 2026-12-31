@@ -29,6 +29,8 @@ final class WebRTCTransport: Transport {
     private let pc: Int32
     private var video: Int32 = -1, audio: Int32 = -1, channel: Int32 = -1, beat: Int32 = -1
     private var closed = false
+    private let atOnce: Bool
+    private static let delayID: UInt8 = 6 // of the header that says so
     private var offerReady: ((String?) -> Void)?
 
     // The library calls back on its own threads with plain ids, so objects are looked up here.
@@ -43,7 +45,10 @@ final class WebRTCTransport: Transport {
     }
 
     /// `beats`: only for a page that knows them, an older one would take their channel for the one with the messages.
-    init?(bindAddress: String, beats: Bool) {
+    /// `atOnce`: the phone is told with every picture to show it as soon as it is there. Asking the browser for the smallest buffer still leaves it one, against
+    /// pictures that come unevenly, and the farther away the phone the bigger it is. Not for Safari, which can freeze the picture then.
+    init?(bindAddress: String, beats: Bool, atOnce: Bool = false) {
+        self.atOnce = atOnce
         let id: Int32 = bindAddress.withCString { addr in
             var c = rtcConfiguration(); c.bindAddress = addr; c.disableAutoNegotiation = true; c.mtu = 1280
             c.portRangeBegin = 47820; c.portRangeEnd = 47839 // UDP; a small fixed range, so that a Tailscale rule for guests can name it
@@ -99,6 +104,7 @@ final class WebRTCTransport: Transport {
             var i = rtcPacketizerInit(); i.ssrc = ssrc; i.cname = n; i.payloadType = payload; i.clockRate = clock
             i.maxFragmentSize = 1100 // leaves room for headers inside Tailscale's 1280-byte packets
             i.nalSeparator = RTC_NAL_SEPARATOR_LENGTH
+            if atOnce, clock == 90000 { i.playoutDelayId = Self.delayID } // least 0, most 0
             _ = set(tr, &i)
         }
     }
@@ -112,7 +118,9 @@ final class WebRTCTransport: Transport {
         var b = [CChar](repeating: 0, count: 16384)
         let n = rtcGetLocalDescription(pc, &b, 16384)
         let cb = offerReady; offerReady = nil
-        cb?(n > 0 ? String(cString: b) : nil)
+        var s = String(cString: b)
+        if atOnce, let v = s.range(of: "a=mid:video\r\n") { s.insert(contentsOf: "a=extmap:\(Self.delayID) http://www.webrtc.org/experiments/rtp-hdrext/playout-delay\r\n", at: v.upperBound) }
+        cb?(n > 0 ? s : nil)
     }
     func accept(answer: String) -> Bool { rtcSetRemoteDescription(pc, answer, "answer") >= 0 }
 

@@ -23,11 +23,11 @@ final class Session {
     // Counted on several queues, reported once a second.
     private let lock = NSLock()
     private var nCaptured = 0, nSent = 0, bytes = 0, encodeMs = 0.0, nAudio = 0, estimate = 0
-    private var calm = 0
+    private var pace = Pace()
     private var backlog = Backlog(), beats: Timer?, held = false, nHeld = 0 // held: under the lock
 
-    init?(bindAddress: String, beats: Bool, standIn: StandInWindow, synthetic: Bool, game: Game?) {
-        guard let t = WebRTCTransport(bindAddress: bindAddress, beats: beats) else { return nil }
+    init?(bindAddress: String, beats: Bool, atOnce: Bool, standIn: StandInWindow, synthetic: Bool, game: Game?) {
+        guard let t = WebRTCTransport(bindAddress: bindAddress, beats: beats, atOnce: atOnce) else { return nil }
         bridge = Bridge(port: game?.bridgePort ?? Bridge.solo)
         transport = t; self.standIn = standIn; self.synthetic = synthetic; self.game = game
         t.onOpen = { [weak self] in DispatchQueue.main.async { self?.opened() } }
@@ -78,7 +78,7 @@ final class Session {
         // A hiccup only costs a few pictures. A longer one tells what the link can carry.
         let long = backlog.length(at: now), was = video.bitrate, part = backlog.share ?? 0.5
         if long > 0.25, part < 0.9 {
-            calm = 0; video.setBitrate(max(floor, min(was, Int(Double(was) * 0.8 * part))))
+            pace.cut(); video.setBitrate(max(floor, min(was, Int(Double(was) * 0.8 * part))))
             if choice == "auto" || choice == "sharp" { var l = level; while video.bitrate < least(l), let b = l.below { l = b }; if l != level { use(l, keep: true) } }
         }
         if long > 0.25 { log(String(format: "picture held for %.0f ms, %.0f%% got through, usual %.0f ms, target %d", long * 1000, part * 100, backlog.usual * 1000, video.bitrate / 1000)) }
@@ -106,7 +106,7 @@ final class Session {
             hidden = m["on"] as? Bool == true ? hidden ?? Date() : nil; bridge.away = hidden != nil
         case "ping":
             send(["t": "pong", "c": num("c") ?? 0, "s": Date().timeIntervalSince1970 * 1000])
-            if let r = num("rtt"), let b = num("best"), let l = num("lost"), let n = num("received") { adapt(rtt: r, best: b, lost: l, received: n, fps: num("fps") ?? 0) }
+            if let r = num("rtt"), let l = num("lost"), let n = num("received") { adapt(rtt: r, lost: l, received: n, fps: num("fps") ?? 0) }
         case "tap":
             guard fenced == .fine, let x = num("x"), let y = num("y"), var g = target else { return }
             if let f = Target.currentFrame(g.id) { g.frame = f }
@@ -169,18 +169,14 @@ final class Session {
         let now = CMClockGetTime(CMClockGetHostTimeClock())
         if (now - lastSent).seconds > 0.1 { lastSent = now; video.encode(px, now) }
     }
-    /// Once a second, from the phone's ping: slow down when the link shows strain (replies getting slower, or lost packets),
-    /// otherwise climb back. The browser's own estimate only follows what we send, so by itself it would drag a calm picture down.
-    private func adapt(rtt: Double, best: Double, lost: Double, received: Double, fps: Double) {
-        // A phone's radio naps while the picture stands still, and its replies are late then. That says nothing about the link.
-        let strained = backlog.held || lost > max(3, received * 0.02) || rtt > max(best, backlog.usual.isFinite ? backlog.usual * 1000 : 0) + 100 && (received > 30 || sentLast > 20)
+    /// Once a second, from the phone's ping. The browser's own estimate only follows what we send, so by itself it would drag a calm picture down.
+    private func adapt(rtt: Double, lost: Double, received: Double, fps: Double) {
         lock.lock(); let est = estimate; lock.unlock()
-        var b = video.bitrate
-        if strained { b = min(b * 3 / 4, est > 0 ? est : b); calm = 0 } else { calm += 1; if calm > 2 { b = b * 11 / 10 } }
-        b = min(max(b, floor), level.most)
-        if strained { log(String(format: "link strained: rtt=%.0f best=%.0f lost=%.0f of %.0f, target %d", rtt, best, lost, received, b / 1000)) }
+        let stuck = backlog.held && backlog.length(at: Self.clock) > 0.5
+        let b = pace.next(rtt: rtt, lost: lost, received: received, flowing: received > 30 || sentLast > 20, stuck: stuck, estimate: est, rate: video.bitrate, floor: floor, top: level.most, at: Self.clock)
+        if pace.strained || pace.why == "late anyway" && b > video.bitrate { log(String(format: "link strained (%@): rtt=%.0f usual=%.0f up to %.0f lost=%.0f of %.0f, target %d", pace.why, rtt, pace.usual, pace.most, lost, received, b / 1000)) }
         if b != video.bitrate { video.setBitrate(b) }
-        if choice == "auto" || choice == "sharp", source != nil { chooseLevel(strained: strained, fps: fps) }
+        if choice == "auto" || choice == "sharp", source != nil { chooseLevel(strained: pace.strained, fps: fps) }
     }
     /// Auto: a step softer when the link or the phone cannot keep up for a few seconds, a step sharper after a calm while.
     /// Sharp does the same, but holds on for longer: a small whole picture beats a big one in blocks.

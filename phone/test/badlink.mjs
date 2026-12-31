@@ -2,17 +2,18 @@
 // Page and offer pass through; the offer's address is changed so that picture, sound and touches pass through here too, and nothing around it.
 // Change it while it runs: curl 'http://127.0.0.1:8799/link?down=1500&up=500&delay=40&jitter=10&loss=2&cut=0&hold=2000'
 //   down, up: kbit/s, 0 for no limit. delay, jitter: ms each way. loss: percent. cut=1: nothing gets through.
+//   spike: every eight seconds or so, one way, everything comes up to this many ms later for a moment, as over a relay far away.
 //   hold: how many ms of data wait in the queue before the rest is lost, as in a phone network's own buffer. keep=1: a cut keeps the packets for later.
 // Run: node badlink.mjs [port] [address of the app]
 import { createSocket } from 'node:dgram';
 import { createServer } from 'node:http';
 const [port = '8799', to = 'http://127.0.0.1:8788'] = process.argv.slice(2);
-const link = { down: 0, up: 0, delay: 0, jitter: 0, loss: 0, cut: 0, hold: 2000, keep: 0 }, count = { down: 0, up: 0, lost: 0, full: 0 };
+const link = { down: 0, up: 0, delay: 0, jitter: 0, loss: 0, cut: 0, hold: 2000, keep: 0, spike: 0 }, count = { down: 0, up: 0, lost: 0, full: 0 };
 const lines = [];
 
 /** One direction: a queue that empties at the link's speed. */
 function line(way) {
-  let free = 0, last = 0; const kept = [];
+  let free = 0, last = 0, next = 0; const kept = [];
   const put = (send, size) => {
     const now = performance.now(), rate = link[way];
     if (link.cut) { if (link.keep && kept.length < 4000) kept.push([send, size]); else count.lost++; return; }
@@ -21,6 +22,7 @@ function line(way) {
     if (rate && wait > link.hold) { count.full++; return; }
     free = start + (rate ? size * 8 / rate : 0);
     last = Math.max(last, free + link.delay + Math.random() * link.jitter); // late, but in order
+    if (link.spike && now > next) { if (next) last += link.spike * (0.3 + 0.7 * Math.random()); next = now + 4000 + Math.random() * 8000; }
     count[way] += size; setTimeout(send, last - now);
   };
   lines.push(() => { while (kept.length) put(...kept.shift()); });
@@ -61,6 +63,7 @@ createServer(async (q, r) => {
   const parts = []; for await (const c of q) parts.push(c);
   try {
     let body = Buffer.concat(parts);
+    if (u.pathname === '/api/offer' && process.env.ATONCE === '0') body = JSON.stringify({ ...JSON.parse(body), atOnce: false }); // to compare
     if (u.pathname === '/api/answer') body = await change(u.pathname, body.toString());
     const a = await fetch(to + q.url, { method: q.method, headers: { 'Content-Type': q.headers['content-type'] || 'text/plain' }, body: q.method === 'GET' ? undefined : body });
     const type = a.headers.get('content-type') || '';

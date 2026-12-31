@@ -199,7 +199,7 @@ node --experimental-websocket phone/test/shots.mjs design picture-of-the-game.pn
 phone/test/players.sh
 ```
 
-`badlink.sh` shows the picture on a bad connection: suddenly slow, gone for four seconds, losing packets, and far away. No game and no permissions are needed, only `build.sh --blind` first. It will not run while somebody is playing, and stops when somebody begins. `badlink.mjs` is the bad connection by itself.
+`badlink.sh` shows the picture on a bad connection: suddenly slow, gone for four seconds, losing packets, far away, and over a relay to the other side of the world (`relay`, as measured to Australia). No game and no permissions are needed, only `build.sh --blind` first. It will not run while somebody is playing, and stops when somebody begins. `badlink.mjs` is the bad connection by itself.
 
 ```bash
 phone/test/badlink.sh sharp slow stall lossy far
@@ -209,6 +209,7 @@ phone/test/badlink.sh sharp slow stall lossy far
 
 ```bash
 swiftc phone/mac/Sources/Backlog.swift phone/test/backlog/main.swift -o "$TMPDIR/backlog" && "$TMPDIR/backlog"
+swiftc phone/mac/Sources/Pace.swift phone/test/pace/main.swift -o "$TMPDIR/pace" && "$TMPDIR/pace"
 ```
 
 `test/fence` checks when a player counts as having left the world:

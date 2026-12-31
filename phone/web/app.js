@@ -127,7 +127,7 @@ async function connect() {
   const mine = ++attempt;
   drop();
   try {
-    const offer = await post('/api/offer', mode === 'shared' ? { mode, name: player, phone, aspect: aspect(), px: px(), beats: 1 } : { mode, beats: 1, phone, aspect: aspect(), px: px() });
+    const offer = await post('/api/offer', mode === 'shared' ? { mode, name: player, phone, aspect: aspect(), px: px(), beats: 1, atOnce: !apple } : { mode, beats: 1, atOnce: !apple, phone, aspect: aspect(), px: px() });
     if (mine !== attempt) return;
     const p = pc = new RTCPeerConnection();
     p.ontrack = e => {
@@ -159,7 +159,7 @@ async function connect() {
 }
 function drop() {
   controls.bridge(false); asked = []; poor = 0; $('weak').hidden = true;
-  seenAt = performance.now(); const p = pc; pc = null; channel = null; prev = null; link.stats = {}; best = quickest = Infinity; answers = []; trueDelay = []; still = 0; repairs = [];
+  seenAt = performance.now(); const p = pc; pc = null; channel = null; prev = null; link.stats = {}; best = quickest = Infinity; answers = []; ways = []; trueDelay = []; still = 0; repairs = [];
   if (p) { p.onconnectionstatechange = null; p.close(); }
 }
 function lost(why) {
@@ -176,7 +176,7 @@ function receive(m) {
   link.events.push(m); if (link.events.length > 200) link.events.shift();
   switch (m.t) {
     case 'pong': {
-      const t = now(); rtt = t - m.c; asked = asked.filter(c => c > m.c);
+      const t = now(); rtt = t - m.c; asked = asked.filter(c => c > m.c); ways.push(rtt); if (ways.length > 30) ways.shift();
       // The best of the last while, not of all time: a phone that goes from Wi-Fi to a slower network must not count as strained for ever.
       answers.push(rtt); if (answers.length > 12) answers.shift(); best = Math.min(...answers);
       if (rtt <= quickest + 1) { quickest = Math.min(quickest, rtt); clockOffset = m.s - (m.c + t) / 2; } // Mac clock minus ours
@@ -254,15 +254,17 @@ $('csheet').addEventListener('click', e => { if (e.target === $('csheet')) $('cs
 
 $('again').addEventListener('click', () => { if (action) action(); });
 // The numbers let the Mac pick a bitrate the connection can carry.
-let asked = [], poor = 0;
+let asked = [], poor = 0, ways = []; // ways: the last half minute's round trips
 function ping(lost = 0, received = 0) {
   if (channel && channel.readyState === 'open') { const c = now(); asked.push(c); judgeLink(lost, received); send('ping', { c, rtt, best: Number.isFinite(best) ? best : rtt, lost, received, fps: link.stats.fps || 0 }); }
 }
 /** The sign comes up after two bad seconds, and goes after four good ones. A phone's radio naps while the picture stands still: late answers mean nothing then. */
+/** Later than this is late for this phone: one far away is always late, and unevenly so. */
+function unusual() { const s = [...ways].sort((a, b) => a - b), n = s.length; return n < 5 ? best * 2 + 150 : s[n >> 1] + Math.max(150, 2.5 * (s[Math.floor(n * 0.9)] - s[n >> 1])); }
 function judgeLink(lost, received) {
-  const bad = now() - asked[0] > 1500 || mac.held || lost > Math.max(5, received * 0.05) || rtt > best + 150 && received > 30;
+  const bad = now() - asked[0] > 1500 || mac.held || lost > Math.max(5, received * 0.05) || rtt > unusual() && received > 30;
   poor = bad ? Math.min(poor + 1, 5) : Math.max(0, poor - 1);
-  if (poor >= 2 || !poor) $('weak').hidden = !poor || !$('wait').hidden || !$('start').hidden;
+  if (poor >= (best > 150 ? 3 : 2) || !poor) $('weak').hidden = !poor || !$('wait').hidden || !$('start').hidden;
 }
 
 // The test picture carries the time it was drawn as 24 black and white blocks; read it back for the true delay.
@@ -305,7 +307,8 @@ function watch() {
 async function everySecond() {
   if (!pc || !channel || !watch()) return;
   const s = {};
-  for (const r of (await pc.getStats()).values()) if (r.type === 'inbound-rtp') s[r.kind] = r;
+  let path = null; // there and back by the browser's own reckoning, without this page, its messages or the Mac's app having a part in it
+  for (const r of (await pc.getStats()).values()) if (r.type === 'inbound-rtp') s[r.kind] = r; else if (r.type === 'candidate-pair' && r.nominated && r.currentRoundTripTime !== undefined) path = Math.round(r.currentRoundTripTime * 1000);
   const v = s.video, a = s.audio;
   const old = prev && prev.video;
   if (v && old) ping(Math.max(0, v.packetsLost - old.packetsLost), v.packetsReceived - old.packetsReceived); else ping();
@@ -320,7 +323,7 @@ async function everySecond() {
     if (sorted.length < 10 || sorted[Math.floor(sorted.length * 0.9)] - sorted[Math.floor(sorted.length * 0.1)] > 100 || sorted[sorted.length >> 1] > 2000) sorted = [];
     const st = link.stats = {
       fps: +(dec / dt).toFixed(1), received: +((v.framesReceived - b.framesReceived) / dt).toFixed(1), dropped: v.framesDropped || 0,
-      kbps: Math.round(bytes * 8 / dt / 1000), rtt: +rtt.toFixed(1), jitterMs: +jitter.toFixed(1), decodeMs: +decode.toFixed(1),
+      kbps: Math.round(bytes * 8 / dt / 1000), rtt: +rtt.toFixed(1), path, picture: level && level !== choice ? `${choice}/${level}` : choice, aim: controls.on ? controls.aimName() : '-', jitterMs: +jitter.toFixed(1), decodeMs: +decode.toFixed(1),
       encodeMs: +(mac.encodeMs || 0).toFixed(1), lost: v.packetsLost, width: v.frameWidth, height: v.frameHeight,
       // Added up from its parts: drawing and capture (about 17 ms, checked against the test window), encode, travel, decode and show.
       delay: Math.round(17 + (mac.encodeMs || 0) + rtt / 2 + (showMs || jitter + decode)), showMs: +showMs.toFixed(1),
