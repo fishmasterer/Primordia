@@ -174,6 +174,9 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   - Saved in `primordia_voyage` under `CargoLinks`, by town and colony; older saves have none.
 - **A star just won by war** makes half for 3 days, or all of it as soon as 4 soldiers are posted at the town's colonies there
   (`StarWar.unrest`, `StarWars.unrest`). It halves the spice of its colonies and what its spared cities pay the town fund.
+  - **The loser comes back once** (`StarWars.comesBack`): at the first of the next 3 dawns that the town isn't being left alone after other trouble,
+    it raids one of the town's colonies at that star, as any raid of an empire's at war. Not after peace, not if it has no star left, and not if it is
+    a Trader or a Diplomat. A raid it makes there on its own turn counts as the one.
 - **Soldiers.** The Soldiers page of the Outpost block's screen (`ColonySoldiersScreen`) sends soldiers of the town's garrison to the colony, 12 at most with those on
   their way (`PostRules`, `ColonyPosts`). Whoever may plant the War Banner gives the order, and not while there is trouble at the colony, an
   alarm at home or a garrison too hungry to march. They leave the garrison at once, are there at the next dawn, and come home the same way.

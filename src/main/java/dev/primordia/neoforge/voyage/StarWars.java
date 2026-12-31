@@ -188,6 +188,12 @@ public final class StarWars {
             Empires.tell(server, town, Notify.Tone.NEWS, "voyage.star_war.ended", name(empire));
             return;
         }
+        givesUp(server, town, empire, star, lost, left);
+        vows(server, town, empire, star);
+    }
+
+    /** An empire that has lost enough may give up the stars it has left. */
+    private static void givesUp(MinecraftServer server, UUID town, String empire, int star, int lost, List<Integer> left) {
         // An empire another town is allied with, or in a pact with, holds on to what it has left.
         if (anothersPact(server, town, empire) || spokenFor(server, town, empire) || HqFights.bound(server, town, empire)) return;
         // Its headquarters is never given up: it has to be taken there.
@@ -201,6 +207,64 @@ public final class StarWars {
         List<Integer> given = left.stream().filter(s -> s != home && !others.contains(s) && !anothersJob(server, town, empire, s)).toList();
         for (int s : given) EmpireHails.gain(server, town, empire, s, "ceded");
         VoyageMoments.ceded(server, town, empire, given);
+    }
+
+    // ---- the loser's one raid ------------------------------------------------------------------------------------------
+
+    private static final String BACK = "comes_back";
+
+    /** An empire that still has a star, and raids colonies at all, will come back once for the one it lost. */
+    private static void vows(MinecraftServer server, UUID town, String empire, int star) {
+        if (!mayComeBack(server, town, empire)) return;
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        d.marks.put(back(town, star, empire), WorldClock.day(server));
+        d.setDirty();
+        Empires.tell(server, town, Notify.Tone.DANGER, "voyage.star_war.comes_back", name(empire),
+                Galaxies.galaxy(server).star(star).map(Star::name).orElse(""), StarWar.UNREST_DAYS);
+    }
+
+    private static boolean mayComeBack(MinecraftServer server, UUID town, String empire) {
+        return Empires.relation(server, town, empire).stance() == Stance.WAR && !EmpireLand.of(EmpireRealms.land(server), empire).isEmpty()
+                && Empires.get(empire).filter(e -> dev.primordia.core.voyage.EmpireRules.raidsColonies(e.trait())).isPresent();
+    }
+
+    private static String back(UUID town, int star, String empire) {
+        return Talks.mark(BACK, town, star + "|" + empire);
+    }
+
+    /**
+     * A dawn at a colony: whoever lost its star to the town in the last days raids it, once ({@link EmpireMinds#raidColony}). Not while the town
+     * is still being left alone after other trouble, and not once there is peace. Returns whether it came.
+     */
+    static boolean comesBack(MinecraftServer server, Outpost o, long today) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        int star = EmpireRealms.planetStar(server, o.planet()).map(Star::address).orElse(-1);
+        String start = back(o.town(), star, "");
+        for (String key : d.marks.keySet().stream().filter(k -> k.startsWith(start)).toList()) {
+            String empire = key.substring(start.length());
+            long since = today - d.marks.get(key);
+            if (since > StarWar.UNREST_DAYS || !mayComeBack(server, o.town(), empire)) {
+                d.marks.remove(key);
+                d.setDirty();
+            } else if (since > 0 && !dev.primordia.core.voyage.Threats.calm(today, ColonyThreats.lastTrouble(server, o.town()))
+                    && EmpireMinds.raidColony(server, empire, o.town(), star)) return true;
+        }
+        return false;
+    }
+
+    /** An empire has raided a town's colony at a star: if it had lost that star to the town, that was its one raid for it. */
+    static void cameBack(MinecraftServer server, UUID town, int star, String empire) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        if (d.marks.remove(back(town, star, empire)) != null) d.setDirty();
+    }
+
+    /** Tests: whether an empire has still to come back for a star; and as if it had lost it on this day. */
+    public static boolean forTestsVowed(MinecraftServer server, UUID town, int star, String empire) {
+        return EmpireRealms.Data.get(server).marks.containsKey(back(town, star, empire));
+    }
+
+    public static void forTestsVow(MinecraftServer server, UUID town, int star, String empire, long day) {
+        EmpireRealms.Data.get(server).marks.put(back(town, star, empire), day);
     }
 
     private static String wonOn(UUID town, int star) {

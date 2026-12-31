@@ -17,6 +17,7 @@ import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.talk.Calls;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.neoforge.voyage.ColonyThreats;
+import dev.primordia.neoforge.voyage.StarWars;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.Talks;
@@ -377,6 +378,54 @@ public final class MindGameTests {
             EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), ally);
             stand(server, town.id(), ally, 0, Stance.NEUTRAL);
             stand(server, town.id(), enemy, 0, Stance.NEUTRAL);
+        }
+        helper.succeed();
+    }
+
+    /** An empire that lost a star by war raids a colony there once, within three dawns, and not after peace. */
+    @GameTest(template = "floor", batch = "minds_back", timeoutTicks = 100)
+    public static void theLoserOfAStarComesBackOnce(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town town = town(helper, p, "Lastmoor");
+        MinecraftServer server = p.server;
+        String id = "primordia:korrund", at = "primordia:fallow";
+        long day = WorldClock.day(server);
+        int star = starOf(server, at);
+        var d = Voyage.Data.get(server);
+        var difficulty = server.getWorldData().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        java.util.function.LongConsumer dawn = today -> ColonyThreats.forTestsDawn(server, d.outposts(town.id()).get(at), today);
+        java.util.function.BooleanSupplier vowed = () -> StarWars.forTestsVowed(server, town.id(), star, id);
+        var land = EmpireRealms.forTestsLand(server);
+        int kept = EmpireRealms.forTestsBorderStar(server, id);
+        try {
+            helper.assertTrue(id.equals(land.get(kept)), "It has a star left");
+            Outpost fresh = Outpost.found(town.id(), at, at, 0, 100, 0, day).struck(day - 5);
+            d.putOutpost(fresh);
+            stand(server, town.id(), id, -90, Stance.WAR);
+            StarWars.forTestsVow(server, town.id(), star, id, day);
+            dawn.accept(day);
+            helper.assertTrue(vowed.getAsBoolean() && !ColonyThreats.forTestsWaiting(fresh), "Not on the day itself");
+            dawn.accept(day + 1);
+            helper.assertTrue(!vowed.getAsBoolean() && ColonyThreats.forTestsWaiting(fresh), "At the next dawn it comes, for a new colony too");
+            ColonyThreats.forTestsLate(server, fresh);
+
+            d.putOutpost(fresh);
+            dawn.accept(day + 2);
+            helper.assertTrue(!ColonyThreats.forTestsWaiting(fresh), "And only once");
+
+            StarWars.forTestsVow(server, town.id(), star, id, day);
+            dawn.accept(day + 4);
+            helper.assertTrue(!vowed.getAsBoolean() && !ColonyThreats.forTestsWaiting(fresh), "After three days it has given up");
+
+            StarWars.forTestsVow(server, town.id(), star, id, day);
+            stand(server, town.id(), id, 0, Stance.NEUTRAL);
+            dawn.accept(day + 1);
+            helper.assertTrue(!vowed.getAsBoolean() && !ColonyThreats.forTestsWaiting(fresh), "Nor does it come in peace");
+        } finally {
+            d.forTestsRemoveOutpost(town.id(), at);
+            EmpireRealms.forTestsForget(server, town.id(), p.getUUID(), id);
+            server.setDifficulty(difficulty, true);
         }
         helper.succeed();
     }
