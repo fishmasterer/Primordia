@@ -790,9 +790,9 @@ public final class Deep {
 
     private static void blips(MinecraftServer server) {
         List<ServerPlayer> here = server.getPlayerList().getPlayers().stream().filter(q -> is(q.level())).toList();
-        if (here.size() < 2) return;
         for (ServerPlayer p : here) {
-            int[] o = others(p);
+            int[] o = java.util.stream.IntStream.concat(java.util.Arrays.stream(others(p)),
+                    dev.primordia.neoforge.voyage.Errands.marks(p).stream().mapToInt(Integer::intValue)).limit(4L * BLIPS).toArray();
             if (o.length > 0) Net.send(p, new DeepPayloads.Ships(o)); // the client lets old ones fade by itself
         }
     }

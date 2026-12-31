@@ -1,0 +1,28 @@
+{
+  "default": {
+    "base": -10,
+    "repeat": 0.7,
+    "min": -40,
+    "max": 0,
+    "decay": 0.2,
+    "size": 1
+  },
+  "by_temperament": {
+    "trader": {
+      "base": -14,
+      "repeat": 0.7,
+      "min": -50,
+      "max": 0,
+      "decay": 0.2,
+      "size": 1
+    },
+    "warlike": {
+      "base": -7,
+      "repeat": 0.7,
+      "min": -30,
+      "max": 0,
+      "decay": 0.2,
+      "size": 1
+    }
+  }
+}

@@ -5,6 +5,7 @@ import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.RigAnimator;
 import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.companion.SkidRules;
 import dev.primordia.core.companion.WingRules;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.FaceInput;
@@ -22,7 +23,8 @@ import java.util.Random;
  * A player's glide without the game: the real {@link WingRules} and {@link RigAnimator} from tick to tick over a made-up valley, with the
  * camera as {@code WingsClient} sets it. Two wingbeats, a level glide, two turns, a dive, a climb with the last wingbeat, and a landing.
  * As a film (60 pictures a second in a folder) or a contact sheet, seen from behind and from the side.
- * Usage: java -cp ... dev.primordia.core.GlidePreview (folder | sheet.png [first tick] [ticks between pictures])
+ * Over water it ends in a skid ({@link dev.primordia.core.companion.SkidRules}) instead, with white flecks for the spray.
+ * Usage: java -cp ... dev.primordia.core.GlidePreview (folder | sheet.png [first tick] [ticks between pictures] [water])
  */
 public final class GlidePreview {
     private static final int END = 330;
@@ -50,13 +52,15 @@ public final class GlidePreview {
         var w = new WingRules.Wings(2, 0);
         double scale = 1.8 / Math.max(0.2, rig.bodyHeight() + g.maxRadius());
         int cols = 6, rows = 4, cw = sheet ? 320 : 960, ch = sheet ? 240 : 540, shown = 0;
-        List<Block> valley = valley();
+        boolean water = args.length > 3 && args[3].equals("water"), skid = false;
+        List<Block> valley = water ? lake() : valley();
         BufferedImage all = sheet ? new BufferedImage(cw * cols, ch * rows * 2, BufferedImage.TYPE_INT_RGB) : null;
+        int lakeSize = valley.size();
         WingRules.Flight f = WingRules.Flight.open(0, 0, 0.1, 0.2);
         Tick now = new Tick(new Vec3(0, 50, 0), 0, 0, 8, 0, 0, 0);
         boolean down = false;
         int rest = 0;
-        for (int t = 0; t < END && rest < 20 && (!sheet || shown < cols * rows); t++) {
+        for (int t = 0; t < END && rest < (water ? 8 : 20) && (!sheet || shown < cols * rows); t++) {
             Tick was = now;
             double high = now.at.y();
             if (t == 6 || t == 18 || t == 178) {
@@ -64,17 +68,33 @@ public final class GlidePreview {
                 a.flap();
             }
             double yaw = t > 60 && t <= 100 ? 55 : t > 100 && t < 145 ? -25 : 0, tilt = t > 134 && t <= 156 ? 46 : t > 156 && t <= 192 ? -35 : t > 240 && high < 6 ? 0 : t > 200 ? 14 : 8;
+            if (skid) yaw = 35;
             double view = now.view + clamp((yaw - now.view) * 0.15, 5);
             tilt = now.tilt + clamp((tilt - now.tilt) * 0.18, 6);
-            if (!down) f = WingRules.step(f, view, -tilt, t > 240 && high < 4, w);
+            if (skid) {
+                f = SkidRules.step(f, view, false, 1);
+                down = SkidRules.over(f);
+            } else if (!down) f = WingRules.step(f, view, -tilt, !water && t > 240 && high < 4, w);
+            if (water && !skid && high + f.up() <= 0 && SkidRules.begins(f)) {
+                f = SkidRules.touch(f);
+                skid = true;
+            }
             Vec3 at = now.at.add(down ? Vec3.ZERO : new Vec3(-f.dx(), f.up(), f.dz()));
-            down |= at.y() <= 0;
-            if (down) {
+            down |= at.y() <= 0 && !skid;
+            if (skid && !down) {
+                at = new Vec3(at.x(), 0, at.z());
+                var rnd = new Random(t);
+                for (int i = 0; i < 8; i++) {
+                    double side = (i % 2 == 0 ? 1 : -1) * (0.3 + rnd.nextDouble() * f.fore() * 2);
+                    valley.add(new Block(at.add(new Vec3(side, 0.05 + rnd.nextDouble() * 0.5 * f.fore(), -0.3 - rnd.nextDouble())), 0.05, 0.05, 0xF4FAFF));
+                }
+                if (valley.size() > lakeSize + 40) valley.subList(lakeSize, lakeSize + 8).clear();
+            } else if (down) {
                 at = new Vec3(at.x(), 0, at.z());
                 rest++;
             }
             double body = now.yaw + clamp((f.yaw() - now.yaw) * 0.6, 12);
-            a.landing(!down && f.up() < 0 && at.y() + Math.min(-2, f.up() * 7) < 0);
+            a.landing(skid && !down || !down && f.up() < 0 && at.y() + Math.min(-2, f.up() * 7) < 0);
             a.tick(rig.plan(), g.spineLength(), new RigAnimator.Move(at.x() - was.at.x(), at.z() - was.at.z(), at.y() - was.at.y(), down, body - now.yaw, scale, false, false, !down));
             now = new Tick(at, body, view, tilt, now.lean + ((down ? 0 : clamp((view - f.yaw()) / 30, 1)) - now.lean) * 0.18,
                     now.out + ((down ? 0 : 1) - now.out) * 0.1, now.rush + (WingRules.rush(down ? 0 : f.speed()) - now.rush) * 0.2);
@@ -86,7 +106,7 @@ public final class GlidePreview {
                 pen.drawImage(picture(cw, ch, was, now, 1, false, a, g, rig, look, scale, valley), ox, oy, null);
                 pen.drawImage(picture(cw, ch, was, now, 1, true, a, g, rig, look, scale, List.of()), ox, oy + rows * ch, null);
                 pen.dispose();
-            } else for (int k = 0; k < 3; k++)
+            } else if (t >= first) for (int k = 0; k < 3; k++)
                 ImageIO.write(picture(cw, ch, was, now, k / 3.0, false, a, g, rig, look, scale, valley), "png", new File(to, String.format("f%04d.png", shown++)));
         }
         if (sheet) ImageIO.write(all, "png", to);
@@ -126,6 +146,13 @@ public final class GlidePreview {
         var out = new BufferedImage(cw, ch, BufferedImage.TYPE_INT_RGB);
         // The rig's right is the game's left.
         for (int j = 0; j < ch; j++) for (int i = 0; i < cw; i++) out.setRGB(cw - 1 - i, j, r.rgb[j * cw + i]);
+        return out;
+    }
+
+    /** Water in squares. */
+    private static List<Block> lake() {
+        List<Block> out = new ArrayList<>();
+        for (int x = -60; x <= 60; x++) for (int z = -4; z <= 138; z++) out.add(new Block(new Vec3(x * 2, -1, z * 2), 1, 1, (x + z & 1) == 0 ? 0x3F76E4 : 0x4A80EA));
         return out;
     }
 

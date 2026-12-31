@@ -53,7 +53,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   `-Pshots=battle` fights it second; read "frames a second" in the log for `battle-crowd-*` beside the first battle's 32 a side
   (a machine without a graphics card is slow at both, so compare them), and look at the count of those waiting. Take this line out once it is done.
 - Owed to the next release: moving on foot (`docs/movement.md`) has been filmed without the game only. In the real client look at a big and a small body
-  going up a ladder, and at the view on stairs from the eyes and from outside. Take this line out once it is done.
+  going up a ladder, and at the view on stairs from the eyes and from outside. Glide down onto a lake too, and look at the skid and its spray. Walk, sprint, turn and stop with a small body and a big four-legged one, for the momentum and the gallop. Take this line out once it is done.
 - The creature editor's looks: `-Pshots=editor` goes through every mode, setting, hour and window size, then clicks about at random
   and logs what threw. The scene is a slice of real blocks chosen in `core/diorama` (`Setting`, `Diorama`, `Backdrop`, `StageLight`,
   `GroundShadow`, all tested without the game) and drawn by `EditorStage`; `EditorStage.draw` works in the screen's own space, with
@@ -135,6 +135,8 @@ Roads between a town and its cities, and Waystations that grow, and the roads ci
 crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and towns move ground through one place, `voyage/Sculpting`.
 
 In-world ways beside the Tribe and Civilization screens (an egg on the Totem, tools on kin, a crafted Hut Stake, items on the Hall, a cake for a party) and hand-built buildings that count as town buildings: `docs/in-world-actions.md`. A screen button and its in-world way go through the same code and price.
+
+The Crossing board on the galaxy map says what the trip to the Kiln would be like now (`docs/crossing.md`): whoever changes a rule of that trip changes its line.
 
 Captain's gear (`docs/captains-gear.md`) is worn on foot in three slots beside armour; weapons on foot are body parts.
 
