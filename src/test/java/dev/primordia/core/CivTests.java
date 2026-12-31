@@ -1152,6 +1152,22 @@ public final class CivTests {
         for (Bar b : Bar.values()) for (boolean hero : new boolean[]{true, false})
             check("each way has its answer, and a hero only where one can go: " + b, says.apply(H, nation.apply(move.apply(new CivLesson.Move("Kessia", "Aurmark", b, false, false, hero)))).contains("hero") == hero);
 
+        // The sixth city: how it can end, whatever came before and never had its moment.
+        var E = CivLesson.ENDINGS;
+        java.util.function.BiFunction<Boolean, Boolean, CivLesson.Facts> end = (stone, seen) -> new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32, java.util.Optional.empty(), true, 5,
+                true, java.util.Optional.empty(), java.util.Optional.empty(), won.apply(10, true), java.util.Optional.of(new CivLesson.End(stone, seen)));
+        check("the endings wait for no move that never came", !done.contains(H) && CivLesson.open(end.apply(false, false), done::contains).orElseThrow() == E);
+        check("but for one that is under way", CivLesson.open(new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32, java.util.Optional.empty(), true, 5, true, java.util.Optional.empty(),
+                java.util.Optional.empty(), move.apply(first), java.util.Optional.of(new CivLesson.End(false, false))), done::contains).orElseThrow() == H);
+        check("looking at them is all there is to it", !E.finished(end.apply(false, false)) && E.finished(end.apply(false, true)) && !E.had(end.apply(true, false)));
+        check("from the Spire Stone where one stands", says.apply(E, end.apply(true, false)).contains("Spire Stone") && says.apply(E, end.apply(false, false)).contains("Towns page"));
+        var near = new dev.primordia.core.civ.EndingSteps.Left("Elvale", false, false, 100); var bound = new dev.primordia.core.civ.EndingSteps.Left("Hintermoorwick", false, true, 900);
+        var warm = new dev.primordia.core.civ.EndingSteps.Left("Hintermoorwick", true, false, 2000);
+        for (var l : List.of(near, bound, warm)) lines.add(dev.primordia.core.civ.EndingSteps.ally(List.of(l)).orElseThrow().text());
+        check("a union goes on with the city that needs least", dev.primordia.core.civ.EndingSteps.ally(List.of(near, bound, warm)).orElseThrow().text().startsWith("Offer the ruler of Hintermoorwick")
+                && dev.primordia.core.civ.EndingSteps.ally(List.of(near, bound)).orElseThrow().text().contains("has a treaty") && dev.primordia.core.civ.EndingSteps.ally(List.of()).isEmpty());
+        lines.add(dev.primordia.core.civ.EndingSteps.ready("The Grand Bargain").text());
+
         for (var n : List.of(new CivGuide.Now(true, false, false, "", "", ""), new CivGuide.Now(false, true, false, "", "", ""), new CivGuide.Now(true, false, false, "", "", "Elvale"))) lines.add(CivGuide.urgent(n).orElseThrow().text());
         var small = CivGuide.small(new CivGuide.Now(false, false, true, "Broken Gates at the Hall (16,000)", "Elvale", ""));
         check("each small first has its line", small.size() == 3 && CivGuide.small(CivGuide.Now.NOTHING).isEmpty() && CivGuide.urgent(CivGuide.Now.NOTHING).isEmpty());

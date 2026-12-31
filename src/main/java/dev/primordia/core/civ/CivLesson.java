@@ -27,7 +27,9 @@ public enum CivLesson {
     /** The ruler who comes because of it, heard to the end. */
     RULER("ruler_visit"),
     /** What that ruler then tries at the city, answered or not. */
-    HOLD("holding_city");
+    HOLD("holding_city"),
+    /** The ways the stage can end, from the sixth city on, seen side by side. It waits for none of the ones before that never had their moment. */
+    ENDINGS("endings");
 
     /** Blocks a player drives before a vehicle is theirs. */
     public static final int DRIVE = 32;
@@ -100,6 +102,14 @@ public enum CivLesson {
         }
     }
 
+    /**
+     * The ways the stage can end, once the town is large enough to see them.
+     *
+     * @param stone the Unity Spire's stone stands, and shows them too
+     * @param seen  the player has looked at them
+     */
+    public record End(boolean stone, boolean seen) {}
+
     /** How far a building of the lesson is. {@link #ALONE} is a Works with no House beside it. */
     public enum Site { NONE, RAISING, ALONE, READY }
 
@@ -121,9 +131,16 @@ public enum CivLesson {
      * @param picked   the way the player picked there
      * @param doorstep the nearest of that city's own tribes that the town can still win over, which is the first step to it
      * @param nation   what there is once a city is won
+     * @param end      the ways the stage can end
      */
     public record Facts(TownSteps.State town, Optional<Spring> spring, int springs, int houses, Site works, boolean paid, Site yard, boolean afford, int vehicles, int driven,
-                        Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked, Optional<String> doorstep, Nation nation) {
+                        Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked, Optional<String> doorstep, Nation nation, Optional<End> end) {
+        /** With the end of the stage still far off. */
+        public Facts(TownSteps.State town, Optional<Spring> spring, int springs, int houses, Site works, boolean paid, Site yard, boolean afford, int vehicles, int driven,
+                     Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked, Optional<String> doorstep, Nation nation) {
+            this(town, spring, springs, houses, works, paid, yard, afford, vehicles, driven, city, flag, held, walked, picked, doorstep, nation, Optional.empty());
+        }
+
         /** With no tribe left to win at the city. */
         public Facts(TownSteps.State town, Optional<Spring> spring, int springs, int houses, Site works, boolean paid, Site yard, boolean afford, int vehicles, int driven,
                      Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked) {
@@ -141,6 +158,7 @@ public enum CivLesson {
             case GOVERN -> f.nation.won.isPresent();
             case RULER -> f.nation.visit.isPresent();
             case HOLD -> f.nation.move.isPresent();
+            case ENDINGS -> f.end.isPresent();
         };
     }
 
@@ -154,6 +172,7 @@ public enum CivLesson {
             case GOVERN -> f.nation.won.filter(Won::governed).isPresent();
             case RULER -> f.nation.visit.filter(Visit::heard).isPresent();
             case HOLD -> f.nation.move.filter(Move::over).isPresent();
+            case ENDINGS -> f.end.filter(End::seen).isPresent();
         };
     }
 
@@ -164,14 +183,18 @@ public enum CivLesson {
             case TOWN -> f.works == Site.READY;
             case VEHICLE -> f.vehicles > 0;
             case CITY -> f.flag;
-            case GOVERN -> finished(f);
+            case GOVERN, ENDINGS -> finished(f);
             case RULER, HOLD -> f.nation.knows || finished(f);
         };
     }
 
-    /** The one open now: the first that isn't {@code done}, if its moment has come. Only a wellspring that isn't there is passed over. */
+    /**
+     * The one open now: the first that isn't {@code done}, if its moment has come. Only a wellspring that isn't there is passed over, and for
+     * {@link #ENDINGS} whatever has nothing to act on.
+     */
     public static Optional<CivLesson> open(Facts f, Predicate<CivLesson> done) {
-        return Arrays.stream(values()).filter(l -> !done.test(l) && !(l == WELLSPRING && !l.moment(f))).findFirst().filter(l -> l.moment(f));
+        return Arrays.stream(values()).filter(l -> !done.test(l) && !(l == WELLSPRING && !l.moment(f))).findFirst().filter(l -> l.moment(f))
+                .or(() -> Optional.of(ENDINGS).filter(l -> !done.test(l) && l.moment(f)));
     }
 
     /** The next thing to do for it, in one line. Hungry citizens go ahead of any of them. */
@@ -202,6 +225,7 @@ public enum CivLesson {
                 yield goal("Hear " + v.ruler + " out: " + v.distance + " blocks " + v.direction);
             }
             case HOLD -> goal(hold(f.nation.move.orElseThrow()));
+            case ENDINGS -> goal(f.end.orElseThrow().stone ? "Use the Spire Stone to see the ways this stage can end" : "Press How will it end? on the Towns page to see the ways to finish");
         };
     }
 

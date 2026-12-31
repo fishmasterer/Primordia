@@ -102,6 +102,7 @@ public final class CivLessons {
     private static boolean over(ServerPlayer p) {
         for (CivLesson l : CivLesson.values()) {
             if (done(p, l)) continue;
+            if (l == CivLesson.ENDINGS) return town(p).filter(t -> EndingChoice.open(p.server, t)).isEmpty();
             return l == CivLesson.GOVERN && town(p).filter(t -> RivalCityData.get(p.server).held(t.id()) > 0).isEmpty();
         }
         return true;
@@ -327,7 +328,8 @@ public final class CivLessons {
                 since > 0 && data.onlineDays(t.id()) >= since, yard, Money.fund(server, t.id()) >= price,
                 fleet.count(t.id(), false) + fleet.count(t.id(), true), extras.tally(DRIVEN), city, flag(server, t), RivalCityData.get(server).held(t.id()),
                 Journals.get(p).hasLearned(CivLesson.CITY.walk()), way,
-                way.flatMap(w -> doorstep(server, t)).map(RivalTribe::name), nation(p, t));
+                way.flatMap(w -> doorstep(server, t)).map(RivalTribe::name), nation(p, t),
+                EndingChoice.open(server, t) ? Optional.of(new CivLesson.End(Spire.Data.get(server).stone(t.id()).isPresent(), Journals.get(p).hasLearned(CivLesson.ENDINGS.walk()))) : Optional.empty());
     }
 
     // ---- each second ----------------------------------------------------------------------------------------------------
@@ -364,8 +366,16 @@ public final class CivLessons {
             Journals.update(p, j -> j.learn("hint:lesson_city"));
             CivHints.queue(p, Notify.text("civ.lessons.city.title", f.city().get().name()), Atlas.stack().getItem(), Notify.text("civ.lessons.city"));
         }
+        if (open.filter(l -> l == CivLesson.ENDINGS).isPresent()) once(p, "hint:lesson_endings", Notify.text("civ.lessons.endings.title"), Notify.text("civ.lessons.endings"), Spire.SPIRE_STONE_ITEM.get());
         light(p, open.flatMap(l -> place(p, t, l, f)).orElseGet(LessonPayload::dark));
         prompts(p, t, open, f);
+    }
+
+    /** A toast that a player gets once. */
+    private static void once(ServerPlayer p, String mark, net.minecraft.network.chat.Component title, net.minecraft.network.chat.Component says, ItemLike icon) {
+        if (Journals.get(p).hasLearned(mark)) return;
+        Journals.update(p, j -> j.learn(mark));
+        CivHints.queue(p, title, icon, says);
     }
 
     /** The first look at a player's town: whatever it has already is ticked off without a word. */
@@ -388,7 +398,7 @@ public final class CivLessons {
 
     private static void finish(ServerPlayer p, CivLesson l, net.minecraft.network.chat.Component says) {
         Journals.update(p, j -> j.learn(l.mark()).learn("page:" + l.page).withExtras(j.extras().markUnread(CivTopics.key(l.page))));
-        if (l != CivLesson.CITY && l != CivLesson.HOLD) CivHints.queue(p, Notify.text("civ.lessons." + l.id() + ".title"), icon(l), says); // the city's came at its start, and a rival's move has messages of its own
+        if (l != CivLesson.CITY && l != CivLesson.HOLD && l != CivLesson.ENDINGS) CivHints.queue(p, Notify.text("civ.lessons." + l.id() + ".title"), icon(l), says); // the city's and the endings' came at their start, and a rival's move has messages of its own
     }
 
     private static ItemLike icon(CivLesson l) {
@@ -398,6 +408,7 @@ public final class CivLessons {
             case VEHICLE -> net.minecraft.world.item.Items.SADDLE;
             case CITY, RULER, HOLD -> Atlas.stack().getItem();
             case GOVERN -> Primordia.TOWN_HALL_ITEM.get();
+            case ENDINGS -> Spire.SPIRE_STONE_ITEM.get();
         };
     }
 
@@ -443,6 +454,7 @@ public final class CivLessons {
             if (f.spring().get().haul() == Haul.HOME) return Optional.of(LessonPayload.light(t.name(), t.hall().dim(), t.hall().x(), t.hall().z()));
             return site(p.server, t).map(s -> LessonPayload.light(s.kind().displayName, s.dim(), s.x(), s.z()));
         }
+        if (l == CivLesson.ENDINGS) return Spire.Data.get(p.server).stone(t.id()).map(s -> LessonPayload.light(Notify.text("civ.spire.title").getString(), s.dim(), s.pos().getX(), s.pos().getZ()));
         if (l == CivLesson.RULER) return RivalPlans.visit(p.server, t.id()).map(v -> LessonPayload.light(v.ruler(), v.dim(), v.x(), v.z()));
         if (l == CivLesson.HOLD) return RivalPlans.firstMove(p.server, t.id()).flatMap(m -> RivalCityData.get(p.server).get(m.city())).map(c -> LessonPayload.light(c.name(), c.dim(), c.x(), c.z()));
         if (l == CivLesson.GOVERN) return won(p.server, t).map(c -> LessonPayload.light(c.name(), c.dim(), c.x(), c.z()));
