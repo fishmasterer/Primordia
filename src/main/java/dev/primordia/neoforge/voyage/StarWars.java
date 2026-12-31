@@ -9,6 +9,7 @@ import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpirePolitics;
+import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.StarMemory;
 import dev.primordia.core.galaxy.YoungEmpire;
 import dev.primordia.core.voyage.fight.StarWar;
@@ -176,6 +177,7 @@ public final class StarWars {
         String empire = EmpireRealms.empireAt(server, star, town).orElse(null);
         if (empire == null) return;
         EmpireHails.gain(server, town, empire, star, "won");
+        EmpireRealms.Data.get(server).marks.put(wonOn(town, star), WorldClock.day(server));
         Standing.feel(server, town, empire, EmpireDeeds.TOOK_STAR);
         heard(server, town, empire, star);
         EmpireRealms.Data d = EmpireRealms.Data.get(server);
@@ -196,6 +198,32 @@ public final class StarWars {
         List<Integer> given = left.stream().filter(s -> !others.contains(s) && !anothersJob(server, town, empire, s)).toList();
         for (int s : given) EmpireHails.gain(server, town, empire, s, "ceded");
         VoyageMoments.ceded(server, town, empire, given);
+    }
+
+    private static String wonOn(UUID town, int star) {
+        return Talks.mark("won_on", town, String.valueOf(star));
+    }
+
+    /** Dawns a star a town took by war still pays it half for, or 0: over by itself, or as soon as soldiers enough are posted at its colonies there. */
+    public static int unrest(MinecraftServer server, UUID town, int star) {
+        EmpireRealms.Data d = EmpireRealms.Data.get(server);
+        Long day = d.marks.get(wonOn(town, star));
+        if (day == null) return 0;
+        long since = WorldClock.day(server) - day;
+        if (since >= StarWar.UNREST_DAYS) {
+            d.marks.remove(wonOn(town, star));
+            d.setDirty();
+            return 0;
+        }
+        int soldiers = 0;
+        for (Outpost o : Voyage.Data.get(server).outposts(town).values())
+            if (star(server, o.planet()) == star) soldiers += dev.primordia.neoforge.civ.war.ColonyPosts.of(server, o).here().size();
+        return StarWar.unrest(since, soldiers);
+    }
+
+    /** Tests: a town took a star by war on this day. */
+    public static void forTestsWon(MinecraftServer server, UUID town, int star, long day) {
+        EmpireRealms.Data.get(server).marks.put(wonOn(town, star), day);
     }
 
     /** A star was taken by force: every other empire the town has met remembers it, the loser's allies the most. */

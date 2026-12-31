@@ -180,6 +180,7 @@ public final class Voyage {
         Sicknesses.register();
         SpaceGoals.register();
         Escorts.register();
+        BountyHunts.register();
         Ferries.register();
         SickBays.register();
         WakeAboard.register();

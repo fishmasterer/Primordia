@@ -83,7 +83,7 @@ public final class BigCities {
     static Optional<CityGround> plan(MinecraftServer server, ServerLevel level, String dim, int x, int z, long seed, RingSearch search) {
         CoastRules.Land land = RivalCities.land(level);
         java.util.Set<CityShape> may = fitting(server, dim, x, z);
-        return search.ask(List.of("plan", x, z), Optional.<CityGround>empty(), () -> CitySites.choose(land, x, z, seed, may::contains)).filter(g -> free(server, level, dim, x, z, g, null));
+        return search.land.ask(List.of("plan", x, z), Optional.<CityGround>empty(), () -> CitySites.choose(land, x, z, seed, may::contains)).filter(g -> free(server, level, dim, x, z, g, null));
     }
 
     private static boolean free(MinecraftServer server, ServerLevel level, String dim, int x, int z, CityGround g, UUID self) {

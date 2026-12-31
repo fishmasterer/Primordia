@@ -5,10 +5,12 @@ import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.moment.CrossBeats;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.voyage.fight.Bounties;
 import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.core.galaxy.TestPlanets;
 import dev.primordia.neoforge.Primordia;
@@ -19,10 +21,13 @@ import dev.primordia.neoforge.voyage.EmpireShips;
 import dev.primordia.neoforge.voyage.GloamPeace;
 import dev.primordia.neoforge.voyage.GloamStops;
 import dev.primordia.neoforge.voyage.EmpireRealms;
+import dev.primordia.neoforge.voyage.BountyHunts;
+import dev.primordia.neoforge.voyage.Jobs;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Standing;
 import dev.primordia.neoforge.voyage.Voids;
+import dev.primordia.neoforge.voyage.VoyageMoments;
 import dev.primordia.neoforge.voyage.Voids.CorsairEntity;
 import dev.primordia.neoforge.voyage.space.Deep;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
@@ -154,7 +159,7 @@ public final class FleetGameTests {
                 List<CorsairEntity> flight = EmpireFleets.forTestsFlight(r.p);
                 helper.assertTrue(flight.size() == FleetRules.INTERCEPTORS && flight.stream().allMatch(c -> c.step() == dev.primordia.core.voyage.fight.PlaceStrength.GLOAM), "Three rise, as strong as they always are: " + flight.size());
                 // Only the chunk the pilot is in is loaded here.
-                for (CorsairEntity c : flight) c.setPos(r.ship.position().add(20, 5, 0));
+                for (CorsairEntity c : flight) c.setPos(r.ship.position().add(0, 5, 0));
                 flight.forEach(Voids::forTestsSecond);
                 helper.assertTrue(flight.stream().filter(c -> Voids.forTestsTarget(c) == ally).count() == 1 && flight.stream().filter(c -> Voids.forTestsTarget(c) == r.ship).count() == 2, "The ally takes one, and two go for the pilot: " + flight.stream().map(c -> (Voids.forTestsTarget(c) == ally ? "ally" : Voids.forTestsTarget(c) == r.ship ? "pilot" : String.valueOf(Voids.forTestsTarget(c))) + " " + (int) c.distanceTo(ally) + " " + (int) c.distanceTo(r.ship)).toList());
                 CorsairEntity its = flight.stream().filter(c -> Voids.forTestsTarget(c) == ally).findFirst().orElseThrow();
@@ -176,6 +181,13 @@ public final class FleetGameTests {
                 clean.run();
             }
         }).thenSucceed();
+    }
+
+    /** Of the way to the Kiln a player was shown so many parts, the last this one with so many ships. */
+    private static void sees(GameTestHelper helper, net.minecraft.server.level.ServerPlayer p, int parts, CrossBeats.Part last, int ships) {
+        var all = VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == dev.primordia.core.moment.VoyageBeats.Kind.CROSSING).toList();
+        helper.assertTrue(all.size() == parts && all.get(parts - 1).level() == last.ordinal() && all.get(parts - 1).extra().getList("Ships", net.minecraft.nbt.Tag.TAG_STRING).size() == ships && !all.get(parts - 1).takesView(),
+                "Shown " + parts + ", the last " + last + " with " + ships + ": " + all.stream().map(m -> CrossBeats.Part.values()[m.level()] + " " + m.extra()).toList());
     }
 
     /** Peace with the Gloam: cheaper for spice, allies go home, others think less of the town, nobody new allies, and a shot at them ends it. */
@@ -210,8 +222,16 @@ public final class FleetGameTests {
                 stand(r, gloam, -80, Stance.WAR);
                 stand(r, friend, 80, Stance.ALLIED);
                 stand(r, other, 40, Stance.NEUTRAL);
+                // The way there: an ally that isn't flying yet is seen to come up as the drive charges, and one that is isn't drawn twice.
+                VoyageMoments.setsOut(r.p, r.ship, g.home(), star);
+                sees(helper, r.p, 1, CrossBeats.Part.FLEET, 1);
+                VoyageMoments.comesIn(r.p, r.ship, star);
+                VoyageMoments.setsOut(r.p, r.ship, star, star);
+                sees(helper, r.p, 1, CrossBeats.Part.FLEET, 1);
                 EmpireShips.forTestsSecond(r.p);
                 EmpireFleets.forTestsSecond(r.p);
+                VoyageMoments.setsOut(r.p, r.ship, g.home(), star);
+                sees(helper, r.p, 1, CrossBeats.Part.FLEET, 1);
                 helper.assertTrue(EmpireShips.forTestsFlying(r.p, friend).isPresent() && !EmpireFleets.forTestsFlight(r.p).isEmpty(), "At war an ally flies with you and interceptors rise");
 
                 // Hailed from anywhere, with a lot of spice for them.
@@ -239,8 +259,15 @@ public final class FleetGameTests {
                 helper.assertTrue(Empires.ask(server, town, other, dev.primordia.core.voyage.EmpireRules.Ask.ALLY).filter("gloam_peace"::equals).isPresent(), "Nobody new allies with it");
                 helper.assertTrue(GloamPeace.forTestsScreen(r.p).getBoolean("Peace") && !Empires.act(r.p, GloamPeace.PLACE, "war", "", true), "It can't be ended the day it was made");
 
+                // On the way the ally turns back, and the Gloam's ships look on.
+                VoyageMoments.setsOut(r.p, r.ship, g.home(), star);
+                sees(helper, r.p, 2, CrossBeats.Part.BACK, 1);
+                VoyageMoments.comesIn(r.p, r.ship, star);
+                sees(helper, r.p, 3, CrossBeats.Part.LANE, 3);
+
                 // A shot ends it at once.
                 GloamPeace.forTestsStruck(r.p, town);
+                sees(helper, r.p, 4, CrossBeats.Part.BROKEN, 0);
                 EmpireShips.forTestsSecond(r.p);
                 helper.assertTrue(!GloamPeace.forTestsAt(server, town) && EmpireShips.forTestsFlying(r.p, friend).isEmpty(), "Firing on them is war, and the ally isn't back yet");
                 helper.assertTrue(GloamPeace.forTestsPrice(server, town) == dev.primordia.core.voyage.Deals.GLOAM_PEACE, "The next peace costs the whole price");
@@ -253,6 +280,61 @@ public final class FleetGameTests {
                 clean.run();
             }
         }).thenSucceed();
+    }
+
+    /** Once the town has lit the Kiln an empire puts a price on a Corsair flagship: it waits at its star, goes when nobody is there, and pays when it is beaten. */
+    @GameTest(template = "floor", batch = "fleet_bounty", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void aFlagshipHasAPriceOnceTheKilnIsLit(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel deep = Deep.level(server);
+        String asks = empire(server);
+        var g = Galaxies.galaxy(server);
+        Star star = g.stars().stream().filter(s -> !g.gloam(s) && s.role() == Star.Role.NONE && !EmpireRealms.forTestsLand(server).containsKey(s.address())).findFirst().orElseThrow();
+        double[] in = Deep.layout(server, star).arrival(1, 0);
+        BlockPos at = BlockPos.containing(in[0], in[1], in[2]);
+        var r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        UUID town = r.town.id();
+        boolean had = deep.getForcedChunks().contains(ChunkPos.asLong(at));
+        deep.setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
+        r.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Galaxies.forTestsReveal(r.p, star.address());
+        Runnable clean = () -> {
+            BountyHunts.forTestsClear(server, town);
+            BountyHunts.forTestsLit(server, town, false);
+            Galaxies.forTestsForget(server, java.util.Set.of(town), star.address());
+            r.cleanUp();
+            Empires.forTestsForget(server, town, r.p.getUUID());
+            if (!had) deep.setChunkForced(at.getX() >> 4, at.getZ() >> 4, false);
+        };
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ready(deep, at), "Waiting for the place to load")).thenExecute(() -> {
+            try {
+                helper.assertTrue(BountyHunts.forTestsNow(server, town, asks).isEmpty(), "Nobody asks before the Kiln is lit");
+                BountyHunts.forTestsLit(server, town, true);
+                var job = BountyHunts.forTestsNow(server, town, asks).get(0);
+                helper.assertTrue(job.target().equals(String.valueOf(star.address())) && job.pay() == Bounties.PAY, "Then one is, at a star the town has charted: " + job);
+                Jobs.forTestsPut(server, town, asks, job);
+                helper.assertTrue(BountyHunts.forTestsNow(server, town, asks).isEmpty(), "One at a time");
+                r.flyTo(deep, at);
+                BountyHunts.forTestsSecond(r.p);
+                var party = BountyHunts.forTestsParty(town);
+                helper.assertTrue(party.size() == 2 && party.get(0).kind() == dev.primordia.core.voyage.fight.ShipKind.FLAGSHIP && party.get(0).hostileTo(r.p), "The flagship and its gunship: " + party);
+                party.get(1).kill();
+                BountyHunts.forTestsSecond(r.p);
+                helper.assertTrue(done(server, town, asks) == 0, "The gunship isn't what was asked");
+                party.get(0).kill();
+                BountyHunts.forTestsSecond(r.p);
+                helper.assertTrue(done(server, town, asks) == 1 && BountyHunts.forTestsParty(town).isEmpty(), "The flagship is, and it doesn't come again");
+                int purse = dev.primordia.neoforge.money.Money.balance(r.p);
+                helper.assertTrue(Jobs.forTestsFinish(r.p, town, asks) && dev.primordia.neoforge.money.Money.balance(r.p) >= purse + 1, "It is paid for");
+                helper.assertTrue(BountyHunts.forTestsNow(server, town, asks).isEmpty(), "The next is a dawn away");
+            } finally {
+                clean.run();
+            }
+        }).thenSucceed();
+    }
+
+    private static int done(MinecraftServer server, UUID town, String empire) {
+        return Jobs.forTestsOpen(server, town, empire).stream().filter(j -> j.kind() == dev.primordia.core.voyage.EmpireJob.Kind.BOUNTY).mapToInt(dev.primordia.core.voyage.EmpireJob::done).findFirst().orElse(-1);
     }
 
     /** A planet's own ships circle it in peace, fight whoever fires first, and bring interceptors. */

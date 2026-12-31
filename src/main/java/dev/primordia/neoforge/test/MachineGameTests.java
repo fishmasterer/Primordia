@@ -238,7 +238,7 @@ public final class MachineGameTests {
             f.down();
             boolean[] came = new boolean[1];
             helper.succeedWhen(() -> {
-                came[0] |= ram.getZ() > f.before(0).getZ() + 8; // those on foot may be through the doors before it is there
+                came[0] |= Math.hypot(ram.getX() - step.x, ram.getZ() - step.z) <= ram.getBbWidth() / 2 + 4 && ram.getY() < step.y + 1; // at the doors, and on no roof
                 boolean fell = RivalCities.holder(f.server(), f.city()).equals(java.util.Optional.of(f.town().id()));
                 helper.assertTrue(came[0] && fell, "It drives in: " + came[0] + " at " + ram.position() + " to " + step + ", doors " + Storm.forTestsDoors(f.city()) + ", taken " + fell + ", defenders " + Sieges.forTestsDefenders(f.level(), f.city()).size() + " and " + Storm.forTestsReserve(f.city()) + ", troops " + Sieges.forTestsStormers(f.city()).size() + ", crew " + ram.getPassengers().size());
                 ram.discard();
