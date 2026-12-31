@@ -292,7 +292,10 @@ public final class Capitals {
         if (world < 0) return false;
         String planet = dev.primordia.core.galaxy.StarPlanets.id(star, world).dimension();
         Capital cap = HeadquartersData.get(server).capital(planet).orElse(null);
-        if (cap != null && !cap.grown() || StarWars.builder(server, planet).filter(empire::equals).isEmpty()) return false;
+        if (cap != null && !cap.grown()) return false;
+        // Nobody has landed there yet: its cities are founded when somebody does.
+        String builder = StarWars.builder(server, planet).or(() -> StarWars.plan(server, planet).filter(x -> x.grown() && x.team().isEmpty()).map(StarWars.Plan::empire)).orElse("");
+        if (!builder.equals(empire)) return false;
         PlanetPeople pp = PlanetPeoples.of(server, planet).orElse(null);
         if (pp == null || pp.cities().isEmpty()) return true;
         int at = cap == null ? 0 : cap.city();

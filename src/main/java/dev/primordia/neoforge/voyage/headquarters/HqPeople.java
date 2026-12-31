@@ -86,6 +86,11 @@ final class HqPeople {
         return u == HqPlan.Use.LEADER || u == HqPlan.Use.KEEPER || u == HqPlan.Use.GUARD || u == HqPlan.Use.ENVOY || u == HqPlan.Use.EMBASSY;
     }
 
+    /** Whether somebody belongs to a station: they are spoken to, never befriended. */
+    static boolean is(Entity e) {
+        return e.getPersistentData().contains(TAG);
+    }
+
     /** Whether somebody is a guard at a station. */
     static boolean guard(Entity e) {
         return e.getPersistentData().getCompound(TAG).getBoolean(T_GUARD);

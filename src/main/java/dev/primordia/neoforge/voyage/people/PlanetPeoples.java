@@ -618,6 +618,11 @@ public final class PlanetPeoples {
         tick(server);
     }
 
+    /** A world's people as whoever lands there finds them, before anybody has. */
+    public static Optional<PlanetPeople> forTestsOf(PlanetLevel level) {
+        return ensure(level);
+    }
+
     public static void forTestsPut(MinecraftServer server, PlanetPeople p) {
         put(server, p);
     }

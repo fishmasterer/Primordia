@@ -257,8 +257,11 @@ public final class GiftedWorldGameTests {
         FurnaceBlockEntity f = furnace(helper, new BlockPos(6, 2, 6), 2);
         BlockPos mid = new BlockPos(2, 3, 2), at = helper.absolutePos(mid);
         // As long as the light takes to be worked out: ten ticks were too few on a busy machine (PR 1433). It must still come to full dark.
-        // And no fewer than ten, so the furnace has lit its coal.
-        helper.startSequence().thenIdle(10).thenWaitUntil(() -> helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at))).thenExecute(() -> {
+        // The furnace is looked at first, once it has lit its coal: waiting for the light burnt 188 ticks of it once (PR 1447).
+        helper.startSequence().thenIdle(10).thenExecute(() -> {
+            int lit = level.getBlockEntity(f.getBlockPos()).saveWithoutMetadata(level.registryAccess()).getInt("BurnTime");
+            helper.assertTrue(lit > 700 && lit <= 800, "Coal burns half as long in the damp: " + lit);
+        }).thenWaitUntil(() -> helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at))).thenExecute(() -> {
             helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at));
             helper.assertTrue(Blocks.WHEAT.defaultBlockState().canSurvive(level, at), "Wheat stands in the dark");
             for (BlockPos b : BlockPos.betweenClosed(1, 3, 1, 3, 3, 3)) helper.setBlock(b, Blocks.WHEAT);
@@ -269,8 +272,6 @@ public final class GiftedWorldGameTests {
             BoneMealItem.applyBonemeal(meal, level, at, null);
             for (BlockPos b : BlockPos.betweenClosed(1, 3, 1, 3, 3, 3)) helper.assertTrue(helper.getBlockState(b).getValue(CropBlock.AGE) > 0, "One bone meal feeds them all, at " + b);
             helper.assertTrue(meal.getCount() == 3, "For the price of one");
-            int lit = level.getBlockEntity(f.getBlockPos()).saveWithoutMetadata(level.registryAccess()).getInt("BurnTime");
-            helper.assertTrue(lit > 700 && lit <= 800, "Coal burns half as long in the damp: " + lit);
             done(helper);
         });
     }

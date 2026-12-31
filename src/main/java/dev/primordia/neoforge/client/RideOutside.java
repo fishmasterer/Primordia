@@ -238,7 +238,7 @@ public final class RideOutside {
             if (e.getKey() == docked && mine != null) {
                 Optional<double[][]> here = ShipMesh.collar(mine.design), there = ShipMesh.collar(h.design).or(() -> ShipMesh.opening(h.design, dev.primordia.core.voyage.ship.ModuleKind.BAY_DOOR));
                 if (here.isPresent() && there.isPresent())
-                    ShipClient.ShipRenderer.gangway(pose, buffers, on(at, here.get()[0]).subtract(eye), on(p, there.get()[0]).subtract(eye), light, OverlayTexture.NO_OVERLAY);
+                    ShipClient.ShipRenderer.gangway(pose, buffers, on(at, here.get()[0]).subtract(eye), on(p, there.get()[0]).subtract(eye), 0.9f, light, OverlayTexture.NO_OVERLAY);
             }
         }
         buffers.endBatch();

@@ -2,6 +2,9 @@ package dev.primordia.neoforge.voyage.headquarters;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
+import dev.primordia.core.voyage.headquarters.HqPlace;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.CompanionRecall;
 import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.claim.ChunkRef;
@@ -73,6 +76,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
@@ -120,6 +124,9 @@ public final class Stations {
     private static final ServerScoped<Map<String, Made>> models = ServerScoped.of(HashMap::new); // memory-only: worked out from the empire
     /** How far down its list of places the search for a station's has come, by empire. */
     private static final ServerScoped<Map<String, Integer>> looking = ServerScoped.of(HashMap::new); // memory-only: begun again after a restart
+
+    /** Empires for whose station a place was passed over only because somebody was in it at the time. */
+    private static final ServerScoped<Set<String>> passed = ServerScoped.of(HashSet::new); // memory-only: goes with the search
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
@@ -276,6 +283,7 @@ public final class Stations {
             Optional<Station> s = of(server, star.address());
             if (s.isPresent()) {
                 free(p, s.get());
+                overboard(p, s.get());
                 lay(deep, s.get(), p);
             }
             else if (stars.add(star.address())) look(deep, star);
@@ -298,6 +306,10 @@ public final class Stations {
         int next = looking.get().getOrDefault(due.getKey(), 0);
         List<HqSites.Site> sites = next < 0 ? List.of() : sites(server, star);
         if (next < 0) return;
+        if (next >= sites.size() && passed.get().remove(due.getKey())) {
+            looking.get().remove(due.getKey()); // somebody was only passing through one of them: they are all looked at again
+            return;
+        }
         if (next >= sites.size()) {
             LOG.warn("Primordia: there is no free place for the station of {} at star {}", due.getKey(), star.address());
             looking.get().put(due.getKey(), -1);
@@ -316,21 +328,28 @@ public final class Stations {
             else chunks.add(now);
         }
         if (!all) return;
+        if (!passing(deep, room).isEmpty()) passed.get().add(due.getKey());
         if (!free(deep, room, chunks)) {
             looking.get().put(due.getKey(), next + 1);
             return;
         }
         looking.get().remove(due.getKey());
+        passed.get().remove(due.getKey());
         HeadquartersData.get(server).put(star.address(), new Station(due.getKey(), due.getValue(), at, HqPlan.STATION));
         Deep.changed(server, star); // it is on everyone's strip from now on
+    }
+
+    /** Who and what floats in a room just now. */
+    private static List<Entity> passing(ServerLevel deep, HqPlan.Box room) {
+        AABB box = new AABB(room.x0(), room.y0(), room.z0(), room.x1() + 1, room.y1() + 1, room.z1() + 1);
+        // Something its own laying dropped is nobody's.
+        return deep.getEntitiesOfClass(Entity.class, box, e -> !(e instanceof ItemEntity) || laid(deep.getChunkAt(e.blockPosition())) == 0);
     }
 
     /** Whether nobody has anything in a room: no block, no claim, no ship and nobody standing there. */
     private static boolean free(ServerLevel deep, HqPlan.Box room, List<LevelChunk> chunks) {
         if (DeepShips.get(deep.getServer()).any(b -> room.holds(b.getX(), b.getY(), b.getZ()))) return false;
-        AABB box = new AABB(room.x0(), room.y0(), room.z0(), room.x1() + 1, room.y1() + 1, room.z1() + 1);
-        // Something its own laying dropped is nobody's.
-        if (!deep.getEntitiesOfClass(Entity.class, box, e -> !(e instanceof ItemEntity) || laid(deep.getChunkAt(e.blockPosition())) == 0).isEmpty()) return false;
+        if (!passing(deep, room).isEmpty()) return false;
         for (LevelChunk c : chunks) {
             if (Claims.map(deep.getServer()).ownerAt(new ChunkRef(Deep.ID, c.getPos().x, c.getPos().z)).isPresent()) return false;
             if (c.getExistingData(LAID).orElse(0) != 0) continue; // its own blocks, from before a crash lost where it stands
@@ -468,6 +487,47 @@ public final class Stations {
             double a = Math.toRadians(b.yaw());
             p.teleportTo(s.at().getX() + b.x() + Math.sin(a) * 1.5, s.at().getY() + b.y(), s.at().getZ() + b.z() - Math.cos(a) * 1.5);
         });
+    }
+
+    /** How long somebody who went over an edge drifts before they are fetched, in ticks. */
+    private static final int DRIFTS = 60;
+    /** Who was last on foot in a station's air, and for how many ticks they have been out of it with nothing to keep them alive. */
+    private static final ServerScoped<Map<UUID, Integer>> out = ServerScoped.perPlayer(HashMap::new); // memory-only: a few seconds
+
+    /**
+     * Whoever goes over an edge without gear for space is set down in the dock again after a moment, and their companions are
+     * fetched while they are aboard themselves. Those who are dressed for it, or beside a ship, go where they like.
+     */
+    private static void overboard(ServerPlayer p, Station s) {
+        UUID id = p.getUUID();
+        if (p.isPassenger() || p.isSpectator() || p.isCreative() || p.isDeadOrDying()) {
+            out.get().remove(id);
+            return;
+        }
+        if (air(p.level(), p.position())) {
+            out.get().put(id, 0);
+            if (p.server.getTickCount() % 20 < PERIOD)
+                for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(64), c -> c.isAlive() && id.equals(c.getOwnerUUID()) && c.travelsWithOwner() && !c.isPassenger()))
+                    if (!air(p.level(), c.position())) CompanionRecall.bring(c, p.serverLevel(), p.blockPosition());
+            return;
+        }
+        Integer been = out.get().get(id);
+        if (been == null) return; // they came from elsewhere
+        if (Planets.sheltered(p) || Planets.cover(p, Deep.around(p)) >= 1) out.get().put(id, 0);
+        else if (been + PERIOD < DRIFTS) out.get().put(id, been + PERIOD);
+        else {
+            out.get().remove(id);
+            HqPlan plan = plan(p.server, s);
+            if (plan == null) return;
+            p.setDeltaMovement(Vec3.ZERO);
+            p.resetFallDistance();
+            if (!HqVisits.open(p, s.empire(), HqPlace.DOCK)) Deep.comeBack(p);
+            else plan.all(HqPlan.Use.BERTH).min(Comparator.comparingDouble(b -> s.within(p.position()).distanceToSqr(b.x(), b.y(), b.z()))).ifPresent(b -> {
+                double a = Math.toRadians(b.yaw());
+                p.teleportTo(p.serverLevel(), s.at().getX() + b.x() + Math.sin(a) * 1.5, s.at().getY() + b.y(), s.at().getZ() + b.z() - Math.cos(a) * 1.5, b.yaw() + 180, 0);
+            });
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.headquarters.fetched");
+        }
     }
 
     // ---- the room it keeps ------------------------------------------------------------------------------------

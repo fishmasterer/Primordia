@@ -72,6 +72,11 @@ public final class HqBerths {
         return b.doorway().apart(collar.x, collar.y - ShipDoor.HIGH / 2, collar.z);
     }
 
+    /** Whether a free berth this pilot may use is in reach of their ship. */
+    public static boolean inReach(ServerPlayer p, ShipEntity ship) {
+        return near(p, ship).filter(b -> b.refusal(p).isEmpty()).isPresent();
+    }
+
     /** The key was pressed at the helm: docks at the nearest free berth. False if none is in reach, and the key means a ship. */
     public static boolean dock(ServerPlayer p, ShipEntity ship) {
         Berth b = near(p, ship).orElse(null);

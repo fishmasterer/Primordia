@@ -318,7 +318,7 @@ public final class Doorways {
         if (in == null) return;
         Rooms.Corner c = Rooms.corner(plot);
         ShipDoor.State state = Interiors.body(server, plot).map(s -> state(server, s, plot)).orElse(ShipDoor.State.FLYING);
-        DoorPayloads.Here now = new DoorPayloads.Here(ShipDoor.inWall(c.x() + in.x(), c.y() + in.y(), c.z() + in.z(), in.yaw()), state.ordinal());
+        DoorPayloads.Here now = new DoorPayloads.Here(ShipDoor.inWall(c.x() + in.x(), c.y() + in.y(), c.z() + in.z(), in.yaw()), state.ordinal(), Boarding.pass(p).isPresent() ? DoorPayloads.Here.SHIP : Docking.leads(p, plot));
         if (!now.equals(told.get().put(p.getUUID(), now))) Net.send(p, now);
     }
 

@@ -35,7 +35,7 @@ import java.util.Set;
  */
 final class GalaxyPage {
     private static final int EDGE = PlaceScreen.EDGE, WHITE = PlaceScreen.WHITE, SOFT = PlaceScreen.SOFT, GOLD = PlaceScreen.GOLD, GOOD = PlaceScreen.GOOD, BAD = PlaceScreen.BAD;
-    private static final int PINK = 0xFFE87A90, TEAL = 0xFF7FE3D4, EMPTY = 0x2A1E16;
+    private static final int PINK = 0xFFE87A90, TEAL = 0xFF7FE3D4, EMPTY = 0x2A1E16, INK = 0xFF1A110B;
     /** Your own stars, whatever colour your town has to others. */
     static final int YOURS = 0xE0B040;
     /** How far off names of stars that matter to nobody are still shown, and how many lines stand at the top right. */
@@ -49,6 +49,8 @@ final class GalaxyPage {
     private Set<Integer> counts = Set.of();
     /** The star of each empire its Trade and Influence are shown at: the nearest to your own. */
     private Map<String, Integer> shown = Map.of();
+    /** The headquarters of the empires the town has met, by star. */
+    private Map<Integer, CompoundTag> homes = Map.of();
     private AtlasRace.Tally tally = AtlasRace.Tally.NONE;
     private double w, h, mx, my;
     private int lines;
@@ -82,9 +84,11 @@ final class GalaxyPage {
         Map<String, String> bands = new HashMap<>();
         all.add(new AtlasRace.Nation("", YOURS, counts.size(), 100, true));
         CompoundTag met = map.empires.getCompound("Empires");
+        homes = new HashMap<>();
         for (String id : met.getAllKeys()) {
             CompoundTag e = met.getCompound(id);
             if (!e.getBoolean("Met")) continue;
+            if (!e.getString("Hq").isEmpty()) homes.put(e.getInt("Home"), e);
             String name = shortly(e.getString("Name"));
             all.add(new AtlasRace.Nation(name, e.getInt("Colour"), Math.max(1, Math.max(e.getInt("Stars"), stars.getOrDefault(id, 0))), e.getInt("Meter"), false));
             if (e.getString("Stance").equals("WAR") || e.getString("Stance").equals("ALLIED")) bands.put(name, stance(e));
@@ -259,6 +263,7 @@ final class GalaxyPage {
             boolean clues = map.hunt >= 0;
             marks.start(w, h, narrow(), lines, clues ? AtlasRace.Tally.NONE : tally);
             routes(f);
+            flags(f);
             names(font, hot);
             marks.drawTags(f, hot, map.stars.get(map.star));
             f.say(Tidepool.title(Tidepool.fitTitle(font, Tidepool.tr("voyage.map.title"), (int) (w * 0.5))), EDGE, 9, WHITE, 0);
@@ -309,6 +314,21 @@ final class GalaxyPage {
         if (line.size() > 1 && long_ < 6 * (w + h)) marks.way(f, line, colour & 0xFFFFFF);
     }
 
+    /** A flag in its empire's colour at each star with a headquarters, like the one on the bar of a contest. */
+    private void flags(Fine f) {
+        homes.forEach((star, e) -> {
+            Dot d = map.stars.get(star);
+            double[] p = d == null || !lit(d) || map.fade(d, map.camera.spot(d.at()[0], d.at()[1], d.at()[2])) < 0.5 ? null : at(d.at());
+            if (p == null || p[0] < 0 || p[0] > w || p[1] < 0 || p[1] > h) return;
+            double x = p[0] + 4, y = p[1] - 6;
+            int colour = 0xFF000000 | Tidepool.lighten(e.getInt("Colour"));
+            f.box(x - 0.5, y - 0.5, 8, 6, INK);
+            f.box(x - 0.5, y - 0.5, 2, 11, INK);
+            f.box(x, y, 7, 5, colour);
+            f.box(x, y, 1, 10, colour);
+        });
+    }
+
     /** The names that matter most first: one with no room is left out, unless it is picked or under the mouse. */
     private void names(Font font, @Nullable Dot hot) {
         Dot picked = map.stars.get(map.star);
@@ -328,7 +348,7 @@ final class GalaxyPage {
             double[] p = at(d.at());
             if (p == null || i >= must && (p[0] < 0 || p[0] > w || p[1] < 0 || p[1] > h || map.fade(d, map.camera.spot(d.at()[0], d.at()[1], d.at()[2])) < 0.5)) continue;
             AtlasRace.Lead lead = lead(d);
-            marks.tag(font, p[0], p[1] - (d.role().equals(Star.Role.CENTRE.id) ? 11 : d.address() == map.at ? 15 : 6), name(d), colour(d), best(d) && !narrow() ? pays() : narrow() || lead != null && i >= must ? "" : under(d), best(d) ? GOLD : underColour(d), lead, d, i < must);
+            marks.tag(font, p[0], p[1] - (d.role().equals(Star.Role.CENTRE.id) ? 11 : d.address() == map.at ? 15 : 6), name(d), colour(d), best(d) && !narrow() ? pays() : narrow() || lead != null && i >= must && !homes.containsKey(d.address()) ? "" : under(d), best(d) ? GOLD : underColour(d), lead, d, i < must);
         }
         if (!empires) empires(font);
     }
@@ -351,7 +371,7 @@ final class GalaxyPage {
         if (best(d)) return 1;
         if (d.address() == map.at || d.address() == map.light() || d.role().equals(Star.Role.CENTRE.id)) return 1;
         if (yours(d) || counts.contains(d.address()) || d.role().equals(Star.Role.HOME.id)) return 2;
-        if (lead(d) != null) return 3;
+        if (homes.containsKey(d.address()) || lead(d) != null) return 3;
         return d.charted() && map.camera.distance() <= NAMED ? 4 : 5;
     }
 
@@ -373,6 +393,7 @@ final class GalaxyPage {
         if (d.role().equals(Star.Role.HOME.id)) return Tidepool.tr("voyage.chart.home");
         if (d.address() == map.light()) return Tidepool.tr("voyage.win.light"); // the first one a town could win
         if (d.address() == map.at) return Tidepool.tr("voyage.map.here");
+        if (homes.containsKey(d.address())) return Tidepool.tr("voyage.map.hq." + homes.get(d.address()).getString("Hq"));
         String level = nation.getCompound("Worlds").getString("" + d.address());
         if (yours(d)) return level.isEmpty() ? Tidepool.tr("voyage.map.yours") : Tidepool.tr("voyage.map.level." + level);
         return counts.contains(d.address()) ? Tidepool.tr("voyage.map.ally") : "";
@@ -450,6 +471,7 @@ final class GalaxyPage {
         Holder o = map.owner(d).orElse(null);
         List<String> out = new ArrayList<>();
         out.add(yours(d) ? Tidepool.tr("voyage.map.own") : o != null ? Tidepool.tr("voyage.chart.held_by", o.name()) + "." : GalaxyMapScreen.kindName(d) + ".");
+        if (homes.containsKey(d.address())) out.add(StarCard.headquarters(homes.get(d.address())));
         out.add(jumps(d));
         if (o != null && map.empires.getCompound("Empires").contains(o.id(), Tag.TAG_COMPOUND)) out.add((empire(o.id()).getBoolean("Met") ? stance(empire(o.id())) : Tidepool.tr("voyage.chart.not_met")) + ".");
         return String.join(" ", out);

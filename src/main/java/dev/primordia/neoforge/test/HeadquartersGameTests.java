@@ -130,6 +130,9 @@ public final class HeadquartersGameTests {
                     leader[0] = plan.all(HqPlan.Use.LEADER).findFirst().orElseThrow();
                     helper.assertTrue(held.stream().allMatch(c -> deep.getChunkSource().getChunkNow(c.x, c.z) != null
                             && (Stations.forTestsLaid(deep.getChunk(c.x, c.z), -1) != 0 || edge(held, c))), "Waiting for it to be laid");
+                    // Laid by an earlier test and read back, its chunks come before who is in them, and until then none is laid again.
+                    BlockPos stand = Stations.of(server, star.address()).orElseThrow().at().offset((int) Math.floor(leader[0].x()), 0, (int) Math.floor(leader[0].z()));
+                    helper.assertTrue(deep.areEntitiesLoaded(ChunkPos.asLong(stand)), "Waiting for who is there");
                 })
                 .thenExecute(() -> {
                     Stations.Station s = Stations.of(server, star.address()).orElseThrow();
@@ -159,6 +162,133 @@ public final class HeadquartersGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(Stations.of(server, star.address()).orElseThrow().at().equals(first), "The same one");
                     held.forEach(c -> deep.setChunkForced(c.x, c.z, false));
+                }).thenSucceed();
+    }
+
+    /** Ships of many shapes, each with its collar at a station's doorway: as they are sold, and with a hull that reaches out past the collar. */
+    private static List<dev.primordia.core.voyage.ship.ShipLayout> shapes() {
+        List<dev.primordia.core.voyage.ship.ShipLayout> out = new ArrayList<>();
+        for (var h : dev.primordia.core.voyage.Hull.values()) out.add(dev.primordia.core.voyage.ship.ShipLayout.starter(h));
+        for (int past : new int[]{1, 3}) {
+            var l = InteriorGameTests.collared();
+            for (int x = 3; x <= 3 + past; x++) for (int z = 5; z < 9; z++) l = l.place(new dev.primordia.core.voyage.ship.ShipLayout.Placed("truss", x, 1, z, 0, false));
+            out.add(l.withName("Past " + past));
+        }
+        return out;
+    }
+
+    /**
+     * Whatever its shape, a ship at a berth has a closed way in: its collar lies straight before the doorway, as near as its hull
+     * can come, with a sleeve as long as what is left. It stays docked and its hatch open when its pilot gets up at once and
+     * nobody is left outside. One key for docking and boosting does the right one of the two.
+     */
+    @GameTest(template = "floor", batch = "headquarters_berths", timeoutTicks = 60000)
+    public static void shipsLieAtTheBerths(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel deep = Deep.level(server);
+        Star star = star(server, 1);
+        ServerPlayer p = TestPlayers.mock(helper), walker = TestPlayers.survival(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Moorling").orElseThrow();
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        BlockPos first = Stations.forTestsSites(server, star).get(0);
+        HqPlan.Box round = new HqPlan.Box(-108, 0, -96, 108, 0, 96).moved(first.getX(), 0, first.getZ());
+        java.util.function.Consumer<Boolean> hold = on -> {
+            for (int x = (round.x0() >> 4) - 1; x <= (round.x1() >> 4) + 1; x++) for (int z = (round.z0() >> 4) - 1; z <= (round.z1() >> 4) + 1; z++) deep.setChunkForced(x, z, on);
+        };
+        hold.accept(true);
+        p.teleportTo(deep, first.getX() + 0.5, first.getY() + 100, first.getZ() + 0.5, 0, 0);
+        HqPlan[] plan = new HqPlan[1];
+        dev.primordia.neoforge.voyage.ShipEntity[] left = new dev.primordia.neoforge.voyage.ShipEntity[1];
+        java.util.UUID[] ship = new java.util.UUID[1];
+        int[] plot = new int[1], since = new int[1];
+        java.util.function.BiFunction<HqPlan.Spot, dev.primordia.core.voyage.ship.ShipLayout, dev.primordia.neoforge.voyage.ShipEntity> before = (b, l) -> {
+            double a = Math.toRadians(b.yaw());
+            var c = dev.primordia.core.voyage.ShipMesh.collar(l).orElseThrow()[0];
+            var s = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(p, deep, BlockPos.containing(first.getX() + b.x() - Math.sin(a) * 16 - c[0], first.getY() + b.y() + 1.3 - c[1], first.getZ() + b.z() + Math.cos(a) * 16 - c[2]), l);
+            helper.assertTrue(p.startRiding(s, true), "At the helm of " + l.name());
+            return s;
+        };
+        java.util.function.Consumer<dev.primordia.neoforge.voyage.ShipEntity> away = s -> {
+            p.stopRiding();
+            dev.primordia.neoforge.voyage.Docking.apart(s);
+            s.discard();
+        };
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    plan[0] = Stations.of(server, star.address()).map(x -> Stations.forTestsPlan(server, x)).orElse(null);
+                    helper.assertTrue(plan[0] != null, "Waiting for the model");
+                    for (int x = round.x0() >> 4; x <= round.x1() >> 4; x++) for (int z = round.z0() >> 4; z <= round.z1() >> 4; z++)
+                        helper.assertTrue(Stations.forTestsLaid(deep.getChunk(x, z), -1) != 0, "Waiting for it to be laid");
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(Stations.of(server, star.address()).orElseThrow().at().equals(first), "At its first place");
+                    for (HqPlan.Spot b : plan[0].all(HqPlan.Use.BERTH).toList()) for (var l : shapes()) {
+                        double a = Math.toRadians(b.yaw());
+                        Vec3 door = new Vec3(first.getX() + b.x(), first.getY() + b.y() + dev.primordia.core.voyage.ShipDoor.HIGH / 2, first.getZ() + b.z()), out = new Vec3(-Math.sin(a), 0, Math.cos(a));
+                        var s = before.apply(b, l);
+                        String what = l.name() + " at the berth that faces " + b.yaw();
+                        dev.primordia.neoforge.voyage.Docking.press(p);
+                        dev.primordia.neoforge.voyage.Docking.press(p); // pressed again on the way in, it goes on
+                        helper.assertTrue(s.docked() == s.getId() && s.sleeve() == 0, "Docked, and on its way: " + what);
+                        dev.primordia.neoforge.voyage.Docking.forTestsArrive(server);
+                        Vec3[] c = s.collar().orElseThrow();
+                        helper.assertTrue(s.sleeve() > 0 && c[0].distanceTo(door.add(out.scale(s.sleeve()))) < 0.01, "Its sleeve ends at the doorway: " + what + ", " + c[0] + " for " + door + " and " + s.sleeve());
+                        helper.assertTrue(c[1].subtract(c[0]).normalize().distanceTo(out.reverse()) < 0.01, "Face to face: " + what);
+                        helper.assertTrue(s.sleeve() <= (l.name().startsWith("Past") ? 12 : 0.5), "As near as it can: " + what + ", " + s.sleeve());
+                        for (double[] h : dev.primordia.core.voyage.DockRules.hull(l, new dev.primordia.core.voyage.DockRules.Pose(s.getX(), s.getY(), s.getZ(), s.getYRot())))
+                            helper.assertFalse(deep.getBlockCollisions(s, new net.minecraft.world.phys.AABB(h[0], h[1], h[2], h[3], h[4], h[5])).iterator().hasNext(), "Its hull is clear of the station: " + what);
+                        away.accept(s);
+                    }
+                    // One key for both.
+                    var b = plan[0].all(HqPlan.Use.BERTH).findFirst().orElseThrow();
+                    var s = before.apply(b, InteriorGameTests.collared());
+                    dev.primordia.neoforge.voyage.Docking.pressOrBoost(p);
+                    dev.primordia.neoforge.voyage.Docking.pressOrBoost(p);
+                    helper.assertTrue(s.docked() != 0 && !s.boosting(), "At a berth it docks, and a second press on the way in changes nothing");
+                    dev.primordia.neoforge.voyage.Docking.forTestsArrive(server);
+                    dev.primordia.neoforge.voyage.Docking.pressOrBoost(p);
+                    helper.assertTrue(s.docked() == 0 && s.sleeve() == 0 && !s.boosting(), "Docked, it undocks");
+                    s.setPos(s.getX(), first.getY() + 200, s.getZ());
+                    dev.primordia.neoforge.voyage.Docking.pressOrBoost(p);
+                    helper.assertTrue(s.docked() == 0 && s.boosting(), "Anywhere else it boosts");
+                    away.accept(s);
+                    // Whoever goes over an edge is fetched, and its people are nobody's to befriend.
+                    double a = Math.toRadians(b.yaw());
+                    Vec3 sill = new Vec3(first.getX() + b.x(), first.getY() + b.y(), first.getZ() + b.z()), out = new Vec3(-Math.sin(a), 0, Math.cos(a));
+                    walker.teleportTo(deep, sill.x - out.x * 2, sill.y, sill.z - out.z * 2, 0, 0);
+                    Stations.forTestsTick(server);
+                    helper.assertTrue(walker.getGravity() > 0, "In its air");
+                    var person = HqVisits.forTestsShown(walker, HqPlan.Use.KEEPER);
+                    helper.assertTrue(person instanceof dev.primordia.neoforge.entity.CreatureEntity c && dev.primordia.neoforge.social.Belongs.toSomebody(c), "Its people belong to it");
+                    walker.teleportTo(sill.x + out.x * 9, sill.y - 6, sill.z + out.z * 9);
+                    for (int i = 0; i < 6; i++) Stations.forTestsTick(server);
+                    helper.assertTrue(walker.getGravity() == 0, "Over the edge, and not fetched at once");
+                    for (int i = 0; i < 12; i++) Stations.forTestsTick(server);
+                    helper.assertTrue(walker.getGravity() > 0 && walker.position().distanceTo(sill) < 3, "Back in the dock: " + walker.position());
+                    BlockPos o = helper.absolutePos(BlockPos.ZERO);
+                    walker.teleportTo(helper.getLevel(), o.getX(), o.getY() + 2, o.getZ(), 0, 0);
+                    // Its pilot gets up while it is still on its way in, and nobody is left out there.
+                    left[0] = before.apply(b, InteriorGameTests.collared());
+                    ship[0] = left[0].getUUID();
+                    dev.primordia.neoforge.voyage.Docking.press(p);
+                    dev.primordia.neoforge.voyage.Interiors.enter(p, left[0]);
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.is(p.level()), "Inside");
+                    hold.accept(false);
+                    since[0] = server.getTickCount();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(server.getTickCount() - since[0] > 400, "Waiting for the Deep to unload what nobody holds"))
+                .thenExecute(() -> {
+                    if (since[0] == 0) return; // failed already
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Interiors.is(p.level()), "Still inside: " + p.level().dimension().location() + p.position() + " " + dev.primordia.neoforge.voyage.Jumps.find(server, ship[0]).isPresent());
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Docking.forTestsOpen(p), "The hatch leads to the station");
+                    var s = dev.primordia.neoforge.voyage.Jumps.find(server, ship[0]).orElse(null);
+                    helper.assertTrue(s != null && s.docked() != 0 && s.sleeve() == 0.5f, "Its ship is there, and drawn in");
+                    p.setPos(p.getX(), p.getY(), p.getZ());
+                    dev.primordia.neoforge.voyage.Interiors.forTestsUse(p, dev.primordia.core.voyage.ship.Rooms.Piece.HATCH);
+                    helper.assertTrue(Deep.is(p.level()) && Stations.air(deep, p.position()), "And through it they are in the dock: " + p.position());
+                    away.accept(s);
                 }).thenSucceed();
     }
 
@@ -526,6 +656,39 @@ public final class HeadquartersGameTests {
         int centre = Galaxies.galaxy(server).centre().address();
         helper.assertTrue(!Galaxies.Data.get(server).charted(town.id()).contains(centre), "But for the Kiln's own star");
         helper.succeed();
+    }
+
+    /** The Test menu flies to a station and to a city, and the galaxy map marks the headquarters of empires the town has met and no other. */
+    @GameTest(template = "floor", batch = "headquarters_find", timeoutTicks = 60000)
+    public static void headquartersCanBeFound(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer p = TestPlayers.mock(helper);
+        BlockPos o = helper.absolutePos(BlockPos.ZERO);
+        String said = dev.primordia.neoforge.voyage.SpaceTests.headquarters(p, HqKind.Form.STATION);
+        helper.assertTrue(!said.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO) && Deep.is(p.level()), "To a station: " + said);
+        Star at = Galaxies.at(p);
+        BlockPos site = Stations.of(server, at.address()).map(Stations.Station::at).orElseGet(() -> Stations.forTestsSites(server, at).get(0));
+        helper.assertTrue(p.getX() > site.getX() + HqPlan.STATION.x1() && Math.hypot(p.getX() - site.getX(), p.getZ() - site.getZ()) < 250, "Off its east side: " + p.position() + " by " + site);
+        marked(helper, p, at, "station");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.seating(p), "Waiting to be seated again"))
+                .thenExecute(() -> {
+                    String city = dev.primordia.neoforge.voyage.SpaceTests.headquarters(p, HqKind.Form.CITY);
+                    helper.assertTrue(!city.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO) && p.level() instanceof PlanetLevel, "To a city: " + city);
+                    City c = city(server, (PlanetLevel) p.level());
+                    helper.assertTrue(Math.hypot(p.getX() - c.x(), p.getZ() - c.z()) < 250, "Near it: " + p.position());
+                    marked(helper, p, Galaxies.at(p), "city");
+                    dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).ifPresent(net.minecraft.world.entity.Entity::discard);
+                    p.teleportTo(helper.getLevel(), o.getX(), o.getY() + 2, o.getZ(), 0, 0);
+                }).thenSucceed();
+    }
+
+    /** One empire's home is this star, with its headquarters told, and nothing is told of any the town hasn't met. */
+    private static void marked(GameTestHelper helper, ServerPlayer p, Star star, String form) {
+        var all = dev.primordia.neoforge.voyage.Empires.chart(p).getCompound("Empires");
+        var here = all.getAllKeys().stream().map(all::getCompound).filter(e -> e.contains("Home") && e.getInt("Home") == star.address()).toList();
+        helper.assertTrue(here.size() == 1 && here.get(0).getString("Hq").equals(form) && here.get(0).getString("HqAt").startsWith(star.name()), "Marked as a " + form + ": " + here);
+        helper.assertTrue(all.getAllKeys().stream().map(all::getCompound).noneMatch(e -> !e.getBoolean("Met") && (e.contains("Hq") || e.contains("Home"))), "Nothing of an empire not met");
     }
 
     // ---- cities -----------------------------------------------------------------------------------------------
