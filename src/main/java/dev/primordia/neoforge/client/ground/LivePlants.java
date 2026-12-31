@@ -291,23 +291,24 @@ public final class LivePlants {
     /** Within this many blocks of the camera a face is cut into blades of two pixels, beyond it of four. */
     private static final double CLOSE = 5;
 
-    static void draw(Minecraft mc, MultiBufferSource.BufferSource buffers, Vec3 cam, float partial) {
+    /**
+     * Draws the plants that stand whole, or those that are seen through. The second kind comes after the chests, signs and other blocks that
+     * are drawn one by one, so that it is mixed with them too, and it hides nothing that is drawn later ({@link GroundTypes#THINNED}).
+     */
+    static void draw(Minecraft mc, MultiBufferSource.BufferSource buffers, Vec3 cam, float partial, boolean thinned) {
         if (PLANTS.isEmpty()) return;
         PoseStack pose = new PoseStack();
         long now = mc.level.getGameTime();
-        // Whole ones first, then those that are seen through, which have to be mixed with what is behind them.
-        for (int pass = 0; pass < 2; pass++) {
-            RenderType type = pass == 0 ? RenderType.cutout() : RenderType.translucent();
-            VertexConsumer vc = null;
-            for (Plant p : PLANTS.values()) {
-                float alpha = (float) (1 - (1 - GHOST) * (p.ofade + (p.fade - p.ofade) * partial));
-                if (alpha < 0.995f != (pass == 1)) continue;
-                if (vc == null) vc = buffers.getBuffer(type);
-                if (now - p.looked >= 10 || now < p.looked) look(mc, p, now);
-                draw(p, vc, pose, cam, partial, alpha);
-            }
-            if (vc != null) buffers.endBatch(type);
+        RenderType type = thinned ? GroundTypes.THINNED : RenderType.cutout();
+        VertexConsumer vc = null;
+        for (Plant p : PLANTS.values()) {
+            float alpha = (float) (1 - (1 - GHOST) * (p.ofade + (p.fade - p.ofade) * partial));
+            if (alpha < 0.995f != thinned) continue;
+            if (vc == null) vc = buffers.getBuffer(type);
+            if (now - p.looked >= 10 || now < p.looked) look(mc, p, now);
+            draw(p, vc, pose, cam, partial, alpha);
         }
+        if (vc != null) buffers.endBatch(type);
     }
 
     private static void draw(Plant p, VertexConsumer vc, PoseStack pose, Vec3 cam, float partial, float alpha) {
