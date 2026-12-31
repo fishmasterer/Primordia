@@ -138,6 +138,14 @@ public final class VehicleTests {
         check("at home a hull mends in five minutes, and no further: " + seconds, Math.abs(seconds - 300) <= 1 && hull == 150);
         var t = FleetTuning.read(java.util.Map.of("per_city", 6.0, "nonsense", 1.0), problems);
         check("a data pack's numbers are read, and a wrong name is reported", t.perCity() == 6 && t.strength() == 0.15 && problems.size() == 1);
+        var plain = dev.primordia.core.civ.vehicle.DriverSkill.of(0.2, 1, 8, 0);
+        var best = dev.primordia.core.civ.vehicle.DriverSkill.of(0.6, 6, 32, 100);
+        check("a plain body new to its owner adds nothing", plain.equals(dev.primordia.core.civ.vehicle.DriverSkill.NONE));
+        check("nobody adds more than a tenth: " + best, best.equals(new dev.primordia.core.civ.vehicle.DriverSkill(0.1, 0.1, 0.1, 0.1)));
+        check("a good driver turns a tenth quicker, across north too", Math.abs(best.turned(178, -178) - 182.4) < 1e-3 && Math.abs(best.turned(10, 6) - 5.6) < 1e-3);
+        check("and doesn't swing past where it heads", best.turned(10, 10.5f) == 10.5f);
+        check("a ram driven a tenth harder opens a gate a tenth sooner, and men on foot don't", Math.abs(dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, true, 20, 0.1) / dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, true, 20) - 1.1) < 1e-9
+                && dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, false, 20, 0.1) == dev.primordia.core.civ.war.SiegeRules.gateTick(0, true, true, false, 20));
     }
 
     static RivalCity city(int citizens, int foodDays, RivalTrait trait, List<TownBuilding> buildings, long beaten) {

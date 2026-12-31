@@ -694,6 +694,9 @@ public final class VehicleGameTests {
         helper.assertTrue(friend.getVehicle() == null && Drivers.busy(friend) && v.getFirstPassenger() == guard, "Then they walk over");
         helper.succeedWhen(() -> {
             helper.assertTrue(v.getFirstPassenger() == friend, "They take the helm");
+            double before = v.skill().turn();
+            friend.bond.add(dev.primordia.core.companion.Bond.MAX);
+            helper.assertTrue(v.skill().turn() >= before && v.skill().turn() == 0.1, "One as close as can be turns it a tenth quicker, not " + v.skill());
             helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, "The order goes on");
             helper.assertTrue(v.getControllingPassenger() == null, "No player drives it");
             Errands.act(p, friend, "crew:down");
