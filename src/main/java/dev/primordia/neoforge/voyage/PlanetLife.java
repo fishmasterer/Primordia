@@ -649,7 +649,7 @@ public final class PlanetLife {
             // Lit once before, and in another town since: the hearth is lit for this one too, past the same guard. The rewards are paid once.
             if (Voyage.town(p).isPresent() && !kilnLit(p)) {
                 if (barred(p, id)) return;
-                Kiln.lit(p);
+                Kiln.relit(p);
                 tellLit(p, false);
             }
             Kiln.speak(p); // the forge speaks again to anyone who lit it

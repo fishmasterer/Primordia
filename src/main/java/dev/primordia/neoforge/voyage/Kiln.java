@@ -183,11 +183,17 @@ public final class Kiln {
             r.litBy = teamName(p);
             r.litDay = WorldClock.day(p.server);
         }
-        if (lit(p))
-            Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.given", Kindling.CHARGES);
+        if (lit(p)) Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.given", Kindling.CHARGES);
         d.setDirty();
         hand(p);
         speak(p);
+    }
+
+    /** Someone who lit it before lights it for the town they are in now. They have their Kindling already, but for one who lit it before there was any. */
+    static void relit(ServerPlayer p) {
+        if (!lit(p)) return;
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.kindling.given", Kindling.CHARGES);
+        hand(p);
     }
 
     /** As Spore hands over its Staff of Life: the Kindling is on the pilot's own ship when they get back to it, if it stands on this planet with room on its belt. */
