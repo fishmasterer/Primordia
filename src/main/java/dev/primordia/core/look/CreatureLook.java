@@ -1540,7 +1540,7 @@ public final class CreatureLook {
         Map<String, Vec3> bp = new HashMap<>();
         HeadPieces.move(bp, p.partId(), t, threat, moving, rest, fly, cheer, seed ^ key);
         OrientedBox skull = HeadPieces.skull(out, from, to);
-        double fit = HeadPieces.fit(p.partId(), skull == null ? 0 : skull.hx()), wild = inProportion(art, true);
+        double fit = HeadPieces.fit(skull == null ? 0 : skull.hx()), wild = inProportion(art, true);
         double grow = LocomotionLook.size(p.scale()) * PartTiers.lookScale(p.partId(), false) * (wild == 1 ? fit : Math.min(fit, wild));
         List<Mount> held = new ArrayList<>();
         for (int k = 0; k < (p.mirror() ? 2 : 1); k++) {
@@ -1874,7 +1874,7 @@ public final class CreatureLook {
             for (GeoModel.Bone b : art.geo().bones()) for (GeoModel.Cube c : b.cubes()) if (Math.min(c.size().x(), Math.min(c.size().y(), c.size().z())) > 0)
                 for (int i = 0; i < 3; i++) part[i] += i == 0 ? c.size().y() * c.size().z() : i == 1 ? c.size().x() * c.size().z() : c.size().x() * c.size().y();
             double most = Math.max(part[0], Math.max(part[1], part[2]));
-            return most <= 0 || body <= 0 ? by : Math.min(by, Math.sqrt((onHead ? HEAD_SHARE : BACK_SHARE) * body / most));
+            return most <= 0 || body <= 0 ? by : Math.min(by, Math.sqrt((onHead ? HEAD_SHARE : BACK_SHARE) * body / most) / Math.pow(PartTiers.lookScale(art.partId(), false), 1.25)); // a better tier is drawn bigger, and spreads wider still
         });
     }
 

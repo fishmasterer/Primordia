@@ -47,16 +47,6 @@ ROLL = -80
 # ------------------------------------------------------------------------------------------------ head details
 # Socket: on the head's surface. +Y outward, -Z toward the snout. Bones named ear flick and lie back with mood.
 
-def horns_ram():
-    """New. Ram horns: a thick ridged horn that rises behind the eye, curls back, down and forward in five steps, and ends
-    in a point beside the jaw. Worn on the side of the head with the placement rolled upright (roll -80)."""
-    p = Part("horns_ram")
-    p.box("socket", [-2, -1, -2], [4, 2, 4], sh(BASE))
-    chain(p, "horn", "socket", (0, 0, 0), [(5, 4, 4, [42, 0, 0]), (6, 3, 3, [48, 0, 0]), (6, 3, 3, [50, 0, 0]),
-                                           (5, 2, 2, [52, 0, 0]), (4, 1, 1, [46, 0, 0])], horn3, overlap=1)
-    finish(p, "DETAIL", 0.5, "head", 0.87, 80, True, view="head", roll=ROLL)
-
-
 def detail_antlers():
     """New. Antlers: a beam in three steps with a brow tine low at the front and two more tines higher up."""
     p = Part("detail_antlers")
@@ -167,5 +157,5 @@ def chin_barbels():
     finish(p, "DETAIL", 0.4, "head", 0.9, 180, False, view="head")
 
 
-ALL = [horns_ram, detail_antlers, horn_single, ears_pointed, ears_round, ears_long, ear_plates, antennae,
+ALL = [detail_antlers, horn_single, ears_pointed, ears_round, ears_long, ear_plates, antennae,
        cheek_spines, chin_barbels]

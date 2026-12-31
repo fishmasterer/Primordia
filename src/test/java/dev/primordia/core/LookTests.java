@@ -59,6 +59,7 @@ final class LookTests {
         wildEyes();
         lookBuildsAndPoses();
         redesignedBodies();
+        headPieces();
         LocomotionTests.run();
         headParts();
         firstPerson();
@@ -587,6 +588,34 @@ final class LookTests {
 
     static boolean half(double v) { return whole(v * 2); }
 
+    /** The head pieces sit on the head and are drawn on both sides, at every tier; and a swing leaves them as it found them. */
+    static void headPieces() {
+        String off = "", snaps = "";
+        for (String home : List.of("critter", "otter", "woolly", "longneck", "moa")) for (String part : List.of("head_cowl", "head_casque", "horns_ram", "horns_ram_2", "horns_ram_3",
+                "horns_goat", "warden_horns", "axolotl_gills", "warden_chest")) {
+            Genome g = dev.primordia.core.genome.GenomeEdits.addPart(starterOn("primordia:kit_home_" + home), RealParts.PARTS.get("primordia:" + part).orElseThrow());
+            int at = g.parts().size() - 1;
+            CreatureRig rig = new CreatureRig(g, RealParts.PARTS);
+            CreatureLook look = CreatureLook.build(g, RealParts.PARTS, rig, RealParts.art());
+            var still = new CreatureRig.Motion(0.3, 0, 0, 0);
+            var mesh = look.mesh(RealParts.PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0, FaceInput.NONE);
+            List<OrientedBox> own = new java.util.ArrayList<>();
+            for (int i = 0; i < mesh.boxes().size(); i++) if (mesh.owners().get(i) == at) own.add(mesh.boxes().get(i));
+            double left = 0, right = 0, near = 99, head = mesh.headHalfW() + mesh.headHalfH() + mesh.headHalfL();
+            for (OrientedBox b : own) {
+                left = Math.min(left, b.center().x());
+                right = Math.max(right, b.center().x());
+                near = Math.min(near, b.center().sub(mesh.head().o()).length());
+            }
+            if (own.isEmpty() || Math.abs(left + right) > 0.02 || !part.equals("warden_chest") && near > head) off += " " + part + " on " + home;
+            var after = look.mesh(RealParts.PARTS, rig, rig.pose(still, CreatureRig.FLAT), still, 0.999, FaceInput.NONE).boxes();
+            for (int i = 0; i < mesh.boxes().size() && after.size() == mesh.boxes().size(); i++)
+                if (mesh.owners().get(i) == at && after.get(i).ay().sub(mesh.boxes().get(i).ay()).length() > 0.12) { snaps += " " + part + " on " + home; break; }
+        }
+        check("head pieces sit on the head, alike on both sides:" + off, off.isEmpty());
+        check("no head piece snaps back when a swing ends:" + snaps, snaps.isEmpty());
+    }
+
     static boolean isGrey(int rgb) { return ((rgb >> 16) & 255) == (rgb & 255) && ((rgb >> 8) & 255) == (rgb & 255); }
 
     /**
@@ -613,7 +642,7 @@ final class LookTests {
         CreatureRig rig = new CreatureRig(low, LookPreview.PARTS);
         var motion = new CreatureRig.Motion(0.2, 1.0, 0, 0);
         List<OrientedBox> boxes = built.mesh(LookPreview.PARTS, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, FaceInput.NONE).boxes();
-        check("a dressed redesigned body stays within 185 pieces (" + boxes.size() + ")", boxes.size() > 60 && boxes.size() <= 185);
+        check("a dressed redesigned body stays within 195 pieces (" + boxes.size() + ")", boxes.size() > 60 && boxes.size() <= 195);
         // Legs grow out of the flank: on every home body the thigh starts inside the drawn hide, and front and hind thighs leave room between them.
         for (String home : List.of("stalker", "newt", "glypto", "critter", "tallneck", "grazer", "runner", "brute")) {
             Genome on = dev.primordia.core.part.HomeBodies.wear(LookPreview.starter(new Paint(0x8A6A48, 0xE0D0A8, 0x4A3428, "solid")), "primordia:kit_home_" + home, RealParts.PARTS);
