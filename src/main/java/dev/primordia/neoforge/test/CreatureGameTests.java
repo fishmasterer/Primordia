@@ -3471,6 +3471,33 @@ public final class CreatureGameTests {
                 "It is still in the way: " + pet.position().subtract(p.position())));
     }
 
+    /** An owner who only stands there has the view cleared by the whole pack, but not while they hold out food. */
+    @GameTest(template = "floor", batch = "companions", timeoutTicks = 400)
+    public static void aPackGivesAStandingOwnerRoom(GameTestHelper helper) {
+        clearArena(helper);
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5)));
+        p.setYRot(0);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.APPLE));
+        List<CreatureEntity> pack = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            CreatureEntity pet = helper.spawn(Primordia.CREATURE.get(), new net.minecraft.world.phys.Vec3(2.3 + 1.2 * i, 1, 5.5));
+            pet.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+            pet.tame(p);
+            pack.add(pet);
+        }
+        java.util.function.Predicate<CreatureEntity> inWay = c -> dev.primordia.core.companion.CompanionRules.inTheWay(p.getYRot(), c.getX() - p.getX(), c.getZ() - p.getZ());
+        helper.assertTrue(pack.stream().allMatch(inWay) && pack.stream().allMatch(c -> c.offersFood(p)), "Setup: all three before an owner with food");
+        helper.runAfterDelay(100, () -> {
+            helper.assertTrue(pack.stream().anyMatch(inWay), "Food in hand keeps them there");
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        });
+        int[] clear = {0};
+        helper.onEachTick(() -> clear[0] = p.getMainHandItem().isEmpty() && pack.stream().noneMatch(inWay) ? clear[0] + 1 : 0);
+        helper.succeedWhen(() -> helper.assertTrue(clear[0] >= 60, "The view stays clear: " + pack.stream().map(c -> c.position().subtract(p.position())).toList()));
+    }
+
     // ---- ranged parts (Nest step 10c) -----------------------------------------------------------------------------
 
     private static final Class<dev.primordia.neoforge.form.SpitGlob> SHOT = dev.primordia.neoforge.form.SpitGlob.class;

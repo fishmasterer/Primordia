@@ -353,6 +353,19 @@ final class TouchShots {
         step(4, () -> { if (mc.player.containerMenu != mc.player.inventoryMenu) mc.player.closeContainer(); });
         server(mc, p -> {
             p.serverLevel().setBlock(CHEST.north(), Blocks.AIR.defaultBlockState(), 3);
+            var pet = dev.primordia.neoforge.Primordia.CREATURE.get().create(p.serverLevel());
+            pet.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+            pet.setNoAi(true);
+            pet.tame(p);
+            pet.moveTo(CHEST.north().getBottomCenter());
+            p.serverLevel().addFreshEntity(pet);
+        });
+        step(20, () -> {});
+        tap(place(() -> new Vec3(-0.5, -59.6, 2.6)));
+        check("a tap on your own companion opens the chest behind it", () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen);
+        step(4, () -> { if (mc.player.containerMenu != mc.player.inventoryMenu) mc.player.closeContainer(); });
+        server(mc, p -> {
+            p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, new AABB(CHEST).inflate(3), c -> c.isOwnedBy(p)).forEach(net.minecraft.world.entity.Entity::discard);
             p.serverLevel().setBlock(CHEST, Blocks.AIR.defaultBlockState(), 3);
         });
         for (boolean hold : new boolean[] {false, true}) {

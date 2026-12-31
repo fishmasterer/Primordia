@@ -1316,6 +1316,14 @@ public class CreatureEntity extends TamableAnimal {
             public boolean canUse() {
                 return !elements().waits() && !roams && !(livesInWater() && isInWater()) && !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
             }
+
+            /** One of a player's pack doesn't stroll into their view. */
+            @Override
+            protected net.minecraft.world.phys.Vec3 getPosition() {
+                var to = super.getPosition();
+                return to != null && ownCompanion() && getOwner() instanceof Player p
+                        && dev.primordia.core.companion.CompanionRules.inTheWay(p.getYRot(), to.x - p.getX(), to.z - p.getZ()) ? null : to;
+            }
         });
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));

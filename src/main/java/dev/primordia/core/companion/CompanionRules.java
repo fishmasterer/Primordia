@@ -28,6 +28,24 @@ public final class CompanionRules {
         return d < WAY_REACH && (d < 0.8 || (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d > 0.5);
     }
 
+    /** An owner who only stands there has the view cleared too: after this long, and after the second from one they look straight at, who may be about to be stroked (ticks). */
+    public static final int ROOM_AFTER = 30, ROOM_AFTER_LOOKED_AT = 80;
+
+    /** How long one at ({@code dx}, {@code dz}) from an owner who stands still waits before it steps aside. */
+    public static int givesRoomAfter(double yawDeg, double dx, double dz) {
+        double d = Math.hypot(dx, dz), yaw = Math.toRadians(yawDeg);
+        return d > 0.8 && (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d > 0.97 ? ROOM_AFTER_LOOKED_AT : ROOM_AFTER;
+    }
+
+    /**
+     * A place beside or behind an owner looking along {@code yawDeg}, out of their way, relative to them. A pack spreads
+     * over the {@code spot}s, on the side each is already on.
+     */
+    public static double[] aside(double yawDeg, boolean left, int spot) {
+        double a = Math.toRadians(yawDeg + (left ? -1 : 1) * (110 + 25 * Math.floorMod(spot, 3))), r = 2.6 + 0.5 * Math.floorMod(spot, 2);
+        return new double[] {-Math.sin(a) * r, Math.cos(a) * r};
+    }
+
     /**
      * A companion that travels with its owner has lost them once it is this far off in the same world (blocks): they
      * went faster than it could follow (a flight, a mount, a ship) and it found no ground beside them to catch up on.

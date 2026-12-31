@@ -38,6 +38,14 @@ Standing for 2 seconds, sprinting, backing off or letting the prey get 32 blocks
 of them, or a whistle order, and then the owner has to stand up before they read the next one. On the Hunt order they
 leave monsters be that aren't after the owner or the pack. Nothing here adds damage.
 
+## Giving room
+
+A companion in front of its owner goes to their side or behind them while they swing an arm or win a creature over, and
+once they have stood still for a second and a half, so the pack doesn't fill the view. One they look straight at waits
+four seconds, as they may be about to stroke it. Food in hand, a crouch or an open window keeps it where it is. It
+doesn't stroll into their view either. On a touch screen a tap goes past your own pack to the creature, chest or door
+behind; a hold still strokes.
+
 ## What it lives through
 
 Saved with the bond as `lived`. Each win beside its owner makes a wary one a little bolder. A knock-out makes any of
