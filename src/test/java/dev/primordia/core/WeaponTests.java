@@ -16,6 +16,8 @@ import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.weapon.Armoury;
 import dev.primordia.core.weapon.CarvingRules;
 import dev.primordia.core.weapon.Design;
+import dev.primordia.core.weapon.GiantBone;
+import dev.primordia.core.weapon.Material;
 import dev.primordia.core.weapon.Dressing;
 import dev.primordia.core.weapon.Material;
 import dev.primordia.core.weapon.Piece;
@@ -51,6 +53,7 @@ public final class WeaponTests {
 
     public static void main(String[] args) {
         pieces();
+        giants();
         codes();
         stats();
         for (Family f : List.of(Family.CLAW, Family.JAW)) balance(f);
@@ -79,7 +82,42 @@ public final class WeaponTests {
                 check(Piece.of(f, s).stream().filter(p -> p.tier == tier).count() == (s == Slot.BLADE ? 3 : 2), f + " " + s + " of tier " + t);
             }
             for (Kind k : Kind.values()) check(Piece.blades(f, k).stream().map(p -> p.tier).toList().equals(List.of(1, 2, 3, 4)), f + " " + k + " has a blade of each tier");
-            check(WeaponBook.EMPTY.known().stream().filter(p -> p.family == f).count() == 9 && Design.first(f).family() == f, f + ": nine pieces are known from the start");
+            check(WeaponBook.EMPTY.known().stream().filter(p -> p.family == f && !p.giant()).count() == 9 && Design.first(f).family() == f, f + ": nine pieces are known from the start");
+        }
+    }
+
+    /** Blades of a giant's bone (docs/giant-bone.md): everyone knows them, nobody is given one, and they are as good as what they are bound with. */
+    private static void giants() {
+        var random = new java.util.Random(3);
+        for (Family f : Family.values()) {
+            Piece g = Piece.giant(f);
+            Design bone = Design.first(f).with(g), best = bone;
+            for (Slot s : Slot.values()) if (s != Slot.BLADE) best = best.with(Piece.of(f, s).stream().filter(p -> p.tier == 4).findFirst().orElseThrow());
+            check(WeaponBook.EMPTY.knows(g) && !Piece.of(f, Slot.BLADE).contains(g) && !Piece.blades(f, g.kind).contains(g), f + ": known, and in no list");
+            check(WeaponBook.EMPTY.canMake(bone, 1) == WeaponBook.Bar.NONE && bone.tier() == 1 && best.tier() == 4 && best.topTier() == 4, f + ": a creature can make one, and it is never outgrown");
+            check(CarvingRules.cost(bone).get(Material.GIANT) == 1 && CarvingRules.remains(bone).get(Material.GIANT) == 1, f + ": it costs one bone and gives it back");
+            check(best.heldTo(2).tier() == 2 && best.heldTo(2).blade() == g && Design.parse(best.code()).equals(Optional.of(best)), f + ": held between players, and saved");
+            for (int i = 0; i < 200; i++) if (CarvingRules.prize(f, 1, WeaponBook.EMPTY.known(), random).blade().giant()) check(false, f + ": no prize is one");
+            for (Quality q : Quality.values()) for (Piece k : Piece.of(f, Slot.KNUCKLE)) for (Piece o : Piece.of(f, Slot.BONE)) for (Piece s : Piece.of(f, Slot.SPUR)) {
+                Design d = new Design(g, k, o, s);
+                boolean within = switch (f) {
+                    case CLAW, JAW -> { WeaponStats is = WeaponStats.of(d, q); yield is.damage() * is.speed() <= 1.15 + 1e-6; }
+                    case TAIL -> { TailStats is = TailStats.of(d, q); yield is.damage() * 160 / is.recharge() <= TailStats.MOST + 1e-6; }
+                    case SHOOTER -> ShooterStats.of(d, q).cycle() <= .56 + 1e-3;
+                };
+                if (!within) check(false, "within what any other weapon does: " + d.code() + " " + q);
+            }
+        }
+        var asleep = GiantBone.Wake.ASLEEP;
+        check(!asleep.awake(0) && !asleep.after(1, 10).after(1, 20).awake(20) && asleep.after(1, 10).after(1, 20).after(1, 30).awake(30), "three good deeds wake it");
+        check(asleep.after(GiantBone.KNOCKDOWN, 10).after(GiantBone.PARRY, 20).awake(20 + GiantBone.FORGETS) && !asleep.after(3, 10).awake(11 + GiantBone.FORGETS), "it sleeps again after a minute");
+        for (var k : dev.primordia.core.companion.HeavyMoves.ORDER) {
+            var plain = dev.primordia.core.companion.MoveRules.shape(k);
+            var g = GiantBone.giant(plain);
+            var boss = GiantBone.boss(plain);
+            check(GiantBone.carries(k) && g.reach() > plain.reach() && g.damage() > plain.damage() && boss.damage() == plain.damage() && boss.reach() == g.reach(), k + ": a giant's, and no harder on a boss");
+            if (plain.area() != dev.primordia.core.companion.MoveRules.Area.LINE)
+                for (double yaw = 0; yaw < 360; yaw += 45) check(dev.primordia.core.companion.MoveRules.hits(g, k, yaw, 1.5, 0, 0, .4, .4, true), k + " goes all the way round");
         }
     }
 
@@ -186,7 +224,7 @@ public final class WeaponTests {
         double given = 0, carving = 0;
         Growth carver = new Growth(0, java.util.Map.of(Skill.Attribute.TOUGHNESS, 2), java.util.Map.of(Skill.CARVING, 3), java.util.Set.of(), false);
         Weapon plain = new Weapon(UUID.randomUUID(), Design.FIRST, Quality.PLAIN, "Ash tribe", true, Optional.empty());
-        while (book.known().stream().filter(p -> p.family == Family.CLAW).count() < 18 && given < 400) {
+        while (book.known().stream().filter(p -> p.family == Family.CLAW && !p.giant()).count() < 18 && given < 400) {
             book = book.rested(24000, 20).with(plain).salvage(plain.id(), 2, random).book();
             given += CarvingRules.pointsFromSalvage(plain);
             carving = SkillRules.after(carver, Skill.CARVING, carving, CarvingRules.TEACHES * CarvingRules.pointsFromSalvage(plain));
@@ -438,7 +476,7 @@ public final class WeaponTests {
             WeaponOrders.Order gone = last.get(1);
             if (WeaponOrders.open(city, level, 129, java.util.Set.of(gone.round())).contains(gone) || !WeaponOrders.over(gone.round(), 150)) check(false, "a filled one is gone");
         }
-        check(asked.size() == java.util.Arrays.stream(Piece.values()).filter(p -> p.slot == Slot.BLADE && p.tier < 4).count(), "every blade under tier IV is asked for: " + asked.size());
+        check(asked.size() == java.util.Arrays.stream(Piece.values()).filter(p -> p.slot == Slot.BLADE && p.tier < 4 && !p.giant()).count(), "every blade under tier IV is asked for: " + asked.size());
 
         WeaponOrders.Order hook = new WeaponOrders.Order(1, Piece.LONG_HOOK, 2), again = new WeaponOrders.Order(2, Piece.LONG_HOOK, 5);
         Design d = hook.likely();

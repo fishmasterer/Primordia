@@ -100,7 +100,7 @@ public final class ToolHold {
 
     /** Its lower and its upper end from the grip, in sixteenths. */
     private static double[] ends(String tool) {
-        boolean small = tool.equals("tribe_mallet") || tool.equals("tribe_axe") || tool.equals("tribe_club") || !KinWear.SCULPTED.contains(tool);
+        boolean small = tool.equals("tribe_mallet") || tool.equals("tribe_axe") || tool.equals("tribe_club") || tool.equals("giant_club") || tool.equals("giant_axe") || !KinWear.SCULPTED.contains(tool);
         return new double[]{(small ? -2 : -8) - KinWear.GRIP.y(), (small ? 18 : 25) - KinWear.GRIP.y()};
     }
 

@@ -167,7 +167,13 @@ public enum Piece {
     HOOKED_SAC(Family.SHOOTER, "Hooked sac", Slot.SPUR, 3, 0.7, 0),
     HEAVY_SAC(Family.SHOOTER, "Heavy sac", Slot.SPUR, 3, 1.0, 0),
     TWIN_SAC(Family.SHOOTER, "Twin sac", Slot.SPUR, 4, 1.3, 0),
-    GREAT_SAC(Family.SHOOTER, "Great sac", Slot.SPUR, 4, 1.6, 0);
+    GREAT_SAC(Family.SHOOTER, "Great sac", Slot.SPUR, 4, 1.6, 0),
+
+    // Of a giant's bone (docs/giant-bone.md): one blade for each family. Their tier is that of the rest of the weapon (Design#bladeTier).
+    GIANT_CLAWS(Family.CLAW, "Giant's claws", Slot.BLADE, 1, 1.7, .7, Kind.CUT),
+    GIANT_KNUCKLE(Family.TAIL, "Giant's knuckle", Slot.BLADE, 1, 2.3, .45, Kind.BLUNT),
+    GIANT_FANGS(Family.JAW, "Giant's fangs", Slot.BLADE, 1, 1.4, .65, Kind.PIERCE),
+    GIANT_SHOT(Family.SHOOTER, "Giant's shot", Slot.BLADE, 1, 2.2, .4, Kind.BLUNT);
 
     /** The kinds of weapon. Each is worn on its own part of the body, and pieces of two never go together. */
     public enum Family {
@@ -240,17 +246,31 @@ public enum Piece {
     public static Optional<Piece> byId(String id) { return Arrays.stream(values()).filter(p -> p.id().equals(id)).findFirst(); }
 
     /** A family's pieces of a slot, lowest tier first within a kind. */
-    public static List<Piece> of(Family family, Slot slot) { return Arrays.stream(values()).filter(p -> p.family == family && p.slot == slot).toList(); }
+    public static List<Piece> of(Family family, Slot slot) { return Arrays.stream(values()).filter(p -> p.family == family && p.slot == slot && !p.giant()).toList(); }
+
+    /** Whether it is made of a giant's bone. No list of a family's pieces has these, so no prize, order or lesson is ever one. */
+    public boolean giant() { return this == GIANT_CLAWS || this == GIANT_KNUCKLE || this == GIANT_FANGS || this == GIANT_SHOT; }
+
+    /** A family's blade of a giant's bone. */
+    public static Piece giant(Family family) {
+        return switch (family) {
+            case CLAW -> GIANT_CLAWS;
+            case TAIL -> GIANT_KNUCKLE;
+            case JAW -> GIANT_FANGS;
+            case SHOOTER -> GIANT_SHOT;
+        };
+    }
 
     /** The piece of another tier that stands where this one does: of its kind, or the lighter or heavier of the two as this one is. */
     Piece at(int tier) { return at(family, tier); }
 
     /** The same in another family. */
     Piece at(Family family, int tier) {
+        if (giant()) return giant(family);
         java.util.Comparator<Piece> lightest = java.util.Comparator.comparingDouble(p -> p.weight);
         List<Piece> mine = of(this.family, slot).stream().filter(p -> p.kind == kind && p.tier == this.tier).sorted(lightest).toList();
         return of(family, slot).stream().filter(p -> p.kind == kind && p.tier == tier).sorted(lightest).toList().get(mine.indexOf(this));
     }
 
-    public static List<Piece> blades(Family family, Kind kind) { return Arrays.stream(values()).filter(p -> p.family == family && p.kind == kind).toList(); }
+    public static List<Piece> blades(Family family, Kind kind) { return Arrays.stream(values()).filter(p -> p.family == family && p.kind == kind && !p.giant()).toList(); }
 }

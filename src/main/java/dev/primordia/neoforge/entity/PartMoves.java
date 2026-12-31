@@ -235,7 +235,8 @@ final class PartMoves {
     java.util.List<LivingEntity> area(Kind k, java.util.function.Predicate<LivingEntity> spared, double harder) {
         var hit = new java.util.ArrayList<LivingEntity>();
         var tail = k == Kind.TAIL_SLAM ? c.tail().orElse(null) : null;
-        var most = shape(k);
+        boolean giant = dev.primordia.neoforge.weapon.GiantBones.companion(c, k);
+        var most = giant ? dev.primordia.core.weapon.GiantBone.giant(shape(k)) : shape(k);
         double yaw = c.combat().lockedYaw(), r = c.getBbWidth() / 2;
         playStrikeSound(k);
         shakes(k, c.position(), r + most.reach());
@@ -243,7 +244,8 @@ final class PartMoves {
         var source = tail == null ? Stuns.blow(c.damageSources().mobAttack(c), k) : new Stuns.Slam(c.damageSources().mobAttack(c), tail);
         for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + most.reach() + 1, wall ? dev.primordia.core.progress.GiantRules.WAVE_TALL : 2, r + most.reach() + 1), this::isFoe)) {
             if (spared.test(e)) continue;
-            var shape = tail == null ? most : dev.primordia.neoforge.weapon.TailBlows.shape(tail, e);
+            var shape = tail == null ? giant ? shape(k) : most : dev.primordia.neoforge.weapon.TailBlows.shape(tail, e);
+            if (giant) shape = dev.primordia.neoforge.weapon.GiantBones.shape(shape, e);
             double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage() * harder;
             double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
             if (!MoveRules.hits(shape, k, yaw, dx, dz, wall ? 0 : e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
@@ -254,6 +256,7 @@ final class PartMoves {
             hit.add(e);
             push(e, k, shape);
             if (tail != null) dev.primordia.neoforge.weapon.TailBlows.landed(tail, e, false);
+            if (giant) dev.primordia.neoforge.weapon.GiantBones.landed(e);
             if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT && !c.isTame()) BondFights.cover(p, c); // Trusted allies step in
             if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT) {
                 // Heavy hits shake the screen in step with the damage (the config toggle is applied client side).

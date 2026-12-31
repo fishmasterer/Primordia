@@ -65,6 +65,11 @@ public final class KinBlows {
         return speed >= CHARGE_SPEED && now - lastAt >= BRACE_EVERY;
     }
 
+    // ---- a giant's bone ---------------------------------------------------------------------------------------------
+
+    /** How far round a champion its weapon's trick reaches: the stun, the axe's swing and the set spear take in every foe there. */
+    public static final double GIANT_RANGE = 3.5;
+
     // ---- shields ----------------------------------------------------------------------------------------------------
 
     /** Under Defend a guard takes this share less of a blow from the front, and foes this close go for it first. */

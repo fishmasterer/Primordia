@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.core.weapon.GiantBone;
+import dev.primordia.neoforge.weapon.GiantBones;
 import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillParts;
 import dev.primordia.core.skill.SkillRules;
@@ -46,12 +48,21 @@ public final class PlayerHeavy {
     /** The ability slot the client sends for the Heavy key. */
     public static final int SLOT = 9;
 
-    private record Windup(Kind kind, float yaw, long strikeAt, Weapon tail) {}
+    private record Windup(Kind kind, float yaw, long strikeAt, Weapon tail, boolean giant) {}
+
+    /** A charge under way: ticks left, the way it runs, and for a giant's whom it has met, so that it hits each once. */
+    private static final class Run {
+        int left;
+        final float yaw;
+        final boolean giant;
+        final java.util.Set<UUID> met = new java.util.HashSet<>();
+
+        Run(int left, float yaw, boolean giant) { this.left = left; this.yaw = yaw; this.giant = giant; }
+    }
 
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Windup>> windups = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a move being wound up
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> readyAt = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: cooldowns
-    /** Players mid-charge: [ticks left] and the yaw they run along. */
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, float[]>> charging = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a charge in progress
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Run>> charging = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a charge in progress
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> tick(e));
@@ -93,7 +104,7 @@ public final class PlayerHeavy {
         int recharge = (int) Math.round(quicker * (tail == null ? HeavyMoves.COOLDOWN_TICKS : tail.tail().recharge())), windup = (int) Math.round(quicker * HeavyMoves.WINDUP_TICKS);
         readyAt.get().put(id, now + recharge);
         Net.send(p, new CombatFeedbackPayload(0, SLOT, recharge));
-        windups.get().put(id, new Windup(k, p.getYRot(), now + windup, tail));
+        windups.get().put(id, new Windup(k, p.getYRot(), now + windup, tail, GiantBones.awake(p) && GiantBone.carries(k)));
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, windup, 3, false, false));
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.GROWL);
         Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
@@ -108,7 +119,7 @@ public final class PlayerHeavy {
     /** Runs a player's wind-up and charge (also called by tests, whose mock players don't tick). */
     public static void tick(ServerPlayer p, long now) {
         UUID id = p.getUUID();
-        float[] run = charging.get().get(id);
+        Run run = charging.get().get(id);
         if (run != null) { chargeTick(p, run); return; }
         Windup w = windups.get().get(id);
         if (w == null) return;
@@ -118,34 +129,38 @@ public final class PlayerHeavy {
             return;
         }
         windups.get().remove(id);
+        if (w.giant()) GiantBones.spend(p);
         if (w.kind() == Kind.CHARGE) {
-            charging.get().put(id, new float[]{HeavyMoves.CHARGE_TICKS, w.yaw()});
+            charging.get().put(id, new Run((int) Math.round(HeavyMoves.CHARGE_TICKS * (w.giant() ? GiantBone.RUN : 1)), w.yaw(), w.giant()));
             p.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.0f, 1.0f);
             return;
         }
-        area(p, w.kind(), w.yaw(), w.tail());
+        area(p, w.kind(), w.yaw(), w.tail(), w.giant());
     }
 
     /** Hits everything hostile inside the move's shape, along the locked aim. */
-    static int area(ServerPlayer p, Kind k, float yaw) { return area(p, k, yaw, null); }
+    static int area(ServerPlayer p, Kind k, float yaw) { return area(p, k, yaw, null, false); }
 
     /** With the crafted {@code tail} it is made with, if it is. */
-    private static int area(ServerPlayer p, Kind k, float yaw, @org.jetbrains.annotations.Nullable Weapon tail) {
+    private static int area(ServerPlayer p, Kind k, float yaw, @org.jetbrains.annotations.Nullable Weapon tail, boolean giant) {
         var plain = tail == null ? MoveRules.shape(k) : tail.tail().shape();
-        double r = p.getBbWidth() / 2;
+        double far = plain.reach() + (giant ? GiantBone.REACH : 0), r = p.getBbWidth() / 2;
         int hits = 0;
         var source = tail == null ? Stuns.playerBlow(p, k) : new Stuns.Slam(p.damageSources().playerAttack(p), tail);
-        var near = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r + plain.reach() + 1, 2, r + plain.reach() + 1), e -> foe(p, e));
+        var near = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r + far + 1, 2, r + far + 1), e -> foe(p, e));
         if (tail != null) near.sort(java.util.Comparator.comparingDouble(p::distanceToSqr)); // a blunt one knocks out the nearest
         for (LivingEntity e : near) {
             var shape = tail == null ? plain : TailBlows.shape(tail, e);
-            double dmg = attack(p) * (k == Kind.DOUBLE_SWIPE ? 1 : shape.damage()); // a player makes both swipes as one
+            double over = giant ? GiantBones.shape(shape, e).damage() / shape.damage() : 1;
+            if (giant) shape = GiantBones.shape(shape, e);
+            double dmg = attack(p) * (k == Kind.DOUBLE_SWIPE ? over : shape.damage()); // a player makes both swipes as one
             double dx = e.getX() - p.getX(), dz = e.getZ() - p.getZ();
             if (!MoveRules.hits(shape, k, yaw, dx, dz, e.getY() - p.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
             if (shape.breaksShield() && k == Kind.HAMMER && e instanceof Player o && o.isBlocking()) o.disableShield();
             if (!e.hurt(source, (float) dmg)) continue;
             hits++;
             if (tail != null) TailBlows.landed(tail, e, PlayerShots.shooting(p));
+            if (giant) GiantBones.landed(e);
             Vec3 away = new Vec3(dx, 0, dz);
             if (away.lengthSqr() < 1e-4) away = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
             away = away.normalize();
@@ -153,6 +168,7 @@ public final class PlayerHeavy {
             if (shape.lift() > 0) e.setDeltaMovement(e.getDeltaMovement().add(0, shape.lift(), 0));
             e.hurtMarked = true;
         }
+        if (giant) GiantBones.shown(p, r + far);
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
         p.playSound(switch (k) {
             case TAIL_SLAM -> PrimordiaSounds.TAIL_SLAM.get();
@@ -166,12 +182,14 @@ public final class PlayerHeavy {
         return hits;
     }
 
-    private static void chargeTick(ServerPlayer p, float[] run) {
-        double yaw = Math.toRadians(run[1]), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+    private static void chargeTick(ServerPlayer p, Run run) {
+        double yaw = Math.toRadians(run.yaw), fx = -Math.sin(yaw), fz = Math.cos(yaw);
         p.setDeltaMovement(fx * MoveRules.CHARGE_RUN_SPEED, p.getDeltaMovement().y, fz * MoveRules.CHARGE_RUN_SPEED);
         p.hurtMarked = true;
-        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(0.8), e -> foe(p, e))) {
-            var shape = MoveRules.shape(Kind.CHARGE);
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(run.giant ? 1.4 : 0.8), e -> foe(p, e))) {
+            boolean giant = run.giant && !(e instanceof Player);
+            if (run.giant && !run.met.add(e.getUUID())) continue;
+            var shape = giant ? GiantBones.shape(MoveRules.shape(Kind.CHARGE), e) : MoveRules.shape(Kind.CHARGE);
             e.hurt(dev.primordia.neoforge.entity.Stuns.playerBlow(p, Kind.CHARGE), (float) (attack(p) * shape.damage()));
             e.knockback(shape.knockback(), -fx, -fz);
             e.hurtMarked = true;
@@ -179,12 +197,19 @@ public final class PlayerHeavy {
             if (e instanceof CreatureEntity c && c.staggers())
                 c.addStagger(c.staggerCapacity() * dev.primordia.core.companion.SignatureMoves.CHARGE_STAGGER_SHARE);
             else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, dev.primordia.core.companion.SignatureMoves.CHARGE_KNOCKDOWN_TICKS, 9), p);
+            if (giant) GiantBones.landed(e);
             p.playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.0f, 1.0f);
+            if (giant && !Stuns.boss(e)) { // straight through
+                Vec3 aside = new Vec3(-fz, 0, fx).scale((e.getX() - p.getX()) * -fz + (e.getZ() - p.getZ()) * fx >= 0 ? .6 : -.6);
+                e.setDeltaMovement(e.getDeltaMovement().add(aside.x, shape.lift(), aside.z));
+                continue;
+            }
             charging.get().remove(p.getUUID());
             p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 1, 0.2));
             return;
         }
-        if (--run[0] <= 0) {
+        if (run.giant && run.left % 2 == 0) GiantBones.trail(p);
+        if (--run.left <= 0) {
             charging.get().remove(p.getUUID());
             p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 1, 0.2));
         }

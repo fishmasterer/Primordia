@@ -340,6 +340,7 @@ public final class Weapons {
             case IRON -> Items.IRON_INGOT;
             case DIAMOND -> Items.DIAMOND;
             case SCRAP -> Items.NETHERITE_SCRAP;
+            case GIANT -> GiantBones.ITEM.get();
         };
     }
 
