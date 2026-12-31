@@ -63,18 +63,20 @@ public final class VoyageMoments {
     /** A player has come down on the first planet of their life. */
     static void landed(ServerPlayer p, String planetId, Planet planet) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
-        boolean home = planet.starRole() == dev.primordia.core.galaxy.Star.Role.HOME;
+        boolean home = planetId.equals(dev.primordia.core.galaxy.SkyBall.HOME_FROM);
         send(p, new VoyageMomentPayload(Kind.LANDING.ordinal(), true, p.blockPosition(), planet.name(), 0, home, t.map(Town::id).orElse(p.getUUID()), ""));
     }
 
     /** A town has founded a colony. Its founder sees the whole of it the first time, others who are near the ring and the card. */
     static void founded(ServerPlayer founder, Town t, Outpost o, String planet, boolean first) {
         MinecraftServer server = founder.server;
-        boolean vent = Vents.reaches(Climates.vents(server, o.planet()), o.x(), o.z());
+        List<int[]> vents = Climates.vents(server, o.planet());
+        boolean vent = Vents.reaches(vents, o.x(), o.z());
+        int[] v = vent ? Vents.nearest(vents, o.x(), o.z()) : new int[]{o.x(), o.z()};
         for (ServerPlayer p : there(server, t, o.dim())) {
             boolean own = p.getUUID().equals(founder.getUUID());
             if (!own && o.distanceSq(p.getX(), p.getZ()) > NEAR * NEAR) continue;
-            send(p, new VoyageMomentPayload(Kind.COLONY.ordinal(), own && first, at(o), planet, 0, vent, t.id(), tune(server, t)));
+            send(p, new VoyageMomentPayload(Kind.COLONY.ordinal(), own && first, at(o), planet, 0, vent, t.id(), tune(server, t), VoyageMomentPayload.there(new BlockPos(v[0], o.y(), v[1]))));
         }
     }
 

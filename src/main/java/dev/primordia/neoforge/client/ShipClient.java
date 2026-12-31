@@ -282,6 +282,7 @@ public final class ShipClient {
         @Override
         public void render(ShipEntity s, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
             pose.pushPose();
+            pose.translate(0, dev.primordia.neoforge.client.moment.VoyageMoment.lift(s, partial), 0);
             HelmClient.lie(pose, s, partial);
             now = s.anim.at(partial);
             if (now.dip > 0) pose.translate(0, -now.dip, 0);

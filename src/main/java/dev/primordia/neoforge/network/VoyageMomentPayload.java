@@ -23,7 +23,7 @@ import java.util.UUID;
  * @param fact   what its last line goes by. LANDING: home hangs in this sky. COLONY: it stands on a vent. LIFE: its air was the danger. STAR: they are in space, or where
  *               it was decided, so it may take their view. GREET: they are in space
  * @param townId the town, and {@code tune} its anthem, or ""
- * @param extra  STAR: its system, ships and people ({@code VoyageMoments}); CEDED: whose they were, and how many; GREET: how they stand, and one of their ships; else empty
+ * @param extra  STAR: its system, ships and people ({@code VoyageMoments}); CEDED: whose they were, and how many; GREET: how they stand, and one of their ships; COLONY: its vent ({@link #there}); else empty
  */
 public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String planet, int level, boolean fact, UUID townId, String tune, CompoundTag extra) implements CustomPacketPayload {
     public VoyageMomentPayload(int kind, boolean first, BlockPos at, String planet, int level, boolean fact, UUID townId, String tune) { this(kind, first, at, planet, level, fact, townId, tune, new CompoundTag()); }
@@ -40,6 +40,16 @@ public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String p
         b.writeUtf(m.tune);
         b.writeNbt(m.extra);
     }, b -> new VoyageMomentPayload(b.readVarInt(), b.readBoolean(), b.readBlockPos(), b.readUtf(), b.readVarInt(), b.readBoolean(), b.readUUID(), b.readUtf(), java.util.Objects.requireNonNullElseGet(b.readNbt(), CompoundTag::new)));
+
+    /** Another place it is of: a colony's vent, if it stands on one; else {@link #at}. */
+    public BlockPos there() { return extra.contains("There") ? BlockPos.of(extra.getLong("There")) : at; }
+
+    /** What {@link #there} is read from. */
+    public static CompoundTag there(BlockPos at) {
+        CompoundTag t = new CompoundTag();
+        t.putLong("There", at.asLong());
+        return t;
+    }
 
     public VoyageBeats.Kind what() { return VoyageBeats.Kind.values()[Math.clamp(kind, 0, VoyageBeats.Kind.values().length - 1)]; }
 

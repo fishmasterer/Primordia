@@ -51,6 +51,7 @@ public final class PlanetSkies {
      * they are put back as soon as this client is anywhere else: the server says so on every arrival.
      */
     public static void tint(dev.primordia.neoforge.voyage.VoyagePayloads.Tint msg) {
+        ThinAir.told(msg.dimension(), msg.air());
         Minecraft mc = Minecraft.getInstance();
         // Water counts only as far as it shows: a gauge that moves a point must not draw the world again.
         String shows = msg.dimension() + " " + msg.sky() + " " + msg.water() + " " + msg.strength() + " " + dryness(msg.gauge()) + " " + (msg.gauge() > WaterRules.RAINS);
@@ -142,6 +143,7 @@ public final class PlanetSkies {
     static void left() {
         plain();
         PlanetLeaves.painted(null);
+        ThinAir.told(null, true);
         tint = null;
     }
 
