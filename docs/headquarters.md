@@ -47,6 +47,20 @@ light, and green belongs to this empire alone.
 over the Stage in the middle of its great bowl; the Seat is a round hall before a fan of eleven plumes. Its own place is the
 Stage. The guns are four great horns. When attacked the tents' curtains fall and close the way.
 
+## A capital's own blocks
+
+Each city is built of fourteen blocks of its own: stone, wall, carved band, column, trim, coping, roof, roof slope, steps, floor
+(with an inlaid tile), paving in flags 8 wide for wide ground, window, lamp and finial. `CapitalBlocks` registers them as
+`keep_*`, `sanctuary_*`, `grove_*` and `festival_*`, and `goods(kind)` is what that empire's market can sell. `capital_cloth`,
+`capital_panel` and `capital_banner` are shared, take their colour from a `dye` state and have no item.
+
+A plan is still drawn in common blocks. At its end `dress()` hands `Livery` a table of what each of those becomes, and `Livery`
+works out from the neighbours what a drawing should not have to say: which way a roof slopes and where it turns, coping
+beside it, finials on free tops, joints in the paving, and wool that hangs one thick into banners. `alarm` runs after that, so
+it names the new lamp.
+
+All pictures, models, names, loot tables and tags come from `tools/art/make_capitals.py`. Change a set there and run it again.
+
 ## A station in the world
 
 `neoforge/voyage/headquarters/Stations`. The first time anyone is at an empire's home star, the first place in `HqSites`

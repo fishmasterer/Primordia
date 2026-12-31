@@ -10,6 +10,7 @@ import dev.primordia.core.voyage.headquarters.Mason.Mix;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -36,8 +37,7 @@ public final class KeepPlan extends Capital {
     private static final Mix ROOF = (x, y, z) -> Mason.chance(x / 2, y, z / 2, 9) < .7 ? "waxed_exposed_cut_copper" : "waxed_cut_copper";
     private static final Mix CORE = (x, y, z) -> "deepslate";
     private static final Mix ROAD = (x, y, z) -> {
-        double r = Mason.chance(x, 0, z, 4);
-        return r < .5 ? "tuff_bricks" : r < .8 ? "polished_tuff" : "tuff";
+        return "polished_tuff";
     };
     private static final Lean LEAN = new Lean(5, 7, BODY, RIB), STEEP = new Lean(7, 6, BODY, RIB), PLAIN = new Lean(99, 0, BODY, RIB);
 
@@ -75,7 +75,8 @@ public final class KeepPlan extends Capital {
         k.guns();
         k.mainWay();
         k.field();
-        k.alarm(SLIT, BULB); // the light of the forges, the lamps, and whatever guns still stand
+        k.dress();
+        k.alarm("keep_lamp"); // the light of the forges, the lamps, and whatever guns still stand
         return new HqPlan(HqKind.Form.CITY, k.m.p, k.spots, List.of(
                 new Room(HqPlace.DOCK, new Box(-HALF, 1, FRONT + 1, HALF, 40, FIELD)),
                 new Room(HqPlace.SEAT, new Box(-14, ROCK + 1, -74, 14, 46, -45)),
@@ -111,13 +112,44 @@ public final class KeepPlan extends Capital {
         for (int a = -half - 1; a <= half + 1; a++) m.set(alongX ? x + a : x, top + 1, alongX ? z : z + a, STEEL);
     }
 
+    /** Out of the common blocks it is drawn in and into its own. */
+    private void dress() {
+        Livery.dress(m, "keep", false, Map.ofEntries(
+                Map.entry("deepslate_bricks", "wall"),
+                Map.entry("cracked_deepslate_bricks", "wall"),
+                Map.entry("cobbled_deepslate", "wall"),
+                Map.entry("deepslate_tiles", "wall|paving"),
+                Map.entry("cracked_deepslate_tiles", "wall|paving"),
+                Map.entry("tuff_bricks", "wall|paving"),
+                Map.entry("tuff", "wall|paving"),
+                Map.entry("andesite", "wall|paving"),
+                Map.entry("polished_tuff", "smooth|floor"),
+                Map.entry("polished_deepslate", "band|paving"),
+                Map.entry("polished_blackstone", "smooth"),
+                Map.entry("blackstone", "smooth"),
+                Map.entry("chiseled_polished_blackstone", "band"),
+                Map.entry("polished_blackstone_bricks", "band|floor"),
+                Map.entry("waxed_exposed_cut_copper", "roof"),
+                Map.entry("waxed_cut_copper", "roof"),
+                Map.entry("waxed_copper_block", "trim"),
+                Map.entry("polished_andesite", "trim|floor"),
+                Map.entry("chiseled_tuff_bricks", "band|floor[inlay=true]"),
+                Map.entry("waxed_exposed_copper", "trim"),
+                Map.entry("iron_block", "trim"),
+                Map.entry("orange_stained_glass", "window"),
+                Map.entry("shroomlight", "lamp"),
+                Map.entry("waxed_copper_bulb[lit=true]", "lamp"),
+                Map.entry("andesite_stairs", "steps"),
+                Map.entry("deepslate_tile_stairs", "steps"),
+                Map.entry("polished_blackstone_stairs", "steps")));
+    }
+
     // ---- the ground and the wall round it --------------------------------------------------------------------------
 
     private void ground() {
         for (int x = -HALF; x <= HALF; x++)
             for (int z = -HALF; z <= FRONT; z++) {
-                double r = Mason.chance(x, 0, z, 5);
-                m.set(x, 0, z, r < .5 ? "tuff" : r < .85 ? "tuff_bricks" : "andesite");
+                m.set(x, 0, z, "tuff");
             }
     }
 
@@ -169,7 +201,7 @@ public final class KeepPlan extends Capital {
             for (int z = FRONT + 1; z <= FIELD; z++) {
                 boolean way = Math.abs(x) <= WAY;
                 if (way) continue;
-                m.set(x, 0, z, Mason.chance(x, 0, z, 6) < .8 ? "polished_deepslate" : "deepslate_tiles");
+                m.set(x, 0, z, "deepslate_tiles");
             }
         int n = 0;
         for (int cx : new int[] {-61, -24, 24, 61}) {

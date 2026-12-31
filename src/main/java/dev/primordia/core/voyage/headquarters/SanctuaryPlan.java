@@ -78,7 +78,7 @@ public final class SanctuaryPlan extends Capital {
 
     /** Out of the common blocks it is drawn in and into its own. */
     private void dress() {
-        Livery.dress(m, "sanctuary", Map.ofEntries(
+        Livery.dress(m, "sanctuary", false, Map.ofEntries(
                 Map.entry("calcite", "wall"), Map.entry("diorite", "wall"), Map.entry("smooth_quartz", "smooth"), Map.entry("white_concrete", "smooth"), Map.entry("smooth_stone", "paving"),
                 Map.entry("polished_diorite", "floor"), Map.entry("polished_andesite", "paving"), Map.entry(INLAY, "floor[inlay=true]"),
                 Map.entry("quartz_bricks", "band"), Map.entry("chiseled_quartz_block", "band"), Map.entry("quartz_pillar", "column"), Map.entry(GOLD, "trim"),

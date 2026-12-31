@@ -7,6 +7,7 @@ import dev.primordia.core.voyage.headquarters.HqPlan.Use;
 import dev.primordia.core.voyage.headquarters.Mason.Mix;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -25,12 +26,10 @@ public final class FestivalPlan extends Capital {
     /** The paints they use, and never two alike side by side. */
     private static final String[] PAINT = {"orange", "yellow", "magenta", "cyan", "white", "red", "light_blue"};
     private static final Mix STONE = (x, y, z) -> {
-        double r = Mason.chance(x, y, z, 71);
-        return y % 7 == 6 ? "cut_sandstone" : r < .8 ? "smooth_sandstone" : "sandstone";
+        return y % 7 == 6 ? "cut_sandstone" : "sandstone";
     };
     private static final Mix PAVE = (x, y, z) -> {
-        double r = Mason.chance(x, 0, z, 72);
-        return r < .6 ? "smooth_sandstone" : r < .97 ? "cut_sandstone" : "smooth_red_sandstone";
+        return "red_sandstone";
     };
 
     private FestivalPlan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
@@ -63,7 +62,8 @@ public final class FestivalPlan extends Capital {
         k.guns();
         k.field();
         k.strings();
-        k.alarm(LIGHT, "waxed_copper_bulb[lit=true]");
+        k.dress();
+        k.alarm("festival_lamp");
         return new HqPlan(HqKind.Form.CITY, k.m.p, k.spots, List.of(
                 new Room(HqPlace.DOCK, new Box(-HALF, 1, FRONT + 1, HALF, 40, FIELD)),
                 new Room(HqPlace.SEAT, new Box(-14, RISE + 1, SEAT - 14, 14, RISE + 24, SEAT + 15)),
@@ -78,11 +78,36 @@ public final class FestivalPlan extends Capital {
         FestivalPlan k = new FestivalPlan(dress, other, state, Set.of());
         for (int x = -22; x <= 22; x++) for (int z = SEAT - 24; z <= SEAT + 24; z++) k.m.set(x, 0, z, PAVE);
         k.seat(0);
+        k.dress();
+        k.alarm("festival_lamp");
         return k.m.p;
     }
 
     /** What the Seat by itself takes up; one walks up to it from the south. */
     public static final Box SEAT_GROUND = new Box(-64, 0, SEAT - 26, 64, 85, SEAT + 25);
+
+    /** Out of the common blocks it is drawn in and into its own. */
+    private void dress() {
+        Livery.dress(m, "festival", true, Map.ofEntries(
+                Map.entry("sandstone", "wall"),
+                Map.entry("smooth_sandstone", "smooth|paving"),
+                Map.entry("cut_sandstone", "band|paving"),
+                Map.entry("red_sandstone", "paving"),
+                Map.entry("smooth_red_sandstone", "floor"),
+                Map.entry("chiseled_sandstone", "floor[inlay=true]"),
+                Map.entry("acacia_planks", "floor"),
+                Map.entry("waxed_cut_copper", "trim"),
+                Map.entry("waxed_copper_block", "trim"),
+                Map.entry("gold_block", "trim"),
+                Map.entry("waxed_exposed_copper", "band"),
+                Map.entry("waxed_exposed_cut_copper", "roof"),
+                Map.entry("stripped_acacia_log", "column"),
+                Map.entry("stripped_acacia_wood", "column"),
+                Map.entry("yellow_stained_glass", "window"),
+                Map.entry("ochre_froglight", "lamp"),
+                Map.entry("waxed_copper_bulb[lit=true]", "lamp"),
+                Map.entry("smooth_sandstone_stairs", "steps")));
+    }
 
     private void ground() {
         for (int x = -HALF; x <= HALF; x++) for (int z = -HALF; z <= FRONT; z++) m.set(x, 0, z, PAVE);
@@ -160,7 +185,7 @@ public final class FestivalPlan extends Capital {
         m.set(x, y, z, "chiseled_sandstone");
         for (int h = 1; h <= high; h++) m.set(x, y + h, z, "stripped_acacia_log");
         m.set(x, y + high + 1, z, COPPER);
-        for (int d = 1; d <= 3; d++) for (int h = 0; h < (d == 2 ? 6 : 8); h++) m.set(x + (x < 0 ? -d : d), y + high - h, z, h == 2 && d == 2 ? "white_wool" : colour + "_wool");
+        for (int d = 1; d <= 3; d++) for (int h = 0; h < (d == 2 ? 6 : 8); h++) m.set(x + (x < 0 ? -d : d), y + high - h, z, banner(h == 2 && d == 2 ? "white" : colour, "x", h == 0 ? "rod" : h == (d == 2 ? 5 : 7) ? "end" : "middle"));
     }
 
     /** One of their paints as a wall of it: what is dull as clay is mixed brighter. */
@@ -171,13 +196,13 @@ public final class FestivalPlan extends Capital {
 
     /** A cloth with a star on it. */
     private void hanging(int x, int top, int z, int half, int long_, int i) {
-        String c = cloth(i) + "_wool", mark = c.startsWith("yellow") ? "white_wool" : "yellow_wool";
+        String c = cloth(i), mark = c.equals("yellow") ? "white" : "yellow";
         for (int a = -half; a <= half; a++) {
-            m.set(x + a, top + 1, z, COPPER);
+            m.set(x + a, top + 1, z, banner(c, "x", "rod"));
             int end = long_ - (Math.floorMod(a + half, 2) == 0 ? 0 : 2);
             for (int d = 0; d < end; d++) {
                 int b = Math.abs(d - half - 1), e = Math.abs(a);
-                m.set(x + a, top - d, z, half > 1 && (b == 0 || e == 0 || b == e) && b + e <= half + 1 && b <= half ? mark : c);
+                m.set(x + a, top - d, z, banner(half > 1 && (b == 0 || e == 0 || b == e) && b + e <= half + 1 && b <= half ? mark : c, "x", d == end - 1 ? "end" : "middle"));
             }
         }
     }
@@ -301,7 +326,7 @@ public final class FestivalPlan extends Capital {
             // The dome swells out over the wall before it closes.
             for (int h = 14; h <= 32; h++) {
                 double t = (h - 14) / 18.0, r = 17.6 * Math.pow(Math.max(0, 1 - Math.pow(t, 2.1)), .62) + 1.1 * Math.sin(Math.PI * Math.min(1, t * 2.2)), twist = a + h * 3;
-                if (d <= r && d > r - 1.7 || h > 29 && d <= r) m.set(x, y0 + h, SEAT + z, Math.floorMod((int) (twist / 15), 6) == 5 || Math.floorMod((int) (twist / 15), 6) == 2 ? TRIM : paint(Math.floorMod((int) (twist / 45), 4)));
+                if (d <= r && d > r - 1.7 || h > 29 && d <= r) m.set(x, y0 + h, SEAT + z, Math.floorMod((int) (twist / 15), 6) == 5 || Math.floorMod((int) (twist / 15), 6) == 2 ? "waxed_exposed_cut_copper" : paint(Math.floorMod((int) (twist / 45), 4)));
                 else if (d <= r) m.set(x, y0 + h, SEAT + z, "air");
             }
         }

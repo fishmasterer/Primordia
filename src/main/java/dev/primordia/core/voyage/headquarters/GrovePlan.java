@@ -7,6 +7,7 @@ import dev.primordia.core.voyage.headquarters.HqPlan.Use;
 import dev.primordia.core.voyage.headquarters.Mason.Mix;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -23,8 +24,7 @@ public final class GrovePlan extends Capital {
     private static final String LIGHT = "verdant_froglight", TRIM = "stripped_oak_wood", COPPER = "waxed_oxidized_copper", PLATE = "waxed_oxidized_cut_copper", GLASS = "lime_stained_glass";
     private static final Mix BARK = (x, y, z) -> Mason.chance(x, y / 4, z, 41) < .45 ? "spruce_wood" : Mason.chance(x, y / 4, z, 61) < .85 ? "oak_wood" : "dark_oak_wood";
     private static final Mix MUD = (x, y, z) -> {
-        double r = Mason.chance(x, y, z, 42);
-        return r < .55 ? "packed_mud" : r < .9 ? "mud_bricks" : "rooted_dirt";
+        return "packed_mud";
     };
     private static final Mix LEAF = (x, y, z) -> {
         double r = Mason.chance(x, y, z, 43), big = Mason.chance(x >> 2, y >> 2, z >> 2, 44);
@@ -37,8 +37,7 @@ public final class GrovePlan extends Capital {
         return big < .3 ? r < .7 ? "moss_block" : "grass_block" : big > .85 && r < .6 ? "podzol" : r < .92 ? "grass_block" : "moss_block";
     };
     private static final Mix PATH = (x, y, z) -> {
-        double r = Mason.chance(x, 0, z, 47);
-        return r < .6 ? "packed_mud" : r < .85 ? "mud_bricks" : "coarse_dirt";
+        return "mud_bricks";
     };
 
     private GrovePlan(HqModels.Dress dress, String other, State state, Set<Integer> gunsOut) {
@@ -69,7 +68,8 @@ public final class GrovePlan extends Capital {
         k.guns();
         k.field();
         k.forest();
-        k.alarm(LIGHT, "waxed_copper_bulb[lit=true]");
+        k.dress();
+        k.alarm("grove_lamp");
         return new HqPlan(HqKind.Form.CITY, k.m.p, k.spots, List.of(
                 new Room(HqPlace.DOCK, new Box(-HALF, 1, FRONT + 1, HALF, 40, FIELD)),
                 new Room(HqPlace.SEAT, new Box(-13, RISE + 1, SEAT - 13, 13, RISE + 21, SEAT + 15)),
@@ -84,6 +84,8 @@ public final class GrovePlan extends Capital {
         GrovePlan k = new GrovePlan(dress, other, state, Set.of());
         k.m.ring(0, SEAT, 0, 24, 0, 0, EARTH);
         k.seat(0);
+        k.dress();
+        k.alarm("grove_lamp");
         return k.m.p;
     }
 
@@ -142,6 +144,22 @@ public final class GrovePlan extends Capital {
 
     /** How far out the wood goes, past the city proper. */
     private static final int EDGE = 87;
+
+    /** Out of the common blocks it is drawn in and into its own. */
+    private void dress() {
+        Livery.dress(m, "grove", false, Map.ofEntries(
+                Map.entry("packed_mud", "wall"),
+                Map.entry("mud_bricks", "paving"),
+                Map.entry("nether_bricks", "roof"),
+                Map.entry("stripped_oak_wood", "column"),
+                Map.entry("waxed_oxidized_cut_copper", "trim"),
+                Map.entry("waxed_oxidized_copper", "trim"),
+                Map.entry("waxed_weathered_copper", "band"),
+                Map.entry("dark_oak_planks", "floor"),
+                Map.entry("lime_stained_glass", "window"),
+                Map.entry("verdant_froglight", "lamp"),
+                Map.entry("waxed_copper_bulb[lit=true]", "lamp")));
+    }
 
     private void ground() {
         // Its edge is ragged, as a wood's is.
@@ -302,7 +320,7 @@ public final class GrovePlan extends Capital {
             String b = m.get(x, y0 + h, SEAT + z);
             if (d < 9 && h < 22 || b == null || !b.endsWith("_wood")) continue;
             int in = (int) Math.round(x * (1 - 1.5 / d)), on = (int) Math.round(z * (1 - 1.5 / d));
-            if (m.empty(in, y0 + h, SEAT + on)) m.set(x, y0 + h, SEAT + z, Mason.chance(x, h / 5, z, 62) < .7 ? "stripped_oak_wood" : "stripped_spruce_wood");
+            if (m.empty(in, y0 + h, SEAT + on)) m.set(x, y0 + h, SEAT + z, "packed_mud");
         }
         // Roots come down the inside of the wall and part again at the floor.
         for (int i = 0; i < 9; i++) {
@@ -500,7 +518,7 @@ public final class GrovePlan extends Capital {
     }
 
     private static final Mix GREEN = (x, y, z) -> Mason.chance(x, y, z, 53) < .8 ? "moss_block" : "azalea_leaves[persistent=true]";
-    private static final Mix BROWN = (x, y, z) -> Mason.chance(x, y, z, 54) < .9 ? "brown_mushroom_block" : "mushroom_stem";
+    private static final Mix BROWN = (x, y, z) -> "nether_bricks";
 
     private void homes() {
         int n = 0;

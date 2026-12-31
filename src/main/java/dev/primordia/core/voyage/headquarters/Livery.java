@@ -29,21 +29,27 @@ public final class Livery {
 
     /**
      * @param set   the city's blocks: "sanctuary", "keep", "grove" or "festival"
-     * @param wears what each common block becomes, by its id without its state; a piece's name such as "wall" or "floor[inlay=true]"
+     * @param painted whether what is of coloured clay or concrete is painted boards here
+     * @param wears   what each common block becomes, by its id with its state or without: a piece's name such as "wall" or
+     *                "floor[inlay=true]", or two of them, "wall|paving", where it is another on the ground
      */
-    static void dress(Mason m, String set, Map<String, String> wears) {
-        new Livery(m, set).dress(wears);
+    static void dress(Mason m, String set, boolean painted, Map<String, String> wears) {
+        new Livery(m, set).dress(painted, wears);
     }
 
     private record Change(int x, int y, int z, String b) {}
 
-    private void dress(Map<String, String> wears) {
+    private void dress(boolean painted, Map<String, String> wears) {
         List<Change> all = new ArrayList<>();
         m.p.forEach((x, y, z, b) -> {
             int at = b.indexOf('[');
-            String id = at < 0 ? b : b.substring(0, at), state = at < 0 ? "" : b.substring(at), to = wears.get(id);
-            if (id.endsWith("_wool")) all.add(new Change(x, y, z, "primordia:capital_cloth[dye=" + id.substring(0, id.length() - 5) + "]"));
+            String id = at < 0 ? b : b.substring(0, at), state = at < 0 ? "" : b.substring(at), to = wears.getOrDefault(b, wears.get(id));
+            if (id.endsWith("_wool")) all.add(new Change(x, y, z, cloth(x, y, z, id.substring(0, id.length() - 5))));
+            else if (painted && to == null && id.endsWith("_concrete")) all.add(new Change(x, y, z, "primordia:capital_panel[dye=" + id.substring(0, id.length() - 9) + "]"));
+            else if (painted && to == null && id.endsWith("_terracotta") && !id.contains("glazed")) all.add(new Change(x, y, z, "primordia:capital_panel[dye=" + id.substring(0, id.length() - 11) + "]"));
             if (to == null) return;
+            int or = to.indexOf('|');
+            if (or > 0) to = y == 0 ? to.substring(or + 1) : to.substring(0, or);
             all.add(new Change(x, y, z, switch (to) {
                 case "trim" -> finial(x, y, z) ? set + "finial" : set + "trim";
                 case "roof" -> slope(x, y, z, "roof_slope", "roof");
@@ -56,6 +62,19 @@ public final class Livery {
             }));
         });
         for (Change c : all) m.set(c.x, c.y, c.z, c.b);
+    }
+
+    private boolean wool(int x, int y, int z) {
+        String b = m.get(x, y, z);
+        return b != null && b.endsWith("_wool");
+    }
+
+    /** Cloth that hangs as a sheet one thick is a banner; any other is a block of it. The Festival's tents are drawn as they are meant. */
+    private String cloth(int x, int y, int z, String dye) {
+        boolean over = wool(x, y + 1, z), under = wool(x, y - 1, z), alongX = !wool(x, y, z - 1) && !wool(x, y, z + 1), alongZ = !wool(x - 1, y, z) && !wool(x + 1, y, z);
+        if (set.contains("festival") || !over && !under || !alongX && !alongZ) return "primordia:capital_cloth[dye=" + dye + "]";
+        if (alongX && alongZ && empty(x, y, z - 1) && empty(x, y, z + 1) && !empty(x + 1, y, z) && empty(x - 1, y, z) != empty(x + 1, y, z) && set.contains("keep")) alongX = false;
+        return Capital.banner(dye, alongX ? "x" : "z", !over ? "rod" : !under ? "end" : "middle");
     }
 
     private boolean empty(int x, int y, int z) {

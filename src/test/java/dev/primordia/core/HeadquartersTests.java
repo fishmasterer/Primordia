@@ -15,6 +15,7 @@ import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqSites;
 import dev.primordia.core.voyage.headquarters.KeepPlan;
+import dev.primordia.core.voyage.headquarters.Livery;
 import dev.primordia.core.voyage.headquarters.SanctuaryPlan;
 
 import java.util.List;
@@ -89,9 +90,16 @@ public final class HeadquartersTests {
         }
         int[] data = {0};
         busy.blocks().forEach((x, y, z, b) -> {
-            for (String with : new String[]{"campfire", "barrel", "furnace", "smoker", "_bed[", "skull", "_banner", "chest", "lectern", "hopper"}) if (b.contains(with)) data[0]++;
+            for (String with : new String[]{"campfire", "barrel", "furnace", "smoker", "_bed[", "skull", "_banner", "chest", "lectern", "hopper"}) if (!b.startsWith("primordia:") && b.contains(with)) data[0]++;
         });
         // The room a city has in the world, as the thread that lays it gives it.
+        Set<String> strange = new java.util.TreeSet<>();
+        busy.blocks().forEach((x, y, z, b) -> {
+            if (!b.startsWith("primordia:")) return;
+            String id = b.substring(10).split("\\[")[0];
+            if (!id.startsWith("capital_") && Livery.SETS.values().stream().noneMatch(set -> id.startsWith(set + "_") && Livery.PIECES.contains(id.substring(set.length() + 1)))) strange.add(id);
+        });
+        check(name + " is built of blocks there are: " + strange, strange.isEmpty());
         int[] over = {0};
         busy.blocks().forEach((x, y, z, b) -> {
             if (Math.abs(x) > 88 || y < -16 || y > 96 || z < -88 || z > 148) over[0]++;
