@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The head pieces that are drawn upright (tools/art/redesign/fine_heads.py): cowl, casque, jowls, gills, and curled, goat and warden horns;
+ * The head pieces that are drawn upright (tools/art/redesign/fine_heads.py): cowl, casque, axolotl gills, and ram, goat and warden horns;
  * and the warden's glowing chest. Their models stand as the creature does, +X out to the side, +Y up and -Z toward the snout, wherever on the
  * head they are put; the one on the left is the mirror image of the one on the right. They sit on the skull and never on the shoulder
  * behind it, and are as big as the skull asks for: a longneck's is a quarter as wide as a hopper's.
@@ -20,7 +20,7 @@ final class HeadPieces {
 
     private static final String P = "primordia:";
     static final String CHEST = P + "warden_chest";
-    private static final Set<String> HEAD = Set.of(P + "head_cowl", P + "head_casque", P + "head_jowls", P + "gill_slits", P + "horns_ram",
+    private static final Set<String> HEAD = Set.of(P + "head_cowl", P + "head_casque", P + "horns_ram",
             P + "horns_goat", P + "warden_horns", P + "axolotl_gills");
 
     /** The part without its tier. */
@@ -34,9 +34,9 @@ final class HeadPieces {
     /** Half the width, in blocks, of the skull they are drawn for. */
     private static final double SKULL = 4.6 / 24;
 
-    /** How big a piece is on a skull this wide (half its width, in blocks): it grows with it, but by less. What hangs grows least, or it would drag on the ground. */
-    static double fit(String id, double half) {
-        return half <= 0 ? 1 : Math.max(0.62, Math.min(base(id).endsWith("jowls") ? 1.12 : 1.5, Math.pow(half / SKULL, 0.7)));
+    /** How big a piece is on a skull this wide (half its width, in blocks): it grows with it, but by less. */
+    static double fit(double half) {
+        return half <= 0 ? 1 : Math.max(0.62, Math.min(1.5, Math.pow(half / SKULL, 0.7)));
     }
 
     /** How alarmed a swing makes them, 0..1: up fast and down again before it is over, so that nothing snaps back when it ends. */
@@ -72,8 +72,6 @@ final class HeadPieces {
     /** Round which side of the head each was drawn to sit, degrees from its top: put elsewhere, a piece is turned by as much as it was moved. */
     static double home(String id) {
         return switch (base(id).substring(P.length())) {
-            case "head_jowls" -> 115;
-            case "gill_slits" -> 92;
             case "horns_ram" -> 80;
             case "horns_goat" -> 32;
             case "warden_horns" -> 62;
@@ -106,20 +104,6 @@ final class HeadPieces {
                 double open = Math.max(threat, 0.7 * cheer), breath = Math.sin(2 * Math.PI * 0.25 * t + off);
                 for (int s = 0; s < 2; s++) for (int k = 0; k < 4; k++)
                     put(pose, "hood" + k + (s == 0 ? "r" : "l"), new Vec3(0, (s == 0 ? 1 : -1) * ((k == 0 ? 26 : 4) * open + 1.5 * breath * calm - 10 * fly), 0));
-            }
-            case "head_jowls" -> { // heavy: they swing late, and shake with each step
-                for (int k = 0; k < 1; k++) {
-                    double lag = 0.6 * k, step = Math.sin(2 * Math.PI * 1.9 * t + off - lag), slow = Math.sin(2 * Math.PI * 0.4 * t + off - lag);
-                    double by = 10 * moving * step + 3 * (1 - moving) * calm * slow + 16 * threat * Math.sin(2 * Math.PI * 3 * t - lag);
-                    put(pose, "lobe" + k, new Vec3(by + 14 * fly, 0, 0.6 * by));
-                    put(pose, "tip" + k, new Vec3(0.8 * by + 10 * fly, 0, 0.5 * by));
-                }
-            }
-            case "gill_slits" -> { // open one after the other, quicker on the move
-                for (int k = 0; k < 4; k++) {
-                    double wave = Math.max(0, wave(0.45, 0.9, moving, t, off - 0.8 * k));
-                    put(pose, "flap" + k, new Vec3(0, 20 * wave * calm + 14 * threat, 0));
-                }
             }
             case "axolotl_gills" -> { // wave slowly, trail behind on the move, flick forward now and then
                 double flick = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 0.17 * t + off)), 12) * calm;

@@ -106,20 +106,6 @@ def head_jowls():
     finish(p, "DETAIL", 0.35, "forms", 0.9, 115, True, view="head")
 
 
-def head_casque():
-    """New. A casque: a smooth, narrow crest that starts between the eyes and sweeps back far past the head in four
-    steps, like a helmet's comb. It makes a short head read as a long, swept-back one."""
-    p = Part("head_casque")
-    p.box("socket", [-2, 0, -4], [4, 2, 6], sh(BASE))
-    p.bone("c1", pivot=(0, 1, 1), rotation=[14, 0, 0])
-    p.box("c1", [-1.5, 1, 0], [3, 3, 6], sh(BASE, lambda f, x, y, fw, fh: grey(LIGHT, DETAIL) if f == "up" and x == fw // 2 else None))
-    p.bone("c2", parent="c1", pivot=(0, 3, 5), rotation=[10, 0, 0])
-    p.box("c2", [-1, 2, 5], [2, 3, 6], sh(BASE, lambda f, x, y, fw, fh: grey(LIGHT, DETAIL) if f == "up" and x == fw // 2 else None))
-    p.bone("c3", parent="c2", pivot=(0, 4, 10), rotation=[8, 0, 0])
-    p.box("c3", [-0.5, 3, 10], [1, 2, 5], sh(DETAIL))
-    finish(p, "DETAIL", 0.5, "forms", 0.93, 0, False, view="head")
-
-
 # ------------------------------------------------------------------------------------------------ torso forms
 # Socket: on the body's surface (angle 0 is the back, 180 the belly). +Y outward, -Z toward the head.
 
@@ -202,5 +188,4 @@ def torso_belly():
     finish(p, "BODY", 0.3, "forms", 0.45, 180, False, view="side")
 
 
-ALL = [head_dome, head_jowls, head_casque,
-       torso_keel, torso_hump, torso_shell, torso_segments, torso_ruff, torso_belly]
+ALL = [head_dome, head_jowls, torso_keel, torso_hump, torso_shell, torso_segments, torso_ruff, torso_belly]

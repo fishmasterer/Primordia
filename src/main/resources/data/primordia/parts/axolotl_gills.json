@@ -10,7 +10,8 @@
   "primordia:gills"
  ],
  "unlock": {
-  "type": "none"
+  "type": "mob",
+  "mob": "minecraft:axolotl"
  },
  "display": {
   "type": "primordia:flare",

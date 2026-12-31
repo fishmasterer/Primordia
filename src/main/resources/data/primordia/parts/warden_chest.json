@@ -4,13 +4,14 @@
  "family": "gland",
  "socket": "surface",
  "complexity": 8,
- "cost": 90,
+ "cost": 60,
  "reach": 0.3,
  "stats": {
   "health": 4
  },
  "unlock": {
-  "type": "none"
+  "type": "mob",
+  "mob": "minecraft:warden"
  },
  "display": {
   "type": "primordia:glow",

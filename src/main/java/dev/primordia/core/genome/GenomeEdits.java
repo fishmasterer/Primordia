@@ -115,7 +115,7 @@ public final class GenomeEdits {
     /** Where a freshly added part goes, by slot: legs mirrored at the sides, mouth at the head, and so on. */
     public static PartPlacement defaultPlacement(PartDefinition def, Genome g) {
         String id = def.id();
-        double[] home = HOME.get(id.substring(id.indexOf(':') + 1));
+        double[] home = HOME.get(PartTiers.baseOf(id).substring(id.indexOf(':') + 1));
         if (home != null) return new PartPlacement(id, home[0], home[1], Vec3.ZERO, 1.0, home[2] > 0,
                 home[3] == 0 ? PartShape.DEFAULT : PartShape.DEFAULT.withRoll(home[3]));
         return switch (def.slot().kind()) {
