@@ -754,7 +754,8 @@ public final class VehicleGameTests {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = TestPlayers.mock(helper);
         Town t = town(helper, p, true);
-        RivalCity c = townCity(helper, 13000);
+        RivalCity c = townCity(helper, 13000).withTrait(RivalTrait.MARTIAL); // hungry and hard, so that a crew alone wins somebody
+        RivalCityData.get(p.server).put(c);
         RivalCityData.get(p.server).addToAtlas(t.id(), c.id());
         VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(2, 1, 4)), parts(design(VehiclePart.CART, VehiclePart.WHEELS), at("v_horn", 2, 1, 1)), t.id(), 0);
         VehicleSavedData.get(p.server).addVehicle(t.id(), v.getUUID(), "Horn");
@@ -1762,10 +1763,10 @@ public final class VehicleGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         Town t = town(helper, p, true);
         RivalCity c = townCity(helper, 8000);
-        // Fed and housed, so that its crowd isn't angry.
+        // Fed and housed, so that its crowd isn't angry, and of a kind that is seldom happy, so that it listens.
         List<TownBuilding> homes = new ArrayList<>(c.buildings());
         for (int i = 0; i < 6; i++) homes.add(TownBuilding.HOUSE);
-        c = c.grown(2, 24, homes, Stockpile.of(java.util.Map.of(dev.primordia.core.sim.Resource.FOOD, 500L), Stockpile.DEFAULT_CAP)).mustered();
+        c = c.grown(2, 24, homes, Stockpile.of(java.util.Map.of(dev.primordia.core.sim.Resource.FOOD, 500L), Stockpile.DEFAULT_CAP)).withTrait(RivalTrait.MARTIAL).mustered();
         RivalCityData.get(level.getServer()).put(c);
         RivalCityData.get(level.getServer()).addToAtlas(t.id(), c.id());
         var usual = FleetTuning.now();
@@ -2020,6 +2021,35 @@ public final class VehicleGameTests {
         } finally {
             FleetTuning.use(usual);
             RivalCityWorld.forget(server, c.id());
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** A city that is happy as it is wins nobody over to a horn, and its people throw things at the vehicle. */
+    @GameTest(template = "floor", batch = "vehicle_preach_proud")
+    public static void aHappyCityTurnsOnItsPreachers(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        RivalCity c = townCity(helper, 15000);
+        List<TownBuilding> homes = new ArrayList<>(c.buildings());
+        for (int i = 0; i < 6; i++) homes.add(TownBuilding.HOUSE);
+        c = c.grown(2, 24, homes, Stockpile.of(java.util.Map.of(dev.primordia.core.sim.Resource.FOOD, 500L), Stockpile.DEFAULT_CAP)).withTrait(RivalTrait.DEVOUT).mustered();
+        try {
+            RivalCityData.get(level.getServer()).put(c);
+            RivalCityData.get(level.getServer()).addToAtlas(t.id(), c.id());
+            VehicleEntity v = preacher(level, c, t.id(), 0);
+            p.startRiding(v, true);
+            float hull = v.getHealth();
+            preach(level, 1, v);
+            double each = v.getMaxHealth() * PreachRules.damage(PreachRules.mood(c, 0), FleetTuning.now().tickSeconds());
+            helper.assertTrue(each > 0 && Math.abs(hull - v.getHealth() - each) < 0.01, "They throw things at it: " + hull + " to " + v.getHealth() + ", " + each + " every 10 seconds");
+            helper.assertTrue(standing(level, c, t).bar(Bar.SWAY) == 0, "and nobody comes over");
+            p.stopRiding();
+            v.discard();
+        } finally {
+            RivalCityWorld.forget(level.getServer(), c.id());
             cleanUp(helper, t);
         }
         helper.succeed();

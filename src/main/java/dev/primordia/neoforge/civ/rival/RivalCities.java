@@ -720,7 +720,7 @@ public final class RivalCities {
     private static dev.primordia.core.civ.rival.RivalTrait nature(MinecraftServer server, RivalCity c, Town t) {
         RivalCityData data = RivalCityData.get(server);
         if (data.existing(c.id(), t.id()).filter(CityStanding::holds).isPresent()) return c.trait();
-        return Civilizations.of(server, c.id()).flatMap(n -> data.get(n.capital())).map(RivalCity::trait).orElse(c.trait());
+        return data.get(Civilizations.seat(server, Civilizations.lordly(server, c.id()))).map(RivalCity::trait).orElse(c.trait());
     }
 
     /** The standing modifiers that apply to a town now. */

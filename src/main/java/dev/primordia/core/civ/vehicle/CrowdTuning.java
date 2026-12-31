@@ -15,12 +15,13 @@ import java.util.Map;
  *
  * @param wins    how many times as many are won over, by the lit pips of its Mood ({@link TownMood#lit}) from 0 up
  * @param hostile the share of the listeners who turn on the preachers, by the same
- * @param damage  what such a share does to the hull of each vehicle in a minute, times the share
+ * @param damage  the part of its hull each vehicle loses in a minute, times that share. The balance has 48 of a hull of 250: a part of it, so that a
+ *                small cart isn't lost to its first crowd
  * @param most    how many of a town's vehicles count at one city
  * @param ways    what a city's trait adds to its Mood, in points of 100. Its line on the city's sheet shows it
  */
 public record CrowdTuning(List<Double> wins, List<Double> hostile, double damage, int most, Map<RivalTrait, Integer> ways) {
-    public static final CrowdTuning USUAL = new CrowdTuning(List.of(2.0, 1.6, 1.25, 1.0, 0.5, 0.2), List.of(0.0, 0.0, 0.05, 0.15, 0.4, 0.7), 48, 4,
+    public static final CrowdTuning USUAL = new CrowdTuning(List.of(2.0, 1.6, 1.25, 1.0, 0.5, 0.2), List.of(0.0, 0.0, 0.05, 0.15, 0.4, 0.7), 0.2, 4,
             Map.of(RivalTrait.MARTIAL, -15, RivalTrait.DEVOUT, 40, RivalTrait.MERCHANT, 20, RivalTrait.BUILDER, 20, RivalTrait.HERMIT, 20));
 
     public CrowdTuning {

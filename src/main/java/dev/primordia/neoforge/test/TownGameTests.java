@@ -1455,10 +1455,10 @@ public final class TownGameTests {
         helper.assertTrue(book.get(0).startsWith("Route: ") && book.stream().anyMatch(l -> l.startsWith("Deliver: "))
                 && book.stream().anyMatch(l -> l.startsWith("Contracts kept: ")), "The Atlas's Trade page keeps the route's details: " + book);
 
-        int purse = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        int purse = dev.primordia.neoforge.money.Money.fund(server, town.id()), standing = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, data.get(cityId).orElseThrow(), town);
         var d = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").orElseThrow();
         helper.assertTrue(d.paid() > 0 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == purse + d.paid(), "The city pays the town's fund for it: " + d.paid());
-        helper.assertTrue(d.worth().band() == dev.primordia.core.civ.rival.PriceBand.SHORT && d.loyaltyGained() == Math.round(dev.primordia.core.civ.rival.TradeRace.hundredths(9, 1, 0) / 100f), "A wanted crate by Spore's sum, got " + d.loyaltyGained());
+        helper.assertTrue(d.worth().band() == dev.primordia.core.civ.rival.PriceBand.SHORT && d.loyaltyGained() == Math.round(dev.primordia.core.civ.rival.TradeRace.hundredths(9, 1, standing) / 100f), "A wanted crate by Spore's sum, got " + d.loyaltyGained());
         int perDay = dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town).perDay;
         for (int k = 1; k < perDay; k++) dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:string");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").isEmpty(), "The day's deliveries are used up");
@@ -1479,9 +1479,9 @@ public final class TownGameTests {
         int after = data.standing(cityId, town.id(), towns.onlineDays(town.id())).footing();
         helper.assertTrue(made == 2, "Two crates on a road: " + made);
         helper.assertTrue(chest.getItem(1).getCount() == 4 && chest.getItem(0).getCount() == 48, "The wanted sand first, then cobblestone");
-        // Builders like bulk materials: sand (wanted) is worth 9 and cobblestone 6, both 1.5 times.
-        int sum = Math.round(dev.primordia.core.civ.rival.TradeRace.hundredths(15 * 1.5, 1, 0) / 100f);
-        helper.assertTrue(Math.abs(after - before - sum) <= 2, "Bulk to a Builder counts 1.5 times: " + (after - before));
+        // Sand (wanted) is worth 9 and cobblestone 6, whatever the city's ways, and a little more as it thinks better of the town.
+        int sum = Math.round(dev.primordia.core.civ.rival.TradeRace.hundredths(15, 1, dev.primordia.neoforge.civ.rival.RivalCities.relation(server, data.get(cityId).orElseThrow(), town)) / 100f);
+        helper.assertTrue(Math.abs(after - before - sum) <= 2, "Two crates count as what they are worth: " + (after - before));
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
 
         cleanUp(helper, tribe);

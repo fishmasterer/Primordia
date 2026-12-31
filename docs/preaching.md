@@ -17,9 +17,11 @@ wins them over. Left to itself, with a crew or with you just sitting there, a ve
 | All of them together, for each vehicle after the first | +15% | Spore's number; how it is added is ours |
 | A big horn, gong, organ or stage | x1.5 | ours |
 | A held Devout city | one step better, +0.5 | ours |
-| The city's mood (`TownMood.sway`) | x1.5 angry to x0.5 joyful | ours |
-| Its trait | Devout x1.5, Hermit x0.5, a Builder city of more Renown x0.5 | as other Influence |
-| Turned back in a minute, preaching or not | 0.06, and 0.05 for each Temple or Playhouse | ours |
+| The city's Mood, by its lit pips from 0 to 5 (`TownMood.lit`) | x2, x1.6, x1.25, x1, x0.5, x0.2 | ours |
+| Vehicles that count at one city | the best 4 | ours |
+| Turned back in a minute, preaching or not | 0.06, and 0.05 for each pip of Mood | ours |
+| Listeners who turn on the preachers, by the same pips | 0, 0, 5%, 15%, 40%, 70% | ours |
+| What they take off each vehicle's hull in a minute | a fifth of it times that share: 3% at 3 pips, 14% at 5 | ours |
 | What the city thinks of the town, for each citizen won over | -1 relation | Spore |
 
 Outshining and the Welcoming mark count as they do for all Influence.
@@ -41,8 +43,8 @@ the calls for both.
   beats and where it rests. Low notes are the drum's, middle ones the horn's and high ones the flute's. A half has 3 to 6 notes and goes at the tune's own
   tempo, no quicker than the dusk ritual. The whole tune goes at a hard song's speed (4 ticks a step).
 - **Stars**: two calls played back well are one star, three are two and all four three.
-- **Each star wins 0.75 citizens at once**, times what the town's vehicles there are good for beside one small horn, times the city's
-  mood and ways as in the table. Three stars with one horn are a quarter of an hour of what the horn does with someone playing. The cap, the -1 relation and
+- **Each star wins 0.75 citizens at once**, times what the town's vehicles there are good for beside one small horn, times what the city's
+  Mood makes of it as in the table. Three stars with one horn are a quarter of an hour of what the horn does with someone playing. The cap, the -1 relation and
   the drifting back are the same as for any citizen won by preaching.
 - **Again the same day** pays less: 100%, 75%, 50%, then 25% each time, for each town, city and online day. A set counts once its first call is over.
 - One set at a time for each vehicle, and for each town at a city. Getting off, driving out of reach, or the city no longer listening
@@ -54,8 +56,12 @@ over, and is never saved.
 
 ## Crowds
 
-A rival city's mood comes from its food, homes, Temples and Playhouses, and whether it was beaten lately. From 60 the crowd dances, under 35 it is angry.
-An angry city is easier to win, but it loses patience sooner.
+A rival city's Mood comes from its food, homes, Temples and Playhouses, whether it was beaten lately, and its ways: a trait adds a set amount (`crowd.ways`), which has a
+line of its own on the city's sheet, so that a Martial city shows 1 or 2 pips, a Devout one 4 or 5 and the others 3 or 4. How safe its roads are no longer changes it: that is a line of
+its own. A trait does nothing else to preaching, or to any other way.
+
+At 4 pips and up the crowd is **proud**: few listen and many throw things at the vehicles. From a mood of 60 below that it dances, under 35 it is angry.
+An angry city is easier to win, but it loses patience sooner. The numbers are `bars.crowd` in `civ_tuning.json` (`CrowdTuning`).
 
 **Temper**, 0 to 100 for each town, city and online day, is how near the crowd is to driving your preachers off:
 
@@ -66,7 +72,7 @@ An angry city is easier to win, but it loses patience sooner.
 | A call played back well | -10 | -10 |
 
 It is on the screen during a set. From 50 some of the listeners show it, more as it grows, and whoever is aboard is told at 50 and at 75.
-At 100 nobody there listens to your town before its next day. Guard crews take their vehicles home; nothing is damaged. Under a Dark Sky it doesn't rise.
+At 100 nobody there listens to your town before its next day. Guard crews take their vehicles home; no more is thrown at them. Under a Dark Sky it doesn't rise.
 
 As many of the listeners as the Influence bar says have a mote of your town's colour over them: those lean to you.
 

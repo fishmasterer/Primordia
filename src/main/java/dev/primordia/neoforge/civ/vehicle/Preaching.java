@@ -276,8 +276,8 @@ public final class Preaching {
         boolean won = RivalCities.preached(server, c.id(), t.id(), next);
         if (preachers.isEmpty()) return;
         // Those who are happy as they are throw things. A vehicle that has had enough is out like any other.
-        float hurts = (float) PreachRules.damage(mood, FleetTuning.now().tickSeconds());
-        if (hurts > 0) for (VehicleEntity v : preachers) v.hurt(v.damageSources().generic(), hurts);
+        double hurts = PreachRules.damage(mood, FleetTuning.now().tickSeconds());
+        if (hurts > 0) for (VehicleEntity v : preachers) v.hurt(v.damageSources().generic(), (float) (hurts * v.getMaxHealth()));
         if (won) {
             sermons.get().remove(key(t.id(), c.id()));
             return;

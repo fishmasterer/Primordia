@@ -204,7 +204,7 @@ public final class VehicleTests {
         boolean table = true;
         for (int pips = 0; pips <= 5; pips++) table &= near(PreachRules.ease(20 * pips), eased[pips]) && near(PreachRules.hostile(20 * pips), turn[pips]) && near(PreachRules.turnedBack(20 * pips), 0.06 + 0.05 * pips);
         check("how many are won, turn on the preachers and go back is by the lit pips of its Mood alone", table);
-        check("a vehicle at 3 pips loses 7 of its hull in a minute, and 34 at 5", near(PreachRules.damage(60, 60), 7.2) && near(PreachRules.damage(100, 60), 33.6) && PreachRules.damage(20, 60) == 0);
+        check("a vehicle at 3 pips loses 3% of its hull in a minute, and 14% at 5", near(PreachRules.damage(60, 60), 0.03) && near(PreachRules.damage(100, 60), 0.14) && PreachRules.damage(20, 60) == 0);
         check("a crowd that is shut to preachers is proud, whatever it hears", PreachRules.crowd(80) == PreachRules.Crowd.PROUD && PreachRules.crowd(60) == PreachRules.Crowd.DANCING);
         check("the best four vehicles count at a city", near(PreachRules.strength(List.of(1, 1, 1, 1, 2, 1), false), PreachRules.strength(List.of(2, 1, 1, 1), false)));
         for (int level = 1; level <= 5; level++) for (RivalTrait trait : RivalTrait.values()) {

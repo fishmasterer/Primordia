@@ -89,7 +89,7 @@ public final class PreachRules {
     /** The share of the listeners who turn on the preachers. */
     public static double hostile(double mood) { return people().hostile().get(TownMood.lit(mood)); }
 
-    /** What they do to the hull of each vehicle in so many seconds. */
+    /** The part of its hull each vehicle loses to them in so many seconds, 0 to 1. */
     public static double damage(double mood, int seconds) { return people().damage() * hostile(mood) * seconds / 60; }
 
     /** Citizens who go back to their own ways in a minute: more the happier their city is. */
