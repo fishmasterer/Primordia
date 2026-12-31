@@ -235,6 +235,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_pledges} (Pledges.Data): what each town has done to win the tribes of rival cities over. */
+    public static final Migrations<CompoundTag> PLEDGES = Versioned.nbt("pledges")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_city_safety} (Safety.Data): what robberies, and robbers beaten, did to each rival city, and the day it was so. */
     public static final Migrations<CompoundTag> CITY_SAFETY = Versioned.nbt("city_safety")
             .step(0, Versioned.introduced())

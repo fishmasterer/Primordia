@@ -493,6 +493,7 @@ public final class JournalGuide {
                     "Most rival cities have two or three tribes round them. They send the city food and carts of goods, and their chiefs offer recruits. Whoever holds the city has its tribes too.",
                     "A tribe left in peace grows, up to 12 people and their chief. A large tribe sends more food. A small one sends little, and its carts are half empty. Use the chief to hear how they are doing.",
                     "A raid drives two in five of its people away for good, and the tribe sends nothing for 8 days. Raid it again and again and hardly anyone is left, and its city goes hungry.",
+                    "Win them over as you won rival tribes: play for them twice, bring two loads of what they are short of, or raid them. That raises your Influence, Trade or Force at their city. All of a city's tribes together fill a third of a bar.",
                     "Look after the tribes of a city you hold. Keep lords and robbers away from them, and help one that was raided when the city's priest asks. It recovers in half the time, and one of those who left comes back.")),
             new Page("town_name", "What people say of you", List.of(
                     "People talk about what your town does. In time it gets a name for being merciful or harsh, honest or faithless, generous or greedy, brave or cowardly. Your Journal's Town tab shows what you are known for.",

@@ -2,8 +2,10 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.PledgeRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
@@ -27,6 +29,8 @@ import dev.primordia.neoforge.civ.rival.TownNames;
 import dev.primordia.neoforge.civ.war.LordCaptives;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.tribe.Pledges;
+import dev.primordia.neoforge.tribe.RivalMusic;
 import dev.primordia.neoforge.tribe.RivalSavedData;
 import dev.primordia.neoforge.tribe.Rivals;
 import dev.primordia.neoforge.tribe.VillageRaids;
@@ -156,6 +160,53 @@ public final class VillageGameTests {
             helper.assertTrue(TownNames.of(server, t.id()).points(TownName.Side.MERCY) == TownName.Deed.RAIDED_TRIBE.by, "People speak of the raid: " + TownNames.of(server, t.id()));
             Villages.helped(server, r.id());
             helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().size() == left.size() + 1, "Helped, one of them comes back");
+        });
+    }
+
+    /** A town wins a city's tribes with songs, with what they are short of or with a raid, each once, and the city's bar for that way moves. */
+    @GameTest(template = "floor", batch = "village_won")
+    public static void aTownWinsACitysTribes(GameTestHelper helper) {
+        with(helper, 4, c -> {
+            MinecraftServer server = helper.getLevel().getServer();
+            var p = TestPlayers.mock(helper);
+            BlockPos here = helper.absolutePos(new BlockPos(4, 1, 4));
+            RivalTribe[] all = new RivalTribe[3];
+            for (int i = 0; i < 3; i++) {
+                all[i] = Villages.forTests(helper.getLevel(), c, here.offset(i, 0, 0)).placedAt(here.getY());
+                RivalSavedData.get(server).put(all[i]);
+            }
+            p.teleportTo(here.getX() + 1, here.getY(), here.getZ());
+            String lacks = Pledges.forTestsLacks(server, all[0]).orElseThrow();
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(lacks));
+            var two = PledgeRules.LOAD * 2 + 3;
+            Pledges.forTestsLoad(p, all[0]);
+            TownGameTests.chief(helper, p);
+            Town t = HeroGameTests.town(helper, p, "Hearth");
+            p.getInventory().clearContent();
+            for (int left = two; left > 0; left -= item.getDefaultMaxStackSize()) p.getInventory().add(new net.minecraft.world.item.ItemStack(item, Math.min(left, item.getDefaultMaxStackSize())));
+            helper.assertTrue(p.getInventory().countItem(item) == two, "They bring " + two + " " + lacks);
+            Pledges.forTestsLoad(p, all[0]);
+            helper.assertTrue(Pledges.of(server, all[0].id(), t.id()).loads() == 1 && p.getInventory().countItem(item) == two - PledgeRules.LOAD, "One load is handed over");
+            helper.assertTrue(RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.TRADE) == 0, "and moves nothing yet");
+            Pledges.forTestsLoad(p, all[0]);
+            helper.assertTrue(Pledges.of(server, all[0].id(), t.id()).way().equals(java.util.Optional.of(Bar.TRADE)), "The second wins them");
+            helper.assertTrue(RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.TRADE) == 11, "A third of a third: " + RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.TRADE));
+            helper.assertTrue(VillageRaids.forTestsRefusal(p, all[0]).isPresent() && VillageRaids.forTestsRefusal(p, all[1]).isEmpty(), "Nobody raids friends, but may raid the others");
+            Pledges.forTestsLoad(p, all[0]);
+            helper.assertTrue(p.getInventory().countItem(item) == 3, "They take no more");
+
+            for (int song = 0; song < PledgeRules.SONGS; song++) {
+                RivalMusic.forTestsRun(server, p.getUUID(), all[1].id(), 4);
+                for (int i = 0; i < 4; i++) RivalMusic.forTestsAnswer(p, true);
+                helper.assertTrue(Pledges.of(server, all[1].id(), t.id()).songs() == song + 1, "A good song counts: " + Pledges.of(server, all[1].id(), t.id()));
+            }
+            helper.assertTrue(RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.SWAY) == 11, "Songs move Influence: " + RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.SWAY));
+            VillageRaids.forTestsRaid(p, all[2], 451);
+            helper.assertTrue(Pledges.won(server, c.id(), t.id()).equals(Map.of(Bar.TRADE, 1, Bar.SWAY, 1, Bar.FORCE, 1)), "A raid is the third way: " + Pledges.won(server, c.id(), t.id()));
+            helper.assertTrue(RivalCityData.get(server).standing(c.id(), t.id(), 0).bar(Bar.FORCE) == 11 && Math.abs(Pledges.share(server, c.id(), t.id(), Bar.FORCE) - 1 / 3.0) < 1e-9, "and moves Force");
+            helper.assertTrue(Pledges.forTestsReadsBack(server), "Kept as written");
+            Pledges.forget(server, t.id());
+            helper.assertTrue(Pledges.won(server, c.id(), t.id()).isEmpty(), "A town that is gone has won nobody");
         });
     }
 
