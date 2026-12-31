@@ -460,10 +460,20 @@ public final class ChampionGameTests {
             helper.assertTrue(!people.isEmpty() && people.stream().allMatch(g -> g.getTarget() == null), "And its guards let go");
             later(60, () -> {
                 helper.assertTrue(people.stream().allMatch(g -> g.getTarget() == null), "They start no fight");
-                helper.assertTrue(people.stream().anyMatch(g -> g.distanceTo(c.p) > 10), "They run: " + people.stream().map(g -> String.format("%.1f away, %s, to %s, up %s, doing %s", g.distanceTo(c.p),
+                // How far they have got by now depends on how soon each found its way (31 Dec 2026: 9.6 away of the 10 on a busy machine),
+                // so they are given a little longer to be seen running, and the test still fails if none gets away.
+                int[] left = {80};
+                boolean[] over = {false};
+                eachTick(() -> {
+                    if (over[0]) return;
+                    boolean away = people.stream().anyMatch(g -> g.distanceTo(c.p) > 10);
+                    if (!away && --left[0] > 0) return;
+                    over[0] = true;
+                    helper.assertTrue(away, "They run: " + people.stream().map(g -> String.format("%.1f away, %s, to %s, up %s, doing %s", g.distanceTo(c.p),
                         helper.relativeVec(g.position()), g.getNavigation().getTargetPos(), !g.isDowned(),
                         g.goalSelector.getAvailableGoals().stream().filter(w -> w.isRunning()).map(w -> w.getGoal().getClass().getSimpleName()).toList())).toList() + ", you at " + helper.relativeVec(c.p.position()));
-                c.done(friend);
+                    c.done(friend);
+                });
             });
         });
     }

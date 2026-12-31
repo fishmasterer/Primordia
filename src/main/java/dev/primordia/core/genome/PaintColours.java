@@ -10,8 +10,8 @@ import java.util.List;
 public final class PaintColours {
     private PaintColours() {}
 
-    /** Coat patterns the body painter draws, in the order the picker steps through them. */
-    public static final List<String> PATTERNS = List.of("solid", "gradient", "stripes", "spots", "saddle", "ridge", "mottled", "banded_tail");
+    /** Coat patterns in the order the picker steps through them: commonest first. */
+    public static final List<String> PATTERNS = CoatPatterns.all();
 
     /** How many recent colours the picker keeps. */
     public static final int RECENT = 8;
@@ -53,7 +53,7 @@ public final class PaintColours {
 
     /** The pattern {@code step} places after {@code current} (unknown patterns count as solid). */
     public static String nextPattern(String current, int step) {
-        int i = Math.max(0, PATTERNS.indexOf(current == null ? "solid" : current));
+        int i = PATTERNS.indexOf(CoatPatterns.kind(current));
         return PATTERNS.get(Math.floorMod(i + step, PATTERNS.size()));
     }
 
