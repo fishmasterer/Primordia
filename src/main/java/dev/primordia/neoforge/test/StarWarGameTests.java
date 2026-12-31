@@ -19,7 +19,9 @@ import dev.primordia.core.galaxy.people.CityRules;
 import dev.primordia.core.galaxy.people.PlanetPeople;
 import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.EmpireJob;
+import dev.primordia.core.voyage.StarMemory;
 import dev.primordia.core.voyage.fight.StarWar;
 import dev.primordia.core.voyage.talk.Calls;
 import dev.primordia.neoforge.Primordia;
@@ -31,6 +33,7 @@ import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Jobs;
 import dev.primordia.neoforge.voyage.ShipTools;
+import dev.primordia.neoforge.voyage.Standing;
 import dev.primordia.neoforge.voyage.StarWars;
 import dev.primordia.neoforge.voyage.Talks;
 import dev.primordia.neoforge.voyage.Voyage;
@@ -173,6 +176,14 @@ public final class StarWarGameTests {
         helper.assertTrue(!w.level.getBlockState(new BlockPos(w.city(0).x(), w.city(0).y() + 3, w.city(0).z())).is(Blocks.WHITE_BANNER) && w.holder().equals(w.empire), "No town is dragged into a war by its bombs");
 
         w.stand(-60, Stance.WAR);
+        // Two others the town knows, one of them the loser's ally; one ship over the star was let go, and none sunk.
+        var others = EmpireRealms.realms(w.server).values().stream().filter(e -> !e.id().equals(w.empire) && !e.empire().temperament().fights()).map(EmpireGen.Realm::id).limit(2).toList();
+        String plain = others.get(0), ally = others.get(1);
+        for (String o : others) {
+            Relations.restore(w.server, Side.town(w.r.town.id()), Empire.side(o), new Relation(0, Stance.NEUTRAL, 0, 0, 0));
+            Relations.restore(w.server, Empire.side(o), Empire.side(w.empire), new Relation(0, o.equals(ally) ? Stance.ALLIED : Stance.NEUTRAL, 0, 0, 0));
+        }
+        StarWars.forTestsShip(w.r.p, w.empire, StarMemory.SPARED);
         helper.assertTrue(PlanetCities.forTestsGreet(w.level, 0, w.r.ship) == CityRules.Welcome.GUNS, "At war its engines are ready: " + w.city(0).book());
         w.bomb(0, StarWar.bombs(CitySize.CITY, 1));
         helper.assertTrue(w.level.getBlockState(new BlockPos(w.city(0).x(), w.city(0).y() + 3, w.city(0).z())).is(Blocks.WHITE_BANNER), "The white flag goes up");
@@ -181,6 +192,10 @@ public final class StarWarGameTests {
         String team = Side.town(w.r.town.id()).key();
         helper.assertTrue(w.city(0).book().owner().equals(java.util.Optional.of(team)), "Spared, it is the town's");
         helper.assertTrue(w.holder().equals(w.empire), "The star isn't, while another city stands");
+        helper.assertTrue(!Empires.chart(w.r.p).getCompound("Force").contains("" + w.star), "A star that isn't charted says nothing of its cities");
+        dev.primordia.neoforge.voyage.Galaxies.forTestsReveal(w.r.p, w.star);
+        var map = Empires.chart(w.r.p);
+        helper.assertTrue(map.getCompound("Force").getInt("" + w.star) == 50 && map.getInt("Ships") >= 1, "The map's Force bar is half full: " + map.getCompound("Force") + ", ships " + map.getInt("Ships"));
         w.bomb(0, 40);
         helper.assertTrue(w.city(0).book().owner().equals(java.util.Optional.of(team)) && !w.city(0).book().ruin(), "Nobody's bombs hurt it now");
 
@@ -191,6 +206,13 @@ public final class StarWarGameTests {
         helper.assertTrue(!w.level.getBlockState(new BlockPos(w.city(1).x(), w.city(1).y() + 2, w.city(1).z())).is(Blocks.BELL), "Its bell is gone");
         helper.assertTrue(PlanetCities.cityAt(w.level, w.city(1).x(), w.city(1).z()).isEmpty() && PlanetCities.cityAt(w.level, w.city(0).x(), w.city(0).z()).isPresent(), "And its ground is free, the other's is not");
         helper.assertTrue(w.holder().equals(EmpireLand.TOWN + w.r.town.id()), "With no city left the star is won: " + w.holder());
+        helper.assertTrue(heard(w, plain) == -3 && heard(w, ally) == -6 && heard(w, w.empire) == 0, "The others remember it, the loser's ally twice over, and mercy halves both: " + heard(w, plain) + ", " + heard(w, ally));
+        Relations.restore(w.server, Empire.side(ally), Empire.side(w.empire), new Relation(0, Stance.NEUTRAL, 0, 0, 0));
+    }
+
+    private static double heard(War w, String empire) {
+        var m = Standing.forTestsMemories(w.server, w.r.town.id(), empire).get(EmpireDeeds.TOOK_THEIR_STAR);
+        return m == null ? 0 : m.value();
     }
 
     /** What another town has with an empire stands: its pact, its open job there, its ally's home star; and that ally calls it. */
