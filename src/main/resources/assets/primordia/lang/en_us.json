@@ -4888,7 +4888,7 @@
   "primordia.ui.town.top_level": "Your town is at the highest level",
   "primordia.ui.town.needs": "Needs you",
   "primordia.ui.town.needs.welcome.people": "Meet your citizens (People)",
-  "primordia.ui.town.needs.welcome.jobs": "Give your creatures jobs (Jobs)",
+  "primordia.ui.town.needs.welcome.jobs": "See who does what (Work)",
   "primordia.ui.town.needs.welcome.creatures": "Your camp nest moved here (Nest)",
   "primordia.ui.town.needs.welcome.plan": "Plan the next building (Plan)",
   "primordia.ui.town.needs.hall_land": "Hall: not your land, %s",
