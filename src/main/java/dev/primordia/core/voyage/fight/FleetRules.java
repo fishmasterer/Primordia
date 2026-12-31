@@ -53,6 +53,9 @@ public final class FleetRules {
         return Math.max(1, MOST_FRIENDS / Math.max(1, pilots));
     }
 
+    /** How far from its pilot an allied ship may be and still take on an interceptor, in blocks. */
+    public static final double TAKES_WITHIN = 96;
+
     /** How strong an ally's ship is, in hull and in guns, by the size of its empire ({@code Deals.tier}, 1 to 4). As in Spore, the larger the better; the numbers are ours. */
     public static double allyStrength(int tier) {
         return 0.5 + 0.25 * Math.max(1, Math.min(4, tier));

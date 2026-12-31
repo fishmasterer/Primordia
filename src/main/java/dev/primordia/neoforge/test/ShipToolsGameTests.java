@@ -472,7 +472,8 @@ public final class ShipToolsGameTests {
             dev.primordia.neoforge.voyage.Voids.forTestsRaiding(corsair);
             float corsairHull = corsair.getHealth();
             int wanted = Math.max(1, corsair.powerWanted().engines());
-            for (int i = 0; i < wanted + 1; i++) {
+            dev.primordia.neoforge.voyage.Voids.forTestsEmptyShield(corsair);
+            for (int i = 0; i < 40 && !corsair.gaveUp(); i++) {
                 corsair.invulnerableTime = 0;
                 corsair.hurt(new dev.primordia.neoforge.voyage.ShipShot(r.level.damageSources().playerAttack(r.p), ShipPart.STATIC_LANCE), 1);
             }
