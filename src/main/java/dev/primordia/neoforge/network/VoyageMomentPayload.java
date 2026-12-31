@@ -21,11 +21,12 @@ import java.util.UUID;
  * @param level  the planet's level, for LIFE. STAR and CEDED: which {@link dev.primordia.core.moment.LightRing.Light} won it. {@code planet} is the star's name there.
  *               GREET: which {@link dev.primordia.core.moment.GreetBeats.Heard}; {@code planet} is the empire.
  *               KILN: 1 where its fires burnt before; {@code planet} is the town. CROSSING: which {@link dev.primordia.core.moment.CrossBeats.Part}. WOKEN: how many of the Gloam's worlds that makes; {@code planet} is the world, or the town at the fifth
- *               HOME: as STAR, and {@code planet} is the empire
+ *               HOME: as STAR, and {@code planet} is the empire.
+ *               RAID: which {@link dev.primordia.core.moment.RaidBeats.Phase}; {@code at} is the Outpost block
  * @param fact   what its last line goes by. LANDING: home hangs in this sky. COLONY: it stands on a vent. LIFE: its air was the danger. STAR: they are in space, or where
  *               it was decided, so it may take their view. GREET: they are in space. KILN: they are at the hearth; if not, a star flares in their sky. WOKEN: they are by the ship. HOME: they are at that headquarters, which is {@code first} too, or in space
  * @param townId the town, and {@code tune} its anthem, or ""
- * @param extra  STAR: its system, ships and people ({@code VoyageMoments}); CEDED: whose they were, and how many; GREET: how they stand, and one of their ships; KILN: who came, their ships, the stars and the way there; WOKEN: the ship, and how the worlds look; CROSSING: the ships; COLONY: its vent ({@link #there}); HOME: as STAR, and the headquarters; else empty
+ * @param extra  STAR: its system, ships and people ({@code VoyageMoments}); CEDED: whose they were, and how many; GREET: how they stand, and one of their ships; KILN: who came, their ships, the stars and the way there; WOKEN: the ship, and how the worlds look; CROSSING: the ships; COLONY: its vent ({@link #there}); HOME: as STAR, and the headquarters; RAID: which ship pulls and how many crates, or the last ship and where it was hit; else empty
  */
 public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String planet, int level, boolean fact, UUID townId, String tune, CompoundTag extra) implements CustomPacketPayload {
     public VoyageMomentPayload(int kind, boolean first, BlockPos at, String planet, int level, boolean fact, UUID townId, String tune) { this(kind, first, at, planet, level, fact, townId, tune, new CompoundTag()); }
@@ -61,7 +62,7 @@ public record VoyageMomentPayload(int kind, boolean first, BlockPos at, String p
             case LANDING -> true;
             case COLONY -> first;
             case STAR -> fact;
-            case CEDED, GREET, CROSSING -> false;
+            case CEDED, GREET, RAID, CROSSING -> false;
             case KILN, WOKEN, HOME -> fact;
             case LIFE -> level == dev.primordia.core.voyage.TerraRules.Stage.LIVING.ordinal();
         };

@@ -112,6 +112,10 @@ public final class VoyageMoment implements Moment {
             Greeting.told(m);
             return;
         }
+        if (m.what() == VoyageBeats.Kind.RAID) {
+            RaidScene.told(m);
+            return;
+        }
         if (m.what() == VoyageBeats.Kind.CROSSING) {
             CrossingScene.told(m);
             return;

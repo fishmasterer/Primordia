@@ -353,6 +353,11 @@ public final class VoyageMoments {
         send(p, new VoyageMomentPayload(Kind.WOKEN.ordinal(), true, p.blockPosition(), teamName(p), dev.primordia.core.voyage.Kindling.WAKE, false, team, tune(p)));
     }
 
+    /** What a Gloam raid at a colony does now, to whoever is there for it. {@code extra} is as {@link VoyageMomentPayload} says. */
+    static void raid(ServerPlayer p, Outpost o, dev.primordia.core.moment.RaidBeats.Phase phase, CompoundTag extra) {
+        send(p, new VoyageMomentPayload(Kind.RAID.ordinal(), false, at(o), Climates.name(o.planet()), phase.ordinal(), false, o.town(), "", extra));
+    }
+
     private static String teamName(ServerPlayer p) { return Voyage.town(p).map(Town::name).orElse(p.getName().getString()); }
 
     private static String tune(ServerPlayer p) { return Voyage.town(p).map(t -> tune(p.server, t)).orElse(""); }
@@ -390,6 +395,30 @@ public final class VoyageMoments {
         var galaxy = Galaxies.galaxy(p.server);
         List<String> ids = galaxy.stars().stream().filter(s -> galaxy.gloam(s) && s != galaxy.centre()).limit(n).map(s -> dev.primordia.core.galaxy.StarPlanets.id(s.address(), 0).dimension()).toList();
         woken(p, Voyage.town(p).map(Town::id).orElse(p.getUUID()), ids, List.of(p));
+    }
+
+    /** Development only: a Gloam raid where this player stands: it comes, a thief pulls from there, or it falls. */
+    public static void forShotsRaid(ServerPlayer p, BlockPos at, dev.primordia.core.moment.RaidBeats.Phase phase) {
+        Outpost o = Outpost.found(p.getUUID(), "hush", "hush", at.getX(), at.getY(), at.getZ(), 0);
+        CompoundTag extra = new CompoundTag();
+        var ships = p.serverLevel().getEntitiesOfClass(Voids.CorsairEntity.class, new net.minecraft.world.phys.AABB(at).inflate(NEAR));
+        if (phase == dev.primordia.core.moment.RaidBeats.Phase.COMES) {
+            Voids.CorsairEntity c = Voids.CORSAIR.get().create(p.serverLevel());
+            c.fly(true, dev.primordia.core.voyage.fight.ShipKind.RAIDER, new java.util.Random(4));
+            c.raiding = true;
+            c.goal = at.getBottomCenter().add(0, 14, 0);
+            c.moveTo(c.goal.x, c.goal.y, c.goal.z, 0, 0);
+            p.serverLevel().addFreshEntity(c);
+        } else for (Voids.CorsairEntity c : ships) {
+            extra.putInt("Ship", c.getId());
+            extra.putInt("Crates", dev.primordia.core.moment.RaidBeats.CRATES);
+            extra.putString("Theirs", c.design().encode());
+            extra.putDouble("X", c.getX());
+            extra.putDouble("Y", c.getY());
+            extra.putDouble("Z", c.getZ());
+            if (phase == dev.primordia.core.moment.RaidBeats.Phase.WON) c.discard();
+        }
+        raid(p, o, phase, extra);
     }
 
     /** Development only: the scene of a planet that comes to life, as if it did now. */
