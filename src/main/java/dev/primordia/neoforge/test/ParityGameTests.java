@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.TestPlanets;
 import dev.primordia.core.stage.Stage;
@@ -94,7 +95,8 @@ public final class ParityGameTests {
             helper.assertTrue(Kiln.forTestsLeft(p) == Kindling.CHARGES, "With all its charges: " + Kiln.forTestsLeft(p));
             helper.assertTrue(Kiln.forTestsLitBy(server).map(s -> s.startsWith("Cinderholt|")).orElse(false), "The map says who lit it: " + Kiln.forTestsLitBy(server));
             helper.assertTrue(Voyage.forTestsReload(server) != null, "It saves");
-            helper.assertTrue(Stages.progress(p).completed().contains(Stage.VOYAGE), "Voyage is finished");
+            helper.assertTrue(!Stages.progress(p).completed().contains(Stage.VOYAGE) && dev.primordia.neoforge.voyage.SpaceGoals.beat(server, town.id()) == dev.primordia.core.voyage.Beats.Beat.WAKING,
+                    "Voyage isn't finished yet: five worlds to wake");
 
             // Heard again at the hearth, and the gift isn't given twice.
             PlanetLife.forTestsUseWaymark(p, level, at);
@@ -176,6 +178,9 @@ public final class ParityGameTests {
             var saved = Kiln.forTestsSaved(server);
             helper.assertTrue(!saved.getBoolean("EveryTown") && saved.getList("Lit", 8).toString().contains(theirs.id().toString()), "Written down once: " + saved);
             towns.remove(late.id());
+            helper.assertTrue(dev.primordia.neoforge.voyage.SpaceGoals.beat(server, theirs.id()) != dev.primordia.core.voyage.Beats.Beat.WAKING, "Free passage alone is no Kindling: the Kiln is still theirs to light");
+            PlanetLife.forTestsUseWaymark(p, level, at);
+            helper.assertTrue(Kiln.forTestsLeft(p) == Kindling.CHARGES, "Lit before there was a Kindling: the hearth gives it now");
             helper.succeed();
         } finally {
             level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
@@ -228,6 +233,61 @@ public final class ParityGameTests {
             Climates.forTestsForget(server, other.id().dimension());
             RuntimePlanets.drop(server, recipe.id());
             RuntimePlanets.drop(server, other.id());
+        }
+    }
+
+    /**
+     * Five different worlds of the Gloam's space woken by a town end the stage. One that slips still counts and isn't
+     * counted twice, one elsewhere never counts, and one raised by other means counts only when the charges left are too few.
+     */
+    @GameTest(template = "floor", batch = "parity_last_goal", timeoutTicks = 200, skyAccess = true)
+    public static void fiveOfTheGloamsWorldsEndTheStage(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        var galaxy = dev.primordia.neoforge.voyage.Galaxies.galaxy(server);
+        var near = galaxy.stars().stream().filter(s -> galaxy.gloam(s) && s != galaxy.centre()).limit(5).map(s -> StarPlanets.id(s.address(), 0)).toList();
+        String far = galaxy.stars().stream().filter(s -> !galaxy.gloam(s) && s != galaxy.home()).skip(5).findFirst().map(s -> StarPlanets.id(s.address(), 0).dimension()).orElseThrow();
+        List<String> ids = near.stream().map(PlanetId::dimension).toList();
+        PlanetRecipe recipe = TestPlanets.moon(near.get(0), 63);
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        var rig = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.KINDLING));
+        java.util.function.BooleanSupplier finished = () -> Stages.progress(rig.p).completed().contains(Stage.VOYAGE);
+        try {
+            Kiln.forTestsForget(server);
+            Kiln.forTestsLight(rig.p);
+            helper.assertTrue(Voyage.stageGoal(rig.p).orElseThrow().text().startsWith("Last goal"), "Lit: the last goal is pinned");
+            rig.flyTo(level, OVER);
+            for (int i = 0; i < 2; i++) { // the second time after it slipped
+                Climates.forTestsSet(server, ids.get(0), 10, 90, 0);
+                rig.press(rig.p, ShipPart.KINDLING, false);
+                helper.assertTrue(Climates.stage(server, ids.get(0)) == TerraRules.Stage.LIVING && Kiln.forTestsWoken(rig.p) == 1, "One world woken, however often: " + Kiln.forTestsWoken(rig.p));
+            }
+            Climates.forTestsLevel(server, ids.get(1), 3);
+            Climates.forTestsLevel(server, far, 3);
+            Kiln.forTestsLook(rig.p);
+            helper.assertTrue(Kiln.forTestsWoken(rig.p) == 1, "With charges to spare, only the Kindling wakes a world");
+
+            Kiln.forTestsUse(rig.p, Kiln.forTestsLeft(rig.p) - 3);
+            Climates.forTestsLevel(server, ids.get(2), 3);
+            Climates.forTestsLevel(server, ids.get(3), 3);
+            Kiln.forTestsLook(rig.p);
+            var goal = Voyage.stageGoal(rig.p).orElseThrow();
+            helper.assertTrue(goal.have() == 4 && goal.need() == 5 && !finished.getAsBoolean(), "Three charges for four worlds: the Living ones there count, and none elsewhere: " + goal);
+            helper.assertTrue(Kiln.forTestsReloaded(server).getCompound("Woken").getList(rig.town.id().toString(), 8).size() == 4, "It saves");
+            Kiln.forTestsUse(rig.p, 3);
+            Climates.forTestsLevel(server, ids.get(4), 3);
+            Kiln.forTestsLook(rig.p);
+            helper.assertTrue(!finished.getAsBoolean() && Kiln.forTestsWoken(rig.p) == 5, "Nobody finishes a stage they haven't come to: " + Stages.current(rig.p));
+            Stages.completeCurrent(rig.p);
+            Stages.enter(rig.p, Stage.VOYAGE);
+            Kiln.forTestsLook(rig.p);
+            helper.assertTrue(finished.getAsBoolean() && Voyage.stageGoal(rig.p).isEmpty(), "The fifth ends the stage, with no charge left");
+            helper.succeed();
+        } finally {
+            rig.cleanUp();
+            Kiln.forTestsForget(server);
+            ids.forEach(id -> Climates.forTestsForget(server, id));
+            Climates.forTestsForget(server, far);
+            RuntimePlanets.drop(server, recipe.id());
         }
     }
 

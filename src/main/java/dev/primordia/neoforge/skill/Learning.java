@@ -8,7 +8,6 @@ import dev.primordia.core.skill.Skill;
 import dev.primordia.core.skill.SkillParts;
 import dev.primordia.core.skill.SkillRules;
 import dev.primordia.core.stage.Stage;
-import dev.primordia.core.stage.StageFlow;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.form.Forms;
@@ -61,7 +60,7 @@ public final class Learning {
     public static boolean open(ServerPlayer p, Skill s) {
         if (dev.primordia.neoforge.arena.Scenes.watches(p)) return false; // whoever watches a fight has no part in it
         if (dev.primordia.neoforge.arena.ArenaLevel.is(p.level()) && !s.opens.equals(Stage.CREATURE)) return false; // nothing of a later stage works there
-        return Forms.isEvolved(p) && !Stages.isSpawnling(p) && Stage.order(StageFlow.furthest(Stages.current(p), Stages.progress(p).completed())) >= Stage.order(s.opens);
+        return Forms.isEvolved(p) && !Stages.isSpawnling(p) && Stage.order(Stages.furthest(p)) >= Stage.order(s.opens);
     }
 
     /** A player did something themselves that teaches a skill. {@code minecraft} for what anybody can do without the mod. */

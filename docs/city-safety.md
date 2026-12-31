@@ -1,6 +1,7 @@
 # How safe a city is
 
-What happens on the roads round a rival city, to its tribes and at its gates is felt in it. Players read "Security" on its sheet, never "safety".
+What happens on the roads round a rival city, to its tribes and at its gates is felt in it. Its sheet no longer shows it: that has Mood and Defenders
+(`docs/town-sheet.md`), and what safety does shows in a city's Mood, income and loyalty.
 Rules: `core/civ/rival/CitySafety`, tested by `./gradlew civTests`. World side: `neoforge/civ/rival/Safety`, tested by
 `RoamGameTests.aRobberyIsFeltInTheCity`. It is for rival cities, held or not. A player's own town has its guards' Security (`docs/town-sheet.md`),
 and a castle has no people to be afraid.
