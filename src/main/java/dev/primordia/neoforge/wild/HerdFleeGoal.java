@@ -20,8 +20,8 @@ import java.util.EnumSet;
  */
 public final class HerdFleeGoal extends Goal {
     private final CreatureEntity c;
-    private int repath;
-    private static final int TRIES = 4;
+    private int repath, turnIn;
+    private static final int TRIES = 4, TURNS_EVERY = 8;
 
     public HerdFleeGoal(CreatureEntity c) {
         this.c = c;
@@ -59,10 +59,29 @@ public final class HerdFleeGoal extends Goal {
         if (hunting && c.distanceToSqr(threat) < FoodChain.ALARM_RANGE * FoodChain.ALARM_RANGE)
             s.panicUntil = c.level().getGameTime() + FoodChain.PANIC_TICKS;
         if (c.isAquatic() && sea() || crack()) return;
+        if (threat instanceof net.minecraft.world.entity.player.Player) {
+            if (c.getTarget() == threat) c.setTarget(null); // it is running, not turning at bay
+            if (--turnIn <= 0) {
+                turnIn = TURNS_EVERY;
+                FoodChains.turn(c, threat);
+            }
+            if (s.swerves && on(s)) return;
+            if (s.heading != null && c.getNavigation().isDone()) { // on with the herd, rather than each its own way
+                s.fleeTo = c.position().add(s.heading.scale(FoodChain.FLEE_DISTANCE));
+                if (on(s)) return;
+            }
+        }
         if (--repath <= 0 && c.getNavigation().isDone()) {
             repath = 5;
             away();
         }
+    }
+
+    /** On the way its herd runs; false if there is no going on there. */
+    private boolean on(FoodChains.State s) {
+        s.swerves = false;
+        Vec3 to = s.fleeTo;
+        return to != null && c.elements().canStayAt(BlockPos.containing(to)) && c.getNavigation().moveTo(to.x, to.y, to.z, FoodChain.FLEE_SPEED);
     }
 
     /** What one of the sea does in place of running: circles in its school's ball, closes up, or makes for cover. False to run. */
