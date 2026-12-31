@@ -629,6 +629,7 @@ public final class Jobs {
         if (!giver.equals(TOWN)) Standing.feel(p.server, town, giver, EmpireDeeds.JOB_DONE, j.standing(), p);
         if (!giver.equals(TOWN)) EmpireDeals.mission(p.server, town, giver);
         if (!j.chain().isEmpty()) JobDeeds.chainDone(p, town, giver, j);
+        if (j.kind() == EmpireJob.Kind.SEEK) Voyage.town(p).ifPresent(t -> Harbour.found(p.server, t, giver, j.target()));
         open(p.server, town, giver, Galaxies.at(p), j);
         Notify.news(p, Notify.Tone.NEWS, giver.equals(TOWN) ? "voyage.job.done_town" : "voyage.job.done", Money.text(j.kind().crew() ? money : j.pay()), Empires.get(giver).map(Empire::name).orElse(""), j.standing());
         NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.JOB_DONE, j.kind().id));

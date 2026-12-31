@@ -171,6 +171,7 @@ public final class Commissions {
         }
         if (Empires.relation(p.server, town.id(), empire).stance() == Stance.ALLIED)
             acts.add(new CityTalkPayload.Action(TABLE, Notify.text("voyage.table.see").getString(), Notify.text("voyage.table.see_hint").getString(), true));
+        acts.add(Harbour.see());
         acts.add(new CityTalkPayload.Action(DEAL, Notify.text("voyage.commission.deal").getString(), Notify.text("voyage.commission.deal_hint").getString(), true));
         acts.add(new CityTalkPayload.Action(BYE, Notify.text("voyage.commission.bye").getString(), "", true));
         Component title = leader.getCustomName() == null ? Component.literal(name(empire)) : leader.getCustomName();

@@ -155,7 +155,7 @@ public final class ShipHails {
 
     private static Talk talk(ServerPlayer p, Town town, CorsairEntity c, Empire e, @Nullable Component said) {
         MinecraftServer server = p.server;
-        Errand x = Errands.of(c).orElse(null);
+        Errand x = Errands.of(c).orElse(null), waits = Harbour.waiting(c).orElse(null);
         Relation r = Empires.relation(server, town.id(), c.empire());
         boolean foe = EmpireFleets.hostile(server, town.id(), c.empire()) || Errands.fights(c, town.id());
         CompoundTag look = new CompoundTag();
@@ -168,8 +168,11 @@ public final class ShipHails {
             notes.add(x.freight() ? Notify.text("voyage.ship_hail.load", x.lots(), Errands.spice(x))
                     : Notify.text("voyage.ship_hail.out." + x.kind().id, Empires.get(x.other()).map(Empire::name).orElse("")));
             notes.add(Notify.text("voyage.ship_hail.way", Errands.star(server, x.from()), Errands.star(server, x.to())));
+        } else if (waits != null) {
+            notes.add(Notify.text("voyage.ship_hail.captain", Errands.captain(server, waits)));
+            notes.add(waits.kind() == Errand.Kind.HOME ? Notify.text("voyage.ship_hail.waits") : Notify.text("voyage.ship_hail.waits_for", Errands.what(waits), Errands.star(server, waits.to())));
         } else notes.add(Notify.text("voyage.ship_hail.local"));
-        if (said == null) said = greeting(p, town, x, foe);
+        if (said == null) said = waits != null && !foe ? home(p, town, waits) : greeting(p, town, x, foe);
 
         List<CityTalkPayload.Action> out = new ArrayList<>();
         if (!foe) {
@@ -189,7 +192,7 @@ public final class ShipHails {
             }
             out.add(button("news", "news", true));
         }
-        if (x == null || x.freight()) out.add(button("demand", "demand", true, FleetRules.HELP_SECONDS));
+        if (x == null || x.freight() || x.kind() == Errand.Kind.HOME) out.add(button("demand", "demand", true, FleetRules.HELP_SECONDS));
         else if (!x.kind().armed() && c.duty == CorsairEntity.Duty.TRADE) out.add(button("turn_back", "turn_back", true, FleetRules.HELP_SECONDS));
         return new Talk(c.getId(), look, x == null || x.freight() ? Notify.text("voyage.fleet.merchant", Errands.bare(e)) : Notify.text("voyage.fleet.of", Errands.bare(e), Errands.what(x)), said, notes, out);
     }
@@ -202,6 +205,14 @@ public final class ShipHails {
         String to = Errands.star(p.server, x.to());
         return Errands.book(p.server).remembered(town.id().toString(), x).map(d -> (Component) Notify.text("voyage.ship_hail." + (foe ? "foe." : "again.") + d.id, you, to))
                 .orElseGet(() -> foe ? Notify.text("voyage.ship_hail.foe", you) : Notify.text(x.freight() ? "voyage.ship_hail.hello" : "voyage.ship_hail.hello." + x.kind().id, you, to));
+    }
+
+    /** What a captain says at their own place, at the headquarters. */
+    private static Component home(ServerPlayer p, Town town, Errand x) {
+        Captains.Deed d = Errands.book(p.server).remembered(town.id().toString(), x).orElse(null);
+        String you = p.getGameProfile().getName();
+        if (d == Captains.Deed.ROBBED || d == Captains.Deed.DOWNED) return Notify.text("voyage.ship_hail.again." + d.id, you, "");
+        return Notify.text(d == Captains.Deed.HELPED ? "voyage.ship_hail.home_helped" : "voyage.ship_hail.home", you);
     }
 
     /** A button and what it does, or why it can't be pressed now. */
@@ -296,7 +307,10 @@ public final class ShipHails {
         if (c.struck()) {
             if (!c.takeTerms(p)) return;
             if (x != null) Errands.paid(p.server, x, town.id(), p);
-            else Errands.robbed(p.server, c.empire(), town.id(), p);
+            else {
+                Harbour.waiting(c).ifPresent(w -> Errands.remember(p.server, town.id(), w, Captains.Deed.ROBBED));
+                Errands.robbed(p.server, c.empire(), town.id(), p);
+            }
             return;
         }
         boolean home = EmpireFleets.holder(p.server, c.level(), c.position(), town.id()).filter(c.empire()::equals).isPresent();

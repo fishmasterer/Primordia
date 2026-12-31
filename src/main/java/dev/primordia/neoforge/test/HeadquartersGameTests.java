@@ -249,6 +249,12 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(p.position().distanceTo(outside) < 0.5, "Nor by one long step from outside: " + p.position());
                     standing.accept(70, Stance.ALLIED);
                     helper.assertTrue(gets.test(HqPlace.OWN), "To an ally everything is");
+                    // The board across the hall is read with the leader still in it.
+                    gets.test(HqPlace.SEAT);
+                    HqVisits.forTestsShown(p, HqPlan.Use.LEADER);
+                    Vec3 board = in.apply(plan[0].all(HqPlan.Use.BOARD).findFirst().orElseThrow());
+                    p.teleportTo(board.x, board.y, board.z);
+                    helper.assertTrue(dev.primordia.neoforge.voyage.Harbour.forTestsRead(p), "The board is read");
                     // A ship docks at a berth, unless at war, and its hatch leads onto the Dock.
                     HqPlan.Spot berth = plan[0].all(HqPlan.Use.BERTH).findFirst().orElseThrow();
                     double way = Math.toRadians(berth.yaw());

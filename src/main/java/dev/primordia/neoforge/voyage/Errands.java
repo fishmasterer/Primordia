@@ -102,6 +102,15 @@ public final class Errands {
                 TRIP_KIND.fieldOf("Kind").forGetter(ErrandBook.Loss::kind),
                 Codec.INT.fieldOf("Times").forGetter(ErrandBook.Loss::times)
         ).apply(i, ErrandBook.Loss::new));
+        private static final Codec<ErrandBook.Missing> MISSING = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.fieldOf("Empire").forGetter(ErrandBook.Missing::empire),
+                Codec.INT.fieldOf("Captain").forGetter(ErrandBook.Missing::captain),
+                TRIP_KIND.fieldOf("Kind").forGetter(ErrandBook.Missing::kind),
+                Codec.INT.fieldOf("From").forGetter(ErrandBook.Missing::from),
+                Codec.INT.fieldOf("To").forGetter(ErrandBook.Missing::to),
+                Codec.INT.fieldOf("Star").forGetter(ErrandBook.Missing::star),
+                Codec.LONG.fieldOf("Since").forGetter(ErrandBook.Missing::since)
+        ).apply(i, ErrandBook.Missing::new));
         private static final Codec<ErrandBook.Word> WORD = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.fieldOf("Town").forGetter(ErrandBook.Word::town),
                 Codec.STRING.fieldOf("Empire").forGetter(ErrandBook.Word::empire),
@@ -115,7 +124,8 @@ public final class Errands {
                 WorldCodecs.field(WorldCodecs.list(LANDED), "Landed", List.<ErrandBook.Landed>of()).forGetter(ErrandBook::landed),
                 WorldCodecs.field(WorldCodecs.list(SHORT), "Shorts", List.<ErrandBook.Short>of()).forGetter(ErrandBook::shorts),
                 WorldCodecs.unless(WorldCodecs.list(LOSS), "Losses", List.<ErrandBook.Loss>of()).forGetter(ErrandBook::losses),
-                WorldCodecs.unless(WorldCodecs.list(WORD), "Words", List.<ErrandBook.Word>of()).forGetter(ErrandBook::words)
+                WorldCodecs.unless(WorldCodecs.list(WORD), "Words", List.<ErrandBook.Word>of()).forGetter(ErrandBook::words),
+                WorldCodecs.unless(WorldCodecs.list(MISSING), "Missing", List.<ErrandBook.Missing>of()).forGetter(ErrandBook::missing)
         ).apply(i, ErrandBook::new));
         public static final Kind<ErrandBook, Data> KIND = WorldStore.kind(NAME, SaveFormats.ERRANDS, CODEC, () -> ErrandBook.EMPTY, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
@@ -171,10 +181,15 @@ public final class Errands {
         WorldClock.every(20, server -> { if (!SharedTestWorld.is(server)) second(server); });
         WorldClock.everyPlayer(20, p -> { if (!SharedTestWorld.is(p.server)) second(p); });
         ShipHails.register();
+        Harbour.register();
     }
 
     static ErrandBook book(MinecraftServer server) {
         return Data.get(server).get();
+    }
+
+    static void update(MinecraftServer server, java.util.function.UnaryOperator<ErrandBook> f) {
+        Data.get(server).update(f);
     }
 
     // ---- once a second ----------------------------------------------------------------------------------------
@@ -187,7 +202,7 @@ public final class Errands {
         Set<Long> flown = Escorts.trips(server), promised = promises(server), waits = new HashSet<>();
         held.addAll(flown);
         for (Errand e : d.get().out())
-            if (!flown.contains(e.id()) && (promised.contains(e.id()) || underfoot(server, e, d.get().clock()))) waits.add(e.id());
+            if (!flown.contains(e.id()) && (promised.contains(e.id()) && d.get().clock() >= e.leaves() || underfoot(server, e, d.get().clock()))) waits.add(e.id());
         for (Errand e : d.get().out()) if (waits.contains(e.id()) && e.waited() < ErrandRules.WAITS) held.add(e.id());
         lives.get().forEach((id, v) -> { if (v.trouble || v.ship != null && (v.ship.adrift() || v.ship.boarded())) held.add(id); });
         d.update(b -> {
@@ -229,7 +244,9 @@ public final class Errands {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (server.overworld().getRandom().nextInt(ErrandRules.CALLS) == 0) distress(p, Jumps.reach(p));
         Set<Integer> here = new HashSet<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) here.add(Galaxies.at(p).address());
-        ErrandRules.next(d.get(), stops(server, here), here, EmpireLand.REACH, (a, b) -> Empires.between(server, a, b) != Stance.WAR,
+        Set<Integer> homes = new HashSet<>();
+        for (String empire : EmpireRealms.realms(server).keySet()) Harbour.home(server, empire).ifPresent(homes::add);
+        ErrandRules.next(d.get(), stops(server, here), here, homes, EmpireLand.REACH, (a, b) -> Empires.between(server, a, b) != Stance.WAR,
                 new java.util.Random(server.overworld().getRandom().nextLong())).ifPresent(e -> d.update(b -> b.start(e)));
         if (server.overworld().getRandom().nextInt(ErrandRules.PATROLS) == 0) patrol(server, here);
     }
@@ -338,6 +355,7 @@ public final class Errands {
         }
         if (v != null) flock(e, v);
         if (v != null && e.kind().armed() && v.down >= book(server).ships(e)) { // the last of them is out of it
+            miss(server, e);
             lost(server, e, v);
             return;
         }
@@ -346,6 +364,7 @@ public final class Errands {
             v.ship = null;
             // Shot down, or taken by whoever boarded it.
             if (c.isDeadOrDying() || c.boarded()) {
+                miss(server, e);
                 lost(server, e, v);
                 return;
             }
@@ -404,12 +423,14 @@ public final class Errands {
         if (s == null || other == null) return Optional.empty();
         List<SystemLayout.Body> all = planets(server, s);
         if (all.isEmpty()) return Optional.empty();
-        SystemLayout.Body a = all.get((int) Math.floorMod(e.id(), (long) all.size()));
+        SystemLayout.Body body = all.get((int) Math.floorMod(e.id(), (long) all.size()));
+        Vec3 dock = Harbour.dock(server, e, s).orElse(null); // at its empire's headquarters, from its own place there
+        Vec3 a = dock != null ? dock : new Vec3(body.x(), body.y(), body.z());
         double[] gate = Deep.layout(server, s).arrival(other.x() - s.x(), other.y() - s.y());
         double out = leg.leaving() ? leg.along() : 1 - leg.along(); // 0 at the planet, 1 where it jumps
         // It climbs over the middle of the system, clear of the sun, as the star's own merchant does.
-        double over = Math.sin(Math.PI * out) * Deep.bodies(server, s).get(0).radius() * 1.8 + a.radius() * (1 - out);
-        return Optional.of(new Place(s.address(), new Vec3(a.x() + (gate[0] - a.x()) * out, a.y() + (gate[1] - a.y()) * out + over, a.z() + (gate[2] - a.z()) * out)));
+        double over = Math.sin(Math.PI * out) * Deep.bodies(server, s).get(0).radius() * 1.8 + (dock != null ? 0 : body.radius() * (1 - out));
+        return Optional.of(new Place(s.address(), new Vec3(a.x + (gate[0] - a.x) * out, a.y + (gate[1] - a.y) * out + over, a.z + (gate[2] - a.z) * out)));
     }
 
     /** Every empire's freighter flying where this player is, for the strip: x, y, z and 2, or 3 for one in trouble. */
@@ -528,7 +549,17 @@ public final class Errands {
 
     // ---- how it ends ------------------------------------------------------------------------------------------
 
+    /** Its captain is missing, last heard from where it was. */
+    private static void miss(MinecraftServer server, Errand e) {
+        ErrandBook b = book(server);
+        int star = ErrandRules.leg(e, b.clock()).map(ErrandRules.Leg::star).orElse(b.clock() < e.leaves() ? e.from() : e.to());
+        Data.get(server).update(x -> x.miss(e, star));
+    }
+
+    /** It is in. One that set out from its empire's headquarters goes back there, with nothing aboard. */
     private static void land(MinecraftServer server, Errand e) {
+        if (ErrandRules.returns(e, Harbour.home(server, e.empire()).filter(h -> h == e.from()).isPresent()))
+            Data.get(server).update(b -> b.start(Errand.of(Errand.Kind.HOME, e.empire(), e.to(), e.from(), "", b.clock(), false), Captains.of(e)));
         Data.get(server).update(b -> b.land(e.id()));
         if (!e.freight()) {
             if (e.kind().act) EmpireMinds.lands(server, e);
@@ -694,6 +725,7 @@ public final class Errands {
             if (ErrandRules.getsAway(e)) calm(server, e, v);
             else {
                 gone(v);
+                miss(server, e);
                 lost(server, e, v);
             }
             return;
@@ -798,6 +830,11 @@ public final class Errands {
         return e.kind() == Errand.Kind.FLEET && Relations.get(server, Side.town(town), Empire.side(e.other())).stance() == Stance.ALLIED;
     }
 
+    /** Whether an empire asks a town in its hall to fly with a trip: one that is free, and against no friend of the town's. */
+    static boolean offers(MinecraftServer server, UUID town, String empire, Errand e) {
+        return e.empire().equals(empire) && free(server, e) && !against(server, town, e);
+    }
+
     /** Whether a freighter that is hailed would take this town's pilot along. */
     static boolean wantsEscort(MinecraftServer server, Errand e) {
         return free(server, e);
@@ -885,7 +922,10 @@ public final class Errands {
 
     /** It was brought down beside its pilot. */
     static void sunk(MinecraftServer server, long id) {
-        book(server).errand(id).ifPresent(e -> lost(server, e, null));
+        book(server).errand(id).ifPresent(e -> {
+            miss(server, e);
+            lost(server, e, null);
+        });
     }
 
     /** A freighter one jump from a pilot calls for help: once a day, never in a fight. Whether one did. */

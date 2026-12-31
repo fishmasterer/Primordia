@@ -425,7 +425,7 @@ public final class ErrandGameTests {
             Relations.restore(server, a, b, new Relation(-60, Stance.WAR, 0, 0, 0));
             EmpireMind.Choice raid = new EmpireMind.Choice(EmpireMind.Act.RAID, star, FOE, 1);
             helper.assertTrue(Errands.forTestsCarries(server, THEM, raid) && EmpireMinds.forTestsWorld(server).raids.isEmpty(), "A fleet sets out, and there is no raid yet");
-            Errands.forTestsSet(server, Errands.forTestsBook(server).lose(Errands.forTestsBook(server).out().get(0).id()));
+            Errands.forTestsSet(server, Errands.forTestsBook(server).lose(Errands.forTestsBook(server).out().stream().filter(e -> e.kind() == Errand.Kind.FLEET).findFirst().orElseThrow().id()));
             arrive(server);
             helper.assertTrue(EmpireMinds.forTestsWorld(server).raids.isEmpty(), "Beaten on the way, there never is");
             Errands.forTestsCarries(server, THEM, raid);
@@ -478,6 +478,7 @@ public final class ErrandGameTests {
     @GameTest(template = "floor", batch = "errands_captain", timeoutTicks = PATIENCE, skyAccess = true)
     public static void aCaptainRemembers(GameTestHelper helper) {
         new Scene(helper, false).run(s -> {
+            s.deep.getEntitiesOfClass(CorsairEntity.class, s.r.p.getBoundingBox().inflate(400)).forEach(net.minecraft.world.entity.Entity::discard); // another test's: with a friend near, nobody strikes
             s.out(Errand.Kind.SETTLERS, "");
             CorsairEntity c = s.ship();
             ShipHails.Talk first = ShipHails.forTestsTalk(s.r.p, c);
@@ -496,7 +497,7 @@ public final class ErrandGameTests {
             c.discard(); // it would jump away in a while
             // The same captain, on another trip.
             Errand again = Errand.of(Errand.Kind.ENVOY, s.empire, s.from.address(), s.to.address(), FOE, after.clock() - ErrandRules.LEG / 2, false);
-            Errands.forTestsSet(s.server, new ErrandBook(after.clock(), 1 + dev.primordia.core.voyage.errand.Captains.EACH, List.of(), List.of(), List.of(), List.of(), after.words()).start(again));
+            Errands.forTestsSet(s.server, new ErrandBook(after.clock(), 1 + dev.primordia.core.voyage.errand.Captains.EACH, List.of(), List.of(), List.of(), List.of(), after.words(), List.of()).start(again));
             s.stand(0, Stance.NEUTRAL);
             s.second();
             CorsairEntity next = Errands.forTestsShip(1 + dev.primordia.core.voyage.errand.Captains.EACH);

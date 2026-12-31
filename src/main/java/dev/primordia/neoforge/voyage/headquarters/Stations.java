@@ -190,6 +190,11 @@ public final class Stations {
         return m == null ? Optional.empty() : Optional.of(new HqVisits.Here(s.empire(), s.kind(), star, m.plan(), s.at()));
     }
 
+    /** The station at a star as it stands there, whoever holds the star, once its model is ready. */
+    public static Optional<HqVisits.Here> standing(MinecraftServer server, int star) {
+        return of(server, star).flatMap(s -> Optional.ofNullable(plan(server, s)).map(plan -> new HqVisits.Here(s.empire(), s.kind(), star, plan, s.at())));
+    }
+
     /** In blocks: how far past a station's room a ship at a berth may lie, half the longest ship. */
     private static final int LIES = 48;
 

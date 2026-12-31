@@ -27,6 +27,7 @@ public final class ErrandTests {
         week();
         acts();
         captains();
+        harbour();
         System.out.println("ErrandTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -102,7 +103,7 @@ public final class ErrandTests {
                 b = b.land(e.id());
                 landed++;
             }
-            Errand next = ErrandRules.next(b, stops, Set.of(4), 26, (x, y) -> !(x + y).contains("e2"), r).orElse(null);
+            Errand next = ErrandRules.next(b, stops, Set.of(4), Set.of(), 26, (x, y) -> !(x + y).contains("e2"), r).orElse(null);
             if (next != null) {
                 b = b.start(next);
                 war &= next.empire().equals("e" + next.to() % 3) || !next.empire().equals("e2") && next.to() % 3 != 2;
@@ -125,12 +126,12 @@ public final class ErrandTests {
         check("where a pilot is there is one two looks in five, beside the star's own merchant: " + seen + " of " + looks, seen * 5 >= looks * 2);
         ErrandBook full = ErrandBook.EMPTY;
         for (int i = 0; i < ErrandRules.MOST; i++) full = full.start(new Errand(0, "x" + i, 100 + i, 200 + i, "a", 4, 0, false));
-        check("a full book starts nothing", ErrandRules.next(full, stops, Set.of(4), 26, (x, y) -> true, r).isEmpty());
+        check("a full book starts nothing", ErrandRules.next(full, stops, Set.of(4), Set.of(), 26, (x, y) -> true, r).isEmpty());
     }
 
     private static void jobs() {
         Errand e = new Errand(7, "a", 1, 2, "x", 4, 100, true);
-        check("it can be joined on its way out only", !ErrandRules.joinable(e, 99) && ErrandRules.joinable(e, 100) && !ErrandRules.joinable(e, 100 + ErrandRules.LEG)
+        check("it can be joined until it is out", ErrandRules.joinable(e, 99) && ErrandRules.joinable(e, 100) && !ErrandRules.joinable(e, 100 + ErrandRules.LEG)
                 && !ErrandRules.joinable(e, e.lands() - 1));
         check("a job names the star and the trip", ErrandRules.trip(ErrandRules.target(2, 7)).equals(java.util.Optional.of(7L)));
         check("other jobs name no trip", ErrandRules.trip("2").isEmpty() && ErrandRules.trip("a|b").isEmpty() && ErrandRules.trip("2#x").isEmpty());
@@ -190,6 +191,29 @@ public final class ErrandTests {
         check("a captain remembers the last thing, on every trip they fly", b.words().size() == 1 && b.remembered("t", same).equals(Optional.of(Captains.Deed.ROBBED)));
         check("of that town, and no other captain does", b.remembered("u", same).isEmpty() && b.remembered("t", next).isEmpty());
         check("and time passing doesn't change it", b.pass(ErrandRules.SHORT_LASTS * 2, Set.of()).words().equals(b.words()));
+    }
+
+    /** Captains at their headquarters: home, out, or missing. */
+    private static void harbour() {
+        ErrandBook b = ErrandBook.EMPTY.start(act(Errand.Kind.ENVOY, "a", 1, 2));
+        Errand e = b.out().get(0);
+        check("a captain who is out isn't home, the others are", !b.home("a", 1) && b.home("a", 0) && b.home("a", 2) && b.home("b", 1));
+        ErrandBook lost = b.miss(e, 2).lose(e.id());
+        check("one who was lost is missing", lost.out().isEmpty() && !lost.home("a", 1) && lost.missing("a", 1).orElseThrow().star() == 2);
+        ErrandBook on = lost;
+        for (int i = 0; i < 6; i++) on = on.start(act(Errand.Kind.ENVOY, "a", 1, 2));
+        check("and flies nothing until found", on.out().stream().noneMatch(x -> Captains.of(x) == 1) && on.out().stream().map(Errand::id).distinct().count() == 6);
+        check("found, or missed for long enough, they are home", lost.found("a", 1).home("a", 1) && !lost.pass(ErrandRules.MISSED - 20, Set.of()).home("a", 1) && lost.pass(ErrandRules.MISSED, Set.of()).home("a", 1));
+        ErrandBook none = lost;
+        for (int i = 0; i < Captains.EACH; i++) none = none.missing(new ErrandBook.Missing("a", i, Errand.Kind.ENVOY, 1, 2, 2, 0));
+        check("with all of them missing somebody flies all the same", none.missing().size() == Captains.EACH && none.start(e).out().size() == 1);
+        ErrandBook back = b.land(e.id()).start(Errand.of(Errand.Kind.HOME, "a", 2, 1, "", 0, false), Captains.of(e));
+        check("the same captain flies back", Captains.of(back.out().get(0)) == 1 && back.next() > back.out().get(0).id());
+        check("what set out from a headquarters goes back, once", ErrandRules.returns(e, true) && !ErrandRules.returns(e, false) && !ErrandRules.returns(back.out().get(0), true));
+        check("before it leaves it can be promised company", ErrandRules.joinable(e.later(50), 0) && !ErrandRules.joinable(e, ErrandRules.TRIP));
+        ErrandBook many = ErrandBook.EMPTY;
+        for (int i = 0; i < ErrandRules.MOST; i++) many = many.start(Errand.of(Errand.Kind.HOME, "a", 2, 1, "", 0, false));
+        check("ships going home take no freighter's place", !ErrandRules.full(many));
     }
 
     private static void check(String what, boolean ok) {
