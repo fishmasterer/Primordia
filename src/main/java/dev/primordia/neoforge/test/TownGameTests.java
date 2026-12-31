@@ -2691,7 +2691,7 @@ public final class TownGameTests {
         int fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
         helper.assertTrue(CivilizationGameTests.war(p, strong, town, weak) && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund, "A friend goes to war for nothing");
         helper.assertTrue(data.existing(strong.id(), town.id()).orElseThrow().treaty() && Dealings.pact(server, strong.id(), town.id()).filter(o -> o.id().equals(weak.id())).isPresent(), "A pact against the weak city");
-        helper.assertTrue(dev.primordia.neoforge.faction.Relations.get(server, dev.primordia.core.faction.Side.town(town.id()), dev.primordia.core.faction.Side.city(weak.id())).meter() <= -40, "which counts it as our war");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Opinions.of(server, weak.id(), town.id()) <= -40, "which counts it as our war");
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, data.get(strong.id()).orElseThrow(), today), "At war, it acts");
         helper.assertTrue(data.get(weak.id()).orElseThrow().amount(W) == 80, "and raids the weak city: " + data.get(weak.id()).orElseThrow().amount(W));
@@ -3243,8 +3243,7 @@ public final class TownGameTests {
         data.put(data.standing(cityId, town.id(), 0).withTreaty(false));
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true), "Declared by day near the city");
         helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true), "Not twice");
-        int meter = dev.primordia.neoforge.faction.Relations.get(server, dev.primordia.core.faction.Side.town(town.id()),
-                dev.primordia.core.faction.Side.city(cityId)).meter();
+        int meter = dev.primordia.neoforge.civ.rival.Opinions.of(server, cityId, town.id());
         helper.assertTrue(meter <= dev.primordia.core.civ.war.SiegeRules.DECLARE_CITY, "Declaring drops the relation to -40: " + meter);
 
         // The town's own signal opens it, by day: on foot once the camp has stood two minutes.

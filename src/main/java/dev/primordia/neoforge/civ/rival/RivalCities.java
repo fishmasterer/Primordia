@@ -19,7 +19,6 @@ import dev.primordia.core.civ.rival.CoastRules;
 import dev.primordia.core.civ.rival.DryLand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
-import dev.primordia.core.faction.Side;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.tribe.RivalTribe;
@@ -27,7 +26,6 @@ import dev.primordia.neoforge.civ.TownChests;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.clock.WorldClock;
-import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.progress.WildSpawns;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.team.Teams;
@@ -562,12 +560,13 @@ public final class RivalCities {
         dev.primordia.neoforge.civ.road.Roads.dawn(server, t); // the Earthworks crew paves on (roads design)
         long online = towns.onlineDays(t.id());
         int money = 0;
+        java.util.Set<UUID> drifted = new java.util.HashSet<>(); // each nation once, however many of its cities the town knows
         for (UUID id : data.citiesOf(t.id())) {
             Optional<RivalCity> c = data.get(id);
             Optional<CityStanding> s0 = data.existing(id, t.id());
             if (c.isEmpty() || s0.isEmpty()) continue;
             CityStanding s = dev.primordia.core.civ.rival.CityDealings.pausedDay(s0.get(), online);
-            driftRelation(server, c.get(), t);
+            if (drifted.add(Opinions.nation(server, id))) driftRelation(server, c.get(), t);
             CityStanding after = keep(server, c.get(), t, s, online).after();
             if (after != s) {
                 keepBars(data, after);
@@ -585,9 +584,8 @@ public final class RivalCities {
     }
 
     static void driftRelation(MinecraftServer server, RivalCity c, Town t) {
-        int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
-        int d = RivalCityRules.drift(meter);
-        if (d != 0) Relations.change(server, Side.town(t.id()), Side.city(c.id()), d);
+        int d = RivalCityRules.drift(Opinions.of(server, c.id(), t.id()));
+        if (d != 0) Opinions.change(server, c.id(), t.id(), d);
     }
 
     /**
@@ -709,12 +707,12 @@ public final class RivalCities {
     /** How it feels about the town and why, for the face's tooltip ({@link dev.primordia.core.civ.rival.AtlasView#feeling}). */
     public static List<String> feeling(MinecraftServer server, RivalCity c, Town t) {
         return dev.primordia.core.civ.rival.AtlasView.feeling(relation(server, c, t),
-                Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter(), standing(server, c, t));
+                Opinions.of(server, c.id(), t.id()), standing(server, c, t));
     }
 
     /** What it thinks of the town beneath a Good Word: a pact, which outlasts one, goes by this. */
     static int trueRelation(MinecraftServer server, RivalCity c, Town t) {
-        int meter = Relations.get(server, Side.town(t.id()), Side.city(dev.primordia.neoforge.civ.war.Clans.place(server, c.id()))).meter();
+        int meter = Opinions.of(server, c.id(), t.id());
         return RivalCityRules.relation(meter, standing(server, c, t));
     }
 
@@ -732,7 +730,7 @@ public final class RivalCities {
         }
         out.addAll(Demands.modifiers(server, c, t));
         TownNames.modifier(server, c, t).ifPresent(out::add);
-        int without = RivalCityRules.relation(Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter(), out);
+        int without = RivalCityRules.relation(Opinions.of(server, c.id(), t.id()), out);
         Offers.sharedEnemy(server, c, t, without).ifPresent(o -> out.add(RivalCityRules.sharedEnemy(o.name())));
         return out;
     }
@@ -840,7 +838,7 @@ public final class RivalCities {
         // Each citizen won over makes the city think less of the town, as in Spore. One that drifts back changes nothing.
         int cost = joins ? 0 : Math.max(0, swayed / 100 - was / 100) * RivalCityRules.PREACHED;
         if (cost != 0) {
-            Relations.change(server, Side.town(town), Side.city(city), cost);
+            Opinions.change(server, city, town, cost);
             next = next.tallied(online, cost, "you won its people over", true);
         }
         data.setRace(city, joins ? CityRace.NONE : after);
@@ -854,7 +852,7 @@ public final class RivalCities {
     /** An event change to the relation meter, logged for the card. */
     public static void addRelation(MinecraftServer server, UUID of, UUID town, int amount, String reason) {
         UUID city = dev.primordia.neoforge.civ.war.Clans.place(server, of); // of a lord without a city, whoever they serve
-        Relations.change(server, Side.town(town), Side.city(city), amount);
+        Opinions.change(server, city, town, amount);
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(town);
         data.put(data.standing(city, town, online).logged(online, amount, reason, true));
@@ -1006,7 +1004,10 @@ public final class RivalCities {
             }
         }
         CityLooks.handedOver(server, c.id());
-        if (c.castle()) RivalCityData.get(server).setLord(c.id(), null); // the town is its lord now
+        if (c.castle()) {
+            Opinions.apart(server, c.id());
+            RivalCityData.get(server).setLord(c.id(), null); // the town is its lord now
+        }
         Contest.recordWin(server, t.id(), c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
         RivalActs.joinedWith(server, c.id(), t.id(), kind);

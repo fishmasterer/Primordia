@@ -25,6 +25,7 @@ public final class RelationTests {
         adoptNeverOverwrites();
         loyaltyBars();
         forgetDropsASide();
+        severalBecomeOne();
         System.out.println("Relation tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -149,6 +150,22 @@ public final class RelationTests {
         check("forget reports a change", l.forget(T));
         check("only that side's pairs go", l.all().size() == 1 && l.known(P, S) && l.loyaltyOf(T).isEmpty());
         check("forgetting again is a no-op", !l.forget(T));
+    }
+
+    /** Old worlds: the cities of a nation had a meter each. */
+    static void severalBecomeOne() {
+        RelationLedger l = new RelationLedger();
+        Side a = Side.city(new java.util.UUID(1, 1)), b = Side.city(new java.util.UUID(1, 2)), n = Side.nation(new java.util.UUID(2, 1));
+        l.change(T, a, -60, 1);
+        l.change(T, b, 25, 1);
+        l.change(P, b, 40, 1);
+        check("gather reports a change", l.gather(n, java.util.List.of(a, b), false));
+        check("the average, rounded", l.meter(T, n) == -17);
+        check("those who never met it are left out", l.meter(P, n) == 40);
+        l.change(T, n, 7, 1);
+        check("what it has stays", !l.gather(n, java.util.List.of(a, b), false) && l.meter(T, n) == -10);
+        check("unless it is to be replaced", l.gather(n, java.util.List.of(b), true) && l.meter(T, n) == 25 && l.meter(T, b) == 25);
+        check("nothing from itself or from nobody", !l.gather(n, java.util.List.of(n), true) && !l.gather(n, java.util.List.of(), true));
     }
 
     static void check(String name, boolean ok) {

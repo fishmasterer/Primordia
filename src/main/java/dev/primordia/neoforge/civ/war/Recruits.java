@@ -33,6 +33,7 @@ import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.civ.field.Meetings;
 import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.Civilizations;
+import dev.primordia.neoforge.civ.rival.Opinions;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -516,7 +517,7 @@ public final class Recruits {
             String why = Notify.text("civ.recruits.forced.why").getString();
             RivalCities.addRelation(p.server, at.id(), t.id(), -Offers.FORCE, why);
             UUID seat = Civilizations.seat(p.server, at.id());
-            if (!seat.equals(at.id())) RivalCities.addRelation(p.server, seat, t.id(), -Offers.FORCE_CITY, why);
+            if (!Opinions.same(p.server, seat, at.id())) RivalCities.addRelation(p.server, seat, t.id(), -Offers.FORCE_CITY, why);
         }
         join(p, t, at, taken);
         return true;

@@ -35,6 +35,11 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
 - **Besieging any city** of a civilization under treaty breaks the treaty, and the ruler thinks 50 less of the town. The other cities don't turn on it.
 - Its cities never raid, preach in, or feel crowded by each other. What a city makes of the other sides is as before
   (`docs/rivals-act.md`).
+- **Standing** is one number from -100 to 100 between a town and a whole civilization, kept by the civilization's id, so that it stays
+  when the capital moves. What a town does to one of its cities all of them know, and it counts once. A city in none, or one that a town
+  holds, has its own: it starts from what the civilization it left thought. Read and change it only through `neoforge/civ/rival/Opinions`.
+  What a single city adds, such as its trait, comes on top (`RivalCities.standing`). In a world from before (0.45) a civilization starts
+  at the average of what its cities thought, those the town never met left out.
 - **Union**: a treaty with the ruler covers all its cities, but each must also be Friendly (relation 30) to count as an ally.
 
 ## When cities change hands

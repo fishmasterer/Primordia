@@ -571,8 +571,8 @@ public final class GrandActs {
         area(server, c).ifPresent(a -> GiantSongs.blow(a.level(), a.box(), t.id(), 1));
         int cost = GrandActTuning.now().whole("broken_gates_relation");
         RivalCityData data = RivalCityData.get(server);
-        for (UUID o : data.atlas(t.id()))
-            if (RivalActs.free(server, o) && data.existing(o, t.id()).map(CityStanding::met).orElse(false)) RivalCities.addRelation(server, o, t.id(), -cost, "you broke the gates of " + c.name());
+        for (UUID o : dev.primordia.neoforge.civ.rival.Opinions.apiece(server, data.atlas(t.id()).stream().filter(o -> RivalActs.free(server, o) && data.existing(o, t.id()).map(CityStanding::met).orElse(false)).toList(), t.id()))
+            RivalCities.addRelation(server, o, t.id(), -cost, "you broke the gates of " + c.name());
         tell(server, t, Notify.Tone.NEWS, "strikes.broken_gates", who, c.name(), cost);
     }
 

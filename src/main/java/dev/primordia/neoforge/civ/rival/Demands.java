@@ -141,8 +141,7 @@ public final class Demands {
         Money.earnFund(server, t.id(), sum, MoneyRules.TRIBUTE);
         Dealings.put(server, c.id(), t.id(), CityDemands.LEFT_BE, CityDemands.until(day, CityDemands.sparedDays()));
         RivalCityData data = RivalCityData.get(server);
-        for (UUID id : data.atlas(t.id()))
-            if (!id.equals(c.id()) && Dealings.linked(server, c.id(), id) && data.existing(id, t.id()).filter(s -> s.met() && !s.holds()).isPresent())
+        for (UUID id : Opinions.apiece(server, data.atlas(t.id()).stream().filter(o -> Dealings.linked(server, c.id(), o) && data.existing(o, t.id()).filter(s -> s.met() && !s.holds()).isPresent()).toList(), c.id()))
                 RivalCities.addRelation(server, id, t.id(), CityDemands.friends(), "you took tribute from its friend");
         Dealings.news(p, t, Notify.Tone.NEWS, "civ.dealings.tribute_yes", Civilizations.label(server, c), Money.text(sum), -CityDemands.thinks(), CityDemands.sparedDays());
         return Optional.of(ChiefTalk.Reply.PAYS);

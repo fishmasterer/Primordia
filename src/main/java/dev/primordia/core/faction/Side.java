@@ -9,7 +9,7 @@ import java.util.UUID;
  * later stage or an add-on can bring its own without a save change.
  */
 public record Side(String kind, String id) implements Comparable<Side> {
-    public static final String PLAYER = "player", TEAM = "team", SPECIES = "species", TRIBE = "tribe", TOWN = "town", CITY = "city";
+    public static final String PLAYER = "player", TEAM = "team", SPECIES = "species", TRIBE = "tribe", TOWN = "town", CITY = "city", NATION = "nation";
 
     public Side {
         if (kind == null || kind.isEmpty() || kind.indexOf(':') >= 0) throw new IllegalArgumentException("Bad side kind: " + kind);
@@ -27,8 +27,11 @@ public record Side(String kind, String id) implements Comparable<Side> {
 
     public static Side town(UUID id) { return new Side(TOWN, id.toString()); }
 
-    /** A rival city (Civilization stage). */
+    /** A rival city, as saves had it before each nation had one mind. */
     public static Side city(UUID id) { return new Side(CITY, id.toString()); }
+
+    /** A rival civilization by its id, or a city that is in none by its own. */
+    public static Side nation(UUID id) { return new Side(NATION, id.toString()); }
 
     public boolean is(String k) { return kind.equals(k); }
 
