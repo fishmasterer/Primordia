@@ -62,6 +62,7 @@ are short, so they are one plain list: `new Group("", ...)`.
 | Town | Building (`build`) | Districts, plans, wards, town looks |
 | Town | Roads and spice (`roads`) | Roads, vehicles, spice and its caves |
 | Town | Rival cities (`cities`) | What a city is, winning and keeping one |
+| Town | Cities you hold (`held`) | Running a won city, its neighbours, holding it |
 | Town | Dealing with chiefs (`chiefs`) | Talks, requests, demands, favours |
 | Town | Guards and troops (`troops`) | Guards, recruiting, better troops, your party |
 | Town | Battles (`battles`) | Meeting an army, fighting, orders, captives |
@@ -124,6 +125,18 @@ Rules for a lesson, and for anything added to one:
 
 What needs one line for a while but no lesson (a raid, falling Mood, a grand act that would help now, a Fair) goes in `CivGuide.Now`.
 
+## The second city
+
+The same rules, with what a won city brings. `CivLesson.Nation` holds what they read.
+
+| Lesson | Opens | Is done |
+| --- | --- | --- |
+| `GOVERN` | the town holds a city it won | a building is placed there, or a hero governs it |
+| `RULER` | the nearest ruler comes because of it | the talk has ended, whatever was chosen |
+| `HOLD` | that ruler's first move on the city is announced | their flag is off the bar, or the city changed hands |
+
+Rivals time their first visit and first move by `CivLessons.townDone`. `HOLD` has no toast: a move against a city has messages of its own.
+
 ## One system at a time
 
 A new founder must not meet every town system together. `CivTopics` holds the larger ones in order, each with the moment
@@ -144,6 +157,7 @@ it first has something to act on:
 | `meeting` | a raid is on its way and a Barracks stands |
 | `hideouts` | a Barracks stands and a second rival city is met |
 | `squad_upgrades` | a squad is ready for the next rank |
+| `siege_vehicles` | the town holds a city, has a Workshop and has met a city with a wall. With a siege camp at one it goes ahead of all but `war_map` |
 | `wards` | the town is a Town |
 | `demands` | the town could demand tribute of a ruler it has met |
 | `offices` | three players live in the town |
@@ -154,6 +168,9 @@ waits until the player is done with it (`CivTopics.waits`): they opened the page
 tracker names the page meanwhile. No clock runs, even in an old town where every moment has long come. None of them comes while a lesson of the
 first city is open, except a fight, which can't wait. Until its moment a page says "later" in the Guide, but it can be opened and read.
 
+Two moments of a siege have help of their own. The first time guards climb on one of your vehicles, a toast says how many to keep beside it
+(`CivHints`, once for each player). While the walls are won and the Hall's doors still stand (`Storm.atHallDoors`), the tracker's first line says to break them.
+
 **A new town system** gets a page (what it is, how it works, one "Try this") and an entry in `CivTopics` at its place in the
 order, in the PR that ships it. Don't add a toast of its own at founding. The planned moments for what is coming:
 
@@ -163,7 +180,6 @@ order, in the PR that ships it. Don't add a toast of its own at founding. The pl
 | Trade rank | 2,000 credits of profit |
 | Loyalty and order of a held city | the first city won |
 | Captives, hired tribes | the first time there is somebody to do it to |
-| War vehicles for the army | a Workshop and a Barracks stand |
 | Alliances and war pacts | a second player's town met |
 | The Wider World | the Known World is yours |
 
