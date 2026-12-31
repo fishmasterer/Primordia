@@ -3,17 +3,20 @@ package dev.primordia.neoforge.civ.war;
 import dev.primordia.core.civ.road.Footing;
 import dev.primordia.core.civ.road.WayPlan;
 import dev.primordia.core.civ.vehicle.CrewOrders;
+import dev.primordia.core.civ.war.EngineWay;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.SortieRules;
 import dev.primordia.neoforge.civ.road.Grounds;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -61,12 +64,17 @@ final class EngineCrews {
     /** How far inside its gate one that rolls in is on its way to the square, how near the Hall's doors a bolt thrower stops, and how near a plot one that pulls back is home. */
     private static final int THROUGH = 6, COVERS = 14;
     private static final double HOME = 5;
+    /** How far before the Hall's doors the front of a ram stops, which is in reach of them ({@link HallDoors#RAM}) with a little to spare, and what no wheel minds. */
+    private static final double STRIKES = HallDoors.RAM - 0.5, SLACK = 0.4, LOW = 0.5;
     /** Engines given up on, and how near each has come and for how long it has not come nearer. */
     private final Set<UUID> stuck = new HashSet<>();
     private boolean brings;
     private final Map<UUID, double[]> come = new HashMap<>();
     /** The way each takes round what it could not be lifted over. */
     private final Map<UUID, Round> round = new HashMap<>();
+    /** The way each takes from its gate through the city, and for whom one has been looked for. */
+    private final Map<UUID, EngineWay> through = new HashMap<>();
+    private final Set<UUID> planned = new HashSet<>();
 
     boolean has(UUID troop) {
         return crew.containsKey(troop);
@@ -203,13 +211,59 @@ final class EngineCrews {
         Vec3 door = n.fight != null && n.fight.doors != null ? n.fight.doors.step : Vec3.atBottomCenterOf(g.stand()), line = g.face(gate, LINES_UP), in = g.face(gate, -THROUGH);
         boolean inside = g.out(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5) < -THROUGH + 1;
         double left = Sieges.flat(v.position(), door), off = gate.dx == 0 ? Math.abs(v.getX() - line.x) : Math.abs(v.getZ() - line.z);
-        if (left <= (v.stats().ram() ? v.getBbWidth() / 2 + 1.5 : COVERS)) {
+        double near = v.stats().ram() ? v.getBbWidth() / 2 + STRIKES : COVERS;
+        if (left <= (v.stats().ram() ? near + SLACK : near)) {
             come.remove(v.getUUID());
+            through.remove(v.getUUID());
             go(v, null, left, crew, false);
             return;
         }
+        if (inside) {
+            EngineWay way = through(level, v, door, near);
+            if (way != null) {
+                EngineWay.Spot next = way.next(v.getX(), v.getZ());
+                double on = way.left(v.getX(), v.getZ());
+                // It stops up to a block short of where it is sent, so from the last of the way it heads for the doors themselves.
+                go(v, on < 1.5 ? door : new Vec3(next.x() + 0.5, next.y(), next.z() + 0.5), on, crew, false);
+                v.crewed(crew >= MOVE_HEAVY, 1); // the way is free, so nobody has to lift it over anything
+                return;
+            }
+        }
         Vec3 to = inside ? round(level, v, door, door, ROUND + held(v)) : off <= OFF_LINE || Sieges.flat(v.position(), in) < LINES_UP * 0.6 ? in : round(level, v, line, line, held(v));
         go(v, to, left + (inside ? 0 : 1000), crew, false);
+    }
+
+    /** The way through the streets to where one that rolls in does its work, planned anew where it gets no further; or null if there is none. */
+    @Nullable
+    private EngineWay through(ServerLevel level, VehicleEntity v, Vec3 door, double near) {
+        double held = held(v);
+        EngineWay way = through.get(v.getUUID());
+        if (way != null && (held == 0 || held % ROUND != 0) || planned.contains(v.getUUID()) && held % ROUND != 0 || !Grounds.mayPlan(level)) return way;
+        planned.add(v.getUUID());
+        way = EngineWay.plan(streets(level, Mth.ceil(v.getBbHeight())), v.getBbWidth(), v.getX(), Mth.floor(v.getY() + 0.5), v.getZ(), door.x, door.z, near);
+        if (way == null) through.remove(v.getUUID());
+        else if (through.put(v.getUUID(), way) == null) come.remove(v.getUUID()); // it is counted along the way from here on
+        return way;
+    }
+
+    /** The city as something so tall finds it at the height it stands at: under a roof too. */
+    private static EngineWay.Ground streets(ServerLevel level, int tall) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        return (x, z, from) -> {
+            if (!Grounds.there(level, x, z)) return EngineWay.NONE;
+            for (int y : new int[]{from, from + 1, from - 1}) {
+                if (top(level, at.set(x, y - 1, z)) <= LOW) continue;
+                boolean free = top(level, at.set(x, y, z)) <= LOW;
+                for (int up = 1; up < tall && free; up++) free = top(level, at.set(x, y + up, z)) == 0;
+                if (free) return y;
+            }
+            return EngineWay.NONE;
+        };
+    }
+
+    private static double top(ServerLevel level, BlockPos at) {
+        var shape = level.getBlockState(at).getCollisionShape(level, at);
+        return shape.isEmpty() ? 0 : shape.max(net.minecraft.core.Direction.Axis.Y);
     }
 
     /** Has it drive on, and gives it up when it has not come nearer for too long. */
@@ -348,6 +402,8 @@ final class EngineCrews {
         crew.clear();
         walks.clear();
         round.clear();
+        through.clear();
+        planned.clear();
         backs.clear();
         held.clear();
     }
