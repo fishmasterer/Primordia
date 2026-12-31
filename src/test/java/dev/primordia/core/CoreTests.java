@@ -149,6 +149,8 @@ public final class CoreTests {
         editorSnapping();
         pairEdits();
         editorMood();
+        dance();
+        clipsAndPostcards();
         bodyTraits();
         shareCodes();
         spineTools();
@@ -463,6 +465,68 @@ public final class CoreTests {
 
     static void runMood(dev.primordia.core.anim.EditorMood mood, double seconds) {
         for (int i = 0, n = (int) Math.round(seconds / 0.01); i < n; i++) mood.update(0.01, false);
+    }
+
+    static void dance() {
+        var D = dev.primordia.core.anim.Dance.Step.class;
+        var all = dev.primordia.core.anim.Dance.steps(true, true, true, true);
+        check("a body with everything has every step", all.size() == D.getEnumConstants().length && new java.util.HashSet<>(all).size() == all.size());
+        var plain = dev.primordia.core.anim.Dance.steps(false, false, false, false);
+        check("any body can sway, hop and turn about", plain.equals(java.util.List.of(dev.primordia.core.anim.Dance.Step.SWAY, dev.primordia.core.anim.Dance.Step.HOP, dev.primordia.core.anim.Dance.Step.TWIRL)));
+        for (var tune : dev.primordia.core.anim.Dance.Tune.values()) {
+            check(tune + " is a whole tune", tune.anthem.valid());
+            int heard = 0;
+            for (double t = 0; t < 2 * tune.length() - 1e-9; t += 0.05) heard += tune.between(t == 0 ? -1e-6 : t, Math.min(t + 0.05, 2 * tune.length() - 1e-6)).size();
+            check(tune + " sounds each note once a round: " + heard, heard == 2 * tune.anthem.hits().size());
+            double step = tune.beat() * dev.primordia.core.anim.Dance.BEATS, worst = 0;
+            boolean flies = false, turns = false;
+            for (int i = 0; i < all.size(); i++) {
+                var rest = dev.primordia.core.anim.Dance.at(i * step + 1e-9, tune, all, 1);
+                check(tune + " step " + i + " starts from rest", rest.motion().moving() < 0.01 && rest.lift() < 0.01 && rest.motion().airborne() < 0.01 && Math.abs(rest.motion().bend()) < 0.01 && rest.motion().life().celebrate() < 0.01 && Math.abs(Math.sin(rest.turn() / 2)) < 0.01);
+            }
+            var before = dev.primordia.core.anim.Dance.at(0, tune, all, 1);
+            for (double t = 0.01; t < step * all.size(); t += 0.01) {
+                var f = dev.primordia.core.anim.Dance.at(t, tune, all, 1);
+                worst = Math.max(worst, Math.max(Math.abs(f.motion().bend() - before.motion().bend()), Math.max(Math.abs(f.lift() - before.lift()), Math.abs(Math.sin((f.turn() - before.turn()) / 2)))));
+                flies |= f.lift() > 0.2;
+                turns |= Math.abs(f.turn() - Math.PI) < 0.1;
+                before = f;
+            }
+            check(tune + " never jerks: " + worst, worst < 0.12);
+            check(tune + " flutters and turns about", flies && turns);
+        }
+        var box = new dev.primordia.core.anim.OrientedBox(new Vec3(1, 2, 3), new Vec3(1, 0, 0), Vec3.UP, new Vec3(0, 0, 1), 0.5, 1, 2, dev.primordia.core.anim.OrientedBox.Paint.BASE).placed(0.4, new Vec3(1, 0, 0));
+        check("a box of its young is as much smaller and as much nearer the ground", Math.abs(box.center().x() - 1.4) < 1e-9 && Math.abs(box.center().y() - 0.8) < 1e-9 && Math.abs(box.hz() - 0.8) < 1e-9);
+    }
+
+    static void clipsAndPostcards() throws java.io.IOException {
+        int w = 48, h = 27;
+        java.util.List<int[]> pictures = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            int[] p = new int[w * h];
+            java.util.Arrays.fill(p, i % 2 == 0 ? 0xC04020 : 0x2040C0);
+            pictures.add(p);
+        }
+        var out = new java.io.ByteArrayOutputStream();
+        dev.primordia.core.editor.Clip.write(pictures, w, h, out);
+        var reader = javax.imageio.ImageIO.getImageReadersByFormatName("gif").next();
+        reader.setInput(javax.imageio.ImageIO.createImageInputStream(new java.io.ByteArrayInputStream(out.toByteArray())));
+        check("a clip has all its pictures, each its own", reader.getNumImages(true) == 5 && reader.read(0).getWidth() == w && (reader.read(0).getRGB(5, 5) & 0xFFFFFF) == 0xC04020 && (reader.read(1).getRGB(5, 5) & 0xFFFFFF) == 0x2040C0);
+        String said = new String(out.toByteArray(), java.nio.charset.StandardCharsets.ISO_8859_1);
+        check("and never ends", said.contains("NETSCAPE2.0"));
+        check("a clip is three seconds and once about", dev.primordia.core.editor.Clip.FRAMES * dev.primordia.core.editor.Clip.DELAY == 300 && dev.primordia.core.editor.Clip.turn(0) == 0 && dev.primordia.core.editor.Clip.turn(dev.primordia.core.editor.Clip.FRAMES) == 360);
+
+        int[] wide = new int[300 * 200]; // red at the sides, which a postcard cuts off, and grey in the middle
+        for (int i = 0; i < wide.length; i++) wide[i] = i % 300 < 50 || i % 300 >= 250 ? 0xFF0000 : 0x808080;
+        int[] square = dev.primordia.core.editor.Postcard.square(wide, 300, 200);
+        check("a postcard is the middle of the picture", square.length == 128 * 128 && java.util.Arrays.stream(square).allMatch(c -> c == 0x808080));
+        int[] palette = {-1, -1, -1, -1, 0x000000, 0xFFFFFF, 0xFF0000};
+        byte[] painted = dev.primordia.core.editor.Postcard.paint(square, palette);
+        long white = 0;
+        for (byte b : painted) if (b == 5) white++;
+        check("a colour there is none of is mixed from those there are: " + white, white > painted.length * 0.4 && white < painted.length * 0.6);
+        check("only colours there are", dev.primordia.core.editor.Postcard.valid(painted, palette.length) && !dev.primordia.core.editor.Postcard.valid(painted, 5)
+                && !dev.primordia.core.editor.Postcard.valid(new byte[128 * 128], 248) && !dev.primordia.core.editor.Postcard.valid(new byte[100], 248) && !dev.primordia.core.editor.Postcard.valid(null, 248));
     }
 
     static void editorMood() {

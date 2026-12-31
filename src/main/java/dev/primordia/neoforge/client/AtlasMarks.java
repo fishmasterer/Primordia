@@ -36,6 +36,18 @@ final class AtlasMarks<T> {
     private double w, h;
     private boolean narrow;
     private int news;
+    /** What the tally says where it isn't of cities; null for the Atlas's own words. */
+    @Nullable private Told told;
+
+    /**
+     * The words of a tally of something else than cities.
+     *
+     * @param squares the colour of each square
+     * @param hold    the line after them
+     * @param nation  the key of the line on one nation: its name, how many it holds, how it feels
+     * @param bands   how those feel whose own word says more than their standing does, by name
+     */
+    record Told(List<Integer> squares, String hold, String nation, java.util.Map<String, String> bands) {}
 
     /**
      * Before the names of a frame are laid.
@@ -51,6 +63,8 @@ final class AtlasMarks<T> {
         this.tally = tally;
         tags.clear();
     }
+
+    void told(Told told) { this.told = told; }
 
     // ---- names ------------------------------------------------------------------------------------------------------
 
@@ -142,23 +156,32 @@ final class AtlasMarks<T> {
         double wide = 15 + nameWide(font) + 5 + 13;
         if (!narrow) {
             int band = 0;
-            for (int i = 0; i < rows; i++) band = Math.max(band, font.width(Tidepool.bandName(tally.others().get(i).standing())));
+            for (int i = 0; i < rows; i++) band = Math.max(band, font.width(band(tally.others().get(i))));
             wide += 14 + band + 4;
         }
         return new double[]{EDGE - 4, top() + 11, wide, (all > rows ? rows + 1 : rows) * ROW + 4};
     }
 
-    /** Draws the squares and the nations. Returns what the mouse is over there, in words, or null. */
+    /** The nation whose row is at a spot. */
     @Nullable
-    List<String> drawTally(Fine f, Font font, double mx, double my) {
+    AtlasRace.Nation nation(Font font, double mx, double my) {
+        double[] p = tally.total() == 0 ? null : panel(font);
+        if (p == null || mx < p[0] || mx >= p[0] + p[2]) return null;
+        int i = (int) Math.floor((my - p[1] - 2) / ROW);
+        return i < 0 || i >= rows() ? null : tally.others().get(i);
+    }
+
+    /** Draws the squares and the nations, with the one that is {@code chosen} marked. Returns what the mouse is over there, in words, or null. */
+    @Nullable
+    List<String> drawTally(Fine f, Font font, double mx, double my, @Nullable AtlasRace.Nation chosen) {
         if (tally.total() == 0) return null;
         double x = EDGE, y = top(), step = Math.min(11, w * 0.42 / tally.total());
-        for (int colour : tally.squares(UNKNOWN)) {
+        for (int colour : told == null ? tally.squares(UNKNOWN) : told.squares()) {
             f.box(x, y, step - 1, 8, INK);
             f.box(x + 1, y + 1, step - 3, 6, 0xFF000000 | colour);
             x += step;
         }
-        String hold = Tidepool.tr("atlas.hold", tally.yours(), tally.total());
+        String hold = told == null ? Tidepool.tr("atlas.hold", tally.yours(), tally.total()) : told.hold();
         if (!narrow) f.say(Component.literal(hold), x + 5, y, WHITE, 0);
         List<String> tip = narrow && mx >= EDGE && mx < x && my >= y - 1 && my < y + 9 ? List.of(hold) : null;
         double[] p = panel(font);
@@ -171,25 +194,30 @@ final class AtlasMarks<T> {
             double ry = p[1] + 4 + i * ROW, at = EDGE + 11;
             f.box(EDGE - 0.5, ry - 0.5, 8, 8, INK);
             f.box(EDGE, ry, 7, 7, 0xFF000000 | n.colour());
-            f.say(Component.literal(name(font, n)), at, ry - 1, WHITE, 0);
+            boolean on = chosen != null && n.name().equals(chosen.name()) && n.colour() == chosen.colour(), over = told == null && n == nation(font, mx, my);
+            if (on) f.box(p[0] - 2, ry - 2, 2, ROW, GOLD);
+            f.say(Component.literal(name(font, n)), at, ry - 1, on || over ? GOLD : WHITE, 0);
             at += nameWide + 5;
             if (!narrow) {
                 f.say(Component.literal("" + n.cities()), at + 10, ry - 1, SOFT, 1);
                 at += 14;
             }
             f.icon(Feeling.of(n.standing()).icon, at, ry - 1);
-            if (!narrow) f.say(Component.literal(Tidepool.bandName(n.standing())), at + 13, ry - 1, colour(n.standing()), 0);
-            if (mx >= p[0] && mx < p[0] + p[2] && my >= ry - 2 && my < ry + ROW - 2) tip = List.of(told(n));
+            if (!narrow) f.say(Component.literal(band(n)), at + 13, ry - 1, colour(n.standing()), 0);
+            // Only the Atlas's own nations can be turned to.
+            if (mx >= p[0] && mx < p[0] + p[2] && my >= ry - 2 && my < ry + ROW - 2) tip = told == null ? List.of(told(n), Tidepool.tr(on ? "atlas.nation.close" : "atlas.nation.open", n.name())) : List.of(told(n));
         }
         if (all.size() > rows) {
             double ry = p[1] + 4 + rows * ROW;
             f.say(Component.literal(Tidepool.fit(font, Tidepool.tr("atlas.more", all.size() - rows), (int) p[2] - 8)), EDGE, ry - 1, SOFT, 0);
-            if (mx >= p[0] && mx < p[0] + p[2] && my >= ry - 2 && my < ry + ROW - 2) tip = all.subList(rows, all.size()).stream().map(AtlasMarks::told).toList();
+            if (mx >= p[0] && mx < p[0] + p[2] && my >= ry - 2 && my < ry + ROW - 2) tip = all.subList(rows, all.size()).stream().map(this::told).toList();
         }
         return tip;
     }
 
-    private static String told(AtlasRace.Nation n) { return Tidepool.tr("atlas.nation", n.name(), n.cities(), Tidepool.bandName(n.standing())); }
+    private String told(AtlasRace.Nation n) { return Tidepool.tr(told == null ? "atlas.nation" : told.nation(), n.name(), n.cities(), band(n)); }
+
+    private String band(AtlasRace.Nation n) { return told != null && told.bands().containsKey(n.name()) ? told.bands().get(n.name()) : Tidepool.bandName(n.standing()); }
 
     private static int colour(int standing) {
         return switch (Reputation.band(standing)) { case HOSTILE -> BAD; case WARY -> GOLD; case NEUTRAL -> SOFT; default -> GOOD; };

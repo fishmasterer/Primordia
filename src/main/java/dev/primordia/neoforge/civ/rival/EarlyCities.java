@@ -5,6 +5,7 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.CityShape;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.rival.CityGround;
+import dev.primordia.core.civ.rival.DealRules;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.Rings;
@@ -64,6 +65,14 @@ public final class EarlyCities {
         RivalCityData data = RivalCityData.get(server);
         for (Town t : TownSavedData.get(server).all()) if (data.atlas(t.id()).contains(city)) return false;
         return true;
+    }
+
+    /** The way the early villages' cart goes, back and forth, while both sleep. */
+    static Optional<List<UUID>> route(MinecraftServer server) {
+        List<UUID> ids = ids(server);
+        // The last two: a test command may have added villages to the world's own.
+        return ids.size() < 2 ? Optional.empty() : Optional.of(ids.subList(ids.size() - 2, ids.size()))
+                .filter(r -> r.stream().allMatch(id -> asleep(server, id) && RivalCityData.get(server).get(id).isPresent()));
     }
 
     /**
@@ -191,9 +200,10 @@ public final class EarlyCities {
         MinecraftServer server = level.getServer();
         long today = WorldClock.day(server);
         int village = RivalCityRules.BANDS.get(0).level();
-        List<RivalCity> out = List.of(
-                RivalCities.create(level, seed, new int[]{first.x(), first.z()}, village, today),
-                RivalCities.create(level, seed * 0x9E3779B97F4A7C15L + 1, new int[]{second.x(), second.z()}, village, today));
+        // They are the nearest cities of the first town, so each is open to a way of its own.
+        long other = seed * 0x9E3779B97F4A7C15L + 1;
+        RivalCity one = RivalCities.create(level, seed, new int[]{first.x(), first.z()}, village, today).dealt(DealRules.trait(seed, List.of()));
+        List<RivalCity> out = List.of(one, RivalCities.create(level, other, new int[]{second.x(), second.z()}, village, today).dealt(DealRules.trait(other, List.of(one.trait()))));
         out.forEach(RivalCityData.get(server)::put);
         Civilizations.ensure(server, out);
         return out;
@@ -240,6 +250,16 @@ public final class EarlyCities {
                     }
             }
         return false;
+    }
+
+    /** Test command: the two villages either side of {@code at}, and their cart rolling past it. */
+    public static RivalCity forTestsCart(ServerLevel level, BlockPos at) {
+        MinecraftServer server = level.getServer();
+        List<RivalCity> two = forTests(level, at.offset(-170, 0, 0));
+        RivalCity a = two.get(0), b = two.get(1).at(at.getX() + 170, RivalCity.UNPLACED, at.getZ());
+        RivalCityData.get(server).put(b);
+        RivalRoads.forTestsSend(server, dev.primordia.core.civ.rival.RoadParties.Kind.TRADE, a, b, RivalRoads.forTestsWay(a, b) / 2 - 8);
+        return a;
     }
 
     /** Test command: the two villages, the first at {@code at} and the second its usual walk away, asleep. */

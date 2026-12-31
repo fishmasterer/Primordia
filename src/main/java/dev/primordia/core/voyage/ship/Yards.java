@@ -93,9 +93,12 @@ public final class Yards {
         return built(fitted(ShipLayout.starter(Hull.DART), ShipPart.WARD_SHIELD), sold.get(r.nextInt(sold.size())), r).withName("Corsair").withPaint(CORSAIR_HULL, CORSAIR_TRIM);
     }
 
+    /** What a ship of the Gloam's is called. */
+    public static final String GLOAM_RAIDER = "Gloam raider";
+
     /** What the Gloam fly. */
     public static ShipLayout gloam(Random r) {
-        return built(fitted(ShipLayout.starter(Hull.DART), ShipPart.WARD_SHIELD, ShipPart.PLATING), Makers.GLOAM, r).withName("Gloam raider").withPaint(plates(Makers.GLOAM), GLOAM_TRIM);
+        return built(fitted(ShipLayout.starter(Hull.DART), ShipPart.WARD_SHIELD, ShipPart.PLATING), Makers.GLOAM, r).withName(GLOAM_RAIDER).withPaint(plates(Makers.GLOAM), GLOAM_TRIM);
     }
 
     /** The maker's own colour for the plain modules in its ships, half way to white: its own modules have it in their metal. */

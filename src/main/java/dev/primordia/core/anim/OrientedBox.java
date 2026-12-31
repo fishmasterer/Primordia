@@ -18,6 +18,11 @@ public record OrientedBox(Vec3 center, Vec3 ax, Vec3 ay, Vec3 az, double hx, dou
         return new OrientedBox(spin(center, c, s).add(new Vec3(0, up, 0)), spin(ax, c, s), spin(ay, c, s), spin(az, c, s), hx, hy, hz, paint, skin);
     }
 
+    /** This box of a body that is so many times its size and stands so far from where it did. */
+    public OrientedBox placed(double size, Vec3 by) {
+        return new OrientedBox(center.scale(size).add(by), ax, ay, az, hx * size, hy * size, hz * size, paint, skin);
+    }
+
     private static Vec3 spin(Vec3 v, double c, double s) { return new Vec3(v.x() * c + v.z() * s, v.y(), v.z() * c - v.x() * s); }
 
     public OrientedBox(Vec3 center, Vec3 ax, Vec3 ay, Vec3 az, double hx, double hy, double hz, Paint paint) {

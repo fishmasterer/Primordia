@@ -42,7 +42,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 /**
- * The four goals of the Voyage stage ({@link Beats}) in the world: how a town stands by them, read from what the game
+ * The goals of the Voyage stage ({@link Beats}) in the world: how a town stands by them, read from what the game
  * already keeps, the furthest beat it has reached, the goal tracker's lines, and the jobs that help.
  */
 public final class SpaceGoals {
@@ -78,7 +78,13 @@ public final class SpaceGoals {
         Beat had = Data.get(server).get().get(town.id()), is = beat(server, town.id());
         if (is == had) return;
         Data.get(server).update(m -> WorldCodecs.with(m, town.id(), is));
-        if (had != null) Notify.newsAll(server, RivalCities.members(server, town), Notify.Tone.NEWS, "voyage.beat." + is.id);
+        // Whoever finished the stage before it had this last goal isn't sent on.
+        if (had != null) Notify.newsAll(server, RivalCities.members(server, town).stream().filter(m -> !finished(server, m)).toList(), Notify.Tone.NEWS, "voyage.beat." + is.id);
+    }
+
+    private static boolean finished(MinecraftServer server, UUID member) {
+        ServerPlayer p = server.getPlayerList().getPlayer(member);
+        return p != null && dev.primordia.neoforge.stage.Stages.progress(p).completed().contains(dev.primordia.core.stage.Stage.VOYAGE);
     }
 
     /** A load of spice was handed over for pay: a first sale, wherever it was. */
@@ -126,7 +132,8 @@ public final class SpaceGoals {
             Climates.spice(server, o.planet()).ifPresent(x -> spices.add(x.id));
             if (bare.isEmpty() && wouldCount(server, o, s, stars)) bare = name(o.planet());
         }
-        return new Now(sold, friend, standing, best, stars.size(), spices, bare, ally);
+        boolean lit = Kiln.kindled(server, town);
+        return new Now(sold, friend, standing, best, stars.size(), spices, bare, ally, lit, Kiln.woken(server, town), lit && Kiln.livingCount(server, town));
     }
 
     /** What an empire and a town think of each other, if they have met. Asking makes no record of it. */
@@ -225,12 +232,17 @@ public final class SpaceGoals {
             var firsts = Voyage.Data.get(p.server).firsts(p.getUUID(), e.getKey());
             out.add(new Goal("Defeat the Keeper, or calm it with Glow, Dance, Flare and Call", firsts.contains(SurveyRules.APEX) ? 1 : 0, 1));
             // Lit for another town, it is still to do for this one.
-            out.add(new Goal("Use the hearth to rekindle the Kiln", firsts.contains(SurveyRules.WAYMARK) && PlanetLife.kilnLit(p) ? 1 : 0, 1));
+            out.add(new Goal("Use the hearth to rekindle the Kiln", firsts.contains(SurveyRules.WAYMARK) && PlanetLife.kilnLit(p) && Kiln.kindled(p) ? 1 : 0, 1));
             return true;
         }).orElse(false);
         Optional<Goal> flight = StoryFlights.goal(p);
         // The first flights lead to the first goal themselves, one step at a time.
-        if (!kiln && !(flight.isPresent() && s.pad() && s.ship() && !s.done() && s.beat() == Beat.COLONY)) out.addAll(VoyageGuide.steps(s));
+        if (!kiln && !(flight.isPresent() && s.pad() && s.ship() && !s.done() && s.beat() == Beat.COLONY)) {
+            List<Goal> steps = new ArrayList<>(VoyageGuide.steps(s));
+            // The star the town set out to win comes before the ways to find one.
+            if (s.pad() && !s.done() && s.beat() != Beat.CROSSING) Voyage.town(p).flatMap(t -> StarFollow.line(p.server, t.id())).ifPresent(g -> steps.add(0, g));
+            out.addAll(steps.subList(0, Math.min(VoyageGuide.MAX_STEPS, steps.size())));
+        }
         flight.ifPresent(g -> out.add(0, g));
         // A sick planet the town may cure comes first, wherever the pilot is.
         Sicknesses.forTown(p).ifPresent(x -> out.add(0, VoyageGuide.sickStep(x)));

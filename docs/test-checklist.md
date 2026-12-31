@@ -18,6 +18,53 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Food too big, eggs and ice
+
+Things in the Tide Pool that have to be opened.
+
+**Set it up:** A Spawnling in a pool, with a lump of food, eggs and ice in the water ahead. Only before you have a tribe.
+
+- [ ] Bite the red or green lump with a click.
+  - **Should happen:** A line says it is too big for you, and it is pushed away.
+- [ ] Sprint and swim into the lump, mouth first.
+  - **Should happen:** Bits come off. After three times it falls apart, and you can eat the bits.
+- [ ] Stay within 3 blocks of the eggs for 20 seconds.
+  - **Should happen:** They hatch into two small swimmers that hurt nobody.
+- [ ] Swim against the ice and stay there for 9 seconds.
+  - **Should happen:** It gets smaller, then breaks. There is food in it, and sometimes a part.
+
+### Dances, clips and postcards
+
+See your creature dance, and send a picture of it.
+
+**Set it up:** A Nest beside you, every part unlocked and 8 paper.
+
+- [ ] Open the editor, then Test, and press Dance.
+  - **Should happen:** Your creature dances to a tune. Try the other tunes, and three of them.
+- [ ] Press Young.
+  - **Should happen:** It is as small as when it hatches, and still dances.
+- [ ] Go back to Build and open Picture. Choose the dancing pose and press Clip.
+  - **Should happen:** It turns about once. A GIF of that is in your screenshots folder.
+- [ ] Press Postcard, then leave the editor.
+  - **Should happen:** One paper is gone and you have a map with the picture on it. It hangs in an item frame.
+
+### Free tribes and carts
+
+Rob a free tribe or a cart as a creature, or make friends, and they remember it later.
+
+**Set it up:** A creature body, with a free tribe settling 40 blocks ahead.
+
+- [ ] Go to the camp and use its barrel with a member close by.
+  - **Should happen:** They chase you, and remember a thief.
+- [ ] Press Free tribe for another camp. Use the barrel with nobody within 6 blocks.
+  - **Should happen:** Food drops at your feet, once a day.
+- [ ] Greet a member with an empty hand and win it over.
+  - **Should happen:** It stays with its tribe. Use Next dawn twice, winning one over each day: then they are friends, and feed you at their Totem.
+- [ ] Press Hunters and strike them until they all fall.
+  - **Should happen:** The tribe thanks you with food and a part to learn from.
+- [ ] Press Cart, and beat the cart that rolls by.
+  - **Should happen:** Its guards throw spears. Food and a crate drop. Use the crate on a free tribe's Totem as a gift.
+
 ### Companions keep up
 
 Companions that follow you find you again after a sea, a glide or a death.
@@ -111,6 +158,34 @@ In its last third, the work an egg hears gives the hatchling a head start in a N
   - **Should happen:** It says it hears too many kinds of work to choose one.
 - [ ] With a third, put wool between it and the bell, then ring.
   - **Should happen:** No notes rise.
+
+### Eggs, redstone and family
+
+A comparator reads an egg's thirds, and a part taken two generations in a row stays in the family.
+
+**Set it up:** Three eggs that had a furry parent, snow, a comparator and lamps.
+
+- [ ] Hold an egg and read its tooltip.
+  - **Should happen:** It says a parent took fur as an egg, and that it stays in the family if taken again.
+- [ ] Set it down with four snow blocks round it. Put a comparator beside it, pointing away, and a line of redstone and lamps behind.
+  - **Should happen:** The redstone reaches 5 blocks.
+- [ ] Press Hurry the egg, twice.
+  - **Should happen:** At each crack the redstone reaches further: 10 blocks, then 15.
+- [ ] Press Hurry the egg again.
+  - **Should happen:** It hatches with fur, and a message says that it can pass it on.
+
+### Badges before Space
+
+Your first stages have badges of their own.
+
+**Set it up:** A grown creature that is one short of three badges.
+
+- [ ] Open your Journal, then Badges under Story.
+  - **Should happen:** Each badge shows how far you are, how it is earned and what its three tiers pay.
+- [ ] Press Earn three.
+  - **Should happen:** One message says three badge tiers were earned, and your DNA goes up.
+- [ ] Open Badges again.
+  - **Should happen:** Small hunter, Bone digger and Nest guard have one more tier.
 
 ### Level camp
 

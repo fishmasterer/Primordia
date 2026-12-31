@@ -17,7 +17,7 @@ final class EarlyGuides {
     private EarlyGuides() {}
 
     private static final String BODY = "Your creature", NEST = "Nest and pack";
-    private static final String NEXT = "0.42.0";
+    private static final String NEXT = "0.42.0", KEPT_UP = "0.46.0";
 
     private static final Shortcut DNA = new Shortcut("1,000 DNA", "dna add 1000", "DNA to spend in the editor");
 
@@ -37,6 +37,13 @@ final class EarlyGuides {
                             step("Climb out of the water while you are still small.", "You dry out, and are washed back to the pool."),
                             step("At full size, climb onto dry ground and hold sneak. Or press Crawl ashore.", "You come ashore as a creature with legs and the mouth your meals chose.")),
                     List.of(DNA, new Shortcut("Crawl ashore", "test stage creature", "Ends the Tide Pool at once, as a creature on land"))),
+            new Guide("pool_finds", "Food too big, eggs and ice", BODY, KEPT_UP, "Things in the Tide Pool that have to be opened.",
+                    "A Spawnling in a pool, with a lump of food, eggs and ice in the water ahead. Only before you have a tribe.",
+                    List.of(step("Bite the red or green lump with a click.", "A line says it is too big for you, and it is pushed away."),
+                            step("Sprint and swim into the lump, mouth first.", "Bits come off. After three times it falls apart, and you can eat the bits."),
+                            step("Stay within 3 blocks of the eggs for 20 seconds.", "They hatch into two small swimmers that hurt nobody."),
+                            step("Swim against the ice and stay there for 9 seconds.", "It gets smaller, then breaks. There is food in it, and sometimes a part.")),
+                    List.of(new Shortcut("Put out all three", "test finds", "A lump, eggs and ice before you"))),
             new Guide("editor", "Body editor", BODY, NEXT, "Shape your body, add parts, paint it and try it out.",
                     "A Nest beside you, every part unlocked and 1,000 DNA.",
                     List.of(step("Use the Nest and open the editor. Hold the mouse over a part, then add it.", "The stat bars show what it would change, then the part sits on the body."),
@@ -45,6 +52,13 @@ final class EarlyGuides {
                             step("Open Test and walk about.", "The new body walks, and its moves work. No DNA is spent yet."),
                             step("Save, and look at yourself in third person.", "The DNA for each new part is gone, and you look as you did in the editor.")),
                     List.of(new Shortcut("Open the editor", "edit", "Opens it without a Nest"), DNA)),
+            new Guide("editor_play", "Dances, clips and postcards", BODY, KEPT_UP, "See your creature dance, and send a picture of it.",
+                    "A Nest beside you, every part unlocked and 8 paper.",
+                    List.of(step("Open the editor, then Test, and press Dance.", "Your creature dances to a tune. Try the other tunes, and three of them."),
+                            step("Press Young.", "It is as small as when it hatches, and still dances."),
+                            step("Go back to Build and open Picture. Choose the dancing pose and press Clip.", "It turns about once. A GIF of that is in your screenshots folder."),
+                            step("Press Postcard, then leave the editor.", "One paper is gone and you have a map with the picture on it. It hangs in an item frame.")),
+                    List.of(new Shortcut("Open the editor", "edit", "Opens it without a Nest"))),
             new Guide("friends", "Making friends", BODY, NEXT, "Win a wild creature over with displays and food.",
                     "Three wild creatures of one kind beside you.",
                     List.of(step("Sneak up to one and press the social stance key.", "Your ability keys become displays, and it shows what it wants."),
@@ -108,6 +122,14 @@ final class EarlyGuides {
                             step("Walk out by the gate again.", "A dug way leads on to a cave."),
                             step("Press Meeting Stones. By day, right-click who stands in the pool.", "One of the tribe trades with you, and a message says where its camp lies.")),
                     List.of(new Shortcut("Sea tribe", "early sea_tribe", "On the nearest sea floor with room for it"), new Shortcut("Cave tribe", "early cave_tribe", "In the nearest caves with room for it"), new Shortcut("Meeting Stones", "early stones", "The nearest ring where such a tribe trades"), HEAL, GOD)),
+            new Guide("creature_peoples", "Free tribes and carts", BODY, "0.46.0", "Rob a free tribe or a cart as a creature, or make friends, and they remember it later.",
+                    "A creature body, with a free tribe settling 40 blocks ahead.",
+                    List.of(step("Go to the camp and use its barrel with a member close by.", "They chase you, and remember a thief."),
+                            step("Press Free tribe for another camp. Use the barrel with nobody within 6 blocks.", "Food drops at your feet, once a day."),
+                            step("Greet a member with an empty hand and win it over.", "It stays with its tribe. Use Next dawn twice, winning one over each day: then they are friends, and feed you at their Totem."),
+                            step("Press Hunters and strike them until they all fall.", "The tribe thanks you with food and a part to learn from."),
+                            step("Press Cart, and beat the cart that rolls by.", "Its guards throw spears. Food and a crate drop. Use the crate on a free tribe's Totem as a gift.")),
+                    List.of(new Shortcut("Free tribe", "early tribe", "One settles 40 blocks ahead"), new Shortcut("Cart", "early cart", "One rolls past you"), new Shortcut("Hunters", "early hunters", "Near a free camp or a cart"), DAWN, HEAL)),
             new Guide("sea_home", "Your tribe in the sea", BODY, NEXT, "A tribe of your own on the sea floor.",
                     "A creature body with no tribe yet. Press Your own tribe first.",
                     List.of(step("Press Your own tribe. Look round.", "You stand by a Totem on a Reef Nest. Your body has Gill slits and your first kin hatch and swim."),
@@ -167,12 +189,26 @@ final class EarlyGuides {
                             step("With a second egg, open and close the chest as often as you ring the bell.", "It says it hears too many kinds of work to choose one."),
                             step("With a third, put wool between it and the bell, then ring.", "No notes rise.")),
                     List.of(new Shortcut("Hurry the egg", "test egg", "The nearest egg is a third further along"), CLEAR)),
+            new Guide("egg_lines", "Eggs, redstone and family", NEST, "0.46.0", "A comparator reads an egg's thirds, and a part taken two generations in a row stays in the family.",
+                    "Three eggs that had a furry parent, snow, a comparator and lamps.",
+                    List.of(step("Hold an egg and read its tooltip.", "It says a parent took fur as an egg, and that it stays in the family if taken again."),
+                            step("Set it down with four snow blocks round it. Put a comparator beside it, pointing away, and a line of redstone and lamps behind.", "The redstone reaches 5 blocks."),
+                            step("Press Hurry the egg, twice.", "At each crack the redstone reaches further: 10 blocks, then 15."),
+                            step("Press Hurry the egg again.", "It hatches with fur, and a message says that it can pass it on.")),
+                    List.of(new Shortcut("Hurry the egg", "test egg", "The nearest egg is a third further along"), CLEAR)),
             new Guide("nest_raid", "Nest raids", NEST, NEXT, "Wild creatures come for your Nest's food.",
                     "A level 3 Nest with creatures living in it, and a raid that comes in a few seconds.",
                     List.of(step("Stay by the Nest.", "A warning says who is coming, and they come from outside for the food."),
                             step("Watch the creatures that live there.", "The guards among them fight the raiders."),
                             step("Beat the raiders.", "A message says the raid is over and what was lost.")),
                     List.of(new Shortcut("Another raid", "test raid nest", "A raid on your nearest Nest"), HEAL, GOD, CLEAR)),
+
+            new Guide("stage_badges", "Badges before Space", NEST, KEPT_UP, "Your first stages have badges of their own.",
+                    "A grown creature that is one short of three badges.",
+                    List.of(step("Open your Journal, then Badges under Story.", "Each badge shows how far you are, how it is earned and what its three tiers pay."),
+                            step("Press Earn three.", "One message says three badge tiers were earned, and your DNA goes up."),
+                            step("Open Badges again.", "Small hunter, Bone digger and Nest guard have one more tier.")),
+                    List.of(new Shortcut("Earn three", "test badges", "The last bit of three badges"))),
 
             new Guide("found_tribe", "Founding a tribe", TestGuides.TRIBE, NEXT, "The step from one creature to a people.",
                     "The Creature stage done, DNA to found with, a Nest and a Totem to place. Only without a tribe.",

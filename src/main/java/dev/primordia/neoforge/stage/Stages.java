@@ -67,8 +67,8 @@ public final class Stages {
         String stage = Forms.get(p).stage();
         if (!(p instanceof ServerPlayer sp)) return StageRules.Holdings.of(stage);
         var done = progress(sp).completed();
-        return new StageRules.Holdings(StageFlow.furthest(stage, done), StageRules.isSpawnling(stage), leadsTribe(sp),
-                done.contains(Stage.CREATURE) || Stage.order(StageFlow.furthest(stage, done)) > Stage.order(Stage.CREATURE));
+        return new StageRules.Holdings(furthest(sp), StageRules.isSpawnling(stage), leadsTribe(sp),
+                done.contains(Stage.CREATURE) || Stage.order(furthest(sp)) > Stage.order(Stage.CREATURE));
     }
 
     /** Whether the player leads a tribe now. */
@@ -94,8 +94,8 @@ public final class Stages {
     }
 
     /**
-     * Records a stage as finished without moving the player (Voyage, the last stage, is finished by rekindling the
-     * Kiln; there is nowhere to move on to).
+     * Records a stage as finished without moving the player (Voyage, the last stage, is finished by waking five
+     * of the Gloam's worlds; there is nowhere to move on to).
      */
     public static void markCompleted(ServerPlayer p, String stage) {
         EvolutionData d = Evolution.get(p);
@@ -106,11 +106,21 @@ public final class Stages {
     }
 
     /**
-     * Puts a player back in the furthest stage they have reached ({@link StageFlow#furthest}). A Starseed generation
-     * crawls ashore out of the Tide Pool long after it finished Voyage: it goes back there, not to the creature stage.
+     * The furthest stage a player has reached ({@link StageFlow#furthest}). The Kindler mark says Voyage: the Starseed it
+     * comes with can put someone back in the Tide Pool before they have finished that stage.
+     */
+    public static String furthest(ServerPlayer p) {
+        String far = StageFlow.furthest(current(p), progress(p).completed());
+        if (far.equals(Stage.VOYAGE)) return far;
+        return Lineage.rows(p).stream().anyMatch(r -> r.mark() == dev.primordia.core.lineage.LineageRules.Mark.KINDLER) ? Stage.VOYAGE : far;
+    }
+
+    /**
+     * Puts a player back in the furthest stage they have reached ({@link #furthest}). A Starseed generation
+     * crawls ashore out of the Tide Pool long after it came to Voyage: it goes back there, not to the creature stage.
      */
     public static void restoreFurthest(ServerPlayer p) {
-        String far = StageFlow.furthest(current(p), progress(p).completed());
+        String far = furthest(p);
         if (far.equals(current(p))) return;
         p.setData(Primordia.FORM, Forms.get(p).withStage(far));
         recordSpecies(p);

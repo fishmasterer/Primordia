@@ -516,6 +516,20 @@ tasks.register('shipFightTests', JavaExec) {
     mainClass = 'dev.primordia.core.ShipFightTests'
 }
 tasks.named('check') { dependsOn 'shipFightTests' }
+tasks.register('dockTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free docking checks: two ships lie face to face, hulls apart.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.DockTests'
+}
+tasks.named('check') { dependsOn 'dockTests' }
+tasks.register('boardTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free boarding checks: the crew, where they stand, and how long taking a ship lasts.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.BoardTests'
+}
+tasks.named('check') { dependsOn 'boardTests' }
 tasks.register('crossingTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the Crossing board: the trip to the Kiln, its fights and its lines.'
@@ -578,6 +592,13 @@ tasks.register('dealTests', JavaExec) {
     mainClass = 'dev.primordia.core.DealTests'
 }
 tasks.named('check') { dependsOn 'dealTests' }
+tasks.register('starCardTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the card for a star: its words, laid out at each size of window, stay in their room.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.StarCardTests'
+}
+tasks.named('check') { dependsOn 'starCardTests' }
 tasks.register('errandTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the empires\' freighters: where one is, what its landing and its loss do, and how many fly.'
@@ -613,6 +634,13 @@ tasks.register('moneyTests', JavaExec) {
     mainClass = 'dev.primordia.core.MoneyTests'
 }
 tasks.named('check') { dependsOn 'moneyTests' }
+tasks.register('headquartersTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free empire headquarters tests: every model has what the rules need, and where stations stand.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.HeadquartersTests'
+}
+tasks.named('check') { dependsOn 'headquartersTests' }
 tasks.register('terrainTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free planet terrain stamp tests. -PterrainPictures also draws the stamps to build/planet-maps/.'

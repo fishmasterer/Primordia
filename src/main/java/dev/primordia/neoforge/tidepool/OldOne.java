@@ -369,6 +369,7 @@ public final class OldOne implements WaterPowers.SuckerHost {
         Progression.giveDna(p, OldOneRules.DNA, TidePool.DNA_HUNT);
         dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.BEAST, "The Old One",
                 fightersPaid > 1 ? "Beaten in the Tide Pool, with " + (fightersPaid - 1) + " other" + (fightersPaid > 2 ? "s" : "") : "Beaten in the Tide Pool");
+        if (fightersPaid == 1) dev.primordia.neoforge.progress.StageDeeds.feat(p, dev.primordia.core.progress.StageBadges.Feat.OLD_ONE_ALONE);
         Notify.news(p, Notify.Tone.NEWS, "tidepool.old_one.beaten", OldOneRules.DNA);
         var d = Evolution.get(p);
         if (OldOneRules.crest(p.getRandom().nextDouble()) && !d.unlockedParts().contains(OldOneRules.CREST)) {

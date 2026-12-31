@@ -15,6 +15,7 @@ import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Life;
+import dev.primordia.core.anim.Dance;
 import dev.primordia.core.anim.TestPen;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
@@ -735,6 +736,10 @@ public class EditorScreen extends Screen implements Slides {
 
     /** In the test pen: a button for each move on the shelf, beside their keys. */
     private void buildPenMoves() {
+        if (dancing) {
+            buildDance();
+            return;
+        }
         int[] keys = {GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_C, GLFW.GLFW_KEY_R, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_Q};
         String[] names = {"bite", "eat", "cheer", "rest", "shake", "call"};
         int x = EDGE;
@@ -747,6 +752,77 @@ public class EditorScreen extends Screen implements Slides {
             addRenderableWidget(b);
             x += b.getWidth() + 3;
         }
+        x = penButton(x, button("editor.pen.dance", this::toggleDance).tip(Tidepool.tr("editor.pen.dance.tip")));
+        penButton(x, young());
+    }
+
+    private int penButton(int x, Hide.Press b) {
+        addRenderableWidget(b.at(x, shelfY + 5));
+        return x + b.getWidth() + 3;
+    }
+
+    // ---- dancing, and its young ----------------------------------------------------------------------------------------
+
+    private boolean dancing;
+    private double danced;
+    /** It was walked off its dance: that ends after this frame, not in the middle of it. */
+    private boolean walkedOff;
+    private Dance.Tune tune = Dance.Tune.LIVELY;
+    /** How many of it dance side by side: 1 or 3. */
+    private int dancers = 1;
+    /** The test pen shows it at the size it hatches at. */
+    private boolean asYoung;
+
+    private Hide.Press young() {
+        return button(asYoung ? "editor.pen.grown" : "editor.pen.young", this::toggleYoung).tip(Tidepool.tr("editor.pen.young.tip"));
+    }
+
+    private void toggleYoung() {
+        asYoung = !asYoung;
+        setFocused(null);
+        rebuildWidgets();
+    }
+
+    private void toggleDance() {
+        dancing = !dancing;
+        danced = 0;
+        mood.wake();
+        setFocused(null);
+        rebuildWidgets();
+    }
+
+    /** While it dances: to what, how many of them, and a way to stop. */
+    private void buildDance() {
+        int x = penButton(EDGE, button("editor.pen.dance.stop", this::toggleDance).tip(Tidepool.tr("editor.pen.dance.stop.tip")));
+        x = penButton(x, button("editor.pen.tune." + tune.name().toLowerCase(Locale.ROOT), () -> {
+            tune = tune.next();
+            danced = 0;
+            setFocused(null);
+            rebuildWidgets();
+        }).tip(Tidepool.tr("editor.pen.tune.tip")));
+        x = penButton(x, button(dancers == 1 ? "editor.pen.dancers.one" : "editor.pen.dancers.three", () -> {
+            dancers = dancers == 1 ? 3 : 1;
+            setFocused(null);
+            rebuildWidgets();
+        }).tip(Tidepool.tr("editor.pen.dancers.tip")));
+        penButton(x, young());
+    }
+
+    /** The steps the draft's body has. */
+    private List<Dance.Step> danceSteps() {
+        return Dance.steps(!rig.plan().legs().isEmpty(), wears(PartSlot.ARM), wears(PartSlot.WING), wears(PartSlot.DETAIL));
+    }
+
+    private boolean wears(PartSlot slot) {
+        return draft.parts().stream().map(this::defOf).anyMatch(d -> d != null && d.slot().is(slot));
+    }
+
+    /** The dance a moment on, with what sounds in it. {@code heard} is off while a clip is made, which has no sound and its own clock. */
+    private Dance.Frame dance(double dt, long seed, boolean heard) {
+        double from = danced == 0 ? -1e-6 : danced;
+        danced += dt;
+        if (heard) for (var h : tune.between(from, danced)) dev.primordia.neoforge.client.AnthemPlayer.note(h);
+        return Dance.at(danced, tune, danceSteps(), seed);
     }
 
     /** What the editor is doing: shaping the body, painting it, or walking it about in the test pen. */
@@ -800,7 +876,7 @@ public class EditorScreen extends Screen implements Slides {
 
     private void togglePen() {
         pen = !pen;
-        hop = false;
+        hop = dancing = asYoung = false;
         camera.turnTo(pen ? 110 : EditorCamera.YAW, pen ? 28 : EditorCamera.PITCH); // from the side, so that the dummy ahead hides nothing
         penState.x = penState.z = penState.y = penState.vy = penState.floor = penState.heading = 0;
         held.clear();
@@ -2589,7 +2665,7 @@ public class EditorScreen extends Screen implements Slides {
             rigFor = dressed;
         }
         long now = Util.getNanos();
-        double dt = Math.min(0.1, (now - lastNanos) / 1e9);
+        double dt = clip != null ? dev.primordia.core.editor.Clip.DELAY / 100.0 : Math.min(0.1, (now - lastNanos) / 1e9);
         lastNanos = now;
         pops.see(dressed, lastDrawn);
         pops.update(dt);
@@ -2606,6 +2682,8 @@ public class EditorScreen extends Screen implements Slides {
         long seed = draft.id().getMostSignificantBits() ^ draft.id().getLeastSignificantBits();
         double time = animTime;
         CreatureRig.Motion motion;
+        Dance.Frame dance = null;
+        double grown = pen && asYoung ? dev.primordia.core.breeding.BreedingRules.HATCHLING_SIZE : 1;
         if (pen) {
             Stats st = StatCalculator.profile(draft, PartDataLoader.INSTANCE).stats();
             int fwd = (held.contains(GLFW.GLFW_KEY_W) || held.contains(GLFW.GLFW_KEY_UP) || padFwd > 0 ? 1 : 0)
@@ -2618,10 +2696,13 @@ public class EditorScreen extends Screen implements Slides {
             if (penState.moving || penState.airborne()) mood.wake();
             motion = new CreatureRig.Motion(penState.cycle, time, -0.35 * penState.turnRate, penState.moving ? 1 : 0,
                     1, penState.airborne() ? 1 : 0, 0, 0, 0, 0);
+            if (dancing && (penState.moving || penState.airborne())) walkedOff = true;
+            else if (dancing) motion = (dance = dance(dt, seed, true)).motion();
             mood.look(0, 0, dt);
             practise(dt);
         } else if (posing) {
-            motion = new CreatureRig.Motion(pose == EditorMood.Posed.STRIDE ? 0.2 : 0, time, 0, pose == EditorMood.Posed.STRIDE ? 1 : 0);
+            if (pose == EditorMood.Posed.DANCE) dance = dance(dt, seed, clip == null);
+            motion = dance != null ? dance.motion() : new CreatureRig.Motion(pose == EditorMood.Posed.STRIDE ? 0.2 : 0, time, 0, pose == EditorMood.Posed.STRIDE ? 1 : 0);
             watchCursor(dt);
         } else {
             // New legs get tried out: a few steps on the spot even with Walk off.
@@ -2630,7 +2711,7 @@ public class EditorScreen extends Screen implements Slides {
             motion = new CreatureRig.Motion(walkPhase, time, 0, stepping);
             watchCursor(dt);
         }
-        Life life = posing ? EditorMood.posed(pose, seed) : mood.life(seed);
+        Life life = dance != null ? motion.life() : posing ? EditorMood.posed(pose, seed) : mood.life(seed);
         motion = motion.withLife(life);
         // Spore's paint preview: a colour scheme under the mouse shows on the creature before it is clicked.
         Genome shown = dressed;
@@ -2661,7 +2742,7 @@ public class EditorScreen extends Screen implements Slides {
         int cx = tight ? (EDGE + (wide ? 164 : 60) + width - EDGE - 150) / 2 : (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
         double size = rig.viewSize();
         if (pen) size *= 2.2;
-        float yaw = (float) camera.yaw(), pitch = (float) camera.pitch();
+        float yaw = (float) (camera.yaw() + (clip == null ? 0 : dev.primordia.core.editor.Clip.turn(clip.size()))), pitch = (float) camera.pitch();
         Vec3 focus = camera.focus();
         float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.74 / size * camera.zoom());
 
@@ -2678,10 +2759,29 @@ public class EditorScreen extends Screen implements Slides {
         if (!pen) ps.translate(-focus.x(), -focus.y(), -focus.z());
         Matrix4f ground = new Matrix4f(ps.last().pose());
         List<OrientedBox> standing = boxes;
+        double lift = dance == null ? 0 : dance.lift() * bodyMiddle().y() * 2, about = dance == null ? 0 : dance.turn();
+        List<EditorStage.Guest> line = List.of();
         if (pen) {
-            ps.translate(0, penState.y, 0);
-            ps.mulPose(Axis.YP.rotation((float) penState.heading));
-            standing = boxes.stream().map(b -> b.turned(penState.heading, penState.y)).toList();
+            double heading = penState.heading + about;
+            ps.translate(0, penState.y + lift * grown, 0);
+            ps.mulPose(Axis.YP.rotation((float) heading));
+            ps.scale((float) grown, (float) grown, (float) grown);
+            standing = boxes.stream().map(b -> b.placed(grown, Vec3.ZERO).turned(heading, penState.y + lift * grown)).toList();
+            if (dance != null && dancers > 1) {
+                // To its left and right, clear of each other however long they are when they turn about.
+                double apart = (Math.max(draft.spineLength(), 2 * draft.maxRadius()) + 0.6) * grown;
+                Vec3 beside = new Vec3(Math.cos(penState.heading), 0, -Math.sin(penState.heading));
+                List<EditorStage.Guest> more = new ArrayList<>();
+                for (int side = -1; side <= 1; side += 2) {
+                    Vec3 by = beside.scale(side * apart);
+                    more.add(new EditorStage.Guest(standing.stream().map(b -> b.placed(1, by)).toList(), look, shown));
+                }
+                line = more;
+            }
+        } else if (dance != null) {
+            ps.translate(0, lift, 0);
+            ps.mulPose(Axis.YP.rotation((float) about));
+            standing = boxes.stream().map(b -> b.turned(about, lift)).toList();
         } else if (!trying) { // what can be taken hold of is always the draft's
             view = new Matrix4f(ps.last().pose());
             lastAtlas = look.look() == null ? null : look.look().atlas();
@@ -2698,6 +2798,7 @@ public class EditorScreen extends Screen implements Slides {
         else {
             if (forTestsScene != EditorStage.Scene.SLICE) stage.scene(forTestsScene);
             double unzoomed = pen ? size / 2.2 : size;
+            stage.guests(line, 0);
             stage.draw(g, width, height, ground, scale, yaw, pitch, unzoomed, pen, penState.x, penState.z, daylight, standing, look, shown, animTime, pen ? dummy : null);
             // On the pen's floor the creature's own space has moved with it, and what falls or flies is in that.
             Matrix4f here = new Matrix4f(last.pose());
@@ -2715,6 +2816,10 @@ public class EditorScreen extends Screen implements Slides {
         ps.popPose();
         // The scene is as deep as it is wide: what is drawn over it starts from a clean slate.
         com.mojang.blaze3d.systems.RenderSystem.clear(256, net.minecraft.client.Minecraft.ON_OSX);
+        if (walkedOff) {
+            walkedOff = false;
+            minecraft.tell(() -> { if (dancing) toggleDance(); });
+        }
     }
 
     private final EditorPops pops = new EditorPops();
@@ -2817,10 +2922,81 @@ public class EditorScreen extends Screen implements Slides {
     /** The next frame is the picture, with nothing over it. */
     private boolean shoot;
     private long flashAt;
+    /** The next picture goes on a postcard, not in the folder. */
+    private boolean card;
+    /** The pictures of the clip being made, or null while none is. */
+    private List<int[]> clip;
+    private int clipHeight;
+    private static long cardAt = Long.MIN_VALUE / 2;
+
+    /** The screen as it was just drawn, 0xRRGGBB. */
+    private int[] screen() {
+        try (var image = net.minecraft.client.Screenshot.takeScreenshot(minecraft.getMainRenderTarget())) {
+            int[] out = image.getPixelsRGBA();
+            for (int i = 0; i < out.length; i++) out[i] = (out[i] & 0xFF) << 16 | out[i] & 0xFF00 | out[i] >> 16 & 0xFF;
+            return out;
+        }
+    }
+
+    /** Sends the picture on the screen to be a postcard, if there is a paper for it. */
+    private void sendCard() {
+        long now = Util.getMillis();
+        boolean free = minecraft.player.hasInfiniteMaterials();
+        if (!free && minecraft.player.getInventory().countItem(net.minecraft.world.item.Items.PAPER) == 0) {
+            note("editor.picture.card.paper");
+            return;
+        }
+        if (now - cardAt < dev.primordia.core.editor.Postcard.WAIT * 50L) {
+            note("editor.picture.card.wait");
+            return;
+        }
+        cardAt = now;
+        var target = minecraft.getMainRenderTarget();
+        int[] square = dev.primordia.core.editor.Postcard.square(screen(), target.width, target.height);
+        PacketDistributor.sendToServer(new dev.primordia.neoforge.network.PostcardPayload(
+                dev.primordia.core.editor.Postcard.paint(square, dev.primordia.neoforge.goods.Postcards.palette()), draft.name()));
+        note("editor.picture.card.made");
+    }
+
+    /** One more picture of the clip. After the last it is written, away from the game's own thread. */
+    private void film() {
+        var target = minecraft.getMainRenderTarget();
+        int w = Math.min(dev.primordia.core.editor.Clip.WIDTH, target.width), h = dev.primordia.core.editor.Clip.height(w, target.width, target.height);
+        if (clip.isEmpty()) clipHeight = h;
+        clip.add(dev.primordia.core.editor.Clip.smaller(screen(), target.width, target.height, w, clipHeight)); // the window may be pulled about meanwhile
+        if (clip.size() < dev.primordia.core.editor.Clip.FRAMES) return;
+        List<int[]> all = clip;
+        int high = clipHeight;
+        clip = null;
+        if (all.stream().anyMatch(p -> p.length != all.get(0).length)) {
+            note("editor.picture.clip.failed");
+            return;
+        }
+        int wide = all.get(0).length / high;
+        var folder = minecraft.gameDirectory.toPath().resolve("screenshots");
+        note("editor.picture.clip.writing");
+        Util.ioPool().execute(() -> {
+            String said = "editor.picture.clip.made";
+            try {
+                java.nio.file.Files.createDirectories(folder);
+                var file = folder.resolve("creature_" + Util.getFilenameFormattedDateTime() + ".gif");
+                try (var out = java.nio.file.Files.newOutputStream(file)) {
+                    dev.primordia.core.editor.Clip.write(all, wide, high, out);
+                }
+            } catch (java.io.IOException | RuntimeException e) {
+                com.mojang.logging.LogUtils.getLogger().warn("A clip could not be written", e);
+                said = "editor.picture.clip.failed";
+            }
+            String key = said;
+            minecraft.execute(() -> note(key));
+        });
+    }
 
     private void togglePosing() {
         posing = !posing;
-        shoot = false;
+        shoot = card = false;
+        clip = null;
+        danced = 0;
         if (posing) {
             silhouette = false;
             if (naming) doneNaming();
@@ -2839,6 +3015,8 @@ public class EditorScreen extends Screen implements Slides {
         int w = 0;
         for (var b : row) w += b.getWidth();
         var take = Hide.plaque(Tidepool.tr("editor.picture.take"), () -> shoot = true).wide(96).tall(18);
+        var card = button("editor.picture.card", () -> { if (clip == null) shoot = this.card = true; }).tip(Tidepool.tr("editor.picture.card.tip"));
+        var film = button("editor.picture.clip", () -> { if (clip == null) clip = new ArrayList<>(); }).tip(Tidepool.tr("editor.picture.clip.tip"));
         viewX = (width - w) / 2;
         int x = viewX, y = height - 24;
         for (var b : row) {
@@ -2847,6 +3025,8 @@ public class EditorScreen extends Screen implements Slides {
         }
         viewTo = x;
         addRenderableWidget(take.at((width - 96) / 2, y - 24));
+        addRenderableWidget(film.at((width - 96) / 2 - 4 - film.getWidth(), y - 22));
+        addRenderableWidget(card.at((width + 96) / 2 + 4, y - 22));
         setInitialFocus(take);
     }
 
@@ -2854,9 +3034,21 @@ public class EditorScreen extends Screen implements Slides {
 
     private void renderPosing(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderPreview(g);
+        if (clip != null) {
+            g.flush();
+            film();
+            return; // nothing over it, not even a word
+        }
         if (shoot) {
             shoot = false;
             g.flush();
+            if (card) {
+                card = false;
+                flashAt = Util.getMillis();
+                ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.6f);
+                sendCard();
+                return;
+            }
             net.minecraft.client.Screenshot.grab(minecraft.gameDirectory, minecraft.getMainRenderTarget(), said -> {});
             flashAt = Util.getMillis();
             ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.6f);
@@ -3654,7 +3846,7 @@ public class EditorScreen extends Screen implements Slides {
         }
         if (pen) {
             if (key == GLFW.GLFW_KEY_ESCAPE) { togglePen(); return true; }
-            penMove(key);
+            if (!held.contains(key) || key != GLFW.GLFW_KEY_V && key != GLFW.GLFW_KEY_Y) penMove(key); // those two turn something on and off: once a press
             held.add(key);
             return true;
         }
@@ -3877,7 +4069,7 @@ public class EditorScreen extends Screen implements Slides {
                 net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch, 0.5f));
     }
 
-    /** Test pen moves: B bite, E eat, C cheer, R rest (again to get up), X shake, Q call. */
+    /** Test pen moves: B bite, E eat, C cheer, R rest (again to get up), X shake, Q call, V dance (again to stop), Y its young. */
     private void penMove(int key) {
         switch (key) {
             case GLFW.GLFW_KEY_B -> mood.play(EditorMood.Move.BITE);
@@ -3885,6 +4077,8 @@ public class EditorScreen extends Screen implements Slides {
             case GLFW.GLFW_KEY_C -> mood.play(EditorMood.Move.CHEER);
             case GLFW.GLFW_KEY_R -> mood.play(EditorMood.Move.REST);
             case GLFW.GLFW_KEY_X -> mood.play(EditorMood.Move.SHAKE);
+            case GLFW.GLFW_KEY_V -> toggleDance();
+            case GLFW.GLFW_KEY_Y -> toggleYoung();
             case GLFW.GLFW_KEY_Q -> {
                 mood.wake();
                 draft.parts().stream().map(this::defOf).filter(d -> d != null && d.slot().is(PartSlot.MOUTH)).findFirst()

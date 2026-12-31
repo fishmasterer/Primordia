@@ -38,8 +38,9 @@ import java.util.UUID;
  *
  * <p>Only an adrift AI ship is ever boarded. A player's ship, crippled or not, is never opened, entered or made hostile
  * here, and a plot with an owner is never hostile. Nobody is killed aboard: a boarder who falls wakes outside at half
- * health with all they carried, and may go back once. Players never hurt players. Step 1 has no crew yet: the rooms are
- * empty, and a boarding ends when its party leaves.
+ * health with all they carried, and may go back once. Players never hurt players. Its
+ * crew fight back ({@link PrizeCrew}): the ship is won when its captain yields, and gets away when its engines are
+ * started again or its party is gone.
  */
 public final class Boarding {
     private Boarding() {}
@@ -65,8 +66,19 @@ public final class Boarding {
         final Map<UUID, Integer> falls = new HashMap<>();
         final Map<UUID, Back> back = new HashMap<>();
         int emptySince = -1;
-        /** The ship whose collar is joined to the prize, whose crew cross by its hatch; null if none. */
+        /** The ship whose collar is joined to the prize, and the plot of its rooms, whose crew walk across by its hatch; null if none. */
         @Nullable UUID collarShip;
+        int collarPlot;
+        /** Its crew; null aboard a wreck, which has none. */
+        @Nullable PrizeCrew crew;
+        /** Seconds it lasts at most. */
+        int seconds = BoardRules.MOST_SECONDS;
+        /** Its captain has yielded: nothing takes the ship from them any more. */
+        boolean won;
+        /** Who was inside at that moment: what the ship gives is theirs. */
+        final Set<UUID> sharers = new LinkedHashSet<>();
+        /** They were told that a minute is left. */
+        boolean warned;
         int endedAt = -1;
         boolean repelled;
 
@@ -98,9 +110,12 @@ public final class Boarding {
     private record Joining(UUID prize, int seconds) {}
 
     private static final ServerScoped<Map<UUID, Joining>> joining = ServerScoped.of(HashMap::new); // memory-only: seconds
+    /** Ships whose pilot let go of a prize, and that prize: its collar isn't joined again until they press for it or have been away. */
+    private static final ServerScoped<Map<UUID, UUID>> released = ServerScoped.of(HashMap::new); // memory-only: until they fly off
 
     static void register() {
         WorldClock.every(20, Boarding::second);
+        PrizeCrew.register();
         // Nobody is killed aboard a prize: a boarder who would fall is thrown back out at half health, with all they carry.
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
             if (!(e.getEntity() instanceof ServerPlayer p) || !Interiors.is(p.level())) return;
@@ -213,10 +228,21 @@ public final class Boarding {
     private static Optional<String> enterRefusal(ServerPlayer p, Party b, String team) {
         if (b.over()) return Optional.of("voyage.board.over");
         if (!b.team.equals(team)) return Optional.of("voyage.board.other_party");
-        if (b.falls.getOrDefault(p.getUUID(), 0) > BoardRules.RETURNS) return Optional.of("voyage.board.fell_twice");
+        if (b.falls.getOrDefault(p.getUUID(), 0) > returns(p.server, b)) return Optional.of("voyage.board.fell_twice");
         if (!b.falls.containsKey(p.getUUID()) && b.falls.size() >= b.most) return Optional.of("voyage.board.party_full");
         if (p.isPassenger() || p.isSpectator() || !p.isAlive()) return Optional.of("voyage.board.on_foot");
         return Optional.empty();
+    }
+
+    /** How often each boarder may go back in after a fall: once, and once more while a medic is at work aboard the ship they came by. */
+    private static int returns(MinecraftServer server, Party b) {
+        ShipEntity ship = b.collarShip == null ? null : Jumps.find(server, b.collarShip).orElse(null);
+        return BoardRules.returns(ship != null && Berths.pips(ship, dev.primordia.core.voyage.ship.CrewWork.Job.MEDIC) > 0);
+    }
+
+    /** Every boarding, over or not. */
+    static List<Party> all() {
+        return List.copyOf(parties.get().values());
     }
 
     /** The first free boarding slot, or -1 if as many are on as the server allows. */
@@ -260,6 +286,7 @@ public final class Boarding {
         long now = p.serverLevel().getGameTime();
         Holding h = holding.get().get(p.getUUID());
         int held = h != null && h.prize().equals(prize.getUUID()) ? BoardRules.held(h.held(), h.last(), now) : 0;
+        if (h == null || !h.prize().equals(prize.getUUID())) PrizeCrew.hint(p, prize);
         holding.get().put(p.getUUID(), new Holding(prize.getUUID(), held, now));
         if (!BoardRules.opened(way, held)) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.board.forcing." + way.name().toLowerCase(java.util.Locale.ROOT), held * 100 / (way.seconds * 20));
@@ -281,6 +308,8 @@ public final class Boarding {
         String code = prize.design().encode();
         Party b = new Party(prize.getUUID(), Voyage.dim(prize.level()), plot, code, Voids.CorsairEntity.team(p), p.getUUID(), way,
                 BoardRules.party(prize.kind().shipClass), p.server.getTickCount());
+        b.crew = new PrizeCrew(p.server, b, prize);
+        b.seconds = BoardRules.mostSeconds(prize.kind().shipClass);
         parties.get().put(plot, b);
         Interiors.drawHostile(p.server, plot, prize.design());
         prize.boardedBy(b.team);
@@ -325,15 +354,21 @@ public final class Boarding {
             Notify.bar(p, Notify.Tone.NOTE, no.get());
             return false;
         }
-        b.falls.putIfAbsent(p.getUUID(), 0);
-        UUID own = b.wreck ? null : Voyage.Data.get(p.server).ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r)).map(ShipEntity::getUUID).orElse(null);
-        b.back.put(p.getUUID(), new Back(Voyage.dim(p.level()), p.position(), own));
-        b.emptySince = -1;
+        joined(p, b, p.position());
         List<dev.primordia.neoforge.entity.CreatureEntity> pack = companions(p, b);
         Interiors.toHostile(p, b.plot);
         for (var c : pack) c.teleportTo((ServerLevel) p.level(), p.getX(), p.getY(), p.getZ(), Set.of(), c.getYRot(), c.getXRot());
         Notify.bar(p, Notify.Tone.NEWS, "voyage.board.in", prize.getDisplayName());
         return true;
+    }
+
+    /** Writes someone who goes in down as one of the party, with the place they are put back to. */
+    private static void joined(ServerPlayer p, Party b, Vec3 from) {
+        b.falls.putIfAbsent(p.getUUID(), 0);
+        UUID own = b.wreck ? null : Voyage.Data.get(p.server).ship(p.getUUID()).flatMap(r -> Voyage.findBody(p.server, r)).map(ShipEntity::getUUID).orElse(null);
+        b.back.put(p.getUUID(), new Back(Voyage.dim(p.level()), from, own));
+        b.emptySince = -1;
+        if (b.crew != null) b.crew.muster();
     }
 
     /**
@@ -425,35 +460,148 @@ public final class Boarding {
         Set<UUID> seen = new HashSet<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             ShipEntity ship = Jumps.piloting(p).orElse(null);
-            if (ship == null || !hasCollar(ship) || ship.docked() != 0 || collaredTo(ship.getUUID()) != null) continue;
+            if (ship == null || !hasCollar(ship) || ship.docked() != 0 || collaredTo(ship.getUUID()) != null || held(server, ship)) continue;
             ServerLevel level = (ServerLevel) ship.level();
             Voids.CorsairEntity near = null;
             for (Voids.CorsairEntity c : level.getEntitiesOfClass(Voids.CorsairEntity.class, ship.getBoundingBox().inflate(BoardRules.COLLAR_RANGE + 16),
-                    c -> boardable(c) && !boarded(c) && collarGap(ship, c) <= BoardRules.COLLAR_RANGE))
+                    c -> boardable(c) && (!boarded(c) || mayRejoin(p, c)) && collarGap(ship, c) <= BoardRules.COLLAR_RANGE))
                 if (near == null || collarGap(ship, c) < collarGap(ship, near)) near = c;
             double speed = ship.getDeltaMovement().length() * 20;
             if (near == null || speed >= BoardRules.COLLAR_SPEED_SHARE * Math.max(1, ship.stats().speed())) continue;
             seen.add(ship.getUUID());
-            Optional<String> no = openRefusal(p, near, BoardRules.Way.COLLAR);
+            Party on = ofPrize(near.getUUID());
+            Optional<String> no = on != null ? Optional.empty() : openRefusal(p, near, BoardRules.Way.COLLAR);
             if (no.isPresent()) {
                 Notify.bar(p, Notify.Tone.NOTE, no.get());
                 continue;
             }
             Joining j = joining.get().get(ship.getUUID());
             int n = j != null && j.prize().equals(near.getUUID()) ? j.seconds() + 1 : 1;
+            if (n == 1 && on == null) PrizeCrew.hint(p, near);
             if (n < BoardRules.Way.COLLAR.seconds) {
                 joining.get().put(ship.getUUID(), new Joining(near.getUUID(), n));
                 Notify.bar(p, Notify.Tone.NOTE, "voyage.board.forcing.collar", n * 100 / BoardRules.Way.COLLAR.seconds);
                 continue;
             }
-            Party b = open(p, near, BoardRules.Way.COLLAR);
-            if (b == null) continue;
-            b.collarShip = ship.getUUID();
-            ship.setDeltaMovement(Vec3.ZERO);
+            if (ShipTools.record(ship).isEmpty()) continue;
+            Party b = on != null ? on : open(p, near, BoardRules.Way.COLLAR);
+            if (b == null || !join(server, b, ship, near)) continue;
             level.playSound(null, ship.blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.NEUTRAL, 1.2f, 0.6f);
             for (var e : ship.getPassengers()) if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, "voyage.board.collared", near.getDisplayName());
         }
         joining.get().keySet().retainAll(seen);
+    }
+
+    /** Whether a ship's pilot let go of a prize they are still beside. */
+    private static boolean held(MinecraftServer server, ShipEntity ship) {
+        UUID of = released.get().get(ship.getUUID());
+        if (of == null) return false;
+        if (Jumps.find(server, of).filter(c -> collarGap(ship, c) <= BoardRules.COLLAR_RANGE).isPresent()) return true;
+        released.get().remove(ship.getUUID());
+        return false;
+    }
+
+    /** Whether a boarding that is on has no collar joined, and this player is of its team: their ship may still come alongside. */
+    private static boolean mayRejoin(ServerPlayer p, ShipEntity prize) {
+        Party b = ofPrize(prize.getUUID());
+        return b != null && !b.wreck && b.collarShip == null && b.team.equals(Voids.CorsairEntity.team(p));
+    }
+
+    /** Joins a ship's collar to a prize: it is drawn in and holds still, and its hatch opens onto the prize's rooms. */
+    private static boolean join(MinecraftServer server, Party b, ShipEntity ship, ShipEntity prize) {
+        dev.primordia.core.voyage.ShipRecord r = ShipTools.record(ship).orElse(null);
+        if (r == null) return false;
+        b.collarShip = ship.getUUID();
+        b.collarPlot = Interiors.prepare(server, ship, r);
+        ship.setDocked(prize.getId());
+        ship.setDeltaMovement(Vec3.ZERO);
+        Docking.pull(ship, prize);
+        return true;
+    }
+
+    /** Unmarks the ship whose collar was joined. */
+    private static void unjoin(MinecraftServer server, Party b) {
+        if (b.collarShip == null) return;
+        Jumps.find(server, b.collarShip).ifPresent(s -> s.setDocked(0));
+        b.collarShip = null;
+        b.collarPlot = 0;
+    }
+
+    /** A ship is taken elsewhere or lost: its collar comes off, and those aboard leave by the prize's door. */
+    static void tornOff(ShipEntity ship) {
+        Party b = collaredTo(ship.getUUID());
+        if (b == null) return;
+        MinecraftServer server = ship.getServer();
+        broke(server, b, Jumps.find(server, b.prize).orElse(null));
+    }
+
+    /** A pilot lets go of the prize their collar is joined to: their party comes back aboard first. */
+    static void letGo(MinecraftServer server, ShipEntity ship) {
+        Party b = collaredTo(ship.getUUID());
+        if (b == null) return;
+        for (ServerPlayer p : aboard(server, b)) {
+            putBack(p, b);
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.dock.back");
+        }
+        released.get().put(ship.getUUID(), b.prize);
+        unjoin(server, b);
+        ship.level().playSound(null, ship.blockPosition(), SoundEvents.IRON_DOOR_OPEN, SoundSource.NEUTRAL, 1.2f, 0.6f);
+        for (var e : ship.getPassengers()) if (e instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NOTE, "voyage.board.let_go");
+    }
+
+    /** A pilot who let go presses to join again. Whether it was for this. */
+    static boolean again(MinecraftServer server, ShipEntity ship) {
+        return held(server, ship) && released.get().remove(ship.getUUID()) != null;
+    }
+
+    /** The doorway of a prize's rooms that a collar joins: its own hatch, or its bay door if it has none. */
+    @Nullable
+    private static dev.primordia.core.voyage.ShipDoor.Frame way(MinecraftServer server, int plot) {
+        var hatch = Interiors.hatchFrame(server, plot);
+        return hatch != null ? hatch : Interiors.doorFrame(server, plot);
+    }
+
+    /** The open way between a boarding ship and its prize, from the rooms of either ({@link Doorways}). */
+    static Optional<Doorways.Pass> pass(ServerPlayer p) {
+        int plot = Interiors.plotOf(p);
+        if (plot == 0) return Optional.empty();
+        for (Party b : parties.get().values()) {
+            if (b.over() || b.collarShip == null || plot != b.plot && plot != b.collarPlot || Docking.pulling(b.collarShip)) continue;
+            MinecraftServer server = p.server;
+            var own = Interiors.hatchFrame(server, b.collarPlot);
+            var theirs = way(server, b.plot);
+            if (own == null || theirs == null) return Optional.empty();
+            int kind = Interiors.hatchFrame(server, b.plot) != null ? Doorways.HATCH : Doorways.DOOR;
+            if (plot == b.collarPlot) {
+                if (enterRefusal(p, b).isPresent()) return Optional.empty();
+                return Optional.of(new Doorways.Pass(b.prize, own, theirs.turned(), Interiors.KEY, b.plot, 0, Doorways.HATCH, kind, (who, to, yaw) -> {
+                    double[] from = own.at(-1.5, 0, 0);
+                    joined(who, b, new Vec3(from[0], from[1], from[2]));
+                    Interiors.walkTo(who, Interiors.level(server), to, yaw);
+                }));
+            }
+            // Only the party is ever in there. Whoever came in another way may leave by this ship if its owner lets them.
+            ShipEntity ship = Jumps.find(server, b.collarShip).orElse(null);
+            if (ship == null || !b.falls.containsKey(p.getUUID()) || !cameBy(p, b) && Voyage.strangerRefusal(p, ship).isPresent()) return Optional.empty();
+            return Optional.of(new Doorways.Pass(b.prize, theirs, own.turned(), Interiors.KEY, b.collarPlot, 0, kind, Doorways.HATCH, (who, to, yaw) -> {
+                Interiors.walkTo(who, Interiors.level(server), to, yaw);
+                carryOut(server, b, who);
+            }));
+        }
+        return Optional.empty();
+    }
+
+    /** Whether someone came aboard a prize from the rooms of the ship that is joined to it. */
+    private static boolean cameBy(ServerPlayer p, Party b) {
+        Back from = b.back.get(p.getUUID());
+        return from != null && from.dim().equals(Voyage.dim(Interiors.level(p.server)))
+                && dev.primordia.core.voyage.ship.Rooms.plotAt(net.minecraft.util.Mth.floor(from.at().x), net.minecraft.util.Mth.floor(from.at().z)) == b.collarPlot;
+    }
+
+    /** Which of someone's companions go through a doorway with them: into a prize no more than its rules let in. */
+    static List<dev.primordia.neoforge.entity.CreatureEntity> crossing(ServerPlayer p, int to, List<dev.primordia.neoforge.entity.CreatureEntity> pack) {
+        Party b = of(to);
+        return b == null ? pack : companions(p, b);
     }
 
     /** The boarding a ship's collar is joined to, if any. */
@@ -471,9 +619,7 @@ public final class Boarding {
     /** Someone used the hatch inside their own ship: if its collar is joined to a prize, they cross into it. Whether it was for this. */
     static boolean throughHatch(ServerPlayer p, int plot) {
         for (Party b : parties.get().values()) {
-            if (b.over() || b.collarShip == null) continue;
-            ShipEntity ship = Jumps.find(p.server, b.collarShip).orElse(null);
-            if (ship == null || ShipTools.record(ship).map(dev.primordia.core.voyage.ShipRecord::plot).orElse(0) != plot) continue;
+            if (b.over() || b.collarShip == null || b.collarPlot != plot) continue;
             if (Jumps.find(p.server, b.prize).orElse(null) instanceof Voids.CorsairEntity prize) enter(p, prize, b);
             return true;
         }
@@ -484,8 +630,17 @@ public final class Boarding {
     private static void holdCollar(MinecraftServer server, Party b, @Nullable ShipEntity prize) {
         if (b.collarShip == null) return;
         ShipEntity ship = Jumps.find(server, b.collarShip).orElse(null);
-        if (ship != null && prize != null && collarGap(ship, prize) <= BoardRules.COLLAR_RANGE + 6) return;
-        b.collarShip = null;
+        if (ship != null && prize != null && collarGap(ship, prize) <= BoardRules.COLLAR_RANGE + 6) {
+            ship.setDocked(prize.getId()); // a body that was unloaded and came back has a new id, and no mark
+            Docking.follow(ship, prize);
+            Jumps.hold((ServerLevel) ship.level(), ship.blockPosition());
+            return;
+        }
+        broke(server, b, prize);
+    }
+
+    private static void broke(MinecraftServer server, Party b, @Nullable ShipEntity prize) {
+        unjoin(server, b);
         // Those who crossed by it now leave by the prize's door, beside it, not back into a ship that flew off.
         if (prize != null) {
             Vec3 by = prize.position().add(0, prize.getBbHeight() + 0.5, 0);
@@ -498,8 +653,17 @@ public final class Boarding {
     @Nullable
     public static Object forTestsCollar(ServerPlayer pilot, ShipEntity ship, Voids.CorsairEntity prize) {
         Party b = open(pilot, prize, BoardRules.Way.COLLAR);
-        if (b != null) b.collarShip = ship.getUUID();
+        if (b != null) join(pilot.server, b, ship, prize);
         return b;
+    }
+
+    public static void forTestsLetGo(ShipEntity ship) {
+        letGo(ship.getServer(), ship);
+    }
+
+    /** Joins a ship's collar again to a prize whose boarding is still on. */
+    public static boolean forTestsRejoin(ServerPlayer p, ShipEntity ship, Voids.CorsairEntity prize) {
+        return mayRejoin(p, prize) && again(p.server, ship) && join(p.server, ofPrize(prize.getUUID()), ship, prize);
     }
 
     /** Uses a prize's door from inside. */
@@ -539,7 +703,7 @@ public final class Boarding {
         p.setHealth(Math.max(1, p.getMaxHealth() / 2));
         p.clearFire();
         putBack(p, b);
-        Notify.bar(p, Notify.Tone.DANGER, b.falls.get(p.getUUID()) > BoardRules.RETURNS ? "voyage.board.thrown_out" : "voyage.board.thrown_back");
+        Notify.bar(p, Notify.Tone.DANGER, b.falls.get(p.getUUID()) > returns(p.server, b) ? "voyage.board.thrown_out" : "voyage.board.thrown_back");
     }
 
     /** Puts a boarder back on their own ship if it is near the prize, else where they came in, with their companions. */
@@ -576,12 +740,18 @@ public final class Boarding {
             boolean anyone = Interiors.anyone(server, b.plot);
             if (prize != null) Jumps.hold((ServerLevel) prize.level(), prize.blockPosition()); // the prize stays while anyone is inside
             holdCollar(server, b, prize);
+            if (b.won) continue; // the captain kneels, and then it ends by itself
             if (anyone || b.falls.isEmpty()) b.emptySince = -1; // nobody has crossed yet (a collar's crew is on its way): no clock
             else if (b.emptySince < 0) b.emptySince = now;
-            if (prize == null || !prize.isAlive() || now - b.started >= BoardRules.MOST_SECONDS * 20
-                    || !anyone && b.emptySince >= 0 && now - b.emptySince >= BoardRules.EMPTY_SECONDS * 20) end(server, b, true);
+            if (!b.wreck && now - b.started >= (b.seconds - BoardRules.LAST_SECONDS) * 20 && !b.warned) {
+                b.warned = true;
+                for (ServerPlayer p : aboard(server, b)) Notify.chat(p, Notify.Tone.DANGER, "voyage.board.last_minute");
+            }
+            if (prize == null || !prize.isAlive() || now - b.started >= b.seconds * 20
+                    || !anyone && b.emptySince >= 0 && now - b.emptySince >= BoardRules.emptySeconds(b.collarShip != null) * 20) end(server, b, true);
         }
         collars(server);
+        if (Voids.boarding()) for (ServerPlayer p : server.getPlayerList().getPlayers()) Prizes.meets(p);
         sendStraysOut(server);
         holding.get().values().removeIf(h -> server.overworld().getGameTime() - h.last() > 200);
     }
@@ -593,13 +763,28 @@ public final class Boarding {
         b.repelled = repelled;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) if (Interiors.plotOf(p) == b.plot) putBack(p, b);
         carryOut(server, b, null);
+        unjoin(server, b);
         Jumps.find(server, b.prize).ifPresent(s -> {
-            if (s instanceof Voids.CorsairEntity c) c.boardingEnded(b.team, repelled);
+            if (!(s instanceof Voids.CorsairEntity c)) return;
+            c.boardingEnded(b.team, repelled);
+            if (!repelled) taken(server, b, c);
         });
         if (!b.wreck) for (UUID id : b.falls.keySet()) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p != null) Notify.bar(p, Notify.Tone.NOTE, repelled ? "voyage.board.repelled_now" : "voyage.board.won");
         }
+    }
+
+    /** The ship is theirs: it lies there for whoever led them, or one who was with them, to claim or strip. */
+    private static void taken(MinecraftServer server, Party b, Voids.CorsairEntity prize) {
+        Set<UUID> party = !b.sharers.isEmpty() ? b.sharers : b.falls.isEmpty() ? Set.of(b.leader) : b.falls.keySet(); // it can yield to poison with nobody aboard
+        ServerPlayer to = server.getPlayerList().getPlayer(b.leader);
+        for (UUID id : party) if (to == null) to = server.getPlayerList().getPlayer(id);
+        UUID leads = to == null ? b.leader : to.getUUID();
+        Prizes.Prize taken = Prizes.taken((ServerLevel) prize.level(), prize, leads, party);
+        if (to == null) Prizes.scrapped(server, taken, leads); // nobody is there to choose, and a hulk doesn't wait
+        else Hulks.leave((ServerLevel) prize.level(), prize.position(), prize.getYRot(), prize.design(), leads).ifPresent(h -> h.prize = taken);
+        prize.discard();
     }
 
     /** Clears a boarding's plot to nothing and forgets it. */

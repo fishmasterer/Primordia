@@ -180,6 +180,26 @@ public final class BossStuckGameTests {
         a.done(apex);
     }
 
+    /** Its blows fall just short of somebody on the edge of a ledge two blocks up: it leaps up to them, and doesn't stand there for good. */
+    @GameTest(template = "floor", batch = "bossLedge", timeoutTicks = 600)
+    public static void aBossGetsAtSomebodyOnALowLedge(GameTestHelper helper) {
+        Arena a = Arena.make(helper);
+        a.fill(-8, 0, 3, 8, 1, 14, Blocks.STONE);
+        CreatureEntity prey = a.prey(a.player(0, 2, 5));
+        Vec3 edge = Vec3.atLowerCornerOf(a.at(0, 0, 3));
+        CreatureEntity[] apex = new CreatureEntity[1];
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(a.awake(), "Waiting for the arena to load")).thenExecute(() -> {
+            apex[0] = a.boss(Rank.APEX, 0, 0, 0);
+            apex[0].setGenome(ApexDesigns.load(a.level, ApexDesigns.JUNGLE)); // the one that was seen to stand there
+            apex[0].moveTo(edge.x + 0.5, edge.y, edge.z - apex[0].getBbWidth() / 2 - 0.01);
+            prey.moveTo(edge.x + 0.5, edge.y + 2, edge.z + 0.87 + prey.getHitbox().getZsize() / 2);
+            helper.assertFalse(apex[0].inStrikeReach(prey, 0), "Setup: just out of its reach, " + a.where(apex[0]) + " and " + a.where(prey));
+        }).thenWaitUntil(() -> {
+            apex[0].setTarget(prey);
+            helper.assertTrue(apex[0].getY() > edge.y + 1.5, "It comes up to them: " + a.where(apex[0]) + ", moves " + apex[0].brain().made());
+        }).thenExecute(() -> a.done(apex[0], prey));
+    }
+
     /** Across a ravine it can't cross: it never goes over the edge, and in the end goes home whole. */
     @GameTest(template = "floor", batch = "bossRavine", timeoutTicks = 700)
     public static void bossesStopAtRavinesAndGoHome(GameTestHelper helper) {

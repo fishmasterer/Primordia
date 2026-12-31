@@ -274,7 +274,7 @@ public final class LookCard {
             BlockState state = mc.level.getBlockState(bh.getBlockPos());
             if (!BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals(dev.primordia.neoforge.Primordia.MODID))
                 return LookFocus.NOTHING;
-            if (dev.primordia.neoforge.voyage.Doorways.clientOpen && state.is(dev.primordia.neoforge.voyage.Interiors.DOOR.get())) return LookFocus.NOTHING; // an open door isn't there to the eye
+            if (dev.primordia.neoforge.voyage.Doorways.openHere(state)) return LookFocus.NOTHING; // an open door isn't there to the eye
             long key = Long.MIN_VALUE | (bh.getBlockPos().asLong() & Long.MAX_VALUE); // negative, never a creature id
             if (key == LookFocus.NOTHING) key--;
             if (key != blockKey) {

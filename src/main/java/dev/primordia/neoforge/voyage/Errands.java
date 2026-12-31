@@ -11,6 +11,7 @@ import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
+import dev.primordia.core.voyage.EmpireJob;
 import dev.primordia.core.voyage.Spice;
 import dev.primordia.core.voyage.SpiceRules;
 import dev.primordia.core.voyage.VoidRules;
@@ -75,7 +76,8 @@ public final class Errands {
                 Codec.STRING.fieldOf("Spice").forGetter(Errand::spice),
                 Codec.INT.fieldOf("Lots").forGetter(Errand::lots),
                 Codec.LONG.fieldOf("Leaves").forGetter(Errand::leaves),
-                WorldCodecs.flag("Trouble").forGetter(Errand::trouble)
+                WorldCodecs.flag("Trouble").forGetter(Errand::trouble),
+                WorldCodecs.unless(Codec.LONG, "Waited", 0L).forGetter(Errand::waited)
         ).apply(i, Errand::new));
         private static final Codec<ErrandBook.Landed> LANDED = RecordCodecBuilder.create(i -> i.group(
                 Codec.INT.fieldOf("Star").forGetter(ErrandBook.Landed::star),
@@ -118,6 +120,8 @@ public final class Errands {
         int beaten;
         /** Seconds with no pilot near while it is in trouble. */
         int alone;
+        /** The pilot it called from another star, if it did: it holds out longer for them. */
+        @Nullable UUID called;
     }
 
     /** The star a pilot is at, and whether a ship has called them there. */
@@ -126,7 +130,17 @@ public final class Errands {
     private static final ServerScoped<Map<Long, Live>> lives = ServerScoped.of(HashMap::new); // memory-only: the trip is saved, its ship comes again
     private static final ServerScoped<Map<UUID, Visit>> visits = ServerScoped.perPlayer(HashMap::new); // memory-only: a visit ends when you leave
 
+    /** The last day each player was called from another star. */
+    private static final ServerScoped<Map<UUID, Long>> calledOn = ServerScoped.of(HashMap::new); // memory-only: a restart may bring one more call that day
+    /** Which ships each player lets call them: their own game's setting. */
+    private static final ServerScoped<Map<UUID, ErrandRules.Radio>> radios = ServerScoped.perPlayer(HashMap::new); // memory-only: their game sends it when they join
+
+    static void radio(ServerPlayer p, ErrandRules.Radio r) {
+        radios.get().put(p.getUUID(), r);
+    }
+
     static void register() {
+        Jobs.source(Errands::asks);
         // Tests share one world: there trips are made by hand (forTests), so no test meets another's ships.
         WorldClock.every(20, server -> { if (!SharedTestWorld.is(server)) second(server); });
         WorldClock.everyPlayer(20, p -> { if (!SharedTestWorld.is(p.server)) second(p); });
@@ -144,10 +158,17 @@ public final class Errands {
         if (server.getPlayerList().getPlayers().isEmpty()) return;
         Data d = Data.get(server);
         Set<Long> held = new HashSet<>();
+        Set<Long> flown = Escorts.trips(server), promised = promises(server);
+        held.addAll(flown);
+        for (Errand e : d.get().out()) if (promised.contains(e.id()) && e.waited() < ErrandRules.WAITS) held.add(e.id());
         lives.get().forEach((id, v) -> { if (v.trouble || v.ship != null && (v.ship.adrift() || v.ship.boarded())) held.add(id); });
-        d.update(b -> b.pass(20, held));
+        d.update(b -> {
+            ErrandBook now = b.pass(20, held);
+            for (long id : promised) if (!flown.contains(id)) now = now.change(id, e -> e.waiting(20));
+            return now;
+        });
         if (d.get().clock() % ErrandRules.LOOK < 20) look(server);
-        for (Errand e : d.get().out()) step(server, e);
+        for (Errand e : d.get().out()) if (!flown.contains(e.id())) step(server, e);
         lives.get().keySet().removeIf(id -> d.get().errand(id).isEmpty());
     }
 
@@ -161,7 +182,9 @@ public final class Errands {
         ErrandBook b = book(p.server);
         // A ship calls once a visit, and one that will need help comes before one that only passes.
         boolean needed = b.out().stream().anyMatch(e -> e.trouble() && ErrandRules.leg(e, b.clock()).filter(l -> l.star() == here.address() && l.along() <= ErrandRules.TROUBLE_TO).isPresent());
+        Set<Long> flown = Escorts.trips(p.server);
         for (Errand e : b.out()) {
+            if (flown.contains(e.id())) continue;
             Vec3 at = place(p.server, e, b.clock()).filter(q -> q.star == here.address()).map(Place::at).orElse(null);
             if (at == null || at.distanceTo(p.position()) > EmpireFleets.NEAR) continue;
             Live v = lives.get().computeIfAbsent(e.id(), k -> new Live());
@@ -175,6 +198,7 @@ public final class Errands {
         Data d = Data.get(server);
         for (ErrandBook.Short s : d.get().shorts())
             if (s.on() && Spice.byId(s.spice()).filter(x -> plenty(server, s.star(), x)).isPresent()) d.update(b -> b.filled(s.star(), s.spice()));
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (server.overworld().getRandom().nextInt(ErrandRules.CALLS) == 0) distress(p, Jumps.reach(p));
         Set<Integer> here = new HashSet<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) here.add(Galaxies.at(p).address());
         ErrandRules.next(d.get(), stops(server, here), here, EmpireLand.REACH, (a, b) -> Empires.between(server, a, b) != Stance.WAR,
@@ -276,7 +300,8 @@ public final class Errands {
         List<Integer> out = new ArrayList<>();
         if (here == null) return out;
         ErrandBook b = book(p.server);
-        for (Errand e : b.out()) place(p.server, e, b.clock()).filter(q -> q.star == here.address()).ifPresent(q -> {
+        Set<Long> flown = Escorts.trips(p.server);
+        for (Errand e : b.out()) if (!flown.contains(e.id())) place(p.server, e, b.clock()).filter(q -> q.star == here.address()).ifPresent(q -> {
             Live v = lives.get().get(e.id());
             out.addAll(List.of((int) q.at.x, (int) q.at.y, (int) q.at.z, v != null && v.trouble ? 3 : 2));
         });
@@ -292,7 +317,7 @@ public final class Errands {
         CorsairEntity c = empire == null ? null : Voids.EMPIRE_SHIP.get().create(level);
         int about = level.getEntitiesOfClass(CorsairEntity.class, new AABB(at, at).inflate(EmpireFleets.FAR), Entity::isAlive).size();
         if (c == null || FleetRules.room(1, about) == 0) return null;
-        c.step = RankScale.step(Deeds.rankAround(met));
+        c.step = Voids.strength(level, at, e.empire());
         c.flyFor(e.empire(), empire, ShipKind.MERCHANT, CorsairEntity.Duty.TRADE, Voids.random(level));
         load(c, e);
         c.moveTo(at.x, at.y, at.z, 0, 0);
@@ -396,8 +421,7 @@ public final class Errands {
         UUID town = Voyage.town(p).map(Town::id).orElse(null);
         ShipEntity ship = Jumps.piloting(p).orElse(null);
         if (here == null || town == null || ship == null || v != null && v.star == here.address() && v.called) return false;
-        if (ship.crippled() || EmpireFleets.hostile(p.server, town, e.empire()) || !p.serverLevel().getEntitiesOfClass(CorsairEntity.class,
-                ship.getBoundingBox().inflate(EmpireFleets.NEAR), c -> c.isAlive() && c.hostileTo(p)).isEmpty()) return false;
+        if (!answers(p, ship, town, e, key.endsWith("trouble"))) return false;
         visits.get().put(p.getUUID(), new Visit(here.address(), true));
         Vec3 at = place(p.server, e, book(p.server).clock()).map(Place::at).orElse(p.position());
         String name = Empires.get(e.empire()).map(Empire::name).orElse("");
@@ -405,6 +429,19 @@ public final class Errands {
         if (key.endsWith("trouble")) Notify.chat(p, Notify.Tone.DANGER, key, name, (int) (at.distanceTo(p.position()) / 10) * 10);
         else Notify.chat(p, Notify.Tone.NOTE, key, name, star(p.server, e.to()), press);
         return true;
+    }
+
+    /** Whether a pilot would hear a ship now: not in a fight, nor from an empire that is after them, nor one their radio keeps out. */
+    private static boolean answers(ServerPlayer p, ShipEntity ship, UUID town, Errand e, boolean trouble) {
+        boolean ally = Empires.relation(p.server, town, e.empire()).stance() == Stance.ALLIED;
+        return radios.get().getOrDefault(p.getUUID(), ErrandRules.Radio.ALL).hears(trouble, ally, has(p.server, town, e))
+                && !ship.crippled() && !EmpireFleets.hostile(p.server, town, e.empire()) && p.serverLevel().getEntitiesOfClass(CorsairEntity.class,
+                ship.getBoundingBox().inflate(EmpireFleets.NEAR), c -> c.isAlive() && c.hostileTo(p)).isEmpty();
+    }
+
+    /** How many raiders come for a ship a pilot is with: one for a new captain, two once they are known for something. */
+    static int raiders(ServerPlayer p) {
+        return RankScale.step(Deeds.rankAround(p)) == 0 ? 1 : 2;
     }
 
     /** Raiders are after it: they are there once a pilot is, and it is over when they are beaten, or it is, or nobody comes. */
@@ -426,7 +463,9 @@ public final class Errands {
             }
         }
         if (near.isEmpty()) {
-            if (++v.alone < ErrandRules.HOLDS_OUT) return;
+            if (++v.alone < (v.called == null ? ErrandRules.HOLDS_OUT : ErrandRules.CALLED_HOLDS_OUT)) return;
+            ServerPlayer called = v.called == null ? null : server.getPlayerList().getPlayer(v.called);
+            if (called != null) Notify.chat(called, Notify.Tone.NOTE, ErrandRules.getsAway(e) ? "voyage.errand.called_away" : "voyage.errand.called_lost", star(server, at.star));
             v.raiders.forEach(Entity::discard);
             if (ErrandRules.getsAway(e)) calm(server, e, v);
             else {
@@ -438,8 +477,7 @@ public final class Errands {
         v.alone = 0;
         if (!v.met && v.ship != null) {
             v.met = true;
-            // One comes for a pilot's first trips, two once they are known for something.
-List<CorsairEntity> pack = Voids.corsairs(near.get(0), RankScale.step(Deeds.rankAround(near.get(0))) == 0 ? 1 : 2, false, v.ship);
+            List<CorsairEntity> pack = Voids.corsairs(near.get(0), raiders(near.get(0)), false, v.ship);
             // They are after the ship, not whoever came: they start round it, within reach of it.
             double first = v.ship.getRandom().nextDouble() * Math.PI * 2;
             for (int i = 0; i < pack.size(); i++) {
@@ -466,6 +504,7 @@ List<CorsairEntity> pack = Voids.corsairs(near.get(0), RankScale.step(Deeds.rank
         for (ServerPlayer p : near) {
             UUID town = Voyage.town(p).map(Town::id).orElse(null);
             if (town == null) continue;
+            Jobs.change(server, town, e.empire(), j -> j.kind() == EmpireJob.Kind.DISTRESS && ErrandRules.trip(j.target()).filter(id -> id == e.id()).isPresent(), j -> j.counted(1));
             EmpireHails.meet(p, town, e.empire(), empire, EmpireDeeds.SPOKE);
             int felt = towns.add(town) ? Standing.feel(server, town, e.empire(), EmpireDeeds.SHIP_HELPED, 1, p).delta() : 0;
             ShipEntity hold = Cargo.shipOf(p).orElse(null);
@@ -478,6 +517,144 @@ List<CorsairEntity> pack = Voids.corsairs(near.get(0), RankScale.step(Deeds.rank
             } else Notify.news(p, Notify.Tone.NEWS, "voyage.errand.saved", empire.name(), felt);
             first = false;
         }
+    }
+
+    // ---- jobs about them --------------------------------------------------------------------------------------
+
+    /** A trip's job for a town: to see it in, or to come to its help. */
+    private static EmpireJob job(EmpireJob.Kind kind, Errand e, int star) {
+        return new EmpireJob(kind, ErrandRules.target(star, e.id()), 1, kind == EmpireJob.Kind.DISTRESS ? ErrandRules.RESCUE_PAY : ErrandRules.ESCORT_PAY, ErrandRules.JOB_STANDING);
+    }
+
+    private static String why(MinecraftServer server, EmpireJob.Kind kind, Errand e, int star) {
+        return Notify.text(kind == EmpireJob.Kind.DISTRESS ? "voyage.errand.why_distress" : "voyage.errand.why_escort", spice(e), star(server, e.to()), star(server, star)).getString();
+    }
+
+    /** What an empire asks of a town about its freighters now: help for one in trouble, else company for one that is setting out. */
+    private static List<EmpireJob> asks(MinecraftServer server, UUID town, String empire) {
+        List<EmpireJob> out = new ArrayList<>();
+        ErrandBook b = book(server);
+        Set<Long> promised = promises(server), flown = Escorts.trips(server);
+        boolean waits = false;
+        for (Errand e : b.out()) {
+            if (!e.empire().equals(empire) || flown.contains(e.id())) continue;
+            Place at = place(server, e, b.clock()).orElse(null);
+            if (at != null && troubled(e)) out.add(0, job(EmpireJob.Kind.DISTRESS, e, at.star).withChain("", why(server, EmpireJob.Kind.DISTRESS, e, at.star)));
+            waits |= promised.contains(e.id()); // one of theirs waits at a time, so the rest keep flying
+        }
+        if (!waits) b.out().stream().filter(e -> e.empire().equals(empire) && free(server, e)).findFirst()
+                .ifPresent(e -> out.add(job(EmpireJob.Kind.ESCORT, e, e.to()).withChain("", why(server, EmpireJob.Kind.ESCORT, e, e.from()))));
+        return out;
+    }
+
+    /** Whether a trip can be promised an escort: on its way out, whole, with something aboard, and with nobody yet. */
+    private static boolean free(MinecraftServer server, Errand e) {
+        return ErrandRules.joinable(e, book(server).clock()) && e.lots() > 0 && !troubled(e) && !Escorts.trips(server).contains(e.id()) && !promises(server).contains(e.id());
+    }
+
+    /** Whether a freighter that is hailed would take this town's pilot along. */
+    static boolean wantsEscort(MinecraftServer server, Errand e) {
+        return free(server, e);
+    }
+
+    /** A pilot offers a freighter company: its empire opens the job, and it flies with them from here. */
+    static boolean escort(ServerPlayer p, UUID town, Errand e) {
+        return free(p.server, e) && Jobs.offer(p.server, town, e.empire(), job(EmpireJob.Kind.ESCORT, e, e.to()), why(p.server, EmpireJob.Kind.ESCORT, e, e.from()));
+    }
+
+    /** Whether a town has a job open about a trip. */
+    private static boolean has(MinecraftServer server, UUID town, Errand e) {
+        EmpireRealms.Board b = EmpireRealms.Data.get(server).boards.get(Empires.key(town, e.empire()));
+        return b != null && b.open.stream().anyMatch(j -> j.done() < j.need() && ErrandRules.trip(j.target()).filter(id -> id == e.id()).isPresent());
+    }
+
+    /** The trips some town has promised to see in. A job about one that is over, gone or safe is taken back, and nobody minds. */
+    private static Set<Long> promises(MinecraftServer server) {
+        ErrandBook b = book(server);
+        Set<Long> out = new HashSet<>(), flown = Escorts.trips(server);
+        record Over(UUID town, String empire, EmpireJob job) {}
+        List<Over> over = new ArrayList<>();
+        EmpireRealms.Data.get(server).boards.forEach((k, board) -> {
+            for (EmpireJob j : board.open) {
+                Long id = j.done() >= j.need() ? null : ErrandRules.trip(j.target()).orElse(null);
+                if (id == null) continue;
+                int cut = k.indexOf('|');
+                UUID town = UUID.fromString(k.substring(0, cut));
+                Errand e = b.errand(id).orElse(null);
+                boolean on = e != null && (j.kind() == EmpireJob.Kind.DISTRESS ? troubled(e) : flown.contains(id) || ErrandRules.joinable(e, b.clock()));
+                if (!on) over.add(new Over(town, k.substring(cut + 1), j));
+                else if (j.kind() == EmpireJob.Kind.ESCORT) {
+                    out.add(id);
+                    Talks.tell(server, town, e.from()); // where to meet it is on their map
+                    Talks.tell(server, town, e.to());
+                }
+            }
+        });
+        over.forEach(o -> Jobs.over(server, o.town, o.empire, o.job));
+        return out;
+    }
+
+    /** Where an escort's freighter sets out from, for the job's line. */
+    static Optional<Star> from(MinecraftServer server, EmpireJob j) {
+        return ErrandRules.trip(j.target()).flatMap(id -> book(server).errand(id)).flatMap(e -> Galaxies.galaxy(server).star(e.from()));
+    }
+
+    /** Where a pilot who is near enough meets a freighter that may fly with them. */
+    static Optional<Vec3> joins(ServerPlayer p, Errand e) {
+        if (!ErrandRules.joinable(e, book(p.server).clock()) || troubled(e)) return Optional.empty();
+        Live v = lives.get().get(e.id());
+        if (v != null && v.ship != null && (v.ship.adrift() || v.ship.boarded() || v.ship.leaving())) return Optional.empty();
+        return place(p.server, e, book(p.server).clock()).map(Place::at).filter(at -> Deep.systemOf(p).filter(s -> s.address() == e.from()).isPresent()
+                && at.distanceTo(p.position()) <= ErrandRules.HAIL).map(at -> v != null && v.ship != null ? v.ship.position() : at);
+    }
+
+    /** It flies with a pilot from here: its own ship makes room for the one beside them. */
+    static void handOver(MinecraftServer server, long id) {
+        Live v = lives.get().remove(id);
+        if (v != null && v.ship != null) v.ship.discard();
+    }
+
+    /** Seen in by a pilot: its load lands at once. */
+    static void seenIn(MinecraftServer server, long id) {
+        book(server).errand(id).ifPresent(e -> land(server, e));
+    }
+
+    /** Its pilot left it: it goes on alone from where it was, and raiders who have had their try don't come again. */
+    static void goesOn(MinecraftServer server, long id, boolean attacked) {
+        if (attacked) Data.get(server).update(b -> b.change(id, Errand::calm));
+    }
+
+    /** It was brought down beside its pilot. */
+    static void sunk(MinecraftServer server, long id) {
+        book(server).errand(id).ifPresent(e -> lost(server, e, null));
+    }
+
+    /** A freighter one jump from a pilot calls for help: once a day, never in a fight. Whether one did. */
+    private static boolean distress(ServerPlayer p, double reach) {
+        MinecraftServer server = p.server;
+        Star here = Deep.systemOf(p).orElse(null);
+        Town town = Voyage.town(p).orElse(null);
+        ShipEntity ship = Jumps.piloting(p).orElse(null);
+        long today = WorldClock.day(server);
+        if (here == null || town == null || ship == null || calledOn.get().getOrDefault(p.getUUID(), -1L) == today || server.getWorldData().getDifficulty() == Difficulty.PEACEFUL) return false;
+        Data d = Data.get(server);
+        long clock = d.get().clock();
+        for (Errand e : d.get().out()) {
+            Place at = place(server, e, clock).orElse(null);
+            Star there = at == null ? null : Galaxies.galaxy(server).star(at.star).orElse(null);
+            if (there == null || at.star == here.address() || here.distance(there) > reach || troubled(e) || Escorts.trips(server).contains(e.id())) continue;
+            if (lives.get().containsKey(e.id()) || !pilots(server, at.star).isEmpty() || !answers(p, ship, town.id(), e, true)) continue;
+            calledOn.get().put(p.getUUID(), today);
+            Live v = new Live();
+            v.trouble = true;
+            v.called = p.getUUID();
+            lives.get().put(e.id(), v);
+            Talks.tell(server, town.id(), at.star);
+            boolean job = Jobs.offer(server, town.id(), e.empire(), job(EmpireJob.Kind.DISTRESS, e, at.star), why(server, EmpireJob.Kind.DISTRESS, e, at.star));
+            Notify.chat(p, Notify.Tone.DANGER, job ? "voyage.errand.distress_job" : "voyage.errand.distress", Empires.get(e.empire()).map(Empire::name).orElse(""), there.name(), ErrandRules.CALLED_HOLDS_OUT / 60);
+            return true;
+        }
+        return false;
     }
 
     // ---- prices -----------------------------------------------------------------------------------------------
@@ -514,6 +691,7 @@ List<CorsairEntity> pack = Voids.corsairs(near.get(0), RankScale.step(Deeds.rank
         });
         lives.get().clear();
         visits.get().clear();
+        calledOn.get().clear();
         Data.get(server).update(old -> b);
     }
 
@@ -529,6 +707,14 @@ List<CorsairEntity> pack = Voids.corsairs(near.get(0), RankScale.step(Deeds.rank
 
     public static void forTestsLook(MinecraftServer server) {
         look(server);
+    }
+
+    public static boolean forTestsDistress(ServerPlayer p, double reach) {
+        return distress(p, reach);
+    }
+
+    public static void forTestsRadio(ServerPlayer p, ErrandRules.Radio r) {
+        radio(p, r);
     }
 
     /** Where a trip is now. */
