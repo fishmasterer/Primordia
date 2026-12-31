@@ -237,7 +237,7 @@ def phantom_wings():
     for o, w in ((-1.8, 3), (1.6, 2)): fw.run(s, "wing_fore", (elbow[0] + ox * o, elbow[1] + oz * o), (wrist[0] + ox * o * 0.7, wrist[1] + oz * o * 0.7), w, w, mat=bony, y=0.5)
     s.box("wing_hand", (wrist[0] - 2, -2, wrist[1] - 2), (4, 4, 4), mat=bony); fw.run(s, "wing_hand", wrist, tip, 3, 3, mat=bony)
     fw.claw(s, "wing_hand", (wrist[0] + 1, wrist[1] - 1), 62, 7, 2)
-    fine_part(s, "WING", 1.05, 0.62, 40, True, view="top", min_w=256)
+    fine_part(s, "WING", 0.8, 0.62, 40, True, view="top", min_w=256)
 
 
 ALL = [wither_heads, blaze_rods, mooshroom_caps, guardian_spikes, creeper_fuse, bee_stinger, fox_brush, phantom_wings]
