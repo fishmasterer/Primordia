@@ -143,6 +143,16 @@ def drift_plant():
         "b": "6FB7C4", "B": "FFFFFF", "u": "CDEFF4"})
 
 
+def giant_bone():
+    """A giant's knuckle, bound with a red cord: the end of a bone too big for the picture."""
+    return grid([
+        "................", ".....oo...ooo...", "....ohlo.ohhlo..", "....olllollllmo.",
+        "....olllllllmso.", "....omllllllmo..", ".....omlllllmoo.", "....RRmllllllmso",
+        "...RrrRmlllllmso", "..oRrrrRmmmmsoo.", ".ohlRrrrRsooo...", "ohllmRrrR.......",
+        "ollmmsRRo.......", "olmmso..........", ".osso...........", "..oo............"],
+        pal(BONE, R="973325", r="DB6A44"))
+
+
 def genetic_sample():
     # A corked glass vial of glowing DNA fluid with a twist of helix inside.
     return grid([
@@ -417,7 +427,7 @@ def grub():
 def main():
     items = {
         "shell_meat": shell_meat, "grubs": grubs,
-        "bone_whistle": bone_whistle, "building_plans": building_plans, "drift_meat": drift_meat,
+        "bone_whistle": bone_whistle, "giant_bone": giant_bone, "building_plans": building_plans, "drift_meat": drift_meat,
         "drift_plant": drift_plant, "genetic_sample": genetic_sample,
         "species_card": species_card, "journal": journal,
     }

@@ -88,6 +88,15 @@ final class EarlyTests {
                 CivTests.friends(p, 3);
                 return TestTools.boss(p, "giant");
             });
+            case "giant_bone" -> then(nest(p), () -> {
+                EvolutionData d = Evolution.get(p);
+                for (String part : PartDataLoader.INSTANCE.all().keySet()) d = d.unlock(part);
+                Evolution.set(p, d.addDna(1000));
+                give(p, dev.primordia.neoforge.weapon.GiantBones.ITEM.get(), 2);
+                give(p, net.minecraft.world.item.Items.BONE, 16);
+                give(p, net.minecraft.world.item.Items.CHARCOAL, 4);
+                return "Every part is unlocked, a Nest is beside you, and you carry two giant's bones";
+            });
             case "low_finds" -> then(creature(p, 0), () -> find(p, "crystal_chamber"));
             case "low_tribes" -> then(creature(p, 3), () -> low(p, "sea"));
             case "sea_home" -> then(creature(p, 3), () -> {

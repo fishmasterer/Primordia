@@ -61,6 +61,7 @@ public final class TribeGiantGameTests {
         g.hurt(f.level().damageSources().mobAttack(f.kin().get(0)), 1000);
         helper.assertTrue(g.isDeadOrDying(), "It is down");
         helper.assertTrue(Evolution.get(f.chief()).dna() - dna >= GiantRules.DNA, "Its hunter is paid, whoever struck last: " + (Evolution.get(f.chief()).dna() - dna));
+        helper.assertTrue(f.chief().getInventory().countItem(dev.primordia.neoforge.weapon.GiantBones.ITEM.get()) == 1, "with one of its bones");
         int cap = Tribes.foodCap(server, now(f));
         helper.assertTrue(now(f).food() == cap, "The store is full: " + now(f).food() + " of " + cap);
         TribeWorkData work = TribeWorkData.get(server);

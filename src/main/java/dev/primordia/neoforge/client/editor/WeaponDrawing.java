@@ -97,6 +97,7 @@ public final class WeaponDrawing {
     private static String tr(String key, Object... args) { return Tidepool.tr("shape." + key, args); }
 
     public static String title(Design d) {
+        if (d.blade().giant()) return tr("piece." + d.blade().id());
         return tr("name", tr("material." + Material.of(d.topTier()).name().toLowerCase(Locale.ROOT)), tr("piece." + d.blade().id()).toLowerCase(Locale.ROOT));
     }
 

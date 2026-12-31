@@ -2,7 +2,9 @@ package dev.primordia.core.weapon;
 
 /** What the pieces of a tier are made of. */
 public enum Material {
-    BONE("Bone"), IRON("Iron"), DIAMOND("Diamond"), SCRAP("Netherite");
+    BONE("Bone"), IRON("Iron"), DIAMOND("Diamond"), SCRAP("Netherite"),
+    /** What a felled giant leaves each of its hunters: the only blade of no tier ({@link Piece#giant}). */
+    GIANT("Giant's bone");
 
     public final String title;
 

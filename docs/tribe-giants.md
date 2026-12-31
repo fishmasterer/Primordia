@@ -31,3 +31,5 @@ Charmed, it follows whoever played last. Within 20 blocks of the Totem it settle
 is there turns back at once, and pays nothing. In the morning it walks off, and is wild again 64 blocks away or after two minutes.
 It never fights for the tribe and is never kept. A blow from the tribe's own side makes it wild on the spot; anyone else who strikes it
 has it after them. Giants of the sea and of the caves, and one asleep by its bone heap, can't be led home.
+
+Its bone, for a blade or for one of the kin, is in `docs/giant-bone.md`.

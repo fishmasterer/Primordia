@@ -2,7 +2,7 @@
 
 Weapons for a creature's arms, mouth, tail and the part it shoots from, made the way Bannerlord's smithy makes them: four pieces, each with a tier and a size, learned by taking
 other weapons apart. Design and numbers: https://claude.ai/artifact/9KcC42x6gFDszDSf3a1a7r. Built so far: step 1, claws in Tribe, step 2, championships (`docs/championships.md`), and
-of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails, jaws and shooters. Cities order weapons and troops learn from them. Horns are still to come.
+of step 3 (Civilization) tiers III and IV and the rule for what a battle leaves, and tails, jaws and shooters. Cities order weapons and troops learn from them. Horns are still to come. A giant's bone makes a rare blade of each family: `docs/giant-bone.md`.
 
 ## The rules (`core/weapon`, no Minecraft)
 

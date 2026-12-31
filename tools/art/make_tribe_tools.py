@@ -41,6 +41,15 @@ def sheet():
     im.save(os.path.join(ASSETS, "textures", "item", "tribe_tools.png"))
 
 
+def pale(name):
+    """The flat picture of a giant weapon: the plain one's, all of bone."""
+    im = Image.open(os.path.join(ASSETS, "textures", "item", name.replace("giant_", "tribe_") + ".png")).convert("RGBA")
+    ramp = [tuple(int(c[k:k + 2], 16) for k in (0, 2, 4)) for c in RAMPS["bone"][::-1]]
+    seen = sorted({sum(p[:3]) for p in im.getdata() if p[3]})
+    im.putdata([(*ramp[min(3, seen.index(sum(p[:3])) * 4 // len(seen))], 255) if p[3] else (0, 0, 0, 0) for p in im.getdata()])
+    im.save(os.path.join(ASSETS, "textures", "item", name + ".png"))
+
+
 def el(at, size, m, rot=None):
     """rot: (axis, degrees, origin)"""
     i = ORDER.index(m); u0, v0 = i % 4 * 4, i // 4 * 4
@@ -96,10 +105,29 @@ TOOLS = {
 }
 
 
+# The same three with a giant's bone for a head: only a tribe's champion carries one (docs/giant-bone.md).
+B = "bone"
+GIANT = {
+ # a leg bone, its joint for a head
+ "club": shaft(-2,10,B,1.9)+[wrap(-1,4.4,"hide",2.5),wrap(8.2,1.6,"cord",3.2),wrap(9.8,1.2,"red",3.4),
+   el((6,10.6,6),(4,3,4),B),el((2.6,13,5),(5.6,5.6,6),B),el((8,13,5),(5.4,5.2,6),B),el((3.4,18.2,5.8),(3.8,1.3,4.4),B),el((9,17.9,5.8),(3.6,1.2,4.4),B),
+   el((2,14.2,6),(.8,3,4),B),el((13.2,14.2,6),(.8,2.8,4),B),el((7.5,14,4.9),(.9,3.6,.3),"dark"),el((7.5,14,10.85),(.9,3.6,.3),"dark"),el((6.8,-3.4,6.8),(2.4,1.6,2.4),B)],
+ # a shoulder blade on a leg bone, teeth set in its edge
+ "axe": shaft(-2,16,B,1.8)+[wrap(-1,3.6,"hide",2.4),wrap(9.6,5,"cord",2.8),el((6.8,-3.2,6.8),(2.4,1.4,2.4),B),el((6.2,15.6,6.6),(3.6,2,2.8),B),
+   el((3.6,9.4,7),(3.6,5.6,2),B),el((.6,7.6,7.2),(3.2,9.2,1.6),B),el((-1.6,6.2,7.4),(2.4,12,1.2),B),el((1,11.8,6.9),(5.4,1.2,2.2),B)]
+   +[el((-3,y,7.55),(1.6,1.7,.9),"flint") for y in (6.8,9.2,11.6,14,16.2)]+[el((9.4,10.8,7),(2.6,2.6,2),B)]+tassel(9.6,"red"),
+ # a long rib with a giant's tusk for a point
+ "war_spear": shaft(-8,17,B,1.7)+[wrap(3,3.4,"red",2.3),wrap(14.6,4,"cord",2.8),
+   el((5.9,18,6.7),(4.2,3.2,2.6),B),el((6.5,21,6.9),(3.4,2.8,2.2),B),el((7.4,23.6,7.1),(2.7,2.6,1.8),B),el((8.5,26,7.3),(2,2.4,1.4),B),el((9.7,28.2,7.5),(1.3,2,1),B),
+   el((3.8,16.6,7.4),(1.3,4,1.2),B,("z",22.5,(4.4,16.6,8))),el((10.9,16.6,7.4),(1.3,4,1.2),B,("z",-22.5,(11.5,16.6,8)))]+tassel(14.6,"red")+tassel(12.6,"teal"),
+}
+
+
 def main():
     sheet()
-    for name, els in TOOLS.items():
-        flat = f"primordia:item/tribe_{name}"
+    for name, els in [("tribe_" + k, v) for k, v in TOOLS.items()] + [("giant_" + k, v) for k, v in GIANT.items()]:
+        if name.startswith("giant_"): pale(name)
+        flat = f"primordia:item/{name}"
         d = os.path.join(ASSETS, "models", "item")
         solid = {"gui_light": "side", "textures": {"all": "primordia:item/tribe_tools", "particle": "primordia:item/tribe_tools"}, "elements": els}
         held = {"thirdperson_righthand": {"rotation": [0, -90, 10], "translation": [0, 3, 0.5], "scale": [0.95, 0.95, 0.95]}, "thirdperson_lefthand": {"rotation": [0, 90, -10], "translation": [0, 3, 0.5], "scale": [0.95, 0.95, 0.95]},
@@ -107,7 +135,7 @@ def main():
                 "ground": {"translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]}, "fixed": {"rotation": [0, 180, 45], "scale": [0.75, 0.75, 0.75]}, "head": {"translation": [0, 8, 0]}}
         out = {"loader": "neoforge:separate_transforms", "gui_light": "front", "textures": {"particle": "primordia:item/tribe_tools"}, "base": {**solid, "display": held},
                "perspectives": {"gui": {"parent": "minecraft:item/generated", "textures": {"layer0": flat}}}, "display": held}
-        json.dump(out, open(os.path.join(d, f"tribe_{name}.json"), "w"), indent=1)
+        json.dump(out, open(os.path.join(d, f"{name}.json"), "w"), indent=1)
 
 
 if __name__ == "__main__":
