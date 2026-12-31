@@ -36,7 +36,7 @@ Under the tests. Press a button and it happens to you. If it needs a Nest, a tri
 |---|---|
 | Jump to a stage | The Tide Pool, Creature, Nest, Tribe, Town or Space stage, set up to play, from where you are or as a new player. Evolution level 1 to 5. A Nest at level 1 to 5 with food, beds and creatures, and its food. What element your species is born to, breath and wet. Starting over |
 | Bosses and raids | A fight with any of the twelve apexes in its own arena ([below](#fights-in-the-apexes-arenas)), every boss, every raid, Corsairs, war with any empire, an empire's ship at your side |
-| Go somewhere | Your town, your ship, the nearest cities, your War Banner, the valley the world began in, every story planet, generated planets and stars near you, space events |
+| Go somewhere | Your town, your ship, the nearest cities, your War Banner, the valley the world began in, the nearest empire's headquarters that is a station and that is a city (at the helm of your ship, liked by that empire), every story planet, generated planets and stars near you, space events |
 | Change your town | Its size, full stores, newcomers arriving, how cities see you and how they feel |
 | Give me things | DNA, parts, money, companions, town goods, ship fuel and drives, spice, Voyage ranks and badges, any item |
 | Time and weather | 5 or 20 days, weather, the climate of the planet you are on |

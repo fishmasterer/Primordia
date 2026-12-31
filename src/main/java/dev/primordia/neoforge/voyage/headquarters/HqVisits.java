@@ -218,6 +218,20 @@ public final class HqVisits {
         return Stations.comes(server, star, empire) || Capitals.comes(server, star, empire);
     }
 
+    /** What there is of an empire's headquarters at its home star for a guest to find: a station or a city, also one a town has taken. */
+    public static Optional<HqKind.Form> form(MinecraftServer server, int star, String empire) {
+        if (Stations.comes(server, star, empire)) return Optional.of(HqKind.Form.STATION);
+        if (Capitals.comes(server, star, empire)) return Optional.of(HqKind.Form.CITY);
+        if (dev.primordia.neoforge.voyage.Homes.conqueror(server, empire).isEmpty()) return Optional.empty();
+        return HeadquartersData.get(server).capital(world(server, star)).filter(c -> c.grown() && c.empire().equals(empire)).map(c -> HqKind.Form.CITY);
+    }
+
+    /** The id of the world an empire's headquarters is on, or beside; empty at a star that has none. */
+    public static String world(MinecraftServer server, int star) {
+        return dev.primordia.neoforge.voyage.Galaxies.galaxy(server).star(star).filter(s -> dev.primordia.core.galaxy.EmpireLand.raisedPlanet(s) >= 0)
+                .map(s -> dev.primordia.core.galaxy.StarPlanets.id(star, dev.primordia.core.galaxy.EmpireLand.raisedPlanet(s)).dimension()).orElse("");
+    }
+
     // ---- for tests --------------------------------------------------------------------------------------------
 
     public static void forTestsWalk(ServerPlayer p) {

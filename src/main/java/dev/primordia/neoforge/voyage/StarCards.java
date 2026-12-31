@@ -3,8 +3,11 @@ package dev.primordia.neoforge.voyage;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.EmpireGen;
+import dev.primordia.core.galaxy.EmpireLand;
+import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.voyage.StarBars;
 import dev.primordia.core.voyage.ship.CrewWork;
+import dev.primordia.neoforge.voyage.headquarters.HqVisits;
 import dev.primordia.neoforge.voyage.people.PeopleStars;
 import dev.primordia.neoforge.voyage.people.PlanetPeoples;
 import dev.primordia.neoforge.voyage.people.PlanetPeoplesData;
@@ -27,7 +30,7 @@ import java.util.UUID;
 public final class StarCards {
     private StarCards() {}
 
-    /** The bars with an empire the town has met. Trade is -1 without a pact, and Home while its star isn't on the map. */
+    /** The bars with an empire the town has met, and its headquarters. Trade is -1 without a pact, and Home while its star isn't on the map. */
     static void empire(MinecraftServer server, Map<Integer, Charting.State> known, UUID town, String id, CompoundTag e) {
         boolean pact = EmpireHails.pact(server, town, id);
         e.putInt("Trade", pact ? EmpireDeals.bar(server, town, id) : -1);
@@ -46,6 +49,13 @@ public final class StarCards {
         });
         EmpireGen.Realm r = EmpireRealms.realms(server).get(id);
         e.putInt("Home", r == null || !known.containsKey(r.home()) ? -1 : r.home());
+        if (e.getInt("Home") < 0) return;
+        HqVisits.form(server, r.home(), id).ifPresent(form -> {
+            e.putString("Hq", form.name().toLowerCase(java.util.Locale.ROOT));
+            // A star nobody has been to has no name on the map, and its worlds are named after it.
+            if (known.get(r.home()) == Charting.State.CHARTED) Galaxies.galaxy(server).star(r.home()).filter(s -> EmpireLand.raisedPlanet(s) >= 0)
+                    .ifPresent(s -> e.putString("HqAt", StarPlanets.name(s, EmpireLand.raisedPlanet(s))));
+        });
     }
 
     /** The rest: ships, cities beaten by star, and peoples won by star. */

@@ -161,6 +161,11 @@ public final class Jumps {
      * the ship, free, wherever it leads.
      */
     public static boolean jump(ServerPlayer p, String target, boolean viaFold) {
+        return jump(p, target, viaFold, null);
+    }
+
+    /** As above, arriving over a place of the planet's instead of its landing zone, unless that is null. */
+    static boolean jump(ServerPlayer p, String target, boolean viaFold, @javax.annotation.Nullable BlockPos over) {
         Optional<ShipEntity> found = piloting(p);
         // From the Deep home is always open: there is no altitude there to ask for.
         if (PlanetRules.HOME.equals(target) && found.isPresent() && Deep.is(p.level())) return Deep.homeward(p, found.get());
@@ -207,12 +212,12 @@ public final class Jumps {
             ground = pad;
         } else {
             // A town with an outpost here arrives over it (the colony is its fast travel point); others over the landing zone.
-            Optional<BlockPos> outpost = Outposts.padOf(p, to);
+            Optional<BlockPos> outpost = over != null ? Optional.empty() : Outposts.padOf(p, to);
             if (outpost.isPresent()) {
                 ground = outpost.get();
                 atOutpost = true;
             } else {
-                List<Integer> zone = planet.zones().isEmpty() ? List.of(0, 0) : planet.zones().get(0);
+                List<Integer> zone = over != null ? List.of(over.getX(), over.getZ()) : planet.zones().isEmpty() ? List.of(0, 0) : planet.zones().get(0);
                 to.getChunk(zone.get(0) >> 4, zone.get(1) >> 4); // generate it now
                 ground = to.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(zone.get(0), 0, zone.get(1)));
                 if (ground.getY() <= to.getMinBuildHeight() + 1) ground = new BlockPos(zone.get(0), 64, zone.get(1));

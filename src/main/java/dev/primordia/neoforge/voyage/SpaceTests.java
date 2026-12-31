@@ -13,10 +13,14 @@ import dev.primordia.core.voyage.Badges;
 import dev.primordia.core.voyage.Badges.Badge;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.headquarters.HqKind;
+import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.neoforge.civ.CivTests;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.voyage.headquarters.HqVisits;
+import dev.primordia.neoforge.voyage.headquarters.Stations;
 import dev.primordia.neoforge.voyage.space.Deep;
 import dev.primordia.neoforge.voyage.space.Warps;
 import net.minecraft.core.BlockPos;
@@ -215,6 +219,44 @@ public final class SpaceTests {
         if (realm.isEmpty()) return NO + "this galaxy has no empire with a home star";
         Empires.open(p, dev.primordia.core.galaxy.EmpireLand.STAR + realm.get().home());
         return "An empire answers your hail";
+    }
+
+    /** The headquarters of the nearest empire that has a station, or a city, with the player at the helm of their ship and friends with it. */
+    public static String headquarters(ServerPlayer p, HqKind.Form form) {
+        MinecraftServer server = p.server;
+        if (!Deep.on()) return NO + "space flight is turned off in the server config";
+        if (Jumps.piloting(p).isEmpty()) {
+            String said = toShip(p);
+            if (said.startsWith(NO)) return said;
+            var ship = Voyage.forTestsBody(p).orElseThrow();
+            p.teleportTo(ship.getX(), ship.getY(), ship.getZ());
+            if (!p.startRiding(ship, true) || Jumps.piloting(p).isEmpty()) return NO + "you couldn't take the helm of your ship";
+        }
+        Optional<Town> town = Voyage.town(p);
+        if (town.isEmpty()) return NO + "you need a town first (Jump to a stage, Space)";
+        Star from = Galaxies.at(p);
+        var realm = EmpireRealms.realms(server).entrySet().stream().filter(e -> HqVisits.has(server, e.getValue().home(), e.getKey()) && HqVisits.form(server, e.getValue().home(), e.getKey()).filter(form::equals).isPresent())
+                .min(Comparator.comparingDouble(e -> Galaxies.galaxy(server).star(e.getValue().home()).orElseThrow().distance(from)));
+        if (realm.isEmpty()) return NO + "no empire here has its headquarters in a " + form.name().toLowerCase(java.util.Locale.ROOT);
+        String id = realm.get().getKey(), name = Empires.get(id).map(Empire::name).orElse(id);
+        Star star = Galaxies.galaxy(server).star(realm.get().getValue().home()).orElseThrow();
+        if (form == HqKind.Form.STATION) {
+            BlockPos at = Stations.of(server, star.address()).map(Stations.Station::at).orElseGet(() -> Stations.forTestsSites(server, star).getFirst());
+            // Off its east side, where its berths are, looking at it.
+            if (!Warps.forTestsGo(p, star, new double[]{at.getX() + HqPlan.STATION.x1() + 70, at.getY(), at.getZ(), 90})) return NO + "the ship couldn't go there";
+        } else {
+            var opened = Landings.open(p, star.address(), dev.primordia.core.galaxy.EmpireLand.raisedPlanet(star));
+            if (!(opened.level() instanceof dev.primordia.neoforge.worldgen.PlanetLevel level)) return NO + "its planet won't open (" + opened.refusal() + "). Go home and wait a minute";
+            var city = dev.primordia.neoforge.voyage.people.PlanetPeoples.forTestsOf(level).flatMap(x -> x.cities()).map(c -> c.cities().getFirst()).orElse(null);
+            if (city == null) return NO + "there is no city on its planet";
+            var ship = Jumps.piloting(p).orElseThrow();
+            ship.setYRot(180);
+            if (!Jumps.jump(p, HqVisits.world(server, star.address()), true, new BlockPos(city.x(), 0, city.z() + HqPlan.CITY.z1() + 40))) return NO + "the ship couldn't go there (see the message above)";
+            Galaxies.chartStar(p, List.of(), star);
+        }
+        Relation r = Empires.relation(server, town.get().id(), id);
+        Relations.restore(server, Side.town(town.get().id()), Empire.side(id), new Relation(Math.max(50, r.meter()), r.stance() == Stance.WAR ? Stance.NEUTRAL : r.stance(), 0, r.giftDay(), r.giftsToday()));
+        return "Headquarters of " + name + ", at " + star.name() + ". It is built as you come near. " + (form == HqKind.Form.STATION ? "Hold still by a berth, then dock" : "Land on the field before its gate, then walk in");
     }
 
     // ---- going places -------------------------------------------------------------------------------------------

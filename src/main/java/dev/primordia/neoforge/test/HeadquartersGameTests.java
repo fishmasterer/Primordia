@@ -460,6 +460,39 @@ public final class HeadquartersGameTests {
         helper.succeed();
     }
 
+    /** The Test menu flies to a station and to a city, and the galaxy map marks the headquarters of empires the town has met and no other. */
+    @GameTest(template = "floor", batch = "headquarters_find", timeoutTicks = 60000)
+    public static void headquartersCanBeFound(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer p = TestPlayers.mock(helper);
+        BlockPos o = helper.absolutePos(BlockPos.ZERO);
+        String said = dev.primordia.neoforge.voyage.SpaceTests.headquarters(p, HqKind.Form.STATION);
+        helper.assertTrue(!said.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO) && Deep.is(p.level()), "To a station: " + said);
+        Star at = Galaxies.at(p);
+        BlockPos site = Stations.of(server, at.address()).map(Stations.Station::at).orElseGet(() -> Stations.forTestsSites(server, at).get(0));
+        helper.assertTrue(p.getX() > site.getX() + HqPlan.STATION.x1() && Math.hypot(p.getX() - site.getX(), p.getZ() - site.getZ()) < 250, "Off its east side: " + p.position() + " by " + site);
+        marked(helper, p, at, "station");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.voyage.Jumps.seating(p), "Waiting to be seated again"))
+                .thenExecute(() -> {
+                    String city = dev.primordia.neoforge.voyage.SpaceTests.headquarters(p, HqKind.Form.CITY);
+                    helper.assertTrue(!city.startsWith(dev.primordia.neoforge.voyage.SpaceTests.NO) && p.level() instanceof PlanetLevel, "To a city: " + city);
+                    City c = city(server, (PlanetLevel) p.level());
+                    helper.assertTrue(Math.hypot(p.getX() - c.x(), p.getZ() - c.z()) < 250, "Near it: " + p.position());
+                    marked(helper, p, Galaxies.at(p), "city");
+                    dev.primordia.neoforge.voyage.Voyage.forTestsBody(p).ifPresent(net.minecraft.world.entity.Entity::discard);
+                    p.teleportTo(helper.getLevel(), o.getX(), o.getY() + 2, o.getZ(), 0, 0);
+                }).thenSucceed();
+    }
+
+    /** One empire's home is this star, with its headquarters told, and nothing is told of any the town hasn't met. */
+    private static void marked(GameTestHelper helper, ServerPlayer p, Star star, String form) {
+        var all = dev.primordia.neoforge.voyage.Empires.chart(p).getCompound("Empires");
+        var here = all.getAllKeys().stream().map(all::getCompound).filter(e -> e.contains("Home") && e.getInt("Home") == star.address()).toList();
+        helper.assertTrue(here.size() == 1 && here.get(0).getString("Hq").equals(form) && here.get(0).getString("HqAt").startsWith(star.name()), "Marked as a " + form + ": " + here);
+        helper.assertTrue(all.getAllKeys().stream().map(all::getCompound).noneMatch(e -> !e.getBoolean("Met") && (e.contains("Hq") || e.contains("Home"))), "Nothing of an empire not met");
+    }
+
     // ---- cities -----------------------------------------------------------------------------------------------
 
     /** The home world of an empire whose headquarters is a city, level and wooded, with nobody on it yet. */
