@@ -170,8 +170,10 @@ public final class WingTests {
             for (int air = 1; air >= 0; air--) {
                 for (int t = 0; t < 60; t++) a.tick(rig.plan(), g.spineLength(), air == 1 ? move : rest);
                 var m = new dev.primordia.core.anim.CreatureRig.Motion(0, 0, 0, 0, 1, air, 0, 0, 0, air);
-                var boxes = dev.primordia.core.anim.BodyMesher.build(g, LookPreview.PARTS, rig, rig.pose(m, dev.primordia.core.anim.CreatureRig.FLAT), m, 0, look,
+                var built = dev.primordia.core.anim.BodyMesher.built(g, LookPreview.PARTS, rig, rig.pose(m, dev.primordia.core.anim.CreatureRig.FLAT), m, 0, look,
                         dev.primordia.core.look.FaceInput.NONE);
+                // The wings alone: folded, they are no wider than the stance of the legs.
+                var boxes = java.util.stream.IntStream.range(0, built.owners().size()).filter(i -> built.owners().get(i) >= 0 && parts.get(built.owners().get(i)).partId().contains("wing_")).mapToObj(i -> built.boxes().get(i)).toList();
                 var right = dev.primordia.core.anim.Soar.tip(boxes, 1);
                 var left = dev.primordia.core.anim.Soar.tip(boxes, -1);
                 wide[air] = right.x();

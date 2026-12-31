@@ -83,7 +83,10 @@ public final class KeepClear {
             }
             List<Column> out = new ArrayList<>();
             for (double[] at : cells.values()) out.add(new Column(at[0] / at[2], at[1] / at[2], at[3], at[4]));
-            for (CreatureRig.LegPose leg : pose.legs()) out.add(new Column(leg.foot().x(), leg.foot().z(), leg.hip().y() * 0.5, leg.hip().y()));
+            for (CreatureRig.LegPose leg : pose.legs()) { // one more on the outer side of a foot set out to keep clear of the others: a leg has a width
+                out.add(new Column(leg.foot().x(), leg.foot().z(), leg.hip().y() * 0.5, leg.hip().y()));
+                if (Math.abs(leg.foot().x()) > Math.abs(leg.hip().x()) + 0.2 * leg.leg().reach()) out.add(new Column(leg.foot().x() + leg.leg().side() * COLUMN / 2, leg.foot().z(), leg.hip().y() * 0.3, leg.hip().y() * 0.6));
+            }
             double reach = 0;
             for (Column c : out) reach = Math.max(reach, Math.hypot(c.x(), c.z()));
             return new Outline(List.copyOf(out), rig.restFeet(), rig.bodyHeight(), reach);

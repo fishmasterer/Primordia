@@ -153,25 +153,6 @@ def kit_walker():
     k.finish(glow=True)
 
 
-def leg_walker():
-    """A strider's leg: a full thigh, a thin shank in a dark stocking, and a narrow foot of two long toes and a spur."""
-    def sock(c):
-        if c.bone == "ik_upper":
-            return c.tag == "skin" and int(math.floor(c.y)) % 4 == 1 and (c.n[2] > 0.5 or (c.n[0] > 0.5 and c.lz > 0))
-        return True
-    m = limb_material(sock)
-    s = leg("leg_walker", m, (4, 9, 5), (3, 9, 3))
-    s.box("ik_upper", (-2.5, -5, -3), (5, 5, 6))
-    s.box("ik_upper", (-1.5, -9.5, -3.2), (3, 2, 1), "belly")            # knee cap
-    s.box("ik_lower", (-1, s.knee - 5, 0.5), (2, 4, 2), "mark")            # calf
-    s.box("ik_foot", (-1.5, 0, -2), (3, 2, 4), "mark")
-    for x in (-1.5, 0.5):
-        s.box("ik_foot", (x, 0, -6), (1, 1, 4), "mark")
-        s.box("ik_foot", (x, 0, -7), (1, 1, 1), "claw")
-    s.box("ik_foot", (-0.5, 1, 2), (1, 1, 2), "claw", rot=(-25, 0, 0), pivot=(0, 1, 2))
-    leg_done(s, 1.15)
-
-
 def arm_walker():
     """A strider's arm: long and lean, a round shoulder, a dark glove from the elbow fin down and three long fingers."""
     m = limb_material(lambda c: c.bone in ("ik_lower", "hand") or c.bone.startswith("grip"))
@@ -290,18 +271,6 @@ def arm_ape():
     arm_done(s, 0.6)
 
 
-def leg_ape():
-    """An ape's hind leg: short, thick and bowed, on a long dark foot with a thumb of a big toe."""
-    m = limb_material(None, furry)
-    s = leg("leg_ape", m, (5, 6, 6), (4, 5, 5))
-    s.box("ik_upper", (-3, -4, -3.5), (6, 4, 7))
-    s.box("ik_foot", (-2.5, 0, -3), (5, 2, 6), "dark")
-    for x in (-2.5, -0.5, 1.5):
-        s.box("ik_foot", (x, 0, -5), (1, 1, 2), "dark")
-    s.box("ik_foot", (-3.5, 0, -3), (1, 1, 3), "dark", rot=(0, 25, 0), pivot=(-2.5, 0, -1))
-    leg_done(s, 0.8)
-
-
 # ================================================================================================ monkey
 # A ringtail: a small body, a big round head with a pale heart of a face, great dark eyes, ears like dishes and a
 # long ringed tail with a brush at the end.
@@ -373,16 +342,6 @@ def arm_monkey():
     s.box("ik_upper_plus", (-1.5, -2, -1.5), (3, 2, 3))
     fingers(s, 3, 2, palm=(2, 2, 2), tag="dark", tip="dark")
     arm_done(s, 0.6)
-
-
-def leg_monkey():
-    """A monkey's leg: a round haunch, a thin shank and a long narrow dark foot."""
-    m = limb_material(None, furry)
-    s = leg("leg_monkey", m, (3, 5, 4), (2, 5, 2))
-    s.box("ik_upper", (-2, -3, -2.5), (4, 3, 5))
-    s.box("ik_foot", (-1, 0, -3), (2, 1, 4), "dark")
-    s.box("ik_foot", (-1.5, 0, -4), (3, 1, 1), "dark")
-    leg_done(s, 0.7)
 
 
 def eyes_orb():
@@ -479,17 +438,6 @@ def kit_centaur():
     k.finish()
 
 
-def leg_centaur():
-    """A stag's leg: a lean thigh, a long cannon bone in a dark stocking, a tuft at the fetlock and a small cloven hoof."""
-    m = limb_material(lambda c: c.bone == "ik_lower")
-    s = leg("leg_centaur", m, (3, 7, 4), (2, 8, 2))
-    s.box("ik_upper", (-2, -4, -2.5), (4, 4, 5))
-    s.box("ik_lower", (-1.5, s.knee - 1.5, -1.5), (3, 2, 3))
-    s.box("ik_foot", (-1.5, 0, -2), (3, 2, 3), "dark")
-    s.plane("ik_foot", (0, 1, 0.5), (0, 3, 3), ["mm.", "mmm", ".md"], PL)
-    leg_done(s, 1.0)
-
-
 # ================================================================================================ harvester
 # A lantern pod: a small shelled body slung between six stilts, a bladder of light behind it, a head that is mostly
 # eyes, and a trunk to drink with.
@@ -542,17 +490,6 @@ def kit_harvester():
         k.box(a1, (s * 1.5 - 0.5, 7.5, -2.5), (1, 4, 1), "glow")
     k.eye((2, 0, -2.25))
     k.finish(glow=True)
-
-
-def leg_stilt():
-    """A stilt: a short thigh, a ball of a knee and a shin as thin as a reed, standing on a pale point."""
-    m = limb_material(lambda c: c.bone == "ik_lower")
-    s = leg("leg_stilt", m, (2, 7, 2), (1, 11, 1))
-    s.box("ik_upper", (-1.5, -2, -1.5), (3, 2, 3))
-    s.box("ik_lower", (-1.5, s.knee - 1.5, -1.5), (3, 3, 3))
-    s.box("ik_foot", (-0.5, 0, -0.5), (1, 2, 1), "claw")
-    s.box("ik_foot", (-1, 2, -1), (2, 1, 2), "mark")
-    leg_done(s, 1.15)
 
 
 # ================================================================================================ rearer
@@ -702,18 +639,6 @@ def kit_hauler():
     k.finish()
 
 
-def leg_pillar():
-    """A pillar: a leg as thick at the ankle as at the hip, a plate over the knee and a round foot with three nails."""
-    m = limb_material(None, lambda c, ch: 0.5 if abs(c.n[1]) < 0.5 and int(math.floor(c.y)) % 3 == 0 else 0)
-    s = leg("leg_pillar", m, (6, 7, 6), (5, 6, 5))
-    s.box("ik_upper", (-3.5, -4, -3.5), (7, 4, 7))
-    s.box("ik_lower", (-3, s.knee - 2, -3.5), (6, 3, 2), "mark")
-    s.box("ik_foot", (-3, 0, -3), (6, 2, 6))
-    for x in (-3, -1, 1):
-        s.box("ik_foot", (x + 0.5, 0, -4), (1, 2, 1), "claw")
-    leg_done(s, 0.9)
-
-
 # ================================================================================================ prowler
 # A sabre prowler: a deep chest and a pinched waist on long legs, a row of blades down its back, four eyes, two long
 # teeth and ears like knives.
@@ -767,18 +692,6 @@ def kit_prowler():
     k.eye((2.2, 1.2, -2.25))
     k.eye((3.25, -0.4, -1.2), rot=(0, -90, 0), name="at_eye2")
     k.finish(glow=True)
-
-
-def leg_prowler():
-    """A runner's leg: a haunch full of muscle, a long thin shank and a narrow paw with three hooked claws."""
-    m = limb_material(lambda c: c.bone in ("ik_lower", "ik_foot") and c.tag != "claw")
-    s = leg("leg_prowler", m, (3, 7, 5), (2, 8, 2))
-    s.box("ik_upper", (-2, -5, -3), (4, 5, 6))
-    s.box("ik_lower", (-1.5, s.knee - 2, 0.5), (3, 3, 2))
-    s.box("ik_foot", (-1.5, 0, -3), (3, 2, 4))
-    for x in (-1.6, -0.5, 0.6):
-        s.box("ik_foot", (x, 0, -4.5), (1, 1, 2), "claw")
-    leg_done(s, 1.0)
 
 
 # ================================================================================================ raptor
@@ -866,21 +779,6 @@ def scutes(c):
     return None
 
 
-def leg_raptor():
-    """A runner's leg: a great feathered thigh, a bare scaled shank, and a foot of three toes with one hooked claw
-    carried off the ground."""
-    m = over(limb_material(None), scutes)
-    s = leg("leg_raptor", m, (4, 8, 6), (2, 9, 2))
-    s.box("ik_upper", (-2.5, -5, -3.5), (5, 5, 7))
-    s.plane("ik_upper", (0, -10, 2.5), (0, 6, 4), ["mmm.", "mdmm", "mmmd", "dmmg", ".mm.", "..d."], PL)
-    s.box("ik_foot", (-1.5, 0, -2), (3, 2, 4))
-    for x in (-1.6, -0.5, 0.6):
-        s.box("ik_foot", (x, 0, -5), (1, 1, 3))
-        s.box("ik_foot", (x, 0, -6), (1, 1, 1), "claw")
-    s.box("ik_foot", (-2.1, 1, -2.4), (1, 3, 1), "claw", rot=(35, 0, 0), pivot=(-1.6, 1.5, -1.9))  # against the foot, not beside it
-    leg_done(s, 1.15, glow=True)
-
-
 def arm_raptor():
     """A small folded arm with a fringe of long feathers from the elbow, and two hooked fingers."""
     m = limb_material(None)
@@ -948,22 +846,6 @@ def kit_crawler():
         k.box(a1, (s * 2 - 0.5, 8.5, -2.5), (1, 3, 1), "glow")
     k.eye((2.2, 0.6, -2.25))
     k.finish(glow=True)
-
-
-def leg_crawler():
-    """A jointed leg in a shell: a thigh, a crystal standing on the knee, and a long shin down to one hooked claw."""
-    def shard(c):
-        if c.tag == "glow":
-            return ("glow", 0.5 + c.down * 2, D, 220)
-        return None
-    m = over(limb_material(lambda c: c.bone == "ik_foot"), shard)
-    s = leg("leg_crawler", m, (2, 8, 3), (2, 10, 2))
-    s.box("ik_upper", (-1.5, -3, -2), (3, 3, 4))
-    s.box("ik_lower", (-1.5, s.knee - 1.5, -1.5), (3, 3, 3))
-    s.box("ik_lower", (-0.5, s.knee + 1.5, -0.5), (1, 3, 1), "glow")
-    s.box("ik_foot", (-1, 0, -1), (2, 2, 2))
-    s.box("ik_foot", (-0.5, 0, -3), (1, 1, 2), "claw")
-    leg_done(s, 1.1, glow=True)
 
 
 # ================================================================================================ browser
@@ -1054,18 +936,6 @@ def kit_browser():
     k.finish(glow=True)
 
 
-def leg_browser():
-    """A browser's leg: long and slender, a knob of a knee, a pale stocking and a cloven hoof."""
-    m = over(limb_material(None), lambda c: (c.tone, A) if c.bone == "ik_lower" and c.tag in ("skin", "shin") and c.y < -14 else None)
-    s = leg("leg_browser", m, (3, 9, 4), (2, 10, 2))
-    s.box("ik_upper", (-2, -4, -2.5), (4, 4, 5))
-    s.box("ik_lower", (-1.5, s.knee - 1.5, -1.5), (3, 3, 3))
-    s.box("ik_foot", (-1.5, 0, -2), (1, 2, 3), "claw")
-    s.box("ik_foot", (0.5, 0, -2), (1, 2, 3), "claw")
-    s.box("ik_foot", (-1.5, 2, -1.5), (3, 1, 3), "mark")
-    leg_done(s, 1.15)
-
-
 # ================================================================================================ hopper
 # A dune hopper: a pear of a body carried on two huge spring legs, tiny hands held to its chest, ears as long as its
 # head and a long tail with a tuft to steer by.
@@ -1132,17 +1002,6 @@ def kit_hopper():
         e = k.bone("ear_r2" if s > 0 else "ear_l2", c2, pivot=(s * 3, 2, 1), rot=(0, -s * 25, -s * 20))
         k.plane(e, (3 if s > 0 else -9, 0, 1), (6, 7, 0), ["..mmd.", ".mammd", "mmaamd", "mmaamm", "mmammd", ".mmmd.", "..md.."], PL, flip=s < 0)
     k.finish()
-
-
-def leg_hopper():
-    """A spring: a haunch like a drumstick, a thin shank folded under it, and a foot as long as the shank."""
-    m = limb_material(None, furry)
-    s = leg("leg_hopper", m, (4, 7, 7), (2, 8, 2))
-    s.box("ik_upper", (-2.5, -5, -4), (5, 5, 8))
-    s.box("ik_foot", (-1.5, 0, -7), (3, 2, 9), "belly")
-    for x in (-1.5, 0.5):
-        s.box("ik_foot", (x, 0, -9), (1, 1, 2), "claw")
-    leg_done(s, 1.0)
 
 
 # ================================================================================================ strutter
@@ -1333,16 +1192,6 @@ def kit_train():
         k.box(a1, (s * 3 - 0.5, 9, -2.5), (1, 3, 1), "glow")
     k.eye((2.8, 0.5, -2.25))
     k.finish(glow=True)
-
-
-def leg_peg():
-    """One of many: a short jointed peg in a shell, ending in a point."""
-    m = limb_material(lambda c: c.bone == "ik_lower")
-    s = leg("leg_peg", m, (2, 4, 2), (1, 5, 1))
-    s.box("ik_upper", (-1.5, -2, -1.5), (3, 2, 3))
-    s.box("ik_lower", (-1, s.knee - 1, -1), (2, 2, 2))
-    s.box("ik_foot", (-0.5, 0, -0.5), (1, 1, 1), "claw")
-    leg_done(s, 0.6)
 
 
 # ================================================================================================ sea bodies
@@ -1646,8 +1495,8 @@ def kit_jetter():
 KITS = [kit_walker, kit_ape, kit_monkey, kit_centaur, kit_harvester, kit_rearer, kit_hauler, kit_prowler, kit_raptor, kit_crawler, kit_browser,
         kit_hopper, kit_strutter, kit_brute, kit_train,
         kit_lurer, kit_serpent, kit_drifter, kit_glider, kit_jetter]
-LIMBS = [leg_walker, arm_walker, eyes_lantern, arm_ape, leg_ape, arm_monkey, leg_monkey, eyes_orb, leg_centaur, leg_stilt, leg_pillar, leg_prowler,
-         leg_raptor, arm_raptor, leg_crawler, leg_browser, leg_hopper, leg_peg]
+LIMBS = [arm_walker, eyes_lantern, arm_ape, arm_monkey, eyes_orb,
+         arm_raptor]
 
 if __name__ == "__main__":
     for fn in KITS + LIMBS:
