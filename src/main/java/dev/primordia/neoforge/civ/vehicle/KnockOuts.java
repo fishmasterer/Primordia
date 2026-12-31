@@ -87,7 +87,7 @@ public final class KnockOuts {
 
     /** Whoever climbed on it has wrecked its wheels: it is knocked out wherever it stands. */
     public static void boarded(ServerLevel level, VehicleEntity v) {
-        if (!v.knockedOut()) knockOut(level, v);
+        if (!v.knockedOut() && !v.isInvulnerable()) knockOut(level, v);
     }
 
     /** One second of lying there: smoke, and the tow home once nobody fights here any more. */
