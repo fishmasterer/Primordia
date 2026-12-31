@@ -72,14 +72,9 @@ public final class Influence {
         return InfluenceRules.town(done, t.level(), cheer, kindred).withMood(dev.primordia.neoforge.civ.Moods.renown(server, t));
     }
 
-    /** A town's Renown total, for the Trade route's Builder check and the ledger. */
+    /** A town's Renown total, for the ledger. */
     public static int of(MinecraftServer server, UUID town) {
         return TownSavedData.get(server).get(town).map(t -> renown(server, t).total()).orElse(0);
-    }
-
-    /** Whether the town has less Renown than this city (a Builder halves the town's influence then). */
-    public static boolean lessRenowned(MinecraftServer server, Town t, RivalCity c) {
-        return renown(server, t).total() < InfluenceRules.city(c).total();
     }
 
     /** Whether a rival city within range of {@code c}, not held by the town, has more Renown than the town (3.1). */
@@ -105,14 +100,14 @@ public final class Influence {
         return Math.hypot(c.x() - t.hall().x(), c.z() - t.hall().z());
     }
 
-    /** A loyalty gain from Influence: halved when outshone, then the trait's multiplier through the shared hook. */
+    /** A loyalty gain from Influence: halved when outshone. */
     public static int gain(MinecraftServer server, Town t, RivalCity c, int amount, LoyaltySource source, int townRenown) {
         // A Welcoming tribe's town wins cities by Influence faster (its Tribe mark).
         if (dev.primordia.core.lineage.LineageRules.townMark(t.style()) == dev.primordia.core.lineage.LineageRules.Mark.FRIENDLY)
             amount = (int) Math.round(amount * dev.primordia.core.lineage.LineageRules.TOWN_MARK);
         int v = InfluenceRules.outshine(amount, outshone(server, t, c, townRenown));
         if (v <= 0) return 0;
-        return RivalCities.addLoyalty(server, c.id(), t.id(), v, source, townRenown < InfluenceRules.city(c).total());
+        return RivalCities.addLoyalty(server, c.id(), t.id(), v, source);
     }
 
     // ---- the day ----------------------------------------------------------------------------------------------
@@ -145,7 +140,7 @@ public final class Influence {
                 HeldKind kind = s.held().get().kind();
                 if (outshone(server, t, c, renown)) {
                     int push = InfluenceRules.pushback(kind == HeldKind.KINDRED);
-                    RivalCities.addLoyalty(server, id, t.id(), push, LoyaltySource.PUSHBACK, false);
+                    RivalCities.addLoyalty(server, id, t.id(), push, LoyaltySource.PUSHBACK);
                 }
                 if (kind == HeldKind.KINDRED) migrant(server, t, c, data.existing(id, t.id()).orElse(s), online);
                 continue;
