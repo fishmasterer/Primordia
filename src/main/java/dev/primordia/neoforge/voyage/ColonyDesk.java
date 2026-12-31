@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.voyage;
 
 import dev.primordia.core.voyage.Climate;
+import dev.primordia.core.voyage.ColonyIncome;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.FoodWeb;
 import dev.primordia.core.voyage.Outpost;
@@ -173,8 +174,9 @@ public final class ColonyDesk {
             t.putInt("Stored", Empires.stored(server, o.town(), o.key()));
             t.putInt("Room", ColonyRules.spiceRoom(o));
             t.putInt("ADawn", Outposts.spiceADawn(server, o));
+            t.putBoolean("SecondAtStar", !Outposts.bestAtStar(server, o));
             var vents = Climates.vents(server, o.planet());
-            t.putInt("Fed", ColonyRules.fedWorks(o, vents));
+            t.putInt("Fed", ColonyIncome.fedWorks(o, vents));
             int[] v = Vents.nearest(vents, o.x(), o.z());
             if (v != null) t.putIntArray("Vent", new int[]{v[0], v[1], (int) Math.round(Math.sqrt(o.distanceSq(v[0], v[1])))});
             ListTag posts = new ListTag();

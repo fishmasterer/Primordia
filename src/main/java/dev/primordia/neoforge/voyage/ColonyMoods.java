@@ -3,6 +3,7 @@ package dev.primordia.neoforge.voyage;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.voyage.ColonyIncome;
 import dev.primordia.core.voyage.ColonyMood;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.StagePower;
@@ -37,16 +38,21 @@ public final class ColonyMoods {
 
     /** What makes it. */
     static List<TownMood.Row> rows(MinecraftServer server, Outpost o) {
-        boolean feast = Deeds.townHolds(server, o.town(), StagePower.PLEASING_PERFORMANCE);
-        return ColonyMood.rows(o, Climates.stage(server, o.planet()), ColonyGovernors.mood(server, o), feast ? StagePower.PERFORMANCE_CHEER : 0);
+        return ColonyMood.rows(o, Climates.stage(server, o.planet()), ColonyGovernors.mood(server, o), feast(server, o));
+    }
+
+    static int feast(MinecraftServer server, Outpost o) {
+        return Deeds.townHolds(server, o.town(), StagePower.PLEASING_PERFORMANCE) ? StagePower.PERFORMANCE_CHEER : 0;
     }
 
     /** A dawn: the mood moves if someone of the town is on, and the town hears of a colony that turns unhappy. */
     static void dawn(MinecraftServer server, Outpost o) {
         var town = Outposts.town(server, o);
-        if (!Moods.enabled() || town.isEmpty()) return;
+        if (town.isEmpty()) return;
         var members = RivalCities.members(server, town.get());
         if (!Climates.anyOnline(server, members)) return;
+        oldDawn(server, o, members);
+        if (!Moods.enabled()) return;
         double was = of(server, o), now = ColonyMood.dawn(was, rows(server, o));
         put(server, o, now);
         if (ColonyMood.unhappy(now) && !ColonyMood.unhappy(was)) Notify.chatAll(server, members, Notify.Tone.NOTE, "voyage.outpost.unhappy", ColonyGovernors.name(o));
@@ -56,11 +62,53 @@ public final class ColonyMoods {
     static void forget(MinecraftServer server, Outpost o) {
         UUID place = ColonyGovernors.place(o);
         Data.KIND.get(server).update(b -> {
-            if (!b.moods.containsKey(place)) return b;
+            if (!b.moods.containsKey(place) && !b.old.containsKey(place)) return b;
             Map<UUID, Double> m = new LinkedHashMap<>(b.moods);
             m.remove(place);
-            return new Book(m);
+            return new Book(m, without(b.old, place), b.kept);
         });
+    }
+
+    // ---- what old colonies made ----------------------------------------------------------------------------------
+
+    /** Once in a world from before the new income: what each colony makes by the old rules is written down, so that it falls slowly. */
+    static void keepOld(MinecraftServer server) {
+        Data.KIND.get(server).update(b -> {
+            if (b.kept) return b;
+            Map<UUID, Old> old = new LinkedHashMap<>();
+            for (Outpost o : Voyage.Data.get(server).allOutposts()) {
+                int was = Outposts.spiceOnce(server, o);
+                if (was > Outposts.spiceADawn(server, o)) old.put(ColonyGovernors.place(o), new Old(was, 0));
+            }
+            return new Book(b.moods, old, true);
+        });
+    }
+
+    /** What an old colony makes at least, for now. */
+    static int oldFloor(MinecraftServer server, Outpost o) {
+        Old old = Data.KIND.get(server).get().old.get(ColonyGovernors.place(o));
+        return old == null ? 0 : ColonyIncome.oldFloor(old.rate, old.dawns);
+    }
+
+    /** A dawn of an old colony with someone of its town on: they are told once, and from the next dawn it comes down. */
+    private static void oldDawn(MinecraftServer server, Outpost o, java.util.Collection<UUID> members) {
+        UUID place = ColonyGovernors.place(o);
+        Old old = Data.KIND.get(server).get().old.get(place);
+        if (old == null) return;
+        int now = Outposts.spiceADawn(server, o);
+        Data.KIND.get(server).update(b -> new Book(b.moods, without(b.old, place), b.kept));
+        int own = Outposts.spiceADawn(server, o);
+        if (own >= old.rate || ColonyIncome.oldFloor(old.rate, old.dawns + 1) <= 0) return;
+        Map<UUID, Old> m = new LinkedHashMap<>(Data.KIND.get(server).get().old);
+        m.put(place, new Old(old.rate, old.dawns + 1));
+        Data.KIND.get(server).update(b -> new Book(b.moods, m, b.kept));
+        if (old.dawns == 0) Notify.chatAll(server, members, Notify.Tone.NOTE, "voyage.outpost.income", ColonyGovernors.name(o), now, own);
+    }
+
+    private static Map<UUID, Old> without(Map<UUID, Old> old, UUID place) {
+        Map<UUID, Old> m = new LinkedHashMap<>(old);
+        m.remove(place);
+        return m;
     }
 
     private static void put(MinecraftServer server, Outpost o, double mood) {
@@ -69,7 +117,7 @@ public final class ColonyMoods {
             if (Double.valueOf(mood).equals(b.moods.get(place))) return b;
             Map<UUID, Double> m = new LinkedHashMap<>(b.moods);
             m.put(place, mood);
-            return new Book(m);
+            return new Book(m, b.old, b.kept);
         });
     }
 
@@ -94,15 +142,36 @@ public final class ColonyMoods {
         put(server, o, mood);
     }
 
-    /** Each colony's mood since its first dawn with someone of its town on. */
-    record Book(Map<UUID, Double> moods) {
-        static final Book EMPTY = new Book(Map.of());
+    /** Puts a colony on the books as one that made this much by the old rules. */
+    public static void forTestsOld(MinecraftServer server, Outpost o, int rate) {
+        Data.KIND.get(server).update(b -> {
+            Map<UUID, Old> m = new LinkedHashMap<>(b.old);
+            m.put(ColonyGovernors.place(o), new Old(rate, 0));
+            return new Book(b.moods, m, b.kept);
+        });
+    }
+
+    /** What a colony made a dawn by the old rules, and the dawns since its town was told. */
+    record Old(int rate, int dawns) {
+        static final Codec<Old> CODEC = RecordCodecBuilder.create(i -> i.group(Codec.INT.fieldOf("Rate").forGetter(Old::rate),
+                WorldCodecs.field(Codec.INT, "Dawns", 0).forGetter(Old::dawns)).apply(i, Old::new));
+    }
+
+    /**
+     * Each colony's mood since its first dawn with someone of its town on.
+     *
+     * @param kept whether what the colonies of an old world made was written down in {@code old}, or there were none
+     */
+    record Book(Map<UUID, Double> moods, Map<UUID, Old> old, boolean kept) {
+        static final Book EMPTY = new Book(Map.of(), Map.of(), false);
     }
 
     public static final class Data extends WorldStore<Book> {
         public static final String NAME = "primordia_colony_moods";
         static final Codec<Book> CODEC = RecordCodecBuilder.create(i -> i.group(
-                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.DOUBLE), "Moods", Map.of()).forGetter(Book::moods)
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Codec.DOUBLE), "Moods", Map.of()).forGetter(Book::moods),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, Old.CODEC), "Old", Map.of()).forGetter(Book::old),
+                WorldCodecs.field(Codec.BOOL, "Kept", false).forGetter(Book::kept)
         ).apply(i, Book::new));
         public static final Kind<Book, Data> KIND = WorldStore.kind(NAME, SaveFormats.COLONY_MOODS, CODEC, () -> Book.EMPTY, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();

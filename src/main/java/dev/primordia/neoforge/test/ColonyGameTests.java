@@ -227,6 +227,14 @@ public final class ColonyGameTests {
             ColonyMoods.forTestsSet(server, away, 10);
             Outposts.forTestsDawn(server, away, 1);
             helper.assertTrue(ColonyMoods.of(server, away) == 10, "One whose town is away stays as it is");
+            ColonyMoods.forTestsSet(server, o, 50);
+            int own = Outposts.forTestsSpice(server, o);
+            ColonyMoods.forTestsOld(server, o, 80);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == 80, "An old colony goes on as it was");
+            Outposts.forTestsDawn(server, o, 1);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == 72, "and loses a tenth a dawn: " + Outposts.forTestsSpice(server, o));
+            for (int i = 0; i < 10; i++) Outposts.forTestsDawn(server, o, 1);
+            helper.assertTrue(Outposts.forTestsSpice(server, o) == own, "until it makes what others do: " + Outposts.forTestsSpice(server, o) + ", " + own);
             Outposts.forTestsForget(server, town.id());
             helper.assertTrue(ColonyMoods.of(server, o) == 50, "Its mood goes with it");
         } finally {

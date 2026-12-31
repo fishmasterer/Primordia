@@ -8,6 +8,7 @@ import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.voyage.ColonyIncome;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Outpost;
@@ -99,6 +100,7 @@ public final class Outposts {
 
     static void register(IEventBus modBus) {
         WorldClock.every(100, Outposts::tick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> ColonyMoods.keepOld(e.getServer()));
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && c.getPersistentData().contains(TAG) && c.getServer() != null) colonistDied(c);
         });
@@ -215,7 +217,8 @@ public final class Outposts {
             Notify.bar(p, Notify.Tone.NEWS, "voyage.power.colony_craze", dev.primordia.core.voyage.StagePower.CRAZE_IRON);
         }
         int[] vent = dev.primordia.core.voyage.Vents.nearest(Climates.vents(p.server, o.planet()), pos.getX(), pos.getZ());
-        if (vent != null) Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.vent", vent[0], vent[1], dev.primordia.core.voyage.Vents.REACH);
+        if (vent != null && ColonyIncome.onVent(o, List.<int[]>of(vent))) Notify.chat(p, Notify.Tone.NEWS, "voyage.outpost.on_vent");
+        else if (vent != null) Notify.chat(p, Notify.Tone.NOTE, "voyage.outpost.vent", vent[0], vent[1], dev.primordia.core.voyage.Vents.REACH);
         for (UUID u : RivalCities.members(p.server, t))
             if (p.server.getPlayerList().getPlayer(u) instanceof ServerPlayer q)
                 NeoForge.EVENT_BUS.post(new dev.primordia.api.event.DeedEvent(q, dev.primordia.api.event.DeedEvent.COLONY_FOUNDED, o.planet()));
@@ -473,11 +476,41 @@ public final class Outposts {
     /** Counts passes of the clock, to spread the counting of life. */
     private static final dev.primordia.neoforge.util.ServerScoped<int[]> ticks = dev.primordia.neoforge.util.ServerScoped.of(() -> new int[1]); // memory-only
 
-    /** Spice a colony makes a dawn as things stand. */
+    /** Spice a colony makes a dawn as things stand: in full at the town's best colony at its star, half at its others there. */
     static int spiceADawn(MinecraftServer server, Outpost o) {
+        int made = spiceMade(server, o);
+        return made == 0 ? 0 : Math.max(ColonyMoods.oldFloor(server, o), bestAtStar(server, o) ? made : ColonyIncome.other(made));
+    }
+
+    /** Whether it is the town's colony that makes the most at its star. */
+    static boolean bestAtStar(MinecraftServer server, Outpost o) {
+        String star = star(server, o);
+        Map<Outpost, Integer> there = new java.util.HashMap<>();
+        for (Outpost x : Voyage.Data.get(server).outposts(o.town()).values()) if (star(server, x).equals(star)) there.put(x, spiceMade(server, x));
+        return ColonyIncome.best(there).map(b -> b.key().equals(o.key())).orElse(true);
+    }
+
+    /** What tells a colony's star from another's; a planet that circles none stands alone. */
+    private static String star(MinecraftServer server, Outpost o) {
+        return Sicknesses.star(server, o.planet()).map(s -> "" + s.address()).orElse(o.planet());
+    }
+
+    private static int spiceMade(MinecraftServer server, Outpost o) {
         if (!Climates.awake(server, o)) return 0;
-        int made = ColonyRules.spice(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), Climates.flooded(server, o), ColonyMoods.of(server, o));
-        return ColonyGovernors.spice(server, o, dev.primordia.core.voyage.StagePower.gathered(made, Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.SPICE_SAVANT)));
+        int made = ColonyIncome.made(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), Climates.flooded(server, o),
+                ColonyMoods.of(server, o), ColonyRules.colonists(o, dev.primordia.neoforge.voyage.people.PlanetPeoples.friends(server, o.dim(), o.town())));
+        return ColonyIncome.extras(made, ColonyGovernors.income(server, o), savant(server, o));
+    }
+
+    /** What it made by the rules until 2027. */
+    static int spiceOnce(MinecraftServer server, Outpost o) {
+        if (!Climates.awake(server, o)) return 0;
+        return ColonyIncome.old(o, Climates.spice(server, o.planet()), Climates.stage(server, o.planet()), Climates.vents(server, o.planet()), Climates.flooded(server, o),
+                ColonyGovernors.mood(server, o) + ColonyMoods.feast(server, o), ColonyGovernors.income(server, o), savant(server, o));
+    }
+
+    private static boolean savant(MinecraftServer server, Outpost o) {
+        return Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.SPICE_SAVANT);
     }
 
     public static int forTestsSpice(MinecraftServer server, Outpost o) { return spiceADawn(server, o); }
