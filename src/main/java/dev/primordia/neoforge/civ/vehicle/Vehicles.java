@@ -3,6 +3,8 @@ package dev.primordia.neoforge.civ.vehicle;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.money.Money;
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -297,7 +299,7 @@ public final class Vehicles {
         }
         String status = unpaidToday(p.server, keeper) ? "Vehicle upkeep was short today: no new builds until it is paid." : "";
         return new WorkshopPayloads.Open(pos, start.encode(), cards(data.garage(p.getUUID()), VehicleRules.GARAGE_SIZE, built, e -> true),
-                cards(data.shelf(town), VehicleRules.SHELF_SIZE, built, e -> mayChange(p, t, e)), leads, lost, says, building, left, status, mine((ServerLevel) p.level(), pos, keeper), own ? ownFleet(p.server, keeper) : fleet(p.server, keeper), air(p.server, town), pad, own, !own && data.count(keeper, false) + data.count(keeper, true) == 0);
+                cards(data.shelf(town), VehicleRules.SHELF_SIZE, built, e -> mayChange(p, t, e)), leads, lost, says, building, left, status, mine((ServerLevel) p.level(), pos, keeper), own ? ownFleet(p.server, keeper) : fleet(p.server, keeper), air(p.server, town), pad, own, !own && data.count(keeper, false) + data.count(keeper, true) == 0 && !dev.primordia.neoforge.civ.CivLessons.done(p, dev.primordia.core.civ.CivLesson.VEHICLE), own ? Money.balance(p) : Money.reach(p, keeper));
     }
 
     private static List<WorkshopPayloads.Card> cards(List<DesignEntry> all, int most, Map<UUID, Integer> built, java.util.function.Predicate<DesignEntry> may) {
@@ -618,9 +620,14 @@ public final class Vehicles {
         if (blocked.isPresent()) return Optional.of(blocked.get().getString());
         boolean sea = d.layout().vehicle() && FrameStats.domain(d.layout()) == dev.primordia.core.civ.vehicle.VehiclePart.Domain.LAND && Pads.survey(level, Pads.of(level, be.getBlockPos())).water();
         if (sea) return Optional.of(Notify.text("civ.vehicles.pad.over_water").getString());
+        int price = p.getAbilities().instabuild ? 0 : FleetRules.price(d, own ? Set.of() : fleet(p.server, town).purposes());
+        boolean purse = own || Money.payer(p, town, price).equals(Optional.of(dev.primordia.core.money.Bank.Payer.PURSE));
+        if (price > (own ? Money.balance(p) : Money.reach(p, town))) return Optional.of(Notify.text(own ? "civ.vehicles.no_money.own" : "civ.vehicles.no_money", Money.text(price)).getString());
         Optional<String> lacks = Pads.pay(p, be.getBlockPos(), town, FleetRules.cost(d, own ? Set.of() : fleet(p.server, town).purposes()));
         if (lacks.isPresent()) return lacks;
+        if (price > 0 && !(own ? Money.pay(p, price, MoneyRules.VEHICLE) : Money.payForTown(p, town, price, MoneyRules.VEHICLE))) price = 0;
         be.start(d, town, p.getUUID(), p.level().getGameTime() + VehicleRules.stats(d).buildTicks());
+        be.paid(price, purse ? p.getUUID() : null);
         if (own) VehicleSavedData.get(p.server).keepsOwn(town);
         VehicleSavedData.get(p.server).startBuild(town, net.minecraft.core.GlobalPos.of(p.level().dimension(), be.getBlockPos().immutable()), FleetRules.purpose(d) == FrameStats.Purpose.HARVESTER, FleetRules.domain(d));
         return Optional.empty();

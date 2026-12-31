@@ -389,12 +389,16 @@ public final class TownGameTests {
         helper.assertTrue(!CivHints.introduce(p), "No larger system while a lesson is open");
         data.addBuilding(tribe.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WORKS, new dev.primordia.core.civ.CityPlan.Plot(south, 0, 0), UUID.randomUUID(), true));
         helper.assertTrue(CivLessons.walks(p, CivLesson.TOWN), "Now Your town has something to walk through");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownSheets.view(p, data.get(tribe.id()).orElseThrow()).getInt("Walk") == 400, "Its screen is told to, and what a House beside a Works pays");
         CivLessons.walked(p, CivLesson.TOWN);
+        helper.assertTrue(!dev.primordia.neoforge.civ.TownSheets.view(p, data.get(tribe.id()).orElseThrow()).contains("Walk") && dev.primordia.neoforge.civ.TownSheets.view(p, data.get(tribe.id()).orElseThrow()).getBoolean("Learning"), "Not twice, and the rest still says later");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownWalk.due(p, data.get(tribe.id()).orElseThrow()), "The next dawn's pay is shown over the Hall");
         step.run();
         helper.assertTrue(!CivLessons.walks(p, CivLesson.TOWN) && !CivLessons.done(p, CivLesson.TOWN), "Once is enough, and the lesson waits for the dawn");
         data.tickOnlineDay(tribe.id());
         step.run();
         helper.assertTrue(CivLessons.done(p, CivLesson.TOWN) && CivHints.waiting(p) == 1, "Dawn pays, and that ends it");
+        helper.assertTrue(!dev.primordia.neoforge.civ.TownWalk.due(p, data.get(tribe.id()).orElseThrow()) && !dev.primordia.neoforge.civ.TownSheets.view(p, data.get(tribe.id()).orElseThrow()).contains("Learning"), "No later dawn is shown, and nothing on the screen says later");
 
         CivLessons.drove(p, CivLesson.DRIVE - 1);
         step.run();

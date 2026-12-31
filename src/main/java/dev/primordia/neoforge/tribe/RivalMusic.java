@@ -91,7 +91,7 @@ public final class RivalMusic {
 
         @Override
         protected void judged(MinecraftServer server, boolean pass) {
-            if (!practice()) RivalSavedData.get(server).get(rival).ifPresent(r -> react(server, r, pass));
+            if (!practice()) RivalSavedData.get(server).get(rival).ifPresent(r -> react(server, r, tribe, pass));
         }
 
         @Override
@@ -232,7 +232,8 @@ public final class RivalMusic {
             return true;
         }
         List<Instrument> wanted = r.wantedInstruments();
-        Set<Instrument> stands = standsOf(p.server, r);
+        UUID side = side(p, r);
+        Set<Instrument> stands = standsOf(p.server, side);
         // An instrument stand at home counts as bringing it: the kin carry it along (brief T2).
         List<Instrument> missing = MusicRules.missing(wanted, MusicRules.brought(owned(p), stands));
         if (!missing.isEmpty()) {
@@ -243,13 +244,13 @@ public final class RivalMusic {
         if (level == null) return true;
         if (SongMatches.playing(p.getUUID())) return true;
         List<Call> calls = new ArrayList<>(lessons(p));
-        for (Pattern x : RhythmRules.pick(wanted.size(), r.seed(), r.trials().passed(), r.trials().passed()))
+        for (Pattern x : RhythmRules.pick(wanted.size(), r.seed(), songs(p.server, r, side), songs(p.server, r, side)))
             calls.add(new Call(x, x.level().step, 0));
-        Running run = new Running(p.getUUID(), r.id(), r.tribe(), level, RivalCamps.campPos(r), calls, now + 20);
-        run.band = band(p.server, r).size();
+        Running run = new Running(p.getUUID(), r.id(), side, level, RivalCamps.campPos(r), calls, now + 20);
+        run.band = band(p.server, r, side).size();
         run.stands = stands;
         // A chief who rehearsed today brings that day's band and one more forgiven slip, once.
-        Rehearsal rh = rehearsals.get().get(r.tribe());
+        Rehearsal rh = rehearsals.get().get(side);
         if (rh != null && rh.day == WorldClock.day(p.server) && !rh.used) {
             run.rehearsed = true; // spent when the performance ends (finish), not if it is cancelled
             run.band = Math.max(run.band, rh.band);
@@ -300,18 +301,28 @@ public final class RivalMusic {
                 c -> c.isAlive() && TribeRoles.tribeOf(c).filter(x -> x.id().equals(tribe)).isPresent());
     }
 
+    /** The tribe or town somebody plays for: the one a rival faces, or at a city's tribe the player's own. */
+    private static UUID side(ServerPlayer p, RivalTribe r) {
+        return r.isFree() ? dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).map(dev.primordia.core.civ.Town::id).orElse(r.tribe()) : r.tribe();
+    }
+
+    /** How many songs went well there before. */
+    private static int songs(MinecraftServer server, RivalTribe r, UUID side) {
+        return r.isFree() ? Pledges.of(server, r.id(), side).songs() : r.trials().passed();
+    }
+
     /** The instruments the chief's tribe has a built stand for. */
-    static Set<Instrument> standsOf(MinecraftServer server, RivalTribe r) {
-        return TribeSavedData.get(server).get(r.tribe()).map(t -> (Set<Instrument>) TribeRoles.work(server, t).stands())
+    static Set<Instrument> standsOf(MinecraftServer server, UUID tribe) {
+        return TribeSavedData.get(server).get(tribe).map(t -> (Set<Instrument>) TribeRoles.work(server, t).stands())
                 .orElse(EnumSet.noneOf(Instrument.class));
     }
 
     /** The chief's kin near this rival's Totem, and wild ones that answered its call (Wild Kin): the band that plays along. */
-    static List<CreatureEntity> band(MinecraftServer server, RivalTribe r) {
+    static List<CreatureEntity> band(MinecraftServer server, RivalTribe r, UUID side) {
         ServerLevel level = Rivals.levelOf(server, r.camp().dim());
         if (level == null) return List.of();
         return level.getEntitiesOfClass(CreatureEntity.class, new AABB(RivalCamps.campPos(r)).inflate(MusicRules.RANGE),
-                c -> c.isAlive() && (TribeRoles.tribeOf(c).filter(t -> t.id().equals(r.tribe())).isPresent() || ChiefPowers.helps(c, r.tribe())));
+                c -> c.isAlive() && (TribeRoles.tribeOf(c).filter(t -> t.id().equals(side)).isPresent() || ChiefPowers.helps(c, side)));
     }
 
     // ---- rehearsal ----------------------------------------------------------------------------------------------
@@ -358,7 +369,8 @@ public final class RivalMusic {
         String title = "";
         if (!run.practice()) {
             Optional<RivalTribe> r = RivalSavedData.get(p.server).get(run.rival);
-            nights = r.map(x -> Rivals.warmth(p.server, x)).orElse(0);
+            nights = r.map(x -> x.isFree() ? Pledges.of(p.server, x.id(), run.tribe).songs() : Rivals.warmth(p.server, x)).orElse(0);
+            if (r.filter(RivalTribe::isFree).isPresent()) needed = dev.primordia.core.civ.rival.PledgeRules.SONGS;
             title = r.map(RivalTribe::name).orElse("");
         }
         int carried = 0;
@@ -384,13 +396,13 @@ public final class RivalMusic {
     }
 
     /** The rival's members answer the music: a hop and notes for a good call, a grumble for a failed one. */
-    static void react(MinecraftServer server, RivalTribe r, boolean right) {
+    static void react(MinecraftServer server, RivalTribe r, UUID side, boolean right) {
         ServerLevel level = Rivals.levelOf(server, r.camp().dim());
         if (level == null) return;
         BlockPos camp = RivalCamps.campPos(r);
         level.playSound(null, camp, (right ? PrimordiaSounds.TRIBE_AGREE : PrimordiaSounds.TRIBE_GATHER).get(), SoundSource.NEUTRAL, 0.8f, right ? 1.3f : 0.6f);
         // The chief's own kin play along with a good call.
-        if (right) for (CreatureEntity kin : band(server, r)) {
+        if (right) for (CreatureEntity kin : band(server, r, side)) {
             if (kin.onGround()) kin.getJumpControl().jump();
             level.sendParticles(ParticleTypes.NOTE, kin.getX(), kin.getY() + kin.getBbHeight() + 0.4, kin.getZ(), 1, 0.2, 0.1, 0.2, 1);
         }
@@ -406,7 +418,10 @@ public final class RivalMusic {
         if (run.rehearsed && rh != null) rh.used = true;
         ServerPlayer p = server.getPlayerList().getPlayer(run.player);
         Songs.end(p, run, passed ? 1 : 2);
-        if (passed) {
+        boolean citys = RivalSavedData.get(server).get(run.rival).filter(RivalTribe::isFree).isPresent();
+        if (citys) {
+            if (passed && p != null) RivalSavedData.get(server).get(run.rival).ifPresent(r -> Pledges.sang(p, r));
+        } else if (passed) {
             Rivals.trialPassed(server, run.rival, run.band);
             if (dev.primordia.core.tribe.RivalWants.flawless(run.band, run.missed())
                     && RivalSavedData.get(server).get(run.rival).filter(x -> x.kind() == dev.primordia.core.tribe.RivalKind.MUSICAL).isPresent()) RivalMeetings.met(server, run.rival);
@@ -420,7 +435,7 @@ public final class RivalMusic {
             ServerLevel level = Rivals.levelOf(server, r.camp().dim());
             BlockPos camp = RivalCamps.campPos(r);
             if (level != null) level.sendParticles(ParticleTypes.HEART, camp.getX() + 0.5, camp.getY() + 2.5, camp.getZ() + 0.5, 8, 1.5, 0.5, 1.5, 0);
-            if (!r.won()) Notify.event(p, "tribe", "tribe.rival_music.they_loved_it", r.name(), Rivals.warmth(server, r), dev.primordia.core.tribe.RivalWants.JOIN);
+            if (!r.won() && !citys) Notify.event(p, "tribe", "tribe.rival_music.they_loved_it", r.name(), Rivals.warmth(server, r), dev.primordia.core.tribe.RivalWants.JOIN);
             return;
         }
         Notify.event(p, "tribe", reason, r.name());
@@ -444,7 +459,8 @@ public final class RivalMusic {
         List<Call> list = new ArrayList<>();
         for (int i = 0; i < calls; i++) list.add(new Call(RhythmRules.byName("Ritual"), RhythmRules.STEP_TICKS, 0));
         ServerLevel level = Rivals.levelOf(server, r.camp().dim());
-        Songs.start(new Running(player, rival, r.tribe(), level == null ? server.overworld() : level, RivalCamps.campPos(r), list, server.overworld().getGameTime()));
+        UUID side = Optional.ofNullable(server.getPlayerList().getPlayer(player)).map(p -> side(p, r)).orElse(r.tribe());
+        Songs.start(new Running(player, rival, side, level == null ? server.overworld() : level, RivalCamps.campPos(r), list, server.overworld().getGameTime()));
     }
 
     /** For tests: the performance at a rival has this many kin playing along. */

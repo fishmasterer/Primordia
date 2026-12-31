@@ -51,6 +51,7 @@ All start with `/primordia test`.
 | (nothing) | Open the menu |
 | `try <system> [fresh]` | Start a test and show its steps. It first takes away what the last one spawned. `fresh` starts you over first |
 | `mark <system> <step> <works or broken>` | What the menu's marks send, for the bug report |
+| `egg`, `egg lightning` | The nearest egg is a third further along, or lightning strikes beside it |
 | `herd` | Three wild creatures of one kind in front of you |
 | `event <night_lurker, starfall, visitors or creature_attack>` | One of the wild's events, if the land suits it |
 | `go <hall, city, sister, market, banner, valley, ship or empire>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, another city that trades with you, your War Banner, the ledge this world began on (before dawn) or your ship on its pad, or hail an empire |

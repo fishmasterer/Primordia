@@ -246,7 +246,10 @@ public final class Villages {
 
     /** A city is gone. Its tribes that stand are on their own from now, and those that were never built are gone with it. */
     public static void forget(MinecraftServer server, UUID city) {
-        for (RivalTribe r : of(server, city)) if (!r.placed()) RivalSavedData.get(server).remove(r.id());
+        for (RivalTribe r : of(server, city)) {
+            Pledges.forget(server, r.id());
+            if (!r.placed()) RivalSavedData.get(server).remove(r.id());
+        }
         Data.get(server).update(s -> s.places().containsKey(city) || !s.in(city).isEmpty() ? s.without(city) : s);
     }
 

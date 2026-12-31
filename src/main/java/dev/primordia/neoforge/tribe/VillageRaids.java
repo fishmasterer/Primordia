@@ -92,6 +92,8 @@ public final class VillageRaids {
             if (Demands.leftBe(server, c.id(), t.id())) return Optional.of(Notify.text("tribe.raid.no.paid", c.name()));
             if (Dealings.treaty(server, c.id(), t.id()) && !Roles.may(server, t, p.getUUID(), TownRoles.Act.BREAK_WORD)) return Optional.of(Notify.text("tribe.raid.no.word", c.name()));
         }
+        dev.primordia.core.civ.rival.PledgeRules.Pledge pledge = Pledges.of(server, r.id(), t.id());
+        if (pledge.way().filter(w -> w != dev.primordia.core.civ.rival.Bar.FORCE).isPresent()) return Optional.of(Notify.text("tribe.pledge.no.raid", r.name()));
         int mends = Villages.mends(server, r.id());
         if (mends > 0) return Optional.of(Notify.text("tribe.raid.no.mends", mends));
         return RAIDS.get().containsKey(r.id()) ? Optional.of(Notify.text("tribe.raid.no.already")) : Optional.empty();
@@ -174,6 +176,7 @@ public final class VillageRaids {
         raid.bar.setProgress((float) Math.min(1, raid.done));
         if (raid.done < 1) return false;
         int left = done(level, r, c);
+        Pledges.beaten(server, r, t);
         dev.primordia.neoforge.civ.rival.TownNames.did(server, t.id(), dev.primordia.core.civ.rival.TownName.Deed.RAIDED_TRIBE);
         Notify.eventAll(server, members, "town", "tribe.raid.done", t.name(), r.name(), c.name(), VillageRules.MENDS);
         if (left > 0) Notify.eventAll(server, members, "town", "tribe.raid.left", left);

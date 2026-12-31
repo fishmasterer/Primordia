@@ -4,7 +4,13 @@ import com.mojang.serialization.MapCodec;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -69,6 +75,19 @@ public class EggBlock extends BaseEntityBlock {
         return dir == Direction.DOWN && !canSurvive(state, level, pos)
                 ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()
                 : super.updateShape(state, dir, neighbour, level, pos, neighbourPos);
+    }
+
+    /** With something in the hand it is used as ever: a block goes beside the egg. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return stack.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    /** An empty hand on the egg tells how long it has left and what the land gives it. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level instanceof ServerLevel server && server.getBlockEntity(pos) instanceof EggBlockEntity egg) player.displayClientMessage(egg.state(server), true);
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /** Breaking an egg gives the same egg back (incubation starts over). */

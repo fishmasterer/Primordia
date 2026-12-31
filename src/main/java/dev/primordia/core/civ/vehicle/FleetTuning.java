@@ -26,9 +26,17 @@ import java.util.Map;
  * @param dancingFrom   and dances from this up
  * @param sets          what a set played for the crowd does ({@link PreachSets})
  * @param mendSeconds   how long a vehicle with next to no hull left takes to mend at home; ours, as Spore's rate isn't known
+ * @param price         what one costs in money, on top of its items, by what it goes on; Spore's
  */
 public record FleetTuning(int perCity, int perHall, int perHouse, int most, int harvesters, double cheaper, double strength, double together, double tier, int tickSeconds,
-                          double turnBack, double turnBackEach, int reach, double angryBelow, double dancingFrom, Sets sets, int mendSeconds) {
+                          double turnBack, double turnBackEach, int reach, double angryBelow, double dancingFrom, Sets sets, int mendSeconds, Price price) {
+    /** Money for a vehicle that goes on land, at sea or in the air, before {@code money_scale}. One that harvests costs what its kind does. */
+    public record Price(int land, int sea, int air) {
+        public int of(VehiclePart.Domain d) {
+            return d == VehiclePart.Domain.SEA ? sea : d == VehiclePart.Domain.AIR ? air : land;
+        }
+    }
+
     /**
      * Playing for a crowd, and how it takes that.
      *
@@ -50,7 +58,7 @@ public record FleetTuning(int perCity, int perHall, int perHouse, int most, int 
                        double fail, double pass, int shows, int warns) {}
 
     public static final FleetTuning USUAL = new FleetTuning(1, 5, 1, 36, 2, 0.25, 0.15, 0.15, 0.5, 10, 0.06, 0.05, 24, 35, 60,
-            new Sets(0.5, 0.75, 0.25, 0.25, 50, 0.5, 25, 10, 10, 10, 10, 50, 75), 300);
+            new Sets(0.5, 0.75, 0.25, 0.25, 50, 0.5, 25, 10, 10, 10, 10, 50, 75), 300, new Price(1000, 1500, 3000));
     private static volatile FleetTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -67,7 +75,8 @@ public record FleetTuning(int perCity, int perHall, int perHouse, int most, int 
                         (int) of(left, "duel_from", u.sets.duelFrom, 0, 101), of(left, "duel_loss", u.sets.duelLoss, 0, 100),
                         of(left, "temper_angry_fail", u.sets.angryFail, 0, 100), of(left, "temper_angry_minute", u.sets.angryMinute, 0, 100), of(left, "temper_angry_pass", u.sets.angryPass, 0, 100),
                         of(left, "temper_fail", u.sets.fail, 0, 100), of(left, "temper_pass", u.sets.pass, 0, 100),
-                        (int) of(left, "temper_shows", u.sets.shows, 1, 100), (int) of(left, "temper_warns", u.sets.warns, 1, 100)), (int) of(left, "mend_seconds", u.mendSeconds, 1, 72000));
+                        (int) of(left, "temper_shows", u.sets.shows, 1, 100), (int) of(left, "temper_warns", u.sets.warns, 1, 100)), (int) of(left, "mend_seconds", u.mendSeconds, 1, 72000),
+                new Price((int) of(left, "price_land", u.price.land, 0, 1e6), (int) of(left, "price_sea", u.price.sea, 0, 1e6), (int) of(left, "price_air", u.price.air, 0, 1e6)));
         for (String id : left.keySet()) problems.add("unknown vehicles number " + id);
         return t;
     }
