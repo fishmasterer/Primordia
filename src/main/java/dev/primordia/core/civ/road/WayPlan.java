@@ -3,6 +3,7 @@ package dev.primordia.core.civ.road;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 import java.util.PriorityQueue;
 import java.util.function.BiPredicate;
@@ -23,6 +24,8 @@ public final class WayPlan {
     private static final double AHEAD = 14, OFF = 14, LEFT = 24;
     /** How near a point one may stop and count as there. */
     private static final double THERE = 3;
+    /** A place with no way out of no more squares than this is shut in; round a bigger one there may be a way it can't see the whole of. */
+    private static final int SHUT = 64;
 
     private final List<Footing.Spot> points;
     private final double goalX, goalZ;
@@ -74,7 +77,8 @@ public final class WayPlan {
     private record Open(int cell, double worth) {}
 
     /**
-     * Plans from one place towards another, or as far that way as it reaches.
+     * Plans from one place towards another, or as far that way as it reaches. To a place that is shut in, such as a post under
+     * a gate or a yard behind a wall, it goes as near as there is a way, and not off to look for one far round.
      *
      * @param road whether there is road in the square of this column
      * @return null if there is no way, or nothing of it is known
@@ -89,18 +93,20 @@ public final class WayPlan {
         Heights h = new Heights(g, ox * CELL, oz * CELL, side * CELL);
         PriorityQueue<Open> open = new PriorityQueue<>((a, b) -> Double.compare(a.worth, b.worth));
         if (h.y(mid(WIDE), mid(WIDE)) == Footing.Ground.UNKNOWN) return null;
+        boolean shut = gx >= 0 && gz >= 0 && gx < side && gz < side && shut(h, side, gx, gz, start);
+        int near = start;
         cost[start] = 0;
         open.add(new Open(start, 0));
         while (!open.isEmpty()) {
             int at = open.poll().cell, cx = at % side, cz = at / side;
             if (done[at]) continue;
             done[at] = true;
-            boolean there = cx == gx && cz == gz, known = h.y(mid(cx), mid(cz)) != Footing.Ground.UNKNOWN;
-            if (there || !known || cx == 0 || cz == 0 || cx == side - 1 || cz == side - 1) {
-                ArrayDeque<Footing.Spot> way = new ArrayDeque<>();
-                for (int c = known ? at : before[at]; c != start; c = before[c]) way.addFirst(new Footing.Spot(ox * CELL + mid(c % side), oz * CELL + mid(c / side)));
-                return way.isEmpty() ? null : new WayPlan(new ArrayList<>(way), tx, tz, there);
-            }
+            boolean there = cx == gx && cz == gz, known = h.y(mid(cx), mid(cz)) != Footing.Ground.UNKNOWN, edge = cx == 0 || cz == 0 || cx == side - 1 || cz == side - 1;
+            if (shut) {
+                if (!known) continue;
+                if (Math.hypot(cx - gx, cz - gz) < Math.hypot(near % side - gx, near / side - gz)) near = at;
+                if (edge) continue;
+            } else if (there || !known || edge) return plan(ox, oz, side, before, start, known ? at : before[at], tx, tz, there);
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
                 int nx = cx + dx, nz = cz + dz, to = nz * side + nx;
                 if (dx == 0 && dz == 0 || done[to]) continue;
@@ -111,7 +117,32 @@ public final class WayPlan {
                 open.add(new Open(to, cost[to] + 0.8 * CELL * Math.hypot(gx - nx, gz - nz)));
             }
         }
-        return null;
+        return shut ? plan(ox, oz, side, before, start, near, tx, tz, true) : null;
+    }
+
+    /** The way that was found to a square, or null if that is where it starts. */
+    private static WayPlan plan(int ox, int oz, int side, int[] before, int start, int to, double tx, double tz, boolean whole) {
+        ArrayDeque<Footing.Spot> way = new ArrayDeque<>();
+        for (int c = to; c != start; c = before[c]) way.addFirst(new Footing.Spot(ox * CELL + mid(c % side), oz * CELL + mid(c / side)));
+        return way.isEmpty() ? null : new WayPlan(new ArrayList<>(way), tx, tz, whole);
+    }
+
+    /** Whether nobody can come to a square from outside: looked at from there outwards, by the steps that lead in. */
+    private static boolean shut(Heights h, int side, int gx, int gz, int start) {
+        BitSet seen = new BitSet(side * side);
+        ArrayDeque<Integer> open = new ArrayDeque<>(List.of(gz * side + gx));
+        seen.set(gz * side + gx);
+        while (!open.isEmpty()) {
+            int at = open.poll(), cx = at % side, cz = at / side;
+            if (at == start || cx == 0 || cz == 0 || cx == side - 1 || cz == side - 1 || h.y(mid(cx), mid(cz)) == Footing.Ground.UNKNOWN || seen.cardinality() > SHUT) return false;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                int from = (cz + dz) * side + cx + dx;
+                if (seen.get(from) || step(h, cx + dx, cz + dz, -dx, -dz) == Double.POSITIVE_INFINITY) continue;
+                seen.set(from);
+                open.add(from);
+            }
+        }
+        return true;
     }
 
     private static int mid(int cell) {
