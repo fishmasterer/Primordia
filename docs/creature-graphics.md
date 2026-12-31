@@ -140,9 +140,13 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
 - **Small living eyes** (`LivingEye`): Sky turned down painted eyes ("creepy and soulless") and picked these from four designs on 27 Dec
   2026. A white, a dark pupil in a thin iris that slides over it, and lids of the creature's own hide. All of it follows from the time and the
   creature's seed: it blinks, glances about and looks at whoever stands close before it, and its lids show its mood. A part has them when its
-  model holds the bones `iris`, `pupil`, `lid`, `lid_line` and `lid_low` (`living_eye` in `fine.py`). The slit, spider, turret and stalk eyes
-  use them too; the fly's eye and the glowing eye have no pupil and keep their painted frames.
-- **Iris colours** are an animal's ambers, browns, greens and greys, never bright blue or cyan.
+  model holds the bones `iris`, `pupil`, `lid`, `lid_line` and `lid_low` (`living_eye` in `fine.py`). All eyes but the fly's
+  have them. `big_eye` in `fine_eyes.py` makes those with an iris of their own drawing: one as wide as the eye fills it and stays while the pupil moves,
+  a pupil may be a bar, a slit or several cubes, and `lash` rides on the upper lid. Sky picked 14 of 16 on 31 Dec 2026 and turned down the
+  cuttlefish's wavy pupil and a fly's eye of chequered facets with a spot.
+- **Eyes of wild species** are of their kind of animal (`WildDesigns.eyed`): owl and hawk eyes on birds, frog eyes on amphibians. A new eye goes into
+  `EYES` and `LATE_EYES` there, so that no biome's animals change with it.
+- **Iris colours** are an animal's ambers, browns, greens and greys. The eyes that are mostly iris (a bone `hues`) have fuller ones too: blue, jade, violet, red.
 - **Starter faces**: the Basic mouth is drawn anew for each of the 24 home bodies (`fine_faces.py`, art `mouth_basic_home_<body>`), a beak on a bird, jaws on an
   ant. It stays one part with one set of stats; `core/look/HomeFace` picks the drawing, and any other mouth takes the face's place.
 - **Mouths grown from faces** (`fine_jaws.py`): Long bill, Duck bill, Horned beak, River jaws, Stag jaws, Wide gape and Tube snout, for any body. Wild species
@@ -162,6 +166,27 @@ finished sheet of every creature but the small swimmers of the sea, which wait f
 - Colours come out fuller and brighter than picked, but keep their hue. A neon green is held back so that it doesn't glare.
 - Eyes, lids and what no box shows at rest keep the shades they were drawn in. Pupils, highlights, teeth and claws are fixed as before.
 - `LivingSkin`'s corner shading and all light effects go on top. A design takes 2 to 3 ms more to make, once, when it is first seen.
+
+## Coat patterns
+
+Sky, 31 Dec 2026: "How about body patterns?" and "lets have tiers of rarity of patterns too. the player can also unlock them by befriending a creature with such patterns".
+`core/look/CoatPattern` draws them, inside `CleanCoat`, from where a texel is on the body at rest, so a marking runs on over the neck, legs and tail in any three
+colours. A sculpted hide in the body colour takes the pattern by itself. Eyes, teeth and claws never do. Before this, most patterns didn't show on sculpted bodies.
+
+| Tier | Patterns | Who may wear them |
+| --- | --- | --- |
+| Common | Plain, dark back, pale belly, stripes, spots, saddle, ridge, mottled, banded tail | Everybody |
+| Uncommon | Bands, long lines, dapples, patches, belt | Whoever learnt them |
+| Rare | Rosettes, giraffe patches, scales, mask and socks | Whoever learnt them |
+| Very rare | Warning rings, eyespots, glow spots | Whoever learnt them |
+
+- `core/genome/CoatPatterns` holds the tiers. Learnt ones are saved with a player's unlocked parts as `pattern:<kind>`. `GenomeValidator` refuses one that isn't
+  learnt, unless the body wore it already. The editor lets you try any on, and says how to get it.
+- **Learning one:** `Progression.learnPattern`, for befriending a creature that wears it, being taken in by its herd, or bonding with its species (Allied or Dominated).
+- **Wild species:** `core/wild/WildPatterns.wear` marks a design as it is made, by its kind of animal, its land and its own number. The tier is drawn first, with
+  `BucketOdds.DEFAULT` (60, 30, 8.5 and 1.5 in 100). It works in worlds already begun. Creatures already there keep the coat they were saved with. Glow spots
+  are only on natives of other planets. A creature's coat, if it is one to be learnt, is on its look label.
+- Tests: `coatPatternTests`, and `befriendingTeachesACoatPattern` in the game.
 
 ## Standing on the ground
 

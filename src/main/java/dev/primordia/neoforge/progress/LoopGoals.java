@@ -224,6 +224,7 @@ public final class LoopGoals {
         Progression.giveDna(p, CreatureGoals.BOND_DNA, after.displayName.toLowerCase() + " the " + name);
         StudyLadders.reach(p, species, name, dev.primordia.core.progress.StudyLadder.Rung.BOND);
         giveSpeciesPart(p, c);
+        Progression.learnPattern(p, c.genome());
         int bonded = bondedCount(p);
         String perk = dev.primordia.core.progress.Instincts.collectionPerk(bonded);
         if (!perk.isEmpty()) Notify.event(p, "creature", "progress.loop_goals.species_bonded_gain", bonded, perk);

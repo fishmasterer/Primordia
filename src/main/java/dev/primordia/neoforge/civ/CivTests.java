@@ -1127,6 +1127,18 @@ public final class CivTests {
             if (!x.id().equals(enemy.get().id())) built(server, t, x, x.size()).ifPresent(o -> meet(server, t, o));
         }
         if (dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t)) return enemy;
+        // None of the world's own will do (31 Dec 2026: the checks refused now and then, "in reach 0"): one is placed on purpose, of no one's
+        // civilization, near enough to be fought. Only this setup does that.
+        RivalCities.forTestsNeighbour(Towns.levelOf(server, t), t, c).ifPresent(o -> {
+            meet(server, t, o);
+            LOG.info("Bargain setup: none of the world's cities could be fought by {}, so {} was placed {} away", c.name(), o.name(), (int) o.distanceTo(c.x(), c.z()));
+        });
+        if (dev.primordia.neoforge.civ.rival.Bargains.forTestsPromises(p, c, t)) return enemy;
+        // A city to fight must stand in the world (only then is it fair game), not be of the capital's own, and lie in its reach: say which of these each one failed.
+        var rings = RivalCityData.get(server).rings();
+        for (RivalCity x : others) RivalCityData.get(server).get(x.id()).ifPresent(now -> LOG.warn("No bargain: {} could not be fought by {}: stands in the world {}, fair game {}, {} away where the reach {}, of the trading city's own {}",
+                now.name(), c.name(), RivalCityData.get(server).onMap(now), dev.primordia.neoforge.civ.rival.Dealings.fairGame(server, now), (int) rings.usual(now.distanceTo(c.x(), c.z())),
+                dev.primordia.core.civ.rival.CityDealings.canRaid(Integer.MAX_VALUE, now.strength(), rings.usual(now.distanceTo(c.x(), c.z()))) ? "is enough" : "falls short", Civilizations.together(server, now.id(), enemy.get().id())));
         LOG.warn("No bargain to set up with {}", dev.primordia.neoforge.civ.rival.Bargains.forTestsWhy(p, c, enemy.get(), t));
         return Optional.empty();
     }

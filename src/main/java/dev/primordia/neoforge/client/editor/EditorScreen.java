@@ -21,6 +21,7 @@ import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
 import dev.primordia.core.editor.PartDrag;
 import dev.primordia.core.genome.EditorGeometry;
+import dev.primordia.core.genome.CoatPatterns;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.genome.Paint;
@@ -624,6 +625,16 @@ public class EditorScreen extends Screen implements Slides {
         rebuildWidgets();
     }
 
+    /** Wide enough for the longest pattern's name. */
+    private static final int PATTERN_W = 72;
+
+    /** How rare the pattern on the creature is, and how to get it while it isn't the player's: it may be tried on, and Save says no. */
+    private String patternTip(String pattern) {
+        String tier = Tidepool.tr("journal.species.rarity." + CoatPatterns.tier(pattern).id());
+        boolean own = CoatPatterns.known(pattern, ClientState.unlocked()) || pattern.equals(CoatPatterns.kind(original.paint().pattern()));
+        return Tidepool.tr(own ? "editor.pattern.tip" : "editor.pattern.locked", tier);
+    }
+
     /** The colours on the shelf: which one is painted and the pattern over the picker, and whole colour schemes beside it. */
     private void buildPaintShelf() {
         int x = EDGE, y = shelfY + 4;
@@ -634,12 +645,12 @@ public class EditorScreen extends Screen implements Slides {
             paintX[i] = x;
             x += b.getWidth() + 10;
         }
-        String pattern = draft.paint().pattern() == null ? "solid" : draft.paint().pattern();
+        String pattern = CoatPatterns.kind(draft.paint().pattern());
         x += 4;
         addRenderableWidget(Hide.button("<", () -> cyclePattern(-1)).at(x, y).wide(12));
-        addRenderableWidget(Hide.button(Tidepool.tr("editor.pattern." + pattern), () -> cyclePattern(1)).at(x + 13, y).wide(64).tip(Tidepool.tr("editor.pattern.tip")));
-        addRenderableWidget(Hide.button(">", () -> cyclePattern(1)).at(x + 78, y).wide(12));
-        x += 94;
+        addRenderableWidget(Hide.button(Tidepool.tr("editor.pattern." + pattern), () -> cyclePattern(1)).at(x + 13, y).wide(PATTERN_W).tip(patternTip(pattern)));
+        addRenderableWidget(Hide.button(">", () -> cyclePattern(1)).at(x + 14 + PATTERN_W, y).wide(12));
+        x += 30 + PATTERN_W;
         revert = button("editor.paint.revert", this::revertPaint);
         if (x + revert.getWidth() > width - EDGE) revert.wide(width - EDGE - x);
         revert.active = paintOpenedWith != null && !paintOpenedWith.paint().equals(draft.paint());
@@ -1954,7 +1965,10 @@ public class EditorScreen extends Screen implements Slides {
     private void wearNext(List<dev.primordia.core.genome.Genome> worn) {
         int idx = -1;
         for (int i = 0; i < worn.size(); i++) if (worn.get(i).paint().equals(draft.paint())) idx = i;
-        draft = GenomeEdits.withPaint(draft, worn.get((idx + 1) % worn.size()).paint());
+        Paint next = worn.get((idx + 1) % worn.size()).paint();
+        // A pattern not learnt yet stays theirs; the colours are anybody's.
+        if (!CoatPatterns.known(next.pattern(), ClientState.unlocked())) next = new Paint(next.base(), next.accent(), next.detail(), draft.paint().pattern());
+        draft = GenomeEdits.withPaint(draft, next);
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 1.2f);
         mood.react(EditorMood.Cue.PAINTED);
     }

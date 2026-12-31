@@ -33,9 +33,10 @@ final class FaceTests {
             bodies++;
             PartArt face = art.get(HomeFace.id(id)).orElse(null);
             faced &= face != null && face.geo().bone("own_face").isPresent();
+            for (int t = 2; t <= 3; t++) faced &= art.get(HomeFace.id(id) + "_" + t).filter(a -> a.geo().bone("own_face").isPresent()).isPresent();
             chews &= face != null && face.anim().has("eat");
         }
-        check("every home body has a starter face of its own (" + bodies + ")", bodies == 24 && faced);
+        check("every home body has a starter face of its own at every tier (" + bodies + ")", bodies == 24 && faced);
         check("every starter face has its own way of eating", chews);
 
         boolean drawn = true, free = true, eats = true, voiced = true;
