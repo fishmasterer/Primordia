@@ -52,21 +52,22 @@ public final class AnthemGameTests {
         helper.getLevel().setBlockAndUpdate(stand, Anthems.ANTHEM_STAND.get().defaultBlockState());
         p.moveTo(stand.getX() + 0.5, stand.getY(), stand.getZ() - 1);
         stranger.moveTo(stand.getX() + 0.5, stand.getY(), stand.getZ() - 1);
+        int[] before = {0};
         String tune = "abcdefgh--------|quick|bell|march|wind", shorter = "abcdefg---------|quick|bell|march|wind";
         helper.assertTrue(!Anthems.play(server, t.id()), "A town with no tune plays none");
         helper.assertTrue(!Anthems.write(stranger, stand, tune) && Anthems.of(server, t.id()).isEmpty(), "Someone from elsewhere can't write it");
         helper.assertTrue(!Anthems.write(p, stand, shorter) && Anthems.of(server, t.id()).isEmpty(), "Seven notes are too few");
-        helper.assertTrue(row(server, t) == 0, "No tune, no mood");
+        helper.assertTrue((before[0] = row(server, t)) <= 0, "No tune, no mood");
         helper.assertTrue(Anthems.write(p, stand, tune) && Anthems.of(server, t.id()).orElseThrow().encode().equals(tune), "The leader writes it");
         helper.assertTrue(Anthems.writer(server, t.id()).orElseThrow().equals(p.getGameProfile().getName()), "It names who wrote it");
-        helper.assertTrue(row(server, t) == MoodValue.ANTHEM.whole() && row(server, t) == 2, "It lifts the mood by 2");
+        helper.assertTrue(row(server, t) == before[0] + MoodValue.ANTHEM.whole() && MoodValue.ANTHEM.whole() == 2, "It lifts the mood by 2");
         helper.assertTrue(Anthems.play(server, t.id()), "It plays");
         helper.assertTrue(!Anthems.play(server, t.id()), "and not again within five minutes");
         helper.succeed();
     }
 
     private static int row(net.minecraft.server.MinecraftServer server, Town t) {
-        return Moods.rows(server, t).stream().filter(r -> r.source() == TownMood.Source.ANTHEM).mapToInt(TownMood.Row::value).sum();
+        return Moods.rows(server, t).stream().filter(r -> r.source() == TownMood.Source.LEISURE).mapToInt(TownMood.Row::value).sum();
     }
 
     /** Note blocks struck near a listening stand are written down; those further off are not. */

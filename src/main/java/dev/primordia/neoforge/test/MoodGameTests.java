@@ -61,7 +61,7 @@ public final class MoodGameTests {
     }
 
     private static MoodState protest(double mood, long day) {
-        return new MoodState(mood, 0, 4, TownMood.Civic.NONE, false, MoodState.Timed.NONE,
+        return new MoodState(mood, 0, 4, TownMood.Civic.NONE, MoodState.Timed.NONE,
                 new MoodState.Unrest(MoodState.Kind.PROTEST, day, 0, false, TownMood.Source.FOOD, -15), java.util.Optional.empty());
     }
 
@@ -143,9 +143,9 @@ public final class MoodGameTests {
         helper.assertTrue(!Moods.party(p, town) && Money.balance(p) == money - MoodValue.PARTY_CREDITS.whole(), "One party every few days");
 
         long online = data.onlineDays(town.id());
-        data.putMood(town.id(), new MoodState(40, 0, 0, TownMood.Civic.NONE, false, MoodState.Timed.NONE,
+        data.putMood(town.id(), new MoodState(40, 0, 0, TownMood.Civic.NONE, MoodState.Timed.NONE,
                 new MoodState.Unrest(MoodState.Kind.RIOT, online, 3, false, TownMood.Source.FOOD, -15), java.util.Optional.empty()));
-        double pay = TownMood.Band.RESTLESS.pay() * 0.5;
+        double pay = 0.5;
         helper.assertTrue(Math.abs(Moods.pay(server, town) - pay) < 1e-9 && TownChests.room(server, town.id(), Resource.WEALTH) == Math.max(1, Math.round(usual * pay)),
                 "Half of an unhappy town's in a riot: " + Moods.pay(server, town));
         helper.assertTrue(!Moods.promise(p, town) && !Moods.party(p, town), "A riot isn't talked down");
@@ -164,14 +164,30 @@ public final class MoodGameTests {
         helper.assertTrue(now.getList("Moods", Tag.TAG_COMPOUND).size() == now.getList("Towns", Tag.TAG_COMPOUND).size()
                 && TownSavedData.KIND.factory().deserializer().apply(dev.primordia.neoforge.save.Versioned.stamp(now, SaveFormats.TOWNS), server.registryAccess())
                 .mood(town.id()).equals(MoodState.of(60)), "Towns from before start at 60");
+
+        // Before moods had six sources, citizens could protest for work: they go home, and the mood is as it was.
+        CompoundTag five = saved.copy(), mood = null;
+        for (Tag m : five.getList("Moods", Tag.TAG_COMPOUND)) if (((CompoundTag) m).getUUID("Town").equals(town.id())) mood = (CompoundTag) m;
+        CompoundTag unrest = new CompoundTag(), promise = new CompoundTag();
+        unrest.putString("Kind", "PROTEST");
+        unrest.putString("Cause", "WORK");
+        unrest.putInt("Value", -10);
+        promise.putString("Source", "WORK");
+        mood.putDouble("Mood", 27);
+        mood.putInt("Low", 4);
+        mood.putBoolean("Walls", true);
+        mood.put("Unrest", unrest);
+        mood.put("Promise", promise);
+        MoodState kept = TownSavedData.KIND.factory().deserializer().apply(dev.primordia.neoforge.save.Versioned.stamp(SaveFormats.TOWNS.upgrade(4, five), SaveFormats.TOWNS), server.registryAccess()).mood(town.id());
+        helper.assertTrue(kept.mood() == 27 && kept.unrest().equals(MoodState.Unrest.NONE) && kept.low() == 0 && kept.promise().isEmpty(), "A protest for work is over, the mood kept: " + kept);
         level.setDayTime(was);
         TownGameTests.cleanUp(helper, tribe);
         helper.succeed();
     }
 
-    /** A Fountain is paid for, built with its water in, and counts once in the mood; a Works takes idle citizens on. */
+    /** A Fountain is paid for, built with its water in, and counts once in the mood, and lamps of its own aren't counted twice. */
     @GameTest(template = "floor", batch = "town_civic_objects", timeoutTicks = 200)
-    public static void aFountainPleasesAndAWorksGivesJobs(GameTestHelper helper) {
+    public static void aFountainPleasesOnceItStands(GameTestHelper helper) {
         TownLookGameTests.Place at = TownLookGameTests.place(helper, 11400); // clean ground, away from the other tests' walls
         at.people(6);
         ServerPlayer p = at.leader();
@@ -200,10 +216,6 @@ public final class MoodGameTests {
         data.removeBuilding(town.id(), order.id());
         helper.assertTrue(Moods.scan(server, town, TownMood.Civic.NONE).all() > round.all(), "Its own lamp and stonework weren't counted beside it");
 
-        int idle = row(server, town, TownMood.Source.WORK).have();
-        data.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WORKS,
-                dev.primordia.core.civ.CityPlan.plots(2).get(0), java.util.UUID.randomUUID(), true));
-        helper.assertTrue(idle > 0 && row(server, town, TownMood.Source.WORK).have() == Math.max(0, idle - 5), "A Works gives five a job: " + idle);
         for (var b : data.buildings(town.id())) data.removeBuilding(town.id(), b.order());
         dev.primordia.neoforge.work.Building.takeDown(level, order);
         order.retire();

@@ -16,21 +16,15 @@ public final class TownMood {
     private TownMood() {}
 
     public enum Band {
-        JOYFUL("Joyful", JOYFUL_PAY, JOYFUL_WORK), CONTENT("Content", CONTENT_PAY, CONTENT_WORK), RESTLESS("Restless", RESTLESS_PAY, RESTLESS_WORK),
-        WEARY("Weary", WEARY_PAY, WEARY_WORK), ANGRY("Angry", ANGRY_PAY, ANGRY_WORK);
+        JOYFUL("Joyful", JOYFUL_WORK), CONTENT("Content", CONTENT_WORK), RESTLESS("Restless", RESTLESS_WORK),
+        WEARY("Weary", WEARY_WORK), ANGRY("Angry", ANGRY_WORK);
 
         public final String displayName;
-        private final MoodValue pay, work;
+        private final MoodValue work;
 
-        Band(String displayName, MoodValue pay, MoodValue work) {
+        Band(String displayName, MoodValue work) {
             this.displayName = displayName;
-            this.pay = pay;
             this.work = work;
-        }
-
-        /** What the day's money is multiplied by. */
-        public double pay() {
-            return pay.get();
         }
 
         /** How fast its citizens work. */
@@ -54,9 +48,24 @@ public final class TownMood {
         return mood >= WEARY_FROM.get() ? Band.WEARY : Band.ANGRY;
     }
 
-    /** What makes a mood, each a line on the Hall. {@code asked}: citizens protest for it, and it can be promised. */
+    /** The faces a mood shows, each way. */
+    public static final int PIPS = 5;
+
+    /**
+     * A mood as the card shows it: from -5, all unhappy, to 5, all happy, with 0 at neutral. The one way from a mood to its
+     * faces. The mood itself is neutral and every happy point less every unhappy one ({@link #target}).
+     */
+    public static int pips(double mood) {
+        double way = mood - NEUTRAL.get(), most = way < 0 ? NEUTRAL.get() : 100 - NEUTRAL.get();
+        return most <= 0 ? 0 : (int) Math.round(PIPS * Math.max(-1, Math.min(1, way / most)));
+    }
+
+    /**
+     * What makes a mood, each a line on the Hall: Spore's six, of equal weight. {@code asked}: citizens protest for it, and it
+     * can be promised. {@link #SAFETY} is a rival city's only.
+     */
     public enum Source {
-        LINKS(true), FOOD(true), HOMES(true), WORK(true), LEISURE(true), CIVIC(false), SAFETY(false), FESTIVAL(false), PARTY(false), ANTHEM(false), CLIMATE(false), FEAST(false), GOVERNOR(false);
+        LINKS(true), FOOD(true), HOMES(true), LEISURE(true), CIVIC(false), PARTY(false), SAFETY(false);
 
         public final boolean asked;
 
@@ -79,19 +88,13 @@ public final class TownMood {
 
     /** Happy and unhappy points, counted apart. */
     public record Faces(int happy, int unhappy) {
-        /** Happy minus unhappy as pips, -5 to 5. */
-        public int pips() {
-            return Math.max(-5, Math.min(5, happy - unhappy));
-        }
-
-        /** The faces of a whole mood: each line gives one for every {@link MoodValue#FACE} mood, the links' as they were counted. */
+        /** Every line's points. Building links have some of both; any other line has the one or the other. */
         public static Faces of(Faces links, List<Row> rows) {
-            int h = links.happy, u = links.unhappy;
+            int h = 0, u = 0;
             for (Row r : rows) {
-                if (r.source() == Source.LINKS) continue;
-                int n = (int) Math.round(Math.abs(r.value()) / FACE.get());
-                if (r.value() > 0) h += n;
-                else u += n;
+                int bad = r.source() == Source.LINKS ? (int) Math.min(links.unhappy * FACE.get(), LINKS_MOST.get() - Math.max(0, r.value())) : Math.max(0, -r.value());
+                u += bad;
+                h += r.value() + bad;
             }
             return new Faces(h, u);
         }
@@ -100,33 +103,19 @@ public final class TownMood {
     /**
      * What a town has to make its people happy or not.
      *
-     * @param links     the happy and unhappy points of its finished buildings' links
-     * @param foodDays  days its food store lasts
-     * @param beds      places to sleep in its finished Dens and Houses
-     * @param idle      citizens with no job
-     * @param noBuilder something is planned and nobody builds
-     * @param leisure   finished buildings, and one crier, that entertain; a raised building counts for more than one
-     * @param civic     lamps, banners, flowers and monuments, and the town's Fountains, Statues and Gardens, counted by {@link #civicCount}
-     * @param anthem    it has a tune of its own
-     * @param golems    iron golems near its Hall
-     * @param feast     what builders with nothing to build add by feasting the town ({@link dev.primordia.core.civ.sheet.StandingWork#FEAST})
-     * @param governor  what the hero who governs it adds
+     * @param links    the happy and unhappy points of its finished buildings' links
+     * @param foodDays days its food store lasts
+     * @param beds     places to sleep in its finished Dens and Houses
+     * @param leisure  finished buildings, and one crier, that entertain; a raised building counts for more than one
+     * @param civic    lamps, banners, flowers and monuments, and the town's Fountains, Statues and Gardens, counted by {@link #civicCount}
+     * @param anthem   it has a tune of its own, which entertains
+     * @param governor what the hero who governs it adds to its entertainment
+     * @param feast    what builders with nothing to build add to its parties ({@link dev.primordia.core.civ.sheet.StandingWork#FEAST})
      */
-    public record Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls, boolean anthem,
-                        int golems, int feast, int governor) {
-        /** A town whose builders don't feast it and that no hero governs. */
-        public Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls, boolean anthem, int golems) {
-            this(links, foodDays, citizens, beds, idle, noBuilder, leisure, civic, walls, anthem, golems, 0, 0);
-        }
-
-        /** A town with no golems. */
-        public Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls, boolean anthem) {
-            this(links, foodDays, citizens, beds, idle, noBuilder, leisure, civic, walls, anthem, 0);
-        }
-
-        /** A town with no tune of its own. */
-        public Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls) {
-            this(links, foodDays, citizens, beds, idle, noBuilder, leisure, civic, walls, false);
+    public record Needs(Faces links, double foodDays, int citizens, int beds, double leisure, Civic civic, boolean anthem, int governor, int feast) {
+        /** A town with no tune of its own, no hero who governs it and no feast. */
+        public Needs(Faces links, double foodDays, int citizens, int beds, double leisure, Civic civic) {
+            this(links, foodDays, citizens, beds, leisure, civic, false, 0, 0);
         }
     }
 
@@ -153,40 +142,18 @@ public final class TownMood {
         List<Row> out = new ArrayList<>();
         int net = n.links.happy - n.links.unhappy, most = LINKS_MOST.whole();
         out.add(new Row(Source.LINKS, clamp(net * FACE.get(), -most, most), n.links.happy, n.links.unhappy));
-        out.add(food(n.foodDays, n.citizens));
+        out.add(townFood(n.foodDays, n.citizens));
         out.add(townHomes(n.citizens, n.beds));
-        out.add(new Row(Source.WORK, clamp(n.idle * WORK_IDLE.get() + (n.noBuilder ? WORK_NO_BUILDER.get() : 0), WORK_LEAST.whole(), 0), n.idle, n.noBuilder ? 1 : 0));
         int counted = dev.primordia.core.civ.TownScale.counted(n.citizens);
-        out.add(leisure(n.leisure, counted));
+        Row fun = leisure(n.leisure, counted);
+        out.add(new Row(Source.LEISURE, clamp(fun.value() + (n.anthem ? MoodValue.ANTHEM.get() : 0) + n.governor, LEISURE_LEAST.whole(), LEISURE_MOST.whole()), fun.have(), fun.need()));
         int wanted = (int) Math.ceil(counted / CIVIC_CITIZENS.get());
         out.add(new Row(Source.CIVIC, n.civic.all < wanted ? 0 : clamp(n.civic.count * CIVIC_EACH.get(), 0, CIVIC_MOST.whole()), n.civic.all, wanted));
         MoodState.Timed t = s.timed();
-        double safe = (n.walls ? WALLS.get() : 0) + golemSafety(n.golems) + (t.raidDay() < 0 ? 0
-                : t.raidBeaten() ? (online - t.raidDay() < RAID_BEATEN_DAYS.get() ? RAID_BEATEN.get() : 0)
-                : online - t.raidDay() < RAID_LOST_DAYS.get() ? RAID_LOST.get() : 0);
-        out.add(new Row(Source.SAFETY, clamp(safe, SAFETY_LEAST.whole(), SAFETY_MOST.whole()), n.walls ? 1 : 0, 0));
-        boolean fest = t.festivalDay() >= 0 && online - t.festivalDay() < FESTIVAL_DAYS.get();
-        out.add(new Row(Source.FESTIVAL, fest ? clamp(t.festivalStars() * FESTIVAL_STAR.get(), 0, FESTIVAL_MOST.whole()) : 0, fest ? t.festivalStars() : 0, 0));
-        boolean party = t.partyDay() >= 0 && online - t.partyDay() < PARTY_DAYS.get();
-        out.add(new Row(Source.PARTY, party ? PARTY_MOOD.whole() : 0, 0, 0));
-        out.add(new Row(Source.ANTHEM, n.anthem ? MoodValue.ANTHEM.whole() : 0, n.anthem ? 1 : 0, 0));
-        if (n.feast > 0) out.add(new Row(Source.FEAST, n.feast, 0, 0));
-        if (n.governor > 0) out.add(new Row(Source.GOVERNOR, n.governor, 0, 0));
+        boolean fest = t.festivalDay() >= 0 && online - t.festivalDay() < FESTIVAL_DAYS.get(), party = t.partyDay() >= 0 && online - t.partyDay() < PARTY_DAYS.get();
+        double parties = (fest ? Math.min(FESTIVAL_MOST.get(), t.festivalStars() * FESTIVAL_STAR.get()) : 0) + (party ? PARTY_MOOD.get() : 0) + Math.max(0, n.feast);
+        out.add(new Row(Source.PARTY, clamp(parties, 0, PARTY_MOST.whole()), fest ? t.festivalStars() : 0, 0));
         return List.copyOf(out);
-    }
-
-    /** Safety each golem near the Hall adds (second vanilla audit, finding 9), and how many count at most. */
-    public static final int GOLEM_SAFETY = 1, GOLEMS_COUNTED = 3;
-
-    /** The safety the town's golems add: one each, three at most, so golems never outweigh walls and guards. */
-    public static int golemSafety(int golems) {
-        return Math.max(0, Math.min(golems, GOLEMS_COUNTED)) * GOLEM_SAFETY;
-    }
-
-    /** A colony's shorter list: food, homes, whether it was raided, and how kind its planet is (0 to 3). */
-    public static List<Row> forColony(double foodDays, int settlers, int beds, boolean raided, int climate) {
-        return List.of(food(foodDays, settlers), homes(settlers, beds), new Row(Source.SAFETY, raided ? RAID_LOST.whole() : 0, 0, 0),
-                new Row(Source.CLIMATE, (Math.max(0, Math.min(3, climate)) - 1) * 5, climate, 0));
     }
 
     /** A rival city's list: food, homes, what entertains it, whether it was beaten lately, and what its roads do to it ({@code safety}). {@code beds} are all it has. */
@@ -198,6 +165,14 @@ public final class TownMood {
     private static Row food(double days, int citizens) {
         double v = citizens == 0 ? 0 : days <= 0 ? FOOD_NONE.get() : days < FOOD_LOW_DAYS.get() ? FOOD_LOW.get() : days >= FOOD_GOOD_DAYS.get() ? FOOD_GOOD.get() : 0;
         return new Row(Source.FOOD, (int) Math.round(v), (int) Math.min(999, Math.max(0, days)), FOOD_GOOD_DAYS.whole());
+    }
+
+    /** A town's food: as {@link #food}, and a little more for each day it has past the good ones. */
+    private static Row townFood(double days, int citizens) {
+        Row r = food(days, citizens);
+        if (citizens == 0 || days < FOOD_GOOD_DAYS.get()) return r;
+        double more = Math.floor(Math.min(999, days) - FOOD_GOOD_DAYS.get()) * FOOD_DAY_MORE.get();
+        return new Row(Source.FOOD, clamp(r.value() + more, 0, FOOD_MOST.whole()), r.have(), r.need());
     }
 
     /** A town's homes: as {@link #homes}, and a town that houses many well is proud of it, so filling its Houses doesn't sour it. */

@@ -28,17 +28,12 @@ public final class VanillaGameplayGameTests {
         return Towns.found(p, TownGameTests.hall(helper, p), name).orElseThrow();
     }
 
-    private static int safety(MinecraftServer server, Town t) {
-        return Moods.rows(server, t).stream().filter(r -> r.source() == TownMood.Source.SAFETY).mapToInt(TownMood.Row::value).sum();
-    }
-
-    /** Golems players built near the Hall add one safety each, three at most; a village's own golem counts for nothing. */
+    /** Golems players built near the Hall are the town's; a village's own golem counts for nothing. */
     @GameTest(template = "floor", batch = "vanilla_golems")
     public static void golemsGuardTheTown(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Town t = town(helper, p, "Golemford");
         MinecraftServer server = p.server;
-        int before = safety(server, t);
         IronGolem wild = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(2, 2, 2));
         wild.setPersistenceRequired();
         helper.assertTrue(TownTies.golems(server, t) == 0, "A golem nobody built doesn't count");
@@ -47,8 +42,6 @@ public final class VanillaGameplayGameTests {
             g.setPlayerCreated(true);
         }
         helper.assertTrue(TownTies.golems(server, t) == 5, "Five built golems are seen: " + TownTies.golems(server, t));
-        helper.assertTrue(safety(server, t) == Math.min(TownMood.golemSafety(5) + before, 8) && TownMood.golemSafety(5) == 3,
-                "Only three count toward safety: " + before + " -> " + safety(server, t));
         helper.succeed();
     }
 
