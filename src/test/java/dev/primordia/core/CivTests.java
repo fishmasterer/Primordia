@@ -1152,13 +1152,35 @@ public final class CivTests {
         for (Bar b : Bar.values()) for (boolean hero : new boolean[]{true, false})
             check("each way has its answer, and a hero only where one can go: " + b, says.apply(H, nation.apply(move.apply(new CivLesson.Move("Kessia", "Aurmark", b, false, false, hero)))).contains("hero") == hero);
 
+        done.add(H);
+        var O = CivLesson.ROUTE; var S = CivLesson.SAIL;
+        java.util.function.Function<CivLesson.Reach, CivLesson.Facts> reach = r -> nation.apply(new CivLesson.Nation(won.apply(10, true).won(), java.util.Optional.empty(), java.util.Optional.empty(), false, r));
+        java.util.function.BiFunction<Integer, Integer, CivLesson.Facts> sea = (d, boats) -> reach.apply(new CivLesson.Reach(java.util.Optional.of("Aurmark"), true, java.util.Optional.of(new CivLesson.Shore(d, "north-west")), boats));
+        var inland = reach.apply(new CivLesson.Reach(java.util.Optional.of("Aurmark"), false, java.util.Optional.empty(), 0));
+        check("then goods that go without them", CivLesson.open(inland, done::contains).orElseThrow() == O && !O.finished(inland));
+        check("a route first, then a crew", says.apply(O, inland).startsWith("Open a trade route with Aurmark") && says.apply(O, sea.apply(300, 0)).startsWith("Send a crew to Aurmark"));
+        done.add(O);
+        check("then a boat, where there is a shore", CivLesson.open(sea.apply(1240, 0), done::contains).orElseThrow() == S && CivLesson.open(inland, done::contains).isEmpty());
+        check("the way to the water, the Workshop by it, then the crossing", says.apply(S, sea.apply(1240, 0)).endsWith("1240 blocks north-west") && says.apply(S, sea.apply(10, 0)).contains("here")
+                && says.apply(S, sea.apply(10, 1)).startsWith("Sail"));
+        check("a town with boats has sailed", S.had(sea.apply(10, 1)) && !S.had(sea.apply(10, 0)) && !O.had(inland));
+
+        done.add(S);
+        var F = CivLesson.FLY;
+        java.util.function.BiFunction<Integer, Integer, CivLesson.Facts> sky = (craft, flown) -> reach.apply(new CivLesson.Reach(java.util.Optional.of("Aurmark"), true, java.util.Optional.empty(), 0, true, craft, flown));
+        check("nothing flies before the cities for it", CivLesson.open(inland, done::contains).isEmpty() && CivLesson.open(sky.apply(0, 0), done::contains).orElseThrow() == F);
+        check("build it, fly it, land it", says.apply(F, sky.apply(0, 0)).startsWith("Build something") && F.line(sky.apply(1, 80)).have() == 80 && says.apply(F, sky.apply(1, 200)).startsWith("Come down"));
+        check("a town that flies already has flown", F.had(sky.apply(1, 0)) && !F.had(sky.apply(0, 0)));
+
         // The sixth city: how it can end, whatever came before and never had its moment.
         var E = CivLesson.ENDINGS;
         java.util.function.BiFunction<Boolean, Boolean, CivLesson.Facts> end = (stone, seen) -> new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32, java.util.Optional.empty(), true, 5,
                 true, java.util.Optional.empty(), java.util.Optional.empty(), won.apply(10, true), java.util.Optional.of(new CivLesson.End(stone, seen)));
-        check("the endings wait for no move that never came", !done.contains(H) && CivLesson.open(end.apply(false, false), done::contains).orElseThrow() == E);
+        check("the endings wait for no move that never came", CivLesson.open(end.apply(false, false), l -> l.ordinal() < H.ordinal()).orElseThrow() == E);
         check("but for one that is under way", CivLesson.open(new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32, java.util.Optional.empty(), true, 5, true, java.util.Optional.empty(),
-                java.util.Optional.empty(), move.apply(first), java.util.Optional.of(new CivLesson.End(false, false))), done::contains).orElseThrow() == H);
+                java.util.Optional.empty(), move.apply(first), java.util.Optional.of(new CivLesson.End(false, false))), l -> l.ordinal() < H.ordinal()).orElseThrow() == H);
+        check("and go ahead of a crew nobody sent", CivLesson.open(new CivLesson.Facts(rung, java.util.Optional.empty(), 1, 1, ready, true, ready, true, 1, 32, java.util.Optional.empty(), true, 5, true, java.util.Optional.empty(),
+                java.util.Optional.empty(), inland.nation(), java.util.Optional.of(new CivLesson.End(false, false))), l -> l.ordinal() <= H.ordinal()).orElseThrow() == E);
         check("looking at them is all there is to it", !E.finished(end.apply(false, false)) && E.finished(end.apply(false, true)) && !E.had(end.apply(true, false)));
         check("from the Spire Stone where one stands", says.apply(E, end.apply(true, false)).contains("Spire Stone") && says.apply(E, end.apply(false, false)).contains("Towns page"));
         var near = new dev.primordia.core.civ.EndingSteps.Left("Elvale", false, false, 100); var bound = new dev.primordia.core.civ.EndingSteps.Left("Hintermoorwick", false, true, 900);

@@ -57,7 +57,7 @@ import java.util.Set;
 public final class ActMoment {
     private ActMoment() {}
 
-    private static final int WAGON_ID = -7_930_000, WAGONS = 5;
+    private static final int WAGON_ID = -7_960_000, WAGONS = 5;
     /** Ticks a wagon stands in the street afterwards, at most. */
     private static final int STANDS = 1200;
     /** How near a stone lands that is felt, in blocks, and how far the view is knocked, in degrees. */
@@ -307,7 +307,7 @@ public final class ActMoment {
 
     // ---- who is there ---------------------------------------------------------------------------------------------------------------
 
-    private static final int GUARD_ID = -7_931_000;
+    private static final int GUARD_ID = -7_961_000;
 
     /** Three of a city's guards come out to a Fat Purse, sit down round it and count, with their war cart beside them. They are only looked at. */
     private static void guards(Shown s, double t) {

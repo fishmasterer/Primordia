@@ -691,6 +691,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
             sp.displayClientMessage(Notify.text("civ.vehicle_entity.no_free_seat"), true);
             return InteractionResult.CONSUME;
         }
+        // Whoever gets in from the front would look back over it: they look the way it goes, as on a horse.
+        player.setYRot(getYRot());
+        player.setYHeadRot(getYRot());
         player.startRiding(this);
         if (getFirstPassenger() == player) dev.primordia.neoforge.civ.Anthems.horn(this);
         var jump = net.minecraft.network.chat.Component.keybind("key.jump");

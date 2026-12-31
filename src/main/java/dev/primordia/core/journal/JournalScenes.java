@@ -241,7 +241,7 @@ public final class JournalScenes {
                     step("Use it to found the town.", "Pick a name, a look and a colour.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:white_banner", Spot.ABOVE_MID)),
                     step("Keep the north side clear.", "Your citizens raise the big Hall there.", kin(Spot.LEFT), item("minecraft:oak_planks", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("town_sheet", List.of(
-                    step("Use the Hall.", "Five numbers, and what tomorrow does to them.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
+                    step("Use the Hall.", "Four numbers, and what tomorrow does to them.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
                     step("Click a number.", "The right side says why it moves.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), item("minecraft:shield", Spot.RIGHT)),
                     step("Give idle builders work.", "Feast, Drill, Fields or Coin.", kin(Spot.LEFT), item("minecraft:wheat", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("town_carried", List.of(
@@ -376,6 +376,18 @@ public final class JournalScenes {
                     step("A rival wants your city.", "The Atlas shows how.", wild(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_MID), item("primordia:town_hall", Spot.RIGHT)),
                     step("Answer the way they use.", "Goods, Mood or soldiers.", item("primordia:trade_tally", Spot.LEFT), item("minecraft:jukebox", Spot.MID), item("minecraft:shield", Spot.RIGHT)),
                     step("Push their flag off.", "The city holds.", you(Spot.LEFT), item("minecraft:white_banner", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("routes", List.of(
+                    step("Fill a cart with crates.", "Give it a guard crew.", kin(Spot.LEFT), item("minecraft:chest", Spot.MID)),
+                    step("Use the Bone Whistle on it.", "Pick the city to trade with.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("They sell it for you.", "Then they come home.", kin(Spot.LEFT), item("primordia:trade_tally", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("boats", List.of(
+                    step("Put a Vehicle Workshop by water.", "Its pad lies on the water.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:water_bucket", Spot.RIGHT)),
+                    step("Build a boat there.", "A hull, sails and a seat.", you(Spot.LEFT), item("minecraft:oak_boat", Spot.MID)),
+                    step("Sail to a new shore.", "Step off and look around.", item("minecraft:oak_boat", Spot.LEFT), you(Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("what_flies", List.of(
+                    step("Win four cities, yours counted.", "Now you may build what flies.", item("minecraft:white_banner", Spot.LEFT), you(Spot.MID)),
+                    step("Build it at the Workshop.", "An airship or a biplane.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID)),
+                    step("Climb, and keep your speed.", "Come down gently.", you(Spot.LEFT), key("jump", Spot.ABOVE_LEFT), item("minecraft:feather", Spot.RIGHT)))),
             new Scene("city_sheet", List.of(
                     step("Visit a rival city.", "You learn its numbers for 3 days.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Read its card.", "Food, Order, Garrison and Militia.", you(Spot.LEFT), item("minecraft:filled_map", Spot.ABOVE_MID), item("minecraft:bread", Spot.RIGHT)),
