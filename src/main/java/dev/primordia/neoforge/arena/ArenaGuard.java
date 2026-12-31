@@ -74,6 +74,7 @@ public final class ArenaGuard {
         Challenges.register();
         ArenaGear.register();
         Gates.register();
+        TestFights.register();
         // Everyone is home before the world is saved.
         game.addListener(EventPriority.HIGHEST, (ServerStoppingEvent e) -> {
             Arenas.stop(e.getServer());
@@ -112,7 +113,8 @@ public final class ArenaGuard {
         game.addListener((ItemTossEvent e) -> {
             if (!(e.getPlayer() instanceof ServerPlayer p) || !ArenaLevel.borrowed(p.level())) return;
             e.setCanceled(true);
-            FieldGuard.giveBack(p, e.getEntity().getItem());
+            if (TestFights.in(p)) p.getInventory().add(e.getEntity().getItem()); // they get all they came with anyway, and nothing may come out twice
+            else FieldGuard.giveBack(p, e.getEntity().getItem());
         });
         game.addListener((EntityJoinLevelEvent e) -> {
             if (e.getLevel().isClientSide) return;
@@ -123,7 +125,7 @@ public final class ArenaGuard {
             var it = e.getEntity();
             if (it instanceof ItemEntity item && !e.loadedFromDisk()) {
                 e.setCanceled(true);
-                FieldGuard.dropped(arena, item);
+                if (!TestFights.in(item)) FieldGuard.dropped(arena, item);
             } else if (e.loadedFromDisk() || it instanceof ExperienceOrb
                     || !arena.placing() && (it instanceof Mob && (it instanceof CreatureEntity || !(it instanceof TamableAnimal)) || it instanceof FallingBlockEntity || it instanceof VehicleEntity)) e.setCanceled(true);
         });
@@ -161,6 +163,12 @@ public final class ArenaGuard {
             p.swing(InteractionHand.MAIN_HAND, true);
             e.setCanceled(true);
             e.setCancellationResult(InteractionResult.SUCCESS);
+        });
+        // A test gives everything back, so nothing that does its good outside the fight is used up in one.
+        game.addListener(EventPriority.HIGHEST, (PlayerInteractEvent.RightClickItem e) -> {
+            ItemStack s = e.getItemStack();
+            if (s.getMaxStackSize() > 1 && !s.has(DataComponents.FOOD) && s.getItemHolder().unwrapKey().filter(k -> k.location().getNamespace().equals(dev.primordia.neoforge.Primordia.MODID)).isPresent()
+                    && TestFights.in(e.getEntity())) e.setCanceled(true);
         });
         // Potions are left at the door: none is used up there for nothing.
         game.addListener(EventPriority.HIGHEST, (PlayerInteractEvent.RightClickItem e) -> {

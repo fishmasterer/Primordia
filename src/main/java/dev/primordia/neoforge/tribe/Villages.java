@@ -25,6 +25,8 @@ import dev.primordia.neoforge.save.SaveBackups;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
+import dev.primordia.neoforge.util.LandReads;
+import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.util.SharedTestWorld;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -32,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -73,6 +76,7 @@ public final class Villages {
 
     static void register() {
         WorldClock.every(200, Villages::ensure);
+        WorldClock.every(1, Villages::goOn);
         WorldClock.every(200, Villages::carts);
         VillageRaids.register();
     }
@@ -173,35 +177,70 @@ public final class Villages {
 
     // ---- where they stand -------------------------------------------------------------------------------------------
 
+    /** The search for one city's tribes: their spots so far, the place of the next and how many were tried for it. */
+    private static final class Search {
+        final RivalCity city;
+        final EarlyPeoples.Made made;
+        final LandReads land = new LandReads();
+        final List<int[]> spots = new ArrayList<>();
+        int place, tries;
+
+        Search(MinecraftServer server, RivalCity city) {
+            this.city = city;
+            this.made = new EarlyPeoples.Made(server);
+        }
+    }
+
+    private static final ServerScoped<AtomicReference<Search>> search = ServerScoped.of(AtomicReference::new); // memory-only: nothing is on record until its end, so a restart looks again
+
+    /** Goes on with a search as soon as its land is read. */
+    private static void goOn(MinecraftServer server) {
+        Search s = search.get().get();
+        if (s == null || !s.land.ready()) return;
+        // The city may have moved, grown or gone while its land was read: then it is looked for again.
+        if (enabled() && RivalCityData.get(server).get(s.city.id()).filter(c -> c.x() == s.city.x() && c.z() == s.city.z() && c.ground().equals(s.city.ground())).isPresent()
+                && !settle(server, s)) return;
+        search.get().set(null);
+    }
+
     /** Finds the tribes of one city that has had none looked for yet: one city at a time, so no tick carries them all. */
     static void ensure(MinecraftServer server) {
-        if (!enabled() || SharedTestWorld.is(server)) return; // camps would land on other tests
+        if (search.get().get() != null || !enabled() || SharedTestWorld.is(server)) return; // camps would land on other tests
         VillageRules.State s = state(server);
         RivalCityData cities = RivalCityData.get(server);
         for (RivalCity c : cities.places())
             if (!s.places().containsKey(c.id()) && !cities.isCharter(c.id()) && c.dwelling().buildable()) { // no land round one of the sea or the caves
-                settle(server, c);
+                Search next = new Search(server, c);
+                if (!settle(server, next)) search.get().set(next);
                 return;
             }
     }
 
-    private static void settle(MinecraftServer server, RivalCity c) {
+    /** Looks for the spots of a city's tribes, and settles them all once it has them. False while it waits for land to be read. */
+    private static boolean settle(MinecraftServer server, Search s) {
+        RivalCity c = s.city;
         ServerLevel level = RivalCities.level(server, c.dim()).orElse(null);
         int places = c.castle() ? VillageRules.CASTLE : VillageRules.count(c.ringLevel()), further = further(server, c);
         List<VillageRules.Village> found = new ArrayList<>();
         if (level != null && level == server.overworld()) {
-            EarlyPeoples.Made made = new EarlyPeoples.Made(server);
             long seed = c.id().getMostSignificantBits() ^ 0x56494C4C41474553L;
-            for (int place = 0; place < places; place++)
-                for (int n = 0; n < VillageRules.TRIES; n++) {
-                    int[] at = VillageRules.spot(seed, place, places, n, c.x(), c.z(), further);
-                    if (!mayStand(server, c, null, at[0], at[1]) || made.near(at[0], at[1], CampPlan.REACH + 16) || EarlyCities.villageMayStart(level, at[0], at[1])
-                            || !Rivals.dry(level, at[0], at[1])) continue;
-                    found.add(settle(server, level, c, seed + 1 + place, at));
-                    break;
+            for (; s.place < places; s.place++, s.tries = 0) {
+                int[] took = null;
+                for (; s.tries < VillageRules.TRIES && took == null; s.tries++) {
+                    int[] at = VillageRules.spot(seed, s.place, places, s.tries, c.x(), c.z(), further);
+                    if (!mayStand(server, c, null, at[0], at[1], s.spots) || s.made.near(at[0], at[1], CampPlan.REACH + 16) || EarlyCities.villageMayStart(level, at[0], at[1])) continue;
+                    try {
+                        if (Rivals.dry(level, at[0], at[1], s.land)) took = at;
+                    } catch (LandReads.NotYet e) {
+                        return false; // and this spot again
+                    }
                 }
+                s.spots.add(took);
+            }
+            for (int place = 0; place < places; place++) if (s.spots.get(place) != null) found.add(settle(server, level, c, seed + 1 + place, s.spots.get(place)));
         }
-        Data.get(server).update(s -> s.settled(c.id(), places, found));
+        Data.get(server).update(d -> d.settled(c.id(), places, found));
+        return true;
     }
 
     private static VillageRules.Village settle(MinecraftServer server, ServerLevel level, RivalCity c, long seed, int[] at) {
@@ -214,7 +253,12 @@ public final class Villages {
 
     /** Whether a city's tribe may have its camp here, for all that others have near: {@code self} is one that moves. */
     static boolean mayStand(MinecraftServer server, RivalCity c, UUID self, int x, int z) {
-        List<int[]> cities = new ArrayList<>(), camps = new ArrayList<>(), halls = new ArrayList<>(), totems = new ArrayList<>();
+        return mayStand(server, c, self, x, z, List.of());
+    }
+
+    /** As above, with camps at {@code more} that aren't on record yet; null is none. */
+    private static boolean mayStand(MinecraftServer server, RivalCity c, UUID self, int x, int z, List<int[]> more) {
+        List<int[]> cities = new ArrayList<>(), camps = new ArrayList<>(more.stream().filter(java.util.Objects::nonNull).toList()), halls = new ArrayList<>(), totems = new ArrayList<>();
         for (RivalCity o : RivalCityData.get(server).places()) if (o.dim().equals(c.dim())) cities.add(new int[]{o.x(), o.z()});
         for (RivalTribe r : RivalSavedData.get(server).all()) if (r.camp().dim().equals(c.dim()) && !r.id().equals(self)) camps.add(new int[]{r.camp().x(), r.camp().z()});
         for (Town t : TownSavedData.get(server).all()) if (t.hall() != null && t.hall().dim().equals(c.dim())) halls.add(new int[]{t.hall().x(), t.hall().z()});
@@ -320,9 +364,17 @@ public final class Villages {
         return RivalSavedData.get(server).get(v.tribe()).orElseThrow();
     }
 
+    /** The search as the game does it, a turn each time it is asked: true once the tribes are on record. */
+    public static java.util.function.BooleanSupplier forTestsSearch(MinecraftServer server, RivalCity c) {
+        Search s = new Search(server, c);
+        return () -> s.land.ready() && settle(server, s);
+    }
+
     /** Looks for the tribes of a city now. */
     public static List<RivalTribe> forTestsSettle(MinecraftServer server, RivalCity c) {
-        settle(server, c);
+        Search s = new Search(server, c);
+        s.land.wait = true;
+        settle(server, s);
         return of(server, c.id());
     }
 

@@ -14,6 +14,7 @@ import dev.primordia.core.civ.rival.RivalShow;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.fx.GateFx;
 import dev.primordia.core.moment.CityBeats;
+import dev.primordia.core.moment.CrossBeats;
 import dev.primordia.core.moment.GreetBeats;
 import dev.primordia.core.moment.KilnBeats;
 import dev.primordia.core.moment.StarBeats;
@@ -22,6 +23,7 @@ import dev.primordia.core.moment.EndingBeats;
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.anim.GrantPoses;
 import dev.primordia.core.fx.GrantFx;
+import dev.primordia.core.voyage.EndingGifts;
 import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.GrantBeats;
 import dev.primordia.core.moment.Founding;
@@ -77,6 +79,7 @@ public final class MomentTests {
         shows();
         stars();
         greetings();
+        crossings();
         kiln();
         wakes();
         voyage();
@@ -365,6 +368,37 @@ public final class MomentTests {
         check("their light is out before they leave", GreetBeats.light(GreetBeats.LEAVE) == 0 && GreetBeats.light(0) == 0 && GreetBeats.light(6) > 0.99);
     }
 
+    /** The way to the Kiln: allies come up beside the pilot or turn back, and the Gloam's ships leave the way open. */
+    private static void crossings() {
+        for (int n = 1; n <= 5; n++) {
+            boolean apart = true, smooth = true, seen = true;
+            List<GreetBeats.Ship> was = List.of(), wasBack = CrossBeats.back(n, 0);
+            for (double t = 0; t <= CrossBeats.LENGTH; t += 0.05) {
+                var all = CrossBeats.fleet(n, t);
+                var home = CrossBeats.back(n, t);
+                for (var ships : List.of(all, home)) for (int i = 0; i < ships.size(); i++) {
+                    var a = ships.get(i);
+                    apart &= Math.abs(a.right()) >= 12;
+                    for (var b : ships) apart &= a == b || Math.hypot(a.right() - b.right(), a.ahead() - b.ahead()) > 5;
+                }
+                smooth &= all.size() >= was.size() && home.size() <= wasBack.size();
+                for (int i = 0; i < was.size(); i++) smooth &= Math.abs(all.get(i).ahead() - was.get(i).ahead()) < 14;
+                for (int i = 0; i < home.size(); i++) smooth &= Math.hypot(home.get(i).right() - wasBack.get(i).right(), home.get(i).ahead() - wasBack.get(i).ahead()) < 6;
+                if (t > 5.1 && t < 10) seen &= all.size() == n && all.stream().allMatch(s -> s.ahead() > Math.abs(s.right()) * 0.7);
+                was = all;
+                wasBack = home;
+            }
+            check(n + " allies come up one after another, seen by the pilot and clear of them", apart && smooth && seen);
+            check(n + " allies have all turned back when it is over", CrossBeats.back(n, 0).size() == n && CrossBeats.back(n, CrossBeats.backLength(n) + 0.01).isEmpty());
+        }
+        for (boolean few : new boolean[]{false, true}) {
+            var lane = CrossBeats.lane(few);
+            check("the Gloam's lane is open down the middle, and at most 8 ships" + (few ? ", or 4" : ""), lane.size() <= (few ? 4 : 8) && lane.stream().allMatch(s -> Math.abs(s[0]) >= 18 && s[2] > 30));
+            check("they look on until the pilot is past", !CrossBeats.laneOver(0, 0, 1, few) && !CrossBeats.laneOver(lane.get(lane.size() - 1)[2], 150, 30, few) && CrossBeats.laneOver(180, 180, 30, few) && CrossBeats.laneOver(0, 0, 91, few));
+        }
+        check("their eyes are dim until somebody fires", CrossBeats.eyes(3, false) < 0.4 && CrossBeats.eyes(3, true) == 1);
+    }
+
     /** A city changes hands: its pictures, its crowds and its light, for each way of winning it. */
     private static void cities() {
         var open = new CityBeats.Ground() {
@@ -467,6 +501,13 @@ public final class MomentTests {
         for (double t = 0; t <= EndingBeats.LENGTH; t += 0.1) poses &= dev.primordia.core.anim.EndingPoses.hero(t) != null && dev.primordia.core.anim.EndingPoses.town(2, t) != null && dev.primordia.core.anim.EndingPoses.ruler(1, 3, t) != null;
         for (dev.primordia.core.moment.LightRing.Light way : dev.primordia.core.moment.LightRing.Light.values()) for (double s = 0; s <= dev.primordia.core.anim.EndingPoses.GLAD; s += 0.25) poses &= dev.primordia.core.anim.EndingPoses.street(way, 1, s) != null;
         check("everyone has a pose at every moment", poses);
+        // What each gives the Voyage.
+        check("a city sends by how it came in", EndingGifts.items(false, true, false, false) == 4 && EndingGifts.items(false, true, true, false) == 2 && EndingGifts.items(false, true, true, true) == 0
+                && EndingGifts.items(false, false, false, false) == 1 && EndingGifts.items(true, true, false, false) == 2);
+        check("a last act's cities came in on one day", EndingGifts.together(java.util.Map.of("a", 3L, "b", 9L, "c", 9L, "d", 12L)).equals(java.util.Set.of("b", "c"))
+                && EndingGifts.together(java.util.Map.of("a", 3L, "b", 9L)).equals(java.util.Set.of("b")) && EndingGifts.together(java.util.Map.<String, Long>of()).isEmpty());
+        check("all of them send no more than fits", EndingGifts.fits(4, 22, 0, 256) == 2 && EndingGifts.fits(4, 24, 0, 256) == 0 && EndingGifts.fits(4, 0, 255, 256) == 1 && EndingGifts.fits(4, 0, 300, 256) == 0);
+        check("an ally comes along three times, and never on the way home", EndingGifts.along(Ending.UNION, 2, false) && !EndingGifts.along(Ending.UNION, 3, false) && !EndingGifts.along(Ending.UNION, 0, true) && !EndingGifts.along(Ending.LAST_ACT, 0, false));
         for (Ending e : Ending.values()) check(e + " is known by its id", Ending.byId(e.id).orElseThrow() == e);
     }
 

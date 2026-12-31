@@ -3,9 +3,15 @@ package dev.primordia.neoforge.civ;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownGardens;
+import dev.primordia.core.civ.vehicle.VehiclePad;
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.work.WorkOrder;
+import dev.primordia.neoforge.civ.vehicle.Pads;
+import dev.primordia.neoforge.civ.vehicle.VehicleWorkshopBlockEntity;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.work.Blueprints;
 import dev.primordia.neoforge.work.Building;
+import dev.primordia.neoforge.work.WorkData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -19,7 +25,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
@@ -33,7 +41,8 @@ import java.util.UUID;
 /**
  * The citizens plant the town's empty wards ({@link TownGardens}): every 5 seconds a few cells of an open crop
  * field, or from town level 3 pieces of a garden, an orchard or a yard, on grass or dirt level with the Hall's ground, or with the ward the citizens levelled. A channel cell takes water only where it can't spill. A ward
- * someone has built in is left alone, and a building placed later clears what grows there.
+ * someone has built in is left alone, and so is one that builders are at work in or that a Vehicle Workshop's pad reaches into
+ * ({@link #sites}); a building placed later clears what grows there.
  */
 public final class TownGardenLayer {
     private TownGardenLayer() {}
@@ -68,6 +77,7 @@ public final class TownGardenLayer {
         for (var b : TownSavedData.get(server).buildings(town.id())) taken.addAll(b.plots());
         taken.addAll(HallGround.campPlots(server, town));
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
+        List<int[]> sites = sites(server, level, hall);
         int done = 0;
         List<List<CityPlan.Plot>> wards = TownGardens.wards(Towns.size(server, town).rings);
         for (int i = first; i < wards.size(); i++) {
@@ -76,11 +86,41 @@ public final class TownGardenLayer {
                 break;
             }
             List<CityPlan.Plot> ward = wards.get(i);
-            if (!TownGardens.empty(ward, taken)) continue;
+            if (!TownGardens.empty(ward, taken) || sites.stream().anyMatch(s -> TownGardens.touches(ward, s[0], s[1], s[2], s[3])) || !padless(level, hall, ward)) continue;
             TownGardens.Look as = TownGardens.look(ward.get(0), town.level());
             done += as == TownGardens.Look.FIELD ? field(server, level, town, hall, land, ward, budget - done) : garden(server, level, town, hall, land, ward, as, budget - done);
         }
         return done;
+    }
+
+    /** The ground builders are at work on, whoever they build for, as boxes from the Hall: what a player or a tribe has planned stands on no plot. */
+    private static List<int[]> sites(MinecraftServer server, ServerLevel level, BlockPos hall) {
+        String dim = level.dimension().location().toString();
+        int reach = CityPlan.edge(CityPlan.MAX_RINGS) + 64; // no blueprint is wider
+        List<int[]> out = new ArrayList<>();
+        for (WorkOrder o : WorkData.get(server).board().all()) {
+            if (!o.status().open() || !o.dimension().equals(dim) || Math.abs(o.x() - hall.getX()) > reach || Math.abs(o.z() - hall.getZ()) > reach) continue;
+            Blueprints.get(o.blueprint()).ifPresent(bp -> {
+                BlockPos[] b = Building.bounds(bp, new BlockPos(o.x(), o.y(), o.z()), o.turns());
+                out.add(new int[] {b[0].getX() - hall.getX(), b[0].getZ() - hall.getZ(), b[1].getX() - hall.getX(), b[1].getZ() - hall.getZ()});
+            });
+        }
+        return out;
+    }
+
+    /** Whether no Vehicle Workshop's pad reaches into a ward. Not known, so false, while land it could stand on isn't loaded. */
+    private static boolean padless(ServerLevel level, BlockPos hall, List<CityPlan.Plot> ward) {
+        int far = VehiclePad.LONG, x = hall.getX() + ward.get(0).wardMin()[0], z = hall.getZ() + ward.get(0).wardMin()[1], side = 2 * CityPlan.PLOT - 1;
+        for (int cx = x - far >> 4; cx <= x + side + far >> 4; cx++) for (int cz = z - far >> 4; cz <= z + side + far >> 4; cz++) {
+            LevelChunk c = level.getChunkSource().getChunkNow(cx, cz);
+            if (c == null) return false;
+            for (BlockEntity be : c.getBlockEntities().values()) {
+                if (!(be instanceof VehicleWorkshopBlockEntity)) continue;
+                AABB pad = Pads.box(Pads.of(level, be.getBlockPos())).minmax(new AABB(be.getBlockPos()));
+                if (TownGardens.touches(ward, (int) pad.minX - hall.getX(), (int) pad.minZ - hall.getZ(), (int) pad.maxX - 1 - hall.getX(), (int) pad.maxZ - 1 - hall.getZ())) return false;
+            }
+        }
+        return true;
     }
 
     /** Lays up to {@code budget} blocks of a ward's garden, orchard or yard, one whole piece after the other. */

@@ -180,6 +180,7 @@ public final class Voyage {
         Sicknesses.register();
         SpaceGoals.register();
         Escorts.register();
+        BountyHunts.register();
         Ferries.register();
         SickBays.register();
         WakeAboard.register();
@@ -434,6 +435,7 @@ public final class Voyage {
         if (!entered) Notify.bar(p, Notify.Tone.NEWS, "voyage.pad.placed", t.name());
         Decks.gift(p, level, pos);
         DockPanel.gift(p, level, pos);
+        EndingGifts.pad(p.server, t);
     }
 
     /** The pad was broken: the town has none until one is placed again. Ships stay. */

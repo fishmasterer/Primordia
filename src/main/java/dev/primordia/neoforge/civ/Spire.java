@@ -101,6 +101,65 @@ public final class Spire {
     /** Where a town's Spire Stone stands. */
     public record Stone(String dim, BlockPos pos) {}
 
+    /** What the way a town's stage ended has given it since ({@link dev.primordia.neoforge.voyage.EndingGifts}). */
+    public static final class Gifts {
+        private final Runnable dirty;
+        /** The cities its last act took. */
+        private final java.util.Set<UUID> taken = new java.util.HashSet<>();
+        private final Map<UUID, Integer> flown = new HashMap<>();
+        private boolean padPaid, welcomed;
+
+        private Gifts(Runnable dirty) { this.dirty = dirty; }
+
+        public java.util.Set<UUID> taken() { return java.util.Collections.unmodifiableSet(taken); }
+
+        public void take(java.util.Collection<UUID> cities) { if (taken.addAll(cities)) dirty.run(); }
+
+        public boolean padPaid() { return padPaid; }
+
+        public void payPad() {
+            padPaid = true;
+            dirty.run();
+        }
+
+        public boolean welcomed() { return welcomed; }
+
+        public void welcome() {
+            welcomed = true;
+            dirty.run();
+        }
+
+        /** How many flights an ally's ship has gone along on with this pilot. */
+        public int flown(UUID pilot) { return flown.getOrDefault(pilot, 0); }
+
+        public void fly(UUID pilot) {
+            flown.merge(pilot, 1, Integer::sum);
+            dirty.run();
+        }
+
+        private boolean none() { return taken.isEmpty() && flown.isEmpty() && !padPaid && !welcomed; }
+
+        private CompoundTag save() {
+            CompoundTag g = new CompoundTag(), f = new CompoundTag();
+            ListTag l = new ListTag();
+            taken.stream().map(UUID::toString).sorted().forEach(id -> l.add(net.minecraft.nbt.StringTag.valueOf(id)));
+            if (!l.isEmpty()) g.put("Taken", l);
+            flown.forEach((id, n) -> f.putInt(id.toString(), n));
+            if (!f.isEmpty()) g.put("Flown", f);
+            if (padPaid) g.putBoolean("Pad", true);
+            if (welcomed) g.putBoolean("Welcomed", true);
+            return g;
+        }
+
+        private void load(CompoundTag g) {
+            for (Tag t : g.getList("Taken", Tag.TAG_STRING)) taken.add(UUID.fromString(t.getAsString()));
+            CompoundTag f = g.getCompound("Flown");
+            for (String k : f.getAllKeys()) flown.put(UUID.fromString(k), f.getInt(k));
+            padPaid = g.getBoolean("Pad");
+            welcomed = g.getBoolean("Welcomed");
+        }
+    }
+
     public static final class Data extends SavedData {
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Stone> stones = new HashMap<>();
@@ -114,6 +173,10 @@ public final class Spire {
         final Map<UUID, Ending> aims = new HashMap<>();
         /** Members who were away when it ended, and have not been told yet. */
         final Map<UUID, java.util.Set<UUID>> absent = new HashMap<>();
+
+        final Map<UUID, Gifts> gifts = new HashMap<>();
+
+        public Gifts gifts(UUID town) { return gifts.computeIfAbsent(town, k -> new Gifts(this::setDirty)); }
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_spire");
@@ -136,7 +199,7 @@ public final class Spire {
 
         /** Forgets a town (tests, a disbanded town). */
         public void forget(UUID town) {
-            if (stones.remove(town) != null | raised.remove(town) != null | offered.remove(town) | endings.remove(town) != null | aims.remove(town) != null | absent.remove(town) != null) setDirty();
+            if (stones.remove(town) != null | raised.remove(town) != null | offered.remove(town) | endings.remove(town) != null | aims.remove(town) != null | absent.remove(town) != null | gifts.remove(town) != null) setDirty();
         }
 
         @Override
@@ -168,6 +231,9 @@ public final class Spire {
                 away.put(town.toString(), l);
             });
             if (!away.isEmpty()) tag.put("Absent", away);
+            CompoundTag given = new CompoundTag();
+            gifts.forEach((town, g) -> { if (!g.none()) given.put(town.toString(), g.save()); });
+            if (!given.isEmpty()) tag.put("Gifts", given);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.SPIRE);
         }
 
@@ -185,6 +251,8 @@ public final class Spire {
             for (String k : aim.getAllKeys()) Ending.byId(aim.getString(k)).ifPresent(e -> d.aims.put(UUID.fromString(k), e));
             for (String k : how.getAllKeys()) Ending.byId(how.getString(k)).ifPresent(e -> d.endings.put(UUID.fromString(k), e));
             for (String k : away.getAllKeys()) for (Tag t : away.getList(k, Tag.TAG_STRING)) d.absent.computeIfAbsent(UUID.fromString(k), x -> new java.util.HashSet<>()).add(UUID.fromString(t.getAsString()));
+            CompoundTag given = tag.getCompound("Gifts");
+            for (String k : given.getAllKeys()) d.gifts(UUID.fromString(k)).load(given.getCompound(k));
             return d;
         }
     }
@@ -269,6 +337,12 @@ public final class Spire {
     /** As if a town had finished its Civilization stage, or not. */
     public static void forTestsRaised(MinecraftServer server, UUID town, boolean raised) {
         if (raised) Data.get(server).raised.put(town, WorldClock.day(server)); else Data.get(server).raised.remove(town);
+    }
+
+    /** As if a town had ended its Civilization stage this way. */
+    public static void forTestsEnded(MinecraftServer server, UUID town, Ending how) {
+        forTestsRaised(server, town, true);
+        Data.get(server).endings.put(town, how);
     }
 
     /** The Spire's line for the Town Hall: the count, and what's next. */

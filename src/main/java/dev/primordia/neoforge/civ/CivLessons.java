@@ -12,13 +12,17 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.vehicle.FleetTuning;
+import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.Wellsprings;
 import dev.primordia.core.civ.act.GrandAct;
 import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.civ.rival.AtlasView;
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.RivalMove;
 import dev.primordia.core.journal.InstinctPrompts;
 import dev.primordia.core.journal.InstinctPrompts.Prompt;
 import dev.primordia.core.progress.CreatureGoals.Goal;
@@ -27,15 +31,21 @@ import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.act.ActCalls;
 import dev.primordia.neoforge.civ.act.GrandActs;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.Atlas;
+import dev.primordia.neoforge.civ.rival.CityPlanning;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalPlans;
 import dev.primordia.neoforge.civ.rival.TradeRoutes;
 import dev.primordia.neoforge.civ.rival.WellspringWorld;
+import dev.primordia.neoforge.civ.vehicle.Owners;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
+import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.vehicle.WellspringHaul;
 import dev.primordia.neoforge.civ.war.TownRaids;
+import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.Journals;
 import dev.primordia.neoforge.money.Money;
@@ -46,9 +56,15 @@ import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.tribe.Pledges;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -92,10 +108,27 @@ public final class CivLessons {
         return over(p) ? Optional.empty() : town(p).flatMap(t -> CivLesson.open(facts(p, t), l -> done(p, l)));
     }
 
-    /** Whether the player has done them all, so that nothing needs working out. */
+    /** Whether there is nothing to work out: the player has done them all, or those of the first city while the town holds none. */
     private static boolean over(ServerPlayer p) {
-        for (CivLesson l : CivLesson.values()) if (!done(p, l)) return false;
+        for (CivLesson l : CivLesson.values()) {
+            if (done(p, l)) continue;
+            return l == CivLesson.GOVERN && town(p).filter(t -> RivalCityData.get(p.server).held(t.id()) > 0).isEmpty();
+        }
         return true;
+    }
+
+    /** Whether anybody of a town who is here now has done a lesson: what a rival waits for before it brings in the next. */
+    public static boolean townDone(MinecraftServer server, UUID town, CivLesson lesson) {
+        return here(server, town).stream().anyMatch(p -> done(p, lesson));
+    }
+
+    /** Whether anybody of a town who is here now is at a lesson. */
+    public static boolean busy(MinecraftServer server, UUID town) {
+        return here(server, town).stream().anyMatch(p -> open(p).isPresent());
+    }
+
+    private static List<ServerPlayer> here(MinecraftServer server, UUID town) {
+        return TownSavedData.get(server).get(town).map(t -> RivalCities.members(server, t).stream().map(server.getPlayerList()::getPlayer).filter(java.util.Objects::nonNull).toList()).orElse(List.of());
     }
 
     /** Whether a player has done a lesson, or their town had what it is about before. */
@@ -138,6 +171,11 @@ public final class CivLessons {
         if (town(p).isEmpty()) return;
         begin(p);
         if (!done(p, CivLesson.WELLSPRING)) finish(p, CivLesson.WELLSPRING, Notify.text("civ.lessons.wellspring", Money.text(money)));
+    }
+
+    /** A player speaks with the ruler of a city. The one who came because of the first city won has then been heard, wherever that was. */
+    public static void heard(ServerPlayer p, UUID city) {
+        town(p).ifPresent(t -> RivalPlans.visit(p.server, t.id()).filter(v -> !v.over() && v.rulerCity().equals(city)).ifPresent(v -> RivalPlans.spoken(p.server, t.id())));
     }
 
     /** The town was founded: what came along from the tribe, on one card over the Hall. It waits for a scene that is playing. */
@@ -183,7 +221,8 @@ public final class CivLessons {
                 ? ActCalls.now(p, t, goal, way).map(a -> GrandActs.name(a).getString() + " at the Hall (" + Money.number(a.price()) + ")").orElse("") : "";
         String fair = goal.filter(c -> way.filter(b -> b == Bar.TRADE).isPresent() && TradeRoutes.isOpen(server, c.id(), t.id())
                 && all.stream().anyMatch(b -> b.done() && b.kind() == TownBuilding.TEMPLE)).map(RivalCity::name).orElse("");
-        return new CivGuide.Now(today, due && !today, first && pips < MIDDLE && all.stream().noneMatch(b -> b.kind() == TownBuilding.PLAYHOUSE), act, fair);
+        return new CivGuide.Now(today, due && !today, first && pips < MIDDLE && all.stream().noneMatch(b -> b.kind() == TownBuilding.PLAYHOUSE), act, fair,
+                dev.primordia.neoforge.civ.war.Storm.doorsOf(server, t.id()).map(RivalCity::name).orElse(""));
     }
 
     /** The pips lit at the middle of Mood, where every town starts. */
@@ -244,6 +283,159 @@ public final class CivLessons {
         return data.held(t.id()) > 0 || data.atlas(t.id()).stream().anyMatch(c -> data.race(c).bars(t.id()).most() > 0);
     }
 
+    /** What there is once a city is won: the newest city the town won itself, until one was seen to. */
+    private static CivLesson.Nation nation(ServerPlayer p, Town t) {
+        return new CivLesson.Nation(won(p.server, t).map(c -> {
+            int dx = c.x() - p.getBlockX(), dz = c.z() - p.getBlockZ();
+            return new CivLesson.Won(c.name(), (int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz), seenTo(p.server, t, c));
+        }), RivalPlans.visit(p.server, t.id()).map(v -> {
+            int dx = v.x() - p.getBlockX(), dz = v.z() - p.getBlockZ();
+            return new CivLesson.Visit(v.ruler(), (int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz), v.over());
+        }), RivalPlans.firstMove(p.server, t.id()).filter(m -> m.stage().filter(s -> s == RivalMove.Stage.EYES).isEmpty()).flatMap(m -> RivalCityData.get(p.server).get(m.city()).map(c -> // nobody is told of one they only have in mind
+                new CivLesson.Move(m.nation(), c.name(), m.way(), m.stage().filter(s -> s == RivalMove.Stage.CHOSEN).isPresent(), m.over(), sendable(p, t, c.id())))), RivalPlans.knows(p.server, t.id()), reach(p, t));
+    }
+
+    /** Whether the player has a hero free to go to a city where none of the town's is at work. Public for tests. */
+    public static boolean sendable(ServerPlayer p, Town t, UUID city) {
+        return Heroes.canSend(p.server, t, city) && Heroes.errand(p.server, t, city).isEmpty()
+                && Heroes.owned(p.server, p.getUUID()).stream().anyMatch(h -> h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE));
+    }
+
+    private static CivLesson.Reach reach(ServerPlayer p, Town t) {
+        Optional<RivalCity> to = trades(p.server, t);
+        return new CivLesson.Reach(to.map(RivalCity::name), to.filter(c -> TradeRoutes.isOpen(p.server, c.id(), t.id())).isPresent(), shore(p.server, t).map(at -> {
+            int dx = at.getX() - p.getBlockX(), dz = at.getZ() - p.getBlockZ();
+            return new CivLesson.Shore((int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz));
+        }), VehicleSavedData.get(p.server).count(t.id(), VehiclePart.Domain.SEA), Vehicles.air(p.server, t.id()) == dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Open.AIR_OPEN, VehicleSavedData.get(p.server).count(t.id(), VehiclePart.Domain.AIR),
+                Optional.ofNullable(flights.get().get(p.getUUID())).map(a -> (int) a.blocks).orElse(0));
+    }
+
+    /** The city to send goods to: the nearest with an open route, else the one won. Only once a city is won. */
+    private static Optional<RivalCity> trades(MinecraftServer server, Town t) {
+        Optional<RivalCity> won = won(server, t);
+        if (won.isEmpty()) return won;
+        RivalCityData data = RivalCityData.get(server);
+        return data.atlas(t.id()).stream().filter(id -> TradeRoutes.isOpen(server, id, t.id())).map(data::get).flatMap(Optional::stream)
+                .min(java.util.Comparator.comparingDouble(c -> Math.hypot(c.x() - t.hall().x(), c.z() - t.hall().z()))).or(() -> won);
+    }
+
+    /** How far from the Hall a shore is looked for, in chunks, and how long what was found is good for. */
+    private static final int SHORE_CHUNKS = 12, SHORE_TICKS = 1200;
+
+    private record Seen(long at, Optional<BlockPos> shore) {}
+
+    private static final ServerScoped<Map<UUID, Seen>> shores = ServerScoped.of(HashMap::new); // memory-only: looked for again each minute
+
+    /** The nearest place to the Hall, on the town's land, where a boat would float. Ground that isn't loaded is passed over. Public for tests. */
+    public static Optional<BlockPos> shore(MinecraftServer server, Town t) {
+        Seen was = shores.get().get(t.id());
+        long now = server.overworld().getGameTime();
+        if (was != null && now >= was.at && now - was.at < SHORE_TICKS) return was.shore;
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.hall().dim())));
+        BlockPos best = null;
+        int cx = t.hall().x() >> 4, cz = t.hall().z() >> 4;
+        if (level != null) for (int x = cx - SHORE_CHUNKS; x <= cx + SHORE_CHUNKS; x++) for (int z = cz - SHORE_CHUNKS; z <= cz + SHORE_CHUNKS; z++) {
+            if (!level.hasChunk(x, z) || Claims.ownerAt(server, level.dimension(), new BlockPos(x << 4, 0, z << 4)).filter(land -> Owners.land(server, t.id(), land)).isEmpty()) continue;
+            var chunk = level.getChunk(x, z);
+            for (int dx = 4; dx < 16; dx += 8) for (int dz = 4; dz < 16; dz += 8) {
+                BlockPos top = new BlockPos((x << 4) + dx, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, dx, dz), (z << 4) + dz);
+                if (!wet(chunk, top) || !wet(chunk, top.below()) || best != null && far(top, t) >= far(best, t)) continue;
+                best = top;
+            }
+        }
+        shores.get().put(t.id(), new Seen(now, Optional.ofNullable(best)));
+        return Optional.ofNullable(best);
+    }
+
+    private static boolean wet(net.minecraft.world.level.chunk.LevelChunk chunk, BlockPos at) { return chunk.getFluidState(at).is(net.minecraft.tags.FluidTags.WATER); }
+
+    private static double far(BlockPos at, Town t) { return Math.hypot(at.getX() - t.hall().x(), at.getZ() - t.hall().z()); }
+
+    /** A crew of the town's emptied its hold at a loading post, a long way from where it filled it. */
+    public static void carried(MinecraftServer server, Town t, BlockPos post) {
+        RivalCityData data = RivalCityData.get(server);
+        carried(server, t.id(), data.atlas(t.id()).stream().map(data::get).flatMap(Optional::stream).filter(c -> Math.hypot(c.x() - post.getX(), c.z() - post.getZ()) <= NEAR_CITY)
+                .findFirst().map(RivalCity::name).orElse(t.name()), 0);
+    }
+
+    /** This near its middle a place counts as at a city. */
+    private static final int NEAR_CITY = 200;
+
+    /** A crew of the town's brought goods somewhere with no player along: so many crates, or 0 if nobody counted. */
+    public static void carried(MinecraftServer server, UUID town, String to, int crates) {
+        for (ServerPlayer p : here(server, town)) {
+            if (town(p).isEmpty() || done(p, CivLesson.ROUTE)) continue;
+            begin(p);
+            if (!done(p, CivLesson.ROUTE)) finish(p, CivLesson.ROUTE, crates > 0 ? Notify.text("civ.lessons.route.crates", crates, to) : Notify.text("civ.lessons.route", to));
+        }
+    }
+
+    /** Where each player went aboard a boat of their town's, until they stand on land again. */
+    private static final ServerScoped<Map<UUID, Vec3>> aboard = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: one crossing
+
+    private static void sail(ServerPlayer p, Town t) {
+        if (done(p, CivLesson.SAIL)) return;
+        if (p.getVehicle() instanceof VehicleEntity v && t.id().equals(v.town()) && v.design().chassis().domain == VehiclePart.Domain.SEA) aboard.get().putIfAbsent(p.getUUID(), p.position());
+        else if (p.getVehicle() == null && p.onGround() && !p.isInWater()) {
+            Vec3 from = aboard.get().remove(p.getUUID());
+            if (from != null) landed(p, t, (int) Math.hypot(p.getX() - from.x, p.getZ() - from.z));
+        }
+    }
+
+    /** They stepped ashore from a boat so far from where they went aboard. Public for tests. */
+    public static void landed(ServerPlayer p, Town t, int blocks) {
+        if (blocks < CivLesson.LANDING || done(p, CivLesson.SAIL)) return;
+        begin(p);
+        if (done(p, CivLesson.SAIL)) return;
+        String dim = p.level().dimension().location().toString();
+        Optional<RivalCity> by = RivalCityData.get(p.server).atlas(t.id()).stream().map(RivalCityData.get(p.server)::get).flatMap(Optional::stream)
+                .filter(c -> c.dim().equals(dim) && Math.hypot(c.x() - p.getX(), c.z() - p.getZ()) <= NEAR_CITY).findFirst();
+        finish(p, CivLesson.SAIL, by.map(c -> {
+            var ways = dev.primordia.neoforge.civ.rival.WaysIn.of(p.server, c.id(), t.id());
+            Bar open = java.util.Arrays.stream(Bar.values()).min(java.util.Comparator.comparing(ways::get)).orElseThrow();
+            return held(p.server, t.id(), c) ? Notify.text("civ.lessons.sail.yours", c.name()) : Notify.text("civ.lessons.sail.city", c.name(), open.displayName);
+        }).orElseGet(() -> Notify.text("civ.lessons.sail")));
+    }
+
+    /** A player in the air: where they were a second ago, and how far they have flown since they took off. */
+    private record Aloft(Vec3 at, double blocks) {}
+
+    private static final ServerScoped<Map<UUID, Aloft>> flights = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: one flight
+
+    private static void fly(ServerPlayer p, Town t) {
+        if (done(p, CivLesson.FLY)) return;
+        boolean at = p.getVehicle() instanceof VehicleEntity v && t.id().equals(v.town()) && v.design().chassis().domain == VehiclePart.Domain.AIR;
+        Aloft was = flights.get().get(p.getUUID());
+        if (!at) flights.get().remove(p.getUUID()); // they got off, or it went down with them
+        else if (!p.getVehicle().onGround() && !p.getVehicle().isInWater()) flights.get().put(p.getUUID(), new Aloft(p.position(), was == null ? 0 : was.blocks + was.at.distanceTo(p.position())));
+        else if (was != null) {
+            flights.get().remove(p.getUUID());
+            flew(p, t, (int) was.blocks);
+        }
+    }
+
+    /** They flew so many blocks and came down whole. Public for tests. */
+    public static void flew(ServerPlayer p, Town t, int blocks) {
+        if (blocks < CivLesson.FLIGHT || done(p, CivLesson.FLY)) return;
+        begin(p);
+        if (!done(p, CivLesson.FLY)) finish(p, CivLesson.FLY, Notify.text("civ.lessons.fly"));
+    }
+
+    private static boolean held(MinecraftServer server, UUID town, RivalCity c) { return RivalCities.holder(server, c.id()).filter(town::equals).isPresent(); }
+
+    /** Whether a held city was given a building or a governor. Public for tests. */
+    public static boolean seenTo(MinecraftServer server, Town t, RivalCity c) {
+        return Heroes.governorOf(server, t, c.id()).isPresent() || !CityPlanning.placed(server, c.id()).isEmpty();
+    }
+
+    /** The city to see to: one that was seen to already, else the one won last. A city the town founded itself is no part of this. */
+    private static Optional<RivalCity> won(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        return data.atlas(t.id()).stream().filter(id -> data.existing(id, t.id()).flatMap(CityStanding::held).filter(h -> h.kind() != HeldKind.CHARTERED).isPresent())
+                .map(data::get).flatMap(Optional::stream)
+                .max(java.util.Comparator.<RivalCity, Boolean>comparing(c -> seenTo(server, t, c)).thenComparing(c -> data.existing(c.id(), t.id()).flatMap(CityStanding::held).orElseThrow().since()));
+    }
+
     /** The nearest of the tribes round the city to work on that the town can still win over. */
     private static Optional<RivalTribe> doorstep(MinecraftServer server, Town t) {
         return Towns.workOn(server, t).flatMap(c -> Pledges.next(server, c.id(), t));
@@ -267,7 +459,7 @@ public final class CivLessons {
                 since > 0 && data.onlineDays(t.id()) >= since, yard, Money.fund(server, t.id()) >= price,
                 fleet.count(t.id(), false) + fleet.count(t.id(), true), extras.tally(DRIVEN), city, flag(server, t), RivalCityData.get(server).held(t.id()),
                 Journals.get(p).hasLearned(CivLesson.CITY.walk()), way,
-                way.flatMap(w -> doorstep(server, t)).map(RivalTribe::name));
+                way.flatMap(w -> doorstep(server, t)).map(RivalTribe::name), nation(p, t));
     }
 
     // ---- each second ----------------------------------------------------------------------------------------------------
@@ -280,6 +472,8 @@ public final class CivLessons {
             return;
         }
         drive(p, t.get());
+        sail(p, t.get());
+        fly(p, t.get());
         step(p, t.get());
     }
 
@@ -296,6 +490,8 @@ public final class CivLessons {
             int next = (int) TownSavedData.get(p.server).onlineDays(t.id()) + 1;
             Journals.update(p, j -> j.withExtras(j.extras().count(WORKS_DAY, next)));
         }
+        // Whoever won a city without one of the first four needs it no more, and it mustn't hold up what comes next.
+        for (CivLesson l : CivLesson.values()) if (l.first() && f.held() > 0 && !done(p, l) && !l.finished(f)) Journals.update(p, j -> j.learn(l.mark()).learn("page:" + l.page));
         for (CivLesson l : CivLesson.values()) if (!done(p, l) && l.finished(f)) finish(p, l, Notify.text("civ.lessons." + l.id()));
         Optional<CivLesson> open = CivLesson.open(f, l -> done(p, l));
         if (open.filter(l -> l == CivLesson.CITY).isPresent() && f.city().isPresent() && !Journals.get(p).hasLearned("hint:lesson_city")) {
@@ -308,16 +504,17 @@ public final class CivLessons {
 
     /** The first look at a player's town: whatever it has already is ticked off without a word. */
     private static void begin(ServerPlayer p) {
-        if (Journals.get(p).hasLearned(CivLesson.BEGUN)) return;
+        if (Journals.get(p).hasLearned(CivLesson.BEGUN_NATION)) return;
+        boolean first = !Journals.get(p).hasLearned(CivLesson.BEGUN);
         Town t = town(p).orElseThrow();
         CivLesson.Facts f = facts(p, t);
         // Whoever has met the town's systems before has nothing to be shown. A friend who has just joined meets each page as they come to it.
         boolean old = t.leader().equals(p.getUUID()) || CivTopics.pages().stream().anyMatch(page -> Journals.get(p).hasLearned("page:" + page));
         Journals.update(p, j -> {
-            var out = j.learn(CivLesson.BEGUN);
-            for (CivLesson l : CivLesson.values()) if (l.had(f)) {
+            var out = j.learn(CivLesson.BEGUN).learn(CivLesson.BEGUN_NATION);
+            for (CivLesson l : CivLesson.values()) if ((first || !l.first()) && l.had(f)) {
                 out = out.learn(l.mark());
-                if (old) out = out.learn("page:" + l.page).learn(l.walk());
+                if (old || l == CivLesson.RULER || l == CivLesson.HOLD) out = out.learn("page:" + l.page).learn(l.walk());
             }
             return out;
         });
@@ -325,7 +522,7 @@ public final class CivLessons {
 
     private static void finish(ServerPlayer p, CivLesson l, net.minecraft.network.chat.Component says) {
         Journals.update(p, j -> j.learn(l.mark()).learn("page:" + l.page).withExtras(j.extras().markUnread(CivTopics.key(l.page))));
-        if (l != CivLesson.CITY) CivHints.queue(p, Notify.text("civ.lessons." + l.id() + ".title"), icon(l), says); // its toast came at its start
+        if (l != CivLesson.CITY && l != CivLesson.HOLD) CivHints.queue(p, Notify.text("civ.lessons." + l.id() + ".title"), icon(l), says); // the city's came at its start, and a rival's move has messages of its own
     }
 
     private static ItemLike icon(CivLesson l) {
@@ -333,7 +530,10 @@ public final class CivLessons {
             case WELLSPRING -> ClaimPosts.CLAIM_POST_ITEM.get();
             case TOWN -> Primordia.TOWN_HALL_ITEM.get();
             case VEHICLE -> net.minecraft.world.item.Items.SADDLE;
-            case CITY -> Atlas.stack().getItem();
+            case CITY, RULER, HOLD, ROUTE -> Atlas.stack().getItem();
+            case GOVERN -> Primordia.TOWN_HALL_ITEM.get();
+            case FLY -> net.minecraft.world.item.Items.FEATHER;
+            case SAIL -> net.minecraft.world.item.Items.OAK_BOAT;
         };
     }
 
@@ -351,6 +551,8 @@ public final class CivLessons {
     /** A page of something they stand at for the first time. The two with a screen come with its walk. */
     private static void touch(ServerPlayer p) {
         if (late(p, CivLesson.WELLSPRING) && WellspringWorld.at(p.server, p.level().dimension().location().toString(), p.getBlockX(), p.getBlockZ()).isPresent()) meet(p, CivLesson.WELLSPRING);
+        else if (late(p, CivLesson.GOVERN) && RivalCityData.get(p.server).held(town(p).orElseThrow().id()) > 0 && won(p.server, town(p).orElseThrow())
+                .filter(c -> c.dim().equals(p.level().dimension().location().toString()) && Math.hypot(c.x() - p.getX(), c.z() - p.getZ()) <= CivLesson.AT_CITY).isPresent()) meet(p, CivLesson.GOVERN);
         else if (late(p, CivLesson.VEHICLE) && p.getVehicle() instanceof VehicleEntity) meet(p, CivLesson.VEHICLE);
     }
 
@@ -377,6 +579,11 @@ public final class CivLessons {
             if (f.spring().get().haul() == Haul.HOME) return Optional.of(LessonPayload.light(t.name(), t.hall().dim(), t.hall().x(), t.hall().z()));
             return site(p.server, t).map(s -> LessonPayload.light(s.kind().displayName, s.dim(), s.x(), s.z()));
         }
+        if (l == CivLesson.RULER) return RivalPlans.visit(p.server, t.id()).map(v -> LessonPayload.light(v.ruler(), v.dim(), v.x(), v.z()));
+        if (l == CivLesson.HOLD) return RivalPlans.firstMove(p.server, t.id()).flatMap(m -> RivalCityData.get(p.server).get(m.city())).map(c -> LessonPayload.light(c.name(), c.dim(), c.x(), c.z()));
+        if (l == CivLesson.ROUTE) return trades(p.server, t).map(c -> LessonPayload.light(c.name(), c.dim(), c.x(), c.z()));
+        if (l == CivLesson.SAIL) return f.nation().reach().boats() > 0 ? Optional.empty() : shore(p.server, t).map(at -> LessonPayload.light(Notify.text("civ.lessons.shore").getString(), t.hall().dim(), at.getX(), at.getZ()));
+        if (l == CivLesson.GOVERN) return won(p.server, t).map(c -> LessonPayload.light(c.name(), c.dim(), c.x(), c.z()));
         if (l == CivLesson.CITY && f.picked().isPresent()) {
             Optional<RivalTribe> near = f.city().filter(c -> !c.started()).flatMap(c -> doorstep(p.server, t));
             if (near.isPresent()) return near.map(r -> LessonPayload.light(r.name(), r.camp().dim(), r.camp().x(), r.camp().z()));
@@ -407,5 +614,8 @@ public final class CivLessons {
         lights.get().clear();
         helm.get().clear();
         beside.get().clear();
+        aboard.get().clear();
+        flights.get().clear();
+        shores.get().clear();
     }
 }

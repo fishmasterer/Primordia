@@ -314,9 +314,9 @@ public final class JournalGuide {
                     "They fill dips of up to 8 blocks there and cut rises of up to 5. If the ground is steeper, level it by hand. The building has one floor in a village, two in a town, three in a city and four in a Great City.")),
             new Page("town_sheet", "The town sheet", List.of(
                     "Use the Hall for your town. Spice, Income, Build and Cities stand along the bottom, and it opens on the one that needs you most. Click one to read what to do next. Click a number over the town to see what the next dawn does to it.",
-                    "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns. Robberies nearby lower its Security. Below 50 it earns less.",
-                    "Security is how well your guards watch the town. It grows with guards on posts, one for every 6 citizens and at least 2. At 100, a lost raid takes half as much and robbers stop your caravans half as often. A low number costs you nothing.",
-                    "Builders with nothing to build do the work you pick: Feast lifts loyalty, Drill arms more militia, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
+                    "The arrows by its name go to the cities you hold. At the top is the governor of each place: click them to pick one of your heroes. For any other city press Its numbers in Towns. Robberies near a city make it earn less.",
+                    "Defenders counts all that would hold the town: soldiers and guards at home, citizens who help, Watchtowers, Guard Posts with an engine, golems and the wall. When a raid is announced, it says whether they are enough.",
+                    "Builders with nothing to build do the work you pick: Feast lifts Mood, Drill has more citizens take up arms, Fields brings 4 food each a day and Coin 20 [money]. Up to 5 builders count. The leader or a steward picks.",
                     "The tiles below open the fund, what each day earns and costs, and your town's bell, look, name and other pages.",
                     "Try this: click Food and see what brings it in. Then set idle builders to Fields and look at the change again.")),
             new Page("town_carried", "Your tribe is a town now", List.of(
@@ -425,7 +425,7 @@ public final class JournalGuide {
                     "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.",
                     "Its people talk. Those at work trade, find you troops, or take a crate or a candle. One a day wants help. Use anyone in the street with an empty hand for news. Ask three in a day and the city's numbers stay on your Atlas for 10 days.")),
             new Page("city_sheet", "The city sheet", List.of(
-                    "Every city runs on the same few numbers. Come closer to a city you have met on your Atlas and point at the line under its name to see them, or press Its numbers in Towns for all five and why they move.",
+                    "Every city runs on the same few numbers. Come closer to a city you have met on your Atlas and point at the line under its name to see them, or press Its numbers in Towns for all of them and why they move.",
                     "Food is how many days its stores last. Order is the mood of its people. Garrison is its guards who are fit to fight. Militia is the citizens who join when it is under siege.",
                     "You see true numbers for 3 days after one of you was there, for 10 days if you talk to three of its people in a day, or always if the city is Friendly or yours. Otherwise the card only says how it looks from outside.",
                     "Try this: visit the nearest city, then read its card. Look at the Garrison before you plan a siege.")),
@@ -545,7 +545,7 @@ public final class JournalGuide {
                     "Doing it pays your town's fund and the city thinks better of you. Letting it down costs more standing than turning it down. If things change so that it can't be done, it ends and costs nothing.",
                     "A trader walks after you and waits if you leave it behind. A city that is hostile to you may send robbers after it on the way, so don't go alone.",
                     "A city you hold asks for what it lacks when it is unhappy, for loyalty. Your own citizens do too: put right what they ask for, and your town's mood goes up at once.",
-                    "A captain, market keeper or priest may have a real trouble: robbers near by, few guards, an empty market, a raided tribe. It costs the city Security until it is over. Bring what they ask for, send a hero, or clear out the robbers' hideout.")),
+                    "A captain, market keeper or priest may have a real trouble: robbers near by, few guards, an empty market, a raided tribe. The city is less safe until it is over. Bring what they ask for, send a hero, or clear out the robbers' hideout.")),
             new Page("winning", "Winning a city", List.of(
                     "Fill a city's bar to win it, by Trade (blue), Influence (green) or Force (red). They don't add up: your best one fills the bar and the others are marks on it. A city's trait makes one way easier at first, so look at it on your Atlas.",
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. The ruler must not think ill of you. Merchant cities start friendly, and Hermit ones start cold.",
@@ -553,6 +553,43 @@ public final class JournalGuide {
                     "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. An unhappy city listens to preachers. A happy one throws things at them.",
                     "Force: plant a War Banner by day within 64 blocks of the city's gate, build engines there and sound the assault. A city taken so is wrecked but for its Hall, and its people rebuild a building a day.",
                     "Mind its face too, from Hostile to Allied. Hover it to see why it feels that way. A Hostile city's bar stops at half until gifts and deliveries mend it.")),
+            new Page("held_cities", "Cities you hold", List.of(
+                    "A city you won is yours to run. Open Your town and use the arrows by its name to go to each place you hold. Each has its own income, Mood and Defenders.",
+                    "Use its Hall to lay it out. Pick a building, then click a ward. The city pays for it from its own stores, and its people build it.",
+                    "Or let a hero govern. Click the governor at the top of its page and pick one of your heroes. They walk to its Hall and stay there. They add loyalty and income by their Providing skill.",
+                    "A governor can place buildings for you too. Until you place something or tell a governor to build, nothing new goes up there.",
+                    "Each dawn a held city sends goods and [money] to your town. One won by Trade pays more. One in ruins pays less until it is rebuilt.",
+                    "Try this: use the Hall of the first city you win and place one building.")),
+            new Page("ruler_visit", "When a ruler comes to you", List.of(
+                    "Win a city and its neighbours take notice. After you have seen to your first one, the nearest ruler comes to speak with you, or sends for you.",
+                    "The face over a ruler shows what they think of your whole nation, from Hostile to Allied. Hover it for the reasons, the largest first: how near you are, how many cities you hold and how you won them.",
+                    "What they say is a warning. It names the city you won and the way they mean to take it: Force, Influence or Trade.",
+                    "Answer as you like. A gift raises your standing with them, but you never have to give one. Walking away is an answer too.",
+                    "Try this: hear the ruler out, then look at the reasons for the face. The first weighs the most.")),
+            new Page("holding_city", "Holding a city", List.of(
+                    "The three ways work on your cities too. A rival can buy one, win its people over or attack it. Your Atlas shows who is coming and by which way, a day ahead.",
+                    "Trade: deliver what the city's market wants, more than they do. Influence: raise its Mood with a Playhouse or a party. Force: post soldiers there, so that it has more Defenders.",
+                    "Can't go yourself? Press Send a hero beside the city on your Atlas. They trade, perform or guard there for some days. Any one answer pushes the bar back, and once their flag is off it, the city holds.",
+                    "If you lose the city, its bars start where they stood, so it is easier to win back than it was to win.",
+                    "Try this: when a rival leads a bar on your city, look at the city on your Atlas to see what each answer needs.")),
+            new Page("routes", "Routes", List.of(
+                    "A crew can carry goods for you while you do something else. Give a vehicle with a hold a guard crew, then use the Bone Whistle on it to send it out.",
+                    "Send a Trade cart to a city your town has a trade route with, with full crates in its hold. The crew sells them there and comes home. Each delivery moves your Trade bar in that city.",
+                    "To move goods between your own places, put down two Loading Posts and pick Run between two loading posts. The crew goes back and forth until you stop it.",
+                    "A road makes the run faster, and rails faster still. Robbers wait on long roads, so give a rich load a guard.",
+                    "Try this: send one loaded cart to a city, and look at your Trade bar there when it is back.")),
+            new Page("boats", "Harbours and boats", List.of(
+                    "A harbour is a Vehicle Workshop whose pad lies on the water. Put the Workshop on your town's land at the shore, facing the water.",
+                    "The water must be deep enough for a hull, and open all the way to where you want to go. If your boat sits on the ground, move the Workshop further out.",
+                    "Boats need a hull and sails or oars. One with seats carries your party, one with crates carries goods, and one with a ram can break the chain of a city's harbour.",
+                    "Forward and back set the sails. A boat needs room to turn, so take sails in before you reach the shore.",
+                    "Try this: sail to a shore you have not walked to, and step off there.")),
+            new Page("what_flies", "What flies", List.of(
+                    "With 4 cities, your own counted, your town may build what flies. The Workshop's editor has an Airship and a Biplane ready under Starters.",
+                    "An airship hovers and goes anywhere, slowly. A biplane is fast, needs a road or water to take off from, and sinks if it goes too slowly.",
+                    "What flies costs [cost:air] [money], the most of the three kinds. Jump climbs and sprint sinks. Come down slowly, or on a road or water: a fast landing on rough ground hurts the hull.",
+                    "You can't fly over a city that isn't yours, except to a siege of your own. Your pilot is told in good time to turn away.",
+                    "Try this: fly 200 blocks, land softly, and look at your Atlas for the cities you can reach now.")),
             new Page("festivals", "Festivals and visitors", List.of(
                     "Influence makes cities come to you. Each Temple pulls at the cities round your town every day. Districts, buildings and good neighbours make the pull stronger, and a grander rival close by makes it weaker.",
                     "Visitors from cities you have met walk in while you are near the Hall. One that passes a Granary or Market and sees a Temple goes home impressed. Greet it with a display its kind likes and it counts double.",
@@ -714,7 +751,7 @@ public final class JournalGuide {
                     "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards. Sneak and use a helmet or chestplate on a guard to equip it.",
                     "Your town can have siege engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.",
                     "On the day of a raid the city's army walks to your town, to be there by dusk. Meet and beat it on the way and there is no raid: see Meeting an army.",
-                    "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they carry off a fifth of your goods and food, and some money. Security halves that at best. Last until dawn or beat them all to win. No raid can take your town.")),
+                    "Raiders want your square, by the Hall. If they hold it alone for 2 minutes they carry off a fifth of your goods and food, and some money. Guards on posts halve that at best. Last to dawn or beat them all. No raid can take your town.")),
             new Page("squads", "Your troops", List.of(
                     "Your tribe's fighters are your first soldiers, in the fighter body you shaped. Soldiers eat in place of wages. They aren't citizens and don't work. They count in stacks: 12 Sand Levies are one row. Companions and heroes are never troops.",
                     "The troops at home are your garrison: 6 at the Hall, and 50 more for each level of a Barracks. Press [key:party] there and Recruit a citizen to make one a soldier for free. Each House can send 4 in all. Hire others abroad: see Recruiting.",
@@ -1083,13 +1120,13 @@ public final class JournalGuide {
                     "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6, by rank. Your first alliance or the top Stargazer badge opens the Embassy for 1,600 [money]: stand it by their post for 1 a day, up to 50.",
                     "From 40 you can ask to ally, once a day; they may say no. Days as allies, missions and help in their wars fill a bar, and full, they give you a border star. An ally sends you a ship too. Your fleet holds one, and up to 5 with top badges.",
                     "Standing is made of memories, and each fades at dawn. Grudges fade even while your town is away, but good memories wait for you. Making peace wipes every memory, so a fresh start never lands far below zero.",
-                    "A pact's bar fills with spice you sell them, missions for them, and routes from colonies near their post. When full, offer a sum for a star that isn't their home: too little and the bar drops to half. Most colonies at a star wins it too.",
+                    "A pact's bar fills with spice you sell them, missions for them, and routes from colonies near their post. When full, offer a sum for a star that isn't their home: too little and the bar drops to half. At a free star the best colony wins it.",
                     "War ends the pact and the embassy. Offer peace for a sum, paid whether or not they take it. Beaten, they may sue for peace and pay you. Your weapons hurt another team's ship only while your towns are at war.",
                     "A war-minded empire may demand tribute before war: pay it or withhold it within 3 days played. An ally can be paid to strike another empire's post, once a day. A friendly empire may offer your town fund money.")),
             new Page("star_war", "Taking a star by war", List.of(
                     "An empire's people live in cities on one world of each star it holds. At war with them, drop Ground bombs on a city until its white flag goes up. Hold your fire for 10 seconds nearby and it is your town's, or bomb on and leave a ruin.",
                     "Bombs do nothing unless your town is at war with that empire. The city's engines shoot at you; a bomb by a corner knocks one out for half a minute. Left alone for a minute, a city mends. Another town's colony, pact or job can save a star.",
-                    "With every city taken or gone, the star is your town's. Cities you spared pay your town fund each dawn. An empire that has lost enough may give up all its stars at once. A star you buy keeps half its cities.",
+                    "With every city taken or gone, the star is your town's. It pays half for 3 days, unless 4 soldiers are posted there. Cities you spared pay each dawn. An empire losing enough may give up all its stars. A star you buy keeps half its cities.",
                     "When one empire raids another you can see it: three ships over the world its people live on. They leave you alone. Shoot all three down and the raid fails, even one your own town paid for.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
                     "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. Ships are tougher and pay more the farther from home, and a big empire's more still.",
@@ -1097,7 +1134,7 @@ public final class JournalGuide {
                     "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
                     "Peace with the Gloam costs [money], less for each lot of spice you give them first. Nobody waits at their stars then. But your allies' ships go home, every empire thinks less of you and none will ally. Fire on them and it is over.",
                     "An empire at war with your town, or one that hates it, sends three interceptors when you reach its star. Fly out or make peace and they go. Its planets have guard ships, which leave you be unless you shoot first.",
-                    "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
+                    "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks. Once your town has lit the Kiln, empires offer bounties on Corsair captains: a flagship, with a gunship to guard it, at a star you have charted.")),
             new Page("boarding", "Boarding a ship", List.of(
                     "Shoot out a raider's engines with its shield empty and it hangs adrift. Take its terms, or board it: hold use at its door, or bring a ship with a Docking collar close, hold still for 4 seconds and walk over through your hatch.",
                     "Its crew fight you: deckhands come in ones and twos, a bulwark stands in a doorway, a marksman shoots from the far end of a room. Nobody dies. Beaten, they sit down and are out of it. A hard knock into a wall staggers them.",
@@ -1289,6 +1326,7 @@ public final class JournalGuide {
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
                     new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "road_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "city_tribes", "civilizations", "low_cities", "charters"),
+                    new Group("held", "held_cities", "ruler_visit", "holding_city", "routes", "boats", "what_flies"),
                     new Group("chiefs", "dealings", "trade_agreements", "buy_city", "asks", "road_help", "deserters", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "party_goods", "orders", "war_map"),
                     new Group("battles", "meeting", "battles", "battle_defences", "battle_orders", "captives", "won_field", "colosseum", "hideouts"),

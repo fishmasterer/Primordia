@@ -186,10 +186,11 @@ Where each kind is fired today:
 | `gloam_peace` | peace with the Gloam: -20 with every other empire met, held while it lasts, then it fades by 0.5 a day |
 | `took_star` | a star ceded to you after three beaten war parties, or taken by war (never decays) |
 | `took_their_star` | a star taken by war from somebody else: every other empire met hears. -6, -12 for the loser's allies, +3 for Warlike ones, to -30 at most, fading 0.1 a day. Halved if the town stopped or spared more of the loser's ships over that star than it sank in this war (`StarMemory`, `StarWars.ship`) |
-| `won_force`, `won_influence`, `won_trade`, `won_union` | once, when an empire first meets the town: how it won most of its cities (`Philosophy.civilization`), fading 0.5 a day. On top of the philosophy's fit. An empire the town had met already is told nothing. `won_union` waits for the stage's ending to be kept |
+| `won_force`, `won_influence`, `won_trade`, `won_union` | once, when an empire first meets the town: how it won most of its cities (`Philosophy.civilization`), fading 0.5 a day. On top of the philosophy's fit. An empire the town had met already is told nothing. After a union it is `won_union`, and for the first empire ever met `union_ended` instead |
 | `city_razed` | a city destroyed after it raised its white flag; its allies feel it too |
 | `uplifted` | a town's Monolith brought a people to space: every empire it has met hears |
 | `raised_us` | the young empire that Monolith made remembers its town (never decays) |
+| `union_ended` | the town ended its Civilization stage in a union: the first empire it ever meets, once |
 | `deal_broken` | an ally's ship lost |
 | `building_broken` | a block of their post broken (once a day) |
 | `tool_good`, `tool_bad` | a climate tool used within 64 blocks of their post (good when it pushes toward life), or a weapon fired there; sized by `ShipPart.standing` |
@@ -203,8 +204,8 @@ meeting are gone: repeats, fading and fit do their work.
 
 **Territory** (`core/galaxy/EmpireLand`). Each dawn an empire may settle a free star within a level 2 drive's reach
 of its own, up to 8. In a war between two generated empires the stronger takes a border star every second day, up
-to 12. Nobody loses its home star. A town's stars are those it was sold, given or ceded, and those where it has the
-most colonies (`EmpireRealms.territory` is where colonies on stars plug in). A town's stars and colonies are never
+to 12. Nobody loses its home star. A town's stars are those it was sold, given or ceded, and those no empire
+holds where it has the best colonies (`StarClaim`): on the planet at the highest level, then with most buildings, then founded first. A town's stars and colonies are never
 taken.
 
 **Hailing.** At a star an empire holds, the galaxy map has a Hail button; an envoy at a Trade Post opens the same
@@ -396,6 +397,12 @@ comes with handing it in, to all who flew together in the last ten minutes. They
 while fewer than two of the town can fly. They are no steps of a chain, for the same reason.
 
 ### Jobs that fail, six more kinds, and chains (brief J2)
+
+**Bounties** (`BOUNTY`, a star; `core/voyage/fight/Bounties`, `BountyHunts`). Once a town has lit the Kiln, empires offer a
+price on a named Corsair flagship at one of the 12 charted stars nearest them that nobody holds: 8,000, +8, one open at a time
+and none more the day one is beaten. The captain's name comes from the star and the world's seed. The flagship and a gunship meet
+the first pilot of the town to fly there, and go when nobody of the town is within 220 blocks for 15 seconds; they are there
+again, whole, for whoever comes back. Shot down, taken or let go for what it had, the flagship counts. The gunship alone does not.
 
 **Deadlines** (`EmpireJob.deadline`, `neoforge/voyage/JobDeeds`). An empire's Deliver and Round jobs give 6 days, a
 Defend job 2 (the raid comes on the last); the rest have none, and neither do your town's own jobs or the written

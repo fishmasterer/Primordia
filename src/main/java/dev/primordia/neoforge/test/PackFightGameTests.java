@@ -31,6 +31,14 @@ import java.util.UUID;
 public final class PackFightGameTests {
     private PackFightGameTests() {}
 
+    /** {@link #field}, and no town of an earlier test near it: that one's builders would still be putting houses up here. */
+    static void quietField(GameTestHelper helper, int r) {
+        var towns = dev.primordia.neoforge.civ.TownSavedData.get(helper.getLevel().getServer());
+        BlockPos middle = helper.absolutePos(new BlockPos(3, 1, 3));
+        for (var t : towns.all()) if (dev.primordia.neoforge.civ.Towns.hallOf(t).distSqr(middle) < 160 * 160) towns.remove(t.id());
+        field(helper, r);
+    }
+
     /** Open ground this far round the arena's middle. Only for a test alone in its batch: it digs into the plots beside it. */
     static void field(GameTestHelper helper, int r) {
         // Only the chunks under a test's own plot tick by themselves. They stay loaded: the next test may already hold the

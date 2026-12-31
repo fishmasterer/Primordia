@@ -132,6 +132,7 @@ public final class BodySkills {
      */
     public static boolean teaches(ServerPlayer p, LivingEntity e) {
         if (Championships.isFighter(e)) return true;
+        if (dev.primordia.neoforge.arena.TestFights.in(p)) return false; // it counts for nothing
         Optional<UUID> theirs = player(e);
         if (theirs.isPresent()) return towns(p.server, p.getUUID(), theirs.get(), (a, b) -> PlayerSieges.opposed(p.server, a, b));
         return !e.getPersistentData().getBoolean(FROM_SPAWNER) && (e instanceof Enemy || e instanceof CreatureEntity || e instanceof Mob m && m.getTarget() != null);

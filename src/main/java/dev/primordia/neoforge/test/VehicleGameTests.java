@@ -1657,6 +1657,27 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
+    /** Whoever gets in from the front, looking back at it, then looks the way it goes. */
+    @GameTest(template = "floor", batch = "vehicle_build")
+    public static void whoeverGetsInLooksAhead(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        yard(helper, p);
+        Town t = town(helper, p, true);
+        VehicleEntity v = onPad(helper, parts(design(VehiclePart.CART, VehiclePart.WHEELS)), t);
+        p.setYRot(v.getYRot() + 180);
+        p.setYHeadRot(v.getYRot() + 180);
+        v.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(p.getVehicle() == v, "They drive it");
+        float off = Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYRot() - v.getYRot())), head = Math.abs(net.minecraft.util.Mth.wrapDegrees(p.getYHeadRot() - v.getYRot()));
+        helper.assertTrue(off < 1 && head < 1, "They look ahead, not " + off + " and " + head + " degrees off");
+        p.stopRiding();
+        v.discard();
+        noYard(helper);
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "vehicle_build")
     public static void aMalletMendsAVehicleWhereItIs(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

@@ -1082,6 +1082,14 @@ public final class SaveGameTests {
         ids.add(net.minecraft.nbt.StringTag.valueOf(member.toString()));
         away.put(town.toString(), ids);
         now.put("Absent", away);
+        CompoundTag given = new CompoundTag(), one = new CompoundTag(), flown = new CompoundTag();
+        flown.putInt(member.toString(), 2);
+        one.put("Flown", flown);
+        one.put("Taken", ids.copy());
+        one.putBoolean("Pad", true);
+        one.putBoolean("Welcomed", true);
+        given.put(town.toString(), one);
+        now.put("Gifts", given);
         CompoundTag again = factory.deserializer().apply(now.copy(), reg).save(new CompoundTag(), reg);
         helper.assertTrue(again.equals(now), "Read and written the same: " + again);
         helper.succeed();
