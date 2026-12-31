@@ -50,6 +50,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.common.NeoForge;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -570,7 +571,7 @@ public final class RivalCities {
             CityStanding after = keep(server, c.get(), t, s, online).after();
             if (after != s) {
                 keepBars(data, after);
-                if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
+                if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled", null, null);
                 else if (s.loyalty() > RivalCityRules.RESTLESS && after.loyalty() <= RivalCityRules.RESTLESS && after.held().filter(h -> h.kind() == HeldKind.OCCUPIED).isPresent())
                     Notify.eventAll(server, members(server, t), "town", "civ.garrison.restless", c.get().name(), dev.primordia.core.civ.war.HeldRules.needs(c.get().citizens()));
             }
@@ -892,6 +893,11 @@ public final class RivalCities {
 
     /** The town no longer holds the city; {@code left} stays in the bar it was won by. The seat passes on. */
     public static void leave(MinecraftServer server, UUID city, UUID town, int left, String why) {
+        leave(server, city, town, left, why, null, null);
+    }
+
+    /** The same, to the nation {@code by} ({@link Races#nation}), which took it by {@code way}. */
+    public static void leave(MinecraftServer server, UUID city, UUID town, int left, String why, @Nullable UUID by, @Nullable Bar way) {
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);
         Optional<Town> t = TownSavedData.get(server).get(town);
@@ -899,7 +905,7 @@ public final class RivalCities {
         if (c.isEmpty() || t.isEmpty() || s.isEmpty() || !s.get().holds()) return;
         long online = TownSavedData.get(server).onlineDays(town);
         keepBars(data, s.get().released(left).logged(online, 0, why, false));
-        left(server, c.get(), t.get(), why);
+        left(server, c.get(), t.get(), why, by, way);
     }
 
     /** Keeps a standing whose own bars a day or a release changed: they go into the race wherever nobody else is further. */
@@ -993,7 +999,7 @@ public final class RivalCities {
         dev.primordia.neoforge.civ.Anthems.play(server, t.id());
     }
 
-    static void left(MinecraftServer server, RivalCity c, Town t, String why) {
+    static void left(MinecraftServer server, RivalCity c, Town t, String why, @Nullable UUID by, @Nullable Bar way) {
         for (UUID m : members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
             if (p != null) Notify.alert(p, "civ.rival_cities.no_longer_answers", c.name(), t.name(), why);
@@ -1008,6 +1014,6 @@ public final class RivalCities {
         }
         Civilizations.update(server);
         CityLooks.handedOver(server, c.id());
-        NeoForge.EVENT_BUS.post(new CityEvent.Left(server, c.id(), t.id(), why));
+        NeoForge.EVENT_BUS.post(new CityEvent.Left(server, c.id(), t.id(), why, by, way == null ? "" : way.name()));
     }
 }

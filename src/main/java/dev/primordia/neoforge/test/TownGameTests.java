@@ -4984,7 +4984,15 @@ public final class TownGameTests {
                 helper.assertTrue(data.existing(city, a.id()).orElseThrow().holds(), "Still Oakmere's while the days run");
             }
             towns.tickOnlineDay(a.id());
-            dev.primordia.neoforge.civ.rival.Contest.newDay(server);
+            List<String> lost = new java.util.ArrayList<>();
+            java.util.function.Consumer<dev.primordia.api.event.CityEvent.Left> heard = e -> { if (e.getCity().equals(city)) lost.add(e.takenBy + " " + e.bar); };
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, dev.primordia.api.event.CityEvent.Left.class, heard);
+            try {
+                dev.primordia.neoforge.civ.rival.Contest.newDay(server);
+            } finally {
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(heard);
+            }
+            helper.assertTrue(lost.equals(List.of(b.id() + " TRADE")), "Whoever listens hears who took it, and how: " + lost);
             helper.assertFalse(data.existing(city, a.id()).orElseThrow().holds(), "Three of the holder's days: Oakmere lets it go");
             helper.assertTrue(data.existing(city, b.id()).orElseThrow().holds(), "Rivalton holds it now");
             helper.assertTrue(data.existing(city, a.id()).orElseThrow().footing() == 0, "The race for it begins again");
