@@ -50,10 +50,15 @@ final class MatesShots {
         if (tick == 30) window(mc, 1708, 960);
         if (tick == 40) on.accept(MatesShots::build);
         if (tick == 140) on.accept(p -> Interiors.forTestsUse(p, Rooms.Piece.NEST));
+        if (tick == 145) window(mc, 640, 480);
+        if (tick == 151) DevShots.shot(mc, "ship-box-small");
+        if (tick == 152) window(mc, 1708, 960);
+        if (tick == 158) DevShots.shot(mc, "ship-box");
+        if (tick == 159) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.MateAct("crew", new UUID(0, 0), "", 0));
         if (mc.screen instanceof ShipmatesScreen s) {
-            page(mc, s, tick - 160, "");
-            if (tick == 600) window(mc, 640, 480);
-            page(mc, s, tick - 620, "-small");
+            page(mc, s, tick - 170, "");
+            if (tick == 610) window(mc, 640, 480);
+            page(mc, s, tick - 630, "-small");
         }
         // The stove: the cooking screen in both sizes, with one dish that the hold has nothing for.
         if (tick == 1080) {

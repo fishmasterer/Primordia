@@ -659,7 +659,7 @@ public final class Doorways {
         List<CreatureEntity> out = new ArrayList<>();
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(ShipDoor.FAR),
                 c -> c.isAlive() && !c.isDowned() && !c.isVehicle() && !c.isPassenger() && p.getUUID().equals(c.getOwnerUUID()) && c.travelsWithOwner())) {
-            if (c.getBbWidth() > ShipDoor.WIDE - 0.1 || c.getBbHeight() > ShipDoor.HIGH) Notify.bar(p, Notify.Tone.NOTE, "voyage.board.too_big", c.getDisplayName());
+            if (!ShipDoor.fits(c.getBbWidth(), c.getBbHeight())) Notify.bar(p, Notify.Tone.NOTE, "voyage.board.too_big", c.getDisplayName());
             else out.add(c);
         }
         return out;

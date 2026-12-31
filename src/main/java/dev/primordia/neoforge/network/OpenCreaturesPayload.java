@@ -32,6 +32,8 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
     public record Shell(boolean owner, String ownerName, boolean home, int level, int flags, List<UUID> kin) {
         /** The Nest is the player's tribe camp; the player leads a tribe (stats show on hover); the player has a town, so they can have heroes. */
         public static final int CAMP = 1, TRIBE = 2, TOWN = 4;
+        /** It is no Nest but a ship ({@code ShipBox}), which the owner's name is then the name of; and the player is inside it. Who lives there is aboard, and their role is a job's id. */
+        public static final int SHIP = 8, INSIDE = 16;
         public static final StreamCodec<ByteBuf, Shell> CODEC = StreamCodec.composite(
                 ByteBufCodecs.BOOL, Shell::owner,
                 ByteBufCodecs.STRING_UTF8, Shell::ownerName,
@@ -44,6 +46,10 @@ public record OpenCreaturesPayload(BlockPos pos, Shell shell, int packLimit, int
         public boolean camp() { return (flags & CAMP) != 0; }
 
         public boolean town() { return (flags & TOWN) != 0; }
+
+        public boolean ship() { return (flags & SHIP) != 0; }
+
+        public boolean inside() { return (flags & INSIDE) != 0; }
 
         public boolean tribe() { return (flags & TRIBE) != 0; }
     }

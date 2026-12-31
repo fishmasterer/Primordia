@@ -29,6 +29,7 @@ import dev.primordia.neoforge.network.HeroActionPayload;
 import dev.primordia.neoforge.network.NestActionPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload;
 import dev.primordia.neoforge.network.OpenCreaturesPayload.Row;
+import dev.primordia.neoforge.voyage.VoyagePayloads;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -248,7 +249,7 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
 
     /** One with a star is never let go: the star has to come off first. */
     private boolean canRelease(Row r) {
-        return r.here() && !r.star() && !isKin(r) && (r.place() != NEST || view.owner());
+        return !view.shell().ship() && r.here() && !r.star() && !isKin(r) && (r.place() != NEST || view.owner());
     }
 
     private void send(Row r, int to, @Nullable UUID rests) {
@@ -296,9 +297,9 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
         NestFrame.camp = view.shell().camp();
         NestFrame.at(view.pos());
         pages.clear();
-        for (FinePress b : NestFrame.words(NestFrame.TAB_CREATURES, view.pos())) pages.add(addRenderableWidget(b));
+        for (FinePress b : view.shell().ship() ? shipWords(view.shell().inside()) : NestFrame.words(NestFrame.TAB_CREATURES, view.pos())) pages.add(addRenderableWidget(b));
         main = addRenderableWidget(FinePress.gold("", this::pressMain));
-        toNest = addRenderableWidget(FinePress.word(Tidepool.tr("creatures.to_nest"), () -> withPicked(r -> move(r, NEST))));
+        toNest = addRenderableWidget(FinePress.word(Tidepool.tr(view.shell().ship() ? "creatures.to_ship" : "creatures.to_nest"), () -> withPicked(r -> move(r, NEST))));
         toBox = addRenderableWidget(FinePress.word(Tidepool.tr("creatures.to_storage"), () -> withPicked(r -> move(r, STORAGE))));
         hero = addRenderableWidget(FinePress.word("", () -> withPicked(r -> PacketDistributor.sendToServer(new HeroActionPayload(HeroActionPayload.Action.ASK, r.id(), "")))));
         grow = addRenderableWidget(FinePress.word(Tidepool.tr("creatures.grow"), () -> withPicked(r -> PacketDistributor.sendToServer(new dev.primordia.neoforge.network.GrowPartPayload(r.id(), "")))).colour(GOLD));
@@ -315,6 +316,13 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
         back = addRenderableWidget(FinePress.word(Tidepool.tr("creatures.all_kinds"), () -> openKind(null)).colour(GOLD));
         layout();
         follow();
+    }
+
+    /** At a ship the box has one other page, for who is inside: the crew at their jobs. */
+    private static List<FinePress> shipWords(boolean inside) {
+        List<FinePress> out = new ArrayList<>(List.of(FinePress.word(NestFrame.tabName(NestFrame.TAB_CREATURES), () -> {}).on(() -> true)));
+        if (inside) out.add(FinePress.word(Tidepool.tr("voyage.mates.crew"), () -> PacketDistributor.sendToServer(new VoyagePayloads.MateAct("crew", new UUID(0, 0), "", 0))));
+        return out;
     }
 
     private void withPicked(java.util.function.Consumer<Row> what) {
@@ -383,7 +391,7 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
     private int homePlaces() {
         if (!view.owner()) return 0;
         int n = rows(NEST).size();
-        return Math.max(n, view.shell().camp() ? view.nestCapacity() : Math.max(NEST_PLACES, view.nestCapacity()));
+        return Math.max(n, view.shell().camp() || view.shell().ship() ? view.nestCapacity() : Math.max(NEST_PLACES, view.nestCapacity()));
     }
 
     /** How large the cards along the bottom are: as large as the window's height gives them, and small enough that all of them fit if they can. */
@@ -684,7 +692,7 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
 
     /** The picked creature, dropped onto the ground as it is picked and breathing after that. */
     private void onStage(GuiGraphics g, Genome genome, int place) {
-        EditorStage.Scene scene = place == NEST ? EditorStage.Scene.NEST : EditorStage.Scene.WIDE;
+        EditorStage.Scene scene = place == NEST && !view.shell().ship() ? EditorStage.Scene.NEST : EditorStage.Scene.WIDE;
         if (stage == null || shown != scene) {
             if (stage != null) stage.close();
             stage = new EditorStage(minecraft.player, false).scene(scene);
@@ -760,13 +768,15 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
     }
 
     /** "Calpid from the plains. With you for 23 days.", or what keeps it. */
-    private static String origin(Row r) {
+    private String origin(Row r) {
         String kind = kind(r);
+        if (view.shell().ship() && r.place() == NEST && !r.here()) return Tidepool.tr("creatures.ship.theirs", kind);
         if (r.recovers()) return Tidepool.tr(r.clock() < 0 ? "creatures.recovers_hungry" : "creatures.recovers", clock(r));
         if (!r.here()) return Tidepool.tr("creatures.far", kind);
         int days = r.marks().days();
         String from = r.marks().land().isEmpty() ? kind : Tidepool.tr("creatures.from", kind, Tidepool.tr("creatures.land." + r.marks().land()));
         if (r.alpha()) from = Tidepool.tr("creatures.alpha", from);
+        if (view.shell().ship() && r.place() == NEST) from = Tidepool.tr("creatures.ship.job", Tidepool.tr("voyage.mates.job." + r.role()), from);
         return days < 0 ? from : from + ". " + (days == 0 ? Tidepool.tr("creatures.joined_today") : days == 1 ? Tidepool.tr("creatures.joined_yesterday") : Tidepool.tr("creatures.joined_days", days));
     }
 
@@ -837,9 +847,16 @@ public class CreaturesScreen extends Screen implements Slides, Busy {
             List<Row> rows = rows(p);
             double x0 = p == PACK ? EDGE : homeX();
             if (!swapping) {
-                Component title = Tidepool.title(Tidepool.tr(p == PACK ? "creatures.pack" : "creatures.nest"));
+                Component title = Tidepool.title(p == PACK ? Tidepool.tr("creatures.pack") : view.shell().ship() ? Tidepool.fitTitle(font, Tidepool.tr("creatures.ship", view.shell().ownerName()), (int) (w - EDGE - x0 - 40)) : Tidepool.tr("creatures.nest"));
                 f.say(title, x0, y, WHITE, 0);
                 f.say(Component.literal(Tidepool.tr("creatures.count", rows.size(), capacity(p))), x0 + font.width(title) + 6, y + 1, SOFT, 0);
+            }
+            if (p == NEST && view.shell().ship() && homePlaces() == 0) {
+                double under = smallY() + 2;
+                for (var line : font.getSplitter().splitLines(Tidepool.tr("voyage.mates.no_bunks"), (int) Math.max(40, w - EDGE - x0), net.minecraft.network.chat.Style.EMPTY)) {
+                    f.say(Component.literal(line.getString()), x0, under, SOFT, 0);
+                    under += 10;
+                }
             }
             int hot = dragged ? -1 : smallAt(p, mx, my), from = p == PACK ? 0 : homeFrom, to = p == PACK ? partyPlaces() : homeFrom + homeShown();
             for (int i = from; i < to; i++) {

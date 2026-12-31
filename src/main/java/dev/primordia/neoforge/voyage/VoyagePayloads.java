@@ -220,7 +220,7 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Client → server: a change to who crews the ship they are in ({@link Berths#act}): add, give, home or list, whom to list (a job's id, or {@link Berths#ANYONE}) and the page of them. */
+    /** Client → server: a change to who crews the ship they are in ({@link Berths#act}): give, home or list, whom to list (a job's id) and the page of them; or box and crew, to turn to that screen. */
     public record MateAct(String act, java.util.UUID who, String list, int page) implements CustomPacketPayload {
         public static final Type<MateAct> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "shipmate_act"));
         public static final StreamCodec<ByteBuf, MateAct> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(16), MateAct::act,

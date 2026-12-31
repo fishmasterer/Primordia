@@ -277,6 +277,7 @@ and the role takes it back as soon as it has. A camp's residents are kin and use
 `CreaturesScreen` shows everybody in storage whole, on cards (`BeastTile`, pictures by `BodyStills`). `core/nest/Box` has the order: newcomers, then the
 starred, then by newest, bond, Might or name, with plain ones of a kind in one bunch. A new one, a starred one and an alpha never lie in a bunch.
 
+- The same tab opens at a ship, with who is aboard in the place of who lives here (`ShipBox`, `docs/ship-interiors.md`, "Shipmates").
 - `BoxMarks` keeps the star, the New mark, the day it joined and its land in the creature's persistent data, so they go with it everywhere.
 - The server refuses to let a starred one go. With a full party a move into it names who rests (`CreatureMoves.swap`), and nothing moves if either can't.
 - `WhoRests`: one befriended with a full party waits beside the player for up to 90 seconds. Once it has its name, `FriendPopUp` asks at the right edge while the game goes on: Swap opens `WhoRestsScreen`, and Send to box fills up over 10 seconds, after which the friend goes there by itself, marked New. Its time runs only while it can be seen.
