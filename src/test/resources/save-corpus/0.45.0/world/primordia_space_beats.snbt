@@ -1,0 +1,7 @@
+{
+    DataVersion: 1,
+    Towns: {
+        "04e4681b-da5c-4c57-8001-ab8550d53f6c": "neighbours",
+        "340e4373-3d97-42a2-bf91-c32b5ba11109": "crossing"
+    }
+}
