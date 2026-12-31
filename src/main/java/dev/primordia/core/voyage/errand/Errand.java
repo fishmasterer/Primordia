@@ -17,7 +17,7 @@ import java.util.Optional;
  * @param other   the empire it goes to, for a war fleet and an envoy
  */
 public record Errand(long id, String empire, int from, int to, String spice, int lots, long leaves, boolean trouble, long waited, Kind kind, String other) {
-    /** What a ship is out for. All but freighters and patrols carry out what their empire chose on its turn. */
+    /** What a ship is out for. All but freighters, patrols and ships going home carry out what their empire chose on its turn. */
     public enum Kind {
         /** A load of spice for a star that buys it. */
         FREIGHT(false, 1),
@@ -30,7 +30,9 @@ public record Errand(long id, String empire, int from, int to, String spice, int
         /** Someone on their way to another empire, for friendship or a treaty. */
         ENVOY(true, 1),
         /** Two ships between two stars of their own. Corsairs find nobody where they are. */
-        PATROL(false, 2);
+        PATROL(false, 2),
+        /** A ship that did what it was sent for, on its way back to its empire's headquarters. */
+        HOME(false, 1);
 
         /** Whether it is an act of its empire's turn. */
         public final boolean act;
@@ -85,6 +87,11 @@ public record Errand(long id, String empire, int from, int to, String spice, int
     /** The same trip with nobody after it any more. */
     public Errand calm() {
         return new Errand(id, empire, from, to, spice, lots, leaves, false, waited, kind, other);
+    }
+
+    /** It drops what it was sent for, and flies to this star with nothing aboard. */
+    Errand homeward(int to) {
+        return new Errand(id, empire, from, to, "", 0, leaves, false, waited, Kind.HOME, "");
     }
 
     /** It has waited this much longer. */

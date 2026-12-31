@@ -158,6 +158,8 @@ in `primordia_headquarters`.
   opens an ally's Embassy for 1,600, no badge asked. It has no building, like those of older worlds; the town's envoy stands in it.
 - **The war table**: an ally may ask the leader who the empire is at war with and where its freighters are. War fleets come on it
   when they fly between stars.
+- **The empire's own ships** lie at the `WAITING` spots, one for each captain, and the board in the leader's hall lists what is out
+  (`neoforge/voyage/Harbour`, docs/empires-and-spice.md).
 - **An ally's ship** at a berth, or on a city's ground, is filled and mended free, as at a post of theirs (`ShipTools.postAt`). Others pay a post's price.
 
 ## Winning an empire at home

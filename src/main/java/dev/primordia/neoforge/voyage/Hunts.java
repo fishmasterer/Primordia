@@ -172,6 +172,19 @@ public final class Hunts {
         return out;
     }
 
+    /** Clues to one star, for a ship lost on its way from another: empty if none tell it from its neighbours. */
+    static Optional<List<Clues.Clue>> seek(MinecraftServer server, UUID town, Star at, Star from, long seed) {
+        Galaxy g = Galaxies.galaxy(server);
+        Set<Integer> known = Charting.known(g, Galaxies.Data.get(server).charted(town), Charting.sight(2)).keySet(), pool = new HashSet<>(known);
+        pool.add(at.address()); // whoever lost it says that much
+        SplittableRandom r = new SplittableRandom(seed);
+        for (int tries = 0; tries < 6; tries++) {
+            var clues = Clues.make(g, r.nextLong(), at, -1, from, pool, known);
+            if (clues.isPresent()) return clues;
+        }
+        return Optional.empty();
+    }
+
     private record Drawn(Star star, int planet, List<Clues.Clue> clues) {}
 
     /** A target drawn from the list, and clues to it; a few tries, since some stars can't be told apart from their neighbours. */

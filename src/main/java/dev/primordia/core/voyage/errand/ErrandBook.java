@@ -14,18 +14,22 @@ import java.util.function.UnaryOperator;
  * @param shorts posts that lost a load lately: short of it still, or only too soon to run short again
  * @param losses how many ships of a kind in a row an empire has lost on its turns' acts, whatever star they were for
  * @param words  the last thing each town did to each captain it met
+ * @param missing captains whose ship never came home
  */
-public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> landed, List<Short> shorts, List<Loss> losses, List<Word> words) {
+public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> landed, List<Short> shorts, List<Loss> losses, List<Word> words, List<Missing> missing) {
     public static final ErrandBook EMPTY = new ErrandBook(0, 1, List.of(), List.of(), List.of());
 
     public ErrandBook(long clock, long next, List<Errand> out, List<Landed> landed, List<Short> shorts) {
-        this(clock, next, out, landed, shorts, List.of(), List.of());
+        this(clock, next, out, landed, shorts, List.of(), List.of(), List.of());
     }
 
     public record Loss(String empire, Errand.Kind kind, int times) {}
 
     /** @param captain which of the empire's ({@link Captains#of}) */
     public record Word(String town, String empire, int captain, Captains.Deed deed) {}
+
+    /** A captain whose ship was lost, of an errand of this kind and last heard from at that star. Until they are found, or given up, their place at the headquarters stands empty. */
+    public record Missing(String empire, int captain, Errand.Kind kind, int from, int to, int star, long since) {}
 
     public record Landed(int star, long at) {}
 
@@ -38,10 +42,11 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
         shorts = List.copyOf(shorts);
         losses = List.copyOf(losses);
         words = List.copyOf(words);
+        missing = List.copyOf(missing);
     }
 
     private ErrandBook with(List<Errand> out, List<Landed> landed, List<Short> shorts) {
-        return new ErrandBook(clock, next, out, landed, shorts, losses, words);
+        return new ErrandBook(clock, next, out, landed, shorts, losses, words, missing);
     }
 
     public Optional<Errand> errand(long id) {
@@ -54,14 +59,28 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
         List<Errand> o = out;
         if (!held.isEmpty()) o = out.stream().map(e -> held.contains(e.id()) ? e.later(ticks) : e).toList();
         return new ErrandBook(now, next, o, landed.stream().filter(l -> now - l.at() < ErrandRules.REST).toList(),
-                shorts.stream().filter(s -> now - s.since() < ErrandRules.SHORT_LASTS).toList(), losses, words);
+                shorts.stream().filter(s -> now - s.since() < ErrandRules.SHORT_LASTS).toList(), losses, words,
+                missing.stream().filter(m -> now - m.since() < ErrandRules.MISSED).toList());
     }
 
-    /** A new trip, which takes the next number. */
+    /** A new trip, which takes the next number: past those of its empire's captains who are missing, unless all of them are. */
     public ErrandBook start(Errand e) {
+        long id = next;
+        for (int i = 0; i < Captains.EACH && missing(e.empire(), Captains.of(id)).isPresent(); i++) id++;
+        return start(e, id);
+    }
+
+    /** A new trip flown by this captain of its empire's. */
+    public ErrandBook start(Errand e, int captain) {
+        long id = next;
+        while (Captains.of(id) != captain) id++;
+        return start(e, id);
+    }
+
+    private ErrandBook start(Errand e, long id) {
         List<Errand> o = new ArrayList<>(out);
-        o.add(e.numbered(next));
-        return new ErrandBook(clock, next + 1, o, landed, shorts, losses, words);
+        o.add(e.numbered(id));
+        return new ErrandBook(clock, id + 1, o, landed, shorts, losses, words, missing);
     }
 
     public ErrandBook change(long id, UnaryOperator<Errand> f) {
@@ -93,7 +112,7 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
         List<Loss> l = new ArrayList<>(losses);
         l.removeIf(x -> x.empire().equals(empire) && x.kind() == kind);
         if (times > 0) l.add(new Loss(empire, kind, times));
-        return new ErrandBook(clock, next, out, landed, shorts, l, words);
+        return new ErrandBook(clock, next, out, landed, shorts, l, words, missing);
     }
 
     /** How many of an empire's ships of a kind were lost since one did what it set out to do. */
@@ -111,11 +130,50 @@ public record ErrandBook(long clock, long next, List<Errand> out, List<Landed> l
         List<Word> w = new ArrayList<>(words);
         w.removeIf(x -> x.town().equals(town) && x.empire().equals(e.empire()) && x.captain() == Captains.of(e));
         w.add(new Word(town, e.empire(), Captains.of(e), deed));
-        return new ErrandBook(clock, next, out, landed, shorts, losses, w);
+        return new ErrandBook(clock, next, out, landed, shorts, losses, w, missing);
     }
 
     public Optional<Captains.Deed> remembered(String town, Errand e) {
         return words.stream().filter(x -> x.town().equals(town) && x.empire().equals(e.empire()) && x.captain() == Captains.of(e)).map(Word::deed).findFirst();
+    }
+
+    /** Its captain is missing, last heard from at this star, or at -1: they were lost where everyone saw it. */
+    public ErrandBook miss(Errand e, int star) {
+        return missing(new Missing(e.empire(), Captains.of(e), e.kind(), e.from(), e.to(), star, clock));
+    }
+
+    public ErrandBook missing(Missing m) {
+        List<Missing> l = new ArrayList<>(found(m.empire(), m.captain()).missing);
+        l.add(m);
+        return new ErrandBook(clock, next, out, landed, shorts, losses, words, l);
+    }
+
+    public Optional<Missing> missing(String empire, int captain) {
+        return missing.stream().filter(m -> m.empire().equals(empire) && m.captain() == captain).findFirst();
+    }
+
+    /** A captain is home again. */
+    public ErrandBook found(String empire, int captain) {
+        return new ErrandBook(clock, next, out, landed, shorts, losses, words, missing.stream().filter(m -> !m.empire().equals(empire) || m.captain() != captain).toList());
+    }
+
+    /**
+     * An empire lost its headquarters: what hasn't left stays where it is, and what is out drops what it was sent for. Ships that are
+     * still leaving turn for another star of theirs, the rest fly on to where they were bound and are done.
+     */
+    public ErrandBook scatter(String empire, int refuge) {
+        return with(out.stream().filter(e -> !e.empire().equals(empire) || clock >= e.leaves()).map(e -> !e.empire().equals(empire) || e.kind() == Errand.Kind.HOME ? e
+                : e.homeward(ErrandRules.leg(e, clock).filter(l -> l.leaving() && refuge != e.from()).isPresent() ? refuge : e.to())).toList(), landed, shorts);
+    }
+
+    /** An empire has no star left: none of its ships is out any more. */
+    public ErrandBook gone(String empire) {
+        return with(out.stream().filter(e -> !e.empire().equals(empire)).toList(), landed, shorts);
+    }
+
+    /** Whether a captain is at home: not out, nor missing. */
+    public boolean home(String empire, int captain) {
+        return missing(empire, captain).isEmpty() && out.stream().noneMatch(e -> e.empire().equals(empire) && Captains.of(e) == captain);
     }
 
     /** It never came: the post is short of that spice, unless it ran short of something too lately. */

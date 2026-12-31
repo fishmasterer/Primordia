@@ -303,11 +303,11 @@ public final class ErrandGameTests {
             ErrandBook flying = Errands.forTestsBook(s.server);
             s.toOther();
             Errands.forTestsRadio(s.r.p, ErrandRules.Radio.MINE);
-            helper.assertTrue(!Errands.forTestsDistress(s.r.p, 26), "A radio set to jobs only hears nothing");
+            helper.assertTrue(!Errands.forTestsDistress(s.r.p, 1000), "A radio set to jobs only hears nothing");
             Errands.forTestsRadio(s.r.p, ErrandRules.Radio.HELP);
             helper.assertTrue(!Errands.forTestsDistress(s.r.p, 1), "Nothing calls from further than a jump");
-            helper.assertTrue(Errands.forTestsDistress(s.r.p, 26), "Else it calls");
-            helper.assertTrue(!Errands.forTestsDistress(s.r.p, 26), "Once");
+            helper.assertTrue(Errands.forTestsDistress(s.r.p, 1000), "Else it calls");
+            helper.assertTrue(!Errands.forTestsDistress(s.r.p, 1000), "Once");
             List<EmpireJob> open = jobs(s);
             helper.assertTrue(open.stream().anyMatch(j -> j.kind() == EmpireJob.Kind.DISTRESS && j.target().equals(ErrandRules.target(s.from.address(), 1))), "It is among their jobs: " + open);
 
@@ -326,7 +326,7 @@ public final class ErrandGameTests {
             Errands.forTestsSet(s.server, flying);
             Jobs.forTestsPut(s.server, s.r.town.id(), s.empire, List.of());
             s.toOther();
-            helper.assertTrue(Errands.forTestsDistress(s.r.p, 26), "Another day it calls again");
+            helper.assertTrue(Errands.forTestsDistress(s.r.p, 1000), "Another day it calls again");
             int before = s.meter();
             Errands.forTestsSet(s.server, flying.land(1));
             s.second();
@@ -425,7 +425,7 @@ public final class ErrandGameTests {
             Relations.restore(server, a, b, new Relation(-60, Stance.WAR, 0, 0, 0));
             EmpireMind.Choice raid = new EmpireMind.Choice(EmpireMind.Act.RAID, star, FOE, 1);
             helper.assertTrue(Errands.forTestsCarries(server, THEM, raid) && EmpireMinds.forTestsWorld(server).raids.isEmpty(), "A fleet sets out, and there is no raid yet");
-            Errands.forTestsSet(server, Errands.forTestsBook(server).lose(Errands.forTestsBook(server).out().get(0).id()));
+            Errands.forTestsSet(server, Errands.forTestsBook(server).lose(Errands.forTestsBook(server).out().stream().filter(e -> e.kind() == Errand.Kind.FLEET).findFirst().orElseThrow().id()));
             arrive(server);
             helper.assertTrue(EmpireMinds.forTestsWorld(server).raids.isEmpty(), "Beaten on the way, there never is");
             Errands.forTestsCarries(server, THEM, raid);
@@ -478,6 +478,7 @@ public final class ErrandGameTests {
     @GameTest(template = "floor", batch = "errands_captain", timeoutTicks = PATIENCE, skyAccess = true)
     public static void aCaptainRemembers(GameTestHelper helper) {
         new Scene(helper, false).run(s -> {
+            s.deep.getEntitiesOfClass(CorsairEntity.class, s.r.p.getBoundingBox().inflate(400)).forEach(net.minecraft.world.entity.Entity::discard); // another test's: with a friend near, nobody strikes
             s.out(Errand.Kind.SETTLERS, "");
             CorsairEntity c = s.ship();
             ShipHails.Talk first = ShipHails.forTestsTalk(s.r.p, c);
@@ -494,12 +495,13 @@ public final class ErrandGameTests {
             ErrandBook after = Errands.forTestsBook(s.server);
             helper.assertTrue(Errands.forTestsReload(s.server).get().equals(after) && !after.words().isEmpty(), "It is saved: " + after.words());
             c.discard(); // it would jump away in a while
-            // The same captain, on another trip.
+            // The same captain, on another trip from the same planet.
+            int id = 1 + dev.primordia.core.voyage.errand.Captains.EACH * (int) Deep.bodies(s.server, s.from).stream().filter(dev.primordia.core.galaxy.SystemLayout.Body::planet).count();
             Errand again = Errand.of(Errand.Kind.ENVOY, s.empire, s.from.address(), s.to.address(), FOE, after.clock() - ErrandRules.LEG / 2, false);
-            Errands.forTestsSet(s.server, new ErrandBook(after.clock(), 1 + dev.primordia.core.voyage.errand.Captains.EACH, List.of(), List.of(), List.of(), List.of(), after.words()).start(again));
+            Errands.forTestsSet(s.server, new ErrandBook(after.clock(), id, List.of(), List.of(), List.of(), List.of(), after.words(), List.of()).start(again));
             s.stand(0, Stance.NEUTRAL);
             s.second();
-            CorsairEntity next = Errands.forTestsShip(1 + dev.primordia.core.voyage.errand.Captains.EACH);
+            CorsairEntity next = Errands.forTestsShip(id);
             helper.assertTrue(next != null, "They meet again");
             ShipHails.Talk talk = ShipHails.forTestsTalk(s.r.p, next);
             helper.assertTrue(talk.notes().get(0).equals(first.notes().get(0)), "It is the same captain: " + talk.notes().get(0).getString());

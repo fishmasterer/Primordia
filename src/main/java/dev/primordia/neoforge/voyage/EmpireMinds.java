@@ -220,7 +220,7 @@ public final class EmpireMinds {
             case FLEET -> e.other().equals(holder) && !w.raw(e.to()) && w.stance(e.empire(), holder) != dev.primordia.core.faction.Stance.ALLIED
                     && w.raids.stream().noneMatch(r -> r.star() == e.to()) ? EmpireMind.Act.RAID : null;
             case ENVOY -> w.realms.containsKey(e.other()) && w.stance(e.empire(), e.other()) != dev.primordia.core.faction.Stance.WAR ? EmpireMind.Act.ALLY : null;
-            case FREIGHT, PATROL -> null;
+            case FREIGHT, PATROL, HOME -> null;
         };
         if (act == null) return;
         Errands.done(server, e.empire(), e.kind());

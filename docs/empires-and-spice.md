@@ -678,6 +678,16 @@ from or to, the act is done at once. They leave from the empire's home star if i
 - **Captains** (`Captains`): three an empire, named in its people's sounds from the galaxy's seed. Each remembers the last thing a town did
   to them (helped, traded, robbed, shot down) and greets it so. Saved with the errands.
 - Game tests share one world, so there turns act at once; `forTestsCarries` sends a ship.
+- **At the headquarters** (`neoforge/voyage/Harbour`): each captain has a place there, the model's `WAITING` spots, and their ship lies at
+  it while they are home and until they leave. Trips from the home star start there, one freighter in two does where there is the choice,
+  and every ship that lands one flies back (`Errand.Kind.HOME`, empty, counted against no limit). At a city the ships lie on its pads, and trips
+  start over its world. "What ships are out?" on the leader's talk, or using the wall by the board, lists what each captain is doing and offers escorts, also
+  for ships that haven't left yet.
+- **A captain whose ship is lost is missing** (`ErrandBook.Missing`) for three days somebody is on. They fly nothing, their place is empty,
+  and the leader asks a town that didn't shoot them down to find the ship: a `SEEK` hunt with clues to the star, 1,500, +8. Its
+  log handed in, the captain is home and remembers who helped. A ship shot down at its own place needs no finding.
+- **With the headquarters taken by force** an empire sends no more ships: what it picks on its turns isn't done. Ships still leaving turn for its largest
+  other star, the others fly on and do nothing there. A Partnership or a Union changes nothing.
 
 ### Taking a star by war
 
