@@ -8,6 +8,7 @@ import dev.primordia.core.voyage.Philosophy;
 import dev.primordia.core.voyage.Temperament;
 import dev.primordia.core.faction.DeedKind;
 import dev.primordia.core.voyage.talk.Calls;
+import dev.primordia.core.voyage.talk.HailLayout;
 import dev.primordia.core.voyage.talk.LineSet;
 import dev.primordia.core.voyage.talk.Mood;
 import dev.primordia.core.voyage.talk.Say;
@@ -36,8 +37,64 @@ public final class TalkTests {
         steps();
         memory();
         calls();
+        layout();
         System.out.println("Talk tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    // ---- nothing on the talk screens runs under a button ------------------------------------------------------
+
+    /** How wide the small font draws this: each letter's own width and a pixel, 3 for a space, and 6 for what it borrows from the game's font. */
+    private static int width(String s) throws Exception {
+        String[] sheet = {"ABCDEFGHIJKLMNOP", "QRSTUVWXYZabcdef", "ghijklmnopqrstuv", "wxyz0123456789.,", ":;'\"!?-+=/()[]%&", "#<>*_·…"};
+        var img = javax.imageio.ImageIO.read(Path.of("src/main/resources/assets/primordia/textures/font/body.png").toFile());
+        int cw = img.getWidth() / 16, ch = img.getHeight() / sheet.length, w = 0;
+        for (char c : s.toCharArray()) {
+            int row = 0, col = -1;
+            for (int r = 0; r < sheet.length && col < 0; r++) if ((col = sheet[r].indexOf(c)) >= 0) row = r;
+            int last = 5;
+            if (c == ' ') last = 2;
+            else if (col >= 0) {
+                last = 0;
+                for (int x = 0; x < cw; x++) for (int y = 0; y < ch; y++) if ((img.getRGB(col * cw + x, row * ch + y) >>> 24) != 0) last = x + 1;
+            }
+            w += last + 1;
+        }
+        return w;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void layout() throws Exception {
+        Map<String, Object> en = (Map<String, Object>) dev.primordia.core.look.Json.parse(Files.readString(Path.of("src/main/resources/assets/primordia/lang/en_us.json")));
+        java.util.function.BiFunction<String, Object[], String> say = (k, a) -> String.format((String) en.get("primordia." + k), a);
+        Object[] none = {};
+        int spices = dev.primordia.core.voyage.Spice.values().length;
+        check("what they remember ends above End hail", HailLayout.MEMORIES + HailLayout.MEMORY_ROWS * HailLayout.LINE <= HailLayout.FOOT);
+        check("the line under the spice board ends above the Sell buttons", HailLayout.legend(spices) + HailLayout.LINE <= HailLayout.FOOT);
+        check("a relic's row under the spices ends above the buttons", HailLayout.BODY + 10 + (spices + 1) * HailLayout.ROW <= HailLayout.FOOT);
+        String legend = say.apply("ui.voyage.envoy.legend", none), dear = "1,450", credits = say.apply("ui.money.amount", new Object[]{dear, say.apply("ui.money.name", none)});
+        check("and is short enough to be read: " + width(legend), width(legend) <= HailLayout.RIGHT_W);
+        check("a price ends before the Buy button", HailLayout.PAYS_X + width(dear + " ↓") <= HailLayout.RIGHT_W - HailLayout.BUY_W);
+        check("the Buy button shows its price", width(say.apply("ui.voyage.talk.buy", new Object[]{dear})) <= HailLayout.BUY_W - 6);
+        check("the board's heads don't touch", HailLayout.HOLD_X + width(say.apply("ui.voyage.envoy.col_held", none)) < HailLayout.PAYS_X);
+        for (String k : List.of("relic_sell", "relic_gift")) {
+            String label = say.apply("ui.voyage.envoy." + k, new Object[]{credits});
+            check("a relic's button shows its label: " + label + " " + width(label), width(label) <= (HailLayout.RIGHT_W - 4) / 2 - 6);
+        }
+        check("the pointer to an offer fits its line", width(say.apply("ui.voyage.talk.point", none)) <= HailLayout.RIGHT_W);
+        for (var s : dev.primordia.core.voyage.Spice.values())
+            check(s.id + " fits its column", width(s.id) <= HailLayout.HOLD_X - HailLayout.NAME_X - 4);
+        en.forEach((k, v) -> {
+            if (!k.startsWith("primordia.msg.voyage.ship_hail.do.")) return;
+            try {
+                String label = String.format((String) v, credits, 4);
+                check("a ship's button shows its label: " + label, width(label) <= HailLayout.SHIP_BUTTON_W - 6);
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        String longest = say.apply("msg.voyage.ship_hail.bound", new Object[]{"Kelinis Minor", "Emberpepper", credits});
+        check("a ship's longest answer and two notes stand over six buttons", (width(longest) + HailLayout.SHIP_RIGHT_W * 11 / 10) / HailLayout.SHIP_RIGHT_W + 2 <= HailLayout.shipLines(6));
     }
 
     @SuppressWarnings("unchecked")

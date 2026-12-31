@@ -61,6 +61,11 @@ final class StormOrders {
     private final Map<Troop.Group, Told> told = new EnumMap<>(Troop.Group.class);
     private final Map<Troop.Group, Shape> shapes = new EnumMap<>(Troop.Group.class);
     private final Set<Troop.Group> quiet = EnumSet.noneOf(Troop.Group.class);
+    /** What the leader told the machines: nothing, so that their crews go by their own call, to go now, or back to the camp; and whether whoever rides gets out. */
+    enum Machine { OWN_CALL, GO, BACK }
+
+    private Machine machines = Machine.OWN_CALL;
+    private boolean unload;
     private long second;
     private int heard;
 
@@ -75,6 +80,38 @@ final class StormOrders {
 
     boolean quiet(Troop.Group sort) {
         return quiet.contains(sort);
+    }
+
+    Machine machines() {
+        return machines;
+    }
+
+    boolean unload() {
+        return unload;
+    }
+
+    /** An order to the machines. Returns whether it was one. */
+    boolean machines(FieldCommand.Say say) {
+        switch (say) {
+            case MACHINES_GO -> {
+                machines = Machine.GO;
+                unload = false;
+            }
+            case MACHINES_BACK -> {
+                machines = Machine.BACK;
+                unload = false;
+            }
+            case MACHINES_UNLOAD -> unload = true;
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    void machinesOwnCall() {
+        machines = Machine.OWN_CALL;
+        unload = false;
     }
 
     /** Whether the leader has not said more in this second than anyone's fingers could. */

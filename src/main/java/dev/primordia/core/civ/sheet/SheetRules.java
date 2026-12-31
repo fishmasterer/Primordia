@@ -96,6 +96,8 @@ public final class SheetRules {
         if (d.towers() > 0) out.add(Cause.of("defenders.towers", d.towers() * w.tower(), d.towers()));
         if (d.engines() > 0) out.add(Cause.of("defenders.engines", d.engines() * w.engine(), d.engines()));
         if (iron + snow > 0) out.add(Cause.of("defenders.golems", iron * w.iron() + snow * w.snow(), iron + snow));
+        double machines = dev.primordia.core.civ.war.MachineRules.atHome(d.machines());
+        if (machines > 0) out.add(Cause.of("defenders.machines", machines, d.machines()));
         double wall = d.sum() - out.stream().mapToDouble(Cause::n).sum();
         if (d.wall() != RivalCityLayout.Wall.NONE) out.add(Cause.of("defenders.wall", wall));
         return new SheetRow(Kind.DEFENDERS, d.sum(), 0, SheetRow.NOWHERE, out);

@@ -206,7 +206,7 @@ public final class CityMoments {
     private static String tune(MinecraftServer server, Town t) { return Anthems.on() ? Anthems.of(server, t.id()).map(Anthem::encode).orElse("") : ""; }
 
     /** The dye a city's banners are in now. */
-    private static String flies(ServerLevel level, RivalCity c) { return c.placed() ? TownForms.kit(CityLooks.pieces(level, c).get(0)).hi() : ""; }
+    static String flies(ServerLevel level, RivalCity c) { return c.placed() ? TownForms.kit(CityLooks.pieces(level, c).get(0)).hi() : ""; }
 
     private static int rgb(String dye) {
         net.minecraft.world.item.DyeColor d = net.minecraft.world.item.DyeColor.byName(dye, null);

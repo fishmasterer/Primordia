@@ -124,8 +124,8 @@ public final class Atlas {
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
             cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 2 * c.reach(), c.size().displayName.toLowerCase(), relation,
                     s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), colour,
-                    free(server, id, dealings(server, c, t, AtlasView.card(c, s, hx, hz, relation, blocked, names,
-                            CitySheet.known(s, relation, online) ? sheet.lines() : sheet.rough()))),
+                    free(server, id, dealings(server, c, t, force(server, c, t, s, AtlasView.card(c, s, hx, hz, relation, blocked, names,
+                            CitySheet.known(s, relation, online) ? sheet.lines() : sheet.rough())))),
                     RivalCities.feeling(server, c, t), AtlasView.progress(s, relation, blocked, Races.others(server, id, t.id())), leads(server, id, t), mood(sheet)));
         }
 
@@ -394,6 +394,14 @@ public final class Atlas {
         level.playSound(null, at, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.event(p, "town", "civ.atlas.found_marked_on_town", kind.get().displayName, ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z())), kind.get().good.name().toLowerCase());
         return kind;
+    }
+
+    /** What stands between the town's army and the city goes at the end of its card, while the town doesn't hold it. */
+    private static List<String> force(net.minecraft.server.MinecraftServer server, RivalCity c, Town t, CityStanding s, List<String> card) {
+        if (s.holds()) return card;
+        List<String> out = new ArrayList<>(card);
+        out.addAll(dev.primordia.neoforge.civ.war.Defences.against(server, t, c.id()).lines());
+        return out;
     }
 
     /** What the town and the city have agreed goes at the top of its card. */
