@@ -236,7 +236,8 @@ public final class Progression {
         String tally = dev.primordia.core.progress.MobParts.bossTally(mob);
         boolean boss = dev.primordia.core.progress.MobParts.BOSSES.contains(mob);
         double chance = dev.primordia.core.progress.MobParts.chance(mob, boss && dev.primordia.neoforge.data.Journals.get(player).extras().tally(tally) > 0);
-        String part = dev.primordia.core.progress.MobParts.pick(missing, victim.getRandom().nextDouble(), victim.getRandom().nextInt(Math.max(1, missing.size())), chance);
+        boolean sure = chance >= 1; // what a boss is known for first
+        String part = dev.primordia.core.progress.MobParts.pick(missing, victim.getRandom().nextDouble(), sure ? 0 : victim.getRandom().nextInt(Math.max(1, missing.size())), chance);
         if (part == null) return;
         Samples.give(player, part, victim);
         if (boss) dev.primordia.neoforge.data.Journals.tally(player, tally);
