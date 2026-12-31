@@ -58,7 +58,7 @@ public final class RivalMoves {
     public enum Done { LANDED, BEATEN, COULD_NOT_GO, UNDER_WAY }
 
     /** What a nation goes for: a city {@code holder} has, or their first town, where there is no city. */
-    private record Target(UUID id, Town holder, @javax.annotation.Nullable RivalCity city) {
+    record Target(UUID id, Town holder, @javax.annotation.Nullable RivalCity city) {
         String name() { return city == null ? holder.name() : city.name(); }
     }
 
@@ -254,10 +254,13 @@ public final class RivalMoves {
                 .filter(id -> RivalCityData.get(server).get(id).isPresent() && RivalActs.free(server, id));
     }
 
-    static int price(MinecraftServer server, RivalCity c) { return (int) Math.round(Castles.worth(server, c)); }
+    /** What a town is paid for a city: what the town would have to pay for one like it of a nation its size. */
+    static int price(MinecraftServer server, Target at) {
+        return (int) Math.round(dev.primordia.core.civ.rival.CityPrice.price(at.city.buildings().size(), at.city.count(dev.primordia.core.civ.TownBuilding.WATCHTOWER), 1 + RivalCities.held(server, at.holder), 0));
+    }
 
     private static void offer(MinecraftServer server, Target at, UUID buyer) {
-        String name = Races.name(server, Races.nation(server, buyer)).orElse("?"), pays = Money.text(price(server, at.city)).getString();
+        String name = Races.name(server, Races.nation(server, buyer)).orElse("?"), pays = Money.text(price(server, at)).getString();
         for (UUID m : RivalCities.members(server, at.holder)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
             if (p == null) continue;
@@ -287,7 +290,7 @@ public final class RivalMoves {
     }
 
     private static void sell(MinecraftServer server, Target at, UUID buyer) {
-        int pays = price(server, at.city);
+        int pays = price(server, at);
         taken(server, at, buyer, Bar.TRADE);
         Money.earnFund(server, at.holder.id(), pays, MoneyRules.CITY);
         RivalActs.tell(server, at.holder, Notify.text("civ.rival_moves.paid", Money.text(pays)).withStyle(ChatFormatting.GREEN));

@@ -48,21 +48,23 @@ saved are still three bars.
 
 ## Buying a city
 
-With Trade full, the town's leader or a steward talks to the market keeper and names one of five prices: 0.5, 0.75, 1,
-1.25 or 1.6 times the usual one. The usual price is 3000 a level (times 1.25 for a Merchant city), times the money scale (1: Spore's own numbers).
-What the city wants that day is hidden: 0.85 to 1.15 of the usual price, fixed by the town, the city and the town's online
-day. `B` is 1200 times the money scale.
+With Trade full, the town's leader or a steward names one of five offers: 4,000, 8,000, 16,000, 24,000 or 32,000, times the money scale. They need
+the money to make one. The city never tells its price (`CityPrice`, `bars.price`): 1.1 times what it is worth (500, 1,440 a building and 1,000 more for a Watchtower), times a fifth of its
+nation's cities and three more, two thirds of that for a city that stands alone, less what the town's deliveries there have been paid (4,000 at
+most), and never under 2,000 or over 16,000. So 4,000 buys a free village, 8,000 a free city or a nation's village, and 16,000 anything. The sums are Spore's.
 
-| The offer | The city | Relation |
-| --- | --- | --- |
-| at least `B` over what it wants | sells | +20 |
-| from `B / 10` under to `B` over | sells | no change |
-| up to `B` under | refuses | -10 |
-| more than `B` under | refuses | -30 |
+| The offer | The city | Standing | With each of its trade partners |
+| --- | --- | --- | --- |
+| 16,000 or more over the price | sells | +60 (ours) | +20 (ours) |
+| 8,000 or more over | sells | +40 (ours) | +10 (ours) |
+| 1,200 or more over | sells | +20 | |
+| from 120 under to 1,200 over | sells | no change | |
+| up to 1,200 under | refuses | -10 | |
+| lower still | refuses | -30 | |
 
-One offer an online day for each town. A refusal costs no money and leaves the bar full. The town's fund pays, or the
-buyer's own purse if the fund can't. The contracts at 25, 50 and 75 are as before; the third now earns a hint at the
-day's price instead of the old fixed-price buyout.
+A refusal costs no money, but Trade falls back to 50 (ours). What was refused is remembered until the next delivery, which brings the price down. The town's
+fund pays, or the buyer's own purse if the fund can't. The contracts at 25, 50 and 75 are as before; the third earns the keeper's word on which offer would do.
+In worlds from before this, what earlier deliveries were paid is reckoned at 70 each.
 
 The twelve grand acts are in [grand-acts.md](grand-acts.md). What else a town may agree on with a city, at its chief, is in [city-dealings.md](city-dealings.md).
 

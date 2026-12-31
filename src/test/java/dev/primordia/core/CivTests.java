@@ -2612,33 +2612,20 @@ public final class CivTests {
                 && CityPrice.answer(v + band, v) == CityPrice.Answer.GENEROUS);
         check("up to the band under it is too low, more than that an insult", CityPrice.answer(v - band, v) == CityPrice.Answer.LOW
                 && CityPrice.answer(v - band - bit, v) == CityPrice.Answer.INSULT);
-        check("opinion moves 0, +20, -10 and -30", CityPrice.Answer.SOLD.relation() == 0 && CityPrice.Answer.GENEROUS.relation() == 20
-                && CityPrice.Answer.LOW.relation() == -10 && CityPrice.Answer.INSULT.relation() == -30);
-        check("five offers, a Merchant city's a quarter dearer", CityPrice.offers(2, RivalTrait.DEVOUT).size() == 5
-                && CityPrice.usual(2, RivalTrait.MERCHANT) == 1.25 * CityPrice.usual(2, RivalTrait.DEVOUT)
-                && CityPrice.offers(2, RivalTrait.DEVOUT).get(2) == Math.round(CityPrice.usual(2, RivalTrait.DEVOUT)));
-        var town = new java.util.UUID(3, 4);
-        boolean inside = true, moves = false, sells = true;
-        for (int day = 0; day < 400; day++) {
-            var city = new java.util.UUID(day % 7, 9);
-            double mood = CityPrice.mood(town, city, day);
-            inside &= mood >= 0.85 && mood < 1.15 && mood == CityPrice.mood(town, city, day);
-            moves |= Math.abs(mood - CityPrice.mood(town, city, day + 1)) > 0.05;
-            for (int level = 1; level <= 5; level++) sells &= CityPrice.answer(CityPrice.offers(level, RivalTrait.DEVOUT).get(4), CityPrice.usual(level, RivalTrait.DEVOUT) * mood).sold;
-        }
-        check("the hidden price is within 15% of the usual, the same twice in a day, and new the next", inside && moves);
-        check("the highest offer always buys the city", sells);
-        for (int level = 1; level <= 5; level++) {
-            var heard = java.util.EnumSet.noneOf(CityPrice.Answer.class);
-            for (int day = 0; day < 400; day++)
-                for (int offer : CityPrice.offers(level, RivalTrait.DEVOUT)) heard.add(CityPrice.answer(offer, CityPrice.usual(level, RivalTrait.DEVOUT) * CityPrice.mood(town, town, day)));
-            check("each of the four answers can happen at level " + level, heard.size() == CityPrice.Answer.values().length);
-        }
-        check("one offer a day, day 0 included", !CityPrice.asked(0, 0) && CityPrice.asked(1, 0) && !CityPrice.asked(1, 1));
+        double most = 16000 * tuning.moneyScale(), k = 1000 * tuning.moneyScale();
+        check("Standing moves 0, +20, -10 and -30", CityPrice.standing(v, v) == 0 && CityPrice.standing(v + band, v) == 20 && CityPrice.standing(v - band, v) == -10 && CityPrice.standing(v - band - bit, v) == -30);
+        check("8,000 over the price is +40 and +10 with its partners, 16,000 over +60 and +20", CityPrice.standing(24 * k, most) == 40 && CityPrice.partners(24 * k, most) == 10
+                && CityPrice.standing(32 * k, most) == 60 && CityPrice.partners(32 * k, most) == 20 && CityPrice.partners(8 * k, 2 * k) == 0);
+        check("five offers, from 4,000 to 32,000", CityPrice.offers().equals(java.util.stream.Stream.of(4, 8, 16, 24, 32).map(n -> (int) Math.round(n * k)).toList()));
+        java.util.function.BiFunction<Integer, Integer, Integer> buys = (buildings, cities) -> CityPrice.offers().get(CityPrice.enough(CityPrice.price(buildings, buildings / 8, cities, 0)));
+        check("4,000 buys a free village, 8,000 a free city or a nation's village, 16,000 anything: " + buys.apply(4, 1) + ", " + buys.apply(8, 1) + ", " + buys.apply(4, 2) + ", " + buys.apply(14, 6),
+                buys.apply(4, 1) == Math.round(4 * k) && buys.apply(8, 1) == Math.round(8 * k) && buys.apply(4, 2) == Math.round(8 * k) && buys.apply(30, 9) == Math.round(16 * k));
+        check("what the town traded there brings it down, by 4,000 at most and never under 2,000", CityPrice.price(8, 1, 2, 0) - CityPrice.price(8, 1, 2, Math.round(1000 * tuning.moneyScale())) > 999 * tuning.moneyScale()
+                && Math.abs(CityPrice.price(8, 1, 2, 0) - CityPrice.price(8, 1, 2, 1_000_000_000) - 4 * k) < 1e-6 && CityPrice.price(1, 0, 1, 1_000_000_000) == 2 * k);
         try {
-            dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"bars\":{\"price_per_level\":500}}"));
+            dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"bars\":{\"price\":{\"least\":500}}}"));
             var t = dev.primordia.core.civ.CivTuning.now();
-            check("a pack's file changes what it names and leaves the rest", t.bars().pricePerLevel() == 500 && t.bars().offers().equals(tuning.bars().offers()) && t.moneyScale() == tuning.moneyScale());
+            check("a pack's file changes what it names and leaves the rest", t.bars().price().least() == 500 && t.bars().offers().equals(tuning.bars().offers()) && t.moneyScale() == tuning.moneyScale());
             boolean refused = false;
             try { dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"money_scale\":0}")); } catch (RuntimeException e) { refused = true; }
             check("a file with no sense in it is refused", refused);

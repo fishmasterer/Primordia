@@ -285,6 +285,8 @@ public final class RivalAimGameTests {
             for (int i = 0; i < 4; i++) RivalMoves.forTestsLand(server, rival, sold.id(), new RivalMoves.Move(Bar.TRADE, 4, false));
             helper.assertTrue(at.apply(sold, Bar.TRADE) == 96, "Four deliveries a day are 24: " + data.race(sold.id()));
             RivalCities.addLoyalty(server, sold.id(), t.id(), 6, dev.primordia.core.civ.rival.LoyaltySource.TRADE);
+            helper.assertTrue(at.apply(sold, Bar.TRADE) == 96, "The loyalty a delivery wins is not counted against them as well");
+            Races.push(server, sold.id(), Bar.TRADE, t.id(), 600);
             helper.assertTrue(at.apply(sold, Bar.TRADE) == 90, "The town's own trade there pulls it back");
             RivalMoves.forTestsLand(server, rival, sold.id(), new RivalMoves.Move(Bar.TRADE, 4, false));
             helper.assertTrue(!RivalMoves.answer(p, sold.id(), true) && RivalCities.holder(server, sold.id()).isPresent(), "The offer only comes at dawn");

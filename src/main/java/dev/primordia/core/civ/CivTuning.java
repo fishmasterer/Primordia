@@ -27,11 +27,8 @@ public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
     public static final String FILE = "civ_tuning.json";
 
     /**
-     * @param pricePerLevel  a city's usual price is this many times its level, before {@code moneyScale}
-     * @param merchantPrice  and this many times that for a Merchant city
-     * @param rollLow        the least of the usual price a city may want on a day
-     * @param rollHigh       the most
-     * @param offers         the offers a town may pick from, as shares of the usual price, lowest first
+     * @param price          what a city wants for itself, which it never tells
+     * @param offers         the offers a town may pick from, lowest first, before {@code moneyScale}
      * @param priceBand      how far off an offer may be before the city takes it badly, or well, before {@code moneyScale}
      * @param opinionStep    one step of opinion on the relation meter
      * @param lowOffer       steps for an offer refused as too low
@@ -44,17 +41,50 @@ public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
      * @param crowd          how a city's Mood takes preachers
      * @param moves          what a rival nation's move does to a bar of a place a town holds
      */
-    public record Bars(double pricePerLevel, double merchantPrice, double rollLow, double rollHigh, List<Double> offers, double priceBand,
+    public record Bars(Price price, List<Double> offers, double priceBand,
                        int opinionStep, int lowOffer, int insult, int generous, double influenceShare, Trade trade, int tribes, dev.primordia.core.civ.war.CityDefence.Weights defenders,
                        dev.primordia.core.civ.vehicle.CrowdTuning crowd, dev.primordia.core.civ.rival.MoveTuning moves) {
         public Bars {
             offers = List.copyOf(offers);
             if (!(influenceShare > 0) || influenceShare > 1) throw new IllegalArgumentException("influence_share is above 0 and at most 1");
-            if (pricePerLevel <= 0 || merchantPrice <= 0 || rollLow <= 0 || rollHigh < rollLow || priceBand < 0)
-                throw new IllegalArgumentException("a price must be above 0, and its roll run from low to high");
+            if (priceBand < 0) throw new IllegalArgumentException("a price band is no less than 0");
             if (offers.isEmpty() || offers.size() > MAX_OFFERS) throw new IllegalArgumentException("1 to " + MAX_OFFERS + " offers");
             for (double o : offers) if (!(o > 0)) throw new IllegalArgumentException("every offer is above 0");
         }
+    }
+
+    /** An offer this far {@code over} the price moves the Standing with the city's nation by so many {@code steps}, and with each of its trade partners by so many {@code partners}. Ours. */
+    public record Generous(int over, int steps, int partners) {}
+
+    /**
+     * A city's hidden price ({@link dev.primordia.core.civ.rival.CityPrice}), before {@code moneyScale}. Spore's sums, but for {@code generous}, which is ours.
+     *
+     * @param base      what a city without a building is worth, and {@code building} and {@code tower} what each building and each Watchtower adds
+     * @param mult      times this and a fifth of its nation's cities and three more
+     * @param alone     and this for a city that is its nation's only one
+     * @param pastTrade the most that what the town traded there takes off
+     * @param least     no city goes for less, and none for more than {@code most}
+     * @param generous  what offers far over the price do beyond the usual thanks
+     */
+    public record Price(double base, double building, double tower, double mult, double alone, double pastTrade, double least, double most, List<Generous> generous) {
+        public static final Price USUAL = new Price(500, 1440, 1000, 1.1, 2.0 / 3, 4000, 2000, 16000, List.of(new Generous(8000, 4, 1), new Generous(16000, 6, 2)));
+
+        public Price {
+            generous = List.copyOf(generous);
+            if (!(least > 0) || most < least || !(mult > 0) || !(alone > 0) || pastTrade < 0) throw new IllegalArgumentException("a price must be above 0, and run from its least to its most");
+        }
+
+        static Price read(JsonObject o, Price u) {
+            List<Generous> more = u.generous;
+            if (o.has("generous")) {
+                more = new ArrayList<>();
+                for (JsonElement e : o.getAsJsonArray("generous")) more.add(new Generous(e.getAsJsonArray().get(0).getAsInt(), e.getAsJsonArray().get(1).getAsInt(), e.getAsJsonArray().get(2).getAsInt()));
+            }
+            return new Price(of(o, "base", u.base), of(o, "building", u.building), of(o, "tower", u.tower), of(o, "mult", u.mult), of(o, "alone", u.alone), of(o, "past_trade", u.pastTrade),
+                    of(o, "least", u.least), of(o, "most", u.most), more);
+        }
+
+        private static double of(JsonObject o, String key, double usual) { return o.has(key) ? o.get(key).getAsDouble() : usual; }
     }
 
     /**
@@ -153,15 +183,11 @@ public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
         Bars bars = otherwise == null ? null : otherwise.bars();
         if (o.has("bars")) {
             JsonObject b = o.getAsJsonObject("bars");
-            JsonArray roll = b.has("price_roll") ? b.getAsJsonArray("price_roll") : null;
             List<Double> offers = new ArrayList<>();
             if (b.has("offers")) for (JsonElement e : b.getAsJsonArray("offers")) offers.add(e.getAsDouble());
             else offers.addAll(bars.offers());
             bars = new Bars(
-                    b.has("price_per_level") ? b.get("price_per_level").getAsDouble() : bars.pricePerLevel(),
-                    b.has("merchant_price") ? b.get("merchant_price").getAsDouble() : bars.merchantPrice(),
-                    roll != null ? roll.get(0).getAsDouble() : bars.rollLow(),
-                    roll != null ? roll.get(1).getAsDouble() : bars.rollHigh(),
+                    Price.read(b.has("price") ? b.getAsJsonObject("price") : new JsonObject(), bars == null ? Price.USUAL : bars.price()),
                     offers,
                     b.has("price_band") ? b.get("price_band").getAsDouble() : bars.priceBand(),
                     b.has("opinion_step") ? b.get("opinion_step").getAsInt() : bars.opinionStep(),

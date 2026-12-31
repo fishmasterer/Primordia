@@ -3094,20 +3094,20 @@ public final class TownGameTests {
         helper.assertTrue(!data.existing(cityId, town.id()).orElseThrow().holds(), "A full Trade bar alone doesn't win it");
         emptyFund(server, town.id());
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.offer(p, city, town, 4).isEmpty(), "Nor does an offer nobody can pay");
-        int purse = CityPrice.offers(city.level(), city.trait()).get(4);
+        int purse = CityPrice.offers().get(4);
         dev.primordia.neoforge.money.Money.earnFund(server, town.id(), purse, "test");
-        // The lowest offer is always refused: half the usual price of a city that wants at least 0.85 of it, with a big city's price well past the band.
-        city = city.grown(10, city.citizens(), city.buildings(), city.stock()).mustered();
+        // A city this large is at the most any goes for, so the lowest offer is far too low.
+        city = city.grown(10, city.citizens(), java.util.Collections.nCopies(30, dev.primordia.core.civ.TownBuilding.HOUSE), city.stock()).mustered();
         data.put(city);
-        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), CityPrice.offers(city.level(), city.trait()).get(4) - purse, "test");
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), CityPrice.offers().get(4) - purse + 1, "test");
         int held = dev.primordia.neoforge.money.Money.fund(server, town.id());
         int relation = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town);
         var low = dev.primordia.neoforge.civ.rival.TradeDeals.offer(p, city, town, 0).orElseThrow();
-        helper.assertTrue(low == CityPrice.Answer.INSULT, "Half price for a great city is an insult: " + low);
+        helper.assertTrue(low == CityPrice.Answer.INSULT, "The least offer for a great city is an insult: " + low);
         var s = data.existing(cityId, town.id()).orElseThrow();
-        helper.assertTrue(!s.holds() && s.bar(Bar.TRADE) == 100 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == held, "Refused: no money gone, the bar still full");
+        helper.assertTrue(!s.holds() && s.bar(Bar.TRADE) == 50 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == held, "Refused: no money gone, but the bar falls to 50");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town) == Math.max(-100, relation - 30), "But it thinks less of the town");
-        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.offerRefusal(p, city, town, 1).equals(Optional.of(CityPrice.Refusal.ASKED)), "One offer a day");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.offerRefusal(p, city, town, 1).equals(Optional.of(CityPrice.Refusal.NOT_FULL)), "It has to be won back before the next offer");
         // A sale that can't go through gives the money back: this city left the world's records.
         var gone = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), city.name(), city.species(), city.colour(), city.trait(), city.dim(), city.x(), city.y(), city.z(),
                 city.ringLevel(), city.level(), city.citizens(), city.buildings(), city.stock(), 0, -1, city.wants(), city.speciality(), city.wantsDay(), city.lastDay(), city.met());
@@ -3116,9 +3116,11 @@ public final class TownGameTests {
                 && dev.primordia.neoforge.civ.rival.TradeDeals.offer(p, gone, town, 4).isEmpty(), "It can't join, so there is no sale");
         helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == held, "And the fund has its money back");
         data.forgetCity(gone.id());
-        towns.tickOnlineDay(town.id());
-        int price = CityPrice.offers(city.level(), city.trait()).get(4);
-        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.offer(p, city, town, 4).orElseThrow().sold, "The next day the highest offer buys it");
+        dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, cityId, town.id(), Bar.TRADE, 100, "test");
+        int price = CityPrice.offers().get(4);
+        relation = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.offer(p, city, town, 4).orElseThrow()== CityPrice.Answer.GENEROUS, "The highest offer buys it");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town) >= Math.min(100, relation + 60), "And 16,000 over the price is remembered");
         s = data.existing(cityId, town.id()).orElseThrow();
         helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.PARTNER).orElse(false) && s.loyalty() == 100, "It joins as a Partner");
         helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == held - price && before > 0, "And the town's fund, which the crates had started, paid the price");

@@ -1,10 +1,8 @@
 {
   "money_scale": 1,
   "bars": {
-    "price_per_level": 3000,
-    "merchant_price": 1.25,
-    "price_roll": [0.85, 1.15],
-    "offers": [0.5, 0.75, 1.0, 1.25, 1.6],
+    "price": {"base": 500, "building": 1440, "tower": 1000, "mult": 1.1, "alone": 0.6667, "past_trade": 4000, "least": 2000, "most": 16000, "generous": [[8000, 4, 1], [16000, 6, 2]]},
+    "offers": [4000, 8000, 16000, 24000, 32000],
     "price_band": 1200,
     "opinion_step": 10,
     "low_offer_steps": -1,
