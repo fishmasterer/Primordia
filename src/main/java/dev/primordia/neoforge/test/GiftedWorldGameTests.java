@@ -202,7 +202,8 @@ public final class GiftedWorldGameTests {
         for (int x = 2; x <= 5; x++) for (int z = 2; z <= 5; z++) helper.setBlock(new BlockPos(x, 2, z), Blocks.WATER);
         helper.setBlock(coral, Blocks.BRAIN_CORAL_BLOCK);
         helper.assertTrue(GiftedWorlds.fast(level, at, Blocks.KELP) && GiftedWorlds.fast(level, at, Blocks.SUGAR_CANE) && !GiftedWorlds.fast(level, at, Blocks.BUDDING_AMETHYST), "Kelp and sugar cane grow fast");
-        helper.startSequence().thenIdle(5).thenExecute(() -> {
+        // The roof counts once the light has been worked out, which takes as long as the machine needs: five ticks were too few on a busy one (PR 1433).
+        helper.startSequence().thenWaitUntil(() -> helper.assertFalse(level.canSeeSky(at), "The roof's shade has not reached the wheat")).thenExecute(() -> {
             BoneMealItem.applyBonemeal(meal, level, at, null);
             helper.assertTrue(helper.getBlockState(wheat).getValue(CropBlock.AGE) > 0 && meal.getCount() == 7, "Under a roof it grows");
             helper.assertTrue(BoneMealItem.applyBonemeal(meal, level, helper.absolutePos(coral), null) && meal.getCount() == 6, "Coral takes bone meal");
@@ -253,7 +254,8 @@ public final class GiftedWorldGameTests {
         for (BlockPos b : BlockPos.betweenClosed(1, 2, 1, 3, 2, 3)) helper.setBlock(b, Blocks.FARMLAND);
         FurnaceBlockEntity f = furnace(helper, new BlockPos(6, 2, 6), 2);
         BlockPos mid = new BlockPos(2, 3, 2), at = helper.absolutePos(mid);
-        helper.startSequence().thenIdle(10).thenExecute(() -> {
+        // As long as the light takes to be worked out: ten ticks were too few on a busy machine (PR 1433). It must still come to full dark.
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at))).thenExecute(() -> {
             helper.assertTrue(level.getMaxLocalRawBrightness(at) == 0, "It is dark: " + level.getMaxLocalRawBrightness(at));
             helper.assertTrue(Blocks.WHEAT.defaultBlockState().canSurvive(level, at), "Wheat stands in the dark");
             for (BlockPos b : BlockPos.betweenClosed(1, 3, 1, 3, 3, 3)) helper.setBlock(b, Blocks.WHEAT);
