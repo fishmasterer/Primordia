@@ -65,8 +65,8 @@ public final class Tactics {
     /** A tribe's charge: those it was aimed at, whom its kin go on fighting. */
     private record Assault(List<LivingEntity> foes, List<CreatureEntity> kin, long until) {}
 
-    /** Where a chief told the tribe to hold, and the way they looked; or the alarm did, before the Totem, and the line turns to whoever comes. */
-    private record Planted(String dim, Vec3 at, Vec3 face, boolean alarm) {}
+    /** Where a chief told the tribe to hold, and the way they looked; or the alarm did, before the Totem or at a drum ({@code post}), and the line turns to whoever comes. */
+    private record Planted(String dim, Vec3 at, Vec3 face, boolean alarm, boolean post) {}
 
     private static final ServerScoped<Map<UUID, Post>> POSTS = ServerScoped.of(HashMap::new); // memory-only: told again every second
     private static final ServerScoped<Map<UUID, Rush>> RUSHES = ServerScoped.of(HashMap::new); // memory-only: seconds long
@@ -123,7 +123,7 @@ public final class Tactics {
             PLANTED.get().remove(t.id());
             return;
         }
-        PLANTED.get().put(t.id(), new Planted(p.level().dimension().location().toString(), p.position(), Vec3.directionFromRotation(0, p.getYRot()), false));
+        PLANTED.get().put(t.id(), new Planted(p.level().dimension().location().toString(), p.position(), Vec3.directionFromRotation(0, p.getYRot()), false, false));
     }
 
     /** The alarm calls everyone before the Totem, facing where the raid comes from, unless the chief has them hold a place already. */
@@ -137,7 +137,49 @@ public final class Tactics {
     private static final int ALARM_OUT = 5;
 
     private static Planted before(Tribe t, Vec3 face) {
-        return new Planted(t.totem().dim(), Vec3.atBottomCenterOf(Tribes.totemPos(t)).add(face.scale(ALARM_OUT)), face, true);
+        return new Planted(t.totem().dim(), Vec3.atBottomCenterOf(Tribes.totemPos(t)).add(face.scale(ALARM_OUT)), face, true, false);
+    }
+
+    /** Whether the chief has them hold a place, and not the alarm. */
+    static boolean chiefHolds(UUID tribe) {
+        Planted p = PLANTED.get().get(tribe);
+        return p != null && !p.alarm();
+    }
+
+    /** The alarm's line stands at a drum ({@link DrumPosts}) and looks {@code face}, until told otherwise. */
+    static void post(MinecraftServer server, Tribe t, Vec3 at, Vec3 face) {
+        PLANTED.get().put(t.id(), new Planted(t.totem().dim(), at, face, true, true));
+        hold(server, t);
+    }
+
+    static boolean postedAt(UUID tribe, Vec3 at) {
+        Planted p = PLANTED.get().get(tribe);
+        return p != null && p.post() && p.at().equals(at);
+    }
+
+    /** The alarm's line goes back before the Totem from a drum, if it still stands at one. */
+    static void home(MinecraftServer server, Tribe t, Vec3 toward) {
+        Planted p = PLANTED.get().get(t.id());
+        if (p == null || !p.post()) return;
+        PLANTED.get().remove(t.id());
+        alarm(server, t, toward);
+    }
+
+    /** With no raid on: those of the tribe near a drum, and its guards, stand in line there for the next moments. Their order stays Work. */
+    static void muster(ServerLevel level, Tribe t, Vec3 at, Vec3 face) {
+        List<CreatureEntity> kin = new ArrayList<>(members(level, t).stream().filter(c -> c.position().distanceTo(at) <= (guard(t, c) ? TribeWorkRules.RALLY_RANGE : dev.primordia.core.tribe.DrumRules.HEARS)).toList());
+        stand(level, t, kin, at, face);
+    }
+
+    private static boolean guard(Tribe t, CreatureEntity c) { return TribeRoles.roleOf(t, c.getUUID()).equals(Roles.GUARD); }
+
+    /** The nearest foe round {@code at} that a raider is or one of the tribe can see; not one behind walls or under the ground. */
+    @Nullable
+    static LivingEntity foeNear(ServerLevel level, Tribe t, Vec3 at, double range) {
+        List<CreatureEntity> kin = members(level, t);
+        return level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(range, 8, range), e -> foe(t, e) && e.position().distanceTo(at) <= range
+                        && (RivalRaids.isRaider(e) || kin.stream().anyMatch(c -> c.distanceTo(e) <= TribeTactics.HEARS && c.hasLineOfSight(e))))
+                .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(at))).orElse(null);
     }
 
     /** The pack does as the tribe is told, so the wheel has each order once. */
@@ -350,25 +392,34 @@ public final class Tactics {
         }
         for (ServerLevel level : server.getAllLevels()) {
             if (!level.dimension().location().toString().equals(p.dim())) continue;
-            if (p.alarm()) {
+            if (p.post()) {
+                LivingEntity comes = nearestFoe(level, t, p.at(), TribeTactics.SIGHT);
+                Vec3 to = comes == null ? Vec3.ZERO : comes.position().subtract(p.at()).multiply(1, 0, 1);
+                if (to.lengthSqr() > 1 && !TribeTactics.front(p.face().x, p.face().z, to.x, to.z)) PLANTED.get().put(t.id(), p = new Planted(p.dim(), p.at(), to.normalize(), true, true));
+            } else if (p.alarm()) {
                 Vec3 totem = Vec3.atBottomCenterOf(Tribes.totemPos(t));
                 LivingEntity comes = nearestFoe(level, t, totem, TribeTactics.SIGHT);
                 Vec3 to = comes == null ? Vec3.ZERO : comes.position().subtract(totem).multiply(1, 0, 1);
                 if (to.lengthSqr() > 1 && !TribeTactics.front(p.face().x, p.face().z, to.x, to.z)) PLANTED.get().put(t.id(), p = before(t, to.normalize()));
             }
             Planted at = p;
-            boolean shields = TribeRoles.work(server, t).hasTool(Roles.GUARD);
             List<CreatureEntity> kin = new ArrayList<>(members(level, t).stream().filter(c -> c.position().distanceTo(at.at()) <= TribeWorkRules.RALLY_RANGE).toList());
-            // Guards in the front row, healers at the back.
-            kin.sort(Comparator.comparingInt((CreatureEntity c) -> healer(t, c) ? 2 : TribeRoles.roleOf(t, c.getUUID()).equals(Roles.GUARD) ? 0 : 1).thenComparing(CreatureEntity::getUUID));
-            line(level, kin, at.at(), at.face(), c -> shields && TribeRoles.roleOf(t, c.getUUID()).equals(Roles.GUARD));
-            for (CreatureEntity c : kin) {
-                Post post = POSTS.get().get(c.getUUID());
-                if (post == null || inReach(c, post)) continue;
-                LivingEntity foe = attacker(c);
-                if (foe == null) foe = nearestFoe(level, t, post.at(), Math.max(shoots(c), TribeTactics.REACH + c.getBbWidth()));
-                if (foe != null && c.canAttack(foe)) c.setTarget(foe);
-            }
+            stand(level, t, kin, at.at(), at.face());
+        }
+    }
+
+    /** {@code kin} each have a place in the line and a foe within its reach, for the next seconds. */
+    private static void stand(ServerLevel level, Tribe t, List<CreatureEntity> kin, Vec3 at, Vec3 face) {
+        boolean shields = TribeRoles.work(level.getServer(), t).hasTool(Roles.GUARD);
+        // Guards in the front row, healers at the back.
+        kin.sort(Comparator.comparingInt((CreatureEntity c) -> healer(t, c) ? 2 : TribeRoles.roleOf(t, c.getUUID()).equals(Roles.GUARD) ? 0 : 1).thenComparing(CreatureEntity::getUUID));
+        line(level, kin, at, face, c -> shields && TribeRoles.roleOf(t, c.getUUID()).equals(Roles.GUARD));
+        for (CreatureEntity c : kin) {
+            Post post = POSTS.get().get(c.getUUID());
+            if (post == null || inReach(c, post)) continue;
+            LivingEntity foe = attacker(c);
+            if (foe == null) foe = nearestFoe(level, t, post.at(), Math.max(shoots(c), TribeTactics.REACH + c.getBbWidth()));
+            if (foe != null && c.canAttack(foe)) c.setTarget(foe);
         }
     }
 

@@ -1,0 +1,234 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.core.tribe.DrumRules;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeGear;
+import dev.primordia.core.tribe.TribeOrder;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.util.Where;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Drum posts (docs/drum-posts.md, rules in {@link DrumRules}): redstone at an {@link AlarmDrumBlock} calls the tribe to that drum. In a
+ * raid everyone's line moves there from the Totem, and back once the raid has gone another way. With no raid on those near by and the
+ * guards come to look, while the rest go on working.
+ */
+public final class DrumPosts {
+    private DrumPosts() {}
+
+    /** One tribe called to one drum. */
+    private static final class Call {
+        final TribeGear.Spot drum;
+        final Vec3 at;
+        Vec3 face;
+        final boolean raid, hand;
+        final long since;
+        long seen;
+        boolean met;
+
+        Call(TribeGear.Spot drum, Vec3 at, Vec3 face, boolean raid, boolean hand, long now) {
+            this.drum = drum;
+            this.at = at;
+            this.face = face;
+            this.raid = raid;
+            this.hand = hand;
+            this.since = this.seen = now;
+        }
+    }
+
+    /** A drum's calls for nothing in a row, until when nobody heeds it, and the day its owner was last told. */
+    private record Heed(int falses, long until, long told) {}
+
+    private static final ServerScoped<Map<UUID, Call>> CALLS = ServerScoped.of(HashMap::new); // memory-only: a minute long, and raids end when the world closes
+    private static final ServerScoped<Map<TribeGear.Spot, Heed>> HEEDS = ServerScoped.of(HashMap::new); // memory-only: minutes long
+
+    static void register() {
+        WorldClock.every(10, DrumPosts::tick);
+    }
+
+    /** Cleared between game tests. */
+    public static void reset() {
+        CALLS.get().clear();
+        HEEDS.get().clear();
+    }
+
+    /** Whether the tribe is called to the drum here. */
+    static boolean calledTo(TribeGear.Spot drum) {
+        return CALLS.get().values().stream().anyMatch(c -> c.drum.equals(drum));
+    }
+
+    /** For tests: where the tribe's line is called to, if it is called to a drum. */
+    public static Optional<Vec3> forTestsPost(UUID tribe) {
+        return Optional.ofNullable(CALLS.get().get(tribe)).map(c -> c.at);
+    }
+
+    /** Redstone reached a drum. Returns whether anyone heeds it. */
+    static boolean signal(ServerLevel level, BlockPos pos) {
+        Optional<Tribe> t = TribeTools.tribeAt(level.getServer(), level, pos);
+        return t.isPresent() && call(level, t.get(), pos, null);
+    }
+
+    /**
+     * Calls the tribe to the drum at {@code pos}: {@code by} struck it, or nobody did and it was a wire. The chief's word goes before
+     * a wire, which moves nobody who follows, charges or holds a place for the chief.
+     */
+    static boolean call(ServerLevel level, Tribe t, BlockPos pos, String by) {
+        MinecraftServer server = level.getServer();
+        if (!level.dimension().location().toString().equals(t.totem().dim()) || TribeMove.underway(server, t.id())) return false;
+        TribeGear.Spot drum = TribeTools.spot(level, pos);
+        if (!TribeRoles.work(server, t).gear().drums().contains(drum)) TribeTools.drumPlaced(level, pos);
+        boolean hand = by != null;
+        TribeOrder order = TribeRoles.order(server, t.id());
+        boolean arms = TribeRoles.work(server, t).gear().toArms();
+        if (!hand && (arms ? order != TribeOrder.HOLD || Tactics.chiefHolds(t.id()) : order != TribeOrder.WORK)) return false;
+        long now = server.overworld().getGameTime();
+        Call had = CALLS.get().get(t.id());
+        if (had != null && had.drum.equals(drum)) {
+            had.seen = now;
+            return true;
+        }
+        Vec3 totem = Vec3.atBottomCenterOf(Tribes.totemPos(t));
+        Vec3 off = Vec3.atBottomCenterOf(pos).subtract(totem).multiply(1, 0, 1);
+        boolean inner = off.length() <= DrumRules.INNER;
+        Optional<RivalRaids.Raid> raid = RivalRaids.raidOn(t.id());
+        if (had != null && Tactics.foeNear(level, t, had.at, DrumRules.STAYS) != null) return false; // nobody leaves a fight for another drum
+        if (raid.isPresent()) {
+            Vec3 at = totem.add(off.normalize().scale(DrumRules.out(off.length()))).add(0, pos.getY() - totem.y, 0);
+            if (!inner && raid.get().spawned() && slipped(raid.get(), totem, at)) return false;
+            if (!arms) TribeTools.sound(server, t, hand ? by : Notify.text("tribe.tools.a_signal").getString());
+            if (inner) {
+                if (had != null) back(server, t, had);
+                return true;
+            }
+            if (TribeRoles.order(server, t.id()) != TribeOrder.HOLD) TribeRoles.setOrder(server, t, TribeOrder.HOLD);
+            if (had != null) end(server, t, had);
+            begin(server, t, new Call(drum, at, off.normalize(), true, hand, now));
+            Tactics.post(server, t, at, off.normalize());
+        } else {
+            // A town has its own bell and guards (civ.war.TownRaids).
+            if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent() || order != TribeOrder.WORK) return false;
+            Heed heed = HEEDS.get().get(drum);
+            if (!hand && heed != null && now < heed.until()) return false;
+            LivingEntity foe = Tactics.foeNear(level, t, Vec3.atBottomCenterOf(pos), DrumRules.SEES);
+            Vec3 way = inner && foe != null ? foe.position().subtract(totem).multiply(1, 0, 1) : off;
+            way = way.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : way.normalize();
+            if (had != null) end(server, t, had);
+            Call c = new Call(drum, totem.add(way.scale(DrumRules.out(off.length()))).add(0, pos.getY() - totem.y, 0), way, false, hand, now);
+            begin(server, t, c);
+            Tactics.muster(level, t, c.at, c.face);
+        }
+        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BASEDRUM.value(), net.minecraft.sounds.SoundSource.BLOCKS, 2f, 0.5f);
+        for (ServerPlayer p : TribeTools.side(server, t)) Notify.bar(p, Notify.Tone.NEWS, "tribe.tools.to_drum", t.name(), compass(t, drum));
+        return true;
+    }
+
+    /** With no raid on, whether a blow on the drum here has anybody to call them to. */
+    static boolean foeAbout(ServerLevel level, Tribe t, BlockPos pos) {
+        return Tactics.foeNear(level, t, Vec3.atBottomCenterOf(pos), DrumRules.SEES) != null;
+    }
+
+    private static String compass(Tribe t, TribeGear.Spot d) {
+        return Where.compass(d.x() - t.totem().x(), d.z() - t.totem().z());
+    }
+
+    private static void begin(MinecraftServer server, Tribe t, Call c) {
+        CALLS.get().put(t.id(), c);
+        TribeTools.drumSignal(server, c.drum, true);
+    }
+
+    private static void end(MinecraftServer server, Tribe t, Call c) {
+        CALLS.get().remove(t.id(), c);
+        TribeTools.drumSignal(server, c.drum, false);
+        if (!c.raid) t.members().forEach(m -> Tactics.forget(m.id()));
+    }
+
+    /** The raid went another way: the line goes back before the Totem. */
+    private static void back(MinecraftServer server, Tribe t, Call c) {
+        end(server, t, c);
+        Vec3 toward = RivalRaids.raidOn(t.id()).flatMap(r -> RivalSavedData.get(server).get(r.rival))
+                .map(r -> new Vec3(r.camp().x() - t.totem().x(), 0, r.camp().z() - t.totem().z())).orElse(c.face);
+        Tactics.home(server, t, toward);
+    }
+
+    /** The raid is over: nobody is called anywhere. */
+    static void over(MinecraftServer server, Tribe t) {
+        Call c = CALLS.get().get(t.id());
+        if (c != null) end(server, t, c);
+    }
+
+    static void tick(MinecraftServer server) {
+        if (CALLS.get().isEmpty()) return;
+        long now = server.overworld().getGameTime();
+        for (UUID id : List.copyOf(CALLS.get().keySet())) {
+            Call c = CALLS.get().get(id);
+            Tribe t = TribeSavedData.get(server).get(id).orElse(null);
+            ServerLevel level = t == null ? null : Tribes.levelOf(server, t);
+            if (level == null) {
+                CALLS.get().remove(id);
+                TribeTools.drumSignal(server, c.drum, false);
+            } else if (c.raid) raid(server, t, c, now);
+            else peace(server, level, t, c, now);
+        }
+    }
+
+    private static void raid(MinecraftServer server, Tribe t, Call c, long now) {
+        Optional<RivalRaids.Raid> r = RivalRaids.raidOn(t.id());
+        if (r.isEmpty()) return; // TribeTools.tick stands everyone down
+        if (!Tactics.postedAt(t.id(), c.at)) end(server, t, c); // the chief told them otherwise
+        else if (r.get().spawned() ? slipped(r.get(), Vec3.atBottomCenterOf(Tribes.totemPos(t)), c.at) : !c.hand && now - c.since >= DrumRules.LOOKS) back(server, t, c);
+    }
+
+    private static boolean slipped(RivalRaids.Raid r, Vec3 totem, Vec3 at) {
+        var alive = r.raiders.stream().filter(e -> e.isAlive() && !e.isRemoved()).toList();
+        return DrumRules.slipped(alive.stream().mapToDouble(e -> e.position().subtract(totem).horizontalDistance()).toArray(),
+                alive.stream().mapToDouble(e -> e.position().subtract(at).horizontalDistance()).toArray(), at.subtract(totem).horizontalDistance());
+    }
+
+    private static void peace(MinecraftServer server, ServerLevel level, Tribe t, Call c, long now) {
+        if (RivalRaids.raidOn(t.id()).isPresent() || TribeRoles.order(server, t.id()) != TribeOrder.WORK) {
+            end(server, t, c); // the alarm or the chief has other work for them
+            return;
+        }
+        LivingEntity foe = Tactics.foeNear(level, t, c.at, DrumRules.MEETS);
+        if (foe != null) {
+            c.met = true;
+            c.seen = now;
+            Vec3 to = foe.position().subtract(c.at).multiply(1, 0, 1);
+            if (to.lengthSqr() > 1) c.face = to.normalize();
+        }
+        if (!DrumRules.over(now - c.since, now - c.seen)) {
+            Tactics.muster(level, t, c.at, c.face);
+            return;
+        }
+        end(server, t, c);
+        Heed had = HEEDS.get().getOrDefault(c.drum, new Heed(0, 0, -1));
+        if (c.met) { // a foe nobody could get at doesn't keep them there: it ends, and the drum rests
+            HEEDS.get().put(c.drum, new Heed(0, foe == null ? 0 : now + DrumRules.DEAF, had.told()));
+            return;
+        }
+        long today = dev.primordia.core.nest.RaidRules.day(WorldClock.dayTime(server));
+        int falses = had.falses() + 1;
+        HEEDS.get().put(c.drum, new Heed(falses, now + DrumRules.deaf(falses), today));
+        if (had.told() != today) for (ServerPlayer p : TribeTools.side(server, t)) Notify.news(p, Notify.Tone.NOTE, "tribe.tools.drum_for_nothing", compass(t, c.drum));
+    }
+
+    /** How far before the Totem a raid that comes from {@code out} (of length 1) forms its line: beyond the tribe's own, if that stands on this side. */
+    static double raidLine(UUID tribe, Vec3 totem, Vec3 out) {
+        Call c = CALLS.get().get(tribe);
+        double on = c == null || !c.raid ? 0 : c.at.subtract(totem).multiply(1, 0, 1).dot(out);
+        return DrumRules.raidLine(on);
+    }
+}

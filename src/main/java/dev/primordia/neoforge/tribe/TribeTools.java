@@ -103,6 +103,7 @@ public final class TribeTools {
         NeoForge.EVENT_BUS.addListener(TribeTools::onHurt);
         NeoForge.EVENT_BUS.addListener(TribeTools::onStrike);
         WorldClock.every(TICK, TribeTools::tick);
+        DrumPosts.register();
         FoodPile.register(); // brief T4
     }
 
@@ -338,7 +339,17 @@ public final class TribeTools {
             return false;
         }
         if (!TribeRoles.work(p.server, t.get()).gear().drums().contains(spot(level, pos))) drumPlaced(level, pos);
-        return sound(p.server, t.get(), p.getName().getString());
+        if (RivalRaids.raidOn(t.get().id()).isEmpty()) {
+            if (!DrumPosts.foeAbout(level, t.get(), pos)) {
+                Notify.bar(p, Notify.Tone.NOTE, "tribe.tools.drum_no_raid");
+                return false;
+            }
+            if (TribeRoles.order(p.server, t.get().id()) != TribeOrder.WORK) {
+                Notify.bar(p, Notify.Tone.NOTE, "tribe.tools.drum_order");
+                return false;
+            }
+        }
+        return DrumPosts.call(level, t.get(), pos, p.getName().getString());
     }
 
     /**
@@ -357,7 +368,7 @@ public final class TribeTools {
         ServerLevel level = Tribes.levelOf(server, t);
         if (level != null) for (TribeGear.Spot s : w.gear().drums()) {
             level.playSound(null, new BlockPos(s.x(), s.y(), s.z()), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.BLOCKS, 2f, 0.5f);
-            drumSignal(server, s, true);
+            AlarmDrumBlock.pulse(level, new BlockPos(s.x(), s.y(), s.z())); // then it listens again for who comes where (DrumPosts)
         }
         for (ServerPlayer p : side(server, t)) Notify.alert(p, "tribe.tools.to_arms", t.name(), by);
         TribeRoles.setOrder(server, TribeSavedData.get(server).get(t.id()).orElse(t), TribeOrder.HOLD);
@@ -382,6 +393,7 @@ public final class TribeTools {
             if (!w.gear().toArms() || RivalRaids.raidOn(t.id()).isPresent()) continue;
             TribeOrder back = w.gear().before();
             data.put(w.withGear(w.gear().stoodDown()));
+            DrumPosts.over(server, t);
             for (TribeGear.Spot s : w.gear().drums()) drumSignal(server, s, false);
             for (ServerPlayer p : side(server, t)) Notify.bar(p, Notify.Tone.NEWS, "tribe.tools.stand_down", t.name());
             TribeRoles.setOrder(server, t, back);

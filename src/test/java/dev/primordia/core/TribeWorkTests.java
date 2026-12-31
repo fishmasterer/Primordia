@@ -16,6 +16,8 @@ import dev.primordia.core.civ.vehicle.GiantCharm;
 import dev.primordia.core.tribe.TribeGiantRules;
 import dev.primordia.core.tribe.TribeLifeRules;
 import dev.primordia.core.tribe.TribeOrder;
+import dev.primordia.core.tribe.DrumRules;
+import dev.primordia.core.tribe.RivalRaidRules;
 import dev.primordia.core.tribe.TribeTactics;
 import dev.primordia.core.tribe.TribeWork;
 import dev.primordia.core.tribe.TribeWorkRules;
@@ -41,6 +43,7 @@ public final class TribeWorkTests {
         huts();
         rooms();
         tactics();
+        drums();
         blows();
         System.out.println("Tribe work tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -58,6 +61,20 @@ public final class TribeWorkTests {
         check("a guest stays the night and goes in the morning", m == 24_000 * 3 + TribeLifeRules.NIGHT_TO && !TribeGiantRules.leaves(m - 1, m) && TribeGiantRules.leaves(m, m));
         check("one that comes at dawn stays the next night too", TribeGiantRules.morning(24_000 * 3 + 23_500) == 24_000 * 4 + TribeLifeRules.NIGHT_TO);
         check("a clock turned back doesn't keep it", TribeGiantRules.leaves(0, m));
+    }
+
+    /** Drum posts: where the line stands, when it goes back and how long a drum that called for nothing isn't heeded. */
+    static void drums() {
+        check("a drum by the Totem keeps the line before the Totem, one at the gate stands outside it, none stands far out",
+                DrumRules.out(3) == DrumRules.NEAR && DrumRules.out(10) == 12 && DrumRules.out(40) == DrumRules.FAR);
+        check("raiders before the line keep it there", !DrumRules.slipped(new double[] {20, 25}, new double[] {8, 13}, 12));
+        check("one who struggles with the line hasn't slipped past it", !DrumRules.slipped(new double[] {10}, new double[] {3}, 12));
+        check("one who is nearer the food than the line is brings it back, whoever else is there", DrumRules.slipped(new double[] {20, 11}, new double[] {8, 12}, 12));
+        check("a raid on the other side brings it back", DrumRules.slipped(new double[] {28}, new double[] {40}, 12));
+        check("a raid's line keeps the ground between it and the tribe's, short of where raiders come from", DrumRules.raidLine(0) == TribeTactics.RAID_LINE
+                && DrumRules.raidLine(12) == 20 && DrumRules.raidLine(DrumRules.FAR) == 22 && DrumRules.raidLine(14) < RivalRaidRules.SPAWN_MIN && DrumRules.raidLine(-9) == TribeTactics.RAID_LINE);
+        check("they look for 15 seconds, longer for a foe, a minute at most", !DrumRules.over(299, 299) && DrumRules.over(300, 300) && !DrumRules.over(900, 10) && DrumRules.over(1200, 0));
+        check("a drum that cries wolf is heeded less and less", DrumRules.deaf(0) == 0 && DrumRules.deaf(1) == 600 && DrumRules.deaf(2) == 1200 && DrumRules.deaf(4) == 4800 && DrumRules.deaf(99) == 4800);
     }
 
     /** Charge and Hold: what a line does to a charge, who goes for whom, and how a raid fights. */
