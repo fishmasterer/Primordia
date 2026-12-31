@@ -40,6 +40,9 @@ public final class Mights {
                 c -> c.isAlive() && c.ownCompanion() && c.isOwnedBy(p) && c.order().inPack() && !c.isDowned());
     }
 
+    /** A player and the pack at their side, together. */
+    public static double side(ServerPlayer p) { return of(p) + might(pack(p)); }
+
     private static double might(List<CreatureEntity> pack) { return pack.stream().mapToDouble(CreatureEntity::might).sum(); }
 
     /** For a wild boss, or a chief who would fight as a champion: {@code p}'s odds against it with the pack at hand, and the companion most likely to go down; "" for anything else. */

@@ -225,6 +225,14 @@ public final class Evade {
         return SkillRules.evade(BodySkills.value(p, Skill.EVADING)) * (1 - Talents.own(p, Boon.EVADE));
     }
 
+    /** How far someone can go this way before a wall stops them, up to {@code blocks}. */
+    private static double free(ServerPlayer p, Vec3 dir, double blocks) {
+        Vec3 way = new Vec3(dir.x, 0, dir.z).normalize();
+        double far = 0;
+        while (far < blocks && p.level().noBlockCollision(p, p.getBoundingBox().move(way.scale(far + 0.5)).deflate(0.05))) far += 0.5;
+        return Math.min(far, blocks);
+    }
+
     private static boolean go(ServerPlayer p, Step step, Vec3 dir) {
         State s = state(p);
         long now = now(p);
@@ -247,6 +255,7 @@ public final class Evade {
             else p.setDeltaMovement(dir.x * v, ground ? step.lift : Math.max(p.getDeltaMovement().y, 0), dir.z * v);
             p.hurtMarked = true;
             p.resetFallDistance();
+            if (step == Step.DASH && dev.primordia.neoforge.voyage.PrizeCrew.close(p)) cost = dev.primordia.core.companion.CloseRules.dashCost(true, cost, blocks, free(p, dir, blocks));
             sound(p, PrimordiaSounds.SWING.get(), 0.6f);
             p.serverLevel().sendParticles(Motes.CHARGE.type(), p.getX(), p.getY() + 0.1, p.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
         }

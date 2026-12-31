@@ -153,7 +153,7 @@ known to them by where it stands, since a new one takes the number of one that i
 ## Sent to a city
 
 `core/civ/hero/HeroErrand` and `ErrandTuning` (the `heroes` section of `civ_tuning.json`), `neoforge/civ/hero/Envoys`, `client/HeroSendScreen`. A leader or steward sends a hero to a
-city on the Atlas for 3 days, from Send to a city on the hero's list of duties or Send a hero beside the city on the Atlas. What you do there yourself always does more.
+city on the Atlas for 3 days, from Send to a city on the hero's list of duties, Send a hero beside the city on the Atlas, or Help on a nation that wants a city of yours. What you do there yourself always does more.
 
 | Errand | Skill | At 0, 100 and 300 | Needs |
 | --- | --- | --- | --- |
