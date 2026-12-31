@@ -143,6 +143,24 @@ public final class ClientForms {
         a.landing(dy < 0 && !p.level().noCollision(p, p.getBoundingBox().expandTowards(dx * 6, Math.min(-2, dy * 7), dz * 6)));
     }
 
+    /** On a ladder or a vine a body faces what it climbs. */
+    private static void climb(Player p) {
+        var at = p.getInBlockState();
+        net.minecraft.core.Direction to = null;
+        if (at.hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)) to = at.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING).getOpposite();
+        else if (at.getBlock() instanceof net.minecraft.world.level.block.VineBlock) {
+            double least = 360;
+            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                double off = Math.abs(Mth.wrapDegrees(d.toYRot() - p.yBodyRotO));
+                if (at.getValue(net.minecraft.world.level.block.VineBlock.getPropertyForFace(d)) && off < least) {
+                    least = off;
+                    to = d;
+                }
+            }
+        }
+        if (to != null) p.yBodyRot = p.yBodyRotO + Mth.clamp(Mth.wrapDegrees(to.toYRot() - p.yBodyRotO) * 0.4f, -30, 30);
+    }
+
     /** Creative flight slower than this, blocks a tick, hovers on beating wings. */
     private static final double CRUISE = 0.2;
 
@@ -166,13 +184,16 @@ public final class ClientForms {
                 f.animator.talks(talk(p), t == null ? 0 : level.getGameTime() - t.from);
                 boolean glides = dev.primordia.neoforge.form.Movement.isGliding(p) || cruises(p);
                 if (glides) glide(p, f.animator);
+                boolean climbs = p.onClimbable() && !p.onGround() && !p.isPassenger() && !p.getAbilities().flying;
+                if (climbs) climb(p);
                 var kit = HandsClient.kit(p, f);
                 f.animator.fights(kit, kit != null, false, false);
                 f.animator.staged(dev.primordia.neoforge.client.moment.GrantMoment.pose(p));
                 var move = ApexMoveClient.borrow(p, f.animator);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
-                        f.drawScale(p), p.isInWater(), p.isCrouching(), glides),
+                        f.drawScale(p), p.isInWater(), p.isCrouching(), glides,
+                        RigAnimator.Move.ahead(p.getX() - p.xo, p.getZ() - p.zo, p.yBodyRot), climbs),
                         cues(p, move));
             }
         }
