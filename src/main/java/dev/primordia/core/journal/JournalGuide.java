@@ -555,7 +555,7 @@ public final class JournalGuide {
             new Page("holding_city", "Holding a city", List.of(
                     "The three ways work on your cities too. A rival can buy one, win its people over or attack it. Your Atlas shows who is coming and by which way, a day ahead.",
                     "Trade: deliver what the city's market wants, more than they do. Influence: raise its Mood with a Playhouse or a party. Force: post soldiers there, so that it has more Defenders.",
-                    "Any one answer to the way they use pushes their bar back. Once their flag is off it, the city holds.",
+                    "Can't go yourself? Press Send a hero beside the city on your Atlas. They trade, perform or guard there for some days. Any one answer pushes the bar back, and once their flag is off it, the city holds.",
                     "If you lose the city, its bars start where they stood, so it is easier to win back than it was to win.",
                     "Try this: when a rival leads a bar on your city, look at the city on your Atlas to see what each answer needs.")),
             new Page("festivals", "Festivals and visitors", List.of(

@@ -595,6 +595,7 @@ public final class CaptainGameTests {
             helper.assertTrue(!Duties.give(at.p, at.id(), trade) && !Heroes.canSend(server, at.town, ours.id()), "Nobody is sent from a town alone");
             data.put(data.standing(ours.id(), town, 0).won(new CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
             helper.assertTrue(Heroes.canSend(server, at.town, ours.id()) && !Heroes.canSend(server, at.town, free.id()), "With two cities one can go, but there is no route to the free one");
+            helper.assertTrue(dev.primordia.neoforge.civ.CivLessons.sendable(at.p, at.town, ours.id()), "The tracker names them");
             RivalCities.addRelation(server, free.id(), town, 60, "a test");
             helper.assertTrue(TradeRoutes.open(at.p, free.id()), "The route opens");
             helper.assertTrue(!Duties.give(at.p, at.id(), trade), "Not without goods");
@@ -609,6 +610,7 @@ public final class CaptainGameTests {
             // Three dawns of trade, each paid for, and one to come home.
             helper.assertTrue(Duties.give(at.p, at.id(), trade) && at.hero.isRemoved(), "They set out");
             helper.assertTrue(!Heroes.canSend(server, at.town, ours.id()), "One at a time from two cities");
+            helper.assertTrue(!dev.primordia.neoforge.civ.CivLessons.sendable(at.p, at.town, ours.id()), "and no more once one is there");
             helper.assertTrue(Heroes.errand(server, at.town, free.id()).filter(e -> e.bar() == Bar.TRADE && e.days() == 3).isPresent(), "Others can see it");
             int fund = Money.fund(server, town);
             Heroes.townDawn(server, town);

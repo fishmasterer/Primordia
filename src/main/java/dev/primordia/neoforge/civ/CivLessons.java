@@ -278,7 +278,13 @@ public final class CivLessons {
             int dx = v.x() - p.getBlockX(), dz = v.z() - p.getBlockZ();
             return new CivLesson.Visit(v.ruler(), (int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz), v.over());
         }), RivalPlans.firstMove(p.server, t.id()).filter(m -> m.stage().filter(s -> s == RivalMove.Stage.EYES).isEmpty()).flatMap(m -> RivalCityData.get(p.server).get(m.city()).map(c -> // nobody is told of one they only have in mind
-                new CivLesson.Move(m.nation(), c.name(), m.way(), m.stage().filter(s -> s == RivalMove.Stage.CHOSEN).isPresent(), m.over(), false))), RivalPlans.knows(p.server, t.id())); // a hero can be sent once Heroes.canSend is in
+                new CivLesson.Move(m.nation(), c.name(), m.way(), m.stage().filter(s -> s == RivalMove.Stage.CHOSEN).isPresent(), m.over(), sendable(p, t, c.id())))), RivalPlans.knows(p.server, t.id()));
+    }
+
+    /** Whether the player has a hero free to go to a city where none of the town's is at work. Public for tests. */
+    public static boolean sendable(ServerPlayer p, Town t, UUID city) {
+        return Heroes.canSend(p.server, t, city) && Heroes.errand(p.server, t, city).isEmpty()
+                && Heroes.owned(p.server, p.getUUID()).stream().anyMatch(h -> h.duty().equals(dev.primordia.core.civ.hero.Duty.NONE));
     }
 
     /** Whether a held city was given a building or a governor. Public for tests. */
