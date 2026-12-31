@@ -299,7 +299,7 @@ public final class RigAnimator {
         boolean air = !m.onGround() && !water && !climbs && (airTicks >= AIR_DELAY || m.dy() > 0.05);
 
         prevStride = stride;
-        flow.tick(climbs ? 0 : speed, plan.stepLength() / GaitPlanner.STEP, m.dy() / scale, turnRate, m.onGround(), m.inWater() || water, climbs, apex == null ? 1 : 0, m.gliding() ? ploughs : 0, slides && m.onGround());
+        flow.tick(climbs ? 0 : speed, plan.stepLength() / GaitPlanner.STEP, m.dy() / scale, turnRate, m.onGround(), m.inWater() || water, climbs, apex == null ? 1 : 0, m.gliding() ? ploughs : 0, slides && m.onGround(), Math.hypot(m.dx(), m.dz()));
         double duty = flow.next().duty(plan);
         stride += (Math.max(1 + 0.25 * flow.next().walk(), strideFor(plan, duty, effective)) - stride) * 0.2; // a walk is few long steps, not many short ones
 
@@ -321,7 +321,7 @@ public final class RigAnimator {
 
         prevAirborne = airborne;
         // Legs tuck over a few ticks but reach for the ground at once on landing.
-        airborne += ((air ? 1 : 0) - airborne) * (m.onGround() ? 0.7 : m.dy() > GREAT_LEAP ? 0.6 : 0.3);
+        airborne += ((air ? 1 : 0) - airborne) * (m.onGround() ? 0.7 : m.dy() > GREAT_LEAP || flow.next().pounce() > 0 ? 0.6 : 0.3);
         // Which way a leap goes: it begins with the push, however slowly the body gets away.
         prevRise = rise;
         rise = !air ? 1 : rise + (clamp(m.dy() / LEAP_SPEED, -1, 1) - rise) * 0.55;

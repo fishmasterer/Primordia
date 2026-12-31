@@ -36,7 +36,7 @@ public record Carriage(double lean, double tilt, double climb) {
             lean = most(lean + leaning / 20, MOST_LEAN * 1.2);
             tipping += (110 * (foot * most(-TILTS * faster, MOST_TILT) - tilt) - 12 * tipping) / 20;
             tilt = most(tilt + tipping / 20, MOST_TILT * 1.2);
-            climb += (climbs - climb) * 0.3;
+            climb += (climbs - climb) * (climbs > 0 && climbs < 1 ? 0.45 : 0.3); // up a ledge there is less time
             if (climbs == 0 && climb < 1e-3) climb = 0;
         }
 

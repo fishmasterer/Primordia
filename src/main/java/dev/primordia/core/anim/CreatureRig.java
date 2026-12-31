@@ -574,7 +574,7 @@ public final class CreatureRig {
             }
             if (flow.slide() > 0) { // down on its haunches: the front feet held out before it, one ahead of the other, and the hind ones drawn up under it
                 boolean front = leg.seg() > FRONT_LEG_SEG || n == 2;
-                double out = (front ? 0.62 : 0.34) + (i % 2 == 0 ? 0.12 : -0.12) + 0.02 * Math.sin(2 * Math.PI * 9 * t + 2 * i);
+                double out = (front ? 0.95 : 0.55) + (i % 2 == 0 ? 0.13 : -0.13) + 0.02 * Math.sin(2 * Math.PI * 9 * t + 2 * i);
                 step = step.add(new Vec3(0, 0, out * leg.reach()).sub(step).scale(flow.slide()));
             }
             double fx = hip[i].x() + leg.side() * splay * leg.reach(), fz = hip[i].z() - braced + step.z();
@@ -588,7 +588,7 @@ public final class CreatureRig {
                     hip[i].y() - HANG_FRACTION * leg.reach() + (strokeY * paddle + 0.5 * step.y() * (1 - paddle)) * (1 - m.airborne()),
                     hip[i].z() + strokeZ * paddle - 0.15 * leg.reach() * m.airborne());
             Vec3 hanging = hanging0;
-            if (leaps > 0) hanging = hanging.add(leaping(m.rise(), hip[i], leg, i).sub(hanging).scale(leaps));
+            if (leaps > 0) hanging = hanging.add(leaping(m.rise(), flow.pounce(), hip[i], leg, i).sub(hanging).scale(leaps));
             if (fly > 0) {
                 // Flying: front legs fold up under the chest and hind legs trail back along the belly, rocking a
                 // little with each stroke; coming down they swing forward and reach for the ground.
@@ -650,7 +650,7 @@ public final class CreatureRig {
         // Sneaking and landing lower the body on bent legs (crawlers just flatten a little).
         // Resting lies down; a flinch ducks a little.
         // Tells: a pouncer sinks onto its haunches, a charger drops its shoulders; a spent body sags.
-        double squat = (flow.sink() + SLIDE_LOW * flow.slide() + RUN_LOW * flow.run() * (1 - Math.min(1, Math.abs(fight.get(FightPose.Ch.ON)))) + SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
+        double squat = (flow.sink() + slideLow() * flow.slide() + RUN_LOW * flow.run() * (1 - Math.min(1, Math.abs(fight.get(FightPose.Ch.ON)))) + SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
                 + low(fight.get(FightPose.Ch.SINK)) * (1 - 1.5 * Math.max(0, clampTo(fight.get(FightPose.Ch.LEAN), 0.4))) // rearing up, it can't crouch as well
                 + TELL_CROUCH * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + SPENT_DROP * life.spent()
                 + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) + 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH)
@@ -658,6 +658,7 @@ public final class CreatureRig {
                 + 0.14 * life.actHold(Personality.Act.SIT) + 0.1 * life.actHold(Personality.Act.STRETCH) + 0.1 * life.actHold(Personality.Act.SCRATCH))
                 * onGround * (n == 0 ? 0.3 : 1);
         double maxCrouch = MAX_CROUCH + (REST_DROP + 0.1 - MAX_CROUCH) * Math.min(1, life.rest());
+        maxCrouch = Math.max(maxCrouch, slideLow() * flow.slide());
         crouch = Math.min(crouch + squat * bodyHeight, Math.max(MAX_CROUCH, maxCrouch) * bodyHeight);
         // A celebration hops the whole body, feet and all.
         double hop = CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(2 * Math.PI * 0.9 * t)) * life.celebrate() * onGround
@@ -700,14 +701,25 @@ public final class CreatureRig {
      * Where a foot is in a leap. Off the ground the hind legs push until they are stretched out behind and the front ones fold under the chest;
      * over the top all of them are drawn up; and on the way down they reach out ahead for the ground, the front ones first.
      */
-    private Vec3 leaping(double rise, Vec3 hip, GaitPlanner.Leg leg, int i) {
+    private Vec3 leaping(double rise, double pounce, Vec3 hip, GaitPlanner.Leg leg, int i) {
         boolean front = leg.seg() > FRONT_LEG_SEG && plan.legs().stream().anyMatch(l -> l.leg().seg() <= FRONT_LEG_SEG);
         double r = leg.reach(), out = leg.side() * r, late = (i % 2 == 0 ? 1 : -1) * 0.07; // never all of them at once
         Vec3 push = front ? new Vec3(0.25 * splay * out, -0.45 * r, (0.35 + late) * r) : new Vec3(0.35 * splay * out, -0.78 * r, (-0.88 + late) * r),
                 tuck = front ? new Vec3(0.4 * splay * out, (-0.42 + late) * r, 0.3 * r) : new Vec3(0.5 * splay * out, (-0.3 + late) * r, 0.18 * r),
                 reach = front ? new Vec3(0.8 * splay * out, -0.88 * r, (0.42 + late) * r) : new Vec3(0.9 * splay * out, -0.8 * r, (0.55 + late) * r);
+        if (pounce > 0) { // stretched out from the claws of its front feet to those of its hind ones, till they swing under it to land
+            push = push.add((front ? new Vec3(0.2 * splay * out, -0.22 * r, (0.9 + late) * r) : new Vec3(0.25 * splay * out, -0.42 * r, (-0.88 + late) * r)).sub(push).scale(pounce));
+            tuck = tuck.add((front ? new Vec3(0.25 * splay * out, -0.35 * r, (0.88 + late) * r) : new Vec3(0.3 * splay * out, -0.3 * r, (-0.85 + late) * r)).sub(tuck).scale(pounce));
+            if (!front) reach = reach.add(new Vec3(0.5 * splay * out, -0.6 * r, (0.1 + late) * r).sub(reach).scale(pounce));
+        }
         double k = Math.max(-1, Math.min(1, rise));
         return hip.add(k > 0 ? tuck.add(push.sub(tuck).scale(smooth(k))) : tuck.add(reach.sub(tuck).scale(smooth(-k))));
+    }
+
+    /** How low a body slides, of its height: until its belly nearly brushes the ground, sitting back as it is. */
+    private double slideLow() {
+        double clear = bodyHeight - radiusAt(0.4) * 1.1 - SLIDE_NOSE * 0.3 * genome.spineLength();
+        return Math.max(0.1, Math.min(SLIDE_LOW, clear / Math.max(1e-6, bodyHeight)));
     }
 
     /** How far a fighting body goes over its planted feet, of its legs' reach. */
@@ -867,7 +879,9 @@ public final class CreatureRig {
      * shake amount, all in rig units.
      */
     /** How much higher a running foot is lifted, of its reach, and how much lower a running body is held, of its height. */
-    static final double SLIDE_LOW = 0.2, RUN_LIFT = 0.2, RUN_LOW = 0.05;
+    static final double SLIDE_LOW = 0.6, RUN_LIFT = 0.2, RUN_LOW = 0.05;
+    /** How far a sliding body sits back on its haunches, rise over run. */
+    static final double SLIDE_NOSE = 0.2;
     /** How much higher a walking foot is lifted, of its reach, and how far a walking body rolls over the leg it stands on, radians. */
     static final double WALK_LIFT = 0.08, WALK_ROLL = 0.1;
 
@@ -894,7 +908,7 @@ public final class CreatureRig {
         /** @param at from -0.5 at the tail to 0.5 at the head */
         double y(double at, double len) {
             double tail = Math.max(0, Math.min(1, -2 * at)), head = Math.max(0, Math.min(1, 2 * at));
-            double walk = flow.walk() * on, y = len * 0.5 * tail * tail * flow.rise() * 0.5 + (flow.nose() + 0.16 * flow.slide()) * at * len;
+            double walk = flow.walk() * on, y = len * 0.5 * tail * tail * flow.rise() * 0.5 + (flow.nose() + SLIDE_NOSE * flow.slide() + 0.42 * flow.dive()) * at * len;
             if (!legs || on <= 0) return y;
             // The tail swings wide and late; the head is held steadier than the shoulders.
             // In a walk on four legs the shoulders sink as the hips rise, for their feet come down between each other's.
@@ -919,7 +933,7 @@ public final class CreatureRig {
         }
 
         /** A gathered body is shorter, and a stretched one longer. */
-        double draw() { return legs ? 1 - 0.08 * on * (1 - twice) * Math.cos(2 * Math.PI * (phase - 0.93)) : 1; }
+        double draw() { return legs ? 1 + 0.08 * flow.pounce() - 0.08 * on * (1 - twice) * Math.cos(2 * Math.PI * (phase - 0.93)) : 1; }
     }
 
     private Stream stream(Motion m, double duty, double onGround) {

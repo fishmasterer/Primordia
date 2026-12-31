@@ -15,12 +15,12 @@ import java.util.Map;
  * @param slideTurn    the most a slide turns in a tick, degrees
  * @param slideRest    how long before it can slide again
  * @param pounce       the speed of a pounce out of a crouch, and {@code pounceLift} how fast it goes up
- * @param pounceAdds   what a pounce out of a slide adds to the slide's speed, and {@code pounceMost} the fastest of all
+ * @param pounceAdds   what a pounce out of a slide adds to the slide's speed if that is faster, and {@code pounceMost} the fastest of all
  * @param pounceReady  how long it crouches before it can pounce, and {@code pounceRest} how long before the next
  */
 public record MoveTuning(double heaviest, double gallop, double gallopBuilds, double gallopLasts, double slidePush, double slideMost, double slideKeep, double slideBelly,
                          double slideTurn, double slideRest, double pounce, double pounceLift, double pounceAdds, double pounceMost, double pounceReady, double pounceRest) {
-    public static final MoveTuning USUAL = new MoveTuning(0.82, 0.12, 40, 160, 1.25, 0.42, 0.93, 0.965, 5, 12, 0.55, 0.42, 0.25, 0.7, 6, 20);
+    public static final MoveTuning USUAL = new MoveTuning(0.82, 0.12, 40, 160, 1.25, 0.42, 0.93, 0.965, 5, 12, 0.7, 0.44, 0.4, 0.85, 6, 30);
     private static volatile MoveTuning now = USUAL;
 
     /** Reads the numbers by name. A name nobody knows goes into {@code problems}; what is left out keeps its usual value. */

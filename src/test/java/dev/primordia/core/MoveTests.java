@@ -261,7 +261,7 @@ public final class MoveTests {
         for (int who : new int[]{5, 41, 61, 51}) {
             var plan = new CreatureRig(RealParts.species(who, who / 10 % 10, 0), RealParts.PARTS).plan();
             var s = new Scramble();
-            s.takes(2, 0.28, 0.6, 0.8, Scramble.climbs(plan, 1.8));
+            s.takes(2, 0.28, 0.6, 0.8, Scramble.climbs(plan, 1.8), 0);
             double y = 0, jump = 0;
             int t = 0;
             double[] v = null;
@@ -275,13 +275,23 @@ public final class MoveTests {
                     t <= 11 && y > 2 && y < 2.1 && jump < 0.4 && Math.abs(Math.hypot(v[0], v[2]) - 0.28) < 1e-9 && v[2] > v[0]);
         }
         var s = new Scramble();
-        s.takes(2, 0.28, 0, 1, 0.28);
+        s.takes(2, 0.28, 0, 1, 0.28, 0);
         s.tick(0, true);
         check("it lets go when told to, and doesn't take hold again at once", s.tick(0.3, false) == null && !s.on() && !s.ready());
         s = new Scramble();
-        s.takes(2, 0.28, 0, 1, 0.28);
+        s.takes(2, 0.28, 0, 1, 0.28, 0);
         for (int i = 0; i < 40; i++) s.tick(0.5, true);
         check("under something it can't pass it gives up", !s.on());
+        double off = Scramble.before(1.8, 0.28), z = 0, y = 0;
+        s = new Scramble();
+        s.takes(2, 0.28, 0, 1, 0.28, off);
+        while (y < 1.9) {
+            double[] v = s.tick(y, true);
+            z += v[2];
+            y += v[1];
+            check("it never goes as fast as a jump, by which others know a climb", v[2] <= Scramble.AHEAD);
+        }
+        check("a sprinting body begins a head's length off the wall (" + off + ") and is at it as it gets to the top (" + z + ")", off > 0.9 && z > 0.8 * off && z < off + 0.2);
     }
 
     private static Pounce.Tick keys(boolean ground, boolean sneak, boolean jump, double speed, double look, boolean builds) {
@@ -329,6 +339,20 @@ public final class MoveTests {
         p.tick(legs, keys(true, true, false, 0, 0, false));
         d = p.tick(legs, keys(true, true, true, 0, 0, false));
         check("out of a crouch it pounces", d != null && d.leaps() && d.z() > 0.5);
+        for (int who : new int[]{5, 11, 41, 61, 51}) {
+            var genome = RealParts.species(who, who / 10 % 10, 0);
+            var rig = new CreatureRig(genome, RealParts.PARTS);
+            var a = new RigAnimator();
+            for (int t = 0; t < 30; t++) a.tick(rig.plan(), genome.spineLength(), new RigAnimator.Move(0, 0.28, 0, true, 0, 1, false, false, false, 0.28, false));
+            double stood = rig.pose(a.motion(1), CreatureRig.FLAT).bodyHeight();
+            a.slides(true);
+            for (int t = 0; t < 8; t++) a.tick(rig.plan(), genome.spineLength(), new RigAnimator.Move(0, 0.3, 0, true, 0, 1, false, true, false, 0.3, false));
+            var pose = rig.pose(a.motion(1), CreatureRig.FLAT);
+            check(who + ": a slide is low (" + stood + " to " + pose.bodyHeight() + "), and nothing of its back is in the ground", pose.bodyHeight() < 0.85 * stood && pose.spine().stream().allMatch(s -> s.y() > 0));
+            a.slides(false);
+            for (int t = 0; t < 4; t++) a.tick(rig.plan(), genome.spineLength(), new RigAnimator.Move(0, 0.6 - 0.05 * t, 0.35 - 0.08 * t, false, 0, 1, false, false, false, 0.6, false));
+            check(who + ": a pounce stretches it out", a.motion(1).flow().pounce() > 0.7);
+        }
         var problems = new java.util.ArrayList<String>();
         var read = MoveTuning.read(java.util.Map.of("pounce", 0.6, "heaviest", 7.0, "nonsense", 1.0), problems);
         check("the tuning file is read by name, within bounds", read.pounce() == 0.6 && read.heaviest() == 0.9 && read.gallop() == MoveTuning.USUAL.gallop() && problems.size() == 1);

@@ -9,10 +9,10 @@
   "slide_belly": 0.965,
   "slide_turn": 5,
   "slide_rest": 12,
-  "pounce": 0.55,
-  "pounce_lift": 0.42,
-  "pounce_adds": 0.25,
-  "pounce_most": 0.7,
+  "pounce": 0.7,
+  "pounce_lift": 0.44,
+  "pounce_adds": 0.4,
+  "pounce_most": 0.85,
   "pounce_ready": 6,
-  "pounce_rest": 20
+  "pounce_rest": 30
 }

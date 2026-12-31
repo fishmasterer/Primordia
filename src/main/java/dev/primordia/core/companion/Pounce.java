@@ -73,7 +73,7 @@ public final class Pounce {
             if (slide < ENDS) ends(n);
         }
         if (press && t.ground && pounceRest == 0 && (slide > 0 || crouched >= n.pounceReady() && t.ahead && !t.builds)) {
-            double v = Math.min(n.pounceMost(), slide > 0 ? slide + n.pounceAdds() : n.pounce()) * body.springs;
+            double v = Math.min(n.pounceMost(), slide > 0 ? Math.max(n.pounce(), slide + n.pounceAdds()) : n.pounce()) * body.springs;
             if (slide == 0) way = t.look;
             ends(n);
             pounceRest = (int) n.pounceRest();
