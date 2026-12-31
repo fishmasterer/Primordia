@@ -534,8 +534,8 @@ def render():
     S.update(apexes.render())
     import grants  # an apex's move becomes yours
     S.update(grants.render())
-    import cities  # a city changes hands
-    S.update(cities.render())
+    import moments  # Civilization's big moments
+    S.update(moments.render())
     return S
 
 
