@@ -71,7 +71,8 @@ final class EarlyTests {
         return Optional.ofNullable(switch (id) {
             case "hatching" -> hatching(p);
             case "tide_pool" -> tidePool(p);
-            case "editor" -> then(nest(p), () -> {
+            case "editor", "editor_play" -> then(nest(p), () -> {
+                if (id.equals("editor_play")) give(p, Items.PAPER, 8);
                 EvolutionData d = Evolution.get(p);
                 for (String part : PartDataLoader.INSTANCE.all().keySet()) d = d.unlock(part);
                 Evolution.set(p, d.addDna(1000));

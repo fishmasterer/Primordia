@@ -877,6 +877,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.befriend(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.NameFriendPayload.TYPE, dev.primordia.neoforge.network.NameFriendPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.NameFriendPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.PostcardPayload.TYPE, dev.primordia.neoforge.network.PostcardPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PostcardPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.CurlUpPayload.TYPE, dev.primordia.neoforge.network.CurlUpPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.curlUp(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenNestPayload.TYPE, dev.primordia.neoforge.network.OpenNestPayload.STREAM_CODEC,

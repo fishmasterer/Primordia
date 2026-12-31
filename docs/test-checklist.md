@@ -18,6 +18,21 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Dances, clips and postcards
+
+See your creature dance, and send a picture of it.
+
+**Set it up:** A Nest beside you, every part unlocked and 8 paper.
+
+- [ ] Open the editor, then Test, and press Dance.
+  - **Should happen:** Your creature dances to a tune. Try the other tunes, and three of them.
+- [ ] Press Young.
+  - **Should happen:** It is as small as when it hatches, and still dances.
+- [ ] Go back to Build and open Picture. Choose the dancing pose and press Clip.
+  - **Should happen:** It turns about once. A GIF of that is in your screenshots folder.
+- [ ] Press Postcard, then leave the editor.
+  - **Should happen:** One paper is gone and you have a map with the picture on it. It hangs in an item frame.
+
 ### Companions keep up
 
 Companions that follow you find you again after a sea, a glide or a death.
