@@ -103,6 +103,9 @@ public final class ColonyDesk {
                     return false; // not one of the screen's own
                 }
             }
+            case "food" -> {
+                if (!ColonyPosts.feed(p, o)) return false;
+            }
             case "build", "haul" -> {
                 try {
                     java.util.UUID which = java.util.UUID.fromString(arg);
@@ -134,6 +137,7 @@ public final class ColonyDesk {
         Sanctuaries.screen(p, o).ifPresent(s -> t.put("Sanctuary", s));
         Outposts.town(p.server, o).ifPresent(town -> t.put("Governor", dev.primordia.neoforge.civ.TownSheets.governor(p, town, ColonyGovernors.place(o), true)));
         t.put("Vehicles", ColonyVehicles.screen(p, o, Climates.vents(p.server, o.planet()), Minerals.dug(p.server, o.dim()).isPresent(), Outposts.spiceADawn(p.server, o), stores(p, o)));
+        t.putInt("Defence", ColonyThreats.turrets(p.server, o));
         t.put("Soldiers", ColonyPosts.screen(p, o, Climates.world(p.server, o.planet()).rows()));
         return t;
     }
