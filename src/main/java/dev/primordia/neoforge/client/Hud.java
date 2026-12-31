@@ -159,6 +159,7 @@ public final class Hud {
     static void render(GuiGraphics g, Minecraft mc) {
         if (mc.player == null || mc.player.isSpectator()) return;
         if (PoolView.breath()) return; // the first look at land is only that
+        if (KitSpotClient.on()) return; // choosing where a colony goes, neither is this
         Font font = Tidepool.font();
         int w = g.guiWidth(), h = g.guiHeight();
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
@@ -195,7 +196,7 @@ public final class Hud {
     /** A call that waits: who it is, in their colour, and how to answer. It never opens by itself. The goals, the banner and the cards go under it. */
     static void calling(GuiGraphics g, Font font, Minecraft mc, int w) {
         var callers = ShipClient.callers();
-        if (callers.isEmpty() || mc.screen != null) return;
+        if (callers.isEmpty() || mc.screen != null || !Turns.may(dev.primordia.core.moment.Turn.CALL)) return;
         var c = callers.get(0);
         String key = DeepClient.MAP.getTranslatedKeyMessage().getString();
         String text = Tidepool.tr(DeepClient.atHelm() ? "voyage.talk.calling_helm" : "voyage.talk.calling", c.name(), key)
@@ -448,7 +449,7 @@ public final class Hud {
         if (battling() || covered(Minecraft.getInstance()) || RhythmClient.active()) return;
         var list = ClientState.hud.goals();
         if (ClientState.hud.impressId() < 0 && !ShipPowerClient.showsKeys() && !RecapCard.showing() && Toasts.dangerBottom() == 0) {
-            goalsAside(g, ClientState.hud.stage(), list.isEmpty() ? null : list.get(0));
+            if (!Turns.spaceGoalsWait()) goalsAside(g, ClientState.hud.stage(), list.isEmpty() ? null : list.get(0));
             waiting(g);
         }
     }

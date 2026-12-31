@@ -18,6 +18,23 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Egg thieves
+
+One of a Nest raid goes for an egg, and you can catch it, go after the egg or fool the thief.
+
+**Set it up:** A level 3 Nest with an egg beside it, a Turtle Egg to use as a decoy, and a raid that comes in a few seconds.
+
+- [ ] Stay by the Nest and let them come.
+  - **Should happen:** A message says one of them is after an egg. It takes the egg and glows as it runs.
+- [ ] Run after it and beat it.
+  - **Should happen:** It drops the egg. The egg's tooltip says that it goes on from where it was.
+- [ ] Set the egg down, press Egg raid and let the thief go this time.
+  - **Should happen:** A message says where it set the egg down. The egg is there, with the thief near it.
+- [ ] Go there and break the egg.
+  - **Should happen:** You have it back.
+- [ ] Set it by the Nest, put the Turtle Egg out ten blocks on each side in turn, and press Egg raid.
+  - **Should happen:** If the Turtle Egg is nearer to the thief, it goes and your egg stays.
+
 ### Ambush at a drum
 
 Redstone under an Alarm Drum sends the line that stands there charging, and rivals beaten at your drums try another way in.

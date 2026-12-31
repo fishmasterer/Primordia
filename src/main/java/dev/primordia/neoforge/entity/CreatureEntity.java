@@ -225,6 +225,9 @@ public class CreatureEntity extends TamableAnimal {
         if (!s.equals(entityData.get(CRATES))) entityData.set(CRATES, s);
     }
 
+    /** Server: a load that isn't its own goods, such as an egg it stole: one item id, "" for none. */
+    public void showLoad(String item) { entityData.set(CRATES, item); }
+
     public long moultedOn() { return moultedOn; }
 
     public void setMoultedOn(long day) { moultedOn = day; }
@@ -1267,6 +1270,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.3, e -> isBaby()));
         // The wild food chain: a herd that hears the alarm runs together, and a hungry meat-eater stalks other herds.
         goalSelector.addGoal(3, new dev.primordia.neoforge.wild.HerdFleeGoal(this));
+        goalSelector.addGoal(2, new dev.primordia.neoforge.nest.EggThieves.ThiefGoal(this)); // nothing else takes its mind off an egg
         goalSelector.addGoal(2, new AnswerGoal(this)); // out of the way of a wind-up, or braced for it
         goalSelector.addGoal(3, new RetreatGoal(this)); // a badly hurt companion falls back to its owner
         goalSelector.addGoal(3, new ShooterGoal(this)); // with a ranged part: keep a distance and a clear line

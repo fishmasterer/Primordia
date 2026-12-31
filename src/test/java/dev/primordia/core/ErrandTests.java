@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.voyage.SpiceRules;
+import dev.primordia.core.voyage.errand.Captains;
 import dev.primordia.core.voyage.errand.Errand;
 import dev.primordia.core.voyage.errand.ErrandBook;
 import dev.primordia.core.voyage.errand.ErrandRules;
@@ -24,6 +25,8 @@ public final class ErrandTests {
         held();
         prices();
         week();
+        acts();
+        captains();
         System.out.println("ErrandTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -135,6 +138,58 @@ public final class ErrandTests {
         ErrandRules.Radio all = ErrandRules.Radio.ALL, help = ErrandRules.Radio.HELP, mine = ErrandRules.Radio.MINE;
         check("the radio: anyone, those in need and allies, or only what was taken on", all.hears(false, false, false) && !help.hears(false, false, false)
                 && help.hears(true, false, false) && help.hears(false, true, false) && !mine.hears(true, true, false) && mine.hears(false, false, true));
+    }
+
+    private static Errand act(Errand.Kind kind, String empire, int from, int to) {
+        return Errand.of(kind, empire, from, to, kind == Errand.Kind.FLEET || kind == Errand.Kind.ENVOY ? "z" : "", 0, false);
+    }
+
+    /** Settlers, builders, war fleets, envoys and patrols. */
+    private static void acts() {
+        ErrandBook b = ErrandBook.EMPTY.start(act(Errand.Kind.SETTLERS, "a", 1, 2));
+        check("the same thing isn't sent for twice, by the same empire", ErrandRules.under(b, Errand.Kind.SETTLERS, "a", 2) && !ErrandRules.under(b, Errand.Kind.SETTLERS, "c", 2) && !ErrandRules.under(b, Errand.Kind.BUILDERS, "a", 2));
+        check("two at a time, and freighters and patrols don't count", ErrandRules.room(b.start(trip(0, 1, 3, false)).start(act(Errand.Kind.PATROL, "a", 1, 3)), "a")
+                && !ErrandRules.room(b.start(act(Errand.Kind.ENVOY, "a", 1, 4)), "a") && ErrandRules.room(b.start(act(Errand.Kind.ENVOY, "a", 1, 4)), "c"));
+        check("one that isn't a freighter leaves no post short, and none landed", b.lose(1).shorts().isEmpty() && b.land(1).landed().isEmpty());
+        ErrandBook once = b.lose(1), twice = once.start(act(Errand.Kind.SETTLERS, "a", 1, 2)).lose(2);
+        check("settlers fly alone until two were lost, wherever they were bound", once.ships(act(Errand.Kind.SETTLERS, "a", 1, 2)) == 1 && twice.ships(act(Errand.Kind.SETTLERS, "a", 1, 2)) == 3
+                && twice.ships(act(Errand.Kind.SETTLERS, "a", 1, 5)) == 3 && twice.ships(act(Errand.Kind.BUILDERS, "a", 1, 2)) == 1 && twice.ships(act(Errand.Kind.SETTLERS, "c", 1, 2)) == 1);
+        check("and alone again once some got there", twice.done("a", Errand.Kind.SETTLERS).losses().isEmpty() && twice.done("a", Errand.Kind.BUILDERS).equals(twice));
+        ErrandBook full = ErrandBook.EMPTY;
+        for (int i = 0; i < ErrandRules.MOST; i++) full = full.start(trip(0, i, 100 + i, false));
+        check("a server full of freighters still has ships for what empires do", ErrandRules.full(full) && ErrandRules.room(full, "a"));
+        for (int i = 0; i < ErrandRules.MOST_ACTS; i++) full = full.start(act(Errand.Kind.BUILDERS, "e" + i, i, 100 + i));
+        check("up to a number", !ErrandRules.room(full, "a"));
+        check("a fleet is three, a patrol two, an envoy one", b.ships(act(Errand.Kind.FLEET, "a", 1, 2)) == 3 && b.ships(act(Errand.Kind.PATROL, "a", 1, 2)) == 2 && b.ships(act(Errand.Kind.ENVOY, "a", 1, 2)) == 1);
+        Random r = new Random(3);
+        int met = 0, fleet = 0;
+        for (int i = 0; i < 1000; i++) {
+            if (ErrandRules.troubled(b, act(Errand.Kind.ENVOY, "a", 1, 2), r)) met++;
+            if (ErrandRules.troubled(b, act(Errand.Kind.FLEET, "a", 1, 2), r) || ErrandRules.troubled(twice, act(Errand.Kind.SETTLERS, "a", 1, 2), r)) fleet++;
+        }
+        check("raiders find one in four, never those who fight or are seen in: " + met, met > 200 && met < 300 && fleet == 0);
+        ErrandBook p = ErrandBook.EMPTY.start(act(Errand.Kind.PATROL, "a", 1, 2));
+        check("a patrol keeps one star, then the other", ErrandRules.patrolled(p, 1) && !ErrandRules.patrolled(p, 2)
+                && ErrandRules.patrolled(p.pass(ErrandRules.TRIP - 20, Set.of()), 2) && !ErrandRules.patrolled(p.pass(ErrandRules.TRIP, Set.of()), 2) && !ErrandRules.patrolled(b, 1));
+        Errand s = b.out().get(0);
+        check("settlers are met on their way in", !ErrandRules.met(s, 0) && !ErrandRules.met(s, ErrandRules.LEG + ErrandRules.BETWEEN) && ErrandRules.met(s, ErrandRules.TRIP - 20));
+        check("and can be stopped until they land, as a fleet can and an envoy can't", ErrandRules.stoppable(s, 0) && !ErrandRules.stoppable(s, ErrandRules.TRIP)
+                && ErrandRules.stoppable(act(Errand.Kind.FLEET, "a", 1, 2), 0) && !ErrandRules.stoppable(act(Errand.Kind.ENVOY, "a", 1, 2), 0));
+        check("what it is out for is kept", s.waiting(20).later(20).calm().with(2).kind() == Errand.Kind.SETTLERS && act(Errand.Kind.FLEET, "a", 1, 2).later(5).other().equals("z"));
+    }
+
+    private static void captains() {
+        for (long seed = 0; seed < 50; seed++) {
+            Set<String> names = new java.util.HashSet<>();
+            for (int i = 0; i < Captains.EACH; i++) names.add(Captains.name(seed, "primordia:vashti", i));
+            if (names.size() != Captains.EACH || !Captains.name(seed, "primordia:vashti", 1).equals(Captains.name(seed, "primordia:vashti", 1))) check("three captains, three names, always the same", false);
+        }
+        ErrandBook b = ErrandBook.EMPTY;
+        Errand mine = act(Errand.Kind.ENVOY, "a", 1, 2), same = new Errand(Captains.EACH, "a", 5, 6, "x", 4, 0, false), next = new Errand(1, "a", 5, 6, "x", 4, 0, false);
+        b = b.remember("t", mine, Captains.Deed.HELPED).remember("t", mine, Captains.Deed.ROBBED);
+        check("a captain remembers the last thing, on every trip they fly", b.words().size() == 1 && b.remembered("t", same).equals(Optional.of(Captains.Deed.ROBBED)));
+        check("of that town, and no other captain does", b.remembered("u", same).isEmpty() && b.remembered("t", next).isEmpty());
+        check("and time passing doesn't change it", b.pass(ErrandRules.SHORT_LASTS * 2, Set.of()).words().equals(b.words()));
     }
 
     private static void check(String what, boolean ok) {

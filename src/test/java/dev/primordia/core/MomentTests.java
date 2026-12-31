@@ -237,6 +237,15 @@ public final class MomentTests {
         }
         check("the Gloam's ring alone runs inward, from its edge to its middle", closes && was < 0.001 && !dark.passed(0, 1, 1.5) && dark.passed(49.9, 0, 2) && dark.passed(0, 1, 9)
                 && java.util.Arrays.stream(LightRing.Light.values()).filter(LightRing.Light::inward).count() == 1);
+        boolean falls = true, hangs = false;
+        for (int i = 0; i < 200; i++) {
+            falls &= dev.primordia.core.fx.VoyageFx.dust(i, 3.2, 5, false)[1] < 0;
+            hangs |= dev.primordia.core.fx.VoyageFx.dust(i, 0.5, 5, true)[1] > 0;
+        }
+        check("dust without air is down again in three seconds", falls && hangs);
+        var home = dev.primordia.core.galaxy.SkyBall.home();
+        check("home hangs over Hush, round, with sea and land", home.at()[1] > 0.3 && Math.abs(home.at()[0] * home.at()[0] + home.at()[1] * home.at()[1] + home.at()[2] * home.at()[2] - 1) < 1e-9
+                && java.util.Arrays.stream(home.skin(0, 24)).distinct().count() > 2);
         check("a level short of Living runs a ring of 48 or 96 blocks", VoyageBeats.risesFar(0) == 0 && VoyageBeats.risesFar(1) == 48 && VoyageBeats.risesFar(2) == 96);
     }
 
@@ -954,6 +963,9 @@ public final class MomentTests {
         var after = java.util.EnumSet.of(Turn.MOMENT, Turn.FOUNDING, Turn.SHIP_KEYS);
         check("the card after a scene goes before the founding's, and that before a ship's keys", Turn.MOMENT.has(after) && !Turn.FOUNDING.has(after) && !Turn.SHIP_KEYS.has(after));
         check("a large title goes before the recap and the founding card", !Turn.FOUNDING.may(java.util.EnumSet.of(Turn.TITLE)) && !Turn.RECAP.may(java.util.EnumSet.of(Turn.TITLE)));
+        check("a call waits for a siege, a scene and a card, and then has its turn", !Turn.CALL.may(java.util.EnumSet.of(Turn.FIGHT, Turn.CALL)) && !Turn.CALL.may(java.util.EnumSet.of(Turn.SCENE))
+                && !Turn.CALL.may(java.util.EnumSet.of(Turn.RECAP)) && Turn.CALL.has(java.util.EnumSet.of(Turn.CALL)));
+        check("cards don't wait for a fight", Turn.RECAP.may(java.util.EnumSet.of(Turn.FIGHT)) && Turn.SHIP_KEYS.may(java.util.EnumSet.of(Turn.FIGHT)));
         check("nothing is read under an open screen", !Turn.reading(java.util.EnumSet.of(Turn.SCREEN, Turn.RECAP)));
     }
 
