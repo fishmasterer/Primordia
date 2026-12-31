@@ -134,13 +134,13 @@ public final class PartyGoodsGameTests {
         PartyGoods.of(p).keep(row(p, Items.APPLE), true);
         helper.assertTrue(morale.getAsInt() == was + 6, "What is kept is nobody's treat");
         double knew = dev.primordia.neoforge.skill.Skills.of(p.server, p.getUUID()).value(dev.primordia.core.skill.Skill.PROVIDING);
-        int rations = Armies.of(p).orElseThrow().food();
+        int rations = 1000; // enough for the day, so that they eat no more of the goods than the treat
         Party home = Armies.of(p).orElseThrow();
-        Armies.forTestsPut(p.server, home.at(home.x() + 200, home.z()));
+        Armies.forTestsPut(p.server, home.at(home.x() + 200, home.z()).withFood(rations, 0));
         Garrisons.dawn(p.server, at.town());
         helper.assertTrue(has(p, Items.BREAD) == 2 && has(p, Items.COOKIE) == 0 && has(p, Items.SALMON) == 0 && has(p, Items.COOKED_COD) == 5, "They eat one for every eight of them, the plainest first");
         helper.assertTrue(has(p, Items.APPLE) == 5 && has(p, Items.GOLDEN_APPLE) == 5 && has(p, Items.ROTTEN_FLESH) == 5, "and of nothing else");
-        helper.assertTrue(Armies.of(p).orElseThrow().food() >= rations, "What was more than enough is kept with the rations");
+        helper.assertTrue(Armies.of(p).orElseThrow().food() > rations - dev.primordia.core.civ.war.RosterRules.eats(40), "What was more than enough is kept with the rations");
         dev.primordia.neoforge.skill.Learning.learn(p);
         helper.assertTrue(dev.primordia.neoforge.skill.Skills.of(p.server, p.getUUID()).value(dev.primordia.core.skill.Skill.PROVIDING) > knew, "and it teaches Providing");
         helper.succeed();
