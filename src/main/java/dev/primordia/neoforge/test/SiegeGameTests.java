@@ -2375,10 +2375,14 @@ public final class SiegeGameTests {
             // How far off the next one stands is chance, so they have until the ram has to be on its way.
             if (t > 170 && rams[0].getFirstPassenger() instanceof CreatureEntity next && next != first[0]) taken[0] = true;
             if (t == 480) helper.assertTrue(taken[0], "Another took over from the driver who fell: " + rams[0].getFirstPassenger());
-            if (t == 700) {
+            // Looked at once it works there: when the gate has fallen and people hold it, the ram rolls on into the city.
+            if (taken[0]) {
                 VehicleEntity ram = rams[0];
-                helper.assertTrue(ram.position().distanceTo(Vec3.atBottomCenterOf(f.before(0))) < 8, "It is at the gate: " + ram.blockPosition().subtract(f.before(0)));
-                helper.assertTrue(Sieges.forTestsGate(f.server, f.city, SiegeRules.Gate.NORTH) > 0, "and works on it");
+                boolean there = ram.position().distanceTo(Vec3.atBottomCenterOf(f.before(0))) < 8 && Sieges.forTestsGate(f.server, f.city, SiegeRules.Gate.NORTH) > 0;
+                if (!there) {
+                    helper.assertTrue(t < 700, "It is at the gate and works on it: " + ram.blockPosition().subtract(f.before(0)) + ", " + Sieges.forTestsGate(f.server, f.city, SiegeRules.Gate.NORTH));
+                    return;
+                }
                 Sieges.makeRoom(ram);
                 helper.assertTrue(ram.getPassengers().isEmpty(), "They get off for a player");
                 ram.discard();
