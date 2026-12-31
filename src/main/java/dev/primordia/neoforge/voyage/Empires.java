@@ -496,6 +496,14 @@ public final class Empires {
         return g == null ? 0 : SpiceRules.glutAfterDays((int) g[0], WorldClock.day(server) - g[1]);
     }
 
+    /** A freighter's load came in ({@link Errands}): the post counts it as so many lots sold. */
+    static void landed(MinecraftServer server, String place, Spice s, int lots) {
+        if (lots <= 0) return;
+        Data d = Data.get(server);
+        d.glut.put(key(place, s.id), new long[]{SpiceRules.glutAfterSale(glut(server, place, s), lots), WorldClock.day(server)});
+        d.setDirty();
+    }
+
     /** What a planet's post pays a town for a lot today, or 0 if it doesn't buy that spice. */
     public static int pays(MinecraftServer server, UUID town, String planetId, Spice s) {
         String empireId = postEmpire(server, planetId).orElse("");
@@ -510,7 +518,7 @@ public final class Empires {
 
     /** The day's price: {@link SpiceRules#pays}, with a pact's share on top. */
     private static int pays(MinecraftServer server, UUID town, String empireId, String place, Spice s, int glut, boolean allied) {
-        int base = SpiceRules.pays(s, place, nativeSpice(server, place), seed(server), WorldClock.day(server), glut, allied);
+        int base = Errands.price(server, place, s, SpiceRules.pays(s, place, nativeSpice(server, place), seed(server), WorldClock.day(server), glut, allied), allied);
         if (base == 0) return 0;
         double p = base;
         if (EmpireHails.pact(server, town, empireId)) p *= EmpireRules.PACT_PAYS;

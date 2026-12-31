@@ -1295,6 +1295,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_errands} (Errands): the empires' freighters under way, and the posts that ran short. */
+    public static final Migrations<CompoundTag> ERRANDS = Versioned.nbt("errands")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_robbery} (Robbery). */
     public static final Migrations<CompoundTag> ROBBERY = Versioned.nbt("robbery")
             .step(0, Versioned.introduced())

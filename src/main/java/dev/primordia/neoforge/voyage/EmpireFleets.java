@@ -424,6 +424,7 @@ public final class EmpireFleets {
     static void struck(CorsairEntity c, ServerPlayer by) {
         UUID town = Voyage.town(by).map(Town::id).orElse(null);
         if (town == null || c.duty == CorsairEntity.Duty.INTERCEPT) return;
+        if (c.duty == CorsairEntity.Duty.TRADE && holder(by.server, c.level(), c.position()).filter(c.empire::equals).isEmpty()) return; // a freighter far from home has nobody to call
         if (c.duty == CorsairEntity.Duty.RAID) {
             Raiders r = raiders.get().get(place(c.level(), c.position()));
             if (r != null) r.foes.add(town);
