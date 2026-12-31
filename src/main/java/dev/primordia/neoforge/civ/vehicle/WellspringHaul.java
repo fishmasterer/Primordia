@@ -226,8 +226,90 @@ public final class WellspringHaul {
         Money.earnFund(server, t.id(), money, MoneyRules.WELLSPRING);
         for (var id : RivalCities.members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
-            if (p != null && p.level() == level && p.distanceToSqr(v) <= 48 * 48) Notify.bar(p, Notify.Tone.NEWS, "civ.wellsprings.unloaded", v.design().name(), n, l.good().name().toLowerCase(), l.n() - n, Money.text(money));
+            if (p != null && p.level() == level && p.distanceToSqr(v) <= 48 * 48) {
+                Notify.bar(p, Notify.Tone.NEWS, "civ.wellsprings.unloaded", v.design().name(), n, l.good().name().toLowerCase(), l.n() - n, Money.text(money));
+                dev.primordia.neoforge.civ.CivLessons.brought(p, money);
+            }
         }
         return n;
+    }
+
+    // ---- by hand ----------------------------------------------------------------------------------------------------
+
+    /**
+     * What a member carries home on foot, before they have a vehicle. Ours, not Spore's (ruling 23 of the civilization rules): one armful,
+     * the least a harvester sets out with, out of the same store and paid by the same sums as a vehicle's load.
+     *
+     * @param still where they stood a second ago, and {@code seconds} for how long
+     */
+    record Armful(@javax.annotation.Nullable Load load, net.minecraft.world.phys.Vec3 still, int seconds) {}
+
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<UUID, Armful>> armfuls = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new java.util.HashMap<>()); // memory-only: an armful of goods, lost with a restart
+
+    /** Whether a player has some of a wellspring's goods in their arms. */
+    public static boolean carries(ServerPlayer p) {
+        Armful a = armfuls.get().get(p.getUUID());
+        return a != null && a.load() != null;
+    }
+
+    /** A member's second on foot: they load where they stand still by the town's wellspring, and unload at the Hall. Public for tests. */
+    public static void onFoot(ServerPlayer p) {
+        Armful was = armfuls.get().get(p.getUUID());
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
+        if (!p.isAlive() || p.isSpectator() || t == null || !WellspringWorld.stores()) {
+            if (was != null) armfuls.get().remove(p.getUUID());
+            return;
+        }
+        ServerLevel level = p.serverLevel();
+        Load has = was == null ? null : was.load();
+        if (has != null && t.hall().dim().equals(level.dimension().location().toString())
+                && Math.hypot(p.getX() - t.hall().x(), p.getZ() - t.hall().z()) <= HOME + TownWall.beyond(Towns.size(p.server, t))) {
+            armfuls.get().remove(p.getUUID());
+            home(p, t, has);
+            return;
+        }
+        Spot spot = p.getVehicle() == null ? by(level, t, p.position()).orElse(null) : null;
+        if (spot == null || has != null && (has.good() != spot.site().kind().good || !spot.site().id().equals(has.from()))) {
+            if (has == null) armfuls.get().remove(p.getUUID());
+            else armfuls.get().put(p.getUUID(), new Armful(has, p.position(), 0));
+            return;
+        }
+        int seconds = was != null && was.still().distanceToSqr(p.position()) < 0.04 ? was.seconds() + 1 : 0, n = has == null ? 0 : has.n(), most = WellspringTuning.now().loadLeast();
+        if (n < most && spot.store() > 0 && seconds >= WellspringTuning.now().loadSeconds()) {
+            WellspringWorld.Data.get(p.server).put(spot.less());
+            has = new Load(spot.site().kind().good, ++n, spot.site().id());
+            seconds = 0;
+            level.playSound(null, p.blockPosition(), PrimordiaSounds.CREW_ORDER.get(), SoundSource.NEUTRAL, 0.3f, 0.7f);
+        }
+        armfuls.get().put(p.getUUID(), new Armful(has, p.position(), seconds));
+        String good = spot.site().kind().good.name().toLowerCase();
+        var prompt = dev.primordia.core.journal.InstinctPrompts.Prompt.ARMFUL;
+        if (n > 0) dev.primordia.neoforge.progress.Prompts.done(p, prompt);
+        else if (spot.store() > 0) dev.primordia.neoforge.progress.Prompts.show(p, prompt);
+        if (n >= most) Notify.bar(p, Notify.Tone.NEWS, "civ.wellsprings.armful", n, good);
+        else if (seconds > 0 || n > 0) Notify.bar(p, Notify.Tone.NEWS, spot.store() <= 0 ? "civ.wellsprings.dry" : "civ.wellsprings.loading", n, most, good);
+    }
+
+    /** The town's wellspring that somebody on foot stands by: in its cave where all of it lies there, else by its Claim Post. */
+    private static Optional<Spot> by(ServerLevel level, Town t, net.minecraft.world.phys.Vec3 at) {
+        String dim = level.dimension().location().toString();
+        for (Site s : WellspringWorld.Data.get(level.getServer()).all()) {
+            if (s.state() != State.TOWN || !t.id().equals(s.who()) || !s.dim().equals(dim) || Math.hypot(s.x() - at.x, s.z() - at.z) > 48) continue;
+            SpiceRoot r = s.root();
+            if (r.open() && Math.hypot(s.x() + 0.5 - at.x, s.z() + 0.5 - at.z) <= SpiceRoot.LOAD_RANGE && at.y >= r.y() - 1 && at.y <= r.y() + SpiceRoot.TALL) return Optional.of(new Spot(s, true));
+            if (s.fromCave()) continue;
+            for (ClaimNodes.Post p : TownSavedData.get(level.getServer()).posts(t.id()))
+                if (p.id().equals(s.post()) && at.distanceToSqr(p.x() + 0.5, p.y(), p.z() + 0.5) <= ClaimNodes.RIG_RANGE * ClaimNodes.RIG_RANGE) return Optional.of(new Spot(s, false));
+        }
+        return Optional.empty();
+    }
+
+    private static void home(ServerPlayer p, Town t, Load l) {
+        WellspringWorld.Data d = WellspringWorld.Data.get(p.server);
+        int n = WellspringRules.delivered(l.n(), railway(p.server, t, d.get(l.from()).orElse(null))), money = dev.primordia.core.civ.TownIncome.goods(n);
+        WellspringWorld.pay(p.server, t, l.good(), n);
+        Money.earnFund(p.server, t.id(), money, MoneyRules.WELLSPRING);
+        Notify.bar(p, Notify.Tone.NEWS, "civ.wellsprings.unloaded", p.getGameProfile().getName(), n, l.good().name().toLowerCase(), l.n() - n, Money.text(money));
+        dev.primordia.neoforge.civ.CivLessons.brought(p, money);
     }
 }

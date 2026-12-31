@@ -1,0 +1,393 @@
+package dev.primordia.neoforge.civ;
+
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.CivGuide;
+import dev.primordia.core.civ.CivLesson;
+import dev.primordia.core.civ.CivLesson.Haul;
+import dev.primordia.core.civ.CivLesson.Site;
+import dev.primordia.core.civ.CivLesson.Spring;
+import dev.primordia.core.civ.CivTopics;
+import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.civ.Wellsprings;
+import dev.primordia.core.civ.act.GrandAct;
+import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.civ.rival.AtlasView;
+import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.journal.InstinctPrompts;
+import dev.primordia.core.journal.InstinctPrompts.Prompt;
+import dev.primordia.core.progress.CreatureGoals.Goal;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.act.GrandActs;
+import dev.primordia.neoforge.civ.rival.Atlas;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.TradeRoutes;
+import dev.primordia.neoforge.civ.rival.WellspringWorld;
+import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
+import dev.primordia.neoforge.civ.vehicle.VehicleSavedData;
+import dev.primordia.neoforge.civ.vehicle.WellspringHaul;
+import dev.primordia.neoforge.civ.war.TownRaids;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.Journals;
+import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.network.LessonPayload;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.progress.Prompts;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The introductions at a player's first city ({@link CivLesson} has the rules): which one is open, what the tracker says for it, the
+ * light over the place, and what the screens ask to know whether to walk a player through them. What a player has done is kept as
+ * marks and counts in their Journal, so there is no save of its own.
+ */
+public final class CivLessons {
+    private CivLessons() {}
+
+    /** The Journal's counts: the town's online day its Works first stood beside a House, blocks driven, and the way picked at a city. */
+    private static final String WORKS_DAY = "lesson:works_day", DRIVEN = "lesson:driven", PICK = "lesson:pick:";
+
+    /** Where each player's light stands, so that it is sent only when it moves. */
+    private static final ServerScoped<Map<UUID, LessonPayload>> lights = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: sent again after joining
+    /** Where a player at the helm was a second ago, and how many seconds they have stood by a vehicle. */
+    private static final ServerScoped<Map<UUID, Vec3>> helm = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a second old
+    private static final ServerScoped<Map<UUID, Integer>> beside = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: seconds toward a prompt
+
+    public static void register() {
+        WorldClock.everyPlayer(20, WellspringHaul::onFoot);
+        WorldClock.everyPlayer(20, CivLessons::second);
+    }
+
+    // ---- what the screens and other systems ask ---------------------------------------------------------------------
+
+    /** Whether it is this player's turn for a lesson now. */
+    public static boolean open(ServerPlayer p, CivLesson lesson) {
+        return open(p).filter(l -> l == lesson).isPresent();
+    }
+
+    /** The lesson this player is at, if one is open. */
+    public static Optional<CivLesson> open(ServerPlayer p) {
+        return over(p) ? Optional.empty() : town(p).flatMap(t -> CivLesson.open(facts(p, t), l -> done(p, l)));
+    }
+
+    /** Whether the player has done them all, so that nothing needs working out. */
+    private static boolean over(ServerPlayer p) {
+        for (CivLesson l : CivLesson.values()) if (!done(p, l)) return false;
+        return true;
+    }
+
+    /** Whether a player has done a lesson, or their town had what it is about before. */
+    public static boolean done(ServerPlayer p, CivLesson lesson) {
+        return Journals.get(p).hasLearned(lesson.mark());
+    }
+
+    /**
+     * Whether the next look at a lesson's screen should walk this player through it: Your town once a Works stands or is going up beside a
+     * House, a rival city's card once its lesson is open. A friend whose town was past it when they joined gets the walk the first time too.
+     */
+    public static boolean walks(ServerPlayer p, CivLesson lesson) {
+        if (Journals.get(p).hasLearned(lesson.walk())) return false;
+        Optional<Town> t = town(p);
+        if (t.isEmpty()) return false;
+        if (done(p, lesson)) return late(p, lesson);
+        if (!open(p, lesson)) return false;
+        return lesson != CivLesson.TOWN || planned(p.server, t.get());
+    }
+
+    /** The player has seen a walk to its end, or closed it. */
+    public static void walked(ServerPlayer p, CivLesson lesson) {
+        Journals.update(p, j -> j.learn(lesson.walk()));
+        if (late(p, lesson)) meet(p, lesson);
+    }
+
+    /** The way a player means to win a city. It sets the tracker's line and nothing else, and can be changed at any time. */
+    public static void pick(ServerPlayer p, UUID city, Bar way) {
+        int was = Journals.get(p).extras().tally(PICK + city);
+        Journals.update(p, j -> j.withExtras(j.extras().count(PICK + city, way.ordinal() + 1 - was)));
+    }
+
+    public static Optional<Bar> picked(ServerPlayer p, UUID city) {
+        int n = Journals.get(p).extras().tally(PICK + city);
+        return n < 1 || n > Bar.values().length ? Optional.empty() : Optional.of(Bar.values()[n - 1]);
+    }
+
+    /** A player brought a load home from a wellspring, worth so much to their town. */
+    public static void brought(ServerPlayer p, int money) {
+        if (town(p).isEmpty()) return;
+        begin(p);
+        if (!done(p, CivLesson.WELLSPRING)) finish(p, CivLesson.WELLSPRING, Notify.text("civ.lessons.wellspring", Money.text(money)));
+    }
+
+    /** The town was founded: what came along from the tribe, on one card over the Hall. It waits for a scene that is playing. */
+    static void founded(ServerPlayer p) {
+        Journals.update(p, j -> j.withExtras(j.extras().markUnread(CivTopics.key("town_carried"))));
+        Net.send(p, LessonPayload.card());
+    }
+
+    // ---- the tracker ------------------------------------------------------------------------------------------------
+
+    /** The player's lines: a fight, the open lesson, what they were told of and haven't read, small firsts, then the town's {@code usual} steps. */
+    public static List<Goal> goals(ServerPlayer p, Town t, List<Goal> usual) {
+        CivGuide.Now now = now(p, t);
+        List<Goal> out = new ArrayList<>();
+        CivGuide.urgent(now).ifPresent(out::add);
+        Optional<CivLesson> open = Optional.empty();
+        if (applies(p) && !over(p)) {
+            CivLesson.Facts f = facts(p, t);
+            open = CivLesson.open(f, l -> done(p, l));
+            open.ifPresent(l -> out.add(l.line(f)));
+        }
+        if (open.isEmpty()) {
+            CivHints.waits(p, t).ifPresent(w -> out.add(new Goal("New in your Journal: " + dev.primordia.core.journal.JournalGuide.page(w.page).title(), 0, 0)));
+            out.addAll(CivGuide.small(now));
+        }
+        for (Goal g : usual) if (out.stream().noneMatch(o -> o.text().equals(g.text()))) out.add(g);
+        if (open.isEmpty() && RivalCityData.get(p.server).held(t.id()) == 0 && held(p.server, t).stream().anyMatch(s -> s.ridden() == 0) && !held(p.server, t).isEmpty()
+                && done(p, CivLesson.WELLSPRING)) out.add(new Goal("Lay rails from your wellspring so a crew can haul it", 0, 0));
+        return out;
+    }
+
+    private static CivGuide.Now now(ServerPlayer p, Town t) {
+        MinecraftServer server = p.server;
+        boolean due = TownRaids.due(server, t).isPresent();
+        var plan = TownRaids.Data.get(server).of(t.id());
+        boolean today = due && (plan.announced().isEmpty() || plan.next <= TownSavedData.get(server).onlineDays(t.id()));
+        int pips = TownMood.lit(Moods.of(server, t.id()).mood());
+        var all = TownSavedData.get(server).buildings(t.id());
+        boolean first = Moods.enabled() && done(p, CivLesson.TOWN);
+        String quiet = first && pips <= 1 && Roles.may(server, t, p.getUUID(), TownRoles.Act.GRAND_ACT) && GrandActs.ready(server, t, GrandAct.QUIET_DAY)
+                && Money.fund(server, t.id()) >= GrandAct.QUIET_DAY.price() ? Money.number(GrandAct.QUIET_DAY.price()) : "";
+        String fair = Towns.workOn(server, t).filter(c -> picked(p, c.id()).filter(b -> b == Bar.TRADE).isPresent() && TradeRoutes.isOpen(server, c.id(), t.id())
+                && all.stream().anyMatch(b -> b.done() && b.kind() == TownBuilding.TEMPLE)).map(RivalCity::name).orElse("");
+        return new CivGuide.Now(today, due && !today, first && pips < MIDDLE && all.stream().noneMatch(b -> b.kind() == TownBuilding.PLAYHOUSE), quiet, fair);
+    }
+
+    /** The pips lit at the middle of Mood, where every town starts. */
+    private static final int MIDDLE = TownMood.lit(50);
+
+    // ---- what the lessons go by ---------------------------------------------------------------------------------------
+
+    /** The player's town, while they are in the Civilization stage and rival cities are on. */
+    private static Optional<Town> town(ServerPlayer p) {
+        return applies(p) ? Towns.teamTown(p) : Optional.empty();
+    }
+
+    private static boolean applies(ServerPlayer p) {
+        return RivalCities.enabled() && Stage.CIVILIZATION.equals(Stages.current(p));
+    }
+
+    private static List<Wellsprings.Site> held(MinecraftServer server, Town t) {
+        return WellspringWorld.Data.get(server).all().stream().filter(s -> s.state() == Wellsprings.State.TOWN && t.id().equals(s.who())).toList();
+    }
+
+    /** The wellspring this player should work on: one the town holds, else the nearest to the Hall it can have. */
+    private static Optional<Wellsprings.Site> site(MinecraftServer server, Town t) {
+        java.util.Comparator<Wellsprings.Site> near = java.util.Comparator.comparingDouble(s -> s.distanceTo(t.hall().x(), t.hall().z()));
+        if (!WellspringWorld.stores()) return Optional.empty();
+        Optional<Wellsprings.Site> ours = held(server, t).stream().filter(s -> s.dim().equals(t.hall().dim())).min(near);
+        if (ours.isPresent()) return ours;
+        return WellspringWorld.Data.get(server).all().stream().filter(s -> (s.state() == Wellsprings.State.FREE || s.state() == Wellsprings.State.EYED) && s.dim().equals(t.hall().dim())
+                && s.distanceTo(t.hall().x(), t.hall().z()) <= RivalCityData.get(server).rings().wide(Wellsprings.REACH)).min(near);
+    }
+
+    private static Optional<Spring> spring(ServerPlayer p, Town t) {
+        Optional<Wellsprings.Site> found = site(p.server, t);
+        if (found.isEmpty()) return Optional.empty();
+        Wellsprings.Site s = found.get();
+        Haul haul = WellspringHaul.carries(p) ? Haul.HOME : s.state() == Wellsprings.State.TOWN ? Haul.LOAD : Haul.CLAIM;
+        int dx = (haul == Haul.HOME ? t.hall().x() : s.x()) - p.getBlockX(), dz = (haul == Haul.HOME ? t.hall().z() : s.z()) - p.getBlockZ();
+        return Optional.of(new Spring(haul, (int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz), s.fromCave() && !s.root().reached(), s.holds() <= 0));
+    }
+
+    private static Site stands(List<TownBuilding.Placed> all, TownBuilding kind) {
+        return all.stream().anyMatch(b -> b.kind() == kind && b.done()) ? Site.READY : all.stream().anyMatch(b -> b.kind() == kind) ? Site.RAISING : Site.NONE;
+    }
+
+    /** The Works that has a House beside it, whether both are finished or only planned. */
+    private static boolean beside(List<TownBuilding.Placed> all, int rings, boolean finished) {
+        List<CityPlan.Plot> houses = all.stream().filter(b -> b.kind() == TownBuilding.HOUSE && (b.done() || !finished)).flatMap(b -> b.plots().stream()).toList();
+        return all.stream().filter(b -> b.kind() == TownBuilding.WORKS && (b.done() || !finished)).flatMap(b -> b.plots().stream())
+                .anyMatch(plot -> plot.neighbours(rings).stream().anyMatch(houses::contains));
+    }
+
+    private static boolean planned(MinecraftServer server, Town t) {
+        return beside(TownSavedData.get(server).buildings(t.id()), Towns.size(server, t).rings, false);
+    }
+
+    /** Whether the town leads a bar at some city, or holds one. */
+    private static boolean flag(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        return data.held(t.id()) > 0 || data.atlas(t.id()).stream().anyMatch(c -> data.race(c).bars(t.id()).most() > 0);
+    }
+
+    static CivLesson.Facts facts(ServerPlayer p, Town t) {
+        MinecraftServer server = p.server;
+        TownSavedData data = TownSavedData.get(server);
+        List<TownBuilding.Placed> all = data.buildings(t.id());
+        CivGuide.State guide = Towns.guide(server, t.id()).orElseThrow();
+        Site works = stands(all, TownBuilding.WORKS);
+        if (works == Site.READY && !beside(all, Towns.size(server, t).rings, true)) works = Site.ALONE;
+        var extras = Journals.get(p).extras();
+        int since = extras.tally(WORKS_DAY);
+        VehicleSavedData fleet = VehicleSavedData.get(server);
+        Optional<CivGuide.City> city = CivGuide.target(guide.cities()).filter(CivGuide.City::met);
+        Optional<Bar> way = city.flatMap(c -> Towns.workOn(server, t)).flatMap(c -> picked(p, c.id()));
+        return new CivLesson.Facts(guide.town(), spring(p, t), held(server, t).size(), (int) all.stream().filter(b -> b.done() && b.kind() == TownBuilding.HOUSE).count(), works,
+                since > 0 && data.onlineDays(t.id()) >= since, stands(all, TownBuilding.WORKSHOP), Money.fund(server, t.id()) >= CivTuning.money(TownBuilding.WORKSHOP.money()),
+                fleet.count(t.id(), false) + fleet.count(t.id(), true), extras.tally(DRIVEN), city, flag(server, t), RivalCityData.get(server).held(t.id()),
+                Journals.get(p).hasLearned(CivLesson.CITY.walk()), way);
+    }
+
+    // ---- each second ----------------------------------------------------------------------------------------------------
+
+    private static void second(ServerPlayer p) {
+        if (p.isSpectator() || !p.isAlive()) return;
+        Optional<Town> t = town(p);
+        if (t.isEmpty()) {
+            light(p, LessonPayload.dark());
+            return;
+        }
+        drive(p, t.get());
+        step(p, t.get());
+    }
+
+    /** Ticks off what is done, for one player: quietly what their town had before, and with its one toast what they did since. Public for tests. */
+    public static void step(ServerPlayer p, Town t) {
+        begin(p);
+        touch(p);
+        if (over(p)) {
+            light(p, LessonPayload.dark());
+            return;
+        }
+        CivLesson.Facts f = facts(p, t);
+        if (f.works() == Site.READY && Journals.get(p).extras().tally(WORKS_DAY) == 0) {
+            int next = (int) TownSavedData.get(p.server).onlineDays(t.id()) + 1;
+            Journals.update(p, j -> j.withExtras(j.extras().count(WORKS_DAY, next)));
+        }
+        for (CivLesson l : CivLesson.values()) if (!done(p, l) && l.finished(f)) finish(p, l, Notify.text("civ.lessons." + l.id()));
+        Optional<CivLesson> open = CivLesson.open(f, l -> done(p, l));
+        if (open.filter(l -> l == CivLesson.CITY).isPresent() && f.city().isPresent() && !Journals.get(p).hasLearned("hint:lesson_city")) {
+            Journals.update(p, j -> j.learn("hint:lesson_city"));
+            CivHints.queue(p, Notify.text("civ.lessons.city.title", f.city().get().name()), Atlas.stack().getItem(), Notify.text("civ.lessons.city"));
+        }
+        light(p, open.flatMap(l -> place(p, t, l, f)).orElseGet(LessonPayload::dark));
+        prompts(p, t, open, f);
+    }
+
+    /** The first look at a player's town: whatever it has already is ticked off without a word. */
+    private static void begin(ServerPlayer p) {
+        if (Journals.get(p).hasLearned(CivLesson.BEGUN)) return;
+        Town t = town(p).orElseThrow();
+        CivLesson.Facts f = facts(p, t);
+        // Whoever has met the town's systems before has nothing to be shown. A friend who has just joined meets each page as they come to it.
+        boolean old = t.leader().equals(p.getUUID()) || CivTopics.pages().stream().anyMatch(page -> Journals.get(p).hasLearned("page:" + page));
+        Journals.update(p, j -> {
+            var out = j.learn(CivLesson.BEGUN);
+            for (CivLesson l : CivLesson.values()) if (l.had(f)) {
+                out = out.learn(l.mark());
+                if (old) out = out.learn("page:" + l.page).learn(l.walk());
+            }
+            return out;
+        });
+    }
+
+    private static void finish(ServerPlayer p, CivLesson l, net.minecraft.network.chat.Component says) {
+        Journals.update(p, j -> j.learn(l.mark()).learn("page:" + l.page).withExtras(j.extras().markUnread(CivTopics.key(l.page))));
+        if (l != CivLesson.CITY) CivHints.queue(p, Notify.text("civ.lessons." + l.id() + ".title"), icon(l), says); // its toast came at its start
+    }
+
+    private static ItemLike icon(CivLesson l) {
+        return switch (l) {
+            case WELLSPRING -> ClaimPosts.CLAIM_POST_ITEM.get();
+            case TOWN -> Primordia.TOWN_HALL_ITEM.get();
+            case VEHICLE -> net.minecraft.world.item.Items.SADDLE;
+            case CITY -> Atlas.stack().getItem();
+        };
+    }
+
+    // ---- a friend who came later --------------------------------------------------------------------------------------------
+
+    /** Whether the town was past a lesson when this player joined it, and they haven't come to what it is about. */
+    private static boolean late(ServerPlayer p, CivLesson l) {
+        return done(p, l) && !Journals.get(p).hasLearned("page:" + l.page);
+    }
+
+    private static void meet(ServerPlayer p, CivLesson l) {
+        Prompts.note(p, l.page);
+    }
+
+    /** A page of something they stand at for the first time. The two with a screen come with its walk. */
+    private static void touch(ServerPlayer p) {
+        if (late(p, CivLesson.WELLSPRING) && WellspringWorld.at(p.server, p.level().dimension().location().toString(), p.getBlockX(), p.getBlockZ()).isPresent()) meet(p, CivLesson.WELLSPRING);
+        else if (late(p, CivLesson.VEHICLE) && p.getVehicle() instanceof VehicleEntity) meet(p, CivLesson.VEHICLE);
+    }
+
+    // ---- driving, the light and the prompts -----------------------------------------------------------------------------------
+
+    /** Counts what a player drives of their first vehicle. */
+    private static void drive(ServerPlayer p, Town t) {
+        boolean at = !done(p, CivLesson.VEHICLE) && p.getVehicle() instanceof VehicleEntity v && v.getControllingPassenger() == p && t.id().equals(v.town());
+        Vec3 was = at ? helm.get().put(p.getUUID(), p.position()) : helm.get().remove(p.getUUID());
+        if (!at) return;
+        Prompts.done(p, Prompt.SEAT);
+        if (was != null) drove(p, (int) Math.round(was.distanceTo(p.position())));
+    }
+
+    /** They drove so many blocks in a second. Further than anything goes is no driving. Public for tests. */
+    public static void drove(ServerPlayer p, int blocks) {
+        int left = CivLesson.DRIVE - Journals.get(p).extras().tally(DRIVEN);
+        if (blocks > 0 && blocks < 64 && left > 0) Journals.update(p, j -> j.withExtras(j.extras().count(DRIVEN, Math.min(left, blocks))));
+    }
+
+    /** Where a lesson's light stands. */
+    private static Optional<LessonPayload> place(ServerPlayer p, Town t, CivLesson l, CivLesson.Facts f) {
+        if (l == CivLesson.WELLSPRING && f.spring().isPresent()) {
+            if (f.spring().get().haul() == Haul.HOME) return Optional.of(LessonPayload.light(t.name(), t.hall().dim(), t.hall().x(), t.hall().z()));
+            return site(p.server, t).map(s -> LessonPayload.light(s.kind().displayName, s.dim(), s.x(), s.z()));
+        }
+        if (l == CivLesson.CITY && f.picked().isPresent()) return Towns.workOn(p.server, t).map(c -> LessonPayload.light(c.name(), c.dim(), c.x(), c.z()));
+        return Optional.empty();
+    }
+
+    private static void light(ServerPlayer p, LessonPayload to) {
+        LessonPayload was = lights.get().getOrDefault(p.getUUID(), LessonPayload.dark());
+        if (to.equals(was)) return;
+        lights.get().put(p.getUUID(), to);
+        Net.send(p, to);
+    }
+
+    private static void prompts(ServerPlayer p, Town t, Optional<CivLesson> open, CivLesson.Facts f) {
+        if (open.filter(l -> l == CivLesson.TOWN).isPresent() && f.works() == Site.ALONE) Prompts.show(p, Prompt.WORKS);
+        if (f.works() == Site.READY) Prompts.doneIfShown(p, Prompt.WORKS);
+        boolean by = open.filter(l -> l == CivLesson.VEHICLE).isPresent() && p.getVehicle() == null
+                && !p.serverLevel().getEntitiesOfClass(VehicleEntity.class, p.getBoundingBox().inflate(6), v -> t.id().equals(v.town())).isEmpty();
+        int s = by ? beside.get().merge(p.getUUID(), 1, Integer::sum) : 0;
+        if (!by) beside.get().remove(p.getUUID());
+        if (s >= InstinctPrompts.SEAT_SECONDS) Prompts.show(p, Prompt.SEAT);
+    }
+
+    /** Cleared between game tests. */
+    static void reset() {
+        lights.get().clear();
+        helm.get().clear();
+        beside.get().clear();
+    }
+}

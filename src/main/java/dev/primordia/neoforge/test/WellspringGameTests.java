@@ -140,6 +140,7 @@ public final class WellspringGameTests {
         helper.assertTrue(no.isEmpty(), "It is sent to work it: " + no.map(Component::getString).orElse(""));
         if (!Errands.forTestsAt(v).equals("well there")) Errands.forTestsStep(level, v, true);
         helper.assertTrue(Errands.forTestsAt(v).equals("well there"), "It is there: " + Errands.forTestsAt(v));
+        p.moveTo(p.getX() + 40, p.getY(), p.getZ(), 0, 0); // standing by, they would load an armful of it themselves
         long before = dev.primordia.neoforge.money.Money.fund(server, t.id());
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(Errands.forTestsAt(v).equals("haul"), "It takes all there is and goes home: " + Errands.forTestsAt(v) + ", "
                 + now(helper, s).store() + " left")).thenExecute(() -> {
@@ -541,6 +542,41 @@ public final class WellspringGameTests {
             v.discard();
             cleanUp(helper, s, t);
         }).thenSucceed();
+    }
+
+    /** Before a town has a vehicle, a member carries one armful home on foot. */
+    @GameTest(template = "floor", batch = "wellspring_armful")
+    public static void anArmfulIsCarriedHomeOnFoot(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p, "Wheelby", 400);
+        BlockPos low = helper.absolutePos(new BlockPos(4, 1, 4));
+        var s = WellspringWorld.forTestsAdd(server, helper.getLevel().dimension().location().toString(), low.getX(), low.getZ(), Wellsprings.Kind.STONE); // gold lies in a cave
+        var w = WellspringTuning.now();
+        java.util.function.IntConsumer stand = n -> {
+            for (int i = 0; i < n; i++) dev.primordia.neoforge.civ.vehicle.WellspringHaul.onFoot(p);
+        };
+        BlockPos at = helper.absolutePos(new BlockPos(5, 1, 5));
+        p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        stand.accept(w.loadSeconds() * 2 + 2);
+        helper.assertTrue(!dev.primordia.neoforge.civ.vehicle.WellspringHaul.carries(p), "Nothing from a wellspring that isn't the town's");
+        helper.assertTrue(ClaimPosts.plant(helper.getLevel(), t, s), "The town's post stands on it");
+        for (int i = 0; i < w.loadSeconds() * 2; i++) {
+            p.setPos(p.getX() + (i % 2 == 0 ? 1 : -1), p.getY(), p.getZ());
+            stand.accept(1);
+        }
+        helper.assertTrue(!dev.primordia.neoforge.civ.vehicle.WellspringHaul.carries(p) && now(helper, s).store() == w.store(), "Nothing is loaded on the move");
+        stand.accept((w.loadSeconds() + 1) * (w.loadLeast() + 5));
+        helper.assertTrue(now(helper, s).store() == w.store() - w.loadLeast(), "One armful, and no more: " + now(helper, s).store() + " left of " + w.store());
+        long fund = dev.primordia.neoforge.money.Money.fund(server, t.id());
+        p.moveTo(t.hall().x() + 0.5, t.hall().y(), t.hall().z() + 0.5, 0, 0);
+        stand.accept(2);
+        long paid = dev.primordia.neoforge.money.Money.fund(server, t.id()) - fund;
+        int home = dev.primordia.core.civ.WellspringRules.delivered(w.loadLeast(), false);
+        helper.assertTrue(paid == dev.primordia.core.civ.TownIncome.goods(home), "The Hall pays for it once, as for a vehicle's load: " + paid);
+        helper.assertTrue(!dev.primordia.neoforge.civ.vehicle.WellspringHaul.carries(p), "And it is out of their arms");
+        cleanUp(helper, s, t);
+        helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "wellspring_trader", timeoutTicks = 200)

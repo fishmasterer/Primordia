@@ -412,6 +412,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.TribeGoals.register();
         dev.primordia.neoforge.progress.FoundingSteps.register();
         dev.primordia.neoforge.civ.CivHints.register();
+        dev.primordia.neoforge.civ.CivLessons.register();
         dev.primordia.neoforge.civ.Towns.register();
         dev.primordia.neoforge.civ.rival.RivalCities.register();
         dev.primordia.neoforge.civ.influence.Influence.register();
@@ -676,6 +677,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DawnPay.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.RingPayload.TYPE, dev.primordia.neoforge.network.RingPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.RingLight.told(msg)));
+        r.playToClient(dev.primordia.neoforge.network.LessonPayload.TYPE, dev.primordia.neoforge.network.LessonPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.WayMark.told(msg)));
         r.playToClient(dev.primordia.neoforge.network.CityMomentPayload.TYPE, dev.primordia.neoforge.network.CityMomentPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.moment.CityMoment.told(msg)));
         r.playToServer(dev.primordia.neoforge.network.CityMomentPayload.Watch.TYPE, dev.primordia.neoforge.network.CityMomentPayload.Watch.STREAM_CODEC,

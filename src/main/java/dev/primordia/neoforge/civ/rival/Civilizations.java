@@ -393,7 +393,11 @@ public final class Civilizations {
     }
 
     private static void keep(MinecraftServer server, Kept now) {
-        Data.get(server).update(k -> k.equals(now) ? k : now);
+        Kept was = Data.get(server).get();
+        if (was.equals(now)) return;
+        Opinions.gather(server); // by who was in what until now
+        Data.get(server).update(k -> now);
+        Opinions.moved(server, was.all(), now.all());
     }
 
     private static List<String> names(MinecraftServer server, List<UUID> cities) {

@@ -18,6 +18,6 @@ A town sends its garrison to raid a village or free city, for captives and loot.
 
 - Those of its guards who fall die by the chance of their tier, as in any fight nobody sees (`docs/knock-outs.md`). It hires nobody that day or the next. A Hermit city's stores can't be found.
 - **Yours** learn from it, and some are hurt or lost, as in a raid on the town nobody was home for (`docs/squads.md`).
-- **It costs** 30 relation with the city and 10 with each city that trades with it or shares its ruler, win or lose. It ends any treaty, as an attack does.
+- **It costs** 30 relation with the city, and so with its whole civilization, and 10 with each other nation one of whose cities trades with it, win or lose. It ends any treaty, as an attack does.
 - **Saves.** The order is `raid.ordered` in the town's standing with the city. No format changed.
 - Test menu: "Raids at dawn".
