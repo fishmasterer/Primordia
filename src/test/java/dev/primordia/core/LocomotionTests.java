@@ -5,11 +5,13 @@ import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.look.ArtLookup;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.part.PartLookup;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,11 +23,15 @@ final class LocomotionTests {
     private LocomotionTests() {}
 
     static final ArtLookup ART = LookPreview.classpathArt();
+    /** With every tier. */
+    static final ArtLookup REAL = RealParts.art();
 
-    static List<OrientedBox> boxes(Genome g, CreatureRig.Motion m, double attack) {
-        CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
-        CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, rig, ART);
-        return BodyMesher.build(g, LookPreview.PARTS, rig, rig.pose(m, CreatureRig.FLAT), m, attack, look, FaceInput.NONE);
+    static List<OrientedBox> boxes(Genome g, CreatureRig.Motion m, double attack) { return boxes(g, m, attack, LookPreview.PARTS, ART); }
+
+    static List<OrientedBox> boxes(Genome g, CreatureRig.Motion m, double attack, PartLookup parts, ArtLookup art) {
+        CreatureRig rig = new CreatureRig(g, parts);
+        CreatureLook look = CreatureLook.build(g, parts, rig, art);
+        return BodyMesher.build(g, parts, rig, rig.pose(m, CreatureRig.FLAT), m, attack, look, FaceInput.NONE);
     }
 
     static double maxY(List<OrientedBox> bs) {
@@ -34,10 +40,10 @@ final class LocomotionTests {
         return y;
     }
 
-    /** The club's 7x6x7 px mass. */
+    /** The club's mass, 8x6x9 in the art, which is drawn at two thirds. */
     static Vec3 club(List<OrientedBox> bs) {
-        double px = 1 / 16.0;
-        return bs.stream().filter(b -> Math.abs(b.hx() - 3.5 * px) < 1e-6 && Math.abs(b.hy() - 3 * px) < 1e-6 && Math.abs(b.hz() - 3.5 * px) < 1e-6)
+        double px = 1 / 24.0;
+        return bs.stream().filter(b -> Math.abs(b.hx() - 4 * px) < 1e-6 && Math.abs(b.hy() - 3 * px) < 1e-6 && Math.abs(b.hz() - 4.5 * px) < 1e-6)
                 .findFirst().orElseThrow().center();
     }
 
@@ -54,6 +60,31 @@ final class LocomotionTests {
             last = at;
         }
         return moved / 1200.0;
+    }
+
+    /** The boxes of {@code g} that {@code bare}, the same body without its last part, does not have. */
+    static List<OrientedBox> added(Genome g, Genome bare, CreatureRig.Motion m) {
+        List<OrientedBox> without = boxes(bare, m, 0, RealParts.PARTS, REAL);
+        return boxes(g, m, 0, RealParts.PARTS, REAL).stream().filter(b -> without.stream().noneMatch(o -> o.center().sub(b.center()).length() < 1e-6 && Math.abs(o.hy() - b.hy()) < 1e-6)).toList();
+    }
+
+    /** The most that the distance between any two pieces of a fin changes over two seconds, in model pixels. A stiff board gives 0. */
+    static double bends(Genome g, Genome bare, java.util.function.DoubleFunction<CreatureRig.Motion> how) {
+        List<List<OrientedBox>> frames = new ArrayList<>();
+        for (int t = 0; t < 40; t++) frames.add(added(g, bare, how.apply(t / 20.0)));
+        double most = 0;
+        for (int i = 0; i < frames.get(0).size(); i++) {
+            for (int j = 0; j < i; j++) {
+                double low = 1e9, high = 0;
+                for (List<OrientedBox> fin : frames) {
+                    double d = fin.get(i).center().sub(fin.get(j).center()).length() * 16;
+                    low = Math.min(low, d);
+                    high = Math.max(high, d);
+                }
+                most = Math.max(most, high - low);
+            }
+        }
+        return most;
     }
 
     static double maxAbsX(List<OrientedBox> bs) {
@@ -115,5 +146,18 @@ final class LocomotionTests {
         check("a standing tail wags now and then (" + standing + ")", standing > 0.1 && standing < 0.5);
         check("a happy one wags more (" + happy + ")", happy > standing + 0.15);
         check("the club winds up before the slam", club(boxes(clubbed, LocomotionSheet.still(0), 0.3)).y() > club(boxes(clubbed, LocomotionSheet.still(0), 0)).y() + 0.05);
+
+        // Fins: every tier is drawn from its own art, moves within itself, and goes on the right part of the body when it is clicked on.
+        Genome plain = LocomotionSheet.body(stout, paint);
+        for (String id : List.of("fin_dorsal", "fin_dorsal_2", "fin_dorsal_3", "fin_side", "fin_side_2", "fin_side_3", "fin_flipper")) {
+            Genome g = GenomeEdits.addPart(plain, RealParts.PARTS.get("primordia:" + id).orElseThrow());
+            PartPlacement p = g.parts().get(g.parts().size() - 1);
+            boolean back = id.startsWith("fin_dorsal");
+            check(id + ": goes on the " + (back ? "back" : "flanks, as a pair"), p.seg() > 0.3 && p.seg() < 0.8 && p.mirror() != back && (back ? p.angleDeg() == 0 : p.angleDeg() > 60 && p.angleDeg() < 130));
+            Genome one = back ? g : GenomeEdits.setPart(g, g.parts().size() - 1, new PartPlacement(p.partId(), p.seg(), p.angleDeg(), p.offset(), p.scale(), false));
+            check(id + ": drawn from its art", boxes(one, LocomotionSheet.swim(0.3), 0, RealParts.PARTS, REAL).stream().allMatch(b -> b.skin() != null));
+            double swims = bends(one, plain, LocomotionSheet::swim), stands = bends(one, plain, LocomotionSheet::still);
+            check(id + ": bends as it swims, more than standing about (" + swims + ", " + stands + ")", swims > 0.3 && swims > stands);
+        }
     }
 }
