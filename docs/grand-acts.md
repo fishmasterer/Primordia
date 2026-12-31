@@ -22,10 +22,32 @@ of `data/primordia/civ_tuning.json`, before the money scale. Server setting: `gr
 
 ## What is seen
 
-`GrandActShow`, looks only, for anyone within 160 blocks of the city. Stones fall out of the sky on a Stonefall and break nothing
-(the buildings that fall do that themselves), the gates burst for Broken Gates, and a Golden Week cheers and glitters. A Dark Sky
-hangs a black cloud over the city for as long as it lasts, a Dead Calm lets ash drift down, a Fat Purse glints and a Good Word
-sends up notes and hearts. Vehicles spark while their hulls are hard.
+Looks only, for anyone within 160 blocks, and everyone keeps the controls. The server says what happens (`GrandActShow`, `ActPayload`),
+the client shows it (`ActMoment`), the seconds are in `core/moment/ActBeats` and the drawing, which knows no Minecraft, in `core/fx/ActFx`.
+
+- **The call**, for all twelve: the caller rears up and roars, and a line of light in the way's colour goes up from them: a horn for
+  Force, voices for Influence, bells for Trade. Walking off ends the pose, not the act. The strike sets out 1.6 seconds into it. One that
+  waited for a siege strikes without a call.
+- **The strike**, 6 seconds, and **the sign** that stays for as long as the act is at work:
+
+| Act | Strike | Sign |
+| --- | --- | --- |
+| Hard Hulls | Plates of light close round each vehicle | A faint shell and a glint; a plate lights where it turned a blow; it flickers for the last 5 seconds |
+| Stonefall | The sky reddens and 14 burning stones fall, on the buildings that come down first | Smoke over what fell, until the next dawn |
+| Broken Gates | All gates shake, then burst at once | Dust at the gates for a day |
+| Quiet Day | One bell and a soft ring; people lie down where it passes; doves come | The doves, until dusk or rain. Run at one and it flies off |
+| Good Word | Four lines of notes go through the streets, people look up and nod | Warm windows, and a line of notes every 20 seconds |
+| Dead Calm | The wind runs once round the wall and stops; it goes quiet and grey | Motes that hang in the air and straight smoke |
+| Fat Purse | Four purses drop before the great gate | Three guards sit there counting, and sleep there by night |
+| Dark Sky | A black cloud closes over the city like a lid, with lightning | The cloud, and a flash every 15 seconds |
+| Golden Week | Beams of gold light, falling coins, five wagons roll in | Bunting and stalls on the square for a day |
+
+Stonefall, Broken Gates, Quiet Day and Golden Week are kept as running for a day only for their signs. The city's buildings are held up
+until the stones land (`CityLooks.hold`). A Broken Gates that takes the city leaves its red rings out, because the scene for a city won
+by Force follows. The last acts have the call, and scenes of their own.
+
+Limits: at most 400 bits of light, far fewer on a phone or with Minimal particles; no more than three flashes a second and none with
+"hide lightning flashes"; the knock of a landing stone follows Screen Shake and Damage Tilt; each act can be followed with the sound off.
 
 ## Whose rules these are
 

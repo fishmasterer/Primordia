@@ -209,6 +209,7 @@ public final class GrandActGameTests {
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, city) && GrandActs.of(server, t.id()).waiting().isEmpty(), "Stonefall, with no siege to wait for");
             helper.assertTrue(CityLooks.ruins(server, city).size() == 4 && data.get(city).orElseThrow().guards(WorldClock.day(server)) == (guards + 1) / 2, "Four buildings and half its guards are down: " + CityLooks.ruins(server, city));
             helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, city), "Not again until it has rested");
+            helper.assertTrue(GrandActs.of(server, t.id()).running().stream().anyMatch(r -> r.act() == GrandAct.STONEFALL && r.until() == WorldClock.day(server) + 1), "Its smoke stays until the next dawn");
 
             int before = RivalCities.relation(server, data.get(other).orElseThrow(), t);
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.BROKEN_GATES, city), "Broken Gates");

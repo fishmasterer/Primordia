@@ -188,7 +188,8 @@ public final class ClientForms {
                 if (climbs) climb(p);
                 var kit = HandsClient.kit(p, f);
                 f.animator.fights(kit, kit != null, false, false);
-                f.animator.staged(dev.primordia.neoforge.client.moment.GrantMoment.pose(p));
+                var staged = dev.primordia.neoforge.client.moment.GrantMoment.pose(p);
+                f.animator.staged(staged != null ? staged : dev.primordia.neoforge.client.moment.ActMoment.pose(p));
                 var move = ApexMoveClient.borrow(p, f.animator);
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),

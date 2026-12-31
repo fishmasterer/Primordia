@@ -24,6 +24,7 @@ import dev.primordia.core.civ.vehicle.PreachRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.core.lineage.LineageRules.Mark;
+import dev.primordia.core.moment.ActBeats;
 import dev.primordia.core.money.Bank;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.tribe.TribeMember;
@@ -31,6 +32,7 @@ import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Moods;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.Spire;
+import dev.primordia.neoforge.civ.TownLooks;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.CityLooks;
 import dev.primordia.neoforge.civ.rival.FreeCities;
@@ -58,7 +60,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -71,6 +72,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -455,16 +458,17 @@ public final class GrandActs {
         if (!pays(p, t, price)) return false;
         change(server, t.id(), a -> a.withReady(WorldCodecs.with(a.ready(), act, GrandActRules.readyAgain(act, online(server, t.id())))));
         String who = p.getGameProfile().getName();
+        GrandActShow.call(p, act);
         switch (act.kind) {
             case HOME -> {
                 if (act == GrandAct.HARD_HULLS) {
                     int seconds = GrandActTuning.now().whole("hard_hulls_seconds");
                     run(server, t, act, null, seconds * 20L);
-                    ServerLevel home = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.hall().dim())));
-                    if (home != null) GrandActShow.hulls(home, new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()));
+                    hulls(server, t.id(), seconds, true);
                     tell(server, t, Notify.Tone.NEWS, "hard_hulls", who, seconds);
                 } else {
                     quietDay(server, t);
+                    run(server, t, act, null, 1); // only its sign: the doves stay for the day
                     tell(server, t, Notify.Tone.NEWS, "quiet_day", who, t.name());
                 }
             }
@@ -512,8 +516,7 @@ public final class GrandActs {
         // Its vehicles are mended wherever they are, as in Spore; one that was knocked out stays so.
         for (ServerLevel l : server.getAllLevels())
             for (VehicleEntity v : l.getEntities(Vehicles.VEHICLE.get(), v -> t.id().equals(v.town()) && v.isAlive() && !v.knockedOut())) v.setHealth(v.getMaxHealth());
-        level.playSound(null, hall, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 1.5f, 0.8f);
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, hall.getX() + 0.5, hall.getY() + 2, hall.getZ() + 0.5, 60, 8, 2, 8, 0);
+        GrandActShow.quiet(level, hall, QUIET_RANGE, true);
     }
 
     // ---- on a rival city, at any time --------------------------------------------------------------------------
@@ -528,10 +531,15 @@ public final class GrandActs {
     private static void strike(MinecraftServer server, Town t, GrandAct act, RivalCity c, String who, int paid) {
         GrandActTuning n = GrandActTuning.now();
         long today = WorldClock.day(server);
-        if (act != GrandAct.BROKEN_GATES) show(server, c, act, true); // that one shows itself once the city is taken
+        if (act != GrandAct.BROKEN_GATES && act != GrandAct.STONEFALL) show(server, t, c, act, ActBeats.SETS_OUT, List.of(), false); // those two know what fell only afterwards
         switch (act) {
             case STONEFALL -> {
+                List<Integer> lay = CityLooks.ruins(server, c.id());
                 int fell = CityLooks.wreck(server, c.id(), n.whole("stonefall_buildings"));
+                List<Integer> hit = CityLooks.ruins(server, c.id()).stream().filter(i -> !lay.contains(i)).toList();
+                show(server, t, c, act, ActBeats.SETS_OUT, hit, false);
+                CityLooks.hold(server, c.id(), (int) Math.round(20 * (ActBeats.SETS_OUT + ActBeats.lands(hit.size())))); // they fall as the stones land
+                run(server, t, act, c.id(), 1); // only its sign: smoke until its guards are back
                 // Half its guards, so a siege that opens tonight still has a fight in it, and no lasting gloom: that is the Dark Sky's.
                 RivalCityData.get(server).get(c.id()).ifPresent(x -> RivalCityData.get(server).put(x.withHurt(x.guards(today) / 2, today + 1, today)));
                 RivalRoads.recall(c.id());
@@ -553,8 +561,10 @@ public final class GrandActs {
                 RivalRoads.recall(c.id());
                 tell(server, t, Notify.Tone.NEWS, "strikes." + act.id, who, c.name(), n.whole(act.id + "_days"));
             }
-            case GOLDEN_WEEK -> tell(server, t, Notify.Tone.NEWS, "golden_week", who, c.name(),
-                    RivalCities.addLoyalty(server, c.id(), t.id(), n.whole("golden_week_trade"), LoyaltySource.GRAND_ACT, false));
+            case GOLDEN_WEEK -> {
+                run(server, t, act, c.id(), 1); // only its sign: the bunting stays up for a day
+                tell(server, t, Notify.Tone.NEWS, "golden_week", who, c.name(), RivalCities.addLoyalty(server, c.id(), t.id(), n.whole("golden_week_trade"), LoyaltySource.GRAND_ACT, false));
+            }
             default -> { }
         }
     }
@@ -571,7 +581,8 @@ public final class GrandActs {
         }
         RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online(server, t.id()) + SiegeRules.UNREST_DAYS));
         CityLooks.wreck(server, c.id());
-        show(server, c, GrandAct.BROKEN_GATES, true);
+        show(server, t, c, GrandAct.BROKEN_GATES, 0, List.of(), true);
+        run(server, t, GrandAct.BROKEN_GATES, c.id(), 1); // only its sign: dust at the gates
         RivalRoads.recall(c.id());
         area(server, c).ifPresent(a -> GiantSongs.blow(a.level(), a.box(), t.id(), 1));
         int cost = GrandActTuning.now().whole("broken_gates_relation");
@@ -581,24 +592,35 @@ public final class GrandActs {
         tell(server, t, Notify.Tone.NEWS, "strikes.broken_gates", who, c.name(), cost);
     }
 
-    /** Shows an act over a city: the moment it strikes, or that it is still at work. */
-    private static void show(MinecraftServer server, RivalCity c, GrandAct act, boolean strikes) {
-        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(c.dim())));
-        if (level == null) return;
-        BlockPos at = new BlockPos(c.x(), c.y(), c.z());
-        int half = c.reach();
-        if (strikes) GrandActShow.strike(level, at, half, act);
-        else GrandActShow.work(level, at, half, act);
+    private static Optional<ServerLevel> level(MinecraftServer server, String dim) {
+        return Optional.ofNullable(server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dim))));
     }
 
-    /** The signs of the acts still at work: over their cities, and on the town's vehicles while its hulls are hard. */
+    /** Shows the moment an act of a town's strikes a city, so many seconds from now. */
+    private static void show(MinecraftServer server, Town t, RivalCity c, GrandAct act, double delay, List<Integer> fell, boolean taken) {
+        int rgb = DyeColor.byName(TownLooks.now(server, t).colour(), DyeColor.WHITE).getTextureDiffuseColor() & 0xFFFFFF;
+        level(server, c.dim()).ifPresent(l -> GrandActShow.strike(l, c, act, delay, rgb, fell, taken));
+    }
+
+    private static void sign(MinecraftServer server, RivalCity c, GrandAct act) {
+        level(server, c.dim()).ifPresent(l -> GrandActShow.sign(l, c, act));
+    }
+
+    /** The signs of the acts still at work: over their cities, over the town on its Quiet Day, and on its vehicles while its hulls are hard. */
     private static void showRunning(MinecraftServer server, UUID town) {
         for (Running r : of(server, town).running()) {
-            if (clock(server, r.act()) >= r.until()) continue;
-            if (r.city().isPresent()) RivalCityData.get(server).get(r.city().get()).ifPresent(c -> show(server, c, r.act(), false));
-            else if (r.act() == GrandAct.HARD_HULLS) for (ServerLevel l : server.getAllLevels())
-                for (VehicleEntity v : l.getEntities(Vehicles.VEHICLE.get(), v -> town.equals(v.town()) && v.isAlive() && !v.knockedOut())) GrandActShow.hardHull(l, v);
+            long left = r.until() - clock(server, r.act());
+            if (left <= 0) continue;
+            if (r.city().isPresent()) RivalCityData.get(server).get(r.city().get()).ifPresent(c -> sign(server, c, r.act()));
+            else if (r.act() == GrandAct.HARD_HULLS) hulls(server, town, left / 20.0, false);
+            else if (r.act() == GrandAct.QUIET_DAY && !WorldClock.isNight(server)) TownSavedData.get(server).get(town).ifPresent(t -> level(server, t.hall().dim()).filter(l -> !l.isRaining())
+                    .ifPresent(l -> GrandActShow.quiet(l, new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), QUIET_RANGE, false)));
         }
+    }
+
+    private static void hulls(MinecraftServer server, UUID town, double left, boolean closes) {
+        for (ServerLevel l : server.getAllLevels())
+            for (VehicleEntity v : l.getEntities(Vehicles.VEHICLE.get(), v -> town.equals(v.town()) && v.isAlive() && !v.knockedOut())) GrandActShow.hull(l, v, left, closes);
     }
 
     private record Area(ServerLevel level, AABB box) {}
@@ -638,6 +660,13 @@ public final class GrandActs {
         return runs(server, town, GrandAct.HARD_HULLS, null);
     }
 
+    /** Whether Hard Hulls turn this blow away from a town's vehicle, which is seen on its plates. */
+    public static boolean turns(VehicleEntity v, UUID town, DamageSource by) {
+        if (!(v.level() instanceof ServerLevel l) || !hardHulls(l.getServer(), town)) return false;
+        GrandActShow.turned(l, v, by);
+        return true;
+    }
+
     /** What a Good Word makes of a city's opinion of a town: never below its number while it lasts. */
     public static int relation(MinecraftServer server, UUID city, UUID town, int relation) {
         return runs(server, town, GrandAct.GOOD_WORD, city) ? Math.max(relation, GrandActTuning.now().whole("good_word_relation")) : relation;
@@ -673,7 +702,7 @@ public final class GrandActs {
             if (fall == SiegeActs.Fall.WAITS) continue;
             change(server, t.id(), a -> a.withWaiting(a.waiting().stream().filter(x -> !x.equals(w)).toList()));
             if (fall == SiegeActs.Fall.DONE) {
-                RivalCityData.get(server).get(w.city()).ifPresent(c -> show(server, c, w.act(), true));
+                RivalCityData.get(server).get(w.city()).ifPresent(c -> show(server, t, c, w.act(), 0, List.of(), false));
                 tell(server, t, Notify.Tone.NEWS, "falls." + w.act().id, fallArgs(w.act(), city(server, w.city())));
                 continue;
             }
@@ -691,10 +720,11 @@ public final class GrandActs {
         for (UUID id : List.copyOf(Data.get(server).get().keySet())) {
             if (of(server, id).running().stream().anyMatch(r -> r.until() <= clock(server, r.act())))
                 change(server, id, a -> a.withRunning(a.running().stream().filter(r -> r.until() > clock(server, r.act())).toList()));
-            if (enabled()) showRunning(server, id);
+            if (enabled() && !of(server, id).running().isEmpty()) showRunning(server, id);
             if (of(server, id).waiting().isEmpty()) continue;
             TownSavedData.get(server).get(id).ifPresent(t -> strike(server, t));
         }
+        if (enabled()) SiegeActs.signs(server, (city, act) -> RivalCityData.get(server).get(city).ifPresent(c -> sign(server, c, act)));
         for (UUID id : List.copyOf(votes.get().keySet()))
             TownSavedData.get(server).get(id).ifPresentOrElse(t -> settle(server, t), () -> votes.get().remove(id));
     }
@@ -904,7 +934,7 @@ public final class GrandActs {
     }
 
     public static void forTestsShow(MinecraftServer server, RivalCity c, GrandAct act) {
-        show(server, c, act, true);
+        level(server, c.dim()).ifPresent(l -> GrandActShow.strike(l, c, act, 0, -1, List.of(), false));
     }
 
     public static void forTestsTick(MinecraftServer server) {

@@ -151,6 +151,15 @@ public final class SiegeActs {
         return Sieges.Data.get(server).on(city).filter(s -> WorldClock.now(server) < s.darkUntil).isPresent();
     }
 
+    /** The acts whose sign lies over a city while its siege is fought. */
+    public static void signs(MinecraftServer server, java.util.function.BiConsumer<UUID, GrandAct> to) {
+        long now = WorldClock.now(server);
+        for (Sieges.Siege s : Sieges.Data.get(server).all()) {
+            if (now < s.darkUntil) to.accept(s.city, GrandAct.DARK_SKY);
+            if (now < s.calmUntil) to.accept(s.city, GrandAct.DEAD_CALM);
+        }
+    }
+
     /** Whether another town besieges this city. */
     public static boolean besiegedByAnother(MinecraftServer server, UUID city, UUID town) {
         return Sieges.Data.get(server).on(city).filter(s -> !s.town.equals(town)).isPresent();

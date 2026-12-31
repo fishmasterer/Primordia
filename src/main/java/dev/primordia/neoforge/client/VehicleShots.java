@@ -3,10 +3,13 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.act.GrandActs;
+import dev.primordia.neoforge.client.moment.ActMoment;
 import dev.primordia.neoforge.client.moment.CityMoment;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.act.GrandAct;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
@@ -620,6 +623,17 @@ final class VehicleShots {
         }));
     }
 
+    /** Every grand act that falls on a city, from before its great gate: in the middle of its strike, and its sign (docs/grand-acts.md). */
+    private static void acts(Minecraft mc, Scene s) {
+        s.step(20, null, () -> server(mc, p -> from(p, -14, 5, 72, 0, 9, 0)));
+        for (GrandAct act : List.of(GrandAct.STONEFALL, GrandAct.DARK_SKY, GrandAct.GOLDEN_WEEK, GrandAct.BROKEN_GATES, GrandAct.GOOD_WORD, GrandAct.DEAD_CALM, GrandAct.FAT_PURSE)) {
+            s.step(1, null, () -> server(mc, p -> GrandActs.forTestsShow(p.server, rival(p), act)));
+            s.await(() -> ActMoment.playing(act) >= (act == GrandAct.DARK_SKY ? 4.7 : act == GrandAct.BROKEN_GATES ? 1.3 : 2.6), 200);
+            s.step(1, "act-" + act.id, () -> { });
+            s.await(() -> ActMoment.playing(act) < 0, 400);
+        }
+    }
+
     /** The first two cities answer to nobody again. */
     private static void free(ServerPlayer p) {
         for (int i = 0; i < 2; i++) CivShotsWorld.city(p, i).ifPresent(c -> RivalCities.leave(p.server, c.id(), Towns.ledBy(p).orElseThrow().id(), 0, "shots"));
@@ -700,6 +714,7 @@ final class VehicleShots {
             p.server.setDifficulty(Difficulty.PEACEFUL, true);
         }));
         won(mc, s);
+        acts(mc, s);
         return s;
     }
 }
