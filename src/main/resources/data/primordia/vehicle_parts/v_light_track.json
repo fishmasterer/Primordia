@@ -1,13 +1,13 @@
 {
   "kind": "structure",
   "name": "Light track",
-  "description": "Carries 45 weight. Up to 8 speed on roads and 5.6 on rough ground.",
+  "description": "Carries 45 weight. Up to 8 speed on roads and 5.6 on rough ground. Climbs banks 2 blocks high.",
   "mass": 5,
   "cost": {"minecraft:iron_ingot": 5},
   "join": ["left"],
   "size": [1, 1, 2],
   "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "BC6E48", "glow": "FFB040"},
-  "vehicle": {"group": "wheels", "hull": 4, "carry": 45, "top": 6, "rough": 0.7, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "wheels"},
+  "vehicle": {"group": "wheels", "hull": 4, "carry": 45, "climb": 2, "top": 6, "rough": 0.7, "ways": "ahead", "soft": true, "on": ["land", "air"], "is": "wheels"},
   "boxes": [
     [4.0, 1.31, 2.31, 7.4, 6.69, 7.69, "trim", {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 5.0], "from": 0, "to": 40}],
     [3.98, 1.31, 2.31, 7.42, 6.69, 7.69, "trim", {"do": "swing", "on": "speed", "axis": "x", "at": [6, 4, 5.0], "from": 90.0, "to": 90.0}, {"do": "spin", "on": "speed", "axis": "x", "at": [6, 4, 5.0], "from": 0, "to": 40}],

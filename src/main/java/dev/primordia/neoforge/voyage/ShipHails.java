@@ -1,0 +1,277 @@
+package dev.primordia.neoforge.voyage;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.core.faction.Relation;
+import dev.primordia.core.faction.Stance;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.voyage.Empire;
+import dev.primordia.core.voyage.EmpireDeeds;
+import dev.primordia.core.voyage.EmpireRules;
+import dev.primordia.core.voyage.Spice;
+import dev.primordia.core.voyage.SpiceRules;
+import dev.primordia.core.voyage.errand.Errand;
+import dev.primordia.core.voyage.errand.ErrandBook;
+import dev.primordia.core.voyage.errand.ErrandRules;
+import dev.primordia.core.voyage.fight.FleetRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.network.CityTalkPayload;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.voyage.Voids.CorsairEntity;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * Hailing an empire's freighter in flight: what it carries and where to, its load at the post's price, a true piece of news,
+ * and demanding the load of one that is beaten. The key (or the action wheel) hails the one on the pilot's line, else the
+ * nearest; "use" does on foot. Everything is checked again here at every press.
+ */
+public final class ShipHails {
+    private ShipHails() {}
+
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, Integer>> asked = dev.primordia.neoforge.util.ServerScoped.perPlayer(java.util.HashMap::new); // memory-only: which piece of news comes next
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
+            if (!(e.getTarget() instanceof CorsairEntity c) || c.adrift() || e.getHand() != InteractionHand.MAIN_HAND || !(e.getEntity() instanceof ServerPlayer p) || !hails(c)) return;
+            e.setCanceled(true); // adrift, "use" boards it
+            e.setCancellationResult(InteractionResult.CONSUME);
+            open(p, c, null);
+        });
+    }
+
+    static void payloads(PayloadRegistrar r) {
+        r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) press(p); }));
+        r.playToServer(Act.TYPE, Act.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> { if (ctx.player() instanceof ServerPlayer p) act(p, msg.ship(), msg.act()); }));
+        r.playToClient(Talk.TYPE, Talk.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipHailScreen.open(msg)));
+    }
+
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, path);
+    }
+
+    /** The hail key: whichever freighter is meant, the server finds. */
+    public record Ask() implements CustomPacketPayload {
+        public static final Type<Ask> TYPE = new Type<>(id("ship_hail_ask"));
+        public static final StreamCodec<ByteBuf, Ask> STREAM_CODEC = StreamCodec.unit(new Ask());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Something said to the ship that is hailed. */
+    public record Act(int ship, String act) implements CustomPacketPayload {
+        public static final Type<Act> TYPE = new Type<>(id("ship_hail_act"));
+        public static final StreamCodec<ByteBuf, Act> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Act::ship, ByteBufCodecs.stringUtf8(32), Act::act, Act::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /**
+     * A ship answers: who speaks ({@code look} is their body and colour), what they say, what there is to know, and the
+     * buttons, in the city talk's own form.
+     */
+    public record Talk(int ship, CompoundTag look, Component title, Component said, List<Component> notes, List<CityTalkPayload.Action> actions) implements CustomPacketPayload {
+        public static final Type<Talk> TYPE = new Type<>(id("ship_hail"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Talk> STREAM_CODEC = StreamCodec.of((b, t) -> {
+            CityTalkPayload.STREAM_CODEC.encode(b, new CityTalkPayload(t.ship, "", t.title, t.said, t.notes, t.actions));
+            ByteBufCodecs.COMPOUND_TAG.encode(b, t.look);
+        }, b -> {
+            CityTalkPayload t = CityTalkPayload.STREAM_CODEC.decode(b);
+            return new Talk(t.entity(), ByteBufCodecs.COMPOUND_TAG.decode(b), t.title(), t.said(), t.notes(), t.actions());
+        });
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Whether a ship is one to talk to: an empire's freighter, still flying. */
+    static boolean hails(CorsairEntity c) {
+        return c.duty == CorsairEntity.Duty.TRADE && !c.corsair() && c.isAlive() && !c.leaving() && !c.gaveUp();
+    }
+
+    /** The hail key was pressed. */
+    static void press(ServerPlayer p) {
+        ShipEntity ship = p.getVehicle() instanceof ShipEntity s ? s : null;
+        if (ship == null) return;
+        CorsairEntity c = ShipTools.aim(p, ship, ErrandRules.HAIL).target() instanceof CorsairEntity t && hails(t) ? t
+                : p.serverLevel().getEntitiesOfClass(CorsairEntity.class, ship.getBoundingBox().inflate(ErrandRules.HAIL), o -> hails(o) && o.distanceTo(ship) <= ErrandRules.HAIL)
+                .stream().min(Comparator.comparingDouble(ship::distanceToSqr)).orElse(null);
+        if (c == null) Notify.bar(p, Notify.Tone.NOTE, "voyage.ship_hail.nobody", (int) ErrandRules.HAIL);
+        else if (c.adrift()) Notify.bar(p, Notify.Tone.NOTE, "voyage.ship_hail.adrift");
+        else open(p, c, null);
+    }
+
+    // ---- what is said -----------------------------------------------------------------------------------------
+
+    private static boolean open(ServerPlayer p, CorsairEntity c, @Nullable Component said) {
+        Town town = Voyage.town(p).orElse(null);
+        Empire e = Empires.get(c.empire()).orElse(null);
+        if (town == null || e == null) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_town");
+            return false;
+        }
+        EmpireHails.meet(p, town.id(), c.empire(), e, EmpireDeeds.SPOKE);
+        Net.send(p, talk(p, town, c, e, said));
+        return true;
+    }
+
+    private static Talk talk(ServerPlayer p, Town town, CorsairEntity c, Empire e, @Nullable Component said) {
+        MinecraftServer server = p.server;
+        Errand x = Errands.of(c).orElse(null);
+        Relation r = Empires.relation(server, town.id(), c.empire());
+        boolean foe = EmpireFleets.hostile(server, town.id(), c.empire());
+        CompoundTag look = new CompoundTag();
+        look.putInt("Colour", e.colour());
+        Genome body = EmpireRealms.body(server.overworld(), c.empire());
+        dev.primordia.neoforge.data.GenomeCodecs.GENOME.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, body).result().ifPresent(g -> look.put("Body", g));
+        List<Component> notes = new ArrayList<>();
+        if (x != null) {
+            notes.add(Notify.text("voyage.ship_hail.load", x.lots(), Errands.spice(x)));
+            notes.add(Notify.text("voyage.ship_hail.way", Errands.star(server, x.from()), Errands.star(server, x.to())));
+        } else notes.add(Notify.text("voyage.ship_hail.local"));
+        if (said == null) said = Notify.text(foe ? "voyage.ship_hail.foe" : x != null && Errands.troubled(x) ? "voyage.ship_hail.help" : x == null ? "voyage.ship_hail.hello_local" : "voyage.ship_hail.hello",
+                p.getGameProfile().getName(), x == null ? "" : Errands.star(server, x.to()));
+
+        List<CityTalkPayload.Action> out = new ArrayList<>();
+        if (!foe) {
+            if (x != null) {
+                int price = price(server, town, x);
+                String no = x.lots() <= 0 ? "empty" : !EmpireRules.trades(r.stance()) ? "no_trade" : Cargo.shipOf(p).filter(s -> Cargo.fits(s, item(x), SpiceRules.LOT)).isEmpty() ? "no_room"
+                        : Money.balance(p) < price ? "no_money" : "";
+                out.add(button("buy", no.isEmpty() ? "buy" : no, no.isEmpty(), Money.text(price).getString(), SpiceRules.LOT));
+                out.add(button("bound", "bound", true));
+            }
+            out.add(button("news", "news", true));
+        }
+        out.add(button("demand", "demand", true, FleetRules.HELP_SECONDS));
+        return new Talk(c.getId(), look, Notify.text("voyage.fleet.merchant", e.name()), said, notes, out);
+    }
+
+    /** A button and what it does, or why it can't be pressed now. */
+    private static CityTalkPayload.Action button(String id, String hint, boolean on, Object... args) {
+        return new CityTalkPayload.Action(id, Notify.text("voyage.ship_hail.do." + id, args).getString(), Notify.text("voyage.ship_hail.hint." + hint, args).getString(), on);
+    }
+
+    private static net.minecraft.world.item.Item item(Errand x) {
+        return Empires.item(Spice.byId(x.spice()).orElseThrow());
+    }
+
+    /** A lot out of its hold costs what the post it was loaded at asks. */
+    private static int price(MinecraftServer server, Town town, Errand x) {
+        return SpiceRules.asks(Spice.byId(x.spice()).orElseThrow(), Empires.relation(server, town.id(), x.empire()).stance() == Stance.ALLIED);
+    }
+
+    // ---- what is done -----------------------------------------------------------------------------------------
+
+    static void act(ServerPlayer p, int ship, String act) {
+        Town town = Voyage.town(p).orElse(null);
+        if (town == null || !(p.serverLevel().getEntity(ship) instanceof CorsairEntity c) || !hails(c) || c.adrift() || c.distanceTo(p) > ErrandRules.HAIL * 1.5) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.ship_hail.gone");
+            return;
+        }
+        Errand x = Errands.of(c).orElse(null);
+        boolean foe = EmpireFleets.hostile(p.server, town.id(), c.empire());
+        switch (act) {
+            case "buy" -> { if (x != null && !foe) open(p, c, buy(p, town, c, x)); }
+            case "bound" -> {
+                if (x == null || foe) return;
+                Talks.tell(p.server, town.id(), x.to());
+                open(p, c, bound(p, town, x));
+            }
+            case "news" -> { if (!foe) open(p, c, news(p, c)); }
+            case "demand" -> demand(p, town, c, x);
+            default -> { }
+        }
+    }
+
+    @Nullable
+    private static Component buy(ServerPlayer p, Town town, CorsairEntity c, Errand x) {
+        ShipEntity hold = Cargo.shipOf(p).orElse(null);
+        int price = price(p.server, town, x);
+        if (x.lots() <= 0 || hold == null || !Cargo.fits(hold, item(x), SpiceRules.LOT) || !EmpireRules.trades(Empires.relation(p.server, town.id(), c.empire()).stance())
+                || !Money.pay(p, price, MoneyRules.SPICE_BOUGHT)) return null; // the button now says why
+        Cargo.put(hold, item(x), SpiceRules.LOT);
+        dev.primordia.neoforge.civ.rival.Markets.spice(p, item(x), 1, price);
+        Errands.sold(c, x, 1);
+        Standing.feel(p.server, town.id(), c.empire(), EmpireDeeds.TRADE_DONE, 1, p);
+        return Notify.text("voyage.ship_hail.sold", SpiceRules.LOT, Errands.spice(x), Money.text(price));
+    }
+
+    /** Where it is going, and what the load fetches there today. The star is on the town's map from now on. */
+    private static Component bound(ServerPlayer p, Town town, Errand x) {
+        Star here = Galaxies.at(p), to = Galaxies.galaxy(p.server).star(x.to()).orElse(here);
+        int pays = Empires.pays(p.server, town.id(), Galaxies.STAR + x.to(), Spice.byId(x.spice()).orElseThrow());
+        if (to == here) return Notify.text("voyage.ship_hail.bound_here", to.name(), Errands.spice(x), Money.text(pays));
+        return Notify.text(pays > 0 ? "voyage.ship_hail.bound" : "voyage.ship_hail.bound_unpaid", to.name(), Errands.spice(x), Money.text(pays));
+    }
+
+    /** One true thing, and another at the next asking. */
+    private static Component news(ServerPlayer p, CorsairEntity c) {
+        MinecraftServer server = p.server;
+        List<Component> all = new ArrayList<>();
+        for (ErrandBook.Short s : Errands.book(server).shorts())
+            if (s.on()) Spice.byId(s.spice()).ifPresent(q -> all.add(Notify.text("voyage.ship_hail.news.short", Errands.star(server, s.star()),
+                    Component.translatable(Empires.item(q).getDescriptionId()))));
+        for (var r : EmpireRealms.Data.get(server).raids)
+            if (Empires.get(r.raider()).isPresent() && Empires.get(r.victim()).isPresent())
+                all.add(Notify.text("voyage.ship_hail.news.raid", Empires.get(r.raider()).get().name(), Empires.get(r.victim()).get().name(), Errands.star(server, r.star())));
+        for (String other : EmpireRealms.realms(server).keySet())
+            if (!other.equals(c.empire()) && Empires.between(server, c.empire(), other) == Stance.WAR)
+                Empires.get(other).filter(e -> !e.core()).ifPresent(e -> all.add(Notify.text("voyage.ship_hail.news.war", e.name())));
+        for (Errand e : Errands.book(server).out())
+            if (e.empire().equals(c.empire()) && !Errands.of(c).filter(e::equals).isPresent())
+                all.add(Notify.text("voyage.ship_hail.news.load", Errands.spice(e), Errands.star(server, e.to())));
+        if (all.isEmpty()) return Notify.text("voyage.ship_hail.news.quiet");
+        return all.get(Math.floorMod(asked.get().merge(p.getUUID(), 1, Integer::sum), all.size()));
+    }
+
+    /**
+     * Its load, or else. It gives up half, and its strongbox, once it has struck: alone, its shield down and its hull under
+     * {@link dev.primordia.core.voyage.fight.ShipMind#STRIKE_UNDER}. Before that it refuses, and near home it calls for help.
+     */
+    private static void demand(ServerPlayer p, Town town, CorsairEntity c, @Nullable Errand x) {
+        if (c.struck()) {
+            if (!c.takeTerms(p)) return;
+            if (x != null) Errands.paid(p.server, x, town.id(), p);
+            else Errands.robbed(p.server, c.empire(), town.id(), p);
+            return;
+        }
+        boolean home = EmpireFleets.holder(p.server, c.level(), c.position(), town.id()).filter(c.empire()::equals).isPresent();
+        EmpireFleets.struck(c, p); // where nobody would come, it calls nobody
+        open(p, c, Notify.text(home ? "voyage.ship_hail.refuses" : "voyage.ship_hail.refuses_far", FleetRules.HELP_SECONDS));
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------
+
+    public static Talk forTestsTalk(ServerPlayer p, CorsairEntity c) {
+        return talk(p, Voyage.town(p).orElseThrow(), c, Empires.get(c.empire()).orElseThrow(), null);
+    }
+
+    public static void forTestsAct(ServerPlayer p, CorsairEntity c, String act) {
+        act(p, c.getId(), act);
+    }
+}
