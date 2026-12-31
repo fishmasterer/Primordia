@@ -172,8 +172,13 @@ public final class VehicleRules {
                 d.has(VehiclePart.BANNER_MAST), 0, c.heavy() ? HEAVY_BUILD_TICKS : LIGHT_BUILD_TICKS);
     }
 
-    /** Legs run at three-quarter speed everywhere. */
-    public static final double LEGS_FACTOR = 0.75;
+    /** Legs run at nine tenths of their speed everywhere: slower than wheels on a road, and faster off it. */
+    public static final double LEGS_FACTOR = 0.9;
+
+    /** The share of its speed a wheel keeps on rough ground whose own share is this. */
+    public static double offRoad(double rough) {
+        return VehicleTuning.OFF_ROAD + (1 - VehicleTuning.OFF_ROAD) * rough;
+    }
 
     /** The item slots in a vehicle's hold: its cargo, rounded up to whole rows of 9, at most a double chest. */
     public static int holdSlots(int cargo) {
@@ -185,8 +190,8 @@ public final class VehicleRules {
     public enum Ground { ROAD, ROUGH, OPEN_SEA, RIVER, AIR, /** Rails, under a vehicle with wheels for them. */ RAIL }
 
     /**
-     * The share of a design's speed it gets on this ground. Wheels: full on roads, half on rough ground. Legs: the
-     * same everywhere (already three-quarters). Land vehicles wade at a quarter; boats on land are beached (a tenth).
+     * The share of a design's speed it gets on this ground. Wheels: full on roads, most of it on rough ground. Legs: the
+     * same everywhere (already nine tenths). Land vehicles wade at a quarter; boats on land are beached (a tenth).
      * A boat's sea speed already holds the sail, so rivers use the plain speed instead (see {@link #speedOn}).
      */
     public static double groundFactor(VehicleDesign d, Ground g) {
@@ -195,7 +200,7 @@ public final class VehicleRules {
         if (sea) return g == Ground.OPEN_SEA || g == Ground.RIVER ? 1.0 : 0.1;
         if (g == Ground.OPEN_SEA || g == Ground.RIVER) return 0.25;
         if (d.has(VehiclePart.LEGS)) return 1.0;
-        return g == Ground.ROAD || g == Ground.RAIL ? 1.0 : 0.5;
+        return g == Ground.ROAD || g == Ground.RAIL ? 1.0 : offRoad(0.5);
     }
 
     /** Blocks a second on this ground. */

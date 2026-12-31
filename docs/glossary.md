@@ -109,7 +109,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Lead | A place a Nest's Scout tells you of at dawn; go there to follow it | quest, mission |
 | Seasoned | A creature with ten fed days in one Nest job: one more work pip there, for good | veteran (a tribe's word), mastery |
 | Work pips | One to three marks for how good a body is at a job | stars, skill level |
-| Auto | Nest residents without a pinned job share out what the Nest lacks; a tribe's or town's Auto sets head counts from its needs | |
+| Auto | Nest residents without a pinned job share out what the Nest lacks; a tribe's Auto sets head counts from its needs. A town has no Auto: its citizens find their own work from its buildings | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |
 | Home Nest | The one Nest you chose with Make Home (your first, until you choose); your other Nests stay a level below it | main base |
 | Camp | Your home Nest with the tribe's Totem standing on it; its residents are the tribe's members, and a new town's Hall goes beside it | village, base |

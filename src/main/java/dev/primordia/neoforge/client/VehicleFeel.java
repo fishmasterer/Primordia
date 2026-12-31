@@ -90,7 +90,9 @@ public final class VehicleFeel {
         Handling.Lie lie = v.lie(partial);
         double off = Math.toRadians(Mth.wrapDegrees(e.getYaw() - Mth.rotLerp(partial, v.yRotO, v.getYRot())));
         // Looking ahead its lean tips the horizon; looking out over its side, its nose does.
-        e.setRoll((float) (e.getRoll() + 0.6 * (lie.lean() * Math.cos(off) + lie.nose() * Math.sin(off))));
+        // On land the ground tips it all the time, and a horizon that swings with every block makes a driver sick.
+        double share = v.aloft() || v.isInWater() ? 0.6 : 0.25;
+        e.setRoll((float) (e.getRoll() + share * (lie.lean() * Math.cos(off) + lie.nose() * Math.sin(off))));
     }
 
     /** Tips a rider with the body, about where they sit: the seat itself has moved already. */
