@@ -14,13 +14,11 @@ import dev.primordia.core.planetgen.PlanetRoller;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
-import dev.primordia.core.voyage.headquarters.Livery;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.EmpireRealms;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.headquarters.Capital;
-import dev.primordia.neoforge.voyage.headquarters.CapitalBlocks;
 import dev.primordia.neoforge.voyage.headquarters.Stations;
 import dev.primordia.neoforge.voyage.people.Capitals;
 import dev.primordia.neoforge.voyage.people.EmpireCities;
@@ -29,35 +27,22 @@ import dev.primordia.neoforge.voyage.people.PlanetPeoples;
 import dev.primordia.neoforge.voyage.space.Deep;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
 
 /** Empires' headquarters in the world (docs/headquarters.md). */
 @GameTestHolder(Primordia.MODID)
@@ -69,35 +54,6 @@ public final class HeadquartersGameTests {
     private static Star star(MinecraftServer server, int which) {
         return EmpireRealms.realms(server).values().stream().map(r -> Galaxies.galaxy(server).star(r.home()).orElseThrow())
                 .filter(s -> Stations.forTestsDue(server, s)).skip(which).findFirst().orElseThrow();
-    }
-
-    /** Everything the capitals are drawn in is in the game with the states their plans name, and what a city's market sells is what it drops. */
-    @GameTest(template = "floor", batch = "headquarters_blocks", timeoutTicks = 1200)
-    public static void capitalsAreBuiltOfRealBlocks(GameTestHelper helper) {
-        HqModels.Dress dress = new HqModels.Dress("red", 7);
-        Set<String> wrong = new TreeSet<>(), seen = new HashSet<>();
-        for (HqKind kind : Livery.SETS.keySet()) HqModels.plan(kind, dress).blocks().forEach((x, y, z, b) -> {
-            if (!seen.add(b)) return;
-            try {
-                BlockState s = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), b, false).blockState();
-                BlockState round = s;
-                for (int i = 0; i < 4; i++) round = round.rotate(Rotation.CLOCKWISE_90);
-                if (round != s) wrong.add(b + " turned all the way round");
-            } catch (CommandSyntaxException e) {
-                wrong.add(b + ": " + e.getMessage());
-            }
-        });
-        helper.assertTrue(wrong.isEmpty(), "Not blocks: " + wrong);
-        for (HqKind kind : Livery.SETS.keySet()) {
-            List<Item> goods = CapitalBlocks.goods(kind);
-            helper.assertTrue(goods.size() == Livery.PIECES.size(), "All of " + kind + "'s blocks are for sale: " + goods);
-            for (Item i : goods) {
-                BlockState s = ((BlockItem) i).getBlock().defaultBlockState();
-                List<ItemStack> drops = Block.getDrops(s, helper.getLevel(), helper.absolutePos(BlockPos.ZERO), null, null, new ItemStack(Items.IRON_PICKAXE));
-                helper.assertTrue(drops.size() == 1 && drops.get(0).is(i), i + " drops itself, not " + drops);
-            }
-        }
-        helper.succeed();
     }
 
     /** Every block of every model is one the game has, in a state it has. */
