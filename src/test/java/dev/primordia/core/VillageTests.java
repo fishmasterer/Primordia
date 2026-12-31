@@ -1,5 +1,7 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.PledgeRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.RivalCityRules;
@@ -25,6 +27,7 @@ final class VillageTests {
         spots();
         food();
         days();
+        pledges();
     }
 
     private static void spots() {
@@ -45,6 +48,19 @@ final class VillageTests {
         check("and keeps away from camps, Halls and Totems", !VillageRules.fits(150, 0, 0, 0, none, List.of(new int[]{250, 0}), none, none)
                 && !VillageRules.fits(150, 0, 0, 0, none, none, List.of(new int[]{400, 0}), none) && !VillageRules.fits(150, 0, 0, 0, none, none, none, List.of(new int[]{540, 0}))
                 && VillageRules.fits(150, 0, 0, 0, none, List.of(new int[]{271, 0}), List.of(new int[]{407, 0}), List.of(new int[]{551, 0})));
+    }
+
+    private static void pledges() {
+        UUID town = new UUID(1, 1), other = new UUID(1, 2), a = new UUID(2, 1), b = new UUID(2, 2);
+        PledgeRules.State s = PledgeRules.State.NONE.change(a, town, PledgeRules.Pledge::sang).change(a, town, PledgeRules.Pledge::brought);
+        check("a song and a load don't win one", !s.of(a, town).won() && s.of(a, town).songs() == 1 && s.of(a, town).loads() == 1);
+        s = s.change(a, town, PledgeRules.Pledge::sang);
+        check("two songs do, for Influence", s.of(a, town).way().equals(java.util.Optional.of(Bar.SWAY)));
+        check("once", s.change(a, town, PledgeRules.Pledge::brought).equals(s) && s.change(a, town, PledgeRules.Pledge::beaten).equals(s));
+        s = s.change(b, town, PledgeRules.Pledge::beaten).change(a, other, PledgeRules.Pledge::brought).change(a, other, PledgeRules.Pledge::brought);
+        check("each town wins its own", s.won(town, List.of(a, b)).equals(java.util.Map.of(Bar.SWAY, 1, Bar.FORCE, 1)) && s.won(other, List.of(a, b)).equals(java.util.Map.of(Bar.TRADE, 1)));
+        check("a town or a tribe that is gone takes its own with it", s.without(town).pledges().size() == 1 && s.without(a).pledges().size() == 1);
+        check("they lack what they don't make", PledgeRules.lacks(List.of("a", "b"), "a").equals(java.util.Optional.of("b")) && PledgeRules.lacks(List.of("a"), "a").isEmpty());
     }
 
     private static RivalCity city() {
