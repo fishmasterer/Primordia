@@ -2,23 +2,21 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.mood.TownMood;
-import dev.primordia.core.civ.rival.CitySafety;
 import dev.primordia.core.civ.rival.CitySheet;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
-import dev.primordia.core.civ.sheet.Security;
 import dev.primordia.core.civ.sheet.SheetRow;
 import dev.primordia.core.civ.sheet.SheetRow.Cause;
 import dev.primordia.core.civ.sheet.SheetRow.Kind;
 import dev.primordia.core.civ.sheet.SheetRules;
 import dev.primordia.core.civ.vehicle.PreachRules;
-import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.SheetTags;
 import dev.primordia.neoforge.civ.SheetTags.Shown;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.TownSheets;
+import dev.primordia.neoforge.civ.war.Defences;
 import dev.primordia.neoforge.clock.WorldClock;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
@@ -76,7 +74,7 @@ public final class CitySheets {
         CitySheet sheet = CitySheet.of(c, today, Safety.of(server, c));
         String guards = "guards." + sheet.strength();
         return List.of(Shown.rough(Kind.PEOPLE, "size." + c.size().name().toLowerCase(java.util.Locale.ROOT)), Shown.rough(Kind.FOOD, "food." + sheet.food().replace(' ', '_')),
-                Shown.rough(Kind.LOYALTY, "band." + TownMood.band(sheet.order()).id()), Shown.rough(Kind.SECURITY, guards), Shown.rough(Kind.MILITIA, "unknown"));
+                Shown.rough(Kind.LOYALTY, "band." + TownMood.band(sheet.order()).id()), Shown.rough(Kind.DEFENDERS, guards));
     }
 
     /** What the sheet says a city's food does in a day, and why. */
@@ -90,7 +88,7 @@ public final class CitySheets {
         boolean besieged = dev.primordia.neoforge.civ.war.Sieges.shut(server, c.id()); // then nothing comes in
         double tribes = dev.primordia.neoforge.tribe.Villages.share(server, c.id());
         double market = Markets.fed(server, c);
-        RivalCityRules.Step step = still ? new RivalCityRules.Step(c, RivalCityRules.Action.IDLE) : RivalCityRules.day(c, today + 1, besieged, tribes, market, Safety.parts(server, c, 1).sum());
+        RivalCityRules.Step step = still ? new RivalCityRules.Step(c, RivalCityRules.Action.IDLE) : RivalCityRules.day(c, today + 1, besieged, tribes, market, Safety.parts(server, c, 1).sum(), RivalActs.mostLevel(server, c));
         RivalCity next = step.city();
         List<Shown> out = new ArrayList<>();
 
@@ -123,8 +121,7 @@ public final class CitySheets {
         out.add(new Shown(new SheetRow(Kind.FOOD, food, then - food, SheetRow.NOWHERE, stores), c.stock().cap(), "food.days",
                 (int) Math.min(99, food / Math.max(1, RivalCityRules.upkeep(c))), "", 0));
 
-        CitySafety.Parts safety = Safety.parts(server, c, 0);
-        double safe = safety.sum(), safer = Safety.parts(server, c, 1).sum(), mood = PreachRules.mood(c, today);
+        double mood = PreachRules.mood(c, today);
         if (s.holds()) {
             RivalCities.Keep k = RivalCities.keep(server, c, t, s, online);
             int change = k.after().holds() ? k.after().loyalty() - s.loyalty() : 0, sum = 0;
@@ -143,21 +140,7 @@ public final class CitySheets {
             out.add(new Shown(new SheetRow(r.kind(), r.value(), r.change(), SheetRow.NOWHERE, r.causes()), 100, "loyalty." + TownMood.band(mood).id(), 0, "city.mood", 0));
         }
 
-        int guards = c.guards(today), after = c.guards(today + 1), needed = Security.needed(c.citizens());
-        List<Cause> watch = new ArrayList<>();
-        watch.add(Cause.of("city.security.quiet", CitySafety.BARE));
-        watch.add(Cause.of("city.security.guards", safety.guards() - CitySafety.BARE, guards));
-        if (safety.robbed() < 0) watch.add(Cause.of("city.security.robbed", safety.robbed()));
-        if (safety.beaten() > 0) watch.add(Cause.of("city.security.beaten", safety.beaten()));
-        if (safety.tribes() < 0) watch.add(Cause.of("city.security.raided", safety.tribes()));
-        if (safety.siege() < 0) watch.add(Cause.of("city.security.siege", safety.siege()));
-        if (safety.market() < 0) watch.add(Cause.of("city.security.market", safety.market()));
-        out.add(new Shown(new SheetRow(Kind.SECURITY, safe, safer - safe, SheetRow.NOWHERE, watch), 100,
-                guards >= needed ? "city.safety." + CitySafety.band(safe) : "security.few", needed - guards, s.holds() ? "city.security.held" : "city.security", 0));
-
-        int militia = GuardRules.militia(guards);
-        out.add(new Shown(new SheetRow(Kind.MILITIA, militia, GuardRules.militia(after) - militia, SheetRow.NOWHERE, List.of(Cause.of("city.militia.guards", militia, guards))),
-                c.citizens(), "militia.arms", 0, "", 0));
+        Defences.city(server, c.id()).ifPresent(d -> out.add(new Shown(SheetRules.defenders(d), 0, "defenders.city", 0, s.holds() ? "" : "city.defenders", 0)));
         return out;
     }
 }

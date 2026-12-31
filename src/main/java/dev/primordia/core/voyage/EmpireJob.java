@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
+import java.util.function.Predicate;
 
 /**
  * A job an empire's envoy, or your own town, has open for your town. It is handed in where it was offered, and only
@@ -42,13 +43,13 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         CONTACT("contact", true),
         /** Find what the giver lost on the planet {@code target} (a dimension id) by its clues, and bring it back: Spore's relic fetch. */
         FETCH("fetch", true),
-        /** Raise a planet of theirs in two steps, as in Spore: its climate to {@code base}'s level, then life to hold it there ({@code need} 2). */
+        /** Raise a planet in two steps, as in Spore: its climate to {@code base}'s level, then life to hold it there ({@code need} 2). Theirs, or the town's own ({@link #raisesOwn}). */
         TERRAFORM("terraform", true),
         /** Cure the sickness on a planet ({@link Sickness}); it fails if the sickness does. */
         CURE("cure", true),
         /**
          * Fly beside one of their ships from their home star to the target star. {@code base} is the first day it may
-         * start, after one was lost.
+         * start, after one was lost. With "star#trip" for a target it is a freighter that is flying already ({@code errand.ErrandRules#target}).
          */
         ESCORT("escort", true),
         /** Carry one of their envoys from their home star to the target star (an address), in a free seat (parts-and-flight.md, passenger habs). */
@@ -74,7 +75,9 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         /** Two ships of the town at the target star (an address) beat {@code need} waves of Corsairs that come for them. */
         ARMADA("armada", true),
         /** Two ships of the town fly side by side past each of three stars. Target "first|second|third"; {@code base} holds which are done. */
-        SWEEP("sweep", true);
+        SWEEP("sweep", true),
+        /** One of their freighters is under attack at a star: beat the raiders. Target "star#trip" ({@code errand.ErrandRules#target}). */
+        DISTRESS("distress", true);
 
         public final String id;
         /** Whether it is offered: a kind can be written before what it asks for is in the game. */
@@ -169,8 +172,28 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         return new EmpireJob(kind, target, need, base, done, pay, standing, text, c, hop, left, chain);
     }
 
+    /**
+     * Whether it asks the town to raise a world of its own: a {@link Kind#TERRAFORM} to Sheltered or Settled. An empire's
+     * own worlds are always raised to Living.
+     */
+    public boolean raisesOwn() {
+        return kind == Kind.TERRAFORM && base > 0 && base < TerraRules.Stage.LIVING.ordinal();
+    }
+
     public boolean same(EmpireJob o) {
         return kind == o.kind && target.equals(o.target);
+    }
+
+    /**
+     * The next job to open: as below, but while no open job helps the town's goal, one that does if there is any. So of
+     * three open jobs one helps, unless the giver has none to ask.
+     */
+    public static Optional<EmpireJob> next(long seed, int serial, List<EmpireJob> choices, List<EmpireJob> open, Predicate<EmpireJob> helps) {
+        if (open.stream().noneMatch(helps)) {
+            Optional<EmpireJob> one = next(seed, serial, choices.stream().filter(helps).toList(), open);
+            if (one.isPresent()) return one;
+        }
+        return next(seed, serial, choices, open);
     }
 
     /**

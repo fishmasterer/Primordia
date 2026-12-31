@@ -13,3 +13,5 @@ Rules: `core/companion/PackTactics.java`. In the world: `neoforge/entity/Retreat
 - **Wildlife breaking away.** Spawner-made wildlife that drops below a quarter of its health breaks away from
   the fight and runs for eight seconds, once a minute at most: caught again, it fights on. Alphas, the young, a
   herd at its nest and grown members with their young close by never run.
+
+How a pack stalks and strikes with its owner is in `docs/companion-natures.md`.

@@ -1,0 +1,31 @@
+{
+    DataVersion: 1,
+    Clock: 26000L,
+    Next: 3L,
+    Out: [
+        {
+            Id: 2L,
+            Empire: "primordia:vashti",
+            From: 12,
+            To: 15,
+            Spice: "moonsalt",
+            Lots: 4,
+            Leaves: 24500L,
+            Trouble: 1b
+        }
+    ],
+    Landed: [
+        {
+            Star: 12,
+            At: 21000L
+        }
+    ],
+    Shorts: [
+        {
+            Star: 15,
+            Spice: "frostclove",
+            Since: 9000L,
+            On: 1b
+        }
+    ]
+}

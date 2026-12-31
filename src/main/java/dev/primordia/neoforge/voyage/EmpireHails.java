@@ -74,6 +74,10 @@ public final class EmpireHails {
             if (first == null) Notify.toast(p, "voyage.toast.contact", Notify.text("voyage.empire.contact_first", e.name()));
             Empires.tell(p.server, town, Notify.Tone.NEWS, "voyage.empire.contact", c.player(), e.name());
             post(online(p.server, town), DeedEvent.EMPIRE_MET, empireId);
+            if (!e.core()) FirstMeetings.how(p).ifPresent(won -> {
+                Standing.feel(p.server, town, empireId, won, 1, null);
+                VoyageMoments.greets(p, town, empireId, e, won);
+            });
         }
         deal(p, town, empireId, kind);
     }
@@ -151,7 +155,7 @@ public final class EmpireHails {
                 "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), Embassies.open(p), money).orElse(""),
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
                 "star", starRefusal(server, town, empireId, e, r, sale, money),
-                "ship", r.stance() != Stance.ALLIED ? "no_ally" : d.shipLost.getOrDefault(p.getUUID() + "|" + empireId, -1L) == WorldClock.day(server) ? "ship_tomorrow" : "",
+                "ship", r.stance() != Stance.ALLIED ? "no_ally" : StarInfluence.snubbed(server, town, empireId) ? "snubbed" : d.shipLost.getOrDefault(p.getUUID() + "|" + empireId, -1L) == WorldClock.day(server) ? "ship_tomorrow" : "",
                 "monolith", EmpireRules.monolithRefusal(e, r.stance(), money).orElse(""));
     }
 
@@ -247,6 +251,7 @@ public final class EmpireHails {
         EmpireRealms.give(server, star, town, how.equals("bought"));
         Empires.addNews(server, new EmpirePolitics.Event(EmpirePolitics.Kind.STAR_GIVEN, empireId, EmpireLand.TOWN + town, EmpireLand.STAR + star, WorldClock.day(server)));
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.hail.star_" + how, Empires.get(empireId).map(Empire::name).orElse("?"), Galaxies.galaxy(server).star(star).map(Star::name).orElse("?"));
+        if (!how.equals("ceded")) VoyageMoments.starWon(server, town, empireId, star, how);
     }
 
     /**
@@ -260,6 +265,7 @@ public final class EmpireHails {
         Optional<Integer> star = EmpireLand.border(Galaxies.galaxy(server), EmpireRealms.land(server), realm, List.of(at.address()));
         star.ifPresent(s -> {
             gain(server, town, empireId, s, "ceded");
+            VoyageMoments.ceded(server, town, empireId, List.of(s));
             Standing.feel(server, town, empireId, EmpireDeeds.TOOK_STAR);
         });
         return star.isPresent();
@@ -288,25 +294,13 @@ public final class EmpireHails {
                 Side a = Side.town(t.id()), b = Empire.side(x.getKey());
                 if (!Relations.ledger(server).known(a, b)) continue;
                 Relation r = Relations.get(server, a, b);
-                String key = Empires.key(t.id(), x.getKey());
                 // An embassy's day and fading memories are Standing.dawn's.
                 if (!on) continue;
-                if (r.stance() == Stance.ALLIED && r.stanceSince() > 0 && !d.starGifts.contains(key)
-                        && WorldClock.now(server) - r.stanceSince() >= EmpireRules.GIFT_STAR_DAYS / EmpireMinds.means(server, x.getKey()).quirk().allyGifts
-                        * dev.primordia.core.faction.RelationRules.STANCE_COOLDOWN_TICKS) { // a generous ally gives twice as soon
-                    List<Integer> near = new ArrayList<>(List.of(g.home().address()));
-                    EmpireRealms.townStars(server).forEach((star, town) -> { if (town.equals(t.id())) near.add(star); });
-                    // An ally keeps at least one star beside its home.
-                    if (EmpireLand.of(EmpireRealms.land(server), x.getKey()).size() > 2)
-                        EmpireLand.border(g, EmpireRealms.land(server), x.getValue(), near).ifPresent(s -> {
-                            d.starGifts.add(key);
-                            gain(server, t.id(), x.getKey(), s, "given");
-                            Talks.callTown(server, t.id(), x.getKey(), dev.primordia.core.voyage.talk.Calls.Kind.GIFT, g.star(s).map(Star::name).orElse(""), 0);
-                        });
-                }
+                if (r.stance() == Stance.ALLIED) StarInfluence.dawn(server, t.id(), x.getValue());
             }
         }
         // A town that is gone holds nothing.
+        dev.primordia.neoforge.voyage.people.PeopleStars.dawn(server);
         EmpireRealms.land(server).values().removeIf(h -> h.startsWith(EmpireLand.TOWN) && TownSavedData.get(server).get(UUID.fromString(h.substring(EmpireLand.TOWN.length()))).isEmpty());
         d.setDirty();
     }

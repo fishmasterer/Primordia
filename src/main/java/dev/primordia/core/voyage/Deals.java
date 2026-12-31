@@ -128,9 +128,9 @@ public final class Deals {
         /** Sold, and remembered as a good offer. */
         SOLD_GLADLY(true),
         SOLD(true),
-        /** Refused politely; the pact's bar goes back to empty. */
+        /** Refused politely; the pact's bar goes back to {@link StarBars#AFTER_REFUSAL}. */
         REFUSED(false),
-        /** Refused, remembered as a bad offer; the bar goes back to empty. */
+        /** Refused, remembered as a bad offer; the bar goes back as far. */
         INSULTED(false);
 
         public final boolean sold;

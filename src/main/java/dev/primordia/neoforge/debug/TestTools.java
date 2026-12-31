@@ -265,6 +265,8 @@ public final class TestTools {
                         .then(Commands.literal("works").executes(act((p, c) -> mark(p, StringArgumentType.getString(c, "system"), IntegerArgumentType.getInteger(c, "step"), false))))
                         .then(Commands.literal("broken").executes(act((p, c) -> mark(p, StringArgumentType.getString(c, "system"), IntegerArgumentType.getInteger(c, "step"), true)))))))
                 .then(Commands.literal("herd").executes(act((p, c) -> EarlyTests.herd(p))))
+                .then(Commands.literal("badges").executes(act((p, c) -> EarlyTests.badges(p, 0))))
+                .then(Commands.literal("finds").executes(act((p, c) -> EarlyTests.finds(p))))
                 .then(Commands.literal("egg").executes(act((p, c) -> EarlyTests.egg(p, false)))
                         .then(Commands.literal("lightning").executes(act((p, c) -> EarlyTests.egg(p, true)))))
                 .then(word("find", s -> EarlyTests.FINDS, EarlyTests::find))
@@ -533,6 +535,24 @@ public final class TestTools {
         }
         pack(p).stream().findFirst().ifPresent(c -> c.bond.add(25));
         return "A Nest beside you, a full party and creatures in your box. One of your party can grow a part";
+    }
+
+    /** A full party of different bodies that trust their owner enough to take their own places in a stalk. */
+    public static String stalk(ServerPlayer p) {
+        String nest = nest(p, 3);
+        if (nest.startsWith(SpaceTests.NO)) return nest;
+        ServerLevel level = p.serverLevel();
+        for (int i = 0; i < 24 && CreatureEntity.packSize(p) < CreatureEntity.packLimit(p); i++) {
+            CreatureEntity c = Primordia.CREATURE.get().create(level);
+            if (c == null) return SpaceTests.NO + "it could not be made";
+            c.setGenome(WildSpawns.designFor(level, p.blockPosition(), level.getRandom().nextLong()));
+            c.moveTo(p.getX() + 1.5, p.getY(), p.getZ() + 1.5, p.getYRot(), 0);
+            c.tame(p);
+            c.addTag(TAG);
+            level.addFreshEntity(c);
+        }
+        for (CreatureEntity c : pack(p)) c.bond.add(dev.primordia.core.companion.Bond.Tier.FAMILIAR.from);
+        return "A Nest beside you and a full party that trusts you";
     }
 
     /** One that has just come to trust a player whose party is full: it asks to come along. */

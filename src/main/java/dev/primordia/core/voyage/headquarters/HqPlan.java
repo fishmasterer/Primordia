@@ -5,10 +5,13 @@ import dev.primordia.core.civ.CityBuilder;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 /**
@@ -99,6 +102,16 @@ public record HqPlan(HqKind.Form form, CityBuilder.Plan blocks, List<Spot> spots
             return new Box(x0 - by, y0 - by, z0 - by, x1 + by, y1 + by, z1 + by);
         }
 
+        /** The same after so many quarter turns clockwise, seen from above. */
+        public Box turned(int turns) {
+            return switch (Math.floorMod(turns, 4)) {
+                case 1 -> new Box(-z1, y0, x0, -z0, y1, x1);
+                case 2 -> new Box(-x1, y0, -z1, -x0, y1, -z0);
+                case 3 -> new Box(z0, y0, -x1, z1, y1, -x0);
+                default -> this;
+            };
+        }
+
         public Box moved(int x, int y, int z) {
             return new Box(x0 + x, y0 + y, z0 + z, x1 + x, y1 + y, z1 + z);
         }
@@ -108,6 +121,8 @@ public record HqPlan(HqKind.Form form, CityBuilder.Plan blocks, List<Spot> spots
 
     /** The room a station keeps, whatever model stands there. Each keeps the room it was given when its place was chosen: making this larger gives those that stand no more. */
     public static final Box STATION = new Box(-108, -76, -96, 108, 92, 96);
+    /** The ground a city keeps, with its landing field to the south, and how deep and high it may be. */
+    public static final Box CITY = new Box(-88, -16, -88, 88, 96, 148);
 
     public Stream<Spot> all(Use use) {
         return spots.stream().filter(s -> s.use() == use);
@@ -128,6 +143,35 @@ public record HqPlan(HqKind.Form form, CityBuilder.Plan blocks, List<Spot> spots
         return false;
     }
 
+    /**
+     * The same plan after so many quarter turns clockwise about its middle block, seen from above.
+     *
+     * @param block turns one block's own state the same way
+     */
+    public HqPlan turned(int turns, UnaryOperator<String> block) {
+        int t = Math.floorMod(turns, 4);
+        if (t == 0) return this;
+        CityBuilder.Plan to = new CityBuilder.Plan(blocks.half);
+        Map<String, String> made = new HashMap<>();
+        blocks.forEach((x, y, z, b) -> to.set(t == 1 ? -z : t == 2 ? -x : z, y, t == 1 ? x : t == 2 ? -z : -x, made.computeIfAbsent(b, block)));
+        return new HqPlan(form, to, spots.stream().map(s -> new Spot(s.use(), t == 1 ? 1 - s.z() : t == 2 ? 1 - s.x() : s.z(), s.y(),
+                t == 1 ? s.x() : t == 2 ? 1 - s.z() : 1 - s.x(), (s.yaw() + 90 * t) % 360)).toList(),
+                places.stream().map(r -> new Room(r.place(), r.box().turned(t))).toList(), air.stream().map(b -> b.turned(t)).toList());
+    }
+
+    /** The blocks a plan stands on, as a box one high: what the land is made level for. */
+    public Box ground() {
+        int[] b = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        blocks.forEach((x, y, z, id) -> {
+            if (y != 0) return;
+            b[0] = Math.min(b[0], x);
+            b[1] = Math.min(b[1], z);
+            b[2] = Math.max(b[2], x);
+            b[3] = Math.max(b[3], z);
+        });
+        return new Box(b[0], 0, b[1], b[2], 0, b[3]);
+    }
+
     // ---- whether a model will do ------------------------------------------------------------------------------
 
     /** What is wrong with a model, a line each; empty when the rules can use it. */
@@ -143,8 +187,9 @@ public record HqPlan(HqKind.Form form, CityBuilder.Plan blocks, List<Spot> spots
         for (HqPlace p : HqPlace.values())
             if (p != HqPlace.SEAT && all(Use.KEEPER).filter(s -> placeAt(s.x(), s.y(), s.z()).orElse(null) == p).count() != 1) out.add("needs one KEEPER in " + p);
         if (all(Use.LEADER).anyMatch(s -> placeAt(s.x(), s.y(), s.z()).orElse(null) != HqPlace.SEAT)) out.add("the LEADER is not in SEAT");
-        if (form == HqKind.Form.STATION) blocks.forEach((x, y, z, b) -> {
-            if (!STATION.holds(x, y, z) && out.stream().noneMatch(s -> s.startsWith("reaches"))) out.add("reaches " + x + ", " + y + ", " + z + ", out of the room a station has");
+        Box room = form == HqKind.Form.STATION ? STATION : CITY;
+        blocks.forEach((x, y, z, b) -> {
+            if (!room.holds(x, y, z) && out.stream().noneMatch(s -> s.startsWith("reaches"))) out.add("reaches " + x + ", " + y + ", " + z + ", out of the room it has");
         });
         if (out.isEmpty()) walk(out);
         return out;
@@ -199,13 +244,15 @@ public record HqPlan(HqKind.Form form, CityBuilder.Plan blocks, List<Spot> spots
     /** Blocks one walks through, by the ends of their names. */
     private static final List<String> THIN = List.of("air", "carpet", "banner", "torch", "lantern", "_sign", "_door", "rail", "pressure_plate", "button", "flower", "vine", "light");
 
+    /** Whole blocks whose names end as those do. */
+    private static final List<String> WHOLE = List.of("sea_lantern", "froglight", "shroomlight");
+
     /** Whether nothing is in the way at a block: nothing there, or something thin. */
     private boolean open(int x, int y, int z) {
         String b = blocks.get(x, y, z);
         if (b == null) return true;
         String id = b.contains("[") ? b.substring(0, b.indexOf('[')) : b;
-        // These are whole blocks for all their names end like thin ones.
-        return !id.endsWith("sea_lantern") && !id.endsWith("froglight") && !id.endsWith("shroomlight") && THIN.stream().anyMatch(id::endsWith);
+        return THIN.stream().anyMatch(id::endsWith) && WHOLE.stream().noneMatch(id::endsWith);
     }
 
     private static int floor(double v) {

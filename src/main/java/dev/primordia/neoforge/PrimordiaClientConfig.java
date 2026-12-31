@@ -18,9 +18,14 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> MOMENTS_SEEN;
     public static final ModConfigSpec.BooleanValue INSTINCT_PROMPTS;
     public static final ModConfigSpec.BooleanValue SHIP_OUTLOOK;
+    /** Which empires' ships may call this pilot. */
+    public static final ModConfigSpec.EnumValue<dev.primordia.core.voyage.errand.ErrandRules.Radio> SHIP_RADIO;
     public static final ModConfigSpec.BooleanValue SHIP_LEANS;
     public static final ModConfigSpec.BooleanValue GLIDE_LEANS;
     public static final ModConfigSpec.BooleanValue SMOOTH_STEPS;
+    public static final ModConfigSpec.BooleanValue MOMENTUM;
+    public static final ModConfigSpec.BooleanValue SCRAMBLE;
+    public static final ModConfigSpec.BooleanValue POUNCE;
     public static final ModConfigSpec.EnumValue<ShipDoors> SHIP_DOORS;
     public static final ModConfigSpec.BooleanValue STEER_BY_LOOKING;
     public static final ModConfigSpec.BooleanValue THROTTLE_STAYS;
@@ -96,6 +101,8 @@ public final class PrimordiaClientConfig {
                 .define("instinctPrompts", true);
         SHIP_OUTLOOK = b.comment("Show the land and other ships outside the windows of a ship you are inside. Off, there is only sky and haze, and the server sends less.")
                 .define("shipOutlook", true);
+        SHIP_RADIO = b.comment("Which empires' ships may call you while you fly. ALL: any that passes. HELP: ships in trouble, and your allies'. MINE: only those of a job your town has open.")
+                .defineEnum("shipRadio", dev.primordia.core.voyage.errand.ErrandRules.Radio.ALL);
         SHIP_DOORS = b.comment("A ship's open door shows the land outside from its rooms, and its rooms from outside, and you walk through it.",
                 "AUTO: on, unless the graphics are Fabulous or a shader mod is loaded. SEE_THROUGH: on with any graphics but Fabulous, and further out to the side the door faces.",
                 "SIMPLE: off. Walking into the open door takes you through with the screen dark for a moment, and the server sends less.")
@@ -106,6 +113,12 @@ public final class PrimordiaClientConfig {
                 .define("glideLeans", true);
         SMOOTH_STEPS = b.comment("The view rises smoothly as you walk up steps, slabs and blocks. Off: it jumps up with each, as Minecraft's does.")
                 .define("smoothSteps", true);
+        MOMENTUM = b.comment("A heavy body gathers speed over its first strides, turns wide and takes a few steps to stop, and four legs gallop on a long straight sprint. Off: every body starts, turns and stops at once.")
+                .define("momentum", true);
+        SCRAMBLE = b.comment("Sprint or jump at a ledge up to two blocks high and your body scrambles over it. Off: it stops at the wall, as in Minecraft.")
+                .define("scramble", true);
+        POUNCE = b.comment("Sneak while you sprint to slide, and jump out of a slide or a crouch to pounce. Off: Sneak and Jump do only what they do in Minecraft.")
+                .define("pounce", true);
         STEER_BY_LOOKING = b.comment("A ship you fly turns to where you look. Off: only the side keys turn it, and your view turns with it.")
                 .define("steerByLooking", true);
         THROTTLE_STAYS = b.comment("A ship's throttle stays where you put it. Off: the ship goes while you hold forward and stops when you let go.")

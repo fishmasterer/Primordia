@@ -321,8 +321,8 @@ storage. So a ship can't lose, hurt or double one, and an old save has no notes 
 
 | Job | Skill it takes | Where | What it does with one, two and three pips |
 | --- | --- | --- | --- |
-| Engineer | Builder | Engine Board, else the Engine Console or the reactor | what is knocked out mends 1.5, 2 and 2.5 times as fast; a player at the engine station does better and takes its place |
-| Gunner | the better of Guard and Hunter | Gunner's Desk, else the Dashboard | with a pilot, no player at the guns and nothing marked, the turrets fire back at whoever is after the ship or its pilot, waiting 2, 1.5 and 1.25 times as long between volleys as a player's. It never fires first |
+| Engineer | Builder | Engine Board, else the Engine Console or the reactor | what is knocked out mends 1.5, 2 and 2.5 times as fast; a player at the engine station does better and takes its place. From two pips a shield also refills after 3 quiet seconds instead of 6 |
+| Gunner | the better of Guard and Hunter | Gunner's Desk, else the Dashboard | with a pilot, no player at the guns and nothing marked, the turrets fire back at whoever is after the ship or its pilot, waiting 2 and 1.5 times as long between volleys as a player's, and no longer than one with three pips. It never fires first |
 | Loader | Hauler | Ship Hold | 1, 2 and 4 stacks a second of what a player with the Hold right throws down within 6 blocks of the landed ship go into the hold |
 | Cook | Gatherer | Stove; needs a Galley | keeps 16 plain meals in the Larder from the hold, if its owner has the Hold right, and food eaten aboard fills 5, 10 and 15% more |
 | Lookout | Scout | Chart Table, else the Dashboard | the scanner reads 1.15, 1.3 and 1.5 times as far, and a hostile ship within 96, 128 and 160 blocks is called out once |
@@ -482,7 +482,7 @@ The rooms are a world apart, but it should not show (step 5b; how a ship's fligh
 `RideClient` on the client and `RideRules`, pure, for the numbers). All of it is what a client draws and plays: no rule on this
 page depends on it, and nothing of it is saved.
 
-- **Doors**: the bay door, the hatch, the helm and the console go dark over 6 ticks, take you through and clear again, with the
+- **Doors**: a shut bay door or hatch, the helm and the console go dark over 6 ticks, take you through and clear again, with the
   sound of a door. The game's loading screen never shows on the way in or out (`RideClient.Dark` stands in its place, and is
   black for as long as the rooms take to arrive). A door that is shut says so and stays light.
 - You go on looking the way you did: into the ship as you came to its door, and away from it as you step out before it. From a
@@ -539,10 +539,28 @@ page depends on it, and nothing of it is saved.
   someone its owner lets fly it.
 - Each pilot must be allowed aboard the other's ship, and whoever uses the hatch aboard the one they go to. There is no
   boarding by force between players' ships: only an adrift AI ship is ever boarded (below).
-- Neither ship moves, warps, hops or is refitted while docked. A tube is drawn between the collars, for looks: you cross by
-  the hatch inside.
+- **They are joined.** The ship that asked is drawn in over 1 to 4 seconds, turning as it comes, until the two collars face
+  each other as near as both hulls allow (`core/voyage/DockRules`, checked for every pair of starter hulls: at most a block apart),
+  and a short sleeve closes the rest. A ship that others dock to with nobody at its helm is the one that stays. On the
+  ground, or with land in the way, they stay where they are and the sleeve is as long as it has to be. A docked ship is moved by the
+  server alone, so its pilot's client follows it in.
+- **You walk across.** Once they are joined the two hatches are one open doorway, 2 wide and 2.6 high, seen and walked through
+  like an open bay door (above). Whoever may not go over sees a shut hatch and is sent nothing of the other ship. Using the hatch still
+  takes you over too, and with `shipDoors = SIMPLE` the hatch stays shut and walking into it goes dark for a moment.
+- **Why a doorway and not one room.** Every ship's rooms already stand in one world, each in a plot that is saved with what its
+  owner built, so two ships' rooms can't be set side by side without moving somebody's blocks. A doorway leaves both where
+  they are, keeps each plot's own rules (a prize's is hostile, a player's never), and is the same for a berth in another world.
+- Neither ship moves, warps, hops or is refitted while docked.
 - Either pilot undocks with the same key. It also happens by itself when one ship is gone, in the dry dock or farther off.
 - Nothing of it is saved. After a restart the ships are apart, and a guest leaves the ship they are in by its bay door.
+- **Berths.** `Docking.dockAt(player, berth)` docks the ship a player flies at a `Docking.Berth`: a doorway in a station's
+  wall, in any world, that faces the ship. It gives back why not, as a message, or nothing. The ship is drawn in the same way,
+  and its hatch opens onto the berth's floor. The berth says who may dock and come in. One ship a berth, and nothing is saved.
+- **How it is made.** `Doorways.Pass` is any open way that isn't a landed ship's bay door: two frames, the world on the
+  other side, what stands open on each, and the step that takes someone over with its own bookkeeping (`Docking.pass`,
+  `Boarding.pass`). It is worked out anew every tick from the same rules as using the hatch, so it shuts the tick they stop
+  holding. Between two ships' rooms the world stays the same, so the client puts the player over as the server says so
+  (`DoorView.arrive`), with the blocks it has already seen.
 
 ![Two ships docked](ship-docked.png)
 
@@ -572,8 +590,11 @@ ships never take (`BoardRules.FIRST_PLOT`). The rest of the claiming team goes i
   the ship mends and gets away, and that team can't board it again. Its plot is cleared a minute later, and at once when
   the server stops. At most 4 boardings are on at once (server option `boardings`); another prize's hatch is sealed.
 - **By collar.** A pilot whose ship has a docking collar holds within 10 blocks of an adrift prize, at under a fifth of its
-  speed, for 4 seconds: the collar joins the prize's door (AI ships have no collar of their own). Its crew cross by their own
-  hatch and come back the same way. If the ship goes, the collar breaks and those aboard leave by the prize's door.
+  speed, for 4 seconds: the ship is drawn in as in docking and its collar joins the prize's hatch, or its bay door if it has
+  none (AI ships have no collar of their own). Its crew walk across through the open hatch and back the same way, and only
+  the team that opened the prize sees it open. The ship holds still until its pilot presses the dock key: then everyone aboard the prize is
+  put back in it first, and the same key joins it again. While it is joined the prize may stand empty for 60 seconds, not 10. If the ship is lost
+  or torn away, the collar breaks and those aboard leave by the prize's door.
 - As the server starts, any boarding plot a stop it didn't live through left drawn is cleared, so no walkable prize outlasts
   its boarding.
 - Step 1 has no crew: the rooms are empty. Crew, the captain and taking the ship come in the next steps.

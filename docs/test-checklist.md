@@ -18,6 +18,36 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Food too big, eggs and ice
+
+Things in the Tide Pool that have to be opened.
+
+**Set it up:** A Spawnling in a pool, with a lump of food, eggs and ice in the water ahead. Only before you have a tribe.
+
+- [ ] Bite the red or green lump with a click.
+  - **Should happen:** A line says it is too big for you, and it is pushed away.
+- [ ] Sprint and swim into the lump, mouth first.
+  - **Should happen:** Bits come off. After three times it falls apart, and you can eat the bits.
+- [ ] Stay within 3 blocks of the eggs for 20 seconds.
+  - **Should happen:** They hatch into two small swimmers that hurt nobody.
+- [ ] Swim against the ice and stay there for 9 seconds.
+  - **Should happen:** It gets smaller, then breaks. There is food in it, and sometimes a part.
+
+### Dances, clips and postcards
+
+See your creature dance, and send a picture of it.
+
+**Set it up:** A Nest beside you, every part unlocked and 8 paper.
+
+- [ ] Open the editor, then Test, and press Dance.
+  - **Should happen:** Your creature dances to a tune. Try the other tunes, and three of them.
+- [ ] Press Young.
+  - **Should happen:** It is as small as when it hatches, and still dances.
+- [ ] Go back to Build and open Picture. Choose the dancing pose and press Clip.
+  - **Should happen:** It turns about once. A GIF of that is in your screenshots folder.
+- [ ] Press Postcard, then leave the editor.
+  - **Should happen:** One paper is gone and you have a map with the picture on it. It hangs in an item frame.
+
 ### Companions keep up
 
 Companions that follow you find you again after a sea, a glide or a death.
@@ -30,6 +60,21 @@ Companions that follow you find you again after a sea, a glide or a death.
   - **Should happen:** None shows up in a treetop on the way. About 2 seconds after you land they are beside you, unhurt.
 - [ ] Leave a following companion far away, die and respawn.
   - **Should happen:** It comes to you within a few seconds. One told to stay doesn't.
+
+### Stalk with your companions
+
+Companions read your stalk, wait for your strike and each has a nature that fits its body.
+
+**Set it up:** A level 3 Nest and a full party that trusts you.
+
+- [ ] Find a wild herd. Crouch and look at it for a second, within 24 blocks.
+  - **Should happen:** They stop following and drop low. Those that trust you creep round to their own places. No message shows.
+- [ ] Keep low for a minute, then hit one of the herd.
+  - **Should happen:** Nobody goes in before you. The herd runs as one and turns from any of yours in its way.
+- [ ] Stalk again, then stand up for 2 seconds. Stalk once more and use the Bone Whistle.
+  - **Should happen:** Both times they get up and come back, or do what the whistle said.
+- [ ] Walk about with companions of different builds.
+  - **Should happen:** Big slow ones trail you, quick hunters run ahead, small slow ones stop to look, small quick ones keep close.
 
 ### Your creatures' box
 
@@ -79,6 +124,66 @@ In its second third, fire or cold round an egg shapes the hatchling's build.
   - **Should happen:** It says the cold slows it down, with more minutes left. The hatchling is bulkier.
 - [ ] Hurry a third egg once, then put both the campfire and the snow by it.
   - **Should happen:** It says that fire and cold cancel out.
+
+### Eggs and work
+
+In its last third, the work an egg hears gives the hatchling a head start in a Nest job.
+
+**Set it up:** Three eggs, a bell, a chest and wool.
+
+- [ ] Set an egg down and press Hurry the egg twice. Put the bell close by and ring it every two seconds, ten times.
+  - **Should happen:** A note rises from the egg each time it counts.
+- [ ] Use the egg with an empty hand.
+  - **Should happen:** It says it hears enough to become a Guard.
+- [ ] Press Hurry the egg.
+  - **Should happen:** It hatches, and a message says it has 5 of the 10 days that make it Seasoned.
+- [ ] With a second egg, open and close the chest as often as you ring the bell.
+  - **Should happen:** It says it hears too many kinds of work to choose one.
+- [ ] With a third, put wool between it and the bell, then ring.
+  - **Should happen:** No notes rise.
+
+### Eggs, redstone and family
+
+A comparator reads an egg's thirds, and a part taken two generations in a row stays in the family.
+
+**Set it up:** Three eggs that had a furry parent, snow, a comparator and lamps.
+
+- [ ] Hold an egg and read its tooltip.
+  - **Should happen:** It says a parent took fur as an egg, and that it stays in the family if taken again.
+- [ ] Set it down with four snow blocks round it. Put a comparator beside it, pointing away, and a line of redstone and lamps behind.
+  - **Should happen:** The redstone reaches 5 blocks.
+- [ ] Press Hurry the egg, twice.
+  - **Should happen:** At each crack the redstone reaches further: 10 blocks, then 15.
+- [ ] Press Hurry the egg again.
+  - **Should happen:** It hatches with fur, and a message says that it can pass it on.
+
+### Badges before Space
+
+Your first stages have badges of their own.
+
+**Set it up:** A grown creature that is one short of three badges.
+
+- [ ] Open your Journal, then Badges under Story.
+  - **Should happen:** Each badge shows how far you are, how it is earned and what its three tiers pay.
+- [ ] Press Earn three.
+  - **Should happen:** One message says three badge tiers were earned, and your DNA goes up.
+- [ ] Open Badges again.
+  - **Should happen:** Small hunter, Bone digger and Nest guard have one more tier.
+
+### Level camp
+
+Kin fill the holes and cut the bumps of their camp, and the ground under its huts.
+
+**Set it up:** Your camp as one from before this, with bumps and holes round its Totem. Best on a hillside.
+
+- [ ] Use the Totem. Pick Level the camp, then Level it.
+  - **Should happen:** A message says they start. Not now leaves the camp as it is, and you can still pick it later.
+- [ ] Put a few blocks of your own on a bump, then watch the Totem.
+  - **Should happen:** Kin with nothing to do walk to the bumps and holes, dig and fill. The ground under your blocks stays.
+- [ ] Wait for the message that the camp is level, then dig a hole.
+  - **Should happen:** They leave your hole alone.
+- [ ] Place a hut on a slope and press Finish builds.
+  - **Should happen:** They fill the gaps under it, then even out the ground round it.
 
 ### Soldiers eat in place of pay
 
@@ -1467,6 +1572,8 @@ The ground is checked before a Town Hall goes down.
 
 - [ ] Place the Town Hall right beside your Totem, on flat ground, and use it.
   - **Should happen:** You can name your town and found it. No warning.
+- [ ] Name it and press Found. Watch, then wait for the cards.
+  - **Should happen:** A flame leaps from the Totem to the Hall and your kin cheer. Then a card says what came with you.
 - [ ] Or try it with a hill or water close by.
   - **Should happen:** It warns you how many plots are level and dry. Placing it again builds there anyway.
 - [ ] Wait a few minutes near the Hall.

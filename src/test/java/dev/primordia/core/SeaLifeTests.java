@@ -7,6 +7,7 @@ import dev.primordia.core.progress.Diet;
 import dev.primordia.core.wild.Reefs;
 import dev.primordia.core.tidepool.FeedingSpots;
 import dev.primordia.core.tidepool.MicroSwimmers;
+import dev.primordia.core.tidepool.PoolFinds;
 import dev.primordia.core.tidepool.PoolLife;
 import dev.primordia.core.tidepool.PoolLight;
 import dev.primordia.core.tidepool.OpenSea;
@@ -57,11 +58,47 @@ public final class SeaLifeTests {
         theSameWaterFromBothSides();
         everySeaHasReefs();
         aReefIsSolidAndOpen();
+        whatIsOpenedInThePool();
         System.out.println("Sea life tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
 
     /** Past the Tide Pool: whole daylight near the top, less the deeper, and a swimmer always sees something. */
+    static void whatIsOpenedInThePool() {
+        var plain = MicroSwimmers.design(Kind.GRAZER, new Random(1));
+        var fangs = MicroSwimmers.design(Kind.HUNTER, new Random(1));
+        var LUMP = PoolFinds.Find.LUMP; var EGGS = PoolFinds.Find.EGGS; var ICE = PoolFinds.Find.ICE;
+        check("a lump is too big for a hatchling", PoolFinds.bite(LUMP, 0, false, plain) == 0 && PoolFinds.bite(LUMP, 1, false, plain) == 0);
+        check("unless it charges or has fangs", PoolFinds.bite(LUMP, 0, true, plain) == 1 && PoolFinds.bite(LUMP, 0, false, fangs) == 1 && PoolFinds.bite(LUMP, 0, true, fangs) == 2);
+        check("and not from step 2", PoolFinds.bite(LUMP, 2, false, plain) == 1);
+        check("ice takes a charge, and size or fangs", PoolFinds.bite(ICE, 4, false, fangs) == 0 && PoolFinds.bite(ICE, 3, true, plain) == 0 && PoolFinds.bite(ICE, 4, true, plain) == 3 && PoolFinds.bite(ICE, 1, true, fangs) == 3);
+        check("anybody can eat eggs", PoolFinds.bite(EGGS, 1, false, plain) == 1);
+        check("a hatchling finds lumps only, and ice is for cold water", PoolFinds.at(0, true).equals(List.of(LUMP)) && PoolFinds.at(4, false).equals(List.of(LUMP, EGGS)) && PoolFinds.at(1, true).size() == 3);
+        check("two zaps melt it", 2 * PoolFinds.ZAP_MELT >= ICE.tough && PoolFinds.ZAP_MELT < ICE.tough);
+        Random rng = new Random(7);
+        Set<Kind> eggs = new java.util.HashSet<>(), ice = new java.util.HashSet<>();
+        boolean calm = true, wears = true, known = true;
+        for (int i = 0; i < 400; i++) {
+            int step = i % 5;
+            Kind e = PoolFinds.eggsOf(step, rng), f = PoolFinds.frozen(step, rng);
+            eggs.add(e);
+            ice.add(f);
+            calm &= !e.mind().attacksSpawnlings();
+            known &= f.fromStep <= step + 1 && e.fromStep <= step;
+            for (Kind k : List.of(e, f)) {
+                boolean any = false;
+                for (int n = 0; n < 12 && !any; n++) any = dev.primordia.core.tidepool.SwimParts.dropFrom(MicroSwimmers.design(k, rng), Set.of(), 0, 0).isPresent();
+                wears &= any;
+            }
+        }
+        check("eggs are of kinds that hurt nobody", calm && eggs.size() == 3);
+        check("what is in them, and in the ice, has a part to find: " + ice, wears && ice.size() >= 6);
+        check("and is of this water", known);
+        // Two minutes apart at least, so it is a third at most of what is eaten meanwhile, at 45 growth a minute and more.
+        int most = Math.max(LUMP.tough * PoolFinds.CRACK_BITS + PoolFinds.BROKEN_BITS, Math.max(EGGS.tough * PoolFinds.EGG_BITS, PoolFinds.ICE_BITS)) * dev.primordia.core.tidepool.TidePoolRules.PLANT_GROWTH;
+        check("it changes the pace little: " + most, most <= 0.35 * 45 * PoolFinds.WAIT_TICKS / 1200.0);
+    }
+
     static void theOpenSeaDeepensAndStaysClear() {
         check("daylight is whole near the surface", OpenSea.daylight(0) == 1 && OpenSea.daylight(10) == 1);
         boolean falls = true;

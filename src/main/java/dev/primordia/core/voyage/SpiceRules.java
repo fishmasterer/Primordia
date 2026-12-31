@@ -35,13 +35,15 @@ public final class SpiceRules {
     /** What an allied empire's posts pay on top. */
     public static final double ALLIED = 1.25;
     /** Each lot sold lowers a post's price for that spice by this share, down to the floor. */
-    public static final double GLUT_STEP = 0.1, GLUT_FLOOR = 0.4;
+    public static final double GLUT_STEP = 0.04, GLUT_FLOOR = 0.4;
     /** The most glut a post remembers: the floor is reached here. */
-    public static final int GLUT_MAX = 6;
+    public static final int GLUT_MAX = 15;
     /** Lots of its own spice a post sells a town each day. */
     public static final int STOCK_PER_DAY = 4;
     /** Spice a colony gathers by hand each dawn, and the most its store holds; each Works makes room for as much again. */
     public static final int GATHERED = 2, STORE = 16;
+    /** Spice a new colony has in its store: a lot to sell the day after it is founded. */
+    public static final int FIRST = LOT;
     /** What a post pays for spice a colony's route brings, as a share of the day's price. */
     public static final double BY_ROUTE = 0.7;
     /** DNA for the first sale of each spice. Later sales pay money only. */
@@ -89,9 +91,9 @@ public final class SpiceRules {
         return Math.min(GLUT_MAX, Math.max(0, glut) + Math.max(0, lots));
     }
 
-    /** A glut clears by a third each dawn. */
+    /** Half a glut clears each dawn. */
     public static int glutNextDay(int glut) {
-        return Math.max(0, glut) * 2 / 3;
+        return Math.max(0, glut) / 2;
     }
 
     public static int glutAfterDays(int glut, long days) {

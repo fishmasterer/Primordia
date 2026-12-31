@@ -45,7 +45,7 @@ public final class RingLight {
     public static void told(RingPayload m) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || m.light() < 0 || m.light() >= LightRing.Light.values().length) return;
-        run(mc.level, new LightRing(m.x(), m.y(), m.z(), m.far(), LightRing.LEADS, m.seconds()), LightRing.Light.values()[m.light()], m.trail());
+        run(mc.level, new LightRing(m.x(), m.y(), m.z(), m.far(), LightRing.LEADS, m.seconds(), LightRing.Light.values()[m.light()].inward()), LightRing.Light.values()[m.light()], m.trail());
     }
 
     /** Starts one round a player who keeps the controls. Its sound begins now, and it sets out {@link LightRing#LEADS} later. */
@@ -61,6 +61,8 @@ public final class RingLight {
             case INFLUENCE -> PrimordiaSounds.CITY_RING_INFLUENCE.get();
             case TRADE -> PrimordiaSounds.CITY_RING_TRADE.get();
             case GOLD -> null;
+            case LIFE -> PrimordiaSounds.VOYAGE_LIFE_FRONT.get();
+            case GLOAM -> PrimordiaSounds.VOYAGE_RING_DARK.get();
         };
         if (s != null) flat(s, volume, 1);
     }
@@ -103,7 +105,8 @@ public final class RingLight {
             z[i] = Math.sin(a);
             top[i] = top(level, ring, ring.x() + x[i] * r, ring.z() + z[i] * r);
         }
-        double wide = Math.min(WIDE, r * 0.5), y = ring.y() - cam.y + 0.06;
+        // What it has passed lies inside it, or outside one that closes in.
+        double wide = Math.min(WIDE, r * 0.5), back = ring.inward() ? -1 : 1, y = ring.y() - cam.y + 0.06;
         for (int i = 0; i < n; i++) {
             int j = (i + 1) % n;
             double shimmer = 0.82 + 0.18 * Math.sin(i * 1.7 + t * 9), high = HIGH * (0.75 + 0.25 * Math.sin(i * 0.9 - t * 5));
@@ -114,18 +117,18 @@ public final class RingLight {
             // The line on whatever is on top there, unless the next step is a drop.
             if (Math.abs(top[i] - top[j]) > 1.1) continue;
             double ya = top[i] - cam.y + 0.07, yb = top[j] - cam.y + 0.07;
-            GrantLight.strip(ring, cam, x[i], z[i], x[j], z[j], r - wide, r, ya, yb, light.mid, 0, light.hot, 0.85 * k * shimmer);
-            GrantLight.strip(ring, cam, x[i], z[i], x[j], z[j], r, r + wide * 0.3, ya, yb, light.hot, 0.85 * k * shimmer, light.mid, 0);
-            if (trail >= 0) GrantLight.strip(ring, cam, x[i], z[i], x[j], z[j], Math.max(0, r - wide * 3.5), r - wide * 0.4, ya, yb, trail, 0, trail, 0.42 * k);
+            GrantLight.strip(ring, cam, x[i], z[i], x[j], z[j], r - wide * back, r, ya, yb, light.mid, 0, light.hot, 0.85 * k * shimmer);
+            GrantLight.strip(ring, cam, x[i], z[i], x[j], z[j], r, r + wide * 0.3 * back, ya, yb, light.hot, 0.85 * k * shimmer, light.mid, 0);
+            if (trail >= 0) GrantLight.strip(ring, cam, x[i], z[i], x[j], z[j], Math.max(0, r - wide * 3.5 * back), r - wide * 0.4 * back, ya, yb, trail, 0, trail, 0.42 * k);
         }
         for (int i = 0; i < n / 3; i++) { // sparks the front throws up
-            double u = (t * 0.9 + i * 0.377) % 1, a = i * 2.39996, d = r - u * 2.2;
+            double u = (t * 0.9 + i * 0.377) % 1, a = i * 2.39996, d = r - u * 2.2 * back;
             GrantLight.spark(new Vec3(ring.x() - cam.x + Math.cos(a) * d, y + 0.4 + u * 4.5, ring.z() - cam.z + Math.sin(a) * d), 0.16, light.hot, light.mid, k * Math.sin(Math.PI * u));
         }
     }
 
     /** What one looks down on there, within reach of the ring's own ground. */
-    private static double top(ClientLevel level, LightRing ring, double x, double z) {
+    static double top(ClientLevel level, LightRing ring, double x, double z) {
         int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
         return Ease.clamp((h - ring.y() + 24) / 64) * 64 - 24 + ring.y();
     }

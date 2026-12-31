@@ -216,6 +216,7 @@ public final class CivTests {
                 case "hauling" -> hauling(p);
                 case "farm_vehicles" -> farmVehicles(p);
                 case "road_vehicles" -> roadVehicles(p);
+                case "stalk" -> dev.primordia.neoforge.debug.TestTools.stalk(p);
                 case "box" -> dev.primordia.neoforge.debug.TestTools.box(p);
                 case "elements", "keeping_up" -> dev.primordia.neoforge.debug.TestTools.elements(p);
                 default -> null;
@@ -1138,6 +1139,11 @@ public final class CivTests {
 
     /** The seat of the nearest civilization of more than one city that is still all its own, and another city of it. */
     private static List<RivalCity> pair(MinecraftServer server, Town t) {
+        return pair(server, t, two -> true);
+    }
+
+    /** The nearest such pair that will do. */
+    private static List<RivalCity> pair(MinecraftServer server, Town t, java.util.function.Predicate<List<RivalCity>> will) {
         RivalCityData data = RivalCityData.get(server);
         // The world groups new cities every 10 seconds; right after a town is set up that may not have happened yet.
         Civilizations.ensure(server, RivalCities.ensureRing(server, t).stream().map(data::get).flatMap(Optional::stream).toList());
@@ -1146,7 +1152,7 @@ public final class CivTests {
             List<UUID> all = Civilizations.of(server, c.id()).map(dev.primordia.core.civ.rival.Civilization::cities).orElse(List.of());
             Optional<RivalCity> seat = data.get(Civilizations.seat(server, c.id()));
             Optional<RivalCity> other = all.stream().filter(id -> !Civilizations.isSeat(server, id)).map(data::get).flatMap(Optional::stream).findFirst();
-            if (seat.isPresent() && other.isPresent()) return List.of(seat.get(), other.get());
+            if (seat.isPresent() && other.isPresent() && will.test(List.of(seat.get(), other.get()))) return List.of(seat.get(), other.get());
         }
     }
 
@@ -1527,10 +1533,11 @@ public final class CivTests {
         Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
         byDay(server);
         // Robbers live by a road between two cities that stand in the world.
-        for (RivalCity c : pair(server, t)) {
+        // Which cities those are is chance: where one finds no ground to stand on, the next two are tried.
+        pair(server, t, two -> two.stream().allMatch(c -> {
             meet(server, t, c);
-            if (built(server, t, c, CitySize.TOWN).isEmpty()) throw new Refused(c.name() + " found no ground to stand on. Try Start as a new player");
-        }
+            return built(server, t, c, CitySize.TOWN).isPresent();
+        }));
         toHall(p, t);
         dev.primordia.neoforge.civ.war.Garrisons.forTestsParty(p, t, 16);
         ServerLevel level = Towns.levelOf(server, t);

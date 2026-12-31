@@ -595,12 +595,7 @@ public final class PlanetLife {
 
     /** The tops of the forge's eight pillars, where its fire burns once it is rekindled. */
     static List<BlockPos> forgeCaps(BlockPos at) {
-        List<BlockPos> out = new ArrayList<>();
-        for (int i = 0; i < 8; i++) {
-            double a = Math.PI * 2 * i / 8;
-            out.add(at.offset((int) Math.round(Math.cos(a) * 9), i % 2 == 0 ? 9 : 6, (int) Math.round(Math.sin(a) * 9)));
-        }
-        return out;
+        return dev.primordia.core.moment.KilnBeats.CAPS.stream().map(c -> at.offset(c[0], c[1], c[2])).toList();
     }
 
     /** Whether this planet's apex will watch a player's displays: they have surveyed every species it rules. */
@@ -646,11 +641,13 @@ public final class PlanetLife {
             Notify.event(p, "voyage", "voyage.life.living", planet.name());
         var refusal = SurveyRules.waymarkRefusal(tools(p), d.firsts(p.getUUID(), id), planet.life().hasApex());
         if (refusal.isPresent() && refusal.get() == SurveyRules.WaymarkRefusal.TAKEN && planet.ring() == 0) {
-            // Lit once before, and in another town since: the hearth is lit for this one too, past the same guard. The rewards are paid once.
-            if (Voyage.town(p).isPresent() && !kilnLit(p)) {
+            // Lit once before, and in another town since, or before the Kiln gave anyone the Kindling: the hearth is lit for
+            // this team too, past the same guard. The rewards are paid once.
+            if (!kilnLit(p) || !Kiln.kindled(p)) {
                 if (barred(p, id)) return;
                 Kiln.relit(p);
                 tellLit(p, false);
+                VoyageMoments.kilnLit(p, pos, true, false);
             }
             Kiln.speak(p); // the forge speaks again to anyone who lit it
             return;
@@ -728,29 +725,32 @@ public final class PlanetLife {
 
     /**
      * Rekindling: the Keeper dealt with, a player lays a hand on the hearth. The forge's eight fires light and stay
-     * lit, the town is let past the Gloam from then on (everyone is told of the first lighting), and the player gets Voyage's rewards once: the Starseed, a Kiln Fire to
-     * carry home, and the Kindler mark on their Lineage.
+     * lit, the town is let past the Gloam from then on (everyone is told of the first lighting), and the player gets the Kiln's rewards once: the Starseed, a Kiln Fire to
+     * carry home, and the Kindler mark on their Lineage. The stage is finished later, with what the Kiln gives ({@link Kiln#finish}).
      */
     static void rekindle(ServerPlayer p, ServerLevel level, BlockPos pos, String id, Planet planet) {
-        boolean firstEver = !kilnBurns(p.server), forTown = !kilnLit(p);
+        boolean firstEver = !kilnBurns(p.server), forTown = !kilnLit(p) || !Kiln.kindled(p);
         Voyage.Data d = Voyage.Data.get(p.server);
         boolean calmed = d.firsts(p.getUUID(), id).contains(SurveyRules.APEX_CALMED);
         first(p, id, planet, SurveyRules.WAYMARK);
         for (BlockPos cap : forgeCaps(pos)) {
             if (!level.getBlockState(cap).is(Blocks.COAL_BLOCK)) continue; // only where the forge stands
             level.setBlock(cap, Voyage.KILN_FIRE.get().defaultBlockState(), 3);
-            level.sendParticles(ParticleTypes.FLAME, cap.getX() + 0.5, cap.getY() + 1.2, cap.getZ() + 0.5, 30, 0.3, 0.6, 0.3, 0.02);
+            if (!forTown) level.sendParticles(ParticleTypes.FLAME, cap.getX() + 0.5, cap.getY() + 1.2, cap.getZ() + 0.5, 30, 0.3, 0.6, 0.3, 0.02);
         }
-        level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5, 200, 1.5, 4, 1.5, 0.1);
-        level.playSound(null, pos, PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.BLOCKS, 1.5f, 0.7f);
+        if (!forTown) { // their town's own scene has light and sound of its own
+            level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5, 200, 1.5, 4, 1.5, 0.1);
+            level.playSound(null, pos, PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.BLOCKS, 1.5f, 0.7f);
+        }
         for (ItemStack reward : List.of(new ItemStack(Voyage.STARSEED.get()), new ItemStack(Voyage.KILN_FIRE_ITEM.get())))
             if (!p.getInventory().add(reward)) p.drop(reward, false);
         dev.primordia.neoforge.stage.Lineage.voyageDone(p, calmed);
-        dev.primordia.neoforge.stage.Stages.markCompleted(p, dev.primordia.core.stage.Stage.VOYAGE);
-        Notify.title(p, Notify.text("voyage.kiln.rekindled_title"), Notify.text("voyage.kiln.rekindled_sub"));
+        if (!forTown) Notify.title(p, Notify.text("voyage.kiln.rekindled_title"), Notify.text("voyage.kiln.rekindled_sub"));
         Notify.event(p, "voyage", "voyage.kiln.rekindled");
         if (forTown) tellLit(p, firstEver);
         Kiln.rekindled(p);
+        if (forTown) VoyageMoments.kilnLit(p, pos, !firstEver, firstEver);
+        Kiln.speak(p); // once the scene is over
     }
 
     /** The Waymarks a player's team holds: their own and their town's. */

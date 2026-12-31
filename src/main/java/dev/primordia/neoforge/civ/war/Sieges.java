@@ -127,6 +127,7 @@ public final class Sieges {
         SiegeGround.register();
         Storm.register();
         Stormers.register();
+        Machines.register();
         WorldClock.every(SECOND, Sieges::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Sieges::chiefYields);
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CityGuards::softenBlow);
@@ -1008,6 +1009,12 @@ public final class Sieges {
                 tell(server, t, Notify.text("civ.sieges.war_banner_before_down", name).withStyle(ChatFormatting.RED));
             });
             Optional<TownWars.War> war = s.fighting() ? war(server, s) : Optional.empty();
+            // What lies knocked out at the wall is left there with nobody to tow it.
+            if (level instanceof ServerLevel l) {
+                List<dev.primordia.neoforge.civ.vehicle.VehicleEntity> left = s.party.stream().map(l::getEntity).filter(dev.primordia.neoforge.civ.vehicle.VehicleEntity.class::isInstance)
+                        .map(dev.primordia.neoforge.civ.vehicle.VehicleEntity.class::cast).filter(dev.primordia.neoforge.civ.vehicle.VehicleEntity::knockedOut).toList();
+                left.forEach(v -> dev.primordia.neoforge.civ.vehicle.KnockOuts.lost(l, v));
+            }
             after(server, s);
             end(server, s);
             war.ifPresent(w -> RivalCityData.get(server).get(s.city).ifPresent(c -> beatenOff(server, w, c)));
@@ -1167,6 +1174,7 @@ public final class Sieges {
         if (n.spawned && !still) Sortie.tick(level, s, c, t, g, n, now);
         if (n.spawned && !still) Harbours.patrol(level, s, c, t, g, n, now);
         if (storm) n.fight.second(server, level, s, c, t, g, n, attackers, still);
+        if (n.spawned && !still) Machines.second(level, s, t, g, n, attackers, now);
         if (n.spawned && !Storm.on(server, s)) Relief.tick(server, level, s, c, t, g, n, now);
         n.strongPoint = strongPoint(level, g, t);
         if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
@@ -2080,6 +2088,11 @@ public final class Sieges {
         return nights.get().containsKey(city) ? nights.get().get(city).stormers.all() : List.of();
     }
 
+    /** The ways in that a hero leads. */
+    public static java.util.Set<String> forTestsLed(ServerLevel level, UUID city) {
+        return nights.get().get(city).stormers.led(level, Data.get(level.getServer()).on(city).orElseThrow(), Geo.of(level.getServer(), RivalCityData.get(level.getServer()).get(city).orElseThrow()));
+    }
+
     /** Troops who work an engine get off it for a player who wants it. */
     public static void makeRoom(dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
         for (Entity e : List.copyOf(v.getPassengers())) for (Night n : nights.get().values()) if (n.stormers.has(e)) e.stopRiding();
@@ -2135,6 +2148,14 @@ public final class Sieges {
         Data.get(server).on(city).ifPresent(s -> java.util.Arrays.fill(s.open, false));
         Night n = nights.get().get(city);
         if (n != null) java.util.Arrays.fill(n.winch, 0);
+    }
+
+    /** A gate goes down now. */
+    public static void forTestsOpenGate(ServerLevel level, UUID city, SiegeRules.Gate gate) {
+        Siege s = on(level.getServer(), city).orElseThrow();
+        RivalCity c = RivalCityData.get(level.getServer()).get(city).orElseThrow();
+        s.gates[gate.ordinal()] = 1;
+        openGate(level, s, c, TownSavedData.get(level.getServer()).get(s.town).orElseThrow(), Geo.of(level.getServer(), c), gate);
     }
 
     public static boolean forTestsOpen(MinecraftServer server, UUID city, SiegeRules.Gate gate) {

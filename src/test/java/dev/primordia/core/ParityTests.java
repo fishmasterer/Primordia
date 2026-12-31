@@ -25,6 +25,7 @@ public final class ParityTests {
         kindlingRaises();
         forgeSpeech();
         kindlingPools();
+        livingWorldsCountWhenChargesRunShort();
         relicPlacement();
         relicSets();
         relicLang();
@@ -94,6 +95,12 @@ public final class ParityTests {
                     for (Kindling.Line l : Kindling.speech("T", p, worlds, g, List.of()))
                         if (!lang.contains("\"primordia.kiln.voice." + l.key() + "\"")) missing.add(l.key());
         check("every line the forge can say is in the lang file: " + missing, missing.isEmpty());
+    }
+
+    /** A town that lit the Kiln can always finish: too few charges for the worlds left, and Living ones count. */
+    static void livingWorldsCountWhenChargesRunShort() {
+        check("a full Kindling wakes its own", !Kindling.livingCount(0, Kindling.CHARGES) && !Kindling.livingCount(0, 5) && !Kindling.livingCount(4, 1));
+        check("too few left, down to none", Kindling.livingCount(0, 4) && Kindling.livingCount(4, 0) && !Kindling.livingCount(5, 0));
     }
 
     /** However a player moves between towns or lights the hearth again, they never draw on more than one pool of 42. */

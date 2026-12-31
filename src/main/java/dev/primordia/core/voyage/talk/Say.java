@@ -9,6 +9,8 @@ import java.util.Locale;
 public enum Say {
     // A call opens and closes.
     GREET_FIRST, GREET, FAREWELL,
+    // The same, to a town whose way of winning Civilization they have heard of.
+    FIRST_WON_FORCE, FIRST_WON_INFLUENCE, FIRST_WON_TRADE, FIRST_WON_UNION,
     // The first words a town chooses, once.
     OPENING_WARM, OPENING_PROUD, OPENING_PLAIN,
     // A topic is turned to.

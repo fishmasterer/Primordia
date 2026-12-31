@@ -485,6 +485,27 @@ public final class Empires {
         d.setDirty();
     }
 
+    /** Tests: a mission done for an empire; the Influence bar, read and set (0 to 100); a dawn of being allies; a dawn of trade. */
+    public static void forTestsMission(MinecraftServer server, UUID town, String empireId) {
+        EmpireDeals.mission(server, town, empireId);
+    }
+
+    public static double forTestsInfluence(MinecraftServer server, UUID town, String empireId) {
+        return StarInfluence.value(server, town, empireId);
+    }
+
+    public static void forTestsInfluence(MinecraftServer server, UUID town, String empireId, double value) {
+        StarInfluence.put(server, town, empireId, value);
+    }
+
+    public static void forTestsAllyDawn(MinecraftServer server, UUID town, String empireId) {
+        StarInfluence.dawn(server, town, EmpireRealms.realms(server).get(empireId));
+    }
+
+    public static void forTestsTradeDawn(MinecraftServer server) {
+        EmpireDeals.dawn(server);
+    }
+
     // ---- the Trade Post ---------------------------------------------------------------------------------------
 
     static String key(Object a, Object b) {
@@ -502,6 +523,14 @@ public final class Empires {
         return g == null ? 0 : SpiceRules.glutAfterDays((int) g[0], WorldClock.day(server) - g[1]);
     }
 
+    /** A freighter's load came in ({@link Errands}): the post counts it as so many lots sold. */
+    static void landed(MinecraftServer server, String place, Spice s, int lots) {
+        if (lots <= 0) return;
+        Data d = Data.get(server);
+        d.glut.put(key(place, s.id), new long[]{SpiceRules.glutAfterSale(glut(server, place, s), lots), WorldClock.day(server)});
+        d.setDirty();
+    }
+
     /** What a planet's post pays a town for a lot today, or 0 if it doesn't buy that spice. */
     public static int pays(MinecraftServer server, UUID town, String planetId, Spice s) {
         String empireId = postEmpire(server, planetId, town).orElse("");
@@ -516,7 +545,7 @@ public final class Empires {
 
     /** The day's price: {@link SpiceRules#pays}, with a pact's share on top. */
     private static int pays(MinecraftServer server, UUID town, String empireId, String place, Spice s, int glut, boolean allied) {
-        int base = SpiceRules.pays(s, place, nativeSpice(server, place), seed(server), WorldClock.day(server), glut, allied);
+        int base = Errands.price(server, place, s, SpiceRules.pays(s, place, nativeSpice(server, place), seed(server), WorldClock.day(server), glut, allied), allied);
         if (base == 0) return 0;
         double p = base;
         if (EmpireHails.pact(server, town, empireId)) p *= EmpireRules.PACT_PAYS;
@@ -572,6 +601,7 @@ public final class Empires {
     public static boolean act(ServerPlayer p, String planetId, String act, String arg, boolean reach) {
         MinecraftServer server = p.server;
         Town town = Voyage.town(p).orElse(null);
+        if (act.equals("follow")) return StarFollow.follow(p, planetId, arg); // from the star's card, wherever the ship is
         if (Talks.remote(planetId)) return Talks.remoteAct(p, planetId, act, arg);
         if (planetId.equals(Jobs.TOWN)) {
             if (town == null) { Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_town"); return false; }
@@ -635,6 +665,7 @@ public final class Empires {
                 p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.1f);
                 Notify.bar(p, Notify.Tone.NEWS, "voyage.empire.sold", sold * SpiceRules.LOT, Component.translatable(item(s).getDescriptionId()), Money.text(paid));
                 Standing.feel(server, town.id(), empireId, EmpireDeeds.TRADE_DONE, 1, p);
+                EmpireDeals.sold(p, town.id(), empireId, e, s.id, sold);
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.SPICE_SOLD, s.id, sold));
                 NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.TRADE_POST, planetId));
                 if (d.firstSales.computeIfAbsent(p.getUUID(), k -> new LinkedHashSet<>()).add(s.id))
@@ -862,6 +893,7 @@ public final class Empires {
         CompoundTag list = new CompoundTag();
         Map<String, Integer> holds = new java.util.HashMap<>();
         EmpireRealms.land(server).values().forEach(h -> holds.merge(h, 1, Integer::sum));
+        var known = Galaxies.known(p);
         for (String id : EmpireRealms.knownTo(p)) {
             CompoundTag e = EmpireRealms.describe(get(id).orElseThrow(), holds.getOrDefault(id, 0));
             boolean met = town != null && Relations.ledger(server).known(Side.town(town), Empire.side(id));
@@ -870,9 +902,11 @@ public final class Empires {
             e.putInt("Meter", get(id).filter(Empire::core).isPresent() && !met ? RelationRules.MIN : r.meter());
             e.putString("Stance", (get(id).filter(Empire::core).isPresent() && !met ? Stance.WAR : r.stance()).name());
             if (met) e.putString("Quirk", EmpireMinds.means(server, id).quirk().id);
+            if (met) StarCards.empire(server, known, town, id, e);
             list.put(id, e);
         }
         t.put("Empires", list);
+        StarCards.rest(p, t);
         CompoundTag posts = new CompoundTag();
         owners(server).forEach(posts::putString);
         t.put("Posts", posts);

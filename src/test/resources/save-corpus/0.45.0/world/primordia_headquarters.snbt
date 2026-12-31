@@ -1,5 +1,25 @@
 {
     DataVersion: 1,
+    Capitals: [
+        {
+            City: 0,
+            Empire: "primordia:korrund",
+            Kind: "warlike",
+            Planet: "primordia:planet/40/1",
+            Room: [I; -148, -16, -88, 88, 96, 88],
+            Turn: 1,
+            X: -212,
+            Y: 71,
+            Z: 340
+        },
+        {
+            City: 0,
+            Empire: "primordia:lumen",
+            Kind: "devout",
+            Planet: "primordia:planet/52/0",
+            Turn: 0
+        }
+    ],
     Stations: [
         {
             Empire: "primordia:vashti",

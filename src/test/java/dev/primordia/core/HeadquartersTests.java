@@ -3,12 +3,14 @@ package dev.primordia.core;
 import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Galaxy;
+import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.voyage.headquarters.Capital;
 import dev.primordia.core.voyage.headquarters.FestivalPlan;
 import dev.primordia.core.voyage.headquarters.GrovePlan;
+import dev.primordia.core.voyage.headquarters.CapitalSites;
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
@@ -35,6 +37,8 @@ public final class HeadquartersTests {
         capital("the Grove", GrovePlan::plan, GrovePlan::seatAlone, GrovePlan.SEAT_GROUND);
         capital("the Festival", FestivalPlan::plan, FestivalPlan::seatAlone, FestivalPlan.SEAT_GROUND);
         sites();
+        turned();
+        capitals();
         System.out.println("Headquarters tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -136,6 +140,44 @@ public final class HeadquartersTests {
         }
         check("every empire has room for a station: " + none + " of " + count + " have none", none == 0 && count > 40);
         check("beside its world and clear of the rest", met == 0);
+    }
+
+    /** A city turned to fit the land is the same city: everyone can still walk everywhere, and four turns bring it back. */
+    static void turned() {
+        HqPlan p = HqModels.plan(HqKind.WARLIKE, new HqModels.Dress("red", 7));
+        for (int t = 1; t < 4; t++) {
+            HqPlan q = p.turned(t, b -> b);
+            boolean same = q.blocks().size() == p.blocks().size() && q.ground().equals(p.ground().turned(t)) && HqPlan.CITY.turned(t).turned(4 - t).equals(HqPlan.CITY);
+            // The room it has is drawn with the field to the south, so only that can be wrong with a turned plan.
+            check("turned " + t + " times it still works: " + q.problems(), same && q.problems().stream().allMatch(s -> s.startsWith("reaches")));
+            HqPlan back = q.turned(4 - t, b -> b);
+            check("and turned back it is as it was", back.spots().equals(p.spots()) && back.places().equals(p.places()));
+        }
+    }
+
+    /** Every empire's home world has ground for a capital, clear of its landing pads. */
+    static void capitals() {
+        int none = 0, near = 0, stays = 0, count = 0;
+        Galaxy g = Galaxy.generate(42, Galaxy.DEFAULT_SIZE);
+        for (EmpireGen.Realm r : EmpireGen.generate(g, 42, java.util.Map.of()).values()) {
+            Star star = g.stars().get(r.home());
+            int index = EmpireLand.raisedPlanet(star);
+            if (index < 0) continue;
+            String home = StarPlanets.id(star.address(), index).dimension();
+            PlanetRecipe planet = StarPlanets.roll(star).stream().filter(x -> x.id().dimension().equals(home)).findFirst().orElseThrow();
+            count++;
+            Optional<CapitalSites.Spot> at = CapitalSites.best(planet, 7);
+            if (at.isEmpty()) {
+                none++;
+                continue;
+            }
+            CapitalSites.Spot s = at.get();
+            HqPlan.Box b = HqPlan.CITY.turned(s.turn()).moved(s.x(), 0, s.z()).wider(20);
+            if (planet.script().pads().stream().anyMatch(pad -> b.holds(pad.x(), 0, pad.z()))) near++;
+            if (CapitalSites.at(planet, s.x(), s.z()).isEmpty()) stays++;
+        }
+        check("every home world has room for a capital: " + none + " of " + count + " have none", none == 0 && count > 15);
+        check("away from where ships first land, and found again there", near == 0 && stays == 0);
     }
 
     private static void check(String what, boolean ok) {

@@ -73,6 +73,8 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.tribe.Pledges.Data.NAME, SaveFormats.PLEDGES, dev.primordia.neoforge.tribe.Pledges.Data.FACTORY);
         world(dev.primordia.neoforge.start.StartWorld.Data.NAME, SaveFormats.START, dev.primordia.neoforge.start.StartWorld.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.SpaceGoals.Data.NAME, SaveFormats.SPACE_BEATS, dev.primordia.neoforge.voyage.SpaceGoals.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.ColonyMoods.Data.NAME, SaveFormats.COLONY_MOODS, dev.primordia.neoforge.voyage.ColonyMoods.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Adventures.Data.NAME, SaveFormats.ADVENTURES, dev.primordia.neoforge.voyage.Adventures.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Catalogues.Data.NAME, SaveFormats.CATALOGUE, dev.primordia.neoforge.voyage.Catalogues.Data.FACTORY);
         world(dev.primordia.neoforge.nest.NestLedger.NAME, SaveFormats.NESTS, dev.primordia.neoforge.nest.NestLedger.FACTORY);
@@ -118,6 +120,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.WonOver.Data.NAME, SaveFormats.WON_OVER, dev.primordia.neoforge.civ.war.WonOver.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.TownNames.Data.NAME, SaveFormats.TOWN_NAMES, dev.primordia.neoforge.civ.rival.TownNames.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.MarchTalk.Data.NAME, SaveFormats.MARCH_EVENTS, dev.primordia.neoforge.civ.war.MarchTalk.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.Errands.Data.NAME, SaveFormats.ERRANDS, dev.primordia.neoforge.voyage.Errands.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.RealmPacts.Data.NAME, SaveFormats.REALM_PACTS, dev.primordia.neoforge.civ.war.RealmPacts.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.CityCaptives.Data.NAME, SaveFormats.CITY_CAPTIVES, dev.primordia.neoforge.civ.war.CityCaptives.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.WarPayments.Data.NAME, SaveFormats.WAR_PAYMENTS, dev.primordia.neoforge.civ.war.WarPayments.Data.FACTORY);
@@ -182,6 +185,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.PlayerSieges.Fights.NAME, SaveFormats.PLAYER_SIEGE_FIGHTS, dev.primordia.neoforge.civ.war.PlayerSieges.Fights.FACTORY);
         world(dev.primordia.neoforge.civ.war.Sieges.Nights.NAME, SaveFormats.SIEGE_NIGHTS, dev.primordia.neoforge.civ.war.Sieges.Nights.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeRivalry.Open.NAME, SaveFormats.TRIBE_RIVALRY, dev.primordia.neoforge.tribe.TribeRivalry.Open.FACTORY);
+        world(dev.primordia.neoforge.civ.war.ColonyPosts.Data.NAME, SaveFormats.COLONY_POSTS, dev.primordia.neoforge.civ.war.ColonyPosts.Data.FACTORY);
         world(dev.primordia.neoforge.tribe.Wagers.NAME, SaveFormats.WAGERS, dev.primordia.neoforge.tribe.Wagers.FACTORY);
         world(dev.primordia.neoforge.civ.field.FieldBook.NAME, SaveFormats.BATTLEFIELDS, dev.primordia.neoforge.civ.field.FieldBook.FACTORY);
 

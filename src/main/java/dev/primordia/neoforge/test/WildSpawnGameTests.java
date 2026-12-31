@@ -245,7 +245,8 @@ public final class WildSpawnGameTests {
         for (int i = 0; i < n; i++) {
             CreatureEntity c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(1 + i, 2, 1));
             c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
-            c.setWildMark(new WildMark(id, "test", Niche.Context.LAND, helper.getLevel().getGameTime(), Niche.Rhythm.DIURNAL));
+            // Of a cave: a land herd walks out of a camp or city, and other tests leave some standing near their spots.
+            c.setWildMark(new WildMark(id, "test", Niche.Context.CAVE, helper.getLevel().getGameTime(), Niche.Rhythm.DIURNAL));
             c.setHealth(c.getMaxHealth());
             out.add(c);
         }
@@ -267,16 +268,18 @@ public final class WildSpawnGameTests {
     @GameTest(template = "floor", batch = "rhythm_night", timeoutTicks = 200)
     public static void fightOverridesSleep(GameTestHelper helper) {
         var herd = liveHerd(helper, 2, 4343, 18000);
-        var prey = helper.spawn(net.minecraft.world.entity.EntityType.CHICKEN, new BlockPos(5, 2, 5));
         boolean[] slept = new boolean[1];
         helper.onEachTick(() -> {
             if (!slept[0] && herd.stream().anyMatch(CreatureEntity::isAsleep)) {
                 slept[0] = true;
+                // Only now: with it there from the start, one of them now and then went for it before it lay down.
+                var prey = helper.spawn(net.minecraft.world.entity.EntityType.CHICKEN, new BlockPos(5, 2, 5));
                 herd.forEach(c -> c.setTarget(prey));
             }
         });
         helper.succeedWhen(() -> {
-            helper.assertTrue(slept[0], "The herd should fall asleep first");
+            helper.assertTrue(slept[0], "The herd should fall asleep first: " + herd.stream().map(c -> HerdRhythmGoal.of(c).map(HerdRhythmGoal::describe).orElse("") + ", awake for "
+                    + (c.awakeUntil() - helper.getLevel().getGameTime()) + running(c)).toList());
             helper.assertTrue(herd.stream().noneMatch(CreatureEntity::isAsleep), "A creature in a fight is awake");
         });
     }

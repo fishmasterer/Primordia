@@ -158,6 +158,7 @@ public final class WaterPowers {
      */
     static void spark(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
+        PoolFind.zapped(p, 1.5);
         Vec3 c = p.position().add(0, p.getBbHeight() / 2, 0);
         Leeches.zapOff(p);
         powerHit = partHit = true;

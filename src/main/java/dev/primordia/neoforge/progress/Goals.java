@@ -147,6 +147,7 @@ public final class Goals {
      * guards the player (see {@code ApexGuardGoal}).
      */
     public static void apexCalmed(ServerPlayer player, CreatureEntity apex) {
+        StageDeeds.feat(player, dev.primordia.core.progress.StageBadges.Feat.APEX_FRIEND);
         if (!(apex.level() instanceof ServerLevel level) || !dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
         if (dev.primordia.neoforge.voyage.PlanetLife.isApex(apex)) return; // a planet's apex pays through its planet's firsts
         EvolutionData d = Evolution.get(player);
