@@ -63,7 +63,7 @@ public final class NoClip {
         this.slot = parts.get(now.partId()).map(PartDefinition::slot).orElse(null);
         this.leg = slot != null && slot.is(PartSlot.LEG);
         this.arm = slot != null && slot.is(PartSlot.ARM);
-        boolean slow = leg || arm || slot != null && slot.is(PartSlot.WING); // many boxes, or looked at in each moment of a stride
+        boolean slow = leg || arm || slot != null && (slot.is(PartSlot.WING) || slot.is(PartSlot.BODY)); // many boxes, laid over the back, or looked at in each moment of a stride
         this.slides = slow ? 10 : 24;
         this.hops = slow ? 7 : 14;
         for (int k = 0; k < rest.length; k++) {
