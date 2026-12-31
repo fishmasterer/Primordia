@@ -185,6 +185,7 @@ public final class ColonyThreats {
         if (all.stream().noneMatch(p -> members.contains(p.getUUID()) && (inSystem(p, o.planet()) || Voyage.mayPilot(p)))) {
             settle(server, o, kind);
             unseen(server, o, members);
+            ColonyLessons.over(server, o, kind);
             return;
         }
         boolean away = all.stream().anyMatch(p -> members.contains(p.getUUID()) && inSystem(p, o.planet()) && (Planets.at(p.level()).isPresent() || p.getVehicle() instanceof ShipEntity));
@@ -271,6 +272,18 @@ public final class ColonyThreats {
         if (s != null) s.stole = lost;
         Notify.chatAll(server, members(server, o), lost == 0 ? Notify.Tone.NOTE : Notify.Tone.DANGER,
                 "voyage.threat." + kind.id + (lost == 0 ? "_held" : "_lost"), Climates.name(o.planet()), lost);
+        if (lost > 0) robbed(server, o, kind);
+    }
+
+    /** A thief is away with what it took. */
+    private static void escaped(MinecraftServer server, Strike s, Outpost o, List<UUID> members) {
+        Notify.chatAll(server, members, Notify.Tone.DANGER, "voyage.threat.raid_escaped", Climates.name(o.planet()), s.stole);
+        if (s.stole > 0) robbed(server, o, s.kind);
+    }
+
+    /** A raid of the Gloam's that got away with spice also shuts the colony's Depot until the next dawn. */
+    private static void robbed(MinecraftServer server, Outpost o, Threats.Kind kind) {
+        if (kind == Threats.Kind.GLOAM && Depots.shut(server, o)) Notify.chatAll(server, members(server, o), Notify.Tone.DANGER, "voyage.threat.gloam_depot", Climates.name(o.planet()));
     }
 
     private static int take(MinecraftServer server, Outpost o, @javax.annotation.Nullable Strike s, Threats.Kind kind) {
@@ -315,6 +328,7 @@ public final class ColonyThreats {
             strikes.get().remove(e.getKey());
             if (e.getValue().kind == Threats.Kind.GLOAM) seenOut(server, e.getValue());
             Outpost at = e.getValue().colony;
+            ColonyLessons.over(server, at, e.getValue().kind);
             if (!Climates.anyOnline(server, members(server, at))) ColonyPosts.calledOff(at);
             else if (e.getValue().party != null) ColonyPosts.fought(server, Outposts.current(server, at), Climates.name(at.planet()), e.getValue().party.size());
             if (e.getValue().party != null) for (LivingEntity c : e.getValue().party) {
@@ -347,7 +361,7 @@ public final class ColonyThreats {
         // A raider that left with its chunk wasn't beaten: flying off until the party unloads is not answering, so the turrets settle it.
         if (s.party.stream().anyMatch(ColonyThreats::unloaded)) {
             if (!s.stolen) settle(server, o, s.kind, s);
-            else Notify.chatAll(server, members, Notify.Tone.DANGER, "voyage.threat.raid_escaped", Climates.name(o.planet()), s.stole);
+            else escaped(server, s, o, members);
             return true;
         }
         if (s.kind != Threats.Kind.BLIGHT) return raid(server, s, o, level, core, near, members);
@@ -481,7 +495,7 @@ public final class ColonyThreats {
                 return true;
             }
             if (++s.fleeing >= RaidRules.FLEE_SECONDS || carrying.stream().allMatch(c -> c.position().distanceTo(core.getCenter()) >= RaidRules.ESCAPE)) {
-                Notify.chatAll(server, members, Notify.Tone.DANGER, "voyage.threat.raid_escaped", Climates.name(o.planet()), s.stole);
+                escaped(server, s, o, members);
                 return true;
             }
         }

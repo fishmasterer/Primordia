@@ -378,6 +378,7 @@ public final class TownBuildings {
             case OUTSIDE_GRID -> "That plot is past the edge of your town. Grow the town to reach it.";
             case TAKEN -> "That plot already has a building.";
             case ONE_ONLY -> "Your town already has a " + kind.displayName + ".";
+            case COLONY_ONLY -> "A " + kind.displayName + " is built only at a colony, on another world.";
             case SMALL -> "A " + kind.displayName + " needs a town of Town size or larger.";
             case NO_BONE -> "A Bone Arch needs a Great Bone. Lift one from the skull of a bone field you settled, and use it on your Town Hall.";
             case NO_MINERALS -> "A World Garden needs one piece of each of the eight planet minerals in your pack.";

@@ -22,6 +22,8 @@ sun moves at all.
 | Vehicles built there | `HaulRules` | `civ/vehicle/ColonyVehicles`, `PostHints` |
 | Its planet, cargo, colours, sanctuary | | `client/ColonyScreen` |
 | Its soldiers, its vehicles | | `client/ColonySoldiersScreen`, `client/ColonyVehiclesScreen` |
+| What is said once, when it first matters | | `ColonyLessons` |
+| Depots | `DepotRules` | `Depots` |
 
 ## Levels
 
@@ -53,6 +55,14 @@ sun moves at all.
   saved in `primordia_tribe_upgrades`): 600, then 1,200, for the colonists of every colony of the town. 15% and 30% more health and attack, over a
   body's own, with the crest and war paint that kin wear. From tier 1 they fight a blight's sick creatures as a Nest's Guards do; at tier 2 they
   count as one more turret when a raid or a blight isn't answered. The price is under what the four planets of the first two stars pay (about 2,700 DNA; `VoyageTests.spacePays`).
+- **A Depot** (40 materials and 1,500 money, a building's place, on a Sheltered world or better, one a colony) fills the tank and mends the whole hull of a ship that
+  holds still over its planet in the Deep for 3 seconds, once a dawn for each ship. It serves the town's ships and its allies', and none while an enemy
+  is within 160 blocks. It burns 2 spice from the store each dawn that somebody of the town is on, before the route sells; with less it is closed until it
+  can pay. It can be switched off, and a lost raid can shut it until the next dawn (`Depots.shut`). Landing at any colony still refuels for nothing.
+  Saved in `primordia_depots`. `Depots.atStar` tells the galaxy map where one is open.
+- **Goods from home.** One colony at a time can be chosen, at its Send goods page, for the barrels within 8 blocks of the town's Launch Pad to send to: 2 loads of 16 items a
+  dawn, 1 more for each city the town holds, 8 at most (`CargoLink.homeLoads`). It is the cargo link run the other way, kept under the town's own key `@home`, so the save is the same.
+  While it is on, what the routes bring home goes in the chests there and not in the barrels.
 - **A governor.** One of the team's heroes can govern a colony for more spice and a better mood (`docs/heroes.md`, "Governors").
 - **Kin.** The first 10 Houses bring 2 colonists each, so a big colony has as many as before: 22, and its friends' camps'.
 
@@ -204,7 +214,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   space: 1 dawn in 4 where that is one hop (`EmpireLand.REACH`), 1 in 8 at two. Each is called a dawn ahead, takes the place of an ordinary raid, waits out a calm day and never comes while the town is offline.
   - An ordinary raid's ships and one interceptor, all the Gloam's. Defence 3 holds them, with at least 1 from soldiers or a governing hero; any less only halves the loss, a quarter of the store at most.
   - Beating one in person, or the patrol at a star by their border, is a win, one a day. After 3 a ship less rises at each stop in their space (`GloamRaids.rising`), and the Crossing board counts it.
-  - The Depot that would shut for a dawn isn't built yet, and the raid's dark ring and red beam come with the space moments. The numbers are the plan's and not play-tested.
+  - One that gets away with spice also shuts the colony's Depot until the next dawn (`Depots.shut`). The raid's dark ring and red beam come with the space moments. The numbers are the plan's and not play-tested.
   - Saved in `primordia_gloam_raids`, by town. `/primordia space climate threat gloam` sends one at once.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.

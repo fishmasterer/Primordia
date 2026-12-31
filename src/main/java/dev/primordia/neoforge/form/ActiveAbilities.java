@@ -83,7 +83,7 @@ public final class ActiveAbilities {
         var ability = ActiveAbility.slot(slot, Forms.abilities(p)).orElse(null);
         if (ability == null || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES) || Forms.isDowned(p) || p.isSpectator()) return false;
         if (!ability.availableWith(Forms.abilities(p))) {
-            p.displayClientMessage(Notify.text("form.active_abilities.needs_part_with", ability.displayName, ability.requires.substring(ability.requires.indexOf(':') + 1)), true);
+            p.displayClientMessage(Notify.text("form.active_abilities.needs_part_with", net.minecraft.network.chat.Component.keybind(slot == 3 ? "key.primordia.display4" : "key.primordia.ability" + (slot + 1)), ability.displayName, ability.requires.substring(ability.requires.indexOf(':') + 1)), true);
             return false;
         }
         long now = p.level().getGameTime();

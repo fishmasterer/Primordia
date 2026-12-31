@@ -262,8 +262,13 @@ public final class PostGameTests {
                 helper.assertTrue(GloamRaids.forTestsLog(server, town).wins() == 0, "Held is not beaten");
                 ColonyPosts.forTestsPut(server, s.colony, Roster.NONE, 0);
                 Empires.forTestsStored(server, s.colony, 60);
+                Climates.forTestsSet(server, s.colony.planet(), 50, 50, 1);
+                Outposts.add(server, s.colony, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.DEPOT, dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.voyage.ColonyRules.RINGS).get(0), UUID.randomUUID(), true));
+                java.util.function.Supplier<dev.primordia.core.voyage.DepotRules.State> depot = () -> dev.primordia.neoforge.voyage.Depots.state(server, Voyage.Data.get(server).outposts(town).get(s.colony.key()));
+                helper.assertTrue(depot.get() == dev.primordia.core.voyage.DepotRules.State.OPEN, "A Depot stands there: " + depot.get());
                 Climates.forTestsStrike(server, s.colony, Threats.Kind.GLOAM);
                 helper.assertTrue(s.spice() < 60, "With nobody it takes some: " + s.spice());
+                helper.assertTrue(depot.get() == dev.primordia.core.voyage.DepotRules.State.SHUT, "And shuts the Depot: " + depot.get());
 
                 GloamRaids.forTestsCall(server, s.colony, 5);
                 helper.assertTrue(Journals.get(p).extras().isUnread("page:" + GloamRaids.PAGE) && PostHints.goal(p).isPresent() && GloamRaids.forTestsLog(server, town).day() == 5, "The first one called brings the page and a line");

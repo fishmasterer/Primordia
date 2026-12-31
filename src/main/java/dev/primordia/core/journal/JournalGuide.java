@@ -196,6 +196,9 @@ public final class JournalGuide {
                     "Whistle at one creature until it says \"live at your Nest\" to keep it home. It roams near the Nest, guards it, gets fed and healed there, and frees a pack slot. Whistle at it again to bring it back.",
                     "A downed packmate can be revived: feed it within a minute, or get it out of danger. If nobody comes, it faints: it wakes at your Nest after a day there and 20 food from the store. A Healer halves the time.",
                     "A creature good at one kind of work helps on the road too: a Guard draws attackers off you, a Hauler picks up drops, a Healer mends those who fall back. Look at a companion to see its field skill.")),
+            new Page("pack_senses", "What your pack notices", List.of(
+                    "A companion with sharp senses stops and stares at danger before you notice it. Look where it looks.",
+                    "Each sense catches what another misses. Eyes need a clear view, and only night eyes see well in the dark. Ears and feelers catch what is behind it or beyond a wall. On the Hunt order, sharper senses find monsters further off.")),
             new Page("pack_fight", "Your pack in a fight", List.of(
                     "Look at a creature to see its Might: one number for how strong it is, from its parts and your level. Your creatures gain health and attack each time you evolve. Look at a boss to see how you and your pack compare.",
                     "Companions read wind-ups too. They walk out of a sweep or a stomp. One it is aimed at sidesteps with fast legs or braces with armour, but not every time: a closer bond answers sooner.",
@@ -1078,7 +1081,7 @@ public final class JournalGuide {
             new Page("gloam_raids", "Gloam raids", List.of(
                     "The Gloam raid colonies near their space once your goal is to hold four stars. One hop away it can be 1 dawn in 4, two hops away 1 in 8. Each is called a day ahead, replaces an ordinary raid, and never comes while your whole town is away.",
                     "Defence 3 holds them off with nobody there, but at least 1 of it must be soldiers or a governing hero: 4 tier II soldiers are 1. Turrets alone only halve the loss. The Outpost block's Soldiers page shows a colony's Defence.",
-                    "They take spice: a quarter of the store at most. They never take a building or a star. Go there and bring down the Raider before it is over your store, or while it flees, and you lose nothing.",
+                    "They take spice, a quarter of the store at most, and shut a Depot until the next dawn. They never take a building or a star. Go there and bring down the Raider before it is over your store, or while it flees, and you lose nothing.",
                     "Beat 3 of their raids in person, or patrols that find you at a star by their border, one a day at most. From then on one ship less meets you at every stop on the way to the Kiln. Peace with them, or a lit Kiln, ends the raids.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
@@ -1336,7 +1339,7 @@ public final class JournalGuide {
             new Chapter("creature",
                     new Group("first", "nest", "editor", "diet", "growing"),
                     new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
-                    new Group("pack", "pack", "pack_fight", "creature_care", "team"),
+                    new Group("pack", "pack", "pack_senses", "pack_fight", "creature_care", "team"),
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex"),
                     new Group("home", "migration", "eggs", "hatchery", "egg_thieves", "remains", "handy"),

@@ -1,15 +1,22 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.api.event.DeedEvent;
 import dev.primordia.core.journal.DnaSource;
 import dev.primordia.core.journal.Journal;
+import dev.primordia.core.journal.LifeStats;
+import dev.primordia.core.journal.LifeStats.Stat;
 import dev.primordia.core.journal.PartFind;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.JournalCodecs;
 import dev.primordia.neoforge.data.Journals;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.network.SyncStatsPayload;
+import dev.primordia.neoforge.progress.PlayerStats;
 import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.social.Social;
+import dev.primordia.neoforge.voyage.Deeds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -320,5 +327,47 @@ public final class JournalGameTests {
         helper.assertTrue(dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf).snapshot().chronicle().equals(lines),
                 "The chronicle reaches the client");
         helper.succeed();
+    }
+
+    /** The Records page: what is newly counted, that a badge's last tier doesn't stop a count, what a new player isn't told, and the trip to the client. */
+    @GameTest(template = "floor")
+    public static void recordsTellOfEveryStage(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.survival(helper);
+        try {
+            helper.assertTrue(stats(p).of(LifeStats.Group.CIVILIZATION).stream().noneMatch(r -> r.stat().counted), "Nothing is counted yet");
+            PlayerStats.forTestsBegin(p);
+            helper.assertTrue(stats(p).since() == -1, "A new player has had it all counted");
+            Money.earn(p, 500, "test");
+            helper.assertTrue(Money.pay(p, 120, "test"), "Paid");
+            Money.earn(p, 40, dev.primordia.core.money.MoneyRules.PAID_OUT);
+            helper.assertTrue(n(p, Stat.MONEY_EARNED) == 500 && n(p, Stat.MONEY_SPENT) == 120, "Earned and spent, without the town's own: " + stats(p).rows());
+            PlayerStats.one(p, Stat.BATTLES_WON);
+            helper.assertTrue(n(p, Stat.BATTLES_WON) == 1 && n(p, Stat.BATTLES_LOST) == 0, "A battle");
+            for (int i = 0; i < 2; i++) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new DeedEvent(p, DeedEvent.SPICE_SOLD, "red", 400));
+            helper.assertTrue(Deeds.count(p, DeedEvent.SPICE_SOLD) == 500 && n(p, Stat.SPICE) == 800, "Spice goes on past the badge: " + n(p, Stat.SPICE));
+            p.awardStat(net.minecraft.stats.Stats.WALK_ONE_CM, 12_000);
+            p.awardStat(net.minecraft.stats.Stats.BLOCK_MINED.get(net.minecraft.world.level.block.Blocks.STONE), 3);
+            helper.assertTrue(n(p, Stat.ON_FOOT) >= 12_000 && n(p, Stat.BLOCKS_DUG) == 3, "What Minecraft counts");
+            var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+            long about = n(p, Stat.COMPANIONS);
+            storage.add(p.getUUID(), new net.minecraft.nbt.CompoundTag(), true);
+            storage.add(p.getUUID(), new net.minecraft.nbt.CompoundTag(), true);
+            helper.assertTrue(n(p, Stat.COMPANIONS) == about + 2, "Companions in storage count too: " + n(p, Stat.COMPANIONS));
+            var page = stats(p);
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            SyncStatsPayload.STREAM_CODEC.encode(buf, new SyncStatsPayload(page));
+            helper.assertTrue(SyncStatsPayload.STREAM_CODEC.decode(buf).stats().equals(page) && buf.readableBytes() == 0, "It arrives whole");
+        } finally {
+            var stored = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+            while (stored.size(p.getUUID()) > 0) stored.take(p.getUUID(), stored.newest(p.getUUID()));
+            Deeds.forTestsForget(p.server, p.getUUID(), p.getUUID());
+        }
+        helper.succeed();
+    }
+
+    private static LifeStats stats(ServerPlayer p) { return PlayerStats.page(p, Journals.snapshot(p)); }
+
+    private static long n(ServerPlayer p, Stat s) {
+        return stats(p).rows().stream().filter(r -> r.stat() == s).mapToLong(LifeStats.Row::n).findFirst().orElse(0);
     }
 }

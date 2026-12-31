@@ -53,6 +53,13 @@ public final class ColonyIncome {
         return n;
     }
 
+    /** Houses beside Works that a vent feeds, counted once for each Works. */
+    public static int housesBeside(Outpost o, List<int[]> vents) {
+        int n = 0;
+        for (TownBuilding.Placed p : o.buildings()) if (fed(o, p, vents)) n += works(o, p, TerraRules.Stage.BARREN) - 1;
+        return n;
+    }
+
     /** Spice a dawn before extras. */
     public static int made(Outpost o, Optional<Spice> spice, TerraRules.Stage stage, List<int[]> vents, boolean flooded, double mood, int colonists) {
         int gathered = SpiceRules.gathers(spice, stage), works = 0;

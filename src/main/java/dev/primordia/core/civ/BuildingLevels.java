@@ -30,9 +30,9 @@ public final class BuildingLevels {
     /** What a level puts round the foot of a building: stone cut to size, then a course of sea green over it. Nothing worth mining. */
     static final String FOOTING = "minecraft:polished_andesite", COURSE = "minecraft:prismarine_bricks";
 
-    /** Whether a kind has levels: every building that does something and can be built again. A decoration, the Spire and the Shaper's Hall have one. */
+    /** Whether a kind has levels: every building that does something and can be built again. A decoration, the Spire, the Shaper's Hall and a colony's Depot have one. */
     public static boolean has(TownBuilding kind) {
-        return !kind.civic() && !kind.unique();
+        return !kind.civic() && !kind.unique() && !kind.colonyOnly();
     }
 
     public static int clamp(TownBuilding kind, int level) {

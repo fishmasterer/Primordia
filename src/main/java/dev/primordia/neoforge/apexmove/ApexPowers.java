@@ -182,11 +182,17 @@ public final class ApexPowers {
         return false;
     }
 
+    /** Whether an old save knows of an apex they won over, but not how, and saying so would teach a move. */
+    public static boolean untold(ServerPlayer p) {
+        Hunts h = Crowns.hunts(p);
+        return h.dealt().stream().anyMatch(l -> !h.befriended().contains(l) && !h.defeated().contains(l) && ApexMove.of(l, true) != null);
+    }
+
     /** Does the move that is ready, or says why not. True if it began. */
     public static boolean use(ServerPlayer p) {
         if (!Forms.isEvolved(p) || p.isSpectator() || !p.isAlive() || Forms.isDowned(p) || RUNS.get().containsKey(p.getUUID())) return false;
         ApexMove m = ready(p);
-        if (m == null) return refuse(p, "none");
+        if (m == null) return untold(p) ? refuse(p, "none_told", Component.keybind("key.primordia.apex_move")) : refuse(p, "none");
         if (!unlocked(p)) return refuse(p, "locked");
         if (!Stages.allows(p, StageRules.Feature.ACTIVE_ABILITIES) || p.isSleeping()) return false;
         if (p.isPassenger()) return refuse(p, "riding");
