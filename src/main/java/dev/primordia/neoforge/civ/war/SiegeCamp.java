@@ -254,7 +254,7 @@ public final class SiegeCamp {
         var sent = Storm.on(p.server, s) ? SentStorm.forecast(p, s, c) : Optional.<dev.primordia.core.civ.war.LordSiegeRules.Forecast>empty();
         return new State((int) Math.max(1, today - s.declaredDay + 1), g.walled(), s.walls >= 1 ? 0 : Math.max(1, share(1 - s.walls)), share(1 - s.gates[Blockade.gate(s, g).ordinal()]), s.food, s.holds,
                 inside, GuardRules.militia(inside), BlockadeRules.outlook(besiegers, CityTroops.strength(p.server, c)), Blockade.comesOut(level, s, c),
-                troops, party == null ? 0 : Armies.most(p, s.town), party == null ? 0 : troops - party.roster().fit(Garrisons.day(p.server, s.town)), party == null ? 0 : RosterRules.days(party.food(), troops + held),
+                troops, party == null ? 0 : Armies.most(p, s.town), party == null ? 0 : troops - party.roster().fit(Garrisons.day(p.server, s.town)), party == null ? 0 : Armies.days(p.server, party, party.food()),
                 party == null ? 0 : RosterRules.morale(Armies.morale(p.server, party)),
                 sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::outlook).orElse(State.NOBODY), sent.map(dev.primordia.core.civ.war.LordSiegeRules.Forecast::fall).orElse(0));
     }

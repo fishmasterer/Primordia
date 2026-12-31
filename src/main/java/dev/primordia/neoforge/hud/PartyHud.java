@@ -42,6 +42,6 @@ public final class PartyHud {
         Party x = led.get();
         int most = Armies.most(p, x.town());
         int morale = RosterRules.morale(Armies.morale(p.server, x));
-        return new PartyHudPayload(x.roster().size(), x.roster().fit(Garrisons.day(p.server, x.town())), most, RosterRules.days(PartyGoods.food(p.server, x), x.mouths()), morale, Armies.with(p).isPresent());
+        return new PartyHudPayload(x.roster().size(), x.roster().fit(Garrisons.day(p.server, x.town())), most, Armies.days(p.server, x, PartyGoods.food(p.server, x)), morale, Armies.with(p).isPresent());
     }
 }

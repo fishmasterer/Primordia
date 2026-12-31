@@ -402,7 +402,7 @@ public final class RecruitsScreen extends TroopYardScreen {
         say(f, Tidepool.tr("party.of", size, view.numbers().most()), w - EDGE, y, true, cart.isEmpty() ? SOFT : GOOD, () -> List.of(Tidepool.tr("party.size", size, view.numbers().most()), cart.isEmpty() ? "" : Tidepool.tr("recruits.cart.joins")));
         double x = say(f, Tidepool.tr("party.says.fund", Tidepool.number(fund - cost)), w - EDGE, y + LINE, true, cost > 0 ? BAD : SOFT, () -> List.of(Tidepool.tr("party.fund", view.town()),
                 Tidepool.number(fund) + " " + Tidepool.tr("party.fund.now"), cost == 0 ? "" : "\u00a7c-" + Tidepool.number(cost) + " " + Tidepool.tr("recruits.fund.cart")));
-        int eats = RosterRules.eats(size);
+        int eats = RosterRules.eats(size, RosterRules.free(size, view.numbers().before()));
         if (SquadTuning.now().townWages() <= 0) say(f, Tidepool.tr("party.says.eats", eats), x, y + LINE, true, SOFT, () -> List.of(Tidepool.tr("party.eats", eats), Tidepool.tr("party.eats.hungry")));
         else say(f, Tidepool.tr("party.says.wages", Tidepool.number(wages)), x, y + LINE, true, SOFT, () -> List.of(Tidepool.tr("party.wages", Tidepool.number(wages)), Tidepool.tr("party.wages.who", view.town())));
     }
