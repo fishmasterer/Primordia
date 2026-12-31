@@ -73,6 +73,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.start.StartWorld.Data.NAME, SaveFormats.START, dev.primordia.neoforge.start.StartWorld.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.ColonyMoods.Data.NAME, SaveFormats.COLONY_MOODS, dev.primordia.neoforge.voyage.ColonyMoods.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.SpaceGoals.Data.NAME, SaveFormats.SPACE_BEATS, dev.primordia.neoforge.voyage.SpaceGoals.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Adventures.Data.NAME, SaveFormats.ADVENTURES, dev.primordia.neoforge.voyage.Adventures.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Catalogues.Data.NAME, SaveFormats.CATALOGUE, dev.primordia.neoforge.voyage.Catalogues.Data.FACTORY);
         world(dev.primordia.neoforge.nest.NestLedger.NAME, SaveFormats.NESTS, dev.primordia.neoforge.nest.NestLedger.FACTORY);
