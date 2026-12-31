@@ -17,7 +17,7 @@ public final class Yards {
 
     /** Ships a yard has for sale. */
     public static final int OFFERS = 3;
-    /** What a licence and a ship cost, in money, for class A. Class B is twice that and class C three times. */
+    /** What a licence and a ship cost, in money, for class A. Class B is twice that and class C three times. A licence stays an embassy's price, about one job's pay. */
     public static final int LICENCE = dev.primordia.core.voyage.EmpireRules.EMBASSY_PRICE, SHIP = dev.primordia.core.voyage.EmpireRules.STAR_PRICE;
 
     /** The tools some empires license to those they like before a pilot's rank opens them, and the temperaments that do. */
@@ -93,9 +93,12 @@ public final class Yards {
         return built(fitted(ShipLayout.starter(Hull.DART), ShipPart.WARD_SHIELD), sold.get(r.nextInt(sold.size())), r).withName("Corsair").withPaint(CORSAIR_HULL, CORSAIR_TRIM);
     }
 
+    /** What a ship of the Gloam's is called. */
+    public static final String GLOAM_RAIDER = "Gloam raider";
+
     /** What the Gloam fly. */
     public static ShipLayout gloam(Random r) {
-        return built(fitted(ShipLayout.starter(Hull.DART), ShipPart.WARD_SHIELD, ShipPart.PLATING), Makers.GLOAM, r).withName("Gloam raider").withPaint(plates(Makers.GLOAM), GLOAM_TRIM);
+        return built(fitted(ShipLayout.starter(Hull.DART), ShipPart.WARD_SHIELD, ShipPart.PLATING), Makers.GLOAM, r).withName(GLOAM_RAIDER).withPaint(plates(Makers.GLOAM), GLOAM_TRIM);
     }
 
     /** The maker's own colour for the plain modules in its ships, half way to white: its own modules have it in their metal. */

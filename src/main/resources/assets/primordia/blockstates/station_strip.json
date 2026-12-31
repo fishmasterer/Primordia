@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "upright=false": {
+      "model": "primordia:block/station/strip"
+    },
+    "upright=true": {
+      "model": "primordia:block/station/strip_up"
+    }
+  }
+}

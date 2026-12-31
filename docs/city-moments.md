@@ -74,6 +74,52 @@ the screen until the light is there, for 15 seconds at most.
 96 blocks. One that rebelled or was let go is not. Members of a town that took it see that they won instead. The player keeps the controls: the ring runs through the
 streets, the rival's colour comes up behind it, the town's anthem goes out under the sound of a string that snaps, one low bell is left, and the rival's cart stands at the south gate.
 
+## What stands before a rival's gate
+
+One look at a free rival city's great gate says what kind of a neighbour it is. `core/civ/rival/CityFront` reads the kind from the city's trait
+and from what it leans to, and `core/fx/GateFx` draws it.
+
+| Kind | Which cities | Before the gate |
+|---|---|---|
+| Raider | lean to war | two fires, spears, two drums, ranks that drill |
+| Preacher | lean to faith | bells, streamers to two poles, a choir in half a ring |
+| Trader | lean to trade | three stalls, crates, a lane of lamps, a keeper who waves |
+| Builder | the trait, whatever it leans to | a crane, a scaffold, half a wall, and one thing of what it leans to |
+| Hermit | the trait | thorns, one lamp, low mist, two gate leaves ajar, nobody, and a pair of eyes on the wall. The leaves open and the mist lifts for a town it thinks 25 or more of |
+
+- `civ/rival/CityFronts` tells players within 112 blocks every three seconds, and `client/moment/GateScenes` draws it. **Nothing is placed in
+  the world**, so nothing can be stolen or is left behind. One can walk through all of it.
+- It keeps to level, dry ground within 14 blocks of the gate. What has no ground to stand on is left out.
+- At most 12 people are out, and 6 on a phone or with minimal particles. By night only a Raider has anyone out.
+- A city that changes its mind changes what stands there at the next dawn.
+- A city that a town holds, a castle, an underwater city, ruins and a besieged city have nothing.
+
+## What a rival does, seen
+
+`core/civ/rival/RivalShow` says who stands where at each second, `GateFx` draws their things, `civ/rival/RivalShows` tells everyone near, member or
+guest, and `client/moment/RivalScenes` shows it. `RivalShows` follows `RivalEvent.Moved` and asks `RivalPlans.against` every five seconds, for what
+a rival still has at a place and for what stood before a restart. A move on the road is seen as its own party. `RivalEvent.NemesisChosen` brings the
+ruler at the first dusk that finds one of the town's at home. `RivalEvent.Shored` and `RivalEvent.Offered` start and
+end digging in and giving in.
+Nothing of this is saved: a ruler still to come, or a banner that lies there, is forgotten with a restart.
+
+| `What` | Seen | Until |
+|---|---|---|
+| `EYES` | two scouts and a small banner on a hill 60 to 90 blocks off the wall, and a glint. They run from whoever comes within 18 blocks, and bow first with an amount of 1 | said |
+| `CHOSEN` | its banner before the gate, over crossed spears, a bell or a purse | said |
+| `LEADING` | a camp outside the gate, or its singers or stalls on the square, one for each of `RivalShow.pieces` | said |
+| `LAST_PUSH` | the same, with a thin ring that lies still round the place, a bell at dawn, and ranks before the gate at night for Force | said |
+| `BEATEN` | people cheer, its cart turns, its walkers go | 14 seconds, then `BROKEN`: its banner lies there until the next dawn |
+| `NEMESIS` | its ruler breaks one of the town's banners, plants its own and says what it thinks | 21 seconds, then `SCORNED`: both banners, until one of the town's walks up |
+| `SHORED` | stakes and guards, lanterns and a dance, or carts, once or twice | said |
+| `GIVES_IN` | a ruler kneels before the Hall with its banner laid down and its people behind it. The ruler is the real one, whom one can talk to | said |
+
+Several can stand at one place. Before a free rival city they stand 14 blocks further out than its own front. A full square has room for fewer pieces.
+
+A ruler one talks to bears itself as its kind does (`GatePoses.rules`): a Raider stands low and stamps, a Preacher opens up, a Trader nods, a
+Builder points at its city, a Hermit stands half turned away. One whose city can't bear the player's town shows that instead.
+
 ## Pictures
 
-The release run (`-Pshots=release`) wins a city in each way, loses it, and wins two at once: `won-*` and `lost-*`.
+The release run (`-Pshots=release`) wins a city in each way, loses it, and wins two at once: `won-*` and `lost-*`. Before that it shows each kind of
+rival's gate, `front-*`, and what a rival does there, `rival-*`.

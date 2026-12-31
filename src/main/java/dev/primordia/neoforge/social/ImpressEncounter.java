@@ -256,7 +256,7 @@ public final class ImpressEncounter {
      * since a player merely walking past in stance didn't ask.
      */
     private Opening tryStart(CreatureEntity c, ServerPlayer p, long now, boolean tell, boolean greeting) {
-        if (Belongs.toSomebody(c)) {
+        if (Belongs.barred(p, c)) {
             if (greeting) Belongs.refuse(p, c, true);
             return Opening.REFUSED;
         }
@@ -554,6 +554,7 @@ public final class ImpressEncounter {
         end(c);
         Social.rest(p.getUUID(), c.level().getGameTime() + SocialRules.NEXT_AFTER_WON);
         Social.impressed(p, c);
+        if (dev.primordia.neoforge.tribe.EarlyDeeds.befriended(p, c)) return; // it stays with its tribe
         c.befriendBy(p);
         if (c.isKnockedOut()) c.comeRound(dev.primordia.core.companion.WeaponRules.JOINS_AT);
         if (c.isRemoved() || !c.isAlive()) return; // it went straight to your Nest

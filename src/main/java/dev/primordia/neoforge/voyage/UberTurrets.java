@@ -227,6 +227,7 @@ public final class UberTurrets {
             Optional<Outpost> o = colony(p, c.getClickedPos());
             if (o.isPresent() && of(p.server, o.get()).isEmpty()) return super.getStateForPlacement(c);
             Notify.bar(p, Notify.Tone.DANGER, o.isPresent() ? "voyage.uber.have" : "voyage.uber.where", NEAR_COLONY);
+            dev.primordia.neoforge.entity.NestBlock.resyncHeld(p);
             return null;
         }
 

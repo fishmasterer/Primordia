@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.IntPredicate;
 
 /**
  * The Crossing: the trip through the Gloam's space to the Kiln. The board shows a pilot's drive, the only lock there is,
@@ -47,14 +48,22 @@ public final class CrossingRules {
      * @param stations how many of the stops are stars where the town has a colony, which fills the tank for free
      * @param waits    how often the pilot stops for the reactor to fill the tank, because the next warp costs more than is in it
      * @param seconds  how long those waits are in all
+     * @param dry      how many warps the tank lasts for before the first of them, or -1 without one
+     * @param stuck    whether the tank runs dry at a star where nothing fills it
      */
-    public record Trip(List<Integer> stars, int energy, int stations, int waits, int seconds) {
+    public record Trip(List<Integer> stars, int energy, int stations, int waits, int seconds, int dry, boolean stuck) {
         public Trip {
             stars = List.copyOf(stars);
         }
 
         public int warps() {
             return stars.size();
+        }
+
+        /** The last stop before the first wait that can have a colony, which would fill the tank there. */
+        public Optional<Integer> station(IntPredicate free) {
+            for (int i = Math.min(dry, stars.size()) - 1; i >= 0; i--) if (free.test(stars.get(i))) return Optional.of(stars.get(i));
+            return Optional.empty();
         }
     }
 
@@ -69,11 +78,12 @@ public final class CrossingRules {
      * @param tank     the units its tank holds
      * @param made     what its reactor makes
      * @param colonies the stars where the town has a colony
+     * @param barren   the stars where nothing but a colony fills a tank: the Gloam's, for a town at war with them. The pilot fills it before going in
      */
-    public static Optional<Trip> trip(Galaxy galaxy, Star from, int reach, int level, int tank, int made, Collection<Integer> colonies) {
+    public static Optional<Trip> trip(Galaxy galaxy, Star from, int reach, int level, int tank, int made, Collection<Integer> colonies, IntPredicate barren) {
         Galaxy g = galaxy.core();
         Star start = g.star(from.address()).orElse(g.home()), kiln = g.centre();
-        if (start.address() == kiln.address()) return Optional.of(new Trip(List.of(), 0, 0, 0, 0));
+        if (start.address() == kiln.address()) return Optional.of(new Trip(List.of(), 0, 0, 0, 0, -1, false));
         boolean fitted = level >= CoreSpace.HEART_DRIVE;
         int drive = fitted ? level : CoreSpace.HEART_DRIVE, holds = Math.max(tank, drive); // a tank holds its drive's level at least
         double hops = fitted ? reach : DriveRange.of(drive);
@@ -84,17 +94,17 @@ public final class CrossingRules {
                 .filter(s -> s.address() != start.address() && s.address() != kiln.address() && start.distance(s) + s.distance(kiln) <= straight * DETOUR).toList();
 
         List<Star> by = new ArrayList<>();
-        Trip best = way(g, start, by, kiln, known, hops, drive, holds, made, colonies).orElse(null);
+        Trip best = way(g, start, by, kiln, known, hops, drive, holds, made, colonies, barren).orElse(null);
         if (best == null) return Optional.empty();
-        for (int round = 0; round < MOST_STATIONS && best.waits() > 0; round++) {
+        for (int round = 0; round < MOST_STATIONS && (best.waits() > 0 || best.stuck()); round++) {
             List<Star> better = null;
             for (Star s : near) {
                 if (by.contains(s) || best.stars().contains(s.address())) continue;
                 for (int i = 0; i <= by.size(); i++) {
                     List<Star> next = new ArrayList<>(by);
                     next.add(i, s);
-                    Trip t = way(g, start, next, kiln, known, hops, drive, holds, made, colonies).orElse(null);
-                    if (t == null || t.seconds() >= best.seconds()) continue;
+                    Trip t = way(g, start, next, kiln, known, hops, drive, holds, made, colonies, barren).orElse(null);
+                    if (t == null || t.stuck() != best.stuck() ? t == null || t.stuck() : t.seconds() >= best.seconds()) continue;
                     best = t;
                     better = next;
                 }
@@ -107,7 +117,7 @@ public final class CrossingRules {
 
     /** The cheapest way past these stars in order, and how it goes. */
     private static Optional<Trip> way(Galaxy g, Star from, List<Star> by, Star kiln, Map<Integer, Charting.State> known, double reach, int level, int tank, int made,
-                                      Collection<Integer> colonies) {
+                                      Collection<Integer> colonies, IntPredicate barren) {
         List<Integer> stars = new ArrayList<>(), costs = new ArrayList<>();
         Star at = from;
         for (int i = 0; i <= by.size(); i++) {
@@ -118,17 +128,22 @@ public final class CrossingRules {
             costs.addAll(leg.get().costs());
             at = to;
         }
-        return Optional.of(fly(stars, costs, tank, made, colonies));
+        return Optional.of(fly(from.address(), stars, costs, tank, made, colonies, barren));
     }
 
-    /** Flies a way with a full tank: a colony fills it at once, and where the next warp costs too much the reactor fills it slowly. */
-    static Trip fly(List<Integer> stars, List<Integer> costs, int tank, int made, Collection<Integer> colonies) {
-        int units = tank, waits = 0, seconds = 0, stations = 0, all = 0;
+    /** Flies a way with a full tank: a colony fills it at once, and where what comes next costs too much the reactor fills it slowly, but never at a barren star. */
+    public static Trip fly(int from, List<Integer> stars, List<Integer> costs, int tank, int made, Collection<Integer> colonies, IntPredicate barren) {
+        int units = tank, waits = 0, seconds = 0, stations = 0, all = 0, dry = -1;
+        boolean stuck = false;
         int second = Math.max(1, StarTravel.recharge(made, false));
         for (int i = 0; i < stars.size(); i++) {
             int cost = costs.get(i);
-            if (units < cost) {
-                waits++;
+            boolean fills = !barren.test(i == 0 ? from : stars.get(i - 1));
+            int needs = cost; // and what comes after it, as far as nothing fills the tank
+            for (int j = i; fills && j < stars.size() - 1 && barren.test(stars.get(j)) && !colonies.contains(stars.get(j)); j++) needs += costs.get(j + 1);
+            if (!fills) stuck |= units < cost;
+            else if (units < Math.min(needs, tank)) {
+                if (waits++ == 0) dry = i;
                 seconds += StarTravel.QUIET_SECONDS + (int) Math.ceil((tank - units) * (double) BeltRules.UNIT / second);
                 units = tank;
             }
@@ -139,7 +154,7 @@ public final class CrossingRules {
                 units = tank;
             }
         }
-        return new Trip(stars, all, stations, waits, seconds);
+        return new Trip(stars, all, stations, waits, seconds, dry, stuck);
     }
 
     // ---- the ship ---------------------------------------------------------------------------------------------
@@ -304,6 +319,7 @@ public final class CrossingRules {
     private static Line stations(Optional<Trip> trip) {
         if (trip.isEmpty()) return Line.of(Id.STATIONS, false, "no_way");
         Trip t = trip.get();
+        if (t.stuck()) return Line.of(Id.STATIONS, false, "dry");
         if (t.waits() == 0) return t.stations() == 0 ? Line.of(Id.STATIONS, true, "tank") : Line.of(Id.STATIONS, true, "enough", t.stations());
         int minutes = Math.max(1, (int) Math.round(t.seconds() / 60.0));
         return t.stations() == 0 ? Line.of(Id.STATIONS, false, "none", t.waits(), minutes) : Line.of(Id.STATIONS, false, "some", t.stations(), t.waits(), minutes);
