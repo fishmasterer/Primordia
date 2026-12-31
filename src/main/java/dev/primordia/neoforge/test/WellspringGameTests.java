@@ -543,6 +543,40 @@ public final class WellspringGameTests {
         }).thenSucceed();
     }
 
+    /** Before a town has a vehicle, a member carries one armful home on foot. */
+    @GameTest(template = "floor", batch = "wellspring_armful")
+    public static void anArmfulIsCarriedHomeOnFoot(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p, "Wheelby", 400);
+        var s = spring(helper);
+        var w = WellspringTuning.now();
+        java.util.function.IntConsumer stand = n -> {
+            for (int i = 0; i < n; i++) dev.primordia.neoforge.civ.vehicle.WellspringHaul.onFoot(p);
+        };
+        BlockPos at = helper.absolutePos(new BlockPos(5, 1, 5));
+        p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        stand.accept(w.loadSeconds() * 2 + 2);
+        helper.assertTrue(!dev.primordia.neoforge.civ.vehicle.WellspringHaul.carries(p), "Nothing from a wellspring that isn't the town's");
+        helper.assertTrue(ClaimPosts.plant(helper.getLevel(), t, s), "The town's post stands on it");
+        for (int i = 0; i < w.loadSeconds() * 2; i++) {
+            p.setPos(p.getX() + (i % 2 == 0 ? 1 : -1), p.getY(), p.getZ());
+            stand.accept(1);
+        }
+        helper.assertTrue(!dev.primordia.neoforge.civ.vehicle.WellspringHaul.carries(p) && now(helper, s).store() == w.store(), "Nothing is loaded on the move");
+        stand.accept((w.loadSeconds() + 1) * (w.loadLeast() + 5));
+        helper.assertTrue(now(helper, s).store() == w.store() - w.loadLeast(), "One armful, and no more: " + now(helper, s).store() + " left of " + w.store());
+        long fund = dev.primordia.neoforge.money.Money.fund(server, t.id());
+        p.moveTo(t.hall().x() + 0.5, t.hall().y(), t.hall().z() + 0.5, 0, 0);
+        stand.accept(2);
+        long paid = dev.primordia.neoforge.money.Money.fund(server, t.id()) - fund;
+        int home = dev.primordia.core.civ.WellspringRules.delivered(w.loadLeast(), false);
+        helper.assertTrue(paid == dev.primordia.core.civ.TownIncome.goods(home), "The Hall pays for it once, as for a vehicle's load: " + paid);
+        helper.assertTrue(!dev.primordia.neoforge.civ.vehicle.WellspringHaul.carries(p), "And it is out of their arms");
+        cleanUp(helper, s, t);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "wellspring_trader", timeoutTicks = 200)
     public static void aTraderBuysAWellspringOrBribesItsGuards(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

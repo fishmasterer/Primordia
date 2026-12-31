@@ -1,0 +1,153 @@
+package dev.primordia.core.civ;
+
+import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.progress.CreatureGoals.Goal;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
+
+/**
+ * The four introductions at a player's first city (docs/guidance.md, "The first city"), one at a time and in this order. Each is
+ * done once by hand with one line on the tracker, and the next waits for the player and not for a clock. A player who goes ahead has
+ * it ticked off all the same. Each player has their own: {@code neoforge.civ.CivLessons} keeps them as marks in the Journal.
+ */
+public enum CivLesson {
+    /** Claim the nearest wellspring and carry a first load home. */
+    WELLSPRING("wellsprings"),
+    /** A Works beside a House, and the first dawn it pays. */
+    TOWN("town_sheet"),
+    /** Build a vehicle and drive it. */
+    VEHICLE("vehicles"),
+    /** A rival city's card, a way picked, and a first bar there with the town's flag on it. */
+    CITY("winning");
+
+    /** Blocks a player drives before a vehicle is theirs. */
+    public static final int DRIVE = 32;
+    /** This near a wellspring the tracker says to place the post. The post itself may stand as far off. */
+    public static final int AT_SPRING = 12;
+
+    /** Its Journal page. */
+    public final String page;
+
+    CivLesson(String page) { this.page = page; }
+
+    public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
+
+    /** The Journal mark set once it is done. */
+    public String mark() { return "lesson:" + id(); }
+
+    /** The mark set once the first walk through its screen has been seen. */
+    public String walk() { return "walk:" + id(); }
+
+    /** The mark of a player whose town was looked over when these came in, so that what it had then is ticked off quietly. */
+    public static final String BEGUN = "lesson:begun";
+
+    /** What there is to do about spice. {@link #CLAIM}, then {@link #LOAD}, then {@link #HOME}. */
+    public enum Haul { CLAIM, LOAD, HOME }
+
+    /**
+     * @param distance  blocks from the player to where it is done: the wellspring, or the Hall with a load
+     * @param cave      its spice lies in a cave that nobody has got into yet
+     * @param empty     it holds nothing until dawn
+     */
+    public record Spring(Haul haul, int distance, String direction, boolean cave, boolean empty) {}
+
+    /** How far a building of the lesson is. {@link #ALONE} is a Works with no House beside it. */
+    public enum Site { NONE, RAISING, ALONE, READY }
+
+    /**
+     * What the lessons go by.
+     *
+     * @param spring   the wellspring to work on, or empty where there is none to have
+     * @param springs  wellsprings the town holds
+     * @param houses   finished Houses
+     * @param paid     a dawn has paid since the Works stood beside a House
+     * @param yard     the Workshop
+     * @param afford   the fund holds what a Workshop costs
+     * @param vehicles vehicles the town has or is building
+     * @param driven   blocks this player has driven
+     * @param city     the met city to work on
+     * @param flag     the town leads a bar at some city, or holds one
+     * @param held     cities the town holds
+     * @param walked   the walk through the rival city's card was seen
+     * @param picked   the way the player picked there
+     */
+    public record Facts(TownSteps.State town, Optional<Spring> spring, int springs, int houses, Site works, boolean paid, Site yard, boolean afford, int vehicles, int driven,
+                        Optional<CivGuide.City> city, boolean flag, int held, boolean walked, Optional<Bar> picked) {}
+
+    /** Whether it can begin, the ones before it being done. */
+    boolean moment(Facts f) {
+        return switch (this) {
+            case WELLSPRING -> f.spring.isPresent();
+            case TOWN -> true;
+            case VEHICLE -> f.yard != Site.NONE || f.vehicles > 0 || f.afford;
+            case CITY -> f.city.isPresent();
+        };
+    }
+
+    /** Whether what the town and the player have done finishes it. A load brought home is told by whoever brings it. */
+    public boolean finished(Facts f) {
+        return switch (this) {
+            case WELLSPRING -> false;
+            case TOWN -> f.works == Site.READY && f.paid;
+            case VEHICLE -> f.driven >= DRIVE;
+            case CITY -> f.flag;
+        };
+    }
+
+    /** Whether a town had it before these came in. One that holds a city has been through all of them. */
+    public boolean had(Facts f) {
+        return f.held > 0 || switch (this) {
+            case WELLSPRING -> f.springs > 0;
+            case TOWN -> f.works == Site.READY;
+            case VEHICLE -> f.vehicles > 0;
+            case CITY -> f.flag;
+        };
+    }
+
+    /** The one open now: the first that isn't {@code done}, if its moment has come. Only a wellspring that isn't there is passed over. */
+    public static Optional<CivLesson> open(Facts f, Predicate<CivLesson> done) {
+        return Arrays.stream(values()).filter(l -> !done.test(l) && !(l == WELLSPRING && !l.moment(f))).findFirst().filter(l -> l.moment(f));
+    }
+
+    /** The next thing to do for it, in one line. Hungry citizens go ahead of any of them. */
+    public Goal line(Facts f) {
+        List<Goal> first = TownSteps.firstHour(f.town);
+        if (f.town.starving()) return first.get(0);
+        return switch (this) {
+            case WELLSPRING -> spring(f.spring.orElseThrow());
+            case TOWN -> {
+                if (f.works == Site.READY) yield goal("Your Works pays at dawn. Use the Hall to see what it earns");
+                if (f.works == Site.RAISING) yield goal("Your builders are raising the Works");
+                if (!first.isEmpty()) yield first.get(0);
+                if (f.works == Site.ALONE) yield goal("Build a House beside your Works: take its Blueprint at the Town Hall");
+                yield f.houses == 0 ? goal("Build a House: take its Blueprint at the Town Hall, then use it on a plot")
+                        : goal("Put a Works beside a House, or two: take its Blueprint at the Hall");
+            }
+            case VEHICLE -> f.vehicles > 0 ? new Goal("Drive your vehicle", Math.min(DRIVE, f.driven), DRIVE)
+                    : f.yard == Site.READY ? goal("Build a vehicle at the Workshop")
+                    : f.yard == Site.RAISING ? goal("Your builders are raising the Workshop") : goal("Build a Workshop: take its Blueprint at the Town Hall");
+            case CITY -> city(f, f.city.orElseThrow());
+        };
+    }
+
+    private static Goal goal(String text) { return new Goal(text, 0, 0); }
+
+    private static Goal spring(Spring s) {
+        String way = ": " + s.distance + " blocks " + s.direction;
+        return goal(switch (s.haul) {
+            case CLAIM -> s.distance <= AT_SPRING ? "Place your Claim Post here to claim the wellspring" : "Claim the wellspring" + way;
+            case LOAD -> s.distance > AT_SPRING ? "Fetch spice from your wellspring" + way : s.empty ? "Your wellspring is empty. It fills again at dawn"
+                    : s.cave ? "Dig down: its spice lies in a cave about 40 blocks below" : "Stand still by it to load an armful";
+            case HOME -> "Carry your load home" + way;
+        });
+    }
+
+    private static Goal city(Facts f, CivGuide.City c) {
+        if (f.picked.isEmpty()) return c.started() || f.walked ? CivGuide.work(c, true) : goal("See how to win " + c.name() + ": look at its card on your Atlas");
+        if (c.started()) return CivGuide.work(c, true);
+        return goal("Win " + c.name() + " " + CivGuide.firstMove(f.picked.get()));
+    }
+}

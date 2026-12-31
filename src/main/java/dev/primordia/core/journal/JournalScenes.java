@@ -235,11 +235,15 @@ public final class JournalScenes {
                     step("Use the Hall.", "Five numbers, and what tomorrow does to them.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), bar(0.6, Spot.ABOVE_MID)),
                     step("Click a number.", "The right side says why it moves.", you(Spot.LEFT), item("minecraft:bread", Spot.MID), item("minecraft:shield", Spot.RIGHT)),
                     step("Give idle builders work.", "Feast, Drill, Fields or Coin.", kin(Spot.LEFT), item("minecraft:wheat", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("town_carried", List.of(
+                    step("Kin become citizens.", "They keep their jobs.", kin(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)),
+                    step("Fighters become soldiers.", "Your orders work as before.", kin(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Your Totem and huts stay.", "So does your food store.", you(Spot.LEFT), item("primordia:totem", Spot.MID), item("minecraft:bread", Spot.RIGHT)))),
             new Scene("civ_start", List.of(
-                    step("Fill a Town Chest.", "Logs and stone become materials.", you(Spot.LEFT), item("primordia:town_chest", Spot.MID), item("minecraft:oak_log", Spot.ABOVE_MID)),
-                    step("Ring the bell for level 1.", "Carry 16 logs to the Town Hall.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:bell", Spot.ABOVE_MID)),
-                    step("Build a House.", "Take its Blueprint at the Town Hall.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
-                    step("Then meet a rival city.", "Your Atlas shows the way.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+                    step("Follow the light.", "Claim the wellspring under it.", you(Spot.LEFT), item("primordia:claim_post", Spot.RIGHT)),
+                    step("Carry a load home.", "Your town is paid on arrival.", you(Spot.LEFT), item("primordia:town_hall", Spot.RIGHT), item("minecraft:gold_nugget", Spot.ABOVE_LEFT)),
+                    step("Put a Works by a House.", "It pays at every dawn.", kin(Spot.LEFT), item("minecraft:bricks", Spot.MID), item("minecraft:white_bed", Spot.RIGHT)),
+                    step("Build a vehicle, then go.", "The nearest city is your first.", you(Spot.LEFT), item("primordia:vehicle_workshop", Spot.MID), item("minecraft:white_banner", Spot.RIGHT)))),
             new Scene("anthem", List.of(
                     step("Write your town's tune.", "The town sheet, Loyalty, then Anthem.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:note_block", Spot.RIGHT)),
                     step("Or play it in.", "8 to 16 note blocks by an Anthem Stand.", you(Spot.LEFT), item("minecraft:note_block", Spot.MID), item("primordia:anthem_stand", Spot.RIGHT)),
@@ -438,7 +442,7 @@ public final class JournalScenes {
                     step("They go.", "Move and Charge go where you look.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("wellsprings", List.of(
                     step("Drops on your Atlas.", "Rich sites between the cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("minecraft:gold_ingot", Spot.RIGHT)),
-                    step("Plant a Claim Post there.", "Then send a harvester to fetch from it.", you(Spot.LEFT), item("primordia:claim_post", Spot.MID), bar(1.0, Spot.ABOVE_MID)),
+                    step("Plant a Claim Post there.", "Then carry an armful home.", you(Spot.LEFT), item("primordia:claim_post", Spot.MID), bar(1.0, Spot.ABOVE_MID)),
                     step("Rivals race you for them.", "They arrive in 3 days.", wild(Spot.LEFT), item("primordia:claim_post", Spot.MID), you(Spot.RIGHT)),
                     step("Buy it, bribe, preach or fight.", "Then it is yours.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("spice_cave", List.of(

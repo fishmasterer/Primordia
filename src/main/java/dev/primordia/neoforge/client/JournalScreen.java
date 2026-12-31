@@ -654,6 +654,7 @@ public class JournalScreen extends Screen implements Slides, Busy {
         // A lesson counts as read once chosen.
         if (tab == Tab.GUIDE && selected < guideItems().size()) {
             seenLessons.add(guideItems().get(selected).page());
+            looked(dev.primordia.core.civ.CivTopics.key(guideItems().get(selected).page()));
             unfolded = JournalGuide.groupOf(guideItems().get(selected).page());
         }
         showSelected();
@@ -2746,7 +2747,7 @@ public class JournalScreen extends Screen implements Slides, Busy {
 
     /** A lesson of your stage's chapter that you haven't done or opened yet. */
     private boolean isNewLesson(String id) {
-        return JournalGuide.chapterOf(id).equals(currentChapter()) && !snap.lessonsDone().contains(id) && !seenLessons.contains(id)
+        return isNew(dev.primordia.core.civ.CivTopics.key(id)) || JournalGuide.chapterOf(id).equals(currentChapter()) && !snap.lessonsDone().contains(id) && !seenLessons.contains(id)
                 && !lessonLater(id);
     }
 
