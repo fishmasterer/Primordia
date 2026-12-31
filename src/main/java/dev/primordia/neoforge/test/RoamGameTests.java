@@ -1259,6 +1259,8 @@ public final class RoamGameTests {
         BlockPos here = helper.absolutePos(new BlockPos(2, 0, 2)).offset(16, 0, 0); // open ground beside the test's own box
         var rabbit = helper.spawn(net.minecraft.world.entity.EntityType.RABBIT, new BlockPos(21, 0, 2));
         rabbit.setNoAi(true);
+        // On top of the ground: a test before this one may have left a floor there, and inside it nobody sees the rabbit.
+        rabbit.setPos(rabbit.getX(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, rabbit.getBlockX(), rabbit.getBlockZ()), rabbit.getZ());
         try {
             CreatureEntity wild = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
             wild.setGenome(meat);
