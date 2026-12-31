@@ -1075,6 +1075,7 @@ public final class CityVisits {
             }
         }
         if (changed) PlanetPeoples.put(server, p);
+        if (changed && p.allies().contains(team)) PeopleStars.join(server, p);
     }
 
     /** A Friendly city's engines shoot at Corsairs near any ship of a team it is Friendly with. */

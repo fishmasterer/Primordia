@@ -340,6 +340,8 @@ public final class TownSheets {
             have += k.getValue().have();
             room = room < 0 || k.getValue().most() < 0 ? -1 : room + k.getValue().most();
         }
+        int all = dev.primordia.core.civ.vehicle.FleetTuning.now().most(); // of all kinds together
+        if (room > all) room = all;
         var count = Spire.count(server, t);
         var target = Towns.workOn(server, t);
         boolean met = target.flatMap(x -> RivalCityData.get(server).existing(x.id(), t.id())).map(s -> s.met()).orElse(false);

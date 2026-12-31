@@ -124,8 +124,11 @@ public final class LoopGoals {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(p)) return Onboarding.goals(p);
         if (dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.stage.Stages.current(p))
                 || dev.primordia.neoforge.stage.Stages.readyToEnter(p)
-                && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p)))
-            return dev.primordia.neoforge.voyage.Voyage.goals(p);
+                && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {
+            var goals = new java.util.ArrayList<>(dev.primordia.neoforge.voyage.Voyage.goals(p));
+            dev.primordia.neoforge.voyage.PostHints.goal(p).ifPresent(g -> goals.add(0, g));
+            return goals;
+        }
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p)) && !ownTribeFirst(p)) {
             var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
             if (town.isPresent()) {

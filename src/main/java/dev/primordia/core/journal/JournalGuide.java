@@ -885,7 +885,7 @@ public final class JournalGuide {
                     "Craft a Launch Pad from the Star Core with iron, obsidian and an Eye of Ender, and place it on your town's land. That starts the Voyage stage. Each town has one pad, with a landing deck round it.",
                     "Use the pad and it builds a Dart, a small ship, from what is in the chests beside it or on you. Step in to fly. Sneak gets out, or takes you inside high up. Sneak and use the ship for its cargo.",
                     "Use the pad again to call your ship back from anywhere. It is never destroyed: with no hull left it is crippled and keeps all that is aboard. It limps to a dock to be mended, or [key:power] at the helm calls a free tow.",
-                    "The gold line at the top of your screen is the stage's goal: reach the Kiln at the heart of the galaxy and rekindle it. Under it are your next steps. Most count for your whole team, so a crew reads the same road.",
+                    "The gold line at the top is your town's goal. There are four: sell spice, be Friendly with an empire and settle a world, hold four stars, rekindle the Kiln. You never go back one. Under it are your next steps, the same for the whole team.",
                     "Many planets have no air, or are too hot, cold, heavy or dark for a body. The galaxy map shows how much yours covers, and what would cover the rest. On Hush, a Turtle Shell on your head is enough. Your ship and Landing Beacon shelter you.",
                     "Landing on a new kind of planet raises your complexity cap by 3, up to five times. There are seven kinds: one for each of the six families of life, and one where nothing lives. Any five will do.")),
             new Page("flight", "Flying your ship", List.of(
@@ -997,6 +997,13 @@ public final class JournalGuide {
                     "DNA trains your colonists, at the Outpost block. The first training makes them 15% stronger, and they fight when a blight comes. The second makes it 30%, and they guard a colony nobody comes to as well as one more Watchtower.",
                     "A building you raise by hand on a free plot counts here too, as at home, and your town's own designs can be built. One of your heroes can govern the colony, chosen under its plots at the Outpost block: their Providing brings more spice.",
                     "The Outpost block's Cargo tab sends goods to another colony or home each dawn. Barrels within 8 blocks of the Outpost send, chests there receive.")),
+            new Page("colony_soldiers", "Soldiers at a colony", List.of(
+                    "Your garrison's soldiers can guard a colony. Use its Outpost block, open Soldiers and send some from home: up to 12 to one colony. They set out at once and are there at the next dawn. Whoever may lead your troops sends them.",
+                    "While they are away they aren't in your garrison, so your town is weaker by as many. Send them home the same way: they are back at the next dawn. If a colony is gone, its soldiers are in your garrison again.",
+                    "They eat 3 food each a dawn. Each filled row of life on the planet grows 6. Use food on the Outpost block to fill its store of 64, or 256 with a Granary. If there is still too little, 1 spice from the colony's store buys 6.",
+                    "With no food and no spice they go hungry. Hungry soldiers are slower, and from the third dawn some fall ill. They never leave. Nobody eats, goes hungry or is hurt while your whole town is away.",
+                    "In a raid they shoot at the ships beside you, and in a blight they fight the sick creatures. If nobody comes, every 4 tier II soldiers hold as well as one Watchtower. Some may be hurt, and a few may die.",
+                    "Better troops count for more: 4 of tier III do the work of 8 of tier I. The Soldiers tab says how many Watchtowers yours are worth now.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
@@ -1007,7 +1014,8 @@ public final class JournalGuide {
                     "Some planets have people of their own, in camps or walled cities. The ground they live on is theirs: nobody can build or break there. Use the Survey Lens on nothing to find the nearest one your team hasn't seen.",
                     "A city remembers what your team did. It greets a stranger's ship with a crowd. Hover low over it or use a ship's tool there and it panics. Hurt it and its wall engines shoot at your ship for three days.",
                     "Cities of different colours trade by cart or go to war. War parties march by day and storm a gate at night. When one people holds every city, they start work on reaching space.",
-                    "Buy a Monolith from a Scholar or Builder empire. Set it down within 48 blocks of a camp or city, or use it in your ship to let it down. A camp reaches space in 13 dawns, a city in 7, each with one of your town there. They become allies.")),
+                    "Buy a Monolith from a Scholar or Builder empire. Set it down within 48 blocks of a camp or city, or use it in your ship to let it down. A camp reaches space in 13 dawns, a city in 7, each with one of your town there. They become allies.",
+                    "When every camp or city of a planet's people is Allied with your town, they bring you their star too, if nobody holds it. You need no colony there, and it stays yours while they live there.")),
             new Page("sickness", "Sick planets", List.of(
                     "Once your town has an outpost, or you have landed on 3 planets, one in your reach may fall sick: one of its species turns ill. The galaxy map marks its star. You have 4 days to cure it, counting only days someone of your town plays.",
                     "Fly there and destroy 6 sick creatures with the ship's weapons. They roam in herds, named Sick and coughing green. One taken up in the Lift beam counts too, but it dies in the beam. Kill more than 4 healthy ones and it fails.",
@@ -1041,7 +1049,8 @@ public final class JournalGuide {
                     "The first time, choose how to greet them: friendly, proud or plain. Each kind of empire takes it its own way. The speaker's mood shows in its eyes, how it stands and what it says.",
                     "Pick a topic: Trade, Jobs, Diplomacy, Shipyard or Ask. Ask about their people to learn what they honour and won't forgive, or about their stars to put them on your town's map.",
                     "Under the speaker, the meter shows your standing and its band, from Hostile to Allied. Each deed they heard of is a memory there, with who did it. A Scholar likes stars charted, a Warden worlds raised.",
-                    "They hail you too: a line waits on your screen until you answer with [key:map], for up to three days. An empire always warns you before it declares war. From afar it is talk only: trade and treaties need their star or post.")),
+                    "They hail you too: a line waits on your screen until you answer with [key:map], for up to three days. An empire always warns you before it declares war. From afar it is talk only: trade and treaties need their star or post.",
+                    "An ally at war calls for your help. Say yes and you stand with it, which fills its bar toward a star. Refuse twice running and its ship goes home until you do it a mission.")),
             new Page("empire_jobs", "Jobs", List.of(
                     "Empires have work: deliver spice, survey a planet's species, chart a star, bring down Corsairs or meet another empire. Hail one and open Jobs. Your home town has jobs too, on the galaxy map at your home star.",
                     "Three jobs are open at once. Most wait until done, but a delivery or a round gives 6 days and a defence 2, counted only on days your town plays. Drop one with the cross: it fails, and they mind.",
@@ -1050,10 +1059,10 @@ public final class JournalGuide {
                     "They ask you to defend a post, beat a garrison, mend a food web, thin a species, cheer an unhappy post, or take spice round three ports. With two pilots on, some jobs take two ships.",
                     "Some empires tell a story in jobs: one step at a time, with a reward at the end. Fail a step and the chain ends; it can be taken up again 10 days later.")),
             new Page("diplomacy", "Pacts, alliances and war", List.of(
-                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6 pacts, by rank. The top Common cause or Stargazer badge opens the Embassy, for 1,600 [money]: stand it by their post for 1 a day, up to 50.",
-                    "From 40 you can ask to ally, once a day; they may say no. An ally gives you a border star after 10 days and sends you a ship. Your fleet holds one, or one for every two badges at their top tier, up to 5. Lose one and you can ask again.",
+                    "At standing 20 an empire signs a trade pact: its posts pay a tenth more. Your town holds 1 to 6, by rank. Your first alliance or the top Stargazer badge opens the Embassy for 1,600 [money]: stand it by their post for 1 a day, up to 50.",
+                    "From 40 you can ask to ally, once a day; they may say no. Days as allies, missions and help in their wars fill a bar, and full, they give you a border star. An ally sends you a ship too. Your fleet holds one, and up to 5 with top badges.",
                     "Standing is made of memories, and each fades at dawn. Grudges fade even while your town is away, but good memories wait for you. Making peace wipes every memory, so a fresh start never lands far below zero.",
-                    "A pact's bar fills each day the route runs. When full, offer a sum for a star that isn't their home: too little and the bar starts again. A star where your town has the most colonies is yours too.",
+                    "A pact's bar fills with spice you sell them, missions for them, and routes from colonies near their post. When full, offer a sum for a star that isn't their home: too little and the bar drops to half. Most colonies at a star wins it too.",
                     "War ends the pact and the embassy. Offer peace for a sum, paid whether or not they take it. Beaten, they may sue for peace and pay you. Your weapons hurt another team's ship only while your towns are at war.",
                     "A war-minded empire may demand tribute before war: pay it or withhold it within 3 days played. An ally can be paid to strike another empire's post, once a day. A friendly empire may offer your town fund money.")),
             new Page("star_war", "Taking a star by war", List.of(
@@ -1063,7 +1072,7 @@ public final class JournalGuide {
                     "When one empire raids another you can see it: three ships over the world its people live on. They leave you alone. Shoot all three down and the raid fails, even one your own town paid for.")),
             new Page("raiders", "Corsairs, raids and the Gloam", List.of(
                     "Corsairs raid the sky, more often round far stars. Shoot them down, or fly off until they give up. The first leaves its Ward shield for your Shipyard. All raiders are tougher and pay more the higher your team's best rank there.",
-                    "A colony may be raided, or a blight may drive its wild creatures mad: more often with more colonies, never two days running, never while your whole team is away. Get there in 5 minutes. Two Watchtowers or an Uber Turret settle it.",
+                    "A colony may be raided, or a blight may drive its creatures mad: never two days running or while your whole team is away. Full food rows stop blights. Get there in 5 minutes. 2 Watchtowers, 8 tier II soldiers or an Uber Turret settle it.",
                     "The Gloam hold the Kiln. At war with them, their raiders meet you by their border and on the outer planets, once a day, and their cordon bars the Kiln's hearth until you beat it or make peace. They never come onto Living land.",
                     "An empire at war with your town, or one that hates it, sends three interceptors when you reach its star. Fly out or make peace and they go. Its planets have guard ships, which leave you be unless you shoot first.",
                     "Some raiders you beat leave a hulk adrift: see Makers, licences and hulks.")),
@@ -1152,10 +1161,14 @@ public final class JournalGuide {
             new Page("eggs", "Eggs", List.of(
                     "Crouch and feed two adult companions of the same species. They find each other and lay an egg, sometimes two or three.",
                     "Place the egg to incubate it. Moss, a Nest or a fire beside it halves the wait.",
-                    "An egg takes one part from the land in its first third: fur from snow or ice, gills from water, glowing eyes from the dark, a spark gland from lightning close by. You must have found that part.",
-                    "Cold and water cancel each other out, and so do cold and fire. Right-click an egg with an empty hand to see what it takes and how long it has left.",
-                    "In its second third, warmth shapes its build. By a fire it grows slimmer and quicker; in snow or ice, bulkier and tougher, but slower to hatch. A Nest or moss only warms it. Its own young take after its parents, not its egg.",
+                    "Where you place it matters: snow, fire and the work it hears all change what hatches. See Hatchery.",
                     "Whoever places an egg raises the hatchling, so eggs can be traded. A hatchling is fragile until it grows up: feed it to speed that up.")),
+            new Page("hatchery", "Hatchery", List.of(
+                    "Right-click an egg with an empty hand to see how long it has left and what it is taking up. What it lies among changes it in each third of its time: first a part, then its build, then a job. Each crack in the shell ends a third.",
+                    "First third: snow or ice gives it fur, water gives it gills, the dark gives it glowing eyes and lightning close by gives it a spark gland. You must have found that part. Cold and water cancel each other out, and so do cold and fire.",
+                    "Second third: by a fire it grows slimmer and quicker; in snow or ice, bulkier and tougher, but slower to hatch. A Nest or moss only warms it. Its own young take after its parents, not its egg.",
+                    "Last third: work it hears within 8 blocks gives it a head start in that Nest job. A bell calls a Guard, chests a Hauler, crops or a composter a Gatherer, and building a Builder.",
+                    "Arrows and kills call a Hunter, note blocks and horns a Scout, and eating a Healer. The loudest wins, so wool between them keeps other work out. Redstone can ring a bell for you.")),
             new Page("remains", "Remains", List.of(
                     "A creature you bring down leaves remains. Look at its head, middle or rear and right-click to take that part. Sneak and right-click to feed on it.",
                     "A part from a clean kill, or from an alpha or bigger, goes into that species' body outline in your journal. Creatures you befriend teach you their parts too.",
@@ -1232,7 +1245,7 @@ public final class JournalGuide {
                     new Group("pack", "pack", "pack_fight", "creature_care", "team"),
                     new Group("body", "skills", "levels", "elements", "sea", "caves", "abilities", "style", "stealth"),
                     new Group("fight", "fighting", "made_weapons", "evade", "bosses", "downed", "apex"),
-                    new Group("home", "migration", "eggs", "remains", "handy"),
+                    new Group("home", "migration", "eggs", "hatchery", "remains", "handy"),
                     new Group("world", "home_finds", "low_finds", "free_peoples", "meeting_stones", "wild_events", "nether")),
             new Chapter("tribe",
                     new Group("kin", "tribe", "kin", "jobs", "outfits"),
@@ -1256,7 +1269,7 @@ public final class JournalGuide {
                     new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),
                     new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
                     new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
-                    new Group("trade", "colonies", "empires", "empire_jobs", "money"),
+                    new Group("trade", "colonies", "colony_soldiers", "empires", "empire_jobs", "money"),
                     new Group("empires", "hailing", "diplomacy", "star_war", "raiders"),
                     new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
             new Chapter("journal", new Group("", "journal", "catalogue")));

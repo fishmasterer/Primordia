@@ -71,6 +71,7 @@ public final class YoungEmpires {
         if (d.young.stream().anyMatch(y -> y.planet().equals(p.planet()))) return Optional.empty();
         Galaxy g = Galaxies.galaxy(server);
         OptionalInt star = PlanetId.ofDimension(p.planet()).map(StarPlanets::star).orElse(OptionalInt.empty());
+        StarWars.peopleRise(server, p.planet());
         Set<Integer> taken = new HashSet<>(EmpireRealms.holders(server).keySet());
         EmpireRealms.colonies(server, (at, town) -> taken.add(at));
         Optional<Integer> home = YoungEmpire.home(g, star.orElse(g.home().address()), taken);

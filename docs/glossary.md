@@ -108,6 +108,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Thriving | A Nest whose three needs were all met at dawn: its residents work a quarter faster that day | bonus, buff |
 | Lead | A place a Nest's Scout tells you of at dawn; go there to follow it | quest, mission |
 | Seasoned | A creature with ten fed days in one Nest job: one more work pip there, for good | veteran (a tribe's word), mastery |
+| Hatchery | The place you make for an egg, and the Journal page on it: what it lies among gives it a part, a build and a job | incubator, nursery |
 | Work pips | One to three marks for how good a body is at a job | stars, skill level |
 | Auto | Nest residents without a pinned job share out what the Nest lacks; a tribe's Auto sets head counts from its needs. A town has no Auto: its citizens find their own work from its buildings | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |
@@ -354,6 +355,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Food web, row | The life that holds a planet's level: each row is a small plant, a bush, a tree, two grazers and a hunter, all of kinds no other row uses | ecosystem |
 | Spice vent | Where a planet's spice comes out of the ground; a Works within 48 blocks makes spice | geyser |
 | Works, Hall, Turret | What a Workshop, a Temple and a Watchtower are called at a colony (a town's own Works is another building, with no use there) | factory, entertainment |
+| Post (soldiers to a colony) | To send soldiers of the garrison to stand guard at a colony, and what they are while there. A Guard Post is a building at home | station, deploy, assign |
 | Mood (of a colony) | How its people feel, 0 to 100, in a town's words; the unhappier, the slower it works | cheer, happiness, morale |
 | Uber Turret | Spore's: the big gun bought for a colony, which no raid gets past. One a colony | great gun, super turret |
 | Interceptor, Guard, Merchant (an empire's ships) | **Interceptors** rise to meet an enemy at an empire's star; its planets' **Guards** circle and defend them; **Merchants** fly unarmed between its planets | patrol, police, trader |
@@ -404,6 +406,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
 | Alliance | Two rival civilizations that fear the same or another strong neighbour and stand together. Each is the other's ally, and goes to war for it when it is attacked | pact, treaty |
 | Offer (from a city) | What a rival city asks of your town by itself: a pact against its enemy, or that you stop trading with it. You accept, refuse or bargain | proposal, quest |
+| Offer (for a city) | One of five sums your town names to buy a whole city, once Trade there is full. The city never tells its price | bid, purchase |
 | Enemy (of a city) | The city another is set against, by its nemesis or a pact. Fighting it pleases the other | rival (that is any city no town holds) |
 | Paid raid | A raid your town pays a rival city to make on a weaker one at dawn | mercenaries, hire |
 | Grand act | One of twelve things a town can call, four for each route: three given by how its people played earlier stages, and a last act | super weapon, power (that is a ship's) |

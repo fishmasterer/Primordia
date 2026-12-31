@@ -78,7 +78,7 @@ public final class CityCaptives {
     }
 
     /** A city that fell: those of its garrison who are left are the keeper's now, and their town is told. */
-    static void taken(MinecraftServer server, RivalCity keeper, Town t, RivalCity from, List<Squad> troops) {
+    public static void taken(MinecraftServer server, RivalCity keeper, Town t, RivalCity from, List<Squad> troops) {
         List<Squad> left = troops.stream().filter(s -> s.size() > 0).toList();
         if (left.isEmpty()) return;
         CityCaptive e = new CityCaptive(keeper.id(), t.id(), from.id(), new Roster(left), WorldClock.day(server));
