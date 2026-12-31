@@ -1377,6 +1377,15 @@ public final class CreatureLook {
                 drawn.add(i);
                 continue;
             }
+            if (HeadPieces.CHEST.equals(p.partId()) || HeadPieces.is(p.partId())) {
+                double alarm = Math.max(threat ? HeadPieces.alarm(attack) : 0, Math.max(life.windup(), 0.8 * life.hurt()));
+                mounts.put(i, HeadPieces.CHEST.equals(p.partId())
+                        ? wardenChest(out, art, p, spine, headFrame, head, kit == null ? 0 : posedAt.get()[1], kit == null ? headFrom : skullFrom, 2 * i, HeadPieces.beat(t, moving, alarm, seed ^ i))
+                        : headPiece(out, art, p, spine, headFrame, head, skullFrom, skullTo, 2 * i, t, face.downed() ? 0 : alarm, moving, life.rest(), motion == null ? 0 : rig.flight(motion), life.celebrate()));
+                own(owners, out, i);
+                drawn.add(i);
+                continue;
+            }
             if (troop.worn().get(p.partId()) == TroopBody.Fit.SHIELD && headTo > headFrom) {
                 Vec3 ahead = new Vec3(hz.x(), 0, hz.z()).normalize();
                 int from = out.size();
@@ -1529,6 +1538,63 @@ public final class CreatureLook {
             own(owners, out, -1);
         }
         return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts, posedAt.get()[0]);
+    }
+
+    /** A head piece, upright on the skull, and its mirror image on the other side ({@link HeadPieces}). */
+    private List<Mount> headPiece(List<OrientedBox> out, PartArt art, PartPlacement p, BodyMesher.Spine spine, Frame headFrame, Piece head, int from, int to, int key, double t, double threat, double moving, double rest, double fly, double cheer) {
+        Map<String, Vec3> bp = new HashMap<>();
+        HeadPieces.move(bp, p.partId(), t, threat, moving, rest, fly, cheer, seed ^ key);
+        OrientedBox skull = HeadPieces.skull(out, from, to);
+        double fit = HeadPieces.fit(skull == null ? 0 : skull.hx()), wild = inProportion(art, true);
+        double grow = LocomotionLook.size(p.scale()) * PartTiers.lookScale(p.partId(), false) * (wild == 1 ? fit : Math.min(fit, wild));
+        List<Mount> held = new ArrayList<>();
+        for (int k = 0; k < (p.mirror() ? 2 : 1); k++) {
+            double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg(), side = Math.sin(Math.toRadians(angle)) < -1e-6 ? -1 : 1;
+            boolean onHead = p.seg() >= HEAD_SEG;
+            Frame at = onHead ? headSurface(headFrame, head, p.seg(), angle) : surface(spine, p.seg(), angle);
+            Frame on = kit == null && !onHead ? at : seat(key + k, at, () -> {
+                if (!onHead) return onHide(out, posedAt.get()[1], posedAt.get()[2], at);
+                List<OrientedBox> bone = HeadPieces.seats(out, from, to);
+                Frame hit = onHide(bone, 0, bone.size(), at);
+                return hit != at ? hit : onFace(bone, 0, bone.size(), at.o(), headFrame);
+            });
+            Frame f = HeadPieces.stand(new Frame(on.o(), at.x(), at.y(), at.z()), p.partId(), side);
+            held.add(new Mount(Hold.SURFACE, f, 1, 1, f.o()));
+            pose(out, art, turned(f, k == 0 ? HeadPieces.shape(p) : HeadPieces.shape(p).mirrored()), bp, 0, 0, b -> true, stretch(p.shape(), PartSlot.DETAIL, false).scale(grow));
+        }
+        return held;
+    }
+
+    /**
+     * The warden's chest. Put under the front of the body it is on the breast, looking ahead, and the ribs down each flank are lit as well;
+     * anywhere else the open ribs and the heart lie on the hide there, on both sides if it is worn as a pair.
+     */
+    private List<Mount> wardenChest(List<OrientedBox> out, PartArt art, PartPlacement p, BodyMesher.Spine spine, Frame headFrame, Piece head, int from, int to, int key, double beat) {
+        double grow = LocomotionLook.size(p.scale()) * clamp(across("chest") / (15 * PX), 0.75, 1.5);
+        Vec3 size = stretch(p.shape(), PartSlot.DETAIL, false).scale(grow);
+        boolean onHead = p.seg() >= HEAD_SEG, breast = !onHead && p.seg() > 0.7 && Math.cos(Math.toRadians(p.angleDeg())) < -0.8;
+        List<Mount> held = new ArrayList<>();
+        for (int k = 0; k < (p.mirror() && !breast ? 2 : 1); k++) {
+            double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
+            Frame skin = onHead ? headSurface(headFrame, head, p.seg(), angle) : surface(spine, breast ? 0.8 : p.seg(), breast ? 180 : angle), at;
+            if (breast) {
+                Vec3 up = skin.y().scale(-1);
+                at = new Frame(skin.o().add(up.scale(2 * PX * grow)), up.cross(skin.z()).normalize(), skin.z(), up.scale(-1));
+            } else at = skin;
+            Frame on = kit == null ? at : seat(key + k, at, () -> onHide(out, posedAt.get()[1], onHead ? posedAt.get()[2] : to, at));
+            Vec3 n = at.y(), up = Vec3.UP.sub(n.scale(Vec3.UP.dot(n)));
+            up = up.length() < 0.5 ? skin.z().sub(n.scale(skin.z().dot(n))).normalize() : up.normalize();
+            Frame f = turned(new Frame(on.o().add(n.scale((breast ? 1.4 : 0.7) * PX * grow)), up.cross(n).normalize(), up, n), k == 0 ? p.shape() : p.shape().mirrored());
+            pose(out, art, f, Map.of(), 0, 0, b -> b.name().equals("front"), size);
+            pose(out, art, f, Map.of(), 0, 0, b -> b.name().equals("heart"), size.scale(beat));
+            held.add(new Mount(Hold.SURFACE, f, 1, 1, f.o()));
+        }
+        if (breast) for (int side = 1; side >= -1; side -= 2) {
+            Frame flank = surface(spine, 0.46, side > 0 ? 90 : 270);
+            Frame by = kit == null ? flank : seat(-1 - 2 * key - (side > 0 ? 0 : 1), flank, () -> onHide(out, from, to, flank));
+            pose(out, art, new Frame(by.o(), by.y(), Vec3.UP.sub(by.z().scale(Vec3.UP.dot(by.z()))).normalize(), by.z()), Map.of(), 0, 0, b -> b.name().equals("flank"), size);
+        }
+        return held;
     }
 
     /** A leg as it is drawn on this body, the size of its art, and how much thicker than that its bones are so that they look able to carry the body. */
@@ -1813,7 +1879,7 @@ public final class CreatureLook {
             for (GeoModel.Bone b : art.geo().bones()) for (GeoModel.Cube c : b.cubes()) if (Math.min(c.size().x(), Math.min(c.size().y(), c.size().z())) > 0)
                 for (int i = 0; i < 3; i++) part[i] += i == 0 ? c.size().y() * c.size().z() : i == 1 ? c.size().x() * c.size().z() : c.size().x() * c.size().y();
             double most = Math.max(part[0], Math.max(part[1], part[2]));
-            return most <= 0 || body <= 0 ? by : Math.min(by, Math.sqrt((onHead ? HEAD_SHARE : BACK_SHARE) * body / most));
+            return most <= 0 || body <= 0 ? by : Math.min(by, Math.sqrt((onHead ? HEAD_SHARE : BACK_SHARE) * body / most) / Math.pow(PartTiers.lookScale(art.partId(), false), 1.25)); // a better tier is drawn bigger, and spreads wider still
         });
     }
 
