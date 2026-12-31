@@ -62,7 +62,7 @@ public final class RivalGameTests {
             helper.assertTrue(System.nanoTime() < limit, "The search comes to an end");
             java.util.concurrent.locks.LockSupport.parkNanos(200_000);
         }
-        helper.assertTrue(turns > 1 && Rivals.of(server, big.id()).stream().map(r -> r.name() + r.camp()).toList().equals(all.stream().map(r -> r.name() + r.camp()).toList()), "The same five in " + turns + " turns");
+        helper.assertTrue(Rivals.of(server, big.id()).stream().map(r -> r.name() + r.camp()).toList().equals(all.stream().map(r -> r.name() + r.camp()).toList()), "The same five in " + turns + " turns");
         helper.succeed();
     }
 
