@@ -193,30 +193,44 @@ def fox_brush():
 # ------------------------------------------------------------------------------------------------ phantom
 
 def phantom_wings():
-    """A phantom's wings: long and flat, an arm and fingers of bare pale bone over a night-coloured skin that hangs in torn strips."""
+    """A phantom's wings: a long night-dark sail cut into overlapping blades, each stretched on one bare rib and narrowing to a ghostly point, behind a
+    forearm of two bare bones. Its blades close on each other like a bird's, so folded it lies along the side as one dark sheet of ribs."""
     s = Sculpt("phantom_wings", limb("smooth", 58, 0)); s.p.tight = True
-    at = {"root": (0, 0), "elbow": (15, -3), "wrist": (30, -1), "knuckle": (40, 4), "tip1": (50, 14), "tip2": (41, 27), "tip3": (26, 28), "tip4": (12, 26), "flank": (0, 17)}
-    ribs = fw.RIBS + [("elbow", "tip4")]
-    base = fw.web(at, ("tip1", "tip2", "tip3", "tip4", "flank"), ribs, 5, 8, hem_ch=B, root=0.1, ch=B)
-    edge = fw.hem([at[n] for n in ("tip1", "tip2", "tip3", "tip4", "flank")], 5)
+    elbow, wrist, tip = (13, 5.5), (29, -3), (40, -1)
+    s.bone("wing_arm"); s.bone("wing_fore", "wing_arm", (elbow[0], 0, elbow[1])); s.bone("wing_hand", "wing_fore", (wrist[0], 0, wrist[1]))
 
-    def torn(x, z):
-        d = edge(x, z); r = base(x, z)
-        if r is None: return None
-        near = min(fw.line((x, z), at[a], at[b])[0] for a, b in ribs)
-        k = fl(x + z * 0.15); deep = 13 * hash2(k // 2, 6) ** 1.5
-        if near > 1.6 and d < deep and k % 5 < 3: return None
-        if near > 3 and 9 < d < 15 and hash2(fl(x) // 4, fl(z) // 4, 11) < 0.10: return None        # moth holes
-        t, ch = r[0], r[1]
-        if d < 4: return (min(4, t + 0.2), D)
-        return (t, ch)
-    fw.fingered(s, at, torn, rib=True)
-    bony = lambda c: ramp(BONE, c.tone * 0.8 + 0.2 + (0.9 if fl(c.x) % 6 == 0 else 0))
-    s.box("wing_arm", (-3, -2.5, -3), (6, 5, 7)); fw.taper(s, "wing_arm", at["root"], at["elbow"], [(0.05, 0.5, 5, 4), (0.4, 1, 3, 3)])
-    s.box("wing_fore", (at["elbow"][0] - 1.5, -1.5, at["elbow"][1] - 1.5), (3, 3, 3)); fw.taper(s, "wing_fore", at["elbow"], at["wrist"], [(0, 0.6, 3, 3), (0.5, 1, 2, 2)]); fw.run(s, "wing_fore", at["elbow"], at["wrist"], 1, 2, mat=bony, y=0.9)
-    s.box("wing_hand", (at["wrist"][0] - 1.5, -1.5, at["wrist"][1] - 1.5), (3, 3, 3), mat=bony)
-    fw.fingers(s, at, 2, bony); fw.run(s, "wing_rib", at["elbow"], at["tip4"], 1, 1, mat=bony)
-    fine_part(s, "WING", 1.0, 0.62, 40, True, view="top", min_w=256)
+    def bony(c): return ramp(BONE, min(4, c.tone * 0.8 + 0.2 + (0.8 if c.n[1] > 0.5 and c.fy == c.fh - 1 else 0) + (0.7 if hash2(fl(c.x) // 2, fl(c.z), 9) < 0.12 else 0)))
+
+    def blade(bone, x, z, back, w, L, y, seed):
+        """One blade from (x, z), `back` degrees round from straight out: it swells, then narrows in steps to a point, with its rib on top."""
+        def veil(c):
+            u = (c.z - z) / L; off = abs(c.lx - x)
+            if u > 0.87 + 0.04 * (off < 1): return (2.6 - 1.4 * (u > 0.93), D)
+            if abs(c.n[1]) < 0.5: return (3.0, B)
+            t = 1.3 + 1.1 * u + (0.6 if c.lx < x else 0) + (0.5 if c.n[1] < -0.5 else 0)
+            return (t + (0.6 if (fl(c.z - z) + fl(off)) % 7 == 0 and off > 1 else 0), B)
+
+        def rib(c): return ramp(BONE, 0.7 + 1.4 * (c.z - z) / L + (0.7 if fl(c.z - z) % 6 == 0 else 0) + (0.8 if abs(c.n[0]) > 0.5 else 0))
+        k = dict(rot=(0, 90 - back, 0), pivot=(x, 0, z)); cut = [0, 0.6, 0.77, 0.9, 1.0]
+        for i, ww in enumerate((w, w - 3, w - 6, w - 8)):
+            a, e = round(L * cut[i]), round(L * cut[i + 1]); s.box(bone, (x - ww / 2 + 0.3 * i, y + 0.01 * i, z + a), (ww, 1, e - a), mat=veil, **k)
+        s.box(bone, (x - 0.5, y - 0.45, z), (1, 2, round(L * 0.8)), mat=rib, **k)
+
+    s.bone("wing_tuft", "wing_arm", (6, 0, 3))
+    for j, (dx, b, L) in enumerate(((-4, 97, 19), (1.5, 94, 22))): blade("wing_tuft", 6 + dx, 3, b, 10, L, -0.5 - 0.4 * j, j)
+    for n, x, z, sub in (("wing_fan_1", 15, 4, ((-2, 95, 26), (3.6, 91, 30))), ("wing_fan_2", 23.5, 0, ((-1.5, 88, 33), (3.6, 83, 36)))):
+        s.bone(n, "wing_fore", (x, 0, z))
+        for j, (dx, b, L) in enumerate(sub): blade(n, x + dx, z - dx * 0.5, b, 10, L, -0.5 - 0.4 * j, j + 2)
+    for i, (x, b, L) in enumerate(((30, 77, 38), (32.5, 62, 40), (35, 46, 41), (37.5, 30, 42), (39, 14, 42))):
+        n = f"wing_quill_{i + 1}"; s.bone(n, "wing_hand", (x, 0, -2)); blade(n, x, -2, b, 10, L, -0.6 - 0.35 * (i % 2), i)
+
+    s.box("wing_arm", (-4, -3, -3.5), (7, 6, 8)); fw.taper(s, "wing_arm", (0, 0), elbow, [(0.05, 0.6, 6, 5), (0.45, 0.95, 5, 4)])
+    s.box("wing_fore", (elbow[0] - 2, -2, elbow[1] - 2), (4, 4, 4))
+    k = math.dist(elbow, wrist); ox, oz = (elbow[1] - wrist[1]) / k, (wrist[0] - elbow[0]) / k
+    for o, w in ((-1.8, 3), (1.6, 2)): fw.run(s, "wing_fore", (elbow[0] + ox * o, elbow[1] + oz * o), (wrist[0] + ox * o * 0.7, wrist[1] + oz * o * 0.7), w, w, mat=bony, y=0.5)
+    s.box("wing_hand", (wrist[0] - 2, -2, wrist[1] - 2), (4, 4, 4), mat=bony); fw.run(s, "wing_hand", wrist, tip, 3, 3, mat=bony)
+    fw.claw(s, "wing_hand", (wrist[0] + 1, wrist[1] - 1), 62, 7, 2)
+    fine_part(s, "WING", 1.05, 0.62, 40, True, view="top", min_w=256)
 
 
 ALL = [wither_heads, blaze_rods, mooshroom_caps, guardian_spikes, creeper_fuse, bee_stinger, fox_brush, phantom_wings]
