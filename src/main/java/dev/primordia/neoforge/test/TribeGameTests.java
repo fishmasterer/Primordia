@@ -237,6 +237,11 @@ public final class TribeGameTests {
         level.setDayTime(level.getDayTime() / 24000 * 24000 + 2000);
         // Food for days: under a day of it, the Hauler goes gathering instead, and whether it had that hung on the dusk before.
         TribeSavedData.get(p.server).put(TribeSavedData.get(p.server).get(tribe.id()).orElseThrow().storeFood(200).tribe());
+        // No furnace of an earlier test near: the Builder went to smelt the outpost's logs there, and climbed out over the arena's wall on the way.
+        var here = new net.minecraft.world.level.ChunkPos(nest.getBlockPos());
+        for (int cx = -4; cx <= 4; cx++) for (int cz = -4; cz <= 4; cz++)
+            for (var e : java.util.List.copyOf(level.getChunk(here.x + cx, here.z + cz).getBlockEntities().values()))
+                if (e instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity) level.removeBlock(e.getBlockPos(), false);
         // Nothing else lying about: a Hauler goes for the nearest drop in its work range, even one behind the next arena's walls.
         level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(nest.getBlockPos()).inflate(48))
                 .forEach(net.minecraft.world.entity.Entity::discard);
@@ -250,7 +255,9 @@ public final class TribeGameTests {
         level.addFreshEntity(drop);
         helper.succeedWhen(() -> {
             helper.assertTrue(totem.countItem(net.minecraft.world.item.Items.CLAY_BALL) == 3, "The Hauler brings what lies about to the Totem: "
-                    + dev.primordia.neoforge.job.Activities.of(two[0].getUUID()));
+                    + dev.primordia.neoforge.job.Activities.of(two[0].getUUID()) + ", it is at " + helper.relativePos(two[0].blockPosition()) + " with " + two[0].work.carriedCount()
+                    + ", they lie at " + helper.relativePos(drop.blockPosition()) + ", alive " + drop.isAlive() + ", age " + drop.getAge()
+                    + ", the hour " + level.getDayTime() % 24000 + ", the Totem has " + totem.countItem(net.minecraft.world.item.Items.CLAY_BALL));
             cleanUp(helper, TribeSavedData.get(p.server).get(tribe.id()).orElseThrow());
         });
     }
