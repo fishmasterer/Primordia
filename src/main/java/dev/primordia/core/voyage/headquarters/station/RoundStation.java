@@ -3,9 +3,11 @@ package dev.primordia.core.voyage.headquarters.station;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqPlan;
+import dev.primordia.core.voyage.headquarters.HqState;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The Round, an Envoy empire's headquarters: a ring with a garden in it, eight arms and eight gates, all as long as each other,
@@ -13,8 +15,8 @@ import java.util.List;
  * looks like a gun: those are under white caps.
  */
 public final class RoundStation extends Kit {
-    private static final String WHITE = MC + "smooth_quartz", PILLAR = MC + "quartz_pillar[axis=y]", GOLD = MC + "gold_block", GREEN = MC + "moss_block", LEAVES = MC + "azalea_leaves[persistent=true]", FLOWERS = MC + "flowering_azalea_leaves[persistent=true]";
-    private static final Skin SKIN = new Skin(WHITE, GOLD, PILLAR, WHITE);
+    private static final String WHITE = MC + "smooth_quartz", PILLAR = MC + "quartz_pillar[axis=y]", SILVER = MC + "iron_block", GREEN = MC + "moss_block", LEAVES = MC + "azalea_leaves[persistent=true]", FLOWERS = MC + "flowering_azalea_leaves[persistent=true]";
+    private static final Skin SKIN = new Skin(WHITE, SILVER, PILLAR, WHITE);
 
     /** How far out the ring runs, and how far to the pavilions on its corners along x and z. */
     private static final int RING = 60, CORNER = 42;
@@ -37,12 +39,21 @@ public final class RoundStation extends Kit {
     /** The gates, two on each side, by where their sleeve begins and which way it runs. */
     private static final int[][] GATES = {{1, -30, 1, 0}, {1, 30, 1, 0}, {30, -1, 0, -1}, {30, 1, 0, 1}, {-1, -30, -1, 0}, {-1, 30, -1, 0}, {-30, -1, 0, -1}, {-30, 1, 0, 1}};
 
-    private RoundStation(String dye) {
-        super(dye);
+    private RoundStation(Look look) {
+        super(look);
     }
 
     public static HqPlan plan(HqModels.Dress dress) {
-        RoundStation p = new RoundStation(dress.colour());
+        return plan(new Look(dress));
+    }
+
+    /** The same station as it looks when things stand otherwise: see {@link Look}. */
+    public static HqPlan plan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
+        return plan(new Look(dress.colour(), other, state, gunsOut));
+    }
+
+    private static HqPlan plan(Look look) {
+        RoundStation p = new RoundStation(look);
         p.ring();
         p.arms();
         p.house(HUB, 16);
@@ -58,6 +69,8 @@ public final class RoundStation extends Kit {
         p.seat();
         p.guns();
         p.weed();
+        for (int x : new int[]{RING - 18, 23, -23, 18 - RING}) p.shut(x, 0, -2, x, 4, 2);
+        for (int s = -1; s <= 1; s += 2) p.shut(-60, 0, 17 * s, -54, 4, 17 * s); // the garden's own doors to the Seat
         p.joinRails();
         HqPlan.Box seat = new HqPlan.Box(-77, 0, -17, -43, 17, 17), dock = new HqPlan.Box(43, 0, -17, 77, 14, 17), row = new HqPlan.Box(-17, 0, -77, 17, 14, -43), exchange = new HqPlan.Box(-17, 0, 43, 17, 14, 77),
                 yard = new HqPlan.Box(-52, 0, 32, -32, 11, 52), own = new HqPlan.Box(-22, 0, -22, 22, 20, 22);
@@ -99,7 +112,7 @@ public final class RoundStation extends Kit {
                 double q = Math.hypot(d, y * (y < 0 ? 1.05 : 0.95));
                 if (q > 9.4) continue;
                 if (q >= 8.1) {
-                    c.set(x, y, z, y == -1 ? GOLD : y == 1 || y == -4 ? STRIP : rib ? PILLAR : y > 0 ? GLASS : WHITE);
+                    c.set(x, y, z, y == -1 ? SILVER : y == 1 || y == -4 ? STRIP : rib ? PILLAR : y > 0 ? GLASS : WHITE);
                     continue;
                 }
                 int wild = Math.floorMod(x * 7 + z * 13 + x * z, 11);
@@ -127,19 +140,19 @@ public final class RoundStation extends Kit {
             for (int x = -46; x <= 46; x++) for (int z = -46; z <= 46; z++) {
                 double u = x * ca + z * sa, v = Math.abs(-x * sa + z * ca);
                 if (u < 22 || u > end + 2 || v > 4.4 || housed(x, z)) continue;
-                sleeve(x, z, u, v, Math.abs(ca) > 0.9 ? GLOWX : Math.abs(sa) > 0.9 ? GLOWZ : LAMP);
+                sleeve(x, z, u, v, Math.abs(ca) > 0.9 ? GLOWX : Math.abs(sa) > 0.9 ? GLOWZ : LAMP, MC + CLOTH[i] + "_concrete");
             }
         }
     }
 
     /** One column of a round passage, {@code v} from its middle line. */
-    private void sleeve(int x, int z, double u, double v, String lit) {
+    private void sleeve(int x, int z, double u, double v, String lit, String colour) {
         boolean rib = Math.floorMod((int) Math.round(u), 6) == 0;
         for (int y = -4; y <= 6; y++) {
             double q = y < 0 ? Math.hypot(v, y * 1.1) : Math.hypot(v, Math.max(0, y - 1) * 0.92);
             if (q > 4.5) continue;
             boolean in = q < 3.3 && y >= 0;
-            c.set(x, y, z, in ? Canvas.AIR : y == -1 && v < 3.3 ? v < 1 ? DARK : v < 2 ? DECK : v < 2.8 ? lit : DECK : rib ? PILLAR : y == -1 ? STRIP : y > 0 && y < 5 ? GLASS : WHITE);
+            c.set(x, y, z, in ? Canvas.AIR : y == -1 && v < 3.3 ? v < 1 ? DARK : v < 2 ? DECK : v < 2.8 ? lit : DECK : y == 6 || y == 0 || rib && y > 0 ? colour : rib ? PILLAR : y == -1 ? STRIP : y > 0 && y < 5 ? GLASS : WHITE);
         }
     }
 
@@ -151,16 +164,16 @@ public final class RoundStation extends Kit {
             double d = h.from(x, z), a = Canvas.angle(x - h.x, z - h.z);
             boolean rib = rib(a, ribs, 80 / h.r);
             if (h.out(x, y, z, 1.5) <= 1) {
-                if (y == -1) c.set(x, y, z, Math.abs(d - h.r + 4) < 0.6 ? GOLD : rib && d > 5 && d < h.r - 4 ? MC + "polished_diorite" : DECK);
+                if (y == -1) c.set(x, y, z, Math.abs(d - h.r + 4) < 0.6 ? SILVER : rib && d > 5 && d < h.r - 4 ? MC + "polished_diorite" : DECK);
                 else c.set(x, y, z, y < 0 ? c.get(x, y, z) : Canvas.AIR);
                 continue;
             }
             double up = (y - h.high) / h.dome;
-            c.set(x, y, z, y == h.high || y == -1 && rib ? GOLD : y == -1 ? WHITE : y == 0 || y == -3 || y == h.high + 1 ? STRIP : rib ? PILLAR : y > 0 && y < h.high ? GLASS : up > 0.15 && up < (hub ? 0.55 : h.r > 12 ? 0.8 : 0.97) ? GLASS : WHITE);
+            c.set(x, y, z, y == h.high || y == -1 && rib ? SILVER : y == -1 ? WHITE : y == 0 || y == -3 || y == h.high + 1 ? STRIP : rib ? PILLAR : y > 0 && y < h.high ? GLASS : up > 0.15 && up < (hub ? 0.55 : h.r > 12 ? 0.8 : 0.97) ? GLASS : WHITE);
         }
     }
 
-    /** Doors where the path and the arms meet a house, each with a frame of gold. */
+    /** Doors where the path and the arms meet a house, each with a frame of silver. */
     private void doors() {
         for (int x = -80; x <= 80; x++) for (int z = -80; z <= 80; z++) {
             double d = Math.abs(Math.hypot(x, z) - RING);
@@ -181,8 +194,8 @@ public final class RoundStation extends Kit {
         for (int y = -1; y <= 5; y++) {
             boolean in = v < 2.6 && y >= 0 && y < 5;
             if (in) c.set(x, y, z, Canvas.AIR);
-            else if (y == -1) c.set(x, y, z, v < 2.6 ? DARK : GOLD);
-            else if (frame) c.set(x, y, z, y == 5 ? v < 0.8 ? LAMP : GOLD : y == 0 || v < 3.1 && y == 4 ? GOLD : PILLAR);
+            else if (y == -1) c.set(x, y, z, v < 2.6 ? DARK : SILVER);
+            else if (frame) c.set(x, y, z, y == 5 ? v < 0.8 ? LAMP : SILVER : y == 0 || v < 3.1 && y == 4 ? SILVER : PILLAR);
         }
     }
 
@@ -190,6 +203,8 @@ public final class RoundStation extends Kit {
         int[] n = {0, 0};
         for (int i = 0; i < GATES.length; i++) {
             int dx = GATES[i][2], dz = GATES[i][3], side = dx != 0 ? GATES[i][1] : GATES[i][0], d = dx + dz;
+            // In turn round the ring, each in the colour of its chair at the table.
+            String colour = MC + CLOTH[(int) (Canvas.angle(dx != 0 ? 2 * d : Integer.signum(side), dx != 0 ? Integer.signum(side) : 2 * d) + 360) % 360 / 45] + "_concrete";
             for (int u = 50; u <= 87; u++) for (int v = -5; v <= 5; v++) {
                 int x = dx != 0 ? u * d : side + v, z = dx != 0 ? side + v : u * d;
                 double off = Math.hypot(x, z) - RING;
@@ -197,15 +212,15 @@ public final class RoundStation extends Kit {
                 if (off < 9.6) { // through the wall of the garden
                     for (int y = -1; y <= 5; y++) if (off > 7 || y <= 0) {
                         boolean in = Math.abs(v) <= 2 && y >= 0 && y < 5;
-                        c.set(x, y, z, in ? Canvas.AIR : y == -1 ? Math.abs(v) < 2 ? DARK : DECK : off > 7 ? y == 5 ? GOLD : PILLAR : y == 0 ? Canvas.AIR : c.get(x, y, z));
+                        c.set(x, y, z, in ? Canvas.AIR : y == -1 ? Math.abs(v) < 2 ? DARK : DECK : off > 7 ? y == 5 ? SILVER : PILLAR : y == 0 ? Canvas.AIR : c.get(x, y, z));
                     } else if (Math.abs(v) <= 2 && y >= 0) c.set(x, y, z, Canvas.AIR);
-                } else sleeve(x, z, u, Math.abs(v), dx != 0 ? GLOWX : GLOWZ);
+                } else sleeve(x, z, u, Math.abs(v), dx != 0 ? GLOWX : GLOWZ, colour);
             }
             // Two white fins to each, and the gate itself.
             for (int u = 74; u <= 84; u++) for (int v = 5; v <= 13 - (u - 74) / 2; v++) for (int s = -1; s <= 1; s += 2)
-                c.add(dx != 0 ? u * d : side + v * s, 0, dx != 0 ? side + v * s : u * d, v >= 12 - (u - 74) / 2 ? STRIP : WHITE);
+                c.add(dx != 0 ? u * d : side + v * s, 0, dx != 0 ? side + v * s : u * d, v >= 12 - (u - 74) / 2 ? STRIP : colour);
             boolean near = i < 4;
-            berth((near ? "berth/" : "waiting/") + ++n[near ? 0 : 1], dx != 0 ? 87 * d : side, 0, dx != 0 ? side : 87 * d, dx, dz, SKIN);
+            berth((near ? "berth/" : "waiting/") + ++n[near ? 0 : 1], dx != 0 ? 87 * d : side, 0, dx != 0 ? side : 87 * d, dx, dz, new Skin(WHITE, colour, PILLAR, WHITE));
         }
     }
 
@@ -216,14 +231,14 @@ public final class RoundStation extends Kit {
             for (int w = -1; w <= 1; w++) for (int k = 0; k < 2; k++) {
                 int h = (int) Math.round(Math.cos(b) * (45 + k)), y = (int) Math.round(Math.sin(b) * (45 + k));
                 if (Math.abs(y) < 9) continue;
-                String m = w == 0 && k == 1 ? STRIP : i % 60 < 6 ? GOLD : WHITE;
+                String m = w == 0 && k == 1 ? STRIP : i % 60 < 6 ? SILVER : WHITE;
                 c.add(h, y, w, m);
                 c.add(w, y, h, m);
             }
         }
         // A light over the hall and one under it, and the flag on top of all.
-        for (int s = -1; s <= 1; s += 2) for (int y = 20; y <= 33; y++) c.disc(0, 0, 2.5, 2.5, y * s - (s < 0 ? -6 : 0), y % 5 == 0 ? GOLD : LAMP);
-        for (int y = 47; y <= 60; y++) c.set(0, y, 0, y == 47 ? GOLD : PILLAR);
+        for (int s = -1; s <= 1; s += 2) for (int y = 20; y <= 33; y++) c.disc(0, 0, 2.5, 2.5, y * s - (s < 0 ? -6 : 0), y % 5 == 0 ? SILVER : LAMP);
+        for (int y = 47; y <= 60; y++) c.set(0, y, 0, y == 47 ? SILVER : PILLAR);
         spot("flag", 0, 61, 0, 270);
         // Eight pennants of eight colours, one under each house, none longer than the next.
         for (int i = 0; i < 8; i++) {
@@ -231,7 +246,7 @@ public final class RoundStation extends Kit {
             double a = Math.toRadians(i * 45);
             int foot = -(int) h.bowl - 1;
             for (int y = foot - 16; y <= foot; y++) for (int w = -2; w <= 2; w++) if (y > foot - 14 || Math.abs(w) <= y - foot + 16)
-                c.add(h.x + (int) Math.round(-Math.sin(a) * w), y, h.z + (int) Math.round(Math.cos(a) * w), y > foot - 2 ? GOLD : MC + CLOTH[i] + "_wool");
+                c.add(h.x + (int) Math.round(-Math.sin(a) * w), y, h.z + (int) Math.round(Math.cos(a) * w), y > foot - 2 ? SILVER : MC + CLOTH[i] + "_wool");
         }
     }
 
@@ -243,7 +258,7 @@ public final class RoundStation extends Kit {
             double r = Math.hypot(x, z), a = Canvas.angle(x, z);
             boolean way = Math.abs(x) < 3 || Math.abs(z) < 3;
             int part = Math.floorMod((int) Math.floor((a + 360) / 45), 8);
-            if (r < 5.6) c.set(x, -1, z, r < 1.5 ? LAMP : r > 4.6 ? GOLD : r > 3 ? WHITE : DARK);
+            if (r < 5.6) c.set(x, -1, z, r < 1.5 ? LAMP : r > 4.6 ? SILVER : r > 3 ? WHITE : DARK);
             else if (Math.abs(x) < 2 || Math.abs(z) < 2) c.set(x, -1, z, DARK);
             if (r > 13.6 && r < 15) c.set(x, -1, z, LAMP);
             if (way) continue;
@@ -261,17 +276,17 @@ public final class RoundStation extends Kit {
             put(x, 0, z, "quartz_stairs[facing=" + (alongX ? x > 0 ? "east" : "west" : z > 0 ? "south" : "north") + ",half=bottom,shape=straight]");
             int bx = x + (alongX ? Integer.signum(x) : 0), bz = z + (alongX ? 0 : Integer.signum(z));
             c.box(bx, 0, bz, bx, 1, bz, MC + CLOTH[i] + "_wool");
-            c.set(bx, 2, bz, GOLD);
+            c.set(bx, 2, bz, SILVER);
             int fx = (int) Math.round(Math.cos(a) * 19), fz = (int) Math.round(Math.sin(a) * 19);
             for (int y = 5; y <= 11; y++) for (int w = -1; w <= 1; w++) {
                 int px = fx + (alongX ? 0 : w), pz = fz + (alongX ? w : 0);
-                if (y > 5 || w == 0) c.set(px, y, pz, y == 11 ? GOLD : MC + CLOTH[i] + "_wool");
+                if (y > 5 || w == 0) c.set(px, y, pz, y == 11 ? SILVER : MC + CLOTH[i] + "_wool");
             }
             int lx = (int) Math.round(Math.cos(t) * 8.6), lz = (int) Math.round(Math.sin(t) * 8.6);
             if (c.solid(lx, 0, lz)) put(lx, 1, lz, i % 2 == 0 ? "candle[candles=3,lit=true]" : "potted_oxeye_daisy");
         }
         // The light over the table hangs in a ring; what turns in it is drawn by the client.
-        c.ring(0, 0, 9, 9, 1.2, 13, GOLD);
+        c.ring(0, 0, 9, 9, 1.2, 13, SILVER);
         c.ring(0, 0, 9, 9, 1.2, 12, LAMP);
         for (int s = -1; s <= 1; s += 2) {
             c.box(9 * s, 14, 0, 9 * s, 18, 0, CHAIN);
@@ -300,10 +315,10 @@ public final class RoundStation extends Kit {
             spot("guard/dock" + (s < 0 ? 1 : 2), RING - 14, 0, 5 * s, 270);
         }
         // Over the desk, the ring in small: eight lamps, one for each gate.
-        c.ring(RING + 4, 0, 4, 4, 1, 10, GOLD);
+        c.ring(RING + 4, 0, 4, 4, 1, 10, SILVER);
         for (int i = 0; i < 8; i++) c.set(RING + 4 + (int) Math.round(Math.cos(Math.toRadians(i * 45)) * 4), 9, (int) Math.round(Math.sin(Math.toRadians(i * 45)) * 4), LAMP);
         for (int y = 11; y <= 14; y++) c.set(RING + 4, y, 0, CHAIN);
-        for (int i = -3; i <= 3; i++) c.set(RING + 4 + i, 10, 0, GOLD);
+        for (int i = -3; i <= 3; i++) c.set(RING + 4 + i, 10, 0, SILVER);
         person(RING - 6, 0, -4, 290);
         person(RING + 9, 0, 3, 120);
         person(68 + 6, 0, 30, 90);
@@ -317,7 +332,7 @@ public final class RoundStation extends Kit {
             double wall = Math.min(Math.min(Math.abs(t - 15.6), Math.abs(t - 45)), Math.abs(t - 74.4)) * Math.PI / 180 * r;
             int which = (int) (a / 45) % 8;
             for (int y = 0; y <= 5; y++) {
-                if (wall < 0.75) c.set(x, y, h.z + z, r < 10.7 ? y == 5 ? LAMP : PILLAR : y == 5 ? GOLD : y == 0 ? SKIRT : WHITE);
+                if (wall < 0.75) c.set(x, y, h.z + z, r < 10.7 ? y == 5 ? LAMP : PILLAR : y == 5 ? SILVER : y == 0 ? SKIRT : WHITE);
                 else if (y == 5 && r < 10.7) c.set(x, y, h.z + z, MC + CLOTH[which] + "_wool");
                 else if (y == 0 && r > 11.4) c.set(x, y, h.z + z, MC + CLOTH[which] + "_carpet");
             }
@@ -332,10 +347,10 @@ public final class RoundStation extends Kit {
             }
             spot("envoy/" + (i + 1), Math.round(ca * 14.4), 0, h.z + Math.round(sa * 14.4), Math.abs(ca) > Math.abs(sa) ? ca > 0 ? 90 : 270 : sa > 0 ? 180 : 0);
         }
-        // The Embassy plot, across from the way in: a clear square edged in gold, for a town's own.
+        // The Embassy plot, across from the way in: a clear square edged in silver, for a town's own.
         int z0 = h.z - 15;
         for (int x = -4; x <= 4; x++) for (int z = z0; z <= z0 + 5; z++) {
-            c.set(x, -1, z, Math.abs(x) == 4 || z == z0 || z == z0 + 5 ? GOLD : DARK);
+            c.set(x, -1, z, Math.abs(x) == 4 || z == z0 || z == z0 + 5 ? SILVER : DARK);
             for (int y = 0; y <= 5; y++) c.set(x, y, z, Canvas.AIR);
         }
         spot("embassy", 0, 0, z0 + 2, 0);
@@ -364,7 +379,7 @@ public final class RoundStation extends Kit {
             put(x, 2, z, "white_candle[candles=1,lit=true]");
         }
         // The prices, on a drum that hangs over it.
-        for (int y = 6; y <= 9; y++) c.ring(0, cz, 4, 4, 1, y, y == 6 || y == 9 ? GOLD : PRICES);
+        for (int y = 6; y <= 9; y++) c.ring(0, cz, 4, 4, 1, y, y == 6 || y == 9 ? SILVER : PRICES);
         for (int s = -1; s <= 1; s += 2) {
             c.box(4 * s, 10, cz, 4 * s, 12, cz, CHAIN);
             for (int t = -1; t <= 1; t += 2) stall(12 * s, 0, cz + 8 * t, -s, 0, 2 + s + (t + 1) / 2 * 3);
@@ -408,16 +423,17 @@ public final class RoundStation extends Kit {
     }
 
     private void seat() {
-        // To the west all of it is window, with three thin posts of gold.
+        // To the west all of it is window, with three thin posts of silver.
         for (int x = -78; x <= -66; x++) for (int z = -16; z <= 16; z++) for (int y = 1; y <= 15; y++) {
             if (SEAT.out(x, y, z, 0) > 1 || SEAT.out(x, y, z, 1.5) <= 1) continue;
-            c.set(x, y, z, Math.abs(z) == 10 ? GOLD : GLASS);
+            c.set(x, y, z, Math.abs(z) == 10 ? SILVER : GLASS);
+            if (Math.abs(z) == 10) white(x, y, z);
         }
         for (int x = -69; x <= -43; x++) for (int z = -2; z <= 2; z++) put(x, 0, z, Math.abs(z) == 2 ? "white_carpet" : dye + "_carpet");
         // One step, no more: they won't sit higher than a guest stands. A chair for the guest faces theirs.
         for (int x = -77; x <= -69; x++) for (int z = -9; z <= 9; z++) {
             double r = Math.hypot(x + 77, z);
-            if (r <= 7.6 && SEAT.from(x, z) < 16.3) c.set(x, 0, z, r > 6.5 ? GOLD : WHITE);
+            if (r <= 7.6 && SEAT.from(x, z) < 16.3) c.set(x, 0, z, r > 6.5 ? SILVER : WHITE);
         }
         for (int z = -2; z <= 2; z++) put(-69, 0, z, "quartz_stairs[facing=west,half=bottom,shape=straight]");
         for (int x = -71; x <= -70; x++) for (int z = -2; z <= 2; z++) c.set(x, 0, z, WHITE);
@@ -440,18 +456,19 @@ public final class RoundStation extends Kit {
             c.set(x, y, -13, edge ? WHITE : PRICES);
         }
         spot("board", -66, 0, -11.5, 180);
-        c.ring(-60, 0, 7, 7, 1, 13, GOLD);
+        c.ring(-60, 0, 7, 7, 1, 13, SILVER);
         c.ring(-60, 0, 7, 7, 1, 12, LAMP);
         for (int s = -1; s <= 1; s += 2) c.box(-60, 14, 7 * s, -60, 16, 7 * s, CHAIN);
     }
 
-    /** Four, on the corner houses, under caps: a guest sees a white dome with a gold rim, and is too polite to ask. */
+    /** Four, on the corner houses, under caps: a guest sees a white dome with a silver rim, and is too polite to ask. */
     private void guns() {
         for (int i = 0; i < 4; i++) {
             House h = CORNERS.get(i);
             int y = (int) (h.high + h.dome) + 1;
             c.disc(h.x, h.z, 5, 5, y - 1, WHITE);
-            c.disc(h.x, h.z, 4, 4, y, GOLD);
+            c.disc(h.x, h.z, 4, 4, y, SILVER);
+            if (out("gun/" + (i + 1))) wreck(h.x, y, h.z);
             spot("gun/" + (i + 1), h.x, y, h.z, h.x > 0 ? 270 : 90);
         }
     }

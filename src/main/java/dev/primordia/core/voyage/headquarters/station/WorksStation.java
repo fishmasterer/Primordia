@@ -3,9 +3,11 @@ package dev.primordia.core.voyage.headquarters.station;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqPlan;
+import dev.primordia.core.voyage.headquarters.HqState;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The Works, a Builder empire's headquarters: a scaffold with a great ship in it that is only half built. Nobody there minds
@@ -17,31 +19,43 @@ public final class WorksStation extends Kit {
     private static final Skin SKIN = new Skin(HULL, COPPER, RIB, PANEL), GREYER = new Skin(GREY, COPPER, RIB, PANEL);
 
     /** How high the ship's middle is, where it begins and ends, and where the scaffold's legs stand. */
-    private static final int SHIP = 5, STERN = -20, BOW = 52, LEGS = 60, DOCK = 82;
+    private static final int SHIP = 5, STERN = -20, BOW = 58, PLATED = 20, LEGS = 60, DOCK = 82;
 
-    private WorksStation(String dye) {
-        super(dye);
+    private WorksStation(Look look) {
+        super(look);
     }
 
     public static HqPlan plan(HqModels.Dress dress) {
-        WorksStation p = new WorksStation(dress.colour());
+        return plan(new Look(dress));
+    }
+
+    /** The same station as it looks when things stand otherwise: see {@link Look}. */
+    public static HqPlan plan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
+        return plan(new Look(dress.colour(), other, state, gunsOut));
+    }
+
+    private static HqPlan plan(Look look) {
+        WorksStation p = new WorksStation(look);
         p.scaffold();
         p.ship();
+        p.bow();
         p.homes();
         p.dock();
         p.halls();
         p.foundry();
-        p.exchange();
-        p.workshop();
+        p.c.from(0, -6, p::exchange);
+        p.c.from(0, 6, p::workshop);
         p.seat();
         p.arrivals();
         p.cranes();
         p.guns();
+        p.shut(62, 0, -4, 62, 6, 4);
+        p.shut(-25, 0, -3, -25, 5, 3);
         p.joinRails();
-        HqPlan.Box seat = new HqPlan.Box(-66, 0, -14, -30, 20, 14), dock = new HqPlan.Box(62, 0, -47, 107, 12, 47), exchange = new HqPlan.Box(28, 0, -50, 50, 9, -24), yard = new HqPlan.Box(28, 0, 24, 50, 9, 46),
-                row = new HqPlan.Box(-16, 0, -56, 6, 12, -25), own = new HqPlan.Box(-20, 0, -18, 13, 20, 18);
-        List<HqPlan.Box> air = new ArrayList<>(List.of(seat, dock, exchange, yard, row, own, new HqPlan.Box(14, 0, -18, 61, 18, 18), new HqPlan.Box(37, 0, -24, 43, 5, -18), new HqPlan.Box(37, 0, 18, 43, 5, 24),
-                new HqPlan.Box(-29, 0, -3, -21, 6, 3), new HqPlan.Box(-8, 0, -25, -2, 5, -18), new HqPlan.Box(-14, 0, 19, 8, 9, 46)));
+        HqPlan.Box seat = new HqPlan.Box(-66, 0, -14, -30, 20, 14), dock = new HqPlan.Box(62, 0, -47, 107, 12, 47), exchange = new HqPlan.Box(28, 0, -56, 50, 9, -30), yard = new HqPlan.Box(28, 0, 30, 50, 9, 52),
+                row = new HqPlan.Box(-16, 0, -56, 6, 12, -25), own = new HqPlan.Box(-20, 0, -23, 13, 28, 23);
+        List<HqPlan.Box> air = new ArrayList<>(List.of(seat, dock, exchange, yard, row, own, new HqPlan.Box(14, 0, -23, 61, 28, 23), new HqPlan.Box(37, 0, -29, 43, 5, -24), new HqPlan.Box(37, 0, 24, 43, 5, 29),
+                new HqPlan.Box(-29, 0, -3, -21, 6, 3), new HqPlan.Box(-8, 0, -24, -2, 5, -24), new HqPlan.Box(-14, 0, 24, 8, 9, 46)));
         return p.plan(List.of(new HqPlan.Room(HqPlace.SEAT, seat), new HqPlan.Room(HqPlace.DOCK, dock), new HqPlan.Room(HqPlace.EXCHANGE, exchange), new HqPlan.Room(HqPlace.ROW, row),
                 new HqPlan.Room(HqPlace.YARD, yard), new HqPlan.Room(HqPlace.OWN, own)), air);
     }
@@ -77,47 +91,50 @@ public final class WorksStation extends Kit {
             beam('x', -30, 34, top, 18 * s, 1);
         }
         // What holds the ship up, and what it hangs by.
-        for (int x : new int[]{-12, 8, 28}) for (int s = -1; s <= 1; s += 2) {
-            c.line(x, low + 2, 24 * s, x, SHIP - 9, 11 * s, 1, t -> COPPER);
-            for (int y = SHIP + 13; y < top; y++) c.add(x, y, 6 * s, CHAIN);
+        for (int x : new int[]{-12, 6, 30}) for (int s = -1; s <= 1; s += 2) {
+            c.line(x, low + 2, 24 * s, x, SHIP - 12, 13 * s, 1, t -> COPPER);
+            for (int y = top - 1; y > SHIP && out(x, y, 6 * s, 0) > 1; y--) c.add(x, y, 6 * s, CHAIN);
         }
     }
 
-    /** Half the ship's width at a place along it. It is about seven tenths as high. */
+    /** Half the ship's width at a place along it. It rises a good deal higher over its middle than it hangs under it. */
     private static double wide(int x) {
-        return 18.5 * Math.pow(Math.sin(Math.PI * (0.24 + 0.58 * (x - STERN) / (BOW - STERN))), 0.6);
+        return 24 * Math.pow(Math.sin(Math.PI * (0.24 + 0.58 * (x - STERN) / (BOW - STERN))), 0.6);
     }
 
-    /** How far out a place in the ship is, 1 at its skin: it has the soft corners of a hull. */
-    private static double out(double y, double z, double w, double h) {
-        return Math.cbrt(Math.pow(Math.abs(z) / w, 3) + Math.pow(Math.abs(y - SHIP) / h, 3));
+    /** How far out a place in the ship is, 1 at its skin: it has the soft corners of a hull. {@code in}: that much further in. */
+    private static double out(int x, double y, double z, double in) {
+        double w = wide(x);
+        return Math.cbrt(Math.pow(Math.abs(z) / (w - in), 3) + Math.pow(Math.abs(y - SHIP) / ((y < SHIP ? 0.62 : 1.12) * w - in), 3));
     }
 
-    /** Plated astern, bare ribs forward, and between the two somebody is still at it. */
+    /** Plated astern, bare ribs forward, and between the two somebody is still at it. The newest plates are in their own colour. */
     private void ship() {
         for (int x = STERN; x <= BOW; x++) {
-            double w = wide(x), h = w * 0.74;
-            boolean rib = Math.floorMod(x, 6) == 0, plated = x < 12, end = x == STERN || x == STERN + 1;
-            for (int z = -20; z <= 20; z++) for (int y = SHIP - 15; y <= SHIP + 15; y++) {
-                if (out(y, z, w, h) > 1) continue;
-                boolean in = out(y, z, w - 1.6, h - 1.6) <= 1;
-                if (in && !end) {
+            boolean rib = Math.floorMod(x, 6) == 0, plated = x < PLATED, end = x == STERN || x == STERN + 1;
+            for (int z = -25; z <= 25; z++) for (int y = SHIP - 16; y <= SHIP + 28; y++) {
+                if (out(x, y, z, 0) > 1) continue;
+                if (out(x, y, z, rib && !plated ? 2.6 : 1.6) <= 1 && !end) {
                     if (plated && y == -1) c.set(x, y, z, Math.abs(z) < 2 ? DARK : Math.abs(z) == 2 ? GLOWX : DECK);
                     else if (plated && y >= 0) c.set(x, y, z, Canvas.AIR);
                     else if (plated && y == -2) c.set(x, y, z, HULL);
                     continue;
                 }
-                boolean patch = x < 32 && Math.floorMod(Math.floorDiv(x, 4) * 7 + (z + 40) / 5 * 3 + (y + 40) / 4 * 5, 5) < (x < 20 ? 3 : 1);
-                if (rib || x == BOW) c.set(x, y, z, x == BOW ? COPPER : RIB);
+                // Plates go on in courses from the stern, lowest first, so the edge of the work runs down in steps.
+                int plate = Math.floorDiv(x, 5) * 7 + Math.floorDiv(z + 40, 6) * 3 + Math.floorDiv(y + 40, 5) * 5;
+                int edge = PLATED + 14 - (y - SHIP) * 5 / 6;
+                boolean patch = x < edge || x < edge + 10 && Math.floorMod(plate, 4) == 0, fresh = x > PLATED - 8 && Math.floorMod(plate, 3) == 0;
+                if (x == BOW) c.set(x, y, z, COPPER);
+                else if (rib) c.set(x, y, z, plated ? HULL : COPPER);
                 else if (end) c.set(x, y, z, HULL);
-                else if (plated || patch) c.set(x, y, z, plated && y > SHIP + 1 && y < SHIP + 5 && x % 6 != 1 && x % 6 != -5 ? GLASS : y == SHIP || y == SHIP - 1 ? COPPER : y == SHIP - 6 && plated ? STRIP : HULL);
-                else if (Math.abs(y - SHIP) < 1 || Math.abs(z) < 1) c.set(x, y, z, COPPER);
+                else if (plated || patch) c.set(x, y, z, plated && y > SHIP + 1 && y < SHIP + 5 && x % 6 != 1 && x % 6 != -5 ? GLASS : y == SHIP || y == SHIP - 1 ? COPPER : y > SHIP + 11 && y < SHIP + 15 && x < PLATED ? BAND : y == SHIP - 6 && plated ? STRIP : fresh ? BAND : HULL);
+                else if (Math.abs(y - SHIP) < 1 || Math.abs(z) < 1 || y == SHIP + 14) c.set(x, y, z, COPPER);
             }
         }
         // The engines, dark and cold as yet.
         for (int s = -1; s <= 1; s += 2) for (int e = -1; e <= 1; e += 2) for (int x = STERN - 7; x < STERN; x++) for (int y = -4; y <= 4; y++) for (int z = -4; z <= 4; z++) {
             double r = Math.hypot(y, z);
-            if (r <= 4.2 && (r > 2.8 || x == STERN - 2)) c.set(x, SHIP + 7 * e + y, 10 * s + z, r > 2.8 ? x == STERN - 7 ? TRIM : COPPER : GRATE);
+            if (r <= 4.2 && (r > 2.8 || x == STERN - 2)) c.set(x, SHIP + 5 + 8 * e + y, 11 * s + z, r > 2.8 ? x == STERN - 7 ? TRIM : COPPER : GRATE);
         }
         // The walk between the ribs, on a rail each side, with the way out to the halls beside the ship.
         for (int x = 12; x <= 64; x++) for (int z = -5; z <= 5; z++) {
@@ -128,15 +145,27 @@ public final class WorksStation extends Kit {
             }
             for (int y = 0; y <= 6; y++) if (Math.abs(z) < 5) c.set(x, y, z, Canvas.AIR);
         }
-        for (int s = -1; s <= 1; s += 2) for (int z = 5; z <= 24; z++) for (int x = 36; x <= 44; x++) {
+        for (int s = -1; s <= 1; s += 2) for (int z = 5; z <= 30; z++) for (int x = 36; x <= 44; x++) {
             boolean side = x == 36 || x == 44;
             c.set(x, -1, z * s, side ? COPPER : Math.abs(x - 40) == 2 ? GLOWZ : Math.abs(x - 40) < 2 ? DARK : GRATE);
             for (int y = 0; y <= 5; y++) c.set(x, y, z * s, side && y == 0 && z > 5 ? RAIL : Canvas.AIR);
         }
         // Lamps for whoever works there, on the ribs.
-        for (int x = 18; x <= 48; x += 6) for (int s = -1; s <= 1; s += 2) c.set(x, SHIP + 5, (int) Math.round(wide(x) * 0.86) * s, LAMP);
+        for (int x = 24; x <= 54; x += 6) for (int s = -1; s <= 1; s += 2) for (int y = SHIP + 5; y <= SHIP + 17; y += 12) {
+            int z = 24;
+            while (z > 0 && out(x, y, z, 2.6) > 1) z--;
+            c.set(x, y, z * s, LAMP);
+        }
         // Plates that wait to go on.
         for (int x : new int[]{16, 26, 48}) for (int j = 0; j < 3; j++) for (int i = 0; i < 4 - j; i++) c.set(x + i, j, x == 26 ? -4 : 4, j % 2 == 0 ? HULL : COPPER);
+    }
+
+    /** The way in at the open bow, under a frame that shuts when it must. */
+    private void bow() {
+        for (int z = -8; z <= 8; z++) for (int y = -1; y <= 10; y++) {
+            boolean in = Math.abs(z) <= 4 && y >= 0 && y <= 6;
+            if (!in) c.set(62, y, z, Math.abs(z) == 8 || y == 10 || y == -1 ? COPPER : Math.abs(z) == 5 && y <= 7 || y == 7 ? TRIM : y == 8 && Math.abs(z) < 6 ? BAND : y % 3 == 1 && Math.abs(z) == 7 ? LAMP : TRUSS);
+        }
     }
 
     // ---- homes and halls --------------------------------------------------------------------------------------
@@ -147,7 +176,7 @@ public final class WorksStation extends Kit {
             int e = (i == 0 || i == w - 1 ? 1 : 0) + (j == 0 || j == h - 1 ? 1 : 0) + (k == 0 || k == d - 1 ? 1 : 0);
             if (e == 0) continue;
             if (e >= 2) c.set(x + i, y + j, z + k, done ? RIB : COPPER);
-            else if (done) c.set(x + i, y + j, z + k, j % 7 > 1 && j % 7 < 5 && (i + k) % 5 > 1 ? (i / 5 + j / 7 + k / 5) % 3 == 0 ? LAMP : GLASS : j % 7 == 6 ? COPPER : skin);
+            else if (done) c.set(x + i, y + j, z + k, j % 7 > 1 && j % 7 < 5 && (i + k) % 5 > 1 ? (i / 5 + j / 7 + k / 5) % 3 == 0 ? LAMP : GLASS : j == 13 ? BAND : j % 7 == 6 ? COPPER : skin);
             else if ((i + j + k) % 6 == 0) c.add(x + i, y + j, z + k, TRUSS);
         }
     }
@@ -168,17 +197,17 @@ public final class WorksStation extends Kit {
 
     private void halls() {
         hall(-66, 0, -14, -30, 20, 14, SKIN, true);
-        hall(28, 0, -50, 50, 9, -24, GREYER, true);
-        hall(28, 0, 24, 50, 9, 46, SKIN, true);
+        hall(28, 0, -56, 50, 9, -30, GREYER, true);
+        hall(28, 0, 30, 50, 9, 52, SKIN, true);
         hall(-16, 0, -56, 6, 12, -25, SKIN, false);
         hall(-14, 0, 24, 8, 9, 46, GREYER, true);
         hall(-54, 0, 16, -42, 8, 38, GREYER, true);
         hall(-54, 0, -38, -42, 8, -16, SKIN, true);
         way(-29, 0, -3, STERN + 1, 5, 3, true, SKIN);
-        way(37, 0, -23, 43, 5, -23, false, SKIN);
-        way(37, 0, 23, 43, 5, 23, false, SKIN);
-        way(-8, 0, -24, -2, 5, -15, false, SKIN);
-        way(-8, 0, 15, -2, 5, 23, false, SKIN);
+        way(37, 0, -29, 43, 5, -29, false, SKIN);
+        way(37, 0, 29, 43, 5, 29, false, SKIN);
+        way(-8, 0, -24, -2, 5, -20, false, SKIN);
+        way(-8, 0, 20, -2, 5, 23, false, SKIN);
         berth("waiting/1", -48, 0, -40, 0, -1, SKIN);
         berth("waiting/2", -48, 0, 40, 0, 1, SKIN);
         c.from(-5, 3, this::row);
@@ -200,8 +229,8 @@ public final class WorksStation extends Kit {
         for (int x = DOCK - 18; x <= DOCK + 16; x += 34) beam('z', -38, 38, x, -6, 1);
         // The frame where the air ends, square like the rest.
         for (int s = -1; s <= 1; s += 2) {
-            for (int x = DOCK - 18; x <= DOCK + 16; x++) c.box(x, 14, 37 * s, x, 15, 38 * s, Math.floorMod(x, 6) == 0 ? COPPER : x % 2 == 0 ? STRIP : YELLOW);
-            for (int z = -38; z <= 38; z++) c.box(DOCK - 1 + 17 * s, 14, z, DOCK - 1 + 17 * s, 15, z, Math.floorMod(z, 6) == 0 ? COPPER : z % 2 == 0 ? STRIP : YELLOW);
+            for (int x = DOCK - 18; x <= DOCK + 16; x++) c.box(x, 14, 37 * s, x, 15, 38 * s, Math.floorMod(x, 6) == 0 ? COPPER : x % 2 == 0 ? STRIP : BAND);
+            for (int z = -38; z <= 38; z++) c.box(DOCK - 1 + 17 * s, 14, z, DOCK - 1 + 17 * s, 15, z, Math.floorMod(z, 6) == 0 ? COPPER : z % 2 == 0 ? STRIP : BAND);
             for (int x : new int[]{DOCK - 18, DOCK + 16}) for (int z : new int[]{9, 38}) c.box(x, 0, z * s, x, 13, z * s, COPPER);
         }
         berth("berth/1", DOCK + 14, 0, -20, 1, 0, SKIN);
@@ -228,17 +257,22 @@ public final class WorksStation extends Kit {
                 put(x, 1, 10 * s, "blast_furnace[facing=" + (s > 0 ? "north" : "south") + ",lit=true]");
                 c.box(x - 1, 0, 10 * s, x - 1, 2, 10 * s, COPPER);
                 c.box(x + 1, 0, 10 * s, x + 1, 2, 10 * s, COPPER);
-                c.box(x, 3, 11 * s, x, 12, 11 * s, COPPER);
+                for (int y = 3; y < 32 && !c.solid(x, y, 11 * s); y++) c.set(x, y, 11 * s, COPPER);
             }
             for (int x = -17; x <= 10; x++) c.set(x, -1, 8 * s, x % 7 == 0 ? COPPER : MC + "shroomlight");
-            for (int x : new int[]{-16, -4, 8}) c.set(x, 13, 6 * s, LAMP);
+            for (int x : new int[]{-16, -4, 8}) {
+                c.set(x, 13, 6 * s, LAMP);
+                for (int y = 14; y < 32 && !c.solid(x, y, 6 * s); y++) c.set(x, y, 6 * s, CHAIN);
+            }
+            // What is ready to go on: plates in stacks, and the newest painted.
+            for (int x = -14; x <= 8; x += 11) for (int i = 0; i < 4; i++) for (int k = 0; k < 2; k++) for (int j = 0; j < 3 - k; j++) c.set(x + i, j, (16 + k) * s, j == 2 ? BAND : j == 1 ? HULL : COPPER);
             put(-14, 0, 6 * s, "anvil[facing=east]");
             put(-10, 0, 6 * s, s > 0 ? "smithing_table" : "stonecutter[facing=east]");
         }
         // The heart hangs over the way: a caged light, held by four arms. It turns: the client draws what is in the cage.
         for (int s = -1; s <= 1; s += 2) {
-            c.line(-4, 12, 0, -4 + 9 * s, 17, 0, 0.7, t -> COPPER);
-            c.line(-4, 12, 0, -4, 15, 9 * s, 0.7, t -> COPPER);
+            c.line(-4, 12, 0, -4 + 11 * s, 29, 0, 0.7, t -> COPPER);
+            c.line(-4, 12, 0, -4, 24, 15 * s, 0.7, t -> COPPER);
         }
         c.ring(-4, 0, 4, 4, 1, 12, TRIM);
         c.ring(-4, 0, 4, 4, 1, 8, TRIM);
@@ -285,7 +319,11 @@ public final class WorksStation extends Kit {
 
     private void seat() {
         // The window: square panes, west, and the drawing of the ship as it should be, over the leader's head.
-        for (int y = 1; y <= 19; y++) for (int z = -13; z <= 13; z++) c.set(-67, y, z, Math.floorMod(z, 9) == 0 || y % 7 == 0 ? COPPER : GLASS);
+        for (int y = 1; y <= 19; y++) for (int z = -13; z <= 13; z++) {
+            boolean bar = Math.floorMod(z, 9) == 0 || y % 7 == 0;
+            c.set(-67, y, z, bar ? COPPER : GLASS);
+            if (bar) white(-67, y, z);
+        }
         for (int x = -57; x <= -31; x++) for (int z = -2; z <= 2; z++) put(x, 0, z, Math.abs(z) == 2 ? "white_carpet" : dye + "_carpet");
         for (int i = 0; i < 3; i++) for (int x = -66; x <= -57 - i; x++) for (int z = -9 + i; z <= 9 - i; z++)
             put(x, i, z, x == -57 - i ? "quartz_stairs[facing=west,half=bottom,shape=straight]" : Math.abs(z) == 9 - i ? COPPER : DECK);
@@ -376,10 +414,16 @@ public final class WorksStation extends Kit {
         spot("flag", -64, 87, 24, 270);
     }
 
+    /** Two on the scaffold's far corners, and two on towers in front that you pass on the way in. */
     private void guns() {
-        for (int s = -1; s <= 1; s += 2) {
-            gun("gun/" + (s < 0 ? 1 : 2), -22, 48, LEGS * s);
-            gun("gun/" + (s < 0 ? 3 : 4), 21, 48, LEGS * s);
+        int[][] at = {{-22, 50, -LEGS}, {-22, 50, LEGS}, {56, 18, -LEGS}, {56, 18, LEGS}};
+        for (int i = 0; i < 4; i++) {
+            int x = at[i][0], y = at[i][1], z = at[i][2];
+            if (x > 0) beam('y', 3, y - 4, x, z, 2);
+            c.disc(x, z, 5, 5, y - 3, COPPER);
+            c.disc(x, z, 6, 6, y - 2, BAND);
+            c.disc(x, z, 5, 5, y - 1, LAMP);
+            gun("gun/" + (i + 1), x, y, z);
         }
     }
 }

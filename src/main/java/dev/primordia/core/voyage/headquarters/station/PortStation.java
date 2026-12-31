@@ -3,8 +3,10 @@ package dev.primordia.core.voyage.headquarters.station;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqPlan;
+import dev.primordia.core.voyage.headquarters.HqState;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * The Port, a Trader empire's headquarters: a merchant's balance hung in open space. Two oval docks are its pans, slung from
@@ -20,13 +22,22 @@ public final class PortStation extends Kit {
     /** How far below the main way the empire's own dock hangs. */
     static final int LOW = -10;
 
-    private PortStation(String dye) {
-        super(dye);
+    private PortStation(Look look) {
+        super(look);
     }
 
     /** The Port as the rules want it. */
     public static HqPlan plan(HqModels.Dress dress) {
-        PortStation p = make(dress.colour());
+        return plan(new Look(dress));
+    }
+
+    /** The same station as it looks when things stand otherwise: see {@link Look}. */
+    public static HqPlan plan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
+        return plan(new Look(dress.colour(), other, state, gunsOut));
+    }
+
+    private static HqPlan plan(Look look) {
+        PortStation p = make(look);
         HqPlan.Box seat = new HqPlan.Box(-48, 4, -13, -25, 24, 13), dock = new HqPlan.Box(52, 0, -48, 91, 12, 48), exchange = new HqPlan.Box(-10, 0, 25, 10, 12, 56),
                 row = new HqPlan.Box(-10, 0, -56, 10, 12, -25), yard = new HqPlan.Box(27, 0, -28, 47, 8, -8), own = new HqPlan.Box(-24, -7, -22, 24, 20, 22);
         return p.plan(List.of(new HqPlan.Room(HqPlace.SEAT, seat), new HqPlan.Room(HqPlace.DOCK, dock), new HqPlan.Room(HqPlace.EXCHANGE, exchange),
@@ -36,8 +47,8 @@ public final class PortStation extends Kit {
                         new HqPlan.Box(-91, LOW, -48, -49, LOW + 14, 48), new HqPlan.Box(-48, LOW, -3, -17, -2, 3), new HqPlan.Box(45, 0, -48, 51, 12, 48))); // their own dock and the way to it
     }
 
-    public static PortStation make(String dye) {
-        PortStation p = new PortStation(dye);
+    private static PortStation make(Look look) {
+        PortStation p = new PortStation(look);
         p.keel();
         p.hub();
         p.pillar();
@@ -54,6 +65,8 @@ public final class PortStation extends Kit {
         p.lowerWay();
         p.guns();
         new PortRooms(p).furnish();
+        for (int s = -1; s <= 1; s += 2) p.shut(HUB * s + s, s < 0 ? 4 : 0, -5, HUB * s + s, s < 0 ? 12 : 8, 5);
+        p.shut(48, 0, -5, 48, 8, 5);
         p.joinRails();
         return p;
     }

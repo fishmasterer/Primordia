@@ -2,9 +2,11 @@ package dev.primordia.core.voyage.headquarters.station;
 
 import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqPlan;
+import dev.primordia.core.voyage.headquarters.HqState;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * What moves on a station. None of it is a block or an entity: the client draws it from the clock, so it costs the server and the
@@ -31,17 +33,40 @@ public final class StationMoves {
         }
     }
 
-    private static final int BRASS = 0xCE9050, PALE = 0xE8E2D6, DARK = 0x4C4E58, AMBER = 0xFFE4A8, GOLD = 0xF0C64A, GUN = 0x2E3038, EMBER = 0xFF5A36, COLD = 0xBFE4FF, YELLOW = 0xE8B020, BLACK = 0x26282E, COPPER = 0xBD6B4C, WHITE = 0xF2EEE6;
+    private static final int BRASS = 0xCE9050, PALE = 0xE8E2D6, DARK = 0x4C4E58, AMBER = 0xFFE4A8, GOLD = 0xF0C64A, GUN = 0x2E3038, EMBER = 0xFF5A36, COLD = 0xBFE4FF, YELLOW = 0xE8B020, BLACK = 0x26282E, COPPER = 0xBD6B4C, WHITE = 0xF2EEE6, SILVER = 0xC9CCD2;
 
     /** What moves on a plan's station. */
     public static List<Part> of(HqKind kind, HqPlan plan) {
+        return of(kind, plan, HqState.BUSY, Set.of());
+    }
+
+    /** What moves as things stand: cranes stop for an attack, guns that are out hang dark, and what turned in a taken empire's own place is still. */
+    public static List<Part> of(HqKind kind, HqPlan plan, HqState state, Set<Integer> gunsOut) {
+        boolean war = state == HqState.ATTACKED;
+        List<Part> all = new ArrayList<>();
+        for (Part p : busy(kind, plan, war)) {
+            if (p.id.startsWith("gun/")) {
+                if (!war) all.add(p);
+                else if (!gunsOut.contains(Integer.parseInt(p.id.substring(4)) - 1)) all.add(new Part(p.id, p.x, p.y, p.z, p.axis, 60, 24, p.boxes));
+                else all.add(new Part(p.id, p.x, p.y - 1.5, p.z, p.axis, 0, 0, p.boxes.stream().filter(b -> !b.lit && b.y1 - b.y0 < 3).map(b -> new Box(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1, BLACK, false)).toList()));
+            } else if (war && p.id.equals("crane")) all.add(new Part(p.id, p.x, p.y, p.z, p.axis, 0, 0, p.boxes));
+            else if (state == HqState.CONQUERED && OWN.contains(p.id)) all.add(new Part(p.id, p.x, p.y, p.z, p.axis, 0, 0, p.boxes.stream().map(b -> b.lit ? new Box(b.x0, b.y0, b.z0, b.x1, b.y1, b.z1, DARK, false) : b).toList()));
+            else all.add(p);
+        }
+        return all;
+    }
+
+    /** What moves in an empire's own place. */
+    private static final Set<String> OWN = Set.of("globe", "world", "heart", "lamps");
+
+    private static List<Part> busy(HqKind kind, HqPlan plan, boolean war) {
         List<Spot> guns = new ArrayList<>();
         plan.all(HqPlan.Use.GUN).forEach(g -> guns.add(new Spot("gun/" + (guns.size() + 1), g.x(), g.y(), g.z(), g.yaw())));
         return switch (kind) {
             case TRADER -> port(guns);
             case SCHOLAR -> lens(guns);
             case BUILDER -> works(guns);
-            case ENVOY -> round(guns);
+            case ENVOY -> round(guns, war);
             default -> List.of();
         };
     }
@@ -148,8 +173,8 @@ public final class StationMoves {
     public static List<Part> works(List<Spot> spots) {
         List<Part> out = new ArrayList<>();
         double[] turn = {30, 40, 35}, swing = {70, 95, 55};
-        float[] yaw = {270, 0, 0};
-        int[] line = {14, 10, 18};
+        float[] yaw = {0, 270, 0};
+        int[] line = {13, 10, 18};
         for (int i = 0; i < WorksStation.CRANES.length; i++) {
             int[] at = WorksStation.CRANES[i];
             List<Box> jib = new ArrayList<>();
@@ -182,7 +207,7 @@ public final class StationMoves {
     }
 
     /** The Round's: eight small lamps of eight colours that go round one light over the table, and a hoop round the light on each side. */
-    public static List<Part> round(List<Spot> spots) {
+    public static List<Part> round(List<Spot> spots, boolean war) {
         List<Part> out = new ArrayList<>();
         List<Box> ring = new ArrayList<>();
         int[] rgb = {0xF07613, 0xA12722, 0x158991, 0x70B919, 0xBD44B3, 0x3AAFD9, 0xF8C627, 0x792AAC};
@@ -196,11 +221,17 @@ public final class StationMoves {
             List<Box> hoop = new ArrayList<>();
             for (int i = 0; i < 48; i++) {
                 double a = 2 * Math.PI * i / 48, u = Math.cos(a) * 10, w = Math.sin(a) * 10;
-                hoop.add(new Box(u - 0.75, w - 0.75, -0.5, u + 0.75, w + 0.75, 0.5, i % 6 == 0 ? GOLD : PALE, i % 6 == 0));
+                hoop.add(new Box(u - 0.75, w - 0.75, -0.5, u + 0.75, w + 0.75, 0.5, i % 6 == 0 ? AMBER : PALE, i % 6 == 0));
             }
             out.add(new Part("hoop", 0.5, s > 0 ? 33 : -26, 0.5, 'y', 12 * s, 0, hoop));
         }
-        // The guns, asleep: a white cap with a gold rim.
+        if (war) { // up out of their housings, and no longer polite
+            guns(out, spots);
+            for (Spot g : spots) for (int s = -1; s <= 1; s += 2) out.add(new Part("lid", g.x() + 5.2 * s, g.y() - 0.4, g.z(), 'y', 0, 0,
+                    List.of(new Box(-0.4, 0, -3.4, 0.4, 3.2, 3.4, WHITE, false), new Box(-0.5, 3.2, -2.4, 0.5, 4, 2.4, SILVER, false))));
+            return out;
+        }
+        // The guns, asleep: a white cap with a silver knob.
         for (Spot g : spots) if (g.kind().equals("gun")) {
             List<Box> cap = new ArrayList<>();
             for (int i = 0; i < 4; i++) {
@@ -209,7 +240,7 @@ public final class StationMoves {
                 cap.add(new Box(-r * 0.5, i * 0.9, -r, r * 0.5, i * 0.9 + 0.9, r, WHITE, false));
                 cap.add(new Box(-r * 0.8, i * 0.9, -r * 0.8, r * 0.8, i * 0.9 + 0.9, r * 0.8, WHITE, false));
             }
-            cap.add(new Box(-0.5, 3.6, -0.5, 0.5, 4.4, 0.5, GOLD, false));
+            cap.add(new Box(-0.5, 3.6, -0.5, 0.5, 4.4, 0.5, SILVER, false));
             out.add(new Part(g.id(), g.x(), g.y() + 1, g.z(), 'y', 0, 0, cap));
         }
         return out;

@@ -2,10 +2,16 @@ package dev.primordia.core.voyage.headquarters.station;
 
 import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.voyage.headquarters.HqKind;
+import dev.primordia.core.voyage.headquarters.HqModels;
+import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqPlan;
+import dev.primordia.core.voyage.headquarters.HqState;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** What every station is put together from: its canvas and spots, its gates and guns, and what stands about in its rooms. */
 abstract class Kit {
@@ -17,6 +23,8 @@ abstract class Kit {
     static final String LANTERN = "minecraft:lantern[hanging=true]", CHAIN = "minecraft:chain[axis=y]";
 
     static final String MC = "minecraft:";
+    /** What a light turns to when they are attacked. */
+    static final String ALARM = S + "alarm";
     static final String[] CLOTH = {"orange", "red", "cyan", "lime", "magenta", "light_blue", "yellow", "purple"};
     /** What a stall may sell: two sorts of crate and what lies on top. */
     static final String[][] GOODS = {
@@ -34,13 +42,36 @@ abstract class Kit {
 
     public final Canvas c;
     public final List<Spot> spots;
-    /** The dye of the empire's cloth. */
+    /** The dye of the empire's cloth, or of whoever has taken the place. */
     final String dye;
+    final Look look;
+    /** What burns white by the leader's window once the last gun is out: a flag that can be seen from a ship. */
+    private final List<int[]> white;
+    private int flags;
 
-    Kit(String dye) {
+    /**
+     * How a station is to be drawn.
+     *
+     * @param other whose colour it is won by or shared with; unused while it is neither
+     * @param out   which of the four guns are knocked out, by their order among the spots
+     */
+    record Look(String own, String other, HqState state, Set<Integer> out) {
+        Look(HqModels.Dress dress) {
+            this(dress.colour(), dress.colour(), HqState.BUSY, Set.of());
+        }
+
+        /** It gives up when the last of its guns is out: the doors open and the lights by the leader turn white. */
+        boolean beaten() {
+            return state == HqState.ATTACKED && out.size() >= 4;
+        }
+    }
+
+    Kit(Look look) {
         c = new Canvas(-108, -76, -96, 108, 92, 96);
         spots = new ArrayList<>();
-        this.dye = dye;
+        this.look = look;
+        dye = look.state == HqState.CONQUERED ? look.other : look.own;
+        white = new ArrayList<>();
     }
 
     /** More of the same station. */
@@ -48,10 +79,13 @@ abstract class Kit {
         c = of.c;
         spots = of.spots;
         dye = of.dye;
+        look = of.look;
+        white = of.white;
     }
 
     /** The station as the rules want it. */
     final HqPlan plan(List<HqPlan.Room> rooms, List<HqPlan.Box> air) {
+        dress(rooms);
         CityBuilder.Plan blocks = new CityBuilder.Plan(108);
         c.each(blocks::set);
         List<HqPlan.Spot> named = new ArrayList<>();
@@ -75,6 +109,66 @@ abstract class Kit {
             named.add(new HqPlan.Spot(use, s.x(), s.y(), s.z(), s.yaw()));
         }
         return new HqPlan(HqKind.Form.STATION, blocks, named, rooms, air);
+    }
+
+    /** Changes the lights and the painted bands for how things stand. The shapes stay as they are, so everyone still finds their way. */
+    private void dress(List<HqPlan.Room> rooms) {
+        if (look.state == HqState.BUSY || look.state == HqState.PARTNERED) return;
+        HqPlan.Box own = rooms.stream().filter(r -> r.place() == HqPlace.OWN).findFirst().orElseThrow().box();
+        Map<int[], String> next = new HashMap<>();
+        c.each((x, y, z, b) -> {
+            boolean strip = b.startsWith(S + "strip"), lamp = b.equals(LAMP);
+            if (look.state == HqState.ATTACKED) {
+                if (strip || lamp && (x + y + z & 1) == 0) next.put(new int[]{x, y, z}, ALARM);
+            } else if (b.equals(BAND)) next.put(new int[]{x, y, z}, MC + look.other + "_concrete");
+            else if (x >= own.x0() - 1 && x <= own.x1() + 1 && y >= own.y0() - 2 && y <= own.y1() + 2 && z >= own.z0() - 1 && z <= own.z1() + 1) {
+                String dark = strip || lamp || b.equals(MC + "shroomlight") ? RIB : b.startsWith(S + "deck_lit") ? DARK : b.equals(LANTERN) ? CHAIN : b.contains("lit=true") ? b.replace("lit=true", "lit=false") : null;
+                if (dark != null) next.put(new int[]{x, y, z}, dark);
+            }
+        });
+        next.forEach((at, b) -> c.set(at[0], at[1], at[2], b));
+        if (look.beaten()) for (int[] at : white) c.set(at[0], at[1], at[2], COOL);
+    }
+
+    /** A block by the leader's window that burns white once they give up. */
+    void white(int x, int y, int z) {
+        white.add(new int[]{c.x(x), y, c.z(z)});
+    }
+
+    /** Doors across a way: shut while the station is attacked and still has a gun. Only what is open in the box is closed. */
+    void shut(int x0, int y0, int z0, int x1, int y1, int z1) {
+        if (look.state != HqState.ATTACKED || look.beaten()) return;
+        boolean alongX = x1 - x0 < z1 - z0;
+        int mid = alongX ? z0 + z1 : x0 + x1;
+        for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) {
+            String was = c.get(x, y, z);
+            if (!was.equals(Canvas.AIR) && !was.endsWith("_carpet")) continue;
+            int w = Math.abs(2 * (alongX ? z : x) - mid);
+            c.set(x, y, z, y == y0 ? (alongX ? z : x) % 2 == 0 ? MC + "yellow_concrete" : MC + "black_concrete" : w <= 1 ? TRIM : y == y0 + 3 ? ALARM : (y - y0) % 2 == 0 ? RIB : PANEL);
+        }
+    }
+
+    /** What the next piece of cloth is made of: where two share a place, theirs and the other's by turns. */
+    private String cloth() {
+        return look.state == HqState.PARTNERED && flags++ % 2 == 1 ? MC + look.other + "_wool" : BAND;
+    }
+
+    /** Whether a gun is knocked out. */
+    boolean out(String id) {
+        return look.state == HqState.ATTACKED && look.out.contains(Integer.parseInt(id.substring(4)) - 1);
+    }
+
+    /** What is left where a gun was. */
+    void wreck(int x, int y, int z) {
+        for (int i = -4; i <= 4; i++) for (int k = -4; k <= 4; k++) for (int j = 0; j <= 3; j++) {
+            double r = Math.hypot(i, k);
+            if (r > 4.3 - j * 0.6 || Math.floorMod(i * 7 + k * 5 + j * 3, 5) < j) continue;
+            c.set(x + i, y + j, z + k, MC + switch (Math.floorMod(i * 3 + k * 7 + j, 4)) { case 0 -> "cracked_polished_blackstone_bricks"; case 1 -> "polished_basalt[axis=y]"; case 2 -> "blackstone"; default -> "coal_block"; });
+        }
+        for (int s = -1; s <= 1; s += 2) {
+            c.set(x + s, y + 3, z, MC + "hay_block[axis=y]");
+            c.set(x + s, y + 4, z, MC + "campfire[facing=north,lit=true,signal_fire=true,waterlogged=false]");
+        }
     }
 
     /** Marks the middle of a block. */
@@ -130,6 +224,7 @@ abstract class Kit {
         c.disc(x, z, 3, 3, y, RIB);
         c.disc(x, z, 3, 3, y + 1, RIB);
         c.disc(x, z, 4, 4, y + 2, TRIM);
+        if (out(id)) wreck(x, y, z);
         spot(id, x, y + 2, z, x > 0 ? 270 : x < 0 ? 90 : z > 0 ? 0 : 180);
     }
 
@@ -208,14 +303,16 @@ abstract class Kit {
 
     /** A long flag of the empire's cloth, hung from above, a brass weight at its foot. */
     void flag(int x, int top, int z, int long_, boolean alongX) {
-        for (int j = 0; j < long_; j++) for (int w = 0; w < 2; w++) put(x + (alongX ? w : 0), top - j, z + (alongX ? 0 : w), j == 0 || j == long_ - 1 ? TRIM : j == 2 ? "white_wool" : BAND);
+        String cloth = cloth();
+        for (int j = 0; j < long_; j++) for (int w = 0; w < 2; w++) put(x + (alongX ? w : 0), top - j, z + (alongX ? 0 : w), j == 0 || j == long_ - 1 ? TRIM : j == 2 ? "white_wool" : cloth);
     }
 
     void flagpole(int x, int y, int z) {
+        String cloth = cloth();
         put(x, y, z, TRIM);
         for (int j = 1; j <= 11; j++) c.set(x, y + j, z, RIB);
         c.set(x, y + 12, z, LAMP);
-        for (int j = 4; j <= 10; j++) for (int w = 1; w <= 3; w++) if (j > 4 || w == 2) c.set(x + w, y + j, z, j == 9 ? MC + "white_wool" : BAND);
+        for (int j = 4; j <= 10; j++) for (int w = 1; w <= 3; w++) if (j > 4 || w == 2) c.set(x + w, y + j, z, j == 9 ? MC + "white_wool" : cloth);
         spot("banner/dock" + (z < 0 ? 1 : 2), x + 2, y + 7, z, 0);
     }
 

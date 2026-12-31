@@ -13,11 +13,13 @@ import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlan;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqSites;
+import dev.primordia.core.voyage.headquarters.HqState;
 import dev.primordia.core.voyage.headquarters.station.FarStation;
 import dev.primordia.core.voyage.headquarters.station.StationMoves;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /** Dependency-free checks for empires' headquarters. Run with {@code ./gradlew headquartersTests}. */
 public final class HeadquartersTests {
@@ -28,6 +30,7 @@ public final class HeadquartersTests {
         models();
         broken();
         far();
+        standing();
         sites();
         turned();
         capitals();
@@ -90,7 +93,11 @@ public final class HeadquartersTests {
         boolean[] bare = {false};
         p.blocks().forEach((x, y, z, b) -> bare[0] |= b.equals("primordia:station_railing"));
         check("every rail is joined", !bare[0]);
-        // What has nothing under it falls off as an item the moment it is laid, and then the station isn't what was planned.
+        check(k + " has nothing loose: " + loose(p), loose(p).isEmpty());
+    }
+
+    /** What has nothing under it falls off as an item the moment it is laid, and then the station isn't what was planned. */
+    private static List<String> loose(HqPlan p) {
         List<String> loose = new java.util.ArrayList<>();
         p.blocks().forEach((x, y, z, b) -> {
             String under = p.blocks().get(x, y - 1, z);
@@ -98,7 +105,30 @@ public final class HeadquartersTests {
             if (b.matches(".*(tulip|daisy|bluet|:fern|short_grass|azalea).*") && !b.contains("potted") && !b.contains("leaves") && (none || !under.matches(".*(moss_block|dirt|grass_block).*"))
                     || b.matches(".*(_carpet|candle|pressure_plate|potted_|:cake|_powder|anvil).*") && none || b.equals("minecraft:lantern") && none) loose.add(b + " at " + x + " " + y + " " + z);
         });
-        check(k + " has nothing loose: " + loose, loose.isEmpty());
+        return loose;
+    }
+
+    /** A station attacked, given up, taken and shared is the same place, dressed otherwise. */
+    static void standing() {
+        for (HqKind k : HqKind.values()) if (k.form == HqKind.Form.STATION) {
+            HqModels.Dress dress = new HqModels.Dress("red", 7);
+            HqPlan calm = HqModels.plan(k, dress), shut = HqModels.plan(k, dress, "lime", HqState.ATTACKED, Set.of(1)), beaten = HqModels.plan(k, dress, "lime", HqState.ATTACKED, Set.of(0, 1, 2, 3)),
+                    won = HqModels.plan(k, dress, "lime", HqState.CONQUERED, Set.of()), shared = HqModels.plan(k, dress, "lime", HqState.PARTNERED, Set.of());
+            for (HqPlan p : List.of(shut, beaten, won, shared)) check(k + " keeps its spots and boxes, and nothing comes loose: " + loose(p), p.spots().equals(calm.spots()) && p.air().equals(calm.air()) && loose(p).isEmpty());
+            check(k + " can't be walked to its leader while a gun stands", shut.problems().stream().anyMatch(s -> s.contains("LEADER")));
+            check(k + " opens when the last gun is out: " + beaten.problems(), beaten.problems().isEmpty());
+            check(k + " can be walked through once won: " + won.problems() + shared.problems(), won.problems().isEmpty() && shared.problems().isEmpty());
+            check(k + " burns red when attacked and wears the winner's colour when won", count(shut, "station_alarm") > 100 && count(calm, "station_alarm") == 0 && count(won, "lime_") > count(calm, "lime_") + 20 && count(won, "station_band") == 0);
+            check(k + " shows both when shared", count(shared, "lime_wool") > count(calm, "lime_wool") && count(shared, "station_band") > 0);
+            var parts = StationMoves.of(k, shut, HqState.ATTACKED, Set.of(1));
+            check(k + " has a gun that hangs dark", parts.stream().filter(m -> m.id().equals("gun/2")).allMatch(m -> m.turn() == 0 && m.boxes().stream().noneMatch(StationMoves.Box::lit)) && parts.stream().filter(m -> m.id().startsWith("gun/")).count() == 4);
+        }
+    }
+
+    private static int count(HqPlan p, String what) {
+        int[] n = {0};
+        p.blocks().forEach((x, y, z, b) -> n[0] += b.contains(what) ? 1 : 0);
+        return n[0];
     }
 
     /** Every empire of a few galaxies has somewhere to put a station, whatever kind it is. */

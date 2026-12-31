@@ -3,9 +3,11 @@ package dev.primordia.core.voyage.headquarters.station;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqPlan;
+import dev.primordia.core.voyage.headquarters.HqState;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.function.DoubleFunction;
 
 /**
@@ -21,12 +23,21 @@ public final class LensStation extends Kit {
 
     private static final int EYE = 8, BOOKS = 46, DOCK = 84;
 
-    private LensStation(String dye) {
-        super(dye);
+    private LensStation(Look look) {
+        super(look);
     }
 
     public static HqPlan plan(HqModels.Dress dress) {
-        LensStation p = new LensStation(dress.colour());
+        return plan(new Look(dress));
+    }
+
+    /** The same station as it looks when things stand otherwise: see {@link Look}. */
+    public static HqPlan plan(HqModels.Dress dress, String other, HqState state, Set<Integer> gunsOut) {
+        return plan(new Look(dress.colour(), other, state, gunsOut));
+    }
+
+    private static HqPlan plan(Look look) {
+        LensStation p = new LensStation(look);
         p.eye();
         p.tube();
         p.books();
@@ -43,6 +54,8 @@ public final class LensStation extends Kit {
         p.seat();
         p.arrivals();
         p.guns();
+        p.shut(60, 0, -5, 60, 8, 5);
+        p.shut(32, 0, -5, 32, 8, 5);
         p.joinRails();
         HqPlan.Box seat = new HqPlan.Box(-27, 0, -28, 1, 36, 28), dock = new HqPlan.Box(62, 0, -44, 107, 12, 44), exchange = new HqPlan.Box(BOOKS - 10, 0, 16, BOOKS + 10, 12, 51),
                 row = new HqPlan.Box(BOOKS - 10, 0, -51, BOOKS + 10, 12, -16), yard = new HqPlan.Box(8, 0, -35, 28, 8, -16), own = new HqPlan.Box(BOOKS - 13, 0, -14, BOOKS + 13, 44, 14);
@@ -78,12 +91,16 @@ public final class LensStation extends Kit {
         }
         hoop(-37, -28, 28.5, 32, a -> TRIM);
         hoop(-38, -38, 29.5, 31, a -> COOL_LINE);
+        for (int y = -31; y <= 31; y++) for (int z = -31; z <= 31; z++) if (Math.hypot(y, z) > 29.5 && Math.hypot(y, z) <= 31) white(-38, EYE + y, z);
         // The lens: clear glass that bulges out over the world, with a darker ring drawn on it.
         for (int y = -30; y <= 30; y++) for (int z = -30; z <= 30; z++) {
             double r = Math.hypot(y, z);
             if (r > 29) continue;
             int b = (int) Math.round(Math.sqrt(1 - r * r / 900) * 13), next = (int) Math.round(Math.sqrt(Math.max(0, 1 - (r + 1) * (r + 1) / 900)) * 13);
-            for (int x = -37 - b; x <= -37 - Math.min(b, next); x++) c.set(x, EYE + y, z, r < 9 && r >= 8 || r >= 20 && r < 21 ? COOL_LINE : r < 8 ? MC + "light_blue_stained_glass" : r > 21 ? MC + "blue_stained_glass" : GLASS);
+            for (int x = -37 - b; x <= -37 - Math.min(b, next); x++) {
+                if (r < 9 && r >= 8 || r >= 20 && r < 21) white(x, EYE + y, z);
+                c.set(x, EYE + y, z, r < 9 && r >= 8 || r >= 20 && r < 21 ? COOL_LINE : r < 8 ? MC + "light_blue_stained_glass" : r > 21 ? MC + "blue_stained_glass" : GLASS);
+            }
         }
         // A little eye on each side, for the rest of the sky.
         for (int s = -1; s <= 1; s += 2) for (int x = -6; x <= 6; x++) for (int y = -6; y <= 6; y++) for (int z = -6; z <= 6; z++) {
