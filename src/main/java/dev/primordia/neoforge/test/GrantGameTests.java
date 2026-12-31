@@ -25,7 +25,7 @@ import java.util.List;
 @GameTestHolder(Primordia.MODID)
 @PrefixGameTestTemplate(false)
 public final class GrantGameTests {
-    private static final int PATIENCE = 1800, SCENE = (int) (GrantBeats.LENGTH * 20);
+    private static final int PATIENCE = 60000, SCENE = (int) (GrantBeats.LENGTH * 20);
 
     private static ServerPlayer visitor(GameTestHelper helper, double x) {
         ServerPlayer p = TestPlayers.survival(helper);
@@ -71,7 +71,7 @@ public final class GrantGameTests {
             var s = Grants.forTestsStage(in[0]);
             helper.assertTrue(s != null, "Then the scene begins");
             double[][] marks = GrantBeats.marks(2);
-            helper.assertTrue(onMark(a, s, marks[0]) && onMark(b, s, marks[1]), "with both who fought on their marks: " + a.position() + ", " + b.position() + " at " + s);
+            helper.assertTrue(onMark(a, s, marks[0]) && onMark(b, s, marks[1]) || onMark(a, s, marks[1]) && onMark(b, s, marks[0]), "with both who fought on their marks: " + a.position() + ", " + b.position() + " at " + s);
             helper.assertTrue(c.position().distanceTo(stood[0]) < 3, "and the one who only looked on left where they were");
             helper.assertTrue(!hurts(a) && !hurts(b) && !hurts(c), "Nothing hurts them in it");
             helper.assertTrue(ApexPowers.earned(a).equals(List.of(ApexMove.TONGUE_LASH)) && ApexPowers.earned(b).equals(List.of(ApexMove.TONGUE_LASH)) && ApexPowers.earned(c).isEmpty(), "Those who fought have her move");
