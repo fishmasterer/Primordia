@@ -595,17 +595,17 @@ public final class TribeRoles {
                     staff.map(at -> c.position().distanceToSqr(at) <= dev.primordia.core.tribe.TribeRules.STAFF_RANGE * dev.primordia.core.tribe.TribeRules.STAFF_RANGE).orElse(false)),
                     RoleSkills.hasArms(f), m.kin()));
         }
+        // Whoever drives a vehicle leaves their job to somebody else for as long as they do, so they are no hands to share out. A guard is a guard there too.
+        List<RoleAssignment.Member> here = members.stream().filter(m -> m.role().equals(Roles.GUARD) || !dev.primordia.neoforge.civ.vehicle.Drivers.busy(loaded.get(m.id()))).toList();
         if (cleaned.auto()) {
-            Map<String, Integer> want = Crews.targets(server, t, needs(server, t, cleaned, members.size()), u, cleaned,
-                    (int) members.stream().filter(m -> RoleAssignment.eligible(m, Roles.BUILDER, u)).count());
+            Map<String, Integer> want = Crews.targets(server, t, needs(server, t, cleaned, here.size()), u, cleaned,
+                    (int) here.stream().filter(m -> RoleAssignment.eligible(m, Roles.BUILDER, u)).count());
             if (!want.equals(cleaned.targets())) cleaned = cleaned.withTargets(want);
         }
         if (cleaned != w) data.put(cleaned);
         w = cleaned;
         Map<UUID, String> pins = new HashMap<>(Crews.pins(server, t, w.pins()));
         for (RoleAssignment.Member m : members) if (m.role().equals(Roles.TRADER) && TribeTrade.onTheWay(loaded.get(m.id()))) pins.put(m.id(), Roles.TRADER);
-        // Whoever drives a vehicle leaves their job to somebody else for as long as they do. A guard is a guard there too.
-        List<RoleAssignment.Member> here = members.stream().filter(m -> m.role().equals(Roles.GUARD) || !dev.primordia.neoforge.civ.vehicle.Drivers.busy(loaded.get(m.id()))).toList();
         Map<UUID, String> jobs = Allocation.assign(here, w.targets(), pins, w.jobOrder(), u);
         Crews.lead(server, t, members.stream().filter(m -> !loaded.get(m.id()).isDowned())
                 .collect(java.util.stream.Collectors.toMap(RoleAssignment.Member::id, RoleAssignment.Member::skills)));

@@ -32,7 +32,7 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
 - `core/job/AutoCounts`: Auto head counts from grown members, days of food, open hut plans and raids. Food first,
   then a guard (more in a raid), builders for open plans, a trader in a big fed tribe. Locked jobs keep the chief's count.
 - `TribeWork` holds `auto`, `locked`, `pins` and `jobOrder` (tribe work save v2: old tribes load with Auto off). New
-  tribes start with Auto on. Town job boards set town counts, so Auto skips a town that has them.
+  tribes start with Auto on. A town's citizens find their own work (below).
 - Every change (`TribeRoles.setTarget`, `unlockTarget`, `setAuto`, `pin`, `moveJob`) reassigns at once with the horn;
   the 30 second re-check stays as a safety net.
 
@@ -71,7 +71,7 @@ tribe's people. A tribe without a town keeps its own Work page and `AutoCounts`.
   citizen in 40 scouts. Hands nobody asks for go after food and help the builders, two to one, so a town with few buildings loses nothing. A
   building opens its job as a hut does. The numbers are ours, but for the Works' 5.
 - **By name:** the player gives a job only to those they know by name: hatched by them, befriended, or a hero. `TribeRoles.known` is the one rule.
-  They keep it, and the rest fill in round them. Everyone else says that they find their own work.
+  They keep it, and the rest fill in round them. Whoever drives a vehicle is no hand to share out while they do (`Drivers.busy`), but for a guard. Everyone else says that they find their own work.
 - **Older worlds:** shares of 0 to 4 blocks and numbers held by the player still work (`CrewShares.targets`) and show as "You set this", with one
   button, Let citizens choose, that lets go of them all. Nothing sets new ones in a town. A job once picked for a newcomer is let go.
 - **Leaders:** one befriended creature may lead each crew. It works there, and everyone at that job gets 0.05 to 0.15

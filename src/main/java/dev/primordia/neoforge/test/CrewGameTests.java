@@ -108,7 +108,6 @@ public final class CrewGameTests {
         helper.succeed();
     }
 
-    /** The day's goal, what a met one gives, and the speciality a crew earns with ten of them. */
     /** Citizens find their work from the buildings, and the player gives a job only to those they know by name. */
     @GameTest(template = "floor", batch = "town_crews", timeoutTicks = 100)
     public static void citizensFillTheJobsTheBuildingsAskFor(GameTestHelper helper) {
@@ -152,6 +151,7 @@ public final class CrewGameTests {
         helper.succeed();
     }
 
+    /** The day's goal, what a met one gives, and the speciality a crew earns with ten of them. */
     @GameTest(template = "floor", batch = "town_crews", timeoutTicks = 100)
     public static void aCrewMeetsGoalsAndEarnsASpeciality(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
