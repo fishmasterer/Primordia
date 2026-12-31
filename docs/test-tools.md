@@ -74,7 +74,7 @@ All start with `/primordia test`.
 | `boss <boss>` | `alpha`, `giant`, or an apex by where it lives |
 | `apex <land>` | Fight that land's apex in its own arena: `badlands`, `jungle`, `reef` and so on |
 | `apex <companions, invite name, now or off>` | Whether companions come to those fights, who else is asked along, start without waiting for the answers, or call it off |
-| `raid <nest, tribe, prowlers or town>` | That raid comes now. You get the Nest, tribe or town it needs |
+| `raid <nest, tribe, learnt, prowlers or town>` | That raid comes now; `learnt` is a rival tribe beaten twice at a drum, which comes another way. You get the Nest, tribe or town it needs |
 | `roam <lord, robbers, hideout, cart or scores>` | The nearest city's lord sets out a few steps before you, or robbers hide there by its road, or the cart of one of its tribes goes by. `hideout` has them settle 25 blocks ahead. `robbed` is another robbery on the nearest city's roads, `cleared` robbers beaten there. `scores` lists what the nearest lord could do and what each is worth |
 | `dealing <tribute, embargo or enemy>` | Sets rival cities near your town up so that you can demand tribute, ask for an embargo or name an enemy, and says which chief to visit |
 | `war <empire>` | War with an empire, and its war party now |

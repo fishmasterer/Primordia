@@ -7,6 +7,32 @@ If something else happens, press U, then **Broken** beside the step, then **Writ
 
 Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
 
+## 0.48.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Ambush at a drum
+
+Redstone under an Alarm Drum sends the line that stands there charging, and rivals beaten at your drums try another way in.
+
+**Set it up:** Four kin, who grow up in a minute, a drum, two levers and redstone.
+
+- [ ] Put the drum ten blocks from your Totem. Put one lever beside it, and one on the side of the block under it.
+  - **Should happen:** Nothing sounds yet.
+- [ ] Press Raid that learnt.
+  - **Should happen:** The warning says you beat them twice, and where they come from now. It gives you a minute.
+- [ ] When they are close, flip the lever beside the drum.
+  - **Should happen:** Your kin take weapons and line up there.
+- [ ] Flip the lever under it.
+  - **Should happen:** A horn sounds, the line charges, and forms up again a few seconds later.
+
 ## 0.47.0
 
 ### Every time

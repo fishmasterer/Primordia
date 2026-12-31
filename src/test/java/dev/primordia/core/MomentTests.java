@@ -83,6 +83,7 @@ public final class MomentTests {
         greetings();
         crossings();
         kiln();
+        rest();
         wakes();
         voyage();
         endings();
@@ -329,6 +330,12 @@ public final class MomentTests {
             for (double t = 0; t <= StarBeats.OVER; t += 0.1) for (var a : people) view &= StarBeats.eye(way, t)[0][2] - a.z() > 2.5;
             check(way + "'s people stand apart, and none in the view's way", stand && view && StarBeats.theirs(way, true).size() < StarBeats.theirs(way, false).size());
         }
+    }
+
+    /** Whoever hangs still in the air by flight of their own sees a moment, as whoever sits in a still ship does. */
+    private static void rest() {
+        check("one who stands, or hangs still in a ship or by their own flight, is at rest", VoyageBeats.rests(true, false, 0.01) && VoyageBeats.rests(false, true, 0));
+        check("one who falls or flies on isn't", !VoyageBeats.rests(false, false, 0) && !VoyageBeats.rests(false, true, 0.04));
     }
 
     /** The Kiln is lit: cold until each fire's second, everyone apart and out of the view's way, and the light past every star before the card is read. */
@@ -948,6 +955,9 @@ public final class MomentTests {
             }
             check(a + " is seen, near its city, with at most 400 bits of light: " + top[0] / 6 + " solids, " + top[1], fine[0] && top[0] + top[1] > 0 && top[1] <= 400 && top[0] / 6 <= 800);
         }
+        double[][] four = {{0, 60, 0, 1}, {-60, 0, -1, 0}, {0, -60, 0, -1}, {60, 0, 1, 0}};
+        ActFx.nearest(four, 90, 10);
+        check("what happens at one gate happens at the one nearest to whoever looks, and the way out goes with it", four[0][0] == 60 && four[0][2] == 1 && four[3][0] == -60);
         check("the plate that turns a blow stands towards it", ActFx.plate(1, 0) == 10 && ActFx.plate(0, 1) != ActFx.plate(0, -1) && ActFx.plate(-1, -0.01) < 20);
     }
 

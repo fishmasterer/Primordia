@@ -251,6 +251,17 @@ public final class Tactics {
         return true;
     }
 
+    /** Redstone's own Charge: those of the line at {@code at} whom {@code who} names rush {@code aimed} and those with it. False while the tribe is out of breath, or with nobody there. */
+    static boolean ambush(ServerLevel level, Tribe t, java.util.function.Predicate<UUID> who, Vec3 at, LivingEntity aimed) {
+        long now = level.getServer().overworld().getGameTime();
+        if (now - CHARGED.get().getOrDefault(t.id(), Long.MIN_VALUE / 2) < TribeTactics.REST) return false;
+        List<CreatureEntity> kin = members(level, t).stream().filter(c -> who.test(c.getUUID()) && holds(c) && c.position().distanceTo(at) <= TribeTactics.HEARS && !healer(t, c)).toList();
+        if (kin.isEmpty()) return false;
+        CHARGED.get().put(t.id(), now);
+        rush(kin, with(t, aimed));
+        return true;
+    }
+
     /** Whoever charged and has nobody left to fight takes the nearest of those they charged. False when there is none left. */
     private static boolean fightOn(Assault a) {
         List<LivingEntity> left = a.foes().stream().filter(LivingEntity::isAlive).toList();
@@ -423,6 +434,7 @@ public final class Tactics {
                 Vec3 to = comes == null ? Vec3.ZERO : comes.position().subtract(totem).multiply(1, 0, 1);
                 if (to.lengthSqr() > 1 && !TribeTactics.front(p.face().x, p.face().z, to.x, to.z)) PLANTED.get().put(t.id(), p = before(t, to.normalize()));
             }
+            if (p.post() && DrumPosts.rushing(server, t.id())) return;
             Planted at = p;
             List<CreatureEntity> kin = new ArrayList<>(members(level, t).stream().filter(c -> (!at.alarm() || !DrumPosts.crewed(t.id()).contains(c.getUUID())) && c.position().distanceTo(at.at()) <= TribeWorkRules.RALLY_RANGE).toList());
             stand(level, t, kin, at.at(), at.face());
