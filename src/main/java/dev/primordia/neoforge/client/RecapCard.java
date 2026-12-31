@@ -61,10 +61,9 @@ public final class RecapCard {
         if (mark == null && philosophy == null) return;
         long now = net.minecraft.Util.getMillis(), last = Math.max(shownAt, drawnAt);
         drawnAt = now;
-        if (Hud.covered(mc)) { // it waits for an open screen to close, so it isn't missed
-            shownAt += now - last;
-            return;
-        }
+        boolean waits = !Turns.may(dev.primordia.core.moment.Turn.RECAP);
+        if (waits || now - last > 250) shownAt += now - last; // it waits for its turn, or a scene had the whole screen: it isn't missed
+        if (waits) return;
         long age = now - shownAt;
         if (age > SHOW_MS) {
             mark = null;

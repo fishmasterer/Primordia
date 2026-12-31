@@ -240,7 +240,9 @@ public final class EmpireMinds {
                 Talks.callTown(server, town, id, Calls.Kind.WARNING, "", 0);
                 yield true;
             }
-            case OFFER -> { Talks.callTown(server, town, id, Calls.Kind.ALLIANCE, "", 0); yield true; }
+            case OFFER -> {
+                if (GloamPeace.at(server, town)) yield false; // nobody allies with a town at peace with the Gloam
+                Talks.callTown(server, town, id, Calls.Kind.ALLIANCE, "", 0); yield true; }
             case FRIENDLY -> { Talks.callTown(server, town, id, Calls.Kind.FRIENDLY, "", 0); yield true; }
             case DEMAND -> {
                 // Tribute is demanded once (brief H2): a war-minded empire asks a sum; any other only warns.

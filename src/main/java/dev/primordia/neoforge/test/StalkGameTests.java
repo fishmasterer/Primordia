@@ -220,6 +220,16 @@ public final class StalkGameTests {
     /** One with wings waits on the high ground over the prey, and comes down on it. */
     @GameTest(template = "floor", batch = "stalkledge", timeoutTicks = 700)
     public static void aFlierWaitsAboveAndComesDown(GameTestHelper helper) {
+        waitsAbove(helper, false);
+    }
+
+    /** A skittish one stops dead each time the pig stirs, and that must not count as finding no way up. */
+    @GameTest(template = "floor", batch = "stalkledge_shy", timeoutTicks = 700)
+    public static void aSkittishFlierStillGetsUpWhenThePreyStirs(GameTestHelper helper) {
+        waitsAbove(helper, true);
+    }
+
+    private static void waitsAbove(GameTestHelper helper, boolean stirs) {
         field(helper, 24);
         // A hill of steps to one side of the pig, highest at its middle.
         for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) for (int y = 1; y <= Math.min(4, 6 - Math.max(Math.abs(x), Math.abs(z))); y++) {
@@ -230,16 +240,19 @@ public final class StalkGameTests {
         Pig pig = pig(helper, 3, 0);
         CreatureEntity c = companion(helper, p, 3, 13, "leg_fast", "leg_fast", "mouth_basic", "eyes_basic", "wing_membrane");
         c.packFight().placeForTest(Place.BEHIND);
+        if (stirs) {
+            c.temper().natureForTest(Personality.SKITTISH);
+            helper.onEachTick(() -> {
+                if (helper.getTick() < 200 && helper.getTick() % 26 == 0) pig.setDeltaMovement(0.08, 0, 0);
+            });
+        }
         c.bond.add(Bond.MAX);
         crouch(p, true);
         p.lookAt(EntityAnchorArgument.Anchor.EYES, pig.getBoundingBox().getCenter());
         boolean[] flew = {false};
-        List<String> way = new java.util.ArrayList<>(); // told if it fails
         reads(helper, p, () -> {
-            if (helper.getTick() <= 450 && helper.getTick() % 50 == 0) way.add(BlockPos.containing(c.position().subtract(pig.position())).toShortString());
             if (helper.getTick() == 450) {
-                helper.assertTrue(c.getY() - pig.getY() >= 3, "It should lie up on the hill: " + c.position().subtract(pig.position()) + WildSpawnGameTests.running(c) + ", " + c.temper().temperament()
-                        + ", the hills " + helper.getBlockState(new BlockPos(3 - 11, 4, -3)).getBlock() + " and " + helper.getBlockState(new BlockPos(3 + 11, 4, -3)).getBlock() + ", its way " + way);
+                helper.assertTrue(c.getY() - pig.getY() >= 3, "It should lie up on the hill: " + c.position().subtract(pig.position()) + " " + c.temper().temperament() + WildSpawnGameTests.running(c));
                 p.attack(pig);
             }
             flew[0] |= helper.getTick() > 450 && c.isGliding();

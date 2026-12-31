@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/inner_stairs",
+ "textures": {
+  "bottom": "primordia:block/capital/festival/smooth",
+  "top": "primordia:block/capital/festival/smooth",
+  "side": "primordia:block/capital/festival/steps"
+ }
+}

@@ -85,6 +85,11 @@ public final class EmpireShips {
             d.setDirty();
             if (!d.lent.contains(mine + id)) lend(p, id, e);
         }
+        if (town != null && GloamPeace.grounded(p.server, town.id())) {
+            // At peace with the Gloam they stay at home. They are still lent, and come back when it is over.
+            for (String id : List.copyOf(flying(p).keySet())) sendHome(p, id);
+            return;
+        }
         int place = 0, share = -1;
         for (String key : List.copyOf(d.lent)) {
             if (!key.startsWith(mine)) continue;

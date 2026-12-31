@@ -155,7 +155,7 @@ public final class EmpireHails {
                 "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), Embassies.open(p), money).orElse(""),
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
                 "star", starRefusal(server, town, empireId, e, r, sale, money),
-                "ship", r.stance() != Stance.ALLIED ? "no_ally" : StarInfluence.snubbed(server, town, empireId) ? "snubbed" : d.shipLost.getOrDefault(p.getUUID() + "|" + empireId, -1L) == WorldClock.day(server) ? "ship_tomorrow" : "",
+                "ship", r.stance() != Stance.ALLIED ? "no_ally" : GloamPeace.grounded(server, town) ? "gloam_peace" : StarInfluence.snubbed(server, town, empireId) ? "snubbed" : d.shipLost.getOrDefault(p.getUUID() + "|" + empireId, -1L) == WorldClock.day(server) ? "ship_tomorrow" : "",
                 "monolith", EmpireRules.monolithRefusal(e, r.stance(), money).orElse(""));
     }
 

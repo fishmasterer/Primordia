@@ -144,7 +144,8 @@ public final class InfluenceGameTests {
         Tribe tribe = chief(helper, p);
         Town town = town(helper, p, dev.primordia.core.civ.TownStyle.MERCANTILE);
         var server = p.server;
-        RivalCity c = nearest(server, town);
+        // Near enough to be pulled: where the ring lands varies, and past 700 blocks a day's pull rounds to nothing.
+        RivalCity c = nearest(server, town).at(town.hall().x() + 300, 79, town.hall().z());
         meet(p, c);
         var data = RivalCityData.get(server);
         var renown = Influence.renown(server, town);

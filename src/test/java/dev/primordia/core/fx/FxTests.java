@@ -104,6 +104,14 @@ public final class FxTests {
             used.add(d.block(i));
             used.add(d.tone(i));
         }
+        // The stage's end: every flag and pennant is a cloth the game has.
+        var spot = new dev.primordia.core.moment.CityBeats.Spot(3, 0, 4, 0, 1, 0);
+        for (var how : dev.primordia.core.civ.Ending.values()) {
+            Look look = new Look();
+            for (double t = 0; t < dev.primordia.core.moment.EndingBeats.LENGTH; t += 0.5) EndingFx.draw(look, 0, 0, 0, how, "red", 17, java.util.List.of(new EndingFx.Flag(9, 0, 9, 2)), java.util.List.of(spot), java.util.List.of("blue"), java.util.List.of(3), t);
+            used.addAll(look.used);
+            check.accept("the flags of " + how + " are drawn", look.sound && look.used.contains(how == dev.primordia.core.civ.Ending.UNION ? "block/blue_wool" : "block/red_wool"));
+        }
         check.accept("all of them are the game's own blocks: " + used, used.stream().allMatch(b -> b.startsWith("block/")));
         String[] bodies = {"mire", "ravager", "stalker", "colossus", "dune", "hart", "mantis", "ribwalker", "warden", "undertow", "cinder", "rime", "gloam", "highwing", "keeper", "sun", "wreck", "scree", "elder", "bellow"};
         for (String b : bodies) check.accept("a death of its own is seen: " + b, !DeathFx.of(b, 1.1).isEmpty() && dev.primordia.core.anim.DeathMotion.ticks(b, true) > 60);

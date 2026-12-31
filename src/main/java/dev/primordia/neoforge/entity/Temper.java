@@ -43,6 +43,12 @@ public final class Temper {
         settle();
     }
 
+    /** For a test that needs one nature: the real one comes with the body and the creature's id. */
+    public void natureForTest(Personality p) {
+        nature = new Nature(p == Personality.LAZY || p == Personality.PLAYFUL ? 0.5 : -0.5, p == Personality.LAZY || p == Personality.CURIOUS ? 0.5 : -0.5);
+        settle();
+    }
+
     private void settle() {
         double shift = c.ownCompanion() ? lived.shift(nature.bold(), c.level().getGameTime()) : 0;
         now = nature.bolder(shift).temperament();

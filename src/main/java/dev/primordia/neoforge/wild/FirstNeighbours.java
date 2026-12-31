@@ -33,7 +33,7 @@ import java.util.UUID;
 /**
  * The world shows it first (onboarding step 4). A new creature's first neighbours: a friendly plant-eating herd placed
  * 30 to 50 blocks from where the player first stands on land. One curious member walks up and displays at the
- * player, opening the Impress itself, which is how Spore teaches socialising. Idle herd members also trade displays
+ * player, opening the Impress itself, which is how Spore teaches socialising. It doesn't once they lead a tribe or a town. Idle herd members also trade displays
  * with each other now and then, so a player sees Call, Dance, Flare and Glow before being asked for one.
  */
 public final class FirstNeighbours {
@@ -176,7 +176,7 @@ public final class FirstNeighbours {
             ServerPlayer p = server.getPlayerList().getPlayer(cu.player());
             CreatureEntity c = p == null ? null : p.serverLevel().getEntity(e.getKey()) instanceof CreatureEntity ce ? ce : null;
             if (p == null || c == null || !c.isAlive() || c.isTame() || now > cu.until() || c.getTarget() != null) { it.remove(); continue; }
-            if (c.impress().active()) { it.remove(); continue; }
+            if (c.impress().active() || !dev.primordia.core.stage.Stage.CREATURE.equals(Stages.current(p))) { it.remove(); continue; } // who leads a tribe or a town has other things on the screen
             if (c.distanceTo(p) > DISPLAY_RANGE) {
                 c.getNavigation().moveTo(p, 0.9);
                 continue;
