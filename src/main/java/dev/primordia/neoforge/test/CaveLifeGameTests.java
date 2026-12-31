@@ -12,6 +12,7 @@ import dev.primordia.core.wild.DeepLife;
 import dev.primordia.core.wild.spawn.Habitats;
 import dev.primordia.core.wild.spawn.HerdRhythm;
 import dev.primordia.core.wild.spawn.Niche;
+import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.dwell.Burrowing;
@@ -65,10 +66,18 @@ public final class CaveLifeGameTests {
         BlockPos rock = helper.absolutePos(new BlockPos(3, 60, 3));
         BlockPos floor = new BlockPos((rock.getX() & ~15) + 8, rock.getY(), (rock.getZ() & ~15) + 8);
         for (Entity e : level.getEntitiesOfClass(Entity.class, new AABB(floor).inflate(64), e -> !(e instanceof ServerPlayer))) e.discard();
+        unclaim(level, floor); // a town or camp of an earlier test on this ground: nothing wild eats on claimed land
         fill(level, floor.offset(-R - 2, -3, -R - 2), floor.offset(R + 2, TALL + ROOF, R + 2), Blocks.STONE.defaultBlockState());
         fill(level, floor.offset(-R, 1, -R), floor.offset(R, TALL, R), Blocks.AIR.defaultBlockState());
         TestLight.settle(level, floor.offset(-R - 2, 0, -R - 2), floor.offset(R + 2, 0, R + 2));
         return floor.above();
+    }
+
+    private static void unclaim(ServerLevel level, BlockPos floor) {
+        for (int x = -R - 2 >> 4; x <= R + 2 + 15 >> 4; x++) for (int z = -R - 2 >> 4; z <= R + 2 + 15 >> 4; z++) {
+            var chunk = Claims.chunk(level.dimension(), floor.offset(x << 4, 0, z << 4));
+            Claims.map(level.getServer()).ownerAt(chunk).ifPresent(o -> Claims.unclaim(level.getServer(), chunk, o));
+        }
     }
 
     static void clear(GameTestHelper helper, BlockPos floor) {

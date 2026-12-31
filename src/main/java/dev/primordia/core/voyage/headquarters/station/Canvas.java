@@ -39,8 +39,26 @@ public final class Canvas {
         cells = new short[wide * high * deep];
     }
 
+    /** How far everything is moved that is built now: see {@link #from}. */
+    private int mx, mz;
+
+    /** Builds something somewhere else than where it was drawn. */
+    public void from(int x, int z, Runnable build) {
+        int wasX = mx, wasZ = mz;
+        mx += x;
+        mz += z;
+        build.run();
+        mx = wasX;
+        mz = wasZ;
+    }
+
+    /** Where a place that is built now ends up. */
+    public int x(int x) { return x + mx; }
+
+    public int z(int z) { return z + mz; }
+
     private int at(int x, int y, int z) {
-        int i = x - x0, j = y - y0, k = z - z0;
+        int i = x + mx - x0, j = y - y0, k = z + mz - z0;
         return i < 0 || j < 0 || k < 0 || i >= wide || j >= high || k >= deep ? -1 : (i * high + j) * deep + k;
     }
 

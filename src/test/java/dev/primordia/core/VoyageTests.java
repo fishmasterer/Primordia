@@ -340,6 +340,7 @@ public final class VoyageTests {
         check("a ship already beside it goes down with any drive", PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 2, 0, 0).isEmpty());
         driveLicences();
         posts();
+        hauling();
         check("every voice carries in the Kiln, airless as it is", !kiln.silent() && kiln.hazards().contains("no_air"));
         var kilnPage = SurveyRules.page("primordia:kiln", kiln, List.of(), Set.of(SurveyRules.LANDED, SurveyRules.APEX, SurveyRules.APEX_CALMED), 1);
         check("the Kiln's page reads landing, Keeper seen, Keeper and rekindling", kilnPage.lines().size() == 4
@@ -1552,6 +1553,21 @@ public final class VoyageTests {
         check("none fits a ship with no hold", !SpecimenRules.fits(0, 0, 0, 0, 3) && SpecimenRules.fits(0, 9, 0, 0, 3));
     }
 
+    /** Haulers at a colony: a vent each, four at work, and none on a vent a Works has. */
+    static void hauling() {
+        var spice = dev.primordia.core.voyage.HaulRules.Job.SPICE;
+        var minerals = dev.primordia.core.voyage.HaulRules.Job.MINERALS;
+        java.util.function.BiFunction<dev.primordia.core.voyage.HaulRules.Job, Integer, dev.primordia.core.voyage.HaulRules.Hauler> of = dev.primordia.core.voyage.HaulRules.Hauler::new;
+        check("a hold brings 1 to 3", dev.primordia.core.voyage.HaulRules.brings(0) == 0 && dev.primordia.core.voyage.HaulRules.brings(3) == 1 && dev.primordia.core.voyage.HaulRules.brings(18) == 2 && dev.primordia.core.voyage.HaulRules.brings(54) == 3);
+        check("a vent each", dev.primordia.core.voyage.HaulRules.haul(List.of(of.apply(spice, 27), of.apply(spice, 27)), 1, true, 20).equals(new dev.primordia.core.voyage.HaulRules.Haul(3, 0)));
+        check("four at work", dev.primordia.core.voyage.HaulRules.haul(java.util.Collections.nCopies(6, of.apply(minerals, 9)), 0, true, 0).equals(new dev.primordia.core.voyage.HaulRules.Haul(0, 4)));
+        check("no mineral, none hauled", dev.primordia.core.voyage.HaulRules.haul(List.of(of.apply(minerals, 9), of.apply(spice, 9)), 3, false, 20).equals(new dev.primordia.core.voyage.HaulRules.Haul(1, 0)));
+        java.util.function.IntUnaryOperator full = made -> dev.primordia.core.voyage.HaulRules.haul(java.util.Collections.nCopies(4, of.apply(spice, 27)), 4, true, made).spice();
+        check("half of what the colony makes, and never over 8", full.applyAsInt(0) == 0 && full.applyAsInt(1) == 0 && full.applyAsInt(7) == 3 && full.applyAsInt(16) == 8 && full.applyAsInt(60) == 8);
+        var free = dev.primordia.core.voyage.HaulRules.free(List.of(new int[]{500, 0}, new int[]{0, 40}, new int[]{200, 0}), List.of(new int[]{0, 0}), 0, 0);
+        check("a Works keeps its own vent, and the nearest of the others is first", free.size() == 2 && free.get(0)[0] == 200);
+    }
+
     /** Soldiers at a colony: who fits, what they hold and what they eat. */
     static void posts() {
         check("twelve fit, those on the way among them", dev.primordia.core.voyage.PostRules.room(3, 4) == 5 && dev.primordia.core.voyage.PostRules.room(12, 3) == 0);
@@ -1570,10 +1586,13 @@ public final class VoyageTests {
         java.util.function.BiFunction<Integer, Integer, java.util.function.ToIntFunction<String>> tiers = (stars, allies) -> b -> b.equals("star_charted") ? stars : b.equals("alliance") ? allies : 0;
         check("a new pilot has neither, nor can buy one", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(1, 0)).isEmpty() && !rift.onSale(tiers.apply(1, 0)));
         check("25 stars put the Rift drive on sale", rift.stars() == 25 && rift.onSale(tiers.apply(2, 0)) && !rift.given(tiers.apply(2, 0)) && !heart.onSale(tiers.apply(2, 0)));
-        check("one alliance gives it", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 1)).equals(Set.of("ring4")));
+        check("one alliance gives nothing, three the Rift drive", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 1)).isEmpty() && dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 2)).equals(Set.of("ring4")));
+        check("they cost 20,000 and 60,000", rift.price() == 20_000 && heart.price() == 60_000);
+        check("whoever had them for fewer keeps them", dev.primordia.core.voyage.DriveLicences.oldGifts(0).isEmpty() && dev.primordia.core.voyage.DriveLicences.oldGifts(2).equals(java.util.List.of("ring4"))
+                && dev.primordia.core.voyage.DriveLicences.oldGifts(3).equals(java.util.List.of("ring4", "ring5")));
         check("so do 100 stars, for a pilot at war with everyone, and they put the Heart drive on sale", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(3, 0)).equals(Set.of("ring4")) && heart.onSale(tiers.apply(3, 0)));
-        check("three alliances give both", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 2)).equals(Set.of("ring4", "ring5")));
-        check("the Shipyard says how", dev.primordia.core.voyage.ShipRules.howFound("ring4").contains("25 stars") && dev.primordia.core.voyage.ShipRules.howFound("ring5").contains("3 alliances"));
+        check("eight alliances give both", dev.primordia.core.voyage.DriveLicences.given(tiers.apply(0, 3)).equals(Set.of("ring4", "ring5")));
+        check("the Shipyard says how", dev.primordia.core.voyage.ShipRules.howFound("ring4").contains("25 stars") && dev.primordia.core.voyage.ShipRules.howFound("ring4").contains("3 alliances") && dev.primordia.core.voyage.ShipRules.howFound("ring5").contains("8 alliances"));
         Set<String> old = new java.util.HashSet<>(Set.of("ring2", "landed:primordia:hush", "oldmark:primordia:hush", "oldmark:primordia:selke", "oldmark:primordia:scald", "oldmark:primordia:brumal"));
         check("four old marks weren't enough", !dev.primordia.core.voyage.DriveLicences.hadOpened(old, "primordia:kiln", 7));
         old.add("oldmark:primordia:loft");
