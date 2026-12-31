@@ -43,6 +43,8 @@ public final class ShipFightTests {
         strength();
         minds();
         fightBands();
+        stopping();
+        crewed();
         aimedFire();
         adrift();
         boarding();
@@ -102,7 +104,7 @@ public final class ShipFightTests {
                 && FoeState.FIGHTING.advice(false, true, hull, true).equals("open") && FoeState.FIGHTING.advice(false, true, engines, true).equals("engines"));
         check("a ship that can't be disabled is only shot down", FoeState.FIGHTING.advice(false, false, engines, true).equals("hull"));
         check("out of range comes before all but a beaten ship", FoeState.RUNNING.advice(false, true, hull, false).equals("out_of_range") && FoeState.ADRIFT.advice(false, true, hull, false).equals("adrift"));
-        check("the most settled state wins", FoeState.of(false, true, false, true, true, true, true) == FoeState.ADRIFT && FoeState.of(false, false, false, false, false, false, false) == FoeState.FIGHTING);
+        check("the most settled state wins", FoeState.of(false, true, false, true, true, true, true, true) == FoeState.ADRIFT && FoeState.of(false, false, false, false, false, true, true, true) == FoeState.COVERED && FoeState.of(false, false, false, false, false, false, false, false) == FoeState.FIGHTING);
         check("a mending ship stays in a plain cannon's range", ShipMind.MEND_RANGE < dev.primordia.core.voyage.BeltRules.tool(dev.primordia.core.voyage.ShipPart.PULSE_CANNON).range());
         String lang;
         try {
@@ -434,6 +436,40 @@ public final class ShipFightTests {
         check("a stronger empire's ship takes longer", strong.seconds() > weak.seconds());
         double one = FightModel.secondsToDown(NpcShips.of(ShipKind.FIGHTER), 0);
         check("a Corsair fighter takes 20 to 40 s alone (" + Math.round(one) + ")", one >= 20 && one <= 40);
+    }
+
+    /** Stopping a ship takes about half again as long as sinking it, at every size and strength, and leaves it afloat. */
+    static void stopping() {
+        int[][] guns = {{1, 0}, {2, 0}, {1, 1}, {2, 2}};
+        for (ShipKind k : ShipKind.values()) for (int step : new int[]{0, DropRules.MAX_STEP}) for (int[] g : guns) {
+            NpcShip s = NpcShips.of(k);
+            double times = FightModel.secondsToStop(s, step, g[0], g[1]) / FightModel.secondsToDown(s, step, g[0]), left = FightModel.hullStopped(s, step, g[0], g[1]);
+            String how = k.id + " at step " + step + " with " + g[0] + " cannon and " + g[1] + " lance";
+            check(how + " takes about half again as long to stop as to sink (" + times + ")", times >= FightModel.STOPS_LEAST && times <= FightModel.STOPS_MOST);
+            check(how + " is stopped with hull left (" + left + "), above where its kind runs unless it is a merchant", left > 0.2 && (k == ShipKind.MERCHANT || k == ShipKind.RAIDER || left > s.runAt()));
+        }
+        var R = dev.primordia.core.voyage.fight.AdriftRules.class;
+        check("a bigger ship stops at more pips", dev.primordia.core.voyage.fight.AdriftRules.stopPips(ShipClass.A) == 2 && dev.primordia.core.voyage.fight.AdriftRules.stopPips(ShipClass.B) == 4
+                && dev.primordia.core.voyage.fight.AdriftRules.stopPips(ShipClass.C) == 6 && R != null);
+        check("stopped at its class's pips, or at all it has", dev.primordia.core.voyage.fight.AdriftRules.stopped(ShipClass.B, 4, 4) && !dev.primordia.core.voyage.fight.AdriftRules.stopped(ShipClass.B, 4, 3)
+                && dev.primordia.core.voyage.fight.AdriftRules.stopped(ShipClass.C, 1, 1) && !dev.primordia.core.voyage.fight.AdriftRules.stopped(ShipClass.A, 0, 0));
+        check("covered engines start again after 10 seconds", !dev.primordia.core.voyage.fight.AdriftRules.restarts(199) && dev.primordia.core.voyage.fight.AdriftRules.restarts(200));
+    }
+
+    /** A fighting crew is worth one ship class, never two. */
+    static void crewed() {
+        var best = new FightModel.Crew(1, 3, true);
+        for (ShipClass c : new ShipClass[]{ShipClass.A, ShipClass.B}) for (FightModel.Band b : FightModel.BANDS) {
+            var party = b.party().stream().map(NpcShips::of).toList();
+            double alone = left(party, c, FightModel.Crew.ALONE), crew = left(party, c, best);
+            double next = left(party, ShipClass.values()[c.ordinal() + 1], FightModel.Crew.ALONE);
+check(b.name() + ", class " + c + ": a crew helps, and never more than the next class would (" + Math.round(alone) + ", crewed " + Math.round(crew) + ", next class " + Math.round(next) + ")",
+                    crew >= alone && crew <= next && (alone > FightModel.HULL_LEFT_MOST * FightModel.playerHull(c) || crew - alone >= (next - alone) / 2));
+        }
+    }
+
+    private static double left(List<NpcShip> party, ShipClass c, FightModel.Crew crew) {
+        return FightModel.fight(party, c, 0, 1, crew).hullLeft() * FightModel.playerHull(c);
     }
 
     static void aimedFire() {

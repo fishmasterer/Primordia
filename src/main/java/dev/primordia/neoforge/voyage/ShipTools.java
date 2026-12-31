@@ -362,16 +362,17 @@ public final class ShipTools {
             ship.heal(ship.getMaxHealth() * dev.primordia.core.voyage.StagePower.MEND_PER_SECOND / 100f);
         if (port && now - had >= BeltRules.UNIT && ship.getControllingPassenger() instanceof ServerPlayer p)
             Notify.bar(p, Notify.Tone.NEWS, "voyage.ship.charged", rec.get().stats().tank());
-        // A raised Ward shield's pool refills after a quiet spell, by the power the SHIELD system runs on.
-        if (ship.wardUp() && ship.shieldPool() < ship.shieldMax() && ship.tickCount - ship.lastHit > Combat.SHIELD_CALM_SECONDS * 20) {
+        boolean manned = ship.stationSeat() >= 0 && ship.works(ship.stationSeat()) && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat());
+        int engineer = Berths.pips(ship, dev.primordia.core.voyage.ship.CrewWork.Job.ENGINEER);
+        // A raised Ward shield's pool refills after a quiet spell, shorter with someone good at the engines, by the power the SHIELD system runs on.
+        if (ship.wardUp() && ship.shieldPool() < ship.shieldMax() && ship.tickCount - ship.lastHit > Combat.calmSeconds(manned || engineer >= dev.primordia.core.voyage.ship.CrewWork.STEADIES) * 20) {
             var run = ship.running();
             ship.setShieldPool(ship.shieldPool() + Combat.refill(ship.shieldMax(), dev.primordia.core.voyage.ship.PowerRules.share(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD),
                     dev.primordia.core.voyage.ship.PowerRules.boost(run, ship.powerWanted(), dev.primordia.core.voyage.ship.PowerSystem.SHIELD), ship.stats().refill()));
         }
         if (AddOns.has(ship, dev.primordia.core.voyage.ship.AddOn.MENDER)) Interiors.workshop(ship);
         // Knocked-out pips come back, four times as fast with crew at the engine station, and faster again with an Engine room.
-        ship.mendKnocks(ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), ship.stationSeat() >= 0 && ship.works(ship.stationSeat()) && ship.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer && ship.seatOf(e) == ship.stationSeat()),
-                dev.primordia.core.voyage.ship.CrewWork.mends(Berths.pips(ship, dev.primordia.core.voyage.ship.CrewWork.Job.ENGINEER)));
+        ship.mendKnocks(ship.stats().has(dev.primordia.core.voyage.ship.RoomKind.ENGINE_ROOM), manned, dev.primordia.core.voyage.ship.CrewWork.mends(engineer));
         if (ship.wardUp()) {
             double mending = ship.powered().mending();
             int cost = (int) Math.ceil(BeltRules.tool(ShipPart.WARD_SHIELD).energy() / mending);

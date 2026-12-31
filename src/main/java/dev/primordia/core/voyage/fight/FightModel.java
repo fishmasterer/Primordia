@@ -3,6 +3,7 @@ package dev.primordia.core.voyage.fight;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ship.Combat;
+import dev.primordia.core.voyage.ship.CrewWork;
 import dev.primordia.core.voyage.ship.ShipClass;
 
 import java.util.List;
@@ -76,6 +77,57 @@ public final class FightModel {
         return shots * gun.cooldown() / 20.0 / onTarget(s.kind());
     }
 
+    /** Stopping a ship takes between this many times and that many times as long as sinking it, with any plain set of guns. */
+    public static final double STOPS_LEAST = 1.2, STOPS_MOST = 1.75;
+
+    /**
+     * Seconds the pilot takes to stop one ship: its shield down with a Pulse cannon or a pair, then aimed fire at its engines, with
+     * this many Static lances beside it.
+     */
+    public static double secondsToStop(NpcShip s, int step, int guns, int lances) {
+        return s.shieldAt(step) / Combat.kind(ShipPart.PULSE_CANNON).vsShield / (BeltRules.tool(ShipPart.PULSE_CANNON).damage() * guns)
+                * BeltRules.tool(ShipPart.PULSE_CANNON).cooldown() / 20.0 / onTarget(s.kind()) + engineSeconds(s, step, guns, lances);
+    }
+
+    private static double engineSeconds(NpcShip s, int step, int guns, int lances) {
+        return s.hullAt(step) * AimRules.ENGINE_TOUGHNESS / (aimedPerSecond(guns) + lances * AimRules.LANCE_STRAIN * 20.0 / BeltRules.tool(ShipPart.STATIC_LANCE).cooldown()) / onTarget(s.kind());
+    }
+
+    /** What a pilot's aimed cannons wear at the engines a second. */
+    private static double aimedPerSecond(int guns) {
+        BeltRules.Tool gun = BeltRules.tool(ShipPart.PULSE_CANNON);
+        return gun.damage() * guns * Combat.kind(ShipPart.PULSE_CANNON).vsHull * 20.0 / AimRules.cooldown(gun.cooldown(), AimRules.Aim.ENGINES);
+    }
+
+    /** The share of its hull a ship has left once it is stopped so. */
+    public static double hullStopped(NpcShip s, int step, int guns, int lances) {
+        return 1 - engineSeconds(s, step, guns, lances) * onTarget(s.kind()) * aimedPerSecond(guns) * AimRules.HULL_SHARE / s.hullAt(step);
+    }
+
+    /**
+     * Those aboard besides the pilot, as a fight has them.
+     *
+     * @param turrets plain turrets
+     * @param gunner  the pips of the creature that fires them
+     * @param engineer whether someone aboard is good enough for {@link Combat#calmSeconds}
+     */
+    public record Crew(int turrets, int gunner, boolean engineer) {
+        /** The pilot by themselves. */
+        public static final Crew ALONE = new Crew(0, 0, false);
+
+        /** How many times what the pilot's guns do the ship does with these. */
+        double fire(int guns) {
+            if (turrets == 0 || gunner == 0) return 1;
+            BeltRules.Tool gun = BeltRules.tool(ShipPart.PULSE_CANNON);
+            return 1 + Combat.volley(turrets) / (Combat.TURRET_COOLDOWN * CrewWork.volley(gunner)) / (gun.damage() * guns / gun.cooldown());
+        }
+
+        /** The share of its pool a shield puts back a second in the lulls between hits, with this many a second coming in. */
+        double refill(double hits) {
+            return Combat.SHIELD_REFILL * Math.exp(-hits * Combat.calmSeconds(engineer));
+        }
+    }
+
     /** What one AI ship deals a second, before the player's shield and hull. */
     public static double perSecond(NpcShip s) {
         return s.damage() * s.accuracy() * 20.0 / s.fireTicks();
@@ -101,16 +153,28 @@ public final class FightModel {
 
     /** @param guns 1, or 2 for a pilot with a pair */
     public static Outcome fight(List<NpcShip> party, ShipClass playerClass, int step, int guns) {
+        return fight(party, playerClass, step, guns, null);
+    }
+
+    /**
+     * As above with a crew, and with what the shield puts back in the lulls between hits, which the bands leave out (a null crew does
+     * too). So a crewed ship is held only against another counted the same way.
+     */
+    public static Outcome fight(List<NpcShip> party, ShipClass playerClass, int step, int guns, Crew crew) {
         Combat.Kind k = Combat.kind(ShipPart.PULSE_CANNON); // AI ships fire pulses (VoidRules' Corsair pulse)
         double full = Combat.capacity(PLAYER_WARD, playerHull(playerClass)), hull = playerHull(playerClass), pool = full, clock = 0, dt = 0.05;
         int breaks = 0;
         for (int i = 0; i < party.size(); i++) {
-            double t = secondsToDown(party.get(i), step, guns), perSecond = 0;
-            for (int j = i; j < party.size(); j++) perSecond += perSecond(party.get(j));
+            double t = secondsToDown(party.get(i), step, guns) / (crew == null ? 1 : crew.fire(guns)), perSecond = 0, hits = 0;
+            for (int j = i; j < party.size(); j++) {
+                perSecond += perSecond(party.get(j));
+                hits += party.get(j).accuracy() * 20 / party.get(j).fireTicks();
+            }
             for (double x = 0; x < t - 1e-9; ) {
                 double step2 = Math.min(dt, t - x);
                 x += step2;
                 clock += step2;
+                if (crew != null) pool = Math.min(full, pool + full * crew.refill(hits) * step2);
                 double onPool = perSecond * step2 * k.vsShield;
                 if (onPool <= pool) pool -= onPool;
                 else {

@@ -83,7 +83,8 @@ public final class Turrets {
         }
         if (mark.isEmpty()) return false;
         LivingEntity t = mark.get();
-        if (t.invulnerableTime > 10) return false; // just hit: a volley now would be lost, so it waits and costs nothing
+        // Just hit by this crew: the volley waits its turn, and costs nothing. On a ship nobody else's hits hold it up.
+        if (t instanceof ShipEntity foe ? foe.struckBy(by) : t.invulnerableTime > 10) return false;
         List<Mount> mounts = mounts(ship);
         List<ShipPart> kinds = mounts.stream().map(m -> m.gun().tool()).distinct().toList();
         // Turrets of one kind fire together, and the kinds take turns: a hit is one kind of damage.
@@ -120,7 +121,7 @@ public final class Turrets {
         var trail = tool == ShipPart.BEAM ? ShipTools.BEAM_TRAIL : tool == ShipPart.PARTICLE_BEAM ? ShipTools.PARTICLE_TRAIL : ParticleTypes.END_ROD;
         for (Mount m : firing) Voids.trail(level, m.at(), at, trail);
         level.playSound(null, ship.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.35f, 1.9f);
-        if (!Strikes.hit(by, ship, t, tool, damage)) return false;
+        if (!Strikes.hit(by, ship, t, tool, damage, true)) return false;
         // Paid for only when it lands, and it counts as the crew's shot: the same standing and burns as the weapon it is.
         ShipTools.setEnergy(ship, ShipTools.energy(ship) - cost);
         ClimateTools.mark(by, ship, level, tool.sideEffect(), dev.primordia.core.voyage.SideEffect.Hit.COMBATANT);
@@ -154,6 +155,8 @@ public final class Turrets {
             if (seen != null && seen.isAlive() && (seen instanceof net.minecraft.world.entity.monster.Enemy || seen instanceof Voids.CorsairEntity c && c.hostileTo(by))
                     && ShipTools.mayHurt(by, ship, seen)) return Optional.of(seen);
         }
+        // Then the gunner's own mark, and then the ship's.
+        if (gunner != null && Marks.own(gunner, ship).map(m -> level.getEntity(m.target())).orElse(null) instanceof ShipEntity own && own.isAlive() && ShipTools.mayHurt(by, ship, own)) return Optional.of(own);
         if (ship.markOn == null || now > ship.markUntil) return Optional.empty();
         Entity e = level.getEntity(ship.markOn);
         if (!(e instanceof LivingEntity l) || !l.isAlive() || l.isRemoved()) {

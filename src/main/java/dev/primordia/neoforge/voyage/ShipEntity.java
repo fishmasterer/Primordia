@@ -398,6 +398,11 @@ public class ShipEntity extends LivingEntity implements Decked {
         return wants;
     }
 
+    /** What its reactor makes. */
+    protected int powerMade() {
+        return stats.powerMade();
+    }
+
     /** The pips each system has. */
     public PowerRules.Sharing power() {
         return PowerRules.Sharing.unpack(entityData.get(DATA_POWER)).orElseGet(() -> PowerRules.standard(wants, stats.powerMade()));
@@ -445,10 +450,15 @@ public class ShipEntity extends LivingEntity implements Decked {
         return knock(sys, false);
     }
 
+    /** Pips this system can lose at a time. */
+    protected int mostKnocked(PowerSystem sys) {
+        return Combat.MOST_KNOCKED;
+    }
+
     /** As above; one an EM weapon knocks out is back sooner on a ship that is grounded ({@link ShipStats#em}). */
     boolean knock(PowerSystem sys, boolean em) {
         var list = knocks.computeIfAbsent(sys, k -> new java.util.ArrayList<>());
-        if (list.size() >= Combat.MOST_KNOCKED || power().of(sys) - list.size() <= 0) return false;
+        if (list.size() >= mostKnocked(sys) || power().of(sys) - list.size() <= 0) return false;
         list.add(tickCount + Combat.knockTicks(stats.mend(), em ? stats.em() : 100));
         syncKnocks();
         if (level() instanceof ServerLevel sl) {
@@ -525,7 +535,7 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     /** Shares the power out (server). A sharing this ship can't have changes nothing. */
     public void sharePower(PowerRules.Sharing s) {
-        if (PowerRules.allowed(s, wants, stats.powerMade())) entityData.set(DATA_POWER, s.pack());
+        if (PowerRules.allowed(s, powerWanted(), powerMade())) entityData.set(DATA_POWER, s.pack());
     }
 
     /** Whether its captain holds Prime Specimen: hull x1.5 (server; the attribute syncs). */
@@ -1921,17 +1931,44 @@ public class ShipEntity extends LivingEntity implements Decked {
         return dev.primordia.neoforge.sound.PrimordiaSounds.SHIP_HIT.get();
     }
 
+    /**
+     * When each shooter's last hit on this ship landed (server). Another ship's guns, and a turret beside its own crew's, are shooters
+     * of their own, so nobody's hit is lost because somebody else's just landed; one shooter still lands no two within {@link Combat#HURT_TICKS}.
+     */
+    private final java.util.Map<UUID, Integer> hitBy = new java.util.HashMap<>(), hitByTurret = new java.util.HashMap<>();
+
+    /** Whether this player's crew hit it within the moment a struck thing is safe from them. */
+    boolean struckBy(Entity shooter) {
+        return lately(hitBy, shooter) || lately(hitByTurret, shooter);
+    }
+
+    private boolean lately(java.util.Map<UUID, Integer> by, Entity shooter) {
+        Integer last = by.get(shooter.getUUID());
+        return last != null && tickCount - last < Combat.HURT_TICKS;
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        Entity shooter = source.getEntity();
+        if (level().isClientSide || shooter == null || !(source instanceof ShipShot || shooter instanceof ShipEntity)) return struck(source, amount);
+        var by = source instanceof ShipShot shot && shot.turret ? hitByTurret : hitBy;
+        if (!lately(by, shooter)) invulnerableTime = 0;
+        if (!struck(source, amount)) return false;
+        by.put(shooter.getUUID(), tickCount);
+        if (by.size() > 16) by.values().removeIf(t -> tickCount - t > 200);
+        return true;
+    }
+
+    private boolean struck(DamageSource source, float amount) {
         if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity()) || crippled()) return false;
         if (level() instanceof ServerLevel sl && ShipTools.spared(sl.getServer(), this, source.getEntity())) return false;
         if (isInvulnerableTo(source) || isDeadOrDying()) return false; // warping, in the dry dock: nothing touches it
         Combat.Kind kind = source instanceof ShipShot shot ? Combat.kind(shot.weapon) : Combat.Kind.PLAIN;
-        // EM harms no hull and no shield and doesn't count as a hit for mending: it knocks a pip out, the engines' first.
+        // A raised shield stops EM. Past it, EM harms no hull and no shield and doesn't count as a hit for mending: it knocks a pip out, the engines' first.
         if (kind == Combat.Kind.EM) {
-            if (!(level() instanceof ServerLevel sl)) return false;
+            if (!(level() instanceof ServerLevel sl) || shieldStops(source)) return false;
             if (!knock(PowerSystem.ENGINES, true)) nearestSystem(source.getSourcePosition() != null ? source.getSourcePosition() : position()).ifPresent(sys -> knock(sys, true));
             else for (int i = 1; i < Combat.pips(amount); i++) knock(PowerSystem.ENGINES, true); // a pair's second pip is the engines' or nobody's
             ShipTools.lanced(sl, this, source);
@@ -1942,7 +1979,7 @@ public class ShipEntity extends LivingEntity implements Decked {
         // reaches the hull at the rate against hulls. The pool and the hull only mend once the fight has been quiet a while.
         Combat.Hit hit = Combat.hit(amount, kind, wardUp() ? shieldPool() : 0);
         if (hit.hull() <= 0) {
-            // All on the pool: it is rate-limited as the hull is, so a swarm can't strip it faster than one shooter.
+            // All on the pool: each shooter is rate-limited as on the hull.
             if (hit.shield() <= 0 || invulnerableTime > 10 || !(level() instanceof ServerLevel)) return false;
             invulnerableTime = 20;
             lastHit = tickCount;
@@ -1964,8 +2001,22 @@ public class ShipEntity extends LivingEntity implements Decked {
             // A hit that reached the hull may knock a pip out of the system nearest the shot.
             // Not the hit that crippled it: a crippled ship already limps, and only a dock mends it.
             if (!isDeadOrDying() && !crippled() && random.nextDouble() < Combat.knockChance(kind, amount, getMaxHealth()))
-                nearestSystem(source.getSourcePosition() != null ? source.getSourcePosition() : position()).ifPresent(this::knock);
+                nearestSystem(source.getSourcePosition() != null ? source.getSourcePosition() : position()).ifPresent(this::strayKnock);
         }
+        return true;
+    }
+
+    /** A hit nobody aimed took a pip from the system nearest it. */
+    protected void strayKnock(PowerSystem sys) {
+        knock(sys);
+    }
+
+    /** Whether a raised shield stops a Static lance's bolt: it does while its pool holds anything, and whoever fired is told. */
+    protected boolean shieldStops(DamageSource source) {
+        if (!wardUp() || shieldPool() <= 0) return false;
+        wardHit(source);
+        if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer by)
+            dev.primordia.neoforge.util.Notify.bar(by, dev.primordia.neoforge.util.Notify.Tone.NOTE, "voyage.tool.lance_shield");
         return true;
     }
 

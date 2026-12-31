@@ -70,10 +70,36 @@ public final class ShipFightGameTests {
             for (var s : PowerSystem.values()) while (c.knocked(s) > 0) c.forTestsMendKnocks();
             Marks.forTestsPress(rig.p);
             helper.assertTrue(told(rig, c).aim() == AimRules.Aim.ENGINES.ordinal(), "One press of the mark key aims at its engines");
-            for (int i = 0; i < 4 && !c.adrift(); i++) shoot(rig, c, 0);
+            for (int i = 0; i < 20 && !c.adrift(); i++) shoot(rig, c, 0);
             helper.assertTrue(c.adrift() && c.isAlive() && told(rig, c).state() == FoeState.ADRIFT.ordinal(), "Its engines out and its shield empty, it is disabled");
         } finally {
             c.discard();
+            rig.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** A gunner's mark is their own: the pilot's stays where it was, and each aims at their own ship. */
+    @GameTest(template = "floor", batch = "ship_fight_gunner", timeoutTicks = 100, skyAccess = true)
+    public static void aGunnerKeepsAMarkOfTheirOwn(GameTestHelper helper) {
+        var rig = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart(ShipPart.PULSE_CANNON).with(ShipPart.CABIN));
+        var a = Voids.forTestsCorsair(rig.level, rig.ship.blockPosition().offset(0, 3, 24));
+        var b = Voids.forTestsCorsair(rig.level, rig.ship.blockPosition().offset(24, 3, 0));
+        try {
+            var gunner = TestPlayers.mock(helper);
+            helper.assertTrue(gunner.startRiding(rig.ship, true) && rig.ship.seatOf(gunner) == dev.primordia.core.voyage.BeltRules.GUNNER, "At the guns");
+            Marks.forTestsSet(rig.ship, a, AimRules.Aim.HULL);
+            helper.assertTrue(Marks.aimOf(gunner, a) == AimRules.Aim.HULL, "They share the pilot's mark at first");
+            rig.ship.positionRider(gunner);
+            gunner.lookAt(EntityAnchorArgument.Anchor.EYES, b.getBoundingBox().getCenter());
+            Marks.forTestsPress(gunner);
+            Marks.forTestsPress(gunner);
+            helper.assertTrue(Marks.aimOf(gunner, b) == AimRules.Aim.ENGINES, "Their own mark, aimed at its engines");
+            helper.assertTrue(Marks.of(rig.ship).filter(m -> m.target().equals(a.getUUID()) && m.aim() == AimRules.Aim.HULL).isPresent() && Marks.aimOf(rig.p, b) == AimRules.Aim.HULL, "The pilot's stays");
+            helper.assertTrue(Marks.markedBy(rig.level, b).contains(gunner) && !Marks.markedBy(rig.level, b).contains(rig.p), "And terms are the gunner's to hear");
+        } finally {
+            a.discard();
+            b.discard();
             rig.cleanUp();
         }
         helper.succeed();

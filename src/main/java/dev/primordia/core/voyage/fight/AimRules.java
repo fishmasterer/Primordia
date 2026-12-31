@@ -19,6 +19,14 @@ public final class AimRules {
     public static final double RATE = 0.7;
     /** An AI ship mends a knocked pip only after this many quiet seconds (the shield's own wait). */
     public static final int QUIET_SECONDS = 6;
+    /**
+     * The engines are a ship's toughest system: stopping it takes hits worth this many times its hull, shared evenly between
+     * its engine pips ({@link AdriftRules#stopPips}). So stopping a ship takes about half again as long as sinking it, whatever
+     * its size ({@link FightModel#STOPS_LEAST}). Every other system loses a pip to each aimed hit.
+     */
+    public static final double ENGINE_TOUGHNESS = 1.35;
+    /** What one Static lance's bolt counts for against the engines, as damage to a hull. */
+    public static final float LANCE_STRAIN = 10;
     /** How far a mark holds, in blocks. */
     public static final double MARK_RANGE = 96;
 
@@ -59,6 +67,11 @@ public final class AimRules {
     /** What reaches the hull from a hit with this aim. */
     public static float hull(float amount, Aim aim) {
         return aim == Aim.HULL ? amount : (float) (amount * HULL_SHARE);
+    }
+
+    /** What wears one engine pip out, as damage to the hull, on a ship of this hull that stops at {@code pips}. */
+    public static float pipStrain(float maxHull, int pips) {
+        return (float) (maxHull * ENGINE_TOUGHNESS / Math.max(1, pips));
     }
 
     /** A weapon's cooldown with this aim, in ticks. */

@@ -346,7 +346,15 @@ public class MakerGameTests {
             c.hurt(shot, 7);
             float aimed = was - c.getHealth();
             helper.assertTrue(Math.abs(aimed - plain / 2) < 0.01, "Aimed at a system, half: " + aimed + " of " + plain);
-            helper.assertTrue(c.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES) == knocked + 1, "And always a pip from the engines");
+            helper.assertTrue(c.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES) == knocked && Voids.forTestsStrain(c) > 0, "And it wears the engines, which take many: " + Voids.forTestsStrain(c));
+            for (int i = 0; i < 40 && !c.adrift() && c.isAlive(); i++) {
+                c.invulnerableTime = 0;
+                c.hurt(shot, 7);
+            }
+            helper.assertTrue(c.adrift() && c.isAlive() && c.knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES) == 2, "Aimed fire stops it at two pips, with hull left: " + c.getHealth());
+            c.discard();
+            c = Voids.forTestsCorsair(y.level, spot);
+            c.setWard(false);
             c.invulnerableTime = 0;
             dev.primordia.neoforge.voyage.Marks.forTestsSet(y.ship, c, dev.primordia.core.voyage.fight.AimRules.Aim.WEAPONS);
             c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.STATIC_LANCE), 1);
@@ -376,10 +384,16 @@ public class MakerGameTests {
             var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
             var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
             Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, y.pad.above(8));
-            for (int i = 0; i < 6 && c.knocked(E) < Math.max(1, c.powerWanted().of(E)); i++) c.hurt(lance, 1);
+            c.hurt(lance, 1);
+            helper.assertTrue(c.knocked(E) == 0 && Voids.forTestsStrain(c) == 0, "A raised shield stops the lance");
+            Voids.forTestsWearEngines(c);
+            Voids.forTestsSecond(c);
             helper.assertTrue(c.wardUp() && c.shieldPool() > 0 && !c.adrift() && !c.gaveUp(), "Engines out with its shield up: it limps, not adrift");
+            c.forTestsMendKnocks();
             Voids.forTestsEmptyShield(c);
             c.hurt(lance, 1);
+            helper.assertTrue(!c.adrift() && Voids.forTestsStrain(c) > 0, "One bolt only wears the engines");
+            for (int i = 0; i < 40 && !c.adrift(); i++) c.hurt(lance, 1);
             helper.assertTrue(c.adrift() && !c.gaveUp(), "Shield down too: adrift, its cargo kept for terms");
             helper.assertTrue(c.claimHolder().isPresent(), "The team that stopped it holds the claim");
 
@@ -406,7 +420,7 @@ public class MakerGameTests {
 
             // Left alone, an adrift ship mends and goes after 3 minutes.
             Voids.CorsairEntity d = Voids.forTestsCorsair(y.level, y.pad.above(8).east(6));
-            for (int i = 0; i < 6 && d.knocked(E) < Math.max(1, d.powerWanted().of(E)); i++) d.hurt(lance, 1);
+            Voids.forTestsWearEngines(d);
             Voids.forTestsEmptyShield(d);
             Voids.forTestsSecond(d);
             helper.assertTrue(d.adrift(), "Adrift on its next second");
@@ -452,6 +466,77 @@ public class MakerGameTests {
         helper.succeed();
     }
 
+    /** Hits on a shield are each shooter's own too: two players', a turret's beside its crew's, and two ships' on a player's. */
+    @GameTest(template = "floor", batch = "makers_coop", timeoutTicks = 100, skyAccess = true)
+    public static void everyShootersHitLandsOnAShield(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        try {
+            ServerPlayer a = y.p, b = TestPlayers.mock(helper);
+            var P = dev.primordia.core.voyage.ShipPart.PULSE_CANNON;
+            Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, y.pad.above(8));
+            float full = c.shieldPool();
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(a), P), 5);
+            float one = full - c.shieldPool();
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(b), P), 5);
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(a), P, true), 5);
+            helper.assertTrue(one > 0 && Math.abs(full - c.shieldPool() - 3 * one) < 0.01, "Three shooters, three hits: " + (full - c.shieldPool()) + " of " + one + " each");
+            c.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(a), P), 5);
+            helper.assertTrue(Math.abs(full - c.shieldPool() - 3 * one) < 0.01, "But no shooter lands two at once");
+
+            Voids.CorsairEntity d = Voids.forTestsCorsair(y.level, y.pad.above(8).east(12));
+            dev.primordia.neoforge.voyage.ShipEntity mine = dev.primordia.neoforge.voyage.ShipTools.forTestsShip(TestPlayers.mock(helper), y.level, y.pad.above(20).east(8), ShipLayout.starter(Hull.DART));
+            float hull = mine.getHealth();
+            mine.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().mobAttack(c), P), 3);
+            one = hull - mine.getHealth();
+            mine.hurt(new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().mobAttack(d), P), 3);
+            helper.assertTrue(one > 0 && Math.abs(hull - mine.getHealth() - 2 * one) < 0.01, "Two Corsairs both hit a player's ship: " + (hull - mine.getHealth()));
+            mine.discard();
+            c.discard();
+            d.discard();
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Escorts first: a stopped ship isn't adrift while another of its party fights near it, and its engines start again; with that one gone it is. */
+    @GameTest(template = "floor", batch = "makers_escort", timeoutTicks = 100, skyAccess = true)
+    public static void aStoppedShipIsCoveredByItsParty(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
+            helper.assertTrue(p.startRiding(y.ship, true), "Aboard");
+            Voids.spawnCorsairs(p, 2);
+            var pack = y.level.getEntitiesOfClass(Voids.CorsairEntity.class, y.ship.getBoundingBox().inflate(60));
+            Voids.CorsairEntity c = pack.get(0), mate = pack.get(1);
+            mate.setPos(c.position().add(20, 0, 0)); // they come from both sides of the pilot, farther apart than escorts cover
+            helper.assertTrue(Voids.forTestsTarget(mate) != null, "Its mate has someone to fight");
+            Voids.forTestsEmptyShield(c);
+            c.forTestsHit(); // under fire, its shield stays down
+            Voids.forTestsWearEngines(c);
+            Voids.forTestsSecond(c);
+            helper.assertTrue(!c.adrift() && Voids.forTestsCovered(c), "Stopped, but covered");
+            for (int i = 0; i < dev.primordia.core.voyage.fight.AdriftRules.RESTART_SECONDS; i++) {
+                c.forTestsHit();
+                Voids.forTestsSecond(c);
+            }
+            helper.assertTrue(c.knocked(E) == 0 && !Voids.forTestsCovered(c), "Its engines start again");
+            c.forTestsHit();
+            Voids.forTestsWearEngines(c);
+            Voids.forTestsSecond(c);
+            helper.assertTrue(!c.adrift(), "Covered once more");
+            mate.discard();
+            Voids.forTestsEmptyShield(c);
+            Voids.forTestsSecond(c);
+            helper.assertTrue(c.adrift(), "With its mate gone, adrift");
+            c.discard();
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
     /** Terms split the strongbox evenly between the claiming town's players near the ship (design 4.9), whoever clicks. */
     @GameTest(template = "floor", batch = "makers_adrift_town", timeoutTicks = 100, skyAccess = true)
     public static void termsSplitTheStrongboxInATown(GameTestHelper helper) {
@@ -467,9 +552,8 @@ public class MakerGameTests {
             var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
             var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
             Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, y.pad.above(8));
-            for (int i = 0; i < 6 && c.knocked(E) < Math.max(1, c.powerWanted().of(E)); i++) c.hurt(lance, 1);
             Voids.forTestsEmptyShield(c);
-            c.hurt(lance, 1);
+            for (int i = 0; i < 40 && !c.adrift(); i++) c.hurt(lance, 1);
             helper.assertTrue(c.adrift() && c.claimHolder().orElse("").equals(town.id().toString()), "Adrift, the town holds the claim");
             int a = Money.balance(p), b = Money.balance(mate);
             helper.assertTrue(c.takeTerms(mate), "A townmate who didn't stop it may take its terms");
@@ -488,9 +572,8 @@ public class MakerGameTests {
         var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
         var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(by), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
         Voids.CorsairEntity c = Voids.forTestsCorsair(y.level, at);
-        for (int i = 0; i < 6 && c.knocked(E) < Math.max(1, c.powerWanted().of(E)); i++) c.hurt(lance, 1);
         Voids.forTestsEmptyShield(c);
-        c.hurt(lance, 1);
+        for (int i = 0; i < 40 && !c.adrift(); i++) c.hurt(lance, 1);
         return c;
     }
 
@@ -682,11 +765,9 @@ public class MakerGameTests {
 
             // The Gloam's ships go adrift like any other (design 4.9).
             Voids.CorsairEntity g = Voids.forTestsGloam(y.level, y.pad.above(8).east(6));
-            var E = dev.primordia.core.voyage.ship.PowerSystem.ENGINES;
             var lance = new dev.primordia.neoforge.voyage.ShipShot(y.level.damageSources().playerAttack(p), dev.primordia.core.voyage.ShipPart.STATIC_LANCE);
-            for (int i = 0; i < 6 && g.knocked(E) < Math.max(1, g.powerWanted().of(E)); i++) g.hurt(lance, 1);
             Voids.forTestsEmptyShield(g);
-            g.hurt(lance, 1);
+            for (int i = 0; i < 40 && !g.adrift(); i++) g.hurt(lance, 1);
             helper.assertTrue(g.canDisable() && g.adrift() && !g.gaveUp(), "A Gloam ship is adrift, not giving up");
             g.discard();
 
