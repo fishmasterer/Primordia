@@ -2112,6 +2112,8 @@ public class GalaxyMapScreen extends Screen implements Slides {
     }
 
     void devCrossing() {
+        drive = CoreSpace.HEART_DRIVE; // the made-up board is for a ship that can make the trip
+        reach = (int) DriveRange.of(drive);
         crossing();
         camera.settle();
     }
