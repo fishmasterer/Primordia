@@ -161,7 +161,7 @@ public final class Arrivals {
         Money.earnFund(server, t.id(), Trade.STALL_MONEY * Townsfolk.times(server, t.id(), Trade.STALL), MoneyRules.TRADE);
         WardLife.dawn(server, t);
         held(server, t).toList().forEach(s -> {
-            if (kin(server, tribe, s.city()) >= Newcomers.KIN) RivalCities.addLoyalty(server, s.city(), t.id(), 1, LoyaltySource.KIN, false);
+            if (kin(server, tribe, s.city()) >= Newcomers.KIN) RivalCities.addLoyalty(server, s.city(), t.id(), 1, LoyaltySource.KIN);
         });
     }
 

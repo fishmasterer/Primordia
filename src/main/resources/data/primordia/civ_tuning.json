@@ -42,6 +42,13 @@
       "mood_half": 3,
       "standing_open": 20,
       "standing_half": 0
+    },
+    "crowd": {
+      "wins": [2, 1.6, 1.25, 1, 0.5, 0.2],
+      "hostile": [0, 0, 0.05, 0.15, 0.4, 0.7],
+      "damage": 48,
+      "vehicles_most": 4,
+      "ways": {"martial": -15, "devout": 40, "merchant": 20, "builder": 20, "hermit": 20}
     }
   },
   "dealings": {

@@ -1254,13 +1254,13 @@ public final class TownGameTests {
         data.put(dev.primordia.core.civ.rival.CityStanding.fresh(held.id(), other, 0).withLoyalty(100)
                 .withHeld(Optional.of(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.KINDRED, 0, true, true))));
         dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, held.id(), town.id(), dev.primordia.core.civ.rival.Bar.SWAY, 95, "test");
-        dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, held.id(), town.id(), 20, dev.primordia.core.civ.rival.LoyaltySource.FEAST, false);
+        dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, held.id(), town.id(), 20, dev.primordia.core.civ.rival.LoyaltySource.FEAST);
         helper.assertTrue(!data.existing(held.id(), town.id()).orElseThrow().holds(), "Held by another town, so it doesn't join");
         data.forgetTown(other);
 
         // A Feast past 100 wins the near city as Kindred, and it pays tribute each day.
         dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, near.id(), town.id(), dev.primordia.core.civ.rival.Bar.SWAY, 95, "test");
-        int got = dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, near.id(), town.id(), 20, dev.primordia.core.civ.rival.LoyaltySource.FEAST, false);
+        int got = dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, near.id(), town.id(), 20, dev.primordia.core.civ.rival.LoyaltySource.FEAST);
         var s = data.existing(near.id(), town.id()).orElseThrow();
         helper.assertTrue(got > 0 && s.holds() && s.held().orElseThrow().kind() == dev.primordia.core.civ.rival.HeldKind.KINDRED, "Joined as Kindred");
         long before = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
@@ -5025,7 +5025,7 @@ public final class TownGameTests {
             data.addToAtlas(b.id(), city);
             data.addToAtlas(b.id(), first);
 
-            dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, city, b.id(), 100, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
+            dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, city, b.id(), 100, dev.primordia.core.civ.rival.LoyaltySource.TRADE);
             // At most 75 (a hostile city or a shy trait can hold it lower).
             helper.assertTrue(data.existing(city, b.id()).orElseThrow().footing() <= dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP,
                     "A challenger stops at 75");
@@ -5088,7 +5088,7 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.Spire.banners(server, a).stream().noneMatch(x -> made.contains(x.city())),
                     "Free cities never count for the Spire");
 
-            dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, city, a.id(), 100, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
+            dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, city, a.id(), 100, dev.primordia.core.civ.rival.LoyaltySource.TRADE);
             helper.assertFalse(data.existing(city, a.id()).orElseThrow().holds(), "Full loyalty still never joins a free city");
             helper.assertFalse(dev.primordia.neoforge.civ.rival.RivalCities.join(server, city, a.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 100),
                     "Nor can it be joined outright");
