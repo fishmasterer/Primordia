@@ -24,9 +24,9 @@ public enum VehiclePart {
             "Heavy boat. Needs a large body or a Spring engine to move it.", cost("#minecraft:planks", 24, "minecraft:copper_ingot", 12)),
     // ---- motion ----
     WHEELS("wheels", "Wheels", Kind.MOTION, Domain.LAND, Tier.WOOD, 0, 0, 0,
-            "2 faster on paths and roads, half speed on rough ground.", cost("#minecraft:planks", 4, "minecraft:stick", 4)),
+            "2 faster on paths and roads, a little slower on rough ground.", cost("#minecraft:planks", 4, "minecraft:stick", 4)),
     LEGS("legs", "Legs", Kind.MOTION, Domain.LAND, Tier.IRON, 0, 0, 0,
-            "Steps up a block and ignores the ground, at three-quarter speed.", cost("minecraft:iron_ingot", 6)),
+            "Steps up a block and ignores the ground, at nine-tenths speed.", cost("minecraft:iron_ingot", 6)),
     SAIL("sail", "Sail", Kind.MOTION, Domain.SEA, Tier.WOOD, 0, 0, 0,
             "+2 speed at sea, nothing in rivers. Carries your crest.", cost("#minecraft:wool", 6, "minecraft:stick", 4)),
     OARS("oars", "Oars", Kind.MOTION, Domain.SEA, Tier.COPPER, 0, 0, 0,

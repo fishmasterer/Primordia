@@ -1,5 +1,7 @@
 package dev.primordia.core.voyage;
 
+import dev.primordia.core.civ.vehicle.VehiclePartSpec;
+import dev.primordia.core.civ.vehicle.VehicleParts;
 import dev.primordia.core.voyage.ship.Land;
 import dev.primordia.core.voyage.ship.Maker;
 import dev.primordia.core.voyage.ship.ModuleKind;
@@ -370,7 +372,7 @@ public final class ShipMesh {
     private static List<Face> joined(ShipLayout l, ModuleSkin skin, List<Placed> out) {
         List<Shown> all = new ArrayList<>();
         for (Placed p : l.modules()) if (!out.contains(p)) all.addAll(shown(l, p));
-        List<Box> necks = l.vehicle() ? List.of() : necks(l, out); // a vehicle's parts meet as they are
+        List<Box> necks = necks(l, out);
         List<float[]> walls = new ArrayList<>();
         for (Shown b : all) if (b.stays() && b.mat() != Mat.GLASS) walls.add(b.box());
         for (Box b : necks) walls.add(new float[]{b.x0(), b.y0(), b.z0(), b.x1(), b.y1(), b.z1()});
@@ -574,8 +576,10 @@ public final class ShipMesh {
             Side s = n.side();
             Placed q = n.other();
             if (s != Side.RIGHT && s != Side.UP && s != Side.FRONT || not.contains(p) || not.contains(q)) continue;
+            // A vehicle's parts meet as they are, but for what stands on a low body: with nothing under it, it shows as soon as it tips.
+            if (l.vehicle() && (s != Side.UP || !body(p) || soft(q))) continue;
             int along = s.x != 0 ? 0 : s.y != 0 ? 1 : 2, a = (along + 1) % 3, b = (along + 2) % 3;
-            Box plates = plates(l, p, q, along, a, b);
+            Box plates = l.vehicle() ? null : plates(l, p, q, along, a, b);
             if (plates != null) {
                 out.add(plates);
                 continue;
@@ -602,6 +606,7 @@ public final class ShipMesh {
                 best[b + 3] = b1;
             }
             if (touch) continue;
+            if (best == null && l.vehicle()) continue;
             if (best == null) best = slanted(from, to, along, a, b);
             // A little into both, and a little in from their edges, so no two faces lie in one plane.
             best[along] -= 1;
@@ -614,6 +619,15 @@ public final class ShipMesh {
             out.add(new Box(best[0], best[1], best[2], best[3], best[4], best[5], Mat.ENGINE));
         }
         return out;
+    }
+
+    private static boolean body(Placed p) {
+        return VehicleParts.spec(p).map(v -> v.group() == VehiclePartSpec.Group.BODY).orElse(false);
+    }
+
+    /** One of cloth, such as a balloon, hangs or floats by itself. */
+    private static boolean soft(Placed p) {
+        return VehicleParts.spec(p).map(VehiclePartSpec::soft).orElse(false);
     }
 
     /** The widest gap, in pixels, that plates run on over. */
