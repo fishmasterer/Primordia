@@ -8,7 +8,7 @@ import java.util.Optional;
  *
  * @param type   where it comes from
  * @param where  for FOSSIL: a biome tag such as "minecraft:is_badlands", {@link #AT_DAWN} or {@link #DEEP_DOWN}; for LOOT: a loot table such as
- *               "minecraft:chests/desert_pyramid"; empty otherwise
+ *               "minecraft:chests/desert_pyramid"; for MOB: an entity id such as "minecraft:goat"; empty otherwise
  * @param chance for LOOT: the chance per chest that a sample of this part is added
  */
 public record UnlockRule(Type type, String where, double chance) {
@@ -25,6 +25,8 @@ public record UnlockRule(Type type, String where, double chance) {
         ALIEN,
         /** The Space stage's weapon parts: learnt from a ship shot down or a hulk stripped. */
         SPACE,
+        /** One animal or monster's own part: a Genetic Sample left by the mob {@code where} names ({@link MobParts}). */
+        MOB,
         /** Only by command or datapack function. */
         NONE;
 
@@ -63,6 +65,7 @@ public record UnlockRule(Type type, String where, double chance) {
                     ? "Win a rival city whose species wears it" : "Find " + prettyPart(where) + " again";
             case ALIEN -> "Befriend or hunt a creature of another star that wears it";
             case SPACE -> "Shoot down a ship that fights you, or strip a hulk";
+            case MOB -> "Hunt " + ("aeiou".indexOf(prettyTag(where).charAt(0)) >= 0 ? "an " : "a ") + prettyTag(where) + ", which leaves a sample now and then";
             case NONE -> where.isEmpty() ? "Can't be found in the world" : "Defeat or calm the apex in " + prettyTag(where);
         };
     }
