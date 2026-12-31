@@ -1,11 +1,14 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.api.event.RivalEvent;
+import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityFront;
 import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalMove;
 import dev.primordia.core.civ.rival.RivalShow;
 import dev.primordia.core.civ.rival.RivalShow.What;
 import dev.primordia.core.genome.Genome;
@@ -14,6 +17,7 @@ import dev.primordia.neoforge.civ.TownLooks;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.Townsfolk;
+import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.RivalShowPayload;
@@ -24,24 +28,29 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * What players see of a rival's move, of a rival that hates their town and of a neighbour that digs in ({@link RivalShow}, docs/city-moments.md).
- * Whoever decides those things says so here once they are settled and saved, and it is shown to everyone near, member or guest. It is never
- * saved: a restart leaves nothing, and what still stands is said again by whoever keeps it.
+ * It follows {@link RivalPlans} and {@link RivalEvent}: whatever is shown is settled and saved already, and everyone near sees it, member or guest.
+ * Nothing here is saved. After a restart the moves are asked for again.
  */
 public final class RivalShows {
     private RivalShows() {}
 
     /** How near one has to be, how often it is said again, and how often the scouts look round, in blocks and ticks. */
     private static final double NEAR = 112;
-    private static final int EVERY = 60, LOOKS = 10;
+    private static final int EVERY = 60, LOOKS = 10, FOLLOWS = 100;
     /** How near one of the town's has to come to pick up what a rival left. */
     private static final double PICKS_UP = 2.5;
 
@@ -71,6 +80,78 @@ public final class RivalShows {
     static void register() {
         WorldClock.every(EVERY, server -> { for (Show s : SHOWS.get()) tell(server, s); });
         WorldClock.every(LOOKS, RivalShows::look);
+        WorldClock.every(FOLLOWS, RivalShows::follow);
+        NeoForge.EVENT_BUS.addListener((RivalEvent.Moved e) -> stage(e.getServer(), e.move, e.way, e.getFrom(), e.target, e.now, e.left, e.target.equals(e.town)));
+        NeoForge.EVENT_BUS.addListener((RivalEvent.NemesisChosen e) -> {
+            NEWS.get().scorn.remove(e.getNation());
+            if (e.now != null && TownSavedData.get(e.getServer()).get(e.now).isPresent()) NEWS.get().scorn.put(e.getNation(), new Scorn(e.getFrom(), e.now));
+        });
+        NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
+    }
+
+    // ---- what rivals decide -----------------------------------------------------------------------------------------------------
+
+    private record Scorn(UUID ruler, UUID town) {}
+
+    /** Whose ruler is still to come to which town, by nation, and which moves' scouts have been chased off. */
+    private static final class News {
+        final Map<UUID, Scorn> scorn = new HashMap<>();
+        final Set<UUID> chased = new HashSet<>();
+    }
+
+    private static final ServerScoped<News> NEWS = ServerScoped.of(News::new);
+
+    /** Shows how far a move is. On the road it is its own party that is seen. */
+    private static void stage(MinecraftServer server, UUID move, Bar way, UUID from, UUID target, RivalMove.Stage now, double left, boolean firstTown) {
+        if (now != RivalMove.Stage.EYES) NEWS.get().chased.remove(move);
+        What what = switch (now) {
+            case EYES -> NEWS.get().chased.contains(move) || showing(move).isPresent() ? null : What.EYES;
+            case CHOSEN -> What.CHOSEN;
+            case LEADING -> What.LEADING;
+            case LAST_PUSH -> firstTown ? What.LEADING : What.LAST_PUSH; // nobody can take it
+            case BEATEN -> What.BEATEN;
+            case ROAD, DROPPED -> null;
+        };
+        if (what != null) show(server, move, what, way, from, target, what == What.LEADING || what == What.LAST_PUSH ? RivalShow.pieces(left) : 0);
+        else if (now != RivalMove.Stage.EYES) end(move);
+    }
+
+    /** Asks how every move stands: after a restart, and because what a rival still has at a place changes between its stages. */
+    private static void follow(MinecraftServer server) {
+        for (Town t : TownSavedData.get(server).all()) for (RivalPlans.Under u : RivalPlans.against(server, t.id())) stage(server, u.id(), u.way(), u.from(), u.target(), u.stage(), u.left(), !u.takeable());
+    }
+
+    /** A ruler comes at the first dusk that finds one of the town's at home. */
+    private static void dusk(MinecraftServer server) {
+        for (Iterator<Map.Entry<UUID, Scorn>> i = NEWS.get().scorn.entrySet().iterator(); i.hasNext(); ) {
+            Map.Entry<UUID, Scorn> e = i.next();
+            Scorn s = e.getValue();
+            Town t = TownSavedData.get(server).get(s.town).orElse(null);
+            Place p = place(server, s.town).orElse(null);
+            RivalCity c = RivalCityData.get(server).get(s.ruler).orElse(null);
+            if (t == null || p == null || c == null) {
+                i.remove();
+                continue;
+            }
+            if (Sieges.on(server, t.id()).isPresent() || RivalCities.members(server, t).stream().map(server.getPlayerList()::getPlayer)
+                    .noneMatch(m -> m != null && m.serverLevel() == p.level && m.position().closerThan(p.bell.getCenter(), p.far + 24))) continue;
+            i.remove();
+            Bar way = RivalMinds.leaning(server, c).map(l -> switch (l) {
+                case HAWK -> Bar.FORCE;
+                case PREACHER -> Bar.SWAY;
+                case DOVE -> Bar.TRADE;
+            }).orElse(Bar.FORCE);
+            show(server, scorn(e.getKey(), t.id()), What.NEMESIS, way, c.id(), t.id(), 0);
+        }
+    }
+
+    /** What a nation's scorn for a town is shown under. */
+    public static UUID scorn(UUID nation, UUID town) { return UUID.nameUUIDFromBytes((nation + " " + town).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+
+    /** For tests: night falls for whoever is still to come. */
+    public static Optional<What> forTestsDusk(MinecraftServer server, UUID nation, UUID town) {
+        dusk(server);
+        return showing(scorn(nation, town));
     }
 
     // ---- for whoever decides ----------------------------------------------------------------------------------------------------
@@ -121,6 +202,7 @@ public final class RivalShows {
                 case NEMESIS -> becomes(server, s, What.SCORNED);
                 default -> i.remove(); // the scouts are gone
             } else if (s.what == What.EYES && s.hill != null && p.level.players().stream().anyMatch(q -> !q.isSpectator() && q.position().closerThan(s.hill.getCenter(), RivalShow.SHY))) {
+                NEWS.get().chased.add(s.id);
                 becomes(server, s, What.FLEES);
             } else if (s.what == What.SCORNED && takes(server, s, p)) i.remove();
         }

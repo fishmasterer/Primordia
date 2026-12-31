@@ -1,10 +1,12 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.api.event.RivalEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalMove;
 import dev.primordia.core.civ.rival.RivalShow.What;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -233,5 +235,49 @@ public final class CityMomentGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /** Moves and a nemesis are shown from what rivals say of them. */
+    @GameTest(template = "floor", batch = "city_moment_rival_events", timeoutTicks = 200)
+    public static void whatRivalsDecideIsShown(GameTestHelper helper) {
+        Field f = Field.of(helper, 67_600);
+        RivalCity by = RivalCityGameTests.city(helper, 68_200);
+        var server = f.p.server;
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        UUID nation = by.id();
+        var move = new RivalMove(UUID.randomUUID(), by.id(), f.town.id(), f.city.id(), Bar.SWAY, 0, 3);
+        var home = new RivalMove(UUID.randomUUID(), by.id(), f.town.id(), f.town.id(), Bar.SWAY, 0, 3);
+        try {
+            bus.post(new RivalEvent.Moved(server, nation, move, null, RivalMove.Stage.CHOSEN, 1));
+            helper.assertTrue(RivalShows.showing(move.id()).orElse(null) == What.CHOSEN, "Warned");
+            bus.post(new RivalEvent.Moved(server, nation, move, RivalMove.Stage.CHOSEN, RivalMove.Stage.ROAD, 1));
+            helper.assertTrue(RivalShows.showing(move.id()).isEmpty(), "On the road its own party is what one sees");
+            bus.post(new RivalEvent.Moved(server, nation, move, RivalMove.Stage.ROAD, RivalMove.Stage.LEADING, 0.5));
+            helper.assertTrue(RivalShows.forTestsTold(server, move.id()).filter(m -> m.what() == What.LEADING.ordinal() && m.amount() == 2).isPresent(), "Half of what it had is half its pieces");
+            bus.post(new RivalEvent.Moved(server, nation, move, RivalMove.Stage.LEADING, RivalMove.Stage.LAST_PUSH, 1));
+            helper.assertTrue(RivalShows.showing(move.id()).orElse(null) == What.LAST_PUSH, "The last push");
+            bus.post(new RivalEvent.Moved(server, nation, home, RivalMove.Stage.LEADING, RivalMove.Stage.LAST_PUSH, 1));
+            helper.assertTrue(RivalShows.showing(home.id()).orElse(null) == What.LEADING, "A first town can't be taken, so it has none");
+            bus.post(new RivalEvent.Moved(server, nation, move, RivalMove.Stage.LAST_PUSH, RivalMove.Stage.BEATEN, 0));
+            bus.post(new RivalEvent.Moved(server, nation, home, RivalMove.Stage.LEADING, RivalMove.Stage.DROPPED, 0));
+            helper.assertTrue(RivalShows.showing(move.id()).orElse(null) == What.BEATEN && RivalShows.showing(home.id()).isEmpty(), "One turned back, one dropped");
+
+            bus.post(new RivalEvent.NemesisChosen(server, nation, by.id(), null, f.town.id()));
+            helper.assertTrue(RivalShows.forTestsDusk(server, nation, f.town.id()).isEmpty(), "Nobody is at home to see its ruler");
+            f.stands(900);
+            helper.assertTrue(RivalShows.forTestsDusk(server, nation, f.town.id()).orElse(null) == What.NEMESIS, "It comes at the first dusk that finds somebody there");
+            RivalShows.end(RivalShows.scorn(nation, f.town.id()));
+            helper.assertTrue(RivalShows.forTestsDusk(server, nation, f.town.id()).isEmpty(), "Once");
+            bus.post(new RivalEvent.NemesisChosen(server, nation, by.id(), null, f.town.id()));
+            bus.post(new RivalEvent.NemesisChosen(server, nation, by.id(), f.town.id(), null));
+            helper.assertTrue(RivalShows.forTestsDusk(server, nation, f.town.id()).isEmpty(), "One that let go again before dusk stays at home");
+        } finally {
+            RivalShows.end(move.id());
+            RivalShows.end(home.id());
+            RivalShows.end(RivalShows.scorn(nation, f.town.id()));
+            RivalCityWorld.forget(server, by.id());
+            f.over();
+        }
+        helper.succeed();
     }
 }

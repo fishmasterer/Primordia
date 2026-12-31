@@ -81,9 +81,10 @@ and from what it leans to, and `core/fx/GateFx` draws it.
 ## What a rival does, seen
 
 `core/civ/rival/RivalShow` says who stands where at each second, `GateFx` draws their things, `civ/rival/RivalShows` tells everyone near, member or
-guest, and `client/moment/RivalScenes` shows it. **Nothing calls it yet.** Whoever decides what a rival does calls
-`RivalShows.show(server, id, what, way, from, at, amount)` once it is settled and saved, again with the same id for each step, and
-`RivalShows.end(id)`. It is never saved, so after a restart what still stands has to be said again.
+guest, and `client/moment/RivalScenes` shows it. `RivalShows` follows `RivalEvent.Moved` and asks `RivalPlans.against` every five seconds, for what
+a rival still has at a place and for what stood before a restart. A move on the road is seen as its own party. `RivalEvent.NemesisChosen` brings the
+ruler at the first dusk that finds one of the town's at home. Digging in and giving in have nobody who calls `RivalShows.show` for them yet.
+Nothing of this is saved: a ruler still to come, or a banner that lies there, is forgotten with a restart.
 
 | `What` | Seen | Until |
 |---|---|---|
