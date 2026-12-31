@@ -124,6 +124,10 @@ what each setup answered. `-Pshots=bargain` films the bargaining table. `-Pshots
 `-Pshots=home` films an empire's headquarters, a trader's station and a warlike city: from far off, from where ships come in, before
 the leader, and the three scenes of winning it at each. What doesn't come in time is named in the log ("hung"). `-Pshots=release` plays it too, after the colony.
 
+`-Pshots=meetings` films who is met in space, each at a computer's size and a phone's: the talk with a freighter, a settler ship and a patrol
+after stolen spice, a war fleet, ships at a headquarters and one leaving, a pact's freighter landing, and a boarding from the collar to
+the hulk's screen. A step that isn't done in time is done for the player and named in the log ("hung"). `-Pshots=release` plays it too, after `home`.
+
 `-Pshots=space` films a town's first steps in space: the pad, the launch, space, the first landing, a colony by a vent, the market and
 the first spice sale, each at a computer's size and a phone's with the goal showing. A step that isn't done in time is done for the
 player and named in the log (search for `hung`), so the rest is still filmed. A scene that takes the view is played
