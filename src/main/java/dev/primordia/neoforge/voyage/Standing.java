@@ -309,7 +309,12 @@ public final class Standing {
             boolean embassy = d.embassies.contains(key) && Relations.get(server, Side.town(town), Empire.side(empireId)).stance() != Stance.WAR;
             // "Anyone on" is read at the moment of dawn only: a town whose members play at other hours still counts as away.
             boolean anyoneOn = on.computeIfAbsent(town, t -> !EmpireHails.online(server, t).isEmpty());
-            Memories.fade(b.memories, kind -> row(kind, e), anyoneOn, embassy ? Set.of(EmpireDeeds.EMBASSY) : Set.of());
+            boolean gloam = GloamPeace.held(server, town, empireId);
+            Set<String> fed = new HashSet<>();
+            if (embassy) fed.add(EmpireDeeds.EMBASSY);
+            if (gloam) fed.add(EmpireDeeds.GLOAM_PEACE);
+            Memories.fade(b.memories, kind -> row(kind, e), anyoneOn, fed);
+            if (gloam) Memories.add(b.memories, EmpireDeeds.GLOAM_PEACE, row(EmpireDeeds.GLOAM_PEACE, e), 1, WorldClock.day(server), ""); // also for one met since
             if (embassy) Memories.add(b.memories, EmpireDeeds.EMBASSY, row(EmpireDeeds.EMBASSY, e), 1, WorldClock.day(server), "");
             sync(server, town, empireId, b);
         }
