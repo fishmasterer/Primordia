@@ -33,7 +33,9 @@ public enum BodyTalk {
     /** Out of it, while you befriend another: lies down with its lights low. */
     ASIDE,
     /** Up on its hind legs to look over the grass, for as long as it is held ({@link Lookout}). */
-    LOOKOUT;
+    LOOKOUT,
+    /** On a stalk with its owner: crouched and still but for a tail that won't be, and flat on the ground. */
+    TWITCH, FLAT;
 
     /** Ticks a display is held; the touch of heads lasts {@link #TOUCH_TICKS}. */
     public static final int DISPLAY_TICKS = 28, TOUCH_TICKS = 70;
@@ -127,6 +129,8 @@ public enum BodyTalk {
                 yield FightPose.of(Ch.LEAN, 0.22, Ch.FEET, 0.6, Ch.TWIST, 0.5 * beat, Ch.ROLL, 0.35 * beat, Ch.HOP, 0.16 * Math.abs(beat), Ch.TAIL, 0.5, Ch.CURL, -beat, Ch.WIDE, 0.5, Ch.HEAD, -0.15);
             }
             case FLARE -> FightPose.of(Ch.LEAN, 0.62, Ch.FEET, 0.55, Ch.HEAD, -0.05, Ch.JAW, 0.3, Ch.TAIL, 0.4, Ch.FLARE, 1, Ch.WIDE, 0.9);
+            case TWITCH -> FightPose.of(Ch.LEAN, -0.08, Ch.SINK, 0.3, Ch.HEAD, 0.1, Ch.TAIL, 0.25, Ch.CURL, 0.7 * Math.sin(2 * Math.PI * 1.5 * t) * Math.max(0, Math.sin(2 * Math.PI * 0.3 * t)));
+            case FLAT -> FightPose.of(Ch.SINK, 0.95, Ch.HEAD, 0.12, Ch.TAIL, -0.4, Ch.FLARE, -0.5);
             case GLOW -> FightPose.of(Ch.LEAN, 0.12, Ch.HEAD, -0.3, Ch.FLARE, 0.5, Ch.TAIL, 0.25);
         };
     }
