@@ -250,7 +250,7 @@ public final class ChiefPowers {
     private static boolean snares(CreatureEntity c) {
         if (!c.isAlive() || FoodThieves.isThief(c) || RivalCamps.isRivals(c) || RivalRaids.isRaider(c)) return false;
         if (NightProwlers.isProwler(c)) return true;
-        return wild(c) && !(c.isGiant() && dev.primordia.neoforge.civ.vehicle.GiantSongs.town(c) != null);
+        return wild(c) && !(c.isGiant() && TribeGiants.charmed(c));
     }
 
     private static boolean wild(CreatureEntity c) {

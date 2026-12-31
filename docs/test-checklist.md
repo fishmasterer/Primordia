@@ -597,8 +597,10 @@ A huge creature that wanders in and roams for days.
   - **Should happen:** It comes after you, and throws earth at whoever stays far away.
 - [ ] Fill its stagger bar, and bring it to half health.
   - **Should happen:** It falls over. After that it roars, and its stomp lands twice.
-- [ ] Beat it.
-  - **Should happen:** It leaves DNA, a part sample and bones.
+- [ ] Beat it. If you have a tribe, stand by its Totem at dusk.
+  - **Should happen:** It leaves DNA, a part sample and bones. The tribe's store is full, and the great feast costs no food.
+- [ ] With a tribe, play an instrument about 20 blocks from another one, then walk home.
+  - **Should happen:** It follows you, and settles by the camp until morning. Raiders that night turn back.
 
 ### Finds below
 
