@@ -381,7 +381,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             this.pitch = pitch;
             this.bodyYaw = bodyYaw;
             this.scale = scale;
-            this.attack = attack;
+            this.attack = attack * (1 - Math.max(0, Math.min(1, motion.life().fight(dev.primordia.core.anim.FightPose.Ch.OWN)))); // it has a motion of its own for that
             this.posed = posed;
             // Feet follow the ground at any body size: the raycasts work in world blocks and convert to rig units.
             near = posed == null && given == null && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);

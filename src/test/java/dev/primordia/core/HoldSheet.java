@@ -57,7 +57,7 @@ public final class HoldSheet {
     static String kind(String item) {
         if (item.matches(".*(pickaxe|sword|axe|shovel|hoe|stick|bone)")) return "handheld";
         if (item.matches(".*(log|planks|stone|dirt|cobblestone|block)")) return "block";
-        return item.startsWith("bow") ? "bow" : item.equals("shield") ? "shield" : "flat";
+        return item.startsWith("bow") ? "bow" : item.startsWith("crossbow") ? "crossbow" : item.equals("trident") ? "trident" : item.equals("shield") ? "shield" : "flat";
     }
 
     /** As {@code CreatureRenderer.renderHeldItem} held everything up to 0.48.0. */
@@ -81,6 +81,8 @@ public final class HoldSheet {
             case "handheld" -> ItemHold.Kind.TOOL;
             case "block" -> ItemHold.Kind.BLOCK;
             case "bow" -> ItemHold.Kind.BOW;
+            case "crossbow" -> ItemHold.Kind.CROSSBOW;
+            case "trident" -> ItemHold.Kind.TRIDENT;
             case "shield" -> ItemHold.Kind.SHIELD;
             default -> item.contains("torch") ? ItemHold.Kind.STEM : item.contains("bucket") ? ItemHold.Kind.HANGS : ItemHold.Kind.SMALL;
         };
@@ -121,6 +123,13 @@ public final class HoldSheet {
         if (kind.equals("block")) {
             Img side = png(dir, "block/" + item), top = item.endsWith("log") ? png(dir, "block/" + item + "_top") : side;
             solid(r, c, m, 0, 0, 0, 16, 16, 16, side, top, 0);
+            return;
+        }
+        if (kind.equals("trident")) { // its shaft and its three points, about as its model has them
+            Img iron = png(dir, "block/prismarine");
+            solid(r, c, m, -0.5, -27, -0.5, 1, 27, 1, iron, iron, 0);
+            solid(r, c, m, -2.5, -1, -0.5, 5, 1, 1, iron, iron, 0);
+            for (int x = -2; x < 3; x += 2) solid(r, c, m, x - 0.5, 0, -0.5, 1, 4, 1, iron, iron, 0);
             return;
         }
         if (kind.equals("shield")) { // drawn from the corner of its block

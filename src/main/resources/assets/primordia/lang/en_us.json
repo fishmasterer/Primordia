@@ -9398,6 +9398,7 @@
   "primordia.msg.nest.creatures.away": "That creature isn't close enough to move.",
   "primordia.msg.entity.nests.doesn_t_fit_in": "%s goes to your box (%s of %s). Open Creatures at any of your Nests to take it along.",
   "primordia.msg.form.active_abilities.needs_part_with": "[%s] is %s. It needs a part with %s.",
+  "primordia.msg.form.no_off_hand": "Your body needs two arms to use the off hand.",
   "primordia.msg.form.forms.left_while_down_so": "You left while down, so you didn't make it.",
   "primordia.msg.form.forms.revived_by": "Revived by %s.",
   "primordia.msg.form.forms.team_fell": "Your whole team was down, with nobody left to revive you.",
