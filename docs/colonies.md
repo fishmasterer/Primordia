@@ -214,7 +214,7 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   space: 1 dawn in 4 where that is one hop (`EmpireLand.REACH`), 1 in 8 at two. Each is called a dawn ahead, takes the place of an ordinary raid, waits out a calm day and never comes while the town is offline.
   - An ordinary raid's ships and one interceptor, all the Gloam's. Defence 3 holds them, with at least 1 from soldiers or a governing hero; any less only halves the loss, a quarter of the store at most.
   - Beating one in person, or the patrol at a star by their border, is a win, one a day. After 3 a ship less rises at each stop in their space (`GloamRaids.rising`), and the Crossing board counts it.
-  - The Depot that would shut for a dawn isn't built yet, and the raid's dark ring and red beam come with the space moments. The numbers are the plan's and not play-tested.
+  - One that gets away with spice also shuts the colony's Depot until the next dawn (`Depots.shut`). The raid's dark ring and red beam come with the space moments. The numbers are the plan's and not play-tested.
   - Saved in `primordia_gloam_raids`, by town. `/primordia space climate threat gloam` sends one at once.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.

@@ -1081,7 +1081,7 @@ public final class JournalGuide {
             new Page("gloam_raids", "Gloam raids", List.of(
                     "The Gloam raid colonies near their space once your goal is to hold four stars. One hop away it can be 1 dawn in 4, two hops away 1 in 8. Each is called a day ahead, replaces an ordinary raid, and never comes while your whole town is away.",
                     "Defence 3 holds them off with nobody there, but at least 1 of it must be soldiers or a governing hero: 4 tier II soldiers are 1. Turrets alone only halve the loss. The Outpost block's Soldiers page shows a colony's Defence.",
-                    "They take spice: a quarter of the store at most. They never take a building or a star. Go there and bring down the Raider before it is over your store, or while it flees, and you lose nothing.",
+                    "They take spice, a quarter of the store at most, and shut a Depot until the next dawn. They never take a building or a star. Go there and bring down the Raider before it is over your store, or while it flees, and you lose nothing.",
                     "Beat 3 of their raids in person, or patrols that find you at a star by their border, one a day at most. From then on one ship less meets you at every stop on the way to the Kiln. Peace with them, or a lit Kiln, ends the raids.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
