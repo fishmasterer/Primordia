@@ -302,6 +302,9 @@ public final class WellspringGameTests {
         // Outside the test's own walls, which a car can't pass.
         BlockPos site = helper.absolutePos(new BlockPos(32, 1, 9));
         var s = WellspringWorld.forTestsAdd(server, level.dimension().location().toString(), site.getX(), site.getZ(), Wellsprings.Kind.GOLD);
+        // An earlier test's camp may have left its gate just where the car is to park.
+        for (BlockPos b : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(13, 1, 3)), helper.absolutePos(new BlockPos(40, 9, 31))))
+            if (!level.getBlockState(b).isAir()) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
         // East and up three, along, down again, then round to the north, past the wellspring and some way off it.
         int z = 30, x = -40, y = 1;
         for (int i = 0; i < 6; i++) rail(helper, x++, y, z, Enum.valueOf(R, "EAST_WEST"));
