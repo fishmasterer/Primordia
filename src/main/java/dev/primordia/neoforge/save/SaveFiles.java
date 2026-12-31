@@ -76,6 +76,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.start.StartWorld.Data.NAME, SaveFormats.START, dev.primordia.neoforge.start.StartWorld.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.SpaceGoals.Data.NAME, SaveFormats.SPACE_BEATS, dev.primordia.neoforge.voyage.SpaceGoals.Data.FACTORY);
+        world(dev.primordia.neoforge.voyage.GloamRaids.Data.NAME, SaveFormats.GLOAM_RAIDS, dev.primordia.neoforge.voyage.GloamRaids.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Depots.Data.NAME, SaveFormats.DEPOTS, dev.primordia.neoforge.voyage.Depots.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.ColonyMoods.Data.NAME, SaveFormats.COLONY_MOODS, dev.primordia.neoforge.voyage.ColonyMoods.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Adventures.Data.NAME, SaveFormats.ADVENTURES, dev.primordia.neoforge.voyage.Adventures.Data.FACTORY);

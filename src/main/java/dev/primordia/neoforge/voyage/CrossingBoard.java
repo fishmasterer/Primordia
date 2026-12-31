@@ -195,7 +195,7 @@ public final class CrossingBoard {
     private static CrossingRules.Foes foes(ServerPlayer p, Galaxy g, List<Integer> way) {
         List<Star> stops = way.stream().flatMap(a -> g.star(a).stream()).toList();
         boolean border = stops.stream().anyMatch(s -> EmpireLand.bordersGloam(g, s));
-        return new CrossingRules.Foes(border ? EmpireRules.GLOAM_RAID : 0, (int) stops.stream().filter(g::gloam).count(), Deep.on() ? FleetRules.INTERCEPTORS : 0,
+        return new CrossingRules.Foes(border ? EmpireRules.GLOAM_RAID : 0, (int) stops.stream().filter(g::gloam).count(), Deep.on() ? Voyage.town(p).map(t -> GloamRaids.rising(p.server, t.id(), FleetRules.INTERCEPTORS)).orElse(FleetRules.INTERCEPTORS) : 0,
                 EmpireRules.GLOAM_PARTY, PlaceStrength.GLOAM);
     }
 

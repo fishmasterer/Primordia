@@ -289,6 +289,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_gloam_raids} (GloamRaids.Data): each town's raids beaten, and the one that is called. */
+    public static final Migrations<CompoundTag> GLOAM_RAIDS = Versioned.nbt("gloam_raids")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_depots} (Depots.Data): how each colony's Depot stands, and which ships were served. */
     public static final Migrations<CompoundTag> DEPOTS = Versioned.nbt("depots")
             .step(0, Versioned.introduced())

@@ -31,7 +31,9 @@ public final class Threats {
     public static final int ANSWER_FROM_HOME = 2 * ANSWER_WITHIN;
 
     public enum Kind {
-        RAID("raid"), BLIGHT("blight");
+        RAID("raid"), BLIGHT("blight"),
+        /** The Gloam's own, near their border ({@link GloamRules}). */
+        GLOAM("gloam");
 
         public final String id;
 
@@ -84,9 +86,9 @@ public final class Threats {
         return turrets == 1 ? most / 2 : most;
     }
 
-    /** What comes to land at this level: raiders wear the Gloam's body, and the Gloam never come onto Living land. */
+    /** What comes to land at this level: pirates leave Living land alone, and it is a blight that comes there. The Gloam raid a colony on any. */
     public static Kind at(Kind kind, TerraRules.Stage stage) {
-        return stage == TerraRules.Stage.LIVING ? Kind.BLIGHT : kind;
+        return stage == TerraRules.Stage.LIVING && kind == Kind.RAID ? Kind.BLIGHT : kind;
     }
 
     /**

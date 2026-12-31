@@ -1078,6 +1078,11 @@ public final class JournalGuide {
                     "Each spice hauler needs a vent of its own, and 4 haulers at most are busy. Together they add up to half of the spice the colony makes itself, never over 8. Nothing is hauled while your whole town is away, or by a knocked-out vehicle.",
                     "While you are near, a colonist climbs in and drives each hauler to its vent and back. It stands parked when nobody is near, or when no colonist is free or big enough to drive it. What it brings at dawn is the same either way.",
                     "A vehicle with a weapon guards the colony: each counts as 1 Turret, 2 at most. If you are there when a raid comes, a colonist drives it out at the raiders, and a bolt thrower or catapult shoots at them.")),
+            new Page("gloam_raids", "Gloam raids", List.of(
+                    "The Gloam raid colonies near their space once your goal is to hold four stars. One hop away it can be 1 dawn in 4, two hops away 1 in 8. Each is called a day ahead, replaces an ordinary raid, and never comes while your whole town is away.",
+                    "Defence 3 holds them off with nobody there, but at least 1 of it must be soldiers or a governing hero: 4 tier II soldiers are 1. Turrets alone only halve the loss. The Outpost block's Soldiers page shows a colony's Defence.",
+                    "They take spice, a quarter of the store at most, and shut a Depot until the next dawn. They never take a building or a star. Go there and bring down the Raider before it is over your store, or while it flees, and you lose nothing.",
+                    "Beat 3 of their raids in person, or patrols that find you at a star by their border, one a day at most. From then on one ship less meets you at every stop on the way to the Kiln. Peace with them, or a lit Kiln, ends the raids.")),
             new Page("terraforming", "Terraforming", List.of(
                     "Air and heat set a planet's level, best at 50 each; water follows them. A colony teaches six devices: Air Pump, Air Vent, Heater, Cooler, Water Pump and Drain. Within 48 blocks of it each moves its gauge 2 a dawn, and 5 count on one planet.",
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
@@ -1362,7 +1367,7 @@ public final class JournalGuide {
                     new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),
                     new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
                     new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
-                    new Group("trade", "colonies", "colony_soldiers", "colony_vehicles", "empires", "empire_jobs", "money"),
+                    new Group("trade", "colonies", "colony_soldiers", "colony_vehicles", "gloam_raids", "empires", "empire_jobs", "money"),
                     new Group("empires", "hailing", "diplomacy", "star_war", "raiders", "boarding"),
                     new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
             new Chapter("journal", new Group("", "journal", "catalogue")));

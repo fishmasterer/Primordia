@@ -319,7 +319,7 @@ public final class EmpireFleets {
         boolean stop = GloamStops.at(p).isPresent();
         int pilots = (int) level.players().stream().filter(o -> o.getVehicle() instanceof ShipEntity s && s.getControllingPassenger() == o && !s.crippled() && o.distanceTo(p) <= FAR
                 && Voyage.town(o).filter(t -> t.id().equals(town)).isPresent()).count();
-        int n = FleetRules.room(stop ? StopRules.rise(pilots) : FleetRules.INTERCEPTORS, about(level, p.position()));
+        int n = FleetRules.room(stop ? GloamRaids.rising(p.server, town, StopRules.rise(pilots)) : FleetRules.INTERCEPTORS, about(level, p.position()));
         boolean flagship = !stop && StarWars.atWar(p.server, town, empireId) && Deep.systemOf(p).filter(s -> HqFights.home(p.server, s.address(), empireId)).isPresent(); // their war leader keeps their headquarters
         double first = level.getRandom().nextDouble() * Math.PI * 2;
         for (int i = 0; i < n; i++) {

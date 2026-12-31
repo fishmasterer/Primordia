@@ -440,6 +440,9 @@ public final class Voids {
             return !raiding;
         }
 
+        /** One of the Gloam's that came for a pilot, not for a colony. */
+        boolean ofPatrol() { return gloam && corsair() && !raiding; }
+
         @Override
         public boolean adrift() {
             return adriftAt >= 0;
@@ -548,6 +551,7 @@ public final class Voids {
             }
             coveredAt = -1;
             adriftAt = tickCount;
+            if (ofPatrol() && prey != null && sl.getPlayerByUUID(prey) instanceof ServerPlayer hunted) GloamRaids.patrol(hunted, this);
             stance = ShipMind.Stance.STRIKE;
             charging = 0;
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 40, 1.2, 0.6, 1.2, 0.3);
@@ -1151,6 +1155,7 @@ public final class Voids {
                     dropMoney(sl, this, kind, step(), by);
                     if (fought) dev.primordia.neoforge.progress.SpaceParts.fromShip(by);
                     Hulks.beaten(sl, this, gloam, by);
+                    if (ofPatrol()) GloamRaids.patrol(by, this);
                     Shelves.beat(by, this, corsair() ? "" : empire);
                 }
             }
