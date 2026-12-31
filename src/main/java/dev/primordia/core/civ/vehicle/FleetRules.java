@@ -2,9 +2,11 @@ package dev.primordia.core.civ.vehicle;
 
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.vehicle.FrameStats.Purpose;
+import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -12,14 +14,30 @@ import java.util.Optional;
 public final class FleetRules {
     private FleetRules() {}
 
+    /** The kinds a town's vehicles are counted by, each with a limit of its own. */
+    public static final List<Domain> KINDS = List.of(Domain.LAND, Domain.SEA, Domain.AIR);
+
+    /** How many of a kind there are, and the most there may be, or -1 for no limit. */
+    public record Limit(int have, int most) {
+        public boolean room() {
+            return most < 0 || have < most;
+        }
+    }
+
+    /** Whether a design goes on land, on water or in the air, one from before the vehicle editor as well. */
+    public static Domain domain(VehicleDesign d) {
+        return d.frame() != null ? d.frame().stats().domain() : d.chassis().domain;
+    }
+
     /** What a design is for, one from before the vehicle editor as well. */
     public static Purpose purpose(VehicleDesign d) {
         return (d.frame() != null ? d.frame().stats() : FrameStats.of(d.layout())).purpose();
     }
 
     /**
-     * The vehicles a town may have, or the harvesters, which are counted apart. As in Spore each city makes room for some, its
-     * hall for more and each house for more again; ours gives less a house, and a most.
+     * The vehicles a town may have of each kind, land, sea and air, or the harvesters, which are counted apart whatever they go on. Each
+     * city makes room for some, its hall for more and each house for more again. The three kinds together have a most too
+     * ({@link FleetTuning#most}), which no one kind can pass either.
      *
      * @param held   the cities it holds besides itself
      * @param houses the finished houses in all of them, its own too
@@ -28,11 +46,6 @@ public final class FleetRules {
         FleetTuning t = FleetTuning.now();
         int cities = 1 + Math.max(0, held);
         return harvester ? t.harvesters() * cities : Math.min(t.most(), (t.perCity() + t.perHall()) * cities + t.perHouse() * Math.max(0, houses));
-    }
-
-    /** Whether one more of this kind may be started with {@code have} of it built or being built. A town over its limit keeps what it has. */
-    public static boolean room(boolean harvester, int have, int held, int houses) {
-        return have < most(harvester, held, houses);
     }
 
     /** What a held city is best at, by its ways. A Hermit city is best at nothing. */

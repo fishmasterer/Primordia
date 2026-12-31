@@ -243,9 +243,8 @@ public class YardScreen extends Screen implements YardView.Over, Slides {
         if (!open.building().isEmpty()) return Tidepool.tr("vehicle.editor.building", open.building(), Math.max(1, (open.ticksLeft() - ticks + 19) / 20));
         if (!open.status().isEmpty()) return open.status();
         if (!open.pad().blocked().isEmpty()) return open.pad().blocked();
-        boolean harvests = d != null && FleetRules.purpose(d) == FrameStats.Purpose.HARVESTER;
-        if (open.own()) return open.fleet().room(false) ? "" : Notify.text("civ.vehicles.own.limit", open.fleet().vehicles(), open.fleet().most()).getString();
-        return open.fleet().room(harvests) ? "" : Notify.text(harvests ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", open.fleet().have(harvests), open.fleet().most(harvests)).getString();
+        if (open.own()) return open.fleet().room() ? "" : Notify.text("civ.vehicles.own.limit", open.fleet().vehicles(), open.fleet().most()).getString();
+        return d == null ? "" : open.fleet().full(d).map(Component::getString).orElse("");
     }
 
     private Map<String, Integer> cost(Item i) {

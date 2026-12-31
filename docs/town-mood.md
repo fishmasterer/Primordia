@@ -61,6 +61,21 @@ The mood by itself changes no money. As in Spore, only two things do. On the day
 **doubled** while the mood is over 50, and during a riot it is **halved** while the mood is under 50. Daily money is what the Town
 Chests take in for treasure, the links' money and what held cities pay (a party doesn't double that). A joyful town has 2 more pull on rival cities, a riot takes 5.
 
+## In the square
+
+What goes on can be seen before a number is read. `Moods.showing` says what a town's square shows, `SquarePayload` tells players within 96 blocks every
+5 seconds, and `client/moment/SquareScene` draws it by the rules in `core/moment/SquareShow`. **All of it is drawn. No block is placed, nothing burns and
+nothing can be taken.** The players keep their controls.
+
+| | Seen | Heard |
+| --- | --- | --- |
+| Street party | Strings of flags and lanterns from a pole over the Hall, a tall cake, notes and petals | The town's anthem, if it has one, and a bass |
+| Protest | Six signs in the ground round the Hall | The protesters |
+| Riot | The signs, and heaps of barrels on fire | A slow, quiet drum |
+| A dawn that paid double, or half | Coins hop from the Hall, or a shut chest stands on its step | |
+
+When it ends, lanterns go out and signs fall one after another. None of its colours is the red, green or blue light that a city is won by.
+
 ## Protests and riots
 
 - After a whole day Angry, or three Weary or worse, a fifth of the citizens (two at least, never guards) stop work

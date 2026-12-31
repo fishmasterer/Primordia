@@ -115,8 +115,7 @@ public final class RivalMinds {
 
     /** How many cities a town holds. */
     static int held(MinecraftServer server, Town t) {
-        RivalCityData data = RivalCityData.get(server);
-        return (int) data.atlas(t.id()).stream().filter(id -> data.existing(id, t.id()).map(CityStanding::holds).orElse(false)).count();
+        return RivalCities.held(server, t);
     }
 
     // ---- choosing -----------------------------------------------------------------------------------------------

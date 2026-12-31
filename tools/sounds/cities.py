@@ -48,5 +48,12 @@ def trade(r):
     return done(r, [(bell(392, 1), 0, 0.6), (bell(587.3, 1), 0.3, 0.4), (bell(784, 1), 0.6, 0.3)])
 
 
+def seal(r):
+    """A stamp pressed into wax on a table: wood under it, the wax giving, and a small ring of the metal."""
+    n = n_of(0.5)
+    soft = norm(band(r.standard_normal(n), 300, 1500), 1) * curve([(0, 0), (0.05, 1), (0.3, 0.3), (1, 0)], n)
+    return rms_to(air(r, mix((grants.drum(r, 92, 0.5, 0.9), 0.02, 1.0), (soft, 0.03, 0.35), (ring([(1870, 1), (2930, 0.5), (4480, 0.25)], 0.7, 0.22), 0.05, 0.16)), 0.4, 0.14, 3200), 0.16)
+
+
 def render():
-    return {f"city/ring_{way}": (7700 + i, make) for i, (way, make) in enumerate((("force", force), ("influence", influence), ("trade", trade)))}
+    return {"city/seal": (7710, seal)} | {f"city/ring_{way}": (7700 + i, make) for i, (way, make) in enumerate((("force", force), ("influence", influence), ("trade", trade)))}

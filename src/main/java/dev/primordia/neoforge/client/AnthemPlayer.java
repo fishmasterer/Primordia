@@ -31,6 +31,9 @@ import java.util.UUID;
 public final class AnthemPlayer {
     private AnthemPlayer() {}
 
+    /** The tick a tune breaks off at as a city is lost. */
+    public static final int BREAKS = 52;
+
     /** A tune under way. {@code at} is null for one played to its writer alone. */
     private static final class Tune {
         final List<Anthem.Hit> hits;
@@ -51,6 +54,13 @@ public final class AnthemPlayer {
     public static void hear(AnthemPayloads.Play msg) {
         if (muted(msg.place()) || !msg.horn() && PLAYING.stream().anyMatch(t -> !t.horn)) return;
         Anthem.decode(msg.tune()).ifPresent(a -> PLAYING.add(new Tune(msg.horn() ? a.horn() : a.hits(), msg.pos().getCenter(), msg.horn())));
+    }
+
+    /** A town's tune that breaks off halfway, in place of any that sounds. */
+    public static void broken(AnthemPayloads.Play msg) {
+        if (muted(msg.place())) return;
+        PLAYING.removeIf(t -> !t.horn);
+        Anthem.decode(msg.tune()).ifPresent(a -> PLAYING.add(new Tune(a.hits().stream().filter(h -> h.tick() < BREAKS).toList(), msg.pos().getCenter(), false)));
     }
 
     /** Plays a tune to its writer, in place of any that sounds. */

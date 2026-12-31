@@ -150,6 +150,13 @@ public final class TownSheetGameTests {
             CompoundTag held = CitySheets.view(p, t, c.id()).orElseThrow();
             helper.assertTrue(held.getString("Kind").equals("held") && held.getBoolean("Known") && held.getList("Places", Tag.TAG_COMPOUND).size() == 2, "Held, with arrows back to the town: " + held);
             helper.assertTrue(SheetTags.rows(held).stream().allMatch(r -> r.word().isEmpty()) && SheetTags.rows(held).get(2).row().value() == 60, "All of its numbers: " + held);
+            RivalCity other = CivilizationGameTests.city(helper, t, "Goldmere", 6, 12);
+            var lead = new dev.primordia.core.civ.rival.CityRace.Lead(other.id(), 1_500);
+            data.setRace(c.id(), new dev.primordia.core.civ.rival.CityRace(java.util.Map.of(dev.primordia.core.civ.rival.Bar.TRADE, lead)));
+            helper.assertTrue(!TownSheets.loop(p.server, t).contains("Rival"), "15 of 100 is no danger yet");
+            data.setRace(c.id(), new dev.primordia.core.civ.rival.CityRace(java.util.Map.of(dev.primordia.core.civ.rival.Bar.TRADE, new dev.primordia.core.civ.rival.CityRace.Lead(other.id(), 4_000))));
+            CompoundTag loop = TownSheets.loop(p.server, t);
+            helper.assertTrue(loop.getString("Rival").equals("Goldmere") && loop.getString("RivalBar").equals("trade") && loop.getString("RivalAt").equals("Farholm"), "Who is buying the city it holds is told in red: " + loop);
         } finally {
             CivilizationGameTests.cleanUp(helper, t); // a city left here would be raided in other tests
         }

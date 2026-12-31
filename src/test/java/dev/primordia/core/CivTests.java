@@ -2606,6 +2606,16 @@ public final class CivTests {
         check("a city's own speciality wins nothing", TradeRoute.worth("minecraft:wheat", PriceBand.SCARCE, "minecraft:wheat").loyalty() == 0);
         check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", PriceBand.FAIR, "").source() == LoyaltySource.TRADE_BULK
                 && TradeRoute.worth("minecraft:wheat", PriceBand.FAIR, "").source() == LoyaltySource.TRADE);
+        check("a cart of six to a city that has its usual share is worth Spore's 8 x 6 over the cities and 6", dev.primordia.core.civ.rival.TradeRace.hundredths(dev.primordia.core.civ.rival.TradeRace.value(PriceBand.FAIR), 1, 0) == 686
+                && dev.primordia.core.civ.rival.TradeRace.hundredths(6, 4, 0) == 480);
+        check("half again more of what it is short of, half of what it is drowning in", dev.primordia.core.civ.rival.TradeRace.value(PriceBand.SCARCE) == 9 && dev.primordia.core.civ.rival.TradeRace.value(PriceBand.GLUT) == 3);
+        check("a ruler who likes you counts it for more, and one who doesn't for nothing", dev.primordia.core.civ.rival.TradeRace.hundredths(6, 1, 100) == 1371 && dev.primordia.core.civ.rival.TradeRace.hundredths(6, 1, -1) == 0);
+        check("a Fair is a crate for each sale, ten at most", dev.primordia.core.civ.rival.TradeRace.fair(6) == 6 && dev.primordia.core.civ.rival.TradeRace.fair(40) == 10);
+        check("a city's tribes are a third together, however many", dev.primordia.core.civ.rival.TradeRace.tribe(3) == 1100 && dev.primordia.core.civ.rival.TradeRace.tribe(1) == 3300);
+        java.util.UUID one = java.util.UUID.nameUUIDFromBytes(new byte[]{1}), two = java.util.UUID.nameUUIDFromBytes(new byte[]{2});
+        var level = dev.primordia.core.civ.rival.CityRace.NONE.set(Bar.TRADE, one, 500).push(Bar.TRADE, two, 500, 10000);
+        check("a lead pulled down to nothing is nobody's, and nobody has passed anybody", level.race().leads().isEmpty() && level.passed().isEmpty() && level.off() == 500);
+        check("never more than seven a day, however good the road", TradeRoute.left(TradeRoute.Grade.RAIL, 0, 40) == 7);
         check("deliveries left today", TradeRoute.left(TradeRoute.Grade.ROAD, 1) == 1 && TradeRoute.left(T, 3) == 0);
         check("a short hop grades nothing", TradeRoute.graded(10, 10, 0).isEmpty());
         check("a ride nearly all on road makes a road", TradeRoute.graded(100, 86, 0).orElseThrow() == TradeRoute.Grade.ROAD
@@ -2616,7 +2626,7 @@ public final class CivTests {
         // (6 a crate x 2 a day, less if one good is used over and over): fast enough to feel, slow enough to plan.
         tradeRank();
         workshops();
-        check("a well-run road wins a neutral city in 7 to 12 days", TradePriceSim.daysToFill(2, 2, 3) >= 7 && TradePriceSim.daysToFill(2, 2, 3) <= 12);
+        check("a well-run road wins a neutral city in 5 to 8 days: " + TradePriceSim.daysToFill(2, 2, 3), TradePriceSim.daysToFill(2, 2, 3) >= 5 && TradePriceSim.daysToFill(2, 2, 3) <= 8);
         check("one good alone takes longer, and longest at a rail", TradePriceSim.daysToFill(2, 2, 1) > TradePriceSim.daysToFill(2, 2, 3)
                 && TradePriceSim.lastPay(2, 3, 1) < TradePriceSim.lastPay(2, 2, 1));
     }

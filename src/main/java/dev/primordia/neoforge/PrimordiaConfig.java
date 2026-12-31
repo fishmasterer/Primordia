@@ -204,7 +204,7 @@ public final class PrimordiaConfig {
         VEHICLE_TRAWLING = b.comment("A boat with a trawl net catches fish as it goes. Off: its net stays empty.").define("vehicleTrawling", true);
         VEHICLE_PAVING = b.comment("A vehicle with a paver lays a road 3 wide from its hold, and planks over gaps of up to 8 blocks, on nobody's land and its owner's. Off: it lays nothing.").define("vehiclePaving", true);
         VEHICLE_BUNKS = b.comment("Riders can sleep through the night in a vehicle's bunk. Off: nobody can. Beds and Nests are as before.").define("vehicleBunks", true);
-        VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city and house it has (and 2 a city that harvest, unless a data pack says otherwise).",
+        VEHICLE_LIMITS = b.comment("A town may have only so many land, sea and air vehicles for each city and house it has (and 2 a city that harvest, unless a data pack says otherwise).",
                 "Off: as many as it can pay for.").define("vehicleLimits", true);
         PERSONAL_VEHICLES = b.comment("How many vehicles of their own a player may have, built at a Field Workshop with no town needed. They cost no upkeep, carry no weapons",
                 "and don't count for the town's limit. 0: Field Workshops build nothing, and vehicles there are stay.").defineInRange("personalVehicles", 2, 0, 64);

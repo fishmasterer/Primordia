@@ -28,3 +28,35 @@ alone, or for a player who turned staged moments off.
 
 `tools/sounds/cities.py`: one rush of air for every ring, over a low drum (Force), a choir (Influence) or a bell (Trade). Gold has no sound
 of its own, because the town's bell rings with it.
+
+## Winning a city
+
+`civ/rival/CityMoments` listens to `CityEvent.Joined`. The city is won and saved before anything is sent, and nothing a player does with
+the scene changes that.
+
+- Each member within 64 blocks of the city sees it. One who is away gets the usual message only.
+- The way comes from how it was won (`HeldKind`): by Force, by Influence or by Trade. A castle, and a city that came along with its
+  neighbours or by charter, has no scene.
+- Cities that join in one tick make one scene. Each member sees the city they are in, and one who is in none sees the light run out over
+  the land, with one card.
+- The player's game waits up to 20 seconds for a quiet moment. Then the ring and the card come over play instead.
+- The first of each way is 8 seconds. After that it is the last 3. Holding Jump skips it. With staged moments off, the card and the ring
+  come over play.
+- Nothing hurts a player while they watch. The server allows that only once for each scene it offered, for 9 seconds at most.
+
+`core/moment/CityBeats` has the times, the places and the views, `core/anim/CityPoses` the poses, `core/fx/CityFx` the flags, the table and
+the coins, and `client/moment/CityMoment` plays them. The people are drawn by the player's own game and are not in the world. It puts the view
+where the stalls round the square leave the picture clear.
+
+The banners change as the ring passes them. The server has changed the blocks by then, so `client/moment/BannerTurn` keeps the old colour on
+the screen until the light is there, for 15 seconds at most.
+
+## Losing a city
+
+`CityMoments` listens to `CityEvent.Left`. Only a city that somebody took (`takenBy`, and `bar` for the way) is seen to fall, by everyone within
+96 blocks. One that rebelled or was let go is not. Members of a town that took it see that they won instead. The player keeps the controls: the ring runs through the
+streets, the rival's colour comes up behind it, the town's anthem breaks off, a low bell rings, and the rival's cart stands at the south gate.
+
+## Pictures
+
+The release run (`-Pshots=release`) wins a city in each way, loses it, and wins two at once: `won-*` and `lost-*`.

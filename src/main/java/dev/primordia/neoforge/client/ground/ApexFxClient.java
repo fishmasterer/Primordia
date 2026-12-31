@@ -194,7 +194,7 @@ public final class ApexFxClient {
     @SubscribeEvent
     public static void draw(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || SHOWN.isEmpty() && !GrantMoment.on() || mc.level == null || mc.level != world && !GrantMoment.on()) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || SHOWN.isEmpty() && !staged() || mc.level == null || mc.level != world && !staged()) return;
         var buffers = mc.renderBuffers().bufferSource();
         // Minecraft's own Darkness hides what makes the moves and never the signs of them, or nobody could step aside.
         float fog = RenderSystem.getShaderFogStart(), fogEnds = RenderSystem.getShaderFogEnd();
@@ -206,6 +206,8 @@ public final class ApexFxClient {
         RenderSystem.setShaderFogStart(fog);
         RenderSystem.setShaderFogEnd(fogEnds);
     }
+
+    private static boolean staged() { return GrantMoment.on() || dev.primordia.neoforge.client.moment.CityMoment.on(); }
 
     private static boolean inTheDark(Minecraft mc) { return mc.player != null && mc.player.hasEffect(MobEffects.DARKNESS); }
 
@@ -240,6 +242,10 @@ public final class ApexFxClient {
         }
         pen.light = GrantMoment.light();
         GrantMoment.props(pen, cam, partial);
+        if (dev.primordia.neoforge.client.moment.CityMoment.on()) {
+            pen.light = dev.primordia.neoforge.client.moment.CityMoment.light();
+            dev.primordia.neoforge.client.moment.CityMoment.props(pen, cam, partial);
+        }
         return pen;
     }
 
