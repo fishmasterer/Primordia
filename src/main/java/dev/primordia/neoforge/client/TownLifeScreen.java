@@ -24,7 +24,6 @@ import dev.primordia.neoforge.network.TownCrewsPayload.Lodger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -703,7 +702,7 @@ public final class TownLifeScreen extends SceneScreen {
         for (Home q : town.homes()) {
             if (!loaded(q)) continue;
             BlockPos m = q.place().middle();
-            double top = Math.min(minecraft.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, m.getX(), m.getZ()), m.getY() + 5) + 0.3;
+            double top = Math.min(ClientGround.top(minecraft.level, m.getX(), m.getZ()), m.getY() + 5) + 0.3;
             boolean me = on != null && q.plot().equals(on.plot());
             tag(new Vec3(m.getX() + 0.5, top, m.getZ() + 0.5), title(q), me ? GOLD : SOFT, Tidepool.tr("tribe_camp.of", q.living().size(), q.places()), q.free() > 0 ? GOOD : WHITE, false, HOME + q.plot());
         }
