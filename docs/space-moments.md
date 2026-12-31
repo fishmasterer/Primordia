@@ -19,6 +19,7 @@ with no scene yet, or a player with staged moments off, gets its ring, its card 
 | `GREET` | `EmpireHails.meet`, at a town's first contact with an empire | Whoever spoke to it, and members near them. Over play, with no card | Never |
 | `KILN` | `PlanetLife.rekindle` and `useWaymark`, once a town lights it, before the forge speaks | Whoever lit it, and members within 96 blocks. The town's others, and the first time ever everyone who is on, get a gold star in their sky (`KilnFlare`) | Always |
 | `WOKEN` | `Kiln.use`, when the Kindling wakes one more of the Gloam's worlds, and `Kiln.finish` for whoever of the town wasn't there for the fifth | Members within 96 blocks of the ship. At the fifth the others get its card, whenever they are next on | The fifth. One to four play its last 3 seconds |
+| `CROSSING` | `Warps`, as a drive starts to charge for a hop out of open space into the Gloam's, and as a ship comes out at one of their stars; `GloamPeace.struck` | Everyone in the ship's seats. Over play, with no card | Never |
 
 ## A star is won
 
@@ -42,6 +43,13 @@ above (`client/GalaxyLitView`), where the light lights the pilot's way star by s
 player's own game shows each as coal until its second and puts it back however the scene ends. For a town that comes after another the fires sink, and leap up in
 the town's colour. One of each ally whose ship is still in the fleet stands there, and at peace the Gloam's ships look on. The forge's voice waits for the scene,
 or for its card where scenes are off (`VoyageMoment.then`).
+
+## The way to the Kiln
+
+`core/moment/CrossBeats`, drawn by `client/moment/CrossingScene` over play, and only a picture. At war the ally's ships that aren't beside the pilot yet come up
+one after another as the drive charges, each on its own note; who has no ally sees and hears nothing. At a stop the real ones (`EmpireShips.guests`) fight. At
+peace they turn back one by one, and at every star of the Gloam's their ships stand on both sides, turn their noses after the pilot and stay where they
+are. When someone fires on the Gloam every eye there goes bright, and two seconds later they are gone.
 
 ## The Gloam's worlds wake
 

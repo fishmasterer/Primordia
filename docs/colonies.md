@@ -147,6 +147,8 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
     store and route, and is sold out of a ship.
   - Any member may point it. Unlinked, what was packed goes back to the chests there. If a colony goes, what its link held goes to the pad.
   - Saved in `primordia_voyage` under `CargoLinks`, by town and colony; older saves have none.
+- **A star just won by war** makes half for 3 days, or all of it as soon as 4 soldiers are posted at the town's colonies there
+  (`StarWar.unrest`, `StarWars.unrest`). It halves the spice of its colonies and what its spared cities pay the town fund.
 - **Soldiers.** The Soldiers tab of the Outpost block's screen sends soldiers of the town's garrison to the colony, 12 at most with those on
   their way (`PostRules`, `ColonyPosts`). Whoever may plant the War Banner gives the order, and not while there is trouble at the colony, an
   alarm at home or a garrison too hungry to march. They leave the garrison at once, are there at the next dawn, and come home the same way.

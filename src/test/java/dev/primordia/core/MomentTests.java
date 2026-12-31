@@ -14,6 +14,7 @@ import dev.primordia.core.civ.rival.RivalShow;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.fx.GateFx;
 import dev.primordia.core.moment.CityBeats;
+import dev.primordia.core.moment.CrossBeats;
 import dev.primordia.core.moment.GreetBeats;
 import dev.primordia.core.moment.KilnBeats;
 import dev.primordia.core.moment.StarBeats;
@@ -78,6 +79,7 @@ public final class MomentTests {
         shows();
         stars();
         greetings();
+        crossings();
         kiln();
         wakes();
         voyage();
@@ -364,6 +366,37 @@ public final class MomentTests {
             check(stand + " after " + heard + ": they come and go without jumps, apart and clear of the pilot", ok && open);
         }
         check("their light is out before they leave", GreetBeats.light(GreetBeats.LEAVE) == 0 && GreetBeats.light(0) == 0 && GreetBeats.light(6) > 0.99);
+    }
+
+    /** The way to the Kiln: allies come up beside the pilot or turn back, and the Gloam's ships leave the way open. */
+    private static void crossings() {
+        for (int n = 1; n <= 5; n++) {
+            boolean apart = true, smooth = true, seen = true;
+            List<GreetBeats.Ship> was = List.of(), wasBack = CrossBeats.back(n, 0);
+            for (double t = 0; t <= CrossBeats.LENGTH; t += 0.05) {
+                var all = CrossBeats.fleet(n, t);
+                var home = CrossBeats.back(n, t);
+                for (var ships : List.of(all, home)) for (int i = 0; i < ships.size(); i++) {
+                    var a = ships.get(i);
+                    apart &= Math.abs(a.right()) >= 12;
+                    for (var b : ships) apart &= a == b || Math.hypot(a.right() - b.right(), a.ahead() - b.ahead()) > 5;
+                }
+                smooth &= all.size() >= was.size() && home.size() <= wasBack.size();
+                for (int i = 0; i < was.size(); i++) smooth &= Math.abs(all.get(i).ahead() - was.get(i).ahead()) < 14;
+                for (int i = 0; i < home.size(); i++) smooth &= Math.hypot(home.get(i).right() - wasBack.get(i).right(), home.get(i).ahead() - wasBack.get(i).ahead()) < 6;
+                if (t > 5.1 && t < 10) seen &= all.size() == n && all.stream().allMatch(s -> s.ahead() > Math.abs(s.right()) * 0.7);
+                was = all;
+                wasBack = home;
+            }
+            check(n + " allies come up one after another, seen by the pilot and clear of them", apart && smooth && seen);
+            check(n + " allies have all turned back when it is over", CrossBeats.back(n, 0).size() == n && CrossBeats.back(n, CrossBeats.backLength(n) + 0.01).isEmpty());
+        }
+        for (boolean few : new boolean[]{false, true}) {
+            var lane = CrossBeats.lane(few);
+            check("the Gloam's lane is open down the middle, and at most 8 ships" + (few ? ", or 4" : ""), lane.size() <= (few ? 4 : 8) && lane.stream().allMatch(s -> Math.abs(s[0]) >= 18 && s[2] > 30));
+            check("they look on until the pilot is past", !CrossBeats.laneOver(0, 0, 1, few) && !CrossBeats.laneOver(lane.get(lane.size() - 1)[2], 150, 30, few) && CrossBeats.laneOver(180, 180, 30, few) && CrossBeats.laneOver(0, 0, 91, few));
+        }
+        check("their eyes are dim until somebody fires", CrossBeats.eyes(3, false) < 0.4 && CrossBeats.eyes(3, true) == 1);
     }
 
     /** A city changes hands: its pictures, its crowds and its light, for each way of winning it. */

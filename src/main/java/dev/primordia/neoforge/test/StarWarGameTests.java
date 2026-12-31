@@ -206,6 +206,7 @@ public final class StarWarGameTests {
         helper.assertTrue(!w.level.getBlockState(new BlockPos(w.city(1).x(), w.city(1).y() + 2, w.city(1).z())).is(Blocks.BELL), "Its bell is gone");
         helper.assertTrue(PlanetCities.cityAt(w.level, w.city(1).x(), w.city(1).z()).isEmpty() && PlanetCities.cityAt(w.level, w.city(0).x(), w.city(0).z()).isPresent(), "And its ground is free, the other's is not");
         helper.assertTrue(w.holder().equals(EmpireLand.TOWN + w.r.town.id()), "With no city left the star is won: " + w.holder());
+        helper.assertTrue(StarWars.unrest(w.server, w.r.town.id(), w.star) == StarWar.UNREST_DAYS, "And pays half for three days");
         helper.assertTrue(heard(w, plain) == -3 && heard(w, ally) == -6 && heard(w, w.empire) == 0, "The others remember it, the loser's ally twice over, and mercy halves both: " + heard(w, plain) + ", " + heard(w, ally));
         Relations.restore(w.server, Empire.side(ally), Empire.side(w.empire), new Relation(0, Stance.NEUTRAL, 0, 0, 0));
     }

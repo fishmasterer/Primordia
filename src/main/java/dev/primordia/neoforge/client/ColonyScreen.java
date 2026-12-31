@@ -679,6 +679,7 @@ public class ColonyScreen extends Screen implements Busy {
         T.bar(g, rx, ry, rw, data.getInt("Stored") / (double) Math.max(1, data.getInt("Room")), 0xFF000000 | spice.colour);
         ry += 12;
         ry = line(g, Tidepool.tr(data.getBoolean("SecondAtStar") ? "voyage.colony.a_dawn_half" : "voyage.colony.a_dawn", data.getInt("ADawn")), rx, ry, rw, T.text()) + 2;
+        if (data.getInt("Unrest") > 0) ry = line(g, Tidepool.tr("voyage.colony.unrest", data.getInt("Unrest"), dev.primordia.core.voyage.fight.StarWar.UNREST_SOLDIERS), rx, ry, rw, WARN) + 2;
         int[] vent = data.getIntArray("Vent");
         if (vent.length == 3 && ry < f.y() + 128) ry = line(g, data.getInt("Fed") > 0 ? Tidepool.tr("voyage.colony.fed", data.getInt("Fed"))
                 : Tidepool.tr("voyage.colony.vent", vent[2], vent[0], vent[1]), rx, ry, rw, data.getInt("Fed") > 0 ? GOOD : T.muted());
