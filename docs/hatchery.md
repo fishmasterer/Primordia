@@ -1,8 +1,8 @@
 # The hatchery
 
-What an egg takes from the place it hatches in. Two parts are built: in the first third of its time the land gives it one
-part, and in the second warmth shapes its build. Later parts are its calling from what it hears, redstone chambers and
-lines that breed true.
+What an egg takes from the place it hatches in. In the first third of its time the land gives it one part, in the
+second warmth shapes its build, and in the last the work it hears gives it a job. Still to come: a comparator that reads the
+thirds, lines that breed true, and raiders who carry eggs off.
 
 ## Part one: the land gives a part
 
@@ -36,7 +36,26 @@ lines that breed true.
 - The body stays one a young creature can have, or it isn't changed.
 - Snow left in place after the first crack gives fur and then bulk. For fur on a slender body, swap the snow for a fire in between.
 
-Code: rules in `core/breeding/LandGift` and `EggBuild`, the world's side in `neoforge/breeding/LandGifts`, the egg in `EggBlockEntity`.
+## Part three: the work it hears gives it a job
+
+An egg in its last third listens as a sculk sensor does (`EggEars`, a vanilla `GameEventListener`), 8 blocks round.
+
+| Sound | Nest job |
+| --- | --- |
+| A bell | Guard |
+| A chest, barrel or other container opened or closed | Hauler |
+| A crop planted or broken, a composter filled or emptied | Gatherer |
+| An arrow or other projectile landing, a death | Hunter |
+| Any other block placed or broken | Builder |
+| A note block, a goat horn | Scout |
+| Eating or drinking | Healer |
+
+- Each kind counts once in 2 seconds. It needs 10 of one kind, and more than all other kinds together.
+- Wool on the way keeps a sound out, by the same rule as for sculk.
+- The hatchling has 5 fed days in that job, half of the 10 that make it Seasoned (`NestService`). A body that can't do the job gets nothing.
+- Redstone works: a bell on a clock, a hopper into a composter, a dispenser of arrows. Nest creatures at work near by are heard too, if what they do makes one of these sounds.
+
+Code: rules in `core/breeding/LandGift`, `EggBuild` and `EggCalling`, the world's side in `neoforge/breeding/LandGifts`, the egg in `EggBlockEntity`.
 
 ## Saves
 
@@ -45,6 +64,6 @@ with a gift or a changed build has `PrimordiaLand` in its persistent data. An ol
 
 ## Tests
 
-`BreedingTests.landGifts` and `eggBuilds`, `BreedingGameTests.fireSlimsAnEggAfterSnow`, `BreedingGameTests.snowGivesAnEggFur` and `lightningGivesAnEggASpark`. By hand: "Eggs and the land" and "Eggs and warmth" in the Test menu.
+`BreedingTests.landGifts` and `eggBuilds`, `BreedingGameTests.fireSlimsAnEggAfterSnow`, `BreedingGameTests.snowGivesAnEggFur` and `lightningGivesAnEggASpark`. By hand: "Eggs and the land", "Eggs and warmth" and "Eggs and work" in the Test menu.
 
 The egg is a solid block to fluids (`forceSolidOn`), so water flows round it instead of washing it away: `waterFlowsRoundAnEgg`.

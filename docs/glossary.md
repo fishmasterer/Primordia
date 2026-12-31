@@ -108,6 +108,7 @@ standing and a town's mood alike, with the number and its reasons on hover. "Fri
 | Thriving | A Nest whose three needs were all met at dawn: its residents work a quarter faster that day | bonus, buff |
 | Lead | A place a Nest's Scout tells you of at dawn; go there to follow it | quest, mission |
 | Seasoned | A creature with ten fed days in one Nest job: one more work pip there, for good | veteran (a tribe's word), mastery |
+| Hatchery | The place you make for an egg, and the Journal page on it: what it lies among gives it a part, a build and a job | incubator, nursery |
 | Work pips | One to three marks for how good a body is at a job | stars, skill level |
 | Auto | Nest residents without a pinned job share out what the Nest lacks; a tribe's Auto sets head counts from its needs. A town has no Auto: its citizens find their own work from its buildings | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |
