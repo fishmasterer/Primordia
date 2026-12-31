@@ -75,7 +75,7 @@ public final class WorkshopPayloads {
      * a screen that is open already, or "". {@code air} is whether
      * the town builds what flies: {@link #AIR_OFF}, {@link #AIR_LATER} or {@link #AIR_OPEN}. At a Field Workshop all of it is of the
      * player's {@code own} vehicles, not a town's, and none of them may be armed.
-     * {@code first} is whether the town has yet to build its first vehicle, which the editor guides ({@link dev.primordia.core.civ.vehicle.FirstVehicle}).
+     * {@code first} is whether the town has no vehicle and the player has yet to learn of them, which the editor guides ({@link dev.primordia.core.civ.vehicle.FirstVehicle}).
      * {@code purse} is the most money the player could pay for one, from the town's fund or their own purse.
      */
     public record Open(BlockPos pos, String design, List<Card> garage, List<Card> shelf, boolean leads, List<Lost> lost, String says, String building, int ticksLeft, String status, List<Mine> mine, Fleet fleet, int air, Pad pad, boolean own, boolean first, int purse)

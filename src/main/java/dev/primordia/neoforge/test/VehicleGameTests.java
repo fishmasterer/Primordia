@@ -343,6 +343,10 @@ public final class VehicleGameTests {
         try {
             VehicleSavedData data = VehicleSavedData.get(level.getServer());
             helper.assertTrue(Vehicles.view(p, workshop).first(), "A town without a vehicle is guided to its first");
+            var book = dev.primordia.neoforge.data.Journals.get(p);
+            dev.primordia.neoforge.data.Journals.update(p, j -> j.learn(dev.primordia.core.civ.CivLesson.VEHICLE.mark()));
+            helper.assertTrue(!Vehicles.view(p, workshop).first(), "But not who has driven one before");
+            dev.primordia.neoforge.data.Journals.update(p, j -> book);
             // One from before parts, one of parts and one that lies knocked out.
             for (String name : List.of("Near", "Second", "Down")) {
                 VehicleDesign d = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE).withName(name);

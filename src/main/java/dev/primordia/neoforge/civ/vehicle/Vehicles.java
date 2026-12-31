@@ -299,7 +299,7 @@ public final class Vehicles {
         }
         String status = unpaidToday(p.server, keeper) ? "Vehicle upkeep was short today: no new builds until it is paid." : "";
         return new WorkshopPayloads.Open(pos, start.encode(), cards(data.garage(p.getUUID()), VehicleRules.GARAGE_SIZE, built, e -> true),
-                cards(data.shelf(town), VehicleRules.SHELF_SIZE, built, e -> mayChange(p, t, e)), leads, lost, says, building, left, status, mine((ServerLevel) p.level(), pos, keeper), own ? ownFleet(p.server, keeper) : fleet(p.server, keeper), air(p.server, town), pad, own, !own && data.count(keeper, false) + data.count(keeper, true) == 0, own ? Money.balance(p) : Money.reach(p, keeper));
+                cards(data.shelf(town), VehicleRules.SHELF_SIZE, built, e -> mayChange(p, t, e)), leads, lost, says, building, left, status, mine((ServerLevel) p.level(), pos, keeper), own ? ownFleet(p.server, keeper) : fleet(p.server, keeper), air(p.server, town), pad, own, !own && data.count(keeper, false) + data.count(keeper, true) == 0 && !dev.primordia.neoforge.civ.CivLessons.done(p, dev.primordia.core.civ.CivLesson.VEHICLE), own ? Money.balance(p) : Money.reach(p, keeper));
     }
 
     private static List<WorkshopPayloads.Card> cards(List<DesignEntry> all, int most, Map<UUID, Integer> built, java.util.function.Predicate<DesignEntry> may) {
