@@ -1,5 +1,8 @@
 package dev.primordia.core.civ.sheet;
 
+import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.war.CityDefence;
 import dev.primordia.core.civ.folk.Newcomers;
 import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.civ.sheet.SheetRow.Cause;
@@ -83,36 +86,28 @@ public final class SheetRules {
         return new SheetRow(Kind.LOYALTY, now, next - now, TownMood.target(rows), out);
     }
 
-    /** How safe it is. */
-    public static SheetRow security(double now, int posted, int others, int citizens) {
-        double to = Security.target(posted, others, citizens), each = 100.0 / Security.needed(citizens);
+    /** A town's Defenders and what makes them. They are counted from what stands, so nothing is said of tomorrow. */
+    public static SheetRow defenders(CityDefence d) {
+        CityDefence.Weights w = CivTuning.now().bars().defenders();
+        int iron = Math.min(d.iron(), w.ironMost()), snow = Math.min(d.snow(), w.snowMost());
         List<Cause> out = new ArrayList<>();
-        if (posted > 0) out.add(Cause.of("security.posted", posted * each, posted));
-        if (others > 0) out.add(Cause.of("security.others", others * each * Security.NO_POST, others));
-        if (out.isEmpty()) out.add(Cause.of("security.nobody", 0));
-        double sum = out.stream().mapToDouble(Cause::n).sum();
-        if (sum > to) out.add(Cause.of("security.enough", to - sum));
-        return new SheetRow(Kind.SECURITY, now, Security.dawn(now, to) - now, to, out);
+        if (d.soldiers() > 0) out.add(Cause.of("defenders.soldiers", d.soldiers(), d.soldiers()));
+        if (d.citizens() > 0) out.add(Cause.of("defenders.citizens", d.citizens() * w.citizen(), d.citizens()));
+        if (d.towers() > 0) out.add(Cause.of("defenders.towers", d.towers() * w.tower(), d.towers()));
+        if (d.engines() > 0) out.add(Cause.of("defenders.engines", d.engines() * w.engine(), d.engines()));
+        if (iron + snow > 0) out.add(Cause.of("defenders.golems", iron * w.iron() + snow * w.snow(), iron + snow));
+        double wall = d.sum() - out.stream().mapToDouble(Cause::n).sum();
+        if (d.wall() != RivalCityLayout.Wall.NONE) out.add(Cause.of("defenders.wall", wall));
+        return new SheetRow(Kind.DEFENDERS, d.sum(), 0, SheetRow.NOWHERE, out);
     }
 
     /**
-     * Citizens who arm when the bell rings. Its causes are what makes the number, as nothing is added to it day by day.
+     * Citizens who arm when the bell rings.
      *
      * @param free    citizens who aren't guards: never more than those
      * @param drilled what the builders' drill adds
      */
     public static int militia(int citizens, int free, double loyalty, int drilled) {
         return Math.min(Math.max(0, free), SquadRules.militia(citizens, (int) Math.round(loyalty)) + Math.max(0, drilled));
-    }
-
-    /** The same as a row: {@code next} are tomorrow's citizens, and {@code then} tomorrow's loyalty. */
-    public static SheetRow militia(int citizens, int next, int free, double loyalty, double then, int drilled) {
-        int now = militia(citizens, free, loyalty, drilled), usual = SquadRules.militia(citizens, 50), all = SquadRules.militia(citizens, (int) Math.round(loyalty));
-        List<Cause> out = new ArrayList<>();
-        out.add(Cause.of("militia.people", usual, citizens));
-        if (all != usual) out.add(Cause.of("militia.loyalty", all - usual, (int) Math.round(loyalty)));
-        if (drilled > 0) out.add(Cause.of("militia.drill", drilled));
-        if (now < all + drilled) out.add(Cause.of("militia.free", now - all - drilled, free));
-        return new SheetRow(Kind.MILITIA, now, militia(next, free + next - citizens, then, drilled) - now, SheetRow.NOWHERE, out);
     }
 }

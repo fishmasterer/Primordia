@@ -84,18 +84,18 @@ public final class EmpireRules {
     /**
      * Whether the Gloam come for a pilot who has just landed. They hold the way to the Kiln and strike anyone who
      * comes near it: at the Kiln itself, and on the last ring before it. They live only in the dying Kiln's dusk, so
-     * they never come once it is rekindled, never onto Living land, and never for a town they are not at war with.
+     * they never come for a town that has lit it, never onto Living land, and never for a town they are not at war with.
      */
-    public static boolean gloamCome(Stance stance, int ring, boolean kilnLit, boolean onLivingLand) {
-        return stance == Stance.WAR && !kilnLit && !onLivingLand && (ring == 0 || ring == 3);
+    public static boolean gloamCome(Stance stance, int ring, boolean townLitKiln, boolean onLivingLand) {
+        return stance == Stance.WAR && !townLitKiln && !onLivingLand && (ring == 0 || ring == 3);
     }
 
     /**
      * Whether the Gloam's cordon bars the Kiln's hearth: while any of its guard still stands by it. A town at peace
-     * or allied with them is let through, and a rekindled Kiln has no cordon.
+     * or allied with them is let through, and so is one that has lit the Kiln before.
      */
-    public static boolean cordonBars(Stance stance, boolean kilnLit, int guardsStanding) {
-        return stance == Stance.WAR && !kilnLit && guardsStanding > 0;
+    public static boolean cordonBars(Stance stance, boolean townLitKiln, int guardsStanding) {
+        return stance == Stance.WAR && !townLitKiln && guardsStanding > 0;
     }
 
     // ---- pacts, embassies, demands and stars -------------------------------------------------------------------

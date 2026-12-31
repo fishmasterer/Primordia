@@ -494,7 +494,7 @@ public final class PlanetLife {
         Voyage.Data d = Voyage.Data.get(p.server);
         boolean kiln = planet.ring() == 0;
         if (!level.getBlockState(at).is(Voyage.WAYMARK.get())) {
-            if (kiln) buildForge(level, at, kilnLit(p.server));
+            if (kiln) buildForge(level, at, kilnBurns(p.server));
             // One that was found and broken goes back up no wider than it was.
             else {
                 boolean found = d.waymark(planetId).isPresent();
@@ -646,6 +646,12 @@ public final class PlanetLife {
             Notify.event(p, "voyage", "voyage.life.living", planet.name());
         var refusal = SurveyRules.waymarkRefusal(tools(p), d.firsts(p.getUUID(), id), planet.life().hasApex());
         if (refusal.isPresent() && refusal.get() == SurveyRules.WaymarkRefusal.TAKEN && planet.ring() == 0) {
+            // Lit once before, and in another town since: the hearth is lit for this one too, past the same guard. The rewards are paid once.
+            if (Voyage.town(p).isPresent() && !kilnLit(p)) {
+                if (barred(p, id)) return;
+                Kiln.relit(p);
+                tellLit(p, false);
+            }
             Kiln.speak(p); // the forge speaks again to anyone who lit it
             return;
         }
@@ -659,10 +665,7 @@ public final class PlanetLife {
             return;
         }
         if (planet.ring() == 0) {
-            if (Empires.cordonBars(p, id)) { // the Gloam hold the hearth until their guard is beaten or peace is made
-                Notify.bar(p, Notify.Tone.DANGER, "voyage.empire.cordon_bars");
-                return;
-            }
+            if (barred(p, id)) return;
             rekindle(p, level, pos, id, planet);
             return;
         }
@@ -675,6 +678,23 @@ public final class PlanetLife {
 
     // ---- the Kiln ----------------------------------------------------------------------------------------------
 
+    /** Whether the Gloam hold the hearth against this player, until their guard is beaten or peace is made; they are told. */
+    private static boolean barred(ServerPlayer p, String id) {
+        if (!Empires.cordonBars(p, id)) return false;
+        Notify.bar(p, Notify.Tone.DANGER, "voyage.empire.cordon_bars");
+        return true;
+    }
+
+    /** Tells the rest of the player's town that the Kiln is lit for it, and, the first time ever, everyone else that it burns. */
+    private static void tellLit(ServerPlayer p, boolean firstEver) {
+        UUID town = Voyage.town(p).map(dev.primordia.core.civ.Town::id).orElse(null);
+        for (ServerPlayer other : p.server.getPlayerList().getPlayers()) {
+            if (other == p) continue;
+            if (town != null && Voyage.town(other).filter(t -> t.id().equals(town)).isPresent()) Notify.event(other, "voyage", "voyage.kiln.rekindled_town", p.getName().getString());
+            else if (firstEver) Notify.event(other, "voyage", "voyage.kiln.rekindled_by", p.getName().getString());
+        }
+    }
+
     /** How many planets have a Waymark to take the mark of. */
     public static int waymarkPlanets() {
         int n = 0;
@@ -682,8 +702,22 @@ public final class PlanetLife {
         return n;
     }
 
-    /** Whether anyone on this server has rekindled the Kiln: its fire burns for everyone from then on. */
-    public static boolean kilnLit(MinecraftServer server) {
+    /**
+     * Whether a town has lit the Kiln. That is its own ending, not the server's: the Gloam let it pass from then on, and
+     * go on holding the way against every town that hasn't. No town, no passage.
+     */
+    public static boolean kilnLit(MinecraftServer server, @javax.annotation.Nullable UUID town) {
+        return town != null && Kiln.passes(server, town);
+    }
+
+    /** Whether the Kiln is lit for this player: their town lit it, or they did themselves and are in no town. */
+    public static boolean kilnLit(ServerPlayer p) {
+        return Voyage.town(p).map(t -> kilnLit(p.server, t.id())).orElseGet(() -> Planets.all().entrySet().stream()
+                .anyMatch(e -> e.getValue().ring() == 0 && firsts(p, e.getKey()).contains(SurveyRules.WAYMARK)));
+    }
+
+    /** Whether anyone on this server has rekindled the Kiln, so that its fire is there to see. What a town gets for it is {@link #kilnLit}. */
+    public static boolean kilnBurns(MinecraftServer server) {
         Voyage.Data d = Voyage.Data.get(server);
         for (var e : Planets.all().entrySet()) {
             if (e.getValue().ring() != 0) continue;
@@ -694,11 +728,11 @@ public final class PlanetLife {
 
     /**
      * Rekindling: the Keeper dealt with, a player lays a hand on the hearth. The forge's eight fires light and stay
-     * lit, everyone on the server is told, and the player gets Voyage's rewards once: the Starseed, a Kiln Fire to
+     * lit, the town is let past the Gloam from then on (everyone is told of the first lighting), and the player gets Voyage's rewards once: the Starseed, a Kiln Fire to
      * carry home, and the Kindler mark on their Lineage.
      */
     static void rekindle(ServerPlayer p, ServerLevel level, BlockPos pos, String id, Planet planet) {
-        boolean firstEver = !kilnLit(p.server);
+        boolean firstEver = !kilnBurns(p.server), forTown = !kilnLit(p);
         Voyage.Data d = Voyage.Data.get(p.server);
         boolean calmed = d.firsts(p.getUUID(), id).contains(SurveyRules.APEX_CALMED);
         first(p, id, planet, SurveyRules.WAYMARK);
@@ -715,8 +749,7 @@ public final class PlanetLife {
         dev.primordia.neoforge.stage.Stages.markCompleted(p, dev.primordia.core.stage.Stage.VOYAGE);
         Notify.title(p, Notify.text("voyage.kiln.rekindled_title"), Notify.text("voyage.kiln.rekindled_sub"));
         Notify.event(p, "voyage", "voyage.kiln.rekindled");
-        if (firstEver) for (ServerPlayer other : p.server.getPlayerList().getPlayers())
-            if (other != p) Notify.event(other, "voyage", "voyage.kiln.rekindled_by", p.getName().getString());
+        if (forTown) tellLit(p, firstEver);
         Kiln.rekindled(p);
     }
 
