@@ -274,7 +274,7 @@ public final class HqFights {
             }
             if (won) {
                 end(server, empire, at);
-                won(server, town, at);
+                won(server, town, at, near.stream().filter(p -> at.in(HqPlace.SEAT, p.position())).findFirst().orElse(near.get(0)));
             } else if (over || f.now.mended()) {
                 if (f.now.flag() || f.now.gunsLeft() < HqFight.GUNS) Empires.tell(server, town, Notify.Tone.NOTE, "voyage.home_war.mended", name(empire));
                 end(server, empire, at);
@@ -346,12 +346,28 @@ public final class HqFights {
     // ---- won, or destroyed ------------------------------------------------------------------------------------
 
     /** The town holds the leader's hall: the home star is its own, the others go free, and the empire is no more. */
-    private static void won(MinecraftServer server, UUID town, Field at) {
+    private static void won(MinecraftServer server, UUID town, Field at, ServerPlayer by) {
         free(server, town, at.empire, at.star);
         // Every empire that knows the town remembers it as two stars taken: once here, and once with the star itself.
         remembered(server, town, at.empire, 1);
         Empires.tell(server, town, Notify.Tone.NEWS, "voyage.home_war.won", name(at.empire));
-        StarWars.won(server, town, at.planet);
+        winning = at.empire;
+        try {
+            StarWars.won(server, town, at.planet);
+        } finally {
+            winning = null;
+        }
+        VoyageMoments.homeWon(server, town, at, dev.primordia.core.moment.LightRing.Light.FORCE, by);
+    }
+
+    /** The empire whose home star changes hands right now, on the server's thread only: it has a scene of its own, and not a star's too. */
+    @Nullable private static String winning;
+
+    static boolean winning(String empire) { return empire.equals(winning); }
+
+    /** The headquarters at a star as a place, while its plan is ready and its world open. */
+    static Optional<Field> field(MinecraftServer server, int star) {
+        return Stations.field(server, star).or(() -> EmpireRealms.raisedPlanet(server, star).flatMap(world -> Capitals.field(server, world)));
     }
 
     /** A headquarters was bombed on under its white flag: the empire is no more, and nobody has anything of it. */

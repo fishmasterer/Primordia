@@ -21,6 +21,7 @@ import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.GrantBeats;
 import dev.primordia.core.moment.Founding;
 import dev.primordia.core.moment.LightRing;
+import dev.primordia.core.moment.HomeBeats;
 import dev.primordia.core.moment.VoyageBeats;
 import dev.primordia.core.moment.Logo;
 import dev.primordia.core.moment.Opening;
@@ -68,6 +69,7 @@ public final class MomentTests {
         fronts();
         shows();
         stars();
+        homes();
         greetings();
         kiln();
         wakes();
@@ -227,6 +229,48 @@ public final class MomentTests {
                 && java.util.Arrays.stream(LightRing.Light.values()).filter(LightRing.Light::inward).count() == 1);
         check("a level short of Living runs a ring of 48 or 96 blocks", VoyageBeats.risesFar(0) == 0 && VoyageBeats.risesFar(1) == 48 && VoyageBeats.risesFar(2) == 96);
     }
+
+    /** An empire is won at its headquarters: the view, the floor and the ships work at every model there is. */
+    private static void homes() {
+        for (var kind : dev.primordia.core.voyage.headquarters.HqKind.values()) {
+            var plan = dev.primordia.core.voyage.headquarters.HqModels.plan(kind, new dev.primordia.core.voyage.headquarters.HqModels.Dress("red", 0));
+            HomeBeats.Seat s = HomeBeats.seat(plan, 100, 64, -40);
+            HomeBeats.Open open = (x, y, z) -> plan.open(x - 100, y - 64, z + 40);
+            boolean in = true;
+            double near = 99;
+            for (int side = -1; side <= 1; side += 2) for (double t = 0; t < HomeBeats.OVER; t += 0.5) {
+                double[] e = s.eye(side, t)[0];
+                for (int i = 0; i < 3; i++) in &= e[i] > s.box()[i] && e[i] < s.box()[i + 3];
+                near = Math.min(near, Math.hypot(e[0] - s.x(), e[2] - s.z()));
+            }
+            check(kind + ": the view stands in the leader's hall, " + Math.round(near) + " blocks off", in && near >= 3);
+            for (LightRing.Light way : WAYS) {
+                var cast = HomeBeats.cast(way, 3, false);
+                int stand = 0;
+                for (HomeBeats.Actor a : cast) {
+                    double[] at = s.at(a.left(), a.front());
+                    if (!Double.isNaN(HomeBeats.floor(open, at[0], s.y(), at[1]))) stand++;
+                }
+                check(kind + ", " + way + ": most have a floor to stand on (" + stand + " of " + cast.size() + ")", stand * 3 >= cast.size() * 2);
+            }
+            HomeBeats.Whole w = HomeBeats.whole(plan, 100, 64, -40);
+            double[] e = w.eye(HomeBeats.OFF[0], 8)[0];
+            check(kind + ": from outside it is all in view (" + Math.round(w.half()) + ")", w.half() >= 24 && w.half() <= 150 && Math.hypot(e[0] - w.x(), e[2] - w.z()) > w.half() * 1.3 && w.ring().over(VoyageBeats.Kind.HOME.length - 0.4));
+            check(kind + ": it has guns to smoke", HomeBeats.guns(plan).size() == 4);
+        }
+        for (LightRing.Light way : WAYS) {
+            check(way + ": 12 ships at most, 6 for a phone", HomeBeats.ships(way, 1, false).size() <= 12 && HomeBeats.ships(way, 1, true).size() <= 6);
+            var cast = HomeBeats.cast(way, 3, false);
+            boolean clear = true;
+            for (int i = 0; i < cast.size(); i++) for (int j = 0; j < i; j++) clear &= Math.hypot(cast.get(i).left() - cast.get(j).left(), cast.get(i).front() - cast.get(j).front()) > 0.9;
+            check(way + ": they stand clear of each other", clear);
+        }
+        VoyageBeats.Kind k = VoyageBeats.Kind.HOME;
+        check("its parts and its card come in turn", k.from(false) == HomeBeats.OVER && HomeBeats.OUTSIDE < k.cardAt(true) && k.cardAt(true) == 9 && k.cardAt(false) == 9
+                && StarBeats.ring(true).over(HomeBeats.OUTSIDE - HomeBeats.STAR) && k.ordinal() == VoyageBeats.Kind.values().length - 1);
+    }
+
+    private static final LightRing.Light[] WAYS = {LightRing.Light.FORCE, LightRing.Light.INFLUENCE, LightRing.Light.TRADE};
 
     /** A star is won: its worlds apart, the ring over each before the card is read, the ships few enough, and people who stand clear of each other. */
     private static void stars() {

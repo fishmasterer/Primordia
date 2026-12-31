@@ -74,10 +74,16 @@ public final class StationView {
     /** The colour of its cloth; asked for by the threads that build chunks. */
     private static volatile int cloth = 0xFFFFFF;
 
+    /** Until when it is shown as it was, whatever the server says: while the scene of its winning hasn't come to its change. */
+    private static long held;
+
+    public static void hold(boolean on) { held = on ? Util.getMillis() + 40_000 : 0; }
+
     /** The station here, worked out from what the server said of it. */
     @Nullable
     private static Known here() {
         CompoundTag t = DeepClient.station();
+        if (held > 0 && known != null && t != null && known.at.equals(new BlockPos(t.getInt("X"), t.getInt("Y"), t.getInt("Z"))) && Util.getMillis() < held) return known;
         if (t == told) return known;
         told = t;
         HqKind kind = t == null ? null : HqKind.of(t.getString("Kind")).orElse(null);

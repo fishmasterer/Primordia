@@ -44,7 +44,9 @@ public final class BannerTurn {
     private static boolean mine;
 
     /** Holds every block of one dye round a city's bell stone as it is. */
-    static void hold(ClientLevel l, BlockPos bell, double far, String was, String now) {
+    static void hold(ClientLevel l, BlockPos bell, double far, String was, String now) { hold(l, bell, far, was, now, LOW, HIGH); }
+
+    static void hold(ClientLevel l, BlockPos bell, double far, String was, String now, int low, int high) {
         release();
         level = l;
         until = -1;
@@ -56,7 +58,7 @@ public final class BannerTurn {
             ResourceLocation to = id.withPath(now + id.getPath().substring(was.length()));
             if (BuiltInRegistries.BLOCK.containsKey(to) && TownWall.sameButColour(id.toString(), to.toString())) pairs.put(b, BuiltInRegistries.BLOCK.get(to));
         }
-        int r = (int) Math.ceil(far), y0 = Math.max(l.getMinBuildHeight(), bell.getY() - LOW), y1 = Math.min(l.getMaxBuildHeight() - 1, bell.getY() + HIGH);
+        int r = (int) Math.ceil(far), y0 = Math.max(l.getMinBuildHeight(), bell.getY() - low), y1 = Math.min(l.getMaxBuildHeight() - 1, bell.getY() + high);
         for (int cx = SectionPos.blockToSectionCoord(bell.getX() - r); cx <= SectionPos.blockToSectionCoord(bell.getX() + r); cx++)
             for (int cz = SectionPos.blockToSectionCoord(bell.getZ() - r); cz <= SectionPos.blockToSectionCoord(bell.getZ() + r); cz++) {
                 if (!l.hasChunk(cx, cz)) continue;

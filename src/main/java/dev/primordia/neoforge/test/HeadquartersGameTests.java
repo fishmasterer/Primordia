@@ -314,6 +314,7 @@ public final class HeadquartersGameTests {
                             int stars = dev.primordia.neoforge.voyage.SpaceGoals.stars(server, town.id()).size(), rich = dev.primordia.neoforge.money.Money.balance(p);
                             dev.primordia.neoforge.voyage.Homes.forTestsPress(p, chief, trade);
                             helper.assertTrue(hq.bond(town.id(), empire).filter(trade::equals).isPresent() && rich - dev.primordia.neoforge.money.Money.balance(p) == 80_000, "Signed and paid");
+                            scene(helper, p, dev.primordia.core.moment.LightRing.Light.TRADE);
                             helper.assertTrue(dev.primordia.neoforge.voyage.Homes.forTestsStars(server, town.id()).equals(java.util.Set.of(homes.home())) && dev.primordia.neoforge.voyage.SpaceGoals.stars(server, town.id()).size() >= stars, "Their home counts as a star");
                             int sent = dev.primordia.neoforge.voyage.Voyage.Data.get(server).depot(town.id()).values().stream().mapToInt(Integer::intValue).sum();
                             dev.primordia.neoforge.voyage.Homes.forTestsDawn(server, town.id(), empire);
@@ -340,6 +341,14 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(leader.isRemoved(), "Nobody is left when nobody is there");
                     for (int x = round.x0() >> 4; x <= round.x1() >> 4; x++) for (int z = round.z0() >> 4; z <= round.z1() >> 4; z++) deep.setChunkForced(x, z, false);
                 }).thenSucceed();
+    }
+
+    /** Whoever won it there is told of one scene, the whole of it, and not of a star's as well. */
+    private static void scene(GameTestHelper helper, ServerPlayer p, dev.primordia.core.moment.LightRing.Light way) {
+        var told = dev.primordia.neoforge.voyage.VoyageMoments.forTestsSent(p).stream().filter(m -> m.what() == dev.primordia.core.moment.VoyageBeats.Kind.STAR || m.what() == dev.primordia.core.moment.VoyageBeats.Kind.HOME)
+                .filter(m -> m.level() == way.ordinal()).toList();
+        helper.assertTrue(told.size() == 1 && told.get(0).what() == dev.primordia.core.moment.VoyageBeats.Kind.HOME && told.get(0).first() && told.get(0).takesView()
+                && told.get(0).extra().getCompound("Home").getBoolean("Same") && !told.get(0).extra().getList("Heroes", 10).isEmpty(), "One scene for a home that is won: " + told.stream().map(m -> m.what() + " " + m.first()).toList());
     }
 
     /** At war its shield and its four guns are shot out, its guards beaten, and its leader's hall held: the home star is the town's, and the empire's others are nobody's. */
@@ -377,6 +386,7 @@ public final class HeadquartersGameTests {
             for (int i = 0; i < 10; i++) HqFights.forTestsSecond(server);
             var now = EmpireRealms.forTestsLand(server);
             helper.assertTrue(now.getOrDefault(star.address(), "").equals(EmpireLand.TOWN + town), "Ten seconds in the hall win the star: " + now.get(star.address()));
+            scene(helper, p, dev.primordia.core.moment.LightRing.Light.FORCE);
             helper.assertTrue(!now.containsValue(empire) && !HqFights.flagged(empire), "The empire is no more, and its other stars are nobody's");
             // Their leader is gone, and the Yard serves the town for half.
             helper.assertTrue(HqVisits.forTestsShown(p, HqPlan.Use.LEADER) == null && !HqVisits.open(p, empire, HqPlace.OWN) && HqVisits.open(p, empire, HqPlace.YARD), "The leader is gone, and their own place is dark");
@@ -567,6 +577,7 @@ public final class HeadquartersGameTests {
             for (int i = 0; i < 10; i++) HqFights.forTestsSecond(server);
             helper.assertTrue(city(server, level).book().owner().isPresent() && EmpireRealms.forTestsLand(server).get(star).equals(EmpireLand.TOWN + town.id()), "Held, city and star are the town's");
             helper.assertTrue(EmpireRealms.Data.get(server).forTestsEnded().contains(star), "Ended for good");
+            scene(helper, p, dev.primordia.core.moment.LightRing.Light.FORCE);
             helper.assertTrue(!EmpireRealms.forTestsLand(server).containsValue(empire) && !level.getBlockState(flag).is(Blocks.WHITE_BANNER), "The empire is no more, and the flag is down");
         } finally {
             HqFights.forTestsClear();

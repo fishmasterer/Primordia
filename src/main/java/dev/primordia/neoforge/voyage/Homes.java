@@ -8,6 +8,7 @@ import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
+import dev.primordia.core.moment.LightRing.Light;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Spice;
@@ -229,7 +230,8 @@ public final class Homes {
         int home = EmpireRealms.realms(p.server).get(empire).home();
         Empires.tell(p.server, town.id(), Notify.Tone.NEWS, "voyage.home.signed_" + b.id(), p.getGameProfile().getName(), Empires.get(empire).map(Empire::name).orElse("?"),
                 Galaxies.galaxy(p.server).star(home).map(Star::name).orElse("?"));
-        VoyageMoments.starWon(p.server, town.id(), empire, home, b == Bond.PARTNERSHIP ? "bought" : "given");
+        HqFights.field(p.server, home).ifPresentOrElse(at -> VoyageMoments.homeWon(p.server, town.id(), at, b == Bond.PARTNERSHIP ? Light.TRADE : Light.INFLUENCE, p),
+                () -> VoyageMoments.starWon(p.server, town.id(), empire, home, b == Bond.PARTNERSHIP ? "bought" : "given"));
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------

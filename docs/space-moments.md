@@ -19,6 +19,7 @@ with no scene yet, or a player with staged moments off, gets its ring, its card 
 | `GREET` | `EmpireHails.meet`, at a town's first contact with an empire | Whoever spoke to it, and members near them. Over play, with no card | Never |
 | `KILN` | `PlanetLife.rekindle` and `useWaymark`, once a town lights it, before the forge speaks | Whoever lit it, and members within 96 blocks. The town's others, and the first time ever everyone who is on, get a gold star in their sky (`KilnFlare`) | Always |
 | `WOKEN` | `Kiln.use`, when the Kindling wakes one more of the Gloam's worlds, and `Kiln.finish` for whoever of the town wasn't there for the fifth | Members within 96 blocks of the ship. At the fifth the others get its card, whenever they are next on | The fifth. One to four play its last 3 seconds |
+| `HOME` | `HqFights.won` and `Homes.sign`, once it is saved | Every member who is on. All of it at that headquarters: within 96 blocks of the leader, or aboard a ship there. Elsewhere in space from second 4.5. Others get the card | Always |
 
 ## A star is won
 
@@ -27,6 +28,15 @@ a circle round a fire (`StarFx`). Then `client/StarWonView` draws the star from 
 crosses it, each world it goes over raises a light in the town's colour, and ships come in the way that won it. In space, or after the first time,
 only the last three seconds play. The payload's `extra` has the star's system, one ship of each side and the bodies; worlds the player's team hasn't
 charted are sent without what they look like. Pictures: `-Pshots=star` from above, and with the city's own set where it was decided.
+
+## An empire is won at its headquarters
+
+`core/moment/HomeBeats` and `client/moment/HomeScene`. Up to 4.5 seconds it is in the leader's hall: over a table for a Partnership, from the leader's
+own place for a Conquest, side by side for a Union. Then the star's own view and ring (`StarWonView`) with no card, and from 7.5 the headquarters from
+outside, where a ring runs over it once more. Every place comes from the plan's spots (`LEADER`, `BERTH`, `GUN` and the `SEAT` box), so it plays at all
+eight, stand-ins too. Who has no floor to stand on in a hall is left out. Where the land that far off isn't loaded the view outside comes closer, and with none
+of it there the star stays. A station looks as it did until the ring has passed (`StationView.hold`, `BannerTurn`); a city's cloth doesn't change yet.
+Its home star passes through `EmpireHails.gain` too, which sends no `STAR` then (`HqFights.winning`). One destroyed under its white flag has no scene.
 
 ## An empire meets you, and has heard
 
@@ -54,7 +64,7 @@ it (`MapBodies.changing`, `BallLook.woken`), and those woken before it, lit behi
   takes either, so a ring over play needs nothing else.
 - `client/moment/VoyageMoment` waits, draws the ring and the card, hides who is really there, fades and gives everything back. Hold Jump skips it.
 - `client/moment/VoyageScene` is what one kind shows: a view, light, things made of blocks, and bodies from `VoyageMoment.body`.
-- **Sounds**: 19, made by `tools/sounds/voyage_moments.py`, as `PrimordiaSounds.VOYAGE_*`.
+- **Sounds**: 22, made by `tools/sounds/voyage_moments.py`, as `PrimordiaSounds.VOYAGE_*`.
 
 **To add a moment**: a kind, last in `VoyageBeats.Kind`, with its times; a method in `VoyageMoments` that sends it; a case in
 `VoyageMomentPayload.takesView` and in `VoyageMoment.card`; and its scene in `VoyageMoment.SCENES`.
