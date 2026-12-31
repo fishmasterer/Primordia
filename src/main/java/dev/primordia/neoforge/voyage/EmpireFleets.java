@@ -10,7 +10,7 @@ import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
 import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.fight.FleetRules;
-import dev.primordia.core.voyage.fight.RankScale;
+import dev.primordia.core.voyage.fight.PlaceStrength;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.core.voyage.fight.SpacingRules;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -391,7 +391,7 @@ public final class EmpireFleets {
         }
         if (g.ships.isEmpty()) g.middle = middle(p, level);
         if (p.position().distanceTo(g.middle.add(0, p.getY() - g.middle.y, 0)) > NEAR) return;
-        int want = RankScale.ownShips(Deeds.rankAround(p)) - g.lost - g.ships.size();
+        int want = PlaceStrength.guards(Voids.strength(level, g.middle, empireId)) - g.lost - g.ships.size();
         want = FleetRules.room(want, about(level, g.middle));
         int all = g.ships.size() + want;
         for (int i = 0; i < want; i++) {

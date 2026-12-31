@@ -8,22 +8,27 @@ import dev.primordia.core.galaxy.DriveRange;
  * somewhere dangerous is a choice. Pure.
  *
  * <p>The steps are the six of {@link DropRules#MAX_STEP}, but only the first four are met. The best ship a captain can build does
- * about three times what a starter does, and ships at the fourth step are four times as tough, so a fight far out with a good
- * ship is as long as one near home with a plain one ({@code ShipFightTests.placeStrength}).
+ * about three times what a starter does, and ships at the fourth step are four times as tough, so a fight in the last ring with a
+ * good ship is as long as one near home with a plain one, and only a big empire's takes longer ({@code ShipFightTests.placeStrength}).
  */
 public final class PlaceStrength {
     private PlaceStrength() {}
 
     /** The Gloam's ships, wherever they are met: what the last trip's "two strong lines are a fair fight" was worked out against. */
     public static final int GLOAM = 2;
-    /** An empire that holds this many stars has grown past what any begins with, and its ships are a step tougher. */
-    public static final int BIG_EMPIRE = 5;
+    /** An empire that holds this many stars has won at least two past the most any begins with, and its ships are a step tougher. */
+    public static final int BIG_EMPIRE = 6;
     /** The toughest ships there are. */
     public static final int MOST = 3;
 
     /** A star's ring by its distance from the home star: 0 as far as a level 2 drive hops, 1 as far as a level 4 one, and 2 beyond. */
     public static int ring(double fromHome) {
         return DriveRange.reaches(2, fromHome) ? 0 : DriveRange.reaches(4, fromHome) ? 1 : 2;
+    }
+
+    /** How many ships of its own circle an empire's planet, where ships are met at this step. */
+    public static int guards(int step) {
+        return step >= 2 ? 3 : 2;
     }
 
     /**

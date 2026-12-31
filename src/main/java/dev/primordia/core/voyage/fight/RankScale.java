@@ -53,11 +53,6 @@ public final class RankScale {
         return range[0] + r.nextInt(range[1] - range[0] + 1);
     }
 
-    /** How many ships of its own circle an empire's planet: two to four. */
-    public static int ownShips(int rank) {
-        return 2 + (rank(rank) - 1) / 4;
-    }
-
     /** The most Corsairs that find a lone pilot, before more pilots bring more: one, and two from rank 3. */
     public static int pack(int rank) {
         return rank(rank) < 3 ? 1 : 2;

@@ -151,7 +151,7 @@ public final class ShipFightTests {
         check("at war or hostile, they come", FleetRules.hostile(Stance.WAR, null) && FleetRules.hostile(Stance.NEUTRAL, band));
         check("nobody else", !FleetRules.hostile(Stance.ALLIED, band) && java.util.Arrays.stream(dev.primordia.core.social.Reputation.Band.values())
                 .filter(b -> b != band).noneMatch(b -> FleetRules.hostile(Stance.NEUTRAL, b)));
-        check("two to four ships circle a planet", RankScale.ownShips(1) == 2 && RankScale.ownShips(5) == 3 && RankScale.ownShips(10) == 4 && RankScale.ownShips(99) == 4);
+        check("two ships circle a planet, and three where ships are tougher", PlaceStrength.guards(0) == 2 && PlaceStrength.guards(1) == 2 && PlaceStrength.guards(2) == 3 && PlaceStrength.guards(PlaceStrength.MOST) == 3);
         check("pilots share eight allied ships, one each at least", FleetRules.friends(1) == 8 && FleetRules.friends(3) == 2 && FleetRules.friends(20) == 1);
         check("a larger empire's ship is stronger", FleetRules.allyStrength(1) < FleetRules.allyStrength(2) && FleetRules.allyStrength(4) == 1.5);
         check("never more than eight about one place", FleetRules.room(3, 6) == 2 && FleetRules.room(3, 8) == 0 && FleetRules.room(3, 20) == 0 && FleetRules.room(3, 0) == 3);
@@ -347,7 +347,7 @@ public final class ShipFightTests {
     static void placeStrength() {
         check("near home ships are at their plainest", PlaceStrength.step(0, 0) == 0 && PlaceStrength.step(20, 0) == 0);
         check("a level 3 drive's stars are a step up, and the far ones two", PlaceStrength.step(34, 0) == 1 && PlaceStrength.step(64, 0) == 1 && PlaceStrength.step(65, 0) == 2 && PlaceStrength.step(9999, 0) == 2);
-        check("no empire begins big enough to be tougher", dev.primordia.core.galaxy.EmpireGen.MAX_START < PlaceStrength.BIG_EMPIRE);
+        check("no empire is one win away from being tougher when it begins", dev.primordia.core.galaxy.EmpireGen.MAX_START + 1 < PlaceStrength.BIG_EMPIRE);
         check("a big empire's are a step more, to the top one", PlaceStrength.step(34, PlaceStrength.BIG_EMPIRE) == 2 && PlaceStrength.step(500, 90) == PlaceStrength.MOST && PlaceStrength.MOST < DropRules.MAX_STEP);
         List<NpcShip> pair = List.of(NpcShips.of(ShipKind.FIGHTER), NpcShips.of(ShipKind.FIGHTER)), three = List.of(NpcShips.of(ShipKind.INTERCEPTOR), NpcShips.of(ShipKind.INTERCEPTOR), NpcShips.of(ShipKind.INTERCEPTOR));
         FightModel.Crew alone = FightModel.Crew.ALONE, crew = new FightModel.Crew(4, 3, true);

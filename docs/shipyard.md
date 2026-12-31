@@ -333,15 +333,15 @@ Every ship that isn't a player's is a real ship (`core/voyage/fight`): its kind'
 shield pool, raised from the start, both growing over six strength steps by Spore's own curve: 1, 1.5, 2.5, 4, 6 and 8 times
 (`data/primordia/space_tuning.json`, `core/voyage/SpaceTuning`). In Spore the step follows the player's level. Here it follows the place (`PlaceStrength`), and it sets the money a ship drops too (design 4.7):
 
-| Where the star is | Raiders, and most empires | An empire of 5 stars or more |
+| Where the star is | Raiders, and most empires | An empire of 6 stars or more |
 | --- | --- | --- |
 | as far from home as a level 2 drive hops (26) | first step, 1 time | second, 1.5 |
 | as far as a level 4 drive hops (64) | second, 1.5 times | third, 2.5 |
 | beyond | third, 2.5 times | fourth, 4 |
 | the Gloam's ships, anywhere | third, 2.5 times | |
 
-A captain's rank only sets how many ships come. The best guns do barely more than a plain Pulse cannon: a ship grows by its pair,
-its turrets and its class, to about three times a starter's fire. So the last two steps are never met, and two fighters far out
+Two of its own ships circle an empire's planet, and three from the third step on. A captain's rank only sets how many ships raid a colony or find them in flight. The best guns do barely more than a plain Pulse cannon: a ship grows by its pair,
+its turrets and its class, to about three times a starter's fire. So the last two steps are never met, and two raiders in the last ring
 take a class C ship with a pair and a crew at four turrets as long as two near home take a starter. Eight times a heavy ship's hull is more than the 1,024 health vanilla allows, so the mod raises that limit to 16,384
 (`Voids.MOST_HULL`). It is raised for every mob, other mods' too; nothing gets more health by it unless something asked for more
 than 1,024. A wild boss three players fight does: it now has its full 1,300 (`BossCoop`). Its pool takes hits first by P4's weapon kinds and refills after 6 quiet seconds while its Shield has a
