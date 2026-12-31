@@ -4,7 +4,9 @@ import dev.primordia.core.civ.Ending;
 import dev.primordia.core.anim.CityPoses;
 import dev.primordia.core.moment.CityBeats;
 import dev.primordia.core.moment.GreetBeats;
+import dev.primordia.core.moment.KilnBeats;
 import dev.primordia.core.moment.StarBeats;
+import dev.primordia.core.moment.WakeBeats;
 import dev.primordia.core.moment.EndingBeats;
 import dev.primordia.core.moment.Cut;
 import dev.primordia.core.anim.GrantPoses;
@@ -59,6 +61,8 @@ public final class MomentTests {
         cities();
         stars();
         greetings();
+        kiln();
+        wakes();
         voyage();
         endings();
         System.out.println(passed + " passed, " + failed + " failed");
@@ -198,6 +202,64 @@ public final class MomentTests {
             for (double t = 0; t <= StarBeats.OVER; t += 0.1) for (var a : people) view &= StarBeats.eye(way, t)[0][2] - a.z() > 2.5;
             check(way + "'s people stand apart, and none in the view's way", stand && view && StarBeats.theirs(way, true).size() < StarBeats.theirs(way, false).size());
         }
+    }
+
+    /** The Kiln is lit: cold until each fire's second, everyone apart and out of the view's way, and the light past every star before the card is read. */
+    private static void kiln() {
+        double end = VoyageBeats.Kind.KILN.length;
+        boolean cold = true, sinks = true, smooth = true;
+        for (int i = 0; i < 8; i++) {
+            cold &= KilnBeats.cold(i, false, 0) && KilnBeats.cold(i, false, KilnBeats.lights(i) - 0.01) && !KilnBeats.cold(i, false, KilnBeats.lights(i)) && KilnBeats.fire(i, false, KilnBeats.FIRES - 0.01) == 0;
+            sinks &= KilnBeats.fire(i, true, 0) == 1 && KilnBeats.fire(i, true, 3) < 0.2 && !KilnBeats.cold(i, true, 0) && KilnBeats.cold(i, true, 3) && KilnBeats.fire(i, true, KilnBeats.lights(i) + 0.4) > 1.3;
+            for (boolean burnt : new boolean[]{false, true}) smooth &= Math.abs(KilnBeats.fire(i, burnt, KilnBeats.ABOVE) - 1) < 1e-9;
+        }
+        check("the Kiln's fires stay cold until each one's second", cold);
+        check("fires that burnt before sink under the hand and leap up again", sinks);
+        check("and all burn as they will for good before the view leaves them", smooth && KilnBeats.lights(7) < KilnBeats.LEANS && KilnBeats.column(KilnBeats.LEANS + 0.5) == 1);
+        var people = new java.util.ArrayList<>(KilnBeats.OURS);
+        people.addAll(KilnBeats.ALLIES);
+        people.add(KilnBeats.HERO);
+        boolean stand = true, view = true, faces = true;
+        for (var a : people) {
+            for (var b : people) stand &= a == b || Math.hypot(a.x() - b.x(), a.z() - b.z()) > 1.8;
+            for (int[] c : KilnBeats.CAPS) stand &= Math.hypot(a.x() - c[0], a.z() - c[2]) > 1.8;
+            stand &= Math.max(Math.abs(a.x()), Math.abs(a.z())) > 1.7;
+            double yaw = Math.toRadians(a.yaw()), away = Math.hypot(a.x(), a.z());
+            faces &= Math.abs(-Math.sin(yaw) * away + a.x()) < 1e-9 && Math.abs(Math.cos(yaw) * away + a.z()) < 1e-9;
+            for (double t = 0; t < KilnBeats.FIRES - 0.3; t += 0.1) view &= KilnBeats.eye(t)[0][2] - a.z() > 3;
+        }
+        check("whoever is at the Kiln stands clear of the others, the pillars and the plinth, and looks at the hearth", stand && faces);
+        check("and none stands in the view's way", view);
+        for (double radius : new double[]{40, 120}) {
+            LightRing ring = KilnBeats.galaxy(radius);
+            boolean right = ring.starts() >= KilnBeats.ABOVE && ring.over(end - 1.4);
+            for (double away = 0; away < ring.far(); away += radius / 50) right &= Math.abs(ring.radius(KilnBeats.reaches(ring, away)) - away) < 1e-6;
+            check("the light comes to each star as it passes, and to all of them", right && ring.far() > radius);
+        }
+        check("few enough ships hang there", KilnBeats.SHIPS.length + KilnBeats.GLOAM.length <= 12);
+    }
+
+    /** The fifth of the Gloam's worlds wakes: the light goes all the way round before the card comes, and nothing in the picture covers anything else. */
+    private static void wakes() {
+        VoyageBeats.Kind kind = VoyageBeats.Kind.WOKEN;
+        boolean on = WakeBeats.front(0) == 0 && Math.abs(WakeBeats.front(WakeBeats.ROUND) - Math.PI) < 1e-9;
+        for (double t = 0; t < kind.length; t += 0.05) on &= WakeBeats.front(t + 0.05) >= WakeBeats.front(t) && (WakeBeats.edge(t) < 0.02 || WakeBeats.front(t) > 0);
+        check("the light runs round the planet once the beam has struck, all the way before the card", on && WakeBeats.along(WakeBeats.STRUCK) == 1 && WakeBeats.ROUND < kind.card);
+        check("its own light is up in time, whole or short", WakeBeats.own(true, kind.card) == 1 && WakeBeats.own(false, kind.from(false)) == 0 && WakeBeats.own(false, kind.length - 1) == 1);
+        double[][] flat = new double[WakeBeats.ROW.length + 1][];
+        flat[0] = new double[]{WakeBeats.RIGHT / WakeBeats.OFF, WakeBeats.UP / WakeBeats.OFF, 1 / WakeBeats.OFF};
+        for (int i = 0; i < WakeBeats.ROW.length; i++) {
+            double[] r = WakeBeats.ROW[i];
+            double far = WakeBeats.OFF + r[2];
+            flat[i + 1] = new double[]{r[0] / far, r[1] / far, r[3] / far};
+        }
+        boolean apart = WakeBeats.ROW.length == dev.primordia.core.voyage.Kindling.WAKE - 1, shown = true;
+        for (double[] a : flat) {
+            shown &= Math.abs(a[0]) + a[2] < 0.55 && a[1] + a[2] < 0.37; // of the lens, 1.2 times the window's height, less the bar over it
+            for (double[] b : flat) apart &= a == b || Math.hypot(a[0] - b[0], a[1] - b[1]) > a[2] + b[2] + 0.01;
+        }
+        check("every world is in the picture, each clear of the others", apart && shown);
+        check("the beam strikes the side that is seen", WakeBeats.STRIKES[2] < -0.5);
     }
 
     /** An empire's ships come to look: where the table of moments puts them, apart, and never on top of the pilot. */

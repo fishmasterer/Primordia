@@ -168,6 +168,8 @@ public final class DevShots {
     static final boolean VALLEY = "valley".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=below}: finds, giants and bosses of the sea and the caves, in an ordinary world ({@link BelowShots}). */
     static final boolean BELOW = "below".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=space}: a town's first steps in space, from the pad to its first sale ({@link FirstSpaceShots}); also a part of the release ones. */
+    static final boolean SPACE = "space".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=touch}: a phone's fingers in the world and on the screens, over the phone's own line ({@link TouchShots}). */
     static final boolean TOUCH = "touch".equals(System.getProperty("primordia.shots"));
     /** Whether the game was started for any of them. Not a list of the names: every new one would have to change the same line. */
@@ -252,7 +254,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || SCREENS || GLIDE || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE || BELOW || GATE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || SCREENS || GLIDE || ROOMS || FLY || RELEASE || TRY || AIR || VALLEY || TRIBE || BELOW || GATE || SPACE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -321,6 +323,10 @@ public final class DevShots {
         }
         if (NEW) {
             NewShots.tick(mc, tick);
+            return;
+        }
+        if (SPACE) {
+            if (FirstSpaceShots.run(mc)) mc.stop();
             return;
         }
         if (BELOW) {
@@ -461,6 +467,7 @@ public final class DevShots {
                 case 15 -> { if (ShapeShots.run(mc, tick)) releaseNext(mc); }
                 case 16 -> { if (JournalShots.run(mc, tick)) releaseNext(mc); }
                 case 14 -> { if (PoolShots.run(mc, tick)) releaseNext(mc); }
+                case 18 -> { if (FirstSpaceShots.run(mc)) releaseNext(mc); }
                 case 11 -> {
                     if (!ReleaseShots.shooting(mc, c, tick)) break;
                     if (System.getenv("SHOT_NEW") != null) mc.stop(); // SHOT_NEW=1: what is new, and nothing else
@@ -939,7 +946,7 @@ public final class DevShots {
 
     private static int releasePart;
     /** The release scene's parts in the order they run: the Tide Pool, the Journal, the vehicles, ranged parts, the working rooms, the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = {14, 16, 12, 17, 11, 10, 7, 0, 1, 2, 3, 4, 5, 6, 13, 9, 15, 8};
+    private static final int[] RELEASE_ORDER = {14, 16, 12, 17, 11, 10, 7, 0, 1, 18, 2, 3, 4, 5, 6, 13, 9, 15, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {

@@ -931,4 +931,53 @@ public final class SpaceJobGameTests {
             forget(r);
         }
     }
+
+    /** The world side of the pictures of the first steps in space: somebody buys a spice, the ship gets there with a load, and its sale moves the goal on. */
+    @GameTest(template = "floor", batch = "space_pictures", timeoutTicks = 60000, skyAccess = true)
+    public static void thePicturesOfSpaceFindTheirBuyer(GameTestHelper helper) {
+        ShipToolsGameTests.Rig r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        MinecraftServer server = r.p.server;
+        ServerLevel deep = dev.primordia.neoforge.voyage.space.Deep.level(server);
+        List<net.minecraft.world.level.ChunkPos> held = new java.util.ArrayList<>();
+        BlockPos[] at = {null};
+        Runnable end = () -> {
+            held.forEach(c -> deep.setChunkForced(c.x, c.z, false));
+            SpaceGoals.forTestsForget(server, r.town.id());
+            forget(r);
+        };
+        java.util.function.Function<Runnable, Runnable> step = part -> () -> {
+            try {
+                part.run();
+            } catch (RuntimeException e) {
+                end.run();
+                throw e;
+            }
+        };
+        FirstSpaceScene.Buyer[] b = {null};
+        String[] before = {""};
+        step.apply(() -> {
+            FirstSpaceScene.board(r.p);
+            helper.assertTrue(FirstSpaceScene.aboard(r.p) && !FirstSpaceScene.sold(r.p), "Aboard, with nothing sold yet");
+            before[0] = FirstSpaceScene.goal(r.p);
+            b[0] = FirstSpaceScene.buyer(r.p).orElse(null);
+            helper.assertTrue(b[0] != null, "Somebody near buys a spice");
+            // Where the ship comes out is loaded first: a mock player doesn't hold chunks the way a real one does, and nobody is seated in one that isn't there.
+            var to = b[0].star();
+            var from = dev.primordia.neoforge.voyage.space.Warps.here(r.p);
+            double[] out = dev.primordia.neoforge.voyage.space.Deep.layout(server, to).arrival(from.x() - to.x(), from.y() - to.y());
+            at[0] = BlockPos.containing(out[0], 0, out[2]);
+            net.minecraft.world.level.ChunkPos.rangeClosed(new net.minecraft.world.level.ChunkPos(at[0]), 1).filter(c -> !deep.getForcedChunks().contains(c.toLong())).forEach(held::add);
+            held.forEach(c -> deep.setChunkForced(c.x, c.z, true));
+        }).run();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(deep.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(at[0])) && deep.isPositionEntityTicking(at[0]), "Waiting for the place to load"))
+                .thenExecute(step.apply(() -> FirstSpaceScene.carry(r.p, b[0])))
+                .thenWaitUntil(() -> helper.assertTrue(FirstSpaceScene.at(r.p, b[0]), "Waiting to be seated at the star"))
+                .thenExecute(step.apply(() -> {
+                    helper.assertTrue(Empires.act(r.p, b[0].place(), "sell", b[0].spice().id, true), "Sold as the screen's button sells it");
+                    helper.assertTrue(FirstSpaceScene.sold(r.p) && !FirstSpaceScene.goal(r.p).equals(before[0]), "And the goal moves on from " + before[0] + ": " + FirstSpaceScene.goal(r.p));
+                }))
+                .thenExecute(end)
+                .thenSucceed();
+    }
 }

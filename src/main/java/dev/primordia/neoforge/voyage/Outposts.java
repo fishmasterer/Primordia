@@ -880,6 +880,10 @@ public final class Outposts {
         return CargoLinks.link(server, o, to);
     }
 
+    public static Optional<ColonyRules.Refusal> forTestsRefusal(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        return refusal(p, level, pos);
+    }
+
     public static void forTestsUse(ServerPlayer p, ServerLevel level, BlockPos pos) {
         use(p, level, pos);
     }

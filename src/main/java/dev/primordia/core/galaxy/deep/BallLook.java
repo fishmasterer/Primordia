@@ -39,6 +39,14 @@ public record BallLook(List<Integer> grounds, int sea, double seaShare, boolean 
         this(grounds, sea, seaShare, molten, cloud, clouds, ice, craters, air, null, List.of());
     }
 
+    /** The planet as a scene shows it come to life: green over what its ground was, open water, a little cloud, and air. Its lands keep their places. */
+    public BallLook woken() {
+        List<Integer> green = new java.util.ArrayList<>();
+        int[] over = {0x6FA548, 0x47803A, 0xB9B56E, 0x7F9A5A};
+        for (int i = 0; i < Math.max(2, grounds.size()); i++) green.add(Grain.mix(grounds.get(i % grounds.size()), over[i], 0.82));
+        return new BallLook(green, 0x2F63BE, Math.max(0.35, seaShare), false, 0.24, WHITE, Math.max(ice, 0.12), false, 0x9CC8FF);
+    }
+
     /** The same planet with its real ground on it. */
     public BallLook on(BallMap map) {
         return new BallLook(grounds, sea, map == null ? seaShare : map.seaShare(), molten, cloud, clouds, ice, craters, air, map, cities);
