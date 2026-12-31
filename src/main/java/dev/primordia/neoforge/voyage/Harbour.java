@@ -74,7 +74,9 @@ public final class Harbour {
     /** Lines on the board, and ships one may offer to fly with, at most. */
     private static final int LINES = 8, FLY = 4;
 
-    private static final String SEE = "harbour_see", FLY_WITH = "harbour_fly:", FIND = "harbour_find:", BACK = "harbour_back", BYE = "harbour_bye" + CityTalkPayload.CLOSES;
+    /** The button on a leader's talk that asks what ships are out. */
+    public static final String SEE = "harbour_see";
+    private static final String FLY_WITH = "harbour_fly:", FIND = "harbour_find:", BACK = "harbour_back", BYE = "harbour_bye" + CityTalkPayload.CLOSES;
 
     /** A ship at its place. */
     private record Moored(String empire, int captain, int star, CorsairEntity ship) {}

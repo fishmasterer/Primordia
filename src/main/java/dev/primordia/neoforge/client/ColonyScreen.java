@@ -310,6 +310,12 @@ public class ColonyScreen extends Screen implements Busy {
         turn(CARGO);
     }
 
+    /** Where the link's name is, as shares of the window: what the worlds it joins are good for shows there ({@link LastLooks}). */
+    double[] devLink() {
+        Tidepool.Rect f = frame();
+        return new double[]{f.cx() / (double) width, (f.y() + LINK_Y + Tidepool.BUTTON_H / 2.0) / height};
+    }
+
     /** Turns to the sanctuary's tab, for {@link DevShots}. */
     void showSanctuary() {
         turn(SANCTUARY);

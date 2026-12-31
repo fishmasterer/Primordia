@@ -2834,7 +2834,7 @@ public final class DevShots {
     }
 
     /** Puts the mouse at a spot of the window, as shares of its width and height, without a real one. */
-    private static void point(Minecraft mc, double x, double y) {
+    static void point(Minecraft mc, double x, double y) {
         net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.client.MouseHandler.class, mc.mouseHandler, x * mc.getWindow().getScreenWidth(), "xpos");
         net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.client.MouseHandler.class, mc.mouseHandler, y * mc.getWindow().getScreenHeight(), "ypos");
     }
