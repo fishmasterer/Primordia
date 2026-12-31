@@ -86,7 +86,7 @@ public class HulkScreen extends Screen {
             y = line(g, msg.buyer().isEmpty() ? Tidepool.tr("voyage.hulk.sell_scrap", money) : Tidepool.tr("voyage.hulk.sell_line", money, msg.buyer()), x, y, w, true) + 3;
         }
         y = line(g, Tidepool.tr(msg.claim() ? "voyage.hulk.claim_line" : "voyage.hulk.claim_full"), x, y, w, msg.claim());
-        line(g, msg.teaches().isEmpty() ? Tidepool.tr("voyage.hulk.strip_none")
+        line(g, msg.teaches().isEmpty() ? Tidepool.tr(msg.price() > 0 ? "voyage.hulk.strip_known" : "voyage.hulk.strip_none")
                 : Tidepool.tr("voyage.hulk.strip_line", Modules.get(msg.teaches()).map(ModuleVariant::name).orElse(msg.teaches())), x, y + 3, w, true);
     }
 

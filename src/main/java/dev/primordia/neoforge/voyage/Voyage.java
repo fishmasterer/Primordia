@@ -260,7 +260,7 @@ public final class Voyage {
     }
 
     private static void payloads(net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("3");
+        var r = e.registrar("4");
         Doorways.payloads(r);
         r.playToClient(VoyagePayloads.Chart.TYPE, VoyagePayloads.Chart.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ShipClient.openChart(msg)));

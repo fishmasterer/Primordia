@@ -75,6 +75,8 @@ public final class Boarding {
         int seconds = BoardRules.MOST_SECONDS;
         /** Its captain has yielded: nothing takes the ship from them any more. */
         boolean won;
+        /** Who was inside at that moment: what the ship gives is theirs. */
+        final Set<UUID> sharers = new LinkedHashSet<>();
         /** They were told that a minute is left. */
         boolean warned;
         int endedAt = -1;
@@ -749,7 +751,7 @@ public final class Boarding {
                     || !anyone && b.emptySince >= 0 && now - b.emptySince >= BoardRules.emptySeconds(b.collarShip != null) * 20) end(server, b, true);
         }
         collars(server);
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) Prizes.meets(p);
+        if (Voids.boarding()) for (ServerPlayer p : server.getPlayerList().getPlayers()) Prizes.meets(p);
         sendStraysOut(server);
         holding.get().values().removeIf(h -> server.overworld().getGameTime() - h.last() > 200);
     }
@@ -775,11 +777,13 @@ public final class Boarding {
 
     /** The ship is theirs: it lies there for whoever led them, or one who was with them, to claim or strip. */
     private static void taken(MinecraftServer server, Party b, Voids.CorsairEntity prize) {
+        Set<UUID> party = !b.sharers.isEmpty() ? b.sharers : b.falls.isEmpty() ? Set.of(b.leader) : b.falls.keySet(); // it can yield to poison with nobody aboard
         ServerPlayer to = server.getPlayerList().getPlayer(b.leader);
-        for (UUID id : b.falls.keySet()) if (to == null) to = server.getPlayerList().getPlayer(id);
-        UUID leads = to == null ? b.leader : to.getUUID(); // with nobody online it waits for who led them
-        Prizes.Prize taken = Prizes.taken((ServerLevel) prize.level(), prize, leads, b.falls.keySet());
-        Hulks.leave((ServerLevel) prize.level(), prize.position(), prize.getYRot(), prize.design(), leads).ifPresent(h -> h.prize = taken);
+        for (UUID id : party) if (to == null) to = server.getPlayerList().getPlayer(id);
+        UUID leads = to == null ? b.leader : to.getUUID();
+        Prizes.Prize taken = Prizes.taken((ServerLevel) prize.level(), prize, leads, party);
+        if (to == null) Prizes.scrapped(server, taken, leads); // nobody is there to choose, and a hulk doesn't wait
+        else Hulks.leave((ServerLevel) prize.level(), prize.position(), prize.getYRot(), prize.design(), leads).ifPresent(h -> h.prize = taken);
         prize.discard();
     }
 

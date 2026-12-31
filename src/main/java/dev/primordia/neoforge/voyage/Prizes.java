@@ -13,6 +13,7 @@ import dev.primordia.core.voyage.fight.PrizeRules;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.core.voyage.ship.Makers;
 import dev.primordia.core.voyage.ship.ModuleVariant;
+import dev.primordia.core.voyage.ship.Modules;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.Yards;
@@ -40,9 +41,9 @@ import java.util.UUID;
 
 /**
  * What taking a ship by boarding gives (boarding design 6 and 7, {@link PrizeRules}). Its strongbox is split evenly
- * between everyone who went aboard, its whole cargo is theirs, and it counts as a ship beaten. The ship itself lies there
+ * between everyone who was aboard when its captain yielded, its whole cargo is theirs, and it counts as a ship beaten. The ship itself lies there
  * as a hulk ({@link Hulks}) to sell, keep or strip. The money for one sold is split the same way, online or not. Nothing
- * here is saved: what a town sold lately is forgotten when the server stops.
+ * here is saved but the two marks for being told once: what a town sold lately is forgotten when the server stops.
  */
 public final class Prizes {
     private Prizes() {}
@@ -57,7 +58,7 @@ public final class Prizes {
      *
      * @param owner whose it was: an empire's id, or "" for Corsairs
      * @param hull  the share of its hull it had left
-     * @param party everyone who went aboard, whoever led them first
+     * @param party everyone who was aboard when its captain yielded
      */
     record Prize(String owner, ShipClass size, double hull, List<UUID> party) {}
 
@@ -91,11 +92,10 @@ public final class Prizes {
     /** The captain has yielded: everything but the ship itself is given out. */
     static Prize taken(ServerLevel level, Voids.CorsairEntity ship, UUID leader, Collection<UUID> aboard) {
         MinecraftServer server = level.getServer();
-        List<UUID> party = new ArrayList<>(List.of(leader));
-        for (UUID id : aboard) if (!party.contains(id)) party.add(id);
+        List<UUID> party = List.copyOf(aboard);
         boolean gloam = ship.design().name().equals(Yards.GLOAM_RAIDER);
         String owner = !ship.empire().isEmpty() ? ship.empire() : gloam ? Empires.core().map(Map.Entry::getKey).orElse("") : "";
-        Prize prize = new Prize(owner, ship.kind().shipClass, ship.getHealth() / Math.max(1, ship.getMaxHealth()), List.copyOf(party));
+        Prize prize = new Prize(owner, ship.kind().shipClass, ship.getHealth() / Math.max(1, ship.getMaxHealth()), party);
 
         int box = DropRules.strongbox(ship.step(), Voids.random(level));
         share(server, party, box, STRONGBOX, "voyage.prize.strongbox");
@@ -123,7 +123,7 @@ public final class Prizes {
             d.addDrive(p.getUUID(), FIRST);
             Notify.chat(p, Notify.Tone.NEWS, "voyage.prize.first");
         }
-        if (ship.kind() == ShipKind.MERCHANT) EmpireFleets.merchantLost(ship);
+        if (ship.duty == Voids.CorsairEntity.Duty.TRADE && !ship.corsair()) EmpireFleets.merchantLost(ship);
         heard(server, level, ship, party);
         return prize;
     }
@@ -180,15 +180,13 @@ public final class Prizes {
         return best;
     }
 
-    /** Sells one: its price is split between everyone who went aboard. */
+    /** Sells one: its price is split between its party. */
     static void sell(ServerPlayer p, ServerLevel level, net.minecraft.world.phys.Vec3 at, Prize prize, String name) {
         Offer o = offer(p, level, at, prize);
         UUID town = town(p.server, p.getUUID());
         String who = town == null ? p.getUUID().toString() : town.toString();
         long today = WorldClock.day(p.server);
-        List<Long> days = sold.get().computeIfAbsent(who, k -> new ArrayList<>());
-        days.removeIf(d -> today - d >= PrizeRules.GLUT_DAYS);
-        days.add(today);
+        days(who, today).add(today);
         if (!o.empire.isEmpty()) bought.get().put(who + "|" + o.empire, today);
         for (UUID id : prize.party) if (p.server.getPlayerList().getPlayer(id) instanceof ServerPlayer q)
             Notify.chat(q, Notify.Tone.NEWS, o.empire.isEmpty() ? "voyage.prize.scrapped" : "voyage.prize.sold", name, Money.text(o.price), buyer(o));
@@ -199,14 +197,36 @@ public final class Prizes {
         return Empires.get(o.empire).map(Empire::name).orElse("");
     }
 
-    /** Strips one: everyone of its party who is online and can't build it yet learns the same module. */
-    static void taught(MinecraftServer server, Prize prize, UUID but, ModuleVariant v) {
-        for (UUID id : prize.party) {
-            ServerPlayer q = id.equals(but) ? null : server.getPlayerList().getPlayer(id);
-            if (q == null || Voyage.found(q).contains(v.unlock())) continue;
-            Voyage.Data.get(server).addDrive(id, v.unlock());
+    /** With nobody of the party online it goes to scrappers at once. */
+    static void scrapped(MinecraftServer server, Prize prize, UUID leader) {
+        UUID town = town(server, leader);
+        List<Long> days = days(town == null ? leader.toString() : town.toString(), WorldClock.day(server));
+        int price = PrizeRules.scrap(prize.size, prize.hull, days.size());
+        days.add(WorldClock.day(server));
+        share(server, prize.party, price, SOLD, "voyage.prize.share");
+    }
+
+    /** The days a seller sold prizes on lately, to add to. */
+    private static List<Long> days(String who, long today) {
+        List<Long> days = sold.get().computeIfAbsent(who, k -> new ArrayList<>());
+        days.removeIf(d -> today - d >= PrizeRules.GLUT_DAYS);
+        return days;
+    }
+
+    /** Strips one: whoever strips it, and everyone of its party who is online, learns one module of it that they can't build yet. Whether anyone did. */
+    static boolean taught(ServerPlayer by, Prize prize, ShipLayout design) {
+        Set<UUID> ids = new java.util.LinkedHashSet<>(prize.party);
+        ids.add(by.getUUID());
+        boolean any = false;
+        for (UUID id : ids) {
+            ServerPlayer q = by.server.getPlayerList().getPlayer(id);
+            ModuleVariant v = q == null ? null : teaches(design, Voyage.found(q)).flatMap(Modules::get).orElse(null);
+            if (v == null) continue;
+            Voyage.Data.get(by.server).addDrive(id, v.unlock());
             Notify.chat(q, Notify.Tone.NEWS, "voyage.hulk.stripped", v.name());
+            any = true;
         }
+        return any;
     }
 
     /** Which module stripping it teaches: of a Gloam ship one of the Gloam's own first, since no yard sells those. */

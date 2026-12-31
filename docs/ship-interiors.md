@@ -613,7 +613,7 @@ party near the ship stands against the captain ("Outmatched", "Even", "Strong", 
 | Marksman | 0, 1, 2 | aims for three quarters of a second and shoots from up to 16 blocks; gives way a room when closed with |
 | Engineer | 1, 1, 1 | has the engines back in 60, 90 or 120 seconds of work, and then the ship gets away; runs from a boarder within 5 blocks, shutting up to 2 doorways behind it |
 | Honour guard | 0, 0, 2 | by the captain |
-| Captain | 1, 1, 1 | a champion (`ChampionRules.Kind.CAPTAIN`) at the helm. Only someone within 7 blocks of it can start the fight; after that it reaches 13, as every champion's ring does. At half health it calls the crew, and those who can walk there run to the helm and hold it. Class C's has two phases, as a city's chief |
+| Captain | 1, 1, 1 | a champion (`ChampionRules.Kind.CAPTAIN`) at the helm. Only someone within 7 blocks of it can start the fight; after that it reaches 13, as every champion's ring does. At half health a class A or B captain calls the crew, and those who can walk there run to the helm and hold it. Class C's has two phases, as a city's chief |
 
 - **Nobody dies.** One of the crew with no health left sits down, can't be hurt and does nothing more. The captain yields at
   a quarter of its health. That wins the ship: three seconds on the boarders are out, and it lies there as a hulk to claim or
@@ -628,7 +628,7 @@ party near the ship stands against the captain ("Outmatched", "Even", "Strong", 
   if there is a ladder between them. Fire and poison hurt the crew for 10 seconds after a boarder's own blow, and not otherwise.
 - **Going out and in again.** The crew keep their health and places. With nobody aboard for 15 seconds the captain is whole again.
 - **How long.** At most 10, 15 or 20 minutes by class, with a warning a minute before. From the moment the captain kneels nothing
-  takes the ship away again, and if nobody is online it waits as a hulk for whoever led the boarding.
+  takes the ship away again. If none of them is online by then, it goes to scrappers at once and the money is theirs.
 - **Steam.** Once, as a player comes to the engines, a line of up to 4 blocks along one side of that room glows red for 2 seconds,
   and then a pipe bursts along it (5 damage).
 - **Close quarters** (`CloseRules`, `docs/pack-tactics.md`) hold only in these rooms, not aboard an adventure's wreck.
@@ -639,17 +639,17 @@ party near the ship stands against the captain ("Outmatched", "Even", "Strong", 
 
 #### What it gives
 
-`PrizeRules` (pure) has the numbers, `Prizes` gives them out. Nothing of it is saved.
+`PrizeRules` (pure) has the numbers, `Prizes` gives them out. It saves nothing but two marks a player, so that the first ship is explained once (`board:met`, `board:first`).
 
 - **At once**: the strongbox (`DropRules.strongbox`, three times what the same ship drops when it is shot down), split between everyone who
-  went aboard, online or not; its whole cargo in cases, stolen goods for the team they were stolen from first. A pirate's ship counts as one beaten,
+  was aboard when the captain yielded, online or not; its whole cargo in cases, stolen goods for the team they were stolen from first. A pirate's ship counts as one beaten,
   and twice for an empire's job that wants pirates beaten at that star.
-- **The ship** lies there as a hulk for 5 minutes, for whoever led the boarding or their team: sell, claim or strip (`docs/shipyard.md`, hulks).
+- **The ship** lies there as a hulk for 5 minutes, for whoever led the boarding and those who were aboard at the end, not the rest of their team. It isn't saved, so it is lost to a party that flies off. Sell, claim or strip (`docs/shipyard.md`, hulks).
 - **Selling.** The best offer of the yard that holds that star and those of the town's allies. A quarter of a new ship's price, half of that for the wreck and
   half by the hull it had left; an empire at war with the owner pays a quarter more. Never the owner's yard, its ally's, the Gloam's or one at war with the seller, and one
   a day at each. Scrappers give half. Every prize a town sold in the last 7 days takes a fifth off the next, down to 40%. Split as the strongbox is. A
   server that stops forgets what was sold.
-- **Stripping** teaches everyone who went aboard and is online. A Gloam ship teaches one of the Gloam's own modules first, which no yard sells.
+- **Stripping** teaches each of them who is online one module they can't build yet. A Gloam ship teaches one of the Gloam's own modules first, which no yard sells.
 - **What empires make of it.** An empire's ship taken outside a war is remembered (`ship_taken`), and its allies feel `ally_ship_downed`. At war a flagship counts as a war
   party beaten. Whoever holds a star likes a pirate taken there (`corsair_taken`).
 - `./gradlew boardTests` keeps two prizes a day between half of what flown spice pays and all of it, in the second beat and the last.

@@ -375,6 +375,7 @@ public final class PrizeCrew {
         if (h.job != Job.CAPTAIN) return;
         knelt = ticks;
         party.won = true;
+        for (ServerPlayer p : Boarding.aboard(server, party)) party.sharers.add(p.getUUID());
         for (Hand o : hands) yields(o);
         for (ServerPlayer p : Boarding.aboard(server, party)) Notify.chat(p, Notify.Tone.NEWS, "voyage.crew.captain_yields", h.body == null ? "" : h.body.getDisplayName());
     }

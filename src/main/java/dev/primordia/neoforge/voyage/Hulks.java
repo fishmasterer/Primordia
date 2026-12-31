@@ -133,14 +133,17 @@ public final class Hulks {
             Notify.chat(p, Notify.Tone.NEWS, "voyage.hulk.claimed", h.design().name());
             level.playSound(null, h.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1, 0.7f);
         } else {
-            Optional<ModuleVariant> v = Prizes.teaches(h.design(), Voyage.found(p)).flatMap(dev.primordia.core.voyage.ship.Modules::get);
-            if (h.prize != null) v.ifPresent(m -> Prizes.taught(p.server, h.prize, p.getUUID(), m));
-            if (v.isPresent()) {
-                Voyage.Data.get(p.server).addDrive(p.getUUID(), v.get().unlock());
-                Notify.chat(p, Notify.Tone.NEWS, "voyage.hulk.stripped", v.get().name());
+            if (h.prize != null) {
+                if (!Prizes.taught(p, h.prize, h.design())) Notify.chat(p, Notify.Tone.NOTE, "voyage.prize.stripped_none"); // its cargo is theirs already
             } else {
-                VoidRules.corsairLoot(Voids.random(level)).forEach((item, n) -> p.getInventory().placeItemBackInInventory(Voids.stack(item, n)));
-                Notify.chat(p, Notify.Tone.NOTE, "voyage.hulk.scrap");
+                Optional<ModuleVariant> v = Prizes.teaches(h.design(), Voyage.found(p)).flatMap(dev.primordia.core.voyage.ship.Modules::get);
+                if (v.isPresent()) {
+                    Voyage.Data.get(p.server).addDrive(p.getUUID(), v.get().unlock());
+                    Notify.chat(p, Notify.Tone.NEWS, "voyage.hulk.stripped", v.get().name());
+                } else {
+                    VoidRules.corsairLoot(Voids.random(level)).forEach((item, n) -> p.getInventory().placeItemBackInInventory(Voids.stack(item, n)));
+                    Notify.chat(p, Notify.Tone.NOTE, "voyage.hulk.scrap");
+                }
             }
             dev.primordia.neoforge.progress.SpaceParts.teach(p);
             level.sendParticles(ParticleTypes.EXPLOSION, h.getX(), h.getY() + 0.5, h.getZ(), 3, 0.8, 0.4, 0.8, 0);
@@ -167,6 +170,7 @@ public final class Hulks {
         }
 
         boolean isFor(ServerPlayer p) {
+            if (prize != null) return p.getUUID().equals(by) || prize.party().contains(p.getUUID()); // whoever took it, not their whole team
             return by != null && Hangars.together(p.server, by, p.getUUID());
         }
 
