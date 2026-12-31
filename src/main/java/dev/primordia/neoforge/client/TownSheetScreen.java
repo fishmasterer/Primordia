@@ -741,6 +741,7 @@ public final class TownSheetScreen extends PlaceScreen {
         rightIn = 0;
         if (own()) {
             if (loop().contains("Raid")) left(FinePress.word(Tidepool.fit(font, loop().getString("Raid"), (int) (w - 2 * EDGE - 110)), () -> TownTabs.go(HallDoors.WAR_MAP)).colour(BAD));
+            if (loop().contains("Rival")) left(FinePress.word(Tidepool.fit(font, Tidepool.tr("loop.rival." + loop().getString("RivalBar"), loop().getString("Rival"), loop().getString("RivalAt")), (int) (w - 2 * EDGE - 110)), () -> TownTabs.go(HallDoors.ATLAS)).colour(BAD));
             if (hall().offers() > 0) left(FinePress.word(Tidepool.tr("town.offers", hall().offers()), () -> TownTabs.go(HallDoors.OFFERS)));
             for (Need n : todo()) {
                 String fit = Tidepool.fit(font, n.says(), (int) (w - 2 * EDGE - 110));
