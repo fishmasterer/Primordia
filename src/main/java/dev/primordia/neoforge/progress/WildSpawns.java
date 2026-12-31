@@ -292,6 +292,6 @@ public final class WildSpawns {
             ResourceLocation tag = ResourceLocation.tryParse(r.where());
             if (tag != null && biome.is(TagKey.<Biome>create(Registries.BIOME, tag))) out.add(def);
         }
-        return out;
+        return WildDesigns.settled(out);
     }
 }

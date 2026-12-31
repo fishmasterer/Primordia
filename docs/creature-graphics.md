@@ -150,6 +150,11 @@ planet, and the horns, brow ridges, back ridge, cowl, frill, crest, back sail, t
 - **Eyes of wild species** are of their kind of animal (`WildDesigns.eyed`): owl and hawk eyes on birds, frog eyes on amphibians. A new eye goes into
   `EYES` and `LATE_EYES` there, so that no biome's animals change with it.
 - **Iris colours** are an animal's ambers, browns, greens and greys. The eyes that are mostly iris (a bone `hues`) have fuller ones too: blue, jade, violet, red.
+- **Starter faces**: the Basic mouth is drawn anew for each of the 24 home bodies (`fine_faces.py`, art `mouth_basic_home_<body>`), a beak on a bird, jaws on an
+  ant. It stays one part with one set of stats; `core/look/HomeFace` picks the drawing, and any other mouth takes the face's place.
+- **Mouths grown from faces** (`fine_jaws.py`): Long bill, Duck bill, Horned beak, River jaws, Stag jaws, Wide gape and Tube snout, for any body. Wild species
+  don't wear them (`WildDesigns.settled`), so those of a world that is being played stay as they are.
+- **Eating**: a mouth with a clip `eat` in its `anim.json` eats in its own way. The clip's bone `head` turns the whole head: x up, y to the right, z a tilt.
 - **Hides and shells** (`fine_hides.py`) are drawn in rows, bones `row0`, `row1` ... from the head back. `CreatureLook.drape` lays each row on the back at its
   own place, as wide as the body is there, so a hide bends with the body and breathes with it (`HideMotion`). It stays between the root of the tail and the shoulders
   (`HIDE_FROM`, `HIDE_TO`) wherever it is put, and is drawn in on a short trunk, so the neck is bare. Sky picked them on 31 Dec 2026. A shell that sits on

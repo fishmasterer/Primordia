@@ -482,7 +482,7 @@ public final class CreatureLook {
 
     /** @param sea whether it wears the face of a small swimmer ({@link SeaFace}) */
     public static CreatureLook build(Genome g, PartLookup parts, CreatureRig rig, ArtLookup landArt, TroopBody troop, boolean sea) {
-        ArtLookup art = sea ? SeaFace.art(landArt) : landArt;
+        ArtLookup art = sea ? SeaFace.art(landArt) : HomeFace.art(landArt, g);
         double len = g.spineLength();
         // The body build: a deeper torso is taller and narrower for the same girth; the head scales on its own.
         BodyBuild form = g.build();
@@ -1014,6 +1014,11 @@ public final class CreatureLook {
         }
         double graze = life.npc() && grazer && !face.downed() ? Quirks.graze(seed, t) * still * (1 - busy) * (1 - acting) : 0;
         double eatDip = Math.max(life.eat(), graze);
+        // How this mouth eats, if it has a way of its own: a beak pecks, a cat tugs. Its clip moves the head too.
+        int eater = mouthShown(genome, parts, arts::containsKey);
+        PartAnim.Clip eatClip = eater < 0 || eatDip <= 0 ? null : arts.get(genome.parts().get(eater).partId()).anim().clip("eat");
+        Map<String, Vec3> eating = eatClip == null ? Map.of() : eatClip.sample(t);
+        Vec3 eatHead = eating.getOrDefault(HomeFace.HEAD, Vec3.ZERO).scale(eatDip * Math.PI / 180);
         // Work: a peck or chop in time with the body's dip.
         double chop = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 1.1 * t)), 2) * life.work();
         // From here on the neck and what rides it are placed along the posed neck; the body behind it is untouched.
@@ -1022,7 +1027,7 @@ public final class CreatureLook {
         double hurtToss = life.hurt() * Math.sin(Math.PI * Math.min(1, life.hurt() * 1.2));
         double cheer = life.celebrate() * (0.25 + 0.12 * Math.sin(2 * Math.PI * 1.8 * t));
         double pitch = clamp(face.lookPitch(), -0.5, 0.5) * (1 - eatDip) * (1 - life.rest()) + 0.35 * sniff + (face.downed() ? 0.3 : 0)
-                + 0.7 * eatDip + 0.5 * chop - 0.55 * hurtToss - cheer + 0.4 * life.rest()
+                + 0.7 * eatDip - eatHead.x() + 0.5 * chop - 0.55 * hurtToss - cheer + 0.4 * life.rest()
                 // Idle acts: a yawn tips the head back, a stretch and a look-around lift it, a scratch leans it in.
                 - 0.6 * yawn - 0.25 * stretch - 0.15 * lookAround - 0.1 * sit + 0.15 * scratch
                 // Asleep the head nods a little with each slow breath.
@@ -1046,11 +1051,11 @@ public final class CreatureLook {
                 // Looking around: one way, then the other; a scratch turns the head toward the itch.
                 + 0.8 * Math.sin(2 * Math.PI * life.actT()) * lookAround + 0.45 * sleepSide * scratch
                 + 0.3 * life.stunned() * Math.sin(2 * Math.PI * 1.2 * t) // dazed: the head wobbles
-                + fight.get(FightPose.Ch.YAW);
+                + eatHead.y() + fight.get(FightPose.Ch.YAW);
         Vec3 hz = BodyMesher.rotate(fwd, Vec3.UP, yaw); // positive turns toward +x, the right
         Vec3 hRight = hz.upAcross().cross(hz).normalize(); // world up x forward, even when the neck points straight up
         hz = BodyMesher.rotate(hz, hRight, pitch).normalize(); // positive pitch looks down
-        double tipped = fight.get(FightPose.Ch.ROLL);
+        double tipped = fight.get(FightPose.Ch.ROLL) + eatHead.z();
         if (tipped != 0) hRight = BodyMesher.rotate(hRight, hz, tipped).normalize();
         Vec3 hy = hz.cross(hRight).normalize();
         double breathe = (0.5 + 0.5 * life.rest()) * PX * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * (t - 0.2));
@@ -1169,7 +1174,7 @@ public final class CreatureLook {
                 Map<String, Vec3> bp = new HashMap<>();
                 PartAnim.Clip biteClip = art.anim().clip("bite"), idleClip = art.anim().clip("idle");
                 double jaw = (face.downed() ? 0.25 : 0) + 0.06 * sniff
-                        + 0.25 * eatDip * (0.5 - 0.5 * Math.cos(2 * Math.PI * 2.5 * t)) + 0.3 * cheer
+                        + (eatClip != null ? 0 : 0.25 * eatDip * (0.5 - 0.5 * Math.cos(2 * Math.PI * 2.5 * t))) + 0.3 * cheer
                         // Jaws open as it rears back to bite; a spent body pants with its mouth open.
                         + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK)
                         + 0.2 * life.spent() * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2.5 * t))
@@ -1187,10 +1192,11 @@ public final class CreatureLook {
                 } else if (def.diet() == Diet.HERBIVORE && attack <= 0) {
                     jaw += 0.12 * Quirks.chew(seed, t) * (1 - moving);
                 }
+                add(bp, eating, eatDip);
                 add(bp, Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 1);
                 // On a sculpted head the mouth is sized to the skull, whatever size the species gave it, until a player sizes it.
                 Vec3 mouthBy = stretch(p.shape(), def.slot(), false).scale(mouthAt != null ? 0.85 * kit.headSize() * (p.inHand() ? LocomotionLook.size(p.scale()) : 1) : LocomotionLook.size(p.scale()));
-                if (kit != null) mouthBy = mul(mouthBy, muzzle(kit.art().partId()));
+                if (kit != null && !HomeFace.is(art)) mouthBy = mul(mouthBy, muzzle(kit.art().partId()));
                 Frame mouthIn = turned(socket, p.shape());
                 pose(out, art, mouthIn, bp, 0, 0, b -> joined.keySet().stream().noneMatch(id -> b.name().startsWith(joint(id))), mouthBy);
                 for (String id : joined.keySet()) {

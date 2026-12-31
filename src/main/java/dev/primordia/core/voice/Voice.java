@@ -135,16 +135,23 @@ public final class Voice {
 
     public static final List<Timbre> TIMBRES = List.of(CRITTER, BIRD, HUNTER, BRUTE, TUSKER, GRAZER, DRIFTER, CHITTER, MANDIBLER, PIPER);
 
-    private static final Map<String, Timbre> MOUTHS = Map.of(
-            "primordia:mouth_basic", CRITTER,
-            "primordia:mouth_beak", BIRD,
-            "primordia:mouth_fangs", HUNTER,
-            "primordia:mouth_crusher", BRUTE,
-            "primordia:mouth_tusks", TUSKER,
-            "primordia:mouth_grazer", GRAZER,
-            "primordia:mouth_filter", DRIFTER,
-            "primordia:mouth_mandibles", MANDIBLER,
-            "primordia:mouth_proboscis", PIPER);
+    private static final Map<String, Timbre> MOUTHS = Map.ofEntries(
+            Map.entry("primordia:mouth_basic", CRITTER),
+            Map.entry("primordia:mouth_beak", BIRD),
+            Map.entry("primordia:mouth_fangs", HUNTER),
+            Map.entry("primordia:mouth_crusher", BRUTE),
+            Map.entry("primordia:mouth_tusks", TUSKER),
+            Map.entry("primordia:mouth_grazer", GRAZER),
+            Map.entry("primordia:mouth_filter", DRIFTER),
+            Map.entry("primordia:mouth_mandibles", MANDIBLER),
+            Map.entry("primordia:mouth_proboscis", PIPER),
+            Map.entry("primordia:mouth_long_bill", BIRD),
+            Map.entry("primordia:mouth_duck_bill", BIRD),
+            Map.entry("primordia:mouth_horn_beak", BRUTE),
+            Map.entry("primordia:mouth_river_jaws", BRUTE),
+            Map.entry("primordia:mouth_stag_jaws", MANDIBLER),
+            Map.entry("primordia:mouth_gape", DRIFTER),
+            Map.entry("primordia:mouth_tube", PIPER));
 
     /** The timbre a mouth part gives. Mouths from add-ons sound like the basic mouth. */
     public static Timbre timbre(String mouthId) {
