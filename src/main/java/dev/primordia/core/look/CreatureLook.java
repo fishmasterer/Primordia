@@ -2024,12 +2024,18 @@ public final class CreatureLook {
         z = z.sub(y.scale(z.dot(y))).normalize();
         Vec3 x = z.cross(y).normalize();
         if (x.dot(radial) < 0) x = x.scale(-1);
+        double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT);
+        if (haft != 0) {
+            x = Grasp.thumbUp(x, j.foreDir(), radial, haft);
+            z = Grasp.thumbUp(z, j.foreDir(), radial, haft);
+        }
         // The hand bone's pivot lands on the wrist.
         Vec3 hp = hand.pivot();
         Vec3 o = j.wrist().sub(x.scale(hp.x() * PX)).sub(y.scale(hp.y() * PX)).add(z.scale(hp.z() * PX));
         Map<String, Vec3> pose = new HashMap<>();
         PartAnim.Clip grip = art.anim().clip("grip");
-        if (grip != null) add(pose, grip.sampleFraction(j.angles().grip()), 1);
+        if (grip != null) add(pose, grip.sampleFraction(j.angles().grip()), 1 - Math.abs(haft));
+        if (haft != 0) add(pose, Grasp.fist(this, art).bends(), Math.abs(haft));
         posePart(out, art, new Frame(o, x, y, z), pose, b -> art.geo().under(b, "hand"));
     }
 

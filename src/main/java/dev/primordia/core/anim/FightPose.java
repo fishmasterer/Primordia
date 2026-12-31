@@ -57,7 +57,11 @@ public record FightPose(double[] of, int key) {
         /** Its legs drawn in against its body, as those of something dead: 0 to 1. */
         FOLD,
         /** The head held level however the body under it is tipped, so that it looks where its owner does: 0 to 1. */
-        LEVEL
+        LEVEL,
+        /** The fingers of its right and its left hand closed round what is in them: 0 to 1. */
+        GRIP, GRIP_LEFT,
+        /** How far that is a handle: the hand is turned thumb up and its fingers go round it. 0 to 1; below 0 the palm stays down, as for a bucket's. */
+        HAFT, HAFT_LEFT
     }
 
     private static final int N = Ch.values().length;
@@ -74,7 +78,7 @@ public record FightPose(double[] of, int key) {
         return of[c.ordinal()];
     }
 
-    FightPose with(Ch c, double to) {
+    public FightPose with(Ch c, double to) {
         double[] out = of.clone();
         out[c.ordinal()] = to;
         return new FightPose(out, key);

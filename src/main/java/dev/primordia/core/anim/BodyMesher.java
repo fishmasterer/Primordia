@@ -314,6 +314,9 @@ public final class BodyMesher {
     /** Arm swing: radians forward and back at full walking speed, and the idle sway when standing. */
     static final double WALK_SWING = 0.55, IDLE_SWAY = 0.1;
 
+    /** How far fingers shut on what is in them: not to a fist, which would be through it. */
+    static final double HELD = 0.8;
+
     /** The jointed angles of one arm at a moment: shoulder pitch (forward is positive), elbow bend, and grip (0 open, 1 closed). */
     public record ArmAngles(double shoulder, double elbow, double grip) {}
 
@@ -336,6 +339,9 @@ public final class BodyMesher {
             elbow -= 0.4 * reachOut;
             grip = attack < 0.5 ? grip * (1 - attack * 2) : Math.min(1, (attack - 0.5) * 3); // open, then snap shut
         }
+        // Round something it holds the fingers stay shut, whatever the arm does.
+        double held = m == null ? 0 : m.life().fight(side == 0 ? FightPose.Ch.GRIP : FightPose.Ch.GRIP_LEFT);
+        if (held > 0) grip += (HELD - grip) * Math.min(1, held);
         return new ArmAngles(shoulder, Math.max(0, elbow), Math.max(0, Math.min(1, grip)));
     }
 

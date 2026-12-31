@@ -70,7 +70,11 @@ public final class MeshLod {
     }
 
     /** A pose and the boxes built from it. */
-    public record Posed(CreatureRig.Pose pose, List<OrientedBox> boxes, int bodyBoxes) {
+    public record Posed(CreatureRig.Pose pose, List<OrientedBox> boxes, int bodyBoxes, dev.primordia.core.look.Grasp grasp) {
+        /** {@code grasp} = where its hands and jaws are; null when unknown. */
+        public Posed with(dev.primordia.core.look.Grasp g) { return new Posed(pose, boxes, bodyBoxes, g); }
+        public Posed(CreatureRig.Pose pose, List<OrientedBox> boxes, int bodyBoxes) { this(pose, boxes, bodyBoxes, null); }
+
         /** {@code bodyBoxes} = how many boxes at the start are the body kit (for armour); -1 when unknown. */
         public Posed(CreatureRig.Pose pose, List<OrientedBox> boxes) { this(pose, boxes, -1); }
     }
@@ -108,7 +112,7 @@ public final class MeshLod {
 
         private Posed small(CreatureRig.Motion m) {
             Posed b = build.apply(m);
-            return new Posed(b.pose(), List.copyOf(withoutSmall(b.boxes())));
+            return new Posed(b.pose(), List.copyOf(withoutSmall(b.boxes()))).with(b.grasp());
         }
 
         /** How many poses have been built so far (for tests and the debug overlay). */
