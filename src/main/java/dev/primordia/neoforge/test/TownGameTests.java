@@ -221,6 +221,7 @@ public final class TownGameTests {
         helper.assertTrue(founded.isPresent(), "Founded");
         Town town = founded.get();
         helper.assertTrue(Stages.current(p).equals(Stage.CIVILIZATION), "Now in the civilization stage: " + Stages.current(p));
+        helper.assertTrue(dev.primordia.neoforge.civ.FoundingScene.forTestsWatches(p) && !p.hurt(p.damageSources().cactus(), 1), "The founder sees it happen, and nothing hurts them meanwhile");
         helper.assertTrue(p.getInventory().contains(dev.primordia.neoforge.civ.rival.Atlas.stack()), "An Atlas comes with the Hall");
         helper.assertTrue(town.id().equals(tribe.id()) && town.name().equals("Oakmere"), "The town is the tribe's settlement, renamed");
         helper.assertTrue(TribeSavedData.get(p.server).get(tribe.id()).isPresent() && dev.primordia.neoforge.tribe.Tribes.leadsTribe(p),

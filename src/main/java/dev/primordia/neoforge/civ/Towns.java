@@ -73,6 +73,7 @@ public final class Towns {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Towns::onStageCompleted);
         Roles.register();
+        FoundingScene.register();
         dev.primordia.neoforge.vanilla.TownTies.register();
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && (readyToFound(p) || ledBy(p).isPresent())) unlockRecipe(p);
@@ -440,11 +441,6 @@ public final class Towns {
         Stages.enter(p, Stage.CIVILIZATION);
         unlockRecipe(p);
 
-        for (TribeMember m : tribe.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c) c.celebrate();
-        level.playSound(null, pos, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 1.5f, 1.0f);
-        p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
-        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(townName).withStyle(ChatFormatting.GOLD)));
-        p.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("civ.towns.welcome_civilization_stage")));
         Notify.event(p, "town", "civ.towns.founded_members_are_now", townName, carry.citizens());
         // The first-hour step 1 (research 9.3): a Town Chest comes with the Hall.
         net.minecraft.world.item.ItemStack chest = new net.minecraft.world.item.ItemStack(Primordia.TOWN_CHEST_ITEM.get());
@@ -456,6 +452,7 @@ public final class Towns {
         net.minecraft.world.item.ItemStack atlas = dev.primordia.neoforge.civ.rival.Atlas.stack();
         if (!p.getInventory().add(atlas)) p.drop(atlas, false);
         dev.primordia.neoforge.civ.war.Garrisons.founded(p.server, town);
+        FoundingScene.begin(p, town, tribe, level); // before the card, which waits for it to end
         CivLessons.founded(p); // what came along, on one card; each new thing is shown where it is, in its turn
         dev.primordia.neoforge.tribe.TribeRivalry.carryOver(p.server, town);
         TeamTowns.joined(p.server, p.getUUID()); // teammates' towns are allied from the start
