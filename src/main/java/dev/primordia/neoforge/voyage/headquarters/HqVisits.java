@@ -202,6 +202,11 @@ public final class HqVisits {
         return HqPeople.keeps(h, e).or(() -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(e));
     }
 
+    /** Whose envoy somebody at a headquarters is. */
+    public static Optional<String> speaksFor(Here h, net.minecraft.world.entity.Entity e) {
+        return HqPeople.speaksFor(h, e).or(() -> dev.primordia.neoforge.voyage.people.CityVisits.speaksFor(e));
+    }
+
     /** Whether somebody guards a headquarters, a station's or a city's. */
     public static boolean guard(net.minecraft.world.entity.Entity e) {
         return HqPeople.guard(e) || dev.primordia.neoforge.voyage.people.CityVisits.guard(e);
@@ -239,6 +244,12 @@ public final class HqVisits {
     public static net.minecraft.world.entity.Entity forTestsShown(ServerPlayer p, HqPlan.Use use) {
         HqPeople.second(p.server);
         return here(p).map(h -> HqPeople.shown(p.serverLevel(), h, use)).orElse(null);
+    }
+
+    /** Everybody shown at the spots of a use in the station a player is at. */
+    public static List<net.minecraft.world.entity.Entity> forTestsAll(ServerPlayer p, HqPlan.Use use) {
+        HqPeople.second(p.server);
+        return here(p).map(h -> HqPeople.all(p.serverLevel(), h, use)).orElse(List.of());
     }
 
     public static boolean forTestsReceivedNow(MinecraftServer server, UUID town, String empire) {

@@ -299,6 +299,13 @@ public final class HeadquartersGameTests {
                         helper.assertTrue(d.contact(town.id(), other).isEmpty() && who.apply(room).isEmpty(), "Strangers, and an empty room");
                         p.interactOn(who.apply(door).get(0), net.minecraft.world.InteractionHand.MAIN_HAND);
                         helper.assertTrue(d.contact(town.id(), other).isPresent(), "Met at their door");
+                        dev.primordia.neoforge.money.Money.earn(p, 50_000, dev.primordia.core.money.MoneyRules.DEBUG);
+                        int liked = dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), other).meter(), full = dev.primordia.neoforge.money.Money.balance(p);
+                        dev.primordia.neoforge.voyage.EnvoysRow.forTestsGift(p, who.apply(door).get(0));
+                        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) < full && dev.primordia.neoforge.voyage.Empires.relation(server, town.id(), other).meter() >= liked, "Who takes a gift for their empire");
+                        folk(helper, p, plan[0]);
+                        p.teleportTo(host.x, host.y, host.z);
+                        HqVisits.forTestsShown(p, HqPlan.Use.ENVOY);
                         dev.primordia.neoforge.money.Money.earn(p, 5_000, dev.primordia.core.money.MoneyRules.DEBUG);
                         dev.primordia.neoforge.voyage.EnvoysRow.forTestsPress(p, who.apply(host).get(0));
                         helper.assertTrue(dev.primordia.neoforge.voyage.Embassies.forTestsOpen(server, town.id(), empire), "An ally's embassy is open");
@@ -370,6 +377,44 @@ public final class HeadquartersGameTests {
                     helper.assertTrue(leader.isRemoved(), "Nobody is left when nobody is there");
                     for (int x = round.x0() >> 4; x <= round.x1() >> 4; x++) for (int z = round.z0() >> 4; z <= round.z1() >> 4; z++) deep.setChunkForced(x, z, false);
                 }).thenSucceed();
+    }
+
+    /** The people of a station have names and jobs: two keep shops that sell what they show, one sells the way to a star, and all have something to say. */
+    private static void folk(GameTestHelper helper, ServerPlayer p, HqPlan plan) {
+        MinecraftServer server = p.server;
+        var jobs = new java.util.EnumMap<dev.primordia.core.voyage.headquarters.HqFolk.Job, Integer>(dev.primordia.core.voyage.headquarters.HqFolk.Job.class);
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (int i = 0; i < plan.spots().size(); i++) {
+            HqPlan.Spot s = plan.spots().get(i);
+            if (s.use() != HqPlan.Use.PERSON) continue;
+            HqVisits.Here h = HqVisits.here(p).orElseThrow();
+            Vec3 at = new Vec3(h.at().getX() + s.x(), h.at().getY() + s.y(), h.at().getZ() + s.z());
+            p.teleportTo(at.x, at.y, at.z);
+            var e = (dev.primordia.neoforge.entity.CreatureEntity) HqVisits.forTestsAll(p, HqPlan.Use.PERSON).stream().min(java.util.Comparator.comparingDouble(x -> x.distanceToSqr(at))).orElseThrow();
+            var job = dev.primordia.neoforge.voyage.headquarters.HqTownsfolk.forTestsJob(p, e);
+            jobs.merge(job, 1, Integer::sum);
+            helper.assertTrue(e.getCustomName() != null && names.add(e.getCustomName().getString()), "Everyone has a name of their own: " + e.getCustomName());
+            List<String> offers = dev.primordia.neoforge.voyage.headquarters.HqTownsfolk.forTestsOffers(p, e);
+            if (job == dev.primordia.core.voyage.headquarters.HqFolk.Job.SELLER) {
+                helper.assertTrue(e.dress() != 0 && offers.size() >= 6, "Who keeps a shop looks it");
+                for (String id : offers) {
+                    p.getInventory().clearContent();
+                    int had = dev.primordia.neoforge.money.Money.balance(p);
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(p, e.getId(), id);
+                    helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) < had && (id.indexOf('#') < 0 || !p.getInventory().isEmpty()), "Bought: " + id); // spice goes into the hold
+                }
+            } else if (job == dev.primordia.core.voyage.headquarters.HqFolk.Job.PILOT && !offers.isEmpty()) {
+                dev.primordia.neoforge.civ.rival.CityTalk.act(p, e.getId(), offers.get(0));
+                helper.assertTrue(!dev.primordia.neoforge.voyage.headquarters.HqTownsfolk.forTestsOffers(p, e).contains(offers.get(0)), "The way to a star, sold once");
+            }
+        }
+        helper.assertTrue(jobs.getOrDefault(dev.primordia.core.voyage.headquarters.HqFolk.Job.SELLER, 0) == 2 && jobs.getOrDefault(dev.primordia.core.voyage.headquarters.HqFolk.Job.PILOT, 0) == 1, "Two shops and a pilot: " + jobs);
+        for (HqKind k : HqKind.values()) for (var shop : dev.primordia.core.voyage.headquarters.HqShops.of(k)) for (var w : shop.wares()) {
+            var s = dev.primordia.neoforge.voyage.headquarters.HqTownsfolk.stack(server, w);
+            helper.assertTrue(!s.isEmpty() && s.getCount() >= 1, "There is such a thing: " + w);
+        }
+        for (int n = 0; n < 40; n++) helper.assertTrue(!dev.primordia.neoforge.voyage.headquarters.HqTownsfolk.forTestsNews(p, n).getString().contains("primordia.msg"), "News in words");
+        p.getInventory().clearContent();
     }
 
     /** Whoever won it there is told of one scene, the whole of it, and not of a star's as well. */
@@ -610,6 +655,17 @@ public final class HeadquartersGameTests {
         try {
             p.teleportTo(level, hall.x, hall.y, hall.z + 1, 0, 0);
             PlanetPeoples.forTestsTick(server); // its people come as one comes near
+            var chief = Capitals.forTestsShown(level, city(server, level)).stream().filter(dev.primordia.neoforge.voyage.people.CityVisits::leads).findFirst().orElseThrow();
+            helper.assertTrue(dev.primordia.core.look.Dress.unpack(chief.dress(), 0).job() == dev.primordia.core.look.Dress.Job.REGENT, "A capital's leader is dressed as one too");
+            HqPlan.Spot stall = java.util.stream.IntStream.range(0, plan.spots().size()).filter(i -> dev.primordia.core.voyage.headquarters.HqFolk.at(plan, i).filter(x -> x.job() == dev.primordia.core.voyage.headquarters.HqFolk.Job.SELLER).isPresent()).mapToObj(i -> plan.spots().get(i)).findFirst().orElseThrow();
+            Vec3 shop = in.apply(stall);
+            p.teleportTo(level, shop.x, shop.y, shop.z, 0, 0);
+            PlanetPeoples.forTestsTick(server);
+            var seller = Capitals.forTestsShown(level, city(server, level)).stream().min(java.util.Comparator.comparingDouble(x -> x.distanceToSqr(shop))).orElseThrow();
+            helper.assertTrue(dev.primordia.neoforge.voyage.headquarters.HqTownsfolk.forTestsJob(p, seller) == dev.primordia.core.voyage.headquarters.HqFolk.Job.SELLER
+                    && dev.primordia.neoforge.voyage.headquarters.HqTownsfolk.forTestsOffers(p, seller).size() == 6, "And its shops are open");
+            p.teleportTo(level, hall.x, hall.y, hall.z + 1, 0, 0);
+            PlanetPeoples.forTestsTick(server);
             bombs.run();
             helper.assertTrue(HqFights.forTestsFight(empire) == null, "It gives up last, after the towns");
             int cities = PlanetPeoples.of(server, planet).flatMap(PlanetPeople::cities).orElseThrow().cities().size();

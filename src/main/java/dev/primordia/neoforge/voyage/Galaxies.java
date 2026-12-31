@@ -82,7 +82,7 @@ public final class Galaxies {
     }
 
     /** Whose map a player uses: their town's, or their own while they have none. */
-    static UUID team(ServerPlayer p) {
+    public static UUID team(ServerPlayer p) {
         return Voyage.town(p).map(dev.primordia.core.civ.Town::id).orElse(p.getUUID());
     }
 
@@ -540,7 +540,7 @@ public final class Galaxies {
         }
 
         /** Charts a star for a team. Whether it is new to them. */
-        boolean chart(UUID team, int star) {
+        public boolean chart(UUID team, int star) {
             boolean added = charted.computeIfAbsent(team, k -> new TreeSet<>()).add(star);
             if (added) setDirty();
             return added;
