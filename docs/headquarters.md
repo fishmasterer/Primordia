@@ -77,7 +77,7 @@ which ships wait, is for the server to say.
 ## A station in the world
 
 `neoforge/voyage/headquarters/Stations`. The first time anyone is at an empire's home star, the first place in `HqSites`
-where nobody has a block, a claim or a ship is taken and saved (`primordia_headquarters`), so an old world gets its stations
+where nobody is, or has a block, a claim or a ship, is taken and saved (`primordia_headquarters`), so an old world gets its stations
 without touching a build. The blocks are laid a chunk at a time near players, and each chunk of the Deep remembers the
 version it has (chunk attachment `station_chunk`). The room a station keeps (`HqPlan.STATION`) is held: nobody builds or
 breaks there. In its boxes of air one breathes and has weight. The strip along the top of the screen shows where it is.
@@ -85,6 +85,14 @@ breaks there. In its boxes of air one breathes and has weight. The strip along t
 **Berths** (`HqBerths`): a pilot whose collar is within 24 blocks of a free berth is told so once, and the key that docks with
 ships docks there, by `Docking.dockAt`. The hatch then leads onto the Dock and back. At war the Dock is shut to them. Without a
 collar one flies up and walks in by an open berth.
+The ship is drawn in until its whole hull is clear of the station, half a block off for a collar on its outermost side, and the sleeve
+from the collar to the doorway is as long as what is left (`ShipEntity.sleeve`). A hull that reaches out more than 16 blocks past its
+collar is told that it doesn't fit. On its way in a ship can't be let go. One key set for both docking and boosting docks where there is
+something to dock with, and boosts elsewhere (`Docking.pressOrBoost`).
+
+**Over the edge** (`Stations.overboard`): someone on foot who leaves a station's air with no gear for space and no ship within 5 blocks
+is set down in the nearest berth after 3 seconds, or in their ship if the Dock is shut to them. Their companions are fetched at once.
+Station people are spoken to, never befriended (`Belongs`).
 
 ## A city in the world
 

@@ -213,6 +213,11 @@ public final class HqVisits {
         return Stations.port(level, ship).or(() -> Capitals.port(level, ship));
     }
 
+    /** Whether somebody belongs to a station. A city's people are their city's anyway. */
+    public static boolean staff(net.minecraft.world.entity.Entity e) {
+        return HqPeople.is(e);
+    }
+
     /** Whether an empire has a headquarters at its home star that can be walked into, or will have when somebody comes. */
     public static boolean has(MinecraftServer server, int star, String empire) {
         return Stations.comes(server, star, empire) || Capitals.comes(server, star, empire);

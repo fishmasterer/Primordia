@@ -126,6 +126,7 @@ final class HomeShots {
         });
         // It is laid a chunk at a time near whoever is there: from above its middle all of it comes.
         await(name + " laid", LAID, () -> {
+            if (t % 20 == 0 && kind.form == HqKind.Form.STATION) server(mc, p -> middle[0] = over(p, middle[0]));
             if (t % 20 == 0) server(mc, p -> ready = middle[0] != null && HqVisits.here(p).isPresent() && laid(p, HqVisits.here(p).get()));
             return ready;
         });
@@ -173,7 +174,8 @@ final class HomeShots {
         p.onUpdateAbilities();
         if (kind.form == HqKind.Form.STATION) {
             BlockPos at = Stations.forTestsSites(server, star).getFirst();
-            p.teleportTo(Deep.level(server), at.getX() + 0.5, at.getY() + 60, at.getZ() + 0.5, 0, 60);
+            // Above the room: a place with somebody in it is never taken.
+            p.teleportTo(Deep.level(server), at.getX() + 0.5, at.getY() + 110, at.getZ() + 0.5, 0, 60);
             return at;
         }
         ServerLevel level = dev.primordia.neoforge.voyage.Landings.open(p, star.address(), EmpireLand.raisedPlanet(star)).level();
@@ -185,6 +187,15 @@ final class HomeShots {
         int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, city.x(), city.z());
         p.teleportTo(level, city.x() + 0.5, y + 60, city.z() + 0.5, 0, 60);
         return new BlockPos(city.x(), y, city.z());
+    }
+
+    /** Takes a player into the room of a star's station once it has its place, and says where its middle is. */
+    private static BlockPos over(ServerPlayer p, BlockPos middle) {
+        if (middle == null || HqVisits.here(p).isPresent()) return middle;
+        BlockPos at = Stations.of(p.server, dev.primordia.core.galaxy.SystemLayout.starAt(p.getBlockX(), p.getBlockZ())).map(Stations.Station::at).orElse(null);
+        if (at == null) return middle;
+        p.teleportTo(Deep.level(p.server), at.getX() + 0.5, at.getY() + 80, at.getZ() + 0.5, 0, 60);
+        return at;
     }
 
     /** Whether its floor is there where the leader stands, and where ships come in. */

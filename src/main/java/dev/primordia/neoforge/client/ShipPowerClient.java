@@ -117,7 +117,7 @@ public final class ShipPowerClient {
         while (DOCK.consumeClick()) dock = true;
         if (now == null) return;
         if (inside) PacketDistributor.sendToServer(new VoyagePayloads.GoInside());
-        if (dock) PacketDistributor.sendToServer(new VoyagePayloads.AskDock());
+        if (dock) PacketDistributor.sendToServer(new VoyagePayloads.AskDock(false));
         if (mark && (at == 0 || at == dev.primordia.core.voyage.BeltRules.GUNNER)) PacketDistributor.sendToServer(new VoyagePayloads.Mark());
         if (hail) PacketDistributor.sendToServer(new ShipHails.Ask());
         if (move) PacketDistributor.sendToServer(new VoyagePayloads.NextSeat());

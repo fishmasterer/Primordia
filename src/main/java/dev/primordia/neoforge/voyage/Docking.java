@@ -11,6 +11,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.space.Deep;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -94,7 +95,11 @@ public final class Docking {
         Optional<String> refusal(ServerPlayer p);
     }
 
-    private record Moored(UUID ship, int plot, Berth berth) {}
+    /** @param gap how long the sleeve between its collar and the doorway is */
+    private record Moored(UUID ship, int plot, Berth berth, double gap) {}
+
+    /** Where each docked ship was last seen: one whose chunk isn't loaded lies there still. */
+    private static final ServerScoped<Map<UUID, GlobalPos>> lies = ServerScoped.of(HashMap::new); // memory-only: goes with the links
 
     /** Ships at berths, by the berth's name. */
     private static final ServerScoped<Map<String, Moored>> moored = ServerScoped.of(HashMap::new); // memory-only: as links are
@@ -121,11 +126,23 @@ public final class Docking {
         pull(ship, DockRules.meet(mine, other.placed(pose(to)), DockRules.gap(ship.design(), mine, to.design(), other)), false);
     }
 
+    /** Whether no block is in the way of a ship that lies like this. Only the hull itself counts: a berth's wall may be right before a collar in the side of a long ship. */
+    private static boolean fits(ShipEntity ship, DockRules.Pose at) {
+        for (double[] b : DockRules.hull(ship.design(), at))
+            if (ship.level().getBlockCollisions(ship, new AABB(b[0], b[1], b[2], b[3], b[4], b[5])).iterator().hasNext()) return false;
+        return true;
+    }
+
+    /** How long the sleeve from a berth's doorway to a ship's collar has to be for its hull to be clear of the station, or empty if none is long enough. */
+    private static java.util.OptionalDouble sleeve(ShipEntity ship, Berth berth) {
+        DockRules.Port by = port(ship).orElse(null), to = DockRules.Port.of(berth.doorway());
+        if (by != null) for (double g = DockRules.LEAST; g <= DockRules.MOST; g += DockRules.STEP) if (fits(ship, DockRules.meet(by, to, g))) return java.util.OptionalDouble.of(g);
+        return java.util.OptionalDouble.empty();
+    }
+
     private static void pull(ShipEntity ship, DockRules.Pose to, boolean follows) {
+        if (!fits(ship, to)) return;
         DockRules.Pose from = pose(ship);
-        // Only blocks are in the way, and only of the hull itself: a berth's wall may be right before a collar in the side of a long ship.
-        for (double[] b : DockRules.hull(ship.design(), to))
-            if (ship.level().getBlockCollisions(ship, new AABB(b[0], b[1], b[2], b[3], b[4], b[5])).iterator().hasNext()) return;
         pulls.get().put(ship.getUUID(), new Pull(from, to, ship.getServer().getTickCount(), DockRules.ticks(from, to), follows));
     }
 
@@ -154,10 +171,12 @@ public final class Docking {
         for (var e : List.copyOf(pulls.get().entrySet())) {
             Pull p = e.getValue();
             ShipEntity ship = Jumps.find(server, e.getKey()).orElse(null);
-            if (ship == null || ship.docked() == 0) {
+            if (moored(e.getKey()) == null && of(e.getKey()).isEmpty() && (ship == null || ship.docked() == 0)) {
                 pulls.get().remove(e.getKey());
                 continue;
             }
+            if (ship == null) continue; // not loaded just now: it is put in its place when it is
+
             double done = (server.getTickCount() - p.start()) / (double) p.ticks();
             DockRules.Pose at = p.from().towards(p.to(), done);
             ship.setPos(at.x(), at.y(), at.z());
@@ -166,13 +185,36 @@ public final class Docking {
             ship.setDeltaMovement(Vec3.ZERO);
             if (done < 1) continue;
             pulls.get().remove(e.getKey());
+            lies(ship);
             if (p.follows()) continue;
+            if (moored(e.getKey()) instanceof Moored m) ship.setSleeve((float) m.gap());
             sound(ship, true);
             for (var r : ship.getPassengers()) if (r instanceof ServerPlayer sp) Notify.bar(sp, Notify.Tone.NEWS, "voyage.dock.joined");
         }
     }
 
     // ---- the key ----------------------------------------------------------------------------------------------
+
+    /**
+     * A pilot pressed one key that both docks and boosts: it docks, undocks or answers where there is something to do that with,
+     * and boosts anywhere else. A ship on its way in goes on.
+     */
+    public static void pressOrBoost(ServerPlayer p) {
+        ShipEntity ship = Jumps.piloting(p).orElse(null);
+        if (ship == null) return;
+        Asked ask = asked.get().get(ship.getUUID());
+        boolean docks = Boarding.collared(ship) || ship.docked() != 0 || ask != null && ask.until() >= p.server.getTickCount()
+                || notReady(ship).isEmpty() && (dev.primordia.neoforge.voyage.headquarters.HqBerths.inReach(p, ship) || nearest(p, ship).isPresent());
+        if (docks) press(p);
+        else ship.boost(p);
+    }
+
+    /** The nearest ship in reach of this one's collar. */
+    private static Optional<ShipEntity> nearest(ServerPlayer p, ShipEntity ship) {
+        return p.serverLevel().getEntitiesOfClass(ShipEntity.class, ship.getBoundingBox().inflate(RANGE + 32),
+                        s -> s != ship && s.getClass() == ShipEntity.class && s.isAlive() && s.owner() != null && gap(ship, s) <= RANGE)
+                .stream().min(Comparator.comparingDouble(s -> gap(ship, s)));
+    }
 
     /** A pilot pressed the key: undock, agree to being asked, or ask the nearest ship. */
     public static void press(ServerPlayer p) {
@@ -188,7 +230,7 @@ public final class Docking {
         }
         Moored at = moored(ship.getUUID());
         if (at != null) {
-            unmoor(p.server, at);
+            if (!pulling(ship.getUUID())) unmoor(p.server, at); // let go half way in, it would lie there with its hatch shut
             return;
         }
         Optional<Link> link = of(ship.getUUID());
@@ -209,9 +251,7 @@ public final class Docking {
             return;
         }
         if (dev.primordia.neoforge.voyage.headquarters.HqBerths.dock(p, ship)) return; // a station's berth is in reach
-        Optional<ShipEntity> near = p.serverLevel().getEntitiesOfClass(ShipEntity.class, ship.getBoundingBox().inflate(RANGE + 32),
-                        s -> s != ship && s.getClass() == ShipEntity.class && s.isAlive() && s.owner() != null && gap(ship, s) <= RANGE)
-                .stream().min(Comparator.comparingDouble(s -> gap(ship, s)));
+        Optional<ShipEntity> near = nearest(p, ship);
         if (near.isEmpty()) {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.dock.nobody");
             return;
@@ -276,6 +316,8 @@ public final class Docking {
         other.setDocked(mine.getId());
         mine.setDeltaMovement(Vec3.ZERO);
         other.setDeltaMovement(Vec3.ZERO);
+        lies(mine);
+        lies(other);
         // The one that asked comes to the one that agreed; one with nobody at its helm stays where it is.
         if (other.getControllingPassenger() instanceof ServerPlayer) pull(other, mine);
         else pull(mine, other);
@@ -322,6 +364,26 @@ public final class Docking {
         }
     }
 
+    private static void lies(ShipEntity ship) {
+        lies.get().put(ship.getUUID(), GlobalPos.of(ship.level().dimension(), ship.blockPosition()));
+    }
+
+    /** Someone is about to leave the outside of a ship for its rooms: a docked one stays loaded without them. */
+    static void stays(ShipEntity ship) {
+        if (ship.docked() == 0 || !(ship.level() instanceof ServerLevel level)) return;
+        lies(ship);
+        Jumps.hold(level, ship.blockPosition());
+    }
+
+    /** Whether a docked ship that can't be found is only not loaded. It is fetched back while anyone is inside. */
+    private static boolean unloaded(MinecraftServer server, UUID ship, boolean wanted) {
+        GlobalPos at = lies.get().get(ship);
+        ServerLevel level = at == null ? null : server.getLevel(at.dimension());
+        if (level == null) return false;
+        if (wanted) Jumps.hold(level, at.pos());
+        return !level.isPositionEntityTicking(at.pos()) || !level.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(at.pos()));
+    }
+
     /** Once a second: ships that can't be docked any more come apart, and both stay loaded while anyone is inside either. */
     private static void second(MinecraftServer server) {
         int now = server.getTickCount();
@@ -334,6 +396,8 @@ public final class Docking {
         }
         for (Link l : List.copyOf(links.get())) {
             ShipEntity a = Jumps.find(server, l.a()).orElse(null), b = Jumps.find(server, l.b()).orElse(null);
+            boolean inside = Interiors.anyone(server, l.plotA()) || Interiors.anyone(server, l.plotB());
+            if ((a == null || b == null) && (a != null || unloaded(server, l.a(), inside)) && (b != null || unloaded(server, l.b(), inside))) continue;
             if (a == null || b == null || gap(a, b) > RANGE + 1 || a.work() != null || b.work() != null) {
                 undock(server, l, 0);
                 continue;
@@ -341,17 +405,23 @@ public final class Docking {
             // A body that was unloaded and came back has a new id, and no mark of its own.
             a.setDocked(b.getId());
             b.setDocked(a.getId());
-            if (Interiors.anyone(server, l.plotA()) || Interiors.anyone(server, l.plotB()))
-                for (ShipEntity s : List.of(a, b)) Jumps.hold((ServerLevel) s.level(), BlockPos.containing(s.position()));
+            for (ShipEntity s : List.of(a, b)) {
+                lies(s);
+                if (inside) Jumps.hold((ServerLevel) s.level(), s.blockPosition());
+            }
         }
         for (Moored m : List.copyOf(moored.get().values())) {
             ShipEntity s = Jumps.find(server, m.ship()).orElse(null);
+            if (s == null && unloaded(server, m.ship(), Interiors.anyone(server, m.plot()))) continue;
             if (s == null || s.work() != null || s.level().dimension() != m.berth().level() || gap(s, m.berth()) > RANGE + 1) unmoor(server, m);
             else {
                 s.setDocked(s.getId());
-                if (Interiors.anyone(server, m.plot())) Jumps.hold((ServerLevel) s.level(), BlockPos.containing(s.position()));
+                if (!pulls.get().containsKey(m.ship())) s.setSleeve((float) m.gap());
+                lies(s);
+                if (Interiors.anyone(server, m.plot())) Jumps.hold((ServerLevel) s.level(), s.blockPosition());
             }
         }
+        lies.get().keySet().removeIf(id -> moored(id) == null && of(id).isEmpty());
     }
 
     // ---- berths -----------------------------------------------------------------------------------------------
@@ -383,12 +453,16 @@ public final class Docking {
         if (ship.level().dimension() != berth.level() || gap(ship, berth) > RANGE) return Optional.of("voyage.dock.far");
         if (taken(berth)) return Optional.of("voyage.dock.berth_taken");
         if ((no = berth.refusal(p)).isPresent()) return no;
+        // The whole hull has to be clear of the station: a ship with its collar far in gets a longer sleeve.
+        java.util.OptionalDouble gap = sleeve(ship, berth);
+        if (gap.isEmpty()) return Optional.of("voyage.dock.no_fit");
         asked.get().remove(ship.getUUID());
         asked.get().values().removeIf(a -> a.by().equals(ship.getUUID()));
-        moored.get().put(berth.id(), new Moored(ship.getUUID(), Interiors.prepare(p.server, ship, r.get()), berth));
+        moored.get().put(berth.id(), new Moored(ship.getUUID(), Interiors.prepare(p.server, ship, r.get()), berth, gap.getAsDouble()));
         ship.setDocked(ship.getId()); // no other ship: itself, so that it holds still
         ship.setDeltaMovement(Vec3.ZERO);
-        port(ship).ifPresent(by -> pull(ship, DockRules.meet(by, DockRules.Port.of(berth.doorway()), DockRules.LEAST), false));
+        lies(ship);
+        port(ship).ifPresent(by -> pull(ship, DockRules.meet(by, DockRules.Port.of(berth.doorway()), gap.getAsDouble()), false));
         return Optional.empty();
     }
 
@@ -398,6 +472,8 @@ public final class Docking {
         Jumps.find(server, m.ship()).ifPresent(s -> {
             s.setDocked(0);
             sound(s, false);
+            // Whoever is inside finds the hatch shut: they are told why.
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p.getVehicle() == s || Interiors.plotOf(p) == m.plot()) Notify.bar(p, Notify.Tone.NEWS, "voyage.dock.left_berth");
         });
     }
 
@@ -473,6 +549,12 @@ public final class Docking {
         return home(p, l, plot) ? Optional.empty() : Voyage.strangerRefusal(p, other);
     }
 
+    /** Where the hatch of a plot leads this player now, for its label. */
+    static int leads(ServerPlayer p, int plot) {
+        if (shut(p, plot).isPresent()) return DoorPayloads.Here.SHUT;
+        return moored.get().values().stream().anyMatch(m -> m.plot() == plot) ? DoorPayloads.Here.STATION : DoorPayloads.Here.SHIP;
+    }
+
     /** Someone inside used the hatch: they go over to the other ship, or back. */
     static void through(ServerPlayer p, int plot) {
         Optional<String> no = shut(p, plot);
@@ -500,6 +582,12 @@ public final class Docking {
     public static void forTestsShow(ShipEntity a, ShipEntity b) {
         a.setDocked(b.getId());
         b.setDocked(a.getId());
+    }
+
+    /** Whether the hatch of the rooms a player is in stands open to a station. */
+    public static boolean forTestsOpen(ServerPlayer p) {
+        int plot = Interiors.plotOf(p);
+        return leads(p, plot) == DoorPayloads.Here.STATION && pass(p).isPresent();
     }
 
     public static void forTestsSecond(MinecraftServer server) {
