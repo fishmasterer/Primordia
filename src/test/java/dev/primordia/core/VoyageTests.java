@@ -337,6 +337,7 @@ public final class VoyageTests {
                 && PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 4, 0).equals(Optional.of(PlanetRules.JumpRefusal.NO_FUEL)));
         check("a ship already beside it goes down with any drive", PlanetRules.jumpRefusal(true, 210, "kiln", kiln, "minecraft:overworld", "minecraft:overworld", 2, 0, 0).isEmpty());
         driveLicences();
+        posts();
         check("every voice carries in the Kiln, airless as it is", !kiln.silent() && kiln.hazards().contains("no_air"));
         var kilnPage = SurveyRules.page("primordia:kiln", kiln, List.of(), Set.of(SurveyRules.LANDED, SurveyRules.APEX, SurveyRules.APEX_CALMED), 1);
         check("the Kiln's page reads landing, Keeper seen, Keeper and rekindling", kilnPage.lines().size() == 4
@@ -804,6 +805,11 @@ public final class VoyageTests {
         check("no cause outweighs a town's own", ColonyMood.rows(o, TerraRules.Stage.LIVING, 99, 99).stream().allMatch(r -> r.value() <= 20));
         int well = 0;
         for (long day = 0; day < 1000; day++) if (dev.primordia.core.voyage.Sickness.keepsWell(7, "p", day, 2)) well++;
+        int blights = 0;
+        for (long day = 0; day < 1000; day++) if (dev.primordia.core.voyage.Threats.comes(dev.primordia.core.voyage.Threats.Kind.BLIGHT, T0, 7, "p", day, 2)) blights++;
+        check("two full rows halve blights, three end them, and raiders come all the same", blights > 430 && blights < 570
+                && dev.primordia.core.voyage.Threats.comes(dev.primordia.core.voyage.Threats.Kind.BLIGHT, T0, 7, "p", 1, 1) && !dev.primordia.core.voyage.Threats.comes(dev.primordia.core.voyage.Threats.Kind.BLIGHT, T0, 7, "p", 1, 3)
+                && dev.primordia.core.voyage.Threats.comes(dev.primordia.core.voyage.Threats.Kind.RAID, T0, 7, "p", 1, 3));
         check("two full rows halve sickness, and three end it", well > 430 && well < 570 && dev.primordia.core.voyage.Sickness.keepsWell(7, "p", 1, 3) && !dev.primordia.core.voyage.Sickness.keepsWell(7, "p", 1, 1));
         check("no spice, no work for a Works", ColonyRules.spice(alone, Optional.empty(), T0, vents, false) == 0);
         check("each Works makes room for more", ColonyRules.spiceRoom(alone) == 2 * ColonyRules.spiceRoom(o));
@@ -1528,6 +1534,17 @@ public final class VoyageTests {
         check("creatures fill the pens first", SpecimenRules.itemSlots(27, 9, 9) == 27 && SpecimenRules.itemSlots(27, 9, 12) == 24);
         check("a creature fits beside the cargo", SpecimenRules.fits(9, 0, 3, 3, 3) && !SpecimenRules.fits(9, 0, 3, 4, 3));
         check("none fits a ship with no hold", !SpecimenRules.fits(0, 0, 0, 0, 3) && SpecimenRules.fits(0, 9, 0, 0, 3));
+    }
+
+    /** Soldiers at a colony: who fits, what they hold and what they eat. */
+    static void posts() {
+        check("twelve fit, those on the way among them", dev.primordia.core.voyage.PostRules.room(3, 4) == 5 && dev.primordia.core.voyage.PostRules.room(12, 3) == 0);
+        check("four Guards are a Turret", dev.primordia.core.voyage.PostRules.turrets(3.9) == 0 && dev.primordia.core.voyage.PostRules.turrets(4) == 1 && dev.primordia.core.voyage.PostRules.turrets(12) == 3);
+        check("4 on a one-row world cost 1 spice", dev.primordia.core.voyage.PostRules.meal(0, 64, 1, 4, 10).equals(new dev.primordia.core.voyage.PostRules.Meal(0, 1, true)));
+        check("12 on a Living world cost 3", dev.primordia.core.voyage.PostRules.meal(0, 64, 3, 12, 10).equals(new dev.primordia.core.voyage.PostRules.Meal(0, 3, true)));
+        check("the store goes first, and what grew is kept up to its room", dev.primordia.core.voyage.PostRules.meal(63, 64, 3, 1, 10).equals(new dev.primordia.core.voyage.PostRules.Meal(64, 0, true)));
+        check("a store over its room isn't thrown away", dev.primordia.core.voyage.PostRules.meal(100, 64, 1, 1, 0).food() == 100);
+        check("too little of both: the spice stays and they are hungry", dev.primordia.core.voyage.PostRules.meal(5, 64, 0, 12, 5).equals(new dev.primordia.core.voyage.PostRules.Meal(0, 0, false)));
     }
 
     /** The Rift and Heart drives: a badge puts one on sale, allies give it, and a hundred stars give the Rift drive to anyone. */

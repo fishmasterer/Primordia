@@ -214,4 +214,37 @@ public final class BreedingGameTests {
         helper.setBlock(new BlockPos(1, 1, 2), Blocks.AIR);
         helper.succeed();
     }
+
+    /** Bells rung near an egg in its last third call a Guard; not before that, not twice at once, and not through wool. */
+    @GameTest(template = "floor", batch = "breeding_calling", timeoutTicks = 700)
+    public static void aBellCallsAGuard(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos rel = new BlockPos(1, 2, 2), pos = helper.absolutePos(rel), bellRel = new BlockPos(5, 2, 2), bell = helper.absolutePos(bellRel);
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 5; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+        helper.setBlock(bellRel, Blocks.BELL);
+        var egg = setDown(helper, rel, Presets.ALL.get("starter").apply(UUID.randomUUID()), finder(helper));
+        Runnable ring = () -> ((net.minecraft.world.level.block.BellBlock) Blocks.BELL).attemptToRing(level, bell, net.minecraft.core.Direction.NORTH);
+        ring.run();
+        helper.assertTrue(egg.hears("guard") == 0, "It hears nothing before its last third");
+        egg.advance(BreedingRules.INCUBATION_TICKS / 3 * 2);
+        helper.runAfterDelay(3, () -> {
+            for (int y = 1; y < 5; y++) for (int z = 0; z < 5; z++) helper.setBlock(new BlockPos(3, y, z), Blocks.WHITE_WOOL);
+            ring.run();
+            helper.assertTrue(egg.hears("guard") == 0, "Wool keeps the bell out");
+            for (int y = 2; y < 5; y++) for (int z = 0; z < 5; z++) helper.setBlock(new BlockPos(3, y, z), Blocks.AIR);
+            ring.run();
+            ring.run();
+            helper.assertTrue(egg.hears("guard") == 1, "Twice at once counts once, was " + egg.hears("guard"));
+            var copy = new EggBlockEntity(pos, egg.getBlockState());
+            copy.loadWithComponents(egg.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            helper.assertTrue(copy.hears("guard") == 1, "What it heard should survive saving");
+        });
+        for (int i = 1; i < 10; i++) helper.runAfterDelay(3 + i * 41L, () -> ring.run()); // each its own: the game keeps one time for one Runnable
+        helper.runAfterDelay(3 + 9 * 41 + 2, () -> {
+            helper.assertTrue(egg.calling().orElse("").equals("guard"), "Ten rings call a Guard, heard " + egg.hears("guard"));
+            CreatureEntity c = egg.hatch(level, pos);
+            helper.assertTrue(c.work.days().equals(java.util.Map.of("guard", 5)), "It has five days behind it: " + c.work.days());
+            helper.succeed();
+        });
+    }
 }

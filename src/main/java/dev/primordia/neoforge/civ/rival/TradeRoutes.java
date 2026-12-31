@@ -234,10 +234,12 @@ public final class TradeRoutes {
         int done = doneToday(server, cityId, town.id());
         TradeRoute.Worth w = TradeRoute.worth(item, band, Markets.broughtBack(server, c, town.id(), item) ? item : c.speciality());
         boolean holds = RivalCityData.get(server).existing(cityId, town.id()).filter(s -> s.holds()).isPresent();
-        int gained = w.loyalty() == 0 ? 0 : holds ? RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source())
-                : RivalCities.add(server, c, town, TradeRace.hundredths(TradeRace.value(band), 1 + RivalMinds.held(server, town), RivalCities.relation(server, c, town)), w.source());
+        int worth = w.loyalty() == 0 ? 0 : TradeRace.hundredths(TradeRace.value(band), 1 + RivalMinds.held(server, town), RivalCities.relation(server, c, town));
+        int gained = w.loyalty() == 0 ? 0 : holds ? RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source()) : RivalCities.add(server, c, town, worth, w.source());
+        if (holds && worth > 0) Races.push(server, cityId, dev.primordia.core.civ.rival.Bar.TRADE, town.id(), worth); // a rival who leads there falls back by what it is worth
         RivalCities.warm(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
         long online = online(server, town.id());
+        TradeDeals.delivered(server, cityId, town.id(), paid);
         put(server, cityId, town.id(), TradeRoute.DAY, (int) online);
         put(server, cityId, town.id(), TradeRoute.TODAY, done + 1);
         put(server, cityId, town.id(), TradeRoute.DELIVERIES, get(server, cityId, town.id(), TradeRoute.DELIVERIES) + 1);

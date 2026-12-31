@@ -41,6 +41,14 @@ public final class BoardRules {
     public static final int CLEAR_AFTER_SECONDS = 60;
     /** With nobody of the party inside this long after someone was, it is repelled. */
     public static final int EMPTY_SECONDS = 10;
+    /** The same while a ship's collar is joined to it: its crew walk to and fro, and may go back for something. */
+    public static final int EMPTY_JOINED_SECONDS = 60;
+
+    /** How long a prize may stand empty before its party is repelled. */
+    public static int emptySeconds(boolean collarJoined) {
+        return collarJoined ? EMPTY_JOINED_SECONDS : EMPTY_SECONDS;
+    }
+
     /** A boarding lasts at most this long. */
     public static final int MOST_SECONDS = 10 * 60;
     /** Each boarder may go back in this many times after a fall. */

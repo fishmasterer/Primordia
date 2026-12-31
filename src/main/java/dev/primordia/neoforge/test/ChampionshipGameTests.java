@@ -160,7 +160,14 @@ public final class ChampionshipGameTests {
             Championships.forTestsHurry(p);
             p.setHealth(p.getMaxHealth());
         });
-        helper.succeedWhen(() -> helper.assertTrue(Championships.rival(p) != null && Championships.rival(p).getY() > top.getY() - .5, "It is put up there too"));
+        helper.succeedWhen(() -> {
+            var rival = Championships.rival(p);
+            java.util.function.BooleanSupplier up = () -> rival != null && rival.getY() > top.getY() - .5;
+            helper.assertTrue(up.getAsBoolean(), "It is put up there too: " + (rival == null ? "none" : rival.position().subtract(p.position())));
+            // Now and then those who live in a settlement are fetched off a roof: when that fell on this very tick nobody was up there.
+            dev.primordia.neoforge.entity.OffRoofs.forTestsLook(rival);
+            if (!up.getAsBoolean()) helper.fail("It stays up there: " + rival.position().subtract(p.position()));
+        });
     }
 
     @GameTest(template = "floor", batch = "contest_full")

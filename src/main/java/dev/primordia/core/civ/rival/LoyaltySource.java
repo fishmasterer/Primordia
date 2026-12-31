@@ -43,6 +43,9 @@ public enum LoyaltySource {
     }
 
 
+    /** A crate brought there: what it does to a bar goes by its worth, whoever brings it. */
+    public boolean delivery() { return this == TRADE || this == TRADE_BULK; }
+
     public final String words;
     /** A gain the trait multiplier applies to; losses are never scaled. */
     public final boolean gain;
