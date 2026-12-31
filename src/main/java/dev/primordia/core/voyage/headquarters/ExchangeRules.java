@@ -11,6 +11,11 @@ import dev.primordia.core.voyage.SpiceRules;
 public final class ExchangeRules {
     private ExchangeRules() {}
 
+    /** What a capital sells of the blocks it is built of: so many at a time, and what they cost. */
+    public static final int BLOCKS = 16, BLOCKS_PRICE = 100;
+    /** How many kinds of them are shown at once. */
+    public static final int BLOCKS_SHOWN = 5;
+
     /** What a lot fetches, of a spice sold here lately so many times. */
     public static int pays(int worth, int glut) {
         return Math.max(1, (int) Math.round(worth * SpiceRules.glutFactor(glut)));

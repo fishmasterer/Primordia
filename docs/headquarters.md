@@ -138,7 +138,8 @@ in `primordia_headquarters`.
 
 - **Exchange** (`ExchangeRules`, `neoforge/voyage/HqMarket`): buys all seven spices every day out of the ship's hold, at plain
   worth, and tires of one as a post does (kept in `Empires.Data.glut` under `exchange|<empire>`). The ship may stand anywhere at the
-  headquarters. A city's market keeper has the city's own goods too.
+  headquarters. A city's market keeper has the city's own goods too, and the
+  blocks it is built of (`CapitalBlocks.goods`), 16 for 100.
 - **A Trader's Floor** (their own place): the whole hold at the best price any post of that empire pays today, never under the Exchange's,
   once in 3 days for a town (`Used` in `primordia_headquarters`), with the same tiring.
 - **The place only its kind has** (`OwnRules`, `neoforge/voyage/OwnPlaces`), from 40 Standing. Once in 3 days for a town, or once for

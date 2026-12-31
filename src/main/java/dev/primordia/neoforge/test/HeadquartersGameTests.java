@@ -445,8 +445,26 @@ public final class HeadquartersGameTests {
                     p.teleportTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 2.5);
                     PlanetPeoples.forTestsTick(server);
                     helper.assertTrue(Capitals.forTestsShown(level, city(server, level)).stream().anyMatch(m -> m.distanceToSqr(stand.getCenter()) < 4), "The leader is there");
-                    helper.assertTrue(java.util.stream.Stream.of(HqPlace.EXCHANGE, HqPlace.YARD, HqPlace.ROW, HqPlace.OWN).allMatch(x -> Capitals.forTestsShown(level, city(server, level)).stream()
-                            .anyMatch(m -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(m).filter(x::equals).isPresent())), "So is who keeps the Exchange, the Yard and their own place");
+                    java.util.Map<HqPlace, dev.primordia.neoforge.entity.CreatureEntity> keepers = new java.util.EnumMap<>(HqPlace.class);
+                    for (HqPlace x : List.of(HqPlace.YARD, HqPlace.ROW, HqPlace.OWN, HqPlace.EXCHANGE)) { // a city is wide: they are there when somebody is near
+                        HqPlan.Spot k = plan[0].all(HqPlan.Use.KEEPER).filter(o -> plan[0].placeAt(o.x(), o.y(), o.z()).filter(x::equals).isPresent()).findFirst().orElseThrow();
+                        p.teleportTo(cap.at().getX() + k.x(), cap.at().getY() + k.y(), cap.at().getZ() + k.z() + 1);
+                        PlanetPeoples.forTestsTick(server);
+                        Capitals.forTestsShown(level, city(server, level)).stream().filter(m -> dev.primordia.neoforge.voyage.people.CityVisits.keeps(m).filter(x::equals).isPresent()).findFirst().ifPresent(m -> keepers.put(x, m));
+                    }
+                    helper.assertTrue(keepers.size() == 4, "So is who keeps the Exchange, the Yard, the Row and their own place: " + keepers.keySet());
+                    var keeper = keepers.get(HqPlace.EXCHANGE);
+                    var goods = dev.primordia.neoforge.voyage.headquarters.CapitalBlocks.goods(cap.kind());
+                    TownGameTests.chief(helper, p);
+                    dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+                    dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Masonry").orElseThrow();
+                    p.teleportTo(level, keeper.getX(), keeper.getY(), keeper.getZ() + 1, 0, 0);
+                    dev.primordia.neoforge.money.Money.earn(p, 150, dev.primordia.core.money.MoneyRules.DEBUG);
+                    int had = dev.primordia.neoforge.money.Money.balance(p);
+                    for (int i = 0; i < 2; i++) dev.primordia.neoforge.voyage.HqMarket.forTestsBuy(p, keeper, goods.size() - 1);
+                    int bought = p.getInventory().countItem(goods.get(goods.size() - 1));
+                    helper.assertTrue(bought == 16 * Math.min(2, had / 100) && had - dev.primordia.neoforge.money.Money.balance(p) == bought / 16 * 100, "It sells the city's own blocks for what they cost: " + bought + " of " + had);
+                    p.getInventory().clearContent();
                     end(server, level, p, helper, round);
                 }).thenSucceed();
     }

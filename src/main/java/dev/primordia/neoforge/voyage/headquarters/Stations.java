@@ -190,10 +190,15 @@ public final class Stations {
         return m == null ? Optional.empty() : Optional.of(new HqVisits.Here(s.empire(), s.kind(), star, m.plan(), s.at()));
     }
 
+    /** In blocks: how far past a station's room a ship at a berth may lie, half the longest ship. */
+    private static final int LIES = 48;
+
     /** The empire at whose station a ship lies docked. */
     static Optional<String> port(ServerLevel level, ShipEntity ship) {
         if (ship.docked() == 0 || ship.docked() != ship.getId()) return Optional.empty(); // docked to a berth, a ship is marked with itself
-        return at(level, ship.blockPosition()).map(Station::empire).filter(e -> EmpireRealms.empireAt(level.getServer(), dev.primordia.core.galaxy.SystemLayout.starAt(ship.getBlockX(), ship.getBlockZ()), null).filter(e::equals).isPresent());
+        int star = dev.primordia.core.galaxy.SystemLayout.starAt(ship.getBlockX(), ship.getBlockZ());
+        // A berth may be at the very edge of the room it keeps, and the ship then lies beyond that.
+        return of(level.getServer(), star).filter(s -> Deep.is(level) && s.kept().wider(LIES).holds(ship.getX(), ship.getY(), ship.getZ())).map(Station::empire).filter(e -> EmpireRealms.empireAt(level.getServer(), star, null).filter(e::equals).isPresent());
     }
 
     /** Whether an empire has its station at its star, or will: a place for it may still have to be found. */
