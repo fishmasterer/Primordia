@@ -405,7 +405,7 @@ public final class TownWallLayer {
     }
 
     /** Whether the town's wall stands: most of the columns it may build here are up. Its chunks have to be loaded, or what was {@code before} holds. */
-    static boolean stands(MinecraftServer server, Town town, boolean before) {
+    public static boolean stands(MinecraftServer server, Town town, boolean before) {
         ServerLevel level = Towns.levelOf(server, town);
         BlockPos hall = Towns.hallOf(town);
         if (level == null || !level.hasChunkAt(hall)) return before;
