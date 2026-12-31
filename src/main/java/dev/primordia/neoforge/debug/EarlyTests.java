@@ -145,6 +145,7 @@ final class EarlyTests {
             case "found_tribe" -> Stages.leadsTribe(p) ? NO + "you lead a tribe already. Use Start as a new player" : SkipToTribe.run(p) == 1 ? "You are ready to found a tribe, and carry what it takes" : NO + "the Creature stage could not be finished here";
             case "kin" -> then(tribe(p), () -> kin(p));
             case "drum_posts" -> then(tribe(p), () -> drums(p, 1));
+            case "drum_crews" -> then(tribe(p), () -> drums(p, 2));
             case "camp_ground" -> then(tribe(p), () -> {
                 Tribe t = Tribes.ledBy(p).orElseThrow();
                 if (Towns.ledBy(p).isPresent()) return NO + "your tribe is a town, and levels its ground as one. Use Start as a new player";

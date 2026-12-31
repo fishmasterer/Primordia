@@ -86,7 +86,7 @@ A comparator reads an egg's thirds, and a part taken two generations in a row st
 
 Redstone at an Alarm Drum calls your tribe to that drum.
 
-**Set it up:** A tribe of your own, a drum, a lever and lamps.
+**Set it up:** Four kin, who grow up in a minute, a drum, a lever and a lamp.
 
 - [ ] Put an Alarm Drum ten blocks from your Totem and a lever beside it. Give the order Work and flip the lever.
   - **Should happen:** The drum booms. Kin near by and your guards line up before it, facing out.
@@ -101,16 +101,16 @@ Redstone at an Alarm Drum calls your tribe to that drum.
 
 Each Alarm Drum can call a few of your tribe, so several ways in are watched at once.
 
-**Set it up:** A tribe of six or more, two drums and two levers.
+**Set it up:** Four kin, who grow up in a minute, two drums and two levers.
 
 - [ ] Put two Alarm Drums ten blocks from your Totem, on opposite sides, each with a lever. Sneak and use one with an empty hand.
   - **Should happen:** It says this drum now calls 3 of your tribe.
 - [ ] Give the order Work and flip that drum's lever.
   - **Should happen:** Three come, guards first. The others go on working.
 - [ ] Set the second drum to 3 too. Press Raid on you, then flip both levers off and on.
-  - **Should happen:** Three stand at each drum, and the others before the Totem.
+  - **Should happen:** Three stand at the first drum, and whoever is left at the second.
 - [ ] Watch as the raiders come.
-  - **Should happen:** The three on the far side run back to the others before the Totem.
+  - **Should happen:** Those on the far side run back before the Totem.
 
 ## 0.46.0
 
