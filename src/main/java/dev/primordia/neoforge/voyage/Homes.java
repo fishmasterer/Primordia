@@ -15,7 +15,13 @@ import dev.primordia.core.voyage.StarBars;
 import dev.primordia.core.voyage.headquarters.CommissionRules.Bar;
 import dev.primordia.core.voyage.headquarters.HomeRules;
 import dev.primordia.core.voyage.headquarters.HomeRules.Bond;
+import dev.primordia.core.voyage.headquarters.HqKind;
+import dev.primordia.core.voyage.headquarters.HqModels;
+import dev.primordia.core.voyage.headquarters.HqState;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Roles;
+import dev.primordia.neoforge.civ.TownLooks;
+import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.CityTalkPayload;
@@ -27,6 +33,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.DyeColor;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -123,6 +130,42 @@ public final class Homes {
         Set<Integer> out = new HashSet<>();
         for (String empire : HeadquartersData.get(server).bonds(town)) if (partner(server, town, empire)) out.addAll(EmpireLand.of(EmpireRealms.land(server), empire));
         return out;
+    }
+
+    // ---- how things stand there -------------------------------------------------------------------------------
+
+    /**
+     * How an empire's headquarters looks now that somebody has won it, or not.
+     *
+     * @param other the dye of the town that has, or empty
+     */
+    public record Look(HqState state, String other) {
+        /** A number of its own, 0 for the everyday look, for what is laid to be compared with. */
+        public int code() {
+            return state == HqState.BUSY ? 0 : state.ordinal() * 100 + 1 + Math.max(0, DyeColor.byName(other, DyeColor.WHITE).getId());
+        }
+    }
+
+    private static final Look EVERYDAY = new Look(HqState.BUSY, "");
+
+    /** The town that has taken an empire's home by force, whose headquarters it is now. One it took before there were headquarters counts too. */
+    public static Optional<UUID> conqueror(MinecraftServer server, String empire) {
+        EmpireGen.Realm r = EmpireRealms.realms(server).get(empire);
+        String by = r == null ? null : EmpireRealms.land(server).get(r.home());
+        return by == null || !by.startsWith(EmpireLand.TOWN) ? Optional.empty() : Optional.of(UUID.fromString(by.substring(EmpireLand.TOWN.length())));
+    }
+
+    /** With more than one town bound to an empire, the first of them hangs its colours there. */
+    public static Look look(MinecraftServer server, String empire, HqKind kind) {
+        if (!HqModels.looks(kind)) return EVERYDAY;
+        Optional<Town> won = conqueror(server, empire).flatMap(t -> TownSavedData.get(server).get(t));
+        if (won.isPresent()) return new Look(HqState.CONQUERED, dye(server, won.get()));
+        return HeadquartersData.get(server).bound(empire).stream().sorted().flatMap(t -> TownSavedData.get(server).get(t).stream()).findFirst()
+                .map(t -> new Look(HqState.PARTNERED, dye(server, t))).orElse(EVERYDAY);
+    }
+
+    private static String dye(MinecraftServer server, Town t) {
+        return PrimordiaConfig.get(PrimordiaConfig.TOWN_LOOKS) ? TownLooks.now(server, t).colour() : "cyan";
     }
 
     // ---- with the leader --------------------------------------------------------------------------------------

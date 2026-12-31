@@ -100,6 +100,10 @@ final class HqPeople {
             HqPlan.Spot s = h.plan().spots().get(i);
             int row = s.use() == HqPlan.Use.ENVOY ? envoy++ : -1;
             if (!still(s.use()) && s.use() != HqPlan.Use.PERSON) continue;
+            if (h.taken() && !HqVisits.stays(s, h.plan())) {
+                if (out.remove(i) instanceof UUID left) gone(deep.getEntity(left), left);
+                continue;
+            }
             Vec3 at = new Vec3(h.at().getX() + s.x(), h.at().getY() + s.y(), h.at().getZ() + s.z());
             UUID id = out.get(i);
             Entity m = id == null ? null : deep.getEntity(id);

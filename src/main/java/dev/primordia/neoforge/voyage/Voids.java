@@ -301,7 +301,8 @@ public final class Voids {
 
     private static int strength(net.minecraft.server.MinecraftServer server, dev.primordia.core.galaxy.Star star, @Nullable String empire) {
         if (empire != null && Empires.get(empire).filter(dev.primordia.core.voyage.Empire::core).isPresent()) return PlaceStrength.GLOAM;
-        return PlaceStrength.step(star.distance(Galaxies.galaxy(server).home()), empire == null ? 0 : dev.primordia.core.galaxy.EmpireLand.of(EmpireRealms.land(server), empire).size());
+        int step = PlaceStrength.step(star.distance(Galaxies.galaxy(server).home()), empire == null ? 0 : dev.primordia.core.galaxy.EmpireLand.of(EmpireRealms.land(server), empire).size());
+        return empire != null && HqFights.home(server, star.address(), empire) ? Math.min(PlaceStrength.MOST, step + 1) : step; // a headquarters is the strongest place an empire has
     }
 
     public static int forTestsStrength(net.minecraft.server.MinecraftServer server, dev.primordia.core.galaxy.Star star, @Nullable String empire) {

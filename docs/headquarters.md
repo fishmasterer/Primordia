@@ -124,7 +124,28 @@ in `primordia_headquarters`.
 - The empire lives on and keeps its home, so any number of towns can have either. A town has one or the other with an empire, for good.
 - It rests while the two are at war, and while the empire has lost its home.
 - `Bonds` and `Lots` in `primordia_headquarters` keep it, by town and empire.
-- Winning by Force is the star war at their home star, as before.
+
+## Taking an empire's home by force
+
+`core/voyage/headquarters/HqFight` (pure), `neoforge/voyage/HqFights`, `HqGun`, and `EmpireCities.capital` for the bombs. The same three layers at a city and a station.
+
+| Layer | A city | A station |
+| --- | --- | --- |
+| The air | the empire's interceptors, led at war by a flagship, all a strength step above its other ships (`Voids.strength`) | the same |
+| The guard | a wall of 24 bombs and 4 for each strength step | a shield of 500, times the ships' strength there; Beams wear it fastest |
+| Four great guns | 2 bombs each, within 14 blocks | 250 each, times the ships' strength; safe while the shield holds. They warn 8 seconds, then fire up to 120 blocks |
+| On foot | the white flag, then 10 seconds in the Leader's Hall with no guard left in it | the same, by a berth |
+
+- Guns are twice as strong while the empire holds three stars or more.
+- What bars a town from an ordinary star bars it here, and so does another town's Partnership or Union, unless the two towns are at war.
+- It is one town's fight at a time, the first to hurt the place. Left alone 60 seconds it mends. Nothing of a fight is saved.
+- A city gives up only after the towns at its star. At a station's star, taking every town below doesn't win the star: the station holds it.
+- Under the white flag no door is shut to that town, guards throw spears and stay beaten, and everyone else hides.
+- **Won:** `StarWars.won` gives the town the home star, the empire's other stars become nobody's (their people stay), and the empire ends. Others remember it as two stars taken.
+- **Bombed on:** 12 bombs more under the flag destroy a city. The empire ends, nobody gets the star, and the others remember it as three.
+- **Afterwards:** whose it is comes from who holds the home star (`Homes.conqueror`), so one taken before this counts too. The Dock, the Exchange and the Yard go on, the Yard at half price for the town (`WonYard`). The leader, guards and envoys are gone and their own place is dark.
+- **Looks:** `Homes.look` gives `HqState.CONQUERED` or `PARTNERED` and the town's dye. What is laid is compared with the model's version and that look, so it is laid again when either changes. A fight changes no block: players' games turn the lights and guns.
+- Not yet: posting soldiers there, and its guns firing for the town.
 
 ## The Trader's station, the Port
 

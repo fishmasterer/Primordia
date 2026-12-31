@@ -14,6 +14,7 @@ import dev.primordia.core.voyage.headquarters.HqKind;
 import dev.primordia.core.voyage.headquarters.HqModels;
 import dev.primordia.core.voyage.headquarters.HqPlace;
 import dev.primordia.core.voyage.headquarters.HqPlan;
+import dev.primordia.core.voyage.headquarters.HqState;
 import dev.primordia.core.voyage.headquarters.station.FarStation;
 import dev.primordia.core.voyage.headquarters.station.StationMoves;
 import dev.primordia.neoforge.Primordia;
@@ -66,7 +67,7 @@ public final class StationView {
     /** What is worked out once for a station. */
     private record Model(HqPlan plan, Map<FarStation.Column, List<FarStation.Face>> far, List<StationMoves.Part> parts) {}
 
-    private record Known(BlockPos at, HqKind kind, String dye, CompletableFuture<Model> model) {}
+    private record Known(BlockPos at, HqKind kind, String dye, String look, CompletableFuture<Model> model) {}
 
     @Nullable private static CompoundTag told;
     @Nullable private static Known known;
@@ -82,17 +83,24 @@ public final class StationView {
         HqKind kind = t == null ? null : HqKind.of(t.getString("Kind")).orElse(null);
         BlockPos at = t == null ? BlockPos.ZERO : new BlockPos(t.getInt("X"), t.getInt("Y"), t.getInt("Z"));
         String dye = t == null ? "" : CityKit.nearestColour(t.getInt("Colour"));
+        // How things stand there: whose it is now, or that it is fought for, and which of its guns are out.
+        HqState state = t == null ? HqState.BUSY : HqState.values()[Math.floorMod(t.getInt("State"), HqState.values().length)];
+        String other = t == null ? "" : t.getString("Other"), look = t == null ? "" : state + other + java.util.Arrays.toString(t.getIntArray("Out"));
+        Set<Integer> out = new HashSet<>();
+        if (t != null) for (int i : t.getIntArray("Out")) out.add(i);
+        // Its blocks stay as they are while it is fought for: only its guns and its lights turn.
+        HqState stands = state == HqState.ATTACKED ? HqState.BUSY : state;
         if (kind == null) {
             forget();
             return null;
         }
-        if (known != null && known.at.equals(at) && known.kind == kind && known.dye.equals(dye)) return known;
+        if (known != null && known.at.equals(at) && known.kind == kind && known.dye.equals(dye) && known.look.equals(look)) return known;
         forget();
-        cloth = DyeColor.byName(dye, DyeColor.WHITE).getTextureDiffuseColor() & 0xFFFFFF;
+        cloth = DyeColor.byName(stands == HqState.CONQUERED ? other : dye, DyeColor.WHITE).getTextureDiffuseColor() & 0xFFFFFF;
         int shade = cloth;
-        known = new Known(at, kind, dye, CompletableFuture.supplyAsync(() -> {
-            HqPlan plan = HqModels.plan(kind, new HqModels.Dress(dye, 0));
-            return new Model(plan, FarStation.of(plan, at.getX() & 15, at.getZ() & 15, b -> colour(b, shade)), StationMoves.of(kind, plan));
+        known = new Known(at, kind, dye, look, CompletableFuture.supplyAsync(() -> {
+            HqPlan plan = HqModels.plan(kind, new HqModels.Dress(dye, 0), other, stands, Set.of());
+            return new Model(plan, FarStation.of(plan, at.getX() & 15, at.getZ() & 15, b -> colour(b, shade)), StationMoves.of(kind, plan, state, out));
         }, Util.backgroundExecutor()).exceptionally(e -> {
             LogUtils.getLogger().error("Primordia: the far view of a station could not be made", e);
             return new Model(new HqPlan(kind.form, new dev.primordia.core.civ.CityBuilder.Plan(1), List.of(), List.of(), List.of()), Map.of(), List.of());

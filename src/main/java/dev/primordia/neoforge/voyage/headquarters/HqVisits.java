@@ -50,9 +50,10 @@ public final class HqVisits {
      * A headquarters with its people in it.
      *
      * @param star the address of the star it is at
-     * @param at   the middle of its plan
+     * @param at    the middle of its plan
+     * @param taken whether a town has taken it by force: it is the town's, and its empire is no more
      */
-    public record Here(String empire, HqKind kind, int star, HqPlan plan, BlockPos at) {
+    public record Here(String empire, HqKind kind, int star, HqPlan plan, BlockPos at, boolean taken) {
         Optional<HqPlace> place(Vec3 p) {
             return plan.placeAt(p.x - at.getX(), p.y - at.getY(), p.z - at.getZ());
         }
@@ -75,10 +76,18 @@ public final class HqVisits {
         return Stations.here(p).or(() -> Capitals.here(p));
     }
 
+    /** Whether somebody's spot still has them once a town has taken the place: who keeps the Dock, the Exchange and the Yard, and who only lives there. */
+    public static boolean stays(HqPlan.Spot s, HqPlan plan) {
+        if (s.use() != HqPlan.Use.KEEPER) return s.use() == HqPlan.Use.PERSON;
+        HqPlace at = plan.placeAt(s.x(), s.y(), s.z()).orElse(HqPlace.DOCK);
+        return at == HqPlace.DOCK || at == HqPlace.EXCHANGE || at == HqPlace.YARD;
+    }
+
     // ---- its doors --------------------------------------------------------------------------------------------
 
     /** Whether a place is open to a player. To someone of no town, what is open to anybody. */
     public static boolean open(ServerPlayer p, String empire, HqPlace place) {
+        if (dev.primordia.neoforge.voyage.Homes.conqueror(p.server, empire).isPresent()) return place != HqPlace.OWN; // whoever has it shuts nobody out, and its own place is dark
         if (RivalCities.townOf(p.server, p.getUUID()).filter(t -> dev.primordia.neoforge.voyage.HqFights.flagged(empire, t.id())).isPresent()) return true; // it has given up to them
         Relation r = RivalCities.townOf(p.server, p.getUUID()).map(t -> Empires.relation(p.server, t.id(), empire)).orElse(null);
         if (r == null) return HqRules.open(place, -1, Stance.NEUTRAL);
@@ -109,7 +118,7 @@ public final class HqVisits {
         p.hurtMarked = true;
         boolean war = RivalCities.townOf(p.server, p.getUUID()).filter(t -> Empires.relation(p.server, t.id(), h.empire()).stance() == Stance.WAR).isPresent();
         if (war) Notify.bar(p, Notify.Tone.DANGER, "voyage.headquarters.war", empire(h.empire()));
-        else Notify.bar(p, Notify.Tone.NOTE, "voyage.headquarters.shut", name(h.kind(), in), HqRules.opens(in), empire(h.empire()));
+        else Notify.bar(p, Notify.Tone.NOTE, h.taken() ? "voyage.headquarters.dark" : "voyage.headquarters.shut", name(h.kind(), in), HqRules.opens(in), empire(h.empire()));
     }
 
     /** Where someone who is found in a shut place is set down: where ships come in. */
@@ -176,6 +185,7 @@ public final class HqVisits {
         if (!open(p, h.empire(), place)) return true;
         if (dev.primordia.neoforge.voyage.HqMarket.buys(h, place)) dev.primordia.neoforge.voyage.HqMarket.talk(p, h, place, keeper);
         else if (place == HqPlace.OWN) dev.primordia.neoforge.voyage.OwnPlaces.talk(p, h, keeper);
+        else if (place == HqPlace.YARD && h.taken()) dev.primordia.neoforge.voyage.WonYard.talk(p, h, keeper);
         else if (place == HqPlace.YARD) Empires.open(p, dev.primordia.neoforge.voyage.Galaxies.STAR + h.star());
         else if (place == HqPlace.ROW) dev.primordia.neoforge.voyage.EnvoysRow.talk(p, h, keeper);
         else return false;

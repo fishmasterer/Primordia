@@ -3,6 +3,7 @@ package dev.primordia.neoforge.voyage;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
+import dev.primordia.core.galaxy.EmpireGen;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.EmpireDeeds;
@@ -110,10 +111,32 @@ public final class HqFights {
         return flagged(empire) && fights.get().get(empire).now.town().equals(town.toString());
     }
 
+    /** Whether a town fights for it now. */
+    public static boolean fought(String empire) {
+        return fights.get().containsKey(empire);
+    }
+
+    /** Which of its great guns are out. */
+    public static int[] out(String empire) {
+        Fight f = fights.get().get(empire);
+        return f == null ? new int[0] : java.util.stream.IntStream.range(0, HqFight.GUNS).filter(i -> !f.now.stands(i)).toArray();
+    }
+
+    /** Everyone in a station's sky is told how it looks. */
+    private static void show(MinecraftServer server, int star) {
+        Galaxies.galaxy(server).star(star).ifPresent(s -> Deep.changed(server, s));
+    }
+
     /** Whether one of its great guns stands. */
     public static boolean stands(String empire, int gun) {
         Fight f = fights.get().get(empire);
         return f == null || f.now.stands(gun);
+    }
+
+    /** Whether a star is where an empire has its headquarters, city or station. */
+    static boolean home(MinecraftServer server, int star, String empire) {
+        EmpireGen.Realm r = EmpireRealms.realms(server).get(empire);
+        return r != null && r.home() == star && HqVisits.has(server, star, empire);
     }
 
     /** Whether a station still has to be taken on foot before its star can be won: bombs on the world below don't take it. */
@@ -184,6 +207,7 @@ public final class HqFights {
         HqFight f = of(by.server, gun.empire, at.star, at.planet, false);
         HqFight.Hit hit = f.shot(town.id().toString(), gun.number, amount, Combat.kind(shot.weapon));
         said(by, town.id(), at, f, hit);
+        if (!f.stands(gun.number) || f.hits() == 1) show(by.server, at.star);
         if (!f.stands(gun.number)) {
             deep.sendParticles(ParticleTypes.EXPLOSION_EMITTER, gun.getX(), gun.getY() + 2, gun.getZ(), 1, 0, 0, 0, 0);
             gun.discard();
@@ -238,6 +262,7 @@ public final class HqFights {
                 if (f.now.flag() && at != null) {
                     Vec3 flag = at.plan.all(HqPlan.Use.FLAG).findFirst().map(at::in).orElse(at.at.getCenter());
                     Strikes.far(at.level, ParticleTypes.CLOUD, flag.add(0, 3, 0), 12, 0.6);
+                    at.plan.all(HqPlan.Use.GUN).limit(HqFight.GUNS).forEach(g -> Strikes.far(at.level, ParticleTypes.LARGE_SMOKE, at.in(g).add(0, 2, 0), 4, 1));
                     for (ServerPlayer p : hall) Notify.bar(p, guarded ? Notify.Tone.DANGER : Notify.Tone.NEWS, guarded ? "voyage.home_war.guarded" : "voyage.home_war.hall", f.now.hall(), HqFight.HALL_SECONDS);
                     if (server.getTickCount() / 20 % THROW_EVERY == 0) defend(guards, near);
                 }
@@ -255,6 +280,7 @@ public final class HqFights {
     private static void end(MinecraftServer server, String empire, @Nullable Field at) {
         Fight f = fights.get().remove(empire);
         if (f != null && f.city && f.now.flag() && at != null) EmpireCities.flag(at.level, at.planet, false);
+        if (f != null && !f.city) show(server, f.star);
     }
 
     /** The guards of a headquarters who still stand. */

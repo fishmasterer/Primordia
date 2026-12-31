@@ -14,6 +14,11 @@ import java.util.Optional;
 public final class HomeRules {
     private HomeRules() {}
 
+    /** What a taken headquarters' Yard asks of the town that has it, for something with this price elsewhere. */
+    public static int yard(int price) {
+        return (price + 1) / 2;
+    }
+
     /** What a town and an empire became at the empire's headquarters, without a fight. */
     public enum Bond {
         PARTNERSHIP(CommissionRules.Bar.TRADE), UNION(CommissionRules.Bar.INFLUENCE);

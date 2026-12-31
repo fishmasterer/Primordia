@@ -59,7 +59,7 @@ public final class HqFight {
     private float guard;
     private String town = "";
     private boolean flag;
-    private int over, hall, idle;
+    private int over, hall, idle, hits;
 
     private HqFight(float guard, float gun) {
         guardMost = this.guard = guard;
@@ -79,6 +79,11 @@ public final class HqFight {
     /** The town whose fight it is, or empty. */
     public String town() {
         return town;
+    }
+
+    /** How often it has been hit. */
+    public int hits() {
+        return hits;
     }
 
     /** Whether its white flag is up, for {@link #town}. */
@@ -115,6 +120,7 @@ public final class HqFight {
         if (!town.isEmpty() && !town.equals(by)) return true;
         town = by;
         idle = 0;
+        hits++;
         return false;
     }
 

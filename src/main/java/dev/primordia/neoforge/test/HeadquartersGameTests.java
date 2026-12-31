@@ -378,6 +378,16 @@ public final class HeadquartersGameTests {
             var now = EmpireRealms.forTestsLand(server);
             helper.assertTrue(now.getOrDefault(star.address(), "").equals(EmpireLand.TOWN + town), "Ten seconds in the hall win the star: " + now.get(star.address()));
             helper.assertTrue(!now.containsValue(empire) && !HqFights.flagged(empire), "The empire is no more, and its other stars are nobody's");
+            // Their leader is gone, and the Yard serves the town for half.
+            helper.assertTrue(HqVisits.forTestsShown(p, HqPlan.Use.LEADER) == null && !HqVisits.open(p, empire, HqPlace.OWN) && HqVisits.open(p, empire, HqPlace.YARD), "The leader is gone, and their own place is dark");
+            go.accept(in.apply(plan.all(HqPlan.Use.KEEPER).filter(s -> plan.placeAt(s.x(), s.y(), s.z()).orElse(null) == HqPlace.YARD).findFirst().orElseThrow()));
+            HqVisits.forTestsShown(p, HqPlan.Use.KEEPER);
+            var yard = p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(1.5)).get(0);
+            dev.primordia.neoforge.money.Money.earn(p, 200_000, dev.primordia.core.money.MoneyRules.DEBUG);
+            int purse = dev.primordia.neoforge.money.Money.balance(p), price = dev.primordia.neoforge.voyage.WonYard.forTestsBuy(p, yard);
+            helper.assertTrue(price > 0 && purse - dev.primordia.neoforge.money.Money.balance(p) == price, "Its Yard sells to the town: " + price);
+            Stations.forTestsPlan(server, Stations.of(server, star.address()).orElseThrow());
+            helper.assertTrue(Stations.seen(server, star.address()).orElseThrow().getInt("State") == dev.primordia.core.voyage.headquarters.HqState.CONQUERED.ordinal(), "Everyone sees whose it is");
         } finally {
             HqFights.forTestsClear();
             EmpireRealms.forTestsLand(server).clear();

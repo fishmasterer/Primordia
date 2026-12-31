@@ -67,6 +67,11 @@ public final class HqModels {
         return s == null ? plan(kind, dress) : s.plan(dress, other, state, gunsOut);
     }
 
+    /** Whether a kind's model has a look of its own for how things stand. */
+    public static boolean looks(HqKind kind) {
+        return STANDING.containsKey(kind);
+    }
+
     public static HqPlan plan(HqKind kind, Dress dress) {
         return MODELS.get(kind).model().plan(dress);
     }

@@ -22,6 +22,8 @@ import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.EmpireRealms;
+import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Homes;
 import dev.primordia.neoforge.voyage.Empires;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.Planets;
@@ -100,11 +102,22 @@ public final class Stations {
 
     private record Put(BlockPos at, String block) {}
 
-    /** The empire whose home a star is, by address; of the realms it was made from. */
-    private record Homes(Map<String, EmpireGen.Realm> from, Map<Integer, String> by) {}
+    /**
+     * A model being worked out, or done. Until it is, what was there before is still where everything stands: a new look has the
+     * same spots and boxes.
+     */
+    private record Made(int look, CompletableFuture<Ready> next, @Nullable Ready before) {
+        @Nullable
+        Ready now() {
+            return next.getNow(before);
+        }
+    }
 
-    private static final ServerScoped<Map<String, Homes>> homes = ServerScoped.of(HashMap::new); // memory-only: worked out from the realms (one entry)
-    private static final ServerScoped<Map<String, CompletableFuture<Ready>>> models = ServerScoped.of(HashMap::new); // memory-only: worked out from the empire
+    /** The empire whose home a star is, by address; of the realms it was made from. */
+    private record HomeStars(Map<String, EmpireGen.Realm> from, Map<Integer, String> by) {}
+
+    private static final ServerScoped<Map<String, HomeStars>> homes = ServerScoped.of(HashMap::new); // memory-only: worked out from the realms (one entry)
+    private static final ServerScoped<Map<String, Made>> models = ServerScoped.of(HashMap::new); // memory-only: worked out from the empire
     /** How far down its list of places the search for a station's has come, by empire. */
     private static final ServerScoped<Map<String, Integer>> looking = ServerScoped.of(HashMap::new); // memory-only: begun again after a restart
 
@@ -160,11 +173,11 @@ public final class Stations {
     /** The empire that has its headquarters at a star in this form, and of what kind. One that began in this world keeps to its planet's city. */
     public static Optional<Map.Entry<String, HqKind>> due(MinecraftServer server, int star, HqKind.Form form) {
         Map<String, EmpireGen.Realm> realms = EmpireRealms.realms(server);
-        Homes h = homes.get().get("");
+        HomeStars h = homes.get().get("");
         if (h == null || h.from() != realms) {
             Map<Integer, String> by = new HashMap<>();
             realms.forEach((id, r) -> { if (!YoungEmpire.is(id)) by.put(r.home(), id); });
-            homes.get().put("", h = new Homes(realms, by));
+            homes.get().put("", h = new HomeStars(realms, by));
         }
         String id = h.by().get(star);
         return id == null ? Optional.empty() : HqKind.of(realms.get(id).empire().trait()).filter(k -> k.form == form).map(k -> Map.entry(id, k));
@@ -186,14 +199,20 @@ public final class Stations {
         Station s = at(p.level(), p.blockPosition()).orElse(null);
         if (s == null) return Optional.empty();
         int star = dev.primordia.core.galaxy.SystemLayout.starAt(p.getBlockX(), p.getBlockZ());
-        Ready m = !holds(p, star, s.empire()) ? null : model(p.server, s);
-        return m == null ? Optional.empty() : Optional.of(new HqVisits.Here(s.empire(), s.kind(), star, m.plan(), s.at()));
+        boolean taken = Homes.conqueror(p.server, s.empire()).isPresent();
+        Ready m = !taken && !holds(p, star, s.empire()) ? null : model(p.server, s);
+        return m == null ? Optional.empty() : Optional.of(new HqVisits.Here(s.empire(), s.kind(), star, m.plan(), s.at(), taken));
     }
+
+    /** In blocks: how far past a station's room a ship at a berth may lie, half the longest ship. */
+    private static final int LIES = 48;
 
     /** The empire at whose station a ship lies docked. */
     static Optional<String> port(ServerLevel level, ShipEntity ship) {
         if (ship.docked() == 0 || ship.docked() != ship.getId()) return Optional.empty(); // docked to a berth, a ship is marked with itself
-        return at(level, ship.blockPosition()).map(Station::empire).filter(e -> EmpireRealms.empireAt(level.getServer(), dev.primordia.core.galaxy.SystemLayout.starAt(ship.getBlockX(), ship.getBlockZ()), null).filter(e::equals).isPresent());
+        int star = dev.primordia.core.galaxy.SystemLayout.starAt(ship.getBlockX(), ship.getBlockZ());
+        // A berth may be at the very edge of the room it keeps, and the ship then lies beyond that.
+        return of(level.getServer(), star).filter(s -> Deep.is(level) && s.kept().wider(LIES).holds(ship.getX(), ship.getY(), ship.getZ())).map(Station::empire).filter(e -> EmpireRealms.empireAt(level.getServer(), star, null).filter(e::equals).isPresent());
     }
 
     /** Whether an empire has its station at its star, or will: a place for it may still have to be found. */
@@ -318,14 +337,24 @@ public final class Stations {
     @Nullable
     private static Ready model(MinecraftServer server, Station s) {
         if (Empires.get(s.empire()).isEmpty()) return null; // a data pack took the empire away: what stands stays
-        CompletableFuture<Ready> f = models.get().computeIfAbsent(s.empire(), k -> {
-            HqModels.Dress dress = dress(server, k);
-            return CompletableFuture.supplyAsync(() -> ready(HqModels.plan(s.kind(), dress), s), Util.backgroundExecutor()).exceptionally(e -> {
-                LOG.error("Primordia: the model of the station of {} could not be made", k, e);
-                return null;
-            });
+        Homes.Look look = Homes.look(server, s.empire(), s.kind());
+        Made had = models.get().get(s.empire());
+        if (had != null && had.look() == look.code()) return had.now();
+        HqModels.Dress dress = dress(server, s.empire());
+        CompletableFuture<Ready> f = CompletableFuture.supplyAsync(() -> ready(HqModels.plan(s.kind(), dress, look.other(), look.state(), Set.of()), s), Util.backgroundExecutor()).exceptionally(e -> {
+            LOG.error("Primordia: the model of the station of {} could not be made", s.empire(), e);
+            return null;
         });
-        return f.getNow(null);
+        Made made = new Made(look.code(), f, had == null ? null : had.now());
+        models.get().put(s.empire(), made);
+        int star = EmpireRealms.realms(server).containsKey(s.empire()) ? EmpireRealms.realms(server).get(s.empire()).home() : -1;
+        if (had != null) Galaxies.galaxy(server).star(star).ifPresent(x -> Deep.changed(server, x)); // everyone there is told of its new look
+        return made.now();
+    }
+
+    /** What a station's chunks are laid from: the version of its model, and its look. */
+    private static int version(MinecraftServer server, Station s) {
+        return HqModels.version(s.kind()) + 1000 * Homes.look(server, s.empire(), s.kind()).code();
     }
 
     /** What an empire's headquarters is dressed in. */
@@ -358,7 +387,7 @@ public final class Stations {
     private static void lay(ServerLevel deep, Station s, ServerPlayer near) {
         Ready m = model(deep.getServer(), s);
         if (m == null) return;
-        int version = HqModels.version(s.kind()), px = near.chunkPosition().x, pz = near.chunkPosition().z;
+        int version = version(deep.getServer(), s), px = near.chunkPosition().x, pz = near.chunkPosition().z;
         HqPlan.Box room = s.kept();
         LevelChunk best = null;
         int far = Integer.MAX_VALUE;
@@ -472,6 +501,11 @@ public final class Stations {
             t.putInt("X", s.at().getX());
             t.putInt("Y", s.at().getY());
             t.putInt("Z", s.at().getZ());
+            Homes.Look look = Homes.look(server, s.empire(), s.kind());
+            t.putInt("State", look.state().ordinal());
+            t.putString("Other", look.other());
+            t.putIntArray("Out", dev.primordia.neoforge.voyage.HqFights.out(s.empire()));
+            if (look.state() == dev.primordia.core.voyage.headquarters.HqState.BUSY && dev.primordia.neoforge.voyage.HqFights.fought(s.empire())) t.putInt("State", dev.primordia.core.voyage.headquarters.HqState.ATTACKED.ordinal());
             return t;
         });
     }
