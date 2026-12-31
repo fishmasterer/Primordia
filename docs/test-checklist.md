@@ -37,7 +37,7 @@ One of a Nest raid goes for an egg, and you can catch it, go after the egg or fo
 
 ### Apex moves
 
-More apexes teach a move: those of the plains, the forest, the savanna, the desert, the snow and the jungle.
+Every apex teaches a move now: one if you befriend it, another if you defeat it.
 
 **Set it up:** You with a tribe and every helpful move, and seeds, saplings and bone meal.
 
@@ -51,6 +51,10 @@ More apexes teach a move: those of the plains, the forest, the savanna, the dese
   - **Should happen:** You carry it over your head, and it stands there with all that was in it.
 - [ ] Pick Snow Ramp and look at a ledge or over a gap. Then pick Vine and look up at a cliff.
   - **Should happen:** You can walk up the snow and climb the vine. The snow is gone after a minute.
+- [ ] Go underground and use Click. Then stand under a cliff and use Bubble.
+  - **Should happen:** Ores and cave floors show through the rock, and you float up.
+- [ ] Pick Grasp and build something.
+  - **Should happen:** You reach blocks much further away for 30 seconds.
 - [ ] Press Fighting moves, then try each on monsters.
   - **Should happen:** Each does what the ring says of it, and none breaks a block.
 

@@ -50,6 +50,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -106,10 +107,15 @@ public final class ApexPowers {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             if (!(e.getSource().getEntity() instanceof LivingEntity by) || by == e.getEntity()) return;
             if (e.getEntity() instanceof ServerPlayer p) BLOWS.get().put(p.getUUID(), now(p));
-            if (by instanceof ServerPlayer p) BLOWS.get().put(p.getUUID(), now(p));
+            if (!(by instanceof ServerPlayer p)) return;
+            BLOWS.get().put(p.getUUID(), now(p));
+            if (RUNS.get().get(p.getUUID()) instanceof DeepMoves.Snuff s) s.struck = true;
         });
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (BlockEvent.BreakEvent e) -> {
             if (e.getPlayer() instanceof ServerPlayer p && RUNS.get().get(p.getUUID()) instanceof HelpfulMoves.Slates s) s.broke(e.getPos(), e.getState());
+        });
+        NeoForge.EVENT_BUS.addListener((LivingChangeTargetEvent e) -> {
+            if (e.getNewAboutToBeSetTarget() instanceof ServerPlayer p && RUNS.get().get(p.getUUID()) instanceof DeepMoves.Snuff s && s.blinds(e.getEntity())) e.setCanceled(true);
         });
         WorldClock.every(1, ApexPowers::carry);
         WorldClock.everyPlayer(20, ApexPowers::unlock);
@@ -127,7 +133,10 @@ public final class ApexPowers {
 
     public static List<ApexMove> earned(ServerPlayer p) {
         Hunts h = Crowns.hunts(p);
-        return ApexMove.earned(h.befriended(), h.defeated());
+        var nether = Evolution.get(p).goals().nether(); // it has no lair on their map of lands, and is kept by itself
+        java.util.Set<String> friends = new java.util.HashSet<>(h.befriended()), beaten = new java.util.HashSet<>(h.defeated());
+        if (nether.dealt()) (nether.calmed() ? friends : beaten).add(ApexMovesPayload.NETHER);
+        return ApexMove.earned(friends, beaten);
     }
 
     /** The move that is ready, resting or not; null before the first is won. */
@@ -173,9 +182,10 @@ public final class ApexPowers {
     /** The Test menu's: every move of one kind, rested, whatever they had won before. */
     public static void teachAll(ServerPlayer p, boolean befriended) {
         Hunts had = Evolution.get(p).goals().hunts(), h = Hunts.NONE.withCrown(had.crown());
-        for (ApexMove m : ApexMove.values()) if (m.helpful == befriended) h = h.withDealt(m.land, befriended);
+        for (ApexMove m : ApexMove.values()) if (m.helpful == befriended && !m.land.equals(ApexMovesPayload.NETHER)) h = h.withDealt(m.land, befriended);
         var d = Evolution.get(p);
-        Evolution.set(p, d.withGoals(d.goals().withHunts(h.withMove(new Move("", 0, true)))));
+        var n = d.goals().nether();
+        Evolution.set(p, d.withGoals(d.goals().withNether(new dev.primordia.neoforge.stage.CreatureProgress.Goals.NetherLair(n.has(), n.x(), n.z(), true, befriended)).withHunts(h.withMove(new Move("", 0, true)))));
         send(p);
     }
 

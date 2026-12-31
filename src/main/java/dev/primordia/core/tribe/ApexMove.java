@@ -29,7 +29,13 @@ public enum ApexMove {
     SNOW_RAMP("SNOWY", true, "colossus"),
     BOULDER("SNOWY", false, "colossus"),
     VINE("JUNGLE", true, "stalker"),
-    DROP("JUNGLE", false, "stalker");
+    DROP("JUNGLE", false, "stalker"),
+    CLICK("CAVES", true, "bellow"),
+    SNUFF("CAVES", false, "bellow"),
+    BUBBLE("REEF", true, "elder"),
+    WAVE("REEF", false, "elder"),
+    GRASP("NETHER", true, "ribwalker"),
+    BONE_HANDS("NETHER", false, "ribwalker");
 
     /** The land of its apex ({@link dev.primordia.core.crown.Crown.Land}), as a save names it. */
     public final String land;
@@ -109,6 +115,20 @@ public enum ApexMove {
     public static final float DROP_DAMAGE = 12;
     public static final int DROP_TICKS = 16, DROP_DOWN = 20;
 
+    public static final double CLICK_ROUND = 24, SNUFF_ROUND = 22;
+    public static final int CLICK_LASTS = 14 * 20, SNUFF_LASTS = 8 * 20;
+
+    public static final double BUBBLE_ROUND = 12, WAVE_ROUND = 11, WAVE_BACK = 9;
+    public static final int BUBBLE_BREATH = 150 * 20, BUBBLE_RISES = 4 * 20, BUBBLE_SINKS = 10 * 20;
+    public static final float WAVE_DAMAGE = 6;
+    public static final int WAVE_DOWN = 25;
+
+    public static final double GRASP_REACH = 10;
+    public static final int GRASP_LASTS = 30 * 20;
+    public static final double HANDS_FAR = 20, HANDS_ROUND = 5;
+    public static final float HANDS_DAMAGE = 4;
+    public static final int HANDS_MOST = 8, HANDS_HOLD = 50;
+
     /** What a greater foe (a rival chief, an alpha, a giant, an apex) takes of a wide blow, and how much of its stagger bar that fills. */
     public static final float GREAT_TAKES = 0.5f;
     public static final double GREAT_STAGGER = 0.25;
@@ -121,7 +141,7 @@ public enum ApexMove {
     public String id() { return name().toLowerCase(java.util.Locale.ROOT); }
 
     /** Not where nothing may change or anyone go astray: an arena, a battlefield, a ship's rooms. */
-    public boolean staysOut() { return this == RAM || this == ANCHOR || this == CLAMP || this == SNOW_RAMP || this == VINE; }
+    public boolean staysOut() { return this == RAM || this == ANCHOR || this == CLAMP || this == SNOW_RAMP || this == VINE || this == BUBBLE; }
 
     /** The move of this land's apex, dealt with this way, or null where there is none yet. */
     public static ApexMove of(String land, boolean befriended) {

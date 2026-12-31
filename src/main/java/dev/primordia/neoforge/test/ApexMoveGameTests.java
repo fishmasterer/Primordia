@@ -482,6 +482,82 @@ public final class ApexMoveGameTests {
         });
     }
 
+    /** The Nether's apex teaches too: a longer reach that ends, or hands that hold a group. */
+    @GameTest(template = "floor", batch = "apex_move_nether")
+    public static void graspAndBoneHands(GameTestHelper helper) {
+        ServerPlayer p = with(helper);
+        nether(p, true);
+        var reach = net.minecraft.world.entity.ai.attributes.Attributes.BLOCK_INTERACTION_RANGE;
+        double was = p.getAttributeValue(reach);
+        helper.assertTrue(ApexPowers.ready(p) == ApexMove.GRASP && ApexPowers.use(p), "Theirs");
+        ticks(p, 5);
+        helper.assertTrue(p.getAttributeValue(reach) == was + ApexMove.GRASP_REACH, "Further");
+        ticks(p, ApexMove.GRASP_LASTS);
+        helper.assertTrue(p.getAttributeValue(reach) == was && ApexPowers.restLeft(p) > 0, "And over");
+        ApexPowers.forTestsReset(p);
+        nether(p, false);
+        CreatureEntity a = creature(helper, 4.5, 10), b = creature(helper, 6.5, 11), off = creature(helper, 4.5, 19);
+        aim(helper, p, a.getBoundingBox().getCenter().subtract(helper.absoluteVec(Vec3.ZERO)));
+        helper.assertTrue(ApexPowers.ready(p) == ApexMove.BONE_HANDS && ApexPowers.use(p), "Hands");
+        ticks(p, 7);
+        helper.assertTrue(lost(a) > 0 && lost(b) > 0 && lost(off) == 0 && ApexPowers.handled(a) && ApexPowers.handled(b), "Hold those together: " + lost(a) + ", " + lost(b) + ", " + lost(off));
+        nether(p, null);
+        done(helper, p);
+    }
+
+    private static void nether(ServerPlayer p, Boolean calmed) {
+        var d = Evolution.get(p);
+        var none = dev.primordia.neoforge.stage.CreatureProgress.Goals.NetherLair.NONE;
+        Evolution.set(p, d.withGoals(d.goals().withNether(calmed == null ? none : calmed ? none.withDealt().withCalmed() : none.withDealt())));
+    }
+
+    /** In the dark they lose their player until the player strikes, and an apex never does. */
+    @GameTest(template = "floor", batch = "apex_move_snuff")
+    public static void snuffHidesUntilAStrike(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.SNUFF);
+        CreatureEntity foe = creature(helper, 4.5, 8), apex = creature(helper, 8, 14);
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        foe.setTarget(p);
+        apex.setTarget(p);
+        helper.assertTrue(foe.getTarget() == p, "It hunts them");
+        helper.assertTrue(ApexPowers.use(p), "Dark");
+        ticks(p, 2);
+        helper.assertTrue(foe.getTarget() == null && apex.getTarget() == p, "Lost, but not by an apex");
+        foe.setTarget(p);
+        helper.assertTrue(foe.getTarget() == null, "Nor found again");
+        foe.hurt(p.damageSources().playerAttack(p), 2);
+        ticks(p, 1);
+        foe.setTarget(p);
+        helper.assertTrue(foe.getTarget() == p && !ApexPowers.forTestsBusy(p), "Until they strike");
+        done(helper, p);
+    }
+
+    /** Breath and a lift for them and theirs; a wave that clears the ground round them. */
+    @GameTest(template = "floor", batch = "apex_move_bubble")
+    public static void bubbleAndWave(GameTestHelper helper) {
+        ServerPlayer p = with(helper, ApexMove.BUBBLE);
+        CreatureEntity wild = creature(helper, 6, 5);
+        var lifts = net.minecraft.world.effect.MobEffects.LEVITATION;
+        helper.assertTrue(ApexPowers.use(p), "Bubble");
+        ticks(p, 2);
+        helper.assertTrue(p.hasEffect(lifts) && p.hasEffect(net.minecraft.world.effect.MobEffects.WATER_BREATHING) && !wild.hasEffect(lifts), "For them, and not for the wild");
+        ticks(p, ApexMove.BUBBLE_RISES);
+        helper.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.SLOW_FALLING), "And softly down");
+        p.removeAllEffects();
+        ApexPowers.forTestsReset(p);
+        won(p, Hunts.NONE.withDealt("REEF", false));
+        Vec3 stood = wild.position();
+        helper.assertTrue(ApexPowers.use(p), "Wave");
+        ticks(p, 16);
+        helper.assertTrue(lost(wild) > 0 && wild.position().distanceTo(stood) > 3, "Pushed: " + wild.position().subtract(stood));
+        ApexPowers.forTestsReset(p);
+        won(p, Hunts.NONE.withDealt("CAVES", true));
+        helper.assertTrue(ApexPowers.use(p), "Click");
+        ticks(p, ApexMove.CLICK_LASTS + 1);
+        helper.assertTrue(!ApexPowers.forTestsBusy(p) && ApexPowers.restLeft(p) == ApexMove.HELPFUL_WAIT, "Heard, and rests");
+        done(helper, p);
+    }
+
     /** Rolling hits each once; shut in the shell nothing gets through but some of an apex's blow, and then it bursts. */
     @GameTest(template = "floor", batch = "apex_move_shell")
     public static void rollAndShell(GameTestHelper helper) {

@@ -52,6 +52,7 @@ final class FightingMoves {
             }
             case SCYTHE, TOSS, GRASS_FIRE -> { if (!HomeMoves.use(p, m)) return false; }
             case STING, BOULDER, DROP -> { if (!FarMoves.use(p, m)) return false; }
+            case SNUFF, WAVE, BONE_HANDS -> { if (!DeepMoves.use(p, m)) return false; }
             default -> { return false; }
         }
         Stealth.reveal(p, StealthRules.Reveal.ABILITY);

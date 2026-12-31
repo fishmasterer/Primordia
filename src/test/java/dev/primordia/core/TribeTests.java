@@ -713,11 +713,12 @@ public final class TribeTests {
     /** The apexes' own moves (ApexMove): one for each way an apex can end, one ready at a time. */
     private static void apexMoves() {
         for (ApexMove m : ApexMove.values()) {
-            check("a move of a land that has an apex: " + m, java.util.Arrays.stream(dev.primordia.core.crown.Crown.Land.values()).anyMatch(l -> l.name().equals(m.land)));
+            check("a move of a land that has an apex: " + m, m.land.equals("NETHER") || java.util.Arrays.stream(dev.primordia.core.crown.Crown.Land.values()).anyMatch(l -> l.name().equals(m.land)));
             check("each land has one of each kind: " + m, ApexMove.of(m.land, m.helpful) == m && ApexMove.of(m.land, !m.helpful) != null && ApexMove.of(m.land, !m.helpful) != m);
         }
-        check("a land with no move yet teaches none", ApexMove.of("CAVES", true) == null);
-        var all = ApexMove.earned(Set.of("SWAMP", "CAVES"), Set.of("COAST"));
+        for (var l : dev.primordia.core.crown.Crown.Land.values()) check("every land's apex teaches both ways: " + l, ApexMove.of(l.name(), true) != null && ApexMove.of(l.name(), false) != null);
+        check("a land nobody knows teaches none", ApexMove.of("MOON", true) == null);
+        var all = ApexMove.earned(Set.of("SWAMP", "MOON"), Set.of("COAST"));
         check("those won, by how each ended", all.equals(List.of(ApexMove.LONG_TONGUE, ApexMove.SHELL)));
         check("the one chosen is ready, else the first", ApexMove.ready(all, "COAST") == ApexMove.SHELL && ApexMove.ready(all, "") == ApexMove.LONG_TONGUE
                 && ApexMove.ready(all, "HILLS") == ApexMove.LONG_TONGUE && ApexMove.ready(List.of(), "COAST") == null);

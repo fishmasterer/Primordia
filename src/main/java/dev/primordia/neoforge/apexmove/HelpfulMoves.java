@@ -74,6 +74,7 @@ final class HelpfulMoves {
             case ANCHOR -> drop(p);
             case MOW, FELL, PRIDE_CALL -> HomeMoves.use(p, m);
             case CLAMP, SNOW_RAMP, VINE -> FarMoves.use(p, m);
+            case CLICK, BUBBLE, GRASP -> DeepMoves.use(p, m);
             default -> false;
         };
     }
