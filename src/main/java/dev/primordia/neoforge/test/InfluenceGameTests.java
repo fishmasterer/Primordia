@@ -154,7 +154,8 @@ public final class InfluenceGameTests {
         int before = data.existing(c.id(), town.id()).orElseThrow().footing();
         Influence.day(server, town);
         var s = data.existing(c.id(), town.id()).orElseThrow();
-        helper.assertTrue(s.footing() > before, "The landmark pulls the nearest city: " + before + " to " + s.footing());
+        helper.assertTrue(s.footing() > before, "The landmark pulls the nearest city: " + before + " to " + s.footing()
+                + ", " + (int) c.distanceTo(town.hall().x(), town.hall().z()) + " blocks off" + (Influence.outshone(server, town, c, renown.total()) ? ", outshone there" : ""));
         helper.assertTrue(s.events().stream().anyMatch(e -> e.what().equals(LoyaltySource.MONUMENT.words)), "Logged as the landmark's pull");
         helper.assertTrue(Visitors.queued(town.id()) > 0, "Cities in range send visitors");
 
@@ -188,6 +189,32 @@ public final class InfluenceGameTests {
         Visitors.leave(server, town, v2, w2);
         helper.assertTrue(data.existing(c.id(), town.id()).orElseThrow().footing() == after.footing(), "A hurt visitor brings nothing");
 
+        cleanUp(helper, tribe);
+        InfluenceData.get(server).forget(town.id());
+        helper.succeed();
+    }
+
+    /** A nearest city at the far edge of its ring still feels the landmark, even with a more renowned rival beside it: a world of big cities has all its distances a quarter wider. */
+    @GameTest(template = "floor", batch = "influence_far_landmark", timeoutTicks = 200)
+    public static void aLandmarkReachesTheNearestCityWhereverItStands(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Town town = town(helper, p, dev.primordia.core.civ.TownStyle.MERCANTILE);
+        var server = p.server;
+        RivalCity c = nearest(server, town);
+        meet(p, c);
+        var data = RivalCityData.get(server);
+        c = data.get(c.id()).orElseThrow();
+        var ring = data.rings().bands().get(0);
+        data.put(c.at(town.hall().x() + ring.to() - 1, c.y(), town.hall().z()));
+        RivalCity edge = data.get(c.id()).orElseThrow();
+        boolean outshone = Influence.outshone(server, town, edge, Influence.renown(server, town).total());
+        int before = data.existing(c.id(), town.id()).orElseThrow().footing();
+        Influence.day(server, town);
+        int pulled = data.existing(c.id(), town.id()).orElseThrow().footing() - before;
+        data.put(c);
+        int full = dev.primordia.core.civ.influence.InfluenceRules.landmarkPull(1, dev.primordia.core.civ.rival.RivalCityRules.BANDS.get(0).to() - 1, false);
+        helper.assertTrue(full >= 2 && pulled == (outshone ? full / 2 : full), "At the edge of the first ring it pulls " + pulled + " of " + full + (outshone ? ", outshone there" : ""));
         cleanUp(helper, tribe);
         InfluenceData.get(server).forget(town.id());
         helper.succeed();

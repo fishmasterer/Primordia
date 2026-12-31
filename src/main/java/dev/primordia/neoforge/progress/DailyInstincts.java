@@ -186,7 +186,7 @@ public final class DailyInstincts {
 
     /** Counts one step toward today's instinct of this kind, paying out when it is reached. */
     public static void record(ServerPlayer p, Kind kind) {
-        if (!active(p)) return;
+        if (!active(p) || dev.primordia.neoforge.arena.TestFights.in(p)) return;
         List<Today> list = today(p);
         CompoundTag t = root(p).getCompound(TAG);
         int[] have = t.getIntArray("have");

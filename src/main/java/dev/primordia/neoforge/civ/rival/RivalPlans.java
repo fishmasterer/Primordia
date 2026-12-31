@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.core.civ.CivLesson;
+import dev.primordia.neoforge.civ.CivLessons;
 import dev.primordia.api.event.CityEvent;
 import dev.primordia.api.event.RivalEvent;
 import dev.primordia.core.civ.rival.RivalCityRules;
@@ -78,7 +80,7 @@ public final class RivalPlans {
 
     /** A dawn: every town's. */
     static void newDay(MinecraftServer server) {
-        for (Town t : List.copyOf(TownSavedData.get(server).all())) newDay(server, t, new Ready(true, true), ACT);
+        for (Town t : List.copyOf(TownSavedData.get(server).all())) newDay(server, t, new Ready(CivLessons.townDone(server, t.id(), CivLesson.GOVERN), CivLessons.townDone(server, t.id(), CivLesson.RULER), CivLessons.townDone(server, t.id(), CivLesson.FLY)), ACT);
     }
 
     /** What a town has been told so far of its introductions. They open one at a time, so the ones here wait for the others. */

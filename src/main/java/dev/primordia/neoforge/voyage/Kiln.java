@@ -206,6 +206,22 @@ public final class Kiln {
         return Voyage.Data.get(server).kiln.woken.getOrDefault(team, java.util.Set.of()).size();
     }
 
+    /** For the board on the map, once a player's town holds the Kindling: the worlds it has {@code Woken} in the Gloam's space, in order, and the charges {@code Left}. */
+    static void chart(ServerPlayer p, CompoundTag t) {
+        UUID team = team(p);
+        if (!kindled(p.server, team)) return;
+        ListTag all = new ListTag();
+        for (String id : Voyage.Data.get(p.server).kiln.woken.getOrDefault(team, java.util.Set.of())) {
+            CompoundTag one = new CompoundTag();
+            one.putString("Planet", id);
+            one.putString("Name", Climates.name(id));
+            Sicknesses.star(p.server, id).ifPresent(s -> one.putInt("Star", s.address()));
+            all.add(one);
+        }
+        t.put("Woken", all);
+        t.putInt("Left", left(p));
+    }
+
     private static List<UUID> members(MinecraftServer server, UUID team) {
         return dev.primordia.neoforge.civ.TownSavedData.get(server).get(team).map(t -> RivalCities.members(server, t)).orElse(List.of(team));
     }

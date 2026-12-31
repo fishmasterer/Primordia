@@ -1070,9 +1070,11 @@ public final class CityVisits {
         CityDeals.Paid paid = CityDeals.tribute(p.cities().get(), online, day);
         if (paid.pay().isEmpty()) return;
         PlanetPeoples.put(server, p.withCities(paid.cities()));
+        int star = dev.primordia.neoforge.voyage.StarWars.star(server, p.planet());
         paid.pay().forEach((team, n) -> dev.primordia.core.faction.Side.parse(team)
                 .filter(s -> s.kind().equals(dev.primordia.core.faction.Side.TOWN))
-                .ifPresent(s -> Money.earnFund(server, UUID.fromString(s.id()), n, MoneyRules.FUND)));
+                .map(s -> UUID.fromString(s.id()))
+                .ifPresent(t -> Money.earnFund(server, t, dev.primordia.neoforge.voyage.StarWars.unrest(server, t, star) > 0 ? dev.primordia.core.voyage.fight.StarWar.half(n) : n, MoneyRules.FUND)));
     }
 
     // ---- rewards ----------------------------------------------------------------------------------------------

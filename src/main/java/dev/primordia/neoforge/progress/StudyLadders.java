@@ -22,13 +22,14 @@ public final class StudyLadders {
 
     /** First meeting with a species: journals it and pays the Meet rung. */
     public static void met(ServerPlayer p, String species, String name) {
+        if (dev.primordia.neoforge.arena.TestFights.in(p)) return; // a test counts for nothing
         Journals.met(p, species, name);
         reach(p, species, name, Rung.MEET);
     }
 
     /** Marks a rung reached for this species, paying it (and the whole-ladder bonus) the first time. */
     public static void reach(ServerPlayer p, String species, String name, Rung rung) {
-        if (species == null || species.isEmpty() || !LoopGoals.inCreatureStage(p)) return;
+        if (species == null || species.isEmpty() || dev.primordia.neoforge.arena.TestFights.in(p) || !LoopGoals.inCreatureStage(p)) return;
         if (!dev.primordia.neoforge.form.Forms.isEvolved(p)) return;
         SpeciesRecord r = Journals.get(p).species().get(species);
         if (r == null) {
