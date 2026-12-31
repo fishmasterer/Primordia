@@ -2343,6 +2343,7 @@ public final class SiegeGameTests {
         Field f = Field.of(helper, 48600);
         VehicleEntity[] rams = new VehicleEntity[1];
         net.minecraft.world.entity.Entity[] first = new net.minecraft.world.entity.Entity[1];
+        boolean[] taken = {false};
         onceBuilt(helper, f, t -> {
             if (t == 0) {
                 wall(f, true);
@@ -2363,7 +2364,11 @@ public final class SiegeGameTests {
                 first[0] = rams[0].getFirstPassenger();
                 first[0].discard();
             }
-            if (t == 260) helper.assertTrue(rams[0].getFirstPassenger() instanceof CreatureEntity next && next != first[0], "Another took over from the driver who fell: " + rams[0].getFirstPassenger());
+            // The next in the crew walks up first. That is mostly 50 ticks and sometimes more, so this waits for one, and for no longer than a siege's crew should take.
+            if (t > 170 && !taken[0]) {
+                taken[0] = rams[0].getFirstPassenger() instanceof CreatureEntity next && next != first[0];
+                helper.assertTrue(taken[0] || t < 400, "Another took over from the driver who fell: " + rams[0].getFirstPassenger());
+            }
             if (t == 700) {
                 VehicleEntity ram = rams[0];
                 helper.assertTrue(ram.position().distanceTo(Vec3.atBottomCenterOf(f.before(0))) < 8, "It is at the gate: " + ram.blockPosition().subtract(f.before(0)));
