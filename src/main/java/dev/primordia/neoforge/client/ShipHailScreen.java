@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.voyage.talk.HailLayout;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -27,7 +28,7 @@ import java.util.List;
  */
 public class ShipHailScreen extends Screen implements Busy {
     private static final Theme T = Theme.VOYAGE;
-    private static final int W = 380, H = 186, LEFT = 112, STAGE_H = 104;
+    private static final int W = HailLayout.SHIP_W, H = HailLayout.SHIP_H, LEFT = HailLayout.SHIP_LEFT, STAGE_H = 104;
 
     private ShipHails.Talk talk;
     @Nullable private Genome body;
@@ -62,7 +63,7 @@ public class ShipHailScreen extends Screen implements Busy {
         font = Tidepool.font();
         Tidepool.Rect f = frame();
         List<CityTalkPayload.Action> all = talk.actions();
-        int half = (rightW() - 4) / 2, rows = (all.size() + 1) / 2, top = f.bottom() - 10 - rows * (Tidepool.BUTTON_H + 3) + 3;
+        int half = (rightW() - 4) / 2, top = f.y() + HailLayout.shipButtons(all.size());
         for (int i = 0; i < all.size(); i++) {
             CityTalkPayload.Action a = all.get(i);
             var b = TidepoolButton.tide(Component.literal(Tidepool.fit(font, a.label(), half - 6)), q -> {
@@ -92,14 +93,14 @@ public class ShipHailScreen extends Screen implements Busy {
         g.fillGradient(x, y, x + LEFT, y + STAGE_H, 0xFF040813, 0xFF0A1630);
         g.fill(x, y + STAGE_H - 3, x + LEFT, y + STAGE_H, colour);
         if (body != null) CreaturePortrait.draw(g, body, x + 4, y + 4, x + LEFT - 4, y + STAGE_H - 6, CreaturePortrait.FRONT, 6, false, FaceInput.NONE);
-        int line = y;
-        for (FormattedCharSequence s : font.split(Component.literal("\u201C" + talk.said().getString() + "\u201D"), rightW()).stream().limit(5).toList()) {
+        int line = y, room = HailLayout.shipLines(talk.actions().size()) - talk.notes().size(); // what there is to know always has its lines
+        for (FormattedCharSequence s : font.split(Component.literal("\u201C" + talk.said().getString() + "\u201D"), rightW()).stream().limit(room).toList()) {
             g.drawString(font, s, right(), line, T.text(), false);
             line += 11;
         }
         line += 5;
         for (Component note : talk.notes())
-            for (FormattedCharSequence s : font.split(note, rightW()).stream().limit(2).toList()) {
+            for (FormattedCharSequence s : font.split(note, rightW()).stream().limit(1).toList()) {
                 g.drawString(font, s, right(), line, T.muted(), false);
                 line += 11;
             }
