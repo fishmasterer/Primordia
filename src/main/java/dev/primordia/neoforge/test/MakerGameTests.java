@@ -142,11 +142,11 @@ public class MakerGameTests {
             TownGameTests.give(p, ShipCost.refit(DART, to).pay());
             helper.assertTrue(y.refit(to), "Then it is built for its items");
 
-            money(p, 20_000);
+            money(p, 50_000);
             var offers = Yards.offers(p.server.overworld().getSeed(), id, "choir", choir.getValue().empire().colour());
             helper.assertTrue(!Empires.act(p, place, "buyship", "2", false), "No class B ship at rank 1");
             helper.assertTrue(!Empires.act(p, place, "buyship", "7", false) && !Empires.act(p, place, "buyship", "x", false), "Nor one they don't have");
-            helper.assertTrue(Empires.act(p, place, "buyship", "0", false) && Money.balance(p) == 20_000 - Yards.SHIP, "A ship is bought");
+            helper.assertTrue(Empires.act(p, place, "buyship", "0", false) && Money.balance(p) == 50_000 - Yards.SHIP, "A ship is bought");
             helper.assertTrue(Hangars.forTestsAway(p.server, p.getUUID()).equals(List.of(offers.get(0))), "It waits in the hangar");
             helper.assertTrue(p.getInventory().items.stream().anyMatch(s -> ShipPlans.read(s).equals(java.util.Optional.of(offers.get(0)))), "With its plan");
             helper.assertTrue(d.drives(p.getUUID()).containsAll(Yards.licences(offers.get(0))), "And its licences");
@@ -206,7 +206,7 @@ public class MakerGameTests {
 
     /**
      * The way to the heart of the galaxy (DriveLicences), as in Spore: a badge puts the drive on sale at any empire's yard,
-     * then it is bought; an ally gives it; and a team that had opened the Kiln with marks is given it at login.
+     * then it is bought; allies give it; and a team that had opened the Kiln with marks is given it at login.
      */
     @GameTest(template = "floor", batch = "makers_drives", timeoutTicks = 100, skyAccess = true)
     public static void aBadgePutsTheRiftDriveOnSaleAndAnAllyGivesIt(GameTestHelper helper) {
@@ -228,8 +228,8 @@ public class MakerGameTests {
             helper.assertTrue(Voyage.found(p).contains("ring4") && !Voyage.found(p).contains("ring5"), "The licence is theirs");
             y.pay(to);
             helper.assertTrue(y.refit(to) && dev.primordia.neoforge.voyage.Jumps.drive(p) == 4, "Fitted, on a first ship with its own small tank");
-            dev.primordia.neoforge.voyage.Deeds.forTestsBadge(p, "alliance", 2);
-            helper.assertTrue(Voyage.found(p).contains("ring5"), "Three allies give the best one for nothing");
+            dev.primordia.neoforge.voyage.Deeds.forTestsBadge(p, "alliance", 3);
+            helper.assertTrue(Voyage.found(p).contains("ring5"), "Eight allies give the best one for nothing");
             dev.primordia.neoforge.voyage.Kiln.forTestsHand(p);
             helper.assertTrue(y.ship.design().belt().contains(ShipPart.KINDLING) && Voyage.Data.get(p.server).ship(p.getUUID()).orElseThrow().design().belt().contains(ShipPart.KINDLING),
                     "The forge's gift is put on the ship that stands by");

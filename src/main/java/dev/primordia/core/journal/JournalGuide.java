@@ -940,7 +940,7 @@ public final class JournalGuide {
                     "A town may plant a War Banner by a gate to assault a city: work the gate open, then hold the square. A city taken pays your town for ten days, then is free and remembers. A city another team likes can't be taken.")),
             new Page("kiln", "The Kiln", List.of(
                     "The Kiln is the cold forge at the centre of the galaxy, for your town to rekindle. No drive below level 4 goes into the heart of the Gloam's space. Chart 25 stars, and any empire not at war with you sells a Rift drive licence.",
-                    "An ally gives you the licence for nothing, and so do 100 stars. Fit the drive, mend and charge, then pick the Kiln on the galaxy map and warp star by star. Drives reach less there, and at war with the Gloam, interceptors wait.",
+                    "Three alliances give you the licence for nothing, and so do 100 stars. Fit the drive, mend and charge, then pick the Kiln on the galaxy map and warp star by star. Drives reach less there, and at war with the Gloam, interceptors wait.",
                     "It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to light the Kiln for your town: the Gloam let it pass.",
                     "Rekindling gives you a Kiln Fire to carry home, the Kindler mark on your Lineage, and the Starseed. Use it by water on any world to hatch your next generation there. It is never used up. The galaxy stays open to play in.",

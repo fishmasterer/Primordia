@@ -294,7 +294,7 @@ Every variant is heavier and dearer than its plain module, and many want more po
 - A licence is a find, `maker:<line>:<base>`. It costs 1,600 credits times the module's class, once, and the module is then
   built for its items like any other.
 - Every empire has three ships of its own on offer (`Yards.offers`, from the seed and the empire's id): two of class A at
-  4,800 credits and one of class B at 9,600. A bought ship comes to the hangar with its Ship Plan and its licences. A ship often
+  12,000 credits and one of class B at 24,000. A bought ship comes to the hangar with its Ship Plan and its licences. A ship often
   brings more licences than its price would buy alone: that is the bargain, and why it takes a free place in the hangar. It owes all
   it is worth (`ShipRecord.owed`), so taking it apart gives nothing.
 - Neither goes round a pilot rank.

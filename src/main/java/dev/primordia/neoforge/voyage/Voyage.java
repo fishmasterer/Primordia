@@ -601,6 +601,7 @@ public final class Voyage {
             if (t.unlock.startsWith("rank") && dev.primordia.core.voyage.Ranks.allowsTool(rank, t.id)) out.add(t.unlock);
         java.util.function.ToIntFunction<String> tier = badge -> dev.primordia.neoforge.voyage.Deeds.tier(server, who, badge);
         out.addAll(dev.primordia.core.voyage.DriveLicences.given(driveTiers(server, who)));
+        out.addAll(Deeds.keptDrives(server, who));
         for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT))
             if (t.unlock.startsWith(dev.primordia.core.voyage.ToolBadges.UNLOCK) && dev.primordia.core.voyage.ToolBadges.open(t.id, tier)) out.add(t.unlock);
         return out;

@@ -53,7 +53,9 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
 - **The scale.** A credit is one of the Civilization stage's sporebucks: a house at Spore's 1,600 costs 1,600 here. Until then
   Spore's 1,000 had been 20 credits, so every price, payout and saved sum was raised by 50 at once, which changed no balance.
   Older saves are raised as they load (`SaveFormats`: `money` v2, `realms` v9). Space's own sums are far bigger in Spore, so
-  they go through `EmpireRules.fromSpore`: its Embassy cost 500,000 and ours costs 1,600.
+  they go through `EmpireRules.fromSpore`, one credit for 125 of its coins (`price_scale`, 0.008). That is set by what a grown
+  home earns, 13,000 to 15,000 a dawn: a star is two or three dawns. The Embassy and licences are not on it: they stay at
+  1,600, about one job's pay.
 - **Purse.** Each player has one, from 0 to 1,000,000,000, saved by player in `primordia_money`, so death and a new stage
   don't touch it. It shows on the HUD for a moment when it changes, and on the galaxy map, the hail screen and the
   Shipyard. The purse screen opens from an envoy, the Town Hall or the Journal's You page.
@@ -217,7 +219,7 @@ empire's first line names how the town won Civilization (`first_won_*` in `empir
 | Buy star | a pact whose bar is full, at a star that isn't their home | one of five offers (below); sold, the star is your town's, paid from the town fund or your purse |
 | Alliance | standing 40, and the day's roll (below) | as below; an Influence bar fills, and full, they give a border star, once (below) |
 | Ask for a ship | an alliance, and none of theirs lost today | their ship joins your fleet (below) |
-| Shipyard | at a star they hold, not at war | licences for their maker's modules (1,600 credits a class) and three ships (4,800 or 9,600), at the standing the maker asks for: `docs/shipyard.md` |
+| Shipyard | at a star they hold, not at war | licences for their maker's modules (1,600 credits a class) and three ships (12,000 or 24,000), at the standing the maker asks for: `docs/shipyard.md` |
 | Demand | neutral, once in 7 days | two lots of spice if your stars, allies and wins outweigh theirs (-15), else -10 |
 | War, peace | war as at a Trade Post; peace for one of five offers (below) | war ends the pact and embassy; from three war parties beaten they may sue for peace on a call, with a sum, and cede the star or their nearest to it |
 
@@ -242,7 +244,7 @@ fail if any leave their room or cross. `-Pshots=star` takes its pictures from th
 ### Deals and demands (brief H)
 
 The numbers that are Spore's own are in `data/primordia/space_tuning.json`, read by `core/voyage/SpaceTuning`, at Spore's
-size, and so are the sums below. Two scales in the file turn them into credits: `price_scale` for stars and gifts (that of an embassy), `small_scale` for
+size, and so are the sums below. Two scales in the file turn them into credits: `price_scale` for stars and gifts (that of `EmpireRules.fromSpore`), `small_scale` for
 peace, strikes and what downed ships drop, because a star costs over a hundred times what peace does.
 
 Spore's comm screen, button for button (`core/voyage/Deals`, `voyage/EmpireDeals`). Every price comes from one table by
@@ -275,7 +277,7 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
 - **A people's star.** On a planet with people of its own, when every camp or city is Allied, a star that no empire and no
   other town holds is your town's, with no colony, for as long as they live there (`PeopleStars`). If they
   rise to space as an empire, the star goes back to them.
-- **Buying a star** is an offer: five fixed sums whatever the star, as in Spore, 500,000, 1, 3, 5 and 10 million credits. The
+- **Buying a star** is an offer: five fixed sums whatever the star, as in Spore, 500,000, 1, 3, 5 and 10 million of its coins: 4,000, 8,000, 24,000, 40,000 and 80,000 credits. A usual star takes the third or the fourth. The
   screen says about what it is worth (the tier's base, plus a sum per planet), and the
   empire weighs the offer against its own price, within a fifth of the worth and the same every time for that star: 20%
   over is sold and remembered as a `good_offer`; at the price, sold; a little under, refused politely; well under,
@@ -289,6 +291,8 @@ the empire's **wealth tier**, 1 to 4 from the stars it holds (1, 2 to 3, 4 to 6,
   insult. These distances grow with rank as the offers do. All but the first leave a small `bad_offer`. The top offer is always taken, and none is free. The rank is the
   highest of the town's members who are on, where Spore reads the one player's level. Stars taken in the war count in
   Spore too: that comes with taking a star by war.
+- **Peace with the Gloam** has one price at every rank: 60,000 credits, less 1,000 for each lot of spice given to them
+  in that war, never under 30,000 (`Deals.gloamPeace`). It is always taken, and the town fund may pay it.
 - **They sue.** From the third beaten war party an empire may sue for peace, by its own chance (lower for those that
   fight), and always by the fifth: a call offering its own sum. Take it, and the war ends, they pay you the sum and a
   tribute of spice, and cede a star; refuse, and the war goes on.
@@ -726,8 +730,10 @@ star, to a town it isn't at war with, whatever the standing. The licence is the 
 
 | Drive | On sale at | Price | Free with |
 | --- | --- | --- | --- |
-| Rift (level 4, `ring4`) | Stargazer 2: 25 stars | 8,000 | an alliance, or Stargazer 3 (100 stars), so nobody at war with everyone is shut out |
-| Heart (level 5, `ring5`) | Stargazer 3: 100 stars | 24,000 | Common cause 2: three alliances |
+| Rift (level 4, `ring4`) | Stargazer 2: 25 stars | 20,000 | Common cause 2: three alliances, or Stargazer 3 (100 stars), so nobody at war with everyone is shut out |
+| Heart (level 5, `ring5`) | Stargazer 3: 100 stars | 60,000 | Common cause 3: eight alliances |
+
+They were 8,000 and 24,000, free with one alliance and with three. Whoever had one by those alliances keeps it (`deeds` v3, `DriveLicences.oldGifts`).
 
 Each carries energy of its own (1 and 2), so a ship that flew with a level 3 drive needs no bigger tank. An alliance is the
 town's, so it gives every member the licence. A galaxy of under 200 stars in all asks for half its stars where this says 100. In worlds from before voyage data v13, a team that held five marks or had lit the
