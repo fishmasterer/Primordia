@@ -13,9 +13,6 @@ import java.util.Map;
 public final class ArmGrip {
     private ArmGrip() {}
 
-    /** The grip a hand rests at, and the one it has round a tool. */
-    static final double REST = 0.25, ROUND = 0.8;
-
     /** What an idle hand does is let go of over this much of a blow, and comes back over as much of its end. */
     private static final double LET_GO = 0.12;
 
@@ -26,18 +23,16 @@ public final class ArmGrip {
      * @param attack  how far through a blow, 0 to 1; 0 for none
      * @param time    seconds, a different start for each hand
      * @param still   1 standing, 0 walking
-     * @param holding whether something is in this hand: it stays shut round it
+     * @param full    1 with something in this hand: it does nothing of its own then
+     * @param haft    1 with its fingers round a handle, which {@link Fist} closes in place of the grip
      */
-    static Map<String, Vec3> pose(PartAnim anim, double grip, double attack, double time, double still, boolean holding) {
+    static Map<String, Vec3> pose(PartAnim anim, double grip, double attack, double time, double still, double full, double haft) {
         Map<String, Vec3> pose = new HashMap<>();
         PartAnim.Clip close = anim.clip("grip"), strike = anim.clip("strike"), idle = anim.clip("idle");
-        if (holding) {
-            if (close != null) CreatureLook.add(pose, close.sampleFraction(ROUND), 1);
-            return pose;
-        }
-        if (attack > 0 && strike != null) CreatureLook.add(pose, strike.sampleFraction(attack), 1);
-        else if (close != null) CreatureLook.add(pose, close.sampleFraction(grip), 1);
-        if (idle != null) CreatureLook.add(pose, idle.sample(time), still * (attack <= 0 ? 1 : Math.max(0, Math.max(1 - attack / LET_GO, 1 - (1 - attack) / LET_GO))));
+        double blow = attack > 0 && strike != null ? 1 - full : 0;
+        if (blow > 0) CreatureLook.add(pose, strike.sampleFraction(attack), blow * (1 - haft));
+        if (blow < 1 && close != null) CreatureLook.add(pose, close.sampleFraction(grip), (1 - blow) * (1 - haft));
+        if (idle != null) CreatureLook.add(pose, idle.sample(time), (1 - full) * still * (attack <= 0 ? 1 : Math.max(0, Math.max(1 - attack / LET_GO, 1 - (1 - attack) / LET_GO))));
         return pose;
     }
 

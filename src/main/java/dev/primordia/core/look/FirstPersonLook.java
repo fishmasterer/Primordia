@@ -121,7 +121,7 @@ public final class FirstPersonLook {
         Vec3 o = wrist.sub(x.scale(hp.x() * PX)).sub(y.scale(hp.y() * PX)).add(palm.scale(hp.z() * PX));
         double grip = 0.25 + 0.1 * Math.sin(2 * Math.PI * 0.15 * time + 1);
         if (swing > 0) grip = swing < 0.4 ? grip * (1 - swing / 0.4) : swing < 0.7 ? (swing - 0.4) / 0.3 : 1 - (1 - grip) * (swing - 0.7) / 0.3;
-        Map<String, Vec3> pose = ArmGrip.pose(art.anim(), grip, swing, time, 1, false);
+        Map<String, Vec3> pose = ArmGrip.pose(art.anim(), grip, swing, time, 1, 0, 0);
         look.pose(out, art, new CreatureLook.Frame(o, x, y, palm), pose, 0, 0, b -> geo.under(b, "hand"), new Vec3(fit, fit, fit));
         return apart(out);
     }

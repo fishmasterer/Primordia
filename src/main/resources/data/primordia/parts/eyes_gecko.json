@@ -1,0 +1,18 @@
+{
+ "model": "primordia:parts/eyes_gecko",
+ "slot": "eyes",
+ "socket": "surface",
+ "complexity": 4,
+ "cost": 28,
+ "reach": 0.12,
+ "stats": {
+  "perception": 3
+ },
+ "abilities": [
+  "primordia:night_eyes"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_desert"
+ }
+}

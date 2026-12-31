@@ -349,7 +349,6 @@ def eyes_basic():
 # ------------------------------------------------------------------------------------------------ legs
 
 
-
 def haunch(s, w, d, back=0.0, muscle=True):
     """The top of a leg, w across and d long, on a bone of its own that stays with the flank while the thigh swings under it: a
     shoulder leaning in to the body, rounded off above and below. The game paints it and the thigh with the body's own markings. back
@@ -391,7 +390,6 @@ def leg_padded():
 
 
 # ------------------------------------------------------------------------------------------------ head, back and tail pieces
-
 
 
 def growth(c):
@@ -451,26 +449,7 @@ def head_cowl():
     finish(s.p, "DETAIL", 0.3, "forms", 0.93, 0, False, view="head"); grain("head_cowl")
 
 
-def tail_blade():
-    """The tail runs on thick, thins evenly, and ends in a broad hooked blade that grows out of the hide."""
-    s = Sculpt("tail_blade", limb("scales", 6, 0)); s.bone("tail_end"); b, z = "tail_end", 2.5
-    for i, (l, w, h, rx) in enumerate(((6, 5, 5, -4), (6, 4, 4, 3), (5, 3, 3, 8), (5, 2, 3, 10))):
-        b = s.bone(f"ext{i}", b, pivot=(0, 0, z), rot=(rx, 0, 0)); s.box(b, (-w / 2, -h / 2, z - l), (w, h, l + 1)); z -= l
-    b = s.bone("blade", b, pivot=(0, 0, z + 1), rot=(8, 0, 0))
-    s.box(b, (-1, -1, z - 5), (2, 2, 6)); s.box(b, (-0.5, -0.5, z - 9), (1, 1, 5), "horn")
-    L = 20; rows = quills(L, 14, [(0, 3, 4, 22, 5.5, 66)], tip='h', core='d', edge='d', rib='h', at=0.4)
-    leg_ = {**FR, "d": ramp(BONE, 3), "h": ramp(BONE, 1.6), "e": (3, B)}
-    edge = [list(r) for r in rows]
-    for x in range(L):
-        ys = [y for y in range(14) if rows[y][x] != "."]
-        if ys: edge[ys[-1]][x] = "t"; edge[ys[0]][x] = "v"
-    s.plane(b, (0, -3, z - 19), (0, 14, L), ["".join(r) for r in edge], {**leg_, "t": ramp(BONE, 0), "v": ramp(BONE, 3.6)}, flip=True)
-    for x in (1, -1): s.plane(b, (x * 1.1, -2.5, z - 5), (0, 5, 7), ["..mbb..", ".mbbbb.", "mbbbbbb", ".ebbbb.", "..eee.."], FR, rot=(0, x * 8, 0), pivot=(x, 0, z), flip=True)
-    finish(s.p, "DETAIL", 0.6, "tail", 0, 0, False, view="rear"); grain("tail_blade")
-
-
 # ------------------------------------------------------------------------------------------------ skulls
-
 
 
 def eyes_at(k, x, y, z, turn):
@@ -520,7 +499,6 @@ def ear(k, q, at, w, h, tilt, turn=20):
 
 
 # ------------------------------------------------------------------------------------------------ bodies
-
 
 
 def tails(k, sizes, y, z0):
@@ -682,11 +660,11 @@ def kit_home_tallneck():
 
 
 ALL = [mouth_basic, mouth_fangs, mouth_grazer, eyes_basic, leg_fast, leg_padded, detail_horns, brow_ridges, back_ridge, head_cowl,
-       tail_blade, kit_home_stalker, kit_home_newt, kit_home_glypto, kit_home_critter, kit_home_tallneck]
+       kit_home_stalker, kit_home_newt, kit_home_glypto, kit_home_critter, kit_home_tallneck]
 
 if __name__ == "__main__":
-    import fine_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_arms  # noqa: E401
+    import fine_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_fins, fine_arms  # noqa: E401
     wanted = sys.argv[1:]
-    for part in ALL + [p for m in (fine_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_arms) for p in m.ALL]:
+    for part in ALL + [p for m in (fine_mouths, fine_eyes, fine_legs, fine_crests, fine_bodies_big, fine_bodies_long, fine_bodies_small, fine_bodies_insect, fine_sea, fine_fins, fine_arms) for p in m.ALL]:
         if not wanted or part.__name__ in wanted:
             part()

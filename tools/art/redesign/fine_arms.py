@@ -6,6 +6,8 @@ forearm, -z is the palm; on ik_upper_plus and ik_lower_plus it is the other way 
 - strike: over one blow, in place of the grip. It begins and ends at rest.
 - idle: a loop that plays over the rest pose while the creature stands.
 """
+import re
+
 from fine import *  # noqa: F401,F403
 from sculpt import arm, GREYS
 from make_parts import faces  # noqa: F401
@@ -24,7 +26,7 @@ def finger(s, name, at, segs, parent="hand", start=0):
     for i, (ln, w, d, rot, look) in enumerate(segs):
         b = s.bone(f"{name}_{i + start}", parent, (x, y, z), rot if isinstance(rot, tuple) else (rot, 0, 0))
         k = dict(tag=look) if isinstance(look, str) else dict(mat=look)
-        s.box(b, (x - w / 2 + 0.01 * i, y - ln, z - d / 2 + 0.01 * i), (w, ln + 1, d), **k)
+        s.box(b, (x - w / 2, y - ln, z - d / 2), (w, ln + 1, d), **k)
         parent = b; y -= ln - 0.3
     return parent, (x, y, z)
 
@@ -68,6 +70,11 @@ def moves(s, opened, shut, blow, idle=None, long=4.0, lag=None):
 
 def done(s, reach, glow=False):
     s.check(); finish(s.p, "ARM", reach, "arms", 0.8, 105, True, glow=glow); grain(s.p.name)
+    p = os.path.join(kit.OUT, s.p.name, "geo.json"); j = json.load(open(p))
+    for b in j["minecraft:geometry"][0]["bones"]:                                       # joints in a row, a hair bigger and smaller in turn, so that the faces they share don't flicker
+        m = re.fullmatch(r"grip_\d_(\d)", b["name"])
+        if m and b.get("cubes"): b["cubes"][0]["inflate"] = -0.01 if int(m[1]) % 2 else 0.01
+    json.dump(j, open(p, "w"))
 
 
 # ------------------------------------------------------------------------------------------------ beasts' hands

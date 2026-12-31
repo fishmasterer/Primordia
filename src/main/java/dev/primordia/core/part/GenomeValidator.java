@@ -1,5 +1,6 @@
 package dev.primordia.core.part;
 
+import dev.primordia.core.genome.CoatPatterns;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.genome.SpineSegment;
@@ -53,6 +54,12 @@ public final class GenomeValidator {
         }
         if (after.paint() != null && after.paint().pattern() != null && after.paint().pattern().length() > MAX_PATTERN) {
             out.add(new Violation("bad_paint", "Unknown paint pattern"));
+        }
+        // A pattern it already wears may stay, whoever gave it. With no body before there is no player choosing one.
+        if (before != null && before.paint() != null && after.paint() != null
+                && !CoatPatterns.kind(after.paint().pattern()).equals(CoatPatterns.kind(before.paint().pattern()))
+                && !CoatPatterns.known(after.paint().pattern(), player.unlockedParts())) {
+            out.add(new Violation("locked_pattern", "Befriend a creature that wears this pattern to use it."));
         }
         checkSpine(after, out);
 

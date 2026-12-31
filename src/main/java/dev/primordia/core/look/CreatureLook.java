@@ -608,7 +608,9 @@ public final class CreatureLook {
 
         List<Piece> pieces = new ArrayList<>();
         int along = 0;
-        String pattern = g.paint().pattern() == null ? "solid" : g.paint().pattern();
+        // A coat's marking goes over the finished body (CleanCoat); only small swimmers still have it drawn on their parts' sheets.
+        boolean clean = !sea || sculptedBody;
+        String pattern = g.paint().pattern() == null ? "solid" : !clean ? g.paint().pattern() : BodyPainter.calm(g.paint().pattern()) ? "calm" : "solid";
         Hide hide = Hide.of(g, seed);
         int total = 0;
         for (Dim d : dims) total += d.d;
@@ -646,7 +648,7 @@ public final class CreatureLook {
         if (!sea || look.kit != null) { // small swimmers keep theirs until they have a new shape
             CreatureRig.Motion still = new CreatureRig.Motion(0, 0, 0, 0);
             CreatureRig.Pose stands = rig.pose(still, CreatureRig.FLAT, look.lift);
-            CleanCoat.paint(atlas, ramps, g, parts, look.mesh(parts, rig, stands, still, 0, FaceInput.NONE), stands.spine(), rig::radiusAt);
+            look.anyGlowParts |= CleanCoat.paint(atlas, glow, ramps, g, parts, look.mesh(parts, rig, stands, still, 0, FaceInput.NONE), stands.spine(), rig::radiusAt, seed);
         }
         if (troop.dress().on()) look.dress(parts, rig);
         if (look.kit != null || !troop.worn().isEmpty()) { // its parts are seated as it stands at rest, not as it happens to be seen first
@@ -1465,9 +1467,7 @@ public final class CreatureLook {
                     mount = new Mount(Hold.SOCKET, rest, side, kit.size(), shifted(rest, p.offset(), side, kit.size()));
                 }
                 held.add(mount);
-                // A tool is in the right hand of the first pair (BodyMesher.holdPoint).
-                boolean holds = face.holding() && armPairs == 1 && (!p.mirror() || angle <= 180);
-                arm(out, art, spine, rig, p, def, angle, k, motion, swing, on == null ? null : mount.drawn(), holds, face.ready());
+                arm(out, art, spine, rig, p, def, angle, k, motion, swing, on == null ? null : mount.drawn(), face.ready());
             }
             mounts.put(i, held);
             own(owners, out, i);
@@ -1934,7 +1934,7 @@ public final class CreatureLook {
      * gives its own shoulder ({@code sculptedShoulder}); otherwise the arm joins the side of the chest box.
      */
     private void arm(List<OrientedBox> out, PartArt art, BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def,
-                     double angleDeg, int side, CreatureRig.Motion motion, double attack, Vec3 sculptedShoulder, boolean holding, double ready) {
+                     double angleDeg, int side, CreatureRig.Motion motion, double attack, Vec3 sculptedShoulder, double ready) {
         double seg = clamp(p.seg(), 0, 1);
         Vec3 fwd = spine.tangentAt(seg);
         Vec3 radial = BodyMesher.radialDir(fwd, angleDeg);
@@ -1943,8 +1943,9 @@ public final class CreatureLook {
         // Start 1.5 px inside the body so the shoulder never shows a gap.
         Vec3 shoulder = sculptedShoulder != null ? sculptedShoulder : shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
         BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, reach, motion, attack, side, p.shape().bend());
+        double full = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.GRIP : FightPose.Ch.GRIP_LEFT); // something is in this hand
         ArmStance.Held held = ArmStance.of(art.partId(), Math.max(ready, motion == null ? 0 : motion.life().fight().get(FightPose.Ch.ON))).at(j, radial, p.shape().bend(),
-                ArmStance.shown(attack, motion == null ? FightPose.NONE : motion.life().fight(), holding));
+                ArmStance.shown(attack, motion == null ? FightPose.NONE : motion.life().fight(), full));
         Vec3 hangs = j.lateral();
         j = held.joints();
         int[] at = sheetOrWarn(this, art.partId());
@@ -1962,11 +1963,17 @@ public final class CreatureLook {
         z = z.sub(y.scale(z.dot(y))).normalize();
         Vec3 x = z.cross(y).normalize();
         if (x.dot(radial) < 0) x = x.scale(-1);
+        double haft = motion == null ? 0 : motion.life().fight(side == 0 ? FightPose.Ch.HAFT : FightPose.Ch.HAFT_LEFT);
+        if (haft != 0) {
+            x = Grasp.thumbUp(x, j.foreDir(), radial, haft);
+            z = Grasp.thumbUp(z, j.foreDir(), radial, haft);
+        }
         // The hand bone's pivot lands on the wrist.
         Vec3 hp = hand.pivot();
         Vec3 o = j.wrist().sub(x.scale(hp.x() * PX)).sub(y.scale(hp.y() * PX)).add(z.scale(hp.z() * PX));
         Map<String, Vec3> pose = ArmGrip.pose(art.anim(), j.angles().grip(), attack, (motion == null ? 0 : motion.timeSeconds()) + ArmGrip.start(seed, side),
-                motion == null ? 1 : 1 - motion.moving(), holding);
+                motion == null ? 1 : 1 - motion.moving(), full, Math.abs(haft));
+        if (haft != 0) add(pose, Grasp.fist(this, art).bends(), Math.abs(haft));
         posePart(out, art, new Frame(o, x, y, z), pose, b -> art.geo().under(b, "hand"));
     }
 
@@ -2151,12 +2158,10 @@ public final class CreatureLook {
         for (int i = from, end = out.size(); i < end; i++) {
             OrientedBox b = out.get(i);
             if (b.skin() == null || b.skin().uv()[20] != at[20] || b.skin().uv()[21] != at[21]) continue;
-            double size = 2 * b.hy() / LivingEye.H;
+            double size = 2 * b.hy() / white.px().y();
             if (wide != 1) out.set(i, b = OrientedBox.skinned(b.center(), b.ax(), b.ay(), b.az(), b.hx() * wide, b.hy(), b.hz(), b.skin()));
-            LivingEye.add(out, b, size, look, target, nth < pads.size() ? pads.get(nth++) : 0, lidless, name -> {
-                GeoModel.Cube c = art.geo().bone(name).orElseThrow().cubes().get(0);
-                return Skin.box(sheetAt.get(p.partId())[0] + c.u(), sheetAt.get(p.partId())[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), false);
-            });
+            LivingEye.add(out, art, b, size, look, target, nth < pads.size() ? pads.get(nth++) : 0, lidless,
+                    c -> Skin.box(sheetAt.get(p.partId())[0] + c.u(), sheetAt.get(p.partId())[1] + c.v(), c.px().x(), c.px().y(), c.px().z(), art.glow() != null));
         }
     }
 

@@ -44,11 +44,10 @@ public record ArmStance(double shoulder, double elbow, double wide, double in, d
 
     private static double mix(double a, double b, double k) { return a + (b - a) * k; }
 
-    /** How much of the stance shows: none with something in the hand, and none at the full reach of a blow. */
-    static double shown(double attack, FightPose fight, boolean holding) {
-        if (holding) return 0;
+    /** How much of the stance shows: none with something in the hand ({@code full} 1), and none at the full reach of a blow. */
+    static double shown(double attack, FightPose fight, double full) {
         double busy = Math.abs(fight.get(FightPose.Ch.ARMS)) + Math.abs(fight.get(FightPose.Ch.ELBOW));
-        return (attack > 0 ? 1 - Math.sin(Math.min(1, attack) * Math.PI) : 1) / (1 + busy);
+        return (attack > 0 ? 1 - Math.sin(Math.min(1, attack) * Math.PI) : 1) / (1 + busy) * (1 - full);
     }
 
     /** An arm's joints in this stance, and the axes of its hand. */

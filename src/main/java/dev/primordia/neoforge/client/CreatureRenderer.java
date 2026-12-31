@@ -374,6 +374,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             } else if (tier == MeshLod.Tier.REDUCED && cache != null) {
                 posed = cache.get(entity.tickCount);
             }
+            if (tier != MeshLod.Tier.KEYFRAME && entity instanceof net.minecraft.world.entity.LivingEntity l) motion = HeldItems.closed(motion, l, l instanceof CreatureEntity c && dev.primordia.core.look.KinWear.SCULPTED.contains(toolShown(c)));
             this.tier = tier;
             this.motion = motion;
             this.stepOffset = stepOffset;
@@ -396,7 +397,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : given != null ? given : CreatureRig.FLAT;
             CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground, look == null ? 0 : look.lift());
             BodyMesher.Built built = BodyMesher.built(genome, PARTS, rig, p, motion, attack, look.look(), face);
-            return MeshLod.posed(p, built.boxes(), built.mesh() != null ? built.mesh().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
+            MeshLod.Posed out = MeshLod.posed(p, built.boxes(), built.mesh() != null ? built.mesh().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
+            return built.mesh() == null ? out : out.with(dev.primordia.core.look.Grasp.of(genome, PARTS, rig, p, motion, attack, look.look(), built.mesh()));
         }
 
         /** Stands the body on {@link #stack}, which is left where things in its hands are drawn; {@link #last} is where its boxes are. */
@@ -465,11 +467,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         /** What it holds, carries and has just got. */
         void items() {
-            if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, look, pose, motion, attack, stack, buffers, packedLight);
+            if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, look, posed.grasp(), pose, motion, attack, stack, buffers, packedLight);
             if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !toolShown(c).isEmpty())
-                renderTribeTool(c, genome, rig, look, pose, motion, attack, stack, buffers, packedLight);
+                renderTribeTool(c, genome, rig, look, posed.grasp(), pose, motion, attack, stack, buffers, packedLight);
             if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !c.crates().isEmpty()) renderCrates(c.crates(), genome, pose, stack, buffers, packedLight);
-            if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c) renderGot(c, genome, rig, look, pose, motion, attack, stack, buffers, packedLight);
+            if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c) renderGot(c, genome, rig, look, posed.grasp(), pose, motion, attack, stack, buffers, packedLight);
         }
 
         void plain() { drawPlain(boxes, genome, last, buffers, packedLight, overlay, tint); }
@@ -772,29 +774,27 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 .computeIfAbsent(art == null ? tool + "?" : tool, k -> dev.primordia.core.look.ToolHold.of(genome, PARTS, rig, art, tool)).now(hold, pose, motion);
     }
 
-    /**
-     * Draws the main-hand item at the body's "hand" (the end of its front limb, or its mouth), so other players
-     * can see what you hold. Called in rig space before the x mirror, so rig x is flipped by hand here.
-     */
+    /** Draws what is in each hand, so other players can see what you hold ({@link HeldItems}). Called in rig space before the x mirror. */
     static void renderHeldItem(net.minecraft.world.entity.LivingEntity entity, Genome genome, CreatureRig rig,
-                               dev.primordia.neoforge.client.look.CreatureLooks.Entry look, CreatureRig.Pose pose,
+                               dev.primordia.neoforge.client.look.CreatureLooks.Entry look, dev.primordia.core.look.Grasp grasp, CreatureRig.Pose pose,
                                CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
         var stack = entity.getMainHandItem();
-        if (stack.isEmpty() || entity instanceof net.minecraft.world.entity.player.Player p && dev.primordia.neoforge.client.moment.GrantMoment.pose(p) != null) return;
-        BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
-        Vec3 d = hold.inMouth() ? hold.forward().add(new Vec3(0, -0.6, 0)).normalize() : hold.forward(), at = grip(genome, rig, look, "", hold, pose, motion).at();
-        poseStack.pushPose();
-        poseStack.translate(-at.x(), at.y(), at.z());
-        // Point the "arm" axis (-y in vanilla's hand frame) along the limb, then use vanilla's hand-to-item turn.
-        poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0, -1, 0, (float) -d.x(), (float) d.y(), (float) d.z()));
-        if (hold.inMouth()) poseStack.mulPose(Axis.YP.rotationDegrees(90)); // crosswise, or its blade would be up before the face
-        poseStack.mulPose(Axis.XP.rotationDegrees(-90));
-        poseStack.mulPose(Axis.YP.rotationDegrees(180));
-        poseStack.scale(0.7f, 0.7f, 0.7f);
-        net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(entity, stack,
-                net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false, poseStack, buffers, entity.level(), light,
-                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
-        poseStack.popPose();
+        var other = entity.getOffhandItem();
+        if (stack.isEmpty() && other.isEmpty() || grasp == null || entity instanceof net.minecraft.world.entity.player.Player p && dev.primordia.neoforge.client.moment.GrantMoment.pose(p) != null) return;
+        if (!stack.isEmpty()) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+            if (id.getNamespace().equals(dev.primordia.neoforge.Primordia.MODID) && dev.primordia.core.look.KinWear.SCULPTED.contains(id.getPath()))
+                renderSculpted(entity, stack, dev.primordia.core.look.KinWear.toolSize(genome.maxRadius()),
+                        grip(genome, rig, look, id.getPath(), grasp.hold(BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack)), pose, motion), poseStack, buffers, light);
+            else HeldItems.draw(entity, stack, false, grasp, genome.maxRadius(), motion, poseStack, buffers, light);
+        }
+        if (!other.isEmpty()) HeldItems.draw(entity, other, true, grasp, genome.maxRadius(), motion, poseStack, buffers, light);
+    }
+
+    /** Where its tool is: in the hand it is drawn with, or before its mouth. */
+    private static BodyMesher.Hold held(dev.primordia.core.look.Grasp grasp, Genome genome, CreatureRig rig, CreatureRig.Pose pose, CreatureRig.Motion motion, double attack) {
+        BodyMesher.Hold plain = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
+        return grasp == null ? plain : grasp.hold(plain);
     }
 
     /** What a creature is seen to carry: its tool, unless its clothes have it already, and a rival's fighter the arms of its trade. */
@@ -806,7 +806,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     }
 
     /** A sculpted tool, stood in the hand or the jaw ({@link dev.primordia.core.look.ToolHold}). */
-    private static void renderSculpted(dev.primordia.neoforge.entity.CreatureEntity entity, net.minecraft.world.item.ItemStack stack, double size, dev.primordia.core.look.ToolHold.Held held,
+    private static void renderSculpted(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.item.ItemStack stack, double size, dev.primordia.core.look.ToolHold.Held held,
                                        PoseStack poseStack, MultiBufferSource buffers, int light) {
         Vec3[] lie = held.lie();
         poseStack.pushPose();
@@ -827,11 +827,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
     /** What its work got it just now: a fish on the end of the spear, or what it plucked, in the hand. */
     private static void renderGot(dev.primordia.neoforge.entity.CreatureEntity entity, Genome genome, CreatureRig rig,
-                               dev.primordia.neoforge.client.look.CreatureLooks.Entry look, CreatureRig.Pose pose,
+                               dev.primordia.neoforge.client.look.CreatureLooks.Entry look, dev.primordia.core.look.Grasp grasp, CreatureRig.Pose pose,
                                   CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
         var got = entity.inHand();
         if (got.isEmpty()) return;
-        BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
+        BodyMesher.Hold hold = held(grasp, genome, rig, pose, motion, attack);
         double size = dev.primordia.core.look.KinWear.toolSize(genome.maxRadius());
         String tool = toolShown(entity);
         boolean sculpted = dev.primordia.core.look.KinWear.SCULPTED.contains(tool);
@@ -851,7 +851,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      * flank, and the mallet or spear is held where the creature holds items, unless it already holds one.
      */
     static void renderTribeTool(dev.primordia.neoforge.entity.CreatureEntity entity, Genome genome, CreatureRig rig,
-                               dev.primordia.neoforge.client.look.CreatureLooks.Entry look, CreatureRig.Pose pose,
+                               dev.primordia.neoforge.client.look.CreatureLooks.Entry look, dev.primordia.core.look.Grasp grasp, CreatureRig.Pose pose,
                                 CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
         String tool = toolShown(entity);
         var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(tool.equals("water_bucket") ? "minecraft" : dev.primordia.neoforge.Primordia.MODID, tool);
@@ -866,12 +866,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (held && !entity.getMainHandItem().isEmpty()) return;
         double r = genome.maxRadius();
         if (sculpted) {
-            renderSculpted(entity, stack, dev.primordia.core.look.KinWear.toolSize(r), grip(genome, rig, look, tool, BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack), pose, motion), poseStack, buffers, light);
+            renderSculpted(entity, stack, dev.primordia.core.look.KinWear.toolSize(r), grip(genome, rig, look, tool, held(grasp, genome, rig, pose, motion, attack), pose, motion), poseStack, buffers, light);
             return;
         }
         poseStack.pushPose();
         if (held) {
-            BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
+            BodyMesher.Hold hold = held(grasp, genome, rig, pose, motion, attack);
             Vec3 d = hold.inMouth() ? hold.forward().add(new Vec3(0, -0.6, 0)).normalize() : hold.forward();
             Vec3 at = grip(genome, rig, look, tool, hold, pose, motion).at();
             poseStack.translate(-at.x(), at.y(), at.z());

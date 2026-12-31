@@ -474,6 +474,37 @@ public final class RivalCities {
         return EarlyCities.villageStarts(level, x, z, reach);
     }
 
+    /**
+     * For the Test menu only: a new city of its own, standing in the world within this city's reach, on the town's Atlas. It is put into a
+     * civilization by itself, so the city it stands near is not of its own and could be set against it. The world's own cities are dealt
+     * as they always were; this one is extra. Empty where no ground near enough would take one.
+     */
+    public static Optional<RivalCity> forTestsNeighbour(ServerLevel level, Town town, RivalCity near) {
+        MinecraftServer server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        long today = WorldClock.day(server);
+        String dim = level.dimension().location().toString();
+        for (int away : new int[]{420, 520, 340, 620, 260, 720}) {
+            if (!dev.primordia.core.civ.rival.CityDealings.canRaid(Integer.MAX_VALUE, 0, data.rings().usual(away))) continue;
+            for (int k = 0; k < 12; k++) {
+                double turn = Math.PI * 2 * k / 12;
+                int[] xz = {near.x() + (int) Math.round(Math.cos(turn) * away), near.z() + (int) Math.round(Math.sin(turn) * away)};
+                long seed = level.getSeed() ^ town.id().getLeastSignificantBits() * 31 + away * 1_000_003L + k * 0x9E3779B97F4A7C15L + 0x7E57_BA26L;
+                if (data.get(idOf(seed)).isPresent()) continue;
+                RivalCity c = create(level, seed, xz, 1, today).on(dev.primordia.core.civ.rival.CityGround.SQUARE);
+                if (!fits(server, level, dim, xz[0], xz[1], null, data.half(c))) continue;
+                data.put(c);
+                if (BigCities.on() && !c.ground().planned()) data.settle(c.id());
+                data.addToAtlas(town.id(), c.id());
+                Civilizations.ensure(server, List.of(c));
+                Optional<RivalCity> stands = RivalCityWorld.buildNow(level, c.id());
+                if (stands.isPresent()) return stands;
+                // It found no ground after all: it stays on the Atlas as any city that isn't built yet, and the next place is tried.
+            }
+        }
+        return Optional.empty();
+    }
+
     static UUID idOf(long seed) {
         return new UUID(seed, seed * 0x9E3779B97F4A7C15L + 0x632BE59BD9B4E019L);
     }
