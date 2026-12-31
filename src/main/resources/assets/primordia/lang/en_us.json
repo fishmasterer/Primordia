@@ -14775,7 +14775,7 @@
  "primordia.ui.journal.relics.gave": "Finished: it gave %s and %s DNA.",
  "primordia.ui.journal.relics.unknown": "Not found yet",
  "primordia.ui.journal.relics.where": "Found on %s.",
- "primordia.ui.voyage.envoy.relic_sell": "Sell relic (%s)",
+ "primordia.ui.voyage.envoy.relic_sell": "Sell relic",
  "primordia.ui.voyage.envoy.relic_gift": "Give relic",
  "primordia.msg.voyage.relic.found": "Relic found: %s",
  "primordia.msg.voyage.relic.lens": "The lens hums: something is buried %s blocks %s. Stand on it and use the lens.",

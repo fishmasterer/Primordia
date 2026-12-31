@@ -71,11 +71,16 @@ public final class TalkTests {
         int spices = dev.primordia.core.voyage.Spice.values().length;
         check("what they remember ends above End hail", HailLayout.MEMORIES + HailLayout.MEMORY_ROWS * HailLayout.LINE <= HailLayout.FOOT);
         check("the line under the spice board ends above the Sell buttons", HailLayout.legend(spices) + HailLayout.LINE <= HailLayout.FOOT);
+        check("a relic's row under the spices ends above the buttons", HailLayout.BODY + 10 + (spices + 1) * HailLayout.ROW <= HailLayout.FOOT);
         String legend = say.apply("ui.voyage.envoy.legend", none), dear = "1,450", credits = say.apply("ui.money.amount", new Object[]{dear, say.apply("ui.money.name", none)});
         check("and is short enough to be read: " + width(legend), width(legend) <= HailLayout.RIGHT_W);
         check("a price ends before the Buy button", HailLayout.PAYS_X + width(dear + " ↓") <= HailLayout.RIGHT_W - HailLayout.BUY_W);
         check("the Buy button shows its price", width(say.apply("ui.voyage.talk.buy", new Object[]{dear})) <= HailLayout.BUY_W - 6);
         check("the board's heads don't touch", HailLayout.HOLD_X + width(say.apply("ui.voyage.envoy.col_held", none)) < HailLayout.PAYS_X);
+        for (String k : List.of("relic_sell", "relic_gift")) {
+            String label = say.apply("ui.voyage.envoy." + k, new Object[]{credits});
+            check("a relic's button shows its label: " + label + " " + width(label), width(label) <= (HailLayout.RIGHT_W - 4) / 2 - 6);
+        }
         check("the pointer to an offer fits its line", width(say.apply("ui.voyage.talk.point", none)) <= HailLayout.RIGHT_W);
         for (var s : dev.primordia.core.voyage.Spice.values())
             check(s.id + " fits its column", width(s.id) <= HailLayout.HOLD_X - HailLayout.NAME_X - 4);
