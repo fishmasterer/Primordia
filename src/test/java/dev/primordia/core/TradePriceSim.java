@@ -8,6 +8,8 @@ import dev.primordia.core.civ.rival.MarketTuning;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.CityRace;
+import dev.primordia.core.civ.rival.TradeRace;
 import dev.primordia.core.civ.rival.TradeRoute;
 
 import java.util.HashMap;
@@ -56,12 +58,12 @@ public final class TradePriceSim {
                 CityGoods.Good g = good(c, item, stock.computeIfAbsent(item, x -> CityGoods.rest(c, x, List.of())),
                         supply.computeIfAbsent(item, stock::get), CUT, CivDifficulty.NORMAL);
                 stock.merge(item, 1.0, Double::sum);
-                bar += TradeRoute.worth(item, g.band(), c.speciality()).loyalty();
+                if (TradeRoute.worth(item, g.band(), c.speciality()).loyalty() > 0) bar += TradeRace.hundredths(TradeRace.value(g.band()), 1, 0);
                 last = g.pays(0);
                 sum += last;
                 if (day > length - 6) late += last;
             }
-            if (bar >= 100 && full == 0) full = day;
+            if (bar >= 100 * CityRace.POINT && full == 0) full = day;
         }
         return new Run(full, sum, late / 6, last);
     }

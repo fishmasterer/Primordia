@@ -38,9 +38,11 @@ public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
      * @param insult         steps for one that is far too low
      * @param generous       steps for one that is far more than it wanted
      * @param influenceShare the share of a city's people that fills the Influence bar: half, when as many are won over as are not
+     * @param trade          what trade is worth on the Trade bar
+     * @param tribes         what all of a city's own tribes together are worth, in points
      */
     public record Bars(double pricePerLevel, double merchantPrice, double rollLow, double rollHigh, List<Double> offers, double priceBand,
-                       int opinionStep, int lowOffer, int insult, int generous, double influenceShare) {
+                       int opinionStep, int lowOffer, int insult, int generous, double influenceShare, Trade trade, int tribes) {
         public Bars {
             offers = List.copyOf(offers);
             if (!(influenceShare > 0) || influenceShare > 1) throw new IllegalArgumentException("influence_share is above 0 and at most 1");
@@ -48,6 +50,36 @@ public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
                 throw new IllegalArgumentException("a price must be above 0, and its roll run from low to high");
             if (offers.isEmpty() || offers.size() > MAX_OFFERS) throw new IllegalArgumentException("1 to " + MAX_OFFERS + " offers");
             for (double o : offers) if (!(o > 0)) throw new IllegalArgumentException("every offer is above 0");
+        }
+    }
+
+    /**
+     * The Trade bar ({@link dev.primordia.core.civ.rival.TradeRace}). {@code mult} and {@code base} are Spore's: a delivery adds {@code mult}
+     * times its value over the cities its nation has and {@code base}. The rest are ours.
+     *
+     * @param delivery what a delivery of a good the city has its usual share of is worth: a cart of six crates
+     * @param wanted   and this many times that for one it is short of
+     * @param glut     or for one it has far too much of
+     * @param most     the most a delivery is worth
+     * @param liked    how much more it counts for each point of Standing above 0
+     * @param from     the Standing under which no trade counts
+     * @param aDay     deliveries from one nation that count at a city in a day, however good its road
+     * @param fairMost the most a Fair is worth
+     */
+    public record Trade(double mult, double base, double delivery, double wanted, double glut, double most, double liked, int from, int aDay, int fairMost) {
+        public static final Trade USUAL = new Trade(8, 6, 6, 1.5, 0.5, 10, 0.01, 0, 7, 10);
+
+        public Trade {
+            if (mult <= 0 || base < 0 || delivery <= 0 || aDay < 1) throw new IllegalArgumentException("trade has to be worth something");
+        }
+
+        static Trade read(JsonObject b, Trade u) {
+            return new Trade(of(b, "trade_mult", u.mult), of(b, "trade_base", u.base), of(b, "trade_delivery", u.delivery), of(b, "trade_wanted", u.wanted), of(b, "trade_glut", u.glut),
+                    of(b, "trade_delivery_most", u.most), of(b, "trade_liked", u.liked), (int) of(b, "trade_from", u.from), (int) of(b, "trade_deliveries_a_day", u.aDay), (int) of(b, "trade_fair_most", u.fairMost));
+        }
+
+        private static double of(JsonObject b, String key, double usual) {
+            return b.has(key) ? b.get(key).getAsDouble() : usual;
         }
     }
 
@@ -132,7 +164,9 @@ public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
                     b.has("low_offer_steps") ? b.get("low_offer_steps").getAsInt() : bars.lowOffer(),
                     b.has("insult_steps") ? b.get("insult_steps").getAsInt() : bars.insult(),
                     b.has("generous_steps") ? b.get("generous_steps").getAsInt() : bars.generous(),
-                    b.has("influence_share") ? b.get("influence_share").getAsDouble() : bars.influenceShare());
+                    b.has("influence_share") ? b.get("influence_share").getAsDouble() : bars.influenceShare(),
+                    Trade.read(b, bars == null ? Trade.USUAL : bars.trade()),
+                    b.has("tribes_head") ? b.get("tribes_head").getAsInt() : bars == null ? 33 : bars.tribes());
         }
         Dealings dealings = otherwise == null ? null : otherwise.dealings();
         if (o.has("dealings")) dealings = readDealings(o.getAsJsonObject("dealings"), dealings);
