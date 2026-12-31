@@ -79,6 +79,13 @@ public final class RivalActs {
             return plans;
         }
 
+        /** Which cities make a way of winning them harder, and until when ({@link Shoring}). */
+        private final Map<UUID, dev.primordia.core.civ.rival.ShoreRules.Shore> shores = new HashMap<>();
+
+        Map<UUID, dev.primordia.core.civ.rival.ShoreRules.Shore> shores() {
+            return shores;
+        }
+
         /** The day a city last held a festival, or -1. */
         public long festival(UUID city) {
             return festivals.getOrDefault(city, -1L);
@@ -202,6 +209,7 @@ public final class RivalActs {
             minds.remove(city);
             minds.replaceAll((k, m) -> new Mind(city.equals(m.last()) ? null : m.last(), city.equals(m.nemesis()) ? null : m.nemesis(), m.left(), m.round()));
             plans.forget(city);
+            shores.remove(city);
             pendingTarget.remove(city);
             pendingDue.remove(city);
             pendingTarget.entrySet().removeIf(e -> { if (e.getValue().equals(city)) { pendingDue.remove(e.getKey()); return true; } return false; });
@@ -236,6 +244,15 @@ public final class RivalActs {
             festivals.forEach((k, v) -> fe.putLong(k.toString(), v));
             tag.put("Festivals", fe);
             tag.put("Plans", plans.save());
+            CompoundTag sh = new CompoundTag();
+            shores.forEach((k, s) -> {
+                CompoundTag e = new CompoundTag();
+                e.putString("Way", s.way().name());
+                e.putInt("Times", s.times());
+                e.putLong("Until", s.until());
+                sh.put(k.toString(), e);
+            });
+            tag.put("Shores", sh);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_ACTS);
         }
 
@@ -253,6 +270,11 @@ public final class RivalActs {
                 d.pendingDue.put(UUID.fromString(k), e.getLong("Due"));
             }
             d.plans = RivalPlans.Book.load(tag.getCompound("Plans"));
+            CompoundTag sh = tag.getCompound("Shores");
+            for (String k : sh.getAllKeys()) {
+                CompoundTag e = sh.getCompound(k);
+                RivalPlans.Book.bar(e.getString("Way")).ifPresent(b -> d.shores.put(UUID.fromString(k), new dev.primordia.core.civ.rival.ShoreRules.Shore(b, e.getInt("Times"), e.getLong("Until"))));
+            }
             CompoundTag fe = tag.getCompound("Festivals");
             for (String k : fe.getAllKeys()) d.festivals.put(UUID.fromString(k), fe.getLong(k));
             CompoundTag mi = tag.getCompound("Minds");
@@ -269,6 +291,8 @@ public final class RivalActs {
         long today = WorldClock.day(server);
         jobs.add(() -> Dealings.hiredRaids(server));
         jobs.add(() -> RivalMinds.newDay(server));
+        jobs.add(() -> Shoring.newDay(server));
+        jobs.add(() -> RivalPlans.newDay(server));
         for (Town t : TownSavedData.get(server).all()) jobs.add(() -> peer(server, t, today));
         jobs.add(() -> TradeAgreements.newDay(server));
         jobs.add(() -> dev.primordia.neoforge.civ.war.RealmWars.newDay(server));
@@ -395,6 +419,12 @@ public final class RivalActs {
                     .withStyle(ChatFormatting.GREEN));
             return;
         }
+        raided(server, raider, victim);
+    }
+
+    /** Raiders who got through carry off a fifth of a city's stock. */
+    static void raided(MinecraftServer server, RivalCity raider, RivalCity victim) {
+        Optional<Town> holder = holder(server, victim.id());
         List<String> taken = new ArrayList<>();
         for (Resource r : Resource.values()) {
             long n = RivalCities.takeStock(server, victim.id(), r, RivalActRules.taken(victim.amount(r)));
@@ -406,7 +436,7 @@ public final class RivalActs {
         dev.primordia.neoforge.civ.war.RealmWars.count(server, victim.id(), raider.id(), 0, 0, 1); // counts for the peace, if their sides are at war
         String loot = taken.isEmpty() ? "" : ", carrying off " + String.join(", ", taken);
         if (holder.isPresent()) {
-            RivalCities.addLoyalty(server, victim.id(), holder.get().id(), RivalActRules.RAIDED_HELD, LoyaltySource.PUSHBACK, false);
+            RivalCities.addLoyalty(server, victim.id(), holder.get().id(), RivalActRules.RAIDED_HELD, LoyaltySource.PUSHBACK);
             tell(server, holder.get(), Notify.text("civ.rival_acts.raided_city_loses_loyalty", raider.name(), victim.name(), loot, -RivalActRules.RAIDED_HELD, RivalActRules.GUARDS_TO_BEAT_OFF)
                     .withStyle(ChatFormatting.RED));
         } else {
@@ -452,13 +482,14 @@ public final class RivalActs {
     /** A Devout city's festival: held cities nearby lose loyalty, unless their holder's landmarks reach them. */
     static boolean festival(MinecraftServer server, RivalCity c) {
         Data.get(server).festive(c.id(), WorldClock.day(server));
+        if (RivalMinds.enabled()) return true; // what is done against a player's cities is chosen days ahead ({@link RivalPlans})
         for (RivalCity o : RivalCityData.get(server).all()) {
             if (o.id().equals(c.id()) || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id())) continue;
             Optional<Town> h = holder(server, o.id());
             if (h.isEmpty() || !RivalMinds.on(server, h.get())) continue;
             int pull = RivalActRules.festivalPull(between(server, c, o), RivalMinds.covered(server, h.get(), o));
             if (pull == 0) continue;
-            RivalCities.addLoyalty(server, o.id(), h.get().id(), pull, LoyaltySource.PUSHBACK, false);
+            RivalCities.addLoyalty(server, o.id(), h.get().id(), pull, LoyaltySource.PUSHBACK);
             tell(server, h.get(), Notify.text("civ.rival_acts.held_festival_loses_loyalty", c.name(), o.name(), -pull).withStyle(ChatFormatting.YELLOW));
         }
         return true; // it holds its festival whether or not anyone is pulled

@@ -2,22 +2,21 @@ package dev.primordia.core.civ.rival;
 
 import dev.primordia.core.civ.CivTuning;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
-import java.util.UUID;
+import java.util.Optional;
 
 /**
- * Buying a city whose Trade bar is full (exact Civilization handoff, step 1). It has a usual price anyone can work out
- * and a price of its own it doesn't tell, a little above or below that and new each day. A town makes one of five offers
- * a day: too low and it is refused, far too low and the city takes it badly, far too high and it remembers that kindly.
- * The numbers are {@link CivTuning.Bars}. Pure rules.
+ * Buying a city whose Trade bar is full, by Spore's sums: it has a price it never tells, by what stands in it and how large its nation is, and
+ * less for what the town has traded there. A town makes one of five fixed offers. Too low is refused and costs Standing, and the bar falls
+ * back; well over is taken and thanked for. The numbers are {@link CivTuning.Price}. Pure rules.
  */
 public final class CityPrice {
     private CityPrice() {}
 
-    /** Progress key (route "trade"): the online day of the town's last offer, plus one. */
-    public static final String OFFER_DAY = "offerDay";
+    /** Progress keys (route "trade"): what the town's deliveries there have been paid in all, and which offer was refused last, plus one, until the next delivery. */
+    public static final String PAID = "paid", REFUSED = "refused";
+    /** What a delivery was paid on average in worlds from before that was counted. */
+    public static final int CRATE_PAID = 70;
 
     /** What a city says to an offer. */
     public enum Answer {
@@ -25,69 +24,72 @@ public final class CityPrice {
 
         public final boolean sold;
 
-        Answer(boolean sold) {
-            this.sold = sold;
-        }
-
-        /** What it does to the relation meter. */
-        public int relation() {
-            CivTuning.Bars t = CivTuning.now().bars();
-            return t.opinionStep() * switch (this) {
-                case SOLD -> 0;
-                case GENEROUS -> t.generous();
-                case LOW -> t.lowOffer();
-                case INSULT -> t.insult();
-            };
-        }
+        Answer(boolean sold) { this.sold = sold; }
     }
 
-    /** What a city like this usually goes for. */
-    public static double usual(int level, RivalTrait trait) {
-        CivTuning.Bars t = CivTuning.now().bars();
-        return CivTuning.now().moneyScale() * t.pricePerLevel() * level * (trait == RivalTrait.MERCHANT ? t.merchantPrice() : 1);
-    }
-
-    /** What share of the usual price the city wants of this town on this online day of the town's: the same whenever it is asked. */
-    public static double mood(UUID town, UUID city, long onlineDay) {
-        CivTuning.Bars t = CivTuning.now().bars();
-        long seed = town.getMostSignificantBits() * 31 + town.getLeastSignificantBits();
-        seed = seed * 31 + city.getMostSignificantBits();
-        seed = seed * 31 + city.getLeastSignificantBits();
-        return t.rollLow() + new Random(seed * 31 + onlineDay * 0x9E3779B97F4A7C15L).nextDouble() * (t.rollHigh() - t.rollLow());
+    /**
+     * The hidden price.
+     *
+     * @param buildings what stands in the city, {@code towers} of them Watchtowers
+     * @param cities    how many its nation has, itself counted
+     * @param paid      what the town's deliveries there were paid
+     */
+    public static double price(int buildings, int towers, int cities, long paid) {
+        CivTuning.Price t = CivTuning.now().bars().price();
+        double scale = CivTuning.now().moneyScale();
+        double worth = t.base() + t.building() * buildings + t.tower() * towers;
+        double v = t.mult() * worth * (Math.max(1, cities) + 3) / 5;
+        if (cities <= 1) v *= t.alone();
+        return scale * Math.max(t.least(), Math.min(t.most(), v - Math.min(paid / scale, t.pastTrade())));
     }
 
     /** The offers a town may make, lowest first. */
-    public static List<Integer> offers(int level, RivalTrait trait) {
-        List<Integer> out = new ArrayList<>();
-        for (double share : CivTuning.now().bars().offers()) out.add((int) Math.max(1, Math.round(usual(level, trait) * share)));
-        return out;
+    public static List<Integer> offers() {
+        double scale = CivTuning.now().moneyScale();
+        return CivTuning.now().bars().offers().stream().map(o -> (int) Math.max(1, Math.round(o * scale))).toList();
+    }
+
+    /** Which offer is the least that a price would be sold for. */
+    public static int enough(double price) {
+        List<Integer> offers = offers();
+        for (int i = 0; i < offers.size(); i++) if (answer(offers.get(i), price).sold) return i;
+        return offers.size() - 1;
     }
 
     /** How far off its price an offer may be before the city takes it badly or kindly. */
-    public static double band() {
-        return CivTuning.now().bars().priceBand() * CivTuning.now().moneyScale();
-    }
+    public static double band() { return CivTuning.now().bars().priceBand() * CivTuning.now().moneyScale(); }
 
-    /** What a city that wants {@code value} says to {@code offer}. */
-    public static Answer answer(double offer, double value) {
+    /** What a city that wants {@code price} says to {@code offer}. */
+    public static Answer answer(double offer, double price) {
         double band = band();
-        if (offer >= value + band) return Answer.GENEROUS;
-        if (offer >= value - band / 10) return Answer.SOLD;
-        return offer >= value - band ? Answer.LOW : Answer.INSULT;
+        if (offer >= price + band) return Answer.GENEROUS;
+        if (offer >= price - band / 10) return Answer.SOLD;
+        return offer >= price - band ? Answer.LOW : Answer.INSULT;
     }
 
-    /** The hint a keeper gives a town that kept its third contract. */
-    public static String hint(double mood) {
-        if (mood < 0.95) return "Between us, it would take a little less than usual today.";
-        if (mood > 1.05) return "Between us, it wants a little more than usual today.";
-        return "Between us, it would settle for about the usual today.";
+    /** What an offer does to the Standing with the city's nation. */
+    public static int standing(double offer, double price) {
+        CivTuning.Bars t = CivTuning.now().bars();
+        return t.opinionStep() * switch (answer(offer, price)) {
+            case SOLD -> 0;
+            case GENEROUS -> more(offer - price).map(CivTuning.Generous::steps).orElse(t.generous());
+            case LOW -> t.lowOffer();
+            case INSULT -> t.insult();
+        };
+    }
+
+    /** And with each of that nation's trade partners. */
+    public static int partners(double offer, double price) {
+        return CivTuning.now().bars().opinionStep() * more(offer - price).map(CivTuning.Generous::partners).orElse(0);
+    }
+
+    private static Optional<CivTuning.Generous> more(double over) {
+        CivTuning.Generous best = null;
+        for (CivTuning.Generous g : CivTuning.now().bars().price().generous())
+            if (over >= g.over() * CivTuning.now().moneyScale() && (best == null || g.over() > best.over())) best = g;
+        return Optional.ofNullable(best);
     }
 
     /** Why an offer can't be made now. */
-    public enum Refusal { NOT_FULL, FREE_CITY, HELD, RANK, ASKED, MONEY }
-
-    /** Whether the town has made its offer on this online day. */
-    public static boolean asked(int offerDay, long onlineDay) {
-        return offerDay == onlineDay + 1;
-    }
+    public enum Refusal { NOT_FULL, FREE_CITY, HELD, RANK, MONEY }
 }

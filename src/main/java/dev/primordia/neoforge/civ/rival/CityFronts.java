@@ -56,7 +56,7 @@ public final class CityFronts {
         Seen s = seen(server, c);
         CityGround.Gate g = c.ground().gates(c.size()).get(0);
         BlockPos at = new BlockPos(c.x() + g.dx() + g.outX() * CityFront.CLEAR, c.y() + 1, c.z() + g.dz() + g.outZ() * CityFront.CLEAR);
-        boolean open = c.trait() == RivalTrait.HERMIT && RivalCities.townOf(server, p.getUUID()).filter(t -> RivalCities.relation(server, c, t) >= c.trait().routeOpensAt()).isPresent();
+        boolean open = c.trait() == RivalTrait.HERMIT && RivalCities.townOf(server, p.getUUID()).filter(t -> RivalCities.relation(server, c, t) >= CityFront.FRIEND).isPresent();
         Dress.Job job = switch (s.kind) {
             case RAIDER -> Dress.Job.GUARD;
             case PREACHER -> Dress.Job.HEALER;

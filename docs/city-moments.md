@@ -24,6 +24,22 @@ It lies on streets and roofs alike and has a curtain of light standing on it, wh
 over a moment's lower bar. `MomentCard.show(card)` puts the same card up over play for five seconds, for a moment that leaves the controls
 alone, or for a player who turned staged moments off.
 
+## A tribe becomes a city
+
+`core/moment/Founding` (times, views, the outline of a building), `client/moment/FoundingMoment` and `neoforge/civ/FoundingScene`. Ten seconds, once for each town:
+
+| Second | |
+| --- | --- |
+| 0 | The view rises over the camp. The Totem's flame swells, and its people turn to it |
+| 2 | The flame leaps to the Town Hall |
+| 4 | It lands. A gold ring runs out, and lines of light draw the Hall and the first street. The people run there |
+| 7.5 | The card. The lines fade, and the building starts |
+
+- The lines are the outline of the plan the citizens build from (`TownDress.hall`): the edges with nothing beside them, at most 600.
+- The members of the tribe within 64 blocks see it together. Nobody is moved, and nobody who watches can be hurt until it ends. Others near hear the bell.
+- The view tries 32 places and takes the first with nothing in between, or the best of them.
+- The town is founded before it starts. Skipping it, or having staged moments off, still shows the card.
+
 ## Sounds
 
 `tools/sounds/moments.py`: one rush of air for every ring, over a low drum (Force), a choir (Influence) or a bell (Trade). It draws in for half
@@ -69,7 +85,7 @@ and from what it leans to, and `core/fx/GateFx` draws it.
 | Preacher | lean to faith | bells, streamers to two poles, a choir in half a ring |
 | Trader | lean to trade | three stalls, crates, a lane of lamps, a keeper who waves |
 | Builder | the trait, whatever it leans to | a crane, a scaffold, half a wall, and one thing of what it leans to |
-| Hermit | the trait | thorns, one lamp, low mist, two gate leaves ajar, nobody, and a pair of eyes on the wall. The leaves open and the mist lifts for a town it would open a route to |
+| Hermit | the trait | thorns, one lamp, low mist, two gate leaves ajar, nobody, and a pair of eyes on the wall. The leaves open and the mist lifts for a town it thinks 25 or more of |
 
 - `civ/rival/CityFronts` tells players within 112 blocks every three seconds, and `client/moment/GateScenes` draws it. **Nothing is placed in
   the world**, so nothing can be stolen or is left behind. One can walk through all of it.
@@ -83,7 +99,8 @@ and from what it leans to, and `core/fx/GateFx` draws it.
 `core/civ/rival/RivalShow` says who stands where at each second, `GateFx` draws their things, `civ/rival/RivalShows` tells everyone near, member or
 guest, and `client/moment/RivalScenes` shows it. `RivalShows` follows `RivalEvent.Moved` and asks `RivalPlans.against` every five seconds, for what
 a rival still has at a place and for what stood before a restart. A move on the road is seen as its own party. `RivalEvent.NemesisChosen` brings the
-ruler at the first dusk that finds one of the town's at home. Digging in and giving in have nobody who calls `RivalShows.show` for them yet.
+ruler at the first dusk that finds one of the town's at home. `RivalEvent.Shored` and `RivalEvent.Offered` start and
+end digging in and giving in.
 Nothing of this is saved: a ruler still to come, or a banner that lies there, is forgotten with a restart.
 
 | `What` | Seen | Until |
@@ -95,7 +112,7 @@ Nothing of this is saved: a ruler still to come, or a banner that lies there, is
 | `BEATEN` | people cheer, its cart turns, its walkers go | 14 seconds, then `BROKEN`: its banner lies there until the next dawn |
 | `NEMESIS` | its ruler breaks one of the town's banners, plants its own and says what it thinks | 21 seconds, then `SCORNED`: both banners, until one of the town's walks up |
 | `SHORED` | stakes and guards, lanterns and a dance, or carts, once or twice | said |
-| `GIVES_IN` | a ruler kneels on the square with its banner laid down | said |
+| `GIVES_IN` | a ruler kneels before the Hall with its banner laid down and its people behind it. The ruler is the real one, whom one can talk to | said |
 
 Several can stand at one place. Before a free rival city they stand 14 blocks further out than its own front. A full square has room for fewer pieces.
 

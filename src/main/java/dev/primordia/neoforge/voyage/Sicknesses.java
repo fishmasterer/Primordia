@@ -262,7 +262,7 @@ public final class Sicknesses {
         // Brief H turns these lines into an incoming call from whoever holds the star, as in Spore.
         List<UUID> told = members(server, towns(server, c));
         Notify.newsAll(server, told, Notify.Tone.NOTE, "voyage.sick.began", g.get().name(), planet.name(), Sickness.KILLS, Sickness.LASTS, Sickness.HEALTHY);
-        holder(server, planetId).flatMap(Empires::get).ifPresent(e -> Notify.newsAll(server, told, Notify.Tone.NOTE, "voyage.sick.plea", e.name(), planet.name()));
+        holder(server, planetId, town).flatMap(Empires::get).ifPresent(e -> Notify.newsAll(server, told, Notify.Tone.NOTE, "voyage.sick.plea", e.name(), planet.name()));
         return true;
     }
 
@@ -280,7 +280,7 @@ public final class Sicknesses {
         String name = planet == null ? c.planet() : planet.name(), kind = speciesName(server, planet, c.species()); // before it is gone
         vanish(server, c.planet(), c.species());
         UUID town = UUID.fromString(c.town());
-        Optional<String> holder = holder(server, c.planet());
+        Optional<String> holder = holder(server, c.planet(), town);
         // The empire remembers a species ended on its world (Spore's extinction event).
         int felt = holder.map(h -> Standing.feel(server, town, h, dev.primordia.core.voyage.EmpireDeeds.SPECIES_ENDED, 1, null).delta()).orElse(0);
         List<UUID> told = members(server, towns);
@@ -301,7 +301,7 @@ public final class Sicknesses {
         if (sick != null && sick.species().equals(species)) fail(server, sick, Sickness.Failure.HARM);
         else {
             vanish(server, planetId, species);
-            if (town != null) holder(server, planetId).ifPresent(h -> Standing.feel(server, town, h, dev.primordia.core.voyage.EmpireDeeds.SPECIES_ENDED, 1, by));
+            if (town != null) holder(server, planetId, town).ifPresent(h -> Standing.feel(server, town, h, dev.primordia.core.voyage.EmpireDeeds.SPECIES_ENDED, 1, by));
             lost(server, planetId, List.of(by.getUUID()), Planets.get(planetId).map(Planet::name).orElse(planetId));
         }
     }
@@ -369,9 +369,9 @@ public final class Sicknesses {
         return Optional.ofNullable(Planets.all().get(planetId)).map(p -> Galaxies.galaxy(server).role(p.starRole()));
     }
 
-    /** The empire that holds a planet's star, if one does. */
-    static Optional<String> holder(MinecraftServer server, String planetId) {
-        return star(server, planetId).flatMap(s -> EmpireRealms.empireAt(server, s.address()));
+    /** The empire that holds a planet's star as this town finds it, if one does. */
+    static Optional<String> holder(MinecraftServer server, String planetId, @Nullable UUID town) {
+        return star(server, planetId).flatMap(s -> EmpireRealms.empireAt(server, s.address(), town));
     }
 
     /** The sick planets by the star they circle, for the galaxy map: the planet's name. */
@@ -529,7 +529,7 @@ public final class Sicknesses {
         Progression.giveDna(p, Sickness.DNA, "curing " + name);
         Money.earn(p, Sickness.PAY, MoneyRules.JOB);
         Town town = Voyage.town(p).orElse(null);
-        Optional<String> holder = holder(server, c.planet());
+        Optional<String> holder = holder(server, c.planet(), town == null ? null : town.id());
         // The empire hears of it as a job done for it, the size of a Cure job's standing.
         int felt = town != null && holder.isPresent() ? Standing.feel(server, town.id(), holder.get(), dev.primordia.core.voyage.EmpireDeeds.JOB_DONE, Sickness.STANDING, p).delta() : 0;
         Notify.news(p, Notify.Tone.NEWS, holder.flatMap(Empires::get).isPresent() ? "voyage.sick.cured_empire" : "voyage.sick.cured", name, Sickness.DNA, Money.text(Sickness.PAY),

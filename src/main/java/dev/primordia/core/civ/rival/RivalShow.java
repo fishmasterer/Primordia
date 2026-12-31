@@ -39,7 +39,7 @@ public final class RivalShow {
         SCORNED(0),
         /** A neighbour digs in against one way to win it. */
         SHORED(0),
-        /** A ruler lays its banner down. */
+        /** A ruler lays its banner down before the Hall. The ruler is really there, to be spoken to, and only its people are shown. */
         GIVES_IN(0);
 
         /** Seconds it takes, or 0 for what stands there until told otherwise. */
@@ -146,9 +146,8 @@ public final class RivalShow {
                 }
             }
             case GIVES_IN -> {
-                out.add(new Actor(0, false, true, 1.8, 6.4, -90, 1.5, GatePoses.kneels(t)));
-                for (int i = 0; i < 4; i++) out.add(new Actor(1 + i, false, false, 5 + i % 2 * 1.8, 5 + i * 1.1, -90, 1, GatePoses.slinks(t + i)));
-                for (int i = 0; i < 6; i++) out.add(new Actor(10 + i, true, false, -4.4 - i % 2 * 1.7, 3.2 + i * 1.2, 90, i == 2 ? 1.2 : 1, GatePoses.stands(i, t)));
+                for (int i = 0; i < 4; i++) out.add(new Actor(1 + i, false, false, -2.4 + i * 1.6, 8 + i % 2 * 1.4, 180, 1, GatePoses.slinks(t + i)));
+                for (int i = 0; i < 6; i++) out.add(new Actor(10 + i, true, false, (i % 2 == 0 ? -1 : 1) * (5 + i % 3 * 0.4), 3.4 + i / 2 * 1.9, i % 2 == 0 ? 90 : -90, 1, GatePoses.stands(i, t)));
             }
             default -> {}
         }

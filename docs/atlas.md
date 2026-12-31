@@ -24,6 +24,10 @@ plan, and to choose where a captain stands guard.
 - **Who holds what**: under the title a square for each city that counts toward the end of the stage (those of the Union), in its holder's
   colour, blank while the town has met nobody of that nation. Below, each nation it has met, how many of them it holds, and its face
   toward you. A narrow window leaves out the numbers and words.
+- **A nation**: a click on one of them turns the Atlas to it: only its cities, its friend, its worst enemy and the place its next move is for stay
+  in the light, with a dotted way to that place. At the top right stands when the move lands: a day ahead, two with a Watchtower and three with one
+  of level 3. Below, what it does and why, and the buttons to write to its ruler or go to its target. Another click on it, on a place or on empty
+  land goes back. The server tells of it only when asked (`AtlasNations`), and never of a move that isn't announced.
 - **Who is winning**: a city's name has a bar with the way that is furthest along, in that way's colour, and a flag in the colour of
   whoever leads it (`docs/city-bars.md`). All three are told beside the city, also at one you hold.
 - **On the move**: dots lead from a caravan, or a lord who goes to raid or besiege, to where they are going, in their colour.
@@ -34,6 +38,10 @@ plan, and to choose where a captain stands guard.
 - **Beside a city** its leader stands before it. Whatever would stand between you and them sinks out of sight until you go back (`Ground.before`). The three ways to win it are told with what fills each next, and here you write to
   the leader or raid at dawn. The line under its name, pointed at, has its Food, Order, Garrison and Militia (`docs/city-sheet.md`). Your
   Hall shows your own. The server tells of a city's leader only when somebody comes closer, and only of a city that is met.
+- **Three ways in** are three places of the city: the gate is Force, the crowd Influence and the market Trade. Each says how open it is and why, the
+  most open one in gold (`Doors`, `WaysIn.doors`). A click on one of the three bars picks the way you mean to win it by, which only the tracker goes by.
+- **The first look** at a rival city goes round the three, two seconds each with one line, and then shows them all. A click goes on, Skip ends it, and it
+  never comes again (`CivLesson.CITY`).
 - **War** is the town's war map (`docs/civilizations.md`).
 
 ## Whom the town sees

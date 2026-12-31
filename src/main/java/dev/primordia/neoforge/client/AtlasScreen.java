@@ -3,7 +3,10 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.civ.hero.Duty;
 import dev.primordia.core.civ.rival.AtlasRace;
 import dev.primordia.core.civ.rival.AtlasView;
+import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.WayIn;
+import dev.primordia.core.civ.rival.Doors;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.WarMap;
 import dev.primordia.core.civ.rival.atlas.Ground;
@@ -20,6 +23,7 @@ import dev.primordia.neoforge.client.ui.FinePress;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.network.AtlasNationPayload;
 import dev.primordia.neoforge.network.AtlasPlacePayload;
 import dev.primordia.neoforge.network.CityTalkActionPayload;
 import dev.primordia.neoforge.network.HeroActionPayload;
@@ -87,6 +91,16 @@ public class AtlasScreen extends Screen implements Slides {
     @Nullable private AtlasPlacePayload place;
     @Nullable private CreatureEntity leader;
 
+    /** The first look at a rival city goes to its gate, its crowd and its market, {@link #VISIT} milliseconds each, before it shows all three. */
+    private static final List<Bar> WALK = List.of(Bar.FORCE, Bar.SWAY, Bar.TRADE);
+    private static final long VISIT = 2000;
+    /** Which of them it is at, or -1; since when, 0 until the view has come down beside the city; and how close it stands, 1 being all of the city. */
+    private int walk = -1;
+    private long walkAt;
+    private double close = 1;
+    /** The way picked to win the city gone up to. */
+    @Nullable private Bar way;
+
     /** A plan being pinned: choosing its place, then writing it at (pinX, pinZ). */
     private boolean placing, writing;
     private int pinX, pinZ;
@@ -138,6 +152,11 @@ public class AtlasScreen extends Screen implements Slides {
     public static void place(AtlasPlacePayload msg) {
         if (!(Minecraft.getInstance().screen instanceof AtlasScreen s) || s.picked == null || s.picked.x() != msg.x() || s.picked.z() != msg.z()) return;
         s.place = msg;
+        s.way = msg.pick().orElse(null);
+        if (msg.walk() && msg.doors().isPresent() && s.walk < 0) {
+            s.walk = 0;
+            s.walkAt = 0;
+        }
         s.leader = msg.body().map(body -> {
             CreatureEntity c = Primordia.CREATURE.get().create(s.minecraft.level);
             if (c == null) return null;
@@ -148,6 +167,44 @@ public class AtlasScreen extends Screen implements Slides {
             return c;
         }).orElse(null);
         s.rebuildWidgets();
+    }
+
+    // ---- a nation ---------------------------------------------------------------------------------------------------
+
+    /** The nation chosen in the list, and what the server told of it, once it has. */
+    @Nullable private AtlasRace.Nation chosen;
+    @Nullable private AtlasNation nation;
+
+    /** The Atlas turns to a nation, or back to everything. */
+    void choose(@Nullable AtlasRace.Nation n) {
+        chosen = n;
+        nation = null;
+        if (n != null) {
+            picked = null;
+            PacketDistributor.sendToServer(new AtlasNationPayload.Ask(n.name(), n.colour()));
+        }
+        rebuildWidgets();
+    }
+
+    /** What the server tells of the nation that was chosen. */
+    public static void nation(AtlasNationPayload msg) {
+        if (!(Minecraft.getInstance().screen instanceof AtlasScreen s) || s.chosen == null || !s.chosen.name().equals(msg.name()) || s.chosen.colour() != msg.colour()) return;
+        s.nation = new AtlasNation(msg);
+        s.rebuildWidgets();
+    }
+
+    /** Talk to its ruler, and to the city it wants. */
+    private FinePress[] nationPresses() {
+        List<FinePress> out = new ArrayList<>();
+        nation.of().places().stream().filter(p -> p.role() == AtlasNationPayload.Role.SEAT).findFirst()
+                .ifPresent(p -> out.add(FinePress.word(Tidepool.tr(narrow() ? "atlas.nation.talk.short" : "atlas.nation.talk", nation.of().ruler()), () -> talk(CityTalk.to(p.x(), p.z())))));
+        nation.of().move().filter(m -> !m.first()).flatMap(m -> things.stream().filter(t -> t.is() == Is.CITY && nation.target(t.x(), t.z())).findFirst())
+                .ifPresent(t -> out.add(FinePress.gold(Tidepool.tr("atlas.nation.go", t.name()), () -> {
+                    choose(null);
+                    picked = t;
+                    closer();
+                })));
+        return out.toArray(FinePress[]::new);
     }
 
     // ---- what is on it ----------------------------------------------------------------------------------------------
@@ -164,6 +221,7 @@ public class AtlasScreen extends Screen implements Slides {
         picked = old == null ? null : things.stream().filter(t -> t.is() == old.is() && t.x() == old.x() && t.z() == old.z()).findFirst().orElse(null);
         if (picked == null) beside = false;
         hot = null;
+        if (chosen != null) choose(now.tally().others().stream().filter(n -> n.name().equals(chosen.name()) && n.colour() == chosen.colour()).findFirst().orElse(null));
         List<Way> ways = now.roads().stream().map(r -> new Way(r.xs(), r.zs(), r.paved(), r.red())).toList();
         if (was != null && was.realms().equals(now.realms()) && was.roads().equals(now.roads()) && sites.equals(laid) && was.land().same(now.land())) return;
         laid = List.copyOf(sites);
@@ -284,6 +342,7 @@ public class AtlasScreen extends Screen implements Slides {
 
     /** Whether something stands in the light now. */
     private boolean lit(Thing t) {
+        if (nation != null) return t.site() >= 0 ? nation.lit(t.x(), t.z()) : party(t) != null && party(t).colour() == nation.of().colour();
         return switch (show) {
             case ALL -> true;
             case YOURS -> t.yours() && t.is() != Is.DUE;
@@ -343,6 +402,8 @@ public class AtlasScreen extends Screen implements Slides {
         z += (toZ - z) * k;
         far *= Math.pow(toFar / far, k);
         near += ((beside ? 1 : 0) - near) * k;
+        close += ((walking() ? 0.5 : 1) - close) * k;
+        if (walking()) goRound(now);
         if (near < 0.002 && !beside) near = 0;
         if (near > 0.998) near = 1;
     }
@@ -359,7 +420,7 @@ public class AtlasScreen extends Screen implements Slides {
         Ground.Stand s = near > 0 && picked != null ? stand(picked) : null;
         if (s != null && g != null) {
             Lens there = g.beside(level, far, s);
-            room = there.room();
+            room = there.room() * close;
             lean = there.lean();
             y += (there.y() - 2) * near;
         }
@@ -480,6 +541,10 @@ public class AtlasScreen extends Screen implements Slides {
     // ---- going about ------------------------------------------------------------------------------------------------
 
     private void pick(@Nullable Thing t) {
+        if (t != null) {
+            chosen = null;
+            nation = null;
+        }
         picked = t;
         if (!beside) {
             place = null;
@@ -487,6 +552,83 @@ public class AtlasScreen extends Screen implements Slides {
         }
         rebuildWidgets();
     }
+
+    // ---- the first walk round a rival city ----------------------------------------------------------------------------
+
+    private boolean walking() { return walk >= 0 && beside && place != null && place.doors().isPresent(); }
+
+    /** On to the next of its three places once the time at this one is over. */
+    private void goRound(long now) {
+        if (near < 0.9) return;
+        if (walkAt == 0) walkAt = now;
+        if (now - walkAt >= VISIT) visitNext();
+        else toward(WALK.get(walk));
+    }
+
+    private void visitNext() {
+        walkAt = Util.getMillis();
+        if (++walk < WALK.size()) toward(WALK.get(walk));
+        else endWalk();
+    }
+
+    private void endWalk() {
+        walk = -1;
+        PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.WALKED, 0, 0, ""));
+        if (picked != null) {
+            toX = picked.x();
+            toZ = picked.z();
+        }
+        rebuildWidgets();
+    }
+
+    private void toward(Bar b) {
+        Ground.Stand s = picked == null ? null : stand(picked);
+        if (s == null) return;
+        int level = land.level(far);
+        double[] at = door(b);
+        double room = land.ground().sites().get(s.site()).kind().room * s.size() * Lens.size(level, far) * Ground.wide(level);
+        toX = picked.x() + at[0] * room;
+        toZ = picked.z() + at[2] * room * 0.5;
+    }
+
+    /** Where a way in is, from the middle of a city and as shares of its room: the gate, the crowd before the wall, and the market. */
+    private static double[] door(Bar b) {
+        return switch (b) {
+            case FORCE -> new double[]{0.1, 0.5, 0.1};
+            case SWAY -> new double[]{-0.85, 0.3, 0.2};
+            case TRADE -> new double[]{0.95, 0.3, 0.2};
+        };
+    }
+
+    /** How open a way is and why, in a line under its name. */
+    private String why(Bar b, Doors d) {
+        return switch (b) {
+            case FORCE -> Tidepool.tr("atlas.way.force.why", d.defenders(), d.army());
+            case SWAY -> Tidepool.tr("atlas.way.sway.why", Tidepool.tr("town.mood.band." + TownMood.band(d.mood()).id()), d.lit(), TownMood.PIPS);
+            case TRADE -> Tidepool.tr("atlas.way.trade.why", place.leader(), Tidepool.bandName(d.standing()));
+        };
+    }
+
+    private static String key(Bar b) { return "atlas.way." + b.name().toLowerCase(java.util.Locale.ROOT); }
+
+    private static String key(Bar b, WayIn w) { return key(b) + "." + w.name().toLowerCase(java.util.Locale.ROOT); }
+
+    /** What would open it, in a sentence. */
+    private static String how(Bar b, Doors d) {
+        WayIn w = d.way(b);
+        return b == Bar.FORCE ? Tidepool.tr(key(b, w) + ".how", d.needed(true), d.needed(false)) : Tidepool.tr(key(b, w) + ".how");
+    }
+
+    /** The way whose bar is under the mouse, while one can be picked. */
+    @Nullable
+    private Bar wayAt(double px, double py) {
+        if (!beside || walking() || place == null || place.doors().isEmpty() || py < waysY() + 12 || py > waysY() + 40) return null;
+        int n = (int) Math.floor((px - EDGE) / eachWay());
+        return n < 0 || n >= Bar.values().length ? null : Bar.values()[n];
+    }
+
+    /** The room each of the three bars has. */
+    private double eachWay() { return ((wide() ? w * 0.68 : w - EDGE) - EDGE) / 3; }
 
     /** Down beside what is picked. */
     private void closer() {
@@ -503,6 +645,7 @@ public class AtlasScreen extends Screen implements Slides {
     }
 
     private void back() {
+        if (walking()) endWalk();
         beside = false;
         rebuildWidgets();
     }
@@ -557,6 +700,8 @@ public class AtlasScreen extends Screen implements Slides {
         List<FinePress> words = new ArrayList<>();
         for (Show s : Show.values()) words.add(FinePress.word(Tidepool.tr("atlas.show." + s.name().toLowerCase(java.util.Locale.ROOT)), () -> {
             show = s;
+            chosen = null;
+            nation = null;
             if (s == Show.WAR) PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.LOOK, 0, 0, ""));
             if (picked != null && !lit(picked)) pick(null);
             else rebuildWidgets();
@@ -595,6 +740,7 @@ public class AtlasScreen extends Screen implements Slides {
 
     /** What can be done with what is picked, the likeliest last. */
     private FinePress[] act() {
+        if (nation != null) return nationPresses();
         List<FinePress> out = new ArrayList<>();
         FinePress next = PlaceScreen.tip(FinePress.word(">", () -> step(1)), Component.literal(Tidepool.tr("atlas.next")));
         FinePress before = PlaceScreen.tip(FinePress.word("<", () -> step(-1)), Component.literal(Tidepool.tr("atlas.before")));
@@ -628,6 +774,10 @@ public class AtlasScreen extends Screen implements Slides {
 
     private void besides() {
         var c = city(picked);
+        if (walking()) {
+            end(h - 19, FinePress.word(Tidepool.tr("atlas.walk.skip"), this::endWalk));
+            return;
+        }
         end(waysY() - 2, FinePress.word(Tidepool.tr("atlas.back"), this::back));
         if (c == null || !c.met() || !c.held().isEmpty()) return;
         String who = place == null ? Tidepool.tr("atlas.write") : Tidepool.tr("atlas.write.to", place.leader());
@@ -697,10 +847,11 @@ public class AtlasScreen extends Screen implements Slides {
         names(l);
         try (Fine f = Fine.open(g)) {
             if (!beside) ways(f, l);
+            if (!beside) moveWay(f, l);
             g.fillGradient(0, 0, (int) Math.ceil(w), 58, 0x9A120B08, 0x00120B08);
             double down = beside ? waysY() - 34 : h - 62;
             f.shade(0, down, w, h - down, 0xD8120B08, true);
-            marks.drawTags(f, hot, picked);
+            marks.drawTags(f, hot, picked != null || nation == null ? picked : things.stream().filter(t -> t.site() >= 0 && nation.target(t.x(), t.z())).findFirst().orElse(null));
             if (writing) f.say(Component.literal(Tidepool.tr("atlas.war.plan")), EDGE, h - 34, GOLD, 0);
             else if (placing) f.say(Component.literal(Tidepool.tr(captain == null ? "atlas.war.place" : "atlas.war.guard")), EDGE, h - 15, GOLD, 0);
             else if (beside && picked != null) close(f);
@@ -734,6 +885,21 @@ public class AtlasScreen extends Screen implements Slides {
             }
             marks.way(f, line, p.colour());
         }
+    }
+
+    /** The dotted way of the chosen nation's move, from the city it sets out from to its target. */
+    private void moveWay(Fine f, Lens l) {
+        Ground g = land.ground();
+        if (g == null || nation == null || nation.of().move().isEmpty()) return;
+        var m = nation.of().move().get();
+        List<double[]> line = new ArrayList<>();
+        for (int i = 0; i <= 24; i++) {
+            double k = i / 24.0, px = (m.fromX() + (m.x() - m.fromX()) * k) / l.wide(), pz = (m.fromZ() + (m.z() - m.fromZ()) * k) / l.wide();
+            double[] at = l.project(px, g.high(l.level(), px, pz) + 0.2, pz, midX(), midY(), height);
+            if (at[2] < 1) break; // behind the viewer
+            line.add(new double[]{Fine.from(at[0]), Fine.from(at[1])});
+        }
+        marks.way(f, line, nation.of().colour());
     }
 
     private boolean onButton(double x, double y) { return getChildAt(x, y).isPresent(); }
@@ -798,6 +964,10 @@ public class AtlasScreen extends Screen implements Slides {
             Thing t = order.get(i);
             double[] a = at(l, t);
             if (a == null || i >= least && small(t, a)) continue;
+            if (nation != null && t.site() >= 0) { // the target first: it is the one that must have room
+                marks.tag(font, a[0], a[2], t.name(), nation.colour(t.x(), t.z()), nation.under(t.x(), t.z(), narrow()), nation.underColour(t.x(), t.z()), nation.lead(t.x(), t.z()).orElse(null), t, i < least || nation.target(t.x(), t.z()));
+                continue;
+            }
             // A narrow window has no room for second lines.
             marks.tag(font, a[0], a[2], t.name(), t == picked ? GOLD : colour(t), narrow() ? "" : under(t), offers(t) && show == Show.ALL ? Tidepool.mix(Bar.TRADE.colour(), 0xFFFFFFFF, 0.3) : SOFT, lead(t).orElse(null), t, i < least);
         }
@@ -810,6 +980,7 @@ public class AtlasScreen extends Screen implements Slides {
 
     /** Which names come first where there is no room for all: whoever is on the move, the Hall, cities somebody is winning, then the rest by size. */
     private int rank(Thing t) {
+        if (nation != null && t.site() >= 0) return nation.target(t.x(), t.z()) ? -1 : nation.role(t.x(), t.z()).map(Enum::ordinal).orElse(9);
         return t.site() < 0 ? 0 : t.is() == Is.HALL ? 1 : lead(t).isPresent() ? 2 : 3 + sites.get(t.site()).kind().ordinal();
     }
 
@@ -871,6 +1042,16 @@ public class AtlasScreen extends Screen implements Slides {
             double bx = s.x() - room * 0.72, bz = s.z() + room * 0.86;
             if (leader != null) spot(l, bx, g.high(l.level(), bx, bz) + room * 0.66, bz, place.leader(), GOLD, place.title(), SOFT);
             else spot(l, s.x(), s.y() + room * 0.5, s.z() + room * 0.7, place.leader(), GOLD, place.title(), SOFT);
+            if (place.doors().isPresent()) {
+                Doors d = place.doors().get();
+                for (Bar b : WALK) if (!walking() || b == WALK.get(walk)) {
+                    double[] at = door(b);
+                    boolean best = b == d.best() && d.way(b) != WayIn.SHUT;
+                    double up = b == Bar.FORCE && g.sites().get(s.site()).kind() == Site.Kind.CITY ? 0.86 : at[1];
+                    spot(l, s.x() + room * at[0], s.y() + room * up, s.z() + room * at[2], Tidepool.tr(key(b, d.way(b))), walking() ? WHITE : best ? GOLD : d.way(b) == WayIn.SHUT ? SOFT : WHITE, why(b, d), SOFT);
+                }
+                return;
+            }
             spot(l, s.x() + room * 0.1, s.y() + room * (g.sites().get(s.site()).kind() == Site.Kind.CITY ? 0.86 : 0.6), s.z() - room * 0.3, place.guards(), WHITE, "", SOFT);
             spot(l, s.x() + room * 0.95, s.y() + room * 0.2, s.z() + room * 0.1, place.goods(), WHITE, "", SOFT);
         }
@@ -896,7 +1077,14 @@ public class AtlasScreen extends Screen implements Slides {
     /** What presses, the worst first: what is due, then who is winning a city of yours. Up to three lines stand at the top right. */
     private List<String> pressing = List.of();
 
-    private int news() { return Math.min(3, pressing.size()); }
+    private int news() { return Math.min(3, pressing().size()); }
+
+    /** The same while a nation is chosen: when its move lands. */
+    private List<String> pressing() {
+        if (nation == null) return pressing;
+        String when = nation.when(narrow());
+        return when.isEmpty() ? List.of() : nation.early() && !narrow() ? List.of(when, Tidepool.tr("atlas.nation.early")) : List.of(when);
+    }
 
     private List<String> press() {
         List<String> out = new ArrayList<>(atlas.war().due().stream().map(OpenAtlasPayload.Due::line).toList());
@@ -910,16 +1098,24 @@ public class AtlasScreen extends Screen implements Slides {
 
     private void over(Fine f) {
         f.say(Tidepool.title(Tidepool.fitTitle(font, Tidepool.tr("atlas.name"), (int) (w * 0.5))), EDGE, 9, WHITE, 0);
-        if (!narrow()) line(f, Tidepool.tr("atlas.clouds"), EDGE, 24, news() == 0 ? w - 2 * EDGE : w * 0.45, SOFT, List.of());
+        if (!narrow() && nation != null) line(f, Tidepool.tr("atlas.nation.title", nation.of().name()), EDGE, 24, w * 0.45, nation.ink(), List.of());
+        else if (!narrow()) line(f, Tidepool.tr("atlas.clouds"), EDGE, 24, news() == 0 ? w - 2 * EDGE : w * 0.45, SOFT, List.of());
         for (int i = 0; i < news(); i++) {
-            String d = pressing.get(i), fit = Tidepool.fit(font, d, (int) (w * 0.48));
-            f.say(Component.literal(fit), w - EDGE, 9 + i * 11, BAD, 1);
+            String d = pressing().get(i), fit = Tidepool.fit(font, d, (int) (w * 0.48));
+            f.say(Component.literal(fit), w - EDGE, 9 + i * 11, nation != null && i > 0 ? SOFT : BAD, 1);
             if (mx > w - EDGE - font.width(fit) && my >= 8 + i * 11 && my < 19 + i * 11) tip = split(List.of(d));
         }
-        List<String> held = marks.drawTally(f, font, mx, my);
+        List<String> held = marks.drawTally(f, font, mx, my, chosen);
         if (held != null && tip == null) tip = split(held);
         Thing t = hot != null ? hot : picked;
         double y = h - (narrow() ? 47 : 26), room = narrow() ? w - 2 * EDGE : w * 0.5 - EDGE;
+        if (t == null && nation != null) {
+            double after = EDGE + font.width(Tidepool.fit(font, nation.of().name(), (int) room)) + 5;
+            line(f, nation.of().name(), EDGE, y, room, nation.ink(), List.of());
+            line(f, nation.does(narrow()), after, y, EDGE + room - after, WHITE, List.of());
+            line(f, nation.why(), EDGE, y + 12, room, SOFT, List.of());
+            return;
+        }
         if (t == null) {
             if (narrow()) line(f, Tidepool.tr("atlas.hint.short"), EDGE, row ? y + 12 : h - 15, w * 0.55, SOFT, List.of()); // under the words, if those have a row of their own
             else line(f, Tidepool.tr("atlas.hint"), EDGE, y + 12, room, SOFT, List.of());
@@ -999,6 +1195,12 @@ public class AtlasScreen extends Screen implements Slides {
         }
         line(f, place == null ? picked.line() : place.line(), EDGE, 36, w * 0.6, SOFT, card);
         double y = waysY();
+        if (walking()) {
+            Bar b = WALK.get(walk);
+            f.say(Component.literal(b.displayName), EDGE, y, GOLD, 0);
+            line(f, Tidepool.tr(key(b) + ".walk"), EDGE, y + 13, w - 2 * EDGE, WHITE, List.of());
+            return;
+        }
         if (!c.held().isEmpty()) {
             line(f, Tidepool.tr("atlas.held", c.name()), EDGE, y, w * 0.7, GOLD, List.of());
             // Your loyalty there, and beside it what others are winning it from you with.
@@ -1012,10 +1214,12 @@ public class AtlasScreen extends Screen implements Slides {
             return;
         }
         String limit = place == null ? "" : place.limit();
-        line(f, Tidepool.tr("atlas.win", c.name()) + (limit.isEmpty() ? "" : ". " + limit), EDGE, y, w * 0.7, GOLD, c.progress());
-        double all = wide() ? w * 0.68 : w - EDGE, each = (all - EDGE) / 3;
+        line(f, Tidepool.tr(place != null && place.doors().isPresent() && way == null ? "atlas.win.pick" : "atlas.win", c.name()) + (limit.isEmpty() ? "" : ". " + limit), EDGE, y, w * 0.7, GOLD, c.progress());
+        double each = eachWay();
+        Bar over = wayAt(mx, my);
         for (Bar b : Bar.values()) {
             List<String> more = new ArrayList<>();
+            if (place != null) place.doors().ifPresent(d -> more.addAll(List.of(Tidepool.tr(key(b, d.way(b))) + ". " + why(b, d) + ".", "  " + how(b, d))));
             if (b == Bar.TRADE && route(c) != null) more.addAll(route(c).lines());
             for (String s : c.card()) if (b == Bar.SWAY && (s.startsWith("Influence") || s.contains("lean to you")) || b == Bar.FORCE && s.startsWith("Force")) more.add(s.strip());
             AtlasRace.Lead lead = c.leads().stream().filter(l -> l.bar() == b).findFirst().orElse(new AtlasRace.Lead(b, 0, "", 0, true));
@@ -1025,6 +1229,7 @@ public class AtlasScreen extends Screen implements Slides {
                 next = Tidepool.tr("atlas.race.they.short", lead.who()) + (next.isEmpty() ? "" : ". " + next);
             }
             way(f, icon(b), b.displayName, lead.points(), next, EDGE + b.ordinal() * each, y + 15, each - 10, lead, more);
+            if (b == way || b == over) f.box(EDGE + b.ordinal() * each, y + 38, each - 10, 1, b == way ? GOLD : SOFT);
         }
     }
 
@@ -1120,11 +1325,24 @@ public class AtlasScreen extends Screen implements Slides {
     public boolean mouseReleased(double px, double py, int button) {
         if (!pressed) return super.mouseReleased(px, py, button);
         pressed = false;
+        if (walking()) {
+            visitNext();
+            return true;
+        }
+        Bar b = dragged ? null : wayAt(Fine.from(px), Fine.from(py));
+        if (b != null) {
+            way = b;
+            PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.WAY, picked.x(), picked.z(), b.name()));
+            return true;
+        }
         if (dragged || beside) return true;
         if (placing) put(ground(px, py));
         else if (!writing) {
-            Thing t = under(lens(), Fine.from(px), Fine.from(py));
-            if (t != null && t == picked) closer();
+            AtlasRace.Nation n = marks.nation(font, Fine.from(px), Fine.from(py));
+            Thing t = n != null ? null : under(lens(), Fine.from(px), Fine.from(py));
+            if (n != null) choose(chosen != null && chosen.equals(n) ? null : n);
+            else if (t == null && chosen != null) choose(null);
+            else if (t != null && t == picked) closer();
             else pick(t);
         }
         return true;
@@ -1156,6 +1374,10 @@ public class AtlasScreen extends Screen implements Slides {
             stopPlacing();
             return true;
         }
+        if (key == GLFW.GLFW_KEY_ESCAPE && chosen != null) {
+            choose(null);
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_ESCAPE && beside) {
             back();
             return true;
@@ -1171,6 +1393,23 @@ public class AtlasScreen extends Screen implements Slides {
 
     /** What it shows, for {@code AtlasShots}. */
     OpenAtlasPayload shown() { return atlas; }
+
+    /** For the pictures: turned to a nation. */
+    void show(AtlasNationPayload n) {
+        beside = false;
+        picked = null;
+        chosen = atlas.tally().others().stream().filter(o -> o.name().equals(n.name())).findFirst().orElse(null);
+        nation = new AtlasNation(n);
+        rebuildWidgets();
+    }
+
+    /** For the pictures: the walk round the city it is beside, as a first look has it, or the end of that. */
+    void show(int visit) {
+        if (visit < 0 && walking()) endWalk();
+        walk = visit;
+        walkAt = 0;
+        rebuildWidgets();
+    }
 
     /** For the pictures ({@code CivShots}, {@code AtlasShots}): beside the closest met city, or back over the land. */
     void show(boolean card) {

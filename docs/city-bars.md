@@ -15,7 +15,7 @@ rival civilization. Whoever has the city never leads there: what they do only pu
 lead is told, and its card names who else leads what.
 
 - `CityStanding.bars` is only a view of the race: the town's number where it leads, else 0. `RivalCityData.setRace` is the one place that changes it.
-- A town's deeds go through `RivalCities.addLoyalty` or, for preaching, `RivalCities.preached`. A rival nation's go through `Races.push`, and what it leads stops at 75.
+- A town's deeds go through `RivalCities.addLoyalty` or, for preaching, `RivalCities.preached`. A rival nation's go through `Races.push`, and what it leads stops at 75 at a city nobody's town holds; its moves on what a town holds go through `RivalMoves.act` and can fill a bar.
 - When a city changes hands, the race for it begins again.
 - At dawn a lead is dropped if its nation is gone or has the city by now.
 
@@ -25,7 +25,7 @@ lead is told, and its card names who else leads what.
 | Influence | Feasts, Songs, championships won there, Temples, visitors, a parked banner mast, preaching vehicles (`docs/preaching.md`) | the city joins as Kindred; the Grand Festival can win it from 75 |
 | Force | a won siege, all at once (`docs/sieges.md`) | the city joins as Occupied |
 
-- **Trade** goes by Spore's sum (`TradeRace`): a delivery adds 8 times its value over the nation's cities and 6. Its value is ours: 6 (a cart of six crates),
+- **Trade** goes by Spore's sum (`TradeRace`): a delivery adds 8 times its value over the nation's cities and 6. Its value is ours, as Spore counts carts and we count crates: 6 (a cart of six crates, so that hauling by hand and a market's income both stay worth it),
   half again more for what the city is short of, half for what it has far too much of, and 1% more for each point of relation above 0. Under 0 none
   counts. A city counts 7 deliveries a day from one town at most. Each sale at a Fair is worth 1, up to 10.
 - **A city's own tribes** are worth 33 points together, shared equally, on the bar of the way each was won (`Races.tribeWon`).
@@ -48,21 +48,23 @@ saved are still three bars.
 
 ## Buying a city
 
-With Trade full, the town's leader or a steward talks to the market keeper and names one of five prices: 0.5, 0.75, 1,
-1.25 or 1.6 times the usual one. The usual price is 3000 a level (times 1.25 for a Merchant city), times the money scale (1: Spore's own numbers).
-What the city wants that day is hidden: 0.85 to 1.15 of the usual price, fixed by the town, the city and the town's online
-day. `B` is 1200 times the money scale.
+With Trade full, the town's leader or a steward names one of five offers: 4,000, 8,000, 16,000, 24,000 or 32,000, times the money scale. They need
+the money to make one. The city never tells its price (`CityPrice`, `bars.price`): 1.1 times what it is worth (500, 1,440 a building and 1,000 more for a Watchtower), times a fifth of its
+nation's cities and three more, two thirds of that for a city that stands alone, less what the town's deliveries there have been paid (4,000 at
+most), and never under 2,000 or over 16,000. So 4,000 buys a free village, 8,000 a free city or a nation's village, and 16,000 anything. The sums are Spore's.
 
-| The offer | The city | Relation |
-| --- | --- | --- |
-| at least `B` over what it wants | sells | +20 |
-| from `B / 10` under to `B` over | sells | no change |
-| up to `B` under | refuses | -10 |
-| more than `B` under | refuses | -30 |
+| The offer | The city | Standing | With each of its trade partners |
+| --- | --- | --- | --- |
+| 16,000 or more over the price | sells | +60 (ours) | +20 (ours) |
+| 8,000 or more over | sells | +40 (ours) | +10 (ours) |
+| 1,200 or more over | sells | +20 | |
+| from 120 under to 1,200 over | sells | no change | |
+| up to 1,200 under | refuses | -10 | |
+| lower still | refuses | -30 | |
 
-One offer an online day for each town. A refusal costs no money and leaves the bar full. The town's fund pays, or the
-buyer's own purse if the fund can't. The contracts at 25, 50 and 75 are as before; the third now earns a hint at the
-day's price instead of the old fixed-price buyout.
+A refusal costs no money, but Trade falls back to 50 (ours). What was refused is remembered until the next delivery, which brings the price down. The town's
+fund pays, or the buyer's own purse if the fund can't. The contracts at 25, 50 and 75 are as before; the third earns the keeper's word on which offer would do.
+In worlds from before this, what earlier deliveries were paid is reckoned at 70 each.
 
 The twelve grand acts are in [grand-acts.md](grand-acts.md). What else a town may agree on with a city, at its chief, is in [city-dealings.md](city-dealings.md).
 
@@ -86,3 +88,33 @@ brought in the most, or of the newest gain in the log, or Trade. Held cities kee
   the town's soldiers wherever they are, and 5 for each war vehicle built from a saved design.
 - The numbers are `bars.defenders` in `civ_tuning.json`, all ours. The garrisons (5, 8, 13, 14, 21) are set so that
   a new Merchant city reads 6, 12, 19, 33 and 45 Defenders by its level, with its citizens, tower and wall: set them from that, not by themselves.
+- **A trait shows on the card and multiplies nothing.** It sets the garrison (`bars.defenders.traits`), adds to the Mood (`bars.crowd.ways`) and to the
+  Standing (`RivalTrait.relation`: Martial -15, Devout and Builder 5, Merchant 30, Hermit -30). A nation has one Standing, so its capital's trait
+  counts for all its cities.
+
+| Trait | Defenders | Mood | Standing | Easiest at first |
+| --- | --- | --- | --- | --- |
+| Martial | x1.6 | 1 to 2 pips | -15 | Influence |
+| Devout | x0.5 | 4 to 5 | 5 | Force |
+| Merchant | x1 | 3 to 4 | 30 | Trade |
+| Builder | x1.7 | 3 to 4 | 5 | Trade |
+| Hermit | x0.8 | 3 to 4 | -30 | Force |
+
+## What rivals do with them to you
+
+Rival nations win a town's cities by the same three bars (`RivalMoves`, rules and numbers in `core/civ/rival/MoveTuning`, `bars.moves` in the tuning; all ours, from the
+balance of rivals). Who moves, where and when is the rivals' own choice (`docs/rivals-act.md`); `WaysIn.toRival` says how open a place is to them.
+
+| Way | What comes | It fails | What it does |
+| --- | --- | --- | --- |
+| Force | a raid, then a storm | a raid with fewer than the place's Defenders, a storm with fewer than twice as many | a raid carries off a fifth of the stock and puts Force at 30, a storm takes the city |
+| Influence | stage vehicles that stay a day | from 4 pips of Mood, or with a Temple of the town's in reach | fills by the same sums as a town's preachers, at half strength |
+| Trade | a day's deliveries in one cart | while Standing is under 0 | 6 a delivery, more the better they think of the town |
+
+- **By road**: all three drive there and can be stopped, which their city holds against whoever did it. Parties aren't saved: a restart calls them off.
+- **Each dawn** a rival's Force falls by 40 and its Influence by what drifts back in a day. What the town does there pulls them down as well.
+- **A full Trade bar is an offer** at the next dawn, for what the city is worth. Sell, and the fund is paid. Refuse, or say nothing until the dawn after, and the bar
+  falls to 50, the city loses 20 loyalty and Standing falls by 10. A city under 25 loyalty sells itself, and the town is still paid.
+- **The first town is never taken.** A full bar there goes back to 50. A raid on it is fought on its square as before.
+- Nothing moves while none of the town's people are on.
+- `CityEvent.RivalMove` tells how a move that was under way ended.

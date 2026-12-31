@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client.moment;
 
+import dev.primordia.core.anim.GatePoses;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityFront;
 import dev.primordia.core.civ.rival.RivalShow;
@@ -12,6 +13,7 @@ import dev.primordia.core.moment.LightRing;
 import dev.primordia.core.voice.Voice;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
+import dev.primordia.neoforge.client.CityTalkScreen;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.RivalShowPayload;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -23,6 +25,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -48,6 +51,8 @@ public final class RivalScenes {
         long heard, from;
         double before = -1;
         List<double[]> spots = List.of();
+        /** The ruler who gives in: a real one, whom one can talk to. */
+        CreatureEntity kneels;
 
         Show(Ground on) { this.on = on; }
 
@@ -63,6 +68,7 @@ public final class RivalScenes {
         double t(float partial) { return what().seconds > 0 ? since(partial) : GateScenes.seconds(on.level, partial); }
 
         void gone() {
+            if (kneels != null) kneels.staged(null);
             on.empty();
             for (int i = 0; i < carts.length; i++) cart(i, null);
         }
@@ -122,6 +128,10 @@ public final class RivalScenes {
                 if (a.ruler()) ruler = c;
             }
             s.on.others();
+            if (s.what() == What.GIVES_IN && !(mc.screen instanceof CityTalkScreen)) { // it gets up to talk
+                if (s.kneels == null || s.kneels.isRemoved()) s.kneels = s.on.level.getEntitiesOfClass(CreatureEntity.class, new AABB(s.on.at).inflate(12), c -> !Ground.actor(c) && dev.primordia.core.look.Dress.unpack(c.dress(), 0).job() == dev.primordia.core.look.Dress.Job.RULER).stream().findFirst().orElse(null);
+                if (s.kneels != null) s.kneels.staged(GatePoses.kneels(t));
+            }
             for (int i = 0; i < s.carts.length; i++) s.cart(i, far ? null : RivalShow.cart(s.what(), s.way(), i, s.m.amount(), night, t));
             if (away < GateScenes.PEOPLE && !CityMoment.on()) heard(s, ruler, away);
             s.before = s.since(0);

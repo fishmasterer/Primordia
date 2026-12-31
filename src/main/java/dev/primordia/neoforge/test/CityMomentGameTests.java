@@ -6,6 +6,7 @@ import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.MoveRules;
 import dev.primordia.core.civ.rival.RivalMove;
 import dev.primordia.core.civ.rival.RivalShow.What;
 import dev.primordia.neoforge.Primordia;
@@ -14,6 +15,7 @@ import dev.primordia.neoforge.civ.rival.CityFronts;
 import dev.primordia.neoforge.civ.rival.CityMoments;
 import dev.primordia.neoforge.civ.rival.RivalMinds;
 import dev.primordia.neoforge.civ.rival.RivalShows;
+import dev.primordia.neoforge.civ.rival.Shoring;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
@@ -261,6 +263,18 @@ public final class CityMomentGameTests {
             bus.post(new RivalEvent.Moved(server, nation, move, RivalMove.Stage.LAST_PUSH, RivalMove.Stage.BEATEN, 0));
             bus.post(new RivalEvent.Moved(server, nation, home, RivalMove.Stage.LEADING, RivalMove.Stage.DROPPED, 0));
             helper.assertTrue(RivalShows.showing(move.id()).orElse(null) == What.BEATEN && RivalShows.showing(home.id()).isEmpty(), "One turned back, one dropped");
+
+            UUID shore = Shoring.id(f.city.id());
+            bus.post(new RivalEvent.Shored(server, f.city.id(), f.city.id(), shore, Bar.FORCE, 2));
+            helper.assertTrue(RivalShows.forTestsTold(server, shore).filter(m -> m.what() == What.SHORED.ordinal() && m.amount() == 2).isPresent(), "A neighbour digs in, twice over");
+            bus.post(new RivalEvent.Shored(server, f.city.id(), f.city.id(), shore, Bar.FORCE, 0));
+            helper.assertTrue(RivalShows.showing(shore).isEmpty(), "And stops");
+            for (var offer : MoveRules.Offer.values()) {
+                bus.post(new RivalEvent.Offered(server, nation, by.id(), UUID.randomUUID(), f.town.id(), offer, true, false));
+                helper.assertTrue(RivalShows.forTestsAt(f.town.id()).contains(What.GIVES_IN) == (offer == MoveRules.Offer.GIVES_IN), "Only one who gives in lays its banner down: " + offer);
+                bus.post(new RivalEvent.Offered(server, nation, by.id(), UUID.randomUUID(), f.town.id(), offer, false, true));
+                helper.assertTrue(!RivalShows.forTestsAt(f.town.id()).contains(What.GIVES_IN), "Over");
+            }
 
             bus.post(new RivalEvent.NemesisChosen(server, nation, by.id(), null, f.town.id()));
             helper.assertTrue(RivalShows.forTestsDusk(server, nation, f.town.id()).isEmpty(), "Nobody is at home to see its ruler");

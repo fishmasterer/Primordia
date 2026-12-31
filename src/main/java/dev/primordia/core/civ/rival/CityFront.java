@@ -31,6 +31,9 @@ public final class CityFront {
     /** How far from the wall anything of it stands, and the most people out there. */
     public static final int DEEP = 14, MOST = 12;
 
+    /** What a Hermit has to think of a town to open its gate leaves and let the mist lift. */
+    public static final int FRIEND = 25;
+
     /** A Builder and a Hermit are that whatever they lean to. */
     public static Kind of(RivalTrait trait, Optional<RivalAims.Leaning> leaning) {
         if (trait == RivalTrait.HERMIT || trait == RivalTrait.BUILDER) return trait == RivalTrait.HERMIT ? Kind.HERMIT : Kind.BUILDER;

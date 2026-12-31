@@ -1,7 +1,9 @@
 package dev.primordia.neoforge.breeding;
 
+import dev.primordia.core.breeding.EggBuild;
 import dev.primordia.core.breeding.LandGift;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.part.PartTiers;
 import dev.primordia.neoforge.data.Evolution;
 import net.minecraft.core.BlockPos;
@@ -31,7 +33,7 @@ import java.util.List;
 public final class LandGifts {
     private LandGifts() {}
 
-    /** On a creature: what the land gave it, and the eyes that took the place of. */
+    /** On a creature: what the land gave it, the eyes that took the place of, and how thick it would have been. */
     private static final String KEY = "PrimordiaLand";
 
     public static void register() {
@@ -82,6 +84,17 @@ public final class LandGifts {
         };
     }
 
+    static ParticleOptions sign(EggBuild build) {
+        return build == EggBuild.SLIMMER ? ParticleTypes.SMALL_FLAME : ParticleTypes.SNOWFLAKE;
+    }
+
+    /** Notes on a hatchling how thick it would have been. */
+    static void markBuild(CompoundTag creature, double radius) {
+        CompoundTag t = creature.getCompound(KEY); // a new one if it has none
+        t.putDouble("Radius", radius);
+        creature.put(KEY, t);
+    }
+
     /** Notes on a hatchling what the land gave it. */
     static void mark(CompoundTag creature, LandGift gift, List<String> was) {
         CompoundTag t = new CompoundTag();
@@ -92,12 +105,14 @@ public final class LandGifts {
         creature.put(KEY, t);
     }
 
-    /** The body without what the land gave this one creature. */
+    /** The body without what its egg took from the place it lay. */
     public static Genome born(CompoundTag creature, Genome body) {
         if (!creature.contains(KEY, Tag.TAG_COMPOUND)) return body;
         CompoundTag t = creature.getCompound(KEY);
+        if (t.contains("Radius")) body = GenomeEdits.reshape(body, body.spineLength(), t.getDouble("Radius"));
         List<String> was = new ArrayList<>();
         for (Tag id : t.getList("Was", Tag.TAG_STRING)) was.add(id.getAsString());
-        return LandGift.byId(t.getString("Gift")).map(g -> g.without(body, was)).orElse(body);
+        LandGift gift = LandGift.byId(t.getString("Gift")).orElse(null);
+        return gift == null ? body : gift.without(body, was);
     }
 }

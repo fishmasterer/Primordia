@@ -351,7 +351,7 @@ public final class GateFx {
             case BEATEN, BROKEN -> broken(-0.6, 9.4, colour);
             case NEMESIS, SCORNED -> scorn(kind, colour, own, what == RivalShow.What.SCORNED ? 99 : since);
             case SHORED -> { for (int k = 0; k < Math.min(RivalShow.STACKS, amount); k++) shored(way, k); }
-            case GIVES_IN -> broken(-0.8, 6.2, colour);
+            case GIVES_IN -> broken(-0.6, 2.4, colour);
         }
     }
 

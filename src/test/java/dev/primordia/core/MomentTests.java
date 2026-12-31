@@ -15,6 +15,7 @@ import dev.primordia.core.anim.GrantPoses;
 import dev.primordia.core.fx.GrantFx;
 import dev.primordia.core.moment.FallenStone;
 import dev.primordia.core.moment.GrantBeats;
+import dev.primordia.core.moment.Founding;
 import dev.primordia.core.moment.LightRing;
 import dev.primordia.core.moment.Logo;
 import dev.primordia.core.moment.Opening;
@@ -26,6 +27,9 @@ import dev.primordia.core.moment.Spots;
 import dev.primordia.core.moment.SquareShow;
 import dev.primordia.core.moment.Staged;
 import dev.primordia.core.moment.View;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Dependency-free checks of staged moments and the ship's opening. Run with {@code ./gradlew momentTests}. */
 public final class MomentTests {
@@ -54,6 +58,7 @@ public final class MomentTests {
         giantOnLand();
         grants();
         ring();
+        founding();
         cities();
         fronts();
         shows();
@@ -148,6 +153,48 @@ public final class MomentTests {
         check("a ring runs out and never back", on && Math.abs(was - 45) < 0.001);
         check("its light and what it has passed go with it", fine && !r.passed(10, -5, 0.9) && !r.passed(50, -5, 1.2) && r.passed(500, -5, 9) && r.strength(0.9) == 0 && r.strength(9) == 0);
         check("every way has a light of its own", java.util.Arrays.stream(dev.primordia.core.civ.rival.Bar.values()).map(LightRing.Light::of).distinct().count() == 3);
+    }
+
+    /** A tribe becomes a city: the flame and the Hall stay in the picture, the view never jumps, and the Hall can be drawn in few lines. */
+    private static void founding() {
+        boolean seen = true, smooth = true;
+        for (double far : new double[]{0, 9, 25, 60}) for (double turn : new double[]{30, -85, 120}) for (double up : new double[]{0, 18}) {
+            double[] flame = {100.5, 70.6, -40.5}, hall = {100.5 + far * 0.8, 68, -40.5 + far * 0.6};
+            var place = new Founding.Place(flame, hall, turn, up, turn, up);
+            View was = null;
+            for (double t = 0; t < Founding.LENGTH; t += 0.05) {
+                View v = Founding.view(place, t, 0);
+                double[] at = t < Founding.LANDS - 0.3 ? Founding.flame(flame, hall, t) : t > Founding.LANDS + 1.4 ? new double[]{hall[0], hall[1] + 4, hall[2]} : null;
+                if (at != null) {
+                    double dx = at[0] - v.x(), dy = at[1] - v.y(), dz = at[2] - v.z();
+                    double yaw = Math.toDegrees(Math.atan2(-dx, dz)), pitch = -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
+                    seen &= Math.abs(Math.IEEEremainder(yaw - v.yaw(), 360)) < 1 && Math.abs(pitch - v.pitch()) < 1;
+                }
+                if (was != null) smooth &= Math.hypot(Math.hypot(v.x() - was.x(), v.z() - was.z()), v.y() - was.y()) < 3.5;
+                was = v;
+            }
+        }
+        check("the view keeps the flame, then the Hall, in its middle", seen);
+        check("and never jumps", smooth);
+        check("the flame lands on the Hall", java.util.Arrays.equals(Founding.flame(new double[]{0, 5, 0}, new double[]{30, 2, 8}, Founding.LANDS), new double[]{30, 2, 8}));
+
+        List<int[]> cube = new ArrayList<>();
+        for (int x = 0; x < 3; x++) for (int y = 0; y < 2; y++) for (int z = 0; z < 4; z++) cube.add(new int[]{x, y, z});
+        var lines = Founding.outline(cube, (x, y, z) -> x >= 0 && x < 3 && y >= 0 && y < 2 && z >= 0 && z < 4, 600);
+        check("a block of any size is twelve lines", lines.size() == 12 && lines.getFirst()[5] - lines.getFirst()[2] == 4);
+        int most = 0, least = 999;
+        for (int stage = 1; stage <= dev.primordia.core.civ.TownDress.STAGES; stage++) {
+            var plan = dev.primordia.core.civ.TownDress.hall(dev.primordia.core.civ.TownWall.kit("oak"), stage, 0);
+            List<int[]> blocks = new ArrayList<>();
+            plan.forEach((x, y, z, id) -> { if (y > 0 && !dev.primordia.core.civ.TownWall.isAir(id)) blocks.add(new int[]{x, y, z}); });
+            int n = Founding.outline(blocks, (x, y, z) -> y > 0 && plan.get(x, y, z) != null && !dev.primordia.core.civ.TownWall.isAir(plan.get(x, y, z)), Founding.LINES).size();
+            most = Math.max(most, n);
+            least = Math.min(least, n);
+        }
+        check("every Hall is drawn in 600 lines at most (" + least + " to " + most + ")", most <= Founding.LINES && least > 60);
+        LightRing ring = new LightRing(0, 64, 0, Founding.RING, Founding.LANDS, 2.6);
+        check("a line is drawn once the ring has passed, and all are before the card", Founding.drawn(ring, new double[]{5, 1, 5, 5, 4, 5}, 0, 1, 0, Founding.LANDS) == 0
+                && Founding.drawn(ring, new double[]{10, 14, -18, 10, 14, -10}, 0, 1, 0, Founding.CARD) == 1);
     }
 
     /** A city changes hands: its pictures, its crowds and its light, for each way of winning it. */

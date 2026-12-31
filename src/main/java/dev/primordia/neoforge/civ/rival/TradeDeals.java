@@ -175,10 +175,26 @@ public final class TradeDeals {
         return !s.holds() && s.bar(Bar.TRADE) >= RivalCityRules.JOIN && !RivalCities.closed(server, c.id(), town.id());
     }
 
-    /** Whether the town has made the city its offer today. */
-    static boolean asked(MinecraftServer server, UUID city, UUID town) {
-        return CityPrice.asked(get(server, city, town, CityPrice.OFFER_DAY), TownSavedData.get(server).onlineDays(town));
+    /** What the city wants of the town for itself. Nobody is told. */
+    static double price(MinecraftServer server, RivalCity c, UUID town) {
+        int cities = Civilizations.of(server, c.id()).map(n -> (int) n.cities().stream().filter(id -> RivalCities.holder(server, id).isEmpty()).count()).orElse(1);
+        return CityPrice.price(c.buildings().size(), c.count(dev.primordia.core.civ.TownBuilding.WATCHTOWER), cities, paid(server, c.id(), town));
     }
+
+    /** What the town's deliveries there have been paid in all. */
+    private static int paid(MinecraftServer server, UUID city, UUID town) {
+        int paid = get(server, city, town, CityPrice.PAID);
+        return paid > 0 ? paid : (int) Math.round(get(server, city, town, TradeRoute.DELIVERIES) * CityPrice.CRATE_PAID * dev.primordia.core.civ.CivTuning.now().moneyScale());
+    }
+
+    /** A delivery was paid so much: the city's price falls, so what it refused before may do now. Called before the delivery is counted. */
+    static void delivered(MinecraftServer server, UUID city, UUID town, int paid) {
+        put(server, city, town, CityPrice.PAID, (int) Math.min(Integer.MAX_VALUE, (long) paid(server, city, town) + Math.max(0, paid)));
+        put(server, city, town, CityPrice.REFUSED, 0);
+    }
+
+    /** Which offer the city refused last, or -1 if a delivery came since. */
+    static int refused(MinecraftServer server, UUID city, UUID town) { return get(server, city, town, CityPrice.REFUSED) - 1; }
 
     /** Why this player can't make the city this offer for their town now, or empty. */
     public static Optional<CityPrice.Refusal> offerRefusal(ServerPlayer p, RivalCity c, Town town, int price) {
@@ -187,7 +203,6 @@ public final class TradeDeals {
         if (RivalCities.closed(server, c.id(), town.id())) return Optional.of(CityPrice.Refusal.HELD);
         if (!forSale(server, c, town)) return Optional.of(CityPrice.Refusal.NOT_FULL);
         if (!Money.spends(p, town.id())) return Optional.of(CityPrice.Refusal.RANK);
-        if (asked(server, c.id(), town.id())) return Optional.of(CityPrice.Refusal.ASKED);
         if (Money.payer(p, town.id(), price).isEmpty()) return Optional.of(CityPrice.Refusal.MONEY);
         return Optional.empty();
     }
@@ -199,19 +214,18 @@ public final class TradeDeals {
             case FREE_CITY -> Notify.text("civ.trade_deals.free_city", c.name());
             case HELD -> Notify.text("civ.trade_deals.answers_elsewhere", c.name());
             case RANK -> Notify.text("civ.trade_deals.rank", town.name());
-            case ASKED -> Notify.text("civ.trade_deals.asked", c.name());
             case MONEY -> Notify.text("civ.trade_deals.no_money", Money.text(price));
         };
     }
 
     /**
      * The town offers to buy the city: {@code pick} is which of {@link CityPrice#offers}. A sale is paid from the town's
-     * fund (or the buyer's own purse) and the city joins as a Partner. A refusal costs no money and leaves the bar full.
+     * fund (or the buyer's own purse) and the city joins as a Partner. A refusal costs no money, but the bar falls back.
      * Returns the city's answer, or empty if the offer couldn't be made.
      */
     public static Optional<CityPrice.Answer> offer(ServerPlayer p, RivalCity c, Town town, int pick) {
         var server = p.server;
-        List<Integer> offers = CityPrice.offers(c.level(), c.trait());
+        List<Integer> offers = CityPrice.offers();
         if (pick < 0 || pick >= offers.size()) return Optional.empty();
         int price = offers.get(pick);
         Optional<CityPrice.Refusal> no = offerRefusal(p, c, town, price);
@@ -219,13 +233,29 @@ public final class TradeDeals {
             p.displayClientMessage(words(no.get(), c, town, price).copy().withStyle(ChatFormatting.RED), true);
             return Optional.empty();
         }
-        long online = TownSavedData.get(server).onlineDays(town.id());
-        CityPrice.Answer answer = CityPrice.answer(price, CityPrice.usual(c.level(), c.trait()) * CityPrice.mood(town.id(), c.id(), online));
+        double wants = price(server, c, town.id());
+        CityPrice.Answer answer = CityPrice.answer(price, wants);
+        List<RivalCity> partners = CityPrice.partners(price, wants) == 0 ? List.of() : partners(server, c);
         if (answer.sold && !buy(p, c, town, price)) return Optional.empty();
-        put(server, c.id(), town.id(), CityPrice.OFFER_DAY, (int) (online + 1));
-        if (answer.relation() != 0) RivalCities.warm(server, c.id(), town.id(), answer.relation(), answer.sold ? "a generous price" : "a poor offer");
+        if (!answer.sold) {
+            put(server, c.id(), town.id(), CityPrice.REFUSED, pick + 1);
+            RivalCities.setBar(server, c.id(), town.id(), Bar.TRADE, dev.primordia.core.civ.rival.MoveTuning.now().after(), "an offer it refused");
+        }
+        int by = CityPrice.standing(price, wants);
+        if (by != 0) RivalCities.warm(server, c.id(), town.id(), by, answer.sold ? "a generous price" : "a poor offer");
+        for (RivalCity o : partners) RivalCities.warm(server, o.id(), town.id(), CityPrice.partners(price, wants), "you were generous to a city it trades with");
         if (answer.sold) p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1, 1);
         return Optional.of(answer);
+    }
+
+    /** One city of each nation that this city's nation trades with. */
+    private static List<RivalCity> partners(MinecraftServer server, RivalCity c) {
+        RivalActs.Data acts = RivalActs.Data.get(server);
+        List<UUID> own = Civilizations.of(server, c.id()).map(dev.primordia.core.civ.rival.Civilization::cities).orElse(List.of(c.id()));
+        Map<UUID, RivalCity> out = new java.util.LinkedHashMap<>();
+        for (RivalCity o : RivalCityData.get(server).all())
+            if (!own.contains(o.id()) && RivalActs.free(server, o.id()) && own.stream().anyMatch(id -> acts.trades(id, o.id()))) out.putIfAbsent(Races.nation(server, o.id()), o);
+        return List.copyOf(out.values());
     }
 
     /** Pays for the city and joins it to the town as a Partner. If it can't join after all, the money goes back where it came from. */
@@ -245,11 +275,8 @@ public final class TradeDeals {
         List<String> out = new java.util.ArrayList<>();
         current(server, c.id(), town.id()).ifPresent(x -> out.add(TradeContracts.describe(x, online, RivalCityWorld::itemName)));
         if (forSale(server, c, town)) {
-            if (asked(server, c.id(), town.id())) out.add(c.name() + " has heard your offer for today.");
-            else {
-                out.add(c.name() + " can be bought. Your leader or a steward may make one offer a day.");
-                if (done(server, c.id(), town.id(), 3)) out.add(CityPrice.hint(CityPrice.mood(town.id(), c.id(), online)));
-            }
+            out.add(c.name() + " can be bought. Your leader or a steward may make an offer.");
+            if (done(server, c.id(), town.id(), 3)) out.add("Between us, " + Money.number(CityPrice.offers().get(CityPrice.enough(price(server, c, town.id())))) + " would do it.");
         }
         return out.isEmpty() ? Optional.empty() : Optional.of(String.join(" ", out));
     }

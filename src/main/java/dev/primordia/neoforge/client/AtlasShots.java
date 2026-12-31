@@ -7,6 +7,7 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.WarMaps;
 import dev.primordia.neoforge.civ.war.WorldSight;
+import dev.primordia.neoforge.network.AtlasNationPayload;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,6 +62,9 @@ final class AtlasShots {
             }
             case 170 -> DevShots.shot(mc, "atlas-2-closer");
             case 175 -> s.show(true);
+            case 188 -> s.show(1);
+            case 220 -> DevShots.shot(mc, "atlas-3-walk");
+            case 222 -> s.show(-1);
             case 250 -> DevShots.shot(mc, "atlas-3-beside");
             case 255 -> small(mc, true);
             case 290 -> DevShots.shot(mc, "atlas-4-beside-small");
@@ -85,6 +89,14 @@ final class AtlasShots {
                 org.slf4j.LoggerFactory.getLogger("Primordia").info("Shots: the crowded Atlas at {} frames a second", mc.getFps());
             }
             case 705 -> {
+                small(mc, false);
+                AtlasScreen.open(nations(roads(s.shown())));
+            }
+            case 710 -> s.show(up(s.shown()));
+            case 760 -> DevShots.shot(mc, "atlas-11-nation");
+            case 765 -> small(mc, true);
+            case 800 -> DevShots.shot(mc, "atlas-12-nation-small");
+            case 805 -> {
                 small(mc, false);
                 return true;
             }
@@ -114,6 +126,24 @@ final class AtlasShots {
                     List.of(new AtlasRace.Lead(Bar.values()[n % 3], 70 - 20 * (n % 3), yours ? a.town() : "Marrowmere", yours ? 0xE8B838 : COLOURS[0], yours)), n % 2 == 0 ? "" : "Restless"));
         }
         return with(a, a.radius(), cities, a.tribes(), new WorldSight.Sight(out, sieges));
+    }
+
+    /** As if two nations held the cities that are met. */
+    private static OpenAtlasPayload nations(OpenAtlasPayload a) {
+        var tally = new AtlasRace.Tally(10, List.of(new AtlasRace.Nation(a.town(), 0xE8B838, 2, 100, true), new AtlasRace.Nation("Marrowmere", COLOURS[0], 3, -30, false), new AtlasRace.Nation("Garhaven", COLOURS[1], 2, 45, false)));
+        return new OpenAtlasPayload(a.town(), a.hallX(), a.hallZ(), a.reach(), a.radius(), a.youX(), a.youZ(), a.youYaw(), a.cities(), a.posts(), a.nodes(), a.towns(), a.routes(), a.springs(), a.roads(), a.tribes(), a.wrecks(), a.realms(), a.land(), a.sheet(), tally, a.war(), false);
+    }
+
+    /** As if Marrowmere sat in the first city that is met and meant to buy the next. */
+    private static AtlasNationPayload up(OpenAtlasPayload a) {
+        var met = a.cities().stream().filter(OpenAtlasPayload.City::met).limit(3).toList();
+        var seat = met.get(0);
+        boolean first = met.size() < 2;
+        int x = first ? a.hallX() : met.get(1).x(), z = first ? a.hallZ() : met.get(1).z();
+        List<AtlasNationPayload.Place> places = new ArrayList<>(List.of(new AtlasNationPayload.Place(seat.x(), seat.z(), AtlasNationPayload.Role.SEAT)));
+        if (met.size() > 2) places.add(new AtlasNationPayload.Place(met.get(2).x(), met.get(2).z(), AtlasNationPayload.Role.FRIEND));
+        return new AtlasNationPayload("Marrowmere", COLOURS[0], places, "Isolde", Bar.TRADE,
+                java.util.Optional.of(new AtlasNationPayload.Move(seat.x(), seat.z(), x, z, first ? a.town() : met.get(1).name(), first, 60, 2, true, AtlasNationPayload.Why.GROW)));
     }
 
     /** As if the world were as full as it can get: 53 cities, 273 tribes, 67 castles and 40 lords. */

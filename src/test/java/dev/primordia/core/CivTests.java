@@ -1430,8 +1430,8 @@ public final class CivTests {
     }
 
     /** A change where nobody but this town has come anywhere. */
-    static RivalCityRules.Applied change(CityStanding s, RivalCity c, int amount, LoyaltySource source, boolean lessRenowned, int relation, boolean closed, boolean seatFree, long today) {
-        return RivalCityRules.addLoyalty(s, dev.primordia.core.civ.rival.CityRace.of(s.town(), s.bars()), c, amount, source, lessRenowned, relation, RivalCityRules.JOIN, closed, seatFree, today);
+    static RivalCityRules.Applied change(CityStanding s, RivalCity c, int amount, LoyaltySource source, int relation, boolean closed, boolean seatFree, long today) {
+        return RivalCityRules.addLoyalty(s, dev.primordia.core.civ.rival.CityRace.of(s.town(), s.bars()), c, amount, source, relation, RivalCityRules.JOIN, closed, seatFree, today);
     }
 
     /** One race a city: what one side does takes from whoever leads. */
@@ -1455,11 +1455,11 @@ public final class CivTests {
 
         CityRace theirs = CityRace.NONE.set(Bar.SWAY, b, 30 * P).set(Bar.TRADE, b, 100 * P);
         var held = mine.won(new CityStanding.Held(HeldKind.KINDRED, 0, true, true), 50);
-        var kept = RivalCityRules.addLoyalty(held, theirs, c, 10, LoyaltySource.FEAST, false, 0, 100, false, true, 1);
+        var kept = RivalCityRules.addLoyalty(held, theirs, c, 10, LoyaltySource.FEAST, 0, 100, false, true, 1);
         check("at a city of yours a feast wins loyalty and sets back who leads Influence", kept.standing().loyalty() == 60 && kept.race().at(Bar.SWAY, b) == 20 * P && kept.race().at(Bar.TRADE, b) == 100 * P);
-        var won = RivalCityRules.addLoyalty(mine, theirs, c, 200, LoyaltySource.FEAST, false, 0, 100, false, true, 1);
+        var won = RivalCityRules.addLoyalty(mine, theirs, c, 200, LoyaltySource.FEAST, 0, 100, false, true, 1);
         check("winning it ends the race for everybody", won.joined() && won.race().equals(CityRace.NONE) && won.passed().equals(java.util.Optional.of(b)));
-        var courted = RivalCityRules.addLoyalty(mine, theirs, c, 200, LoyaltySource.FEAST, false, 0, 75, true, true, 1);
+        var courted = RivalCityRules.addLoyalty(mine, theirs, c, 200, LoyaltySource.FEAST, 0, 75, true, true, 1);
         check("at a city another holds it stops where it is told to", !courted.joined() && courted.standing().bar(Bar.SWAY) == 75);
     }
 
@@ -1531,50 +1531,45 @@ public final class CivTests {
         RivalCity caught = RivalCityRules.catchUp(city(1, RivalTrait.DEVOUT).withLastDay(0), 500);
         check("catch-up runs at most 30 days and lands on today", caught.lastDay() == 500);
 
-        check("Martial starts wary, Merchant warm", RivalCityRules.relation(0, RivalCityRules.standing(RivalTrait.MARTIAL, false)) == -10
-                && RivalCityRules.relation(0, RivalCityRules.standing(RivalTrait.MERCHANT, true)) == -5);
+        check("Martial starts wary, Merchant warm", RivalCityRules.relation(0, RivalCityRules.standing(RivalTrait.MARTIAL, false)) == -15
+                && RivalCityRules.relation(0, RivalCityRules.standing(RivalTrait.MERCHANT, true)) == 20);
         check("a shared enemy is worth 15", RivalCityRules.relation(0, java.util.List.of(RivalCityRules.sharedEnemy("Ash"))) == 15);
         check("relation is clamped", RivalCityRules.relation(-95, RivalCityRules.standing(RivalTrait.MARTIAL, true)) == -100);
         check("the meter drifts to 0", RivalCityRules.drift(5) == -1 && RivalCityRules.drift(-5) == 1 && RivalCityRules.drift(0) == 0);
 
-        check("Martial likes sieges, resists trade", RivalTrait.MARTIAL.multiplier(LoyaltySource.SIEGE, false) == 1.5
-                && RivalTrait.MARTIAL.multiplier(LoyaltySource.TRADE, false) == 0.5);
-        check("Builders resist a less renowned town's festivals", RivalTrait.BUILDER.multiplier(LoyaltySource.SONG, true) == 0.5
-                && RivalTrait.BUILDER.multiplier(LoyaltySource.SONG, false) == 1);
-        check("Hermits halve all but Feasts", RivalTrait.HERMIT.multiplier(LoyaltySource.FEAST, false) == 1.5
-                && RivalTrait.HERMIT.multiplier(LoyaltySource.TRADE, false) == 0.5 && RivalTrait.HERMIT.routeOpensAt() == 25);
-        check("losses are never scaled", RivalTrait.HERMIT.multiplier(LoyaltySource.PUSHBACK, false) == 1);
+        check("the card opens another way at each: a Merchant to Trade from the start, a Devout one and a Hermit never by it at once", WayIn.trade(RivalTrait.MERCHANT.relation) == WayIn.OPEN
+                && WayIn.trade(RivalTrait.DEVOUT.relation) == WayIn.HALF && WayIn.trade(RivalTrait.HERMIT.relation) == WayIn.SHUT && WayIn.trade(RivalTrait.MARTIAL.relation) == WayIn.SHUT);
 
         RivalCity m = city(1, RivalTrait.MERCHANT);
         var s0 = CityStanding.fresh(m.id(), java.util.UUID.randomUUID(), 0);
-        var a = change(s0, m, 20, LoyaltySource.TRADE, false, 0, false, true, 1);
-        check("a Merchant takes trade at 1.5", a.delta() == 30 && a.standing().bar(Bar.TRADE) == 30 && a.standing().lastGainDay() == 1 && !a.joined());
+        var a = change(s0, m, 20, LoyaltySource.TRADE, 0, false, true, 1);
+        check("a gain counts as it is, whatever the city's ways", a.delta() == 20 && a.standing().bar(Bar.TRADE) == 20 && a.standing().lastGainDay() == 1 && !a.joined());
         boolean one = true;
         for (LoyaltySource src : LoyaltySource.values()) {
-            var fed = change(s0, m, 20, src, false, 0, false, true, 1).standing();
+            var fed = change(s0, m, 20, src, 0, false, true, 1).standing();
             for (Bar b : Bar.values()) one &= (fed.bar(b) > 0) == (b == src.bar);
             one &= fed.loyalty() == 0;
         }
         check("each source fills its own bar and no other, and never loyalty", one);
         check("trade and Fairs fill Trade, festivals and landmarks Influence, a siege Force", LoyaltySource.FAIR.bar == Bar.TRADE
                 && LoyaltySource.REQUEST.bar == Bar.TRADE && LoyaltySource.MONUMENT.bar == Bar.SWAY && LoyaltySource.CHAMPIONSHIP.bar == Bar.SWAY && LoyaltySource.SIEGE.bar == Bar.FORCE);
-        var hostile = change(s0.withBar(Bar.TRADE, 45), m, 20, LoyaltySource.TRADE, false, -60, false, true, 1);
+        var hostile = change(s0.withBar(Bar.TRADE, 45), m, 20, LoyaltySource.TRADE, -60, false, true, 1);
         check("a hostile city caps a bar at 50", hostile.standing().bar(Bar.TRADE) == 50);
-        var join = change(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, false, 0, false, true, 1);
+        var join = change(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, 0, false, true, 1);
         check("a full Influence bar wins the city as Kindred at full loyalty", join.joined() && !join.forSale() && join.standing().held().orElseThrow().kind() == HeldKind.KINDRED
                 && join.standing().held().orElseThrow().seat() && join.standing().loyalty() == 100);
-        var sale = change(s0.withBar(Bar.TRADE, 90), m, 20, LoyaltySource.TRADE, false, 0, false, true, 1);
+        var sale = change(s0.withBar(Bar.TRADE, 90), m, 20, LoyaltySource.TRADE, 0, false, true, 1);
         check("a full Trade bar only puts the city up for sale", !sale.joined() && sale.forSale() && sale.standing().held().isEmpty());
-        check("and says so once", !change(sale.standing(), m, 20, LoyaltySource.TRADE, false, 0, false, true, 1).forSale());
-        check("bars don't add up", !change(s0.withBar(Bar.TRADE, 90).withBar(Bar.SWAY, 50), m, 20, LoyaltySource.FEAST, false, 0, false, true, 1).joined());
-        var blocked = change(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, false, 0, true, true, 1);
+        check("and says so once", !change(sale.standing(), m, 20, LoyaltySource.TRADE, 0, false, true, 1).forSale());
+        check("bars don't add up", !change(s0.withBar(Bar.TRADE, 90).withBar(Bar.SWAY, 50), m, 20, LoyaltySource.FEAST, 0, false, true, 1).joined());
+        var blocked = change(s0.withBar(Bar.SWAY, 90), m, 20, LoyaltySource.FEAST, 0, true, true, 1);
         check("a city another town holds won't join you", !blocked.joined() && blocked.standing().held().isEmpty());
-        check("nor is it for sale", !change(s0.withBar(Bar.TRADE, 90), m, 20, LoyaltySource.TRADE, false, 0, true, true, 1).forSale());
+        check("nor is it for sale", !change(s0.withBar(Bar.TRADE, 90), m, 20, LoyaltySource.TRADE, 0, true, true, 1).forSale());
         check("a siege makes it Occupied, a festival Kindred, a purchase Partner", Bar.FORCE.wins == HeldKind.OCCUPIED && Bar.SWAY.wins == HeldKind.KINDRED && Bar.TRADE.wins == HeldKind.PARTNER);
-        check("a loss never goes below 0", change(s0.withBar(Bar.SWAY, 5), m, -20, LoyaltySource.PUSHBACK, false, 0, false, true, 1).standing().footing() == 0);
+        check("a loss never goes below 0", change(s0.withBar(Bar.SWAY, 5), m, -20, LoyaltySource.PUSHBACK, 0, false, true, 1).standing().footing() == 0);
         var mine = s0.withBar(Bar.SWAY, 40).won(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true), 50);
         check("a city that is won leaves nobody ahead in it", mine.bars().equals(Bars.NONE) && mine.loyalty() == 50);
-        var cared = change(mine, m, 10, LoyaltySource.REQUEST, false, 0, false, true, 1).standing();
+        var cared = change(mine, m, 10, LoyaltySource.REQUEST, 0, false, true, 1).standing();
         check("at a held city every source moves loyalty and no bar", cared.loyalty() == 60 && cared.bars().equals(mine.bars()));
         check("a city let go leaves what is left in the bar that won it", mine.released(25).bars().equals(new Bars(0, 0, 25)) && mine.released(25).loyalty() == 0 && !mine.released(25).holds());
         check("one that joined with its neighbours leaves it in Trade", s0.withBar(Bar.SWAY, 40).won(new CityStanding.Held(HeldKind.JOINED, 0, true, true), 50).released(25).bars().equals(new Bars(25, 0, 0)));
@@ -1736,13 +1731,13 @@ public final class CivTests {
             {
                 var M = dev.primordia.core.civ.rival.RivalTrait.MERCHANT;
                 check("chief moods: hostile when attacked or far below, cold until a route would open, warm, close",
-                        dev.primordia.core.civ.rival.ChiefTalk.mood(M, 90, true) == dev.primordia.core.civ.rival.ChiefTalk.Mood.HOSTILE
-                                && dev.primordia.core.civ.rival.ChiefTalk.mood(M, -60, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.HOSTILE
-                                && dev.primordia.core.civ.rival.ChiefTalk.mood(M, -30, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.COLD
-                                && dev.primordia.core.civ.rival.ChiefTalk.mood(dev.primordia.core.civ.rival.RivalTrait.HERMIT, 20, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.COLD
-                                && dev.primordia.core.civ.rival.ChiefTalk.mood(M, 0, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.NEUTRAL
-                                && dev.primordia.core.civ.rival.ChiefTalk.mood(M, 50, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.WARM
-                                && dev.primordia.core.civ.rival.ChiefTalk.mood(M, 80, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.CLOSE);
+                        dev.primordia.core.civ.rival.ChiefTalk.mood(90, true) == dev.primordia.core.civ.rival.ChiefTalk.Mood.HOSTILE
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(-60, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.HOSTILE
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(-30, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.COLD
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(-1, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.COLD
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(0, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.NEUTRAL
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(50, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.WARM
+                                && dev.primordia.core.civ.rival.ChiefTalk.mood(80, false) == dev.primordia.core.civ.rival.ChiefTalk.Mood.CLOSE);
                 var lines = dev.primordia.core.civ.rival.ChiefTalk.lines("Ulcrest", M, "Oakmoor", java.util.Optional.empty(), 50, false, "Iron Ingot", 0);
                 check("a chief greets your town, says what its city values and what it lacks", lines.size() == 3
                         && lines.get(0).contains("Oakmoor") && lines.get(1).equals(dev.primordia.core.civ.rival.ChiefTalk.advice(M, "Oakmoor", 1)) && lines.get(2).contains("Iron Ingot"));
@@ -2029,7 +2024,7 @@ public final class CivTests {
         check("the card names the trait and what it means", card.get(0).startsWith("Martial: Respects strength"));
         check("distance and direction", card.stream().anyMatch(l -> l.equals("500 blocks east of your Hall")));
         var feeling = AtlasView.feeling(-13, 7, standing);
-        check("the face's reasons: the band and its number, then every modifier: " + feeling, feeling.get(0).equals("Standing: Wary (-13)") && feeling.contains("-10 Martial")
+        check("the face's reasons: the band and its number, then every modifier: " + feeling, feeling.get(0).equals("Standing: Wary (-13)") && feeling.contains("-15 Martial")
                 && feeling.stream().anyMatch(l -> l.startsWith("-10 Your claim")) && feeling.stream().anyMatch(l -> l.startsWith("+7 gifts")));
         check("a city with nothing between you says so", AtlasView.feeling(0, 0, List.of()).equals(List.of("Standing: Neutral (0)", "Nothing between you yet.")));
         check("what a grand act adds has its own line", AtlasView.feeling(40, 0, List.of()).contains("+40 a grand act, while it lasts"));
@@ -2183,8 +2178,8 @@ public final class CivTests {
         check("what is quiet again isn't kept", state.of(id, 4).equals(once) && state.with(java.util.UUID.randomUUID(), quiet.robbedOn(90)).roads().size() == 1 && state.without(id).roads().isEmpty());
 
         RivalCity c = city(2, RivalTrait.DEVOUT);
-        double calm = dev.primordia.core.civ.vehicle.PreachRules.mood(c, 0), afraid = dev.primordia.core.civ.vehicle.PreachRules.mood(c, 0, lawless);
-        check("its people feel it", calm - afraid == 6);
+        double calm = dev.primordia.core.civ.vehicle.PreachRules.ruled(c, 0, CitySafety.QUIET), afraid = dev.primordia.core.civ.vehicle.PreachRules.ruled(c, 0, lawless);
+        check("its people hold it against whoever rules them", calm - afraid == 6);
         var good = RivalCityRules.day(c, 1, false, 1, 1, CitySafety.QUIET).city();
         var bad = RivalCityRules.day(c, 1, false, 1, 1, 0).city();
         check("a quiet day is the day it always had", good.equals(RivalCityRules.day(c, 1, false, 1).city()));
@@ -2208,6 +2203,32 @@ public final class CivTests {
                 && WayIn.force(29, 20) == WayIn.SHUT && WayIn.force(0, 0) == WayIn.SHUT && WayIn.force(1, 0) == WayIn.OPEN);
         check("Influence by the Mood", WayIn.influence(0) == WayIn.OPEN && WayIn.influence(2) == WayIn.OPEN && WayIn.influence(3) == WayIn.HALF && WayIn.influence(4) == WayIn.SHUT);
         check("Trade by the Standing", WayIn.trade(20) == WayIn.OPEN && WayIn.trade(19) == WayIn.HALF && WayIn.trade(0) == WayIn.HALF && WayIn.trade(-1) == WayIn.SHUT);
+
+        var doors = new dev.primordia.core.civ.rival.Doors(20, 30, 20, -30);
+        check("a city's card says how open each way is and what would open it", doors.way(Bar.FORCE) == WayIn.HALF && doors.way(Bar.SWAY) == WayIn.OPEN && doors.way(Bar.TRADE) == WayIn.SHUT
+                && doors.best() == Bar.SWAY && doors.needed(true) == 30 && doors.needed(false) == 40);
+        check("of two that are as open the one that needs no more than going there is named", new dev.primordia.core.civ.rival.Doors(20, 40, 20, 90).best() == Bar.FORCE);
+
+        // A rival's moves on what a town holds, as the balance of rivals has them.
+        var moves = dev.primordia.core.civ.rival.MoveTuning.now();
+        check("the moves in the file are the usual ones", moves.equals(dev.primordia.core.civ.rival.MoveTuning.USUAL));
+        check("Force is open to a rival from twice the Defenders and half open from as many", moves.force(40, 20, -1) == WayIn.OPEN && moves.force(20, 20, -1) == WayIn.HALF && moves.force(19, 20, -1) == WayIn.SHUT);
+        check("and shut to one that thinks no ill of the town", moves.force(400, 20, 0) == WayIn.SHUT);
+        java.util.function.BiFunction<Integer, Integer, Integer> visits = (vehicles, pips) -> {
+            // One day in three, until the bar is full; 0 if it never is within a month.
+            double mood = pips * 20;
+            int bar = 0;
+            for (int day = 1; day <= 30; day++) {
+                if (day % 3 == 1) bar += moves.visit(vehicles, mood, 30);
+                if (bar >= dev.primordia.core.civ.rival.CityRace.FULL) return day;
+                bar = Math.max(0, bar - moves.drift(mood, 30));
+            }
+            return 0;
+        };
+        check("three vehicles take a city at no pips in 4 days, at 1 in 7 to 10, and never at 2: " + visits.apply(3, 0) + ", " + visits.apply(3, 1) + ", " + visits.apply(3, 2),
+                visits.apply(3, 0) == 4 && visits.apply(3, 1) >= 7 && visits.apply(3, 1) <= 10 && visits.apply(3, 2) == 0);
+        check("nobody listens at 4 pips", moves.visit(4, 80, 30) == 0);
+        check("four deliveries a day are 24 at no Standing, more at 60, none under 0", moves.trade(4, 0) == 2400 && moves.trade(4, 60) == 3840 && moves.trade(4, -1) == 0);
 
         // What a new city reads by its level, all of it counted: the balance's 6, 12, 20, 32 and 45 for a middling one.
         java.util.function.Function<RivalTrait, List<Integer>> read = t -> java.util.stream.IntStream.rangeClosed(1, 5).mapToObj(l -> city(l, t))
@@ -2598,33 +2619,20 @@ public final class CivTests {
                 && CityPrice.answer(v + band, v) == CityPrice.Answer.GENEROUS);
         check("up to the band under it is too low, more than that an insult", CityPrice.answer(v - band, v) == CityPrice.Answer.LOW
                 && CityPrice.answer(v - band - bit, v) == CityPrice.Answer.INSULT);
-        check("opinion moves 0, +20, -10 and -30", CityPrice.Answer.SOLD.relation() == 0 && CityPrice.Answer.GENEROUS.relation() == 20
-                && CityPrice.Answer.LOW.relation() == -10 && CityPrice.Answer.INSULT.relation() == -30);
-        check("five offers, a Merchant city's a quarter dearer", CityPrice.offers(2, RivalTrait.DEVOUT).size() == 5
-                && CityPrice.usual(2, RivalTrait.MERCHANT) == 1.25 * CityPrice.usual(2, RivalTrait.DEVOUT)
-                && CityPrice.offers(2, RivalTrait.DEVOUT).get(2) == Math.round(CityPrice.usual(2, RivalTrait.DEVOUT)));
-        var town = new java.util.UUID(3, 4);
-        boolean inside = true, moves = false, sells = true;
-        for (int day = 0; day < 400; day++) {
-            var city = new java.util.UUID(day % 7, 9);
-            double mood = CityPrice.mood(town, city, day);
-            inside &= mood >= 0.85 && mood < 1.15 && mood == CityPrice.mood(town, city, day);
-            moves |= Math.abs(mood - CityPrice.mood(town, city, day + 1)) > 0.05;
-            for (int level = 1; level <= 5; level++) sells &= CityPrice.answer(CityPrice.offers(level, RivalTrait.DEVOUT).get(4), CityPrice.usual(level, RivalTrait.DEVOUT) * mood).sold;
-        }
-        check("the hidden price is within 15% of the usual, the same twice in a day, and new the next", inside && moves);
-        check("the highest offer always buys the city", sells);
-        for (int level = 1; level <= 5; level++) {
-            var heard = java.util.EnumSet.noneOf(CityPrice.Answer.class);
-            for (int day = 0; day < 400; day++)
-                for (int offer : CityPrice.offers(level, RivalTrait.DEVOUT)) heard.add(CityPrice.answer(offer, CityPrice.usual(level, RivalTrait.DEVOUT) * CityPrice.mood(town, town, day)));
-            check("each of the four answers can happen at level " + level, heard.size() == CityPrice.Answer.values().length);
-        }
-        check("one offer a day, day 0 included", !CityPrice.asked(0, 0) && CityPrice.asked(1, 0) && !CityPrice.asked(1, 1));
+        double most = 16000 * tuning.moneyScale(), k = 1000 * tuning.moneyScale();
+        check("Standing moves 0, +20, -10 and -30", CityPrice.standing(v, v) == 0 && CityPrice.standing(v + band, v) == 20 && CityPrice.standing(v - band, v) == -10 && CityPrice.standing(v - band - bit, v) == -30);
+        check("8,000 over the price is +40 and +10 with its partners, 16,000 over +60 and +20", CityPrice.standing(24 * k, most) == 40 && CityPrice.partners(24 * k, most) == 10
+                && CityPrice.standing(32 * k, most) == 60 && CityPrice.partners(32 * k, most) == 20 && CityPrice.partners(8 * k, 2 * k) == 0);
+        check("five offers, from 4,000 to 32,000", CityPrice.offers().equals(java.util.stream.Stream.of(4, 8, 16, 24, 32).map(n -> (int) Math.round(n * k)).toList()));
+        java.util.function.BiFunction<Integer, Integer, Integer> buys = (buildings, cities) -> CityPrice.offers().get(CityPrice.enough(CityPrice.price(buildings, buildings / 8, cities, 0)));
+        check("4,000 buys a free village, 8,000 a free city or a nation's village, 16,000 anything: " + buys.apply(4, 1) + ", " + buys.apply(8, 1) + ", " + buys.apply(4, 2) + ", " + buys.apply(14, 6),
+                buys.apply(4, 1) == Math.round(4 * k) && buys.apply(8, 1) == Math.round(8 * k) && buys.apply(4, 2) == Math.round(8 * k) && buys.apply(30, 9) == Math.round(16 * k));
+        check("what the town traded there brings it down, by 4,000 at most and never under 2,000", CityPrice.price(8, 1, 2, 0) - CityPrice.price(8, 1, 2, Math.round(1000 * tuning.moneyScale())) > 999 * tuning.moneyScale()
+                && Math.abs(CityPrice.price(8, 1, 2, 0) - CityPrice.price(8, 1, 2, 1_000_000_000) - 4 * k) < 1e-6 && CityPrice.price(1, 0, 1, 1_000_000_000) == 2 * k);
         try {
-            dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"bars\":{\"price_per_level\":500}}"));
+            dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"bars\":{\"price\":{\"least\":500}}}"));
             var t = dev.primordia.core.civ.CivTuning.now();
-            check("a pack's file changes what it names and leaves the rest", t.bars().pricePerLevel() == 500 && t.bars().offers().equals(tuning.bars().offers()) && t.moneyScale() == tuning.moneyScale());
+            check("a pack's file changes what it names and leaves the rest", t.bars().price().least() == 500 && t.bars().offers().equals(tuning.bars().offers()) && t.moneyScale() == tuning.moneyScale());
             boolean refused = false;
             try { dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"money_scale\":0}")); } catch (RuntimeException e) { refused = true; }
             check("a file with no sense in it is refused", refused);
@@ -2637,12 +2645,12 @@ public final class CivTests {
     static void tradeRoute() {
         var T = TradeRoute.Grade.TRAIL;
         check("a trail carries 1 a day, a road 2, a rail 3", T.perDay == 1 && TradeRoute.Grade.ROAD.perDay == 2 && TradeRoute.Grade.RAIL.perDay == 3);
-        check("opening needs relation of at least 0 and 250 credits", TradeRoute.openRefusal(false, -10, RivalTrait.DEVOUT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION
-                && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 249, false).orElseThrow() == TradeRoute.Refusal.MONEY
-                && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 250, false).isEmpty());
-        check("a Mercantile town opens free", TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 0, true).isEmpty());
-        check("Hermits open no route below +25", TradeRoute.openRefusal(false, 20, RivalTrait.HERMIT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION);
-        check("one route per city", TradeRoute.openRefusal(true, 90, RivalTrait.MERCHANT, 99, false).orElseThrow() == TradeRoute.Refusal.ALREADY_OPEN);
+        check("opening needs relation of at least 0 and 250 credits", TradeRoute.openRefusal(false, -10, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION
+                && TradeRoute.openRefusal(false, 0, 249, false).orElseThrow() == TradeRoute.Refusal.MONEY
+                && TradeRoute.openRefusal(false, 0, 250, false).isEmpty());
+        check("a Mercantile town opens free", TradeRoute.openRefusal(false, 0, 0, true).isEmpty());
+        check("whatever the city's ways, it is the Standing that counts", TradeRoute.openRefusal(false, -1, 9999, true).orElseThrow() == TradeRoute.Refusal.RELATION);
+        check("one route per city", TradeRoute.openRefusal(true, 90, 99, false).orElseThrow() == TradeRoute.Refusal.ALREADY_OPEN);
         var wants = java.util.List.of("minecraft:sand", "minecraft:wheat", "minecraft:leather");
         check("the dearer a crate the more it wins, and a wanted one counts double", java.util.Arrays.stream(PriceBand.values())
                 .map(b -> TradeRoute.worth("minecraft:wheat", b, "").loyalty()).toList().equals(List.of(1, 2, 3, 6, 8)));
@@ -3933,8 +3941,6 @@ public final class CivTests {
         check("moves: one at a time until 4 cities, then two", MoveRules.atOnce(1) == 1 && MoveRules.atOnce(3) == 1 && MoveRules.atOnce(4) == 2 && MoveRules.atOnce(8) == 2);
         check("moves: every 3 dawns, 4 on easy and 2 on hard", MoveRules.gap(dev.primordia.core.civ.CivDifficulty.NORMAL) == 3 && MoveRules.gap(dev.primordia.core.civ.CivDifficulty.EASY) == 4 && MoveRules.gap(dev.primordia.core.civ.CivDifficulty.HARD) == 2);
         check("moves: chosen a dawn before the town is warned, sooner with a Watchtower", !MoveRules.choose(7, 10, 0) && MoveRules.choose(8, 10, 0) && MoveRules.choose(6, 10, 2) && !MoveRules.choose(5, 10, 2));
-        check("moves: a friend never attacks, and nobody does with fewer than the Defenders", MoveRules.force(50, 10, 0) == WayIn.SHUT && MoveRules.force(9, 10, -10) == WayIn.SHUT
-                && MoveRules.force(10, 10, -10) == WayIn.HALF && MoveRules.force(20, 10, -10) == WayIn.OPEN);
         var third = java.util.Map.of(F, 1 / 3.0, I, 1 / 3.0, T, 1 / 3.0);
         var doors = java.util.Map.of(F, WayIn.SHUT, I, WayIn.OPEN, T, WayIn.HALF);
         var n = new java.util.EnumMap<Bar, Integer>(Bar.class);
@@ -3952,6 +3958,9 @@ public final class CivTests {
         check("moves: crews and carts by your cities, and no carts to a first town", MoveRules.crews(1) == 1 && MoveRules.crews(7) == 4 && MoveRules.deliveries(1) == 0 && MoveRules.deliveries(2) == 2 && MoveRules.deliveries(6) == 4);
         var D = dev.primordia.core.civ.rival.RivalAims.Leaning.DOVE;
         check("moves: a city on its own goes by its trait, a nation by Spore's shares", MoveRules.lean(D, 1).equals(java.util.Map.of(T, 1.0)) && MoveRules.lean(D, 2).get(F) > 0 && Math.abs(MoveRules.lean(D, 3).values().stream().mapToDouble(x -> x).sum() - 1) < 1e-9);
+        check("moves: only from six cities, and only a nation with one left, comes with an offer", MoveRules.offer(5, 1, 50, 999, 1, 0).isEmpty() && MoveRules.offer(6, 2, 50, 999, 1, 0).isEmpty() && MoveRules.offer(6, 1, 0, 999, 1, 0).isEmpty());
+        check("moves: a friend asks for a treaty, and one who fears three times its Defenders gives in on some dawns", MoveRules.offer(6, 1, 20, 0, 40, 0.99).equals(java.util.Optional.of(MoveRules.Offer.TREATY))
+                && MoveRules.offer(6, 1, -50, 120, 40, 0.24).equals(java.util.Optional.of(MoveRules.Offer.GIVES_IN)) && MoveRules.offer(6, 1, -50, 120, 40, 0.25).isEmpty() && MoveRules.offer(6, 1, -50, 119, 40, 0).isEmpty() && MoveRules.offer(6, 1, -49, 120, 40, 0).isEmpty());
         check("moves: a first town never comes to the last push", MoveRules.stage(new RivalMove(m.id(), m.from(), town, town, I, 8, 10), 12, 0, true, true, 90) == RivalMove.Stage.LEADING);
     }
 
@@ -3970,6 +3979,14 @@ public final class CivTests {
     }
 
     static void rivalGrowth() {
+        var once = dev.primordia.core.civ.rival.ShoreRules.next(null, Bar.FORCE, 10);
+        var twice = dev.primordia.core.civ.rival.ShoreRules.next(once, Bar.FORCE, 12);
+        check("shoring up: 15% more Defenders each time, twice at most, for 6 days", dev.primordia.core.civ.rival.ShoreRules.defenders(20, once) == 23 && once.until() == 16
+                && dev.primordia.core.civ.rival.ShoreRules.defenders(20, dev.primordia.core.civ.rival.ShoreRules.next(twice, Bar.FORCE, 13)) == 26);
+        check("shoring up: it begins anew when it is over, and another way takes its place", dev.primordia.core.civ.rival.ShoreRules.next(once, Bar.FORCE, 16).times() == 1
+                && dev.primordia.core.civ.rival.ShoreRules.defenders(20, dev.primordia.core.civ.rival.ShoreRules.next(twice, Bar.TRADE, 13)) == 20);
+        check("shoring up: 10 Mood or 2 deliveries of 6", dev.primordia.core.civ.rival.ShoreRules.mood(95, new dev.primordia.core.civ.rival.ShoreRules.Shore(Bar.SWAY, 2, 9)) == 100 && dev.primordia.core.civ.rival.ShoreRules.mood(40, new dev.primordia.core.civ.rival.ShoreRules.Shore(Bar.SWAY, 1, 9)) == 50
+                && dev.primordia.core.civ.rival.ShoreRules.trade(new dev.primordia.core.civ.rival.ShoreRules.Shore(Bar.TRADE, 2, 9)) == 24 && dev.primordia.core.civ.rival.ShoreRules.trade(once) == 0);
         check("rival growth: a nation holds at most the player's cities and one more, and 3 at least", RivalGrowth.ceiling(1) == 3 && RivalGrowth.ceiling(2) == 3 && RivalGrowth.ceiling(4) == 5);
         check("rival growth: nobody grows while the player has only a town", !RivalGrowth.may(1, 1) && !RivalGrowth.may(0, 1));
         check("rival growth: from 2 cities up to the ceiling", RivalGrowth.may(2, 2) && !RivalGrowth.may(2, 3) && RivalGrowth.may(4, 4) && !RivalGrowth.may(4, 5));

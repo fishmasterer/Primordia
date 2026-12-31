@@ -627,23 +627,23 @@ public final class CityTalk {
                 if (cur.isPresent() && cur.get().kind() == TradeContracts.Kind.SHORTAGE)
                     acts.add(new CityTalkPayload.Action(SIGN, "Pay the shortage", "Pays it from your town's stockpile.", true));
             } else {
-                said = Component.literal(relation < c.trait().routeOpensAt()
+                said = Component.literal(relation < dev.primordia.core.civ.rival.TradeRoute.OPENS
                         ? pick(p, t.name() + "? I've heard the talk about you. No route until " + c.name() + " thinks better of you.",
                                 "Trade with " + t.name() + "? Not while my people speak ill of you.")
                         : pick(p, "A trader from " + t.name() + "! Open a route and my stalls are yours.",
                                 c.name() + " is always glad of new customers. Shall we shake on a route?"));
                 boolean free = t.style() == TownStyle.MERCANTILE;
-                Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(false, relation, c.trait(),
+                Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(false, relation,
                         Money.reach(p, t.id()), free);
                 String hint = no.map(r -> r == TradeRoute.Refusal.RELATION
-                                ? c.name() + " will open a route " + AtlasView.opensWhen(c.trait().routeOpensAt()) + "."
+                                ? c.name() + " will open a route " + AtlasView.opensWhen(dev.primordia.core.civ.rival.TradeRoute.OPENS) + "."
                                 : "Opening a route costs " + routeCost() + " from your town's fund.")
                         .orElse("Crates of " + TradeRoute.CRATE + " you bring me raise your standing and pay your town.");
                 acts.add(new CityTalkPayload.Action(ROUTE, free ? "Open trade route (free)" : "Open trade route (" + routeCost() + ")", hint, no.isEmpty()));
-                if (relation < c.trait().routeOpensAt()) notes.add(Component.literal("A route opens " + AtlasView.opensWhen(c.trait().routeOpensAt()) + "."));
+                if (relation < dev.primordia.core.civ.rival.TradeRoute.OPENS) notes.add(Component.literal("A route opens " + AtlasView.opensWhen(dev.primordia.core.civ.rival.TradeRoute.OPENS) + "."));
             }
             if (TradeDeals.forSale(server, c, t)) {
-                int least = CityPrice.offers(c.level(), c.trait()).get(0);
+                int least = CityPrice.offers().get(0);
                 Optional<CityPrice.Refusal> no = TradeDeals.offerRefusal(p, c, t, least);
                 acts.add(new CityTalkPayload.Action(PRICE, "Offer to buy " + c.name(), no.map(r -> TradeDeals.words(r, c, t, least).getString())
                         .orElse("Name a price. It joins your town as a Partner if it takes it."), no.isEmpty()));
@@ -672,16 +672,15 @@ public final class CityTalk {
     private static void price(ServerPlayer p, RivalCity c, Town t, Entity speaker) {
         List<Component> notes = new ArrayList<>();
         List<CityTalkPayload.Action> acts = new ArrayList<>();
-        List<Integer> offers = CityPrice.offers(c.level(), c.trait());
-        notes.add(Component.literal("One offer a day. Your town's fund pays, or your own purse if the fund can't. If " + c.name()
-                + " says no you keep your money, but a very low offer sours it on you, and a very high one pleases it."));
+        List<Integer> offers = CityPrice.offers();
+        notes.add(Component.literal("It won't name its price, but your deliveries bring it down. Your town's fund pays, or your own purse if the fund can't. If " + c.name()
+                + " says no you keep your money, but Trade there falls to " + dev.primordia.core.civ.rival.MoveTuning.now().after() + " and it thinks less of you. Well over the price pleases it."));
         TradeDeals.status(p.server, c, t).ifPresent(st -> notes.add(Component.literal(st)));
-        int usual = (int) Math.round(CityPrice.usual(c.level(), c.trait()));
+        int refused = TradeDeals.refused(p.server, c.id(), t.id());
         for (int i = 0; i < offers.size(); i++) {
             int n = offers.get(i);
             String hint = TradeDeals.offerRefusal(p, c, t, n).map(r -> TradeDeals.words(r, c, t, n).getString())
-                    .orElse(n < usual ? "Less than a city like this usually goes for." : n == usual ? "What a city like this usually goes for."
-                            : "More than a city like this usually goes for.");
+                    .orElse(i == refused ? "Refused." : i < refused ? "Lower still." : "Not tried.");
             acts.add(new CityTalkPayload.Action(OFFER + i, "Offer " + Money.number(n) + " [money]", hint, TradeDeals.offerRefusal(p, c, t, n).isEmpty()));
         }
         acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to the market.", true));
@@ -694,7 +693,7 @@ public final class CityTalk {
         return Component.literal(switch (a) {
             case SOLD -> "Done. " + c.name() + " is " + t.name() + "'s partner from today.";
             case GENEROUS -> "That is more than we hoped for! " + c.name() + " will remember " + t.name() + "'s open hand.";
-            case LOW -> "No, that's too little. Come back tomorrow with a better price.";
+            case LOW -> "No, that's too little. Trade with us a while longer, then offer more.";
             case INSULT -> "Is that what you think " + c.name() + " is worth? My people will hear of this.";
         });
     }

@@ -124,7 +124,7 @@ public final class CitySheets {
                 (int) Math.min(99, food / Math.max(1, RivalCityRules.upkeep(c))), "", 0));
 
         CitySafety.Parts safety = Safety.parts(server, c, 0);
-        double safe = safety.sum(), safer = Safety.parts(server, c, 1).sum(), mood = PreachRules.mood(c, today, safe);
+        double safe = safety.sum(), safer = Safety.parts(server, c, 1).sum(), mood = PreachRules.mood(c, today);
         if (s.holds()) {
             RivalCities.Keep k = RivalCities.keep(server, c, t, s, online);
             int change = k.after().holds() ? k.after().loyalty() - s.loyalty() : 0, sum = 0;
@@ -139,7 +139,7 @@ public final class CitySheets {
             out.add(new Shown(new SheetRow(Kind.LOYALTY, s.loyalty(), change, SheetRow.NOWHERE, why), 100, "city.loyal", 0,
                     s.held().orElseThrow().kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED ? "city.loyalty" : "", RivalCityRules.REBEL_BELOW));
         } else {
-            SheetRow r = SheetRules.loyalty(mood, still ? mood : PreachRules.mood(next, today + 1, safer), PreachRules.rows(c, today, safe));
+            SheetRow r = SheetRules.loyalty(mood, still ? mood : PreachRules.mood(next, today + 1), PreachRules.rows(c, today));
             out.add(new Shown(new SheetRow(r.kind(), r.value(), r.change(), SheetRow.NOWHERE, r.causes()), 100, "loyalty." + TownMood.band(mood).id(), 0, "city.mood", 0));
         }
 

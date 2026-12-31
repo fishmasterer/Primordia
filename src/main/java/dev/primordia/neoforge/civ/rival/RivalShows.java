@@ -7,6 +7,7 @@ import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityFront;
 import dev.primordia.core.civ.rival.CityGround;
+import dev.primordia.core.civ.rival.MoveRules;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalMove;
 import dev.primordia.core.civ.rival.RivalShow;
@@ -86,6 +87,15 @@ public final class RivalShows {
             NEWS.get().scorn.remove(e.getNation());
             if (e.now != null && TownSavedData.get(e.getServer()).get(e.now).isPresent()) NEWS.get().scorn.put(e.getNation(), new Scorn(e.getFrom(), e.now));
         });
+        NeoForge.EVENT_BUS.addListener((RivalEvent.Shored e) -> {
+            if (e.times > 0) show(e.getServer(), e.id, What.SHORED, e.way, e.getFrom(), e.getFrom(), e.times);
+            else end(e.id);
+        });
+        NeoForge.EVENT_BUS.addListener((RivalEvent.Offered e) -> {
+            if (e.offer != MoveRules.Offer.GIVES_IN) return; // one who asks for a treaty comes alone
+            if (e.open) givesIn(e.getServer(), e.town, e.getFrom());
+            else end(offer(e.town, e.getFrom()));
+        });
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
     }
 
@@ -116,9 +126,17 @@ public final class RivalShows {
         else if (now != RivalMove.Stage.EYES) end(move);
     }
 
-    /** Asks how every move stands: after a restart, and because what a rival still has at a place changes between its stages. */
+    private static UUID offer(UUID town, UUID city) { return UUID.nameUUIDFromBytes(("gives in " + city + " " + town).getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+
+    private static void givesIn(MinecraftServer server, UUID town, UUID city) { show(server, offer(town, city), What.GIVES_IN, Bar.TRADE, city, town, 0); }
+
+    /** Asks how everything stands: after a restart, and because what a rival still has at a place changes between its stages. */
     private static void follow(MinecraftServer server) {
         for (Town t : TownSavedData.get(server).all()) for (RivalPlans.Under u : RivalPlans.against(server, t.id())) stage(server, u.id(), u.way(), u.from(), u.target(), u.stage(), u.left(), !u.takeable());
+        for (Town t : TownSavedData.get(server).all()) RivalPlans.guest(server, t.id()).filter(c -> RivalPlans.offered(server, t.id(), c).filter(o -> o == MoveRules.Offer.GIVES_IN).isPresent())
+                .ifPresent(c -> givesIn(server, t.id(), c));
+        for (UUID city : List.copyOf(RivalActs.Data.get(server).shores().keySet()))
+            Shoring.of(server, city).ifPresentOrElse(s -> show(server, Shoring.id(city), What.SHORED, s.way(), city, city, s.times()), () -> end(Shoring.id(city)));
     }
 
     /** A ruler comes at the first dusk that finds one of the town's at home. */
@@ -298,6 +316,9 @@ public final class RivalShows {
         return Optional.of(new RivalShowPayload(s.id, s.what.ordinal(), s.way.ordinal(), kind.ordinal(), s.amount, nth, at, outX, outZ, p.bell, p.far, (int) Math.min(1_000_000, WorldClock.now(server) - s.began),
                 dye, colour, p.dye, Townsfolk.body(server, c.id()), Dress.pack(job, 1, s.way == Bar.FORCE, colour), Dress.pack(Dress.Job.RULER, colour, Civilizations.look(server, c.id())), p.people));
     }
+
+    /** For tests: all that is shown at a place. */
+    public static List<What> forTestsAt(UUID at) { return SHOWS.get().stream().filter(s -> s.at.equals(at)).map(s -> s.what).toList(); }
 
     /** For tests: what a player near it would be told. */
     public static Optional<RivalShowPayload> forTestsTold(MinecraftServer server, UUID id) {
