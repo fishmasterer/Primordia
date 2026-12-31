@@ -1966,6 +1966,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_colony_posts} (ColonyPosts): the soldiers each town has at its colonies, those on the way, and their food. */
+    public static final Migrations<CompoundTag> COLONY_POSTS = Versioned.nbt("colony_posts")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_wagers} (Wagers): what two players put into a song match, until each has what is theirs. */
     public static final Migrations<CompoundTag> WAGERS = Versioned.nbt("wagers")
             .step(0, Versioned.introduced())

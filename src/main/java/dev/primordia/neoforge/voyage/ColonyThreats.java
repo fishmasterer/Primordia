@@ -7,6 +7,8 @@ import dev.primordia.core.faction.Side;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.voyage.ColonyRules;
 import dev.primordia.core.voyage.Outpost;
+import dev.primordia.core.voyage.PostRules;
+import dev.primordia.neoforge.civ.war.ColonyPosts;
 import dev.primordia.core.tribe.TribeUpgrades;
 import dev.primordia.core.voyage.Threats;
 import dev.primordia.neoforge.Primordia;
@@ -163,6 +165,7 @@ public final class ColonyThreats {
         // Whoever is there already, or has a ship to come in from wherever they are.
         if (all.stream().noneMatch(p -> members.contains(p.getUUID()) && (inSystem(p, o.planet()) || Voyage.mayPilot(p)))) {
             settle(server, o, kind);
+            unseen(server, o, members);
             return;
         }
         boolean away = all.stream().anyMatch(p -> members.contains(p.getUUID()) && inSystem(p, o.planet()) && (Planets.at(p.level()).isPresent() || p.getVehicle() instanceof ShipEntity));
@@ -208,12 +211,12 @@ public final class ColonyThreats {
         return here.equals(there);
     }
 
-    /** The colony's turrets. A fed Guard at a Nest of the town's in its land holds off as much as one more, and so do fully trained colonists. */
+    /** The colony's turrets, and its soldiers by their strength. A fed Guard at a Nest of the town's in its land holds off as much as one more, and so do fully trained colonists. */
     static int turrets(MinecraftServer server, Outpost o) {
         int towers = o.count(TownBuilding.WATCHTOWER);
         boolean watch = towers > 0 && Deeds.townHolds(server, o.town(), dev.primordia.core.voyage.StagePower.ARMS_DEALER); // the Watchtowers stage power
         return towers + (watch ? dev.primordia.core.voyage.StagePower.WATCHTOWERS_MORE : 0) + (PlanetNests.guarded(server, o) ? 1 : 0)
-                + (trained(server, o, TribeUpgrades.COLONISTS_HOLD) ? 1 : 0);
+                + (trained(server, o, TribeUpgrades.COLONISTS_HOLD) ? 1 : 0) + ColonyPosts.turrets(server, o);
     }
 
     /** Whether somebody lives at a colony and its town's colonists are trained to this tier. */
@@ -249,10 +252,27 @@ public final class ColonyThreats {
 
     // ---- the fight --------------------------------------------------------------------------------------------
 
+    /** Its soldiers met what nobody else came to meet. Nothing befalls them while their whole town is away. */
+    private static void unseen(MinecraftServer server, Outpost o, List<UUID> members) {
+        if (Climates.anyOnline(server, members)) ColonyPosts.unseen(server, o, Climates.name(o.planet()), Threats.party(Climates.stage(server, o.planet())));
+    }
+
+    /** Whether something is at a colony, or on its way there. */
+    static boolean waiting(Outpost o) {
+        return strikes.get().containsKey(Climates.landKey(o));
+    }
+
     private static void second(MinecraftServer server) {
+        for (Outpost o : Voyage.Data.get(server).allOutposts()) {
+            Strike s = strikes.get().get(Climates.landKey(o));
+            ColonyPosts.keep(Outposts.level(server, o.dim()), server, o, Outposts.pos(o), s != null && s.party != null);
+        }
         if (strikes.get().isEmpty()) return;
         for (var e : List.copyOf(strikes.get().entrySet())) if (step(server, e.getValue())) {
             strikes.get().remove(e.getKey());
+            Outpost at = e.getValue().colony;
+            if (!Climates.anyOnline(server, members(server, at))) ColonyPosts.calledOff(at);
+            else if (e.getValue().party != null) ColonyPosts.fought(server, Outposts.current(server, at), Climates.name(at.planet()), e.getValue().party.size());
             if (e.getValue().party != null) for (LivingEntity c : e.getValue().party) {
                 ours.get().remove(c.getUUID());
                 if (!c.isRemoved() && c.isAlive()) c.discard();
@@ -275,6 +295,7 @@ public final class ColonyThreats {
                 if (s.party.isEmpty()) return true;
             } else if (WorldClock.now(server) >= s.until) {
                 settle(server, o, s.kind);
+                unseen(server, o, members);
                 return true;
             }
             return false;
@@ -300,6 +321,7 @@ public final class ColonyThreats {
         for (CreatureEntity g : level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(core).inflate(TURRET_REACH),
                 g -> dev.primordia.neoforge.nest.NestJobs.lives(g) && members.contains(g.getOwnerUUID()) && dev.primordia.neoforge.nest.NestJobs.defends(g)))
             fights(g, alive);
+        for (CreatureEntity g : ColonyPosts.standing(o)) fights(g, alive);
         // Trained colonists stand up for their colony as a Nest's Guards do.
         if (trained(server, o, TribeUpgrades.COLONISTS_FIGHT)) for (UUID id : o.colonists())
             if (level.getEntity(id) instanceof CreatureEntity g && g.isAlive() && g.distanceToSqr(core.getCenter()) <= TURRET_REACH * TURRET_REACH) fights(g, alive);
@@ -414,6 +436,7 @@ public final class ColonyThreats {
         }
         if (!near.isEmpty()) s.idle = 0;
         if (s.seconds % 2 == 0) shoot(level, o, alive, s);
+        else ColonyPosts.volley(level, o, alive, c -> TURRET_HURT * Voids.toughness(c)); // between the turrets' shots, so that neither blow swallows the other
         Vec3 home = core.getCenter();
         for (Voids.CorsairEntity c : alive) {
             switch (c.kind()) {
@@ -439,6 +462,7 @@ public final class ColonyThreats {
                     ServerPlayer foe = null;
                     for (ServerPlayer p : near) if (!p.isCreative() && (foe == null || p.distanceToSqr(c) < foe.distanceToSqr(c))) foe = p;
                     if (foe != null) c.prey = foe.getUUID();
+                    if (s.seconds % PostRules.BURST_SECONDS == 0) ColonyPosts.burst(level, o, c);
                     int t = tower(o, s, c.position());
                     c.goal = (t < 0 ? home : at(o, o.buildings().get(t))).add(0, 14, 0);
                 }

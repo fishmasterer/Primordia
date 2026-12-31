@@ -16,6 +16,7 @@ sun moves at all.
 | Colonies, plots, cheer, lots | `ColonyRules`, `Outpost` | `Outposts` |
 | Spice, vents, routes | `SpiceRules`, `Vents` | `Outposts.sell`, `Empires` |
 | Raids and blights | `Threats` | `ColonyThreats` |
+| Soldiers posted there | `PostRules` | `civ/war/ColonyPosts`, `PostHints` |
 | The Outpost block's screen | | `ColonyDesk`, `client/ColonyScreen` |
 
 ## Levels
@@ -120,6 +121,21 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
     store and route, and is sold out of a ship.
   - Any member may point it. Unlinked, what was packed goes back to the chests there. If a colony goes, what its link held goes to the pad.
   - Saved in `primordia_voyage` under `CargoLinks`, by town and colony; older saves have none.
+- **Soldiers.** The Soldiers tab of the Outpost block's screen sends soldiers of the town's garrison to the colony, 12 at most with those on
+  their way (`PostRules`, `ColonyPosts`). Whoever may plant the War Banner gives the order, and not while there is trouble at the colony, an
+  alarm at home or a garrison too hungry to march. They leave the garrison at once, are there at the next dawn, and come home the same way.
+  - They are the same stacks as at home: they are in one place at a time, still count as the town's own (`Garrisons.ownTroops`), and learn,
+    heal and fall by the garrison's rules. If the colony goes, all of them are in the garrison again; if the town goes, they go too.
+  - They eat 3 food each a dawn, from the colony and never from the town: its food store (64, or 256 with a Granary), 6 for each filled row,
+    then spice from its store, 1 for 6 food, before the route sells any. Food used on the Outpost block goes into the store. With too little of
+    both the spice stays and they go hungry as a garrison does: slower, and from the third dawn some ill. None leave.
+  - In a raid nobody answers, each 4 strength (a tier II soldier is 1) counts as one more Turret, and who falls follows from their strength.
+    With somebody there they stand by the Outpost block, never saved: they shoot at the nearest ship within 32 blocks for a share of a
+    Turret's shot, Fighters shoot back, and they go for a blight's creatures. Who fell is hurt or dead once it is over.
+  - While the whole town is offline they neither eat, go hungry nor are hurt. Those on their way still arrive.
+  - The first dawn there is something to guard (a raid came once, or the planet is Sheltered) and somebody to send, whoever may send them
+    gets a toast, a new Journal page and a tracker line (`PostHints`).
+  - Saved in `primordia_colony_posts`, by town and colony.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.
 - Raids and blights are rolled once a dawn for the whole town: a chance of 1 in 8 for each of its colonies, counting 3 at most, then a calm
