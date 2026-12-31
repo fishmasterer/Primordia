@@ -31,6 +31,7 @@ import java.util.List;
 import static dev.primordia.neoforge.test.PackFightGameTests.companion;
 import static dev.primordia.neoforge.test.PackFightGameTests.field;
 import static dev.primordia.neoforge.test.PackFightGameTests.owner;
+import static dev.primordia.neoforge.test.PackFightGameTests.quietField;
 
 /** Companions that read their owner: the stalk, the strike, what they live through, and herds that turn. */
 @GameTestHolder(Primordia.MODID)
@@ -230,7 +231,7 @@ public final class StalkGameTests {
     }
 
     private static void waitsAbove(GameTestHelper helper, boolean stirs) {
-        field(helper, 24);
+        quietField(helper, 24);
         // A hill of steps to one side of the pig, highest at its middle.
         for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) for (int y = 1; y <= Math.min(4, 6 - Math.max(Math.abs(x), Math.abs(z))); y++) {
             helper.setBlock(new BlockPos(3 - 11 + x, y, -3 + z), Blocks.STONE);
