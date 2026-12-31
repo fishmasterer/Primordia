@@ -18,6 +18,7 @@ public final class ErrandTests {
 
     public static void main(String[] args) {
         legs();
+        jobs();
         landing();
         loss();
         held();
@@ -122,6 +123,18 @@ public final class ErrandTests {
         ErrandBook full = ErrandBook.EMPTY;
         for (int i = 0; i < ErrandRules.MOST; i++) full = full.start(new Errand(0, "x" + i, 100 + i, 200 + i, "a", 4, 0, false));
         check("a full book starts nothing", ErrandRules.next(full, stops, Set.of(4), 26, (x, y) -> true, r).isEmpty());
+    }
+
+    private static void jobs() {
+        Errand e = new Errand(7, "a", 1, 2, "x", 4, 100, true);
+        check("it can be joined on its way out only", !ErrandRules.joinable(e, 99) && ErrandRules.joinable(e, 100) && !ErrandRules.joinable(e, 100 + ErrandRules.LEG)
+                && !ErrandRules.joinable(e, e.lands() - 1));
+        check("a job names the star and the trip", ErrandRules.trip(ErrandRules.target(2, 7)).equals(java.util.Optional.of(7L)));
+        check("other jobs name no trip", ErrandRules.trip("2").isEmpty() && ErrandRules.trip("a|b").isEmpty() && ErrandRules.trip("2#x").isEmpty());
+        check("how long it waited is kept", e.waiting(20).later(20).calm().with(2).waited() == 20 && ErrandBook.EMPTY.start(e.waiting(20)).out().get(0).waited() == 20);
+        ErrandRules.Radio all = ErrandRules.Radio.ALL, help = ErrandRules.Radio.HELP, mine = ErrandRules.Radio.MINE;
+        check("the radio: anyone, those in need and allies, or only what was taken on", all.hears(false, false, false) && !help.hears(false, false, false)
+                && help.hears(true, false, false) && help.hears(false, true, false) && !mine.hears(true, true, false) && mine.hears(false, false, true));
     }
 
     private static void check(String what, boolean ok) {
