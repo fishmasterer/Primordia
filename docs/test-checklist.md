@@ -1253,12 +1253,6 @@ A second home for your town, and a planet you make green.
   - **Should happen:** The ground turns green round the colony, and the air no longer hurts you.
 - [ ] Press Colony raid and stay close.
   - **Should happen:** Raiders come down and shoot at the buildings, and a message says how it ended.
-- [ ] Hire a few soldiers at home. At the Outpost block, open Soldiers and press All beside a row of your garrison. Press Next dawn.
-  - **Should happen:** They leave your garrison at once. After the dawn they stand round the Outpost block.
-- [ ] Use bread on the Outpost block, then open Soldiers again.
-  - **Should happen:** The bread is gone from your hand, and the tab says how much food the colony keeps.
-- [ ] Press Colony raid and stay close.
-  - **Should happen:** Your soldiers shoot at the ships. After it, a message says who was hurt.
 
 ### Empires
 
